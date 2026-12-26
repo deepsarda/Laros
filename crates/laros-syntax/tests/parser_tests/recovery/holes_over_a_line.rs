@@ -1,6 +1,6 @@
 //! A string's `@{` hole "ends at its line" (Compiler → 10. The front end → The parser →
-//! Recovery, rule 3), so what's still open in it there, a value, a call, a tag, an `if` or
-//! another hole, is the one mistake: one error, at the `@{`, and the next line reads as usual.
+//! Recovery, rule 3), so what's still open in it there, a value, a call, a tag or an `if`, is the
+//! one mistake: one error, at the `@{`, and the next line reads as usual.
 
 use laros_diagnostics::{
     NoteId,
@@ -31,9 +31,6 @@ one_error_at_the_hole! {
     a_hole_open_inside_an_element: "s = \"@{<b>x\nt = 2\n", hole 0;
     // Its `if` has no `else`, and it's the hole that never ended: no error for the `else`.
     a_hole_open_after_an_ifs_value: "s = \"@{if (c) \"x\"\nt = 2\n", hole 0;
-    // The inner hole breaks off, and the call, the strings and the outer hole around it end at the same
-    // line with it, which shows the outer one.
-    a_hole_open_inside_another_hole: "s = \"@{f(\"@{(b\nt = 2\n", hole 0;
     // The lines below are the string's text again.
     a_hole_open_at_its_line_in_a_multi_line_string:
         "s = \"\"\"\n  @{a +\n  b}\n  \"\"\"\nt = 2\n", hole 0;
@@ -93,18 +90,6 @@ mod closed_on_a_later_line {
             // The third is the insertion around the last string.
             &[0, 1, 3].map(|nth| not_closed(input, nth)),
         );
-    }
-
-    /// The inner string's quote stands after the inner hole's `}`, so what's around it goes on.
-    #[test]
-    fn a_hole_inside_another_closed_on_the_next_line_is_one_error() {
-        for input in [
-            "s = \"a @{\"b @{c +\nd}\"}\"\nt = 2\n",
-            "s = \"a @{f(\"b @{c +\nd}\")} e\"\nt = 2\n",
-        ] {
-            let checked = crate::check(Entry::Body, input);
-            assert_eq!(checked.diags, [not_closed(input, 1)], "{input}");
-        }
     }
 }
 

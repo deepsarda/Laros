@@ -46,8 +46,8 @@ pub(super) struct Errors {
     pub(super) covered: Vec<TextRange>,
     /// Text whose every error, the grammar's included, is part of a mistake found after it.
     pub(super) part_of_another: Vec<TextRange>,
-    /// Where each string and comment starts that took the close of a bracket or a hole further left on
-    /// its line. Its error is the mistake then, in text reported as one error too.
+    /// Where each string left open starts that took the close of a bracket or a hole further left on its
+    /// line. Its error is the mistake then, in text reported as one error too.
     pub(super) took_a_close: BTreeSet<TextSize>,
     /// `(range, tokens consumed)` of the most recent error [said at a token](said_at_a_token).
     last_token_error: Option<(TextRange, usize)>,

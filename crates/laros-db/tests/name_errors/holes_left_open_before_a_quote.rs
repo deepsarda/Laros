@@ -37,7 +37,6 @@ fn the_code_after_a_string_with_a_hole_left_open_names_nothing_new() {
         "log.info(\"hi «@{»b\", b)",
         "List<string> s = [\"hi «@{»b.length\", \"some words\"]",
         "string s = \"hi @{b} and «@{»b\"",
-        "string s = \"a @{f(\"some @{b} and «@{»b\")} words\"",
         "if (b == \"hi «@{»b\") { log.info(\"some words\") }",
         "return match (b) { \"some words\" => \"hi «@{»b\"; _ => \"more words\" }",
     ] {

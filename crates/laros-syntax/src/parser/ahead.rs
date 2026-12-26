@@ -72,7 +72,7 @@ fn place(lexed: &Lexed, at: usize) -> Ahead {
 
 /// Code read token by token from a byte on, through the holes of its strings: the code in a hole
 /// comes too, from the `@{` through its `}`, and a string's text doesn't. One [left
-/// open](Parser::end_of_hole_left_open) has a `}` with no text after its value.
+/// open](Parser::end_of_hole_left_open) has a `}` with no text at its end.
 #[derive(Debug)]
 pub(super) struct CodeTokens {
     /// The byte offset it's read up to.
@@ -95,11 +95,11 @@ enum StringPart {
 }
 
 impl StringPart {
-    /// The hole whose code starts at byte `code`, in a string read in `mode`.
-    fn hole(p: &Parser<'_>, code: usize, mode: Mode) -> Self {
+    /// The hole whose code starts at byte `code`.
+    fn hole(p: &Parser<'_>, code: usize) -> Self {
         Self::Hole {
             braces: 0,
-            end: p.end_of_hole_left_open(code, mode),
+            end: p.end_of_hole_left_open(code),
         }
     }
 }
@@ -148,8 +148,8 @@ impl CodeTokens {
             }
             self.at = token.end;
             match (self.open.last_mut(), token.kind) {
-                (Some(&mut StringPart::Text(mode)), SyntaxKind::AT_BRACE) => {
-                    self.open.push(StringPart::hole(p, token.end, mode));
+                (Some(StringPart::Text(_)), SyntaxKind::AT_BRACE) => {
+                    self.open.push(StringPart::hole(p, token.end));
                 }
                 (Some(StringPart::Text(_)), kind) => {
                     // Its quote, or the end of its line for a string left open.
@@ -417,13 +417,13 @@ fn read_string(p: &Parser<'_>, mode: Mode, at: usize, open: &mut Vec<usize>) -> 
             StringPart::Text(mode) => {
                 let token = token_at(p, *mode, at);
                 match token.kind {
-                    SyntaxKind::AT_BRACE => match p.end_of_hole_left_open(token.end, *mode) {
+                    SyntaxKind::AT_BRACE => match p.end_of_hole_left_open(token.end) {
                         Some(end) => {
                             at = end;
                             continue;
                         }
                         None => {
-                            let hole = StringPart::hole(p, token.end, *mode);
+                            let hole = StringPart::hole(p, token.end);
                             parts.push(hole);
                         }
                     },

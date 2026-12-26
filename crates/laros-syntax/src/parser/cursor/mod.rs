@@ -13,7 +13,6 @@ mod error_args;
 mod errors;
 mod hole;
 mod hole_quote;
-mod hole_value;
 mod last_call;
 mod late_hole;
 mod marker;
@@ -25,7 +24,6 @@ mod progress;
 mod reach;
 mod repeats;
 mod steps;
-mod string_below;
 mod tokens;
 
 use std::collections::{BTreeSet, VecDeque};
@@ -51,9 +49,7 @@ use broken_string::{BrokenString, SwallowedBrackets};
 pub(crate) use context::{ClosingTags, CodeOf, Ctx, MarkupBlock};
 pub(crate) use error_args::{note, quoted};
 use errors::Errors;
-use hole::OpenHole;
 pub(crate) use hole::{HoleEnd, OuterEnd};
-use hole_quote::LeftOpenHoles;
 use late_hole::LateHoles;
 pub(crate) use marker::{CompletedMarker, Marker};
 pub(crate) use missing::Missing;
@@ -75,11 +71,7 @@ pub(crate) struct Parser<'a> {
     /// In a one-line hole, where the line ends that it's closed on, or cut at: nothing is
     /// [read](Self::lex_text) further.
     hole_end: Option<usize>,
-    /// The one-line holes open around the cursor, innermost last.
-    holes: Vec<OpenHole>,
     late_holes: LateHoles,
-    /// Before which quote each hole ends that was read ahead so far.
-    left_open_holes: LeftOpenHoles,
     mode: Mode,
     lookahead: VecDeque<CachedLexed>,
     events: Vec<Event>,
@@ -176,9 +168,7 @@ impl<'a> Parser<'a> {
             comment_ends: CommentEnds::of(text),
             offset: 0,
             hole_end: None,
-            holes: Vec::new(),
             late_holes: LateHoles::default(),
-            left_open_holes: LeftOpenHoles::default(),
             mode: Mode::Code,
             lookahead: VecDeque::with_capacity(8),
             events: Vec::with_capacity(text.len() / 2 + 16),
@@ -224,10 +214,7 @@ impl<'a> Parser<'a> {
 
     /// Ends parsing, handing over the event list and the errors found.
     pub(super) fn finish(self) -> (Vec<Event>, Vec<Diagnostic>) {
-        (
-            self.events,
-            self.errors.finish(self.text, &self.line_starts),
-        )
+        (self.events, self.errors.finish(self.text))
     }
 
     /// Records that a complete tag ends at the cursor.

@@ -64,7 +64,7 @@ impl<'a> Parser<'a> {
             let start = last.map_or(self.offset, |last| self.end_ahead(last));
             let mut lexed = self.lex_text(self.mode, start, None);
             if self.in_one_line_hole() {
-                hole::end_comments_with_line(&mut lexed, self.text_in_reach());
+                hole::leave_out_open_comment(&mut lexed, self.text_in_reach());
             }
             let trivia_len: usize = lexed.trivia.iter().map(|p| usize::from(p.len)).sum();
             let token_start = start + trivia_len;

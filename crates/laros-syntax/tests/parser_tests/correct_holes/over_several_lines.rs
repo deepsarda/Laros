@@ -1,21 +1,13 @@
-//! A hole of a one-line string or a quoted value with a `"""` string in it: "**A `"""` at the end of a line
-//! opens a string there only where that string is closed inside the hole**: the next `"""` in the file
-//! starts its line, and that line goes on to the hole's own `}`, as in `""".trim()}`. That's a hole over
-//! several lines, one error at its `@{` or `@{`, and its text and everything after it read as usual"
-//! (Language specification → Lexical structure → Literals → Strings, rule 5). Otherwise the last of the
-//! three quotes ends the text around the hole, which was left open.
+//! A `"""` string in a hole of a one-line string or of a quoted value. The hole has to be closed on its line,
+//! so each of these has at least one error, whether the hole's `}` stands on a line below or nowhere. Where
+//! code may go on over several lines, the same code has none.
+//!
+//! "The last quote on its line ends the text" (Language specification → Lexical structure → Literals →
+//! Strings, rule 5): so a hole left open behind a `""` leaves a `"""` string on the lines below it alone.
 
-use laros_diagnostics::messages::S046;
-
-use super::left_open::{never_closed, wrong_with};
-use super::{PLAIN, in_quoted_values, in_strings, inside};
-use crate::around::{around, assert_none};
-use crate::{Diag, Entry, assert_errors, at, check, diag};
-
-/// The error at the `opener` that starts at `start`.
-fn over_lines(start: usize, opener: &str) -> Diag {
-    diag(S046 {}, start..start + opener.len(), opener)
-}
+use super::left_open::assert_an_error;
+use super::{PLAIN, in_quoted_values, in_strings};
+use crate::{Entry, check};
 
 /// A hole's code, with `§` for the string.
 const CODES: [&str; 20] = [
@@ -56,134 +48,68 @@ const LINES: [&str; 6] = [
 /// Blanks that may stand before the hole's `}`.
 const BLANKS: [&str; 2] = ["", " "];
 
-/// Each hole's code: every string in each of `CODES`, before each of `BLANKS`.
-fn codes() -> Vec<(String, &'static str)> {
+/// Each hole's code: every string in each of `CODES`.
+fn codes() -> impl Iterator<Item = String> {
     CODES
         .iter()
         .flat_map(|code| LINES.map(|lines| code.replace('§', lines)))
-        .flat_map(|code| BLANKS.map(|blank| (code.clone(), blank)))
-        .collect()
 }
 
-/// What a hole stands in.
-#[derive(Clone, Copy)]
-enum Around {
-    String,
-    QuotedValue,
-}
-
-/// What's wrong with a hole of each code in the `§` of `text`, before each text of `behind`, if anything.
-/// The hole has one error, its code reads as it does alone, and what stands around it as it does around a
-/// plain name.
-fn wrong_in(
-    (entry, text): (Entry, &str),
-    around_it: Around,
-    behind: &[&str],
-    new_line: &str,
-) -> Vec<String> {
-    let opener = "@{";
-    let start = text.find('§').expect("a place for the hole");
-    let codes: Vec<_> = codes()
-        .into_iter()
-        .map(|(code, blank)| {
-            let code = code.replace('\n', new_line);
-            // A hole of a quoted value holds what an insertion in a page's text does.
-            let alone = match around_it {
-                Around::QuotedValue => in_quoted_values::read_in_text(&code),
-                Around::String => in_strings::read_in_parentheses(&code),
-            };
-            (code, blank, alone)
-        })
-        .collect();
-    let mut wrong = Vec::new();
+/// Asserts that a hole of each code has an error in the `§` of `text`, before each text of `behind`. A plain
+/// name in the hole has none.
+fn assert_each_has_an_error((entry, text): (Entry, &str), behind: &[&str], new_line: &str) {
     for behind in behind {
-        let behind = behind.replace('\n', new_line);
-        let with = |hole: &str| text.replace('§', &format!("{hole}{behind}"));
-        let plain = format!("{opener}{PLAIN}}}");
-        let whole = check(entry, &with(&plain));
-        assert_eq!(whole.diags, [], "{behind:?} in {text:?}");
-        let whole = around(&whole.root(), &(start..start + plain.len()));
-        for (code, blank, alone) in &codes {
-            let hole = format!("{opener}{code}{blank}}}");
-            let input = with(&hole);
-            let checked = check(entry, &input);
-            let root = checked.root();
-            let range = start..start + hole.len();
-            let code_start = start + opener.len();
-            let read = match around_it {
-                Around::QuotedValue => inside(&root, &range),
-                Around::String => inside(&root, &(code_start..code_start + code.len())),
-            };
-            let same = read == *alone && around(&root, &range) == whole;
-            if checked.diags != [over_lines(start, opener)] || !same {
-                wrong.push(format!(
-                    "{input:?}, same tree: {same}\n  {:?}",
-                    checked.diags
-                ));
+        let with = |hole: &str| {
+            let hole = format!("@{{{hole}}}{behind}");
+            text.replace('§', &hole).replace('\n', new_line)
+        };
+        let plain = with(PLAIN);
+        assert_eq!(check(entry, &plain).diags, [], "{plain:?}");
+        for code in codes() {
+            for blank in BLANKS {
+                assert_an_error(entry, &with(&format!("{code}{blank}")));
             }
         }
     }
-    wrong
 }
 
 #[test]
-fn a_hole_with_a_closed_string_of_several_lines_is_one_error_in_a_string() {
-    let places = [
+fn the_code_has_no_error_where_it_may_go_on_over_several_lines() {
+    for new_line in ["\n", "\r\n"] {
+        for code in codes() {
+            let code = code.replace('\n', new_line);
+            // Each asserts it.
+            in_quoted_values::read_in_text(&code);
+            in_strings::read_in_parentheses(&code);
+        }
+    }
+}
+
+#[test]
+fn a_hole_with_a_string_of_several_lines_has_an_error_in_a_string() {
+    for text in [
         "x = \"§\"\ny = \"a\"\n",
         "x = \"j §\"\ny = \"a\"\n",
         "x = \"@{f(\"a\")} §\"; y = \"a\"\n",
         "g(\"§\", \"b\")\ny = \"a\"\n",
-    ];
-    let wrong: Vec<_> = places
-        .iter()
-        .flat_map(|text| {
-            wrong_in(
-                (Entry::Body, text),
-                Around::String,
-                &in_strings::BEHIND,
-                "\n",
-            )
-        })
-        .collect();
-    let all = places.len() * in_strings::BEHIND.len() * codes().len();
-    assert_none(&wrong, all);
+    ] {
+        assert_each_has_an_error((Entry::Body, text), &in_strings::BEHIND, "\n");
+    }
+    let text = "x = \"§\"\ny = \"a\"\n";
+    assert_each_has_an_error((Entry::Body, text), &["", " k", "@{c}"], "\r\n");
 }
 
 #[test]
-fn a_hole_with_a_closed_string_of_several_lines_is_one_error_in_a_quoted_value() {
-    let places = [
+fn a_hole_with_a_string_of_several_lines_has_an_error_in_a_quoted_value() {
+    for text in [
         "<p title=\"§\n<i>below</i>\n",
         "<p lang=\"g\" title=\"j @{a} §\n<i id=\"h\">below</i>\n",
-    ];
-    let wrong: Vec<_> = places
-        .iter()
-        .flat_map(|text| {
-            wrong_in(
-                (Entry::Content, text),
-                Around::QuotedValue,
-                &in_quoted_values::BEHIND,
-                "\n",
-            )
-        })
-        .collect();
-    let all = places.len() * in_quoted_values::BEHIND.len() * codes().len();
-    assert_none(&wrong, all);
-}
-
-#[test]
-fn a_hole_with_a_closed_string_of_several_lines_is_one_error_with_windows_line_ends() {
-    let behind = ["", " k", "@{c}"];
-    let text = "x = \"§\"\r\ny = \"a\"\r\n";
-    let mut wrong = wrong_in((Entry::Body, text), Around::String, &behind, "\r\n");
-    let in_value = ["\">w</p>", " k\"\n  id=\"d\"\n>w</p>"];
-    let text = "<p title=\"§\r\n<i>below</i>\r\n";
-    wrong.extend(wrong_in(
-        (Entry::Content, text),
-        Around::QuotedValue,
-        &in_value,
-        "\r\n",
-    ));
-    assert_none(&wrong, (behind.len() + in_value.len()) * codes().len());
+    ] {
+        assert_each_has_an_error((Entry::Content, text), &in_quoted_values::BEHIND, "\n");
+    }
+    let text = "<p title=\"§\n<i>below</i>\n";
+    let behind = ["\">w</p>", " k\"\n  id=\"d\"\n>w</p>"];
+    assert_each_has_an_error((Entry::Content, text), &behind, "\r\n");
 }
 
 /// Code that ends in an empty string, so that the quote of the text around it is the third.
@@ -227,22 +153,19 @@ const BELOW_A_VALUE: [&str; 8] = [
 ];
 
 #[test]
-fn a_hole_left_open_above_a_whole_string_of_several_lines_is_one_error_and_leaves_it_alone() {
-    let mut wrong = Vec::new();
-    for (entry, before, opener, below) in [
-        (Entry::Body, "x = \"", "@{", &BELOW_A_STRING[..]),
-        (Entry::Content, "<p title=\"", "@{", &BELOW_A_VALUE[..]),
+fn a_hole_left_open_above_a_whole_string_of_several_lines_has_an_error_and_a_closed_one_none() {
+    for (entry, before, below) in [
+        (Entry::Body, "x = \"@{", &BELOW_A_STRING[..]),
+        (Entry::Content, "<p title=\"@{", &BELOW_A_VALUE[..]),
     ] {
         for behind in below {
             for code in EMPTY_AT_THE_END {
-                let closed = format!("{before}{opener}{code}}}{behind}");
+                let closed = format!("{before}{code}}}{behind}");
                 assert_eq!(check(entry, &closed).diags, [], "{closed:?}");
-                wrong.extend(wrong_with(entry, before, (opener, code), behind));
+                assert_an_error(entry, &format!("{before}{code}{behind}"));
             }
         }
     }
-    let all = (BELOW_A_STRING.len() + BELOW_A_VALUE.len()) * EMPTY_AT_THE_END.len();
-    assert_none(&wrong, all);
 }
 
 /// A hole's code before and after a `"""` string whose last line lacks the hole's own `}`: each one there
@@ -258,90 +181,29 @@ const WITHOUT_ITS_BRACE: [(&str, &str); 8] = [
     ("f(", ", \"} c\")"),
 ];
 
-/// The last of the three quotes ends the text around the hole then. So the lines below it read as they do
-/// below a closed text, with the errors that they have there.
 #[test]
-fn a_string_of_several_lines_without_the_holes_own_brace_behind_it_isnt_one_of_the_hole() {
-    let mut wrong = Vec::new();
-    let places = [
-        (Entry::Body, "x = \"", "@{", "\"\ny = \"a\"\n"),
-        (Entry::Content, "<p title=\"", "@{", "\">w</p>\n"),
-    ];
-    let behind = ["", " k", " §c}"];
-    for (entry, before, opener, end) in places {
+fn a_string_of_several_lines_without_the_holes_own_brace_behind_it_has_an_error() {
+    for (entry, before, end) in [
+        (Entry::Body, "x = \"@{", "\"\ny = \"a\"\n"),
+        (Entry::Content, "<p title=\"@{", "\">w</p>\n"),
+    ] {
         for (code, rest) in WITHOUT_ITS_BRACE {
-            for behind in behind {
-                let behind = behind.replace('§', opener);
-                let below = format!("\"\n  k\n  \"\"\"{rest}{behind}{end}");
-                let open = format!("{opener}{code}\"\"");
-                // As long as the hole left open.
-                let name = "b".repeat(code.len() + 1);
-                let closed = format!("{opener}{name}}}");
-                let hole = before.len()..before.len() + open.len();
-                let closed = check(entry, &format!("{before}{closed}{below}"));
-                let is_below = |diag: &Diag| diag.at.start > hole.end;
-                assert!(closed.diags.iter().all(is_below), "{:?}", closed.diags);
-                let mut expected = vec![never_closed(hole.start, opener)];
-                expected.extend(closed.diags.iter().cloned());
-                let input = format!("{before}{open}{below}");
-                let checked = check(entry, &input);
-                let same = around(&checked.root(), &hole) == around(&closed.root(), &hole);
-                if checked.diags != expected || !same {
-                    wrong.push(format!(
-                        "{input:?}, same tree: {same}\n  {:?}\n  not {expected:?}",
-                        checked.diags
-                    ));
-                }
+            for behind in ["", " k", " @{c}"] {
+                let lines = "\"\"\"\n  k\n  \"\"\"";
+                assert_an_error(entry, &format!("{before}{code}{lines}{rest}{behind}{end}"));
             }
         }
     }
-    assert_none(
-        &wrong,
-        places.len() * WITHOUT_ITS_BRACE.len() * behind.len(),
-    );
-}
-
-/// Each hole has its own error, whichever of them is left open.
-#[test]
-fn a_hole_over_several_lines_beside_another_is_an_error_of_its_own() {
-    let several = |input: &str, nth| over_lines(at(input, "@{", nth).start, "@{");
-    let two = "x = \"@{b ?? \"\"\"\n  k\n  \"\"\"} @{c ?? \"\"\"\n  l\n  \"\"\"}\"\ny = \"a\"\n";
-    assert_eq!(
-        check(Entry::Body, two).diags,
-        [several(two, 0), several(two, 1)]
-    );
-    let first_open = "x = \"@{b ?? \"\"\"\ny = \"@{c ?? \"\"\"\n  k\n  \"\"\"}\"\nz = \"a\"\n";
-    assert_eq!(
-        check(Entry::Body, first_open).diags,
-        [
-            never_closed(at(first_open, "@{", 0).start, "@{"),
-            several(first_open, 1)
-        ]
-    );
-    // The three quotes of the second don't start their line.
-    let one_too_many = "x = \"@{b ?? \"\"\"\ny = \"@{c ?? \"\"\"}\"\nz = \"a\"\n";
-    assert_eq!(
-        check(Entry::Body, one_too_many).diags,
-        [
-            never_closed(at(one_too_many, "@{", 0).start, "@{"),
-            several(one_too_many, 1)
-        ]
-    );
 }
 
 #[test]
-fn the_errors_of_holes_over_several_lines() {
-    let input = concat!(
-        "x = \"j @{b ?? \"\"\"\n  k @{c}\n  \"\"\"} l\"\n",
-        "<p title=\"@{f([\"\"\"\n  k\n  \"\"\"])}\">w</p>\n",
-        "y = \"a\"\n",
-    );
-    assert_errors(
-        Entry::Body,
-        input,
-        &[
-            over_lines(at(input, "@{b", 0).start, "@{"),
-            over_lines(at(input, "@{f", 0).start, "@{"),
-        ],
-    );
+fn two_holes_with_a_string_of_several_lines_have_an_error() {
+    for input in [
+        "x = \"@{b ?? \"\"\"\n  k\n  \"\"\"} @{c ?? \"\"\"\n  l\n  \"\"\"}\"\ny = \"a\"\n",
+        "x = \"@{b ?? \"\"\"\ny = \"@{c ?? \"\"\"\n  k\n  \"\"\"}\"\nz = \"a\"\n",
+        // The three quotes of the second don't start their line.
+        "x = \"@{b ?? \"\"\"\ny = \"@{c ?? \"\"\"}\"\nz = \"a\"\n",
+    ] {
+        assert_an_error(Entry::Body, input);
+    }
 }

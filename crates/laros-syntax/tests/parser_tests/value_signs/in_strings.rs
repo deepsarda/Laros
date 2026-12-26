@@ -4,6 +4,7 @@
 use laros_diagnostics::{Code, messages::S021};
 
 use super::{Sentence, assert_read_as_with_the_right_signs};
+use crate::correct_holes::left_open::assert_an_error;
 use crate::recovery::mistakes;
 use crate::{Entry, assert_errors, at, check, diag};
 
@@ -151,8 +152,20 @@ const LEFT_OPEN: [&str; 11] = [
 /// `}` is the one error.
 #[test]
 fn a_hole_with_the_wrong_sign_that_is_left_open_shows_the_error_of_its_sign_alone() {
-    let texts = in_every_place(&LEFT_OPEN);
+    let in_place = |(entry, text): (Entry, &str), string| (entry, text.replace('§', string));
+    let texts: Vec<_> = LEFT_OPEN
+        .into_iter()
+        .flat_map(|string| PLACES.map(|place| in_place(place, string)))
+        .collect();
     assert_read_as_with_the_right_signs(&texts, Sentence::DollarSign, 1);
+    // In the hole of a quoted value two holes are left open, and the line shows the outer one's error.
+    for string in LEFT_OPEN
+        .into_iter()
+        .filter(|string| !string.contains('\n'))
+    {
+        let (entry, text) = in_place(IN_A_QUOTED_VALUE, string);
+        assert_an_error(entry, &text.replace('§', "$"));
+    }
 }
 
 #[test]

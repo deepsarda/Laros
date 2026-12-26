@@ -35,7 +35,7 @@ pub(super) enum InsertionIn {
 /// (Compiler → 10. The front end → The parser → Recovery, rule 2). A one-line hole that broke off
 /// after an error inside it gets no error of its own: its missing `}` is the same slip (Compiler →
 /// 10. The front end → The lexers → How one mode is built). After one [left
-/// open](Parser::end_of_hole_left_open), the quoted value goes on where the hole's own value ends.
+/// open](Parser::end_of_hole_left_open), the quoted value goes on where the hole ends.
 ///
 /// One that may span lines and is certainly left open on its first ([`CodeEnd::LeftOpen`]) ends
 /// with that line too, so the markup below reads as usual, and its missing `}` is the one error.
@@ -51,7 +51,7 @@ pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd
         p.bump(); // `@{`
         let in_code = p.checkpoint();
         let left_open_end = if one_line {
-            p.end_of_hole_left_open(p.offset(), caller_mode)
+            p.end_of_hole_left_open(p.offset())
         } else {
             None
         };
@@ -103,11 +103,7 @@ pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd
         } else {
             parse_code(p)
         };
-        if end == HoleEnd::Closed {
-            if one_line {
-                p.report_hole_over_lines(open_range, caller_mode);
-            }
-        } else {
+        if end != HoleEnd::Closed {
             if one_line {
                 p.report_cut_hole(open_range, caller_mode);
             } else {

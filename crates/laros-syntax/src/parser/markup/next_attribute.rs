@@ -52,15 +52,6 @@ pub(super) fn attributes_at(text: &str, start: usize) -> Attributes {
     Attributes { end, in_a_tag }
 }
 
-/// Whether an attribute with a value starts `text`.
-pub(super) fn starts_attribute(text: &str) -> bool {
-    let after_name = text.trim_start_matches(is_name_char);
-    after_name.len() < text.len()
-        && ["=\"", "=@{"]
-            .iter()
-            .any(|value| after_name.starts_with(value))
-}
-
 /// Whether an attribute's name and its `=` start `text`, whatever the value is. A `==` compares, and a `=>`
 /// is a function's.
 pub(super) fn starts_with_name(text: &str) -> bool {

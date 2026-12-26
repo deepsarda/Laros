@@ -118,7 +118,7 @@ fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Vec<TextRange>) {
 /// own (Compiler → 10. The front end → The lexers → How one mode is built; Compiler → 10. The
 /// front end → The parser → Recovery). In a one-line string, one whose `}` stands on a later line
 /// with the string's quote after it takes the lines between, and the string goes on there. After one
-/// [left open](Parser::end_of_hole_left_open), it goes on where the hole's value ends.
+/// [left open](Parser::end_of_hole_left_open), it goes on where the hole ends.
 fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
     let interp = p.start();
     let hole_range = p.current_range();
@@ -126,7 +126,7 @@ fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
     p.bump(); // `@{`
     // A wrong sign is a mistake of its own.
     let in_code = p.checkpoint();
-    let end = p.end_of_hole_left_open(p.offset(), around);
+    let end = p.end_of_hole_left_open(p.offset());
     let code = |p: &mut Parser<'_>| {
         p.switch_mode(Mode::Code);
         expect_expr_after(p, "@{");
@@ -142,13 +142,10 @@ fn parse_hole(p: &mut Parser<'_>, in_multi: bool) -> HoleEnd {
             });
             false
         }
-        None if in_multi => p.one_line_hole(code),
-        None => p.string_hole(code),
+        None => p.one_line_hole(code),
     };
     let mut closed_late = false;
-    if closed {
-        p.report_hole_over_lines(hole_range, around);
-    } else {
+    if !closed {
         p.report_cut_hole(hole_range, around);
         let code = usize::from(hole_range.end());
         if !in_multi

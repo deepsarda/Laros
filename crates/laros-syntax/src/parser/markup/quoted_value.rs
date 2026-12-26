@@ -5,19 +5,16 @@
 //! (`class="a id="b"`), and on a later line it does when what follows it may follow a value. One
 //! left open ends at its line, so the lines below read as if it weren't there.
 
-use crate::lexer::{Mode, escape_len, starts_hole};
+use crate::lexer::{escape_len, starts_hole};
 use crate::parser::Parser;
 use crate::parser::markup::insertion_end;
-use crate::parser::markup::next_attribute::starts_attribute;
 
 /// A quoted value whose `"` was read. The grammar and the skipper ask it for each
 /// [part](Self::part), so both end it at the same place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::parser) struct QuotedValue {
-    /// Where the line ends that it opens on, or that a hole in it is closed on, further down.
+    /// Where the line ends that it opens on.
     line_end: usize,
-    /// Where the line ends that its last hole opens on.
-    hole_line: Option<usize>,
     /// The next `"` on that line opens another value: this one was left open.
     left_open: bool,
 }
@@ -40,23 +37,13 @@ impl QuotedValue {
     pub(in crate::parser) fn opened_at(p: &mut Parser<'_>, quote: usize) -> Self {
         Self {
             line_end: p.end_of_line_at(quote),
-            hole_line: None,
             left_open: false,
         }
     }
 
     /// What of it stands at the cursor, which is in its text or at its end.
     pub(in crate::parser) fn part(&mut self, p: &mut Parser<'_>) -> ValuePart {
-        let part = self.part_at(p, p.offset());
-        self.hole_line = (part == ValuePart::Insertion).then(|| p.end_of_line());
-        part
-    }
-
-    fn part_at(&mut self, p: &mut Parser<'_>, at: usize) -> ValuePart {
-        let text = p.text();
-        if self.hole_line.is_some_and(|line_end| at > line_end) {
-            self.line_end = p.end_of_line_at(at);
-        }
+        let (text, at) = (p.text(), p.offset());
         let on_own_line = at <= self.line_end;
         if on_own_line && !self.left_open {
             if let Some(stop) = next_stop(text, at, self.line_end) {
@@ -130,12 +117,6 @@ pub(super) fn follows_a_value(rest: &str) -> bool {
             .any(|next| rest.starts_with(next))
 }
 
-/// Whether `rest`, what follows a `"`, may follow the one that closes an attribute's value: more of the
-/// tag, or another attribute right after it, whose blank is missing.
-pub(in crate::parser) fn may_end_quoted_value(rest: &str) -> bool {
-    rest.is_empty() || follows_a_value(rest) || starts_attribute(rest)
-}
-
 /// The first `"` below a line, outside the code of a hole, as the last search found it. Each
 /// value left open asks for it, and so does each line of a value that spans lines, so one found is
 /// kept: the search is the same from every place between where it started and the `"`.
@@ -188,9 +169,8 @@ impl Parser<'_> {
                 // The code of one sits on its line. When it isn't closed there, a `"` on the line
                 // may be the value's.
                 let line_end = self.end_of_line_at(at);
-                let end = insertion_end(self, at, line_end)
-                    .or_else(|| self.end_of_hole_left_open(at, Mode::AttrText))
-                    .or_else(|| self.close_of_hole_below(at, Mode::AttrText));
+                let end =
+                    insertion_end(self, at, line_end).or_else(|| self.end_of_hole_left_open(at));
                 match end {
                     Some(end) => at = end,
                     None => left_open_to = line_end,

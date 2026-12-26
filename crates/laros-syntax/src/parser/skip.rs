@@ -172,7 +172,7 @@ impl Parser<'_> {
         let start = self.current_token_start();
         self.bump();
         if matches!(frame, Frame::Hole) {
-            let end = self.end_of_hole_left_open(self.offset(), self.mode());
+            let end = self.end_of_hole_left_open(self.offset());
             open.holes.push(self.enter_hole(end));
         }
         open.push(frame, start);
@@ -191,13 +191,13 @@ impl Parser<'_> {
 
     /// Goes on after the hole opened at byte `hole`, cut at its line, with the text around it: from
     /// its `}` on a later line, when the string's quote follows it there, and otherwise from the
-    /// line's end. After one [left open](Self::end_of_hole_left_open), the text goes on where its value ends.
+    /// line's end. After one [left open](Self::end_of_hole_left_open), the text goes on where it ends.
     fn skip_after_cut_hole(&mut self, open: &Open, hole: usize) {
         let code = hole + "@{".len();
         let Some(around) = open.frames.last() else {
             return;
         };
-        if self.end_of_hole_left_open(code, around.mode()).is_some() {
+        if self.end_of_hole_left_open(code).is_some() {
             return;
         }
         if matches!(around, Frame::Str { multi: false })

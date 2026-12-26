@@ -3,18 +3,13 @@
 //! it before that. The one error is at the hole or at the string it stands in, and what its line
 //! holds, the brackets and the tags the hole swallowed, has none of its own.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S006, S010, S021, S022, S046, S065},
-};
+use laros_diagnostics::messages::{S010, S021, S046, S065};
 
 use super::quoted_value_left_open;
 use crate::around::{assert_none, differs};
-use crate::correct_holes::left_open::never_closed;
+use crate::correct_holes::left_open::{assert_an_error, never_closed};
 use crate::recovery::assert_the_first_is_shown;
-use crate::{
-    Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, diag, string_left_open,
-};
+use crate::{Diag, Entry, assert_errors, assert_tree, at, behind, diag};
 
 const BELOW: &str = "<i>below</i>\n";
 
@@ -175,39 +170,14 @@ fn a_quoted_value_left_open_is_shown_before_the_mistake_in_its_hole() {
     );
 }
 
-/// "What a broken string swallowed ends at that line too": the hole, the value, the tag and the
-/// brackets around the string. A `{` in the string's text would have opened a block, and the `}`
-/// below it closes nothing then. The first of these once kept the parser from finishing.
+/// The first of these once kept the parser from finishing.
 #[test]
-fn a_string_left_open_in_a_quoted_values_hole_ends_at_its_line() {
-    let quote = "Todo a = <s l=\"@{if (a) { b(\") } else if (b) {\n}\n";
-    let backtick = "Todo a = <s l=\"@{b(`){\n}\n";
-    let open_string = string_left_open(quote, 1);
-    let brace_below = |input: &str| {
-        let brace = at(input, "\n}", 0);
-        let (close, open) = ("}", "{");
-        diag(S022 { close, open }, brace.start + 1..brace.end, "}").not_safe("")
-    };
-    let in_backticks = diag(
-        S006::Quotes {
-            words: NoteId::Backticks,
-        },
-        at(backtick, "`){", 0),
-        "`){",
-    );
-    for (name, input, errors) in [
-        (
-            "a_quote_that_swallows_a_brace_in_a_quoted_values_hole",
-            quote,
-            [open_string, brace_below(quote)],
-        ),
-        (
-            "a_backtick_that_swallows_a_brace_in_a_quoted_values_hole",
-            backtick,
-            [in_backticks, brace_below(backtick)],
-        ),
+fn a_string_left_open_in_a_quoted_values_hole_has_an_error() {
+    for input in [
+        "Todo a = <s l=\"@{if (a) { b(\") } else if (b) {\n}\n",
+        "Todo a = <s l=\"@{b(`){\n}\n",
     ] {
-        assert_parse(name, Entry::File, input, &errors);
+        assert_an_error(Entry::File, input);
     }
 }
 

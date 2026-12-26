@@ -39,7 +39,7 @@ pub(super) use self::if_chain::{ElseWord, else_after_block};
 use self::insertion::{InsertionIn, parse_insertion};
 pub(super) use self::insertion_end::insertion_end;
 pub(crate) use self::open_element::{LateCloses, OpenElement};
-pub(super) use self::quoted_value::{QuoteBelow, QuotedValue, ValuePart, may_end_quoted_value};
+pub(super) use self::quoted_value::{QuoteBelow, QuotedValue, ValuePart};
 pub(super) use self::svelte_tags::{at_svelte_close, eat_svelte_close, eat_svelte_else};
 use self::tag::parse_start_tag;
 pub(super) use self::tag::{TagEnd, unfinished_at};

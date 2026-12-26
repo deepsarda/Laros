@@ -12,24 +12,20 @@
 //! may well stand on the next line, so "missing" and "never closed" would be wrong of them. A
 //! hole whose code had another error before its line ended has had its one error.
 //!
-//! **One with a `"""` string in it that's closed on a line below is read as a whole**
-//! ([`string_below`](super::string_below)), up to the end of its `}`'s line. That it isn't on one line is its
-//! mistake then.
-//!
-//! **One left open may end before that**, after its value, where the text around it goes on to its quote
+//! **One left open may end before that**, where the text around it goes on to its quote
 //! ([`hole_quote`](super::hole_quote)). Its `}` is missing there, and so that's what its error says
 //! (`S021`).
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Diagnostic, Edit,
+    Edit,
     messages::{S021, S046},
 };
 
 use crate::SyntaxKind;
 use crate::lexer::{Lexed, Mode, range_usize, ts};
 use crate::parser::Parser;
-use crate::parser::cursor::errors::{is_open_comment, text_of_comment};
+use crate::parser::cursor::errors::is_open_comment;
 use crate::parser::event::Event;
 
 /// How a hole ended.
@@ -43,39 +39,14 @@ pub(crate) enum HoleEnd {
     /// one, so its `}` never comes, and the tag goes on.
     TagGoesOn,
     /// Before its `}` for another reason: the file ended, or what stands there is of the text around
-    /// the hole: a closing tag, or [what follows its value](Parser::end_of_hole_left_open).
+    /// the hole: a closing tag, or [its quote](Parser::end_of_hole_left_open).
     Open,
 }
 
 /// Where the text the cursor could read ended before it entered a hole.
 #[derive(Debug, Clone, Copy)]
 #[must_use = "leaving the hole gives it back"]
-pub(crate) struct OuterEnd {
-    end: Option<usize>,
-    /// The hole ends before its line does.
-    within_line: bool,
-}
-
-/// A one-line hole open around the cursor.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct OpenHole {
-    /// Where its code starts.
-    pub(super) code: usize,
-    /// It's a one-line string's, read by the grammar: not an attribute's `@{ }`, a hole of a
-    /// `"""` string, or one in text that's skipped.
-    pub(super) in_string: bool,
-}
-
-/// Makes the comments before a token what they are in a hole, whose code ends with its line. `lexed` is
-/// that token, and `text` ends where the hole's line does.
-pub(super) fn end_comments_with_line(lexed: &mut Lexed, text: &str) {
-    leave_out_open_comment(lexed, text);
-    for error in &mut lexed.errors {
-        if takes_closing_quote(error, text) {
-            error.edit = None;
-        }
-    }
-}
+pub(crate) struct OuterEnd(Option<usize>);
 
 /// Leaves a comment that's open at the end of a hole's line out of `lexed`, the hole's end. The
 /// comment spans the line break, or the end of the file, and a comment that spans lines counts as a
@@ -83,30 +54,13 @@ pub(super) fn end_comments_with_line(lexed: &mut Lexed, text: &str) {
 /// it, and it's no unclosed comment of the file.
 ///
 /// A `/*` left open further up, which its tag or another `/*` ended, stays, with its error.
-fn leave_out_open_comment(lexed: &mut Lexed, text: &str) {
+pub(super) fn leave_out_open_comment(lexed: &mut Lexed, text: &str) {
     let last = lexed.errors.last();
     let is_open = last.is_some_and(|error| is_open_comment(error, text));
     if lexed.token.kind == SyntaxKind::EOF && is_open {
         lexed.trivia.pop();
         lexed.errors.pop();
     }
-}
-
-/// Whether `error` is about a comment as another language writes one, up to its line's end, that most
-/// likely took the quote that closes the text around the hole, as in `title="@{<b // c">`: a `"` is in
-/// it, and none follows the hole's `}` after it. Where it was meant to end is a guess then, and a
-/// `<!-- -->` around all of it would leave the text without its quote. `text` ends where the hole's
-/// line does.
-fn takes_closing_quote(error: &Diagnostic, text: &str) -> bool {
-    let Some(range) = text_of_comment(error) else {
-        return false;
-    };
-    let (written, after) = (&text[range], &text[usize::from(range.end())..]);
-    let quote_follows = || {
-        let next = after.split_once('"');
-        next.is_some_and(|(code, _)| code.contains('}'))
-    };
-    !written.starts_with("/*") && written.contains('"') && !quote_follows()
 }
 
 /// Where `quote` first stands in `text` with no `\` before it.
@@ -143,7 +97,7 @@ impl Parser<'_> {
         result
     }
 
-    /// [`Self::hole_before`] of a hole [left open](Self::end_of_hole_left_open) whose value ends before byte
+    /// [`Self::hole_before`] of a hole [left open](Self::end_of_hole_left_open) that ends before byte
     /// `end`. The missing `}` is its one error, which the caller reports.
     pub(crate) fn hole_left_open(&mut self, end: usize, code: impl FnOnce(&mut Self)) {
         let (start, before) = (self.offset, self.checkpoint());
@@ -151,45 +105,18 @@ impl Parser<'_> {
         self.cover_beside_comments(range_usize(start, self.offset), before);
     }
 
-    /// [`Self::one_line_hole`] of a one-line string, whose `}` may stand on a later line
-    /// ([`Self::late_hole_close`]).
-    pub(crate) fn string_hole<R>(&mut self, code: impl FnOnce(&mut Self) -> R) -> R {
-        self.one_line_hole(|p| {
-            if let Some(hole) = p.holes.last_mut() {
-                hole.in_string = true;
-            }
-            code(p)
-        })
-    }
-
     /// Enters a one-line hole, whose opening token was just read: the text ends before byte `end`, or
-    /// with the hole's line. For one that's closed [on a line below](super::string_below), that's the line
-    /// of its `}`.
+    /// with the hole's line.
     pub(crate) fn enter_hole(&mut self, end: Option<usize>) -> OuterEnd {
-        let own_end =
-            end.unwrap_or_else(|| match self.close_of_hole_below(self.offset, self.mode) {
-                Some(close) => self.end_of_line_at(close),
-                None => self.end_of_line().min(self.text_end()),
-            });
-        self.holes.push(OpenHole {
-            code: self.offset,
-            in_string: false,
-        });
-        let outer = OuterEnd {
-            end: self.hole_end,
-            within_line: end.is_some(),
-        };
+        let own_end = end.unwrap_or_else(|| self.end_of_line().min(self.text_end()));
+        let outer = OuterEnd(self.hole_end);
         self.end_text_at(Some(own_end));
         outer
     }
 
-    /// Leaves a hole, giving back the text around it. When that's another hole, it ends with the line that
-    /// the cursor came to, if that's further down than its own: a string inside it may have gone on below
-    /// ([`Self::skip_to_late_close`]).
+    /// Leaves a hole, giving back the text around it.
     pub(crate) fn leave_hole(&mut self, outer: OuterEnd) {
-        self.holes.pop();
-        let own_end = self.hole_end.filter(|_| !outer.within_line);
-        self.end_text_at(outer.end.map(|end| own_end.map_or(end, |own| own.max(end))));
+        self.end_text_at(outer.0);
     }
 
     /// Has the text end at byte `end`, or where the file does.
@@ -221,24 +148,10 @@ impl Parser<'_> {
         self.error_of_cut_hole(open, around);
     }
 
-    /// Reports the hole opened at `open`, in a text read in the mode `around`, whose `}` was read, when that
-    /// stands [on a line below](super::string_below).
-    pub(crate) fn report_hole_over_lines(&mut self, open: TextRange, around: Mode) {
-        if self
-            .close_of_hole_below(open.end().into(), around)
-            .is_some()
-        {
-            self.error_at(S046 {}, open);
-        }
-    }
-
     /// Records the error of the hole opened at `open`, which ended before its `}`: that this `}` is missing,
     /// or that it isn't on the hole's line.
     pub(super) fn error_of_cut_hole(&mut self, open: TextRange, around: Mode) {
-        if self
-            .end_of_hole_left_open(open.end().into(), around)
-            .is_some()
-        {
+        if self.end_of_hole_left_open(open.end().into()).is_some() {
             self.error_at(S021::Value {}, open);
             self.offer_hole_as_text(open, around);
         } else {
