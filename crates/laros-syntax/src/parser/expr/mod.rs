@@ -47,7 +47,6 @@ use crate::parser::expr::misplaced_assign::{at_declared, parse_declared, refuse_
 use crate::parser::expr::pratt::ReadExpr;
 use crate::parser::expr::steps::mend_step;
 use crate::parser::stmt::starts_statement_only;
-use crate::parser::type_scan::TypeNames;
 use crate::parser::{CompletedMarker, Nest, Parser, decls};
 
 pub(crate) use self::args::{parse_arg_list, parse_arg_list_inner};
@@ -304,9 +303,7 @@ fn at_value_by_its_name(p: &mut Parser<'_>) -> bool {
         return false;
     }
     // Past the type arguments of a call, as in `todos.map<Card>(…)`.
-    let after = p
-        .scan_type_args_lookahead(last + 1, TypeNames::Laros)
-        .unwrap_or(last + 1);
+    let after = p.scan_type_args_lookahead(last + 1).unwrap_or(last + 1);
     match p.nth(after) {
         SyntaxKind::QUESTION_DOT
         | SyntaxKind::REFUSED_PLUS_PLUS

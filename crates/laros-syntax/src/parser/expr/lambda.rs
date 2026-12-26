@@ -23,11 +23,10 @@ use crate::parser::expr::{
     parse_expr_or_target, record_map,
 };
 use crate::parser::foreign::{
-    Pair, Place, join_type_errors, pair_at, parse_type_in_a_mistake, refuse_colon_of_assignment,
-    type_at,
+    Pair, Place, TypeNames, join_type_errors, pair_at, parse_type_in_a_mistake,
+    refuse_colon_of_assignment, type_at, type_in_code_at,
 };
 use crate::parser::stmt::{StmtList, at_assignment, in_function};
-use crate::parser::type_scan::TypeNames;
 use crate::parser::{Checkpoint, CompletedMarker, Missing, Parser, decls, note, parts, quoted};
 
 /// How the parameters of a lambda are written.
@@ -227,7 +226,7 @@ fn is_param_name(p: &mut Parser<'_>, n: usize) -> bool {
 /// (`string[]`, `User | null`, `int`), or after the `void` there: the parameter's own reading
 /// reports what's wrong with it.
 fn after_type(p: &mut Parser<'_>, n: usize) -> Option<usize> {
-    type_at(p, n, TypeNames::Foreign).map(|ty| ty.end)
+    type_in_code_at(p, n).map(|ty| ty.end)
 }
 
 /// Whether a token of `kind` may be all or part of a simple value, in no mode but code's.

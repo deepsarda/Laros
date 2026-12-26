@@ -5,9 +5,8 @@
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::foreign::names::{holds_anything, laros_name_of};
-use crate::parser::foreign::type_at::{Form, TypeAt, type_at, type_in_code_at, whole_type_at};
+use crate::parser::foreign::type_at::{TypeAt, TypeNames, type_behind_at, type_in_code_at};
 use crate::parser::stmt::{ValueSite, ends_line};
-use crate::parser::type_scan::{LtBelow, TypeNames};
 
 /// How many words before a type or a name are read with them.
 const MOST_WORDS: usize = 4;
@@ -75,7 +74,7 @@ pub(crate) enum After {
     ColonValue,
     /// `: Type`, or `?: Type`, or Go's type with nothing before it.
     Type(TypeAt),
-    /// A `:` and what starts a type, and has a mistake of its own.
+    /// A `:` and a `(` that starts no type which can be read ahead.
     BrokenType,
     /// Nothing: the line ends.
     End,
@@ -92,8 +91,6 @@ pub(crate) struct Pair {
     /// How many words stand first.
     pub(crate) words: usize,
     pub(crate) ty: Option<TypeAt>,
-    /// How many modifiers stand after the type.
-    pub(crate) late: usize,
     pub(crate) name: usize,
     pub(crate) after: After,
 }
@@ -108,12 +105,8 @@ impl Pair {
 
     /// Every word that says how the value is kept, in the order written.
     pub(crate) fn modifiers(self, p: &mut Parser<'_>) -> Vec<Word> {
-        if !matches!(self.place, Place::Value(_)) {
-            return Vec::new();
-        }
-        (self.start..self.start + self.words)
-            .chain(self.name - self.late..self.name)
-            .filter_map(|n| word_at(p, n, self.place))
+        (0..self.words)
+            .filter_map(|n| self.word(p, n))
             .filter(|word| !matches!(word, Word::Declares | Word::Unknown))
             .collect()
     }
@@ -123,7 +116,6 @@ impl Pair {
     pub(crate) fn is_in_order(self, p: &mut Parser<'_>) -> bool {
         let modifiers = self.modifiers(p);
         self.ty.is_some()
-            && self.late == 0
             && modifiers.len() == self.words
             && go_together(&modifiers)
             && !matches!(
@@ -159,52 +151,30 @@ pub(super) const fn go_together(modifiers: &[Word]) -> bool {
 pub(crate) fn pair_at(p: &mut Parser<'_>, start: usize, place: Place) -> Option<Pair> {
     let mut words = 0;
     loop {
-        let at = start + words;
         if let Some(pair) = typed_at(p, start, words, place) {
             return Some(pair);
         }
-        if word_at(p, at, place).is_none() {
-            // The last word is what's declared.
-            words = words.checked_sub(1)?;
-            break;
-        }
-        if words == MOST_WORDS || p.nth_break_before(at + 1) {
+        if word_at(p, start + words, place).is_none() {
             break;
         }
         words += 1;
+        if words > MOST_WORDS || p.nth_break_before(start + words) {
+            break;
+        }
     }
-    let (words, ty, name) = match place {
-        Place::Value(_) => {
-            // Two words that say nothing are the declaration's, however many follow, unless one after
-            // them declares a value: `private const n = 1`.
-            if words > 1 && word_at(p, start, place) == Some(Word::Unknown) {
-                let declares =
-                    (1..words).find(|&n| word_at(p, start + n, place) == Some(Word::Declares));
-                words = declares
-                    .map(|n| n + 1)
-                    .filter(|&n| p.nth(start + n + 1) == SyntaxKind::EQ)
-                    .unwrap_or(1);
-            }
-            (words, None, start + words)
-        }
-        Place::AfterWord | Place::WithDefault(_) | Place::Alone => {
-            let declares = (0..words).find(|&n| is_declaring_word(p, start + n))?;
-            let at = start + declares + 1;
-            // `const foo a`.
-            let ty = type_at(p, at, TypeNames::Any)
-                .filter(|ty| ty.end <= start + words && p.nth(ty.end) == SyntaxKind::NAME);
-            (declares + 1, ty, ty.map_or(at, |ty| ty.end))
-        }
-    };
-    if words == 0 || p.nth(name) != SyntaxKind::NAME {
+    // The last word is what's declared.
+    let words = words.checked_sub(1).filter(|&words| words > 0)?;
+    let name = start + words;
+    let is_told =
+        matches!(place, Place::Value(_)) || word_at(p, start, place) == Some(Word::Declares);
+    if !is_told || p.nth(name) != SyntaxKind::NAME {
         return None;
     }
     Some(Pair {
         place,
         start,
         words,
-        ty,
-        late: 0,
+        ty: None,
         name,
         after: after_name(p, name + 1, place),
     })
@@ -219,128 +189,39 @@ fn typed_at(p: &mut Parser<'_>, start: usize, words: usize, place: Place) -> Opt
         start,
         words,
         ty: None,
-        late: 0,
         name: at,
         after: After::Other,
     };
     if p.nth(at) == SyntaxKind::NAME {
         pair.after = after_name(p, at + 1, place);
-        if matches!(
-            pair.after,
-            After::Type(_) | After::ColonValue | After::BrokenType
-        ) {
+        // The name in `let X = 3` could be a type's.
+        let is_name = match pair.after {
+            After::Type(_) | After::ColonValue | After::BrokenType => true,
+            After::Value => words > 0,
+            After::End => words > 0 && word_at(p, start, place) == Some(Word::Declares),
+            After::Other => false,
+        };
+        if is_name {
             return Some(pair);
         }
     }
-    let ty = type_before_name(p, start, words, place)?;
-    if is_name_instead(p, start, words, ty, place) {
-        return (words > 0).then_some(pair);
-    }
-    if matches!(place, Place::Value(_)) {
-        while is_late_word(p, ty.end + pair.late, place) {
-            pair.late += 1;
-        }
-    }
-    pair.ty = Some(ty);
-    pair.name = ty.end + pair.late;
-    pair.after = after_name(p, pair.name + 1, place);
-    let named = p.nth(pair.name) == SyntaxKind::NAME
-        && (!p.nth_break_before(pair.name) || p.in_list_or_parens());
-    // A capital is another mistake in a value's name, once the rest tells a declaration without it.
-    let is_value = matches!(place, Place::Value(_))
-        && is_uppercase(p, pair.name)
-        && matches!(pair.after, After::End | After::Other);
-    let told = !is_value || is_declaring_word(p, start) || ty.is_refused();
-    (named && told).then_some(pair)
-}
-
-/// The type after `words` words from lookahead token `start`, where a name may follow it.
-fn type_before_name(
-    p: &mut Parser<'_>,
-    start: usize,
-    words: usize,
-    place: Place,
-) -> Option<TypeAt> {
-    let at = start + words;
-    if place.is_alone() {
-        return type_at(p, at, TypeNames::Foreign);
-    }
     let ty = type_in_code_at(p, at)?;
-    let Place::Value(_) = place else {
-        return Some(ty);
-    };
-    // A `(` after a name calls it.
-    if words > 0
-        && p.nth(at) == SyntaxKind::L_PAREN
-        && word_at(p, at - 1, place) == Some(Word::Unknown)
-    {
-        return None;
-    }
-    let is_word = ty.starts_lowercase(p);
-    // The first of `long long a` is a word before the type.
-    if is_word
-        && ty.end == at + 1
-        && p.nth(at + 1) == SyntaxKind::NAME
-        && p.nth(at + 2) == SyntaxKind::NAME
-        && !p.nth_break_before(at + 2)
-    {
-        return None;
-    }
-    // `any word` may be a line's first two.
-    let may_be_text = words == 0 && ty.end == at + 1 && holds_anything(p.nth_text(at));
-    if ty.may_start_a_value(p) || may_be_text {
-        let one_mark = p.nth(ty.end - 1) == SyntaxKind::QUESTION;
-        let is_told = p.nth(ty.end) == SyntaxKind::NAME
-            && match p.nth(ty.end + 1) {
-                SyntaxKind::EQ => true,
-                SyntaxKind::COMMA => one_mark,
-                _ => one_mark && ends_line(p, ty.end + 1),
-            };
-        if !is_told {
+    let is_value = matches!(place, Place::Value(_));
+    // `any word` may be a line's first two, and `short ? a : b` a value.
+    let may_be_text = words == 0 && holds_anything(p.nth_text(at));
+    if is_value && (may_be_text || ty.may_start_a_value(p)) {
+        let after = ty.end + 1;
+        let ends = p.nth(ty.end - 1) == SyntaxKind::QUESTION && ends_line(p, after);
+        if p.nth(after) != SyntaxKind::EQ && !ends {
             return None;
         }
     }
-    ty.is_in_one_statement(p).then_some(ty)
-}
-
-/// Whether the type `ty`, after `words` words, is the declaration's name: `X` in `let X = 3`, and
-/// `Item` in `const Item of items`.
-fn is_name_instead(
-    p: &mut Parser<'_>,
-    start: usize,
-    words: usize,
-    ty: TypeAt,
-    place: Place,
-) -> bool {
-    if ty.end != ty.start + 1 || p.nth(ty.start) != SyntaxKind::NAME {
-        return false;
-    }
-    if !matches!(place, Place::Value(_)) {
-        return (0..words).any(|n| is_declaring_word(p, start + n))
-            && p.nth(ty.end) != SyntaxKind::NAME;
-    }
-    match p.nth(ty.end) {
-        SyntaxKind::COLON => true,
-        SyntaxKind::EQ => words > 0,
-        _ => word_at(p, start, place) == Some(Word::Declares) && ends_line(p, ty.end),
-    }
-}
-
-/// Whether the word at lookahead token `n`, after a declaration's type, is a modifier out of its
-/// place. All but `mut` are names too, as in `number derived = 1`, so the name stands after it on
-/// its line: `number derived g = 1`.
-fn is_late_word(p: &mut Parser<'_>, n: usize, place: Place) -> bool {
-    if p.nth_break_before(n) && !p.in_list_or_parens() {
-        return false; // it starts the next statement
-    }
-    match word_at(p, n, place) {
-        Some(Word::Mut) => true,
-        Some(Word::Url | Word::Local | Word::Derived | Word::Source) => {
-            matches!(p.nth(n + 1), SyntaxKind::NAME | SyntaxKind::KW_MUT)
-                && !p.nth_break_before(n + 1)
-        }
-        _ => false,
-    }
+    pair.ty = Some(ty);
+    pair.name = ty.end;
+    pair.after = after_name(p, ty.end + 1, place);
+    let is_named =
+        p.nth(ty.end) == SyntaxKind::NAME && (!p.nth_break_before(ty.end) || p.in_list_or_parens());
+    is_named.then_some(pair)
 }
 
 fn is_uppercase(p: &mut Parser<'_>, n: usize) -> bool {
@@ -363,25 +244,18 @@ fn after_name(p: &mut Parser<'_>, n: usize, place: Place) -> After {
         let alone = place.is_alone().then(|| type_alone_at(p, n)).flatten();
         return alone.map_or(After::Other, After::Type);
     }
-    if p.nth(ty) == SyntaxKind::EQ && !optional && (is_value || place.is_alone()) {
+    if p.nth(ty) == SyntaxKind::EQ && !optional {
         return After::ColonValue;
     }
     // Any name is a type after a `:` where only a type can be.
-    let names = match place {
-        Place::WithDefault(_) | Place::Alone => TypeNames::Any,
-        Place::Value(_) | Place::AfterWord => TypeNames::Foreign,
-    };
-    let lt_below = if is_value {
-        LtBelow::Element
+    let names = if place.is_alone() {
+        TypeNames::Any
     } else {
-        LtBelow::TypeArgs
+        TypeNames::Known
     };
-    match whole_type_at(p, ty, names, lt_below) {
-        Some(ty) if is_value && ty.form != Form::Untold && !ty.is_in_one_statement(p) => {
-            After::Other
-        }
+    match type_behind_at(p, ty, names) {
         Some(ty) => After::Type(ty),
-        None if place.is_alone() && starts_type(p.nth(ty)) => After::BrokenType,
+        None if place.is_alone() && p.nth(ty) == SyntaxKind::L_PAREN => After::BrokenType,
         None => After::Other,
     }
 }
@@ -398,25 +272,13 @@ fn type_alone_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt> {
     if !is_name || p.nth_break_before(n) || opens {
         return None;
     }
-    let ty = whole_type_at(p, n, TypeNames::Foreign, LtBelow::TypeArgs)?;
+    let ty = type_behind_at(p, n, TypeNames::Known)?;
     let ends = ends_line(p, ty.end)
         || matches!(
             p.nth(ty.end),
             SyntaxKind::COMMA | SyntaxKind::R_PAREN | SyntaxKind::EQ
         );
     ends.then_some(ty)
-}
-
-const fn starts_type(kind: SyntaxKind) -> bool {
-    matches!(
-        kind,
-        SyntaxKind::NAME
-            | SyntaxKind::KW_STRING
-            | SyntaxKind::KW_NUMBER
-            | SyntaxKind::KW_BOOLEAN
-            | SyntaxKind::KW_NEVER
-            | SyntaxKind::L_PAREN
-    )
 }
 
 /// The word at lookahead token `n`, if one may stand before a type and a name in `place`.

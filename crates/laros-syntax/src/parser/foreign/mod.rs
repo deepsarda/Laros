@@ -34,7 +34,8 @@ pub(crate) use self::read::{
     void_before_name_at,
 };
 pub(crate) use self::type_at::{
-    Form, TypeAt, is_foreign_word, tokens_range, type_at, type_in_code_at, whole_type_at,
+    Form, TypeAt, TypeNames, is_foreign_word, tokens_range, type_at, type_behind_at,
+    type_in_code_at,
 };
 pub(crate) use self::types_behind::{
     ReturnType, join_type_errors, join_type_errors_of_function, report_no_return_type,

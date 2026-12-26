@@ -4,7 +4,7 @@
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{code_at, is_tag_after_lt};
-use crate::parser::type_scan::TypeNames;
+use crate::parser::foreign::type_in_code_at;
 use crate::parser::{Nest, Parser, decls, expr, stmt};
 
 impl Parser<'_> {
@@ -137,23 +137,22 @@ impl Parser<'_> {
         if self.nth(1) == SyntaxKind::GT {
             return self.nth(2) == SyntaxKind::L_PAREN;
         }
-        if let Some(after_gt) = self.scan_type_args_lookahead(0, TypeNames::Laros) {
+        if let Some(after_gt) = self.scan_type_args_lookahead(0) {
             return self.nth(after_gt) == SyntaxKind::L_PAREN;
         }
-        let Some(after_gt) = self.scan_type_args_lookahead(0, TypeNames::Foreign) else {
-            return false;
-        };
-        let compares = self.nth(2) == SyntaxKind::COMMA
-            && (1..after_gt - 1).all(|n| {
-                matches!(
-                    self.nth(n),
-                    SyntaxKind::NAME | SyntaxKind::DOT | SyntaxKind::COMMA
-                )
-            });
-        self.nth(after_gt) == SyntaxKind::L_PAREN
-            && !self.blank_before_current()
-            && self.nth_is_contiguous_with_prev(after_gt)
-            && !compares
+        let (mut at, mut may_compare) = (1, true);
+        while let Some(ty) = type_in_code_at(self, at) {
+            may_compare &= ty.starts_lowercase(self);
+            if self.nth(ty.end) != SyntaxKind::COMMA {
+                return self.nth(ty.end) == SyntaxKind::GT
+                    && self.nth(ty.end + 1) == SyntaxKind::L_PAREN
+                    && !self.blank_before_current()
+                    && self.nth_is_contiguous_with_prev(ty.end + 1)
+                    && !(may_compare && at > 1);
+            }
+            at = ty.end + 1;
+        }
+        false
     }
 
     /// Lookahead: `Type lowercase_name` at index 0 on the same line (starts a `ValueDecl` or

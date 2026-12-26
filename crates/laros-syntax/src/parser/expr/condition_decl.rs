@@ -6,8 +6,7 @@ use laros_diagnostics::{Message, messages::S176};
 
 use crate::SyntaxKind;
 use crate::parser::expr::expect_expr_after;
-use crate::parser::foreign::{at_colon_eq, is_declaring_word, type_at};
-use crate::parser::type_scan::TypeNames;
+use crate::parser::foreign::{TypeNames, at_colon_eq, is_declaring_word, type_at};
 use crate::parser::{CompletedMarker, HeaderEnd, Parser, decls};
 
 /// Whether a variable is made at the cursor, where an operand of a condition starts: a type, a `mut` or a

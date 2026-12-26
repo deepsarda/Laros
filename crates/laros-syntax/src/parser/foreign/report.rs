@@ -80,11 +80,6 @@ fn report_word_before(p: &mut Parser<'_>, pair: Pair, n: usize) {
 /// gives back whether they do.
 fn report_modifiers(p: &mut Parser<'_>, pair: Pair) -> bool {
     let modifiers = pair.modifiers(p);
-    if pair.late > 0 {
-        let late = tokens_range(p, pair.name - pair.late, pair.name);
-        p.error_leftover_to_remove(late);
-        return true;
-    }
     if go_together(&modifiers) {
         return false;
     }

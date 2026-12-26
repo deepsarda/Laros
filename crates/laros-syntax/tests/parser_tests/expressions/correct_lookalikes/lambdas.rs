@@ -70,6 +70,7 @@ fn a_value_in_parentheses_is_no_lambdas_parameter() {
         "(a - b) > c",
         "(a) - b > c",
         "(High < low > b)",
+        "(Level.High < low > b)",
         "(a < b)",
         "((a))",
         "(a) ?? b",

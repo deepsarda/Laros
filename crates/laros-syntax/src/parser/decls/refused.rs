@@ -8,8 +8,7 @@ use crate::parser::decls::dispatch::{self, DeclWord};
 use crate::parser::decls::parse_name_def;
 use crate::parser::decls::strings::at_string;
 use crate::parser::decls::words_before::MOST_WORDS;
-use crate::parser::foreign::type_at;
-use crate::parser::type_scan::TypeNames;
+use crate::parser::foreign::type_in_code_at;
 
 /// Takes the declaration at the cursor through the name it declares, or an import's names, each a
 /// `NAME_DEF` straight in the error node around. Takes nothing where none stands.
@@ -43,7 +42,7 @@ fn declared_name(p: &mut Parser<'_>) -> Option<usize> {
             Some(DeclWord::Cookie | DeclWord::Metric) => n + 1,
             _ => n,
         };
-        if let Some(ty) = type_at(p, ty, TypeNames::Foreign)
+        if let Some(ty) = type_in_code_at(p, ty)
             && is_name_on_line(p, n, ty.end)
         {
             return Some(ty.end);

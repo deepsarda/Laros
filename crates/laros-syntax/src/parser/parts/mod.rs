@@ -21,7 +21,7 @@ pub(super) use self::ahead::{
     BracketScans, arrow_follows, at_param, at_value, end_of_brackets, end_of_short_braces,
     end_of_short_element, end_of_unit, opens_at, type_follows,
 };
-pub(super) use self::type_end::{arrow_after_type, end_of_type};
+pub(super) use self::type_end::{TYPE_PREFIXES, arrow_after_type, end_of_type};
 
 /// What each name in the parts is in the tree.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

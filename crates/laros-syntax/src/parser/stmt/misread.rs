@@ -60,9 +60,10 @@ fn stands_without_value(p: &mut Parser<'_>, pair: Pair, list: StmtList) -> bool 
     }
     if list == StmtList::UiBody {
         // `let me know` is text, as `local news` and `short story` are.
+        let is_word = pair.ty.is_some_and(|ty| ty.is_word_for_type(p));
         let of_language = pair.ty.is_some_and(|ty| {
             // `Tom & Jerry run` is text too.
-            (matches!(ty.form, Form::TypeScript | Form::Void) && !ty.is_joined(p))
+            (ty.form != Form::Laros && !is_word && !ty.is_joined(p))
                 || matches!(
                     p.nth(ty.start),
                     SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
@@ -72,8 +73,7 @@ fn stands_without_value(p: &mut Parser<'_>, pair: Pair, list: StmtList) -> bool 
         let goes_on = p.nth(pair.name + 1) == SyntaxKind::COMMA
             && (pair.ty.is_some() || several::has_names_alone(p, pair.name));
         // `int a` and `int a, b` are none, and `int a b` and `int a.` are.
-        let is_word = pair.words == 0 && pair.ty.is_some_and(|ty| ty.is_word_for_type(p));
-        return (is_word && several::has_names_alone(p, pair.name))
+        return (is_word && pair.words == 0 && several::has_names_alone(p, pair.name))
             || ((ends || goes_on) && (of_language || is_told_by_words(p, pair)));
     }
     if list == StmtList::Insertion && is_two_words(p, pair) {
@@ -87,7 +87,6 @@ fn stands_without_value(p: &mut Parser<'_>, pair: Pair, list: StmtList) -> bool 
     match pair.ty {
         Some(ty) => {
             pair.words > 0
-                || pair.late > 0
                 || (ty.form != Form::Laros && ends)
                 || (ty.is_word_for_type(p) && goes_on_as_words)
         }
@@ -122,9 +121,9 @@ pub(super) fn parse_misread(p: &mut Parser<'_>, pair: Pair, site: ValueSite) -> 
     SyntaxKind::VALUE_DECL
 }
 
-/// Whether `pair` is only two words that say nothing, like `hello there`.
+/// Whether `pair` is only words that say nothing, like `hello there`.
 fn is_two_words(p: &mut Parser<'_>, pair: Pair) -> bool {
-    pair.words == 1
+    pair.words > 0
         && pair.ty.is_none()
         && matches!(pair.after, After::End | After::Other)
         && pair.word(p, 0) == Some(Word::Unknown)

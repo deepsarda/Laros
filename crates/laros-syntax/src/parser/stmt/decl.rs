@@ -9,7 +9,7 @@ use laros_diagnostics::{
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
-use crate::parser::foreign::{at_colon_eq, type_in_code_at};
+use crate::parser::foreign::at_colon_eq;
 use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::contextual::at_declared_type;
 use crate::parser::stmt::contextual_stmt_at;
@@ -66,7 +66,7 @@ pub(super) fn at_misnamed_constant(p: &mut Parser<'_>) -> bool {
         p.current(),
         SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
     );
-    let Some(name) = name_after_type(p) else {
+    let Some(name) = p.scan_type_lookahead(0) else {
         return false;
     };
     if p.nth_break_before(name) || !(of_language || p.nth(name + 1) == SyntaxKind::EQ) {
@@ -80,13 +80,6 @@ pub(super) fn at_misnamed_constant(p: &mut Parser<'_>) -> bool {
         SyntaxKind::EOF => false,
         _ => text.starts_with(|c: char| c.is_ascii_digit()),
     }
-}
-
-/// Where the name goes after the type at the cursor, unless only another language writes it.
-fn name_after_type(p: &mut Parser<'_>) -> Option<usize> {
-    type_in_code_at(p, 0)
-        .filter(|ty| !ty.is_refused())
-        .map(|ty| ty.end)
 }
 
 /// Takes a body's value modifier, when one stands here, and returns its words, with a space after

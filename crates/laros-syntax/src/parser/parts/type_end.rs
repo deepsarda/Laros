@@ -19,7 +19,7 @@ pub(in crate::parser) struct TypeEnd {
 }
 
 /// The words that stand before a type and are part of it.
-const PREFIXES: &[&str] = &[
+pub(in crate::parser) const TYPE_PREFIXES: &[&str] = &[
     "abstract", "asserts", "infer", "keyof", "new", "readonly", "typeof", "unique",
 ];
 
@@ -45,7 +45,7 @@ pub(in crate::parser) fn end_of_type(p: &mut Parser<'_>, at: usize) -> TypeEnd {
         let Some(end) = end else {
             break;
         };
-        let is_prefix = PREFIXES.contains(&&p.text()[next.start..next.end]);
+        let is_prefix = TYPE_PREFIXES.contains(&&p.text()[next.start..next.end]);
         before = if is_prefix {
             SyntaxKind::COLON
         } else {

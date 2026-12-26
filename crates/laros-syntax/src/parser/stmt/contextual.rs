@@ -85,11 +85,7 @@ pub(super) fn at_declared_type(p: &mut Parser<'_>, n: usize) -> bool {
             && !p.nth_break_before(ty.end)
             && (p.nth(ty.end + 1) == SyntaxKind::EQ || ends_line(p, ty.end + 1));
     }
-    match ty.form {
-        Form::Laros => true,
-        Form::Inside => !ty.starts_lowercase(p),
-        Form::TypeScript | Form::Untold | Form::Void => false,
-    }
+    ty.form == Form::Laros || (ty.form != Form::Void && !ty.starts_lowercase(p))
 }
 
 /// Whether a declaration starts at lookahead token `n` with a word before its type, as in

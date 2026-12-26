@@ -22,10 +22,9 @@ use crate::parser::decls::{
     nameless, parse_name_ref, parse_return_type, parse_type_node, value_as_body,
 };
 use crate::parser::foreign::{
-    ReturnType, Takes, join_type_errors_of_function, parse_type_in_a_mistake,
-    report_no_return_type, report_return_type_behind, tokens_range, whole_type_at,
+    ReturnType, Takes, TypeNames, join_type_errors_of_function, parse_type_in_a_mistake,
+    report_no_return_type, report_return_type_behind, tokens_range, type_behind_at,
 };
-use crate::parser::type_scan::{LtBelow, TypeNames};
 use crate::parser::{Missing, Parser, stmt};
 
 /// A function from its `function`, read into the node open around it.
@@ -138,7 +137,7 @@ fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) -> ReturnType {
     {
         return ReturnType::Nowhere;
     }
-    let Some(ty) = whole_type_at(p, sign, TypeNames::Any, LtBelow::TypeArgs) else {
+    let Some(ty) = type_behind_at(p, sign, TypeNames::Any) else {
         return ReturnType::Nowhere;
     };
     let written = tokens_range(p, 0, sign);

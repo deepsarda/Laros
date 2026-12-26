@@ -53,14 +53,15 @@ fn a_comparison_has_no_error_as_a_condition() {
     assert_correct(&COMPARISONS, &conditions);
 }
 
-/// The spec's examples of two arguments that could be one call with type arguments, and the calls that
-/// are.
+/// The spec's examples of two arguments that could be one call with type arguments, two whose names are
+/// types in other languages, and the calls that are.
 #[test]
 fn the_trees_of_two_comparisons_as_arguments_and_of_type_arguments() {
     let input = concat!(
         "both(a < b, c > (d))\n",
         "both((a < Low), High > (d))\n",
         "both(A < b, C > (d))\n",
+        "x = f(a<int, int>(b), c<num, d>(e))\n",
         "x = [a < b, c > d]\n",
         "firstN<number>(scores, count: 3)\n",
         "x = http.get<Rate>(url)\n",

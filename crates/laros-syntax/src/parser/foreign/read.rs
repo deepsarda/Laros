@@ -8,9 +8,8 @@ use crate::SyntaxKind;
 use crate::parser::foreign::names::is_foreign_type_name;
 use crate::parser::foreign::pair::{After, Pair, Place, Word, is_declaring_word};
 use crate::parser::foreign::report::{report_pair, report_void};
-use crate::parser::foreign::type_at::{Form, TypeAt, type_at, whole_type_at};
+use crate::parser::foreign::type_at::{Form, TypeAt, TypeNames, type_behind_at, type_in_code_at};
 use crate::parser::stmt::ValueSite;
-use crate::parser::type_scan::{LtBelow, TypeNames};
 use crate::parser::{CompletedMarker, Parser, decls};
 
 /// Reads the `pair` at the cursor, which is out of Laros's order or has words of another
@@ -27,9 +26,6 @@ pub(crate) fn parse_pair(p: &mut Parser<'_>, pair: Pair) {
     }
     if let Some(ty) = pair.ty {
         parse_type_of_pair(p, ty.at_cursor());
-    }
-    for _ in 0..pair.late {
-        words.bump(p);
     }
     decls::parse_name_def(p);
     if matches!(
@@ -130,7 +126,7 @@ fn parse_type_of_pair(p: &mut Parser<'_>, ty: TypeAt) {
 /// Reads the type at the cursor, which is part of a mistake whose error is about more than it. One
 /// with a mistake of its own has that one's error.
 pub(crate) fn parse_type_in_a_mistake(p: &mut Parser<'_>) {
-    match whole_type_at(p, 0, TypeNames::Any, LtBelow::TypeArgs) {
+    match type_behind_at(p, 0, TypeNames::Any) {
         Some(ty) => parse_type_of_pair(p, ty),
         None => {
             let _ = decls::parse_type_node(p);
@@ -151,7 +147,7 @@ pub(crate) fn void_before_name_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt
     if p.nth(n) != SyntaxKind::KW_VOID {
         return None;
     }
-    type_at(p, n, TypeNames::Foreign)
+    type_in_code_at(p, n)
         .filter(|ty| p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end))
 }
 
@@ -177,10 +173,9 @@ fn parse_as_error(p: &mut Parser<'_>, ty: TypeAt) -> CompletedMarker {
         ) {
             p.skip_construct();
         } else {
-            let may_be_refused = ty.form == Form::Untold || p.at(SyntaxKind::REFUSED_BIT_AND);
             let token = p.checkpoint();
             p.bump();
-            if may_be_refused && p.found_mistake_since(token) {
+            if p.found_mistake_since(token) {
                 p.cover_since(token); // the `&` of `Foo & Bar`
             }
         }

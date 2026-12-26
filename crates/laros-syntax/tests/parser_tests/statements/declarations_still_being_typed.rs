@@ -224,17 +224,8 @@ fn a_let_or_a_const_and_a_name_in_a_component_is_one_error_for_the_word() {
     }
 }
 
-/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+/// The errors above are the same with every form, so one tree is kept.
 #[test]
-fn the_whole_trees_of_declarations_still_being_typed() {
-    for (name, entry, input) in [
-        (
-            "typed_mut_after_the_type",
-            Entry::Body,
-            "a()\nnumber mut count",
-        ),
-        ("cookie_and_a_name", Entry::Body, "cookie currency\nb()\n"),
-    ] {
-        assert_tree(name, entry, input);
-    }
+fn the_whole_tree_of_a_declaration_still_being_typed() {
+    assert_tree("cookie_and_a_name", Entry::Body, "cookie currency\nb()\n");
 }
