@@ -4,11 +4,7 @@
 //! so the words are text a body's top level can't hold. A line that starts with one after a value
 //! continues it.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S021, S149},
-    words::Place,
-};
+use laros_diagnostics::{NoteId, messages::S021, words::Place};
 
 use super::tag_names::no_name_at_all;
 use crate::recovery::{text_behind_an_element, text_in_code, text_with_no_fix};
@@ -75,15 +71,7 @@ fn the_trees_of_an_operators_word_below_an_element_and_below_a_value() {
         &[
             text_behind_an_element(input, "<b>Hello</b> and welcome", "and welcome"),
             text_in_code(input, "in the list"),
-            diag(
-                S149 {
-                    word: "and",
-                    fix: NoteId::WriteInstead.with(["&&"]),
-                },
-                at(input, "and", 1),
-                "and",
-            )
-            .safe("&&"),
+            of_word("and", Place::Between, at(input, "and", 1)),
         ],
     );
 }

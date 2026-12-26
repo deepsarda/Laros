@@ -362,18 +362,17 @@ const BROKEN: &[Broken] = &[
         Code::S020,
         "stmt Assign, a, Match, b, pat Missing, c",
     ),
-    // It's read as the `!(b is C)` that its error says to write.
     (
         "a = b is not C",
-        Code::S149,
-        "stmt Assign, a, Unary, Is, b, type C",
+        Code::S159,
+        "stmt Assign, a, Is, b, type C",
+    ),
+    (
+        "a = b is null",
+        Code::F008,
+        "stmt Assign, a, Is, b, type Missing",
     ),
     ("a = b is C(d)", Code::S170, "stmt Assign, a, Is, b, type C"),
-    (
-        "a = b is not C(d)",
-        Code::S149,
-        "stmt Assign, a, Unary, Is, b, type C",
-    ),
     ("a = \"b @{}\"", Code::S065, "stmt Assign, a, Str, Missing"),
     (
         "a = match (b) { C( => d }",

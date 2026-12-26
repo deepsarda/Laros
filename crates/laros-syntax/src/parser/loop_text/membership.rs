@@ -90,35 +90,6 @@ pub(crate) fn header_in_laros(keyword: &str, written: Tokens<'_, '_>) -> Option<
     searches.or_else(|| Some(operators_in_laros(written)?.into()))
 }
 
-/// The condition that's true where `written` isn't, as Laros writes it. `None` where Laros may write a
-/// part of it some other way. `takes_not` tells whether a `!` straight before some code is of all of it,
-/// or needs parentheses around that code.
-pub(crate) fn opposite_in_laros(
-    written: Tokens<'_, '_>,
-    takes_not: impl Fn(&str) -> bool,
-) -> Option<InLaros> {
-    if let Some([_, opposite]) = both_ways_in_laros(written) {
-        return Some(opposite);
-    }
-    let laros = operators_in_laros(written)?;
-    // The opposite of `!a` is `a`, and that of `!(a == b)` is `a == b`. A `not` is of more than a `!`
-    // is: `not a == b` is `!(a == b)`.
-    let negated = written.after(&["!"]).or_else(|| written.after(&["not"]));
-    if let Some(negated) = negated {
-        let operand = operators_in_laros(negated)?;
-        if takes_not(&operand) || laros == format!("!({operand})") {
-            let bare = negated.inside("(", ")").unwrap_or(negated);
-            return Some(operators_in_laros(bare)?.into());
-        }
-    }
-    let opposite = if takes_not(&laros) {
-        format!("!{laros}")
-    } else {
-        format!("!({laros})")
-    };
-    Some(opposite.into())
-}
-
 /// The condition `written` and the one that's true where it isn't, as Laros writes them. `None` for one
 /// with [no test](is_test) that Laros has other words for, and where it may write a part some other way.
 pub(crate) fn both_ways_in_laros(written: Tokens<'_, '_>) -> Option<[InLaros; 2]> {

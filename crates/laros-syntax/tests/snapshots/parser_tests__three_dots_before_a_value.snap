@@ -1,0 +1,110 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (69 bytes, trailing-lf) ===
+x = [...a.b, 1]
+x = A { ...b, c: 1 }
+x = { ...a, "b": 1 }
+f(1, ...a)
+=== OUTPUT ===
+SOURCE_FILE@0..69
+  ASSIGN_STMT@0..15
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LIST_EXPR@4..15
+      L_BRACKET@4..5 "["
+      ERROR@5..11
+        PLACEHOLDER@5..8 "..."
+        FIELD_EXPR@8..11
+          PATH_EXPR@8..9
+            NAME@8..9 "a"
+          DOT@9..10 "."
+          NAME@10..11 "b"
+      COMMA@11..12 ","
+      WHITESPACE@12..13 " "
+      LITERAL_EXPR@13..14
+        NUMBER@13..14 "1"
+      R_BRACKET@14..15 "]"
+  NEWLINE@15..16 "\n"
+  ASSIGN_STMT@16..36
+    PATH_EXPR@16..17
+      NAME@16..17 "x"
+    WHITESPACE@17..18 " "
+    EQ@18..19 "="
+    WHITESPACE@19..20 " "
+    RECORD_EXPR@20..36
+      NAME_TYPE@20..21
+        NAME@20..21 "A"
+      WHITESPACE@21..22 " "
+      L_BRACE@22..23 "{"
+      WHITESPACE@23..24 " "
+      ERROR@24..28
+        PLACEHOLDER@24..27 "..."
+        PATH_EXPR@27..28
+          NAME@27..28 "b"
+      COMMA@28..29 ","
+      WHITESPACE@29..30 " "
+      RECORD_FIELD@30..34
+        NAME_REF@30..31
+          NAME@30..31 "c"
+        COLON@31..32 ":"
+        WHITESPACE@32..33 " "
+        LITERAL_EXPR@33..34
+          NUMBER@33..34 "1"
+      WHITESPACE@34..35 " "
+      R_BRACE@35..36 "}"
+  NEWLINE@36..37 "\n"
+  ASSIGN_STMT@37..57
+    PATH_EXPR@37..38
+      NAME@37..38 "x"
+    WHITESPACE@38..39 " "
+    EQ@39..40 "="
+    WHITESPACE@40..41 " "
+    MAP_EXPR@41..57
+      L_BRACE@41..42 "{"
+      WHITESPACE@42..43 " "
+      ERROR@43..47
+        PLACEHOLDER@43..46 "..."
+        PATH_EXPR@46..47
+          NAME@46..47 "a"
+      COMMA@47..48 ","
+      WHITESPACE@48..49 " "
+      MAP_ENTRY@49..55
+        STRING_EXPR@49..52
+          STRING_OPEN@49..50 "\""
+          STRING_TEXT@50..51 "b"
+          STRING_CLOSE@51..52 "\""
+        COLON@52..53 ":"
+        WHITESPACE@53..54 " "
+        LITERAL_EXPR@54..55
+          NUMBER@54..55 "1"
+      WHITESPACE@55..56 " "
+      R_BRACE@56..57 "}"
+  NEWLINE@57..58 "\n"
+  EXPR_STMT@58..68
+    CALL_EXPR@58..68
+      PATH_EXPR@58..59
+        NAME@58..59 "f"
+      ARG_LIST@59..68
+        L_PAREN@59..60 "("
+        ARG@60..61
+          LITERAL_EXPR@60..61
+            NUMBER@60..61 "1"
+        COMMA@61..62 ","
+        WHITESPACE@62..63 " "
+        ARG@63..67
+          ERROR@63..67
+            PLACEHOLDER@63..66 "..."
+            PATH_EXPR@66..67
+              NAME@66..67 "a"
+        R_PAREN@67..68 ")"
+  NEWLINE@68..69 "\n"
+=== DIAGNOSTICS ===
+list: ...@5..8 "..."
+record: ...@24..27 "..."
+record: ...@43..46 "..."
+call: ...@63..66 "..."

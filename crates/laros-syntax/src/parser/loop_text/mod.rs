@@ -16,7 +16,7 @@ mod tested_types;
 use laros_diagnostics::MessageLine;
 
 pub(super) use self::condition::{test_at, test_both_ways_at};
-pub(super) use self::membership::{InLaros, header_in_laros, holds_condition, opposite_in_laros};
+pub(super) use self::membership::{InLaros, header_in_laros, holds_condition};
 pub(super) use self::pieces::Tokens;
 
 /// The most characters of the person's own type or test that a message writes out: as many as

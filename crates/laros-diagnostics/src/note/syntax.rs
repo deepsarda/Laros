@@ -231,24 +231,6 @@ macro_rules! syntax_notes {
             /// `5 per 1`: a rate as it may be meant.
             GiveTheDurationAUnit => "Write the duration with its unit, like `«0»`.",
 
-            // What stands in place of a `...` in a file (`S068`): for code left out, and for
-            // JavaScript's spread, by where it's written, with the value it spreads.
-
-            /// Code left out.
-            RealCodeOrTodo => "Replace `...` with real code or `todo()`.",
-            /// `[...«0», x]`.
-            SpreadInList => "To join lists, write «0».appendedAll(more). To add one item, write «0».appended(item).",
-            /// `f(...«0»)`.
-            SpreadInCall => "Write each argument, or let the function take a list and pass «0».",
-            /// `{ ...«0», x: 1 }`.
-            SpreadInBraces => "To copy «0» with a change, use its `with`: «0».with(name: value) for a record, «0».with(key, value) for a map.",
-            /// `(...«0») => «0».length`.
-            SpreadInParameters => "Take a list instead, like: List<string> «0»",
-            /// `(...rest)`, in a list of parameters: `«0»` is the list that takes its place.
-            TakeAList => "Take a list instead, like: «0»",
-            /// Anywhere else.
-            SpreadElsewhere => "Write out what it stands for.",
-
             // What stands in place of a declaration as another language writes it (`S156`).
 
             /// `«0»`, what Laros has for it, and an example, `«1»`.
@@ -287,27 +269,12 @@ macro_rules! syntax_notes {
             /// a text.
             WriteTheIfOrInAText => "Write «0». In a text, write «1».",
 
-            // What stands in place of another language's word or operator (`S149`), and `«0»` in
-            // place of its statement (`S159`).
+            // What stands in place of code of another language.
 
-            /// `new`, before the class `«0»`; `«1»` is the `()` that it lacks, if it does, and what
-            /// goes on after that.
-            CallTheClassName => "Call the class's name: «0»«1».",
-            /// `typeof`, before the value `«0»`.
-            TestTheTypeWithIs => "To test the type of a value, use `is`, like: «0» is string",
-            /// `as` and its type, `«0»`.
-            NoCast => "Remove `«0»` where the value has that type. To test whether it does, use `is` or `match`.",
-            /// `not`, `and`, `or`, `instanceof`, `<>` and `?:`, where one of Laros's has the same meaning,
-            /// and `new`, before a class whose object Laros makes with the code `«0»`.
+            /// `«0»` is Laros's code for it.
             WriteInstead => "Write `«0»` instead.",
-            WriteItWithTheFieldsFor => "Write `«0»` instead, with the fields for `«1»` in it too, by their names.",
-            /// What's written once behind a value that would run once for each test in `«0»`, where
-            /// `value` stands for it.
-            NameAndWrite => "Give it a name first, like `value`, and write `«0»`.",
             /// What stands on an arm's line behind the one thing that it holds without braces.
             RemoveItOrPutAllInBraces => "Remove it, or put all the arm holds in braces, each statement on a line of its own.",
-            /// `new`, before the class `«0»`, which Laros needs nothing in place of.
-            WriteItWithout => "Write this code without `«0»`: Laros has none, and needs nothing in its place.",
             /// Code to write where it lacks its parentheses or its braces.
             WriteIt => "Write `«0»`.",
             /// The same, where `«0»` holds a call for another language's `in`: `«1»` is that call for
@@ -357,32 +324,7 @@ macro_rules! syntax_notes {
             WriteTypeWithTextForm => "An environment variable holds text, so write one type that has a text form, like `«0»`.",
             /// For a name with no type (`S103`).
             WriteItBeforeTheName => "Write it before the name, like `«0»`.",
-            /// For a declaration whose form in Laros the code doesn't tell (`S156`): `«0»` is what
-            /// Laros has for the function that gives its value.
-            UseInstead => "Use «0».",
-            /// `not`, before a test of more than one part, `«0»`.
-            NotInParens => "Write !(«0»).",
-            /// `is` before a value, or `is not` before `null`: the tested value `«0»`, `==` or `!=`,
-            /// and what it's compared with.
-            CompareInstead => "Write `«0» «1» «2»`.",
-            /// `is not`, between the tested value `«0»` and the type `«1»`.
-            NegateTheTest => "Write `!(«0» is «1»)`.",
-            /// `in`, before the literal `«0»`, whose method that searches it is `«1»`, and after the
-            /// value `«2»`.
-            TestTheLiteral => "Write «0».«1»(«2»).",
-            /// `not in`, between the same.
-            TestTheLiteralForNone => "Write !«0».«1»(«2»).",
-            /// `in`, before the list `«0»`, or before nothing, and after the value `«1»`.
-            TestWhatHasIt => "Write «0».has(«1»). In a text, write «0».includes(«1»).",
-            /// `not in`, between the same.
-            TestThatNoneHas => "Write !«0».has(«1»). In a text, write !«0».includes(«1»).",
-            /// `«0»`, where the code it's written into needs it whole.
-            InParentheses => "(«0»)",
-            /// `async`, before a lambda.
-            LambdaWithoutAsync => "Write the lambda without it: one that waits needs no word for it.",
 
-            /// `«0»` is what was meant.
-            WriteTheCode => "Write «0».",
             /// In a statement's place, where those go on over lines or have a mistake.
             WriteWithoutTheBraces => "Write what's in the braces without them.",
         }

@@ -7,14 +7,11 @@ use laros_diagnostics::{
 
 use crate::SyntaxKind;
 use crate::parser::expr::brace_scan::start_with_key;
-use crate::parser::expr::called_class::parse_class_of_object;
 use crate::parser::expr::misplaced_assign::{Named, parse_named_value};
-use crate::parser::expr::new_map::parse_indexed_entry;
 use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::shorthand::{Shorthand, at_name_alone};
 use crate::parser::expr::{
-    at_assign_op, at_expr_start, is_primary_start, parse_arg_list, parse_expr,
-    parse_value_or_target,
+    at_assign_op, at_expr_start, is_primary_start, parse_expr, parse_value_or_target,
 };
 use crate::parser::foreign::at_colon_eq;
 use crate::parser::lines::LineItems;
@@ -121,7 +118,7 @@ pub(super) fn parse_brace_expr(p: &mut Parser<'_>) -> CompletedMarker {
         if at_empty_braces(p) {
             p.bump(); // `{`
             if p.refused_placeholder_at(0) {
-                p.refuse_spread(NoteId::SpreadInBraces, None);
+                p.refuse_placeholder();
             } else {
                 p.eat_placeholder_item();
             }
@@ -174,7 +171,7 @@ fn parse_entries(
             }));
         } else {
             if p.spread_at(0) || (p.refused_placeholder_at(0) && p.nth(1) != SyntaxKind::COLON) {
-                p.refuse_spread(NoteId::SpreadInBraces, None);
+                p.refuse_placeholder();
             } else if at_keyword_as_field(p)
                 || (!is_map && (at_named_field(p) || (!fields.is_empty() && !at_map_key(p))))
             {
@@ -275,9 +272,6 @@ fn parse_record_field(p: &mut Parser<'_>) -> Option<Field> {
 
 /// `key: value`, one entry of a map literal.
 pub(super) fn parse_map_entry(p: &mut Parser<'_>) {
-    if parse_indexed_entry(p) {
-        return;
-    }
     let m = p.start();
     let before = p.checkpoint();
     let key = p.ctx().map_key(p.nest.len());
@@ -370,22 +364,10 @@ fn parse_braces(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
 
 /// `Type { name: value, … }`: fields are `Fields(FieldInit)`, each ended by `,`, `;` or a
 /// line break (Language specification → How to read this specification → Grammar notation; Language
-/// specification → Expressions → Grammar). `after_new` says whether a `new` stands before it.
-pub(super) fn parse_record_expr(p: &mut Parser<'_>, after_new: bool) -> CompletedMarker {
+/// specification → Expressions → Grammar).
+pub(super) fn parse_record_expr(p: &mut Parser<'_>) -> CompletedMarker {
     let m = p.start();
-    if after_new {
-        parse_class_of_object(p);
-    } else {
-        decls::parse_type(p);
-    }
-    // The `( )` of C#'s `new Todo() { … }`, which the error of its `new` leaves out.
-    if p.at(SyntaxKind::L_PAREN) {
-        let before = p.checkpoint();
-        let call = p.start();
-        parse_arg_list(p);
-        call.complete(p, SyntaxKind::ERROR);
-        p.leave_out_of_advice(before);
-    }
+    decls::parse_type(p);
     parse_record_fields(p, m)
 }
 
@@ -404,7 +386,7 @@ pub(super) fn parse_record_fields(p: &mut Parser<'_>, record: Marker) -> Complet
                 return;
             }
             if p.spread_at(0) {
-                p.refuse_spread(NoteId::SpreadInBraces, None);
+                p.refuse_placeholder();
             } else {
                 parse_record_field(p);
             }

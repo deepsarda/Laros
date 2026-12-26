@@ -154,7 +154,7 @@ S067.block-behind-a-call: A function can't take a block like this
     - Give it the block as a lambda, as the last thing between its parentheses, for example: `retry(3, () => { save() })`.
     - If you meant a word of Laros that takes a block, like `if` or `every`, check its spelling.
 S068: `...` isn't valid Laros code
-    - «fix»
+    - Replace `...` with real code or `todo()`.
 S071.between-cases: The cases of a `match` don't have commas between them
     - Take the commas out, and put each case on a line of its own. On one line, write a `;` between them.
 S071.several-cases: Laros puts a `|` between cases, not a comma
@@ -231,8 +231,6 @@ S083.wrong-way-round: `</«outer»>` comes too early, because the `<«name»>` i
     - Swap `</«outer»>` and `</«name»>`. The tag that starts last ends first.
 S085: `«name»` has no starting value
     - Give it one: write `= value` after `«name»`.
-S086: `??` and `«sign»` can't be mixed without parentheses: «code» could mean two things
-    - Write «left», or «right».
 S087: a value is missing: `«word»` tests a value, and there's none here
     - Write the value between the parentheses, like `«word» (status)`.
 S088: a value is missing: an `if` gives a value, and there's none after its condition
@@ -256,8 +254,6 @@ S094.loop: A `for` doesn't give you a value
     - To work something out in a loop, put the `for` on the lines above, and use its result here.
 S095: `«name»` is a word that Laros uses itself, so nothing else can have that name
     - Choose another one, for example: `«name»Result`.
-S096: a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
-    - Write a lambda, like () => { … }, with a type before each parameter.
 S097.title: A `head` only holds fields, and lines with `meta(…)` or `link(…)`
     - To set the title, write `title: "Home"`.
 S097.description: A `head` only holds fields, and lines with `meta(…)` or `link(…)`
@@ -393,8 +389,6 @@ S147.return: A `return` in a case needs braces
     - To give back what the whole `match` gives you, write the `return` in front of it, for example: `return match (count) { 1 => "one"; _ => "many" }`.
 S148: this `«close»` is one too many
     - Remove it.
-S149: Laros has no `«word»`
-    - «fix»
 S150: `«found»` isn't a type, and a declaration starts with its type
     - Write it like `«example»`.
 S151: a value can't be declared with `«word»`
@@ -428,6 +422,7 @@ S160.test-name: You can't insert a value into the name of a test, because Laros 
     - Write it out in full, for example: `test "adds two numbers"`.
 S170: `is` only checks the type or the case, so nothing can follow it in parentheses
     - To check only which case it is, leave the parentheses out, for example: `shape is Circle`.
+      laros fix takes the parentheses out
     - To look inside, use a `match`, for example: `match (shape) { Circle(radius) => radius; Square(side) => side }`.
     - To compare with a whole value, use `==`, for example: `shape == Circle(5)`.
 S171: A unit comes right after its number, without a space

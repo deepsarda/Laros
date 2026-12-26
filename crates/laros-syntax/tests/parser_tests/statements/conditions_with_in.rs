@@ -1,11 +1,8 @@
 //! `if a in xs { … }` and `if a not in xs { … }`, as Python writes them: the parentheses that lack are the
 //! one error, as for any condition (Language specification → Statements → Statements of other languages),
-//! and the operator's own shows once they're there. An `in` whose condition has its parentheses, or that
-//! stands in a value, is the one error itself: "in a text it's `includes`", unless `xs` is written out, a
-//! list's literal with `has` alone, and a text's with `includes` alone (Lexical structure → Operators and
-//! punctuation).
+//! and the operator's own shows once they're there.
 
-use laros_diagnostics::{Arg, NoteId, messages::S149, words::Place};
+use laros_diagnostics::words::Place;
 
 use super::{partly_in_parentheses, without_parentheses};
 use crate::around::{assert_none, differs};
@@ -161,87 +158,6 @@ fn parentheses_around_a_part_of_a_condition_with_in_are_one_error() {
         }
     }
     assert_none(&wrong, (IN_CODE.len() + IN_MARKUP.len()) * conditions.len());
-}
-
-/// The operator is the mistake where the parentheses stand, and in any other value.
-#[test]
-fn an_in_before_a_list_or_a_text_written_out_names_the_one_test_it_has() {
-    let places = [
-        (Entry::Body, "if (§) { g() }\ny = 2\n"),
-        (Entry::Body, "while (§) { g() }\ny = 2\n"),
-        (Entry::Body, "x = if (§) 1 else 2\ny = 2\n"),
-        (Entry::Body, "boolean x = §\ny = 2\n"),
-        (Entry::Body, "f(§, 1)\ny = 2\n"),
-        (Entry::Body, "x = l.filter((number n) => §)\ny = 2\n"),
-        (Entry::Content, "<p>@if (§) { <b>x</b> }</p>\n<i>z</i>\n"),
-        (Entry::Content, "<p>@{f(§)}</p>\n<i>z</i>\n"),
-        (Entry::Content, "<p class:done=@{§}>x</p>\n<i>z</i>\n"),
-    ];
-    let rows = [
-        (
-            "a in [1, 2]",
-            "in",
-            NoteId::TestTheLiteral.with(["[1, 2]", "has", "a"]),
-        ),
-        (
-            "a not in [1, 2]",
-            "not in",
-            NoteId::TestTheLiteralForNone.with(["[1, 2]", "has", "a"]),
-        ),
-        (
-            "a in []",
-            "in",
-            NoteId::TestTheLiteral.with(["[]", "has", "a"]),
-        ),
-        (
-            "c in \"aeiou\"",
-            "in",
-            NoteId::TestTheLiteral.with(["\"aeiou\"", "includes", "c"]),
-        ),
-        (
-            "c not in \"aeiou\"",
-            "not in",
-            NoteId::TestTheLiteralForNone.with(["\"aeiou\"", "includes", "c"]),
-        ),
-        (
-            "c in \"x@{b}\"",
-            "in",
-            NoteId::TestTheLiteral.with(["\"x@{b}\"", "includes", "c"]),
-        ),
-        // What a literal is only a part of may be either.
-        (
-            "a in [\"x\", y][0]",
-            "in",
-            NoteId::TestWhatHasIt.with(["[\"x\", y][0]", "a"]),
-        ),
-        (
-            "a in [1] + xs",
-            "in",
-            NoteId::TestWhatHasIt.with([NoteId::InParentheses.with(["[1] + xs"]), Arg::from("a")]),
-        ),
-        (
-            "a not in h([1])",
-            "not in",
-            NoteId::TestThatNoneHas.with(["h([1])", "a"]),
-        ),
-    ];
-    let mut wrong = Vec::new();
-    for place in places {
-        for (written, op, fix) in rows.clone() {
-            wrong.extend(differs(place, written, "a == b", |start| {
-                let start = start + 2;
-                diag(
-                    S149 {
-                        word: op,
-                        fix: fix.clone(),
-                    },
-                    start..start + op.len(),
-                    op,
-                )
-            }));
-        }
-    }
-    assert_none(&wrong, places.len() * rows.len());
 }
 
 /// The lines indented further are the block, as in Python, and the chain goes on.

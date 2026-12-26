@@ -1,0 +1,332 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (245 bytes, trailing-lf) ===
+if (a == 1 and b) { f() }
+x = a or b && c
+x = a.b instanceof C && d
+x = a <> b + 1
+x = a ?: b
+x = a in b.c || d
+x = a not in [1, 2]
+x = a is in b
+x = (a as List<B>).c
+x = a satisfies B
+x = a is not B && c
+x = a is not null
+x = a + 1 if b else c
+=== OUTPUT ===
+SOURCE_FILE@0..245
+  IF_STMT@0..25
+    KW_IF@0..2 "if"
+    WHITESPACE@2..3 " "
+    CONDITION@3..17
+      L_PAREN@3..4 "("
+      BIN_EXPR@4..16
+        BIN_EXPR@4..10
+          PATH_EXPR@4..5
+            NAME@4..5 "a"
+          WHITESPACE@5..6 " "
+          EQ_EQ@6..8 "=="
+          WHITESPACE@8..9 " "
+          LITERAL_EXPR@9..10
+            NUMBER@9..10 "1"
+        WHITESPACE@10..11 " "
+        AMP_AMP@11..14 "and"
+        WHITESPACE@14..15 " "
+        PATH_EXPR@15..16
+          NAME@15..16 "b"
+      R_PAREN@16..17 ")"
+    WHITESPACE@17..18 " "
+    BLOCK@18..25
+      L_BRACE@18..19 "{"
+      WHITESPACE@19..20 " "
+      EXPR_STMT@20..23
+        CALL_EXPR@20..23
+          PATH_EXPR@20..21
+            NAME@20..21 "f"
+          ARG_LIST@21..23
+            L_PAREN@21..22 "("
+            R_PAREN@22..23 ")"
+      WHITESPACE@23..24 " "
+      R_BRACE@24..25 "}"
+  NEWLINE@25..26 "\n"
+  ASSIGN_STMT@26..41
+    PATH_EXPR@26..27
+      NAME@26..27 "x"
+    WHITESPACE@27..28 " "
+    EQ@28..29 "="
+    WHITESPACE@29..30 " "
+    BIN_EXPR@30..41
+      PATH_EXPR@30..31
+        NAME@30..31 "a"
+      WHITESPACE@31..32 " "
+      PIPE_PIPE@32..34 "or"
+      WHITESPACE@34..35 " "
+      BIN_EXPR@35..41
+        PATH_EXPR@35..36
+          NAME@35..36 "b"
+        WHITESPACE@36..37 " "
+        AMP_AMP@37..39 "&&"
+        WHITESPACE@39..40 " "
+        PATH_EXPR@40..41
+          NAME@40..41 "c"
+  NEWLINE@41..42 "\n"
+  ASSIGN_STMT@42..67
+    PATH_EXPR@42..43
+      NAME@42..43 "x"
+    WHITESPACE@43..44 " "
+    EQ@44..45 "="
+    WHITESPACE@45..46 " "
+    BIN_EXPR@46..67
+      IS_EXPR@46..62
+        FIELD_EXPR@46..49
+          PATH_EXPR@46..47
+            NAME@46..47 "a"
+          DOT@47..48 "."
+          NAME@48..49 "b"
+        WHITESPACE@49..50 " "
+        KW_IS@50..60 "instanceof"
+        WHITESPACE@60..61 " "
+        NAME_TYPE@61..62
+          NAME@61..62 "C"
+      WHITESPACE@62..63 " "
+      AMP_AMP@63..65 "&&"
+      WHITESPACE@65..66 " "
+      PATH_EXPR@66..67
+        NAME@66..67 "d"
+  NEWLINE@67..68 "\n"
+  ASSIGN_STMT@68..82
+    PATH_EXPR@68..69
+      NAME@68..69 "x"
+    WHITESPACE@69..70 " "
+    EQ@70..71 "="
+    WHITESPACE@71..72 " "
+    BIN_EXPR@72..82
+      PATH_EXPR@72..73
+        NAME@72..73 "a"
+      WHITESPACE@73..74 " "
+      BANG_EQ@74..76 "<>"
+      WHITESPACE@76..77 " "
+      BIN_EXPR@77..82
+        PATH_EXPR@77..78
+          NAME@77..78 "b"
+        WHITESPACE@78..79 " "
+        PLUS@79..80 "+"
+        WHITESPACE@80..81 " "
+        LITERAL_EXPR@81..82
+          NUMBER@81..82 "1"
+  NEWLINE@82..83 "\n"
+  ASSIGN_STMT@83..93
+    PATH_EXPR@83..84
+      NAME@83..84 "x"
+    WHITESPACE@84..85 " "
+    EQ@85..86 "="
+    WHITESPACE@86..87 " "
+    BIN_EXPR@87..93
+      PATH_EXPR@87..88
+        NAME@87..88 "a"
+      WHITESPACE@88..89 " "
+      QUESTION_QUESTION@89..91 "?:"
+      WHITESPACE@91..92 " "
+      PATH_EXPR@92..93
+        NAME@92..93 "b"
+  NEWLINE@93..94 "\n"
+  ASSIGN_STMT@94..111
+    PATH_EXPR@94..95
+      NAME@94..95 "x"
+    WHITESPACE@95..96 " "
+    EQ@96..97 "="
+    WHITESPACE@97..98 " "
+    BIN_EXPR@98..111
+      BIN_EXPR@98..106
+        PATH_EXPR@98..99
+          NAME@98..99 "a"
+        WHITESPACE@99..100 " "
+        ERROR@100..102
+          NAME@100..102 "in"
+        WHITESPACE@102..103 " "
+        FIELD_EXPR@103..106
+          PATH_EXPR@103..104
+            NAME@103..104 "b"
+          DOT@104..105 "."
+          NAME@105..106 "c"
+      WHITESPACE@106..107 " "
+      PIPE_PIPE@107..109 "||"
+      WHITESPACE@109..110 " "
+      PATH_EXPR@110..111
+        NAME@110..111 "d"
+  NEWLINE@111..112 "\n"
+  ASSIGN_STMT@112..131
+    PATH_EXPR@112..113
+      NAME@112..113 "x"
+    WHITESPACE@113..114 " "
+    EQ@114..115 "="
+    WHITESPACE@115..116 " "
+    BIN_EXPR@116..131
+      PATH_EXPR@116..117
+        NAME@116..117 "a"
+      WHITESPACE@117..118 " "
+      ERROR@118..124
+        NAME@118..121 "not"
+        WHITESPACE@121..122 " "
+        NAME@122..124 "in"
+      WHITESPACE@124..125 " "
+      LIST_EXPR@125..131
+        L_BRACKET@125..126 "["
+        LITERAL_EXPR@126..127
+          NUMBER@126..127 "1"
+        COMMA@127..128 ","
+        WHITESPACE@128..129 " "
+        LITERAL_EXPR@129..130
+          NUMBER@129..130 "2"
+        R_BRACKET@130..131 "]"
+  NEWLINE@131..132 "\n"
+  ASSIGN_STMT@132..145
+    PATH_EXPR@132..133
+      NAME@132..133 "x"
+    WHITESPACE@133..134 " "
+    EQ@134..135 "="
+    WHITESPACE@135..136 " "
+    BIN_EXPR@136..145
+      PATH_EXPR@136..137
+        NAME@136..137 "a"
+      WHITESPACE@137..138 " "
+      ERROR@138..143
+        KW_IS@138..140 "is"
+        WHITESPACE@140..141 " "
+        NAME@141..143 "in"
+      WHITESPACE@143..144 " "
+      PATH_EXPR@144..145
+        NAME@144..145 "b"
+  NEWLINE@145..146 "\n"
+  ASSIGN_STMT@146..166
+    PATH_EXPR@146..147
+      NAME@146..147 "x"
+    WHITESPACE@147..148 " "
+    EQ@148..149 "="
+    WHITESPACE@149..150 " "
+    FIELD_EXPR@150..166
+      PAREN_EXPR@150..164
+        L_PAREN@150..151 "("
+        ERROR@151..163
+          PATH_EXPR@151..152
+            NAME@151..152 "a"
+          WHITESPACE@152..153 " "
+          NAME@153..155 "as"
+          WHITESPACE@155..156 " "
+          NAME_TYPE@156..163
+            NAME@156..160 "List"
+            TYPE_ARG_LIST@160..163
+              LT@160..161 "<"
+              NAME_TYPE@161..162
+                NAME@161..162 "B"
+              GT@162..163 ">"
+        R_PAREN@163..164 ")"
+      DOT@164..165 "."
+      NAME@165..166 "c"
+  NEWLINE@166..167 "\n"
+  ASSIGN_STMT@167..184
+    PATH_EXPR@167..168
+      NAME@167..168 "x"
+    WHITESPACE@168..169 " "
+    EQ@169..170 "="
+    WHITESPACE@170..171 " "
+    ERROR@171..184
+      PATH_EXPR@171..172
+        NAME@171..172 "a"
+      WHITESPACE@172..173 " "
+      NAME@173..182 "satisfies"
+      WHITESPACE@182..183 " "
+      NAME_TYPE@183..184
+        NAME@183..184 "B"
+  NEWLINE@184..185 "\n"
+  ASSIGN_STMT@185..204
+    PATH_EXPR@185..186
+      NAME@185..186 "x"
+    WHITESPACE@186..187 " "
+    EQ@187..188 "="
+    WHITESPACE@188..189 " "
+    BIN_EXPR@189..204
+      IS_EXPR@189..199
+        PATH_EXPR@189..190
+          NAME@189..190 "a"
+        WHITESPACE@190..191 " "
+        KW_IS@191..193 "is"
+        WHITESPACE@193..194 " "
+        ERROR@194..197
+          NAME@194..197 "not"
+        WHITESPACE@197..198 " "
+        NAME_TYPE@198..199
+          NAME@198..199 "B"
+      WHITESPACE@199..200 " "
+      AMP_AMP@200..202 "&&"
+      WHITESPACE@202..203 " "
+      PATH_EXPR@203..204
+        NAME@203..204 "c"
+  NEWLINE@204..205 "\n"
+  ASSIGN_STMT@205..222
+    PATH_EXPR@205..206
+      NAME@205..206 "x"
+    WHITESPACE@206..207 " "
+    EQ@207..208 "="
+    WHITESPACE@208..209 " "
+    IS_EXPR@209..222
+      PATH_EXPR@209..210
+        NAME@209..210 "a"
+      WHITESPACE@210..211 " "
+      KW_IS@211..213 "is"
+      WHITESPACE@213..214 " "
+      ERROR@214..217
+        NAME@214..217 "not"
+      WHITESPACE@217..218 " "
+      ERROR@218..222
+        NULL_EXPR@218..222
+          KW_NULL@218..222 "null"
+  NEWLINE@222..223 "\n"
+  ASSIGN_STMT@223..244
+    PATH_EXPR@223..224
+      NAME@223..224 "x"
+    WHITESPACE@224..225 " "
+    EQ@225..226 "="
+    WHITESPACE@226..227 " "
+    ERROR@227..244
+      BIN_EXPR@227..232
+        PATH_EXPR@227..228
+          NAME@227..228 "a"
+        WHITESPACE@228..229 " "
+        PLUS@229..230 "+"
+        WHITESPACE@230..231 " "
+        LITERAL_EXPR@231..232
+          NUMBER@231..232 "1"
+      WHITESPACE@232..233 " "
+      KW_IF@233..235 "if"
+      WHITESPACE@235..236 " "
+      PATH_EXPR@236..237
+        NAME@236..237 "b"
+      WHITESPACE@237..238 " "
+      KW_ELSE@238..242 "else"
+      WHITESPACE@242..243 " "
+      PATH_EXPR@243..244
+        NAME@243..244 "c"
+  NEWLINE@244..245 "\n"
+=== DIAGNOSTICS ===
+between: and@11..14 "and"
+    safe: "&&"
+between: or@32..34 "or"
+    not safe: "||"
+between: instanceof@50..60 "instanceof"
+    safe: "is"
+between: <>@74..76 "<>"
+    safe: "!="
+between: ?:@89..91 "?:"
+    safe: "??"
+between: in@100..102 "in"
+between: not in@118..124 "not in"
+between: in@138..143 "is in"
+between: as@153..155 "as"
+between: satisfies@173..182 "satisfies"
+between: is not@191..197 "is not"
+between: is not@211..217 "is not"
+between: if@233..235 "if"

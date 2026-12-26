@@ -43,6 +43,8 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
             "!(value is string)",
             "value is List<string>",
             "plan is Free",
+            "plan is Free || plan is Pro",
+            "shape is Circle",
             "Plan.Free",
             "Instant.parse(text)",
             "Instant(\"2026-10-03T04:00:00Z\")",
@@ -110,6 +112,7 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
             "open && ready",
             "open || ready",
             "if (open) \"yes\" else \"no\"",
+            "if (open) \"a\" else \"b\"",
         ],
     ),
     (

@@ -3,11 +3,9 @@
 //! b` for a value", and "as a statement, `if (c) { a } else { b }`" (Language specification → Lexical
 //! structure → Operators and punctuation). It's the one error of any other ternary, at the `?`.
 
-use laros_diagnostics::{Arg, NoteId, messages::S149};
-
 use super::no_ternary;
 use crate::around::{assert_none, differs};
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_parse, at};
 
 /// Conditions with a type at their end, or before an operator.
 const TESTS: [&str; 12] = [
@@ -206,9 +204,7 @@ fn a_ternary_after_a_type_test_as_a_statement_is_one_error_at_its_question_mark(
     assert_none(&wrong, all);
 }
 
-/// A chain is one mistake, and beside it so is a test that isn't written as Laros's:
-/// "`x is null` … is `x == null`", and "`x is not Admin` is `!(x is Admin)`" (Expressions → is, rule
-/// 1).
+/// A chain is one mistake.
 #[test]
 fn the_tree_of_ternaries_after_type_tests() {
     let input = concat!(
@@ -217,29 +213,14 @@ fn the_tree_of_ternaries_after_type_tests() {
         "c = x is List<Todo>\n",
         "  ? 1\n",
         "  : 2\n",
-        "d = x is null\n",
-        "  ? 1 : 2\n",
-        "e = x is not Admin\n",
-        "  ? 1 : 2\n",
         "x is Admin ? save() : stop()\n",
         "f = if (x is Admin) 1 else 2\n",
     );
     let question = |nth| no_ternary(at(input, "?", nth).start);
-    let no =
-        |written: &str, fix: Arg| diag(S149 { word: written, fix }, at(input, written, 0), written);
     assert_parse(
         "ternaries_after_type_tests",
         Entry::Body,
         input,
-        &[
-            question(0),
-            question(1),
-            question(3),
-            no("is null", NoteId::CompareInstead.with(["x", "==", "null"])),
-            question(4),
-            no("is not Admin", NoteId::NegateTheTest.with(["x", "Admin"])),
-            question(5),
-            question(6),
-        ],
+        &[question(0), question(1), question(3), question(4)],
     );
 }

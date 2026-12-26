@@ -1,10 +1,15 @@
-//! How the parser goes on behind each sign of another language: as if Laros's own stood there, so that
+//! How the parser goes on behind each word and each sign of another language: as if Laros's own stood there, so that
 //! the values beside it, and all that follows, are read as they're meant (`docs/errors.md`, How a message
 //! is tested: the complete tree "once for each way the parser recovers"). Each is the one error of its
-//! row. Where else the signs stand, and what a quick fix leaves, is tested in `laros-db`.
+//! row. Where else they stand is tested in
+//! [`operators_of_other_languages_in_every_place`](super::operators_of_other_languages_in_every_place) for the
+//! words, and in `laros-db` for the signs.
 
-use laros_diagnostics::words::Place::{self, Before, Behind, Between, Lambda};
+use laros_diagnostics::words::Place::{
+    self, Before, Behind, BehindIs, Between, Call, Lambda, List, Record,
+};
 
+use super::operators_of_other_languages_in_every_place::row;
 use crate::{Diag, Entry, assert_parse, at, of_word};
 
 /// Asserts the complete tree of `lines`, each with one sign in `«…»`, and that each of these has the error
@@ -12,20 +17,16 @@ use crate::{Diag, Entry, assert_parse, at, of_word};
 #[track_caller]
 fn assert_tree(name: &str, entry: Entry, lines: &[(Place, &str, &str)]) {
     let mut input = String::new();
-    let mut signs = Vec::new();
+    let mut expected = Vec::new();
     for (place, word, line) in lines {
         let (before, rest) = line.split_once('«').expect("a sign");
         let (sign, after) = rest.split_once('»').expect("its end");
         let start = input.len() + before.len();
-        signs.push((*place, *word, start..start + sign.len()));
+        expected.push(row(*place, word, start, sign));
         for part in [before, sign, after, "\n"] {
             input.push_str(part);
         }
     }
-    let expected: Vec<Diag> = signs
-        .into_iter()
-        .map(|(place, word, at)| of_word(word, place, at))
-        .collect();
     assert_parse(name, entry, &input, &expected);
 }
 
@@ -42,6 +43,7 @@ fn the_tree_of_signs_between_two_values() {
             (Between, "**", "x = a «**» b * 2"),
             (Between, "&", "x = a «&» b == 0"),
             (Between, "|", "x = a «|» b"),
+            (Between, "|", "x = a is Circle «|» Square"),
             (Between, "^", "x = a «^» b + 1"),
             (Between, "<<", "x = a «<<» 1"),
             (Between, ">>", "x = a «>>» b + 1"),
@@ -59,6 +61,73 @@ fn the_tree_of_signs_before_a_value() {
             (Before, "~", "x = «~»a + 1"),
             (Before, "&", "f(«&»a.b, c)"),
             (Before, "&mut", "f(«&mut» a, c)"),
+        ],
+    );
+}
+
+#[test]
+fn the_tree_of_words_between_two_values() {
+    assert_tree(
+        "words_of_other_languages_between_two_values",
+        Entry::Body,
+        &[
+            (Between, "and", "if (a == 1 «and» b) { f() }"),
+            (Between, "or", "x = a «or» b && c"),
+            (Between, "instanceof", "x = a.b «instanceof» C && d"),
+            (Between, "<>", "x = a «<>» b + 1"),
+            (Between, "?:", "x = a «?:» b"),
+            (Between, "in", "x = a «in» b.c || d"),
+            (Between, "not in", "x = a «not in» [1, 2]"),
+            (Between, "in", "x = a «is in» b"),
+            (Between, "as", "x = (a «as» List<B>).c"),
+            (Between, "satisfies", "x = a «satisfies» B"),
+            (Between, "is not", "x = a «is not» B && c"),
+            (Between, "is not", "x = a «is not» null"),
+            (Between, "if", "x = a + 1 «if» b else c"),
+        ],
+    );
+}
+
+#[test]
+fn the_tree_of_words_before_a_value() {
+    assert_tree(
+        "words_of_other_languages_before_a_value",
+        Entry::Body,
+        &[
+            (Before, "not", "x = «not» a.b == c"),
+            (Before, "typeof", "if («typeof» a.b == \"string\") { f() }"),
+            (Before, "new", "x = «new» A(1).b()"),
+            (Before, "new Map", "x = «new Map»<string, A>()"),
+            (Before, "new Set", "f(«new Set»(a), b)"),
+            (Before, "new", "x = «new» List<A> { a, b }"),
+            (Before, "async", "f(«async» (A a) => { g(a) })"),
+            (Before, "function", "f(«function» (A a) { g(a) }, b)"),
+        ],
+    );
+}
+
+#[test]
+fn the_tree_of_values_behind_is() {
+    assert_tree(
+        "values_behind_is",
+        Entry::Body,
+        &[
+            (BehindIs, "null", "x = a is «null» && b"),
+            (BehindIs, "\"…\"", "if (a is «\"b\"») { f() }"),
+        ],
+    );
+}
+
+#[test]
+fn the_tree_of_three_dots_before_a_value() {
+    assert_tree(
+        "three_dots_before_a_value",
+        Entry::Body,
+        &[
+            (List, "...", "x = [«...»a.b, 1]"),
+            (Record, "...", "x = A { «...»b, c: 1 }"),
+            (Record, "...", "x = { «...»a, \"b\": 1 }"),
+            (Call, "...", "f(1, «...»a)"),
         ],
     );
 }

@@ -1,0 +1,65 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (41 bytes, trailing-lf) ===
+x = a is null && b
+if (a is "b") { f() }
+=== OUTPUT ===
+SOURCE_FILE@0..41
+  ASSIGN_STMT@0..18
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    BIN_EXPR@4..18
+      IS_EXPR@4..13
+        PATH_EXPR@4..5
+          NAME@4..5 "a"
+        WHITESPACE@5..6 " "
+        KW_IS@6..8 "is"
+        WHITESPACE@8..9 " "
+        ERROR@9..13
+          NULL_EXPR@9..13
+            KW_NULL@9..13 "null"
+      WHITESPACE@13..14 " "
+      AMP_AMP@14..16 "&&"
+      WHITESPACE@16..17 " "
+      PATH_EXPR@17..18
+        NAME@17..18 "b"
+  NEWLINE@18..19 "\n"
+  IF_STMT@19..40
+    KW_IF@19..21 "if"
+    WHITESPACE@21..22 " "
+    CONDITION@22..32
+      L_PAREN@22..23 "("
+      IS_EXPR@23..31
+        PATH_EXPR@23..24
+          NAME@23..24 "a"
+        WHITESPACE@24..25 " "
+        KW_IS@25..27 "is"
+        WHITESPACE@27..28 " "
+        ERROR@28..31
+          STRING_EXPR@28..31
+            STRING_OPEN@28..29 "\""
+            STRING_TEXT@29..30 "b"
+            STRING_CLOSE@30..31 "\""
+      R_PAREN@31..32 ")"
+    WHITESPACE@32..33 " "
+    BLOCK@33..40
+      L_BRACE@33..34 "{"
+      WHITESPACE@34..35 " "
+      EXPR_STMT@35..38
+        CALL_EXPR@35..38
+          PATH_EXPR@35..36
+            NAME@35..36 "f"
+          ARG_LIST@36..38
+            L_PAREN@36..37 "("
+            R_PAREN@37..38 ")"
+      WHITESPACE@38..39 " "
+      R_BRACE@39..40 "}"
+  NEWLINE@40..41 "\n"
+=== DIAGNOSTICS ===
+behind is: null@9..13 "null"
+behind is: "…"@28..31 "\"b\""

@@ -2,19 +2,9 @@
 
 messages! {
     S068 {
-        holes: [fix],
-        text: "`...` isn't valid Laros code",
-        help: ["«fix»"],
-    }
-    S096 {
         holes: [],
-        text: "a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda",
-        help: ["Write a lambda, like () => { … }, with a type before each parameter."],
-    }
-    S149 {
-        holes: [word, fix],
-        text: "Laros has no `«word»`",
-        help: ["«fix»"],
+        text: "`...` isn't valid Laros code",
+        help: ["Replace `...` with real code or `todo()`."],
     }
     S153 {
         holes: [found, why, fix],

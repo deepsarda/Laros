@@ -25,7 +25,6 @@ mod one_block;
 mod params;
 mod react;
 mod refused;
-mod rest_param;
 mod script_function;
 mod self_param;
 mod setup;

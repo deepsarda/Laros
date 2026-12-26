@@ -69,7 +69,7 @@ macro_rules! syntax_codes_s150_to_s159 {
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "Laros's statements are `if` and `else`, `for`, which goes over a list, `while`, `match`, `return`, `break` and `continue`. Every branch and every body stands in braces. Errors are values: a function that can fail returns a `Result`, its caller decides with a `match` or a `?`, and nothing is thrown or caught. Its operators are `+`, `-`, `*`, `/` and `%`, the comparisons `==`, `!=`, `<`, `<=`, `>` and `>=`, and `&&`, `||`, `!` and `??`. `==` and `!=` never convert a value first, so there's no `===`. Powers and bits are functions of `math`. An assignment is `=`, `+=`, `-=`, `*=`, `/=` or `%=`, and always a statement of its own: `count += 1`, never `count++`.",
+                explain: "Laros's statements are `if` and `else`, `for`, which goes over a list, `while`, `match`, `return`, `break` and `continue`. Every branch and every body stands in braces. Errors are values: a function that can fail returns a `Result`, its caller decides with a `match` or a `?`, and nothing is thrown or caught. Its operators are `+`, `-`, `*`, `/` and `%`, the comparisons `==`, `!=`, `<`, `<=`, `>` and `>=`, and `&&`, `||`, `!` and `??`. `==` and `!=` never convert a value first, so there's no `===`. `is` tests a value's type, and nothing else, so there's no `typeof` and no `as`. A type's name is called as it is, with no `new`. Powers and bits are functions of `math`. An assignment is `=`, `+=`, `-=`, `*=`, `/=` or `%=`, and always a statement of its own: `count += 1`, never `count++`.",
             }
         }
     };

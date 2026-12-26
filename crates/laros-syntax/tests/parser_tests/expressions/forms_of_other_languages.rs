@@ -11,7 +11,7 @@ use crate::{Checked, Diag, Entry, assert_errors, assert_parse, assert_tree, at, 
 /// What the fields `fields` after a case in `input` are reported as.
 fn no_pattern_after_is(input: &str, fields: &str) -> Diag {
     let start = at(input, &format!("Circle{fields}"), 0).start + "Circle".len();
-    diag(S170 {}, start..start + fields.len(), fields)
+    diag(S170 {}, start..start + fields.len(), fields).not_safe("")
 }
 
 /// "What follows `is` is a type, or a union's case without its fields. `shape is Circle(r)` is one

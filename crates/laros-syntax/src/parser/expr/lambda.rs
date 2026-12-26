@@ -10,7 +10,7 @@
 use laros_base::TextRange;
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S145, S149},
+    messages::{S020, S145},
     words,
 };
 
@@ -299,11 +299,8 @@ pub(super) fn skip_async(p: &mut Parser<'_>) {
         return;
     }
     let word = p.current_range();
-    let message = S149 {
-        word: p.quote(word),
-        fix: NoteId::LambdaWithoutAsync,
-    };
-    p.error_at(message, word);
+    let change = (p.with_blanks_behind(word), String::new());
+    p.error_of_word_with_changes("async", words::Place::Before, word, [change]);
     let err = p.start();
     p.bump();
     err.complete(p, SyntaxKind::ERROR);

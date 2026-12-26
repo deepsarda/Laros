@@ -3,7 +3,7 @@
 //! **It's found by its code and its text**, and never by its place alone: the errors of the blanks and the
 //! comments before a token are recorded with the token's own, and before them.
 
-use laros_base::{TextRange, TextSize};
+use laros_base::TextRange;
 use laros_diagnostics::{Code, Diagnostic, Message, words};
 
 use crate::parser::{Checkpoint, Parser};
@@ -82,16 +82,5 @@ impl Parser<'_> {
     ) {
         let edit = self.edit_of(changes);
         self.errors.list[error.0].error.edit = Some(edit);
-    }
-
-    /// Has the first error of `code` recorded since `cp` about text that starts at `start` only
-    /// [repeat](Diagnostic::repeats) the mistake just found, when there's one. What else is wrong in that
-    /// text is still a mistake, unlike with [`Self::make_part_of_error`].
-    pub(crate) fn drop_as_said(&mut self, cp: Checkpoint, code: Code, start: TextSize) {
-        let mut since = self.errors.list[cp.errors()..].iter_mut();
-        if let Some(rec) = since.find(|rec| rec.error.code() == code && rec.range.start() == start)
-        {
-            rec.error.repeats = true;
-        }
     }
 }

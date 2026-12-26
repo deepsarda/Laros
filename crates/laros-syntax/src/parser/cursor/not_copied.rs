@@ -9,7 +9,7 @@ use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Change, Code, Diagnostic, Place, words};
 
 use crate::parser::words::row_of;
-use crate::parser::{Checkpoint, LEFT_OUT, Parser};
+use crate::parser::{LEFT_OUT, Parser};
 
 /// A part of the code that advice doesn't copy as it stands.
 #[derive(Debug)]
@@ -59,14 +59,6 @@ impl Parser<'_> {
     pub(super) fn record_token_error(&mut self, error: Diagnostic) {
         self.consumed.not_copied.extend(NotCopied::token(&error));
         self.errors.push_from_token(error, self.text);
-    }
-
-    /// Leaves out of all advice what was consumed since `cp`: code that a mistake has too much, and
-    /// that no advice may tell to write again.
-    pub(in crate::parser) fn leave_out_of_advice(&mut self, cp: Checkpoint) {
-        if let Some(at) = self.span_since(cp) {
-            self.write_in_advice(at, "");
-        }
     }
 
     /// Has all advice write `laros`, or nothing where that's empty, for the code at `at`, which was

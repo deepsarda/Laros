@@ -22,8 +22,6 @@ use crate::parser::tag_starts::TagStarts;
 /// What a name of the file stands for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum OwnName {
-    /// A record, which is written out and never called.
-    Record { has_fields: bool },
     /// A value or a function, which is no type.
     Value,
     /// A case of a union, which is no type either.
@@ -54,10 +52,7 @@ pub(in crate::parser) fn is_name_of_file(p: &Parser<'_>, name: &str) -> bool {
 /// Whether `name` may be a type of the program's own: the file declares it, or imports it from
 /// anywhere but React.
 pub(in crate::parser) fn is_type_of_file(p: &Parser<'_>, name: &str) -> bool {
-    matches!(
-        own_name(p, name),
-        Some(OwnName::Record { .. } | OwnName::Other)
-    )
+    own_name(p, name) == Some(OwnName::Other)
 }
 
 impl<'a> OwnNames<'a> {
@@ -157,11 +152,7 @@ fn add_item<'a>(p: &mut Parser<'a>, word: Ahead, names: &mut Names<'a>) -> Optio
     if !declares || name.kind != SyntaxKind::NAME {
         return None;
     }
-    let kind = if word_text == "record" {
-        OwnName::Record {
-            has_fields: has_fields(p, name.end),
-        }
-    } else if is_value {
+    let kind = if is_value {
         // `const int a = 1` has a type there.
         OwnName::Value
     } else {
@@ -182,13 +173,6 @@ fn add<'a>(names: &mut Names<'a>, name: &'a str, kind: OwnName) {
     if matches!(*known, OwnName::Case | OwnName::Value) {
         *known = kind;
     }
-}
-
-/// Whether the record whose name ends at byte `at` has a field: not with `{}` after it.
-fn has_fields(p: &mut Parser<'_>, at: usize) -> bool {
-    let open = after_type_args(p, at);
-    let first = code_at(p, open.end);
-    open.kind != SyntaxKind::L_BRACE || first.kind != SyntaxKind::R_BRACE
 }
 
 /// The first token at or after byte `at`, past the type parameters that may start there.

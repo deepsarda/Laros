@@ -57,13 +57,6 @@ macro_rules! syntax_codes_s140_to_s149 {
                 count_in_text: false,
                 explain: "Each `)`, `]` and `}` closes one bracket. The brackets open here have their own closes after this one, so it closes nothing.",
             }
-            S149 {
-                meaning: "word or operator of another language inside an expression, like `new`, `typeof` or `??=`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Some of what other languages write as a word or an operator, Laros writes in one way of its own. A class's name is called as it is, with no `new`. `is` tests a value's type, so there's no `typeof` and no `instanceof`, and no `as` claims a type that isn't tested. A type is all that `is` takes: a value is compared, as in `x == null` and `x != null`, and what isn't an `Admin` is `!(x is Admin)`. No `!` after a value claims that it isn't `null`: test it, or say why it's there, as in `user.orBug(\"signed in above\")`. A `?.` stands before a member's name alone. The boolean operators are `!`, `&&` and `||`. An assignment is `=`, `+=`, `-=`, `*=`, `/=` or `%=`, and any other operation is written out: `name = name ?? \"Guest\"`.",
-            }
         }
     };
 }

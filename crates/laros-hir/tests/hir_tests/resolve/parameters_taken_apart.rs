@@ -296,7 +296,7 @@ fn a_name_that_no_lost_parameter_takes_apart_is_still_an_error() {
         ("{ id }", Code::S108),
         ("[a]", Code::S108),
         ("{ }", Code::S108),
-        ("...rest", Code::S068),
+        ("...rest", Code::S188),
     ] {
         let head = format!("function void f({params}, number n) {{ ");
         let src = format!("{head}log.info(wrong) }}\n");

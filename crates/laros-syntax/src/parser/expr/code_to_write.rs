@@ -3,44 +3,20 @@
 //! Diagnostics → How a message's text is put together).
 //!
 //! **Three things in it aren't copied as they stand.** A comment never reaches a message (the same
-//! section, rule 1), and nor does what the mistake around it has too much, as the `( )` of C#'s
-//! `new Todo() { … }`. What another language writes some other way is Laros's in the advice already: a
-//! string in other quotes, an `and`, and [a whole test](write_form_in_advice) like `a not in list`.
+//! section, rule 1), and nor does what the mistake around it has too much. What another language writes
+//! some other way is Laros's in the advice already, as a string in other quotes is.
 
-use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Arg, Diagnostic, NoteId, enough_to_show};
+use laros_base::TextRange;
+use laros_diagnostics::{Arg, Diagnostic, enough_to_show};
 
 use crate::SyntaxKind;
 use crate::lexer::{Mode, starts_tag_in_code};
 use crate::parser::cursor::NotCopied;
 use crate::parser::parts::on_one_line;
-use crate::parser::{Checkpoint, CompletedMarker, Parser};
+use crate::parser::{Checkpoint, Parser};
 
 /// Stands for a part that no advice can show, or that nothing is known of.
 pub(crate) const LEFT_OUT: &str = "…";
-
-/// The most characters of one part that advice puts together with others, as both sides of `a == b`.
-pub(super) const LONGEST_PART: usize = 60;
-
-/// The code in `span`, which was read last, as a part of what an error tells to write. A `…` stands for
-/// one that's long, that has no form on one line, or that has a mistake with an error of its own, as
-/// `a +` has with nothing after its `+`.
-pub(super) fn part_in(p: &Parser<'_>, span: TextRange) -> String {
-    let text = &p.text()[span];
-    let may_show = enough_to_show(text).len() == text.len();
-    let code = may_show.then(|| whole_in(p, span)).flatten();
-    let code = code.filter(|code| code.chars().count() <= LONGEST_PART);
-    code.unwrap_or_else(|| LEFT_OUT.to_owned())
-}
-
-/// [`part_in`] where nothing else of the code stands beside it: a message ends where it's long. `None` where
-/// a `…` stands for all of it.
-pub(super) fn whole_in(p: &Parser<'_>, span: TextRange) -> Option<String> {
-    // An error at a name is about what's missing before it, as the `{` in `if (c) i++`.
-    let is_right =
-        is_path(&p.text()[span]) || !(p.has_mistake_in_advice(span) || p.breaks_off_at(span.end()));
-    is_right.then(|| on_its_line(p, span)).flatten()
-}
 
 /// Whether `code` is a name, or a path of fields.
 pub(super) fn is_path(code: &str) -> bool {
@@ -48,14 +24,6 @@ pub(super) fn is_path(code: &str) -> bool {
         && code
             .chars()
             .all(|c| c.is_alphanumeric() || matches!(c, '_' | '.'))
-}
-
-/// The code between byte `start` and byte `end` as [`part_in`] shows it, without the blanks around it.
-pub(super) fn part_between(p: &Parser<'_>, start: TextSize, end: TextSize) -> String {
-    let text = &p.text()[TextRange::new(start, end)];
-    let code = text.trim();
-    let start = start + TextSize::of(text) - TextSize::of(text.trim_start());
-    part_in(p, TextRange::at(start, TextSize::of(code)))
 }
 
 /// The code read since `before`. `None` where there's none, or where it has a mistake that it would
@@ -68,14 +36,6 @@ pub(super) fn code_since(p: &Parser<'_>, before: Checkpoint) -> Option<String> {
 /// or where anything read since then has a mistake.
 pub(super) fn code_of(p: &Parser<'_>, span: TextRange, before: Checkpoint) -> Option<String> {
     without_mistakes(p, span, p.told_since(before))
-}
-
-/// [`code_of`] for `unit`, a token, or a pair of brackets with what they hold: whatever is wrong in it is
-/// told of text in it. So a mistake beside it doesn't count.
-pub(super) fn code_of_unit(p: &Parser<'_>, unit: TextRange, before: Checkpoint) -> Option<String> {
-    let inside = |at: TextRange| at.start() < unit.end() && at.end() > unit.start();
-    let told = p.told_since(before).filter(|&(at, _)| inside(at));
-    without_mistakes(p, unit, told)
 }
 
 /// How many mistakes in code are looked through for one that its advice would have too. No message shows
@@ -103,7 +63,7 @@ fn without_mistakes<'a>(
 
 /// The code in `span`, which was read, as the advice for a mistake beside it quotes it. A mistake in it
 /// that Laros has no other form for stays there as it's written, and has an error of its own.
-pub(in crate::parser) fn quote_code(p: &Parser<'_>, span: TextRange) -> Arg {
+pub(super) fn quote_code(p: &Parser<'_>, span: TextRange) -> Arg {
     if p.not_copied_in(span).is_empty() {
         p.quote(span)
     } else {
@@ -114,40 +74,6 @@ pub(in crate::parser) fn quote_code(p: &Parser<'_>, span: TextRange) -> Arg {
 /// [`quote_code`] as a part of more code.
 pub(super) fn code_in(p: &Parser<'_>, span: TextRange) -> String {
     on_any_lines(&rewritten(p, span))
-}
-
-/// Has all advice that shows the code around `whole`, which was read, show what `in_laros` gives for it:
-/// another language's test, which Laros writes in another order. Where it gives nothing, a `…` stands for
-/// the `operator` in it.
-///
-/// So one does in a test that's longer than what a message shows, whose form nobody would see. In a chain
-/// of thousands, `a in b in c`, each would hold the form of the one before.
-pub(super) fn write_form_in_advice(
-    p: &mut Parser<'_>,
-    whole: TextRange,
-    operator: TextRange,
-    in_laros: impl FnOnce(&Parser<'_>) -> Option<String>,
-) {
-    let text = &p.text()[whole];
-    let is_shown = enough_to_show(text).len() == text.len();
-    match is_shown.then(|| in_laros(p)).flatten() {
-        Some(laros) => p.write_form_in_advice(whole, operator, &laros),
-        None => p.write_in_advice(operator, LEFT_OUT),
-    }
-}
-
-/// Has all other advice show `laros` for the code at `whole`, whose one error is about `mark`. Where that's
-/// longer than a message shows, nothing shows all of it.
-pub(super) fn write_whole_in_advice(
-    p: &mut Parser<'_>,
-    whole: TextRange,
-    mark: TextRange,
-    laros: &str,
-) {
-    let text = &p.text()[whole];
-    if enough_to_show(text).len() == text.len() {
-        p.write_form_in_advice(whole, mark, laros);
-    }
 }
 
 /// The code in `span` as it's written, or its form where it goes on over lines, `f( … )`. `None` where
@@ -201,57 +127,6 @@ pub(super) fn on_any_lines(code: &str) -> String {
     };
     let lines: Vec<&str> = shown.lines().map(str::trim).collect();
     lines.join(" ")
-}
-
-/// `value` as the advice [quotes](quote_code) it where something goes on with it, like a `.has(…)` behind
-/// it: in parentheses, unless it's a single operand. Behind `a ?? b` the `.has(…)` would be of `b` alone.
-pub(in crate::parser) fn quote_operand(p: &Parser<'_>, value: CompletedMarker) -> Option<Arg> {
-    Some(quote_operand_at(p, value.span(p)?, value.kind(p)))
-}
-
-/// [`quote_operand`] of the value of `kind` at `span`.
-pub(super) fn quote_operand_at(p: &Parser<'_>, span: TextRange, kind: SyntaxKind) -> Arg {
-    let quoted = quote_code(p, span);
-    if is_operand(kind) {
-        quoted
-    } else {
-        Arg::Note(NoteId::InParentheses, [quoted].into())
-    }
-}
-
-/// [`quote_operand_at`] as a part of more code.
-pub(super) fn operand_in(p: &Parser<'_>, span: TextRange, kind: SyntaxKind) -> String {
-    let code = code_in(p, span);
-    if is_operand(kind) {
-        code
-    } else {
-        format!("({code})")
-    }
-}
-
-/// Whether a `.` behind a node of `kind` goes on with all of it. Behind the `?` of a `TRY_EXPR` it
-/// would make a `?.`.
-pub(in crate::parser) const fn is_operand(kind: SyntaxKind) -> bool {
-    matches!(
-        kind,
-        SyntaxKind::PATH_EXPR
-            | SyntaxKind::SELF_EXPR
-            | SyntaxKind::FIELD_EXPR
-            | SyntaxKind::INDEX_EXPR
-            | SyntaxKind::CALL_EXPR
-            | SyntaxKind::PAREN_EXPR
-            | SyntaxKind::LITERAL_EXPR
-            | SyntaxKind::NULL_EXPR
-            | SyntaxKind::NOTHING_EXPR
-            | SyntaxKind::NOT_FOUND_EXPR
-            | SyntaxKind::STRING_EXPR
-            | SyntaxKind::TAGGED_STRING_EXPR
-            | SyntaxKind::LIST_EXPR
-            | SyntaxKind::MAP_EXPR
-            | SyntaxKind::RECORD_EXPR
-            | SyntaxKind::BRACES_EXPR
-            | SyntaxKind::EMPTY_BRACES_EXPR
-    )
 }
 
 /// Whether a value of `kind` needs parentheses for a `!` before it to be of all of it: one with an

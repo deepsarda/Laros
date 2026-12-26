@@ -319,11 +319,12 @@ fn a_part_without_its_name_and_a_lost_parameter_are_counted_and_have_no_place() 
     for (src, codes, expected) in [
         (
             "function void go({ id }: Props, number n,\n  [y], string s = \"a\",\n  ...rest) { }\n",
-            vec![Code::S108, Code::S108, Code::S068],
+            vec![Code::S108, Code::S108, Code::S188],
             vec![
                 (ItemPart::Name, "go"),
                 (ItemPart::Param(1), "number n"),
                 (ItemPart::Param(3), "string s = \"a\""),
+                (ItemPart::Param(4), "rest"),
             ],
         ),
         (

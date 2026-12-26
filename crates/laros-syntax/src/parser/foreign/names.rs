@@ -153,7 +153,7 @@ pub fn foreign_type(path: &str, first_arg: Option<&str>) -> Option<TypeInLaros> 
                 "URL" => Some("Url"),
                 _ => None,
             };
-            replaced_js_global(global, None).map(|instead| TypeInLaros::Global { instead, ty })
+            replaced_js_global(global).map(|instead| TypeInLaros::Global { instead, ty })
         })
 }
 

@@ -17,13 +17,13 @@
 //! missing.
 //!
 //! **A `...` that touches the value after it is JavaScript's spread**, for every entry: an example
-//! leaves nothing out there. The error covers both, and names the member that does its work.
+//! leaves nothing out there. It has a row for each kind of brackets that it stands in.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Code, Diagnostic, NoteId, messages::S068};
+use laros_diagnostics::{Code, Diagnostic, messages::S068, words::Place};
 
 use crate::SyntaxKind;
-use crate::parser::expr::{self, SetForList};
+use crate::parser::expr;
 use crate::parser::{CompletedMarker, Nest, Parser};
 
 impl Parser<'_> {
@@ -67,61 +67,39 @@ impl Parser<'_> {
 
     /// Reports the `...` at `range` as no code of Laros's.
     pub(super) fn report_placeholder(&mut self, range: TextRange) {
-        let instead = S068 {
-            fix: NoteId::RealCodeOrTodo,
-        };
-        let error = Diagnostic::new(instead, self.anchor(range));
+        let error = Diagnostic::new(S068 {}, self.anchor(range));
         self.errors.push_from_token(error, self.text);
     }
 
     /// Takes the `...` at the cursor, which isn't Laros, with the value it spreads if it's a
     /// spread, as one error node with one error.
     pub(crate) fn refuse_placeholder(&mut self) -> CompletedMarker {
-        let in_call = self.innermost_bracket() == Some(Nest::Paren);
-        let instead = if in_call {
-            NoteId::SpreadInParameters
-        } else {
-            NoteId::SpreadElsewhere
+        let place = match self.innermost_bracket() {
+            Some(Nest::Bracket) => Some(Place::List),
+            Some(Nest::Paren) => Some(Place::Call),
+            Some(Nest::Map | Nest::Fields) => Some(Place::Record),
+            _ => None,
         };
-        self.refuse_spread(instead, None)
-    }
-
-    /// [`Self::refuse_placeholder`] where a value goes. `instead` says what to write in place of a
-    /// spread there, with a hole for the value it spreads: for its code, [as an
-    /// operand](expr::quote_operand) where a method follows it, or for `in_laros` where that's no code of Laros's.
-    pub(in crate::parser) fn refuse_spread(
-        &mut self,
-        instead: NoteId,
-        set: Option<&SetForList<'_>>,
-    ) -> CompletedMarker {
-        let spreads = self.spread_at(0);
-        let (dots, before) = (self.current_range(), self.checkpoint());
+        let spread = self.spread_at(0).then_some(place);
         let m = self.start();
-        self.bump(); // `...`, reported in a file
-        if self.allow_placeholders {
-            self.report_placeholder(dots);
-        }
-        let reported = self.error_since(before, Code::S068, dots);
-        if spreads {
-            let value = expr::parse_expr(self);
-            let goes_on = matches!(instead, NoteId::SpreadInList | NoteId::SpreadInBraces);
-            let value = match (set, value) {
-                (Some(set), _) => Some(Arg::Text(set.in_laros(self).into())),
-                (None, Some(value)) if goes_on => expr::quote_operand(self, value),
-                (None, value) => {
-                    value.and_then(|value| Some(expr::quote_code(self, value.span(self)?)))
-                }
-            };
-            if let (Some(whole), Some(value), Some(reported)) = (m.span(self), value, reported) {
-                self.replace_error(
-                    reported,
-                    S068 {
-                        fix: instead.with([value]),
-                    },
-                    whole,
-                );
-            }
+        self.bump_dots(spread.flatten());
+        if spread.is_some() {
+            expr::parse_expr(self);
         }
         m.complete(self, SyntaxKind::ERROR)
+    }
+
+    /// Takes the `...` at the cursor, with the error that its row has for `place`, where it's a spread or
+    /// gathers the rest of the parameters.
+    pub(in crate::parser) fn bump_dots(&mut self, place: Option<Place>) {
+        let (dots, before) = (self.current_range(), self.checkpoint());
+        self.bump(); // reported in a file
+        let reported = self.error_since(before, Code::S068, dots);
+        match (place, reported) {
+            (Some(place), Some(error)) => self.replace_with_word(error, "...", place, dots),
+            (Some(place), None) => self.error_of_word("...", place, dots),
+            (None, Some(_)) => {}
+            (None, None) => self.report_placeholder(dots),
+        }
     }
 }

@@ -1,11 +1,12 @@
-//! The words between two values that Laros has an operator for, like `and` and `not in`, in the six places
-//! where a row of the table is tested (`docs/errors.md`, How a message is tested). As names they're
+//! The words that another language has for an operator, like `not`, `and` and `as`, in the six places where
+//! a row of the table is tested (`docs/errors.md`, How a message is tested). As names they're
 //! correct. The signs are tested in `laros-db`, and their trees in
 //! [`trees_of_signs_of_other_languages`](super::trees_of_signs_of_other_languages).
 
-use laros_diagnostics::{NoteId, messages::S149};
+use laros_diagnostics::words::Place::{self, Before, BehindIs, Between};
 
-use crate::{Diag, Entry, check, diag};
+use crate::around::assert_none;
+use crate::{Diag, Entry, check, of_word};
 
 /// Texts with `§` where a value stands: at the start of a statement, as a lambda's body, inside an
 /// expression, in a condition, in an `@{ }` and at the top of a file.
@@ -18,39 +19,58 @@ pub(super) const PLACES: [(Entry, &str); 6] = [
     (Entry::File, "number x = §\nrecord Below { string s }\n"),
 ];
 
-/// Their rows aren't in use yet, so these have the error of before.
+/// Each word and what stands around it, with `«…»` around what its error marks.
+const WORDS: [(Place, &str, &str); 20] = [
+    (Before, "not", "«not» a"),
+    (Before, "typeof", "«typeof» a"),
+    (Before, "new", "«new» A(1)"),
+    (Before, "new Map", "«new Map»()"),
+    (Before, "new Set", "«new Set»(a)"),
+    (Before, "async", "«async» () => a"),
+    (Between, "and", "a «and» b"),
+    (Between, "or", "a «or» b"),
+    (Between, "instanceof", "a «instanceof» B"),
+    (Between, "<>", "a «<>» b"),
+    (Between, "?:", "a «?:» b"),
+    (Between, "in", "a «in» b"),
+    (Between, "not in", "a «not in» b"),
+    (Between, "as", "a «as» B"),
+    (Between, "satisfies", "a «satisfies» B"),
+    (Between, "is not", "a «is not» B"),
+    (Between, "is not", "a «is not» null"),
+    (Between, "if", "a «if» b else c"),
+    (BehindIs, "null", "a is «null»"),
+    (BehindIs, "\"…\"", "a is «\"b\"»"),
+];
+
+/// The error of the row `word` at `marked`, which starts at `start`. The edit of `async` takes the space behind it
+/// out too.
+pub(super) fn row(place: Place, word: &str, start: usize, marked: &str) -> Diag {
+    let end = start + marked.len();
+    Diag {
+        text: marked.to_owned(),
+        over: (word == "async").then_some(start..end + 1),
+        ..of_word(word, place, start..end)
+    }
+}
+
 #[test]
 fn an_operator_of_another_language_as_a_word_is_one_error_in_six_places() {
-    let written = |word: &'static str, right: &str| {
-        let fix = NoteId::WriteInstead.with([right]);
-        diag(S149 { word, fix }, 0..0, word).safe(right)
-    };
-    let told = |word: &'static str, fix| diag(S149 { word, fix }, 0..0, word);
-    let words = [
-        ("a and b", written("and", "&&")),
-        ("a or b", written("or", "||")),
-        ("a instanceof B", written("instanceof", "is")),
-        ("a <> b", written("<>", "!=")),
-        ("a ?: b", written("?:", "??")),
-        ("a in b", told("in", NoteId::TestWhatHasIt.with(["b", "a"]))),
-        (
-            "a not in b",
-            told("not in", NoteId::TestThatNoneHas.with(["b", "a"])),
-        ),
-        ("a as B", told("as", NoteId::NoCast.with(["as B"]))),
-    ];
+    let mut wrong = Vec::new();
     for (entry, text) in PLACES {
-        let start = text.find('§').expect("a place") + "a ".len();
-        for (code, error) in &words {
-            let input = text.replace('§', code);
-            let at = start..start + error.text.len();
-            let expected = Diag {
-                at,
-                ..error.clone()
-            };
-            assert_eq!(check(entry, &input).diags, [expected], "{input:?}");
+        for (place, word, code) in WORDS {
+            let (before, rest) = code.split_once('«').expect("a word");
+            let (marked, after) = rest.split_once('»').expect("its end");
+            let start = text.find('§').expect("a place") + before.len();
+            let input = text.replace('§', &format!("{before}{marked}{after}"));
+            let expected = row(place, word, start, marked);
+            let found = check(entry, &input).diags;
+            if found != [expected] {
+                wrong.push(format!("{input:?}\n  {found:?}"));
+            }
         }
     }
+    assert_none(&wrong, PLACES.len() * WORDS.len());
 }
 
 /// "None of the words is a keyword, so a value or a function of yours may have the name", and a line

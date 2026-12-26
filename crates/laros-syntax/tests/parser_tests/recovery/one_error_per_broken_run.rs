@@ -13,7 +13,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use super::behind_the_token_before;
-use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 fn expected_found(input: &str, found: &str, nth: usize, expected: Arg) -> Diag {
     diag(
@@ -125,14 +125,17 @@ fn two_comparisons_in_a_row_are_one_error_behind_the_first() {
 /// name after them are one run.
 #[test]
 fn a_run_of_dots_after_a_member_dot_is_one_error() {
-    for input in ["x = a..b\ny = 2\n", "x.. .. ..z\n"] {
+    for (name, input) in [
+        ("two_dots_before_a_members_name", "x = a..b\ny = 2\n"),
+        ("dots_and_blanks_before_a_members_name", "x.. .. ..z\n"),
+    ] {
         let expected = [expected_found(
             input,
             ".",
             1,
             Arg::from(NoteId::AMemberName),
         )];
-        let checked = assert_errors(Entry::Body, input, &expected);
+        let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ERROR), 1, "{input:?}");
     }
 }
@@ -205,14 +208,4 @@ fn values_separated_by_commas_where_one_goes_are_one_error_at_the_first_comma() 
         assert_eq!(checked.count(SyntaxKind::ERROR), 1, "{line:?}");
         assert_eq!(checked.count(SyntaxKind::CALL_EXPR), 1, "{line:?}");
     }
-}
-
-/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
-#[test]
-fn the_whole_trees_of_one_error_per_broken_run() {
-    assert_tree(
-        "dots_and_blanks_before_a_members_name",
-        Entry::Body,
-        "x.. .. ..z\n",
-    );
 }

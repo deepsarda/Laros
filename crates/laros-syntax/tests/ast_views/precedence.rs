@@ -66,8 +66,7 @@ fn every_two_operators_group_by_their_levels() {
             };
             // "Mixing `??` with `&&` or `||` needs parentheses, as in JavaScript" (rule 1).
             let codes = match (level, next_level) {
-                (9, 7 | 8) => vec![Code::S018],
-                (7 | 8, 9) => vec![Code::S086],
+                (9, 7 | 8) | (7 | 8, 9) => vec![Code::S018],
                 _ => vec![],
             };
             let found = read(&expr);

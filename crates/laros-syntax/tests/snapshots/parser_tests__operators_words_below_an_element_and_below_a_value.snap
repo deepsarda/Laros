@@ -128,7 +128,5 @@ S024@26..37 "and welcome"
     not safe: "<p><b>Hello</b> and welcome</p>" over 13..37
 S024@51..62 "in the list"
     not safe: "<p>in the list</p>"
-S149@93..96 "and"
-    word: and
-    fix: WriteInstead(&&)
+between: and@93..96 "and"
     safe: "&&"

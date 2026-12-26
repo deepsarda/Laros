@@ -5,14 +5,11 @@
 //! (Keywords → Contextual keywords), so `() => Plan.Pro cleanup` is a declaration's type and name only
 //! where no `{` follows.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S065, S149},
-};
+use laros_diagnostics::{NoteId, messages::S065, words::Place};
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
-use crate::{Entry, assert_parse, check, diag};
+use crate::{Entry, assert_parse, check, diag, of_word};
 
 /// What's wrong with `lines`, a component's body, if anything: it has an error, or another tree than
 /// `line`, the same code with fewer line breaks, which has none.
@@ -264,23 +261,15 @@ fn the_other_words_behind_a_value_stay_with_it_on_the_line_below() {
 #[test]
 fn a_word_of_another_language_behind_a_value_on_the_line_below_is_one_error() {
     let mut wrong = Vec::new();
-    let words = [("and", "&&"), ("or", "||"), ("instanceof", "is")];
+    let words = ["and", "or", "instanceof"];
     let values: Vec<_> = VALUES.iter().chain(&LAMBDAS).collect();
-    for (word, instead) in words {
+    for word in words {
         for value in &values {
             let text = "component C() {\n  boolean it =\n    §\n  <p>a</p>\n}\n";
             let line = format!("{value} {word} B");
             wrong.extend(differs((Entry::File, text), &line, "a == b", |start| {
                 let at = start + value.len() + 1;
-                diag(
-                    S149 {
-                        word,
-                        fix: NoteId::WriteInstead.with([instead]),
-                    },
-                    at..at + word.len(),
-                    word,
-                )
-                .safe(instead)
+                of_word(word, Place::Between, at..at + word.len())
             }));
         }
     }

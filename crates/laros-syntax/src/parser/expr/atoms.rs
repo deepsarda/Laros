@@ -1,16 +1,12 @@
 //! Primary expressions.
 
 use laros_base::TextRange;
-use laros_diagnostics::{
-    Diagnostic, NoteId,
-    messages::{S062, S096},
-};
+use laros_diagnostics::{Diagnostic, messages::S062, words::Place};
 
 use crate::SyntaxKind;
 use crate::parser::expr::if_expr::parse_if_expr;
 use crate::parser::expr::number::parse_number;
 use crate::parser::expr::statements_in_braces::parse_statements_in_braces;
-use crate::parser::expr::without_repeats::{list_of_set_at, spread_set_at};
 use crate::parser::expr::{
     expect_expr_after, parse_expr, parse_match_expr, parse_string_expr, record_map, timer,
 };
@@ -99,22 +95,6 @@ pub(super) fn parse_primary(p: &mut Parser<'_>) -> Option<CompletedMarker> {
     parsed
 }
 
-/// JavaScript's spread, where a value goes: refused, with what Laros writes there instead.
-fn parse_spread(p: &mut Parser<'_>) -> CompletedMarker {
-    let instead = match p.innermost_bracket() {
-        Some(Nest::Bracket) => NoteId::SpreadInList,
-        Some(Nest::Paren) => NoteId::SpreadInCall,
-        _ => NoteId::SpreadElsewhere,
-    };
-    let Some(set) = spread_set_at(p) else {
-        return p.refuse_spread(instead, None);
-    };
-    // `[...new Set(tags), tag]`: joined to the others is the list without its repeats.
-    let spread = p.refuse_spread(instead, Some(&set));
-    p.make_part_of_error([set.new]);
-    spread
-}
-
 fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
     // `@if` and `@match` in code: refused, and read as `if` and `match` (`S034`).
     match stray_at_keyword(p) {
@@ -122,16 +102,13 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         Some(SyntaxKind::KW_MATCH) => return Some(parse_match_expr(p)),
         _ => {}
     }
-    if let Some(list) = list_of_set_at(p) {
-        return Some(list.parse(p));
-    }
     // From here on, a misspelled `iff` is the `if` it's meant to be.
     stmt::read_misspelled_keyword_of_value(p);
     if let Some(value) = stmt::parse_switch_of_value(p) {
         return Some(value);
     }
     match p.current() {
-        SyntaxKind::PLACEHOLDER if p.spread_at(0) => Some(parse_spread(p)),
+        SyntaxKind::PLACEHOLDER if p.spread_at(0) => Some(p.refuse_placeholder()),
         // Literals
         SyntaxKind::NUMBER => Some(parse_number(p)),
         SyntaxKind::DURATION_LIT
@@ -223,7 +200,7 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
             }
 
             if record_map::at_record_expr(p) {
-                return Some(record_map::parse_record_expr(p, false));
+                return Some(record_map::parse_record_expr(p));
             }
 
             Some(parse_path_expr(p))
@@ -243,7 +220,7 @@ pub(crate) fn parse_path_expr(p: &mut Parser<'_>) -> CompletedMarker {
     m.complete(p, SyntaxKind::PATH_EXPR)
 }
 
-/// JavaScript's function expression where a value goes, `function (a) { … }` (`S096`): one error at
+/// JavaScript's function expression where a value goes, `function (a) { … }`: one error at
 /// `function` and the words before it, which start with `first`, and one error node through its
 /// parameters, TypeScript's return type and its block, so what stands around it reads on (Compiler →
 /// 10. The front end → The parser → Recovery, rule 1). A statement's `function` declares a function, and
@@ -251,7 +228,7 @@ pub(crate) fn parse_path_expr(p: &mut Parser<'_>) -> CompletedMarker {
 fn parse_js_function_expr(p: &mut Parser<'_>, first: TextRange) -> CompletedMarker {
     let m = p.start();
     let words = first.cover(p.current_range());
-    p.error_at(S096 {}, words);
+    p.error_of_word("function", Place::Before, words);
     p.bump(); // `function`
     // A name or a return type, up to the parameters.
     while !p.at(SyntaxKind::L_PAREN)

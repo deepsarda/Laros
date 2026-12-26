@@ -2,18 +2,18 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (115 bytes, trailing-lf) ===
+=== SOURCE (111 bytes, trailing-lf) ===
 x = a is
 Todo t = b
 x = c is
 log.info("y")
 x = d is && e
-if (f is = g) { h() }
+if (f is) { h() }
 x = { i is: 1 }
 x = [j is]
 return x
 === OUTPUT ===
-SOURCE_FILE@0..115
+SOURCE_FILE@0..111
   ASSIGN_STMT@0..8
     PATH_EXPR@0..1
       NAME@0..1 "x"
@@ -84,80 +84,74 @@ SOURCE_FILE@0..115
         PATH_EXPR@55..56
           NAME@55..56 "e"
   NEWLINE@56..57 "\n"
-  IF_STMT@57..78
+  IF_STMT@57..74
     KW_IF@57..59 "if"
     WHITESPACE@59..60 " "
-    CONDITION@60..70
+    CONDITION@60..66
       L_PAREN@60..61 "("
-      BIN_EXPR@61..69
-        IS_EXPR@61..65
-          PATH_EXPR@61..62
-            NAME@61..62 "f"
-          WHITESPACE@62..63 " "
-          KW_IS@63..65 "is"
-        WHITESPACE@65..66 " "
-        EQ_EQ@66..67 "="
-        WHITESPACE@67..68 " "
-        PATH_EXPR@68..69
-          NAME@68..69 "g"
-      R_PAREN@69..70 ")"
-    WHITESPACE@70..71 " "
-    BLOCK@71..78
-      L_BRACE@71..72 "{"
+      IS_EXPR@61..65
+        PATH_EXPR@61..62
+          NAME@61..62 "f"
+        WHITESPACE@62..63 " "
+        KW_IS@63..65 "is"
+      R_PAREN@65..66 ")"
+    WHITESPACE@66..67 " "
+    BLOCK@67..74
+      L_BRACE@67..68 "{"
+      WHITESPACE@68..69 " "
+      EXPR_STMT@69..72
+        CALL_EXPR@69..72
+          PATH_EXPR@69..70
+            NAME@69..70 "h"
+          ARG_LIST@70..72
+            L_PAREN@70..71 "("
+            R_PAREN@71..72 ")"
       WHITESPACE@72..73 " "
-      EXPR_STMT@73..76
-        CALL_EXPR@73..76
-          PATH_EXPR@73..74
-            NAME@73..74 "h"
-          ARG_LIST@74..76
-            L_PAREN@74..75 "("
-            R_PAREN@75..76 ")"
-      WHITESPACE@76..77 " "
-      R_BRACE@77..78 "}"
-  NEWLINE@78..79 "\n"
-  ASSIGN_STMT@79..94
-    PATH_EXPR@79..80
-      NAME@79..80 "x"
-    WHITESPACE@80..81 " "
-    EQ@81..82 "="
-    WHITESPACE@82..83 " "
-    MAP_EXPR@83..94
-      L_BRACE@83..84 "{"
-      WHITESPACE@84..85 " "
-      MAP_ENTRY@85..92
-        IS_EXPR@85..89
-          PATH_EXPR@85..86
-            NAME@85..86 "i"
-          WHITESPACE@86..87 " "
-          KW_IS@87..89 "is"
-        COLON@89..90 ":"
-        WHITESPACE@90..91 " "
-        LITERAL_EXPR@91..92
-          NUMBER@91..92 "1"
-      WHITESPACE@92..93 " "
-      R_BRACE@93..94 "}"
-  NEWLINE@94..95 "\n"
-  ASSIGN_STMT@95..105
-    PATH_EXPR@95..96
-      NAME@95..96 "x"
-    WHITESPACE@96..97 " "
-    EQ@97..98 "="
-    WHITESPACE@98..99 " "
-    LIST_EXPR@99..105
-      L_BRACKET@99..100 "["
-      IS_EXPR@100..104
-        PATH_EXPR@100..101
-          NAME@100..101 "j"
-        WHITESPACE@101..102 " "
-        KW_IS@102..104 "is"
-      R_BRACKET@104..105 "]"
-  NEWLINE@105..106 "\n"
-  RETURN_STMT@106..114
-    KW_RETURN@106..112 "return"
-    WHITESPACE@112..113 " "
-    PATH_EXPR@113..114
-      NAME@113..114 "x"
-  NEWLINE@114..115 "\n"
+      R_BRACE@73..74 "}"
+  NEWLINE@74..75 "\n"
+  ASSIGN_STMT@75..90
+    PATH_EXPR@75..76
+      NAME@75..76 "x"
+    WHITESPACE@76..77 " "
+    EQ@77..78 "="
+    WHITESPACE@78..79 " "
+    MAP_EXPR@79..90
+      L_BRACE@79..80 "{"
+      WHITESPACE@80..81 " "
+      MAP_ENTRY@81..88
+        IS_EXPR@81..85
+          PATH_EXPR@81..82
+            NAME@81..82 "i"
+          WHITESPACE@82..83 " "
+          KW_IS@83..85 "is"
+        COLON@85..86 ":"
+        WHITESPACE@86..87 " "
+        LITERAL_EXPR@87..88
+          NUMBER@87..88 "1"
+      WHITESPACE@88..89 " "
+      R_BRACE@89..90 "}"
+  NEWLINE@90..91 "\n"
+  ASSIGN_STMT@91..101
+    PATH_EXPR@91..92
+      NAME@91..92 "x"
+    WHITESPACE@92..93 " "
+    EQ@93..94 "="
+    WHITESPACE@94..95 " "
+    LIST_EXPR@95..101
+      L_BRACKET@95..96 "["
+      IS_EXPR@96..100
+        PATH_EXPR@96..97
+          NAME@96..97 "j"
+        WHITESPACE@97..98 " "
+        KW_IS@98..100 "is"
+      R_BRACKET@100..101 "]"
+  NEWLINE@101..102 "\n"
+  RETURN_STMT@102..110
+    KW_RETURN@102..108 "return"
+    WHITESPACE@108..109 " "
+    PATH_EXPR@109..110
+      NAME@109..110 "x"
+  NEWLINE@110..111 "\n"
 === DIAGNOSTICS ===
 S065@8..8 ""
     sign: is
@@ -171,9 +165,9 @@ S065@51..51 ""
 S065@65..65 ""
     sign: is
     what: MissingType
-S065@89..89 ""
+S065@85..85 ""
     sign: is
     what: MissingType
-S065@104..104 ""
+S065@100..100 ""
     sign: is
     what: MissingType

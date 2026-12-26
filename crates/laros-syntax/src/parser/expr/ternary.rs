@@ -77,9 +77,6 @@ pub(super) fn parse_ternary(p: &mut Parser<'_>, first: ReadExpr) -> ReadExpr {
     while let Some(outer) = opened.pop() {
         whole = outer.complete(p, SyntaxKind::ERROR);
     }
-    if let Some(whole) = whole.span(p) {
-        p.write_gap_in_advice(whole);
-    }
     ReadExpr::operand(whole)
 }
 

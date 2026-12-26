@@ -126,7 +126,7 @@ macro_rules! syntax_codes_s047_to_s092 {
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "`...` stands for code left out only in the examples of the documentation: in a file, `todo()` marks code still to write. JavaScript's spread is written with a member that says what it does: `appendedAll` joins two lists, and `with` copies a record or a map with a change.",
+                explain: "`...` stands for code left out only in the examples of the documentation: in a file, `todo()` marks code still to write.",
             }
             S071 {
                 meaning: "comma in a `match`: between its arms, or between the patterns of one",
@@ -219,13 +219,6 @@ macro_rules! syntax_codes_s047_to_s092 {
                 count_in_text: false,
                 explain: "Every value declaration except a `url mut` field with a nullable type has an explicit starting value.",
             }
-            S086 {
-                meaning: "`&&` or `||` mixed with a `??` after it without parentheses",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Laros requires explicit parentheses when combining `??` with `&&` or `||`.",
-            }
             S087 {
                 meaning: "value missing in a `match` header",
                 severity: Error,
@@ -267,13 +260,6 @@ macro_rules! syntax_codes_s047_to_s092 {
                 lint: None,
                 count_in_text: false,
                 explain: "A keyword, like `if`, `match` or `number`, means one thing wherever it stands, so it can't name a value, a parameter, a field or a declaration.",
-            }
-            S096 {
-                meaning: "JavaScript `function` expression where a value goes",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "`function` declares a function, on a line of its own. Where a value goes, a function is written as a lambda: `(number a) => a * 2`, or `() => { … }` with a block.",
             }
             S097 {
                 meaning: "line of a `head` block that's neither a field nor a `meta(…)` or `link(…)` line",

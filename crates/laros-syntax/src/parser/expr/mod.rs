@@ -4,7 +4,6 @@
 //! front end → The parser → Its method) with iterative prefix/postfix loops and
 //! `stacker::maybe_grow` for deep nesting.
 
-mod after_tested_type;
 mod args;
 mod arm_commas;
 mod arm_patterns;
@@ -13,8 +12,6 @@ mod arrow_member;
 mod assign_ops;
 mod atoms;
 mod brace_scan;
-mod called_class;
-mod choice;
 mod code_to_write;
 mod condition_decl;
 mod element_ahead;
@@ -26,13 +23,7 @@ mod if_expr;
 mod inner_braces;
 mod is_test;
 mod lambda;
-mod made_with;
 mod misplaced_assign;
-mod mixed_nullish;
-mod new_by_target;
-mod new_class;
-mod new_list;
-mod new_map;
 mod null_signs;
 mod number;
 mod operators;
@@ -50,10 +41,8 @@ mod steps;
 mod strings;
 mod ternary;
 mod timer;
-mod typeof_test;
 mod unopened_arms;
 mod unread_code;
-mod without_repeats;
 
 use laros_diagnostics::{Message, NoteId, messages::S094};
 
@@ -78,7 +67,7 @@ pub(crate) use self::assign_ops::{at_assign_op, bump_assign_op};
 pub(super) use self::atoms::is_primary_start;
 pub(crate) use self::atoms::parse_path_expr;
 pub(crate) use self::code_to_write::LEFT_OUT;
-pub(super) use self::code_to_write::{needs_parens_behind_not, quote_code, quote_operand};
+pub(super) use self::code_to_write::needs_parens_behind_not;
 pub(crate) use self::condition_decl::{at_let, parse_let};
 pub(super) use self::element_ahead::ElementEnds;
 pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
@@ -93,7 +82,6 @@ pub(super) use self::steps::ReadStep;
 pub(crate) use self::strings::{parse_string_expr, parse_string_without_values};
 pub(crate) use self::ternary::at_ternary;
 pub(crate) use self::unread_code::value_in_laros;
-pub(super) use self::without_repeats::SetForList;
 
 /// Whether an expression starts at the cursor: a prefix operator, or a primary
 /// expression, a lambda's `(` included.

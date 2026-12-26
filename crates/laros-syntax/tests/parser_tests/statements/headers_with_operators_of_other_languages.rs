@@ -6,7 +6,7 @@
 use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S065, S149},
+    messages::{S020, S065},
 };
 
 use super::{partly_in_parentheses, without_parentheses};
@@ -171,16 +171,6 @@ fn a_header_with_is_not_is_one_error() {
 #[test]
 fn a_header_with_an_operator_that_laros_has_none_for_has_its_error_beside_the_one_shown() {
     let sign = |op: &str| vec![of_word(op, Between, 2..2 + op.len())];
-    let cast = || {
-        diag(
-            S149 {
-                word: "as",
-                fix: NoteId::NoCast.with(["as Todo"]),
-            },
-            2..4,
-            "as",
-        )
-    };
     let missing = |behind: usize, op: &str| {
         diag(
             S065 {
@@ -191,20 +181,10 @@ fn a_header_with_an_operator_that_laros_has_none_for_has_its_error_beside_the_on
             "",
         )
     };
-    let borrowed = |word: &str, laros: &str| {
-        let behind = 2 + word.len();
-        vec![
-            diag(
-                S149 {
-                    word,
-                    fix: NoteId::WriteInstead.with([laros]),
-                },
-                2..behind,
-                word,
-            )
-            .safe(laros),
-            missing(behind, laros),
-        ]
+    let above_nothing = |word: &str, laros: &str| {
+        let mut both = sign(word);
+        both.push(missing(2 + word.len(), laros));
+        both
     };
     // Each condition with what's found in it, counted from where it starts.
     let rows = [
@@ -213,24 +193,11 @@ fn a_header_with_an_operator_that_laros_has_none_for_has_its_error_beside_the_on
         ("a ^ 4", sign("^")),
         ("a << 2", sign("<<")),
         ("a ** 2", sign("**")),
-        ("a as Todo", vec![cast()]),
-        ("a as Todo == b", vec![cast()]),
-        ("a and", borrowed("and", "&&")),
-        ("a or", borrowed("or", "||")),
-        (
-            "a in",
-            vec![
-                diag(
-                    S149 {
-                        word: "in",
-                        fix: NoteId::TestWhatHasIt.with(["…", "a"]),
-                    },
-                    2..4,
-                    "in",
-                ),
-                missing(4, "in"),
-            ],
-        ),
+        ("a as Todo", sign("as")),
+        ("a as Todo == b", sign("as")),
+        ("a and", above_nothing("and", "&&")),
+        ("a or", above_nothing("or", "||")),
+        ("a in", above_nothing("in", "in")),
         (
             "f<>(1)",
             vec![diag(

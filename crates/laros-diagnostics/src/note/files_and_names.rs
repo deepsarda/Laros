@@ -301,31 +301,6 @@ macro_rules! file_and_name_notes {
             UseEvery => "`every(...) { ... }` to run code again and again",
             /// For `setTimeout`.
             UseAfter => "`after(500ms) { ... }` to run code once, or `every(...)` to repeat",
-
-            // What replaces one member of a JavaScript global, where the table names it apart.
-
-            /// For `Math.floor` and the rest of `Math`, but `round` and `random`: `math.«0»`.
-            UseMathMember => "`math.«0»`",
-            /// For `Math.round`.
-            UseMathRound => "`math.round(x)`, with `rounding: Nearest` for a tie away from zero",
-            /// For `Math.random`.
-            UseRandom => "`random.number()`, `random.whole` or `random.pick`",
-            /// For `Number.isInteger`.
-            UseIsWhole => "`math.isWhole`",
-            /// For `Number.MAX_SAFE_INTEGER`.
-            UseMaxSafeWhole => "`math.maxSafeWhole`",
-            /// For `Date.now`.
-            UseTimeNow => "`time.now()`",
-            /// For `JSON.parse`.
-            UseJsonParse => "`json.parse<T>`",
-            /// For `JSON.stringify`.
-            UseJsonStringify => "`json.stringify`",
-            /// For `Intl.Collator`.
-            UseTextCompare => "`text.compare(a, b)`",
-            /// For `Intl.Segmenter`.
-            UseTextGraphemes => "`text.graphemes(s)`",
-            /// For `Intl.DateTimeFormat`, `Intl.NumberFormat` and the rest of `Intl`'s formats.
-            UseFormatMember => "`format.…`",
         }
     };
 }

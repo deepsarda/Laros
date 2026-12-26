@@ -133,16 +133,7 @@ fn operator_precedence_and_an_unparenthesised_nullish_mix() {
     assert_errors(
         Entry::Body,
         input,
-        &[diag(
-            S018 {
-                sign: "||",
-                code: "a ?? b || c",
-                left: "a ?? (b || c)",
-                right: "(a ?? b) || c",
-            },
-            at(input, "||", 0),
-            "||",
-        )],
+        &[diag(S018 { sign: "||" }, at(input, "||", 0), "||")],
     );
 }
 

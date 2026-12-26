@@ -6,12 +6,9 @@
 //! the end of a statement and the start of one all ask it, so each is the same one error wherever a
 //! value can go on. The tokens that only JavaScript has, like `===` and `&`, are the lexer's to tell.
 
-use laros_diagnostics::{Arg, NoteId, messages::S149, words::Place};
+use laros_diagnostics::{Arg, NoteId, words::Place};
 
 use crate::SyntaxKind;
-use crate::parser::expr::code_to_write::{
-    LEFT_OUT, code_in, operand_in, quote_code, quote_operand_at, write_form_in_advice,
-};
 use crate::parser::expr::operators::leave_out_operation;
 use crate::parser::expr::pratt::{ReadExpr, binary, parse_right_side};
 use crate::parser::expr::{at_line_without_type, atoms, operators};
@@ -25,8 +22,8 @@ pub(super) enum ForeignInfix {
     Word(SyntaxKind),
     /// `<>` or `?:`, two tokens that stand for this operator.
     Sign(SyntaxKind),
-    /// `as`, which Laros has nothing for.
-    Cast,
+    /// `as` or `satisfies`, which has a type on its right.
+    OfType,
     /// `in` or `not in`, which Laros writes as a call.
     Membership { negated: bool },
     /// `<<`, `>>`, `>>>` or `|`, of so many tokens.
@@ -38,7 +35,7 @@ impl ForeignInfix {
     pub(super) const fn counterpart(self) -> Option<SyntaxKind> {
         match self {
             Self::Word(kind) | Self::Sign(kind) => Some(kind),
-            Self::Cast | Self::Membership { .. } | Self::Bitwise(_) => None,
+            Self::OfType | Self::Membership { .. } | Self::Bitwise(_) => None,
         }
     }
 
@@ -107,7 +104,7 @@ fn word_at(p: &mut Parser<'_>, n: usize, may_be_last: bool) -> Option<ForeignInf
         "and" => ForeignInfix::Word(SyntaxKind::AMP_AMP),
         "or" => ForeignInfix::Word(SyntaxKind::PIPE_PIPE),
         "instanceof" => ForeignInfix::Word(SyntaxKind::KW_IS),
-        "as" => ForeignInfix::Cast,
+        "as" | "satisfies" => ForeignInfix::OfType,
         "in" => ForeignInfix::Membership { negated: false },
         "not" if is_not_in => ForeignInfix::Membership { negated: true },
         _ => return None,
@@ -116,13 +113,13 @@ fn word_at(p: &mut Parser<'_>, n: usize, may_be_last: bool) -> Option<ForeignInf
     let next = p.nth(right);
     // `for names as n {` is a loop of Svelte's or PHP's, whose name is `n`, and `for n in names {` one
     // of Python's. In `if n in names {` it's the operator.
-    let may_name_item = matches!(word, ForeignInfix::Cast | ForeignInfix::Membership { .. });
+    let may_name_item = matches!(word, ForeignInfix::OfType | ForeignInfix::Membership { .. });
     if may_name_item && p.in_bare_header() && !p.in_condition() {
         return None;
     }
     let line_ends = p.nth_break_before(right);
     let has_right = match word {
-        ForeignInfix::Cast => starts_type(next),
+        ForeignInfix::OfType => starts_type(next),
         ForeignInfix::Word(SyntaxKind::KW_IS) => next == SyntaxKind::NAME,
         _ => starts_right_side(next),
     };
@@ -207,8 +204,7 @@ pub(super) const fn starts_type(kind: SyntaxKind) -> bool {
     )
 }
 
-/// Takes the word or the sign at the cursor, which stands for `operator`, as that token, and reports
-/// it. All other advice writes Laros's.
+/// Takes the word or the sign at the cursor, which stands for `operator`, as that token, with its error.
 pub(super) fn bump_as_counterpart(p: &mut Parser<'_>, operator: SyntaxKind) {
     let before = p.checkpoint();
     if p.at(SyntaxKind::NAME) {
@@ -216,23 +212,8 @@ pub(super) fn bump_as_counterpart(p: &mut Parser<'_>, operator: SyntaxKind) {
     } else {
         p.bump_joined(operator, 2);
     }
-    let laros = match operator {
-        SyntaxKind::AMP_AMP => "&&",
-        SyntaxKind::PIPE_PIPE => "||",
-        SyntaxKind::BANG_EQ => "!=",
-        SyntaxKind::QUESTION_QUESTION => "??",
-        _ => "is",
-    };
     if let Some(at) = p.span_since(before) {
-        p.error_with_fix(
-            S149 {
-                word: p.quote(at),
-                fix: write_instead(laros),
-            },
-            at,
-            laros,
-        );
-        p.write_in_advice(at, laros);
+        p.error_of_word(&p.text()[at], Place::Between, at);
     }
 }
 
@@ -243,7 +224,7 @@ pub(crate) fn write_instead(laros: &str) -> Arg {
 /// Reads the operator `op` at the cursor, which Laros has nothing alike for, and its right side.
 pub(super) fn parse_unlike(p: &mut Parser<'_>, left: ReadExpr, op: ForeignInfix) -> ReadExpr {
     match op {
-        ForeignInfix::Cast => parse_cast(p, left),
+        ForeignInfix::OfType => parse_type_after_value(p, left),
         ForeignInfix::Membership { negated } => {
             parse_membership(p, left, negated, 1 + usize::from(negated))
         }
@@ -251,34 +232,18 @@ pub(super) fn parse_unlike(p: &mut Parser<'_>, left: ReadExpr, op: ForeignInfix)
     }
 }
 
-/// Whether the type after `instanceof` or `as` stands at the cursor.
-fn at_type_after_word(p: &mut Parser<'_>) -> bool {
-    !at_line_without_type(p) && starts_type(p.current())
-}
-
 /// `c as T`: what the value would be is unknown, so the whole is an error node.
-fn parse_cast(p: &mut Parser<'_>, left: ReadExpr) -> ReadExpr {
-    let cast = left.whole.precede(p);
-    let (word, before) = (p.current_range(), p.checkpoint());
-    p.bump(); // `as`
-    // The advice quotes the type with the word, on one line. So where the line ends between them,
-    // the type is missing, and what stands below is whole.
+fn parse_type_after_value(p: &mut Parser<'_>, left: ReadExpr) -> ReadExpr {
+    let whole = left.whole.precede(p);
+    let (word, at) = (p.current_text(), p.current_range());
+    p.error_of_word(word, Place::Between, at);
+    p.bump();
+    // Where the line ends behind the word, the type is missing, and what stands below is whole.
     let line_ends = p.current_break_before() && !p.goes_on_over_lines();
-    if !line_ends && at_type_after_word(p) {
+    if !line_ends && !at_line_without_type(p) && starts_type(p.current()) {
         decls::parse_tested_type(p);
     }
-    if let Some(written) = p.span_since(before) {
-        let fix = Arg::Note(NoteId::NoCast, [p.quote(written)].into());
-        p.error_at(
-            S149 {
-                word: p.quote(word),
-                fix,
-            },
-            word,
-        );
-        p.write_form_in_advice(written, word, "");
-    }
-    ReadExpr::operand(cast.complete(p, SyntaxKind::ERROR))
+    ReadExpr::operand(whole.complete(p, SyntaxKind::ERROR))
 }
 
 /// `a in b` or `a not in b`, whose operator is that many `words`: a `BIN_EXPR` with the words in an error
@@ -289,7 +254,6 @@ pub(super) fn parse_membership(
     negated: bool,
     words: usize,
 ) -> ReadExpr {
-    let value = left.whole.span(p);
     let test = left.whole.precede(p);
     let before = p.checkpoint();
     let operator = p.start();
@@ -297,62 +261,12 @@ pub(super) fn parse_membership(
         p.bump();
     }
     operator.complete(p, SyntaxKind::ERROR);
-    let op = p.span_since(before);
-    let right = parse_right_side(
-        p,
-        "in",
-        ForeignInfix::Membership { negated }.binding_power(),
-    );
-    if let (Some(tested), Some(op)) = (value, op) {
-        let value = quote_code(p, tested);
-        let searched = right.and_then(|right| Some((right.whole.span(p)?, right.whole.kind(p))));
-        let method = searched.and_then(|(_, kind)| method_of_literal(kind));
-        let whole = searched.map_or(op, |(list, _)| tested.cover(list));
-        write_form_in_advice(p, whole, op, |p| {
-            let (list, kind) = searched?;
-            let not = if negated { "!" } else { "" };
-            let [list, value] = [operand_in(p, list, kind), code_in(p, tested)];
-            Some(format!("{not}{list}.{}({value})", method.unwrap_or("has")))
-        });
-        let list = match searched {
-            Some((list, kind)) => quote_operand_at(p, list, kind),
-            None => Arg::Text(LEFT_OUT.into()),
-        };
-        let fix = if let Some(method) = method {
-            let parts = [list, Arg::Text(method.into()), value];
-            let note = if negated {
-                NoteId::TestTheLiteralForNone
-            } else {
-                NoteId::TestTheLiteral
-            };
-            Arg::Note(note, parts.into())
-        } else {
-            let note = if negated {
-                NoteId::TestThatNoneHas
-            } else {
-                NoteId::TestWhatHasIt
-            };
-            Arg::Note(note, [list, value].into())
-        };
-        p.error_at(
-            S149 {
-                word: p.quote(op),
-                fix,
-            },
-            op,
-        );
+    if let Some(at) = p.span_since(before) {
+        p.error_of_word(if negated { "not in" } else { "in" }, Place::Between, at);
     }
+    let bp = ForeignInfix::Membership { negated }.binding_power();
+    let right = parse_right_side(p, "in", bp);
     binary(test.complete(p, SyntaxKind::BIN_EXPR), right, None)
-}
-
-/// The method that searches a value of `kind`, when that's a literal: of a list or of a text. Any other
-/// value may be either.
-const fn method_of_literal(kind: SyntaxKind) -> Option<&'static str> {
-    match kind {
-        SyntaxKind::LIST_EXPR => Some("has"),
-        SyntaxKind::STRING_EXPR => Some("includes"),
-        _ => None,
-    }
 }
 
 /// `a << b` or `a | b`, a function of `math` in Laros. Its own tokens aren't the lexer's to tell, so it's

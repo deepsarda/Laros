@@ -6,12 +6,13 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S065, S149},
+    messages::{S020, S065},
+    words::Place::Between,
 };
 
 use super::{missing, no_ternary};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// Texts with `§` for a value at the end of its line, and the next field, entry or argument below.
 const PLACES: [(Entry, &str); 24] = [
@@ -358,7 +359,7 @@ fn the_trees_of_values_missing_above_the_next_entry() {
         "z = 1\n",
     );
     let after = |line: &str, written: &str| missing_after(written, at(input, line, 0).end);
-    let no_such = |op: &str, fix: Arg| diag(S149 { word: op, fix }, at(input, op, 0), op);
+    let no_such = |op: &str| of_word(op, Between, at(input, op, 0));
     assert_parse(
         "values_missing_above_the_next_entry",
         Entry::Body,
@@ -367,10 +368,10 @@ fn the_trees_of_values_missing_above_the_next_entry() {
             after("c:", ":"),
             after("d: a +", "+"),
             after("e: b is", "is"),
-            no_such("and", NoteId::WriteInstead.with(["&&"])).safe("&&"),
+            no_such("and"),
             after("\"h\":", ":"),
             after("\"i\": a ??", "??"),
-            no_such("as", NoteId::NoCast.with(["as"])),
+            no_such("as"),
             after("j:", ":"),
             after("k: c -", "-"),
         ],

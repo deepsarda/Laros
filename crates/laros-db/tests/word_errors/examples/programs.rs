@@ -16,10 +16,11 @@ pub(super) const VALUE: Around = (
 record Todo { string title; string note = \"\"; boolean done = false }
 record User { string name }
 union Plan = Free | Pro
+union Shape = Circle | Square
 union Value = string | number | type List<string>
 newtype UserId(string)
 function number sum(List<number> values) { return values.length }
-function void go(string text, string title, string name, number count, Todo todo, User user, Value value, Plan plan, Bytes bytes, Url url, PlainDate day, Money<Inr> total, Set<string> tags, List<string> names, List<string> more, List<number> values, List<Todo> todos, Map<string, number> prices, List<MapEntry<string, number>> entries) {
+function void go(string text, string title, string name, number count, Todo todo, User user, Value value, Plan plan, Shape shape, Bytes bytes, Url url, PlainDate day, Money<Inr> total, Set<string> tags, List<string> names, List<string> more, List<number> values, List<Todo> todos, Map<string, number> prices, List<MapEntry<string, number>> entries) {
   log.info(\"a\", v: §)
 }
 ",

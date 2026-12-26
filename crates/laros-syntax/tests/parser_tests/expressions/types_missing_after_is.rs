@@ -14,7 +14,7 @@ use crate::around::{assert_none, differs};
 use crate::statements::values_missing_at_a_lines_end::{
     DECLARATIONS_OF_A_FILE, STATEMENTS_OF_A_BODY,
 };
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// Statements that start with no word of their own. A call, a member and an item of a list aren't
 /// types: a type's own name, after any file's name and a `.`, starts with an uppercase letter.
@@ -98,46 +98,6 @@ fn an_is_with_no_type_before_an_operator_is_one_error_between_the_two() {
     assert_none(&wrong, all);
 }
 
-/// Between two types behind an `is`, a `|` has an error of its own, `a is Circle | Square`. With none
-/// before it, that type is what's missing, whatever stands after it.
-#[test]
-fn an_is_before_a_bar_is_one_error_about_its_type() {
-    let (mut wrong, mut all) = (Vec::new(), 0);
-    for place in PLACES {
-        for written in ["a is | Circle", "a is | Circle | Square"] {
-            all += 1;
-            wrong.extend(differs(place, written, "a", no_type_of));
-        }
-    }
-    assert_none(&wrong, all);
-}
-
-/// The same with no type behind the `|` on its line.
-#[test]
-fn an_is_before_a_bar_with_no_type_behind_it_is_one_error_about_its_type() {
-    let (mut wrong, mut all) = (Vec::new(), 0);
-    for place in PLACES {
-        for written in ["a is |", "a is | b"] {
-            all += 1;
-            wrong.extend(differs(place, written, "a", no_type_of));
-        }
-    }
-    for below in STATEMENTS_OF_A_BODY {
-        all += 1;
-        let place = format!("x = §\n{below}");
-        wrong.extend(differs((Entry::Body, &place), "a is |", "a", no_type_of));
-    }
-    for below in ["Circle\n", "Circle && b\n", "| Square\n"] {
-        all += 1;
-        let input = format!("boolean x = a is |\n{below}y = 1\n");
-        let diags = check(Entry::Body, &input).diags;
-        if diags != [no_type_of("boolean x = ".len())] {
-            wrong.push(format!("{input:?}\n  {diags:?}"));
-        }
-    }
-    assert_none(&wrong, all);
-}
-
 #[test]
 fn an_is_above_any_statement_or_declaration_is_one_error_where_its_type_goes() {
     let mut places: Vec<(Entry, String)> = Vec::new();
@@ -191,7 +151,7 @@ fn a_case_with_its_fields_on_the_line_below_an_is_is_a_pattern_and_no_missing_ty
         let place = (Entry::Body, "x = §\nz = 1\n");
         wrong.extend(differs(place, &written, &right, |start| {
             let fields = start + right.len();
-            diag(S170 {}, fields..fields + "(r)".len(), "(r)")
+            diag(S170 {}, fields..fields + "(r)".len(), "(r)").not_safe("")
         }));
     }
     assert_none(&wrong, cases.len());
@@ -205,7 +165,7 @@ fn the_trees_of_an_is_with_no_type() {
         "x = c is\n",
         "log.info(\"y\")\n",
         "x = d is && e\n",
-        "if (f is = g) { h() }\n",
+        "if (f is) { h() }\n",
         "x = { i is: 1 }\n",
         "x = [j is]\n",
         "return x\n",

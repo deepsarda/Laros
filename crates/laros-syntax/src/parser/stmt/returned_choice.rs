@@ -80,10 +80,11 @@ fn may_choose(p: &Parser<'_>, value: CompletedMarker, error: ErrorId) -> bool {
     for later in p.errors_after(error) {
         match later.code() {
             Code::S180 => return false,
-            Code::S149 => has_mark = true,
             // Another sign, as in `a === b`, chooses nothing.
             Code::S159 | Code::S189 => {
-                let is_choice = row_of(later).is_some_and(|row| row.words.contains(&"? :"));
+                let is_choice = row_of(later).is_some_and(|row| {
+                    row.words == ["? :"] || row.words[0].starts_with(char::is_alphabetic)
+                });
                 has_mark |= is_choice || is_of_statement(later);
             }
             _ => {}

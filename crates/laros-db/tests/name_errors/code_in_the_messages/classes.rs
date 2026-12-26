@@ -1,7 +1,6 @@
-//! What the parser says of JavaScript's globals: behind a `new`, as a declaration's value, and in a type
-//! of another language's (API reference → 3.10 JavaScript globals and what replaces them, the first
-//! table). And what it says of a `self` among the parameters (Language specification → Types →
-//! Interfaces, rule 2).
+//! What the parser says of JavaScript's globals in a type of another language's (API reference → 3.10
+//! JavaScript globals and what replaces them, the first table). And what it says of a `self` among the
+//! parameters (Language specification → Types → Interfaces, rule 2).
 
 use laros_diagnostics::Code;
 
@@ -20,21 +19,11 @@ const fn array(mistake: &'static str, pieces: &'static [Piece]) -> Row {
     row(Code::S104, FILE, mistake, pieces)
 }
 
-/// `S149`, for a value.
-const fn value(mistake: &'static str, pieces: &'static [Piece]) -> Row {
-    row(Code::S149, VALUE, mistake, pieces)
-}
-
 const LIST: Piece = Write(
     "List<…> d",
     FILE,
     "function void f(List<string> d) { log.info(d) }",
 );
-const LIST_AND_SET: [Piece; 3] = [
-    Write("List.range", VALUE, "List.range(0, a)"),
-    Write("Set.from", VALUE, "Set.from(xs)"),
-    Write("is", VALUE, "maybe is string"),
-];
 
 const NUMBER_PARSE: Piece = Write(
     "number.parse(text)",
@@ -42,13 +31,31 @@ const NUMBER_PARSE: Piece = Write(
     "function number? read(string text) { return number.parse(text) }",
 );
 
-const FORMAT: Piece = Write("format.…", VALUE, "format.number(a)");
-
 pub(super) const ROWS: &[Row] = &[
-    value("new Date(1)", &[Write("time.now()", VALUE, "time.now()")]),
-    value(
-        "new Error(\"a\")",
+    // `Array`, `Number`, `Object`, `RegExp` and `URL` alone have a type in Laros, or are any value.
+    array(
+        "function void f(d: Array<Array.A>) { }",
         &[
+            LIST,
+            Theirs("Array"),
+            Write("List.range", VALUE, "List.range(0, a)"),
+            Write("Set.from", VALUE, "Set.from(xs)"),
+            Write("is", VALUE, "maybe is string"),
+        ],
+    ),
+    array(
+        "function void f(d: Array<Date>) { }",
+        &[
+            LIST,
+            Theirs("Date"),
+            Write("time.now()", VALUE, "time.now()"),
+        ],
+    ),
+    array(
+        "function void f(d: Array<Error>) { }",
+        &[
+            LIST,
+            Theirs("Error"),
             Write(
                 "Result",
                 FILE,
@@ -62,17 +69,21 @@ pub(super) const ROWS: &[Row] = &[
             Write("panic", STATEMENT, "panic(\"a\")"),
         ],
     ),
-    value(
-        "new Intl.PluralRules()",
+    array(
+        "function void f(d: Array<Intl>) { }",
         &[
-            FORMAT,
+            LIST,
+            Theirs("Intl"),
+            Write("format.…", VALUE, "format.number(a)"),
             Write("text.compare", VALUE, "text.compare(s, s)"),
             Write("text.graphemes", VALUE, "text.graphemes(s)"),
         ],
     ),
-    value(
-        "new JSON.other(1)",
+    array(
+        "function void f(d: Array<JSON>) { }",
         &[
+            LIST,
+            Theirs("JSON"),
             Write(
                 "json.parse<T>",
                 FILE,
@@ -81,126 +92,92 @@ pub(super) const ROWS: &[Row] = &[
             Write("json.stringify", VALUE, "json.stringify(p)"),
         ],
     ),
-    value(
-        "new Math.PI",
+    array(
+        "function void f(d: Array<Math>) { }",
         &[
+            LIST,
+            Theirs("Math"),
             Write("math.…", VALUE, "math.max(a, b)"),
             Write("random.number()", VALUE, "random.number()"),
         ],
     ),
-    value(
-        "new Number(\"1\")",
-        &[NUMBER_PARSE, Write("math.…", VALUE, "math.floor(a)")],
-    ),
-    value(
-        "new Promise.all(xs)",
-        &[Write(
-            "Async",
-            COMPONENTS,
-            "component C(Async<number> n) { <p>a</p> }",
-        )],
-    ),
-    value(
-        "new TextDecoder()",
-        &[Write("string.from(bytes)", VALUE, "string.from(bytes)")],
-    ),
-    value(
-        "new TextEncoder()",
-        &[Write(
-            "Bytes.from(text)",
-            FILE,
-            "function Bytes f(string text) { return Bytes.from(text) }",
-        )],
-    ),
-    value(
-        "new URL(\"a\")",
-        &[Write("Url", FILE, "function void f(Url u) { log.info(u) }")],
-    ),
-    value(
-        "new URLSearchParams(\"a\")",
+    array(
+        "function void f(d: Array<Number.A>) { }",
         &[
-            Write("url.query", VALUE, "url.query"),
-            Write("url.withQuery(…)", VALUE, "url.withQuery(m)"),
+            LIST,
+            Theirs("Number"),
+            NUMBER_PARSE,
+            Write("math.…", VALUE, "math.floor(a)"),
         ],
     ),
-    // One member of a global, where the table names it apart.
-    value(
-        "new Math.max(a, b)",
-        &[Write("math.max", VALUE, "math.max(a, b)")],
-    ),
-    value(
-        "new Math.round(a)",
+    array(
+        "function void f(d: Array<Object.A>) { }",
         &[
-            Write(
-                "math.round(x)",
-                FILE,
-                "function number f(number x) { return math.round(x) }",
-            ),
-            Write(
-                "rounding: Nearest",
-                VALUE,
-                "math.round(a, rounding: Nearest)",
-            ),
-        ],
-    ),
-    value(
-        "new Math.random()",
-        &[
-            Write("random.number()", VALUE, "random.number()"),
-            Write("random.whole", VALUE, "random.whole(1, 6)"),
-            Write("random.pick", VALUE, "random.pick(xs)"),
-        ],
-    ),
-    value(
-        "new Number.isInteger(a)",
-        &[Write("math.isWhole", VALUE, "math.isWhole(a)")],
-    ),
-    value(
-        "new Number.MAX_SAFE_INTEGER",
-        &[Write("math.maxSafeWhole", VALUE, "math.maxSafeWhole")],
-    ),
-    value(
-        "new Date.now()",
-        &[Write("time.now()", VALUE, "time.now()")],
-    ),
-    value(
-        "new JSON.parse(s)",
-        &[Write(
-            "json.parse<T>",
-            FILE,
-            "function T? read<T>(string s) { return json.parse<T>(s) }",
-        )],
-    ),
-    value(
-        "new JSON.stringify(p)",
-        &[Write("json.stringify", VALUE, "json.stringify(p)")],
-    ),
-    value(
-        "new Intl.Collator()",
-        &[Write("text.compare(a, b)", VALUE, "text.compare(a, b)")],
-    ),
-    value(
-        "new Intl.Segmenter()",
-        &[Write("text.graphemes(s)", VALUE, "text.graphemes(s)")],
-    ),
-    value("new Intl.NumberFormat()", &[FORMAT]),
-    // An array of a size, as in Java and C#.
-    value("new int[5]", &LIST_AND_SET),
-    value(
-        "new RegExp(a)",
-        &[
-            Write("regex(\"…\")", VALUE, "regex(\"a+\")"),
-            Write("Regex", FILE, "function void f(Regex r) { log.info(r) }"),
-        ],
-    ),
-    value(
-        "new Object(a)",
-        &[
+            LIST,
+            Theirs("Object"),
             Write("keys", VALUE, "m.keys"),
             Write("entries", VALUE, "m.entries"),
             Write("values", VALUE, "m.values"),
             Write("Map.from", VALUE, "Map.from(m.entries)"),
-            Write(".with(…)", VALUE, "p.with(x: 1)"),
+            Write(".with(…)", VALUE, "p.with(s: s)"),
+        ],
+    ),
+    array(
+        "function void f(d: Array<Promise>) { }",
+        &[
+            LIST,
+            Theirs("Promise"),
+            Write(
+                "Async",
+                COMPONENTS,
+                "component C(Async<number> n) { <p>a</p> }",
+            ),
+        ],
+    ),
+    array(
+        "function void f(d: Array<RegExp.A>) { }",
+        &[
+            LIST,
+            Theirs("RegExp"),
+            Write("regex(\"…\")", VALUE, "regex(\"a\")"),
+            Write("Regex", FILE, "function void f(Regex r) { log.info(r) }"),
+        ],
+    ),
+    array(
+        "function void f(d: Array<TextDecoder>) { }",
+        &[
+            LIST,
+            Theirs("TextDecoder"),
+            Write("string.from(bytes)", VALUE, "string.from(bytes)"),
+        ],
+    ),
+    array(
+        "function void f(d: Array<TextEncoder>) { }",
+        &[
+            LIST,
+            Theirs("TextEncoder"),
+            Write(
+                "Bytes.from(text)",
+                FILE,
+                "function Bytes f(string text) { return Bytes.from(text) }",
+            ),
+        ],
+    ),
+    array(
+        "function void f(d: Array<URL.A>) { }",
+        &[
+            LIST,
+            Theirs("URL"),
+            Write("Url", FILE, "function void f(Url u) { log.info(u) }"),
+        ],
+    ),
+    array(
+        "function void f(d: Array<URLSearchParams>) { }",
+        &[
+            LIST,
+            Theirs("URLSearchParams"),
+            Write("url.query", VALUE, "url.query"),
+            Write("url.withQuery(…)", VALUE, "url.withQuery(m)"),
         ],
     ),
     array(

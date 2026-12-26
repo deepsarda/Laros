@@ -7859,8 +7859,7 @@ error: Laros doesn't have a single `&`.
 | `user!.name`, `items?.[0]`, `save?.()` | A test for `null` first, or `user.orBug("signed in above").name`, which says why it's there |
 | `a ?: b` | `a ?? b` |
 | `new Todo(title)` | `Todo(title)` |
-| `new Todo() { Title = "a" }`, as in C# | `Todo { title: "a" }`. Each `=` in it is an error of its own, whose fix is a `:`. The same with type arguments and without the parentheses: `new Page<int> { Value = 1 }` is `Page { value: 1 }`, since a record is built by its name alone (Types → Generics, rule 5) |
-| `new List<int> { 1, 2 }`, `new[] { 1, 2 }`, and `new Dictionary<string, int> { ["a"] = 1 }`, as in C# | `[1, 2]`, and `{ "a": 1 }`. A `["a"] = 1` in it is no error of its own |
+| `new Todo { Title = "a" }`, as in C# | `Todo { title: "a" }`. Each `=` in it is an error of its own, whose fix is a `:` |
 | `a instanceof Todo` | `a is Todo` |
 | `a is Circle \| Square` | `a is Circle \|\| a is Square` |
 | `typeof a == "string"` | `a is string` |
@@ -7871,7 +7870,7 @@ error: Laros doesn't have a single `&`.
 | `Plan::Free`, `std::string` | `Plan.Free`, `string`. `laros fix` writes the `.` behind the name of a type |
 
 ```
-error: Laros has no `and`.
+error: Laros doesn't have `and`.
        Write `&&` instead.
 ```
 
@@ -9798,8 +9797,8 @@ Operators follow **JavaScript's precedence**. From the tightest binding to the l
 Rule 1's error:
 
 ```
-error: `??` and `||` can't be mixed without parentheses: a ?? b || c could mean two things.
-       Write a ?? (b || c), or (a ?? b) || c.
+error: `??` and `||` can't stand next to each other without parentheses.
+       Put them around the part that comes first, for example: `(a ?? b) || c` or `a ?? (b || c)`.
 ```
 
 Rule 2's errors:

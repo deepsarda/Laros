@@ -5,19 +5,20 @@ use laros_base::TextRange;
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{S109, S110, S111},
+    words,
 };
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::decls::lists::{parse_fields, skip_extra_commas};
-use crate::parser::decls::rest_param::{at_rest_param, parse_rest_param};
 use crate::parser::decls::script_function::{TypeParams, skip_to, type_params_at};
 use crate::parser::decls::self_param::eat_self_param;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::{TypedName, parse_typed_name};
 use crate::parser::decls::{parse_attributes, parse_name_def};
 use crate::parser::foreign::{
-    Place, Takes, at_foreign_null, fills_a_message, list_to_write, parse_covered_value, type_at,
+    Place, Takes, at_foreign_null, fills_a_message, list_to_write, parse_covered_value,
+    parse_type_in_a_mistake, type_at,
 };
 use crate::parser::parts::Params;
 use crate::parser::type_scan::TypeNames;
@@ -201,7 +202,7 @@ pub(crate) fn parse_lambda_param_list(p: &mut Parser<'_>) {
         return;
     }
     parse_params(p, ParamSite::Lambda.item(), |p| {
-        if p.refused_placeholder_at(0) && !at_rest_param(p) {
+        if p.refused_placeholder_at(0) && !at_rest(p) {
             p.refuse_placeholder();
         } else {
             parse_param(p, ParamSite::Lambda, None);
@@ -248,9 +249,11 @@ fn at_type_in_braces(p: &mut Parser<'_>) -> bool {
 /// One parameter of what's called `owner`: its type and name, then its value or, for a function's,
 /// its own parameters (`void mark(boolean done)`).
 fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
-    if at_rest_param(p) {
-        parse_rest_param(p);
-        skip_string_left_open(p);
+    if at_rest(p) {
+        let dots = p.start();
+        p.bump_dots(Some(words::Place::Parameter));
+        dots.complete(p, SyntaxKind::ERROR);
+    } else if eat_rest_of_java(p) {
         return;
     }
     if matches!(site, ParamSite::Function | ParamSite::FunctionWrittenOut) && eat_self_param(p) {
@@ -301,6 +304,31 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
     skip_string_left_open(p);
     // A parameter that took no token is none: its error stands at the token.
     m.complete_unless_empty(p, SyntaxKind::PARAM);
+}
+
+/// Whether JavaScript's `...` stands at the cursor in front of a parameter that gathers the rest. One with
+/// nothing behind it stands for parameters left out.
+fn at_rest(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::PLACEHOLDER)
+        && !matches!(
+            p.nth(1),
+            SyntaxKind::COMMA | SyntaxKind::R_PAREN | SyntaxKind::EOF
+        )
+}
+
+/// Takes Java's `string... rest`, where it stands at the cursor.
+fn eat_rest_of_java(p: &mut Parser<'_>) -> bool {
+    let at_one = type_at(p, 0, TypeNames::Any).is_some_and(|ty| {
+        p.nth(ty.end) == SyntaxKind::PLACEHOLDER && p.nth(ty.end + 1) == SyntaxKind::NAME
+    });
+    if at_one {
+        let param = p.start();
+        let _ = parse_type_in_a_mistake(p);
+        p.bump_dots(Some(words::Place::Parameter));
+        parse_name_def(p);
+        param.complete(p, SyntaxKind::ERROR);
+    }
+    at_one
 }
 
 /// What to write for the props taken apart at the cursor, in a `word` called `owner`. `None` where

@@ -8,38 +8,17 @@ attribute: v-show
 before: $derived
 before: $props
 before: $state
-before: async
-before: function
 before: move
-before: new
-before: new Map
-before: new Set
-before: not
-before: typeof
 before: |v|
 before: ||
-behind is: "…"
 behind is: None
-behind is: null
 behind type: []
 behind type: |
 behind type: | null
 behind type: | undefined
 between: ..
 between: ..=
-between: <>
 between: ? :
-between: ?:
-between: and
-between: as
-between: if
-between: in
-between: instanceof
-between: is not
-between: not in
-between: or
-between: satisfies
-call: ...
 declaration: #[derive(…)]
 declaration: #[test]
 declaration: def
@@ -49,14 +28,11 @@ declaration: func
 declaration: mod
 element: Fragment
 import: #include
-list: ...
 name: None
 page text: {/* … */}
 parameter: &mut self
 parameter: &self
-parameter: ...
 parameter: self
-record: ...
 statement: auto
 statement: end
 statement: final

@@ -14,7 +14,7 @@ use laros_syntax::SyntaxKind;
 
 use crate::advice::{Slip, misleads};
 use crate::around::assert_none;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// Texts with `§` for the function.
 const PLACES: [&str; 8] = [
@@ -245,7 +245,7 @@ fn an_arrow_after_an_interfaces_function_is_a_body_that_it_cant_have() {
 }
 
 #[test]
-fn functions_with_an_arrow_keep_their_values_and_what_stands_around_them() {
+fn the_tree_of_functions_with_an_arrow_keeps_their_values_and_what_stands_around_them() {
     let input = concat!(
         "function number add(number a, number b) => a + b\n",
         "record R { string s }\n",
@@ -257,7 +257,8 @@ fn functions_with_an_arrow_keep_their_values_and_what_stands_around_them() {
         "function void g() { f(() => 1) }\n",
     );
     let error = |body: &str, block| no_block(at(input, body, 0).start, body, block);
-    let checked = assert_errors(
+    let checked = assert_parse(
+        "functions_with_an_arrow_body",
         Entry::File,
         input,
         &[

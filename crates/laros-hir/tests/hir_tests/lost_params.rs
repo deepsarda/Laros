@@ -17,7 +17,7 @@ use laros_hir::{
 use laros_syntax::parse_file;
 
 use crate::{fp, shown_codes};
-use Place::{Kept, Lost};
+use Place::{Kept, Lost, NoType};
 
 /// A declaration, lowered: its item, its block body and its signature
 /// body.
@@ -52,6 +52,8 @@ fn lowered(path: &str, src: &str, inside: bool, codes: &[Code]) -> Lowered {
 enum Place {
     /// A parameter, by its type and its name.
     Kept(&'static str, &'static str),
+    /// One with no type, by its name.
+    NoType(&'static str),
     /// One lost to an error, by the names it takes apart.
     Lost(&'static [&'static str]),
 }
@@ -131,13 +133,14 @@ const LISTS: &[List] = &[
     list("", &[], &[]),
 ];
 
-/// JavaScript's rest parameter is one error in every list, and takes its one name.
+/// JavaScript's rest parameter is one error at its `...` in every list. What follows it is a parameter with
+/// no type.
 const REST: &[List] = &[
-    list("...rest", &[Code::S068], &[Lost(&["rest"])]),
+    list("...rest", &[Code::S188], &[NoType("rest")]),
     list(
         "number a, ...rest",
-        &[Code::S068],
-        &[Kept("number", "a"), Lost(&["rest"])],
+        &[Code::S188],
+        &[Kept("number", "a"), NoType("rest")],
     ),
 ];
 
@@ -178,6 +181,13 @@ fn in_a_body(places: &[Place]) -> Vec<(Local, TypeRef)> {
                 args: vec![],
             },
         ),
+        NoType(name) => (
+            Local {
+                name: Name::new(name),
+                origin: LocalOrigin::Param,
+            },
+            TypeRef::Missing,
+        ),
         Lost(apart) => (
             Local {
                 name: Name::missing(),
@@ -195,6 +205,7 @@ fn in_a_body(places: &[Place]) -> Vec<(Local, TypeRef)> {
 fn in_the_item_tree(places: &[Place]) -> Vec<Param> {
     let places = places.iter().map(|place| match place {
         Kept(ty, name) => (Some(WrittenType::new(*ty)), Name::new(name)),
+        NoType(name) => (None, Name::new(name)),
         Lost(_) => (None, Name::missing()),
     });
     places

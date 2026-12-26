@@ -3,17 +3,16 @@
 //! timers, a map or a block where either may follow, an `if` after an arm's `=>`, a `match`'s
 //! patterns and what stands between its arms, what stands after an `is`, a lambda's parameters and its
 //! arrow, type arguments at a statement's start or after a value, statements, names and conditions where
-//! a value goes, advice that repeats a value, and arms, lambdas and values in brackets that aren't whole
+//! a value goes, and arms, lambdas and values in brackets that aren't whole
 //! yet, and the marks of a comment in a string.
 
 mod addresses_without_their_quotes;
-mod advice_that_keeps_the_meaning;
 mod arms_of_other_languages;
 mod arms_of_several_lines;
 mod assignments_and_declarations_as_an_arm;
 mod assignments_through_a_question_dot;
 mod assignments_where_one_can_stand;
-mod async_before_a_lambda;
+mod async_as_a_name;
 mod case_patterns;
 mod commas_between_cases;
 mod comment_marks_in_strings;
@@ -30,7 +29,7 @@ mod correct_values_in_every_place;
 mod dollar_signs_behind_a_backslash;
 mod forms_of_other_languages;
 mod function_types_in_patterns;
-mod functions_where_a_value_goes;
+mod functions_below_a_value;
 mod if_after_an_arms_arrow;
 mod if_value_needs_else;
 mod if_values_over_lines;
@@ -38,7 +37,6 @@ mod if_values_right_after_the_condition;
 mod ifs_with_something_behind;
 mod indexes_with_nothing_in_them;
 mod is_with_a_name_or_fields;
-mod is_with_alternatives;
 mod lambda_parameters;
 mod lambdas_with_a_result_type;
 mod lambdas_without_an_arrow;
@@ -53,7 +51,6 @@ mod misplaced_type_arguments;
 mod names_alone_on_lines;
 mod names_joined_by_two_colons;
 mod names_that_stand_for_their_fields;
-mod new_before_a_class;
 mod nullish_mixing;
 mod numbers_apart_from_their_unit;
 mod operators_of_other_languages_in_every_place;
@@ -78,15 +75,13 @@ mod type_args_at_statement_start;
 mod typed_names_before_an_arrow;
 mod types_missing_after_is;
 mod units_apart_or_in_words;
-mod values_after_is;
+mod values_and_functions_called_new;
 mod values_in_brackets_still_being_typed;
 mod values_missing_above_the_next_entry;
 mod values_that_go_on_after_a_brace;
 mod values_that_may_be_missing;
 mod what_a_case_holds;
 mod words_of_other_languages;
-mod words_of_other_languages_in_advice;
-mod words_of_other_languages_together;
 
 use std::cmp::Reverse;
 

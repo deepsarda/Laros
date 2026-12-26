@@ -37,7 +37,7 @@ fn a_function_with_lists_in_it_shows_each_lost_parameter_at_its_place() {
             Code::S108,
             Code::S108,
             Code::S108,
-            Code::S068,
+            Code::S188,
             Code::S108,
         ],
     );
@@ -74,7 +74,7 @@ locals:
   l7: Local { name: Name("c"), origin: Param }
   l8: Local { name: Name(<missing>), origin: LostParam { names: [Name("q")] } }
   l9: Local { name: Name("d"), origin: Param }
-  l10: Local { name: Name(<missing>), origin: LostParam { names: [Name("rest")] } }
+  l10: Local { name: Name("rest"), origin: Param }
   l11: Local { name: Name("e"), origin: Param }
   l12: Local { name: Name(<missing>), origin: LostParam { names: [Name("r")] } }
   l13: Local { name: Name("h"), origin: Param }
@@ -157,17 +157,17 @@ fn a_methods_default_and_its_code_name_the_parameter_after_a_lost_one() {
         "impl R { function void m([y], number n = 1,\n",
         "  ...rest) { log.info(n) } }\n",
     );
-    let codes = [Code::S108, Code::S068];
+    let codes = [Code::S108, Code::S188];
     let method = lowered("lib/a.lr", src, true, &codes);
     let expected = r#"root: b0
 params:
   l0 (<missing>)
   l1 (n)
-  l2 (<missing>)
+  l2 (rest)
 locals:
   l0: Local { name: Name(<missing>), origin: LostParam { names: [Name("y")] } }
   l1: Local { name: Name("n"), origin: Param }
-  l2: Local { name: Name(<missing>), origin: LostParam { names: [Name("rest")] } }
+  l2: Local { name: Name("rest"), origin: Param }
 blocks:
   b0: Block { stmts: [Idx(0)], role: Unused }
 stmts:
@@ -183,12 +183,12 @@ exprs:
 params:
   l0 (<missing>): t1
   l1 (n): t2
-  l2 (<missing>): t3
+  l2 (rest): t3
 returns: t0
 locals:
   l0: Local { name: Name(<missing>), origin: LostParam { names: [Name("y")] } }
   l1: Local { name: Name("n"), origin: Param }
-  l2: Local { name: Name(<missing>), origin: LostParam { names: [Name("rest")] } }
+  l2: Local { name: Name("rest"), origin: Param }
 blocks:
   b0: Block { stmts: [], role: Unused }
 exprs:
@@ -207,17 +207,17 @@ signature_entries:
 #[test]
 fn a_tags_check_is_on_the_parameter_after_a_lost_one() {
     let src = "tag T({ id }: Props, @check(min(1)) number n,\n  ...rest)\n";
-    let codes = [Code::S108, Code::S068];
+    let codes = [Code::S108, Code::S188];
     let tag = lowered("db/a.lr", src, false, &codes);
     let expected = r#"root: b0
 params:
   l0 (<missing>)
   l1 (n)
-  l2 (<missing>)
+  l2 (rest)
 locals:
   l0: Local { name: Name(<missing>), origin: LostParam { names: [Name("id")] } }
   l1: Local { name: Name("n"), origin: Param }
-  l2: Local { name: Name(<missing>), origin: LostParam { names: [Name("rest")] } }
+  l2: Local { name: Name("rest"), origin: Param }
 blocks:
   b0: Block { stmts: [], role: Unused }
 "#;
@@ -226,11 +226,11 @@ blocks:
 params:
   l0 (<missing>): t0
   l1 (n): t1
-  l2 (<missing>): t2
+  l2 (rest): t2
 locals:
   l0: Local { name: Name(<missing>), origin: LostParam { names: [Name("id")] } }
   l1: Local { name: Name("n"), origin: Param }
-  l2: Local { name: Name(<missing>), origin: LostParam { names: [Name("rest")] } }
+  l2: Local { name: Name("rest"), origin: Param }
 blocks:
   b0: Block { stmts: [], role: Unused }
 exprs:

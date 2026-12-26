@@ -8,7 +8,6 @@
 
 mod left_out_items;
 mod left_out_values;
-mod spreads;
 mod still_an_error;
 
 use std::ops::Range;
@@ -38,13 +37,7 @@ enum InAFile {
 impl InAFile {
     fn diag(self, at: Range<usize>, found: &str) -> Diag {
         match self {
-            Self::Value => diag(
-                S068 {
-                    fix: NoteId::RealCodeOrTodo,
-                },
-                at,
-                found,
-            ),
+            Self::Value => diag(S068 {}, at, found),
             Self::Expected(item) => diag(
                 S020 {
                     expected: item,

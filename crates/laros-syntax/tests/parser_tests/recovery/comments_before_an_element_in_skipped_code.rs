@@ -9,12 +9,11 @@ use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, check, mended_comment};
 
 /// Code with one mistake before the `§`, where a comment and an element stand.
-const SKIPPED: [&str; 5] = [
+const SKIPPED: [&str; 4] = [
     "x = f(a b §, 2)\ny = 1\n",
     "x = f(a b ?? §, 2)\ny = 1\n",
     "x = f(a b, [§])\ny = 1\n",
     "x = [a b §]\ny = 1\n",
-    "f(a if (c) § else 1, 2)\ny = 1\n",
 ];
 
 const WORDS: [&str; 8] = [

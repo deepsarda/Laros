@@ -210,9 +210,7 @@ S065@24..24 ""
 S065@34..34 ""
     sign: is
     what: MissingType
-S149@42..45 "and"
-    word: and
-    fix: WriteInstead(&&)
+between: and@42..45 "and"
     safe: "&&"
 S065@67..67 ""
     sign: :
@@ -220,9 +218,7 @@ S065@67..67 ""
 S065@79..79 ""
     sign: ??
     what: MissingValue
-S149@95..97 "as"
-    word: as
-    fix: NoCast(as)
+between: as@95..97 "as"
 S065@126..126 ""
     sign: :
     what: MissingValue

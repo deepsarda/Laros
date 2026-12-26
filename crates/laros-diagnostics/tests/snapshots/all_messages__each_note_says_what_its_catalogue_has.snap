@@ -132,17 +132,6 @@ UseElapsed: `time.elapsed()`
 UseEveryFrame: `everyFrame (Duration step) { ... }` to run code on every frame
 UseEvery: `every(...) { ... }` to run code again and again
 UseAfter: `after(500ms) { ... }` to run code once, or `every(...)` to repeat
-UseMathMember: `math.«0»`
-UseMathRound: `math.round(x)`, with `rounding: Nearest` for a tie away from zero
-UseRandom: `random.number()`, `random.whole` or `random.pick`
-UseIsWhole: `math.isWhole`
-UseMaxSafeWhole: `math.maxSafeWhole`
-UseTimeNow: `time.now()`
-UseJsonParse: `json.parse<T>`
-UseJsonStringify: `json.stringify`
-UseTextCompare: `text.compare(a, b)`
-UseTextGraphemes: `text.graphemes(s)`
-UseFormatMember: `format.…`
 Quoted: `«0»`
 EitherQuoted: `«0»` or `«1»`
 EndOfFile: end of file
@@ -228,13 +217,6 @@ WriteTheRate: Write the rate as `«0» per «1»`.
 NoRateWithoutDuration: `«0»` isn't a rate: a duration follows its `per`
 WriteTheWholeRate: Write `«0»`.
 GiveTheDurationAUnit: Write the duration with its unit, like `«0»`.
-RealCodeOrTodo: Replace `...` with real code or `todo()`.
-SpreadInList: To join lists, write «0».appendedAll(more). To add one item, write «0».appended(item).
-SpreadInCall: Write each argument, or let the function take a list and pass «0».
-SpreadInBraces: To copy «0» with a change, use its `with`: «0».with(name: value) for a record, «0».with(key, value) for a map.
-SpreadInParameters: Take a list instead, like: List<string> «0»
-TakeAList: Take a list instead, like: «0»
-SpreadElsewhere: Write out what it stands for.
 WriteOneLike: Write «0», like «1».
 MakeItARecord: Make it a `record`, for example: `record User { string name }`.
 MoveFieldsIntoARecord: Move its fields into a record, like `«0»`.
@@ -250,14 +232,8 @@ PutTheLinesBelowInAnElse: «0», and put the lines below in an else.
 PutTheLinesBelowInTheirBranch: «0», and put the lines below into the branch they belong to.
 WriteTheIf: Write «0».
 WriteTheIfOrInAText: Write «0». In a text, write «1».
-CallTheClassName: Call the class's name: «0»«1».
-TestTheTypeWithIs: To test the type of a value, use `is`, like: «0» is string
-NoCast: Remove `«0»` where the value has that type. To test whether it does, use `is` or `match`.
 WriteInstead: Write `«0»` instead.
-WriteItWithTheFieldsFor: Write `«0»` instead, with the fields for `«1»` in it too, by their names.
-NameAndWrite: Give it a name first, like `value`, and write `«0»`.
 RemoveItOrPutAllInBraces: Remove it, or put all the arm holds in braces, each statement on a line of its own.
-WriteItWithout: Write this code without `«0»`: Laros has none, and needs nothing in its place.
 WriteIt: Write `«0»`.
 WriteItOrInAText: Write `«0»`. In a text, write «1».
 PutInBraces: Put it in braces, like: => { «0» }
@@ -278,17 +254,6 @@ DeclareItLike: Declare it at the file's top level, like `«0»`, and write `«1�
 DeclareItInAnotherFile: Declare it in another file, like `«0»`, import it, and write `«1»` here.
 WriteTypeWithTextForm: An environment variable holds text, so write one type that has a text form, like `«0»`.
 WriteItBeforeTheName: Write it before the name, like `«0»`.
-UseInstead: Use «0».
-NotInParens: Write !(«0»).
-CompareInstead: Write `«0» «1» «2»`.
-NegateTheTest: Write `!(«0» is «1»)`.
-TestTheLiteral: Write «0».«1»(«2»).
-TestTheLiteralForNone: Write !«0».«1»(«2»).
-TestWhatHasIt: Write «0».has(«1»). In a text, write «0».includes(«1»).
-TestThatNoneHas: Write !«0».has(«1»). In a text, write !«0».includes(«1»).
-InParentheses: («0»)
-LambdaWithoutAsync: Write the lambda without it: one that waits needs no word for it.
-WriteTheCode: Write «0».
 WriteWithoutTheBraces: Write what's in the braces without them.
 AValueOrFunction: a value or a function
 AContentPath: a content path string

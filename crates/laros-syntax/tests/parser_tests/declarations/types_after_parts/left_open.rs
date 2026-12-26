@@ -8,7 +8,7 @@ use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 use super::super::{a_parameter_for_each, end_of_the_token_before, missing_behind};
 use super::{apart, declared_in, stands_for_a_parameter, types};
@@ -255,7 +255,7 @@ fn a_type_that_breaks_off_anywhere_ends_above_the_next_declaration() {
 }
 
 #[test]
-fn the_errors_of_a_component_with_no_close_after_its_props_type() {
+fn the_tree_of_a_component_with_no_close_after_its_props_type() {
     let input = concat!(
         "component Card({ title }: Array<{ a: string }> { <p>@{title}</p> }\n",
         "component Row({ title }: Array<{ a: string }>,\n",
@@ -264,7 +264,8 @@ fn the_errors_of_a_component_with_no_close_after_its_props_type() {
     );
     let written = "{ title }: Array<{ a: string }>";
     let brace = at(input, " { <p>", 1).start + 1;
-    assert_errors(
+    assert_parse(
+        "props_with_a_type_and_no_close",
         Entry::File,
         input,
         &[

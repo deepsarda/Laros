@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Message, NoSource, NoteId,
-    messages::{S068, S104, S108, S175, S178, S179},
+    messages::{S104, S108, S175, S178, S179},
 };
 
 use crate::around::assert_none;
@@ -39,7 +39,7 @@ fn plain(message: impl Into<Message>) -> Long {
     }
 }
 
-fn rows() -> [Long; 6] {
+fn rows() -> [Long; 5] {
     [
         Long {
             entry: Entry::Body,
@@ -73,14 +73,6 @@ fn rows() -> [Long; 6] {
                 right: "¤",
                 moved: "",
                 rest: "",
-            })
-        },
-        Long {
-            text: "function void f(...§: string[]) { g() }\n",
-            at: "...§: string[]",
-            advised: ["List<string> §", ""],
-            ..plain(S068 {
-                fix: NoteId::TakeAList.with(["¤"]),
             })
         },
         Long {

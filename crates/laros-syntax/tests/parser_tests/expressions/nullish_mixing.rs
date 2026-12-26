@@ -1,87 +1,23 @@
-//! `??` mixed with `||` or `&&` without parentheses: one error, at the operator of the side
-//! that isn't in parentheses, and the tree stays as parsed (Language specification → Expressions → Precedence, rule 5; Compiler → 10. The front end →
-//! The parser → Its method).
+//! `??` mixed with `||` or `&&` without parentheses: one error, at the operator of the side that isn't in
+//! parentheses, and the tree stays as parsed (Language specification → Expressions → Precedence, rule 5;
+//! Compiler → 10. The front end → The parser → Its method). How each two of them group is tested in
+//! `ast_views`.
 
-use laros_diagnostics::messages::{S018, S086};
+use laros_diagnostics::messages::S018;
 
-use crate::{Entry, assert_errors, assert_parse, at, diag};
-
-#[test]
-fn nullish_then_or_is_one_error_at_the_or() {
-    let input = "a = x ?? y || z\n";
-    assert_errors(
-        Entry::Body,
-        input,
-        &[diag(
-            S018 {
-                sign: "||",
-                code: "x ?? y || z",
-                left: "x ?? (y || z)",
-                right: "(x ?? y) || z",
-            },
-            at(input, "||", 0),
-            "||",
-        )],
-    );
-}
+use crate::{Entry, assert_parse, at, check, diag};
 
 #[test]
-fn or_then_nullish_is_one_error_at_the_or() {
-    let input = "b = x || y ?? z\n";
-    assert_errors(
-        Entry::Body,
-        input,
-        &[diag(
-            S086 {
-                sign: "||",
-                code: "x || y ?? z",
-                left: "(x || y) ?? z",
-                right: "x || (y ?? z)",
-            },
-            at(input, "||", 0),
-            "||",
-        )],
-    );
-}
-
-#[test]
-fn nullish_then_and_is_one_error_at_the_and() {
-    let input = "c = x ?? y && z\n";
-    assert_parse(
-        "nullish_then_and",
-        Entry::Body,
-        input,
-        &[diag(
-            S018 {
-                sign: "&&",
-                code: "x ?? y && z",
-                left: "x ?? (y && z)",
-                right: "(x ?? y) && z",
-            },
-            at(input, "&&", 0),
-            "&&",
-        )],
-    );
-}
-
-#[test]
-fn and_then_nullish_is_one_error_at_the_and() {
-    let input = "d = x && y ?? z\n";
-    assert_parse(
-        "and_then_nullish",
-        Entry::Body,
-        input,
-        &[diag(
-            S086 {
-                sign: "&&",
-                code: "x && y ?? z",
-                left: "(x && y) ?? z",
-                right: "x && (y ?? z)",
-            },
-            at(input, "&&", 0),
-            "&&",
-        )],
-    );
+fn a_nullish_operator_beside_an_or_or_an_and_is_one_error_at_that_one() {
+    for (input, sign) in [
+        ("a = x ?? y || z\n", "||"),
+        ("b = x || y ?? z\n", "||"),
+        ("c = x ?? y && z\n", "&&"),
+        ("d = x && y ?? z\n", "&&"),
+    ] {
+        let expected = diag(S018 { sign }, at(input, sign, 0), sign);
+        assert_eq!(check(Entry::Body, input).diags, [expected], "{input:?}");
+    }
 }
 
 #[test]

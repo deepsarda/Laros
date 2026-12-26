@@ -115,7 +115,7 @@ pub(super) fn what_type_to_write(ty: &LarosType, right: String) -> Arg {
     };
     let (right, name) = (Arg::Text(right.into()), Arg::Text(name.into()));
     match instead {
-        Replacement::Use(instead) | Replacement::UseMember(instead) => {
+        Replacement::Use(instead) => {
             let args = [right, name, note(instead)];
             Arg::Note(NoteId::WriteAndUse, args.into())
         }

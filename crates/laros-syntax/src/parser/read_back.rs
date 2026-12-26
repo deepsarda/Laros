@@ -12,7 +12,7 @@ use laros_diagnostics::{MessageLine, NoteId, enough_to_show};
 use crate::lexer::Mode;
 use crate::parser::event::replay;
 use crate::parser::loop_text::{InLaros, Tokens, header_in_laros};
-use crate::parser::{Parser, expr, markup, stmt};
+use crate::parser::{Parser, markup, stmt};
 use crate::tree::GreenRoot;
 use crate::{SyntaxKind, SyntaxNode, validate};
 
@@ -92,12 +92,6 @@ impl Parser<'_> {
         let is_whole = insertion.text_range() == value.text_range();
         let held = insertion.children().last()?.first_child()?;
         is_whole.then(|| held.kind())
-    }
-
-    /// Whether a `!` straight before `code`, a value, is of all of it. Not for one with a mistake.
-    pub(in crate::parser) fn takes_not(&self, code: &str) -> bool {
-        let kind = self.kind_of_inserted(code);
-        kind.is_some_and(|kind| !expr::needs_parens_behind_not(kind))
     }
 
     /// The node of `written` as an attribute's value, when it's one without any error.

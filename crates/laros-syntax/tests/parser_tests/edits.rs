@@ -26,7 +26,7 @@ const MOST_READ: usize = 16 * 1024;
 /// tag of an element too, `<p>a <!-- b</p>`, and braces in an element that's never closed are told of once it is.
 /// In `if (a) and b {` the `and` stands behind the header, where no operator can, until the parentheses go around
 /// both. And an `elif` that goes on with nothing still does once it's an `else if`.
-const HIDDEN: [(Code, Code); 16] = [
+const HIDDEN: [(Code, Code); 15] = [
     (Code::S006, Code::S143),
     (Code::S006, Code::S160),
     (Code::S015, Code::S061),
@@ -35,14 +35,13 @@ const HIDDEN: [(Code, Code); 16] = [
     (Code::S082, Code::S192),
     (Code::S120, Code::S082),
     (Code::S120, Code::S083),
-    (Code::S149, Code::S067),
-    (Code::S149, Code::S159),
     (Code::S157, Code::S067),
+    (Code::S159, Code::S067),
     (Code::S159, Code::S075),
     (Code::S191, Code::S191),
     (Code::S191, Code::S192),
     (Code::S194, Code::S067),
-    (Code::S194, Code::S149),
+    (Code::S194, Code::S159),
 ];
 
 /// Asserts that each edit in `found`, every error of `input`, mends its own error and brings no other: all

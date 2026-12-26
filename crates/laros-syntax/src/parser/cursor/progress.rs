@@ -107,26 +107,10 @@ impl Parser<'_> {
         }
     }
 
-    /// Whether an element was read since `cp`, however deep in what was.
-    pub(crate) fn read_element_since(&self, cp: Checkpoint) -> bool {
-        self.consumed.through_element > cp.tokens
-    }
-
     /// The token consumed last: `None` when none was.
     pub(crate) fn last_token_range(&self) -> Option<TextRange> {
         let start = self.consumed.starts.last()?;
         Some(range_usize(usize::from(*start), self.consumed.last_end))
-    }
-
-    /// Whether what was read ends at `end` with a token that something has to follow, like a `+`.
-    pub(in crate::parser) fn breaks_off_at(&self, end: TextSize) -> bool {
-        !self.last_token_can_end_stmt && usize::from(end) == self.consumed.last_end
-    }
-
-    /// Where the token starts that has `after` others consumed after it, if there's one.
-    pub(in crate::parser) fn consumed_start(&self, after: usize) -> Option<usize> {
-        let index = self.consumed.count().checked_sub(after + 1)?;
-        Some(self.consumed.starts[index].into())
     }
 
     /// Whether the `<` that comes after the token consumed last, and ends at byte `at`, starts a tag

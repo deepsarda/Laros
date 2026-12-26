@@ -5,14 +5,11 @@
 //! line break after any other token continues the statement" (Language specification → Lexical
 //! structure → Statements and line breaks, rule 1).
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S149},
-};
+use laros_diagnostics::{Arg, NoteId, messages::S020, words::Place};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use crate::reads_as::{assert_goes_on, outline};
-use crate::{Diag, Entry, assert_errors, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag, of_word};
 
 /// The error right behind `line`, which ends in a `.`.
 fn no_member(input: &str, line: &str) -> Diag {
@@ -167,15 +164,7 @@ fn a_name_below_a_dot_at_a_lines_end_is_the_member() {
 /// Neither line is broken off: the member is the name, and the word after it is its own mistake.
 #[test]
 fn a_word_of_another_language_after_the_member_below_a_dot_is_the_one_error() {
-    let refused =
-        |input: &str, word: &str, fix: Arg| diag(S149 { word, fix }, at(input, word, 0), word);
     let input = "x = a.\n  b as Foo\nx = a.\n  b and c\n";
-    assert_errors(
-        Entry::Body,
-        input,
-        &[
-            refused(input, "as", NoteId::NoCast.with(["as Foo"])),
-            refused(input, "and", NoteId::WriteInstead.with(["&&"])).safe("&&"),
-        ],
-    );
+    let refused = |word: &str| of_word(word, Place::Between, at(input, word, 0));
+    assert_errors(Entry::Body, input, &[refused("as"), refused("and")]);
 }

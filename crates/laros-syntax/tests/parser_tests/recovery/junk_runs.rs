@@ -4,12 +4,13 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S065, S077, S096},
+    messages::{S020, S065, S077},
+    words::Place,
 };
 use laros_syntax::SyntaxKind;
 
 use super::behind_the_token_before;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
 fn cant_start_a_statement(input: &str, run: &str) -> Diag {
     diag(S077 { found: run }, at(input, run, 0), run)
@@ -114,11 +115,10 @@ fn the_specs_operator_run_case_is_one_error_and_the_next_line_parses() {
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
 }
 
-/// JavaScript's `function() {}` used as a value is one error at `function`, naming the lambda
-/// Laros writes instead, and one error node over the function's whole text, its balanced braces
-/// included.
+/// JavaScript's `function() {}` used as a value is one error at `function`, by its row of the table of
+/// words, and one error node over the function's whole text, its balanced braces included.
 fn javascript_function(input: &str, nth: usize) -> Diag {
-    diag(S096 {}, at(input, "function", nth), "function")
+    of_word("function", Place::Before, at(input, "function", nth))
 }
 
 #[test]

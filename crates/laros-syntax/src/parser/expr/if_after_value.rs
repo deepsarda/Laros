@@ -1,126 +1,77 @@
-//! Python's `a if b else c`, with the condition between the two values (`S159`). Laros has it first, in
-//! parentheses: `if (b) a else c` (Language specification → Expressions → Grammar). It's one error at
-//! the `if`, which writes all of it.
+//! Python's `a if b else c`, with the condition between the two values. Laros has it first, in parentheses:
+//! `if (b) a else c` (Language specification → Expressions → Grammar). It's one error at the `if`, by its
+//! row of the table of words.
 //!
 //! **An `if` straight after a value goes on with nothing in Laros**, but it may be the next statement
 //! with nothing between them, as in `x = 1 if (b) { g() }`. So the [`else` tells](at_if_after_value),
 //! with no brace before it.
 
-use laros_diagnostics::{Arg, messages::S159};
+use laros_diagnostics::words::Place;
 
 use crate::SyntaxKind;
+use crate::parser::Parser;
 use crate::parser::ahead::code_at;
-use crate::parser::expr::atoms::is_primary_start;
-use crate::parser::expr::choice::{Case, Form, Part, if_in_laros};
-use crate::parser::expr::code_to_write::write_whole_in_advice;
-use crate::parser::expr::foreign_infix::write_instead;
 use crate::parser::expr::pratt::{ReadExpr, parse_operators};
 use crate::parser::expr::{missing_value_after, missing_value_at_line_end};
 use crate::parser::tag_starts::TagStarts;
-use crate::parser::{Checkpoint, Parser, token};
 
-/// Whether the `if` of Python's conditional stands at the cursor, straight after a value.
+/// Whether the `if` of Python's conditional stands at the cursor, straight after a value, with its `else` on
+/// the same line.
 pub(super) fn at_if_after_value(p: &mut Parser<'_>) -> bool {
-    if !p.at(SyntaxKind::KW_IF) {
+    if !p.at(SyntaxKind::KW_IF) || p.current_break_before() {
         return false;
     }
-    let over_lines = p.goes_on_over_lines();
-    if p.current_break_before() && !over_lines {
-        return false;
-    }
-    let start = usize::from(p.current_range().end());
-    let first = code_at(p, start);
+    let mut at = p.current_range().end().into();
     let mut tags = TagStarts::after(SyntaxKind::KW_IF);
-    let mut at = start;
-    // In `[a if (b) 1 else 2]` a `,` is missing, and the `if` is one of Laros's.
-    if first.kind == SyntaxKind::L_PAREN && (over_lines || !first.break_before) {
-        at = p.pass_unit(first, &mut tags);
-        let next = code_at(p, at);
-        let starts_value = match next.kind {
-            SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET => false,
-            SyntaxKind::LT => p.end_of_element_in_code(next, &tags).is_some(),
-            kind => is_primary_start(kind),
-        };
-        if starts_value {
-            return false;
-        }
-    }
     loop {
         let token = code_at(p, at);
-        if token.break_before && !over_lines {
+        if token.break_before
+            || matches!(
+                token.kind,
+                SyntaxKind::KW_IF
+                    | SyntaxKind::L_BRACE
+                    | SyntaxKind::R_BRACE
+                    | SyntaxKind::R_PAREN
+                    | SyntaxKind::R_BRACKET
+                    | SyntaxKind::COMMA
+                    | SyntaxKind::SEMI
+                    | SyntaxKind::STRING_OPEN
+                    | SyntaxKind::EOF
+            )
+        {
             return false;
         }
-        match token.kind {
-            SyntaxKind::KW_ELSE => return at != start,
-            SyntaxKind::KW_IF
-            | SyntaxKind::L_BRACE
-            | SyntaxKind::R_BRACE
-            | SyntaxKind::R_PAREN
-            | SyntaxKind::R_BRACKET
-            | SyntaxKind::COMMA
-            | SyntaxKind::SEMI
-            | SyntaxKind::COLON
-            | SyntaxKind::FAT_ARROW
-            | SyntaxKind::STRING_OPEN
-            | SyntaxKind::EOF => return false,
-            _ => at = p.pass_unit(token, &mut tags),
+        if token.kind == SyntaxKind::KW_ELSE {
+            return true;
         }
+        at = p.pass_unit(token, &mut tags);
     }
 }
 
-/// Reads the rest of Python's conditional at its [`if`](at_if_after_value), after `first`, the value it
-/// has when the condition holds. That one began at `from`. In `a if b else c if d else e` the last
-/// value is another one, and all of them are one mistake.
-pub(super) fn parse_if_after_value(
-    p: &mut Parser<'_>,
-    first: ReadExpr,
-    from: Checkpoint,
-) -> ReadExpr {
-    let is_statement = p.in_statement();
+/// Reads the rest of Python's conditional at its [`if`](at_if_after_value), after `first`, the value it has
+/// when the condition holds. In `a if b else c if d else e` the last value is another one, and all of them
+/// are one mistake.
+pub(super) fn parse_if_after_value(p: &mut Parser<'_>, first: ReadExpr) -> ReadExpr {
     let word = p.current_range();
-    let mut value = Part::of(p, first.whole);
+    p.error_of_word("if", Place::Between, word);
     let whole = first.whole.precede(p);
-    let mut cases = Vec::new();
-    let mut has_else = true;
     while at_if_after_value(p) {
         p.bump(); // `if`
-        let test = read_part_after(p, "if");
-        cases.push(Case { test, value });
-        value = None;
-        has_else = p.eat(SyntaxKind::KW_ELSE);
-        if !has_else {
-            p.error_expected(token("else"));
+        read_part_after(p, "if");
+        if !p.eat(SyntaxKind::KW_ELSE) {
             break;
         }
-        value = read_part_after(p, "else");
+        read_part_after(p, "else");
     }
-    let whole = whole.complete(p, SyntaxKind::ERROR);
-    if has_else {
-        let laros = if_in_laros(p, &cases, value, Form::of(p, from, is_statement));
-        let written = Arg::Text("a if b else c".into());
-        p.error_at(
-            S159 {
-                word: written,
-                fix: write_instead(&laros),
-            },
-            word,
-        );
-        if let Some(whole) = whole.span(p) {
-            write_whole_in_advice(p, whole, word, &laros);
-        }
-    }
-    ReadExpr::operand(whole)
+    ReadExpr::operand(whole.complete(p, SyntaxKind::ERROR))
 }
 
-/// The value after the word `after`, with its operators, or nothing and an error. An `if` after it
-/// is the caller's.
-fn read_part_after(p: &mut Parser<'_>, after: &str) -> Option<Part> {
-    if missing_value_at_line_end(p, after) {
-        return None;
-    }
-    let Some(read) = laros_base::maybe_grow(|| parse_operators(p, 0)) else {
+/// The value after the word `after`, with its operators, or nothing and an error. An `if` after it is the
+/// caller's.
+fn read_part_after(p: &mut Parser<'_>, after: &str) {
+    if !missing_value_at_line_end(p, after)
+        && laros_base::maybe_grow(|| parse_operators(p, 0)).is_none()
+    {
         missing_value_after(p, after);
-        return None;
-    };
-    Part::of(p, read.whole)
+    }
 }

@@ -1209,6 +1209,7 @@ the word stands:
     You can't check with `in` if something is there.
     - Use `has`, for example: `names.has(name)`. It works for lists, sets and maps.
     - In a text, use `includes`, for example: `text.includes("a")`.
+    - To check which case of a union it is, use `is`, for example: `shape is Circle`.
 
   not in (lists)
     Laros doesn't have `not in`.
@@ -1236,6 +1237,10 @@ the word stands:
   ? : (conditions)
     Laros doesn't have `? :`.
     - Use `if` and `else`. They can give you a value, too, for example: `if (open) "yes" else "no"`.
+
+  if (conditions)
+    An `if` goes in front of its values in Laros.
+    - Write the test first, for example: `if (open) "a" else "b"`.
 
   ?: (null)
     Laros doesn't have `?:`.
@@ -1272,6 +1277,7 @@ the word stands:
     Laros doesn't have a single `|` between two values.
     - To check if at least one of two things is true, use `||`, for example: `open || ready`.
     - To work with bits, use `math.bitOr`, for example: `math.bitOr(a, b)`.
+    - To check for one of two cases, write the whole test for each, for example: `plan is Free || plan is Pro`.
 
   ^ (numbers)
     Laros doesn't have `^`.

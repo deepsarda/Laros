@@ -51,8 +51,7 @@ messages! {
         }
     }
     S018 {
-        holes: [sign, code, left, right],
-        unsaid: "«code» «left» «right»",
+        holes: [sign],
         text: "`??` and `«sign»` can't stand next to each other without parentheses",
         help: ["Put them around the part that comes first, for example: `(a ?? b) «sign» c` or `a ?? (b «sign» c)`."],
     }
@@ -82,11 +81,6 @@ messages! {
         holes: [found, name],
         text: "`«found»` isn't a type: at the start of a statement, `«name» <` opens type arguments, never a comparison",
         help: ["Write the comparison where its value is used: after `=`, in a condition, or as an argument."],
-    }
-    S086 {
-        holes: [sign, code, left, right],
-        text: "`??` and `«sign»` can't be mixed without parentheses: «code» could mean two things",
-        help: ["Write «left», or «right»."],
     }
     S094 {
         If {
@@ -221,6 +215,7 @@ messages! {
             "To look inside, use a `match`, for example: `match (shape) { Circle(radius) => radius; Square(side) => side }`.",
             "To compare with a whole value, use `==`, for example: `shape == Circle(5)`.",
         ],
+        quick_fix: 0 => "takes the parentheses out",
     }
     S173 {
         Test {

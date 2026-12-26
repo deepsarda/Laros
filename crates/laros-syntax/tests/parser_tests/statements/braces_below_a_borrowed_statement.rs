@@ -9,11 +9,7 @@
 
 use std::iter;
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S149, S189},
-    words::Place,
-};
+use laros_diagnostics::{messages::S189, words::Place};
 
 use super::conditions_in_the_advice::{BODY, IFS_AND_LOOPS, OTHERS, Statement, same};
 use crate::around::{assert_none, differs, differs_by};
@@ -37,11 +33,7 @@ const WITH_A_HEAD_OF_THEIR_OWN: [Statement; 2] = [
 
 /// The error of the `and` that starts at `start`.
 fn no_and(start: usize) -> Diag {
-    let message = S149 {
-        word: "and",
-        fix: NoteId::WriteInstead.with(["&&"]),
-    };
-    diag(message, start..start + "and".len(), "and").safe("&&")
+    of_word("and", Place::Between, start..start + "and".len())
 }
 
 #[test]

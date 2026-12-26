@@ -88,7 +88,7 @@ S082  element never closed
 S083  element still open where the closing tag of one around it stands
 S084  element left open when an outer element's closing tag closes the outer one  retired
 S085  value declaration with no starting value, of a type with no example value
-S086  `&&` or `||` mixed with a `??` after it without parentheses
+S086  `&&` or `||` mixed with a `??` after it without parentheses  retired
 S087  value missing in a `match` header
 S088  value missing after an `if` value's condition
 S089  index missing between `[` and `]`
@@ -98,7 +98,7 @@ S092  `@{ }` block holds a statement that is neither a constant before its value
 S093  `if` arm with no `else` in a `match` used as a value  retired
 S094  `if` with no `else`, or a `for`, where a value goes
 S095  keyword of the language written where a name goes
-S096  JavaScript `function` expression where a value goes
+S096  JavaScript `function` expression where a value goes  retired
 S097  line of a `head` block that's neither a field nor a `meta(…)` or `link(…)` line
 S098  `,` joining statements or values, as JavaScript's comma operator does
 S099  `for` arm in a `match` used as a value  retired
@@ -143,7 +143,7 @@ S145  lambda with no `=>` after its parameters
 S146  statement after a `match` arm's `=>`, with no braces  retired
 S147  more than one thing after a `match` arm's `=>`, or a statement that needs braces, with none around it
 S148  `)`, `]` or `}` too many, before the ones that close what's open
-S149  word or operator of another language inside an expression, like `new`, `typeof` or `??=`
+S149  word or operator of another language inside an expression, like `new`, `typeof` or `??=`  retired
 S150  word that's no type where a value's declaration starts, like `int`
 S151  value's modifiers in the wrong order, or `url` or `local` with no `mut`
 S152  type written as TypeScript writes it: `T[]` or `T | null`

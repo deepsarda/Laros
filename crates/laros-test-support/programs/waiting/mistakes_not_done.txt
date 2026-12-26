@@ -15,9 +15,6 @@ A backtick with a `\` in front
 A binary number that starts with a capital letter
 A binary number with a 2 in it
 A block and a map of the config behind a `=`
-A case with a name for its value behind `is`
-A case with its value behind `is`
-A cast with `as`
 A colon behind `where T`
 A colon in front of a group of tokens
 A comma behind a value of a store
@@ -117,8 +114,6 @@ A single quote with a `\` in front
 A size in small letters
 A size with a capital letter in the wrong place
 A space in front of a token's unit
-A spread in a list
-A spread in a record
 A store beside a page
 A string left open
 A tag in a store
@@ -212,7 +207,6 @@ The type behind the name with nothing in between
 The type on both sides of the name
 The wrong kind of value
 Two `_` side by side in a number
-Two cases behind one `is`
 Two points between two numbers
 Types and functions of other languages, used below
 Types behind something that has no name
@@ -224,9 +218,7 @@ What `T` can be, behind the name of a component
 What `T` can be, behind the name of a type
 What `T` can be, inside the `< >` of a function
 What a function gives back stands behind its parentheses
-`"radius" in shape`
 `$state`
-`...` in front of a parameter whose type stands behind it
 `:` in `env`
 `< >` behind the interface after `where`
 `< >` behind the name after `requires`
@@ -236,10 +228,7 @@ What a function gives back stands behind its parentheses
 `<T>` behind the name of an interface or a newtype
 `=` behind a `?.`
 `=` behind something that can't change
-`??` beside `&&` and `||`
 `[]` behind a type, in every place
-`and`, `or` and `not` as names
-`and`, `or`, `not`
 `children` taken apart in a layout
 `fn add(a: i32) -> i32`
 `for (…) { … }` in a tag, with no `@`
@@ -247,9 +236,6 @@ What a function gives back stands behind its parentheses
 `interface User { id: string }`
 `mut` in front of `url` and `local`
 `mut` together with `derived`, `ref` or `source`
-`new Set()`
-`new` with a class of one's own
-`not` in front of a comparison
 `params` taken apart in a page
 `return` around a fragment
 `return` behind an `if` without braces, with nothing below
@@ -266,7 +252,6 @@ What a function gives back stands behind its parentheses
 `string | null`
 `string[]`
 `switch`, spelled wrong
-`typeof window` in a component
 `url` and `local` without `mut`
 `where` on a record or a component
 `x = 5` with no type

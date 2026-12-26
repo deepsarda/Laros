@@ -123,6 +123,7 @@ pub(super) const ROWS: &[WordRow] = &[
     between(&["in"], "You can't check with `in` if something is there", Lists, &[
         "Use `has`, for example: `names.has(name)`. It works for lists, sets and maps.",
         "In a text, use `includes`, for example: `text.includes(\"a\")`.",
+        "To check which case of a union it is, use `is`, for example: `shape is Circle`.",
     ]),
     between(&["not in"], LACKS, Lists, &[
         "Use `has` and put a `!` in front, for example: `!names.has(name)`. It works for lists, sets and maps.",
@@ -154,6 +155,9 @@ pub(super) const ROWS: &[WordRow] = &[
     between(&["? :"], LACKS, Conditions, &[
         "Use `if` and `else`. They can give you a value, too, for example: `if (open) \"yes\" else \"no\"`.",
     ]),
+    between(&["if"], "An `if` goes in front of its values in Laros", Conditions, &[
+        "Write the test first, for example: `if (open) \"a\" else \"b\"`.",
+    ]),
     between(&["?:"], LACKS, Null, &["Write `??` instead."]).swap("??"),
     between(&["?->"], LACKS, Null, &["Write `?.` instead."]).swap("?."),
     // No quick fix: most uses are one of an arrow.
@@ -176,6 +180,7 @@ pub(super) const ROWS: &[WordRow] = &[
     between(&["|"], "Laros doesn't have a single `|` between two values", Numbers, &[
         "To check if at least one of two things is true, use `||`, for example: `open || ready`.",
         "To work with bits, use `math.bitOr`, for example: `math.bitOr(a, b)`.",
+        "To check for one of two cases, write the whole test for each, for example: `plan is Free || plan is Pro`.",
     ]),
     between(&["^"], LACKS, Numbers, &[
         "To raise a number to a power, use `math.pow`, for example: `math.pow(2, 8)`.",

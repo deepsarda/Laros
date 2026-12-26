@@ -1,21 +1,17 @@
-//! `s is Circle c`, as C# and Java name the tested value, and `s is Circle(r)`, with a case's fields:
-//! "a pattern can't follow `is`" (Language specification → Expressions → is, rule 1). Each is one error
-//! over what only a pattern has, and the rest reads as it does without that.
+//! `s is Circle(r)`, with a case's fields: "a pattern can't follow `is`" (Language specification →
+//! Expressions → is, rule 1). It's one error over the fields, and the rest reads as it does without them.
+//! On the line below a type, a name or parentheses start a statement of their own.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S149, S170},
-};
+use laros_diagnostics::messages::S170;
 use laros_syntax::SyntaxKind;
 
-use super::{missing, no_ternary};
+use super::missing;
 use crate::around::{assert_none, differs};
-use crate::statements::without_parentheses;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, check, diag};
 
 /// The error over `pattern`, which starts at byte `start`.
 fn no_pattern(start: usize, pattern: &str) -> Diag {
-    diag(S170 {}, start..start + pattern.len(), pattern)
+    diag(S170 {}, start..start + pattern.len(), pattern).not_safe("")
 }
 
 /// Tests in parentheses, with `§` behind the type.
@@ -66,70 +62,19 @@ const ALONE: [(Entry, &str); 12] = [
     ),
 ];
 
-/// Each type that may stand there, or a union's case.
-const TYPES: [&str; 6] = [
-    "Circle",
-    "ui.Circle",
-    "string",
-    "number",
-    "List<string>",
-    "Map<string, List<Todo>>",
-];
-
-/// Asserts that each of `patterns`, with the blank before it, is the one error behind each type in each
-/// of `places`.
-#[track_caller]
-fn assert_one_error(places: &[(Entry, &str)], patterns: &[&str]) {
+#[test]
+fn the_fields_of_a_case_are_one_error_in_every_place_of_a_test() {
     let mut wrong = Vec::new();
-    for &(entry, text) in places {
-        for ty in TYPES {
-            let text = text.replace("Circle", ty);
-            for written in patterns {
-                let pattern = written.trim_start();
-                let blank = written.len() - pattern.len();
-                wrong.extend(differs((entry, &text), written, "", |start| {
-                    no_pattern(start + blank, pattern)
-                }));
-            }
+    let places = [&IN_PARENTHESES[..], &ALONE].concat();
+    let fields = ["(r)", "(r, s)", "(_)", "(1)"];
+    for &place in &places {
+        for pattern in fields {
+            wrong.extend(differs(place, pattern, "", |start| {
+                no_pattern(start, pattern)
+            }));
         }
     }
-    assert_none(&wrong, places.len() * TYPES.len() * patterns.len());
-}
-
-#[test]
-fn a_name_after_the_type_is_one_error_in_every_place_of_a_test() {
-    let names = [" c", " circle", " _c", " new"];
-    assert_one_error(&IN_PARENTHESES, &names);
-    assert_one_error(&ALONE, &names);
-}
-
-#[test]
-fn the_fields_of_a_case_with_a_name_or_without_are_one_error() {
-    let fields = [
-        "(r)",
-        "(r, s)",
-        "(_)",
-        "(r) c",
-        "(1)",
-        "(number r)",
-        "(Red())",
-    ];
-    assert_one_error(&IN_PARENTHESES, &fields);
-    assert_one_error(&ALONE, &fields);
-}
-
-/// C#'s property pattern. Outside parentheses a `{` there starts a body or a value of its own.
-#[test]
-fn fields_in_braces_are_one_error_in_parentheses() {
-    let fields = [
-        " { r: 1 }",
-        " { r: 1 } c",
-        " { r }",
-        " { r: 1, s: \"a\" }",
-        " { r: > 0 }",
-        " {}",
-    ];
-    assert_one_error(&IN_PARENTHESES, &fields);
+    assert_none(&wrong, places.len() * fields.len());
 }
 
 /// "A line break ends a statement" after a type (Lexical structure → Statements and line breaks).
@@ -169,99 +114,6 @@ fn a_name_alone_or_parentheses_on_the_line_below_a_type_are_a_statement_of_their
     }
 }
 
-/// The name stands before a mistake of its own, and each is told, on a line of its own.
-#[test]
-fn a_name_before_an_operator_of_another_language_is_an_error_beside_the_operators() {
-    // On one line, only the name's error shows.
-    let assert_both = |text: &str, other: &dyn Fn(&str) -> Diag| {
-        for line_break in [false, true] {
-            let input = text.replace('§', if line_break { "\n  " } else { " " });
-            let name = at(&input, "Circle c", 0).end - 1;
-            let mut expected = vec![no_pattern(name, "c")];
-            if line_break {
-                expected.push(other(&input));
-            }
-            assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
-        }
-    };
-    let word = |input: &str, word: &str, laros: &str| {
-        diag(
-            S149 {
-                word,
-                fix: NoteId::WriteInstead.with([laros]),
-            },
-            at(input, &format!(" {word} "), 0).start + 1
-                ..at(input, &format!(" {word} "), 0).end - 1,
-            word,
-        )
-        .safe(laros)
-    };
-    for (text, word_there, laros) in [
-        ("x = s is Circle c§and d\ny = 1\n", "and", "&&"),
-        ("if (s is Circle c§and d) { g() }\n", "and", "&&"),
-        ("if (s is Circle c§or d) { g() }\n", "or", "||"),
-    ] {
-        assert_both(text, &|input| word(input, word_there, laros));
-    }
-    // The test has a mistake of its own that no form of Laros stands for.
-    for text in [
-        "x = s is Circle c§? 1 : 2\ny = 1\n",
-        "if (s is Circle c§? a : b) { g() }\n",
-    ] {
-        assert_both(text, &|input| no_ternary(at(input, "?", 0).start));
-    }
-}
-
-/// `and` and `then` go on with the test in Python and in Lua, and name nothing there.
-#[test]
-fn a_word_of_another_language_after_the_type_is_no_name() {
-    let and = |input: &str| {
-        diag(
-            S149 {
-                word: "and",
-                fix: NoteId::WriteInstead.with(["&&"]),
-            },
-            at(input, "and", 0),
-            "and",
-        )
-        .safe("&&")
-    };
-    for input in [
-        "x = s is Circle and\n  c\ny = 1\n",
-        "if (s is Circle and\n  c) { g() }\n",
-        "x = s is Circle and c\n",
-        "x = s is Circle\n  and c\n",
-    ] {
-        assert_eq!(check(Entry::Body, input).diags, [and(input)], "{input:?}");
-    }
-    let input = "if s is Circle then\n  g()\nend\n";
-    let then = without_parentheses(3, "if", "s is Circle");
-    assert_eq!(check(Entry::Body, input).diags, [then]);
-}
-
-/// The parentheses that lack are the one error, over the condition.
-#[test]
-fn a_header_without_parentheses_that_names_the_tested_value_is_one_error() {
-    let mut wrong = Vec::new();
-    let texts = [
-        ("if", "if § { g() }\nz = 1\n"),
-        ("while", "while § {\n  g()\n}\nz = 1\n"),
-    ];
-    let conditions = [
-        "s is Circle c",
-        "s is Circle(r)",
-        "s is Circle c && c.r > 1",
-    ];
-    for (word, text) in texts {
-        for condition in conditions {
-            wrong.extend(differs((Entry::Body, text), condition, "(b)", |start| {
-                without_parentheses(start, word, condition)
-            }));
-        }
-    }
-    assert_none(&wrong, texts.len() * conditions.len());
-}
-
 /// `{ g() }` holds no fields, so it's the block of a header that lacks its `)`.
 #[test]
 fn a_block_behind_a_type_in_a_header_left_open_is_no_pattern() {
@@ -277,93 +129,4 @@ fn a_block_behind_a_type_in_a_header_left_open_is_no_pattern() {
         assert_eq!(checked.diags, [expected], "{input:?}");
         assert_eq!(checked.root().children().count(), 2, "{input:?}");
     }
-}
-
-#[test]
-fn a_name_after_an_instanceof_is_an_error_beside_the_words() {
-    let input = concat!(
-        "if (s instanceof Circle c) { g(c) }\n",
-        "if (s instanceof\n",
-        "  Circle c) { g(c) }\n",
-        "z = 1\n",
-    );
-    let word = |nth| {
-        diag(
-            S149 {
-                word: "instanceof",
-                fix: NoteId::WriteInstead.with(["is"]),
-            },
-            at(input, "instanceof", nth),
-            "instanceof",
-        )
-        .safe("is")
-    };
-    assert_parse(
-        "instanceof_with_a_name",
-        Entry::Body,
-        input,
-        &[
-            word(0),
-            word(1),
-            no_pattern(at(input, " c)", 1).start + 1, "c"),
-        ],
-    );
-}
-
-/// "`x is not Admin` is `!(x is Admin)`" (Expressions → is, rule 1). The name is part of the mistake.
-#[test]
-fn a_name_after_an_is_not_is_part_of_its_one_error() {
-    let mut wrong = Vec::new();
-    let texts = [
-        "if (§) { g() }\nz = 1\n",
-        "x = §\nz = 1\n",
-        "x = § && b\nz = 1\n",
-        "return §\n",
-    ];
-    let patterns = [" c", "(r)", "(r) c"];
-    for text in texts {
-        for pattern in patterns {
-            let written = format!("s is not Circle{pattern}");
-            let test = &written["s ".len()..];
-            wrong.extend(differs(
-                (Entry::Body, text),
-                &written,
-                "!(s is Circle)",
-                |start| {
-                    let start = start + "s ".len();
-                    diag(
-                        S149 {
-                            word: test,
-                            fix: NoteId::NegateTheTest.with(["s", "Circle"]),
-                        },
-                        start..start + test.len(),
-                        test,
-                    )
-                },
-            ));
-        }
-    }
-    assert_none(&wrong, texts.len() * patterns.len());
-}
-
-#[test]
-fn the_errors_of_tests_with_a_name_or_fields() {
-    let input = concat!(
-        "if (s is Circle c && c.r > 1) { g(c) }\n",
-        "if (s is Circle(r) c) { g(r) }\n",
-        "if (s is ui.Circle { r: 1 }) { g() }\n",
-        "x = s is List<string> l\n",
-        "z = 1\n",
-    );
-    let at_first = |text: &str| no_pattern(at(input, text, 0).start, text);
-    assert_errors(
-        Entry::Body,
-        input,
-        &[
-            no_pattern(at(input, "c &&", 0).start, "c"),
-            at_first("(r) c"),
-            at_first("{ r: 1 }"),
-            no_pattern(at(input, "l\n", 0).start, "l"),
-        ],
-    );
 }

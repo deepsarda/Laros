@@ -3,33 +3,27 @@
 //! Its method).
 
 use laros_base::TextRange;
+use laros_diagnostics::messages::S018;
 
 use crate::SyntaxKind;
 use crate::parser::expr::assign_ops::at_assign_op;
-use crate::parser::expr::called_class::{
-    at_object_with_fields, at_uncalled_class, parse_uncalled_class,
-};
 use crate::parser::expr::condition_decl::{at_declaration, parse_declaration};
 use crate::parser::expr::foreign_infix::{ForeignInfix, foreign_infix_at, parse_unlike};
-use crate::parser::expr::foreign_ops::{
-    OpenPrefix, bump_borrow, bump_prefix_word, new_value_at, prefix_word_at,
-};
+use crate::parser::expr::foreign_ops::{bump_borrow, bump_prefix_word, prefix_word_at};
 use crate::parser::expr::if_after_value::{at_if_after_value, parse_if_after_value};
 use crate::parser::expr::is_test::parse_is_test;
 use crate::parser::expr::misplaced_assign::{
     at_declared, at_swapped_unequal, parse_as_comparison, parse_declared, parse_swapped_unequal,
 };
-use crate::parser::expr::mixed_nullish::{Mixed, refuse_mix};
 use crate::parser::expr::operators::{
     COMPARISON, bump_infix_op, is_prefix_op, is_unlike, leave_out_operation, op_display,
     peek_infix_op,
 };
 use crate::parser::expr::postfix::{parse_postfix, parse_postfix_chain};
-use crate::parser::expr::record_map::parse_record_expr;
 use crate::parser::expr::steps::note_step;
 use crate::parser::expr::ternary::{at_ternary, parse_ternary};
 use crate::parser::expr::{missing_value_after, missing_value_at_line_end};
-use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser};
+use crate::parser::{CompletedMarker, Marker, Parser};
 
 /// Precedence climbing over binary operators, `is`, and refused JS infix operators
 /// (Language specification → Expressions → Precedence).
@@ -49,22 +43,21 @@ use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser};
 ///
 /// JavaScript's `a ? b : c` and Python's `b if a else c` bind looser than any of them.
 pub(super) fn parse_expr_bp(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> {
-    let from = p.checkpoint();
     let read = parse_operators(p, min_bp)?;
     Some(if min_bp == 0 {
-        parse_rest_of_choice(p, read, from)
+        parse_rest_of_choice(p, read)
     } else {
         read
     })
 }
 
-/// Another language's choice between two values, where one goes on after `read`, a whole expression read
-/// since `from`. Gives back `read` itself when none does.
-fn parse_rest_of_choice(p: &mut Parser<'_>, read: ReadExpr, from: Checkpoint) -> ReadExpr {
+/// Another language's choice between two values, where one goes on after `read`, a whole expression. Gives
+/// back `read` itself when none does.
+fn parse_rest_of_choice(p: &mut Parser<'_>, read: ReadExpr) -> ReadExpr {
     if at_ternary(p) {
         parse_ternary(p, read)
     } else if at_if_after_value(p) {
-        parse_if_after_value(p, read, from)
+        parse_if_after_value(p, read)
     } else {
         read
     }
@@ -190,29 +183,27 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
 
         // `is Type` sits at level 5 (bp 9) and takes a Type on its right.
         if op_kind == SyntaxKind::KW_IS {
-            lhs = parse_is_test(p, lhs, bp, min_bp);
+            lhs = parse_is_test(p, lhs);
             continue;
         }
 
         let op_range = p.current_range();
-        let left_of_nullish = if op_kind == SyntaxKind::QUESTION_QUESTION {
-            Mixed::of(p, lhs)
-        } else {
-            None
-        };
         let wrap = lhs.whole.precede(p);
         bump_infix_op(p, op_kind);
 
         let rhs = parse_right_side(p, op_display(op_kind), bp);
-        if let Some(left) = left_of_nullish {
-            refuse_mix(p, left, rhs.and_then(|rhs| Mixed::of(p, rhs)));
+        if op_kind == SyntaxKind::QUESTION_QUESTION {
+            // An `&&` or a `||` on either side, with no parentheses to tell which one comes first.
+            let sides = [Some(lhs), rhs].map(|side| side.and_then(|side| side.op));
+            for op in sides.into_iter().flatten().filter(|op| op.is_logical()) {
+                let sign = op_display(op.kind);
+                p.error_at(S018 { sign }, op.range);
+            }
         }
 
         let op = TopOp {
             kind: op_kind,
             range: op_range,
-            joins_logical: [Some(lhs), rhs]
-                .map(|side| side.and_then(|side| side.op).is_some_and(TopOp::is_logical)),
         };
         let whole = wrap.complete(p, SyntaxKind::BIN_EXPR);
         if is_unlike(op_kind) {
@@ -252,8 +243,6 @@ pub(super) fn binary(whole: CompletedMarker, rhs: Option<ReadExpr>, op: Option<T
 pub(super) struct TopOp {
     pub(super) kind: SyntaxKind,
     pub(super) range: TextRange,
-    /// Whether the value on each side of it is one of `&&` or `||` itself.
-    pub(super) joins_logical: [bool; 2],
 }
 
 impl TopOp {
@@ -302,8 +291,6 @@ fn unlike_infix_at(p: &mut Parser<'_>) -> Option<ForeignInfix> {
 /// end → The parser → Recovery), then the value and what goes on after it.
 fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> {
     let mut opened = Vec::new();
-    // `new Date` and its like, which is an operand itself, with what goes on after it.
-    let mut made = None;
     let mut last_op = "";
     let mut missing = false;
     loop {
@@ -315,7 +302,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
         if p.at(SyntaxKind::REFUSED_BIT_AND) {
             last_op = p.current_text();
             bump_borrow(p);
-            opened.push(Opened::Borrow);
+            opened.push(Opened::Taken);
         } else if is_prefix_op(p.current()) {
             let m = p.start();
             let (kind, sign) = (p.current(), p.current_range());
@@ -327,12 +314,9 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
                 }
                 _ => Opened::Operator(m, kind),
             });
-        } else if let Some(value) = new_value_at(p) {
-            made = Some(value);
-            break;
         } else if let Some(word) = prefix_word_at(p) {
             last_op = p.current_text();
-            opened.push(Opened::Word(bump_prefix_word(p, word)));
+            opened.push(bump_prefix_word(p, word));
         } else {
             break;
         }
@@ -341,7 +325,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
     let mut expr = None;
     let mut last = None;
     let mut declares = false;
-    if opened.is_empty() && made.is_none() {
+    if opened.is_empty() {
         // A declaration's value goes on to the condition's end, so nothing binds tighter to it.
         if min_bp < COMPARISON && at_declaration(p) {
             return Some(ReadExpr::operand(parse_declaration(p)));
@@ -353,18 +337,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
             parse_postfix(p).map(ReadExpr::operand)
         };
     } else if !missing {
-        let after_new = matches!(opened.last(), Some(Opened::Word(word)) if word.is_new());
-        let read = match made {
-            Some(value) => Some(ReadExpr::operand(value.parse(p))),
-            None if after_new && at_object_with_fields(p) => {
-                let record = parse_record_expr(p, true);
-                Some(ReadExpr::operand(parse_postfix_chain(p, record)))
-            }
-            None if after_new && at_uncalled_class(p) => {
-                parse_uncalled_class(p).map(ReadExpr::operand)
-            }
-            None => parse_operand(p),
-        };
+        let read = parse_operand(p);
         if read.is_none() {
             missing_value_after(p, last_op);
         }
@@ -375,7 +348,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
 
     for prefix in opened.into_iter().rev() {
         expr = match prefix {
-            Opened::Borrow => expr,
+            Opened::Taken => expr,
             Opened::Operator(m, kind) => {
                 let whole = m.complete(p, SyntaxKind::PREFIX_EXPR);
                 if is_unlike(kind) {
@@ -389,16 +362,14 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
                 }
                 Some(m.complete(p, SyntaxKind::PREFIX_EXPR))
             }
-            Opened::Word(word) => {
+            Opened::Typeof(m) => Some(m.complete(p, SyntaxKind::ERROR)),
+            Opened::Not(m) => {
                 // `not a == b` is `!(a == b)`: Python's binds looser than a comparison.
-                if word.takes_comparison() {
-                    let read = expr.map(|value| {
-                        parse_infix_chain(p, ReadExpr::ending_with(value, last), min_bp.max(5))
-                    });
-                    expr = read.map(|read| read.whole);
-                    last = read.and_then(|read| read.last);
+                if let Some(value) = expr {
+                    let value = ReadExpr::ending_with(value, last);
+                    last = parse_infix_chain(p, value, min_bp.max(5)).last;
                 }
-                word.close(p, expr)
+                Some(m.complete(p, SyntaxKind::PREFIX_EXPR))
             }
         };
     }
@@ -419,13 +390,15 @@ fn parse_operand(p: &mut Parser<'_>) -> Option<ReadExpr> {
 }
 
 /// What stands before a value, read and not yet in a node with it.
-enum Opened {
+pub(super) enum Opened {
     /// A prefix operator.
     Operator(Marker, SyntaxKind),
     /// The `++` or `--` that stands there.
     Step(Marker, TextRange),
-    /// Another language's word, like `new`.
-    Word(OpenPrefix),
-    /// Rust's `&`, which has a node of its own.
-    Borrow,
+    /// JavaScript's `typeof`.
+    Typeof(Marker),
+    /// Python's `not`, which stands for a `!`.
+    Not(Marker),
+    /// Rust's `&` or JavaScript's `new`, which has a node of its own.
+    Taken,
 }
