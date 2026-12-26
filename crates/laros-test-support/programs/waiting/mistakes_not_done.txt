@@ -376,6 +376,7 @@ Loops with `in` and no type
 Loops without parentheses
 Names in a function's type
 Names in the type of a function, in every place
+Names of JavaScript behind `const`, `let`, `var` and `new`
 One type behind its name
 Only zeros
 Pairs in a loop

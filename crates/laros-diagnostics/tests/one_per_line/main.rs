@@ -6,7 +6,8 @@
 //! these have no words and are never printed. Only that a word has a row in the table counts, so its
 //! error is made from the row.
 
-use std::cmp::Reverse;
+mod every_choice;
+mod words_that_give_way;
 
 use laros_base::{FilePath, TextRange};
 use laros_diagnostics::{
@@ -378,91 +379,4 @@ fn lines_are_told_apart_by_their_line_feeds() {
         ];
         assert_eq!(choose(both.clone(), &text), both, "{text:?}");
     }
-}
-
-/// The rule said in the plainest way: which of `found` are shown.
-fn by_the_rule(found: &[Diagnostic], text: &str) -> Vec<Diagnostic> {
-    let place = |error: &Diagnostic| {
-        let range = error.anchor.direct_range().expect("a text");
-        (usize::from(range.start()), usize::from(range.end()))
-    };
-    let of_writing = |error: &Diagnostic| error.code() != laros_diagnostics::Code::F007;
-    let line = |error: &Diagnostic| text[..place(error).0].matches('\n').count();
-    let counts: Vec<&Diagnostic> = if found.iter().all(|error| error.repeats) {
-        found.iter().collect()
-    } else {
-        found.iter().filter(|error| !error.repeats).collect()
-    };
-    let (of_no_text, counts): (Vec<&Diagnostic>, Vec<&Diagnostic>) = counts
-        .into_iter()
-        .partition(|error| error.anchor.direct_range().is_none());
-    let stands_for = |(n, outer): (usize, &Diagnostic), (m, inner): (usize, &Diagnostic)| {
-        let ((from, to), (start, end)) = (place(outer), place(inner));
-        let is_missing_before = start == end && start == from && of_writing(inner);
-        let covers = from <= start && end <= to && start < to && !is_missing_before;
-        let is_the_same = (from, to) == (start, end);
-        of_writing(outer) && covers && (!is_the_same || !of_writing(inner) || n < m)
-    };
-    let alone: Vec<&Diagnostic> = counts
-        .iter()
-        .enumerate()
-        .filter(|&(m, inner)| {
-            !counts
-                .iter()
-                .enumerate()
-                .any(|(n, outer)| n != m && stands_for((n, outer), (m, inner)))
-        })
-        .map(|(_, error)| *error)
-        .collect();
-    let of_lines = (0..=text.matches('\n').count()).filter_map(|of| {
-        let on_it = alone.iter().filter(|error| line(error) == of);
-        // The first of those that are equal, as `min_by_key` gives it.
-        on_it.min_by_key(|error| {
-            let (start, end) = place(error);
-            (!of_writing(error), start, start != end, Reverse(end))
-        })
-    });
-    of_no_text
-        .into_iter()
-        .chain(of_lines.copied())
-        .cloned()
-        .collect()
-}
-
-/// Up to three errors, each with every text there is in two short lines and an empty one: within one
-/// another, side by side, overlapping, over the line's end and empty, in every order, and beside one about
-/// the whole file.
-#[test]
-fn every_choice_among_three_errors_follows_the_rule() {
-    let text = "ab\nc\n";
-    let mut errors = Vec::new();
-    for start in 0..=text.len() {
-        for end in start..=text.len() {
-            let written = error_at(Code::S020, start, end);
-            errors.push(repeating(written.clone()));
-            errors.push(written);
-            errors.push(error_at(Code::F007, start, end));
-        }
-    }
-    let of_the_file = error(Code::F059, Anchor::File(file()));
-    errors.push(repeating(of_the_file.clone()));
-    errors.push(of_the_file);
-    assert_eq!(errors.len(), 65);
-    let mut hidden = 0_u32;
-    let mut assert_chosen = |found: Vec<Diagnostic>| {
-        let expected = by_the_rule(&found, text);
-        assert!(!expected.is_empty(), "{found:?}");
-        hidden += u32::from(expected.len() < found.len());
-        assert_eq!(choose(found.clone(), text), expected, "{found:?}");
-    };
-    for a in &errors {
-        assert_chosen(vec![a.clone()]);
-        for b in &errors {
-            assert_chosen(vec![a.clone(), b.clone()]);
-            for c in &errors {
-                assert_chosen(vec![a.clone(), b.clone(), c.clone()]);
-            }
-        }
-    }
-    assert!(hidden > 100_000, "{hidden}");
 }

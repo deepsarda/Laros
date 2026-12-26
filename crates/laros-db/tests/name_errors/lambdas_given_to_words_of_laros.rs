@@ -99,24 +99,25 @@ fn a_lambda_with_no_types_given_to_a_function_of_react_or_javascript_is_the_one_
 }
 
 /// A list of parameters on lines of its own is wrong by itself, so it's told beside the call, also where
-/// the code ends in the middle of the lambda.
+/// the code ends in the middle of the lambda. The `(` of the call is never closed either: it stands on a
+/// line that has its error, and hides nothing on the lines below.
 #[test]
 fn a_parameter_below_the_call_lacks_its_type_where_the_lambda_is_cut_off() {
+    let words = WORDS.map(|word| (word, no_function(word)));
+    let functions = FUNCTIONS.map(|name| (name, not_laros(name)));
     let never_closed = error(S021 {
         open: "{",
         close: NoteId::CloseBlock,
     });
-    for name in FUNCTIONS {
+    let y = no_type("y", "string y");
+    for (name, of_the_call) in words.into_iter().chain(functions) {
         println!("{name}");
-        let file = format!("«{name}»((\n «y»\n)=>«{{»");
-        assert_errors(
-            &[(LR, &file)],
-            &[
-                not_laros(name),
-                no_type("y", "string y"),
-                never_closed.clone(),
-            ],
-        );
+        let at_the_top = format!("«{name}»((\n «y»\n)=>«{{»");
+        let expected = [of_the_call, y.clone(), never_closed.clone()];
+        assert_errors(&[(LR, &at_the_top)], &expected);
+        let in_a_function = format!("function void f() «{{»\n  «{name}»((\n    «y»\n  ) => «{{»");
+        let expected = [std::slice::from_ref(&never_closed), &expected[..]].concat();
+        assert_errors(&[(LR, &in_a_function)], &expected);
     }
 }
 

@@ -20,6 +20,29 @@ boolean shown = true
 total += 1
 if (shown) { log.info(label, total: total) }
 
+=== Names of JavaScript behind `const`, `let`, `var` and `new`
+From: JS, TS.
+The word in front gives way to a name that has a row, and shows on the next run.
+--- wrong, in a function
+const today = new «Date»()
+!! name: Date
+let start = «Date.now»()
+!! name: Date.now
+var theme = «localStorage».getItem("theme")!
+!! name: localStorage
+«const» saved = new Todo("a")
+!! statement: const
+log.info(theme, today: today, start: start, id: saved.id)
+--- corrected
+Instant today = time.now()
+Instant start = time.now()
+string theme = "light"
+Todo saved = Todo { id: "a", title: "Buy milk", done: false }
+log.info(theme, today: today, start: start, id: saved.id)
+--- lookalike, lib/a.lr
+record Date { number now }
+function number f(Date new, number const) { return new.now + const }
+
 === Several variables on one line
 From: JS, Java, C.
 --- wrong, in a function
