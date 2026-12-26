@@ -89,7 +89,7 @@ fn an_as_with_no_name_or_a_keyword_after_it_is_an_alias_with_no_name() {
     let src = "import { a as } from \"./a\"\n";
     assert_eq!(
         errors(&parse_file(src)),
-        [(Code::S020, behind(src, "as", 0))]
+        [(Code::S065, behind(src, "as", 0))]
     );
     assert_eq!(specs(src), [spec(false, None, Some("a"), Some(None))]);
 
