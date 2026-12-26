@@ -393,7 +393,7 @@ pub(super) fn parse_body_of_callback(p: &mut Parser<'_>) -> bool {
     } else if p.eat_swallowed_block() {
         return true; // a string left open before the `=>` took it, as in `effect("x) => {`
     } else if !ends_line(p, 0) {
-        in_function(p, |p| parse_expr_or_assign_stmt(p, StmtList::Code));
+        in_function(p, parse_expr_or_assign_stmt);
     }
     is_block
 }

@@ -1,13 +1,8 @@
 //! What `laros fix` writes for a declaration with a slip leaves it with no error of that slip.
 //! "The compiler never quietly changes what you wrote. Where it knows the fix, it's a compile error,
-//! and `laros fix` writes the fix into your file": so an edit that does only a part of the advice,
-//! and leaves a line with another error, isn't there.
+//! and `laros fix` writes the fix into your file".
 
-use laros_diagnostics::words::Place::Between;
-use laros_diagnostics::{
-    NoteId,
-    messages::{S006, S012, S174},
-};
+use laros_diagnostics::{NoteId, messages::S006, words::Place::Between};
 
 use crate::{Expected, Over, assert_errors, error, not_laros, of_word};
 
@@ -25,7 +20,9 @@ fn after_the_edits(marked: &str, errors: &[Expected]) -> String {
                 let behind = match &e.over {
                     Over::TheMark => Some(rest),
                     Over::TheMarkAnd(beside) => rest.strip_prefix(beside),
-                    Over::InFront(_) | Over::TheMarkFrom(_) | Over::Behind => None,
+                    Over::InFront(_) | Over::TheMarkFrom(_) | Over::TheEnd(_) | Over::Behind => {
+                        None
+                    }
                 };
                 text.push_str(behind.expect("what it replaces, from the mark on"));
             }
@@ -64,13 +61,6 @@ fn use_null(name: &str) -> Expected {
     not_laros(name).rewritten_as("null")
 }
 
-fn twice(name: &str, declaration: &str) -> Expected {
-    error(S174 {
-        name,
-        fix: NoteId::WriteType.with([declaration]),
-    })
-}
-
 fn single_quotes() -> Expected {
     error(S006::Quotes {
         words: NoteId::SingleQuotes,
@@ -78,87 +68,31 @@ fn single_quotes() -> Expected {
     .rewritten_as("\"a\"")
 }
 
-/// `undefined` has an edit of its own behind a `:=`, so that each of the two errors says what mends it. The
-/// line shows the first.
+/// `undefined` and `nil` have an error of their own behind a `:=`, and each quick fix mends its own.
 #[test]
-fn undefined_is_written_as_null_together_with_the_sign_or_the_type_before_it() {
+fn undefined_behind_the_sign_is_written_as_null_by_a_quick_fix_of_its_own() {
     for name in ["undefined", "nil"] {
-        let of_the_sign = no_colon().rewritten_with(&format!(" {name}"), "= null");
-        let errors = [of_the_sign, use_null(name)];
+        let errors = vec![no_colon().rewritten_as("="), use_null(name)];
         let written = format!("string? c «:=» «{name}»");
-        assert_errors(&[(PATH, &format!("{written}\n"))], &errors);
-        let inside = format!("function void go() {{\n  {written}\n}}\n");
-        assert_errors(&[(PATH, &inside)], &errors);
-        assert_mended_in(&[
-            (
-                &format!("«string? e: string?» = {name}"),
-                vec![
-                    twice("e", "string? e = null")
-                        .rewritten_with(&format!(" = {name}"), "string? e = null"),
-                ],
-            ),
-            ("string? e = null", vec![]),
-        ]);
+        assert_mended_in(&[(&written, errors), ("string? c = null", vec![])]);
     }
 }
 
-/// The value's own error writes the value, so the declaration's waits until that's done.
 #[test]
-fn a_value_with_an_edit_of_its_own_is_mended_before_its_declaration() {
+fn a_value_with_an_edit_of_its_own_is_mended_together_with_the_sign_before_it() {
     assert_mended_in(&[
         (
             "string f «:=»\n    «'a'»",
-            vec![no_colon(), single_quotes()],
-        ),
-        (
-            "string f «:=»\n    \"a\"",
-            vec![no_colon().rewritten_as("=")],
+            vec![no_colon().rewritten_as("="), single_quotes()],
         ),
         ("string f =\n    \"a\"", vec![]),
     ]);
-    assert_mended_in(&[
-        (
-            "«string i: string» =\n    «'a'»",
-            vec![twice("i", "string i = \"a\""), single_quotes()],
-        ),
-        (
-            "«string i: string» =\n    \"a\"",
-            vec![twice("i", "string i = \"a\"").rewritten_as("string i")],
-        ),
-        ("string i =\n    \"a\"", vec![]),
-    ]);
-}
-
-/// Writing `=` alone would leave the value with an error, or the type without its `?`.
-#[test]
-fn a_declaration_that_one_edit_cant_mend_has_none() {
-    let half = error(S012::NoDigitInFront { found: ".5" }).rewritten_as("0.5");
-    assert_mended_in(&[
-        ("number g «:=»\n    «.5»", vec![no_colon(), half]),
-        ("number g «:=»\n    0.5", vec![no_colon().rewritten_as("=")]),
-        ("number g =\n    0.5", vec![]),
-    ]);
-    for name in ["undefined", "nil"] {
-        let both = [no_colon(), use_null(name)];
-        assert_errors(&[(PATH, &format!("string c «:=» «{name}»\n"))], &both);
-        assert_mended_in(&[(
-            &format!("«string c: string» = {name}"),
-            vec![twice("c", "string? c = null")],
-        )]);
-    }
 }
 
 #[test]
-fn a_sign_or_a_type_that_is_the_only_mistake_is_mended_alone() {
+fn a_sign_that_is_the_only_mistake_is_mended_alone() {
     assert_mended_in(&[
         ("string j «:=» \"a\"", vec![no_colon().rewritten_as("=")]),
         ("string j = \"a\"", vec![]),
-    ]);
-    assert_mended_in(&[
-        (
-            "«string? k: string?» = \"a\"",
-            vec![twice("k", "string? k = \"a\"").rewritten_as("string? k")],
-        ),
-        ("string? k = \"a\"", vec![]),
     ]);
 }

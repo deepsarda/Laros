@@ -4,7 +4,6 @@
 use laros_base::TextRange;
 
 use crate::SyntaxKind;
-use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::script_function::type_params::type_params_at;
@@ -21,8 +20,6 @@ pub(crate) struct ScriptFunction {
     pub(in crate::parser::decls) type_params: Option<Ahead>,
     /// The `(` of its parameters, or its one parameter in `n => …` and `_ => …`.
     pub(in crate::parser::decls) params: Ahead,
-    /// The type it returns, which stands after its parameters.
-    pub(super) returns: Option<TextRange>,
     /// Where its header ends.
     pub(super) header_end: usize,
     /// The first token of its body, unless that's missing.
@@ -43,7 +40,7 @@ pub(in crate::parser::decls) fn declared_at(
     if params.kind != SyntaxKind::L_PAREN {
         return None;
     }
-    let AfterParams { returns, next } = after_params(p, params)?;
+    let next = after_params(p, params)?;
     let (header_end, body) = if matches!(next.kind, SyntaxKind::FAT_ARROW | SyntaxKind::EQ) {
         let value = code_at(p, next.end);
         (
@@ -59,7 +56,6 @@ pub(in crate::parser::decls) fn declared_at(
         constant_type: None,
         type_params,
         params,
-        returns,
         header_end,
         body,
     })
@@ -109,9 +105,9 @@ pub(crate) fn kept_function_at(p: &mut Parser<'_>, name: TextRange) -> Option<Sc
         return None;
     }
     let after = after_params(p, value)?;
-    let header_end = match after.next.kind {
-        SyntaxKind::FAT_ARROW => after.next.end,
-        SyntaxKind::L_BRACE if !is_name_alone => after.next.start, // of a `function`
+    let header_end = match after.kind {
+        SyntaxKind::FAT_ARROW => after.end,
+        SyntaxKind::L_BRACE if !is_name_alone => after.start, // of a `function`
         _ => return None,
     };
     let body = code_at(p, header_end);
@@ -120,7 +116,6 @@ pub(crate) fn kept_function_at(p: &mut Parser<'_>, name: TextRange) -> Option<Sc
         constant_type,
         type_params,
         params: value,
-        returns: after.returns,
         header_end,
         body: Some(body).filter(|&body| !starts_no_body(p, body)),
     })
@@ -154,17 +149,9 @@ fn starts_no_body(p: &Parser<'_>, token: Ahead) -> bool {
     }
 }
 
-/// What follows a function's parameters.
-#[derive(Debug, Clone, Copy)]
-struct AfterParams {
-    /// The type that TypeScript writes there.
-    returns: Option<TextRange>,
-    /// The token after it.
-    next: Ahead,
-}
-
-/// What follows the parameters at `params`. `None` where they're never closed.
-fn after_params(p: &mut Parser<'_>, params: Ahead) -> Option<AfterParams> {
+/// The token after the parameters at `params`, and after the type that TypeScript writes behind them. `None`
+/// where they're never closed.
+fn after_params(p: &mut Parser<'_>, params: Ahead) -> Option<Ahead> {
     let in_parens = params.kind == SyntaxKind::L_PAREN;
     let end = if in_parens {
         end_of_brackets(p, params.start)?
@@ -172,16 +159,10 @@ fn after_params(p: &mut Parser<'_>, params: Ahead) -> Option<AfterParams> {
         params.end
     };
     let after = code_at(p, end);
-    if after.kind != SyntaxKind::COLON || !in_parens {
-        return Some(AfterParams {
-            returns: None,
-            next: after,
-        });
-    }
-    let next = after_type(p, after.end);
-    Some(AfterParams {
-        returns: Some(range_usize(after.end, next.start)),
-        next,
+    Some(if in_parens && after.kind == SyntaxKind::COLON {
+        after_type(p, after.end)
+    } else {
+        after
     })
 }
 
@@ -199,7 +180,7 @@ pub(in crate::parser::decls) fn end_of_function(p: &mut Parser<'_>, word: Ahead)
         }
         token = code_at(p, token.end);
     }
-    let body = after_params(p, token)?.next;
+    let body = after_params(p, token)?;
     (body.kind == SyntaxKind::L_BRACE)
         .then(|| end_of_brackets(p, body.start))
         .flatten()

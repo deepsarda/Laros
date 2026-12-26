@@ -1,6 +1,6 @@
-//! The JavaScript globals that Laros replaces, each with what to write instead (API reference → 3.10
-//! JavaScript globals and what replaces them, its first table), for an advice that writes a declaration out
-//! whose type names one. A name that's found nowhere has its row in the table of words
+//! The JavaScript globals that are types there and stand for none of Laros's, each with what to write
+//! instead (API reference → 3.10 JavaScript globals and what replaces them, its first table), for an advice
+//! that writes a declaration out whose type names one. A name that's found nowhere has its row in the table of words
 //! (`laros_diagnostics::words`).
 
 use laros_diagnostics::NoteId;
@@ -10,8 +10,7 @@ use laros_diagnostics::NoteId;
 pub enum Replacement {
     /// The code to write instead, as a note of the catalogue.
     Use(NoteId),
-    /// Nothing: Laros needs nothing in its place ("none" in the table, and `structuredClone`,
-    /// since values never change).
+    /// Nothing: Laros needs nothing in its place ("none" in the table).
     Nothing,
 }
 
@@ -35,29 +34,6 @@ const REPLACED_JS_GLOBALS: &[(&str, Replacement)] = &[
     ("URLSearchParams", Use(NoteId::UseUrlQuery)),
     ("WeakMap", Nothing),
     ("WeakRef", Nothing),
-    ("atob", Use(NoteId::UseBytesFromBase64)),
-    ("btoa", Use(NoteId::UseToBase64)),
-    ("console", Use(NoteId::UseLog)),
-    ("decodeURIComponent", Use(NoteId::UseUrlDecode)),
-    ("document", Use(NoteId::UseDomDocument)),
-    ("encodeURIComponent", Use(NoteId::UseUrlEncode)),
-    ("eval", Nothing),
-    ("fetch", Use(NoteId::UseHttp)),
-    ("globalThis", Nothing),
-    ("isFinite", Use(NoteId::UseIsFinite)),
-    ("isNaN", Use(NoteId::UseIsNaN)),
-    ("localStorage", Use(NoteId::UseLocalMut)),
-    ("navigator", Use(NoteId::UseDomNavigator)),
-    ("parseFloat", Use(NoteId::UseNumberParse)),
-    ("parseInt", Use(NoteId::UseNumberParse)),
-    ("performance", Use(NoteId::UseElapsed)),
-    ("queueMicrotask", Nothing),
-    ("requestAnimationFrame", Use(NoteId::UseEveryFrame)),
-    ("sessionStorage", Use(NoteId::UseLocalMut)),
-    ("setInterval", Use(NoteId::UseEvery)),
-    ("setTimeout", Use(NoteId::UseAfter)),
-    ("structuredClone", Nothing),
-    ("window", Use(NoteId::UseDomWindow)),
 ];
 
 /// What replaces the JavaScript global `name`, if Laros replaces it.

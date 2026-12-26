@@ -199,6 +199,10 @@ fn a_parenthesis_left_open_before_the_brace_is_one_error_and_the_body_stays() {
             "function void f(string a, {\n  g()\n}\n",
             "function void f(string a) {\n  g()\n}\n",
         ),
+        (
+            "function number f(number a,\n  number b { return a }\n",
+            "function number f(number a,\n  number b) { return a }\n",
+        ),
     ] {
         let input = format!("{broken}{BELOW}");
         assert_reads_as(

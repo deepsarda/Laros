@@ -51,9 +51,9 @@ impl Place {
         }
     }
 
-    /// Whether the file writes the value that's declared, or what the function declared gives.
+    /// Whether the file writes the value that's declared.
     pub(super) fn has_a_value(&self) -> bool {
-        self.file.contains("§ = ") || self.file.contains("§() { return ")
+        self.file.contains("§ = ")
     }
 }
 

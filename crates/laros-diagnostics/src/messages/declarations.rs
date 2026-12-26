@@ -153,9 +153,36 @@ messages! {
         quick_fix: 0 => "writes the quotes, unless there's a space in front of a number's unit",
     }
     S151 {
-        holes: [word, right],
-        text: "a value can't be declared with `«word»`",
-        help: ["Write `«right»`."],
+        Url {
+            holes: [word],
+            text: "`«word»` always comes with `mut`, because the value can change",
+            help: ["Write `«word» mut`, and then the type."],
+            quick_fix: 0 => "writes `mut`",
+        }
+        Derived {
+            holes: [word],
+            text: "`«word»` and `mut` don't go together",
+            help: [
+                "To have it worked out by itself whenever something changes, keep `«word»` and take the `mut` out.",
+                "To change it yourself, keep `mut` and take the `«word»` out.",
+            ],
+            quick_fix: 0 => "takes `mut` out",
+        }
+        Source {
+            holes: [word],
+            text: "`«word»` and `mut` don't go together",
+            help: [
+                "To follow something outside of your app, like the size of the window, keep `«word»` and take the `mut` out.",
+                "To change it yourself, make a normal variable, for example: `mut number width = 0`.",
+            ],
+            quick_fix: 0 => "takes `mut` out",
+        }
+        Order {
+            holes: [word],
+            text: "`«word»` goes in front of `mut`",
+            help: ["Write `«word» mut` instead."],
+            quick_fix: 0 => "swaps the two",
+        }
     }
     S152 {
         holes: [found, fix],
@@ -215,8 +242,23 @@ messages! {
             text: "A function in Laros starts with the word `function`",
             help: ["Write it this way, for example: `function number total(number price) { … }`. The type of what it gives back comes in front of its name."],
         }
+        FunctionWithoutItsWord {
+            holes: [],
+            text: "A function in Laros starts with the word `function`",
+            help: ["Write it in front, for example: `function number total(number price) { … }`."],
+            quick_fix: 0 => "writes `function` in front",
+        }
     }
     S198 {
+        Limit {
+            holes: [name],
+            text: "What `«name»` can be goes behind the parentheses",
+            help: [
+                "To allow only the types that have certain functions, write their `interface` there, for example: `function T? largest<T>(List<T> items) where T is Comparable { … }`.",
+                "To allow every type, take it out.",
+            ],
+            quick_fix: 0 => "writes it there and takes it out here, where it's only a name",
+        }
         Extends {
             holes: [],
             text: "A type in Laros can't build on another one",

@@ -3,8 +3,8 @@
 //! **It's found by its code and its text**, and never by its place alone: the errors of the blanks and the
 //! comments before a token are recorded with the token's own, and before them.
 
-use laros_base::TextRange;
-use laros_diagnostics::{Code, Diagnostic, Edit, Message, messages::S020, words};
+use laros_base::{TextRange, TextSize};
+use laros_diagnostics::{Anchor, Change, Code, Diagnostic, Edit, Message, messages::S020, words};
 
 use crate::parser::{Checkpoint, Parser};
 
@@ -98,8 +98,77 @@ impl Parser<'_> {
         self.fix_error(error, Edit::unsafe_replace(removed, ""));
     }
 
+    /// The errors recorded since `cp` that `is` says yes to and that repeat no other, in the order found.
+    pub(in crate::parser) fn errors_since(
+        &self,
+        cp: Checkpoint,
+        is: fn(&Diagnostic) -> bool,
+    ) -> Vec<ErrorId> {
+        let since = self.errors.list.iter().enumerate().skip(cp.errors());
+        let asked_for = since.filter(|(_, rec)| !rec.error.repeats && is(&rec.error));
+        asked_for.map(|(nth, _)| ErrorId(nth)).collect()
+    }
+
+    /// The text that `error` is about.
+    pub(in crate::parser) fn range_of(&self, error: ErrorId) -> TextRange {
+        self.errors.list[error.0].range
+    }
+
+    /// Has `error` say `message`, about the same text and with the same quick fix.
+    pub(in crate::parser) fn reword_error(&mut self, error: ErrorId, message: impl Into<Message>) {
+        self.errors.list[error.0].error.message = message.into();
+    }
+
+    /// Makes one error of `errors`: the first one, whose quick fix does what those of all of them do. It has
+    /// none where one of them has none.
+    pub(in crate::parser) fn join_errors(&mut self, errors: &[ErrorId]) {
+        let [first, others @ ..] = errors else {
+            return;
+        };
+        if others.is_empty() {
+            return;
+        }
+        let edits: Option<Vec<_>> = errors
+            .iter()
+            .map(|error| self.errors.list[error.0].error.edit.take())
+            .collect();
+        for error in others {
+            self.errors.list[error.0].error.repeats = true;
+        }
+        self.errors.list[first.0].error.edit = edits.map(|edits| {
+            let safe = edits.iter().all(|edit| edit.safe);
+            let changes = edits.into_iter().flat_map(|edit| edit.changes);
+            let mut changes: Vec<Change> = changes.collect();
+            changes.sort_by_key(start_of_change);
+            Edit {
+                changes: changes.into(),
+                safe,
+            }
+        });
+    }
+
+    /// Takes the quick fix off each error recorded since `cp` that `is` one of those asked for: where it stands,
+    /// what it writes would have the next error.
+    pub(in crate::parser) fn drop_edits(&mut self, cp: Checkpoint, is: fn(&Diagnostic) -> bool) {
+        let since = self.errors.list.iter_mut().skip(cp.errors());
+        for rec in since.filter(|rec| is(&rec.error)) {
+            rec.error.edit = None;
+        }
+    }
+
     /// The error recorded last.
     pub(in crate::parser) fn last_error(&self) -> Option<ErrorId> {
         self.errors.list.len().checked_sub(1).map(ErrorId)
+    }
+}
+
+/// Where a change that the parser made starts: each stands in the text.
+fn start_of_change(change: &Change) -> TextSize {
+    match change {
+        Change::Text {
+            at: Anchor::Syntax { range, .. },
+            ..
+        } => range.start(),
+        _ => TextSize::default(),
     }
 }

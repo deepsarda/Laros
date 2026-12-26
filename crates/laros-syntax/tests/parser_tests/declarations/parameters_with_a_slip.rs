@@ -96,11 +96,7 @@ fn a_parameter_that_isnt_a_type_and_a_name_is_one_error_and_the_body_stays() {
                 "",
             ),
             diag(
-                S103 {
-                    name: "a",
-                    what: NoteId::Type,
-                    fix: NoteId::WriteItBeforeTheName.with(["string a"]),
-                },
+                S103::VariableOrParameter { name: "a" },
                 at(input, "a:", 0).start..at(input, "a:", 0).start + 1,
                 "a",
             ),

@@ -1,10 +1,9 @@
-//! "A value that the declaration's error already writes", like the `undefined` of
-//! `string x: string = undefined`, whose advice says `null`, "is `Missing`" (Compiler → 10. The front end →
-//! Bodies): the node says that its error was given, so nothing looks the name up, and nothing more
-//! is said of it. Where no error writes the value, it's a name like any other.
+//! JavaScript's `undefined` and Go's `nil` as a declaration's value. They're names like any other, so one that
+//! the program doesn't declare has an error of its own (`docs/errors.md`), beside the one of a declaration
+//! that's written as in another language.
 
 use laros_diagnostics::{Code, words::Place};
-use laros_hir::{BodyOwner, FileKind, lower_body, lower_item_tree, lower_signature_body};
+use laros_hir::FileKind;
 use laros_syntax::parse_file;
 
 use super::whole_file::{Found, resolve_whole_file};
@@ -53,130 +52,6 @@ fn no(name: &str) -> Vec<(Code, String, String)> {
     vec![crate::replaced(name)]
 }
 
-#[test]
-fn a_value_that_its_declarations_error_writes_as_null_is_missing() {
-    let nullable = format!("{STRING}  t1: Nullable(Idx(0))\n");
-    for name in NAMES {
-        for (declaration, ty, types) in [
-            ("string x: string =", 0, STRING),
-            ("string? x: string? =", 1, &nullable),
-        ] {
-            let src = format!("function void go() {{\n  {declaration} {name}\n}}\n");
-            let expected = Resolved {
-                syntax: vec![Code::S174],
-                dump: dump(ty, 0, "  e0: Missing\n", types),
-                names: vec![],
-                errors: vec![],
-            };
-            assert_eq!(resolved(&src), expected, "{src}");
-        }
-    }
-}
-
-/// The block body and the signature body of the one declaration of `src`, whose only error is
-/// `code`.
-#[track_caller]
-fn dumps(src: &str, code: Code) -> [String; 2] {
-    let file = fp("lib/a.lr");
-    let parsed = parse_file(&file, src);
-    let codes = shown_codes(&parsed);
-    assert_eq!(codes, [code], "{src}");
-    let (tree, map) = lower_item_tree(&file, &parsed.syntax());
-    let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
-    let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
-    [
-        lower_body(&owner).0.dump(),
-        lower_signature_body(&owner).0.dump(),
-    ]
-}
-
-/// The block body of a constant is its value.
-#[test]
-fn the_value_of_a_files_constant_that_its_error_writes_as_null_is_missing() {
-    let block = concat!(
-        "root: b0\n",
-        "blocks:\n",
-        "  b0: Block { stmts: [Idx(0)], role: Value }\n",
-        "stmts:\n",
-        "  s0: Expr(Idx(0))\n",
-        "exprs:\n",
-        "  e0: Missing\n",
-    );
-    for name in NAMES {
-        let src = format!("string x: string = {name}\n");
-        assert_eq!(dumps(&src, Code::S174)[0], block, "{src}");
-    }
-}
-
-/// A function kept in a constant is one of the body it's in, or one of the file, and the one error at its
-/// `const` stands for what its header has wrong.
-#[test]
-fn an_undefined_as_a_default_of_a_function_kept_in_a_constant_is_missing() {
-    let in_a_function = r#"root: b1
-locals:
-  l0: Local { name: Name("f"), origin: Function }
-  l1: Local { name: Name("a"), origin: Param }
-  l2: Local { name: Name("b"), origin: Param }
-  l3: Local { name: Name("c"), origin: Param }
-blocks:
-  b0: Block { stmts: [Idx(0)], role: Value }
-  b1: Block { stmts: [Idx(1)], role: Unused }
-stmts:
-  s0: Return(Some(Idx(3)))
-  s1: Function(Idx(0))
-exprs:
-  e0: Missing
-  e1: Lit(Number(1))
-  e2: Missing
-  e3: Path(Path { segments: [Name("a")] })
-types:
-  t0: Named { path: Path { segments: [Name("string")] }, args: [] }
-  t1: Named { path: Path { segments: [Name("number")] }, args: [] }
-  t2: Missing
-inner:
-  in0: InnerBody { name: Some(Name("f")), local: Some(Idx(0)), origin: NestedFunction { is_void: false }, type_params: [], params: [(Idx(1), Idx(0)), (Idx(2), Idx(1)), (Idx(3), Idx(2))], return_type: None, clauses: [], attr_args: [], param_defaults: [(Idx(1), Idx(0)), (Idx(2), Idx(1)), (Idx(3), Idx(2))], block: Idx(0) }
-"#;
-    let of_the_file = r#"root: b0
-params:
-  l0 (a): t0
-  l1 (b): t1
-  l2 (c): t2
-locals:
-  l0: Local { name: Name("a"), origin: Param }
-  l1: Local { name: Name("b"), origin: Param }
-  l2: Local { name: Name("c"), origin: Param }
-blocks:
-  b0: Block { stmts: [], role: Unused }
-exprs:
-  e0: Missing
-  e1: Lit(Number(1))
-  e2: Missing
-types:
-  t0: Named { path: Path { segments: [Name("string")] }, args: [] }
-  t1: Named { path: Path { segments: [Name("number")] }, args: [] }
-  t2: Missing
-signature_entries:
-  param_defaults: (Idx(0), Idx(0))
-  param_defaults: (Idx(1), Idx(1))
-  param_defaults: (Idx(2), Idx(2))
-"#;
-    for name in NAMES {
-        let kept =
-            format!("const f = (a: string = {name}, b: number = 1, c = {name}) => {{ return a }}");
-        let src = format!("function void go() {{\n  {kept}\n}}\n");
-        let expected = Resolved {
-            syntax: vec![Code::S196],
-            dump: String::from(in_a_function),
-            names: vec![(String::from("a"), String::from("local a#1"))],
-            errors: vec![],
-        };
-        assert_eq!(resolved(&src), expected, "{src}");
-
-        let src = format!("{kept}\n");
-        assert_eq!(dumps(&src, Code::S196)[1], of_the_file, "{src}");
-    }
-}
-
 /// No advice writes these, so each keeps its error: one behind a word or a sign whose row says how a
 /// variable is made, one whose declaration has its type and so no error at all, and those whose error is
 /// of the type alone.
@@ -218,9 +93,9 @@ fn any_other_undefined_keeps_its_error() {
                 dump(1, 0, &path, &nullable),
             ),
             (
-                format!("any x := {name}"),
-                Some(Code::S150),
-                dump(0, 0, &path, NO_TYPE),
+                format!("string x: string = {name}"),
+                Some(Code::S104),
+                dump(0, 0, &path, STRING),
             ),
             (
                 format!("x: string = {name}"),

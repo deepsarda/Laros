@@ -10,7 +10,7 @@ use laros_diagnostics::{
 };
 
 use crate::declared::{right_name, taken_in_file};
-use crate::item_tree::{ImportKind, ImportSpec, Item, ItemTree};
+use crate::item_tree::{ImportKind, ImportSpec, Item, ItemTree, Signature};
 
 use super::path::{
     LocalLookup, LocalTarget, binding_file_without_ending, is_in_bindings, kind_of_asset,
@@ -73,7 +73,10 @@ impl<'a> ScopeResolver<'a> {
     /// file already declares that name. One that lost its name to an error is noted instead.
     pub(super) fn bind_item(&mut self, item: &Item) {
         if item.name.is_missing() {
-            self.lost.declarations.insert(item.key.kind);
+            // The value in `const { a, b } = c`, with no type either, has lost none: `a` and `b` are declared.
+            if !matches!(item.signature, Signature::Constant { ty: None }) {
+                self.lost.declarations.insert(item.key.kind);
+            }
             return;
         }
         let at = Anchor::Item {

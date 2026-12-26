@@ -134,13 +134,11 @@ S108.parameter@14..33 "{ title, size = 1 }"
 S020.name@58..58 ""
     kind: component
     example: component Card()
-S104@63..76 "label: string"
-    found: label: string
-    fix: WriteType(string label)
+S104.variable@63..76 "label: string"
+    right: string label
+    safe: "string label"
 S020.name@101..101 ""
     kind: component
     example: component Card()
-S103@106..110 "name"
+S103.variable-or-parameter@106..110 "name"
     name: name
-    what: Type
-    fix: WriteItBeforeTheName(string name)

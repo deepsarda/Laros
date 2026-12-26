@@ -80,18 +80,15 @@ const LR: &str = "lib/a.lr";
 const SERVER: &str = "lib/a.server.lr";
 const COMPONENT: &str = "components/a.component.lr";
 
-/// "A `@{ }` block holds constants and then its value" (Markup → Inserting values), so a
-/// declaration alone in one goes above the markup, and its name in the braces. With its value after it, it
-/// may stay.
+/// "A `@{ }` block holds constants and then its value" (Markup → Inserting values), so a declaration with
+/// its value after it may stay there.
 #[test]
 fn a_declaration_in_an_insertion() {
     let place = (COMPONENT, "component A() {\n  §\n}\n");
-    let above = "number a = 1\n  <p>@{a}</p>";
     let stays = "<p>@{number a = 1; a + 1}</p>";
     assert_advice_works(&rows(
         place,
         &[
-            ["<p>@{a: number = 1}</p>", "number a = 1", above],
             ["<p>@{a: number = 1; a + 1}</p>", "number a", stays],
             ["<p>@{a := 1; a + 1}</p>", "number total = 0", stays],
         ],
@@ -302,25 +299,4 @@ fn a_component_as_in_react_whose_props_are_a_record_of_the_file() {
         })
         .collect();
     assert_advice_works(&rows);
-}
-
-#[test]
-fn a_function_with_no_type_that_returns_markup() {
-    let place = (COMPONENT, "§\ncomponent B() { <div>@{card()}</div> }\n");
-    let right = "function Markup card()";
-    assert_advice_works(&rows(
-        place,
-        &[
-            [
-                "function card() { return <p>a</p> }",
-                right,
-                "function Markup card() { return <p>a</p> }",
-            ],
-            [
-                "function card() {\n  return (\n    <p>a</p>\n  );\n}",
-                right,
-                "function Markup card() {\n  return (\n    <p>a</p>\n  );\n}",
-            ],
-        ],
-    ));
 }

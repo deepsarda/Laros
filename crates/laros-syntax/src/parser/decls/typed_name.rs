@@ -66,8 +66,7 @@ pub(super) fn parse_typed_name(
     }
     if at_name_with_no_type(p) {
         let name = p.current_range();
-        let example = format!("string {}", p.current_text());
-        report_no_type(p, name, example);
+        report_no_type(p, name, place.takes());
         parse_name_def(p);
         return Some(TypedName::with_no_type(name));
     }

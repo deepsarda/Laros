@@ -75,18 +75,21 @@ fn each_thin_arrow_has_the_error_of_what_it_means() {
 #[test]
 fn a_thin_arrow_behind_a_parameter_with_no_type_is_found_beside_the_missing_type() {
     let file = "function void go() {\n  counts.map(§)\n  save()\n}\n";
-    for (code, typed) in [
-        ("«n» «->» n + 1", "(string n)"),
-        ("(«n») «->» n + 1", "string n"),
+    for (code, like) in [
+        (
+            "«n» «->» n + 1",
+            "Write it in parentheses with its type in front, for example: `(number price) => price * 2`.",
+        ),
+        (
+            "(«n») «->» n + 1",
+            "Put one in front of the name, for example: `string n`.",
+        ),
     ] {
         let (text, marks) = program(file, code);
         let no_type = Found {
             code: Code::S103,
             range: Some(marks[0].clone()),
-            said: [
-                String::from("`n` has no type"),
-                format!("Write it before the name, like `{typed}`."),
-            ],
+            said: [String::from("`n` doesn't have a type"), String::from(like)],
             fixed: None,
         };
         let arrow = error_of_row(row_of((Lambda, "->", code)), "->", &text, marks[1].clone());

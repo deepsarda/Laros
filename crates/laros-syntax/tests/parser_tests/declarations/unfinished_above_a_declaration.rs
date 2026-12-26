@@ -5,13 +5,13 @@
 //! like). Every header may break between any two of its words, so a word that a declaration starts with
 //! is never the name or the type the line above still lacks.
 
-use laros_diagnostics::words::Place;
 use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S072, S103, S178},
+    messages::{S020, S072, S178},
+    words::Place,
 };
 
 use crate::reads_as::{assert_goes_on, outline};
+use crate::type_errors::no_type;
 use crate::{Diag, Entry, at, behind, check, diag, of_word, one_error_on};
 
 const RECORD: &str = "record R { string s }\n";
@@ -279,17 +279,7 @@ fn a_cookie_of_one_lowercase_word_is_one_error_that_asks_for_its_type() {
         assert_above(
             Entry::File,
             ("cookie last", below),
-            |input| {
-                vec![diag(
-                    S103 {
-                        name: "last",
-                        what: NoteId::Type,
-                        fix: NoteId::WriteItBeforeTheName.with(["string last"]),
-                    },
-                    at(input, "last", 0),
-                    "last",
-                )]
-            },
+            |input| vec![no_type(input, "last", 0)],
             &["COOKIE_DECL cookie", "  NAME_DEF last"],
             &[],
         );

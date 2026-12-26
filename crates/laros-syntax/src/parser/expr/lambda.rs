@@ -9,8 +9,8 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S145},
+    Arg, Code, NoteId,
+    messages::{S020, S103, S145},
     words,
 };
 
@@ -23,8 +23,8 @@ use crate::parser::expr::{
     parse_expr_or_target, record_map,
 };
 use crate::parser::foreign::{
-    Form, Pair, Place, pair_at, parse_type_in_a_mistake, refuse_colon_of_assignment,
-    report_no_type, type_at,
+    Form, Pair, Place, join_type_errors, pair_at, parse_type_in_a_mistake,
+    refuse_colon_of_assignment, type_at,
 };
 use crate::parser::stmt::{StmtList, at_assignment, in_function};
 use crate::parser::type_scan::TypeNames;
@@ -300,7 +300,10 @@ pub(super) fn parse_lambda(p: &mut Parser<'_>, head: Head) -> CompletedMarker {
     let m = p.start();
     let before = p.checkpoint();
     match head {
-        Head::List => decls::parse_lambda_param_list(p),
+        Head::List => {
+            decls::parse_lambda_param_list(p);
+            join_type_errors(p, before);
+        }
         Head::Name => parse_bare_param(p),
         Head::Typed => parse_bare_typed_param(p),
         Head::Bars => {
@@ -350,9 +353,9 @@ fn parse_bare_param(p: &mut Parser<'_>) {
     let list = p.start();
     let param = p.start();
     if p.at(SyntaxKind::NAME) {
-        let example = format!("(string {})", p.current_text());
         let name = p.current_range();
-        report_no_type(p, name, example);
+        let quoted = p.quote(name);
+        p.error_at(S103::Lambda { name: quoted }, name);
     }
     decls::parse_name_def(p);
     if p.at(SyntaxKind::UNDERSCORE) {
@@ -422,7 +425,8 @@ fn parse_params_in_bars(p: &mut Parser<'_>) {
 }
 
 /// TypeScript's return type, `: number` before the `=>`, as an error node with one error, unless
-/// one was found since `before`: a parameter in the same order has its own.
+/// one was found since `before`: a parameter in the same order has its own. That one's quick fix would
+/// leave this one's error, so it has none.
 fn skip_return_type(p: &mut Parser<'_>, before: Checkpoint) {
     if !p.at(SyntaxKind::COLON) {
         return;
@@ -438,6 +442,7 @@ fn skip_return_type(p: &mut Parser<'_>, before: Checkpoint) {
     p.bump(); // `:`
     parts::skip_type_up_to(p, arrow);
     err.complete(p, SyntaxKind::ERROR);
+    p.drop_edits(before, |error| error.code() == Code::S104);
     if !is_said && let Some(ty) = p.span_since(from) {
         let fix = Arg::Note(NoteId::RemoveIt, [p.quote(ty)].into());
         p.error_at(

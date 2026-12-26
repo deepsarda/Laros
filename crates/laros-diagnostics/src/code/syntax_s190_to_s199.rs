@@ -51,7 +51,7 @@ macro_rules! syntax_codes_s190_to_s199 {
                 explain: "A loop goes through a list, one item at a time: `for (string name of names) { … }`. Its parentheses hold the item's type and name, the word `of` and the list. To count, go through the numbers, `List.range(0, 3)`. For anything else there's `while`. A loop that shows tags also needs a `key`, which tells its items apart when the list changes: `for (Todo todo of todos; key todo.id) { … }`.",
             }
             S196 {
-                meaning: "a function kept in a variable, as in JavaScript, like `const add = (a, b) => a + b`",
+                meaning: "function without the word `function` in front, like `number total(number price) { … }`, or one kept in a variable, like `const add = (a, b) => a + b`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,

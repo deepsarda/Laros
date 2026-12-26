@@ -43,6 +43,6 @@ SOURCE_FILE@0..30
         R_PAREN@28..29 ")"
   NEWLINE@29..30 "\n"
 === DIAGNOSTICS ===
-S151@4..11 "mut url"
-    word: mut url
-    right: url mut string q
+S151.order@4..11 "mut url"
+    word: url
+    safe: "url mut"

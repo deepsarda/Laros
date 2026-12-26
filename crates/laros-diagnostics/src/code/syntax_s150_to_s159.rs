@@ -8,13 +8,6 @@ macro_rules! syntax_codes_s150_to_s159 {
         $next! {
             $($rest),* ;
             $($rows)*
-            S150 {
-                meaning: "word that's no type where a value's declaration starts, like `int`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A value is declared by its type and then its name: `number count = 0`. What changes has `mut` before them, and no other word goes there but `url`, `local`, `derived` and `source`. The language's own types are `number`, `string` and `boolean`, and every other type starts with an uppercase letter.",
-            }
             S151 {
                 meaning: "value's modifiers in the wrong order, or `url` or `local` with no `mut`",
                 severity: Error,

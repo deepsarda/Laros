@@ -1,11 +1,9 @@
 //! In `const x = undefined`, the error is the one about the `undefined`: "A word that only stands before a
-//! value gives way to a name with a row on its line" (`docs/errors.md` → One error for a line). An error whose
-//! advice already writes `null` for it leaves none.
+//! value gives way to a name with a row on its line" (`docs/errors.md` → One error for a line).
 
-use laros_diagnostics::words::Place::{Between, Statement};
 use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S104, S150, S174},
+    messages::S104,
+    words::Place::{Between, Statement},
 };
 
 use crate::{Expected, assert_errors, error, not_laros, of_word};
@@ -47,62 +45,20 @@ fn undefined_as_a_variables_value_or_inside_it_is_the_one_error_of_its_line() {
     }
 }
 
-/// The error of a type written twice writes the declaration out, its `null` too: "one mistake gives one
-/// message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors).
-#[test]
-fn an_undefined_that_another_errors_advice_writes_as_null_adds_no_error() {
-    for name in ["undefined", "nil"] {
-        println!("{name}");
-        let declaration = format!("«string c: string» = {name}");
-        let twice = error(S174 {
-            name: "c",
-            fix: NoteId::WriteType.with(["string? c = null"]),
-        });
-        let file = format!("{declaration}\nfunction void go() {{ log.info(c) }}\n");
-        assert_errors(&[(PATH, &file)], std::slice::from_ref(&twice));
-        let file = format!("function void go() {{\n  {declaration}\n  log.info(c)\n}}\n");
-        assert_errors(&[(PATH, &file)], &[twice]);
-    }
-}
-
-/// The advice for `<T extends …>` writes the whole header.
-#[test]
-fn a_default_of_undefined_that_the_advice_for_a_bound_writes_as_null_adds_no_error() {
-    for name in ["undefined", "nil"] {
-        println!("{name}");
-        let file = format!(
-            "record Foo {{ string id }}\n\
-             function T g<T «extends Foo»>(T? a = {name}) {{ return a.orBug(\"\") }}\n"
-        );
-        let bound = error(S020::WithAdvice {
-            expected: NoteId::Quoted.with([">"]),
-            found: NoteId::Quoted.with(["extends Foo"]),
-            fix: NoteId::WriteType.with(["function T g<T>(T? a = null) where T is Foo"]),
-        });
-        assert_errors(&[(PATH, &file)], &[bound]);
-    }
-}
-
 /// The advice of each of these is about something else, and leaves the value as it stands.
 #[test]
 fn an_undefined_that_the_first_errors_advice_leaves_is_a_second_error() {
     for name in ["undefined", "nil"] {
         for (statement, first) in [
             (
-                "«any» c := «§»",
-                error(S150 {
-                    found: "any",
-                    example: "…? c",
-                }),
+                "«string? c: string» = «§»",
+                error(S104::Twice { right: "string? c" }).without(": string"),
             ),
             ("c «:=» «§»", of_word(":=", Between)),
             ("s.x «:=» «§»", of_word(":=", Between).rewritten_as("=")),
             (
                 "«x: string» = «§»",
-                error(S104 {
-                    found: "x: string",
-                    fix: NoteId::WriteType.with(["string? x"]),
-                }),
+                error(S104::Variable { right: "string x" }).rewritten_as("string x"),
             ),
         ] {
             let statement = statement.replace('§', name);

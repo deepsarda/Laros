@@ -5,9 +5,10 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S046, S103},
+    messages::{S020, S021, S046},
 };
 
+use crate::type_errors::no_type;
 use crate::{Entry, assert_errors, assert_parse, at, behind, diag};
 
 #[test]
@@ -158,14 +159,6 @@ fn a_line_with_a_word_and_a_name_leaves_the_declaration_below_it_whole() {
         "typed_cookie",
         Entry::File,
         input,
-        &[diag(
-            S103 {
-                name: "x",
-                what: NoteId::Type,
-                fix: NoteId::WriteItBeforeTheName.with(["string x"]),
-            },
-            at(input, "x", 0),
-            "x",
-        )],
+        &[no_type(input, "x", 0)],
     );
 }

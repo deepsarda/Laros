@@ -4,10 +4,7 @@
 //! that the lambda's parameters lack: "A line shows one error" (`docs/errors.md` → One error for
 //! a line).
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S021, S103},
-};
+use laros_diagnostics::messages::{S021, S103};
 
 use crate::{
     Expected, assert_errors, assert_no_errors, error, no_function, not_laros, unknown,
@@ -29,13 +26,9 @@ const FUNCTIONS: [&str; 6] = [
     "requestAnimationFrame",
 ];
 
-/// The error at a parameter that lacks its type, `like` that.
-fn no_type(name: &str, like: &str) -> Expected {
-    error(S103 {
-        name,
-        what: NoteId::Type,
-        fix: NoteId::WriteItBeforeTheName.with([like]),
-    })
+/// The error at a parameter in parentheses that lacks its type.
+fn no_type(name: &str) -> Expected {
+    error(S103::VariableOrParameter { name })
 }
 
 /// What stands in the parentheses: lambdas with parameters that have no type, whose names count as
@@ -51,8 +44,8 @@ const GIVEN: [&str; 8] = [
     "(x) => log.info(x), [1, 2]",
 ];
 
-/// A lambda whose parameters stand on lines of their own, so each is told about its type.
-const ON_MORE_LINES: &str = "(\n    «x»,\n    «y»,\n  ) => {\n    log.info(x, y)\n  }";
+/// A lambda whose parameters stand on lines of their own, so they're told about their types.
+const ON_MORE_LINES: &str = "(\n    «x,\n    y»,\n  ) => {\n    log.info(x, y)\n  }";
 
 /// Where a call stands, with `§` for it.
 const PLACES: [(&str, &str); 6] = [
@@ -70,8 +63,11 @@ const PLACES: [(&str, &str); 6] = [
 /// Asserts that a call of `name` with a lambda is the error `of_the_call`, and nothing more on its line.
 #[track_caller]
 fn assert_one_error_on_the_line_of_the_call(name: &str, of_the_call: &Expected) {
-    let (x, y) = (no_type("x", "string x"), no_type("y", "string y"));
-    let on_more_lines = [of_the_call.clone(), x, y];
+    let no_types = error(S103::Several {
+        names: "`x` and `y`",
+        first: "x",
+    });
+    let on_more_lines = [of_the_call.clone(), no_types];
     let given = GIVEN.map(|given| (given, std::slice::from_ref(of_the_call)));
     for (given, expected) in given
         .into_iter()
@@ -109,7 +105,7 @@ fn a_parameter_below_the_call_lacks_its_type_where_the_lambda_is_cut_off() {
     let words = WORDS.map(|word| (word, no_function(word)));
     let functions = FUNCTIONS.map(|name| (name, not_laros(name)));
     let never_closed = error(S021::Brace {});
-    let y = no_type("y", "string y");
+    let y = no_type("y");
     for (name, of_the_call) in words.into_iter().chain(functions) {
         println!("{name}");
         let at_the_top = format!("«{name}»((\n «y»\n)=>«{{»");
@@ -135,10 +131,7 @@ fn another_mistake_in_such_a_lambda_is_an_error_of_its_own() {
         let file = format!(
             "function void go(List<string> xs) {{\n  «{word}»((x) => {{\n    xs.forEach((«y») => log.info(x, y))\n  }})\n}}\n"
         );
-        assert_errors(
-            &[(LR, &file)],
-            &[no_function(word), no_type("y", "string y")],
-        );
+        assert_errors(&[(LR, &file)], &[no_function(word), no_type("y")]);
     }
 }
 
@@ -153,7 +146,7 @@ fn a_lambda_with_no_types_given_to_a_function_of_the_files_own_lacks_them() {
         ] {
             let file = file.replace('§', word);
             println!("{file}");
-            assert_errors(&[(LR, &file)], &[no_type("x", "string x")]);
+            assert_errors(&[(LR, &file)], &[no_type("x")]);
         }
     }
 }

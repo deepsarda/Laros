@@ -4,14 +4,15 @@
 //! specification → Declarations → The order of parts). That's a function, or a `const`, `let` or
 //! `var` with a lambda, whose name starts with an uppercase letter and whose body gives markup.
 
-use laros_diagnostics::words::Place;
 use laros_diagnostics::{
     NoteId,
-    messages::{S103, S104, S106, S179},
+    messages::{S104, S106, S179},
+    words::Place,
 };
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
+use crate::type_errors::no_return_type;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// The one error over `header`, which starts at `start`. `right` is the header in Laros.
@@ -189,20 +190,6 @@ fn the_errors_of_components_written_as_in_react() {
     assert_eq!(checked.count(SyntaxKind::COMPONENT_DECL), 4);
 }
 
-/// `S103` at the name of a function that has no type before it and returns a number. The advice has the
-/// name as it must be, `right`.
-fn returns_a_number(input: &str, name: &str, right: &str) -> Diag {
-    diag(
-        S103 {
-            name,
-            what: NoteId::ReturnType,
-            fix: NoteId::WriteItBeforeTheName.with([format!("function number {right}()")]),
-        },
-        at(input, name, 0),
-        name,
-    )
-}
-
 /// `S106` at a function's name.
 fn uppercase(input: &str, name: &str, right: &str) -> Diag {
     diag(
@@ -232,16 +219,16 @@ fn an_uppercase_function_that_gives_no_markup_is_no_component() {
         input,
         &[
             uppercase(input, "Total", "total"),
-            returns_a_number(input, "Sum", "sum"),
+            no_return_type(at(input, "Sum", 0).start, "Sum"),
             uppercase(input, "Below", "below"),
             uppercase(input, "Show", "show"),
         ],
     );
 }
 
-/// What it returns tells its type, so nobody is sent to `void`.
+/// It gives something back, so nobody is sent to `void`.
 #[test]
-fn a_lowercase_function_with_no_type_that_returns_markup_is_told_markup() {
+fn a_lowercase_function_with_no_type_that_returns_markup_gives_a_value_back() {
     let bodies = [
         " { return <p>a</p> }",
         " {\n  return (\n    <p>a</p>\n  );\n}",
@@ -258,40 +245,18 @@ fn a_lowercase_function_with_no_type_that_returns_markup_is_told_markup() {
 
 /// A type of React's isn't one of Laros, so the advice has what it is there.
 #[test]
-fn a_lowercase_function_with_a_type_of_reacts_after_it_is_told_markup() {
-    for (written, right) in [
-        ("JSX.Element", "Markup"),
-        ("React.JSX.Element", "Markup"),
-        ("ReactNode", "Markup"),
-        ("React.ReactNode", "Markup"),
-        ("React.ReactElement", "Markup"),
-        ("JSX.Element | null", "Markup?"),
-    ] {
+fn a_lowercase_function_with_a_type_of_reacts_after_it_is_one_error() {
+    for written in ["JSX.Element", "React.ReactNode", "JSX.Element | null"] {
         let input = format!("function card(): {written} {{ return <p>a</p> }}\nnumber n = 1\n");
         let after = format!(": {written}");
-        let expected = [diag(
-            S104 {
-                found: &after,
-                fix: NoteId::WriteType.with([format!("function {right} card")]),
-            },
-            at(&input, &after, 0),
-            &after,
-        )];
+        let expected = [diag(S104::Function {}, at(&input, &after, 0), &after)];
         assert_eq!(check(Entry::File, &input).diags, expected, "{input}");
     }
 }
 
-/// `S103` at the name of `card`, which returns markup.
+/// The error at the name of `card`, which returns markup.
 fn no_markup_type(input: &str) -> Diag {
-    diag(
-        S103 {
-            name: "card",
-            what: NoteId::ReturnType,
-            fix: NoteId::WriteItBeforeTheName.with(["function Markup card()"]),
-        },
-        at(input, "card", 0),
-        "card",
-    )
+    no_return_type(at(input, "card", 0).start, "card")
 }
 
 /// The first letter tells a component from a value, so a lowercase name keeps the errors it has.

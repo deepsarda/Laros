@@ -3,58 +3,38 @@
 //! written as in another language are one error, the same one wherever a type and a name can stand"
 //! (Language specification → Declarations → Scope), and what's declared stays.
 
-use laros_diagnostics::words::Place::Between;
-use laros_diagnostics::{NoteId, messages::S174};
+use laros_diagnostics::{messages::S104, words::Place::Between};
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
-/// The error over `written`, a type and the name `a` with a type after it.
-fn written_twice(start: usize, written: &str, right: &str) -> Diag {
+/// The error over `right`, a type and a name, and the type `behind` it, which starts at `start`. The quick fix
+/// takes the second type out.
+fn written_twice(start: usize, right: &str, behind: &str) -> Diag {
+    let end = start + right.len();
+    let whole = start..end + behind.len();
     diag(
-        S174 {
-            name: "a",
-            fix: NoteId::WriteType.with([right]),
-        },
-        start..start + written.len(),
-        written,
+        S104::Twice { right },
+        whole.clone(),
+        &format!("{right}{behind}"),
     )
+    .safe_over(end..whole.end, "")
 }
 
-/// What's wrong with `before` and `after` around a name in the `§` of `file`, if anything: it's one
-/// error, and what's around it reads as it does around `before` alone. A short value that a
-/// declaration of a value has is part of the advice; one of a parameter or a field stays where it is.
-#[track_caller]
-fn wrong_twice(entry: Entry, file: &str, before: &str, after: &str) -> Option<String> {
-    let written = format!("{before}{after}");
-    let is_value = ["§ = 1\n", "store S {\n  § = 1\n"]
-        .iter()
-        .any(|start| file.starts_with(start));
-    let value = if is_value { " = 1" } else { "" };
-    let right = format!("{before}{value}");
-    differs((entry, file), &written, before, |start| {
-        let expected = written_twice(start, &written, &right);
-        let ty = before.trim_start_matches("mut ");
-        if ty.starts_with(after.trim_start_matches(": ")) {
-            expected.safe(before)
-        } else {
-            expected
-        }
-    })
-}
-
+/// The two may differ, and the second may be written as TypeScript writes it. A `mut` in front of the first
+/// is no part of the error.
 #[test]
 fn a_type_before_the_name_and_after_it_is_one_error_wherever_a_value_is_declared() {
     let mut wrong = Vec::new();
     let places = [
         (Entry::Body, "§ = 1\ny = 2\n"),
-        (Entry::Body, "§ = v(1)\ny = 2\n"),
+        (Entry::Body, "mut § = v(1)\ny = 2\n"),
         (Entry::Body, "f((§, string s) => { g(s) })\ny = 2\n"),
         (Entry::File, "§ = 1\nrecord R { string s }\n"),
         (
             Entry::File,
-            "function void f(§, string s) { g(s) }\nrecord R { string s }\n",
+            "store S {\n  mut § = 1\n  string s = \"\"\n}\nrecord R { string s }\n",
         ),
         (
             Entry::File,
@@ -66,10 +46,6 @@ fn a_type_before_the_name_and_after_it_is_one_error_wherever_a_value_is_declared
         ),
         (
             Entry::File,
-            "record P { §; string s }\nrecord R { string s }\n",
-        ),
-        (
-            Entry::File,
             "record P {\n  § = 1\n  string s\n}\nrecord R { string s }\n",
         ),
         (
@@ -77,88 +53,23 @@ fn a_type_before_the_name_and_after_it_is_one_error_wherever_a_value_is_declared
             "union U = One(§, string s) | Two\nrecord R { string s }\n",
         ),
     ];
-    for (entry, file) in places {
-        wrong.extend(wrong_twice(entry, file, "number a", ": number"));
-    }
-    assert_none(&wrong, places.len());
-}
-
-/// A `mut` is part of what's written, so the advice keeps it.
-#[test]
-fn a_type_written_twice_after_a_mut_keeps_the_mut() {
-    let mut wrong = Vec::new();
-    let places = [
-        (Entry::Body, "§ = 1\ny = 2\n"),
-        (Entry::Body, "§ = v(1)\ny = 2\n"),
-        (
-            Entry::File,
-            "store S {\n  § = 1\n  string s = \"\"\n}\nrecord R { string s }\n",
-        ),
-    ];
-    for (entry, file) in places {
-        wrong.extend(wrong_twice(entry, file, "mut number a", ": number"));
-    }
-    assert_none(&wrong, places.len());
-}
-
-/// The two may differ, or the second may be written as TypeScript writes it. The first one stays,
-/// and `laros fix` changes only a type that's the same twice.
-#[test]
-fn two_different_types_around_a_name_are_the_same_one_error() {
     let types = [
+        ("number a", ": number"),
         ("number a", ": string"),
         ("List<string> a", ": string[]"),
-        ("List<string> a", ": List<string>"),
-        ("string? a", ": string | null"),
         ("Todo a", ": any"),
     ];
-    let places = [
-        (Entry::Body, "§ = v()\ny = 2\n"),
-        (
-            Entry::File,
-            "function void f(§, string s) { g(s) }\nrecord R { string s }\n",
-        ),
-        (
-            Entry::File,
-            "record P { §; string s }\nrecord R { string s }\n",
-        ),
-    ];
-    let mut wrong = Vec::new();
-    for (before, after) in types {
-        for (entry, file) in places {
-            wrong.extend(wrong_twice(entry, file, before, after));
+    for place in places {
+        for (right, behind) in types {
+            wrong.extend(differs(
+                place,
+                &format!("{right}{behind}"),
+                right,
+                |start| written_twice(start, right, behind),
+            ));
         }
     }
-    assert_none(&wrong, types.len() * places.len());
-}
-
-/// The edit takes the second type out, so a third one would be the second then, and the same error
-/// would be there again: `string a:a` for `string a: string:a`.
-#[test]
-fn a_type_written_twice_has_no_edit_where_a_third_type_follows() {
-    let written = "string a: string";
-    let twice = |start| written_twice(start, written, "string a");
-    for file in [
-        "record R { §; number b }\n",
-        "function void f(§, number b) { }\n",
-        "component C(§) { }\n",
-        "union U = One(§) | Two\n",
-    ] {
-        let start = at(file, "§", 0).start;
-        let errors = |third: &str| {
-            let input = file.replace('§', &format!("{written}{third}"));
-            check(Entry::File, &input).diags
-        };
-        assert_eq!(errors(""), [twice(start).safe("string a")], "{file:?}");
-        for third in [":a", ": string"] {
-            assert_eq!(errors(third), [twice(start)], "{third:?} in {file:?}");
-        }
-    }
-    // The field above has an edit of its own.
-    let input = "record R {\n  string a: string\n  string a: string: a\n}\n";
-    let [first, second] = [0, 1].map(|nth| twice(at(input, written, nth).start));
-    let expected = [first.safe("string a"), second];
-    assert_eq!(check(Entry::File, input).diags, expected);
+    assert_none(&wrong, places.len() * types.len());
 }
 
 /// The whole tree: the first type is the declaration's, and the second one follows the `:` that
@@ -171,9 +82,9 @@ fn a_declaration_keeps_the_first_of_its_two_types() {
         "d := 3\n",
         "record R { string s }\n",
     );
-    let twice = |written: &str, name: &str, right: &str| {
-        let fix = NoteId::WriteType.with([right]);
-        diag(S174 { name, fix }, at(input, written, 0), written)
+    let twice = |right: &str, behind: &str| {
+        let start = at(input, &format!("{right}{behind}"), 0).start;
+        written_twice(start, right, behind)
     };
     let no_operator = |nth| of_word(":=", Between, at(input, ":=", nth));
     assert_parse(
@@ -181,8 +92,8 @@ fn a_declaration_keeps_the_first_of_its_two_types() {
         Entry::File,
         input,
         &[
-            twice("number a: string", "a", "number a = 1"),
-            twice("number b: number", "b", "number b").safe("number b"),
+            twice("number a", ": string"),
+            twice("number b", ": number"),
             no_operator(0).safe("="),
             no_operator(1),
         ],

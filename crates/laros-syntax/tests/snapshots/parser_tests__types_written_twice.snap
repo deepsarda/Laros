@@ -101,13 +101,12 @@ SOURCE_FILE@0..108
     R_BRACE@106..107 "}"
   NEWLINE@107..108 "\n"
 === DIAGNOSTICS ===
-S174@0..16 "number a: string"
-    name: a
-    fix: WriteType(number a = 1)
-S174@37..53 "number b: number"
-    name: b
-    fix: WriteType(number b)
-    safe: "number b"
+S104.twice@0..16 "number a: string"
+    right: number a
+    safe: "" over 8..16
+S104.twice@37..53 "number b: number"
+    right: number b
+    safe: "" over 45..53
 between: :=@72..74 ":="
     safe: "="
 between: :=@81..83 ":="

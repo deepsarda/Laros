@@ -6,15 +6,14 @@
 //! The last tests are the other way round: "A function of yours may have one as its name", so a call with
 //! such arguments is one, also above a map or a block, and Laros's own statements have no error.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S156, S189},
-};
+use laros_diagnostics::messages::S189;
 
-use super::conditions_in_the_advice::{BODY, IFS_AND_LOOPS, OTHERS};
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
+use crate::type_errors::no_word_function_at;
 use crate::{Entry, check, diag};
+
+use super::conditions_in_the_advice::{BODY, IFS_AND_LOOPS, OTHERS};
 
 /// A condition with braces, the one that Laros has, and its opposite.
 const WITH_BRACES: [(&str, &str, &str); 8] = [
@@ -110,8 +109,7 @@ fn a_misspelled_word_before_a_condition_with_braces_is_one_error() {
     assert_none(&wrong, 2 * kept);
 }
 
-/// `FunctionDecl = "function" ReturnType identifier …` (Declarations → Functions). The advice shows a
-/// parameter's value only where it's a plain one.
+/// `FunctionDecl = "function" ReturnType identifier …` (Declarations → Functions).
 #[test]
 fn a_function_without_its_word_whose_parameter_starts_as_a_map_is_one_error() {
     let places = [
@@ -140,18 +138,7 @@ fn a_function_without_its_word_whose_parameter_starts_as_a_map_is_one_error() {
             let written = format!("{name}({}) {block}", params.replace('¤', value));
             let right = format!("function {written}");
             wrong.extend(differs(place, &written, &right, |start| {
-                let shown = params.replace('¤', "…");
-                diag(
-                    S156 {
-                        word: format!("{name}(…)"),
-                        fix: NoteId::WriteOneLike.with([
-                            Arg::from(NoteId::AFunction),
-                            Arg::from(format!("function {name}({shown}) {{ … }}")),
-                        ]),
-                    },
-                    start..start + name.len(),
-                    name,
-                )
+                no_word_function_at(start, name)
             }));
         }
     }

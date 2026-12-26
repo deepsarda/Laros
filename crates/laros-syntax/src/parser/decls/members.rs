@@ -1,22 +1,20 @@
 //! The functions of an `interface` and of an `impl`, one per line.
 
-use laros_diagnostics::NoteId;
-
 use crate::SyntaxKind;
 use crate::parser::decls::body::Body;
-use crate::parser::decls::function::parse_signature;
+use crate::parser::decls::function::{parse_function_after, parse_signature};
+use crate::parser::decls::header::Header;
 use crate::parser::decls::lists::Lines;
 use crate::parser::decls::refused::bump_through_names;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::words_before::refuse_words_in_front;
-use crate::parser::decls::{interface, parse_attributes, parse_function_decl_body};
+use crate::parser::decls::{interface, parse_attributes};
 use crate::parser::{Missing, Parser, stmt};
 
 /// The functions between the braces of an `interface` (`list` is [`Body::Signatures`]) or an
-/// `impl`, each with its attributes. One written as in another language, `number g() { … }`, is an
-/// error node whose error says how to write it, and its name is declared. So is a method as
-/// TypeScript writes it, `greet(): string`. An interface's fields have one error, at the first. Any
-/// other line that holds no function is one error, at its first token, and one error node to the
+/// `impl`, each with its attributes. One written as in another language, `number g() { … }`, or as
+/// TypeScript writes a method, `greet(): string`, has the error for its missing `function`, and is read as
+/// any other. An interface's fields have one error, at the first. Any other line that holds no function is one error, at its first token, and one error node to the
 /// line's end: a block on it is skipped whole, so its `}` never closes the members' block
 /// (Recovery, rules 1 to 3).
 pub(super) fn parse_functions(p: &mut Parser<'_>, list: Body) {
@@ -32,31 +30,18 @@ pub(super) fn parse_functions(p: &mut Parser<'_>, list: Body) {
         let attributes = parse_attributes(p);
         stmt::read_misspelled_keyword(p, stmt::KeywordPlace::Function);
         refuse_words_in_front(p);
-        if p.at(SyntaxKind::KW_FUNCTION) {
+        let header = if p.at(SyntaxKind::KW_FUNCTION) {
+            Some(Header::start(p))
+        } else {
+            stmt::member_at(p).map(|function| stmt::parse_start(p, function))
+        };
+        if let Some(header) = header {
             if signatures {
-                parse_signature(p, attributes);
+                parse_signature(p, header, attributes);
             } else {
-                parse_function_decl_body(p);
+                parse_function_after(p, header);
             }
             member.complete(p, SyntaxKind::FUNCTION_DECL);
-            lines.finish(p, item);
-            continue;
-        }
-        // A signature has no body to write.
-        let body = if signatures { "" } else { " { … }" };
-        let is_function = if let Some(function) = stmt::foreign_function_at(p, 0) {
-            stmt::parse_foreign_function(p, function, body);
-            true
-        } else {
-            let expected = if signatures {
-                NoteId::AFunctionSignature
-            } else {
-                NoteId::AFunction
-            };
-            stmt::parse_method(p, expected, body)
-        };
-        if is_function {
-            member.complete(p, SyntaxKind::ERROR);
             lines.finish(p, item);
             continue;
         }

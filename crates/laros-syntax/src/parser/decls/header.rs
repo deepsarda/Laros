@@ -21,24 +21,24 @@ use laros_base::TextRange;
 use laros_diagnostics::{Code, messages::S100};
 
 use crate::SyntaxKind;
-use crate::lexer::range_usize;
 use crate::parser::decls::body::Body;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::heritage::refuse_heritage;
-use crate::parser::decls::script_function::returned_type;
 use crate::parser::decls::strings::{skip_string_left_open, string_left_open_at};
 use crate::parser::decls::value_as_body;
 use crate::parser::{MAX_NESTING_DEPTH, Missing, Nest, Parser};
 
 /// A declaration's header, from its first word to its body.
 #[derive(Debug)]
-pub(super) struct Header {
+pub(crate) struct Header {
     /// The word that starts it, `function` or `record`: its line's indentation is what the
     /// body's is measured against.
-    word: TextRange,
+    pub(super) word: TextRange,
     /// Its parts broke off: its `(` is missing or never closed, or a part of it stopped at a
     /// token it can't use. A `{` missing after that is the same mistake (Recovery, rule 3).
     broken: bool,
+    /// Whether the error for another language's word, like `fn`, stands for all of it.
+    pub(super) is_said: bool,
 }
 
 /// What a declaration with no `{` after its header lacks.
@@ -58,6 +58,16 @@ impl Header {
         Self {
             word,
             broken: false,
+            is_said: false,
+        }
+    }
+
+    /// The header of a function that starts at `word` with no `function`, whose start was read.
+    pub(crate) const fn without_function(word: TextRange, is_said: bool) -> Self {
+        Self {
+            word,
+            broken: is_said,
+            is_said,
         }
     }
 
@@ -88,7 +98,7 @@ impl Header {
         let holds_it = !on_line && self.next_line_is_body(p) && string_left_open_at(p, 0);
         let said = self.broken || swallowed || holds_it || p.said_at_cursor();
         if !said && body.gives_a_value() && value_as_body::at_arrow(p) {
-            let returns = body == Body::Code && !self.returns_nothing(p, lacks);
+            let returns = body == Body::Code && !returns_nothing(p, lacks);
             value_as_body::parse_value_as_body(p, body, returns);
             return;
         }
@@ -119,19 +129,6 @@ impl Header {
             let err = p.start();
             p.bump();
             err.complete(p, SyntaxKind::ERROR);
-        }
-    }
-
-    /// Whether the function that `lacks` a body gives no value: it returns `void` or `never`, or,
-    /// with no type written, its body shows none.
-    fn returns_nothing(&self, p: &mut Parser<'_>, lacks: Lacks) -> bool {
-        let Lacks::FunctionBody(name) = lacks else {
-            return false;
-        };
-        let before_name = range_usize(self.word.end().into(), name.start().into());
-        match p.text()[before_name].split_whitespace().last() {
-            Some(returned) => matches!(returned, "void" | "never"),
-            None => returned_type(p, name) == "void",
         }
     }
 
@@ -214,6 +211,17 @@ impl Header {
         }
         closes > count || !dispatch::ends_or_starts_item(p, closes)
     }
+}
+
+/// Whether the function that `lacks` a body says that it gives no value: `void` or `never` stands before
+/// its name.
+fn returns_nothing(p: &Parser<'_>, lacks: Lacks) -> bool {
+    let Lacks::FunctionBody(name) = lacks else {
+        return false;
+    };
+    let before_name = &p.text()[..usize::from(name.start())];
+    let returned = before_name.split_whitespace().next_back();
+    matches!(returned, Some("void" | "never"))
 }
 
 /// Whether a string left open ended the header's line, as in `test "adds {`. It holds the `{` in

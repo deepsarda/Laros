@@ -1,7 +1,7 @@
 //! A declared name with the first letter of its kind, for the error at one with the other, and for
 //! whoever looks such a name up (Language specification → Lexical structure → Names, rule 7).
 
-use laros_diagnostics::{Arg, Message, NoteId, messages::S106};
+use laros_diagnostics::{Message, NoteId, messages::S106};
 
 use crate::SyntaxKind;
 
@@ -50,30 +50,10 @@ pub(crate) fn needs_uppercase(kind: NoteId, name: &str) -> Message {
     }
 }
 
-/// The fix at `written`, a variable of `env` with the name that the server has for it, like
-/// `STRIPE_KEY`: to write `declaration`, which calls it `stripeKey`, and which environment variable that
-/// reads. `None` for a name that starts as it should, and for one whose error gives no other.
-pub(crate) fn fix_in_env(written: &str, declaration: String) -> Option<Arg> {
-    let reads = variable_read_by(&right_name(written, false)?);
-    let args = [declaration, reads].map(|text| Arg::Text(text.into()));
-    Some(Arg::Note(NoteId::WriteForVariable, args.into()))
-}
-
-/// The environment variable that the variable `name` of `env` reads: `DATABASE_URL` for `databaseUrl`,
-/// and `MY_HTTP_SERVER` for `myHTTPServer` (API reference → 17.2 Environment variables).
-fn variable_read_by(name: &str) -> String {
-    in_words(name, '_').to_ascii_uppercase()
-}
-
 /// What the file of a declaration called `name` is called, without its ending: `todo-item` for
 /// `TodoItem`.
 #[must_use]
 pub fn file_name_for(name: &str) -> String {
-    in_words(name, '-').to_ascii_lowercase()
-}
-
-/// `name` with a `between` in front of each of its words after the first.
-fn in_words(name: &str, between: char) -> String {
     let mut out = String::new();
     let mut letters = name.chars().peekable();
     let mut before: Option<char> = None;
@@ -85,9 +65,9 @@ fn in_words(name: &str, between: char) -> String {
                 || before.is_ascii_uppercase() && is_before_lowercase
         });
         if letter.is_ascii_uppercase() && starts_a_word {
-            out.push(between);
+            out.push('-');
         }
-        out.push(letter);
+        out.push(letter.to_ascii_lowercase());
         before = Some(letter);
     }
     out

@@ -12,15 +12,16 @@ mod places;
 use std::collections::BTreeSet;
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S102, S104, S148, S150, S152, S153, S172, S174},
+    Arg, Message, NoteId,
+    messages::{S102, S104, S148, S152, S153},
     words,
 };
 use laros_syntax::{SyntaxKind, parse_file};
 
+use crate::{Expected, Line, compare, error, fp, no_foreign_type, of_word};
+
 use self::forms::{Form, OTHERS, Slip, TYPE_FIRST};
 use self::places::{CONFIG, PLACES, Place};
-use crate::{Expected, Line, compare, error, fp, no_foreign_type, of_word};
 
 /// The file with the types of a place whose own file takes none.
 const TYPES: &str = "lib/types.lr";
@@ -53,8 +54,9 @@ const LEFT_OUT: &[Different] = &[
     ("a setting's variable", "List<string[]> a", NO_TEXT),
     ("a setting's variable", "List<Vec<string>> a", NO_TEXT),
     ("a setting's variable", "List<int> a", NO_TEXT),
+    ("a setting's variable", "a: List<string>", NO_TEXT),
+    ("a setting's variable", "a?: List<string>", NO_TEXT),
     ("a setting's variable", "Map<string, int> a", NO_TEXT),
-    ("a setting's variable", "List<string> a: string[]", NO_TEXT),
     ("a setting's variable", "List<Pick<User, \"s\">> a", NO_TEXT),
     ("a setting's variable", "List<User & Admin> a", NO_TEXT),
 ];
@@ -82,17 +84,13 @@ fn is_one_of(different: &[Different], place: &Place, form: &Form) -> bool {
 }
 
 /// Whether `form` in `place` gets a type with a text form instead of its own: "An `env` entry holds
-/// text", so no list or map fits there, and no type that has to be declared but a union of texts
-/// (Declarations → Scope).
+/// text", so no list or map fits there, and no type that has to be declared (Declarations → Scope).
 fn gets_a_text_form(place: &Place, form: &Form) -> bool {
-    let made = matches!(
-        form.slip,
-        Slip::Joined(..) | Slip::Record(..) | Slip::Fields(_)
-    );
+    let made = matches!(form.slip, Slip::Joined(..) | Slip::Fields(_));
     let holds_others = ["List<", "Map<", "Set<"]
         .iter()
         .any(|of| form.right.starts_with(of));
-    place.path == CONFIG && (made && !form.joins_texts() || holds_others)
+    place.path == CONFIG && (made || holds_others)
 }
 
 /// The form as Laros writes it in `place`: the value's words, then its type and its name.
@@ -154,9 +152,7 @@ fn expected(place: &Place, form: &Form) -> (String, Vec<Expected>) {
         let errors = names.iter().map(|name| no_foreign_type(name)).collect();
         return (format!("{marked}{rest}"), errors);
     }
-    let whole = format!("{}{}", place.words, form.written);
     let right = right(place, form);
-    let is_first = TYPE_FIRST.iter().any(|f| f.written == form.written);
     // A value that's written holds a type, which `string` would be a guess at. `v()` doesn't tell
     // which, so it's `…`.
     let like = if place.has_a_value() {
@@ -168,13 +164,6 @@ fn expected(place: &Place, form: &Form) -> (String, Vec<Expected>) {
     } else {
         right.clone()
     };
-    let or_its_type = |fix: Arg| {
-        if form.holds_anything {
-            NoteId::NoTypeForAnyValueBefore.with([&like])
-        } else {
-            fix
-        }
-    };
     // Of a type with no text form, `or` is what a place that may have it says.
     let unless_text = |value: &str, or: Arg| {
         if gets_a_text_form(place, form) {
@@ -183,104 +172,71 @@ fn expected(place: &Place, form: &Form) -> (String, Vec<Expected>) {
             or
         }
     };
-    // Neither the project's config nor its tokens hold a type, so there it's another file's.
-    let declare_it = |like: &str, value: &str| {
-        let or = if place.path == CONFIG {
-            NoteId::DeclareItInAnotherFile
-        } else {
-            NoteId::DeclareItLike
-        };
-        unless_text(value, or.with([like, value]))
-    };
-    // Of a type that has to be declared, what's marked is what the advice replaces: the type where
-    // only that is wrong.
-    let declared = |ty: &'static str| {
-        if is_first {
-            let value = right.trim_start_matches(place.words);
-            (ty, value.trim_end_matches(" a"))
-        } else {
-            (whole.as_str(), right.as_str())
-        }
-    };
     let (at, error) = match form.slip {
-        Slip::Order => (
-            whole.as_str(),
-            error(S104 {
-                found: &whole,
-                fix: unless_text(&right, or_its_type(NoteId::WriteType.with([&right]))),
-            }),
-        ),
-        Slip::Twice => {
-            let error = error(S174 {
-                name: "a",
-                fix: NoteId::WriteType.with([&right]),
-            });
-            let ty = form.right.trim_end_matches(" a");
-            // Of two types that differ, either may be the right one.
-            let same = whole == format!("{right}: {ty}");
-            let error = if same {
-                error.rewritten_as(&right)
+        Slip::Order => {
+            let right = form.right;
+            let is_one_name = !form.written.contains(['<', '(']);
+            let message = if is_one_name {
+                Message::from(S104::Variable { right })
             } else {
-                error
+                S104::VariableWithALongerType {}.into()
             };
-            (whole.as_str(), error)
+            (form.written, error(message).rewritten_as(right))
         }
-        Slip::Type(written, laros) => (
-            written,
-            error(S152 {
-                found: written,
-                fix: unless_text(
-                    right.trim_end_matches(" a"),
-                    or_its_type(NoteId::WriteType.with([laros])),
-                ),
-            }),
-        ),
+        Slip::OrderAlone => (form.written, error(S104::VariableWithALongerType {})),
+        Slip::Twice => {
+            let right = form.right;
+            let second = form.written.strip_prefix(right).expect("a type behind it");
+            let error = error(S104::Twice { right }).without(second);
+            (form.written, error)
+        }
+        Slip::Type(written, laros) => {
+            let or = if form.holds_anything {
+                NoteId::NoTypeForAnyValueBefore.with([&like])
+            } else {
+                NoteId::WriteType.with([laros])
+            };
+            let fix = unless_text(right.trim_end_matches(" a"), or);
+            let found = written;
+            (written, error(S152 { found, fix }))
+        }
         Slip::Joined(types, members) => {
-            let (at, value) = declared(types);
-            let fix = declare_it(&format!("union Value = {members}"), value);
+            // Neither the project's config nor its tokens hold a type, so there it's another file's.
+            let declare_it = if place.path == CONFIG {
+                NoteId::DeclareItInAnotherFile
+            } else {
+                NoteId::DeclareItLike
+            };
+            let value = right.trim_start_matches(place.words).trim_end_matches(" a");
+            let union = format!("union Value = {members}");
             (
-                at,
+                types,
                 error(S153 {
                     found: types,
                     why: NoteId::PipesJoinTypesInUnions,
-                    fix,
+                    fix: unless_text(value, declare_it.with([&union, value])),
                 }),
             )
         }
-        Slip::Record(ty, record) => {
-            let (at, value) = declared(ty);
-            let fix = declare_it(record, value);
-            (at, error(S172 { found: ty, fix }))
+        // The quick fix takes the word out with the space behind it.
+        Slip::Word("final") => {
+            let error = of_word("final", words::Place::Statement);
+            ("final", error.rewritten_with(" ", ""))
         }
         Slip::Word(word) => (word, of_word(word, words::Place::Statement)),
-        Slip::NoType(word) => (
-            word,
-            error(S150 {
-                found: word,
-                example: &right,
+        Slip::Named(_) => unreachable!("these have their errors already"),
+        Slip::Fields(ty) => (
+            ty,
+            error(S153 {
+                found: ty,
+                why: NoteId::NoTypeOutOfAnother,
+                fix: unless_text("string", NoteId::DeclareRecordWithItsFields.into()),
             }),
         ),
-        Slip::Named(_) => unreachable!("these have their errors already"),
-        // After a name, what's wrong is the whole of both, as for a union.
-        Slip::Fields(ty) => {
-            let (at, value) = if is_first {
-                (ty, "string")
-            } else {
-                (whole.as_str(), right.as_str())
-            };
-            let fix = unless_text(value, NoteId::DeclareRecordWithItsFields.into());
-            (
-                at,
-                error(S153 {
-                    found: ty,
-                    why: NoteId::NoTypeOutOfAnother,
-                    fix,
-                }),
-            )
-        }
         // The first `?` is right.
         Slip::Marks(marks) => {
-            let marked = whole.replacen(marks, "?«?»", 1);
+            let marked = form.written.replacen(marks, "?«?»", 1);
+            let marked = format!("{}{marked}", place.words);
             return (
                 marked,
                 vec![error(S148 { close: "?" }).rewritten_from("?", "?")],
@@ -288,7 +244,8 @@ fn expected(place: &Place, form: &Form) -> (String, Vec<Expected>) {
         }
         Slip::Void => ("void", error(S102 { name: "a" })),
     };
-    (whole.replacen(at, &format!("«{at}»"), 1), vec![error])
+    let marked = form.written.replacen(at, &format!("«{at}»"), 1);
+    (format!("{}{marked}", place.words), vec![error])
 }
 
 /// Fails with every cell in `wrong`, if there's one.
@@ -367,12 +324,11 @@ fn what_the_advice_writes_has_no_error_in_any_place() {
         match form.slip {
             _ if gets_a_text_form(place, form) => {}
             Slip::Joined(_, members) => types.push_str(&format!("union Value = {members}\n")),
-            Slip::Record(_, record) => types.push_str(&format!("{record}\n")),
             Slip::Order
+            | Slip::OrderAlone
             | Slip::Twice
             | Slip::Type(..)
             | Slip::Word(_)
-            | Slip::NoType(_)
             | Slip::Named(_)
             | Slip::Fields(_)
             | Slip::Marks(..)

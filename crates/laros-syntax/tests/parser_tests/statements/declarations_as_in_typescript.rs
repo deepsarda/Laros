@@ -3,8 +3,8 @@
 //! declared" (Language specification → Declarations → The order of parts).
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S102, S152, S153, S156},
+    NoteId,
+    messages::{S102, S152, S153},
     words::Place,
 };
 use laros_syntax::SyntaxKind;
@@ -96,31 +96,9 @@ fn a_name_of_the_type_void_with_no_value_is_one_error_over_the_void() {
 }
 
 #[test]
-fn a_class_or_a_function_of_another_language_in_a_body_is_one_error_with_its_block() {
-    let class = "class X implements Y { a() }\ny = 2\n";
-    let function = "Function f(int a) { b() }\ny = 2\n";
-    let like = [
-        Arg::from(NoteId::AFunction),
-        Arg::from("function void f(number a) { … }"),
-    ];
-    for (input, expected) in [
-        (
-            class,
-            of_word("class", Place::Declaration, at(class, "class", 0)),
-        ),
-        (
-            function,
-            diag(
-                S156 {
-                    word: "Function",
-                    fix: NoteId::WriteOneLike.with(like),
-                },
-                at(function, "Function", 0),
-                "Function",
-            ),
-        ),
-    ] {
-        let checked = assert_errors(Entry::Body, input, &[expected]);
-        assert_eq!(checked.root().children().count(), 2, "{input}");
-    }
+fn a_class_of_another_language_in_a_body_is_one_error_with_its_block() {
+    let input = "class X implements Y { a() }\ny = 2\n";
+    let expected = [of_word("class", Place::Declaration, at(input, "class", 0))];
+    let checked = assert_errors(Entry::Body, input, &expected);
+    assert_eq!(checked.root().children().count(), 2);
 }

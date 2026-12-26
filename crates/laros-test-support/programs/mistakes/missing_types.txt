@@ -35,7 +35,7 @@ function number area(number width, number height) { return width * height }
 
 === Parameters with no types, in a function that has its own
 --- wrong
-function number area(«width», height) { return width * height }
+function number area(«width, height») { return width * height }
 !! S103.several
 !!   names: `width` and `height`
 !!   first: width

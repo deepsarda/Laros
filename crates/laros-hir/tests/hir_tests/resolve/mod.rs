@@ -34,7 +34,7 @@ mod statements_in_a_test;
 mod stray_at_else;
 mod tasks_named_by_their_function;
 mod types_in_heads;
-mod values_corrected_by_their_declaration;
+mod undefined_as_a_value;
 mod values_that_read_themselves;
 mod what_an_action_runs_later;
 mod where_names;

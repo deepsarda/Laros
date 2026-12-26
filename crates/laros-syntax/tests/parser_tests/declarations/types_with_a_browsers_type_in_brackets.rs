@@ -6,14 +6,14 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S104, S108, S179},
+    messages::{S108, S179},
 };
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Entry, diag};
 
 /// A type as it's written, and in Laros. An event of React's is the browser's, which says nothing of
-/// the element it's about, so its brackets fall away (`event_types_of_react.rs`).
+/// the element it's about, so its brackets fall away.
 #[rustfmt::skip]
 const TYPES: [(&str, &str); 18] = [
     ("ChangeEvent<HTMLInputElement>", "dom.Event"),
@@ -39,108 +39,30 @@ const TYPES: [(&str, &str); 18] = [
     ("Map<string, Map<Array<ReactNode>, Array<HTMLElement>>>", "Map<string, Map<List<Markup>, List<dom.HTMLElement>>>"),
 ];
 
-/// A place where a type can stand.
-struct Place {
-    entry: Entry,
-    /// The text around what's written.
-    text: &'static str,
-    /// What's written, with `§` for the type.
-    written: &'static str,
-    /// The same in Laros, as its advice says, with `§` for the type.
-    right: &'static str,
-    /// The error where what's written starts, for that and the type in Laros.
-    error: fn(usize, &str, &str) -> Diag,
-}
-
-/// `S104` over `written`, a name with its type after it.
-fn type_after(start: usize, written: &str, ty: &str) -> Diag {
-    declared(start, written, format!("{ty} a"))
-}
-
-/// The same, where `laros` is the type with its name.
-fn declared(start: usize, written: &str, laros: String) -> Diag {
-    diag(
-        S104 {
-            found: written,
-            fix: NoteId::WriteType.with([laros]),
-        },
-        start..start + written.len(),
-        written,
-    )
-}
-
-const PLACES: [Place; 6] = [
-    Place {
-        entry: Entry::File,
-        text: "function void f(§) { g(a) }\nrecord R { string s }\n",
-        written: "a: §",
-        right: "§ a",
-        error: type_after,
-    },
-    Place {
-        entry: Entry::File,
-        text: "function void f(number n, §, string s) { g(a) }\nrecord R { string s }\n",
-        written: "a: §",
-        right: "§ a",
-        error: type_after,
-    },
-    // A field.
-    Place {
-        entry: Entry::File,
-        text: "record P { § }\nrecord R { string s }\n",
-        written: "a: §",
-        right: "§ a",
-        error: type_after,
-    },
-    Place {
-        entry: Entry::File,
-        text: "record P {\n  string s\n  §\n  number n\n}\nrecord R { string s }\n",
-        written: "a: §",
-        right: "§ a",
-        error: type_after,
-    },
-    // A prop, with its type after it, taken apart, and as React has it.
-    Place {
-        entry: Entry::File,
-        text: "component Card(§) { <p>a</p> }\nrecord R { string s }\n",
-        written: "a: §",
-        right: "§ a",
-        error: type_after,
-    },
-    Place {
-        entry: Entry::File,
-        text: "component Card(§) { <p>a</p> }\nrecord R { string s }\n",
-        written: "{ a }: { a: § }",
-        right: "§ a",
-        error: |start, written, ty| {
-            diag(
-                S108::Parameter {
-                    found: written,
-                    fix: NoteId::WriteAParameterForEach.with([format!("component Card({ty} a)")]),
-                },
-                start..start + written.len(),
-                written,
-            )
-        },
-    },
-];
-
-/// The advice stands in place of what's written, with no error and with the same tree around it.
+/// A prop taken apart, as React has it. The advice stands in place of what's written, with no error and with
+/// the same tree around it.
 #[test]
 fn a_browsers_type_in_brackets_is_written_whole_with_every_bracket_closed() {
+    let place = (
+        Entry::File,
+        "component Card(§) { <p>a</p> }\nrecord R { string s }\n",
+    );
     let mut wrong = Vec::new();
-    for place in &PLACES {
-        for (ty, right) in TYPES {
-            let written = place.written.replace('§', ty);
-            wrong.extend(differs(
-                (place.entry, place.text),
+    for (ty, right) in TYPES {
+        let written = format!("{{ a }}: {{ a: {ty} }}");
+        wrong.extend(differs(place, &written, &format!("{right} a"), |start| {
+            diag(
+                S108::Parameter {
+                    found: &written,
+                    fix: NoteId::WriteAParameterForEach
+                        .with([format!("component Card({right} a)")]),
+                },
+                start..start + written.len(),
                 &written,
-                &place.right.replace('§', right),
-                |start| (place.error)(start, &written, right),
-            ));
-        }
+            )
+        }));
     }
-    assert_none(&wrong, PLACES.len() * TYPES.len());
+    assert_none(&wrong, TYPES.len());
 }
 
 /// "A component written as in React is one error over its header, whose advice is the component's
@@ -172,38 +94,4 @@ fn a_react_components_prop_of_a_browsers_type_is_written_whole() {
         ));
     }
     assert_none(&wrong, TYPES.len());
-}
-
-#[test]
-fn the_trees_of_types_with_a_browsers_type_in_brackets() {
-    let input = concat!(
-        "function void f(a: ChangeEvent<HTMLInputElement>,\n",
-        "  b: Map<string, HTMLElement>) { g(a, b) }\n",
-        "record P { a: Array<HTMLElement>; string ok }\n",
-        "component A(a: Map<HTMLElement, string>) { <p>a</p> }\n",
-        "number n = 1\n",
-    );
-    let after = |written: &str, right: &str| {
-        let start = at(input, written, 0).start;
-        type_after(start, written, right)
-    };
-    let map = "b: Map<string, HTMLElement>";
-    assert_parse(
-        "types_with_a_browsers_type_in_brackets",
-        Entry::File,
-        input,
-        &[
-            after("a: ChangeEvent<HTMLInputElement>", "dom.Event"),
-            declared(
-                at(input, map, 0).start,
-                map,
-                "Map<string, dom.HTMLElement> b".to_owned(),
-            ),
-            after("a: Array<HTMLElement>", "List<dom.HTMLElement>"),
-            after(
-                "a: Map<HTMLElement, string>",
-                "Map<dom.HTMLElement, string>",
-            ),
-        ],
-    );
 }

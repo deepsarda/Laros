@@ -5,10 +5,11 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S013, S065, S100, S102, S103, S104, S106, S108, S148, S153},
+    messages::{S013, S065, S100, S102, S103, S104, S106, S108, S148},
 };
 
 use crate::reads_as::without_trivia;
+use crate::type_errors::{no_type, no_void, type_behind};
 use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag};
 
 /// `S102`: the `void` that ends `before` is the type of `name`.
@@ -17,30 +18,9 @@ fn void_type(input: &str, before: &str, name: &str) -> Diag {
     diag(S102 { name }, end - "void".len()..end, "void")
 }
 
-/// `S103`: the name `at` has no type before it, or, for a function, no `return type`.
-fn no_type(input: &str, at: std::ops::Range<usize>, what: impl Into<Arg>, example: &str) -> Diag {
-    let name = &input[at.clone()];
-    diag(
-        S103 {
-            name,
-            what,
-            fix: NoteId::WriteItBeforeTheName.with([example]),
-        },
-        at,
-        name,
-    )
-}
-
-/// `S104`: `written` has its type after its name, and `right` is Laros's order.
-fn type_after(input: &str, written: &str, nth: usize, right: &str) -> Diag {
-    diag(
-        S104 {
-            found: written,
-            fix: NoteId::WriteType.with([right]),
-        },
-        at(input, written, nth),
-        written,
-    )
+/// The error over `written`, a name with its type behind it, and `right` as the quick fix swaps them.
+fn type_after(input: &str, written: &str, right: &str) -> Diag {
+    type_behind(at(input, written, 0).start, written, right)
 }
 
 /// `S013`: `written`, at the end of `context`, stands where a name goes and starts with a digit.
@@ -116,6 +96,8 @@ fn a_lambdas_parameter_of_type_void_is_one_error() {
     assert_errors(Entry::File, input, &[void_type(input, "map((void", "a")]);
 }
 
+/// Names in the same parentheses are one error, from the first of them to the last. What it says of a
+/// function that doesn't say what it gives back depends on its body: with none, it could be either.
 #[test]
 fn a_parameter_a_field_or_a_function_with_no_type_is_one_error_at_its_name() {
     let input = concat!(
@@ -133,35 +115,39 @@ fn a_parameter_a_field_or_a_function_with_no_type_is_one_error_at_its_name() {
     let after = |before: &str, name: &str| {
         let start = at(input, before, 0).end;
         assert_eq!(&input[start..start + name.len()], name);
-        start..start + name.len()
+        start
     };
     let untyped = |before: &str, name: &str| {
-        no_type(
-            input,
-            after(before, name),
-            NoteId::Type,
-            &format!("string {name}"),
+        let start = after(before, name);
+        diag(
+            S103::VariableOrParameter { name },
+            start..start + name.len(),
+            name,
         )
     };
-    let unreturned = |before: &str, name: &str| {
-        let example = format!("function void {name}()");
-        no_type(input, after(before, name), NoteId::ReturnType, &example)
-    };
+    let unreturned = |before: &str, name: &str| no_void(after(before, name), name);
+    let several = "a, string b,\n  c,\n  d";
+    let signature = after("interface N { function ", "i");
     assert_errors(
         Entry::File,
         input,
         &[
             unreturned("function ", "f"),
-            untyped("g(", "a"),
-            untyped("string b,\n  ", "c"),
-            untyped("c,\n  ", "d"),
+            diag(
+                S103::Several {
+                    names: "`a`, `c` and `d`",
+                    first: "a",
+                },
+                at(input, several, 0),
+                several,
+            ),
             untyped("record R { ", "e"),
             untyped("string b;\n  ", "f"),
             untyped("component C(", "title"),
             untyped("One(", "g"),
             untyped("tag T(", "id"),
             unreturned("impl R { function ", "h"),
-            unreturned("interface N { function ", "i"),
+            diag(S103::Function { name: "i" }, signature..signature + 1, "i"),
             unreturned("i() }\nfunction ", "j"),
         ],
     );
@@ -173,22 +159,17 @@ fn a_stores_value_with_no_type_is_one_error_at_its_name() {
     assert_errors(
         Entry::File,
         input,
-        &[
-            no_type(input, at(input, "a", 0), NoteId::Type, "mut number a"),
-            no_type(input, at(input, "b", 0), NoteId::Type, "derived … b"),
-        ],
+        &[no_type(input, "a", 0), no_type(input, "b", 0)],
     );
 }
 
+/// Several in the same parentheses are one error, at the first of them, whose quick fix swaps them all.
 #[test]
 fn a_type_after_its_name_is_one_error_over_both() {
-    let input = concat!(
-        "function void f(\n",
-        "  title: string,\n",
-        "  note?: string,\n",
-        "  tags: List<string>,\n",
-        "  on: (number) => void,\n",
-        ") { }\n",
+    let several = "title: string,\n  note?: string,\n  tags: List<string>,\n  on: (number) => void";
+    let swapped = "string title,\n  string? note,\n  List<string> tags,\n  (number) => void on";
+    let input = &concat!(
+        "function void f(\n  §,\n) { }\n",
         "component C(size: number) { <p>a</p> }\n",
         "record R { name: string;\n  more?: string; string ok }\n",
         "union U = One(x: number)\n",
@@ -196,22 +177,22 @@ fn a_type_after_its_name_is_one_error_over_both() {
         "count: number = 3\n",
         "store S { total: number = 3 }\n",
         "function void ok(string title, string? note, List<string> tags, (number) => void on) { }\n",
-    );
+    )
+    .replace('§', several);
+    let title = "title: string";
     assert_errors(
         Entry::File,
         input,
         &[
-            type_after(input, "title: string", 0, "string title"),
-            type_after(input, "note?: string", 0, "string? note"),
-            type_after(input, "tags: List<string>", 0, "List<string> tags"),
-            type_after(input, "on: (number) => void", 0, "(number) => void on"),
-            type_after(input, "size: number", 0, "number size"),
-            type_after(input, "name: string", 0, "string name"),
-            type_after(input, "more?: string", 0, "string? more"),
-            type_after(input, "x: number", 0, "number x"),
-            type_after(input, "id: string", 0, "string id"),
-            type_after(input, "count: number", 0, "number count"),
-            type_after(input, "total: number", 0, "number total"),
+            diag(S104::Function {}, at(input, title, 0), title)
+                .safe_over(at(input, several, 0), swapped),
+            type_after(input, "size: number", "number size"),
+            type_after(input, "name: string", "string name"),
+            type_after(input, "more?: string", "string? more"),
+            type_after(input, "x: number", "number x"),
+            type_after(input, "id: string", "string id"),
+            type_after(input, "count: number", "number count"),
+            type_after(input, "total: number", "number total"),
         ],
     );
 }
@@ -230,20 +211,19 @@ fn an_optional_function_after_its_name_is_written_in_parentheses() {
         Entry::File,
         input,
         &[
-            type_after(input, "y?: (number) => void", 0, "((number) => void)? y"),
+            type_after(input, "y?: (number) => void", "((number) => void)? y"),
             type_after(
                 input,
                 "on?: (number, string) => number?",
-                0,
                 "((number, string) => number?)? on",
             ),
-            type_after(input, "done?: () => void", 0, "(() => void)? done"),
+            type_after(input, "done?: () => void", "(() => void)? done"),
         ],
     );
 }
 
 /// The return type stands before the name (Declarations → Functions, rule 1), so one after the
-/// parameters is the function's one mistake.
+/// parameters is the function's one mistake. The quick fix moves it there and changes nothing else.
 #[test]
 fn a_return_type_after_the_parameters_is_one_error() {
     let input = concat!(
@@ -251,12 +231,20 @@ fn a_return_type_after_the_parameters_is_one_error() {
         "function g(string a): List<number> { return [1] }\n",
         "function List<number> ok(string a) { return [1] }\n",
     );
+    let behind = |written: &str, header: &str, right: &str| {
+        diag(S104::Function {}, at(input, written, 0), written)
+            .safe_over(at(input, header, 0), right)
+    };
     assert_errors(
         Entry::File,
         input,
         &[
-            type_after(input, ": void", 0, "function void f"),
-            type_after(input, ": List<number>", 0, "function List<number> g"),
+            behind(": void", "f(): void", "void f()"),
+            behind(
+                ": List<number>",
+                "g(string a): List<number>",
+                "List<number> g(string a)",
+            ),
         ],
     );
 }
@@ -268,19 +256,7 @@ fn a_return_type_that_breaks_off_ends_above_the_next_declaration() {
     let below = "record R { string s }\n";
     for unfinished in [": A |", ": A &"] {
         let input = format!("function f(\n){unfinished}\n{below}");
-        let refused = if unfinished == ": A &" {
-            diag(
-                S153 {
-                    found: "A &",
-                    why: NoteId::NoTypeOutOfAnother,
-                    fix: NoteId::DeclareRecordWithItsFields,
-                },
-                at(&input, unfinished, 0),
-                unfinished,
-            )
-        } else {
-            type_after(&input, unfinished, 0, "function … f")
-        };
+        let refused = diag(S104::Function {}, at(&input, unfinished, 0), unfinished);
         let no_body = diag(S100 { name: "f" }, at(&input, "f", 1), "f");
         let checked = check(Entry::File, &input);
         assert_eq!(checked.diags, [no_body, refused], "{input:?}");

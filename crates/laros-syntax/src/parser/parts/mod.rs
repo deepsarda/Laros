@@ -29,18 +29,13 @@ use crate::parser::parts::type_end::end_of_type_without_value;
 use crate::parser::{Marker, Nest, Parser, decls, note};
 
 pub(super) use self::ahead::{
-    BracketScans, PartEnd, arrow_follows, at_param, awaits_value, end_of_brackets, end_of_part,
-    end_of_short_braces, end_of_short_element, end_of_unit, end_of_value, opens_at, type_follows,
-    value_after,
+    BracketScans, arrow_follows, at_param, awaits_value, end_of_brackets, end_of_part,
+    end_of_short_braces, end_of_short_element, end_of_unit, opens_at, type_follows, value_after,
 };
-pub(super) use self::prop_types::{PropTypes, type_of_field, type_with_any_left_out};
-pub(super) use self::props::{
-    DefaultValue, Params, Prop, default_in, params_for_props, props_at, types_after,
-};
+pub(super) use self::prop_types::PropTypes;
+pub(super) use self::props::{Params, Prop, params_for_props, props_at, types_after};
 pub(super) use self::type_end::{after_type, arrow_after_type, end_of_type};
-pub(super) use self::value_type::{
-    MARKUP, SharedType, TypeToWrite, ValueType, type_shown_by, type_shown_with, type_to_write,
-};
+pub(super) use self::value_type::{ValueType, type_shown_by};
 
 /// What each name in the parts is in the tree.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

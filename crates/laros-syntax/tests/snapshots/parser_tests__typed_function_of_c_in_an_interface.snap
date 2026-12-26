@@ -18,12 +18,14 @@ SOURCE_FILE@0..60
     L_BRACE@16..17 "{"
     NEWLINE@17..18 "\n"
     WHITESPACE@18..20 "  "
-    ERROR@20..32
-      KW_NUMBER@20..26 "number"
+    FUNCTION_DECL@20..32
+      NAME_TYPE@20..26
+        KW_NUMBER@20..26 "number"
       WHITESPACE@26..27 " "
       NAME_DEF@27..31
         NAME@27..31 "area"
-      L_PAREN@31..32 "("
+      PARAM_LIST@31..32
+        L_PAREN@31..32 "("
     NEWLINE@32..33 "\n"
     WHITESPACE@33..35 "  "
     FUNCTION_DECL@35..57
@@ -41,6 +43,5 @@ SOURCE_FILE@0..60
     R_BRACE@58..59 "}"
   NEWLINE@59..60 "\n"
 === DIAGNOSTICS ===
-S156@20..31 "number area"
-    word: number area(…)
-    fix: WriteOneLike(AFunction, function number area())
+S196.function-without-its-word@20..31 "number area"
+    safe: "function " over 20..20

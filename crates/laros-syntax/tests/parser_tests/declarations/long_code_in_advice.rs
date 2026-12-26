@@ -45,12 +45,9 @@ fn rows() -> [Long; 3] {
             entry: Entry::Body,
             text: "§: string = \"\"\n",
             at: "§: string",
-            quoted: "§: string",
             advised: ["string §", ""],
-            ..plain(S104 {
-                found: "¤",
-                fix: NoteId::WriteType.with(["¤"]),
-            })
+            rewrite: Some(["§: string", "string §"]),
+            ..plain(S104::Variable { right: "¤" })
         },
         Long {
             text: "component Card({ § }) { <p>a</p> }\n",
@@ -146,21 +143,6 @@ fn advised_code_is_whole_up_to_300_characters_and_quoted_code_up_to_100() {
                 all += 1;
                 wrong.extend(wrong_with(row, &"n".repeat(length)));
             }
-        }
-    }
-    assert_none(&wrong, all);
-}
-
-/// The limits count characters, and a cut never falls inside one.
-#[test]
-fn a_character_of_many_bytes_counts_as_one() {
-    let row = &rows()[0];
-    let mut wrong = Vec::new();
-    let mut all = 0;
-    for letter in ["é", "名", "𠮷"] {
-        for length in lengths_around_the_limits(row.advised[0]) {
-            all += 1;
-            wrong.extend(wrong_with(row, &letter.repeat(length)));
         }
     }
     assert_none(&wrong, all);

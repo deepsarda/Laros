@@ -24,6 +24,6 @@ SOURCE_FILE@0..20
     NAME_DEF@15..20
       NAME@15..20 "count"
 === DIAGNOSTICS ===
-S151@4..14 "number mut"
-    word: number mut
-    right: mut number count = 0
+S020.leftover@11..14 "mut"
+    found: Quoted(mut)
+    not safe: "" over 10..14

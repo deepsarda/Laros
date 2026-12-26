@@ -5,10 +5,7 @@
 
 use std::ops::Range;
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S152, S153},
-};
+use laros_diagnostics::{NoteId, messages::S152};
 
 use crate::{Diag, Entry, assert_parse, diag};
 
@@ -49,9 +46,6 @@ const EVERY_PLACE: &str = concat!(
     "config { env { §dd } }\n",
 );
 
-/// The two places whose name is a loop's.
-const LOOPS: [&str; 2] = ["§k", "§w"];
-
 /// The place that takes no list, and no type of yours but a union of texts: "An `env` entry holds
 /// text" (Language specification → Declarations → Scope).
 const ENV_ENTRY: &str = "dd";
@@ -59,11 +53,7 @@ const ENV_ENTRY: &str = "dd";
 /// The two places that take only a type first: what a function returns, and a pattern.
 const TYPE_FIRST: &str = "function §ee() {\n  return match (v) { §ff => ff }\n}\n";
 
-/// What says how a value is kept, before its type.
-const WORDS: [&str; 5] = ["local mut ", "url mut ", "mut ", "derived ", "source "];
-
-/// `file` with `form` in each of its places, and for each of them the range of what it holds,
-/// the value's words in it, and the name.
+/// `file` with `form` in each of its places, and for each of them the range of what it holds and the name.
 fn in_each_place(file: &str, form: fn(&str) -> String) -> (String, Vec<(Range<usize>, String)>) {
     let mut pieces = file.split('§');
     let mut input = pieces.next().unwrap_or_default().to_owned();
@@ -73,8 +63,7 @@ fn in_each_place(file: &str, form: fn(&str) -> String) -> (String, Vec<(Range<us
             .find(|c: char| !c.is_ascii_lowercase())
             .unwrap_or(piece.len());
         let (name, after) = piece.split_at(end);
-        let words = WORDS.iter().find(|words| input.ends_with(*words));
-        let start = input.len() - words.map_or(0, |words| words.len());
+        let start = input.len();
         input.push_str(&form(name));
         places.push((start..input.len(), name.to_owned()));
         input.push_str(after);
@@ -108,48 +97,6 @@ fn a_nullable_list_of_typescript_in_every_place_leaves_its_name_and_what_is_arou
     assert_eq!(expected.len(), 28);
     assert_parse(
         "typescript_list_in_every_place",
-        Entry::File,
-        &input,
-        &expected,
-    );
-}
-
-#[test]
-fn a_union_after_its_name_in_every_place_leaves_the_name_and_what_is_around_it() {
-    // A loop's item with its type behind its name is the loop's own mistake.
-    let mut file = format!("{EVERY_PLACE}number below = 1\n");
-    for item in LOOPS {
-        assert!(file.contains(item));
-        file = file.replace(item, "string s");
-    }
-    let (input, places) = in_each_place(&file, |name| format!("{name}: string | number"));
-    let expected: Vec<Diag> = places
-        .iter()
-        .map(|(at, name)| {
-            let written = &input[at.clone()];
-            let words = written.split(name.as_str()).next().unwrap_or_default();
-            let fix = if name == ENV_ENTRY {
-                NoteId::WriteTypeWithTextForm.with([format!("string {name}")])
-            } else {
-                NoteId::DeclareItLike.with([
-                    Arg::from("union Value = string | number"),
-                    Arg::from(format!("{words}Value {name}")),
-                ])
-            };
-            diag(
-                S153 {
-                    found: "string | number",
-                    why: NoteId::PipesJoinTypesInUnions,
-                    fix,
-                },
-                at.clone(),
-                written,
-            )
-        })
-        .collect();
-    assert_eq!(expected.len(), 24);
-    assert_parse(
-        "union_after_its_name_in_every_place",
         Entry::File,
         &input,
         &expected,

@@ -8,7 +8,6 @@
 //! the whole list of its errors: one more, one fewer, or one at another place fails.
 
 mod addresses_without_their_quotes;
-mod advice_for_defaults_and_enums;
 mod advice_for_types_and_headers;
 mod advice_put_into_the_program;
 mod bare_keys_beside_quoted_ones;
@@ -140,6 +139,8 @@ enum Over {
     InFront(String),
     /// The mark, and this text in front of it.
     TheMarkFrom(String),
+    /// This text, the last part of the mark.
+    TheEnd(String),
     /// Nothing: it's written right behind the mark.
     Behind,
 }
@@ -219,6 +220,14 @@ impl Expected {
         }
     }
 
+    /// `laros fix` takes out `end`, the last part of the marked text.
+    pub fn without(self, end: &str) -> Self {
+        Self {
+            over: Over::TheEnd(String::from(end)),
+            ..self.rewritten_as("")
+        }
+    }
+
     /// `laros fix` writes `import` above the file's first import, or at the top of a file with none.
     pub fn importing(self, import: &str) -> Self {
         Self {
@@ -287,6 +296,11 @@ impl Expected {
                 );
                 let has_the_mark = matches!(self.over, Over::TheMarkFrom(_));
                 at.start - length(beside)..if has_the_mark { at.end } else { at.start }
+            }
+            Over::TheEnd(part) => {
+                let marked = &text[at.start as usize..at.end as usize];
+                assert!(marked.ends_with(part), "{part:?} doesn't end the mark");
+                at.end - length(part)..at.end
             }
             Over::Behind => at.end..at.end,
         };

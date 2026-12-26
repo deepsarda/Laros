@@ -192,10 +192,10 @@ config {
     public «SITE_URL»
   }
 }
-! S103  fix: Write `string apiKey`: it reads the variable `API_KEY`., name: API_KEY, what: type
-! S103  fix: Write `string databaseUrl`: it reads the variable `DATABASE_URL`., name: DATABASE_URL, what: type
-! S103  fix: Write `string stripeKey`: it reads the variable `STRIPE_KEY`., name: STRIPE_KEY, what: type
-! S103  fix: Write `string siteUrl`: it reads the variable `SITE_URL`., name: SITE_URL, what: type
+! S103.server-name  line: @masked string apiKey, name: API_KEY, ours: apiKey
+! S103.server-name  line: string databaseUrl, name: DATABASE_URL, ours: databaseUrl
+! S103.server-name  line: @masked string stripeKey, name: STRIPE_KEY, ours: stripeKey
+! S103.server-name  line: string siteUrl, name: SITE_URL, ours: siteUrl
 
 == under Laros's names
 config {
@@ -205,9 +205,9 @@ config {
     @masked «stripeKey» = "x"
   }
 }
-! S103  fix: Write it before the name, like `string port`., name: port, what: type
-! S103  fix: Write it before the name, like `string siteUrl`., name: siteUrl, what: type
-! S103  fix: Write it before the name, like `string stripeKey`., name: stripeKey, what: type
+! S103.variable  name: port
+! S103.variable  name: siteUrl
+! S103.variable  name: stripeKey
 
 == with a value after the name, as YAML has them, or with Zod
 config {
@@ -218,10 +218,10 @@ config {
     «serverPort»: z.coerce.number().default(3000)
   }
 }
-! S103  fix: Write `string apiKey`: it reads the variable `API_KEY`., name: API_KEY, what: type
-! S103  fix: Write `string port`: it reads the variable `PORT`., name: PORT, what: type
-! S103  fix: Write it before the name, like `string apiKey`., name: apiKey, what: type
-! S103  fix: Write it before the name, like `string serverPort`., name: serverPort, what: type
+! S103.server-name  line: @masked string apiKey, name: API_KEY, ours: apiKey
+! S103.server-name  line: string port, name: PORT, ours: port
+! S103.variable  name: apiKey
+! S103.variable  name: serverPort
 "##,
     );
 }
@@ -252,15 +252,15 @@ config {
 == before its type
 config {
   env {
-    «DATABASE_URL: string»
-    «PORT: number»
+    «databaseUrl: string»
+    «port: number»
     «siteUrl: string»
     «const» API_KEY = "x"
   }
 }
-! S104  fix: Write `string databaseUrl`: it reads the variable `DATABASE_URL`., found: DATABASE_URL: string
-! S104  fix: Write `number port`: it reads the variable `PORT`., found: PORT: number
-! S104  fix: Write `string siteUrl`., found: siteUrl: string
+! S104.variable  right: string databaseUrl [writes string databaseUrl]
+! S104.variable  right: number port [writes number port]
+! S104.variable  right: string siteUrl [writes string siteUrl]
 ! statement: const
 
 == names that are right

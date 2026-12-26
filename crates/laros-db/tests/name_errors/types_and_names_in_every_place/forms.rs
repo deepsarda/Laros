@@ -19,23 +19,23 @@ pub(super) struct Form {
 /// What's wrong in a form, and the text the error is at, where that isn't all of it.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum Slip {
-    /// The type comes after the name.
+    /// The type comes after the name, and is one in Laros too, or a word that Laros has another for: the quick
+    /// fix swaps the two.
     Order,
+    /// The type comes after the name, and Laros writes it in another way or has none like it. One that has to be
+    /// declared, like `string | number`, has another error.
+    OrderAlone,
     /// A type stands before the name and after it. The first is the one that stays.
     Twice,
     /// A type as TypeScript writes it, and as Laros does.
     Type(&'static str, &'static str),
     /// Types joined with `|`, and the members of the union to declare for them.
     Joined(&'static str, &'static str),
-    /// A record or a list's items written where a type goes, and the record to declare for it.
-    Record(&'static str, &'static str),
     /// A word that starts a declaration elsewhere, whose row says what to write here.
     Word(&'static str),
     /// A type made out of others: joined with `&`, or with names of fields in it, which are no
     /// types.
     Fields(&'static str),
-    /// A word that names no type in any language.
-    NoType(&'static str),
     /// Another language's names for types, in order, each with the error of its row in the table of words.
     Named(&'static [&'static str]),
     /// A type that already has a `?`, with the marks written after it.
@@ -48,12 +48,6 @@ impl Form {
     /// Whether `let` or `var` declares it, which a value that may change is.
     pub(super) fn changes(&self) -> bool {
         self.written.starts_with("let ") || self.written.starts_with("var ")
-    }
-
-    /// Whether it joins texts alone, as `"x" | "y"` does. The union declared for it holds no data, so
-    /// it has a text form (API reference → 5.2 The text-form rule).
-    pub(super) fn joins_texts(&self) -> bool {
-        matches!(self.slip, Slip::Joined(types, _) if types.starts_with('"'))
     }
 
     const fn of_anything(self) -> Self {
@@ -78,13 +72,8 @@ const fn form(written: &'static str, slip: Slip, right: &'static str) -> Form {
     }
 }
 
-use Slip::{Fields, Joined, Marks, Named, NoType, Order, Record, Twice, Type, Void, Word};
+use Slip::{Fields, Joined, Marks, Named, Order, OrderAlone, Twice, Type, Void, Word};
 
-const NAMED: Slip = Record("{ name: string }", "record Value { string name }");
-const PAIR: Slip = Record(
-    "[string, number]",
-    "record Value { string first; number second }",
-);
 const TWO_RECORDS: &str = "record User { string s }\nrecord Admin { string s }\n";
 const THREE_RECORDS: &str =
     "record User { string s }\nrecord Admin { string s }\nrecord Team { string s }\n";
@@ -146,73 +135,39 @@ pub(super) const TYPE_FIRST: &[Form] = &[
     form("void a", Void, "string a"),
 ];
 
-/// The forms that write the type after the name, or a word before both.
+/// The forms that write the type after the name, or a word before both. The types here are a few of each
+/// kind: what the error says is the same for all of them.
 #[rustfmt::skip]
 pub(super) const OTHERS: &[Form] = &[
     form("a: string", Order, "string a"),
     form("a:string", Order, "string a"),
     form("a?: string", Order, "string? a"),
     form("a: string?", Order, "string? a"),
-    form("a: string[]", Order, "List<string> a"),
-    form("a: string[]?", Order, "List<string>? a"),
-    form("a?: string[]", Order, "List<string>? a"),
-    form("a: string | null", Order, "string? a"),
-    form("a: string | undefined", Order, "string? a"),
-    form("a: Array<string>", Order, "List<string> a"),
-    form("a: Vec<string>", Order, "List<string> a"),
-    form("a: Record<string, number>", Order, "Map<string, number> a"),
-    form("a: Record<string, any>", Order, "Map<string, string> a").of_anything(),
-    form("a: Pick<User, \"s\">", Fields("Pick<User, \"s\">"), "string a").beside(TWO_RECORDS),
-    form("a: User & Admin", Fields("User & Admin"), "string a").beside(TWO_RECORDS),
-    form("const a: User & Admin", Fields("User & Admin"), "string a").beside(TWO_RECORDS),
-    form("let User & Admin a", Fields("User & Admin"), "string a").beside(TWO_RECORDS),
-    form("a: Partial<User>", Fields("Partial<User>"), "string a").beside(TWO_RECORDS),
-    form("const a: Omit<User, \"s\" | \"t\">", Fields("Omit<User, \"s\" | \"t\">"), "string a").beside(TWO_RECORDS),
-    form("let a: Pick<User, \"s\">", Fields("Pick<User, \"s\">"), "string a").beside(TWO_RECORDS),
-    form("a: Readonly<string>", Order, "string a"),
-    form("const a: Record<string, number>", Word("const"), "Map<string, number> a"),
-    form("let a: Record<string, any>", Word("let"), "Map<string, string> a"),
     form("a: int", Order, "number a"),
-    form("a: String", Order, "string a"),
+    form("a: String", OrderAlone, "string a"),
+    form("a: List<string>", Order, "List<string> a"),
+    form("a?: List<string>", Order, "List<string>? a"),
     form("a: () => string", Order, "() => string a"),
-    form("a: any", Order, "string a").of_anything(),
-    form("a: unknown", Order, "string a").of_anything(),
-    form("a: object", Order, "string a").of_anything(),
-    form("a: any[]", Order, "List<string> a").of_anything(),
+    form("a: string[]", OrderAlone, "List<string> a"),
+    form("a: string[]?", OrderAlone, "List<string>? a"),
+    form("a?: string[]", OrderAlone, "List<string>? a"),
+    form("a: string | null", OrderAlone, "string? a"),
+    form("a: Array<string>", OrderAlone, "List<string> a"),
+    form("a: Record<string, any>", OrderAlone, "Map<string, string> a"),
+    form("a: any", OrderAlone, "string a"),
     form("string a: string", Twice, "string a"),
     form("string a: number", Twice, "string a"),
-    form("List<string> a: string[]", Twice, "List<string> a"),
     form("string? a: string | null", Twice, "string? a"),
-    form("a: string | number", Joined("string | number", "string | number"), "Value a"),
-    form("a: string | number | null", Joined("string | number | null", "string | number"), "Value? a"),
-    form("a: User | Admin", Joined("User | Admin", "type User | type Admin"), "Value a").beside(TWO_RECORDS),
-    form("a: \"x\" | \"y\"", Joined("\"x\" | \"y\"", "X | Y"), "Value a"),
-    form("a: \"1\" | \"2\"", Joined("\"1\" | \"2\"", "First | Second"), "Value a"),
-    form("a: \"b) {\" | \"c | d\"", Joined("\"b) {\" | \"c | d\"", "B | CD"), "Value a"),
-    form("a: \"draft\" | \"sent\" | null", Joined("\"draft\" | \"sent\" | null", "Draft | Sent"), "Value? a"),
-    form("a: { name: string }", NAMED, "Value a"),
-    form("a?: { name: string }", NAMED, "Value? a"),
-    form("a: { name: string } | null", NAMED, "Value? a"),
-    form("a: [string, number]", PAIR, "Value a"),
-    form("a: void", Void, "string a"),
     form("const a", Word("const"), "string a"),
     form("const string a", Word("const"), "string a"),
     form("const string[] a", Word("const"), "List<string> a"),
     form("const a: string", Word("const"), "string a"),
     form("const a: string[]", Word("const"), "List<string> a"),
-    form("const a: any", Word("const"), "string a"),
-    form("const a: string | number", Joined("string | number", "string | number"), "Value a"),
-    form("const string | number a", Joined("string | number", "string | number"), "Value a"),
-    form("const a: { name: string }", NAMED, "Value a"),
     form("let a", Word("let"), "string a"),
     form("let string a", Word("let"), "string a"),
     form("let a: string", Word("let"), "string a"),
-    form("let a: any", Word("let"), "string a"),
-    form("let a: string | number", Joined("string | number", "string | number"), "Value a"),
-    form("let a: [string, number]", PAIR, "Value a"),
     form("var a", Word("var"), "string a"),
-    form("var string a", Word("var"), "string a"),
     form("var a: string", Word("var"), "string a"),
-    form("final string a", NoType("final"), "string a"),
-    form("final a: string", NoType("final"), "string a"),
+    form("final string a", Word("final"), "string a"),
+    form("final a: string", Word("final"), "string a"),
 ];

@@ -10,13 +10,11 @@
 use laros_diagnostics::messages::S108;
 
 use crate::SyntaxKind;
-use crate::parser::foreign::{Stands, is_declaring_word};
+use crate::parser::foreign::is_declaring_word;
 use crate::parser::parts::{self, Names};
 use crate::parser::stmt::decl::ValueSite;
 use crate::parser::stmt::foreign_type::{foreign_type_at, parse_foreign_type};
-use crate::parser::stmt::{
-    StmtList, decl, foreign_function, misread, parse_foreign_function, several,
-};
+use crate::parser::stmt::{StmtList, decl, foreign_function, misread, several};
 use crate::parser::{Parser, decls};
 
 /// Reads the declaration at the cursor that's written as in another language, if one stands there,
@@ -49,20 +47,19 @@ pub(super) fn parse_in_list(
         }));
     }
     if let Some(value) = parts_value_at(p) {
-        parse_value_in_parts(p, value);
+        parse_value_in_parts(p, value, site);
         return Some(SyntaxKind::ERROR);
     }
     if misread::is_another_statement(p, site) {
         return None;
     }
     if let Some(function) = foreign_function::at_statement(p) {
-        parse_foreign_function(p, function, " { … }");
-        return Some(SyntaxKind::ERROR);
+        foreign_function::parse_foreign_function(p, function);
+        return Some(SyntaxKind::FUNCTION_DECL);
     }
     let misread = misread::misread_at(p, site, list)?;
-    let stands = Stands::here(p, list);
     Some(several::parse_with_others(p, |p| {
-        misread::parse_misread(p, misread, site, stands)
+        misread::parse_misread(p, misread, site)
     }))
 }
 
@@ -104,7 +101,7 @@ fn parts_value_at(p: &mut Parser<'_>) -> Option<ValueInParts> {
 
 /// The declaration of a value taken apart, with its one error at the parts. Each name is one to
 /// declare.
-fn parse_value_in_parts(p: &mut Parser<'_>, ValueInParts { value }: ValueInParts) {
+fn parse_value_in_parts(p: &mut Parser<'_>, ValueInParts { value }: ValueInParts, site: ValueSite) {
     p.bump(); // `const`
     let in_braces = p.at(SyntaxKind::L_BRACE);
     let from = p.checkpoint();
@@ -122,7 +119,14 @@ fn parse_value_in_parts(p: &mut Parser<'_>, ValueInParts { value }: ValueInParts
     }
     parts::skip_type(p);
     // A string left open in the parts holds the `=` too.
+    let item = p.start();
     if p.eat(SyntaxKind::EQ) {
         decl::parse_stmt_value(p, "=");
+    }
+    if site == ValueSite::File {
+        // A file's names are looked up only in its items: here in a variable without a name.
+        item.complete_unless_empty(p, SyntaxKind::VALUE_DECL);
+    } else {
+        item.abandon(p);
     }
 }

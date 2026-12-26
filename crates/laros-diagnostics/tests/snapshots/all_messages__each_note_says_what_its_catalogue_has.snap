@@ -4,7 +4,6 @@ expression: "notes.collect::<String>()"
 ---
 Names: 
 BareNames: 
-CallPath: 
 Lines: 
 More: «0» more
 AtTheTopOfThe: at the top of the «0»
@@ -107,27 +106,8 @@ UseAsync: line order in server code, browser functions and worker functions, and
 UseStringFrom: `string.from(bytes)`
 UseBytesFrom: `Bytes.from(text)`
 UseUrlQuery: `url.query` and `url.withQuery(…)`
-UseBytesFromBase64: `Bytes.fromBase64`
-UseToBase64: `bytes.toBase64()`
-UseLog: `log.…`
-UseUrlDecode: `Url.decode`
-UseUrlEncode: `Url.encode`
-UseDomDocument: `dom.document`
-UseDomWindow: `dom.window`
-UseDomNavigator: `dom.navigator`
-UseHttp: `http` on a server, or `http.browser` in the browser
-UseIsFinite: `math.isFinite`
-UseIsNaN: `math.isNaN`
-UseLocalMut: a `local mut` field
-UseNumberParse: `number.parse(text)`, or `Money.of(text, currency)` for an amount of money
-UseElapsed: `time.elapsed()`
-UseEveryFrame: `everyFrame (Duration step) { ... }` to run code on every frame
-UseEvery: `every(...) { ... }` to run code again and again
-UseAfter: `after(500ms) { ... }` to run code once, or `every(...)` to repeat
 Quoted: `«0»`
 AField: a field
-AFunctionSignature: a function signature
-AModulePath: a module path string
 MissingValue: value
 MissingType: type
 MissingName: name
@@ -144,14 +124,12 @@ AStatement: a statement
 APattern: a pattern
 SingleQuotes: single quotes
 Backticks: backticks
-ALineBreak: a line break
 AHexNumber: a hex
 ABinaryNumber: a binary
 AnOctalNumber: an octal
 HexDigits: the digits 0 to 9 and a to f
 BinaryDigits: the digits 0 and 1
 OctalDigits: the digits 0 to 7
-WriteOneLike: Write «0», like «1».
 PutTheMarkupInAnIf: To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.
 RemoveReturnAndAddBraces: Remove `return`, and put the markup in braces, like: { <p>…</p> }.
 PutWhatsBelowInAnElse: Remove `return`, and put the markup below in an else.
@@ -168,12 +146,6 @@ WriteInstead: Write `«0»` instead.
 RemoveItOrPutAllInBraces: Remove it, or put all the arm holds in braces, each statement on a line of its own.
 WriteIt: Write `«0»`.
 WriteItOrInAText: Write `«0»`. In a text, write «1».
-PutInBraces: Put it in braces, like: => { «0» }
-PutInBracesWithType: Put it in braces with its type, like: => { «0» }
-PutInBracesWithEq: Put it in braces with `=`, like: => { «0» }
-PutInBracesWithTypeAndEq: Put it in braces with its type and `=`, like: => { «0» }
-WriteAboveTheMarkup: Write `«0»` above the markup, and use `«1»` here.
-WriteAboveTheMarkupWithType: Write it above the markup with its type, like `«0»`, and use `«1»` here.
 ReadFieldsInTheBody: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
 WriteAParameterForEach: Write a parameter for each prop, like `«0»`.
 WriteAParameterForEachWithTypesFrom: Write a parameter for each prop, like `«0»`, with its type from `«1»`.
@@ -185,7 +157,6 @@ NoTypeOutOfAnother: Laros doesn't make one type out of another
 DeclareItLike: Declare it at the file's top level, like `«0»`, and write `«1»` here.
 DeclareItInAnotherFile: Declare it in another file, like `«0»`, import it, and write `«1»` here.
 WriteTypeWithTextForm: An environment variable holds text, so write one type that has a text form, like `«0»`.
-WriteItBeforeTheName: Write it before the name, like `«0»`.
 WriteWithoutTheBraces: Write what's in the braces without them.
 Type: type
 ReturnType: return type
@@ -203,4 +174,3 @@ TheTypeInAnImpl: the type in an `impl`
 WriteAGenericFunction: Write a generic function instead, like `function boolean isEmpty<T>(Paged<T> page)`.
 WriteItBefore: Write `«0»` before `«1»`.
 SpaceBeforeString: Put a space after `«0»`: a name that touches a string tags it.
-WriteForVariable: Write `«0»`: it reads the variable `«1»`.

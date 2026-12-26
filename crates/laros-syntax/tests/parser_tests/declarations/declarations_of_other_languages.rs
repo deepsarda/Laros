@@ -5,10 +5,11 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S072, S104, S106, S152},
+    messages::{S072, S106, S152},
 };
 use laros_syntax::SyntaxKind;
 
+use crate::type_errors::type_behind;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// `S106` at `name`, the constant named by the `nth` one in the input.
@@ -20,18 +21,6 @@ fn uppercase(input: &str, name: &str, nth: usize, right: &str) -> Diag {
         },
         at(input, name, nth),
         name,
-    )
-}
-
-/// `S104` over a `name: type`.
-fn type_after(input: &str, written: &str, right: &str) -> Diag {
-    diag(
-        S104 {
-            found: written,
-            fix: NoteId::WriteType.with([right]),
-        },
-        at(input, written, 0),
-        written,
     )
 }
 
@@ -66,11 +55,11 @@ fn a_foreign_type_before_an_uppercase_name_is_the_error_that_stands_first() {
         "  number ok = 1\n",
         "}\n",
     );
-    let first = type_after(input, "First: number", "number first");
+    let first = type_behind(0, "First: number", "number First");
     let second = uppercase(input, "Second", 0, "second");
     let third = typescript_type(input, "string[]", 0, "List<string>");
     let fourth = uppercase(input, "Fourth", 0, "fourth");
-    let fifth = type_after(input, "Fifth: number", "number fifth");
+    let fifth = type_behind(at(input, "Fifth", 0).start, "Fifth: number", "number Fifth");
     let sixth = uppercase(input, "Sixth", 0, "sixth");
     let seventh = typescript_type(input, "string[]", 1, "List<string>");
     let checked = assert_parse(

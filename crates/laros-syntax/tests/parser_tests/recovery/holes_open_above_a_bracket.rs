@@ -4,19 +4,20 @@
 //! parameters ends, and has to stop there too. So the hole and the line below read, each of them, as
 //! they do without the other.
 
-use std::ops::Range;
-use std::panic::catch_unwind;
+use std::{ops::Range, panic::catch_unwind};
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S046, S072, S122, S150},
+    messages::{S020, S021, S046, S072, S122},
 };
 
-use super::mistakes;
 use crate::around::assert_none;
+use crate::type_errors::no_type;
 use crate::{
     Checked, Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, check, diag,
 };
+
+use super::mistakes;
 
 /// Code left open in a hole. The parser looks ahead from each: for a value's end, a type's, a list's.
 pub(super) const CODE: &[&str] = &[
@@ -261,14 +262,7 @@ fn a_brace_below_an_open_hole_with_a_closing_tag_cut_short_is_that_lines_own() {
     let input = "s=<i d=@{r e=</\n{";
     let all = [
         diag(S021::Value {}, at(input, "@{", 0), "@{"),
-        diag(
-            S150 {
-                found: "r",
-                example: "boolean e",
-            },
-            at(input, "r", 0),
-            "r",
-        ),
+        no_type(input, "e", 0),
         diag(
             S122 {
                 name: "",

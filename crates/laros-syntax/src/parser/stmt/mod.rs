@@ -38,7 +38,7 @@ use self::contextual::parse_contextual_stmt;
 use self::type_args_start::declares_with_type_args;
 use crate::SyntaxKind;
 use crate::parser::cursor::MarkupBody;
-use crate::parser::foreign::{Stands, refuse_colon_of_statement};
+use crate::parser::foreign::refuse_colon_of_assignment;
 use crate::parser::lines::LineItems;
 use crate::parser::{Missing, Nest, Parser, decls, expr, markup};
 
@@ -51,13 +51,12 @@ pub(crate) use control::{
     at_unclosed_header_end, eat_stray_at, parse_body_after, parse_condition, parse_if_header,
     stray_at_keyword,
 };
-pub(super) use decl::starting_value_example;
 pub(crate) use decl::{
     ValueSite, at_assignment, at_value_modifier, parse_value_decl_inner, starts_statement_only,
 };
 
 pub(crate) use foreign_decl::parse_foreign_declaration;
-pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function, parse_method};
+pub(crate) use foreign_function::{member_at, parse_start};
 pub(crate) use junk::{at_text_line, ends_line, parse_text_line};
 pub(crate) use keyword_of_value::{parse_switch_of_value, read_misspelled_keyword_of_value};
 pub(crate) use leading_minus::refuse_minus_below;
@@ -119,7 +118,10 @@ fn parse_block_after_response(p: &mut Parser<'_>) {
 /// a timer: a `return` in it leaves that, whatever stands around it.
 pub(crate) fn in_function<R>(p: &mut Parser<'_>, read: impl FnOnce(&mut Parser<'_>) -> R) -> R {
     let ctx = p.ctx().in_function();
-    p.with_ctx(ctx, read)
+    let around = std::mem::replace(&mut p.returns_a_value, false);
+    let result = p.with_ctx(ctx, read);
+    p.last_body_returned = Some(std::mem::replace(&mut p.returns_a_value, around));
+    result
 }
 
 /// Runs `read`, which reads the block of a `while`, or of another language's word for one.
@@ -352,7 +354,7 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
         return;
     }
     if list == StmtList::Insertion && is_if_start(p) {
-        parse_expr_or_assign_stmt(p, list);
+        parse_expr_or_assign_stmt(p);
         return;
     }
     if parse_keyword_stmt(p, list) {
@@ -377,7 +379,7 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     }
     // `new Foo(1)` and `a and b` look like a type or a word before a name.
     if expr::at_foreign_word(p) {
-        parse_expr_or_assign_stmt(p, list);
+        parse_expr_or_assign_stmt(p);
         return;
     }
     // Statement starting with `Type lowercase_name` -> ValueDecl. An uppercase name
@@ -396,7 +398,7 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     } else if junk::at_word_before_value(p, list) {
         junk::skip_word(p);
     } else {
-        parse_expr_or_assign_stmt(p, list);
+        parse_expr_or_assign_stmt(p);
     }
 }
 
@@ -520,13 +522,12 @@ fn parse_keyword_value_stmt(p: &mut Parser<'_>, kind: SyntaxKind) {
     m.complete(p, kind);
 }
 
-/// An expression statement of a `list`, or an assignment (`target op= value`).
-fn parse_expr_or_assign_stmt(p: &mut Parser<'_>, list: StmtList) {
-    let stands = Stands::here(p, list);
+/// An expression statement, or an assignment (`target op= value`).
+fn parse_expr_or_assign_stmt(p: &mut Parser<'_>) {
     let m = p.start();
     let lhs = expr::parse_expr_or_target(p);
     if lhs.is_some() {
-        refuse_colon_of_statement(p, stands);
+        refuse_colon_of_assignment(p);
     }
     if lhs.is_some() && expr::at_assign_op(p, 0) && !p.statement_ends_at_line_break(false) {
         let op = expr::bump_assign_op(p);

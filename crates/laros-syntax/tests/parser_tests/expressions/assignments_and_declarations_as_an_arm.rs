@@ -2,13 +2,13 @@
 //! braces" (Language specification → Patterns → Arms, rule 3). So the advice for a declaration or an
 //! assignment there has them: `number x = 2` alone would be refused in turn.
 
-use laros_diagnostics::words::Place::{Between, Statement};
 use laros_diagnostics::{
-    NoteId,
-    messages::{S104, S147},
+    messages::S147,
+    words::Place::{Between, Statement},
 };
 
 use crate::around::{assert_none, differs};
+use crate::type_errors::{no_type_of_laros_behind, type_behind};
 use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 /// Texts with `§` for what stands after an arm's `=>`.
@@ -59,37 +59,36 @@ fn a_colon_equals_as_an_arm_is_one_error() {
         for written in WITH_A_COLON_EQUALS {
             wrong.extend(differs(place, written, "{ g() }", |start| {
                 let start = start + at(written, ":=", 0).start;
-                of_word(":=", Between, start..start + 2)
+                let error = of_word(":=", Between, start..start + 2);
+                // Nobody makes a variable called `a.b`, so there it can only be a `=`.
+                if written.starts_with("x ") {
+                    error
+                } else {
+                    error.safe("=")
+                }
             }));
         }
     }
     assert_none(&wrong, ARMS.len() * WITH_A_COLON_EQUALS.len());
 }
 
-/// A type after its name is TypeScript's order, so the braces hold it in Laros's.
 #[test]
-fn a_declaration_with_its_type_after_its_name_as_an_arm_is_one_error_that_writes_braces() {
+fn a_declaration_with_its_type_after_its_name_as_an_arm_is_one_error() {
     let mut wrong = Vec::new();
     let declarations = [
-        ("x: number", " = 2", "number x = 2"),
-        ("x: string", " = \"b\"", "string x = \"b\""),
-        ("x: string[]", " = f(2)", "List<string> x = …"),
+        ("x: number", " = 2", Some("number x")),
+        ("x: List<string>", " = f(2)", Some("List<string> x")),
+        ("x: string[]", " = f(2)", None),
     ];
     for place in ARMS {
-        for (typed, value, statement) in declarations {
+        for (typed, value, right) in declarations {
             wrong.extend(differs(
                 place,
                 &format!("{typed}{value}"),
                 "{ g() }",
-                |start| {
-                    diag(
-                        S104 {
-                            found: typed,
-                            fix: NoteId::PutInBraces.with([statement]),
-                        },
-                        start..start + typed.len(),
-                        typed,
-                    )
+                |start| match right {
+                    Some(right) => type_behind(start, typed, right),
+                    None => no_type_of_laros_behind(start, typed),
                 },
             ));
         }
@@ -168,7 +167,7 @@ fn the_trees_of_assignments_and_declarations_as_an_arm() {
         input,
         &[
             no_sign(0),
-            no_sign(1),
+            no_sign(1).safe("="),
             needs_braces(start("l[0] = 2"), "l[0] = 2"),
             of_word("let", Statement, at(input, "let", 0)),
         ],

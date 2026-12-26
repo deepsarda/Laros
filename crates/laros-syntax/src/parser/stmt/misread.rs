@@ -8,10 +8,7 @@ use laros_base::Name;
 use laros_diagnostics::{Arg, messages::S085};
 
 use crate::SyntaxKind;
-use crate::parser::foreign::{
-    After, Form, Pair, Place, Stands, Word, at_foreign_null, laros_name_of, pair_at,
-    parse_covered_value, parse_pair_of_statement,
-};
+use crate::parser::foreign::{After, Form, Pair, Place, Word, laros_name_of, pair_at, parse_pair};
 use crate::parser::stmt::junk::ends_line;
 use crate::parser::stmt::{
     ContextualStmt, StmtList, ValueSite, borrowed, contextual_stmt_at, decl, misplaced, several,
@@ -108,14 +105,9 @@ fn is_told_by_words(p: &mut Parser<'_>, pair: Pair) -> bool {
     is_mut || (pair.words == 1 && pair.word(p, 0) == Some(Word::Declares))
 }
 
-/// Reads the declaration at the cursor, which `stands` there, into the node open around it, with its
-/// one error, and returns that node's kind.
-pub(super) fn parse_misread(
-    p: &mut Parser<'_>,
-    pair: Pair,
-    site: ValueSite,
-    stands: Stands,
-) -> SyntaxKind {
+/// Reads the declaration at the cursor into the node open around it, with its one error, and returns that
+/// node's kind.
+pub(super) fn parse_misread(p: &mut Parser<'_>, pair: Pair, site: ValueSite) -> SyntaxKind {
     if is_two_words(p, pair) {
         parse_two_words(p);
         return SyntaxKind::VALUE_DECL;
@@ -124,13 +116,9 @@ pub(super) fn parse_misread(
         // Only its type is written another way.
         return decl::parse_value_decl_inner(p, site);
     }
-    let covers_value = parse_pair_of_statement(p, pair, stands).covers_value;
+    parse_pair(p, pair);
     if p.eat(SyntaxKind::EQ) {
-        if covers_value && at_foreign_null(p, 0) {
-            parse_covered_value(p);
-        } else {
-            decl::parse_stmt_value(p, "=");
-        }
+        decl::parse_stmt_value(p, "=");
     } else if !several::at_another(p) {
         p.recover_rest_of_statement();
     }

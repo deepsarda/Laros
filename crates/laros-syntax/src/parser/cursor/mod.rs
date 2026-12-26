@@ -165,6 +165,10 @@ pub(crate) struct Parser<'a> {
     pub(super) early_returns: Vec<EarlyReturn>,
     /// The refused `return`s that stand last in the block of a value, as far as it's read.
     pub(super) last_returns: Vec<LastReturn>,
+    /// Whether a `return` read so far in the function around the cursor has a value.
+    pub(super) returns_a_value: bool,
+    /// [The same](Self::returns_a_value) of the function whose body was read last.
+    pub(super) last_body_returned: Option<bool>,
     /// The tokens consumed so far (an error said at a token is said once while none is).
     consumed: Consumed,
     /// How long the parser has gone on without moving the cursor.
@@ -230,6 +234,8 @@ impl<'a> Parser<'a> {
             misspelled: None,
             early_returns: Vec::new(),
             last_returns: Vec::new(),
+            returns_a_value: false,
+            last_body_returned: None,
             consumed: Consumed::default(),
             steps: Steps::for_text(text),
         }

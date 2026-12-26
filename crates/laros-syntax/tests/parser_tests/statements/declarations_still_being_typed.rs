@@ -4,61 +4,35 @@
 //! start one").
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S021, S032, S065, S072, S085, S103, S104, S106, S118, S151, S156},
+    NoteId,
+    messages::{S021, S032, S065, S072, S085, S106, S118, S151},
     words::Place,
 };
 use laros_syntax::SyntaxKind;
 
 use crate::recovery::text_in_code;
+use crate::type_errors::{no_type, no_word_function, type_behind};
 use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag, of_word};
 
-fn cannot_declare(input: &str, words: &str, fix: impl Into<Arg>) -> Diag {
-    diag(
-        S151 {
-            word: words,
-            right: fix,
-        },
-        at(input, words, 0),
-        words,
-    )
-}
-
-/// The error at `word` of another language, whose fix starts like `fix`.
 /// The error of the row that `let` or `const` has.
 fn not_needed(input: &str, word: &str) -> Diag {
     of_word(word, Place::Statement, at(input, word, 0))
 }
 
-fn has_no(input: &str, word: &str, fix: impl Into<Arg>) -> Diag {
-    diag(S156 { word, fix }, at(input, word, 0), word)
-}
-
 /// A value that says how it's kept but stops before its `=` (Language specification →
-/// Declarations → Values): the error over the words writes a starting value too.
+/// Declarations → Values): with a word missing there too, that's its one error.
 #[test]
-fn a_value_with_its_words_out_of_order_and_no_value_is_one_error_that_writes_both() {
-    for (entry, input, words, fix) in [
-        (
-            Entry::Body,
-            "a()\nnumber mut count",
-            "number mut",
-            Arg::from("mut number count = 0"),
-        ),
-        (
-            Entry::Body,
-            "url string? q\nb()\n",
-            "url",
-            Arg::from("url mut string? q = null"),
-        ),
+fn a_value_with_a_url_alone_and_no_value_is_one_error_at_the_word() {
+    for (entry, input) in [
+        (Entry::Body, "url string? q\nb()\n"),
         (
             Entry::File,
             "component C() {\n  url string q\n  <p>a</p>\n}\n",
-            "url",
-            Arg::from("url mut string q = \"\""),
         ),
     ] {
-        assert_errors(entry, input, &[cannot_declare(input, words, fix)]);
+        let url = at(input, "url", 0);
+        let error = diag(S151::Url { word: "url" }, url.clone(), "url");
+        assert_errors(entry, input, &[error.safe_over(url.end..url.end, " mut")]);
     }
 }
 
@@ -69,15 +43,7 @@ fn a_value_with_no_type_after_its_words_is_one_error() {
         "local_value_without_a_type",
         Entry::Body,
         input,
-        &[diag(
-            S103 {
-                name: "theme",
-                what: NoteId::Type,
-                fix: NoteId::WriteItBeforeTheName.with(["local mut string theme"]),
-            },
-            at(input, "theme", 0),
-            "theme",
-        )],
+        &[no_type(input, "theme", 0)],
     );
 }
 
@@ -154,14 +120,7 @@ fn a_field_of_typescript_above_a_function_is_one_error_that_turns_it_round() {
     assert_errors(
         Entry::File,
         input,
-        &[diag(
-            S104 {
-                found: "count: number",
-                fix: NoteId::WriteType.with(["number count"]),
-            },
-            at(input, "count: number", 0),
-            "count: number",
-        )],
+        &[type_behind(0, "count: number", "number count")],
     );
 }
 
@@ -207,37 +166,9 @@ fn a_function_of_another_language_that_stops_at_its_paren_leaves_the_line_below(
             &format!("typed_function_of_c_{name}"),
             entry,
             &input,
-            &[diag(
-                S156 {
-                    word: "number x(…)",
-                    fix: NoteId::WriteOneLike.with([
-                        Arg::from(NoteId::AFunction),
-                        Arg::from("function number x() { … }"),
-                    ]),
-                },
-                at(&input, "number x", 0),
-                "number x",
-            )],
+            &[no_word_function(&input, "number x")],
         );
     }
-}
-
-#[test]
-fn an_async_function_with_a_list_of_typescript_is_one_error_and_keeps_its_body() {
-    let input = "async int[] f() { return [] }\nrecord R { string s }\n";
-    assert_parse(
-        "async_function_with_an_array_type",
-        Entry::File,
-        input,
-        &[has_no(
-            input,
-            "async",
-            NoteId::WriteOneLike.with([
-                Arg::from(NoteId::AFunction),
-                Arg::from("function List<number> f() { … }"),
-            ]),
-        )],
-    );
 }
 
 /// A `(` isn't one of the tokens that go on from the line above (Language specification → Lexical
@@ -267,17 +198,7 @@ fn a_function_of_an_interface_that_stops_at_its_paren_leaves_the_one_below() {
         "typed_function_of_c_in_an_interface",
         Entry::File,
         input,
-        &[diag(
-            S156 {
-                word: "number area(…)",
-                fix: NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AFunction),
-                    Arg::from("function number area()"),
-                ]),
-            },
-            at(input, "number area", 0),
-            "number area",
-        )],
+        &[no_word_function(input, "number area")],
     );
 }
 

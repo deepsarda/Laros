@@ -384,12 +384,6 @@ impl Parser<'_> {
         self.errors.list.len()
     }
 
-    /// The code of each error recorded from the one at `index` on, in the order found.
-    pub(in crate::parser) fn codes_since(&self, index: usize) -> impl Iterator<Item = Code> + '_ {
-        let since = self.errors.list.get(index..).unwrap_or_default();
-        since.iter().map(|rec| rec.error.code())
-    }
-
     /// Whether the error recorded last is one that the token at `range` has on its own.
     fn last_error_is_of_token(&self, range: TextRange) -> bool {
         let last = self.errors.list.last();

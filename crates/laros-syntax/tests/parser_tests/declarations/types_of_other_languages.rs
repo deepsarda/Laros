@@ -5,11 +5,12 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S104, S148, S152},
+    messages::{S148, S152},
     words::Place,
 };
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
+use crate::type_errors::{no_type_of_laros_behind, type_behind};
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// The error over the `nth` `written` of the input, with the type to write.
@@ -20,18 +21,6 @@ fn typescript(input: &str, written: &str, nth: usize, right: &str) -> Diag {
             fix: NoteId::WriteType.with([right]),
         },
         at(input, written, nth),
-        written,
-    )
-}
-
-/// The error over `written`, a `name: type`.
-fn type_after(input: &str, written: &str, right: &str) -> Diag {
-    diag(
-        S104 {
-            found: written,
-            fix: NoteId::WriteType.with([right]),
-        },
-        at(input, written, 0),
         written,
     )
 }
@@ -134,22 +123,24 @@ fn a_return_type_or_the_type_a_declaration_names_is_one_error() {
     );
 }
 
-/// The type after the name is the mistake, and its own form is written right in the same fix.
+/// The type after the name is the mistake. The quick fix swaps the two and writes nothing else, so there's
+/// none with a type that Laros writes in another way.
 #[test]
 fn a_type_after_its_name_is_one_error_whatever_its_form() {
     let input = concat!(
-        "function void a(b: string[],\n  c: string | null,\n  d?: number) { }\n",
-        "record R { e: User[];\n  g: number | null; string ok }\n",
+        "function void a(b: string[]) { }\n",
+        "function void b(d?: number) { }\n",
+        "record R { e: List<User>;\n  g: number | null; string ok }\n",
     );
+    let start = |written: &str| at(input, written, 0).start;
     assert_errors(
         Entry::File,
         input,
         &[
-            type_after(input, "b: string[]", "List<string> b"),
-            type_after(input, "c: string | null", "string? c"),
-            type_after(input, "d?: number", "number? d"),
-            type_after(input, "e: User[]", "List<User> e"),
-            type_after(input, "g: number | null", "number? g"),
+            no_type_of_laros_behind(start("b: string[]"), "b: string[]"),
+            type_behind(start("d?: number"), "d?: number", "number? d"),
+            type_behind(start("e: List<User>"), "e: List<User>", "List<User> e"),
+            no_type_of_laros_behind(start("g: number"), "g: number | null"),
         ],
     );
 }
@@ -187,9 +178,9 @@ fn a_lambda_parameters_type_is_one_error() {
 #[test]
 fn the_fix_never_writes_another_languages_name_for_a_type() {
     let input = concat!(
-        "function void f(int[] a,\n  b: int,\n  c: Array<int>,\n  const int d,\n  int?? e) { }\n",
+        "function void f(int[] a,\n  b: int,\n  const int d,\n  int?? e) { }\n",
         "function void g(float | null a,\n",
-        "  b?: bool,\n  c: Array<Array<Boolean>>,\n  String[] d) { }\n",
+        "  b?: bool,\n  String[] d) { }\n",
         "function void h(Map<string, int>[] a,\n",
         "  List<Number[]> b,\n  const Array<String> c) { }\n",
         "record R { string s }\n",
@@ -200,13 +191,11 @@ fn the_fix_never_writes_another_languages_name_for_a_type() {
         input,
         &[
             typescript(input, "int[]", 0, "List<number>"),
-            type_after(input, "b: int", "number b"),
-            type_after(input, "c: Array<int>", "List<number> c"),
+            type_behind(at(input, "b: int", 0).start, "b: int", "number b"),
             no_const(input, 0),
             diag(S148 { close: "?" }, at(input, "?", 1), "?").safe_over(at(input, "??", 0), "?"),
             typescript(input, "float | null", 0, "number?"),
-            type_after(input, "b?: bool", "boolean? b"),
-            type_after(input, "c: Array<Array<Boolean>>", "List<List<boolean>> c"),
+            type_behind(at(input, "b?: bool", 0).start, "b?: bool", "boolean? b"),
             typescript(input, "String[]", 0, "List<string>"),
             typescript(input, "Map<string, int>[]", 0, "List<Map<string, number>>"),
             typescript(input, "Number[]", 0, "List<number>"),
@@ -250,7 +239,7 @@ fn a_constants_type_has_the_error_of_its_form_though_its_name_is_another_languag
         ),
         (
             after,
-            type_after(after, "b: Array<int>", "List<number> b"),
+            no_type_of_laros_behind(0, "b: Array<int>"),
             &[":", "Array<int>"],
             "b",
             (SyntaxKind::LIST_EXPR, "[]"),

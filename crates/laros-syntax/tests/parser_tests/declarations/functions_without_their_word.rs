@@ -5,29 +5,11 @@
 //! other languages). Both hold in a body, a store and at the top level alike, and the lines around
 //! the function stay.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S156, S189},
-};
+use laros_diagnostics::messages::S189;
 use laros_syntax::SyntaxKind;
 
+use crate::type_errors::no_word_function;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
-
-/// `S156` at the type and the name of a function that starts with them. The fix keeps its `params`.
-fn typed(input: &str, ty: &str, name: &str, params: &str) -> Diag {
-    let start = format!("{ty} {name}");
-    diag(
-        S156 {
-            word: format!("{start}(…)"),
-            fix: NoteId::WriteOneLike.with([
-                Arg::from(NoteId::AFunction),
-                Arg::from(format!("function {ty} {name}({params}) {{ … }}")),
-            ]),
-        },
-        at(input, &start, 0),
-        &start,
-    )
-}
 
 /// `S189` at the `nth` `word`, which is `function` misspelled. It's a guess, so there's no safe
 /// replacement.
@@ -69,18 +51,44 @@ fn a_function_that_starts_with_its_type_is_one_error() {
         Entry::File,
         input,
         &[
-            typed(input, "number", "a", "string s"),
-            typed(input, "List<string>", "b", ""),
-            typed(input, "void", "c", ""),
-            typed(input, "number", "d", ""),
-            typed(input, "boolean?", "f", "number x"),
-            typed(input, "void", "g", ""),
-            typed(input, "number", "i", ""),
+            no_word_function(input, "number a"),
+            no_word_function(input, "List<string> b"),
+            no_word_function(input, "void c"),
+            no_word_function(input, "number d"),
+            no_word_function(input, "boolean? f"),
+            no_word_function(input, "void g"),
+            no_word_function(input, "number i"),
         ],
     );
-    assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);
+    assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 9);
     assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 2);
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
+}
+
+/// The function's own `}` doesn't close the `impl`, so what's below that is still read.
+#[test]
+fn a_function_without_its_word_in_an_impl_is_one_error_and_the_impl_keeps_its_brace() {
+    let input = "impl Shape for Square {\n  number area() { return 1 }\n}\nnumber b = 2\n";
+    let checked = assert_errors(
+        Entry::File,
+        input,
+        &[no_word_function(input, "number area")],
+    );
+    assert_eq!(checked.count(SyntaxKind::IMPL_DECL), 1);
+    assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1);
+    assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1);
+}
+
+#[test]
+fn a_function_without_its_word_in_an_interface_is_one_error_and_the_one_below_stays_whole() {
+    let input = "interface Shape {\n  number area()\n  function number size()\n}\n";
+    let checked = assert_errors(
+        Entry::File,
+        input,
+        &[no_word_function(input, "number area")],
+    );
+    assert_eq!(checked.count(SyntaxKind::INTERFACE_DECL), 1);
+    assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);
 }
 
 #[test]

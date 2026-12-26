@@ -29,8 +29,6 @@ pub(in crate::parser) struct BracketScans {
     short_ends: BTreeMap<CodeFrom, Option<usize>>,
     /// Where the types read so far end, by where each starts.
     pub(super) type_ends: BTreeMap<CodeFrom, PartEnd>,
-    /// Where the values of declarations read so far end, by where each starts.
-    value_ends: BTreeMap<CodeFrom, PartEnd>,
     pub(super) declaring_lines: DeclaringLines,
     /// The types that the file declares, for the props that have one of them.
     pub(super) types: DeclaredTypes,
@@ -190,58 +188,6 @@ pub(in crate::parser) fn end_of_part(p: &mut Parser<'_>, mut at: usize) -> PartE
         };
         last = at;
     }
-}
-
-/// Where the value of a declaration ends that starts with `first`: at a `,`, or with its statement.
-/// One that's missing takes in the declarations after it, as in `const f = () => const g = …`, so
-/// the end is kept for the value of each.
-pub(in crate::parser) fn end_of_value(p: &mut Parser<'_>, first: Ahead) -> PartEnd {
-    let (mut token, mut before) = (first, SyntaxKind::EQ);
-    let mut tags = TagStarts::after(before);
-    let mut callee = Callee::default();
-    let mut last = first.start;
-    let mut starts = Vec::new();
-    let end = loop {
-        let ends = matches!(
-            token.kind,
-            SyntaxKind::COMMA
-                | SyntaxKind::SEMI
-                | SyntaxKind::R_BRACE
-                | SyntaxKind::R_PAREN
-                | SyntaxKind::R_BRACKET
-                | SyntaxKind::EOF
-        );
-        if ends || token.starts_another(before) {
-            break PartEnd { last, next: token };
-        }
-        if before == SyntaxKind::EQ {
-            let start = p.code_from(token.start);
-            if let Some(&end) = p.bracket_scans.value_ends.get(&start) {
-                break end;
-            }
-            starts.push(start);
-        }
-        // A `,` in an element's text ends nothing.
-        let element_end = p.end_of_element_in_code(token, &tags);
-        let args_end = callee.end_of_type_args(p, token);
-        last = element_end
-            .or(args_end)
-            .unwrap_or_else(|| end_of_unit(p, token));
-        tags.pass(token.kind);
-        before = token.kind;
-        if last != token.end {
-            before = if element_end.is_some() {
-                SyntaxKind::SLASH_GT
-            } else {
-                SyntaxKind::R_PAREN // of the brackets it opens, or of type arguments
-            };
-            tags.pass(before);
-        }
-        token = code_at(p, last);
-    };
-    let ends = starts.into_iter().map(|start| (start, end));
-    p.bracket_scans.value_ends.extend(ends);
-    end
 }
 
 /// Where `token` ends, or the brackets that it opens.

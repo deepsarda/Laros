@@ -2,10 +2,9 @@
 //! values). So `<p>@{a := 1}</p>` and `<p>@{const a = 1}</p>`, which declare a name and insert
 //! nothing, are one error, and so are those with a value behind them.
 
-use laros_diagnostics::words::Place::{Between, Statement};
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S031, S104},
+    messages::S031,
+    words::Place::{Between, Statement},
 };
 
 use crate::around::{assert_none, differs};
@@ -50,30 +49,6 @@ fn a_word_of_javascript_that_declares_a_name_in_an_insertion_is_the_one_error() 
             let (word, _) = written.split_once(' ').expect("a word");
             wrong.extend(differs(place, written, "a", |start| {
                 of_word(word, Statement, start..start + word.len())
-            }));
-        }
-    }
-    assert_none(&wrong, INSERTIONS.len() * declarations.len());
-}
-
-#[test]
-fn a_declaration_with_its_type_after_its_name_alone_in_an_insertion_is_written_above_the_markup() {
-    let mut wrong = Vec::new();
-    let declarations = [
-        ("a: number", " = 1", "number a = 1"),
-        ("a: string", " = \"b\"", "string a = \"b\""),
-    ];
-    for place in INSERTIONS {
-        for (typed, value, right) in declarations {
-            wrong.extend(differs(place, &format!("{typed}{value}"), "a", |start| {
-                diag(
-                    S104 {
-                        found: typed,
-                        fix: NoteId::WriteAboveTheMarkup.with([Arg::from(right), Arg::from("a")]),
-                    },
-                    start..start + typed.len(),
-                    typed,
-                )
             }));
         }
     }

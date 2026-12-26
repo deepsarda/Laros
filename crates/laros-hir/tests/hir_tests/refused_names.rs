@@ -48,17 +48,18 @@ fn a_files_refused_names_are_those_of_its_top_level_alone() {
         ),
         &[
             Code::S159,
-            Code::S156,
+            Code::S159,
             Code::S159,
             Code::S108,
-            Code::S156,
+            Code::S159,
             Code::S159,
             Code::S114,
         ],
     );
-    let refused: BTreeSet<Name> = names(&["Color", "loadRows"]).into_iter().collect();
+    let refused: BTreeSet<Name> = names(&["Color"]).into_iter().collect();
     assert_eq!(tree.refused_names, refused);
-    // `limit`, `a` and `x` are constants of the file, whose types alone are missing.
+    // `loadRows` is a function in spite of its `fn`. `limit`, `a` and `x` are constants of the file, whose types
+    // alone are missing, and the value of the last two has an item of its own, with no name.
     let declared: Vec<(ItemKind, &str)> = tree
         .items
         .iter()
@@ -67,9 +68,11 @@ fn a_files_refused_names_are_those_of_its_top_level_alone() {
     assert_eq!(
         declared,
         [
+            (ItemKind::Function, "loadRows"),
             (ItemKind::Constant, "limit"),
             (ItemKind::Constant, "a"),
             (ItemKind::Constant, "x"),
+            (ItemKind::Constant, ""),
             (ItemKind::Record, "Row"),
             (ItemKind::Function, "f"),
             (ItemKind::Interface, "Box"),
@@ -78,7 +81,7 @@ fn a_files_refused_names_are_those_of_its_top_level_alone() {
     let exports = compute_file_exports(FileKind::Ordinary, &tree);
     assert_eq!(exports.refused_names, refused);
     let shared: Vec<&str> = exports.entries.iter().map(|e| e.name.as_str()).collect();
-    assert_eq!(shared, ["limit", "a", "x", "Row", "f", "Box"]);
+    assert_eq!(shared, ["loadRows", "limit", "a", "x", "Row", "f", "Box"]);
     // `Box`'s own list is refused around its function, and no other item has one around it.
     assert_eq!(map.refused_around.len(), 1);
 }

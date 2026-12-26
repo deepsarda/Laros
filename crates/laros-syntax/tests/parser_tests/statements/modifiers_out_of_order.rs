@@ -1,142 +1,90 @@
 //! What stands before a value's type says how it's kept, in one order: `mut`, `url mut`,
 //! `local mut`, `derived` or `source`, then the type (Language specification → Declarations →
-//! Values, `ValueKind`). Any other order, a word written twice, and a `url` or `local` with no
-//! `mut` are one error over the words, which writes them right, and the value is still declared.
+//! Values, `ValueKind`). A `url` or a `local` with no `mut` behind it, a `mut` in front of one, and a `mut`
+//! beside a `derived` or a `source`, which never changes by hand, are one error each. The value is declared
+//! all the same.
 
-use laros_diagnostics::messages::S151;
+use laros_diagnostics::{Message, messages::S151};
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
-fn cannot_declare(input: &str, words: &str, right: &str) -> Diag {
-    diag(S151 { word: words, right }, at(input, words, 0), words)
-}
-
-/// Asserts one error over `words` in a function's body and in a component.
+/// Asserts that `line` has one `error`, in a function's body and in a component.
 #[track_caller]
-fn assert_out_of_order(name: &str, words: &str, rest: &str, right: &str) {
-    let line = format!("{words} {rest}");
-    for (place, entry, input) in [
-        ("body", Entry::Body, format!("a()\n{line}\nb()\n")),
+fn assert_one_error(line: &str, error: impl Fn(&str) -> Diag) {
+    for (entry, input) in [
+        (Entry::Body, format!("a()\n{line}\nb()\n")),
         (
-            "component",
             Entry::File,
             format!("component C() {{\n  {line}\n  <p>a</p>\n}}\n"),
         ),
     ] {
-        let checked = assert_parse(
-            &format!("{name}_in_a_{place}"),
-            entry,
-            &input,
-            &[cannot_declare(&input, words, right)],
-        );
+        let checked = assert_errors(entry, &input, &[error(&input)]);
         assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1, "{input}");
     }
 }
 
 #[test]
-fn a_word_after_the_type_is_one_error_that_moves_it_before() {
-    assert_out_of_order(
-        "mut_after_the_type",
-        "number mut",
-        "count = 0",
-        "mut number count",
-    );
-    assert_out_of_order(
-        "url_mut_after_the_type",
-        "string url mut",
-        "q = \"\"",
-        "url mut string q",
-    );
-    assert_out_of_order(
-        "mut_after_the_type_and_local_before",
-        "local string mut",
-        "q = \"\"",
-        "local mut string q",
-    );
-}
-
-#[test]
-fn two_words_in_the_wrong_order_are_one_error_that_swaps_them() {
-    assert_out_of_order("mut_url", "mut url", "string q = \"\"", "url mut string q");
-    assert_out_of_order(
-        "mut_local",
-        "mut local",
-        "string q = \"\"",
-        "local mut string q",
-    );
-}
-
-/// A derived value is never changed by hand, so its `mut` is the word too many.
-#[test]
-fn a_mut_beside_derived_is_one_error_that_drops_it() {
-    assert_out_of_order(
-        "derived_mut",
-        "derived mut",
-        "number d = 1",
-        "derived number d",
-    );
-    assert_out_of_order(
-        "mut_derived",
-        "mut derived",
-        "number d = 1",
-        "derived number d",
-    );
-}
-
-#[test]
-fn a_word_written_twice_is_one_error_that_drops_one() {
-    assert_out_of_order("mut_mut", "mut mut", "number x = 1", "mut number x");
-    assert_out_of_order(
-        "url_url_mut",
-        "url url mut",
-        "string q = \"\"",
-        "url mut string q",
-    );
-}
-
-#[test]
 fn a_url_or_a_local_alone_is_one_error_that_adds_mut() {
-    assert_out_of_order("url_alone", "url", "string q = \"\"", "url mut string q");
-    assert_out_of_order(
-        "local_alone",
-        "local",
-        "string q = \"\"",
-        "local mut string q",
+    for word in ["url", "local"] {
+        assert_one_error(&format!("{word} string q = \"\""), |input| {
+            let at = at(input, word, 0);
+            diag(S151::Url { word }, at.clone(), word).safe_over(at.end..at.end, " mut")
+        });
+    }
+}
+
+#[test]
+fn a_mut_in_front_of_a_url_or_a_local_is_one_error_that_swaps_them() {
+    for word in ["url", "local"] {
+        let written = format!("mut {word}");
+        assert_one_error(&format!("{written} string q = \"\""), |input| {
+            diag(S151::Order { word }, at(input, &written, 0), &written)
+                .safe(&format!("{word} mut"))
+        });
+    }
+}
+
+#[test]
+fn the_tree_of_a_value_with_its_words_out_of_order() {
+    let input = "a()\nmut url string q = \"\"\nb()\n";
+    let error = diag(
+        S151::Order { word: "url" },
+        at(input, "mut url", 0),
+        "mut url",
+    );
+    assert_parse(
+        "mut_url_in_a_body",
+        Entry::Body,
+        input,
+        &[error.safe("url mut")],
     );
 }
 
-/// `derived` and `url` are names too, so `number derived` alone declares one. With another name
-/// after it on its line, the word is out of its place.
+/// Neither is ever changed by hand, so the `mut` is the word too many.
 #[test]
-fn a_derived_after_the_type_is_one_error_when_the_name_follows_it() {
+fn a_mut_beside_a_derived_or_a_source_is_one_error_that_drops_it() {
+    for word in ["derived", "source"] {
+        for written in [format!("mut {word}"), format!("{word} mut")] {
+            assert_one_error(&format!("{written} number d = f()"), |input| {
+                let message = match word {
+                    "derived" => Message::from(S151::Derived { word }),
+                    _ => S151::Source { word }.into(),
+                };
+                diag(message, at(input, &written, 0), &written).safe(word)
+            });
+        }
+    }
+}
+
+/// `derived`, `url` and `local` are names too.
+#[test]
+fn a_value_named_like_one_of_the_words_is_none() {
     assert_parse(
         "values_named_like_modifiers",
         Entry::Body,
         "number derived = 1\nstring url = \"\"\nboolean local = true\nderived += 1\n",
         &[],
-    );
-    assert_out_of_order(
-        "derived_after_the_type",
-        "number derived",
-        "g = 1",
-        "derived number g",
-    );
-}
-
-#[test]
-fn a_url_or_a_local_after_the_type_is_one_error_when_the_name_follows_it() {
-    assert_out_of_order(
-        "url_after_the_type",
-        "string url",
-        "q = \"\"",
-        "url mut string q",
-    );
-    assert_out_of_order(
-        "local_after_the_type",
-        "boolean local",
-        "open = true",
-        "local mut boolean open",
     );
 }
 

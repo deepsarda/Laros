@@ -12,52 +12,29 @@ A component as a function that takes all its props as one
 A component as a function, whose header goes over several lines
 A component as a function, whose props have a type
 A component whose tags stand behind an arrow
-A component whose types stand behind the names of its parameters
 A component with nothing after its first line
 A component without its `()`
 A default for a parameter of a lambda or a field of a case
-A field with no type
 A field written like the first line of a function
 A forgotten `}` of an insertion
-A function for every type, whose types stand behind their names
-A function inside a component that gives back tags
-A function of an interface that doesn't say what it gives back
-A function over several lines with no types
-A function over several lines, whose types stand behind their names
-A function that gives nothing back and doesn't say so
-A function that gives something back and doesn't say what
 A function that starts with a capital letter
 A function whose code stands behind an arrow or an equals sign
-A function whose types stand behind their names and aren't all types of Laros
-A function with a bare `return` that doesn't say what it gives back
 A function with a capital letter and types behind its names, that shows nothing
-A function with a capital letter that shows nothing
-A function with four parameters, whose types stand behind their names
-A function with no types
 A function with nothing after its first line
-A function with types behind its parameters, and none for what it gives back
 A function without its `()`
-A lambda whose types stand behind its two names
 A lambda with a type behind its parentheses
-A lambda with no types
-A lambda with types behind the names
 A lambda without its arrow
 A layout as a function
-A longer type behind the name that isn't one in Laros
-A longer type behind the name that's one in Laros too
 A lowercase component, or an uppercase function
 A page and a component as functions in one file
 A page as a function
 A page as a function that waits for its data
 A page or a component without its `()`
 A page with nothing after its first line
-A parameter with no type beside one that has its type
 A record in lowercase
 A setting of another tool
 A setting outside its block
 A store beside a page
-A typed function
-A variable of `env` with no type
 A variable that starts with a capital letter
 A variable without a value, whose type has no empty one
 An `if` and its `else` on two lines, without braces
@@ -65,51 +42,33 @@ An `if` in a `for`, both without braces
 An `if` with neither parentheses nor braces
 An early `return null`
 An early `return`
-An environment variable written the way servers write it
 An event as a text, with a name of React's
 Components kept in a constant
-Every type of a function behind its name
 Fields in braces in place of a type
-Fields that `T` has to have, inside the `< >` of a function
-Functions of a component whose types stand behind their names
-Functions of a type whose types stand behind their names
-Functions without the word `function`
 Names in a function's type
 Names in the type of a function, in every place
-One type behind its name
-Parameters of a component and a lambda without a type
 Parameters of a function taken apart
 Parameters of a lambda taken apart
-Parameters with no types, in a function that has its own
 Props taken apart in the header
 Props with a type, taken apart in the header
 Several early `return`s
 Several parameters or fields without a type
 Several types with a `|` between them, in every place
 Text that touches a tag in a body
-The name before its type
-The type behind the name with nothing in between
-The type on both sides of the name
 The wrong kind of value
-Types and functions of other languages, used below
 Types of TypeScript for an environment variable
 Variables without a value
 What `T` can be, behind the name of a component
 What `T` can be, behind the name of a type
-What `T` can be, inside the `< >` of a function
-What a function gives back stands behind its parentheses
 `$state`
-`:` in `env`
 `< >` between the name of a record and its fields
 `<T>` behind the name of a page
 `<T>` behind the name of a store
 `<T>` behind the name of an interface or a newtype
 `[]` behind a type, in every place
 `children` taken apart in a layout
-`fn add(a: i32) -> i32`
 `for (…) { … }` in a tag, with no `@`
 `impl<T>`
-`mut` in front of `url` and `local`
 `mut` together with `derived`, `ref` or `source`
 `params` taken apart in a page
 `return` around a fragment
@@ -127,7 +86,6 @@ What a function gives back stands behind its parentheses
 `string | null`
 `string[]`
 `switch`, spelled wrong
-`url` and `local` without `mut`
 `x = 5` with no type
 `{#each names as name}` with Laros's sign in front of the name
 `| null` behind a type, in every place

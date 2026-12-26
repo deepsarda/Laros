@@ -15,20 +15,13 @@ behind type: |
 behind type: | null
 behind type: | undefined
 between: ? :
-declaration: def
-declaration: fn
-declaration: fun
-declaration: func
 name: None
 parameter: &mut self
 parameter: &self
 parameter: self
-statement: auto
 statement: end
-statement: final
 statement: let … else
 statement: provide
-statement: val
 type: Omit
 type: Pick
 unit: %

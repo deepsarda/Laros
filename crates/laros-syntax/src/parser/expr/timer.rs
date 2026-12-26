@@ -13,7 +13,7 @@ use laros_diagnostics::{NoteId, messages::S065};
 use crate::SyntaxKind;
 use crate::parser::expr::args::parse_args;
 use crate::parser::expr::atoms::parse_path_expr;
-use crate::parser::foreign::{Pair, Place, pair_at, parse_pair, report_no_type};
+use crate::parser::foreign::{Pair, Place, Takes, pair_at, parse_pair, report_no_type};
 use crate::parser::{CompletedMarker, HeaderEnd, Nest, Parser, decls, stmt};
 
 /// Whether `after(`, `every(` or `everyFrame(` stands at the cursor.
@@ -135,8 +135,7 @@ fn parse_every_frame(p: &mut Parser<'_>) -> CompletedMarker {
         }
         if at_name_alone(p) {
             let name = p.current_range();
-            let example = format!("Duration {}", p.current_text());
-            report_no_type(p, name, example);
+            report_no_type(p, name, Takes::AnyType);
         } else {
             let _ = decls::parse_type_of_value(p, "");
         }

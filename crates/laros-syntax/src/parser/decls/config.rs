@@ -4,16 +4,13 @@
 use laros_diagnostics::{NoteId, messages::S173};
 
 use crate::SyntaxKind;
-use crate::name_case::{fix_in_env, name_of_value};
 use crate::parser::decls::body::Body;
 use crate::parser::decls::header::{Header, Lacks};
 use crate::parser::decls::lists::{Lines, parse_fields};
 use crate::parser::decls::strings::{at_string, skip_string_left_open};
 use crate::parser::decls::typed_name::parse_typed_name;
 use crate::parser::decls::{parse_attributes, parse_name_def, parse_name_ref};
-use crate::parser::foreign::{
-    Place, Takes, at_colon_eq, report_no_type, report_no_type_with, tokens_range,
-};
+use crate::parser::foreign::{Place, Takes, at_colon_eq, report_no_type, tokens_range};
 use crate::parser::{Checkpoint, Missing, Nest, Parser, expr, stmt};
 
 pub(super) fn parse_config_decl(p: &mut Parser<'_>) -> SyntaxKind {
@@ -185,7 +182,8 @@ fn parse_env_var(p: &mut Parser<'_>, from: Checkpoint) {
     }
     let is_untyped = at_name_with_no_type(p);
     if is_untyped {
-        report_variable_with_no_type(p);
+        let name = p.current_range();
+        report_no_type(p, name, Takes::TextForm);
         parse_name_def(p);
     } else {
         parse_typed_name(p, Place::WithDefault(Takes::TextForm), false, "variable");
@@ -200,18 +198,6 @@ fn parse_env_var(p: &mut Parser<'_>, from: Checkpoint) {
         stmt::refuse_minus_below(p, Parser::skip_rest_of_line);
     }
     skip_rest_of_broken_line(p, from);
-}
-
-/// Reports that the variable at the cursor has no type. One named as the server has it, `API_KEY`, is
-/// told its name in `env` with that, since the two mistakes are one there.
-fn report_variable_with_no_type(p: &mut Parser<'_>) {
-    let name = p.current_range();
-    let written = p.current_text();
-    let declaration = format!("string {}", name_of_value(written));
-    match fix_in_env(written, declaration.clone()) {
-        Some(fix) => report_no_type_with(p, name, fix),
-        None => report_no_type(p, name, declaration),
-    }
 }
 
 /// Whether a variable with no type stands at the cursor, as a `.env` file or a schema has it:

@@ -7,9 +7,10 @@ use std::ops::Range;
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S095, S150, S204},
+    messages::{S020, S204},
 };
 
+use crate::type_errors::type_behind;
 use crate::{Diag, Entry, assert_parse, at, behind, diag};
 
 /// The error at `at`, where a union has another sign than its `=` or its `|`, or none. The edit there puts
@@ -131,14 +132,18 @@ fn a_cases_value_with_a_word_too_many_or_its_words_swapped_is_one_error() {
         input,
         &[
             diag(
-                S150 {
-                    found: "owner",
-                    example: "UserId id",
+                S020::Leftover {
+                    found: NoteId::Quoted.with(["owner"]),
                 },
                 at(input, "owner", 0),
                 "owner",
+            )
+            .not_safe(""),
+            type_behind(
+                at(input, "radius", 0).start,
+                "radius number",
+                "number radius",
             ),
-            diag(S095 { name: "number" }, at(input, "number", 0), "number"),
         ],
     );
 }

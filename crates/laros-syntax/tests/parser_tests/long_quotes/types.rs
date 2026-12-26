@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S032, S104, S113, S114, S150, S151, S152, S153, S172, S174, S198},
+    messages::{S032, S104, S113, S114, S152, S153, S172, S198},
 };
 
 use super::super::Entry::{Body, File};
@@ -20,21 +20,13 @@ pub(super) fn rows() -> Vec<Row> {
             "«TYPE» ⟦a⟧\n",
         ),
         row(
-            S104 {
-                found: "QUOTE",
-                fix: NoteId::WriteType.with(["TYPE a"]),
+            S104::Variable {
+                right: "string NAME",
             },
             File,
-            "«a: TYPE»\n",
-        ),
-        row(
-            S104 {
-                found: "QUOTE",
-                fix: NoteId::WriteType.with(["number NAME"]),
-            },
-            File,
-            "x = («NAME: number»): number => a\n",
-        ),
+            "«NAME: string» = \"\"\n",
+        )
+        .safe("string NAME"),
         row(
             S113 {
                 types: "QUOTE",
@@ -50,22 +42,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             File,
             "store S«<TYPENAME>» { mut number n = 1 }\n",
-        ),
-        row(
-            S150 {
-                found: "QUOTE",
-                example: "number a",
-            },
-            File,
-            "«NAME» number a = 3\n",
-        ),
-        row(
-            S151 {
-                word: "QUOTE",
-                right: "mut TYPE count",
-            },
-            Body,
-            "⟦«TYPE» mut⟧ count = []\n",
         ),
         row(
             S152 {
@@ -101,15 +77,6 @@ pub(super) fn rows() -> Vec<Row> {
             File,
             "function void f(«[string, TYPE]» user) { }\n",
         ),
-        row(
-            S174 {
-                name: "QUOTE",
-                fix: NoteId::WriteType.with(["number NAME = 1"]),
-            },
-            File,
-            "⟦number «NAME»: number⟧ = 1\n",
-        )
-        .safe("number NAME"),
         row(
             S198::LimitElsewhere { name: "QUOTE" },
             File,

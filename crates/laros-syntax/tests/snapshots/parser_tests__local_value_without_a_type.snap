@@ -31,7 +31,5 @@ SOURCE_FILE@0..26
         R_PAREN@24..25 ")"
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S103@10..15 "theme"
+S103.variable-or-parameter@10..15 "theme"
     name: theme
-    what: Type
-    fix: WriteItBeforeTheName(local mut string theme)

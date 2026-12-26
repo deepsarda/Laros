@@ -132,5 +132,6 @@ SOURCE_FILE@0..93
 === DIAGNOSTICS ===
 between: :=@21..23 ":="
 between: :=@37..39 ":="
+    safe: "="
 S147.several-things@49..57 "l[0] = 2"
 statement: let@65..68 "let"

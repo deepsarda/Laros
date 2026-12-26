@@ -7,12 +7,14 @@ number x(
 tag T
 === OUTPUT ===
 SOURCE_FILE@0..16
-  ERROR@0..9
-    KW_NUMBER@0..6 "number"
+  FUNCTION_DECL@0..9
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
     WHITESPACE@6..7 " "
     NAME_DEF@7..8
       NAME@7..8 "x"
-    L_PAREN@8..9 "("
+    PARAM_LIST@8..9
+      L_PAREN@8..9 "("
   NEWLINE@9..10 "\n"
   TAG_DECL@10..15
     NAME@10..13 "tag"
@@ -21,6 +23,5 @@ SOURCE_FILE@0..16
       NAME@14..15 "T"
   NEWLINE@15..16 "\n"
 === DIAGNOSTICS ===
-S156@0..8 "number x"
-    word: number x(…)
-    fix: WriteOneLike(AFunction, function number x() { … })
+S196.function-without-its-word@0..8 "number x"
+    safe: "function " over 0..0

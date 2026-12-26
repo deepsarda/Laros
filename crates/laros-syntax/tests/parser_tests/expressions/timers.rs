@@ -4,10 +4,11 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S022, S065, S103},
+    messages::{S020, S021, S022, S065},
 };
 use laros_syntax::SyntaxKind;
 
+use crate::type_errors::no_type;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag};
 
 /// A timer is an expression, whose value is a `Timer`, or a statement of its own. The block is
@@ -147,15 +148,7 @@ fn anything_but_a_type_and_a_name_in_every_frame_is_one_error_and_the_block_stay
                 behind(input, "(", 0),
                 "",
             ),
-            diag(
-                S103 {
-                    name: "step",
-                    what: NoteId::Type,
-                    fix: NoteId::WriteItBeforeTheName.with(["Duration step"]),
-                },
-                at(input, "step", 0),
-                "step",
-            ),
+            no_type(input, "step", 0),
             left_over(at(input, "3", 0).start, "3"),
             diag(
                 S020::Leftover {

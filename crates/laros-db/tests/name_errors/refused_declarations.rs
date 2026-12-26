@@ -4,8 +4,7 @@
 //! reported, and its scope is the one the declaration would have.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S108, S156, S157},
+    messages::{S108, S157, S196},
     words::Place,
 };
 
@@ -14,9 +13,9 @@ use crate::{
     not_in_file, of_word, unknown, unknown_function, unknown_or_text,
 };
 
-/// The one error of a declaration that starts with `word`, with what to write for it.
-fn has_no(word: &str, write: impl Into<Arg>) -> Expected {
-    error(S156 { word, fix: write })
+/// The error over `written`, the type and the name of a function without the word `function`.
+fn no_word_function(written: &str) -> Expected {
+    error(S196::FunctionWithoutItsWord {}).inserting("function ", written)
 }
 
 /// So each name that the tests here use is known by its refused declaration alone.
@@ -63,13 +62,7 @@ fn a_use_of_a_refused_declarations_name_has_no_error() {
             of_word("class", Place::Declaration),
             of_word("struct", Place::Declaration),
             of_word("let", Place::Statement),
-            has_no(
-                "fn",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AFunction),
-                    Arg::from("function void size() { … }"),
-                ]),
-            ),
+            of_word("fn", Place::Declaration),
         ],
     );
 }
@@ -87,13 +80,7 @@ fn a_misspelled_use_of_a_refused_declarations_name_is_reported() {
         )],
         &[
             of_word("enum", Place::Declaration),
-            has_no(
-                "fn",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AFunction),
-                    Arg::from("function void loadRows() { … }"),
-                ]),
-            ),
+            of_word("fn", Place::Declaration),
             no_type_near("Colr", "Color"),
             unknown("loadRow", Some("loadRows")),
         ],
@@ -121,13 +108,7 @@ fn importing_a_refused_declarations_name_has_no_error() {
         ],
         &[
             of_word("enum", Place::Declaration),
-            has_no(
-                "fn",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AFunction),
-                    Arg::from("function void loadRows() { … }"),
-                ]),
-            ),
+            of_word("fn", Place::Declaration),
         ],
     );
 }
@@ -150,13 +131,7 @@ fn a_refused_declaration_in_a_body_is_declared_in_that_body_alone() {
             ),
         )],
         &[
-            has_no(
-                "fn",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AFunction),
-                    Arg::from("function void loadRows() { … }"),
-                ]),
-            ),
+            of_word("fn", Place::Declaration),
             of_word("const", Place::Statement),
             unknown_function("loadRows"),
         ],
@@ -188,13 +163,7 @@ fn a_misspelled_import_or_member_beside_a_refused_declaration_is_reported() {
     );
     let refused = [
         of_word("enum", Place::Declaration),
-        has_no(
-            "fn",
-            NoteId::WriteOneLike.with([
-                Arg::from(NoteId::AFunction),
-                Arg::from("function void make() { … }"),
-            ]),
-        ),
+        of_word("fn", Place::Declaration),
     ];
     let [color, make] = refused.clone();
     assert_errors(
@@ -211,7 +180,7 @@ fn a_misspelled_import_or_member_beside_a_refused_declaration_is_reported() {
         &[
             color,
             make,
-            not_in_file("lib/b.lr", "Colr", &["size"]),
+            not_in_file("lib/b.lr", "Colr", &["make", "size"]),
             near_in_file("lib/b.lr", "sizes", "size"),
         ],
     );
@@ -227,7 +196,7 @@ fn a_misspelled_import_or_member_beside_a_refused_declaration_is_reported() {
                 ),
             ),
         ],
-        &[color, make, not_in_file("lib/b.lr", "mak", &["size"])],
+        &[color, make, near_in_file("lib/b.lr", "mak", "make")],
     );
 }
 
@@ -245,14 +214,8 @@ fn a_function_refused_in_a_database_file_is_still_one_of_its_functions() {
             ),
         ],
         &[
-            has_no(
-                "fn",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AFunction),
-                    Arg::from("function void list() { … }"),
-                ]),
-            ),
-            not_in_file("db/todos.lr", "lists", &["all"]),
+            of_word("fn", Place::Declaration),
+            near_in_file("db/todos.lr", "lists", "list"),
         ],
     );
 }
@@ -335,15 +298,6 @@ fn a_type_declared_in_a_store_is_declared_in_that_store_alone() {
 /// its name counts as declared: a function of a body, a store and a file.
 #[test]
 fn a_function_without_its_word_still_declares_its_name() {
-    let no_function = |written: &str, function: &str| {
-        has_no(
-            written,
-            NoteId::WriteOneLike.with([
-                Arg::from(NoteId::AFunction),
-                Arg::from(format!("function {function} {{ … }}")),
-            ]),
-        )
-    };
     assert_errors(
         &[(
             "components/c.test.lr",
@@ -366,12 +320,12 @@ fn a_function_without_its_word_still_declares_its_name() {
             ),
         )],
         &[
-            no_function("number size(…)", "number size(string s)"),
+            no_word_function("number size"),
             misspelled("funtion", "function"),
-            no_function("number total(…)", "number total()"),
-            no_function("boolean isOpen(…)", "boolean isOpen()"),
+            no_word_function("number total"),
+            no_word_function("boolean isOpen"),
             misspelled("fucntion", "function"),
-            no_function("number inner(…)", "number inner(number a)"),
+            no_word_function("number inner"),
             unknown_function("totl"),
         ],
     );
@@ -381,15 +335,6 @@ fn a_function_without_its_word_still_declares_its_name() {
 /// An `async` on a line of its own is a name like any other.
 #[test]
 fn a_function_without_its_word_below_a_refused_word_declares_its_name() {
-    let no_function = |name: &str| {
-        has_no(
-            &format!("void {name}(…)"),
-            NoteId::WriteOneLike.with([
-                Arg::from(NoteId::AFunction),
-                Arg::from(format!("function void {name}() {{ … }}")),
-            ]),
-        )
-    };
     assert_errors(
         &[(
             "lib/a.lr",
@@ -411,10 +356,10 @@ fn a_function_without_its_word_below_a_refused_word_declares_its_name() {
         )],
         &[
             error(S157::Import {}),
-            no_function("g"),
-            no_function("h"),
+            no_word_function("void g"),
+            no_word_function("void h"),
             unknown("async", None),
-            no_function("i"),
+            no_word_function("void i"),
             error(S157::Export { word: "expose" }),
         ],
     );

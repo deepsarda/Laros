@@ -55,11 +55,6 @@ macro_rules! declaration_notes {
             /// The fix for a word that touches the string after it: `«0»` is the word.
             SpaceBeforeString => "Put a space after `«0»`: a name that touches a string tags it.",
 
-            // A variable of `env` with the name that the server has for it.
-
-            /// For a variable of `env` with the server's name for it: how it's written in `env`, and the
-            /// environment variable `«1»` that this one reads.
-            WriteForVariable => "Write `«0»`: it reads the variable `«1»`.",
         }
     };
 }

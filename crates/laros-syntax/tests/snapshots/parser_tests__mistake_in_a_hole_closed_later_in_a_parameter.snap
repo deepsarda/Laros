@@ -43,10 +43,9 @@ SOURCE_FILE@0..36
       R_BRACE@34..35 "}"
   NEWLINE@35..36 "\n"
 === DIAGNOSTICS ===
-S103@9..10 "f"
+S103.function-with-nothing@9..10 "f"
     name: f
-    what: ReturnType
-    fix: WriteItBeforeTheName(function void f())
+    safe: "void " over 9..9
 S108.parameter@12..30 "{ a = \"@{\n\"\\q\"}\" }"
     found: { a = "@{ "\q"}" }
     fix: ReadFieldsInTheBody

@@ -37,13 +37,6 @@ macro_rules! syntax_codes_s170_to_s179 {
                 count_in_text: false,
                 explain: "An assignment is a statement. It gives a variable its value and has none itself, so nothing can use one as a value. A comparison is written `==`. A `:` stands between a name and its value in a call, a record and a map: `save(title: \"Tea\")`. Where the assignment is meant, it goes on a line of its own above, and its variable is used here.",
             }
-            S174 {
-                meaning: "type written before a name and again after it, like `number a: number`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A name's type stands before it, once: `number a = 1`. Other languages write it after the name, behind a `:`, and Laros has no such place for it.",
-            }
             S175 {
                 meaning: "field in an `interface`, like `name: string`",
                 severity: Error,

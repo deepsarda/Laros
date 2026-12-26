@@ -39,17 +39,6 @@ pub(in crate::parser) struct DefaultValue {
 }
 
 impl DefaultValue {
-    /// `null`, however it's written.
-    pub(in crate::parser) fn null() -> Self {
-        Self {
-            ty: TypeToWrite {
-                text: ValueType::Null.text(),
-                is_told: false,
-            },
-            text: " = null".to_owned(),
-        }
-    }
-
     /// Whether it's `null`, which the type then allows.
     pub(in crate::parser) fn is_null(&self) -> bool {
         self.text == " = null"

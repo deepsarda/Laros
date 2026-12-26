@@ -2,48 +2,48 @@
 //! component, a page and a layout take.
 
 use laros_base::TextRange;
-use laros_diagnostics::{
-    NoteId,
-    messages::{S101, S103, S104, S112},
-};
+use laros_diagnostics::messages::{S101, S112};
 
 use crate::SyntaxKind;
 use crate::ast::ClauseKeyword;
-use crate::name_case::name_of_value;
-use crate::parser::ahead::code_at;
 use crate::parser::decls::body::Body;
-use crate::parser::decls::bounds::{parse_bounds_of_others, refuse_bounds_of_function};
+use crate::parser::decls::bounds::refuse_limits_of_function;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
 use crate::parser::decls::heritage::refuse_heritage;
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{ParamSite, parse_param_list, parse_type_param_list};
-use crate::parser::decls::script_function::{
-    UNTOLD, declared_at, header_of, params_to_write, promised, returned_type, skip_to,
-};
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::typed_name::parse_type_and_name;
 use crate::parser::decls::types::{NameAlone, parse_type_name, refuse_declaration_as_type};
 use crate::parser::decls::{
-    at_type_start, nameless, parse_name_ref, parse_return_type, parse_type_arg_list,
-    parse_type_node, value_as_body,
+    nameless, parse_name_ref, parse_return_type, parse_type_arg_list, parse_type_node,
+    value_as_body,
 };
 use crate::parser::foreign::{
-    Form, Takes, in_laros, parse_type_in_a_mistake, quote_line, report_type_after, type_at,
-    whole_type_at, written_in,
+    ReturnType, Takes, join_type_errors_of_function, parse_type_in_a_mistake,
+    report_no_return_type, report_return_type_behind, tokens_range, whole_type_at,
 };
-use crate::parser::parts::{end_of_brackets, end_of_type};
-use crate::parser::stmt::ends_line;
 use crate::parser::type_scan::{LtBelow, TypeNames};
 use crate::parser::{Missing, Parser, stmt};
 
 /// A function from its `function`, read into the node open around it.
 pub(crate) fn parse_function_decl_body(p: &mut Parser<'_>) {
-    let mut header = Header::start(p);
+    let header = Header::start(p);
+    parse_function_after(p, header);
+}
+
+/// A function whose `header` started before the cursor, from its return type on.
+pub(crate) fn parse_function_after(p: &mut Parser<'_>, mut header: Header) {
     let head = parse_head(p, &mut header, Site::Function);
-    parse_clauses(p, head.name, true);
+    parse_clauses(p, true);
     let lacks = head.name.map_or(Lacks::Brace, Lacks::FunctionBody);
+    p.last_body_returned = None;
     header.body(p, Body::Code, lacks);
+    if let Some(name) = head.lacks_type {
+        let gives_a_value = p.last_body_returned;
+        report_no_return_type(p, name, gives_a_value);
+    }
 }
 
 /// What a function's header belongs to.
@@ -58,68 +58,52 @@ enum Site {
 struct Head {
     name: Option<TextRange>,
     type_params: Option<TextRange>,
+    /// Its name, where it doesn't say what it gives back and no error says that yet.
+    lacks_type: Option<TextRange>,
 }
 
 /// The return type, the name, the type parameters and the parameters.
 fn parse_head(p: &mut Parser<'_>, header: &mut Header, site: Site) -> Head {
     let from = p.checkpoint();
-    let start = p.nth_offset(0);
-    let returns_nothing_yet = at_name_with_no_return_type(p);
+    let has_no_type_in_front = at_name_with_no_return_type(p);
     // `function (number a) { … }`, as JavaScript writes one with no name: that's the one error.
     let no_name_either = nameless::params_at(p, 0);
     let name = if refuse_declaration_as_type(p) {
         None
-    } else if returns_nothing_yet || no_name_either {
+    } else if has_no_type_in_front || no_name_either {
         parse_new_name(p)
     } else {
         parse_type_and_name(p, Takes::AnyType, "function").map(|typed| typed.name)
     };
-    let is_start_right = !returns_nothing_yet && !p.found_mistake_since(from);
-    let from = p.checkpoint();
-    let bounded = if at_type_params(p) {
+    let before_types = p.checkpoint();
+    let limited = if at_type_params(p) {
         parse_type_param_list(p).filter(|_| site == Site::Function)
     } else {
         None
     };
-    let type_params = p.span_since(from);
-    let from = p.checkpoint();
-    let open = p.nth_offset(0);
-    let open = code_at(p, open);
-    // The error for a bound writes all of the header, so nothing else in it has one.
-    let writes_all = bounded.is_some()
-        && name.is_some()
-        && open.kind == SyntaxKind::L_PAREN
-        && end_of_brackets(p, open.start).is_some();
-    let params = if writes_all {
-        ParamSite::FunctionWrittenOut
-    } else {
-        ParamSite::Function
-    };
-    header.part(parse_param_list(p, params, name));
+    let type_params = p.span_since(before_types);
+    let is_closed = parse_param_list(p, ParamSite::Function, name);
+    header.part(is_closed);
     skip_extra_closes(p);
-    if returns_nothing_yet && let Some(name) = name {
-        parse_type_after_params(p, name);
-        // `-> string`, a return type as other languages write it, is the same mistake.
-        header.part(!p.at(SyntaxKind::MINUS));
+    if let Some(limited) = limited {
+        refuse_limits_of_function(p, &limited, is_closed);
     }
-    if let (Some(bounded), Some(name)) = (bounded, name) {
-        let is_right = !p.found_mistake_since(from);
-        if writes_all && !is_right {
-            p.repeat_errors_since(from);
-            p.cover_since(from);
-        }
-        let in_other_order = returns_nothing_yet.then(|| declared_at(p, name)).flatten();
-        let right = if let Some(function) = in_other_order {
-            header_of(p, &function)
+    let lacks_type = name.filter(|&name| {
+        let returned = if has_no_type_in_front {
+            parse_type_after_params(p, name)
         } else {
-            let start = &p.text()[start..usize::from(name.start())];
-            let returned = if is_start_right { start.trim() } else { UNTOLD };
-            let params = params_to_write(p, open, is_right);
-            bounded.header(returned, &p.text()[name], &params)
+            ReturnType::InFront
         };
-        refuse_bounds_of_function(p, &bounded, right);
+        join_type_errors_of_function(p, from, name, returned)
+    });
+    if header.is_said {
+        p.repeat_errors_since(from);
     }
-    Head { name, type_params }
+    Head {
+        name,
+        type_params,
+        lacks_type: lacks_type.filter(|_| !header.is_said),
+    }
 }
 
 /// Whether type parameters, `<T>`, stand at the cursor, after a declaration's name.
@@ -138,91 +122,50 @@ fn at_name_with_no_return_type(p: &mut Parser<'_>) -> bool {
                     .starts_with(|c: char| c.is_ascii_uppercase())))
 }
 
-/// The return type of the function `name`, which none stands before: after its parameters, as in
-/// TypeScript, or nowhere.
-fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) {
-    let from = p.checkpoint();
-    if p.at(SyntaxKind::COLON) && !p.current_break_before() {
-        if parse_promise_after_params(p, name) {
-            return;
-        }
-        let is_written_out = at_type_written_out(p);
-        let err = p.start();
-        p.bump(); // `:`
-        err.complete(p, SyntaxKind::ERROR);
-        if is_written_out || at_type_start(p) || p.at(SyntaxKind::KW_VOID) {
-            let ty = if p.at(SyntaxKind::KW_VOID) {
-                let void = p.current_range();
-                parse_return_type(p);
-                Some(in_laros(p, void))
-            } else {
-                parse_type_in_a_mistake(p)
-            };
-            if let (Some(whole), Some(ty)) = (p.span_since(from), ty) {
-                let returned = if ty.is_told_by_value() && p.at(SyntaxKind::L_BRACE) {
-                    returned_type(p, name)
-                } else {
-                    ty.text.clone()
-                };
-                let order = format!("function {returned} {}", name_of_value(&p.text()[name]));
-                report_type_after(p, whole, &ty, order, Takes::AnyType);
-            }
-            return;
-        }
+/// Reads the type that the function called `name` gives back, where it stands after the parameters: behind a
+/// `:` as in TypeScript, or a `->` as in Rust and Python. Returns whether one does.
+fn parse_type_after_params(p: &mut Parser<'_>, name: TextRange) -> ReturnType {
+    let at_arrow =
+        p.at(SyntaxKind::MINUS) && p.nth(1) == SyntaxKind::GT && p.nth_is_contiguous_with_prev(1);
+    let sign = 1 + usize::from(at_arrow);
+    // Python's body stands below its `:`.
+    if !(at_arrow || p.at(SyntaxKind::COLON))
+        || p.current_break_before()
+        || p.nth_break_before(sign)
+    {
+        return ReturnType::Nowhere;
     }
-    let returned = returned_type(p, name);
-    let example = format!("function {returned} {}()", name_of_value(&p.text()[name]));
-    p.error_at(
-        S103 {
-            name: p.quote(name),
-            what: NoteId::ReturnType,
-            fix: written_in(NoteId::WriteItBeforeTheName, example),
-        },
-        name,
-    );
-}
-
-/// Whether a type that starts like none of Laros's stands after the `:` at the cursor, and no body:
-/// `: { id: string } {`, `: "a" | "b" {`.
-fn at_type_written_out(p: &mut Parser<'_>) -> bool {
-    let start = p.nth_offset(1);
-    if end_of_type(p, start).next.kind == SyntaxKind::L_BRACE {
-        return whole_type_at(p, 1, TypeNames::Any, LtBelow::TypeArgs)
-            .is_some_and(|ty| p.nth(ty.end) == SyntaxKind::L_BRACE);
-    }
-    type_at(p, 1, TypeNames::Any)
-        .is_some_and(|ty| ty.form == Form::TypeScript && ends_line(p, ty.end))
-}
-
-/// Reads the `: Promise<T>` at the cursor, if one stands there, as an error node, and returns whether
-/// one did. In Laros the function `name` returns the `T`, so that's what its error says to write.
-fn parse_promise_after_params(p: &mut Parser<'_>, name: TextRange) -> bool {
-    let Some(ty) = type_at(p, 1, TypeNames::Any) else {
-        return false;
+    let Some(ty) = whole_type_at(p, sign, TypeNames::Any, LtBelow::TypeArgs) else {
+        return ReturnType::Nowhere;
     };
-    let written = ty.range(p);
-    if promised(&p.text()[written]).is_none() {
-        return false;
+    let written = tokens_range(p, 0, sign);
+    report_return_type_behind(p, name, written, ty);
+    let err = p.start();
+    for _ in 0..sign {
+        p.bump();
     }
-    let whole = p.current_range().cover(written);
-    let returned = returned_type(p, name);
-    skip_to(p, written.end().into());
-    let order = format!("function {returned} {}", name_of_value(&p.text()[name]));
-    let message = S104 {
-        found: quote_line(p, whole),
-        fix: written_in(NoteId::WriteType, order),
-    };
-    p.error_at(message, whole);
-    true
+    err.complete(p, SyntaxKind::ERROR);
+    if p.at(SyntaxKind::KW_VOID) {
+        parse_return_type(p);
+    } else {
+        parse_type_in_a_mistake(p);
+    }
+    ReturnType::Behind
 }
 
-/// A function an `interface` lists, from its `function`: its first line alone. `attributes` is where
-/// the ones before it stand. The first part that it can't have is the one error: they're all the same
-/// mistake.
-pub(super) fn parse_signature(p: &mut Parser<'_>, attributes: Option<TextRange>) {
-    let start = p.current_range().start();
-    let mut header = Header::start(p);
+/// A function an `interface` lists, whose `header` started before the cursor, from its return type on: its
+/// first line alone. `attributes` is where the ones before it stand. The first part that it can't have is
+/// the one error: they're all the same mistake.
+pub(super) fn parse_signature(
+    p: &mut Parser<'_>,
+    mut header: Header,
+    attributes: Option<TextRange>,
+) {
+    let start = header.word.start();
     let head = parse_head(p, &mut header, Site::Signature);
+    if let Some(name) = head.lacks_type {
+        report_no_return_type(p, name, None);
+    }
     if let Some(attributes) = attributes {
         let taken_out = TextRange::new(attributes.start(), start);
         p.error_with_wider_fix(S101::AnythingElse {}, attributes, taken_out, "");
@@ -234,7 +177,7 @@ pub(super) fn parse_signature(p: &mut Parser<'_>, attributes: Option<TextRange>)
     // None of what follows is the signature's, so later stages don't read it as such.
     let from = p.checkpoint();
     let err = p.start();
-    parse_clauses(p, head.name, true);
+    parse_clauses(p, true);
     let clauses = p.span_since(from);
     let sign = p.current_range();
     let has_body = p.at(SyntaxKind::L_BRACE) || value_as_body::at_arrow(p);
@@ -261,8 +204,8 @@ pub(super) fn parse_signature(p: &mut Parser<'_>, attributes: Option<TextRange>)
     }
 }
 
-/// Parses each clause at the cursor, of the declaration called `declared`. Only a function `has_bounds`.
-pub(super) fn parse_clauses(p: &mut Parser<'_>, declared: Option<TextRange>, has_bounds: bool) {
+/// Parses each clause at the cursor, after a declaration's parameters. Only a function `has_bounds`.
+pub(super) fn parse_clauses(p: &mut Parser<'_>, has_bounds: bool) {
     while p.at(SyntaxKind::NAME)
         && let Some(keyword) = ClauseKeyword::from_text(p.current_text())
     {
@@ -271,14 +214,9 @@ pub(super) fn parse_clauses(p: &mut Parser<'_>, declared: Option<TextRange>, has
             continue;
         }
         let m = p.start();
-        let word = p.current_range();
         p.bump();
         match keyword {
-            ClauseKeyword::Where => {
-                if !parse_bounds_of_others(p, word, declared) {
-                    parse_bounds(p);
-                }
-            }
+            ClauseKeyword::Where => parse_bounds(p),
             ClauseKeyword::Reports => {
                 if !refuse_declaration_as_type(p) {
                     let _ = parse_type_node(p);

@@ -7,7 +7,7 @@ use laros_base::TextRange;
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::foreign::laros_type::LarosType;
-use crate::parser::foreign::names::{holds_anything, is_foreign_null};
+use crate::parser::foreign::names::{holds_anything, is_foreign_null, laros_name_of};
 use crate::parser::foreign::type_at::{
     Form, TypeAt, tokens_range, type_at, type_in_code_at, whole_type_at,
 };
@@ -70,7 +70,7 @@ pub(crate) enum After {
     Value,
     /// `:=`.
     ColonValue,
-    /// `: Type`, or `?: Type`.
+    /// `: Type`, or `?: Type`, or Go's type with nothing before it.
     Type(TypeAt),
     /// A `:` and what starts a type, and has a mistake of its own.
     BrokenType,
@@ -415,7 +415,8 @@ fn after_name(p: &mut Parser<'_>, n: usize, place: Place) -> After {
     let optional = p.nth(n) == SyntaxKind::QUESTION;
     let ty = n + usize::from(optional) + 1;
     if p.nth(ty - 1) != SyntaxKind::COLON {
-        return After::Other;
+        let alone = place.is_alone().then(|| type_alone_at(p, n)).flatten();
+        return alone.map_or(After::Other, After::Type);
     }
     if p.nth(ty) == SyntaxKind::EQ && !optional && (is_value || place.is_alone()) {
         return After::ColonValue;
@@ -438,6 +439,27 @@ fn after_name(p: &mut Parser<'_>, n: usize, place: Place) -> After {
         None if place.is_alone() && starts_type(p.nth(ty)) => After::BrokenType,
         None => After::Other,
     }
+}
+
+/// The type at lookahead token `n`, straight behind a name and with nothing else after it on its line, as in
+/// Go: `title string`.
+fn type_alone_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt> {
+    let is_name = !is_uppercase(p, n - 1)
+        && laros_name_of(p.nth_text(n - 1)).is_none()
+        && !is_declaring_word(p, n - 1);
+    // A `(` opens the parameters of a function: `void onSave()`. A `{` opens its body, behind a header
+    // that's never closed.
+    let opens = matches!(p.nth(n), SyntaxKind::L_PAREN | SyntaxKind::L_BRACE);
+    if !is_name || p.nth_break_before(n) || opens {
+        return None;
+    }
+    let ty = whole_type_at(p, n, TypeNames::Foreign, LtBelow::TypeArgs)?;
+    let ends = ends_line(p, ty.end)
+        || matches!(
+            p.nth(ty.end),
+            SyntaxKind::COMMA | SyntaxKind::R_PAREN | SyntaxKind::EQ
+        );
+    ends.then_some(ty)
 }
 
 const fn starts_type(kind: SyntaxKind) -> bool {
@@ -478,9 +500,4 @@ pub(crate) fn is_declaring_word(p: &mut Parser<'_>, n: usize) -> bool {
         && matches!(p.nth_text(n), "let" | "const" | "var")
         && p.nth(n + 1) != SyntaxKind::DOT
         && !ends_line(p, n + 1)
-}
-
-/// Whether lookahead token `n` is [another language's `null`](is_foreign_null).
-pub(crate) fn at_foreign_null(p: &mut Parser<'_>, n: usize) -> bool {
-    p.nth(n) == SyntaxKind::NAME && is_foreign_null(p.nth_text(n))
 }

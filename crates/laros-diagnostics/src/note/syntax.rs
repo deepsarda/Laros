@@ -17,10 +17,6 @@ macro_rules! syntax_notes {
 
             /// A field of a record or a collection.
             AField => "a field",
-            /// A function signature in an `interface`.
-            AFunctionSignature => "a function signature",
-            /// The quoted path after `from`.
-            AModulePath => "a module path string",
             // What's missing after a sign or a word (`S065`).
 
             /// After an operator, a `=`, a `:` or a keyword.
@@ -65,18 +61,12 @@ macro_rules! syntax_notes {
             /// `` `…` ``.
             Backticks => "backticks",
 
-
             // What else to change in a string in backticks over several lines (`S186`), after the
             // sentence about its quotes.
 
-
             // What makes a `\u{…}` escape name no character, after "is".
 
-
             // What a `\` stands before that starts no escape (`S009`).
-
-            /// A line break.
-            ALineBreak => "a line break",
 
             // A prefixed number's base (Language specification → Lexical structure → Literals →
             // Numbers).
@@ -93,11 +83,6 @@ macro_rules! syntax_notes {
             BinaryDigits => "the digits 0 and 1",
             /// The digits an octal number takes.
             OctalDigits => "the digits 0 to 7",
-
-            // What stands in place of a declaration as another language writes it (`S156`).
-
-            /// `«0»`, what Laros has for it, and an example, `«1»`.
-            WriteOneLike => "Write «0», like «1».",
 
             // What to do with a `return` in a body that shows its markup (`S180`).
 
@@ -139,20 +124,6 @@ macro_rules! syntax_notes {
             /// The same, where `«0»` holds a call for another language's `in`: `«1»` is that call for
             /// a text.
             WriteItOrInAText => "Write `«0»`. In a text, write «1».",
-            /// A declaration in an arm without braces, written as in another language: `«0»` is
-            /// what it is in Laros.
-            PutInBraces => "Put it in braces, like: => { «0» }",
-            /// The same, where it has no type.
-            PutInBracesWithType => "Put it in braces with its type, like: => { «0» }",
-            /// `:=` in an arm without braces: `«0»` is its statement with a `=`.
-            PutInBracesWithEq => "Put it in braces with `=`, like: => { «0» }",
-            /// The same, where only the reader knows the type of what it declares.
-            PutInBracesWithTypeAndEq => "Put it in braces with its type and `=`, like: => { «0» }",
-            /// A declaration in an `@{ }` that can't stand there, written as in another language:
-            /// `«0»` is what it is in Laros, and `«1»` its name.
-            WriteAboveTheMarkup => "Write `«0»` above the markup, and use `«1»` here.",
-            /// The same, where only the reader knows the type.
-            WriteAboveTheMarkupWithType => "Write it above the markup with its type, like `«0»`, and use `«1»` here.",
 
             // What to write for a value taken apart where it's declared, as in JavaScript.
 
@@ -181,8 +152,6 @@ macro_rules! syntax_notes {
             /// For a type of an environment variable that text can't be read as, like a record
             /// (`S153`, `S172`): `«0»` is one that it can.
             WriteTypeWithTextForm => "An environment variable holds text, so write one type that has a text form, like `«0»`.",
-            /// For a name with no type (`S103`).
-            WriteItBeforeTheName => "Write it before the name, like `«0»`.",
 
             /// In a statement's place, where those go on over lines or have a mistake.
             WriteWithoutTheBraces => "Write what's in the braces without them.",

@@ -4,13 +4,15 @@
 
 use std::slice;
 
-use laros_diagnostics::{NoteId, messages::S103};
+use laros_diagnostics::messages::S103;
 use laros_syntax::SyntaxKind;
 
-use super::no_ternary;
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
+use crate::type_errors::no_type;
 use crate::{Entry, assert_errors, assert_parse, at, check, diag};
+
+use super::no_ternary;
 
 #[test]
 fn a_call_after_a_question_mark_is_a_call_whatever_colons_its_arguments_hold() {
@@ -154,17 +156,6 @@ fn a_ternary_is_one_error_whatever_its_values_look_like() {
 /// lambda's result when a type does.
 #[test]
 fn a_ternary_whose_second_value_is_a_lambda_keeps_its_first_in_parentheses() {
-    let no_type = |input: &str, name: &str, like: &str| {
-        diag(
-            S103 {
-                name,
-                what: NoteId::Type,
-                fix: NoteId::WriteItBeforeTheName.with([like]),
-            },
-            at(input, name, 0),
-            name,
-        )
-    };
     for text in ["x = a ? (b)§: c => d\n", "f(a ? (b)§: c => d, 2)\ny = 2\n"] {
         let ternary = no_ternary(at(text, "?", 0).start);
         let on_one_line = text.replace('§', " ");
@@ -173,15 +164,15 @@ fn a_ternary_whose_second_value_is_a_lambda_keeps_its_first_in_parentheses() {
         let over_lines = text.replace('§', "\n  ");
         assert_eq!(
             check(Entry::Body, &over_lines).diags,
-            [ternary, no_type(&over_lines, "c", "(string c)")],
+            [
+                ternary,
+                diag(S103::Lambda { name: "c" }, at(&over_lines, "c", 0), "c")
+            ],
             "{over_lines:?}"
         );
     }
     let lambda = "x = (b): Todo => d\n";
-    assert_eq!(
-        check(Entry::Body, lambda).diags,
-        [no_type(lambda, "b", "string b")]
-    );
+    assert_eq!(check(Entry::Body, lambda).diags, [no_type(lambda, "b", 0)]);
     let right = "x = if (a) (b) else (string c) => d\n";
     assert_eq!(check(Entry::Body, right).diags, []);
 }

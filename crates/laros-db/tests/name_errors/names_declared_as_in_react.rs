@@ -174,20 +174,48 @@ fn a_required_module_and_the_names_out_of_it_are_declared() {
     ];
     let in_a_function = "function void f() {\n  §\n  log.info(¤, «wrong1»)\n}\n";
     let in_the_file = "§\nfunction void f() { log.info(¤, «wrong1») }\n";
+    let out_of_it: [FromElsewhere; 1] = [(
+        "const { join, resolve: full }",
+        "«require»(\"path\")",
+        "«join»(«full»(\"a\"), \"b\")",
+    )];
     for text in [in_a_function, in_the_file] {
         assert_the_functions_name_is_the_error(SERVER, text, &table);
+        assert_the_functions_name_is_the_error(SERVER, text, &out_of_it);
     }
-    let names = "const { join, resolve: full }";
-    let used = "«join»(«full»(\"a\"), \"b\")";
-    let out_of_it = [(names, "«require»(\"path\")", used)];
-    assert_the_functions_name_is_the_error(SERVER, in_a_function, &out_of_it);
-    // A file's own value that's taken apart isn't looked up: the braces are its one error.
-    assert_declares(
-        (SERVER, in_the_file),
-        ("const «{ join, resolve: full }» = require(\"path\")", ""),
-        used,
-        &[error(S108::Braces {}), unknown_or_text("wrong1")],
-    );
+}
+
+/// A name with a row in the table of words tells more than the braces do. With any other value, the braces are
+/// the error, and over several lines, too, there's none about the value behind them.
+#[test]
+fn a_value_taken_apart_at_a_files_top_has_the_error_of_a_name_from_elsewhere() {
+    let in_the_file = "§\nfunction void f() { log.info(¤, «wrong1») }\n";
+    let table: [FromElsewhere; 2] = [
+        (
+            "const { url, PORT: port }",
+            "«process.env»",
+            "«url», «port»",
+        ),
+        (
+            "const [count, setCount]",
+            "«useState»(0)",
+            "«setCount»(«count»)",
+        ),
+    ];
+    assert_the_functions_name_is_the_error("lib/a.lr", in_the_file, &table);
+    let in_the_file = "§\nfunction void f() { log.info(¤, «wrong1») }\nfunction List<string> load(number n) { return [] }\n";
+    for written in [
+        "const «{ a, b }» = load(5)",
+        "const «{\n  a,\n  b,\n}» = load(5)",
+        "const «{ a, b }» =\n    load(5)",
+    ] {
+        assert_declares(
+            ("lib/a.lr", in_the_file),
+            (written, ""),
+            "«a», «b»",
+            &[error(S108::Braces {}), unknown_or_text("wrong1")],
+        );
+    }
 }
 
 /// "Write two imports" is one error, and "every name counts as declared" (Language specification →

@@ -7,11 +7,12 @@ use std::panic::catch_unwind;
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S072, S103, S108},
+    messages::{S072, S108},
 };
 use laros_syntax::SyntaxNode;
 
 use crate::around::assert_none;
+use crate::type_errors::no_void;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// Strings with a mistake below the line of their `@{`.
@@ -150,15 +151,7 @@ fn a_mistake_below_an_open_hole_in_a_parameter_taken_apart_is_part_of_the_parame
         Entry::File,
         input,
         &[
-            diag(
-                S103 {
-                    name: "f",
-                    what: NoteId::ReturnType,
-                    fix: NoteId::WriteItBeforeTheName.with(["function void f()"]),
-                },
-                at(input, "f", 1),
-                "f",
-            ),
+            no_void(at(input, "f", 1).start, "f"),
             diag(
                 S108::Parameter {
                     found: "{ a = \"@{ \"\\q\"}\" }",

@@ -7,12 +7,14 @@ number x(
 number y = 2
 === OUTPUT ===
 SOURCE_FILE@0..23
-  ERROR@0..9
-    KW_NUMBER@0..6 "number"
+  FUNCTION_DECL@0..9
+    NAME_TYPE@0..6
+      KW_NUMBER@0..6 "number"
     WHITESPACE@6..7 " "
     NAME_DEF@7..8
       NAME@7..8 "x"
-    L_PAREN@8..9 "("
+    PARAM_LIST@8..9
+      L_PAREN@8..9 "("
   NEWLINE@9..10 "\n"
   VALUE_DECL@10..22
     NAME_TYPE@10..16
@@ -27,6 +29,5 @@ SOURCE_FILE@0..23
       NUMBER@21..22 "2"
   NEWLINE@22..23 "\n"
 === DIAGNOSTICS ===
-S156@0..8 "number x"
-    word: number x(…)
-    fix: WriteOneLike(AFunction, function number x() { … })
+S196.function-without-its-word@0..8 "number x"
+    safe: "function " over 0..0

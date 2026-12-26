@@ -248,40 +248,6 @@ macro_rules! file_and_name_notes {
             UseBytesFrom => "`Bytes.from(text)`",
             /// For `URLSearchParams`.
             UseUrlQuery => "`url.query` and `url.withQuery(…)`",
-            /// For `atob`.
-            UseBytesFromBase64 => "`Bytes.fromBase64`",
-            /// For `btoa`.
-            UseToBase64 => "`bytes.toBase64()`",
-            /// For `console`.
-            UseLog => "`log.…`",
-            /// For `decodeURIComponent`.
-            UseUrlDecode => "`Url.decode`",
-            /// For `encodeURIComponent`.
-            UseUrlEncode => "`Url.encode`",
-            /// For `document`.
-            UseDomDocument => "`dom.document`",
-            /// For `window`.
-            UseDomWindow => "`dom.window`",
-            /// For `navigator`.
-            UseDomNavigator => "`dom.navigator`",
-            /// For `fetch`.
-            UseHttp => "`http` on a server, or `http.browser` in the browser",
-            /// For `isFinite`.
-            UseIsFinite => "`math.isFinite`",
-            /// For `isNaN`.
-            UseIsNaN => "`math.isNaN`",
-            /// For `localStorage` and `sessionStorage`.
-            UseLocalMut => "a `local mut` field",
-            /// For `parseInt` and `parseFloat`.
-            UseNumberParse => "`number.parse(text)`, or `Money.of(text, currency)` for an amount of money",
-            /// For `performance`.
-            UseElapsed => "`time.elapsed()`",
-            /// For `requestAnimationFrame`.
-            UseEveryFrame => "`everyFrame (Duration step) { ... }` to run code on every frame",
-            /// For `setInterval`.
-            UseEvery => "`every(...) { ... }` to run code again and again",
-            /// For `setTimeout`.
-            UseAfter => "`after(500ms) { ... }` to run code once, or `every(...)` to repeat",
         }
     };
 }

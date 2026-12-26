@@ -3,12 +3,13 @@
 //! (Compiler → 10. The front end → The parser → Recovery).
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S006, S020, S156},
+    NoteId,
+    messages::{S006, S020, S157},
     words::Place,
 };
 
 use crate::reads_as::assert_reads_as;
+use crate::type_errors::no_word_function;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
 #[test]
@@ -108,24 +109,14 @@ fn a_type_with_no_name_at_the_top_level_lacks_the_name_too() {
 }
 
 /// "`number total() { … }`, with no `function`", is one error at its first word (Language
-/// specification → Declarations → The order of parts), whatever its body holds.
+/// specification → Declarations → The order of parts). Its body is read like any other's, so a mistake in there
+/// has an error too.
 #[test]
-fn a_function_without_its_word_is_one_error_and_all_of_its_body_is_part_of_it() {
+fn a_function_without_its_word_is_one_error_and_its_body_is_still_read() {
     let input =
         "void save() {\n  if (ok) {\n    g()\n  }\n  config { a: 1 }\n}\nrecord R { string s }\n";
-    assert_errors(
-        Entry::File,
-        input,
-        &[diag(
-            S156 {
-                word: "void save(…)",
-                fix: NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AFunction),
-                    Arg::from("function void save() { … }"),
-                ]),
-            },
-            at(input, "void save", 0),
-            "void save",
-        )],
-    );
+    let word = "config";
+    let not_in_a_body = diag(S157::Declaration { word }, at(input, word, 0), word);
+    let expected = [no_word_function(input, "void save"), not_in_a_body];
+    assert_errors(Entry::File, input, &expected);
 }

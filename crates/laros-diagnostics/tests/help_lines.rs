@@ -6,7 +6,7 @@ use laros_base::{FilePath, Name};
 use laros_diagnostics::{
     Anchor, Arg, Code, LineMap, Message, MessageLine, NoSource, NoteId, PlacedDiagnostic,
     PlacedLink, SettledSeverity, ShownCode, Source,
-    messages::{F007, S020, S156},
+    messages::{F007, S020, S172},
     render_json, render_terminal,
 };
 
@@ -398,13 +398,13 @@ fn long_code_with_a_line_break_ends_at_the_break() {
 /// What stands between them is the message's own.
 #[test]
 fn each_piece_of_code_in_the_help_is_shortened_by_itself() {
-    let two = S156 {
-        word: "let",
-        fix: NoteId::WriteAboveTheMarkup.with(["number a =\n1", "number b =\n\n2"]),
+    let two = S172 {
+        found: "{ }",
+        fix: NoteId::DeclareItLike.with(["number a =\n1", "number b =\n\n2"]),
     };
     assert_eq!(
         printed(&Message::from(two).help(&NoSource)),
-        ["Write `number a =…1` above the markup, and use `number b =…2` here."]
+        ["Declare it at the file's top level, like `number a =…1`, and write `number b =…2` here."]
     );
     let near = F007::Near {
         name: Name::new("x"),

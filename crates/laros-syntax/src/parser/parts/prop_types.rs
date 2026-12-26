@@ -402,15 +402,6 @@ pub(in crate::parser) fn type_of_field<'a>(
     Some((laros.text_naming(&called), or_null.text_naming(&called)))
 }
 
-/// The type `written` when a type of any value is in it, with a `…` for that one, as [`Field::ty`]
-/// has it: `List<…>` for `any[]`. `None` for any other type.
-pub(in crate::parser) fn type_with_any_left_out<'a>(p: &Parser<'a>, written: &'a str) -> FieldType {
-    let laros = type_alone(p, written, TypeAt::in_laros_leaving_any_out)
-        .filter(LarosType::is_told_by_value)?;
-    let or_null = laros.clone().allowing_null();
-    Some((laros.text, or_null.text))
-}
-
 /// The type that all of `written` is, as `in_laros` writes it. It's read on its own, since it may
 /// stand anywhere in the file, before the cursor too.
 pub(super) fn type_alone(

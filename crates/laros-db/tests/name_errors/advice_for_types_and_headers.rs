@@ -24,51 +24,11 @@ fn assert_works(place: (&str, &str), rows: &[[&str; 3]]) {
     assert_advice_works(&rows);
 }
 
-/// `dom` and `Markup` are there in every file.
-#[test]
-fn a_browsers_type_in_the_brackets_of_a_parameters_or_a_fields_type() {
-    assert_works(
-        (LR, "§\n"),
-        &[
-            [
-                "function void f(a: ChangeEvent<HTMLInputElement>) { log.info(a) }",
-                "dom.Event a",
-                "function void f(dom.Event a) { log.info(a) }",
-            ],
-            [
-                "function void f(a: Map<string, HTMLElement>) { log.info(a) }",
-                "Map<string, dom.HTMLElement> a",
-                "function void f(Map<string, dom.HTMLElement> a) { log.info(a) }",
-            ],
-            [
-                "function void f(a: Array<ReactNode>) { log.info(a) }",
-                "List<Markup> a",
-                "function void f(List<Markup> a) { log.info(a) }",
-            ],
-            [
-                "function void f(a: Array<Array<HTMLElement>>) { log.info(a) }",
-                "List<List<dom.HTMLElement>> a",
-                "function void f(List<List<dom.HTMLElement>> a) { log.info(a) }",
-            ],
-            [
-                "record Row { a: Array<HTMLElement> }",
-                "List<dom.HTMLElement> a",
-                "record Row { List<dom.HTMLElement> a }",
-            ],
-        ],
-    );
-}
-
 #[test]
 fn a_browsers_type_in_the_brackets_of_a_props_type() {
     assert_works(
         (COMPONENT, "§\n"),
         &[
-            [
-                "component Card(a: Array<ReactNode>) { <p>@{a.length}</p> }",
-                "List<Markup> a",
-                "component Card(List<Markup> a) { <p>@{a.length}</p> }",
-            ],
             [
                 "component Card({ a }: { a: Map<string, HTMLElement> }) { <p>@{a.length}</p> }",
                 "component Card(Map<string, dom.HTMLElement> a)",
@@ -102,56 +62,6 @@ fn a_typed_value_with_type_arguments_or_with_a_comparison_has_no_error() {
         );
         assert_no_errors(&[(LR, &file)]);
     }
-}
-
-/// `Comparable` is built in, and `Named` the file's own.
-#[test]
-fn a_bound_on_a_functions_type_parameter() {
-    let place = (
-        LR,
-        "interface Named { function string name() }\n§\nfunction void g() { log.info(first([1, 2])) }\n",
-    );
-    let comparable = "function T? first<T>(List<T> l) where T is Comparable";
-    let both = "function T? first<T>(List<T> l) where T is Comparable, T is Named";
-    let rows: Vec<_> = [
-        (
-            "function T? first<T extends Comparable>(List<T> l)",
-            comparable,
-        ),
-        ("function T? first<T: Comparable>(List<T> l)", comparable),
-        (
-            "function first<T extends Comparable>(l: T[]): T | null",
-            comparable,
-        ),
-        (
-            "function T? first<T extends Comparable & Named>(List<T> l)",
-            both,
-        ),
-        (
-            "function first<T extends Comparable & Named>(l: Array<T>): T | null",
-            both,
-        ),
-    ]
-    .iter()
-    .map(|(header, right)| {
-        let body = "{ return l[0] }";
-        (
-            format!("{header} {body}"),
-            *right,
-            format!("{right} {body}"),
-        )
-    })
-    .collect();
-    let rows: Vec<_> = rows
-        .iter()
-        .map(|(written, advice, followed)| Advised {
-            place,
-            written,
-            advice,
-            followed,
-        })
-        .collect();
-    assert_advice_works(&rows);
 }
 
 /// "A record, a union and a component can't" have a `where` (Types → Generics, rule 2).
@@ -190,36 +100,6 @@ fn a_bound_on_the_type_parameter_of_a_record_a_union_or_a_component() {
                 "component Box<A extends Named, B extends Comparable>(List<A> a, List<B> b) { <p>@{a.length}@{b.length}</p> }",
                 "Box<A, B>",
                 "component Box<A, B>(List<A> a, List<B> b) { <p>@{a.length}@{b.length}</p> }",
-            ],
-        ],
-    );
-}
-
-/// The body reads the parameters, so advice without them would leave two unknown names.
-#[test]
-fn a_function_of_another_language_with_parameters() {
-    let place = (LR, "§\nfunction void g() { add(1, 2) }\n");
-    let typed = "function void add(number a, number b)";
-    let right = "function void add(number a, number b) { log.info(a, b) }";
-    assert_works(
-        place,
-        &[
-            [
-                "fn add(a: number, b: number) { log.info(a, b) }",
-                typed,
-                right,
-            ],
-            ["func add(a int, b int) { log.info(a, b) }", typed, right],
-            ["def add(a: int, b: int) { log.info(a, b) }", typed, right],
-            [
-                "def add(a, b) { log.info(a, b) }",
-                "function void add(… a, … b)",
-                right,
-            ],
-            [
-                "fn add(a: number, b: number) -> number { return a }",
-                "function number add(number a, number b)",
-                "function number add(number a, number b) { return a }",
             ],
         ],
     );

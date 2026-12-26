@@ -147,9 +147,9 @@ SOURCE_FILE@0..173
       R_BRACE@171..172 "}"
   NEWLINE@172..173 "\n"
 === DIAGNOSTICS ===
-S104@0..13 "First: number"
-    found: First: number
-    fix: WriteType(number first)
+S104.variable@0..13 "First: number"
+    right: number First
+    safe: "number First"
 S106.lowercase@22..28 "Second"
     kind: AVariable
     right: second
@@ -159,9 +159,9 @@ S152@33..41 "string[]"
 S106.lowercase@64..70 "Fourth"
     kind: AVariable
     right: fourth
-S104@97..110 "Fifth: number"
-    found: Fifth: number
-    fix: WriteType(number fifth)
+S104.variable@97..110 "Fifth: number"
+    right: number Fifth
+    safe: "number Fifth"
 S106.lowercase@121..126 "Sixth"
     kind: AVariable
     right: sixth

@@ -9126,7 +9126,7 @@ error: Laros calls this a `union`, not an `enum`.
        List the choices with a `|` between them, for example: `union Color = Red | Green`.
 ```
 
-The words other languages use, `struct`, `fn`, `func` and `def`, get the same error. **What the advice already writes is no error of its own**, like the return type that `async function load()` lacks. The name in such a declaration counts as declared, so its uses add no errors.
+The words other languages use, `struct`, `fn`, `func` and `def`, get the same error. **What the advice for `fn`, `func` or `def` already says is no error of its own**, like a type that stands behind its name. The name in such a declaration counts as declared, so its uses add no errors.
 
 **A setup statement** is a call into a package, with more calls chained onto it or not, or the setting of a field of a package's object, at a file's top level:
 
@@ -9734,11 +9734,12 @@ error: `Self` only works inside an `interface`.
        Write the name of the type itself.
 ```
 
-**A type and a name written as in another language are one error, the same one wherever a type and a name can stand**: a constant, a local, `mut` and its kin, a loop's item, a parameter, a prop, a field, a case's payload, a lambda's parameter. The error covers all of what's written, and its advice is what works in Laros:
+**A type and a name written as in another language are one error, the same one wherever a type and a name can stand**: a constant, a local, `mut` and its kin, a loop's item, a parameter, a prop, a field, a case's payload, a lambda's parameter. **Several in the same parentheses are one error too**, and so is a function's whole header, like `function add(a: number, b: number): number`. The sentence is always the same, and the quick fix only swaps each type with its name:
 
 | Written | The error says | The advice |
 | --- | --- | --- |
-| `a: string`, `a?: string`, `a: string[]` | The type comes first | `string a`, `string? a`, `List<string> a` |
+| `a: string`, `a?: string`, and Go's `a string` | In Laros, the type comes in front of the name | `string a`, `string? a` |
+| `a` alone, where a type has to stand | `a` doesn't have a type | `string a` |
 | `string[] a`, `string \| null a` | That's how TypeScript writes this type | `List<string> a`, `string? a` |
 | `const string a`, `let a: string` | Laros has no `const` or `let` | `string a`; for `let`, `mut string a` |
 | `int a`, `Array<string> a` | Laros doesn't have that type | `number a`, `List<string> a` |
@@ -9747,7 +9748,7 @@ error: `Self` only works inside an `interface`.
 | `a: "x" \| "y"` | The same | `union Value = X \| Y`, and `Value a` |
 | `a: { name: string }`, `a: [string, number]` | It isn't a type: a record is declared, and has a name | `record Value { string name }` or `record Value { string first; number second }`, and `Value a` |
 | `a: void` | `a` can't have the type `void` | Write the type of the value it holds |
-| `number a: number` | The type is written twice | `number a` |
+| `number a: number` | The type is written twice here, in front of the name and after it | `number a` |
 | `number a := 1`, `a := 1` | Laros has no `:=` | `number a = 1` for a new variable, `a = 1` for one that's there |
 | `newtype Email = string` | A newtype's base type goes in parentheses | `newtype Email(string)` |
 
@@ -29573,7 +29574,7 @@ The parser closes `Failed(` at the `=>`, with one error at the `(`. The walk mak
 
 **A parameter lost to an error keeps its place** in every list: a body's, an inner body's, a union case's and the item tree's. It has no name and its type is missing, so an argument is still compared with the parameter it's for, and one mistake gives one message. It holds the names it takes apart, like the `id` of `{ id }`, and a use of one is no second error.
 
-**What an error already said is on the node itself**, never in a list beside the body, so whoever reads the node sees it. The type of a declaration that stops before its `=`, like the `Hello` of `Hello there`, says so itself, and a name in it that's found nowhere has no error of its own. A value that the declaration's error already writes, like the `undefined` of `number? x: number? = undefined`, whose advice says `null`, is `Missing`.
+**What an error already said is on the node itself**, never in a list beside the body, so whoever reads the node sees it. The type of a declaration that stops before its `=`, like the `Hello` of `Hello there`, says so itself, and a name in it that's found nowhere has no error of its own.
 
 **What becomes a body.** Code also stands outside a declaration's block: in attribute arguments, which name tags and parameters (`@reads(Todos(owner: owner))`), and in defaults. That code is the declaration's **signature body**, made the same way and kept apart, so an edit inside a block never changes it:
 

@@ -46,18 +46,18 @@ pub(crate) use self::config::parse_config_entries;
 pub(crate) use self::dispatch::at_declaration;
 pub(in crate::parser) use self::dispatch::is_declaration_word;
 pub(crate) use self::file::parse_source_file;
-pub(crate) use self::function::parse_function_decl_body;
+pub(crate) use self::function::{parse_function_after, parse_function_decl_body};
+pub(crate) use self::header::Header;
 pub(crate) use self::heritage::bump_types_after_name;
 pub(crate) use self::lists::parse_fields;
 pub(crate) use self::names::{parse_name_def, parse_name_of, parse_name_ref};
 pub use self::no_item::runs_on_a_server;
-pub(crate) use self::params::parse_lambda_param_list;
+pub(crate) use self::params::{parse_lambda_param_list, parse_type_params_before_name};
 pub(crate) use self::react::{class_at, parse_class};
 pub(crate) use self::refused::bump_through_names;
 pub(crate) use self::script_function::{
-    UNTOLD, constant_function_at, end_of_type_params, end_of_where, header_after_name,
-    opens_params_after, params_in_other_language, parse_constant_function,
-    returned_in_other_language, type_params_after, type_shown_by_body,
+    UNTOLD, constant_function_at, end_of_type_params, opens_params_after, parse_constant_function,
+    skip_to,
 };
 pub(crate) use self::setup::skip_with_lines_that_go_on;
 pub(in crate::parser) use self::strings::string_left_open_at;

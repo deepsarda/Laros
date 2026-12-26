@@ -1,13 +1,11 @@
 //! `function` with a character in it that isn't part of the word. "A misspelled keyword that starts
 //! a statement or a declaration … is one compile error too, which names the keyword" (Language
 //! specification → Statements → Statements of other languages), and `functi_on` and `function_` are
-//! as misspelled as `funct1on`: a `_` may stand in a name, so nothing else reports it. "An invisible
-//! character like a non-breaking space" may not (Lexical structure → Source text): it "is a compile
-//! error" of its own, and removing it makes the word whole, so that's the one error.
+//! as misspelled as `funct1on`: a `_` may stand in a name, so nothing else reports it.
 
-use laros_diagnostics::messages::{S038, S189};
+use laros_diagnostics::messages::S189;
 
-use crate::{Diag, Entry, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// Places a function is declared in, each with `§` where its first word goes.
 const PLACES: [(Entry, &str); 6] = [
@@ -47,12 +45,6 @@ fn misspelled(input: &str, word: &str) -> Diag {
     .not_safe("function")
 }
 
-/// The error at the zero-width space of `input`.
-fn invisible(input: &str) -> Diag {
-    let message = S038::Invisible { code: "U+200B" };
-    diag(message, at(input, "\u{200B}", 0), "\u{200B}").safe("")
-}
-
 /// Asserts that `word` in place of `function` has the errors `expected` gives, in every place and
 /// before every type.
 #[track_caller]
@@ -88,8 +80,21 @@ fn a_letter_a_digit_or_an_underscore_too_many_is_one_error_at_the_word() {
 }
 
 #[test]
-fn an_invisible_character_in_the_word_is_the_one_error() {
-    for word in ["func\u{200B}tion", "f\u{200B}unction", "functio\u{200B}n"] {
-        assert_everywhere(word, |input| vec![invisible(input)]);
-    }
+fn the_tree_of_functions_with_an_underscore_in_their_word() {
+    let input = concat!(
+        "functi_on void a() { b() }\n",
+        "store S {\n",
+        "  function_ string e() { return \"f\" }\n",
+        "  mut number n = 1\n",
+        "}\n",
+    );
+    assert_parse(
+        "functions_with_a_character_too_many_in_their_word",
+        Entry::File,
+        input,
+        &[
+            misspelled(input, "functi_on"),
+            misspelled(input, "function_"),
+        ],
+    );
 }

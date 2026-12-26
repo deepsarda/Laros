@@ -1,0 +1,98 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (96 bytes, trailing-lf) ===
+functi_on void a() { b() }
+store S {
+  function_ string e() { return "f" }
+  mut number n = 1
+}
+=== OUTPUT ===
+SOURCE_FILE@0..96
+  FUNCTION_DECL@0..26
+    KW_FUNCTION@0..9 "functi_on"
+    WHITESPACE@9..10 " "
+    NAME_TYPE@10..14
+      KW_VOID@10..14 "void"
+    WHITESPACE@14..15 " "
+    NAME_DEF@15..16
+      NAME@15..16 "a"
+    PARAM_LIST@16..18
+      L_PAREN@16..17 "("
+      R_PAREN@17..18 ")"
+    WHITESPACE@18..19 " "
+    BLOCK@19..26
+      L_BRACE@19..20 "{"
+      WHITESPACE@20..21 " "
+      EXPR_STMT@21..24
+        CALL_EXPR@21..24
+          PATH_EXPR@21..22
+            NAME@21..22 "b"
+          ARG_LIST@22..24
+            L_PAREN@22..23 "("
+            R_PAREN@23..24 ")"
+      WHITESPACE@24..25 " "
+      R_BRACE@25..26 "}"
+  NEWLINE@26..27 "\n"
+  STORE_DECL@27..95
+    NAME@27..32 "store"
+    WHITESPACE@32..33 " "
+    NAME_DEF@33..34
+      NAME@33..34 "S"
+    WHITESPACE@34..35 " "
+    BLOCK@35..95
+      L_BRACE@35..36 "{"
+      NEWLINE@36..37 "\n"
+      WHITESPACE@37..39 "  "
+      FUNCTION_DECL@39..74
+        KW_FUNCTION@39..48 "function_"
+        WHITESPACE@48..49 " "
+        NAME_TYPE@49..55
+          KW_STRING@49..55 "string"
+        WHITESPACE@55..56 " "
+        NAME_DEF@56..57
+          NAME@56..57 "e"
+        PARAM_LIST@57..59
+          L_PAREN@57..58 "("
+          R_PAREN@58..59 ")"
+        WHITESPACE@59..60 " "
+        BLOCK@60..74
+          L_BRACE@60..61 "{"
+          WHITESPACE@61..62 " "
+          RETURN_STMT@62..72
+            KW_RETURN@62..68 "return"
+            WHITESPACE@68..69 " "
+            STRING_EXPR@69..72
+              STRING_OPEN@69..70 "\""
+              STRING_TEXT@70..71 "f"
+              STRING_CLOSE@71..72 "\""
+          WHITESPACE@72..73 " "
+          R_BRACE@73..74 "}"
+      NEWLINE@74..75 "\n"
+      WHITESPACE@75..77 "  "
+      VALUE_DECL@77..93
+        KW_MUT@77..80 "mut"
+        WHITESPACE@80..81 " "
+        NAME_TYPE@81..87
+          KW_NUMBER@81..87 "number"
+        WHITESPACE@87..88 " "
+        NAME_DEF@88..89
+          NAME@88..89 "n"
+        WHITESPACE@89..90 " "
+        EQ@90..91 "="
+        WHITESPACE@91..92 " "
+        LITERAL_EXPR@92..93
+          NUMBER@92..93 "1"
+      NEWLINE@93..94 "\n"
+      R_BRACE@94..95 "}"
+  NEWLINE@95..96 "\n"
+=== DIAGNOSTICS ===
+S189@0..9 "functi_on"
+    found: functi_on
+    near: function
+    not safe: "function"
+S189@39..48 "function_"
+    found: function_
+    near: function
+    not safe: "function"

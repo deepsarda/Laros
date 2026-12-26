@@ -380,10 +380,38 @@ S101.anything-else: In an `interface`, a function only has a type, a name and it
 S102: `void` means that there's nothing, so `«name»` can't have it as its type
     - If it holds something, write the type of that, for example: `string «name»`.
     - If you don't need it, take it out.
-S103: `«name»` has no «what»
-    - «fix»
-S104: `«found»` is in TypeScript's order: in Laros the type comes first
-    - «fix»
+S103.variable: `«name»` doesn't have a type
+    - Put one in front of the name, for example: `string databaseUrl`. For a key or a password, write `@masked` in front of that, for example: `@masked string stripeKey`.
+S103.server-name: In Laros, the variable `«name»` is called `«ours»`
+    - Write its type and that name, for example: `«line»`. Laros finds `«name»` by itself. The value stays out of this file: set it on your server. On your own computer, put it in a file called `.env`.
+S103.variable-or-parameter: `«name»` doesn't have a type
+    - Put one in front of the name, for example: `string «name»`.
+S103.several: «names» don't have a type
+    - Put one in front of each name, for example: `number «first»`.
+S103.function-and-parameters: `«name»` and what's in its parentheses don't have types yet
+    - Write one in front of each name, for example: `function number add(number a, number b)`. The one in front of `add` is what the function gives back. If that's nothing, write `void`.
+S103.function: `«name»` doesn't say what it gives back
+    - If it gives something back, write the type of that in front of the name, for example: `function string «name»()`.
+    - If it gives nothing back, write `void` there, for example: `function void «name»()`.
+S103.function-with-a-value: `«name»` doesn't say what it gives back
+    - Write the type of that in front of the name, for example: `function string «name»()`.
+S103.function-with-nothing: `«name»` doesn't say what it gives back
+    - That's nothing, so write `void` in front of the name, for example: `function void «name»()`.
+      laros fix writes `void`
+S103.lambda: `«name»` doesn't have a type
+    - Write it in parentheses with its type in front, for example: `(number price) => price * 2`.
+S104.variable: In Laros, the type comes in front of the name
+    - Swap the two, like this: `«right»`.
+      laros fix swaps the two and takes out the `:`, and does the same with the others in the same parentheses
+S104.variable-with-a-longer-type: In Laros, the type comes in front of the name
+    - Swap the two, for example: `List<string> names`.
+      laros fix swaps the two, where the type is also a type in Laros
+S104.function: In Laros, every type comes in front of its name
+    - Move each one there, for example: `function number add(number a, number b)`. The one in front of `add` is what the function gives back.
+      laros fix swaps each type with its name, and nothing else; none where one of them isn't a type in Laros, like `number[]`
+S104.twice: The type is written twice here, in front of the name and after it
+    - Keep the one in front: `«right»`.
+      laros fix takes the second one out
 S106.lowercase: The name of «kind» starts with a lowercase letter
     - Write `«right»` instead. Laros tells by the first letter whether something is a type.
       laros fix writes `«right»` here and wherever the name is used
@@ -505,10 +533,20 @@ S147.return: A `return` in a case needs braces
 S148: There's one `«close»` too many here
     - Take it out.
       laros fix takes it out
-S150: `«found»` isn't a type, and a declaration starts with its type
-    - Write it like `«example»`.
-S151: a value can't be declared with `«word»`
-    - Write `«right»`.
+S151.url: `«word»` always comes with `mut`, because the value can change
+    - Write `«word» mut`, and then the type.
+      laros fix writes `mut`
+S151.derived: `«word»` and `mut` don't go together
+    - To have it worked out by itself whenever something changes, keep `«word»` and take the `mut` out.
+      laros fix takes `mut` out
+    - To change it yourself, keep `mut` and take the `«word»` out.
+S151.source: `«word»` and `mut` don't go together
+    - To follow something outside of your app, like the size of the window, keep `«word»` and take the `mut` out.
+      laros fix takes `mut` out
+    - To change it yourself, make a normal variable, for example: `mut number width = 0`.
+S151.order: `«word»` goes in front of `mut`
+    - Write `«word» mut` instead.
+      laros fix swaps the two
 S152: `«found»` is how TypeScript writes this type
     - «fix»
 S153: `«found»` isn't a type: «why»
@@ -566,8 +604,6 @@ S173.setting-with-a-block: `«name»` is a block, and a block doesn't have a `=`
       laros fix takes out the `=`
 S173.inside-a-value: Changing a variable doesn't give you a value back in Laros
     - Put it on the line above, and use the variable here.
-S174: the type of `«name»` is written twice
-    - «fix»
 S175.fields: An `interface` only holds functions in Laros, and this one has fields
     - Make it a `record`, for example: `record User { string name }`.
 S175.with-functions: An `interface` only holds functions in Laros, so a field can't go in it
@@ -699,9 +735,16 @@ S195.item-without-a-type: Each item of a loop needs a type in front of its name
     - Put it there, for example: `for (string name of names) { … }`.
 S196.function-in-a-variable: A function in Laros starts with the word `function`
     - Write it this way, for example: `function number total(number price) { … }`. The type of what it gives back comes in front of its name.
+S196.function-without-its-word: A function in Laros starts with the word `function`
+    - Write it in front, for example: `function number total(number price) { … }`.
+      laros fix writes `function` in front
 S197.statements-in-braces: These braces make a map, not something to do
     - Write an arrow in front, for example: `() => { open = true }`.
       laros fix writes `() =>` in front of the inner brace
+S198.limit: What `«name»` can be goes behind the parentheses
+    - To allow only the types that have certain functions, write their `interface` there, for example: `function T? largest<T>(List<T> items) where T is Comparable { … }`.
+      laros fix writes it there and takes it out here, where it's only a name
+    - To allow every type, take it out.
 S198.extends: A type in Laros can't build on another one
     - To use the same fields or functions, write them out again. You can also put one record in the other, for example: `record Admin { User user; string role }`.
     - To promise that a type has certain functions, write an `impl`, for example: `impl Shape for Circle { … }`.

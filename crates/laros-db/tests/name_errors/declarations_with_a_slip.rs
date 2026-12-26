@@ -3,10 +3,9 @@
 //! → What stops a flood of follow-on errors), so its uses add no errors (Language specification →
 //! Declarations → Scope, the table of types and names written as in another language).
 
-use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
-    NoteId,
-    messages::{S174, S175, S178, S204},
+    messages::{S104, S175, S178, S204},
+    words::Place::Between,
 };
 
 use crate::{Expected, assert_errors, assert_undeclared, error, of_word, unknown_or_text};
@@ -36,11 +35,10 @@ fn slips() -> [Slip; 6] {
         slip(
             "limit",
             "«number limit: number» = 3\n",
-            error(S174 {
-                name: "limit",
-                fix: NoteId::WriteType.with(["number limit = 3"]),
+            error(S104::Twice {
+                right: "number limit",
             })
-            .rewritten_as("number limit"),
+            .without(": number"),
         ),
         slip(
             "limit",

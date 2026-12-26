@@ -32,8 +32,7 @@ impl LowerCtx {
     }
 
     /// The value that `owner`, a declaration, a parameter or a field, gives after its `=`, or
-    /// `None` where it has no `=`. One lost to an error there is `Expr::Missing`, and so is the
-    /// `undefined` of `let x = undefined`, whose declaration's error already writes it as `null`.
+    /// `None` where it has no `=`. One lost to an error there is `Expr::Missing`.
     pub(super) fn lower_value_after_eq(
         &mut self,
         owner: &SyntaxNode,

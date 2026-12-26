@@ -173,44 +173,27 @@ fn colon_equals_where_only_an_equals_sign_can_be_meant_has_a_quick_fix() {
     });
 }
 
-/// `undefined` and `nil` are words of other languages too, and the line still has one error. Where the type
-/// allows `null`, the quick fix writes that in their place. Where it doesn't, there's nothing to write.
+/// `undefined` and `nil` are words of other languages too, and the line still has one error. The quick fix is
+/// the sign's, whether the type allows `null` or not.
 #[test]
-fn colon_equals_before_the_nothing_of_another_language_is_put_right_together_with_it() {
+fn colon_equals_before_the_nothing_of_another_language_is_put_right_first() {
     let file =
         |code: &str| format!("function void go() {{\n  {code}\n  log.info(\"a\", b: label)\n}}\n");
     assert_all(|wrong| {
         for nothing in ["undefined", "nil"] {
-            let (text, marks) = program(&file(&format!("string? label «:=» {nothing}")), "");
-            let (fixed, _) = program(&file("string? label = null"), "");
-            let error = without_fix(row_of(SIGN), ":=", marks[0].clone());
-            let with_fix = Found {
-                fixed: Some(Fixed {
-                    text: fixed.clone(),
-                    safe: true,
-                }),
-                ..error
-            };
-            wrong.check_shown((LR, &text), &[with_fix]);
-            wrong.check_shown((LR, &fixed), &[]);
-
-            let (text, marks) = program(&file(&format!("string label «:=» {nothing}")), "");
-            let error = without_fix(row_of(SIGN), ":=", marks[0].clone());
-            wrong.check_shown((LR, &text), &[error]);
+            for ty in ["string?", "string"] {
+                let (text, marks) = program(&file(&format!("{ty} label «:=» {nothing}")), "");
+                let (fixed, _) = program(&file(&format!("{ty} label = {nothing}")), "");
+                let error = Found {
+                    fixed: Some(Fixed {
+                        text: fixed,
+                        safe: true,
+                    }),
+                    ..without_fix(row_of(SIGN), ":=", marks[0].clone())
+                };
+                wrong.check_shown((LR, &text), &[error]);
+            }
         }
-    });
-}
-
-/// An assignment needs braces as an arm of a `match`, so a `=` alone would leave the next mistake.
-#[test]
-fn colon_equals_in_an_arm_without_braces_has_no_quick_fix() {
-    let file = "function void go() {\n  mut User found = find()\n  match (width) {\n    1 => §\n    _ => save()\n  }\n  log.info(\"a\", b: found)\n}\n";
-    assert_all(|wrong| {
-        check_sign(
-            wrong,
-            &[(LR, file)],
-            (Between, ":=", "found.name «:=» \"Bo\""),
-        );
     });
 }
 

@@ -9,10 +9,11 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S103, S104, S108},
+    messages::{S020, S108},
 };
 use laros_syntax::SyntaxKind;
 
+use crate::type_errors::{no_type, type_behind};
 use crate::{Entry, assert_errors, assert_parse, at, behind, diag};
 
 #[test]
@@ -403,13 +404,10 @@ fn a_nameless_component_written_as_in_react_has_the_errors_of_its_parameters_too
                 behind(input, "component", 1),
                 "",
             ),
-            diag(
-                S104 {
-                    found: "label: string",
-                    fix: NoteId::WriteType.with(["string label"]),
-                },
-                at(input, "label: string", 0),
+            type_behind(
+                at(input, "label: string", 0).start,
                 "label: string",
+                "string label",
             ),
             diag(
                 S020::Name {
@@ -419,15 +417,7 @@ fn a_nameless_component_written_as_in_react_has_the_errors_of_its_parameters_too
                 behind(input, "component", 2),
                 "",
             ),
-            diag(
-                S103 {
-                    name: "name",
-                    what: NoteId::Type,
-                    fix: NoteId::WriteItBeforeTheName.with(["string name"]),
-                },
-                at(input, "name", 0),
-                "name",
-            ),
+            no_type(input, "name", 0),
         ],
     );
 }

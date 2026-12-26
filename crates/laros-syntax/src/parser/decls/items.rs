@@ -41,7 +41,7 @@ pub(super) fn parse_ui_decl(p: &mut Parser<'_>, site: ParamSite) -> SyntaxKind {
     };
     header.part(parse_param_list(p, site, name));
     skip_extra_closes(p);
-    parse_clauses(p, name, false);
+    parse_clauses(p, false);
     header.body(p, Body::Ui(what), Lacks::Brace);
     kind
 }

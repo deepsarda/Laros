@@ -120,10 +120,8 @@ SOURCE_FILE@0..124
 S065.value@11..11 ""
     sign: (
     what: MissingType
-S103@32..36 "step"
+S103.variable-or-parameter@32..36 "step"
     name: step
-    what: Type
-    fix: WriteItBeforeTheName(Duration step)
 S020.leftover@61..62 "3"
     found: Quoted(3)
 S020.leftover@96..97 ","

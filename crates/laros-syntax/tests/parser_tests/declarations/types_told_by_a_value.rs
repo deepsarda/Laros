@@ -3,13 +3,8 @@
 //! specification → Declarations → The order of parts). A guess would send its reader to a second
 //! error. A comparison is a `boolean` whatever it compares, but a sum may be one of texts, and a
 //! product a length of time, so a calculation is a `number` only where every operand is one.
-//!
-//! It's the same for every advice that declares something, so each value here stands in two of them.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S103, S108},
-};
+use laros_diagnostics::{NoteId, messages::S108};
 
 use crate::around::{assert_none, differs};
 use crate::{Entry, diag};
@@ -108,14 +103,6 @@ impl Value {
             "…"
         }
     }
-
-    /// The type before a function's name. A list of anything isn't a type that its `return` tells.
-    fn as_a_result(&self) -> &str {
-        match self.ty {
-            "List<…>" => "…",
-            ty => ty,
-        }
-    }
 }
 
 /// A component's props as React takes them apart, one with a value for when it isn't given.
@@ -141,35 +128,4 @@ fn a_prop_in_braces_is_told_the_type_of_its_value_and_no_guess() {
         }));
     }
     assert_none(&wrong, VALUES.len());
-}
-
-/// A function with no result type is told the one that its `return` tells. One that gives `null` alone tells
-/// none.
-#[test]
-fn a_function_with_no_result_type_is_told_the_type_of_its_value_and_no_guess() {
-    let mut wrong = Vec::new();
-    let file = (Entry::File, "§\nrecord R { string s }\n");
-    let values = VALUES.iter().filter(|value| value.written != "null");
-    for value in values.clone() {
-        let ty = value.as_a_result();
-        let written = format!("function f() {{ return {} }}", value.written);
-        wrong.extend(differs(
-            file,
-            &written,
-            "function number f() { return 1 }",
-            |start| {
-                let name = start + "function ".len();
-                diag(
-                    S103 {
-                        name: "f",
-                        what: NoteId::ReturnType,
-                        fix: NoteId::WriteItBeforeTheName.with([format!("function {ty} f()")]),
-                    },
-                    name..name + 1,
-                    "f",
-                )
-            },
-        ));
-    }
-    assert_none(&wrong, values.count());
 }

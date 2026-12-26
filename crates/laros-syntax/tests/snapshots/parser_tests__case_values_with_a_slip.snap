@@ -52,10 +52,10 @@ SOURCE_FILE@0..109
       PARAM_LIST@63..78
         L_PAREN@63..64 "("
         PARAM@64..77
-          NAME_TYPE@64..70
+          NAME_DEF@64..70
             NAME@64..70 "radius"
           WHITESPACE@70..71 " "
-          ERROR@71..77
+          NAME_TYPE@71..77
             KW_NUMBER@71..77 "number"
         R_PAREN@77..78 ")"
     WHITESPACE@78..79 " "
@@ -83,8 +83,9 @@ SOURCE_FILE@0..109
     R_BRACE@107..108 "}"
   NEWLINE@108..109 "\n"
 === DIAGNOSTICS ===
-S150@21..26 "owner"
-    found: owner
-    example: UserId id
-S095@71..77 "number"
-    name: number
+S020.leftover@21..26 "owner"
+    found: Quoted(owner)
+    not safe: ""
+S104.variable@64..77 "radius number"
+    right: number radius
+    safe: "number radius"

@@ -11,6 +11,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
+use crate::type_errors::{no_type, no_types};
 use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, diag, of_word};
 
 /// The error at `first`, the first token of the body behind the `nth` `params`, where the quick fix writes the
@@ -20,16 +21,9 @@ fn no_arrow(input: &str, params: &str, nth: usize, first: &str) -> Diag {
     diag(S145 {}, start..start + first.len(), first).safe_over(start..start, "=> ")
 }
 
-fn no_type(input: &str, name: &str, nth: usize, example: &str) -> Diag {
-    diag(
-        S103 {
-            name,
-            what: NoteId::Type,
-            fix: NoteId::WriteItBeforeTheName.with([example]),
-        },
-        at(input, name, nth),
-        name,
-    )
+/// The error at the `nth` `name`, a lambda's only parameter, with neither a type nor parentheses.
+fn no_parentheses(input: &str, name: &str, nth: usize) -> Diag {
+    diag(S103::Lambda { name }, at(input, name, nth), name)
 }
 
 #[test]
@@ -125,12 +119,11 @@ fn a_parameter_with_no_type_is_one_error_and_the_lambda_stays() {
         Entry::Body,
         input,
         &[
-            no_type(input, "n", 0, "(string n)"),
-            no_type(input, "a", 0, "string a"),
-            no_type(input, "b", 0, "string b"),
-            no_type(input, "c", 0, "string c"),
+            no_parentheses(input, "n", 0),
+            no_types("`a` and `b`", "a", at(input, "a,\n  b", 0), "a,\n  b"),
+            no_type(input, "c", 0),
             // The first `m` of the text is in `number d`.
-            no_type(input, "m", 1, "(string m)"),
+            no_parentheses(input, "m", 1),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 5);
@@ -195,14 +188,8 @@ fn a_return_type_before_the_arrow_is_one_error_and_the_lambda_stays() {
 #[test]
 fn a_parameter_and_a_return_type_in_typescripts_order_are_one_error() {
     let input = "x = (a: number): number => a\ny = 2\n";
-    let expected = [diag(
-        S104 {
-            found: "a: number",
-            fix: NoteId::WriteType.with(["number a"]),
-        },
-        at(input, "a: number", 0),
-        "a: number",
-    )];
+    let at = at(input, "a: number", 0);
+    let expected = [diag(S104::Variable { right: "number a" }, at, "a: number")];
     assert_parse("lambda_as_in_typescript", Entry::Body, input, &expected);
 }
 

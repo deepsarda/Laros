@@ -303,10 +303,10 @@ fn a_word_beside_a_syntax_error_that_leaves_it_is_an_error_too() {
         )],
         &[
             export_in_a_shared_file().rewritten_with("\n", ""),
-            error(S104 {
-                found: "title: string",
-                fix: NoteId::WriteType.with(["string title"]),
-            }),
+            error(S104::Variable {
+                right: "string title",
+            })
+            .rewritten_as("string title"),
         ],
     );
 }

@@ -5,14 +5,10 @@
 //! write here" (Language specification → Declarations → The order of parts),
 //! that error is the one for both.
 
-use laros_diagnostics::{
-    Arg, Message, NoteId,
-    messages::{S156, S157},
-    words::Place,
-};
+use laros_diagnostics::{Message, messages::S157, words::Place};
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_errors, assert_tree, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, at, diag, of_word};
 
 /// The error at the `import` or at the `expose` in `input`, which only a file's top level holds.
 fn not_in_a_body(input: &str, word: &str) -> Diag {
@@ -21,47 +17,6 @@ fn not_in_a_body(input: &str, word: &str) -> Diag {
         _ => Message::from(S157::Export { word }),
     };
     diag(message, at(input, word, 0), word)
-}
-
-/// The error at `head`, the type and the name of a function written without its `function`.
-fn has_no_function(input: &str, head: &str) -> Diag {
-    diag(
-        S156 {
-            word: format!("{head}(…)"),
-            fix: NoteId::WriteOneLike.with([
-                Arg::from(NoteId::AFunction),
-                Arg::from(format!("function {head}() {{ … }}")),
-            ]),
-        },
-        at(input, head, 0),
-        head,
-    )
-}
-
-#[test]
-fn an_export_above_a_function_without_its_word_is_the_functions_one_error() {
-    for (input, head) in [
-        (
-            "function void f() {\n  expose\n  void g() {}\n}\n",
-            "void g",
-        ),
-        (
-            "function void f() {\n  export <!-- c -->\n  <!-- d -->\n\n  number g() { return 1 }\n}\n",
-            "number g",
-        ),
-        (
-            "function void f() {\n  @allow(longName)\n  expose\n  void g() {}\n}\n",
-            "void g",
-        ),
-        (
-            "store S {\n  @allow(longName) expose\n  void g() {}\n}\n",
-            "void g",
-        ),
-    ] {
-        let expected = [has_no_function(input, head)];
-        let checked = assert_errors(Entry::File, input, &expected);
-        assert_eq!(checked.count(SyntaxKind::NAME_DEF), 2, "{input}");
-    }
 }
 
 #[test]
@@ -99,26 +54,6 @@ fn an_expose_with_nothing_else_wrong_after_it_is_one_error_at_the_word() {
     }
 }
 
-/// "A declaration below an unfinished one is kept whole" (Compiler → 10. The front end → The parser →
-/// Recovery, item 3), with the error it has of its own.
-#[test]
-fn a_refused_word_above_a_refused_declaration_is_an_error_on_each_line() {
-    for (input, word) in [
-        (
-            "function void f() {\n  import\n  void g() {}\n}\n",
-            "import",
-        ),
-        (
-            "function void f() {\n  expose\n  export void g() {}\n}\n",
-            "expose",
-        ),
-    ] {
-        let expected = [not_in_a_body(input, word), has_no_function(input, "void g")];
-        let checked = assert_errors(Entry::File, input, &expected);
-        assert_eq!(checked.count(SyntaxKind::NAME_DEF), 2, "{input}");
-    }
-}
-
 /// On one line it's one item, with one error at its first word.
 #[test]
 fn a_refused_word_before_a_refused_declaration_on_its_line_is_one_error_at_the_word() {
@@ -136,27 +71,4 @@ fn a_refused_word_before_a_refused_declaration_on_its_line_is_one_error_at_the_w
         let checked = assert_errors(Entry::File, input, &expected);
         assert_eq!(checked.count(SyntaxKind::CALL_EXPR), 1, "{input}");
     }
-}
-
-/// `async` is a name but before `function` on its line, and an attribute goes with what's below it.
-#[test]
-fn a_name_or_an_attribute_above_a_function_without_its_word_adds_no_error() {
-    for input in [
-        "function void f() {\n  async\n  void g() {}\n}\n",
-        "function void f() {\n  @allow(longName)\n  void g() {}\n}\n",
-    ] {
-        let expected = [has_no_function(input, "void g")];
-        let checked = assert_errors(Entry::File, input, &expected);
-        assert_eq!(checked.count(SyntaxKind::NAME_DEF), 2, "{input}");
-    }
-}
-
-/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
-#[test]
-fn the_whole_trees_of_exports_above_a_declaration() {
-    assert_tree(
-        "attribute_and_expose_on_a_line_in_a_store_above_a_function_without_its_word",
-        Entry::File,
-        "store S {\n  @allow(longName) expose\n  void g() {}\n}\n",
-    );
 }

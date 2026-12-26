@@ -187,7 +187,7 @@ pub(super) fn parse_returned(p: &mut Parser<'_>, list: StmtList) -> Option<Compl
     let is_value = is_if_with_a_value(p, at) || at_choice_to_return(p);
     p.node_of(|p| {
         if is_value {
-            parse_expr_or_assign_stmt(p, list);
+            parse_expr_or_assign_stmt(p);
         } else {
             parse_stmt(p, list);
         }

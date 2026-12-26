@@ -4,8 +4,7 @@
 //! stays a name in the tree, since "the name in such a declaration counts as declared".
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S022, S156, S157},
+    messages::{S022, S157},
     words::Place,
 };
 use laros_syntax::SyntaxKind;
@@ -207,20 +206,6 @@ fn an_export_before_another_languages_declaration_is_that_words_one_error() {
         let expected = [of_word(word, place, at(input, word, 0))];
         assert_errors(Entry::Body, input, &expected);
     }
-    let input = "expose number f() { a() }\ny = 2\n";
-    let expected = [diag(
-        S156 {
-            word: "number f(…)",
-            fix: NoteId::WriteOneLike.with([
-                Arg::from(NoteId::AFunction),
-                Arg::from("function number f() { … }"),
-            ]),
-        },
-        at(input, "number f", 0),
-        "number f",
-    )];
-    let name = "exposed_function_without_its_word_in_a_body";
-    assert_parse(name, Entry::Body, input, &expected);
 }
 
 #[test]

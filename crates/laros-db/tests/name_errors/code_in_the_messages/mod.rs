@@ -9,7 +9,7 @@
 //!
 //! Name lookup doesn't look into a module, so nothing here shows that `math.floor` is there.
 
-mod classes;
+mod self_as_a_parameter;
 mod settings;
 
 use std::collections::BTreeSet;
@@ -234,22 +234,11 @@ fn assert_code_is_right(rows: &[&[Row]], sentences: &[String]) {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// The first note of the tables of names (API reference → 3.10 JavaScript globals and what replaces
-/// them), and the first one behind them in the catalogue. The parser puts its messages together from
-/// them. A name that's found nowhere has a row in the table of words, and `word_errors` tries out the
-/// code of each.
-const OF_THE_TABLES: (NoteId, NoteId) = (NoteId::UseTime, NoteId::Quoted);
-
+/// What the other names of other languages are told has a row in the table of words, and `word_errors` tries
+/// out the code of each.
 #[test]
-fn every_note_for_a_name_of_another_language_writes_code_that_is_right() {
-    let (first, end) = OF_THE_TABLES;
-    let notes = NoteId::ALL
-        .iter()
-        .filter(|note| (first..end).contains(note))
-        .map(|note| format!("{note:?}"))
-        .filter(|note| !OF_THE_SETTINGS.contains(&note.as_str()));
-    let notes: Vec<String> = notes.collect();
-    assert_code_is_right(&[classes::ROWS], &notes);
+fn the_advice_for_a_self_among_the_parameters_writes_code_that_is_right() {
+    assert_code_is_right(&[self_as_a_parameter::ROWS], &[]);
 }
 
 /// The sentences of the errors about the files with one block, `app.config.lr` and `tokens.lr`.

@@ -149,10 +149,8 @@ SOURCE_FILE@0..150
 === DIAGNOSTICS ===
 S020.name-after-a-type@18..18 ""
     kind: parameter
-S103@40..41 "a"
+S103.variable-or-parameter@40..41 "a"
     name: a
-    what: Type
-    fix: WriteItBeforeTheName(string a)
 S020.bracket@67..67 ""
     missing: =>
     place: Here
