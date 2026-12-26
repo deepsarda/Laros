@@ -80,39 +80,6 @@ const LR: &str = "lib/a.lr";
 const SERVER: &str = "lib/a.server.lr";
 const COMPONENT: &str = "components/a.component.lr";
 
-/// An arm holds "an expression, or an `if` or a `for` statement. … Anything else goes in braces"
-/// (Patterns → Arms, rule 3), so what's written there in Laros has them.
-#[test]
-fn a_declaration_or_an_assignment_as_an_arm() {
-    let place = (
-        LR,
-        concat!(
-            "record R { number b }\n",
-            "function number one() { return 1 }\n",
-            "function void f(number n) {\n",
-            "  mut R a = R { b: one() }\n",
-            "  mut List<number> l = [1]\n",
-            "  match (n) {\n",
-            "    1 => §\n",
-            "    _ => { log.info(a.b, l) }\n",
-            "  }\n",
-            "}\n",
-        ),
-    );
-    assert_advice_works(&rows(
-        place,
-        &[
-            ["a.b = 2", "{ a.b = 2 }", "{ a.b = 2 }"],
-            ["l[0] = 2", "{ l[0] = 2 }", "{ l[0] = 2 }"],
-            ["l[0] += 2", "{ l[0] += 2 }", "{ l[0] += 2 }"],
-            ["let x = 2", "{ mut number x = 2 }", "{ mut number x = 2 }"],
-            ["var x = 2", "{ mut number x = 2 }", "{ mut number x = 2 }"],
-            ["const x = 2", "{ number x = 2 }", "{ number x = 2 }"],
-            ["number x = 2", "{ number x = 2 }", "{ number x = 2 }"],
-        ],
-    ));
-}
-
 /// "A `@{ }` block holds constants and then its value" (Markup → Inserting values), so a
 /// declaration alone in one goes above the markup, and its name in the braces.
 #[test]

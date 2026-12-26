@@ -49,17 +49,23 @@ fn a_thin_arrow_of_a_lambda_is_one_error_wherever_a_lambda_stands() {
     });
 }
 
-/// Beside a value, `->` reads a member, and behind parameters it's a lambda's.
+/// Between two names that it touches, `->` reads a member, and that error tells of the lambda too. Behind
+/// parameters it's a lambda's.
 #[test]
 fn each_thin_arrow_has_the_error_of_what_it_means() {
     let file = "function void go() {\n  §\n}\n";
     let (text, marks) = program(
         file,
-        "log.info(\"a\", b: user«->»name)\n  log.info(\"a\", b: counts.map((number n) «->» n))",
+        concat!(
+            "log.info(\"a\", b: user«->»name)\n",
+            "  counts.map(n«->»n + 1)\n",
+            "  log.info(\"a\", b: counts.map((number n) «->» n))",
+        ),
     );
     let expected = [
         error_of_row(row_of((Between, "->", "")), "->", &text, marks[0].clone()),
-        error_of_row(row_of((Lambda, "->", "")), "->", &text, marks[1].clone()),
+        error_of_row(row_of((Between, "->", "")), "->", &text, marks[1].clone()),
+        error_of_row(row_of((Lambda, "->", "")), "->", &text, marks[2].clone()),
     ];
     assert_eq!(shown_in(&[(LR, &text)]), expected, "{text}");
 }
@@ -69,14 +75,17 @@ fn each_thin_arrow_has_the_error_of_what_it_means() {
 #[test]
 fn a_thin_arrow_behind_a_parameter_with_no_type_is_found_beside_the_missing_type() {
     let file = "function void go() {\n  counts.map(§)\n  save()\n}\n";
-    for code in ["«n» «->» n + 1", "«n»«->»n + 1", "(«n») «->» n + 1"] {
+    for (code, typed) in [
+        ("«n» «->» n + 1", "(string n)"),
+        ("(«n») «->» n + 1", "string n"),
+    ] {
         let (text, marks) = program(file, code);
         let no_type = Found {
             code: Code::S103,
             range: Some(marks[0].clone()),
             said: [
                 String::from("`n` has no type"),
-                String::from("Write it before the name, like `(string n) => …`."),
+                format!("Write it before the name, like `{typed}`."),
             ],
             fixed: None,
         };
