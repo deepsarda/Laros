@@ -1,25 +1,52 @@
 name: CI
 
+# Commits go in without a full run on the developer's machine, so each push gets one here.
 on:
   push:
-    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+# A run that has started finishes. Of the pushes that wait behind it, only the newest gets a run.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
-  INSTA_UPDATE: no
+  INSTA_UPDATE: "no"
 
 jobs:
-  check:
-    name: Format, Clippy, Tests & Xtask (${{ matrix.os }})
+  lint:
+    name: Format, Clippy & Xtask
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run Clippy
+        if: always()
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Check the generated tree code
+        if: always()
+        run: cargo xtask codegen --check
+      - name: Check the table of contents
+        if: always()
+        run: cargo xtask toc --check
+      - name: Check the citations
+        if: always()
+        run: cargo xtask citations --check
+
+  test:
+    name: Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -31,31 +58,36 @@ jobs:
           - os: windows-latest
             build: plain
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.build }}
+      - name: Run all tests (strict snapshots)
+        run: cargo test ${{ matrix.config }} --workspace --no-fail-fast
 
-      - name: Check formatting
-        run: cargo fmt --all -- --check
-
-      - name: Run Clippy
-        run: cargo clippy ${{ matrix.config }} --workspace --all-targets -- -D warnings
-
-      - name: Run workspace test suite (strict snapshots)
-        run: cargo test ${{ matrix.config }} --workspace
-
-      - name: Run xtask repository checks
-        shell: bash
+  random-programs:
+    name: 50,000 random correct programs
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LAROS_FUZZ_CASES: 12500
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: light
+      - name: Build the random tests
+        run: cargo test --config .cargo/full-check.toml --workspace --test random_inputs --no-run
+      # The seeds come from the commit, so each one tries new programs and a failure can be repeated.
+      - name: Read them without an error
         run: |
-          cargo xtask codegen --check
-          cargo xtask toc --check
-          cargo xtask citations --check
+          failed=0; runs=()
+          for part in 0 8 16 24; do
+            LAROS_FUZZ_SEED="0x${GITHUB_SHA:$part:8}" cargo test --config .cargo/full-check.toml --workspace \
+              --test random_inputs text_written_from_the_specs_grammar_parses_with_no_error &
+            runs+=($!)
+          done
+          for run in "${runs[@]}"; do wait "$run" || failed=1; done
+          exit "$failed"
