@@ -1,7 +1,9 @@
 //! A key in `[ ]` with a `:` behind it, `{ ["a"]: 1 }`, is right, since `MapEntry = Expression ":" Expression`
 //! (Language specification → Expressions → Literals) and a list is an expression.
 
-use crate::{Entry, check};
+use laros_diagnostics::messages::S173;
+
+use crate::{Entry, assert_errors, at, check, diag};
 
 const PLACES: [(Entry, &str); 4] = [
     (Entry::Body, "Map<string, number> m = §\nz = 1\n"),
@@ -24,5 +26,18 @@ fn a_maps_keys_before_a_colon_have_no_error() {
             let input = place.replace('§', map);
             assert_eq!(check(entry, &input).diags, [], "{input}");
         }
+    }
+}
+
+#[test]
+fn an_equals_sign_behind_a_maps_key_is_one_error_whose_quick_fix_writes_a_colon() {
+    for (map, sign) in [
+        ("{ [\"a\"] = 1 }", "="),
+        ("{ \"a\" = 1, b: 2 }", "="),
+        ("{ \"a\" := 1 }", ":="),
+    ] {
+        let input = format!("return {map}\n");
+        let expected = diag(S173::Key {}, at(&input, sign, 0), sign).safe(":");
+        assert_errors(Entry::Body, &input, &[expected]);
     }
 }

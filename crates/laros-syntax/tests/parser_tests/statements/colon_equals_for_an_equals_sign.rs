@@ -33,6 +33,9 @@ fn the_trees_of_a_colon_equals_that_gives_a_value() {
         "app.title := \"x\"\n",
         "config {\n",
         "  name := \"x\"\n",
+        "  auth := {\n",
+        "    login: \"/login\"\n",
+        "  }\n",
         "  port: 1\n",
         "}\n",
         "record R { string s }\n",
@@ -44,6 +47,12 @@ fn the_trees_of_a_colon_equals_that_gives_a_value() {
         &[
             no_colon_equals(at(input, ":=", 0).start),
             setting_with_equals(at(input, ":=", 1).start),
+            diag(
+                S173::SettingWithABlock { name: "auth" },
+                at(input, ":=", 2),
+                ":=",
+            )
+            .safe(""),
         ],
     );
 }

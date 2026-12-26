@@ -2,7 +2,7 @@
 //! the line above, and a test of its variable" (Language specification → Expressions). It's one
 //! error, from the declaration to the end of its value, and what the condition decides still reads.
 
-use laros_diagnostics::messages::S176;
+use laros_diagnostics::messages::{S173, S176};
 use laros_diagnostics::words::Place::Between;
 
 use crate::around::{assert_none, differs};
@@ -133,4 +133,37 @@ fn a_condition_that_only_holds_names_like_those_is_no_error() {
         "z = 1\n",
     );
     assert_parse("conditions_of_names", Entry::Body, input, &[]);
+}
+
+/// Rust's, whose block stands behind the value. What the pattern names is declared.
+#[test]
+fn the_trees_of_if_let_and_while_let() {
+    let input = concat!(
+        "if let Some(user) = find(1) {\n",
+        "  greet(user)\n",
+        "} else {\n",
+        "  b()\n",
+        "}\n",
+        "while let line = next() {\n",
+        "  log(line)\n",
+        "}\n",
+        "z = 1\n",
+    );
+    assert_parse(
+        "if_let_and_while_let",
+        Entry::Body,
+        input,
+        &[
+            diag(S176::IfLet {}, at(input, "if let", 0), "if let"),
+            diag(S176::WhileLet {}, at(input, "while let", 0), "while let"),
+        ],
+    );
+}
+
+/// No type ends in `??`, so what stands before it is a value, and the `=` was meant to compare.
+#[test]
+fn an_equals_sign_behind_two_question_marks_in_a_condition_is_no_declaration() {
+    let input = "if (a ?? b = c) { d() }\nz = 1\n";
+    let expected = diag(S173::Test {}, at(input, "=", 0), "=").not_safe("==");
+    assert_errors(Entry::Body, input, &[expected]);
 }

@@ -28,3 +28,21 @@ fn an_assignment_where_one_can_stand_is_no_error() {
         &[],
     );
 }
+
+/// A value ends with its line, also that of an `assert`, so what stands below is a statement of its own.
+#[test]
+fn an_assignment_below_a_whole_value_is_a_statement_of_its_own() {
+    let input = concat!(
+        "test \"a\" {\n",
+        "  assert e\n",
+        "  x = 1\n",
+        "  assert (e)\n",
+        "  x = 1\n",
+        "  assert a && (b)\n",
+        "  x = 1\n",
+        "  y = a && (b)\n",
+        "  x = 1\n",
+        "}\n",
+    );
+    assert_parse("assignments_below_whole_values", Entry::File, input, &[]);
+}

@@ -1,0 +1,123 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (107 bytes, trailing-lf) ===
+if let Some(user) = find(1) {
+  greet(user)
+} else {
+  b()
+}
+while let line = next() {
+  log(line)
+}
+z = 1
+=== OUTPUT ===
+SOURCE_FILE@0..107
+  IF_STMT@0..60
+    KW_IF@0..2 "if"
+    WHITESPACE@2..3 " "
+    CONDITION@3..27
+      ERROR@3..27
+        NAME@3..6 "let"
+        WHITESPACE@6..7 " "
+        NAME@7..11 "Some"
+        L_PAREN@11..12 "("
+        NAME_DEF@12..16
+          NAME@12..16 "user"
+        R_PAREN@16..17 ")"
+        WHITESPACE@17..18 " "
+        EQ@18..19 "="
+        WHITESPACE@19..20 " "
+        CALL_EXPR@20..27
+          PATH_EXPR@20..24
+            NAME@20..24 "find"
+          ARG_LIST@24..27
+            L_PAREN@24..25 "("
+            ARG@25..26
+              LITERAL_EXPR@25..26
+                NUMBER@25..26 "1"
+            R_PAREN@26..27 ")"
+    WHITESPACE@27..28 " "
+    BLOCK@28..45
+      L_BRACE@28..29 "{"
+      NEWLINE@29..30 "\n"
+      WHITESPACE@30..32 "  "
+      EXPR_STMT@32..43
+        CALL_EXPR@32..43
+          PATH_EXPR@32..37
+            NAME@32..37 "greet"
+          ARG_LIST@37..43
+            L_PAREN@37..38 "("
+            ARG@38..42
+              PATH_EXPR@38..42
+                NAME@38..42 "user"
+            R_PAREN@42..43 ")"
+      NEWLINE@43..44 "\n"
+      R_BRACE@44..45 "}"
+    WHITESPACE@45..46 " "
+    ELSE_BRANCH@46..60
+      KW_ELSE@46..50 "else"
+      WHITESPACE@50..51 " "
+      BLOCK@51..60
+        L_BRACE@51..52 "{"
+        NEWLINE@52..53 "\n"
+        WHITESPACE@53..55 "  "
+        EXPR_STMT@55..58
+          CALL_EXPR@55..58
+            PATH_EXPR@55..56
+              NAME@55..56 "b"
+            ARG_LIST@56..58
+              L_PAREN@56..57 "("
+              R_PAREN@57..58 ")"
+        NEWLINE@58..59 "\n"
+        R_BRACE@59..60 "}"
+  NEWLINE@60..61 "\n"
+  WHILE_STMT@61..100
+    KW_WHILE@61..66 "while"
+    WHITESPACE@66..67 " "
+    CONDITION@67..84
+      ERROR@67..84
+        NAME@67..70 "let"
+        WHITESPACE@70..71 " "
+        NAME_DEF@71..75
+          NAME@71..75 "line"
+        WHITESPACE@75..76 " "
+        EQ@76..77 "="
+        WHITESPACE@77..78 " "
+        CALL_EXPR@78..84
+          PATH_EXPR@78..82
+            NAME@78..82 "next"
+          ARG_LIST@82..84
+            L_PAREN@82..83 "("
+            R_PAREN@83..84 ")"
+    WHITESPACE@84..85 " "
+    BLOCK@85..100
+      L_BRACE@85..86 "{"
+      NEWLINE@86..87 "\n"
+      WHITESPACE@87..89 "  "
+      EXPR_STMT@89..98
+        CALL_EXPR@89..98
+          PATH_EXPR@89..92
+            NAME@89..92 "log"
+          ARG_LIST@92..98
+            L_PAREN@92..93 "("
+            ARG@93..97
+              PATH_EXPR@93..97
+                NAME@93..97 "line"
+            R_PAREN@97..98 ")"
+      NEWLINE@98..99 "\n"
+      R_BRACE@99..100 "}"
+  NEWLINE@100..101 "\n"
+  ASSIGN_STMT@101..106
+    PATH_EXPR@101..102
+      NAME@101..102 "z"
+    WHITESPACE@102..103 " "
+    EQ@103..104 "="
+    WHITESPACE@104..105 " "
+    LITERAL_EXPR@105..106
+      NUMBER@105..106 "1"
+  NEWLINE@106..107 "\n"
+=== DIAGNOSTICS ===
+S176.if-let@0..6 "if let"
+S176.while-let@61..70 "while let"

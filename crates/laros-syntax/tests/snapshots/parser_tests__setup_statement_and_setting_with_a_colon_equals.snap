@@ -2,15 +2,18 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (74 bytes, trailing-lf) ===
+=== SOURCE (110 bytes, trailing-lf) ===
 app.title := "x"
 config {
   name := "x"
+  auth := {
+    login: "/login"
+  }
   port: 1
 }
 record R { string s }
 === OUTPUT ===
-SOURCE_FILE@0..74
+SOURCE_FILE@0..110
   SETUP_STMT@0..16
     FIELD_EXPR@0..9
       PATH_EXPR@0..3
@@ -27,7 +30,7 @@ SOURCE_FILE@0..74
       STRING_TEXT@14..15 "x"
       STRING_CLOSE@15..16 "\""
   NEWLINE@16..17 "\n"
-  CONFIG_DECL@17..51
+  CONFIG_DECL@17..87
     NAME@17..23 "config"
     WHITESPACE@23..24 " "
     L_BRACE@24..25 "{"
@@ -48,36 +51,66 @@ SOURCE_FILE@0..74
         STRING_CLOSE@38..39 "\""
     NEWLINE@39..40 "\n"
     WHITESPACE@40..42 "  "
-    CONFIG_ENTRY@42..49
+    CONFIG_ENTRY@42..75
       CONFIG_KEY@42..46
         NAME_REF@42..46
-          NAME@42..46 "port"
-      COLON@46..47 ":"
-      WHITESPACE@47..48 " "
-      LITERAL_EXPR@48..49
-        NUMBER@48..49 "1"
-    NEWLINE@49..50 "\n"
-    R_BRACE@50..51 "}"
-  NEWLINE@51..52 "\n"
-  RECORD_DECL@52..73
-    NAME@52..58 "record"
-    WHITESPACE@58..59 " "
-    NAME_DEF@59..60
-      NAME@59..60 "R"
-    WHITESPACE@60..61 " "
-    L_BRACE@61..62 "{"
-    WHITESPACE@62..63 " "
-    FIELD_DECL@63..71
-      NAME_TYPE@63..69
-        KW_STRING@63..69 "string"
-      WHITESPACE@69..70 " "
-      NAME_DEF@70..71
-        NAME@70..71 "s"
-    WHITESPACE@71..72 " "
-    R_BRACE@72..73 "}"
-  NEWLINE@73..74 "\n"
+          NAME@42..46 "auth"
+      WHITESPACE@46..47 " "
+      ERROR@47..49
+        COLON@47..48 ":"
+        EQ@48..49 "="
+      WHITESPACE@49..50 " "
+      L_BRACE@50..51 "{"
+      NEWLINE@51..52 "\n"
+      WHITESPACE@52..56 "    "
+      CONFIG_ENTRY@56..71
+        CONFIG_KEY@56..61
+          NAME_REF@56..61
+            NAME@56..61 "login"
+        COLON@61..62 ":"
+        WHITESPACE@62..63 " "
+        STRING_EXPR@63..71
+          STRING_OPEN@63..64 "\""
+          STRING_TEXT@64..70 "/login"
+          STRING_CLOSE@70..71 "\""
+      NEWLINE@71..72 "\n"
+      WHITESPACE@72..74 "  "
+      R_BRACE@74..75 "}"
+    NEWLINE@75..76 "\n"
+    WHITESPACE@76..78 "  "
+    CONFIG_ENTRY@78..85
+      CONFIG_KEY@78..82
+        NAME_REF@78..82
+          NAME@78..82 "port"
+      COLON@82..83 ":"
+      WHITESPACE@83..84 " "
+      LITERAL_EXPR@84..85
+        NUMBER@84..85 "1"
+    NEWLINE@85..86 "\n"
+    R_BRACE@86..87 "}"
+  NEWLINE@87..88 "\n"
+  RECORD_DECL@88..109
+    NAME@88..94 "record"
+    WHITESPACE@94..95 " "
+    NAME_DEF@95..96
+      NAME@95..96 "R"
+    WHITESPACE@96..97 " "
+    L_BRACE@97..98 "{"
+    WHITESPACE@98..99 " "
+    FIELD_DECL@99..107
+      NAME_TYPE@99..105
+        KW_STRING@99..105 "string"
+      WHITESPACE@105..106 " "
+      NAME_DEF@106..107
+        NAME@106..107 "s"
+    WHITESPACE@107..108 " "
+    R_BRACE@108..109 "}"
+  NEWLINE@109..110 "\n"
 === DIAGNOSTICS ===
 between: :=@10..12 ":="
     safe: "="
 S173.setting@33..35 ":="
     safe: ":"
+S173.setting-with-a-block@47..49 ":="
+    name: auth
+    safe: ""
