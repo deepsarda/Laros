@@ -4,11 +4,11 @@
 //! Declarations → Scope, the table of types and names written as in another language).
 
 use laros_diagnostics::{
-    messages::{S104, S175, S178, S204},
+    messages::{S101, S104, S175, S178, S204},
     words::Place::Between,
 };
 
-use crate::{Expected, assert_errors, assert_undeclared, error, of_word, unknown_or_text};
+use crate::{Expected, assert_errors, assert_undeclared, error, no_type, of_word, unknown_or_text};
 
 /// The name a mistake's declaration has, the declaration with its marks, and its one error.
 struct Slip {
@@ -106,5 +106,21 @@ fn an_interface_of_fields_is_declared_for_the_types_that_name_it() {
             ),
         )],
         &[error(S175::Fields {}), unknown_or_text("wrong1")],
+    );
+}
+
+/// An `interface` says nothing of its functions but what they take and give, so the whole attribute goes, and the
+/// names in it with it.
+#[test]
+fn a_name_in_an_attribute_that_an_interfaces_function_cant_have_is_no_second_error() {
+    assert_errors(
+        &[(
+            "lib/a.lr",
+            "interface Named {\n  «@reads(Nope)» function string name(«Ghost» a)\n}\n",
+        )],
+        &[
+            error(S101::AnythingElse {}).rewritten_with(" ", ""),
+            no_type("Ghost"),
+        ],
     );
 }

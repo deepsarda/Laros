@@ -4,9 +4,10 @@
 //! structure → Source text). So neither a comment nor a line ending is ever part of a CSS token,
 //! wherever it touches one.
 
+use laros_diagnostics::messages::S022;
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
-use crate::{Checked, Entry, assert_parse, check};
+use crate::{Checked, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// A component whose `style` block holds `css`.
 fn component_with(css: &str) -> String {
@@ -74,6 +75,27 @@ fn a_comment_that_touches_css_is_a_comment_and_the_css_reads_as_with_a_blank_the
             let (with_a_blank, _) = css_and_comments(&css.replace('§', " "));
             assert_eq!(tokens, with_a_blank, "{input:?}");
         }
+    }
+}
+
+/// A `-->` with no `<!--` is an error, and still a comment: the CSS around it reads as if it weren't there.
+#[test]
+fn a_comment_close_too_many_in_a_style_block_is_one_error_and_no_css() {
+    let (close, open) = ("-->", "<!--");
+    for css in [
+        "p { margin: 0§ auto; }",
+        "p { margin: 0 auto; § }",
+        "p { margin: 0 auto; } §",
+        "<!-- a -->§ p { margin: 0 auto; }",
+    ] {
+        let input = component_with(&css.replace('§', close));
+        let nth = css.matches(close).count();
+        let error = diag(S022 { close, open }, at(&input, close, nth), close).not_safe("");
+        let checked = assert_errors(Entry::File, &input, &[error]);
+        let mut found = tokens_of_style(&checked.root());
+        found.retain(|(kind, _)| !kind.is_trivia());
+        let (with_a_blank, _) = css_and_comments(&css.replace('§', " "));
+        assert_eq!(found, with_a_blank, "{input:?}");
     }
 }
 

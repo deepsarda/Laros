@@ -7,8 +7,8 @@
 
 use laros_base::{FilePath, ItemKey, ItemKind, ItemName, Name, TextRange};
 use laros_diagnostics::{
-    Anchor, Arg, BodyNode, BodyPart, BodyRef, CommandKind, Diagnostic, ImportPart, ItemPart,
-    LineMap, Link, Locate, MessageLine, ShownCode, Source, merge,
+    Anchor, Arg, BodyNode, BodyPart, BodyRef, Code, CommandKind, Diagnostic, ImportPart, ItemPart,
+    LineMap, Link, Locate, MessageLine, PlacedDiagnostic, PlacedLink, ShownCode, Source, merge,
     messages::{F007, F010, F034},
     place_all, render_terminal,
 };
@@ -193,12 +193,17 @@ fn graph_errors_from_two_starts_or_to_two_ends_stay_apart() {
     assert_eq!(merge(&list), list);
 }
 
-/// A project of one file, whose every anchor names the same bytes of it.
+/// A project of one file, whose every anchor names the same byte of it.
 struct OneFile(&'static str);
 
+impl OneFile {
+    const RANGE: std::ops::Range<u32> = 15..16;
+}
+
 impl Source for OneFile {
-    fn quote(&self, _anchor: &Anchor, _line: MessageLine) -> Option<ShownCode> {
-        None
+    fn quote(&self, _anchor: &Anchor, line: MessageLine) -> Option<ShownCode> {
+        let range = Self::RANGE.start as usize..Self::RANGE.end as usize;
+        Some(ShownCode::of(&self.0[range], line))
     }
 
     fn place(&self, _anchor: &Anchor) -> Option<String> {
@@ -220,7 +225,8 @@ impl Locate for OneFile {
     }
 
     fn body_range(&self, _body: &BodyRef, _node: BodyNode) -> Option<TextRange> {
-        Some(TextRange::new(16.into(), 17.into()))
+        let range = Self::RANGE;
+        Some(TextRange::new(range.start.into(), range.end.into()))
     }
 
     fn line_map(&self, _file: &FilePath) -> Option<LineMap> {
@@ -246,7 +252,7 @@ fn placing_a_list_merges_by_anchor_and_not_by_where_an_anchor_prints() {
         concat!(
             "error[F007]: There's nothing called `x` here (lib/a.lr:1).\n",
             "           1 | number a = 1 + x\n",
-            "             |                 ^\n",
+            "             |                ^\n",
             "               and 2 more\n",
             "             - To use a variable, make it on a line above, for example: `number x = 0`.\n",
             "             - To get it from outside, write it in the parentheses of the function or the component,\n",
@@ -255,7 +261,7 @@ fn placing_a_list_merges_by_anchor_and_not_by_where_an_anchor_prints() {
             "               `import { x } from \"~/lib/words\"`.\n",
             "error[F007]: There's nothing called `x` here (lib/a.lr:1).\n",
             "           1 | number a = 1 + x\n",
-            "             |                 ^\n",
+            "             |                ^\n",
             "             - To use a variable, make it on a line above, for example: `number x = 0`.\n",
             "             - To get it from outside, write it in the parentheses of the function or the component,\n",
             "               for example: `(number x)`.\n",
@@ -265,4 +271,57 @@ fn placing_a_list_merges_by_anchor_and_not_by_where_an_anchor_prints() {
             "Read more: laros explain F007\n",
         )
     );
+}
+
+/// Errors at one place stand in the order of their codes, and those of one code in the order of their
+/// messages, whichever was found first.
+#[test]
+fn errors_at_one_place_stand_by_code_and_then_by_message() {
+    let source = OneFile("number a = 1 + x\n");
+    let place = || expr(BodyPart::Block, 0);
+    let (a, b) = (undeclared(place(), "a"), undeclared(place(), "b"));
+    let later_code = Diagnostic::new(
+        F034::Unknown {
+            name: Name::new("a"),
+        },
+        place(),
+    );
+    for found in [
+        [&a, &b, &later_code],
+        [&b, &later_code, &a],
+        [&later_code, &b, &a],
+    ] {
+        let placed = place_all(&found.map(Clone::clone), &source, CommandKind::Check);
+        let shown: Vec<(Code, &str)> = placed
+            .iter()
+            .map(|one| (one.code, one.message.as_str()))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                (Code::F007, "There's nothing called `a` here"),
+                (Code::F007, "There's nothing called `b` here"),
+                (Code::F034, "There's no type called `a` here"),
+            ]
+        );
+    }
+}
+
+/// Each line of a chain has the code it's about, what it says of it, and where that code starts.
+#[test]
+fn a_chains_links_are_placed_with_their_code_their_note_and_their_place() {
+    let source = OneFile("number a = 1 + x\n");
+    let error = no_theme(expr(BodyPart::Block, 4), expr(BodyPart::Block, 1), "/");
+    let placed = place_all(&[error], &source, CommandKind::Check);
+    let [PlacedDiagnostic { chain, .. }] = &placed[..] else {
+        panic!("one error: {placed:?}");
+    };
+    let link = |note: &str| PlacedLink {
+        text: String::from("x"),
+        note: String::from(note),
+        file: fp("lib/a.lr"),
+        line: 1,
+        column: 16,
+    };
+    assert_eq!(*chain, [link("rendered on /"), link("uses Theme")]);
 }

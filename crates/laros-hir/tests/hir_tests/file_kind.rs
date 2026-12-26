@@ -366,6 +366,17 @@ fn db_holds_only_database_files_and_their_tests() {
             shown(with_an_ending("todos.component.lr"), Some("db/todos.lr")),
         ),
         (
+            "db/my-orders.component.lr",
+            FileKind::Component,
+            shown(
+                F052::Ending {
+                    file: "my-orders.component.lr",
+                    right: "myOrders.lr",
+                },
+                Some("db/myOrders.lr"),
+            ),
+        ),
+        (
             "db/page.lr",
             FileKind::Page,
             shown(F052::WholeName { file: "page.lr" }, None),

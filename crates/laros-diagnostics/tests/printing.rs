@@ -127,6 +127,18 @@ fn a_non_breaking_space_in_quoted_code_is_named_by_code_point() {
     );
 }
 
+/// Code can be as long as its file. An error quotes 100 characters of it, and its help, whose code people copy,
+/// has room for 300. A `…` says that there was more, so there's none where all of it stands there.
+#[test]
+fn code_with_one_character_more_than_a_line_has_room_for_ends_in_an_ellipsis() {
+    for (line, most) in [(MessageLine::First, 100), (MessageLine::Fix, 300)] {
+        let fits = "é".repeat(most);
+        let print = |text: &str| Arg::Text(text.to_owned().into()).print(&NoSource, line);
+        assert_eq!(print(&fits), fits);
+        assert_eq!(print(&format!("{fits}é")), format!("{fits}…"));
+    }
+}
+
 /// A place is text from the project too: a folder named with a tab prints it by code point.
 #[test]
 fn invisible_characters_in_a_place_are_named_by_code_point() {

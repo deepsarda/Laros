@@ -4,6 +4,7 @@
 //! on both sides of the point, no zero before the first, and no unit after a hex or a binary one.
 
 use laros_diagnostics::messages::S119;
+use laros_syntax::SyntaxKind;
 
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
@@ -93,6 +94,16 @@ fn the_tree_of_the_correct_values_of_tokens() {
         "}\n",
     );
     assert_parse("correct_values_of_tokens", Entry::File, input, &[]);
+}
+
+/// A token's value is one line of CSS, so a string over several lines is none.
+#[test]
+fn a_string_over_several_lines_is_no_tokens_value_and_is_one_error() {
+    let long = "\"\"\"\n      0 1px\n      2px black\n      \"\"\"";
+    let input = format!("tokens {{\n  shadow {{\n    small: {long}\n    next: 8px\n  }}\n}}\n");
+    let error = diag(S119 {}, at(&input, long, 0), long);
+    let checked = assert_errors(Entry::File, &input, &[error]);
+    assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 2);
 }
 
 /// A digit stands on both sides of the point, no zero before the first, and no space before the unit.

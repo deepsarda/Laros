@@ -10,8 +10,9 @@ use std::ops::Range;
 use laros_base::{Idx, Name};
 use laros_diagnostics::Code;
 use laros_hir::{
-    Body, BodyOwner, CallArg, EnvEntry, Expr, HeadEntry, Item, Literal, MatchArm, MatchArmBody,
-    NumberBits, Pat, Path, Signature, Stmt, lower_body, lower_item_tree, lower_signature_body,
+    BlockRole, Body, BodyOwner, CallArg, EnvEntry, Expr, HeadEntry, Item, Literal, MatchArm,
+    MatchArmBody, NumberBits, Pat, Path, Signature, Stmt, lower_body, lower_item_tree,
+    lower_signature_body,
 };
 use laros_syntax::parse_file;
 
@@ -254,6 +255,16 @@ fn an_unclosed_case_pattern_is_one_error_at_its_paren_and_lowers_with_a_missing_
         ]
     );
     assert_eq!(errors, [(Code::S021, at(src, "(", 2))]);
+}
+
+/// A block's value is its last statement, and what an error leaves behind that is none.
+#[test]
+fn a_statement_above_a_stray_bracket_is_still_the_value_of_its_block() {
+    let src = "function number f(boolean a) {\n  if (a) { 1 } else { 2 }\n  )\n}\n";
+    let (_, body, errors) = lower_first("lib/a.lr", src);
+    assert_eq!(errors, [(Code::S022, at(src, ")", 2))]);
+    let roles: Vec<BlockRole> = body.blocks.iter().map(|(_, block)| block.role).collect();
+    assert_eq!(roles, [BlockRole::Value; 3]);
 }
 
 /// A value lost after its `=` is `Missing` at its place, and a declaration with no `=` has none, so

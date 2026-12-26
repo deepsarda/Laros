@@ -268,3 +268,21 @@ fn a_routes_file_shares_its_page_or_its_layout_with_test_files_alone() {
         assert_shares_nothing(path, more, ORDINARY_FILE, kind);
     }
 }
+
+/// Of two declarations with one name, the first has it, so whether the name is shared goes by that one.
+#[test]
+fn a_name_declared_twice_is_shared_or_private_as_its_first_declaration_is() {
+    let path = "lib/notes.server.lr";
+    let exports = |text: &str| compute_file_exports(FileKind::Server, &tree(path, text));
+    let declarations = [
+        "export function void note() { }\n",
+        "function void note() { }\n",
+        "string note = \"x\"\n",
+    ];
+    for first in declarations {
+        for second in declarations {
+            let both = [first, second].concat();
+            assert_eq!(exports(&both), exports(first), "{both}");
+        }
+    }
+}

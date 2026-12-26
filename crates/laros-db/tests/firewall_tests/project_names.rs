@@ -219,12 +219,14 @@ fn add_then_remove(
     );
 }
 
-/// A stylesheet, a component, a route, any other file, and a collection's own Markdown.
+/// A stylesheet, a component, a route, any other file, one whose name starts like the folder's, and a
+/// collection's own Markdown.
 #[test]
 fn a_file_outside_db_that_declares_no_collection_never_runs_the_projects_modules() {
     for (path, text) in [
         ("styles/site.css", "body { color: red; }\n"),
         ("lib/sum.lr", "function number sum() { return 2 }\n"),
+        ("db-sum.lr", "function number sum() { return 2 }\n"),
         (
             "components/card.component.lr",
             "component Card() { <p>a</p> }\n",

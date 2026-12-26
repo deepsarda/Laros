@@ -32,11 +32,15 @@ fn scope_of(imports: &str, others: &[&str]) -> (ItemTree, FileScope, Vec<Diagnos
     (tree, scope, errors)
 }
 
-/// The spec's three rows that give something, each ending with the kind of its row.
+/// The spec's three rows that give something, each ending with the kind of its row. Cameras write theirs in
+/// capitals.
 #[test]
 fn an_asset_of_every_ending_is_imported_as_its_kind() {
     let rows: [(AssetKind, &[&str]); 3] = [
-        (AssetKind::Image, &["png", "jpg", "jpeg", "webp", "gif"]),
+        (
+            AssetKind::Image,
+            &["png", "jpg", "jpeg", "webp", "gif", "JPG"],
+        ),
         (AssetKind::Svg, &["svg"]),
         (
             AssetKind::MediaOrBinary,

@@ -148,7 +148,7 @@ fn two_different_ones_side_by_side_are_two_errors() {
 /// may have a carriage return in front.
 #[test]
 fn where_text_stands_and_at_an_ordinary_lines_end_none_is_an_error() {
-    let text = "\u{A0}\u{200B}\u{3000}\u{2060}";
+    let text = "\u{A0}\u{200B}\u{3000}\u{2060}\u{FEFF}";
     for (mode, input) in [
         (Mode::Code, format!("a <!-- {text} --> b")),
         (Mode::Code, String::from("a\r\nb\r\n")),

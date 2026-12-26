@@ -6,7 +6,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S013, S020, S021, S067, S095, S171, S181},
+    messages::{S007, S013, S020, S021, S067, S095, S160, S171, S181},
 };
 
 use super::names_in_other_files::assert_shown;
@@ -229,6 +229,14 @@ fn an_import_without_its_names_silences_every_unknown_name_of_the_file() {
     for (import, expected) in [
         ("import { «if» } from \"./b\"", keyword("if")),
         ("import {«» 5 } from \"./b\"", no_name_after("{")),
+        ("import {«» } from \"./b\"", no_name_after("{")),
+        (
+            "import { \"$t\"«» } from \"some-package\"",
+            error(S020::Word {
+                word: "as",
+                place: NoteId::AfterThisText,
+            }),
+        ),
         ("import«» from \"./b\"", no_name_after("import")),
         ("import { A as«» } from \"./b\"", no_name_after("as")),
         ("import * as «5» from \"./b\"", digit("5")),
@@ -255,6 +263,19 @@ fn an_import_that_keeps_its_names_silences_nothing() {
             unknown("nope", None),
         ],
     );
+    // An error in the path is its only one.
+    for (import, expected) in [
+        (
+            "import { A } from «\"»./b",
+            error(S007::MissingQuote {})
+                .inserting("\"", "\nfunction")
+                .that_some_mean(),
+        ),
+        ("import { A } from \"./«@{b}»\"", error(S160::Path {})),
+    ] {
+        let src = format!("{import}\nfunction void f(A a) {{ «nope» }}\n");
+        assert_errors_in("lib/a.lr", &src, &[expected, unknown("nope", None)]);
+    }
     // JavaScript's import of a default and of names: the ones it writes are what's lost.
     assert_errors_in(
         "lib/a.lr",

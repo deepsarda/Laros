@@ -119,6 +119,14 @@ fn an_env_name_written_twice_is_the_first_entrys() {
     );
 }
 
+/// So is a function that a database file declares twice.
+#[test]
+fn a_database_function_declared_twice_is_the_first_one() {
+    let twice = [READ_ALL, READ_ALL].concat();
+    let first = database("db/todos.lr", "todos", "all");
+    assert_eq!(modules(&[("db/todos.lr", &twice)]), only_databases([first]));
+}
+
 /// The extension's own letter case is the file's to fix, by a rename, so `db.todos` names
 /// `db/todos.LR` exactly, until a `db/todos.lr` stands beside it.
 #[test]

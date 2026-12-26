@@ -126,6 +126,35 @@ fn a_stray_comment_close_ends_no_other_comment() {
     );
 }
 
+/// A `style` block has the same comments, so the `-->` isn't CSS there either, not even right behind a value.
+#[test]
+fn a_stray_comment_close_in_css_is_the_same_error_and_no_css() {
+    let css = |text| tok(SyntaxKind::CSS_TEXT, text, false);
+    let items = [
+        css("p"),
+        space(),
+        tok(SyntaxKind::CSS_L_BRACE, "{", false),
+        space(),
+        css("margin:"),
+        space(),
+        css("0"),
+        comment("-->"),
+        space(),
+        css("auto;"),
+        space(),
+        tok(SyntaxKind::CSS_R_BRACE, "}", false),
+        space(),
+        comment("-->"),
+    ];
+    let input: String = items.iter().map(|item| item.text).collect();
+    let (found, errors) = lex_all_in_mode(Mode::Css, &input);
+    assert_eq!(found, items);
+    assert_eq!(
+        lex_diags(&input, &errors),
+        [closes_nothing(&input, 0), closes_nothing(&input, 1)]
+    );
+}
+
 /// What a comment of JavaScript's holds is no comment of its own.
 #[test]
 fn a_comment_mark_inside_a_javascript_comment_opens_and_closes_nothing_behind_it() {
