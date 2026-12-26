@@ -92,7 +92,20 @@ RemoveLine: Remove this line
 ImportItFrom: Import it: import { «0» } from "«1»"
 ImportItAs: Import it under another name: import { «0» as … } from "«1»"
 WriteOwnName: Write «0»: the file imports it by that name
+CalledHere: This file imports the one in `«0»` as `«1»`, so write `«1»` here.
 ImportFromFile: To use the one in `«0»`, import it at the top: `import { «1» } from "«2»"`.
+ImportUnderAnotherName: To use the one in `«0»`, import it under another name, since this file has a `«1»` of its own: `import { «1» as «3» } from "«2»"`. Then write `«3»` here.
+OrRenameYours: Or rename the other `«0»` in this file, and import it as it is: `import { «0» } from "«1»"`.
+WriteThroughDb: To use the one in `«0»`, write `«1»`.
+ExportItThere: To use the one in `«0»`, write `export` in front of it there, and import it here.
+ExposeToEveryone: To use the one in `«0»`, write `@public expose` in front of it there, and import it here. Then everyone on the internet can call it.
+ExposeToSome: If only some people may call it, write `requires` instead of `@public`, for example: `expose function void «0»() requires Viewer { … }`. That lets in everyone who's signed in.
+OrMoveOffTheServer: If it doesn't need the server, move it to a file of its own, for example `«0»`, and import it in both places.
+CallItOnTheServer: To use the one in `«0»`, call `«1»` in a function of your own, in a file that ends in `.server.lr`, and import that function here. If everyone may call it, write `@public expose` in front of it. If only people who are signed in may, write `expose` there, and `requires Viewer` behind its parentheses.
+MoveToOwnFile: To use the one in `«0»`, move it to a file of its own, for example `«1»`, and import it in both places. This file can't use it where it is now.
+TestItThere: To test the one in `«0»`, put the `test` in that file. This file can't use it.
+SpelledOtherwise: The one in `«0»` is called `«1»`. Write it the same way, and import it at the top: `import { «1» } from "«2»"`.
+MoveTheImplTo: Move the `impl` to `«0»`.
 OneMoreFileHasOne: 1 more file has one.
 MoreFilesHaveOne: «0» more files have one.
 WriteType: Write `«0»`.

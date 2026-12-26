@@ -1,6 +1,6 @@
-//! Where another file has the name and an import of it would be wrong advice: the name means something here
-//! already, or that file's can't be imported or can't stand there. Then the error is what it is without that
-//! file, and a correct program has none.
+//! Where another file has the name and says nothing about the one here: that one means something already, or the
+//! other can't stand there, or is there for its own file alone. Then the error is what it is without that file,
+//! and a correct program has none.
 
 use super::Missing::{Name, Type};
 use super::{PAGE, PART, Row, SERVER, SHOP, assert_shown};
@@ -69,98 +69,50 @@ fn assert_says_nothing_of_the_file(rows: &[Row<'_>]) {
     }
 }
 
+/// "A private value of a `db/` file, and what a test's file declares, are left out". A cookie and a metric
+/// belong in a server file, which shares neither.
 #[test]
-fn a_name_that_its_file_keeps_is_not_told_as_one_to_import() {
+fn what_is_there_for_its_own_file_alone_is_not_told() {
     let total = "function number total() { return 1 }\n";
-    let use_total = ("lib/a.lr", "function number f() { return «total»() }\n");
-    let part = (PART, "component Basket() { <p>@{«total»()}</p> }\n");
+    let use_total = "function number f() { return «total»() }\n";
+    let use_limit = "function number f() { return «limit» }\n";
+    let server = "lib/a.server.lr";
     assert_says_nothing_of_the_file(&[
         (
             Name,
             "total",
-            (SERVER, total),
-            ("lib/a.server.lr", use_total.1),
+            ("lib/shop.test.lr", total),
+            ("lib/a.lr", use_total),
         ),
-        (Name, "total", (SERVER, total), part),
-        (Name, "total", ("lib/shop.client.lr", total), part),
-        (Name, "total", ("lib/shop.worker.lr", total), part),
         (
             Name,
             "total",
-            (
-                PAGE,
-                "page Home() { <p>a</p> }\nfunction number total() { return 1 }\n",
-            ),
-            part,
+            ("lib/shop.test.lr", total),
+            ("lib/a.test.lr", use_total),
         ),
-        (Name, "total", ("lib/shop.test.lr", total), use_total),
-        // A cookie and a metric belong in a server file, which shares neither.
+        (
+            Name,
+            "limit",
+            ("db/shop.lr", "number limit = 5\n"),
+            (server, use_limit),
+        ),
+        (
+            Name,
+            "limit",
+            ("db/shop.lr", "number limit = 5\n"),
+            ("db/a.lr", use_limit),
+        ),
         (
             Name,
             "lastShop",
             (SERVER, "cookie string lastShop\n"),
-            (
-                "lib/a.server.lr",
-                "function void f() { log.info(«lastShop».value) }\n",
-            ),
+            (server, "function void f() { log.info(«lastShop».value) }\n"),
         ),
         (
             Name,
             "signups",
             (SERVER, "metric Counter signups\n"),
-            (
-                "lib/a.server.lr",
-                "function void f() { «signups».add(1) }\n",
-            ),
-        ),
-        // Reached as `db.shop.total`, by server code alone.
-        (
-            Name,
-            "total",
-            ("db/shop.lr", total),
-            ("lib/a.server.lr", use_total.1),
-        ),
-        (Name, "total", ("db/shop.lr", total), part),
-        (
-            Name,
-            "total",
-            ("db/shop.lr", total),
-            ("db/a.lr", use_total.1),
-        ),
-    ]);
-}
-
-/// "Its `export`ed functions, from anywhere: only server code may call them."
-#[test]
-fn a_function_that_only_server_code_calls_is_not_told_to_the_browsers() {
-    let exported = (SERVER, "export function number total() { return 1 }\n");
-    assert_says_nothing_of_the_file(&[
-        (
-            Name,
-            "total",
-            exported,
-            (PART, "component Basket() { <p>@{«total»()}</p> }\n"),
-        ),
-        (
-            Name,
-            "total",
-            exported,
-            (PAGE, "page Home() { <p>@{«total»()}</p> }\n"),
-        ),
-        (
-            Name,
-            "total",
-            exported,
-            (
-                "lib/a.client.lr",
-                "export function number f() { return «total»() }\n",
-            ),
-        ),
-        (
-            Name,
-            "total",
-            exported,
-            ("lib/a.store.lr", "store S { mut number n = «total»() }\n"),
+            (server, "function void f() { «signups».add(1) }\n"),
         ),
     ]);
 }
@@ -168,7 +120,7 @@ fn a_function_that_only_server_code_calls_is_not_told_to_the_browsers() {
 /// "It holds database calls only": besides its packages, a file of `db/` may use "other `db/` functions, Node
 /// modules, `log` and `env`". So it calls no server function, whichever word shares that one.
 #[test]
-fn a_server_function_is_not_told_to_a_database_file() {
+fn a_function_of_the_server_or_the_browser_is_not_told_to_a_database_file() {
     let used = ("db/a.lr", "function number f() { return «total»() }\n");
     let shared =
         ["expose", "export"].map(|word| format!("{word} function number total() {{ return 1 }}\n"));
@@ -176,6 +128,9 @@ fn a_server_function_is_not_told_to_a_database_file() {
         for path in [SERVER, "routes/shop/route.server.lr"] {
             assert_says_nothing_of_the_file(&[(Name, "total", (path, shared), used)]);
         }
+    }
+    for path in ["lib/shop.client.lr", "lib/shop.worker.lr"] {
+        assert_says_nothing_of_the_file(&[(Name, "total", (path, &shared[1]), used)]);
     }
 }
 
@@ -201,26 +156,28 @@ fn a_page_or_a_layout_is_told_to_tests_alone() {
     ]);
 }
 
+/// One that can't stand there, or whose right spelling a body of this file has: the import of that would lead to
+/// the next error.
 #[test]
-fn a_name_in_another_letter_case_is_not_told_as_one_to_import() {
+fn a_name_in_another_letter_case_that_cannot_stand_there_is_not_told() {
     let user = "function number f() { return «cart»() }\n";
-    for other in [
-        "function number carT() { return 1 }\n",
-        "record Cart { string id }\n",
-    ] {
-        let shown = [Name.plain("cart")];
-        let files = [(SHOP, other), ("lib/a.lr", user)];
-        let of_the_user = crate::compare(&[files[1]], &shown).0;
-        let (db, _) = super::project(&files);
-        let found = super::shown_in(&db, &files);
-        let found: Vec<_> = found
-            .into_iter()
-            .filter(|(path, ..)| path == "lib/a.lr")
-            .collect();
-        assert_eq!(found, of_the_user, "{other}");
-    }
-    let of_type = ("lib/a.lr", "function void f(«Cart» c) { log.info(c) }\n");
-    assert_says_nothing_of_the_file(&[(Type, "Cart", CART, of_type)]);
+    let taken = format!("function number g(number carT) {{ return carT }}\n{user}");
+    let of_type = "function void f(«Cart» c) { log.info(c) }\n";
+    assert_says_nothing_of_the_file(&[
+        (
+            Name,
+            "cart",
+            (SHOP, "record Cart { string id }\n"),
+            ("lib/a.lr", user),
+        ),
+        (
+            Name,
+            "cart",
+            (SHOP, "function number carT() { return 1 }\n"),
+            ("lib/a.lr", &taken),
+        ),
+        (Type, "Cart", CART, ("lib/a.lr", of_type)),
+    ]);
 }
 
 #[test]
@@ -341,86 +298,4 @@ fn a_mock_is_told_no_function_that_cannot_be_mocked() {
             test,
         ),
     ]);
-}
-
-/// Server code can't call what runs in the browser.
-#[test]
-fn a_function_of_a_client_or_a_worker_file_is_not_told_to_server_code() {
-    let total = "export function number total() { return 1 }\n";
-    let used = "function number f() { return «total»() }\n";
-    for file in ["lib/shop.client.lr", "lib/shop.worker.lr"] {
-        for server in ["lib/a.server.lr", "db/a.lr", "routes/route.server.lr"] {
-            assert_says_nothing_of_the_file(&[(Name, "total", (file, total), (server, used))]);
-        }
-    }
-}
-
-/// "An `impl` block must be in the file that declares its type", so an import of that type mends nothing.
-#[test]
-fn the_type_of_an_impl_is_not_told_as_one_to_import() {
-    let of_its_own = "impl «Cart» { function number one() { return 1 } }\n";
-    let of_an_interface = concat!(
-        "interface Priced { function number price() }\n",
-        "impl Priced for «Cart» { function number price() { return 1 } }\n",
-    );
-    for declared in [
-        "record Cart { number n }\n",
-        "newtype Cart(string)\n",
-        "union Cart = Full(number n) | Empty\n",
-    ] {
-        for used in [of_its_own, of_an_interface] {
-            let row = (Type, "Cart", (SHOP, declared), ("lib/a.lr", used));
-            assert_says_nothing_of_the_file(&[row]);
-        }
-    }
-}
-
-/// Its functions move with the `impl`, so they need no import of its type either.
-#[test]
-fn the_type_of_an_impl_is_not_told_in_its_functions_either() {
-    let shop = (SHOP, "union Cart = Full(number n) | Empty\n");
-    let used = concat!(
-        "impl «Cart» {\n",
-        "  function «Cart» or(\n",
-        "    «Cart» other,\n",
-        "  ) {\n",
-        "    «Cart» one = other\n",
-        "    log.info(one)\n",
-        "    return «Cart».Full(1)\n",
-        "  }\n",
-        "}\n",
-    );
-    let (of_type, of_value) = (Type.plain("Cart"), Name.plain("Cart"));
-    let mut plain = vec![of_type; 4];
-    plain.push(of_value);
-    assert_shown(&[("lib/a.lr", used)], &plain);
-    assert_shown(&[shop, ("lib/a.lr", used)], &plain);
-}
-
-/// What stands beside the `impl` stays when that moves, and needs the import still.
-#[test]
-fn the_type_of_an_impl_is_told_outside_it() {
-    let shop = (SHOP, "record Cart { number n }\n");
-    let implemented = "impl «Cart» {\n  function number add(«Cart» other) { return other.n }\n}\n";
-    let beside = "function number f(«Cart» c) { return c.n }\n";
-    let (plain, told) = (Type.plain("Cart"), Type.shared_by("Cart", &[SHOP]));
-    let below = format!("{implemented}{beside}");
-    assert_shown(
-        &[shop, ("lib/a.lr", &below)],
-        &[plain.clone(), plain.clone(), told.clone()],
-    );
-    let above = format!("{beside}{implemented}");
-    assert_shown(&[shop, ("lib/a.lr", &above)], &[told, plain.clone(), plain]);
-}
-
-/// An import of the name would make the local one "already declared", so whoever follows that advice would
-/// get the next error.
-#[test]
-fn a_name_that_another_body_of_the_file_declares_is_not_told_as_one_to_import() {
-    let used = concat!(
-        "function number f() {\n  number cart = 2\n  return cart\n}\n",
-        "function number g() { return «cart»() }\n",
-        "function number h(number cart) { return cart }\n",
-    );
-    assert_says_nothing_of_the_file(&[(Name, "cart", CART, ("lib/a.lr", used))]);
 }

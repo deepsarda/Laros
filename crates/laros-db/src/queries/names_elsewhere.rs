@@ -10,7 +10,9 @@ use std::sync::Arc;
 
 use laros_base::Name;
 use laros_diagnostics::{Anchor, Code, Diagnostic};
-use laros_hir::{BodyResolution, DeclaredName, DeclaredNames, ImportingFile, with_imports};
+use laros_hir::{
+    BodyResolution, DeclaredName, DeclaredNames, FileOfUse, ImportingFile, told_of_other_files,
+};
 
 use crate::Db;
 use crate::inputs::{ItemId, NameId};
@@ -36,8 +38,8 @@ pub fn files_with_name<'db>(db: &'db dyn Db, name: NameId<'db>) -> Arc<[Declared
 }
 
 /// Every front-end diagnostic of `file`, like [`laros::front_end_diagnostics`]. The ones about a name that's
-/// found nowhere say here which files of the project it can be imported from. With one such file, their edit
-/// writes the import.
+/// found nowhere say here which files of the project have it, and how it's reached there. Where that takes an
+/// import from the only one, their edit writes it.
 ///
 /// It's no query: only what shows errors asks for it, and what it reads is stored.
 #[must_use]
@@ -63,18 +65,18 @@ pub fn diagnostics_in_project(db: &dyn Db, file: LarosFile) -> Vec<Diagnostic> {
         let place = (error.code(), error.anchor.clone());
         by_place.entry(place).or_insert(nth);
     }
-    let names_in_bodies = OnceCell::new();
-    let is_broken = found.iter().any(|error| error.code().is_syntax());
     let (places, text) = (
         laros::file_item_source_map(db, file),
         file.source().text(db),
     );
-    let user = ImportingFile {
+    let importing = ImportingFile {
         path: file.source().path(db),
         tree: &tree,
         places: &places,
         text: &text,
     };
+    let is_broken = found.iter().any(|error| error.code().is_syntax());
+    let names_in_bodies = OnceCell::new();
     for missing in resolutions
         .iter()
         .flat_map(|resolution| &resolution.missing)
@@ -83,12 +85,15 @@ pub fn diagnostics_in_project(db: &dyn Db, file: LarosFile) -> Vec<Diagnostic> {
             continue;
         };
         let declare = files_with_name(db, NameId::new(db, missing.name.clone()));
-        // The import would take the name from a variable elsewhere in the file (`F005`).
-        if let Some(error) = with_imports(&found[nth], missing, user, is_broken, &declare)
-            && !names_in_bodies
-                .get_or_init(|| names_in_bodies_of(db, file))
-                .contains(&missing.name)
-        {
+        if declare.is_empty() {
+            continue;
+        }
+        let user = FileOfUse {
+            importing,
+            is_broken,
+            names_in_bodies: names_in_bodies.get_or_init(|| names_in_bodies_of(db, file)),
+        };
+        if let Some(error) = told_of_other_files(&found[nth], missing, &user, &declare) {
             found[nth] = error;
         }
     }

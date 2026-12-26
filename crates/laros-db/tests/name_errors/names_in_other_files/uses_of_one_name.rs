@@ -1,7 +1,8 @@
-//! One import mends every use of a name, so people see it once: at the first use.
+//! One import mends every use of a name, so people see it once: at the first use. So does any other change that
+//! the error says to make elsewhere.
 
 use super::Missing::{Name, Type};
-use super::{PART, SERVER, SHOP, assert_compiles_with, assert_shown, import_of};
+use super::{PART, SHOP, assert_compiles_with, assert_shown, import_of};
 use crate::{assert_errors, unknown};
 
 const CART: &str = "function number cart() { return 1 }\n";
@@ -37,9 +38,12 @@ fn every_one_of_ten_uses_is_found_with_its_import() {
 
 /// There's no import that mends them all, so each may be another slip.
 #[test]
-fn ten_uses_of_a_name_that_no_file_shares_are_told_each() {
+fn ten_uses_of_a_name_that_no_file_has_to_use_are_told_each() {
     let everywhere = all_marked();
-    for other in [("lib/b.lr", "number other = 1\n"), (SERVER, CART)] {
+    for other in [
+        ("lib/b.lr", "number other = 1\n"),
+        ("lib/shop.test.lr", CART),
+    ] {
         let files = [other, ("lib/a.lr", &everywhere)];
         assert_shown(&files, &vec![unknown("cart", None); 10]);
     }

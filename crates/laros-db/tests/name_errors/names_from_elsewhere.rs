@@ -216,17 +216,14 @@ fn a_member_a_field_or_an_argument_may_have_any_of_the_names() {
 fn a_name_that_another_function_declares_is_still_one_from_elsewhere() {
     let print = not_laros("print");
     assert_errors(
-        &[
-            (
-                PATH,
-                concat!(
-                    "function void one(number print) { log.info(print) }\n",
-                    "function void two() { «print»(1) }\n",
-                    "function void three() { if (true) { number print = 1; log.info(print) }; «print»(1) }\n",
-                ),
+        &[(
+            PATH,
+            concat!(
+                "function void one(number print) { log.info(print) }\n",
+                "function void two() { «print»(1) }\n",
+                "function void three() { if (true) { number print = 1; log.info(print) }; «print»(1) }\n",
             ),
-            ("lib/b.lr", "function void print() { }\n"),
-        ],
+        )],
         &[print.clone(), print],
     );
 }

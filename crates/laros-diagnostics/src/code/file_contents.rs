@@ -36,6 +36,13 @@ macro_rules! file_content_codes {
                 count_in_text: false,
                 explain: "In a `.server.lr`, a `.client.lr` or a `.worker.lr` file, a function is private until you write `export` in front of it. In a server file `expose` lets the browser call it too. No other file has either word: what's in an ordinary file, or in the file of a component or a store, can be imported as it is, server code calls the functions of `db/` as `db.todos.all()`, and nothing imports from a page.",
             }
+            F061 {
+                meaning: "an `impl` for a type of another file, of a package or of Laros",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                explain: "An `impl` stands in the file that declares its type, so a method means the same in every file, and one file tells you everything that a type can do. The types of Laros and of packages aren't declared in a file of yours, so they take none. For those, write a function that takes the value, or wrap the type in a `newtype` and write the `impl` for that.",
+            }
         }
     };
 }

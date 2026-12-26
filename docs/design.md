@@ -8505,11 +8505,12 @@ impl User { ... }                  <!-- allowed: User is declared in this file -
 Each rule has its own error. An `impl` in the wrong file, an `impl` for a built-in type, a name used twice, and an `impl` that leaves out one of its interface's functions:
 
 ```
-error: this impl is for User, which is declared in users.lr.
-       Move the impl there, next to the record.
+error: An `impl` only works in the file of its type, and `User` is in another one.
+       Move the `impl` to `users.lr`.
 
-error: `string` is a built-in type, so it can't get an impl.
-       Wrap it in a newtype, and write the impl for the newtype.
+error: `string` is built into Laros, so it can't have an `impl`.
+       To write a function for it, write a normal one that takes the value, for example: `function string shout(string text) { … }`.
+       To make a type of your own from it, wrap it in a `newtype`, for example: `newtype Email(string)`. That one can have an `impl`.
 
 error: User already has a field called `name`, so a method can't use that name.
        Give the method another name.
@@ -9634,13 +9635,26 @@ error: the default of `start` reads `end`, a field of Slot written after it.
        Move `end` before `start`, or work the value out in a function.
 ```
 
-**Where other files of the project share the name, the error gives the import**, one line for each file. The ones in the nearest folders come first, then the order of the paths. After three it only says how many more there are, and a near name stands below them.
+**Where other files of the project have the name, the error says how to use it**, for most ways with one line for each file. The ones in the nearest folders come first, then the order of the paths. After three it only says how many more there are, and a near name stands below them.
+
+| What the other file has | What the error says to do |
+| --- | --- |
+| One that this file imports already, under another name | Write that name |
+| One that can be imported | Import it. Where a body of this file has the name too, for a variable or a parameter: import it under another one, like `shopCart` for the `cart` of `lib/shop.lr`, or rename the other |
+| A `db/` function, for a server file, another `db/` file, an ordinary file or a test | Write `db.todos.all()?` |
+| A function that's private to its file, and could be used here if it weren't | Write `export` in front of it there |
+| A server file's private function, for code that runs in the browser | Write `@public expose` in front of it there, or `expose` with a `requires`. If it doesn't need the server, move it to a file of its own |
+| A `db/` function, or an `export`ed one of a server file, for code that runs in the browser | Call it in a function of your own in a server file, and import that one |
+| Anything else that's private to its file, or that can't run here | Move it to a file of its own. In a test's file: put the `test` in the file that has it |
+| One whose letters differ only in their case, and that this file doesn't have | Write it the same way, and import it |
+
+The error keeps to the first of these that some file has. From the fourth on, the other file has to change first, or the name isn't the same, so a near name of this file stands above. Where the other file has to change, only the nearest one is named.
 
 - **A file counts only when what it shares can be used there**: a component or a store as a tag in markup, a type as a type, a function or a newtype in a call. An `export`ed function of a server file counts in other server files and in a page's `@shared(paths: …)`. One of a client or a worker file counts everywhere but in server files. In a `db/` file, none of them counts, not even an `expose`d one. A `mock` takes only an `expose`d function.
-- **An assignment gets no import**, since what is imported can't be set. Neither does an `impl`'s own type, in its head or in its functions: an `impl` only works in the file that declares its type.
+- **An assignment gets no import**, since what is imported can't be set. Neither does an `impl`'s own type, in its head or in its functions: the `impl` goes to the file that declares it, as **Types** says, under **Where an impl block goes**.
+- **A private value of a `db/` file, and what a test's file declares, are left out**: they're there for that file. So is a page or a layout, for all but tests.
 - **A word with a message of its own**, like `Error`, gets this one instead where the project has an `Error`.
-- **A file that also declares the name in a body**, for a variable or a parameter, keeps the plain error: with the import, that one would be declared twice.
-- **One import mends every use in the file**, so only the first use shows it.
+- **One change elsewhere mends every use in the file**, like an import or an `export`, so only the first use shows it.
 - **`laros fix` writes the import when only one file has the name**: into the braces of an import from that file, in front of the other names, or else on a line above the first import, or at the very top of a file with none. A file with a syntax error doesn't get one until that's mended, since what it imports isn't sure before.
 
 **A type's name from another language gets an error that says what Laros has for it**, since importing it would never help: `int`, `float`, `Number` and their like are `number`, `bool` and `Boolean` are `boolean`, `str`, `char` and `String` are `string`, `Array<T>`, `ArrayList<T>` and `Vec<T>` are `List<T>`, `Record<K, V>`, `Dict<K, V>`, `Dictionary<K, V>` and `HashMap<K, V>` are `Map<K, V>`, and `HashSet<T>` is `Set<T>`. TypeScript's `Readonly<T>` is `T`, and `Partial<T>`, `Pick<T, …>` and `Omit<T, …>` make a type out of another, which Laros doesn't do: "Make a record with just the fields you need." That's the one error for `Pick<User, "id">` and `Omit<User, "id" | "name">` too, whose field names are no types. **The error marks the name alone**, and `laros fix` swaps it where one type is meant: `Vec<User>` becomes `List<User>`. **A program may well have a type of its own called** `Record`, `Dict`, `Dictionary`, `Vec`, `Option`, `Optional`, `Readonly`, `Partial`, `Pick`, `Omit` or `Dispatch`, or one whose name ends in `EventHandler`. So with no type arguments behind it, such a name is an unknown type like any other, and the error says to import it. `User & Address` is one error too, wherever a type can stand and with the name before it or after it: "Declare a record with the fields it has." **In `app.config.lr` and `tokens.lr`, which hold no types**, advice never says to declare one there. An `env` entry holds text, so it's told: "An environment variable holds text, so write one type that has a text form, like `string`." A union of texts, like `"dev" | "prod"`, is one that `env` can have: "Declare it in another file, like `union Value = Dev | Prod`, import it, and write `Value` here." **The browser's types are in `dom`**: `HTMLDivElement` gets `dom.HTMLDivElement`, and `MouseEvent` gets `dom.MouseEvent`. **React's types**, with `React.` or without it, get `Markup` for `ReactNode`, `ReactElement` and `JSX.Element`, `dom.Event` for `ChangeEvent`, `dom.SubmitEvent` for `FormEvent`, and the event of the same name in `dom` for the others, each without its type argument. For the rest of them, like `React.FC` and `CSSProperties`, the error is "You don't need React's types in Laros", and says what to write for each. For `any`, `unknown` and `object` there's no such name, and the message says so. A type of yours with such a name is found first, as ever:

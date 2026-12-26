@@ -89,7 +89,11 @@ fn the_names_beside_it_are_imported_as_ever() {
                 ),
             ),
         ],
-        &[type_before("A"), type_before("C"), left_out("C")],
+        &[
+            type_before("A"),
+            type_before("C"),
+            Missing::Type.called("C", "See", TYPES.0),
+        ],
     );
 }
 

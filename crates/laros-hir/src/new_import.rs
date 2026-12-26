@@ -1,10 +1,11 @@
 //! The edit that writes a forgotten import, and where it goes (Language specification → Declarations →
 //! Scope, "`laros fix` writes the import").
 
-use laros_base::{FilePath, Name, TextRange, TextSize};
+use laros_base::{FilePath, ImportKey, Name, TextRange, TextSize};
 use laros_diagnostics::{Anchor, Change, ImportPart, Place};
 
-use crate::item_tree::{ImportKind, ItemSourceMap, ItemTree};
+use crate::declared_names::DeclaredName;
+use crate::item_tree::{Import, ImportKind, ImportSpec, ItemSourceMap, ItemTree};
 use crate::scope::{names_laros_file, path_from_root};
 
 /// A file that an import is written into.
@@ -50,21 +51,46 @@ impl ImportingFile<'_> {
         }
     }
 
+    /// What the file calls `declared` where it imports that under another name.
+    pub(crate) fn called_here(&self, declared: &DeclaredName) -> Option<&Name> {
+        self.imports_from(&declared.file)
+            .flat_map(|(_, names)| names)
+            .find(|spec| spec.imported == declared.name && spec.local != declared.name)
+            .map(|spec| &spec.local)
+            .filter(|local| !local.is_missing())
+    }
+
+    /// Whether the file declares or imports `name` at its top level.
+    pub(crate) fn declares(&self, name: &Name) -> bool {
+        let imported = |import: &Import| match &import.kind {
+            ImportKind::Named(names) => names.iter().any(|spec| spec.local == *name),
+            ImportKind::Default(local) | ImportKind::Namespace(local) => local == name,
+            ImportKind::SideEffect => false,
+        };
+        self.tree.items.iter().any(|item| item.name == *name)
+            || self.tree.imports.iter().any(imported)
+    }
+
+    /// The names that the file imports from the Laros file `from`, with their import.
+    fn imports_from(&self, from: &FilePath) -> impl Iterator<Item = (ImportKey, &[ImportSpec])> {
+        let imports = self.tree.imports.iter();
+        let imports = imports.zip(self.tree.import_keys(self.path));
+        imports.filter_map(move |(import, key)| {
+            let ImportKind::Named(names) = &import.kind else {
+                return None;
+            };
+            let path = import.path.as_deref()?;
+            names_laros_file(self.path, path, from).then_some((key, names.as_slice()))
+        })
+    }
+
     /// `name` in front of the names that the file already imports from `from`, laid out as the first one is.
     ///
     /// Behind the last one, a comment there would stand beside the wrong name. In front of the first there's
     /// hardly ever one, and with it, the import gets a line of its own.
     fn beside_other_names(&self, name: &Name, from: &FilePath) -> Option<Change> {
-        let mut imports = self
-            .tree
-            .imports
-            .iter()
-            .zip(self.tree.import_keys(self.path));
-        let (_, import) = imports.find(|(import, _)| {
-            let has_names = matches!(&import.kind, ImportKind::Named(names) if !names.is_empty());
-            let path = import.path.as_deref();
-            has_names && path.is_some_and(|path| names_laros_file(self.path, path, from))
-        })?;
+        let mut imports = self.imports_from(from);
+        let (import, _) = imports.find(|(_, names)| !names.is_empty())?;
         let first = ImportPart::Specifier(0);
         let start = |part| {
             Some(usize::from(

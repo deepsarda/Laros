@@ -171,4 +171,29 @@ messages! {
             help: ["Take it out."],
         }
     }
+    F061 {
+        // Other files of the project have the type `name`: `NoteId::Lines`, with a line for each.
+        InAnotherFile {
+            holes: [name, ways],
+            text: "An `impl` only works in the file of its type, and `«name»` is in another one",
+            help: ["«ways»"],
+        }
+        BuiltIn {
+            holes: [name],
+            text: "`«name»` is built into Laros, so it can't have an `impl`",
+            help: [
+                "To write a function for it, write a normal one that takes the value, for example: `function string shout(string text) { … }`.",
+                "To make a type of your own from it, wrap it in a `newtype`, for example: `newtype Email(string)`. That one can have an `impl`.",
+            ],
+        }
+        // A package's type, one of a file in `bindings/`, or one of the browser's.
+        NotInLaros {
+            holes: [name],
+            text: "`«name»` isn't written in Laros, so it can't have an `impl`",
+            help: [
+                "To write a function for it, write a normal one that takes the value, for example: `function string shout(string text) { … }`.",
+                "To make a type of your own from it, wrap it in a `newtype`, for example: `newtype Email(string)`. That one can have an `impl`.",
+            ],
+        }
+    }
 }

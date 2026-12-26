@@ -39,7 +39,7 @@ use crate::std_lib::StdScope;
 use ctx::ResolveCtx;
 use misspelled_keyword::Leaves;
 
-pub use elsewhere::{MissingName, UsedAs, with_imports};
+pub use elsewhere::{FileOfUse, MissingName, UsedAs, told_of_other_files};
 pub(crate) use kept::kept_bodies;
 pub use model::{BodyResolution, ProjectMember, Resolution, ResolveAnchor};
 pub use nearest::NamesToOffer;

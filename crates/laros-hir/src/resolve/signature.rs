@@ -6,16 +6,19 @@ use std::collections::BTreeMap;
 
 use laros_base::Name;
 use laros_diagnostics::{
-    Arg, BodyPart, BodyRef, NoteId,
-    messages::{F005, F009, F012, G008},
+    Anchor, Arg, BodyPart, BodyRef, Message, NoteId,
+    messages::{F005, F009, F012, F061, G008},
 };
 
 use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin, TypeRef, TypeRefId};
 use crate::file_kind::FileKind;
 use crate::item_tree::{ItemKey, ItemKind};
+use crate::misplaced::takes;
 use crate::scope::{FileScope, ProjectNames};
+use crate::std_lib::{StdId, StdKind};
 
 use super::ctx::ResolveCtx;
+use super::elsewhere::takes_an_impl;
 use super::{BodyResolution, Resolution, ResolveAnchor};
 
 /// Resolves a signature [`Body`] like [`resolve_signature_body_in_project`], leaving what the
@@ -130,11 +133,46 @@ impl ResolveCtx<'_> {
         for &ty in after_fields {
             self.resolve_type_ref(ty);
         }
+        // In the file of the tokens, it's an error that it's there at all (`F057`).
+        if kind == ItemKind::Impl
+            && takes(self.file_kind, kind)
+            && let Some(ty) = types.declared
+        {
+            self.check_impl_is_beside(ty);
+        }
         for &ty in &types.env {
             let errors_before = self.out.diagnostics.len();
             self.resolve_type_ref(ty);
             self.check_text_form(ty, errors_before);
         }
+    }
+
+    /// Reports the type `ty` of an `impl` when it isn't declared in this file (Types → Where an impl block goes,
+    /// rule 1). For one that's found nowhere, [`MissingName`](super::MissingName) looks in the other files.
+    fn check_impl_is_beside(&mut self, ty: TypeRefId) {
+        let TypeRef::Named { path, .. } = &self.body.types[ty] else {
+            return;
+        };
+        let parts: Vec<&str> = path.segments.iter().map(Name::as_str).collect();
+        let name = Arg::from(parts.join("."));
+        let message: Message = match self.out.type_resolutions.get(ty) {
+            Some(Resolution::Item(item))
+                if item.file != self.at.item.file && takes_an_impl(item.kind) =>
+            {
+                let file = Arg::At(Anchor::File(item.file.clone()));
+                let ways = NoteId::Lines.with([NoteId::MoveTheImplTo.with([file])]);
+                F061::InAnotherFile { name, ways }.into()
+            }
+            Some(Resolution::Std(std)) if std.kind() == StdKind::Type => {
+                F061::BuiltIn { name }.into()
+            }
+            // `dom.Event`
+            Some(Resolution::Std(StdId::DOM) | Resolution::External(_)) => {
+                F061::NotInLaros { name }.into()
+            }
+            _ => return,
+        };
+        self.report(message, ResolveAnchor::TypeRef(ty));
     }
 
     /// Reports the built-in type `ty` of a variable of `env` when it has no text form (API reference →

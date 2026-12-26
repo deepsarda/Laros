@@ -224,11 +224,37 @@ macro_rules! file_and_name_notes {
             /// A type the file already imports by name, as `«0»`.
             WriteOwnName => "Write «0»: the file imports it by that name",
 
-            // Where a name that's found nowhere can be imported from, a line of help for each file (Language
-            // specification → Declarations → Scope).
+            // How a name that's found nowhere is reached in another file of the project, the file `«0»`, which has
+            // one. Most have a line of help for each file (Language specification → Declarations → Scope).
 
-            /// The file `«0»` shares the name `«1»`, and `«2»` is its import path.
+            /// It's imported already, as `«1»`.
+            CalledHere => "This file imports the one in `«0»` as `«1»`, so write `«1»` here.",
+            /// It shares the name `«1»`, and `«2»` is its import path.
             ImportFromFile => "To use the one in `«0»`, import it at the top: `import { «1» } from \"«2»\"`.",
+            /// The same, where the importing file has a `«1»` in a body: `«3»` is a free name.
+            ImportUnderAnotherName => "To use the one in `«0»`, import it under another name, since this file has a `«1»` of its own: `import { «1» as «3» } from \"«2»\"`. Then write `«3»` here.",
+            /// Below that, for the name `«0»` and the import path `«1»`.
+            OrRenameYours => "Or rename the other `«0»` in this file, and import it as it is: `import { «0» } from \"«1»\"`.",
+            /// A function of the database, which `«1»` reaches from here.
+            WriteThroughDb => "To use the one in `«0»`, write `«1»`.",
+            /// A function that's private to its file, and that this one can call once it isn't.
+            ExportItThere => "To use the one in `«0»`, write `export` in front of it there, and import it here.",
+            /// A server file's private function, in code of the browser.
+            ExposeToEveryone => "To use the one in `«0»`, write `@public expose` in front of it there, and import it here. Then everyone on the internet can call it.",
+            /// Below that, for the function `«0»`.
+            ExposeToSome => "If only some people may call it, write `requires` instead of `@public`, for example: `expose function void «0»() requires Viewer { … }`. That lets in everyone who's signed in.",
+            /// Below that, with a file it could go to.
+            OrMoveOffTheServer => "If it doesn't need the server, move it to a file of its own, for example `«0»`, and import it in both places.",
+            /// A function that only server code can call, as `«1»`, in code of the browser.
+            CallItOnTheServer => "To use the one in `«0»`, call `«1»` in a function of your own, in a file that ends in `.server.lr`, and import that function here. If everyone may call it, write `@public expose` in front of it. If only people who are signed in may, write `expose` there, and `requires Viewer` behind its parentheses.",
+            /// What no other file, or none like this one, can use where it is, with a file it could go to.
+            MoveToOwnFile => "To use the one in `«0»`, move it to a file of its own, for example `«1»`, and import it in both places. This file can't use it where it is now.",
+            /// The same, in a test's file.
+            TestItThere => "To test the one in `«0»`, put the `test` in that file. This file can't use it.",
+            /// Its name `«1»` differs in its letters' case alone, and `«2»` is the import path.
+            SpelledOtherwise => "The one in `«0»` is called `«1»`. Write it the same way, and import it at the top: `import { «1» } from \"«2»\"`.",
+            /// The type that an `impl` is for.
+            MoveTheImplTo => "Move the `impl` to `«0»`.",
             /// Below those.
             OneMoreFileHasOne => "1 more file has one.",
             /// Below those, how many.

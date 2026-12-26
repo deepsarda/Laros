@@ -407,7 +407,7 @@ F007.near: There's nothing called `«name»` here
 F007.unknown: `«name»` isn't declared
     - Check the spelling, or declare or import it.
 F007.in-other-files: There's nothing called `«name»` here
-    - «imports»
+    - «ways»
 F009: The default of `«name»` uses `«later»`, which comes after it
     - Move `«later»` in front of `«name»`.
 F010: `«name»` is set by calling «function», which reads `«later»`, declared below
@@ -474,7 +474,7 @@ F034.near: There's no type called `«name»` here
 F034.unknown: no type named «name» is declared or imported
     - Check the spelling, or import it: import { «name» } from "…".
 F034.in-other-files: There's no type called `«name»` here
-    - «imports»
+    - «ways»
 F036.near: no module named «name» is imported
     - Check the spelling, or import it: import * as «name» from "…". Did you mean «near»?
 F036.unknown: no module named «name» is imported
@@ -587,6 +587,14 @@ F060.expose-beside-other-code: `expose` only works in a file that ends in `.serv
     - Move the function to a file of its own, for example `«file»`, and import it here.
 F060.expose-something-else: `expose` only works in front of a function
     - Take it out.
+F061.in-another-file: An `impl` only works in the file of its type, and `«name»` is in another one
+    - «ways»
+F061.built-in: `«name»` is built into Laros, so it can't have an `impl`
+    - To write a function for it, write a normal one that takes the value, for example: `function string shout(string text) { … }`.
+    - To make a type of your own from it, wrap it in a `newtype`, for example: `newtype Email(string)`. That one can have an `impl`.
+F061.not-in-laros: `«name»` isn't written in Laros, so it can't have an `impl`
+    - To write a function for it, write a normal one that takes the value, for example: `function string shout(string text) { … }`.
+    - To make a type of your own from it, wrap it in a `newtype`, for example: `newtype Email(string)`. That one can have an `impl`.
 G001.near: `«block»` doesn't have a setting called `«name»`
     - Did you mean `«near»`?
 G001.other-tools-name: `«block»` has no setting `«name»`

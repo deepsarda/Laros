@@ -101,7 +101,7 @@ fn errors(text: &str) -> Vec<(Code, Told)> {
     let shown = laros.flat_map(|file| shown_diagnostics(&db, file));
     shown
         .map(|error| {
-            let names_a_file = error.message.word("imports").is_some();
+            let names_a_file = error.message.word("ways").is_some();
             (
                 error.code(),
                 if names_a_file {

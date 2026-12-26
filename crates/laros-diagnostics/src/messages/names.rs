@@ -22,11 +22,11 @@ messages! {
             text: "`«name»` isn't declared",
             help: ["Check the spelling, or declare or import it."],
         }
-        // Other files of the project share it: `NoteId::Lines`, with a line for each import.
+        // Other files of the project have it: `NoteId::Lines`, with how it's reached there.
         InOtherFiles {
-            holes: [name, imports],
+            holes: [name, ways],
             text: "There's nothing called `«name»` here",
-            help: ["«imports»"],
+            help: ["«ways»"],
         }
     }
     F034 {
@@ -41,9 +41,9 @@ messages! {
             help: ["Check the spelling, or import it: import { «name» } from \"…\"."],
         }
         InOtherFiles {
-            holes: [name, imports],
+            holes: [name, ways],
             text: "There's no type called `«name»` here",
-            help: ["«imports»"],
+            help: ["«ways»"],
         }
     }
     F036 {

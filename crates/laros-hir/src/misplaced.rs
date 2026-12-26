@@ -61,7 +61,7 @@ pub fn misplaced_items(
 /// Whether a file of the kind `file` takes a declaration of the kind `item`: the table of File
 /// kinds. Two have a rule and an error of their own: a setup statement (`F041`), and what stands
 /// beside the block of `app.config.lr` (`S190`), which no tree of such a file holds.
-const fn takes(file: FileKind, item: ItemKind) -> bool {
+pub(crate) const fn takes(file: FileKind, item: ItemKind) -> bool {
     use FileKind as F;
     match item {
         // "A `test` block may stand in any file."
@@ -274,7 +274,7 @@ fn shared_wrongly(file: &FilePath, item: &Item, kind: FileKind) -> Option<Diagno
             (F060::Expose { file }.into(), None)
         }
         Shared::Expose => {
-            let file = own_file(item, SERVER);
+            let file = own_file(name_or_example(item), SERVER);
             (F060::ExposeBesideOtherCode { file }.into(), None)
         }
     };
@@ -338,17 +338,23 @@ fn without_the_word(item: &Item) -> Edit {
 /// The ending of a server file.
 const SERVER: &str = ".server.lr";
 
-/// The file that `item` could be moved to: one of its own, where its kind needs an ending.
+/// The file that `item` could be moved to.
 fn file_for(item: &Item) -> String {
-    match home_of(item.kind()).ending() {
-        Some(ending) => own_file(item, ending),
+    file_to_move_to(item.kind(), name_or_example(item))
+}
+
+/// The file that a declaration of the kind `kind` called `name` could be moved to: one of its own, where its
+/// kind needs an ending.
+pub(crate) fn file_to_move_to(kind: ItemKind, name: &str) -> String {
+    match home_of(kind).ending() {
+        Some(ending) => own_file(name, ending),
         None => "lib/words.lr".to_owned(),
     }
 }
 
-/// The file of `item` alone that ends in `ending`: `todo-item.component.lr` for `TodoItem`.
-fn own_file(item: &Item, ending: &str) -> String {
-    format!("{}{ending}", file_name_for(name_or_example(item)))
+/// The file of `name` alone that ends in `ending`: `todo-item.component.lr` for `TodoItem`.
+fn own_file(name: &str, ending: &str) -> String {
+    format!("{}{ending}", file_name_for(name))
 }
 
 /// What `file`, an ordinary one, is called as a server file: `save.server.lr` for `lib/save.lr`.

@@ -5,7 +5,7 @@
 
 use laros_base::Name;
 use laros_db::{DbLocate, LarosDb, NameId, front_end_diagnostics, shown_diagnostics};
-use laros_diagnostics::{Change, Locate, NoteId, Place, messages::F007};
+use laros_diagnostics::{Arg, Change, Locate, NoteId, Place, messages::F007};
 
 use crate::{
     Keys, REPARSE, SCOPE, Shown, executed_queries, forget_executed_queries, fp, queries, shown,
@@ -128,8 +128,13 @@ fn plain(name: &str) -> String {
 fn shared_by(name: &str, path: &str) -> String {
     let module = path.strip_suffix(".lr").expect("a Laros file");
     let import = NoteId::ImportFromFile.with([path, name, &format!("~/{module}")]);
-    let imports = NoteId::Lines.with([import]);
-    said(Shown::saying(F007::InOtherFiles { name, imports }))
+    reached(name, import)
+}
+
+/// What's said of `name`, which one other file has, with the `way` to use it here.
+fn reached(name: &str, way: Arg) -> String {
+    let ways = NoteId::Lines.with([way]);
+    said(Shown::saying(F007::InOtherFiles { name, ways }))
 }
 
 #[test]
@@ -280,7 +285,8 @@ fn an_exported_function_that_becomes_an_exposed_one_is_told_and_its_importers_st
         "import { total } from \"./shop.server\"\nfunction number f() { return total() }\n";
     let part = "component Part() { <p>@{total()}</p> }\n";
     let mut project = Project::new(&[(SERVER, server), (SECOND, importer), (PART, part)]);
-    assert_eq!(project.told(PART), [plain("total")]);
+    let on_the_server = NoteId::CallItOnTheServer.with([SERVER, "total()"]);
+    assert_eq!(project.told(PART), [reached("total", on_the_server)]);
     assert_eq!(project.told(SECOND), Vec::<String>::new());
     forget_executed_queries(&project.0);
 

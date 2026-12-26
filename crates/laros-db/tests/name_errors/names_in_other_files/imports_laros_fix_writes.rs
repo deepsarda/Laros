@@ -171,7 +171,6 @@ fn the_names_in_the_braces_keep_their_layout_and_their_comments() {
         ("{ total, limit }", "{ cart, total, limit }"),
         ("{ total, limit, }", "{ cart, total, limit, }"),
         ("{ total as sum }", "{ cart, total as sum }"),
-        ("{ cart as mine }", "{ cart, cart as mine }"),
         (
             "{ total <!-- the sum --> }",
             "{ cart, total <!-- the sum --> }",

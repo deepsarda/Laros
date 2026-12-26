@@ -6,7 +6,6 @@ use super::{
     PAGE, PART, Row, SERVER, SHOP, after_an_edit, assert_compiles_as, assert_compiles_with,
     assert_shown, assert_told, import_of, project, shown_in,
 };
-use crate::assert_errors;
 
 #[test]
 fn a_name_that_an_ordinary_file_declares_is_told_with_its_import() {
@@ -268,18 +267,13 @@ fn a_file_that_imports_something_else_from_there_is_told_too() {
         SHOP,
         "function number cart() { return 1 }\nnumber limit = 5\n",
     );
-    for (imports, first) in [
-        ("import { limit } from \"./shop\"\n", "limit }"),
-        ("import { cart as other } from \"~/lib/shop\"\n", "cart as"),
-    ] {
-        let file = format!("{imports}function number f() {{ return «cart»() }}\n");
-        let files = [shop, ("lib/a.lr", &*file)];
-        let told = Name.told_of("cart", &[SHOP]).inserting("cart, ", first);
-        assert_shown(&files, &[told]);
-        assert_compiles_with(&files, &import_of("cart", SHOP));
-        let written = after_an_edit(&files).expect("an edit");
-        assert_compiles_as(&files, &written);
-    }
+    let file = "import { limit } from \"./shop\"\nfunction number f() { return «cart»() }\n";
+    let files = [shop, ("lib/a.lr", file)];
+    let told = Name.told_of("cart", &[SHOP]).inserting("cart, ", "limit }");
+    assert_shown(&files, &[told]);
+    assert_compiles_with(&files, &import_of("cart", SHOP));
+    let written = after_an_edit(&files).expect("an edit");
+    assert_compiles_as(&files, &written);
 }
 
 /// "Its `export`ed functions, from anywhere: only browser code may call them", and a worker's are called by
@@ -371,15 +365,4 @@ fn the_interface_of_an_impl_and_the_types_in_its_methods_are_told_with_their_imp
         let used = format!("{cart}{used}");
         assert_told(&[(SHOP, shop), ("lib/a.lr", &used)], Type, name, &[SHOP]);
     }
-}
-
-/// The two names of one `impl`, both another file's: its interface can be imported, its type can't.
-#[test]
-fn an_impl_that_misses_both_its_names_is_told_the_import_of_its_interface_alone() {
-    let shop = "interface Priced { function number price() }\nrecord Cart { number n }\n";
-    let used = "impl «Priced» for «Cart» { function number price() { return 1 } }\n";
-    assert_errors(
-        &[(SHOP, shop), ("lib/a.lr", used)],
-        &[Type.shared_by("Priced", &[SHOP]), Type.plain("Cart")],
-    );
 }

@@ -18,7 +18,7 @@ const PROPERTY: &str = "an import that's written brings its name in and does no 
 /// The missing name and the edit of the first error of `file` whose edit writes an import.
 fn first_import(db: &LarosDb, file: LarosFile) -> Option<(Arg, Edit)> {
     shown_diagnostics(db, file).into_iter().find_map(|error| {
-        error.message.word("imports")?;
+        error.message.word("ways")?;
         Some((error.message.word("name")?.clone(), error.edit.clone()?))
     })
 }

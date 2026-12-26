@@ -241,6 +241,7 @@ F057  a declaration of a kind that its file doesn't take
 F058  a second page or layout in the file of one
 F059  a file without the page, the layout or the config it's there for
 F060  `export` or `expose` where it isn't needed or doesn't work
+F061  an `impl` for a type of another file, of a package or of Laros
 
 # G — Configuration
 G001  a name in the config that's no setting of its block

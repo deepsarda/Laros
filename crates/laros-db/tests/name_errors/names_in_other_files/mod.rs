@@ -1,11 +1,14 @@
-//! A name that this file doesn't declare or import, and another file of the project shares: the error names
-//! that file and shows the import. Whatever import it shows compiles, once it stands at the file's top. With
-//! one such file, `laros fix` writes it.
+//! A name that this file doesn't declare or import, and another file of the project has: the error names that
+//! file and says how to use it here, mostly with an import. Whoever does what it says has no error left. Where
+//! an import from one file is all it takes, `laros fix` writes it.
 
+mod a_change_in_the_other_file;
+mod an_impl_away_from_its_type;
 mod different_kinds;
 mod imports_laros_fix_writes;
 mod lookalikes;
 mod several_files;
+mod used_with_no_change_there;
 mod uses_of_one_name;
 mod when_laros_fix_writes_no_import;
 mod words_of_other_languages;
@@ -17,7 +20,10 @@ use laros_diagnostics::{
 };
 
 use crate::edits::{as_one_replacement, bytes_of};
-use crate::{Expected, Line, error, fp, line_of, no_type, project, sentences, unknown, unmark};
+use crate::{
+    Expected, Line, assert_no_errors, error, fp, line_of, no_type, project, sentences, unknown,
+    unmark,
+};
 
 /// What the message says about a name of a value or a tag, and of a type.
 #[derive(Debug, Clone, Copy)]
@@ -29,10 +35,10 @@ pub(crate) enum Missing {
 impl Missing {
     /// The error at `name`, whose help is `lines`.
     fn saying(self, name: &str, lines: Vec<Arg>) -> Expected {
-        let imports = NoteId::Lines.with(lines);
+        let ways = NoteId::Lines.with(lines);
         match self {
-            Self::Name => error(F007::InOtherFiles { name, imports }),
-            Self::Type => error(F034::InOtherFiles { name, imports }),
+            Self::Name => error(F007::InOtherFiles { name, ways }),
+            Self::Type => error(F034::InOtherFiles { name, ways }),
         }
     }
 
@@ -53,7 +59,12 @@ impl Missing {
         }
     }
 
-    /// The same where no import is written, however many `files` there are.
+    /// The error at `name`, which this file imports from the one at `path` as `here`.
+    pub(crate) fn called(self, name: &str, here: &str, path: &str) -> Expected {
+        self.saying(name, vec![NoteId::CalledHere.with([path, here])])
+    }
+
+    /// The same as [`Self::shared_by`] where no import is written, however many `files` there are.
     pub(crate) fn told_of(self, name: &str, files: &[&str]) -> Expected {
         let lines = files.iter().map(|file| import_line(name, file)).collect();
         self.saying(name, lines)
@@ -130,6 +141,19 @@ fn assert_compiles_as(files: &[(&str, &str)], text: &str) {
     let files = with_last(files, text);
     let (db, _) = project(&files);
     assert_eq!(shown_in(&db, &files), Vec::<Line>::new(), "{files:?}");
+}
+
+/// Asserts that people see the errors `expected` in the project `files`, and that whoever does what they say
+/// has none left: for each of `mended`, the files that this changes or adds, as they are then.
+#[track_caller]
+fn assert_mended_by(files: &[(&str, &str)], expected: &[Expected], mended: &[&[(&str, &str)]]) {
+    assert_shown(files, expected);
+    for changed in mended {
+        let stays = |path: &str| changed.iter().all(|&(other, _)| other != path);
+        let mut project: Vec<_> = files.iter().filter(|(path, _)| stays(path)).collect();
+        project.extend(*changed);
+        assert_no_errors(&project.into_iter().copied().collect::<Vec<_>>());
+    }
 }
 
 /// `files` with `text` as the last of them.

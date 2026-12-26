@@ -44,7 +44,8 @@ impl Rank {
 ///   One about what the code means, like an unknown name, stands for nothing: not for how that text is
 ///   written, and not for another name in it.
 /// - **One that [repeats](Diagnostic::repeats) another** is shown only where nothing else was found.
-/// - **Of the uses of a name that one import mends,** the first that a line has room for is shown.
+/// - **Of the uses of a name that one change elsewhere mends,** like an import, the first that a line has room
+///   for is shown.
 /// - **Any other one about no text**, like a file's name, is always shown, before the others.
 #[must_use]
 pub fn one_per_line(
@@ -71,7 +72,7 @@ pub fn one_per_line(
     // The text of those that are inside no other: each ends after the one before, and starts no earlier.
     let mut outer: Vec<TextRange> = Vec::new();
     let mut of_line = BTreeMap::new();
-    let mut imports: HashSet<Vec<Arg>> = HashSet::new();
+    let mut mended: HashSet<(Arg, Vec<Arg>)> = HashSet::new();
     for (rank, range, error) in placed {
         let before = outer.partition_point(|text| text.start() <= range.start());
         if before > 0 && is_inside(range, outer[before - 1]) {
@@ -80,17 +81,15 @@ pub fn one_per_line(
         if rank == Rank::Writing {
             outer.push(range);
         }
-        let import = imports_that_mend(&error);
-        if imports.contains(&import) {
+        let mends = what_mends_every_use(&error);
+        if mends.as_ref().is_some_and(|mends| mended.contains(mends)) {
             continue;
         }
         let (line, _) = lines.to_code_point_1based(range.start());
         match of_line.entry(line) {
             Entry::Vacant(line) => {
                 line.insert(error);
-                if !import.is_empty() {
-                    imports.insert(import);
-                }
+                mended.extend(mends);
             }
             Entry::Occupied(mut first) if first.get().yields && is_of_a_name(&error) => {
                 first.insert(error);
@@ -113,13 +112,31 @@ fn is_of_a_name(error: &Diagnostic) -> bool {
     row.is_some_and(|row| matches!(row.row().place, Place::Name | Place::CalledName))
 }
 
-/// The imports that the help of `error` offers for its name. Each mends every use of it in the file.
-fn imports_that_mend(error: &Diagnostic) -> Vec<Arg> {
-    let Some(Arg::Note(NoteId::Lines, help)) = error.message.word("imports") else {
-        return Vec::new();
+/// The name that `error` is about and the changes its help offers for it, where each of them mends every use of
+/// the name in the file, since it's made elsewhere.
+fn what_mends_every_use(error: &Diagnostic) -> Option<(Arg, Vec<Arg>)> {
+    let Some(Arg::Note(NoteId::Lines, help)) = error.message.word("ways") else {
+        return None;
     };
-    let is_import = |line: &&Arg| matches!(line, Arg::Note(NoteId::ImportFromFile, _));
-    help.iter().filter(is_import).cloned().collect()
+    let is_elsewhere = |line: &&Arg| {
+        matches!(
+            line,
+            Arg::Note(
+                NoteId::ImportFromFile
+                    | NoteId::ImportUnderAnotherName
+                    | NoteId::ExportItThere
+                    | NoteId::ExposeToEveryone
+                    | NoteId::CallItOnTheServer
+                    | NoteId::MoveToOwnFile
+                    | NoteId::TestItThere
+                    | NoteId::MoveTheImplTo,
+                _
+            )
+        )
+    };
+    let changes: Vec<Arg> = help.iter().filter(is_elsewhere).cloned().collect();
+    let name = error.message.word("name")?.clone();
+    (!changes.is_empty()).then_some((name, changes))
 }
 
 /// Whether `range` lies in the text of an error, `outer`. What's missing right behind that doesn't.
