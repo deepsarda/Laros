@@ -112,9 +112,10 @@ fn a_condition_without_parentheses_is_one_error_whatever_stands_before_its_block
 
 /// In markup it's the error of the `@if`: "`@if x {`: that's a typo, not text, and the error says what was
 /// meant" (Markup → Modes → Back to code with @, rule 3). Its quick fix leaves a comment where it stands.
+/// A string with an `@` has its case in `markup/headers_that_hold_strings.rs`.
 #[test]
 fn an_if_of_markup_without_parentheses_is_one_error_that_adds_them_around_the_whole_condition() {
-    let on_its_line = |condition: &&str| !condition.contains(['\n', '(']);
+    let on_its_line = |condition: &&str| !condition.contains(['\n', '(', '@']);
     let conditions: Vec<&str> = PLAIN.into_iter().filter(on_its_line).collect();
     let in_markup = HEADERS.iter().filter(|(word, ..)| word.starts_with('@'));
     let mut wrong = Vec::new();
@@ -133,7 +134,7 @@ fn an_if_of_markup_without_parentheses_is_one_error_that_adds_them_around_the_wh
             }
         }
     }
-    assert_eq!(conditions.len(), 8);
+    assert_eq!(conditions.len(), 7);
     assert_none(&wrong, all);
 }
 

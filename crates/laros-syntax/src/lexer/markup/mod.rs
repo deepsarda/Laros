@@ -2,7 +2,6 @@
 
 mod at_keyword;
 mod borrowed;
-mod end_of_piece;
 mod tag;
 
 use laros_diagnostics::{Diagnostic, Edit, messages::S015};
@@ -15,7 +14,7 @@ use crate::lexer::{Lexed, Piece, Src, Token, line_break_at, scan_nested_comment,
 use self::at_keyword::check_at_keyword;
 pub(crate) use self::at_keyword::{AtKeyword, ends_at_keyword, starts_at_keyword};
 pub(crate) use self::borrowed::{ELSE_IFS, else_if_word, one_word_else_if};
-pub(crate) use self::tag::{lex_tag, quoted_word_end, refused_comment_end, tag_name_len};
+pub(crate) use self::tag::{lex_tag, quoted_word_end, tag_name_len};
 
 /// Lexes one token in `Mode::AttrText` (inside `"..."` of a tag attribute).
 ///

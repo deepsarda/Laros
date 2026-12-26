@@ -193,14 +193,27 @@ fn an_error_quotes_an_element_wherever_it_quotes_a_name() {
     assert_none(&wrong, mistakes().len());
 }
 
+/// A word like `@foreach` needs its parentheses, which are counted byte by byte. So with one alone in the
+/// element's text, there's no such word.
+fn hides_the_word(text: &str, element: &str) -> bool {
+    let words = ["@foreach", "@unless", "@switch", "@while", "@elseif"];
+    let count = |sign: char| element.matches(sign).count();
+    words.iter().any(|word| text.contains(word)) && count('(') != count(')')
+}
+
 #[test]
 fn an_error_quotes_an_element_as_the_person_wrote_it() {
     let mut wrong = Vec::new();
+    let mut all = 0;
     for (entry, text) in mistakes() {
         let with_plain = text.replace('§', PLAIN);
         let plain: Vec<usize> = with_plain.match_indices(PLAIN).map(|(at, _)| at).collect();
         let errors = check(entry, &with_plain).diags;
         for element in ELEMENTS {
+            if hides_the_word(&text, element) {
+                continue;
+            }
+            all += 1;
             let input = text.replace('§', element);
             let found = check(entry, &input).diags;
             let meant: Vec<Diag> = errors
@@ -212,5 +225,6 @@ fn an_error_quotes_an_element_as_the_person_wrote_it() {
             }
         }
     }
-    assert_none(&wrong, mistakes().len() * ELEMENTS.len());
+    assert_eq!(all, mistakes().len() * ELEMENTS.len() - 5 * 4);
+    assert_none(&wrong, all);
 }

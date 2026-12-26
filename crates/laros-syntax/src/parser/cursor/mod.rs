@@ -40,7 +40,7 @@ use crate::parser::closes::OddCloses;
 use crate::parser::event::Event;
 use crate::parser::expr::{ElementEnds, OwnNames, ReadStep};
 use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
-use crate::parser::markup::{ClosedBrackets, CutBrackets, LateCloses, OpenElement, QuoteBelow};
+use crate::parser::markup::{ClosedBrackets, LateCloses, OpenElement, QuoteBelow};
 use crate::parser::nesting::Open;
 use crate::parser::parts::BracketScans;
 use crate::parser::stmt::{ConstantScans, EarlyReturn, LastReturn};
@@ -108,8 +108,6 @@ pub(crate) struct Parser<'a> {
     pub(crate) open_elements: Vec<OpenElement>,
     /// The late closes of content that no element is open around.
     pub(super) late_closes: LateCloses,
-    /// The brackets that the last closing tag to end the code around it left open.
-    pub(super) cut_brackets: CutBrackets,
     /// The brackets that close on their line, of the line whose attributes' values were read last.
     pub(super) closed_brackets: ClosedBrackets,
     /// What the first parse records for a second one (Recovery, rule 4).
@@ -204,7 +202,6 @@ impl<'a> Parser<'a> {
             own_line: None,
             open_elements: Vec::new(),
             late_closes: LateCloses::default(),
-            cut_brackets: CutBrackets::default(),
             closed_brackets: ClosedBrackets::default(),
             suspect_log: SuspectLog::default(),
             indent_recovery,

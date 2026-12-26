@@ -51,7 +51,7 @@ pub(super) fn parse_args(
     p.bump(); // `(`
     let mut end = ListItemEnd::End;
     while !p.at(SyntaxKind::R_PAREN) && !p.at(SyntaxKind::EOF) {
-        if p.take_closing_tags_for_item() {
+        if p.take_closing_tags() {
             continue;
         }
         let item = p.checkpoint();

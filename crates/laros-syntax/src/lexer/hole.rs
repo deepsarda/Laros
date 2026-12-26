@@ -24,11 +24,6 @@ pub(crate) const fn starts_hole(rest: &[u8]) -> bool {
     matches!(rest, [b'$' | b'@', b'{', ..])
 }
 
-/// Whether `text` has a [hole](starts_hole) in it.
-pub(crate) fn holds_hole(text: &str) -> bool {
-    text.as_bytes().windows("@{".len()).any(starts_hole)
-}
-
 /// The error of the hole that starts at byte `at`, in the text of `around`, if its sign is JavaScript's.
 pub(super) fn wrong_sign(src: Src<'_>, at: usize, around: Around) -> Option<Diagnostic> {
     let (before, sign) = src.text.split_at(at);

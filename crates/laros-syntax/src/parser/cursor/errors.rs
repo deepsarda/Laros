@@ -394,14 +394,12 @@ impl Parser<'_> {
     /// own forms of it. It's a suspect too: the second parse may end it by indentation (The front end →
     /// Recovery, rule 4).
     pub(crate) fn report_unclosed(&mut self, message: impl Into<Message>, open: TextRange) {
-        self.note_cut_bracket(open);
         self.error_at(message, open);
         self.note_reported_unclosed(open);
     }
 
     /// [`Self::report_unclosed`] for an `error` of its own, which may be marked at another place.
     pub(in crate::parser) fn record_unclosed(&mut self, error: Diagnostic, open: TextRange) {
-        self.note_cut_bracket(open);
         self.record(error, open);
         self.note_reported_unclosed(open);
     }

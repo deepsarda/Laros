@@ -175,7 +175,7 @@ pub(crate) fn quoted_word_end(text: &str, start: usize) -> Option<usize> {
 /// at its `*/`, and a `//` at its line's end. Any other ends before the `>` or the `/>` of its tag, so the
 /// element stays whole, and a `/*` before the next one at the latest, so each byte is looked at once. The `>`
 /// of a `=>` is a handler's, and ends no tag.
-pub(crate) fn refused_comment_end(text: &str, start: usize) -> (usize, bool) {
+fn refused_comment_end(text: &str, start: usize) -> (usize, bool) {
     let (sign, rest) = text[start..].split_at("//".len());
     let body = start + sign.len();
     let next = if sign == "/*" { rest.find("/*") } else { None };

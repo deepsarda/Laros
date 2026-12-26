@@ -28,7 +28,6 @@ impl Parser<'_> {
         }
         if let Some(open) = self.nest.last().copied() {
             self.note_unclosed(usize::from(open.at.start()));
-            self.note_cut_bracket(open.at);
         }
         false
     }
@@ -183,7 +182,7 @@ impl Parser<'_> {
             && !self.at(SyntaxKind::EOF)
             && !self.at_enclosing_close_bracket()
         {
-            if self.take_closing_tags_for_item() {
+            if self.take_closing_tags() {
                 continue;
             }
             if self.at(SyntaxKind::COMMA) {

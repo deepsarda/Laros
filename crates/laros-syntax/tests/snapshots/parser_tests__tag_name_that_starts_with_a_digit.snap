@@ -15,12 +15,9 @@ SOURCE_FILE@0..22
       MARKUP_TEXT@3..5 "b "
       MARKUP_TEXT@5..6 "<"
       MARKUP_TEXT@6..10 "1a>x"
-      ERROR@10..15
+      ERROR@10..12
         LT_SLASH@10..12 "</"
-        ERROR@12..14
-          ATTR_TEXT@12..14 "1a"
-        GT@14..15 ">"
-      MARKUP_TEXT@15..17 " c"
+      MARKUP_TEXT@12..17 "1a> c"
     END_TAG@17..21
       LT_SLASH@17..19 "</"
       TAG_NAME@19..20 "p"

@@ -1,5 +1,6 @@
 //! Where an `@{ }` of one line ends, read ahead of the cursor: a quoted value that spans lines is
-//! told by what stands after the insertions in it (Language specification → Markup → Attributes).
+//! told by what stands after the insertions in it (Language specification → Markup → Attributes). This is
+//! the one search for it.
 //!
 //! **The code may hold elements, and their text is no code**: in `@{<b>5" // or so</b>}` the `"`
 //! opens no string and the `//` starts no comment. So each stretch is read in the lexer's own mode
@@ -9,10 +10,10 @@
 //! `@{<b>5}`, so the line is read once more, with its tags as code.
 
 use crate::SyntaxKind;
-use crate::lexer::Mode;
+use crate::lexer::{Mode, ends_at_keyword, one_word_else_if};
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, is_left_open, is_tag_after_lt, token_before};
-use crate::parser::markup::{is_void_element, starts_else_branch};
+use crate::parser::markup::is_void_element;
 use crate::parser::tag_starts::TagStarts;
 
 /// What the reading is inside.
@@ -61,8 +62,13 @@ struct Reading {
 }
 
 /// Where the `@{ }` ends whose code starts at byte `code`, after its `}`, when that stands before
-/// byte `line_end`, where its line ends.
-pub(super) fn insertion_end(p: &Parser<'_>, code: usize, line_end: usize) -> Option<usize> {
+/// byte `line_end`, where its line ends or the text does that it's in. A hole in one of its strings is read as
+/// it's written, from its `@{` to its own `}`: whether that one is left open is asked with this answer.
+pub(in crate::parser) fn insertion_end(
+    p: &Parser<'_>,
+    code: usize,
+    line_end: usize,
+) -> Option<usize> {
     read(p, code, line_end, true).or_else(|| read(p, code, line_end, false))
 }
 
@@ -85,7 +91,7 @@ fn read(p: &Parser<'_>, code: usize, line_end: usize, with_elements: bool) -> Op
         match part {
             Part::Code | Part::Header { .. } => reading.read_code(p, token),
             Part::Text(_) => match token.kind {
-                SyntaxKind::AT_BRACE => reading.open_hole(p, part.mode()),
+                SyntaxKind::AT_BRACE => reading.open_code(),
                 SyntaxKind::STRING_CLOSE | SyntaxKind::MULTILINE_STRING_CLOSE => {
                     reading.close(SyntaxKind::STRING_CLOSE);
                 }
@@ -102,7 +108,7 @@ fn read(p: &Parser<'_>, code: usize, line_end: usize, with_elements: bool) -> Op
                 _ => {}
             },
             Part::Value => match token.kind {
-                SyntaxKind::AT_BRACE => reading.open_hole(p, part.mode()),
+                SyntaxKind::AT_BRACE => reading.open_code(),
                 SyntaxKind::STRING_CLOSE => reading.close(SyntaxKind::STRING_CLOSE),
                 _ => {}
             },
@@ -127,15 +133,6 @@ fn read(p: &Parser<'_>, code: usize, line_end: usize, with_elements: bool) -> Op
 }
 
 impl Reading {
-    /// Goes on in the one-line hole that opens here, in a text of the mode `around`, or after the value of
-    /// one left open.
-    fn open_hole(&mut self, p: &Parser<'_>, around: Mode) {
-        match p.end_of_hole_left_open(self.at, around) {
-            Some(end) => self.at = end,
-            None => self.open_code(),
-        }
-    }
-
     fn open_code(&mut self) {
         self.parts.push(Part::Code);
         self.tags.pass(SyntaxKind::L_BRACE);
@@ -216,4 +213,15 @@ impl Reading {
         }
         Some(())
     }
+}
+
+/// Whether `text` starts with an `else` and what goes on after one: its block, or an `if`. The
+/// `elseif (b) {` of another language is one too.
+fn starts_else_branch(text: &str) -> bool {
+    let is_own = text.strip_prefix("else").is_some_and(|after| {
+        let branch = after.trim_start();
+        let nested = branch.strip_prefix("if").is_some_and(ends_at_keyword);
+        branch.starts_with('{') || (nested && branch.len() < after.len())
+    });
+    is_own || one_word_else_if(text).is_some()
 }

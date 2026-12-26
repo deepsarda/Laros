@@ -5,10 +5,10 @@ use laros_base::TextRange;
 use laros_diagnostics::{NoteId, messages::S021};
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, quoted_word_end, range_usize, refused_comment_end};
+use crate::lexer::{Mode, quoted_word_end, range_usize};
 use crate::parser::{HoleEnd, Parser};
 
-use super::bare_value::{BareValue, at_root_path, comment_end, rest_in_brackets};
+use super::bare_value::BareValue;
 use super::foreign_attr::report_foreign_name;
 use super::insertion::{InsertionIn, parse_insertion};
 use super::names_in_braces::{names_in, report_names_in_value};
@@ -47,15 +47,12 @@ pub(super) fn parse_tag_attribute(p: &mut Parser<'_>, tag: &str) -> AttrEnd {
 
 /// The value after the `=` of the attribute at `name`, on the tag `tag`.
 fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: TextRange) -> AttrEnd {
-    // `src=//cdn.example.com/a.png` holds no comment. A `/* … */` is one, before the value it
-    // comes with, and with none it's what stands in the value's place.
     let written = p.rest_in_reach(p.offset());
-    let rest = written.trim_start_matches([' ', '\t']);
-    let start = p.offset() + written.len() - rest.len();
-    if written.starts_with("//") || (rest.starts_with("/*") && !is_comment_before_value(p, start)) {
-        p.bump_blanks_to(start);
+    // `src=//cdn.example.com/a.png` holds no comment.
+    if written.starts_with("//") {
         return parse_refused_value(p, tag, name);
     }
+    let rest = written.trim_start_matches([' ', '\t']);
     match p.current() {
         SyntaxKind::STRING_OPEN => return parse_quoted_value(p, name),
         SyntaxKind::AT_BRACE => {
@@ -75,37 +72,15 @@ fn parse_attr_value(p: &mut Parser<'_>, tag: &str, name: TextRange) -> AttrEnd {
             p.error_missing_above("=", NoteId::MissingValue);
         }
         // In `title= class="a"`, the name behind the space is the next attribute's.
-        SyntaxKind::ATTR_NAME if start > p.offset() && starts_with_name(rest) => {
+        SyntaxKind::ATTR_NAME if rest.len() < written.len() && starts_with_name(rest) => {
             p.error_missing("=", NoteId::MissingValue);
         }
-        SyntaxKind::SLASH_GT if at_root_path(p, tag) => return parse_refused_value(p, tag, name),
         SyntaxKind::GT | SyntaxKind::SLASH_GT | SyntaxKind::LT | SyntaxKind::LT_SLASH => {
             p.error_missing("=", NoteId::MissingValue);
         }
         _ => return parse_refused_value(p, tag, name),
     }
     AttrEnd::Missing
-}
-
-/// Whether the `/*` at byte `at` is a comment before an attribute's value, as in `a=/* b */"c"`, and
-/// not what stands in its place. In a one-line hole, one left open is: it hides the rest of the
-/// hole's line, and so whatever value was to come (Compiler → 10. The front end → The parser →
-/// Recovery, rule 3).
-///
-/// It's told from the text, as far as the comments there go. A token would come with every `/*` on
-/// the rest of the line, all of it read again for the next value: `a=/* a=/* a=/*`.
-fn is_comment_before_value(p: &Parser<'_>, mut at: usize) -> bool {
-    loop {
-        let rest = p.rest_in_reach(at);
-        if !rest.starts_with("/*") && !rest.starts_with("//") {
-            return rest.starts_with('"') || rest.starts_with("@{");
-        }
-        let (end, is_certain) = refused_comment_end(p.text_in_reach(), at);
-        if !is_certain {
-            return p.in_one_line_hole();
-        }
-        at = p.blanks_end(end);
-    }
 }
 
 /// `"…"`, read in `Mode::AttrText`, with its one-line `@{ }` holes. When it was left open, and so
@@ -163,7 +138,7 @@ fn parse_quoted_value(p: &mut Parser<'_>, name: TextRange) -> AttrEnd {
 /// too, that's the error instead.
 fn parse_refused_value(p: &mut Parser<'_>, tag: &str, name: TextRange) -> AttrEnd {
     let err = p.start();
-    let (value, end) = read_refused_value(p, tag);
+    let (value, end) = read_refused_value(p);
     if !report_foreign_name(p, tag, name, &value) {
         report_refused_value(p, tag, name, &value);
     }
@@ -176,11 +151,9 @@ fn parse_refused_value(p: &mut Parser<'_>, tag: &str, name: TextRange) -> AttrEn
 
 /// Takes a refused value, and tells how the attribute ends with it. One in other quotes ends at its closing
 /// quote. Any other ends as a [`BareValue`], with each `{…}` in it taken whole: JSX's `{() => { … }}` spans
-/// lines as a handler's code does. What brackets left open on its line hold after that, up to where they
-/// close on a later one, is taken too, and is no attribute with a mistake of its own.
-pub(super) fn read_refused_value<'a>(p: &mut Parser<'a>, tag: &str) -> (RefusedValue<'a>, AttrEnd) {
-    let rest = p.rest_in_reach(p.offset());
-    if !(rest.starts_with("//") || rest.starts_with("/*")) {
+/// lines as a handler's code does.
+pub(super) fn read_refused_value<'a>(p: &mut Parser<'a>) -> (RefusedValue<'a>, AttrEnd) {
+    if !p.rest_in_reach(p.offset()).starts_with("//") {
         p.bump_trivia();
     }
     let start = p.offset();
@@ -190,11 +163,7 @@ pub(super) fn read_refused_value<'a>(p: &mut Parser<'a>, tag: &str) -> (RefusedV
     if let Some(end) = quoted_word_end(p.text_in_reach(), start) {
         p.bump_text_to(SyntaxKind::ATTR_TEXT, end);
     } else {
-        if let Some(end) = comment_end(p.text_in_reach(), start) {
-            value.is_broken = true;
-            p.bump_text_to(SyntaxKind::ATTR_TEXT, end);
-        }
-        let mut bare = BareValue::new(tag, start);
+        let mut bare = BareValue::default();
         loop {
             let end = bare.part_end(p, p.offset());
             p.bump_text_to(SyntaxKind::ATTR_TEXT, end);
@@ -208,17 +177,14 @@ pub(super) fn read_refused_value<'a>(p: &mut Parser<'a>, tag: &str) -> (RefusedV
             }
             value.braces.push((braces, p.offset()));
         }
-        value.is_broken |= !is_whole || bare.left_open;
+        value.is_broken = !is_whole || bare.left_open;
     }
     value.end = p.offset();
     p.cover(value.range());
-    if !is_whole {
-        return (value, AttrEnd::CutAtLine);
-    }
-    // Only a bracket left open has more of the value behind it.
-    let rest_end = rest_in_brackets(p.text_in_reach(), start, value.end);
-    if let Some(rest_end) = rest_end.filter(|_| value.is_broken) {
-        p.bump_text_to(SyntaxKind::ATTR_TEXT, rest_end);
-    }
-    (value, AttrEnd::Refused)
+    let end = if is_whole {
+        AttrEnd::Refused
+    } else {
+        AttrEnd::CutAtLine
+    };
+    (value, end)
 }

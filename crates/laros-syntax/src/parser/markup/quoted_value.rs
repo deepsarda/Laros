@@ -7,7 +7,7 @@
 
 use crate::lexer::{Mode, escape_len, starts_hole};
 use crate::parser::Parser;
-use crate::parser::markup::insertion_end::insertion_end;
+use crate::parser::markup::insertion_end;
 use crate::parser::markup::next_attribute::starts_attribute;
 
 /// A quoted value whose `"` was read. The grammar and the skipper ask it for each

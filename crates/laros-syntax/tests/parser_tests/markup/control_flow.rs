@@ -3,15 +3,12 @@
 //! specification → Markup → Modes → Back to code with @). Its own cases are in
 //! `else_after_an_if`, and those of an `@for` with no parentheses in `headers_without_their_parentheses`.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S065, S075},
-};
+use laros_diagnostics::messages::{S065, S075};
 
 use super::else_after_an_if::if_without_parentheses;
 use super::{no_braces, no_braces_around, without_parentheses};
 use crate::recovery::behind_the_token_before;
-use crate::{Entry, assert_errors, assert_parse, at, behind, check, diag};
+use crate::{Entry, assert_errors, assert_parse, at, check, diag};
 
 #[test]
 fn a_comment_between_if_and_else_keeps_them_one_markup_if() {
@@ -138,24 +135,6 @@ fn a_match_without_parentheses_is_one_error() {
         Entry::Content,
         input,
         &[without_parentheses(input, "@match", "x")],
-    );
-}
-
-/// An `if` behind an `else` is code's own, so what stands in the place of its `{` is the error.
-#[test]
-fn an_else_if_with_no_block_before_a_javascript_comment_is_one_error_at_the_comment() {
-    let input = "component C(boolean a) {\n  <p>@if (a) { x } else if (a) /* b</p>\n}\n";
-    assert_errors(
-        Entry::File,
-        input,
-        &[diag(
-            S020::Bracket {
-                missing: "{",
-                place: NoteId::Here,
-            },
-            behind(input, ")", 2),
-            "",
-        )],
     );
 }
 

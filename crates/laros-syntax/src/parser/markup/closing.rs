@@ -35,52 +35,25 @@ pub(super) enum Closes {
     Nothing,
 }
 
-/// The name of the closing tag at the cursor, at its `</` in `Mode::Tag`: whatever word stands
-/// right after the `</` when none does, up to a bracket that closes one open around the tag, and
-/// empty when nothing does. In `@{a</}`, the `}` is the insertion's (Compiler → 10. The front end →
-/// The parser → Recovery, rule 2). On a line below the `</`, only the name of an open element, or
-/// the innermost one's misspelt, is the tag's: any other word there starts something else.
+/// The name of the closing tag at the cursor, at its `</` in `Mode::Tag`, and empty when it has none. On a
+/// line below the `</`, only the name of an open element, or the innermost one's misspelt, is the tag's: any
+/// other word there starts something else.
 pub(in crate::parser) fn closing_name<'a>(p: &mut Parser<'a>) -> &'a str {
-    if !p.at(SyntaxKind::LT_SLASH) {
+    if !p.at(SyntaxKind::LT_SLASH) || p.nth(1) != SyntaxKind::ATTR_NAME {
         return "";
     }
-    match p.nth(1) {
-        SyntaxKind::ATTR_NAME => {
-            let start = usize::from(p.nth_range(1).start());
-            let name = p.tag_name_at(start);
-            let is_the_tags = !p.nth_break_before(1)
-                || p.has_open_element(name)
-                || p.misspells_innermost_element(name);
-            if is_the_tags { name } else { "" }
-        }
-        SyntaxKind::ATTR_TEXT if p.nth_is_contiguous_with_prev(1) => {
-            let word = p.nth_text(1);
-            let closes = [
-                (')', SyntaxKind::R_PAREN),
-                (']', SyntaxKind::R_BRACKET),
-                ('}', SyntaxKind::R_BRACE),
-            ]
-            .map(|(close, kind)| (close, p.closes_enclosing_bracket(kind)));
-            let end = word.find(|c| closes.contains(&(c, true)));
-            &word[..end.unwrap_or(word.len())]
-        }
-        _ => "",
-    }
+    let start = usize::from(p.nth_range(1).start());
+    let name = p.tag_name_at(start);
+    let is_the_tags =
+        !p.nth_break_before(1) || p.has_open_element(name) || p.misspells_innermost_element(name);
+    if is_the_tags { name } else { "" }
 }
 
-/// Takes the closing tag's `</` and the `name` [`closing_name`] gave it. A word that names
-/// nothing goes in an error node.
+/// Takes the closing tag's `</` and the `name` [`closing_name`] gave it.
 fn bump_closing_name(p: &mut Parser<'_>, name: &str) {
     p.bump(); // `</`
-    if name.is_empty() {
-        return;
-    }
-    if p.at(SyntaxKind::ATTR_NAME) {
+    if !name.is_empty() {
         bump_tag_name(p);
-    } else {
-        let word = p.start();
-        p.bump_prefix(SyntaxKind::ATTR_TEXT, name.len());
-        word.complete(p, SyntaxKind::ERROR);
     }
 }
 
@@ -120,13 +93,11 @@ pub(super) fn what_closes(p: &mut Parser<'_>) -> Closes {
     }
 }
 
-/// Whether a closing tag with no name ends where `rest`, the text after its `</`, starts: with a
-/// `>` that at most a run of other characters stands before, or because its line or the code
-/// block it's in ends there.
+/// Whether a closing tag with no name ends where `rest`, the text after its `</`, starts: with a `>`, or
+/// because its line or the code block it's in ends there.
 fn nameless_tag_ends(rest: &str) -> bool {
-    let run = rest.trim_start_matches(|c: char| !c.is_whitespace() && !matches!(c, '<' | '>'));
     let next = rest.trim_start_matches([' ', '\t']).chars().next();
-    run.starts_with('>') || matches!(next, None | Some('\n' | '\r' | '>' | '}'))
+    matches!(next, None | Some('\n' | '\r' | '>' | '}'))
 }
 
 /// Whether `written`, a closing tag's name, is most likely `name` written wrong: another letter
@@ -269,7 +240,7 @@ pub(super) fn parse_end_tag(p: &mut Parser<'_>, name: &str, written: ClosingName
     let closing = closing_name(p);
     bump_closing_name(p, closing);
     let wrong = written == ClosingName::Wrong;
-    let closed = p.eat(SyntaxKind::GT) || eat_text_before_gt(p, !wrong);
+    let closed = p.eat(SyntaxKind::GT);
     let range = end_tag.span(p).unwrap_or(open);
     if name.is_empty() {
         p.close_group(range);
@@ -282,92 +253,11 @@ pub(super) fn parse_end_tag(p: &mut Parser<'_>, name: &str, written: ClosingName
         p.cover(range);
         p.error_with_fix(message, range, format!("</{name}>"));
     } else if !closed {
-        recover_end_tag(p, around);
+        p.error_missing_expected(Missing::Sign(">"));
+        p.fix_last_error_by_adding(">");
+        if around != Mode::Code {
+            take_tag_comment(p);
+        }
     }
     end_tag.complete(p, SyntaxKind::END_TAG);
-}
-
-/// Text that's no part of a closing tag and runs from its name to its `>` with no white space, as
-/// in `</div}>`: one error over it, if `report`, in an error node, and the tag's `>` after it.
-/// Returns whether that's what stood there.
-fn eat_text_before_gt(p: &mut Parser<'_>, report: bool) -> bool {
-    let start = p.offset();
-    let rest = p.rest_in_reach(start);
-    let len = rest
-        .find(|c: char| c.is_whitespace() || matches!(c, '<' | '>'))
-        .unwrap_or(rest.len());
-    if !rest[len..].starts_with('>') || p.current_token_start() != start {
-        return false;
-    }
-    let range = range_usize(start, start + len);
-    if report {
-        report_missing_gt(p, range, true);
-    }
-    p.cover(range);
-    let extra = p.start();
-    p.bump_prefix(SyntaxKind::ATTR_TEXT, len);
-    extra.complete(p, SyntaxKind::ERROR);
-    p.eat(SyntaxKind::GT)
-}
-
-/// A closing tag without its `>`, after its name: one error at what stands in the `>`'s place.
-///
-/// `Mode::Tag` reads on over what isn't a tag's, so the error stands at the first character after
-/// the name, and never at the token after it: the code around the element reads the character
-/// again, and would report it as a mistake of its own. In code, whatever nothing after a value
-/// starts with (the `.` of `</p.`, the `+ 1` of `</p + 1`) goes into the closing tag, in one error
-/// node up to its `>` (Compiler → 10. The front end → The parser → Recovery, rule 1). In content,
-/// what follows is text, which reports nothing.
-fn recover_end_tag(p: &mut Parser<'_>, around: Mode) {
-    let (mut range, mut junk) = p.first_after_blanks();
-    if p.at(SyntaxKind::ATTR_TEXT) && !junk {
-        // The word's first character: the mode around reads the rest its own way.
-        let start = usize::from(range.start());
-        let first = p.text()[range].chars().next().map_or(0, char::len_utf8);
-        (range, junk) = (range_usize(start, start + first), true);
-    }
-    if around != Mode::Code {
-        report_missing_gt(p, range, junk);
-        take_tag_comment(p);
-        return;
-    }
-    p.switch_mode(Mode::Code);
-    let extra = !at_code_after_element(p);
-    if !(extra && p.report_stray_close()) {
-        if junk {
-            // Code has a token for most of what a tag has none for, like `?.`.
-            (range, junk) = p.first_after_blanks();
-        }
-        // A character no mode takes reports itself where it's read.
-        p.cover(range);
-        report_missing_gt(p, range, junk || extra);
-    }
-    let run = p.start();
-    while !p.at(SyntaxKind::GT) && !at_code_after_element(p) {
-        p.skip_construct();
-    }
-    run.complete_unless_empty(p, SyntaxKind::ERROR);
-    if !p.current_break_before() {
-        p.eat(SyntaxKind::GT);
-    }
-}
-
-/// Reports what stands at `range` where the `>` of a closing tag goes: that, if it's `junk`, and otherwise the
-/// `>`, which [is missing](Parser::place_of_missing).
-fn report_missing_gt(p: &mut Parser<'_>, range: TextRange, junk: bool) {
-    if junk {
-        p.error_leftover(range);
-        return;
-    }
-    p.error_missing_expected(Missing::Sign(">"));
-    p.fix_last_error_by_adding(">");
-}
-
-/// Whether the cursor, in code, stands at what may follow an element there: the end of its line
-/// or of what holds it, a `,`, an `else`, or another tag.
-fn at_code_after_element(p: &mut Parser<'_>) -> bool {
-    p.at_line_item_end()
-        || matches!(p.current(), SyntaxKind::COMMA | SyntaxKind::KW_ELSE)
-        || p.at_tag_start()
-        || p.at_any_closing_tag()
 }

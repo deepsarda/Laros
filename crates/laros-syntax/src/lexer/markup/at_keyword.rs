@@ -14,7 +14,6 @@ use crate::SyntaxKind;
 use crate::lexer::{Src, blanks_end, line_break_at};
 
 use super::borrowed::borrowed_word;
-use super::end_of_piece::end_of_piece;
 
 /// One `@` keyword: its word, its token kind, and a whole one for its message to show.
 #[derive(Debug, Clone, Copy)]
@@ -174,33 +173,23 @@ fn check_misspelled(
     Some((kw.kind, 1 + len, Some(error)))
 }
 
-/// How far into the text after a keyword a string or an element is one, in bytes. Each keyword on a line
-/// reads the line for its `{`, so what each looks at is bounded.
-pub(super) const LONGEST_HEADER: usize = 256;
-
 /// Whether `after`, the text after a word, starts with parentheses, with a `{` after them. As after an `@if`,
-/// each may stand on a line of its own.
+/// each may stand on a line of its own. A bracket in a string or an element counts as one of the header's.
 pub(super) fn has_header_and_block(after: &str) -> bool {
+    /// In bytes. Many words of a line may ask, so what each looks at is bounded.
+    const LONGEST_HEADER: usize = 256;
     let header = after.trim_start();
-    let bytes = header.as_bytes();
     let mut open = 0_usize;
-    let mut at = 0;
-    while at < bytes.len().min(LONGEST_HEADER) {
-        match bytes[at] {
+    for (at, byte) in header.bytes().enumerate().take(LONGEST_HEADER) {
+        match byte {
             b'(' => open += 1,
             _ if open == 0 => return false,
             b')' if open == 1 => {
                 return header[at + 1..].trim_start().starts_with('{');
             }
             b')' => open -= 1,
-            _ => {
-                if let Some(end) = end_of_piece(header, at) {
-                    at = end;
-                    continue;
-                }
-            }
+            _ => {}
         }
-        at += 1;
     }
     false
 }
@@ -247,24 +236,17 @@ fn has_block_on_line(text: &str, blanks: Range<usize>) -> bool {
         return false;
     }
     let header = &text[blanks.end..];
-    // One pass, which stops at whichever comes first: a file can hold many of these. No
-    // condition holds an `@` outside a string, so another keyword ends it too.
+    // One pass, which stops at whichever comes first: a file can hold many of these. An `@` is most likely
+    // another keyword's, so it ends it too.
     let bytes = header.as_bytes();
-    let mut end = 0;
-    while end < bytes.len() && !line_break_at(bytes, end) {
-        match bytes[end] {
+    for (at, &byte) in bytes.iter().enumerate() {
+        match byte {
             b'{' => return true,
             b'@' => return false,
-            b'<' if bytes.get(end + 1) == Some(&b'/') => return false,
-            _ if end < LONGEST_HEADER => {
-                if let Some(past) = end_of_piece(header, end) {
-                    end = past;
-                    continue;
-                }
-            }
+            b'<' if bytes.get(at + 1) == Some(&b'/') => return false,
+            _ if line_break_at(bytes, at) => return false,
             _ => {}
         }
-        end += 1;
     }
     false
 }

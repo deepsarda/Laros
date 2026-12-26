@@ -112,7 +112,6 @@ pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd
                 p.report_cut_hole(open_range, caller_mode);
             } else {
                 if left_open {
-                    p.note_cut_bracket(open_range);
                     p.error_at(S021::Value {}, open_range);
                 } else {
                     p.report_unclosed(S021::Value {}, open_range);
@@ -215,7 +214,7 @@ fn is_left_open(p: &Parser<'_>, line: &str, end: LineEnd, below: usize) -> bool 
     if !ends_a_value(value) || starts_more_than_a_value(value) || goes_on_as_a_declaration(next) {
         return false;
     }
-    if starts_markup(next) && !compares(p, below) {
+    if starts_markup(next) {
         return true;
     }
     // Below a whole value, a word is text, unless it's an operator, like `is`.
@@ -229,15 +228,6 @@ fn starts_markup(next: &str) -> bool {
     next.starts_with("</")
         || (next.starts_with('<') && starts_tag_in_code(next, 0))
         || starts_at_keyword(next, 0)
-}
-
-/// Whether the text at byte `below`, at a line's start below a value, goes on with it by the `<>` of
-/// another language: a blank stands after the sign, and the hole closes after its right side.
-fn compares(p: &Parser<'_>, below: usize) -> bool {
-    let sign = "<>";
-    let right = p.rest_in_reach(below).strip_prefix(sign);
-    right.is_some_and(|right| right.starts_with([' ', '\t']))
-        && reaches_a_close(p, below + sign.len())
 }
 
 const fn is_word_char(c: char) -> bool {

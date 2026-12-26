@@ -10,10 +10,10 @@ use super::incomplete::{needs_braces, read_header, report_no_braces, report_no_p
 use super::svelte_tags;
 use super::tag::one_name;
 use crate::SyntaxKind;
-use crate::lexer::{Mode, range_usize, starts_at_keyword};
+use crate::lexer::Mode;
 use crate::parser::cursor::MarkupBlock;
 use crate::parser::stmt::{LoopWord, parse_body_after};
-use crate::parser::{HeaderEnd, Missing, Nest, Parser, decls, expr, stmt};
+use crate::parser::{HeaderEnd, Nest, Parser, decls, expr, stmt};
 
 /// Reports the word at the cursor, in content, if it's another language's, like the `@foreach` of a
 /// `@foreach (…) {`: the lexer tells one, and what it's read as. Returns whether it is one.
@@ -188,90 +188,28 @@ fn at_catch_names_end(p: &mut Parser<'_>) -> bool {
     ) || p.at_enclosing_close_bracket()
 }
 
-/// The `body` of the markup construct that starts with `keyword`, after its `header`. Where a comment
-/// that isn't Laros's stands in place of its `{`, that's what the one error is at. An element there is its
-/// body without the braces, and anything else is text.
+/// The `body` of the markup construct that starts with `keyword`, after its `header`. An element in place of
+/// its `{` is its body without the braces, and anything else is text.
 pub(super) fn parse_markup_body(
     p: &mut Parser<'_>,
     keyword: TextRange,
     header: HeaderEnd,
     body: fn(&mut Parser<'_>),
 ) {
-    let comment = if p.at(SyntaxKind::L_BRACE) {
-        None
-    } else {
-        CommentForBlock::at_cursor(p)
-    };
-    let Some(comment) = comment else {
-        let is_missing = header == HeaderEnd::Closed && !p.at(SyntaxKind::L_BRACE);
-        if is_missing && let Some(message) = needs_braces(&p.text()[keyword]) {
-            stmt::Bodies::parse_in_page_text(p, keyword, message);
-        } else if !(is_missing && report_no_braces(p, keyword)) {
-            parse_body_after(p, header, body);
-        }
-        return;
-    };
-    // One that takes the rest of the file with it has its own error, which stands for this one.
-    let hides_the_rest = comment.holds_construct() && !comment.ends;
-    if header == HeaderEnd::Closed && !hides_the_rest {
-        p.error_missing_here(p.message_of(Missing::Sign("{")));
+    skip_comment_for_block(p);
+    let is_missing = header == HeaderEnd::Closed && !p.at(SyntaxKind::L_BRACE);
+    if is_missing && let Some(message) = needs_braces(&p.text()[keyword]) {
+        stmt::Bodies::parse_in_page_text(p, keyword, message);
+    } else if !(is_missing && report_no_braces(p, keyword)) {
+        parse_body_after(p, header, body);
     }
-    comment.skip(p);
 }
 
-/// Takes the comment that isn't Laros's at the cursor, where a construct has no block and its
-/// error is said, if it's to be kept as one ([`CommentForBlock::skip`]).
+/// Takes the comment that isn't Laros's at the cursor, in code where a construct's `{` is missing. Were it text,
+/// a construct in it would read the rest of it again, and so on, for each in it.
 pub(super) fn skip_comment_for_block(p: &mut Parser<'_>) {
-    if let Some(comment) = CommentForBlock::at_cursor(p) {
-        comment.skip(p);
-    }
-}
-
-/// A `/* … */` or a `//` where a construct's `{` is missing. The code that looks for the `{` reads
-/// it as a comment, and the markup that goes on after the construct as text.
-#[derive(Debug)]
-struct CommentForBlock<'a> {
-    start: usize,
-    text: &'a str,
-    /// It ends before the file does: a `/*` with no `*/` takes the rest of it.
-    ends: bool,
-}
-
-impl<'a> CommentForBlock<'a> {
-    fn at_cursor(p: &Parser<'a>) -> Option<Self> {
-        let blanks = p.rest_in_reach(p.offset());
-        let rest = blanks.trim_start();
-        let start = p.text_end() - rest.len();
-        let end = if rest.starts_with("/*") {
-            rest.find("*/").map(|at| at + "*/".len())
-        } else if rest.starts_with("//") {
-            Some(rest.find('\n').unwrap_or(rest.len()))
-        } else {
-            return None;
-        };
-        Some(Self {
-            start,
-            text: &rest[..end.unwrap_or(rest.len())],
-            ends: end.is_some(),
-        })
-    }
-
-    fn holds_construct(&self) -> bool {
-        let mut at_signs = self.text.match_indices('@');
-        at_signs.any(|(at, _)| starts_at_keyword(self.text, at))
-    }
-
-    /// Takes one that holds another construct as a comment: were it content, that construct would
-    /// read the rest of it again, and so on, for each in it. Any other is left to be text, as
-    /// whatever else follows a header with no block is.
-    fn skip(&self, p: &mut Parser<'_>) {
-        if !self.holds_construct() {
-            return;
-        }
-        let end = self.start + self.text.len();
-        p.bump_trivia_before(end);
-        if self.ends {
-            p.cover(range_usize(self.start, end));
-        }
+    let rest = p.rest_in_reach(p.offset()).trim_start();
+    if !p.at(SyntaxKind::L_BRACE) && (rest.starts_with("/*") || rest.starts_with("//")) {
+        p.bump_trivia();
     }
 }

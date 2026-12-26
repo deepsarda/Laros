@@ -6,11 +6,11 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S021, S065, S082},
+    messages::{S021, S065, S082, S120},
 };
 
-use super::quoted_value_left_open;
-use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
+use super::{quoted_value_left_open, refused_value};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at the `<` of the `nth` `tag` of `input`, whose `>` isn't written yet.
 fn still_open(input: &str, tag: &str, nth: usize) -> Diag {
@@ -71,10 +71,6 @@ typed_above! {
         File, "component C() {\n  <sp\n  <p>x</p>\n}\n", "<sp";
     a_tag_typed_above_a_style_block:
         File, "component C() {\n  <p>x</p>\n  <sp\n  style { p { margin: 0 } }\n}\n", "<sp";
-    /// Only a `<`, a `</` or an `@` keyword ends the tag, so this line reads as more attributes. A
-    /// value of theirs that's written wrong is part of the tag's own mistake.
-    a_tag_typed_above_a_declaration:
-        File, "component C() {\n  <sp\n  number a = 1\n}\n", "<sp";
     a_tag_typed_at_the_end_of_an_ifs_block:
         File, "component C(boolean a) {\n  if (a) {\n    <sp\n  }\n  <p>x</p>\n}\n", "<sp";
 }
@@ -98,6 +94,20 @@ typed_above! {
     a_tag_typed_on_the_last_line_after_crlf: Content, "<sp\r\n", "<sp";
     a_tag_with_an_attribute_typed_at_the_end_of_the_file: Content, "<p class=\"a\"", "<p";
     a_tag_with_a_space_typed_at_the_end_of_the_file: Content, "a <p ", "<p";
+}
+
+/// Only a `<`, a `</` or an `@` keyword ends the tag, so the line below reads as more attributes, and shows
+/// what an attribute's value lacks.
+#[test]
+fn a_tag_typed_above_a_declaration_reads_it_as_attributes() {
+    let input = "component C() {\n  <sp\n  number a = 1\n}\n";
+    let no_quotes = refused_value(input, "1", S120::NoQuotes {}).not_safe("\"1\"");
+    assert_parse(
+        "a_tag_typed_above_a_declaration",
+        Entry::File,
+        input,
+        &[still_open(input, "<sp", 0), no_quotes],
+    );
 }
 
 /// What's open around the tag at the end of the file is really never closed: one error each.
@@ -171,15 +181,5 @@ fn a_tag_that_goes_on_on_the_next_line_is_clean() {
             "<p\r\n  hidden\r\n>z</p>\n",
         ),
         &[],
-    );
-}
-
-/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
-#[test]
-fn the_whole_trees_of_start_tags_being_typed() {
-    assert_tree(
-        "a_tag_typed_above_a_declaration",
-        Entry::File,
-        "component C() {\n  <sp\n  number a = 1\n}\n",
     );
 }

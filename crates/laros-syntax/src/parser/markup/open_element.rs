@@ -31,9 +31,6 @@ pub(crate) struct OpenElement {
     /// left open on its line swallowed what follows it there, or another closing tag stands in
     /// its place, with an error of its own.
     pub(super) close_reported: bool,
-    /// Whether another closing tag, which closes nothing, stands in its content, as in `<b>3</i>`:
-    /// most likely the one typed for its own.
-    pub(super) wrongly_closed: bool,
 }
 
 impl OpenElement {
@@ -44,7 +41,6 @@ impl OpenElement {
             at,
             late: LateCloses::default(),
             close_reported: false,
-            wrongly_closed: false,
         }
     }
 
@@ -62,7 +58,7 @@ impl OpenElement {
 
 /// The names whose closing tags may still follow with no error, each with how often: of an
 /// element that a closing tag further out has closed, with its error (`</i>` in `<b><i>x</b></i>`),
-/// and of what was no tag, and has its error too (`</1a>` after `<1a>`).
+/// and of the `<>` that JSX opens a group with, which has its error too.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LateCloses(BTreeMap<String, usize>);
 
@@ -147,7 +143,6 @@ impl Parser<'_> {
     pub(super) fn note_wrong_close(&mut self) {
         if let Some(open) = self.open_elements.last_mut() {
             open.close_reported = true;
-            open.wrongly_closed = true;
         }
     }
 

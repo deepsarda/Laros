@@ -1,4 +1,5 @@
-//! A closing tag with a character too many, one too few, or an element inside that nothing closes.
+//! A closing tag with no `>`, or with another sign in its place, one with a wrong name, or an element inside
+//! that nothing closes.
 //! "A closing tag that is a misspelling of the innermost open element's name closes that element,
 //! and so does an empty one, `</>`, with one error at the closing tag" (Language specification →
 //! Markup → Tags, rule 5). "A name further out closes the ones inside it, each with an error"
@@ -6,12 +7,11 @@
 //! below it reads as usual.
 
 use laros_diagnostics::{
-    Arg, NoteId,
+    NoteId,
     messages::{S020, S082, S122},
 };
 
 use super::closed_line_break;
-use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag};
 
 /// The error at `written`, which closes the innermost element, `<name>`.
@@ -19,20 +19,6 @@ fn doesnt_match(closing: S122<&str, &str>, written: std::ops::Range<usize>, inpu
     let name = closing.open;
     let text = &input[written.clone()];
     diag(closing, written, text).safe(&format!("</{name}>"))
-}
-
-#[test]
-fn a_character_too_many_in_a_closing_tag_is_one_error_and_the_line_below_is_whole() {
-    let meant = "<b>x</b>\ny = 2\n";
-    for extra in ["\"", ")", "]"] {
-        let input = format!("<b>x</b{extra}>\ny = 2\n");
-        let found = match extra {
-            "\"" => Arg::from(NoteId::ThisText),
-            _ => NoteId::Quoted.with([extra]),
-        };
-        let error = diag(S020::Leftover { found }, 7..8, extra);
-        assert_reads_as(Entry::Body, &input, meant, &[extra], &[error]);
-    }
 }
 
 #[test]
@@ -76,6 +62,25 @@ fn a_closing_tag_with_no_gt_is_one_error_behind_its_name() {
             .safe(">"),
         ],
     );
+}
+
+/// What stands in the place of the `>` is no part of the tag. The value ends with its line.
+#[test]
+fn a_closing_tag_with_a_sign_in_the_place_of_its_gt_is_one_error_behind_its_name() {
+    for input in [
+        "x = <p></p.\ny = 2\n",
+        "x = <p></p + 1\ny = 2\n",
+        "x = [<p></p. 2, 3]\ny = 2\n",
+        "<p></p)>\ny = 2\n",
+        "<p></p]>\ny = 2\n",
+    ] {
+        let missing = S020::Bracket {
+            missing: ">",
+            place: NoteId::AfterWord.with(["p"]),
+        };
+        let expected = diag(missing, behind(input, "p", 1), "").safe(">");
+        assert_errors(Entry::Body, input, &[expected]);
+    }
 }
 
 #[test]

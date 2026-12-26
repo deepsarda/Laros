@@ -11,7 +11,7 @@ use crate::statements::headers_that_hold_strings::{
     CONDITIONS, ELEMENTS, PARTS, STRINGS, strings_and_elements,
 };
 use crate::statements::partly_in_parentheses;
-use crate::{Diag, Entry, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, at, check, diag, of_word};
 
 /// Texts with `§` for a loop up to its block.
 const LOOPS: [(Entry, &str); 3] = [
@@ -45,15 +45,17 @@ const CONDITIONALS: [(&str, &str); 3] = [
 ];
 
 /// "`@if x {`: that's a typo, not text, and the error says what was meant." The quick fix writes the
-/// parentheses around a condition that Laros has as it's written.
+/// parentheses around a condition that Laros has as it's written. An `@` may be another keyword's, so the
+/// strings that hold one are tested below.
 #[test]
 fn an_if_in_markup_with_a_string_and_no_parentheses_keeps_the_string() {
     let mut wrong = Vec::new();
+    let strings: Vec<&str> = STRINGS.into_iter().filter(|s| !s.contains('@')).collect();
     let texts = CONDITIONALS.map(|(word, text)| (word == "@if").then_some(text));
     let texts: Vec<&str> = texts.into_iter().flatten().collect();
     for text in &texts {
         for (written, condition) in CONDITIONS {
-            for held in STRINGS {
+            for held in &strings {
                 let [written, condition] = [written, condition].map(|code| code.replace('X', held));
                 let input = format!("@if {written}");
                 let right = format!("@if ({condition})");
@@ -69,7 +71,22 @@ fn an_if_in_markup_with_a_string_and_no_parentheses_keeps_the_string() {
             }
         }
     }
-    assert_none(&wrong, texts.len() * CONDITIONS.len() * STRINGS.len());
+    assert_eq!(strings.len(), 14);
+    assert_none(&wrong, texts.len() * CONDITIONS.len() * strings.len());
+}
+
+/// It's the same error with an `@` in the string, without a quick fix, and none more on the lines below.
+#[test]
+fn an_if_in_markup_with_an_at_sign_in_its_string_is_one_error_at_its_word() {
+    let input = concat!(
+        "<div>\n  @if email.includes(\"@\") {\n    <b>x</b>\n  } else {\n    <b>y</b>\n  }\n</div>\n",
+        "<i>z</i>\n",
+    );
+    assert_errors(
+        Entry::Content,
+        input,
+        &[incomplete_at(at(input, "@if", 0).start, "@if")],
+    );
 }
 
 #[test]
@@ -95,16 +112,20 @@ fn an_if_in_markup_with_a_string_and_only_a_part_in_parentheses_is_one_error_ove
     );
 }
 
-/// "`@elseif (…) {`, `@elsif (…) {` and `@elif (…) {` say what Laros has instead."
+/// "`@elseif (…) {`, `@elsif (…) {` and `@elif (…) {` say what Laros has instead." The parentheses are
+/// counted byte by byte, so one in a string or an element counts too, and those aren't here.
 #[test]
 fn an_elif_in_markup_with_a_string_keeps_the_string() {
     let mut wrong = Vec::new();
+    let mut all = 0;
     let text = "<p>@if (c) { <b>x</b> } § { <b>y</b> } else { z }</p>\n<i>z</i>\n";
     let words = ["elif", "@elif", "@elseif"];
     let conditions = ["text.includes(X)", "!text.includes(X)", "a && text == X"];
     for word in words {
+        let has_no_parenthesis = |held: &&str| !word.starts_with('@') || !held.contains(['(', ')']);
         for condition in conditions {
-            for held in strings_and_elements() {
+            for held in strings_and_elements().filter(has_no_parenthesis) {
+                all += 1;
                 let condition = condition.replace('X', held);
                 let written = format!("{word} ({condition})");
                 let right = format!("else if ({condition})");
@@ -119,10 +140,9 @@ fn an_elif_in_markup_with_a_string_keeps_the_string() {
             }
         }
     }
-    assert_none(
-        &wrong,
-        words.len() * conditions.len() * strings_and_elements().count(),
-    );
+    // 24 strings and elements behind `elif`, and the 16 with no parenthesis behind the other two.
+    assert_eq!(all, 3 * (24 + 2 * 16));
+    assert_none(&wrong, all);
 }
 
 /// With no parentheses, the text up to an element's tag tells that it's no text: "that's a typo, not text, and

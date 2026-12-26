@@ -49,7 +49,7 @@ no_name! {
 }
 
 /// A digit can't start a tag's name, so the `<` is the stray one of a text (Markup → Text, rule
-/// 1), and the `</1a>` written for it is part of that mistake.
+/// 1). The `</1a>` behind it closes nothing, and its line shows the first error.
 #[test]
 fn a_name_that_starts_with_a_digit_is_one_error_at_its_first_bracket() {
     let input = "<p>b <1a>x</1a> c</p>\n";

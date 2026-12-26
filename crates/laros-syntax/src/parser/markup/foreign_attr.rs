@@ -38,9 +38,9 @@ pub(super) fn at_foreign_attribute(p: &mut Parser<'_>) -> bool {
     }
 }
 
-/// Parses [such an attribute](at_foreign_attribute), on the tag named `tag`, as one error. With Vue's signs,
+/// Parses [such an attribute](at_foreign_attribute) as one error. With Vue's signs,
 /// the name is wrong whatever the value is.
-pub(super) fn parse_foreign_attribute(p: &mut Parser<'_>, tag: &str) -> AttrEnd {
+pub(super) fn parse_foreign_attribute(p: &mut Parser<'_>) -> AttrEnd {
     let attribute = p.start();
     let first = p.current_range();
     let is_vues = p.at(SyntaxKind::ATTR_TEXT);
@@ -61,7 +61,7 @@ pub(super) fn parse_foreign_attribute(p: &mut Parser<'_>, tag: &str) -> AttrEnd 
         // Nothing stands behind the `=`.
         SyntaxKind::GT | SyntaxKind::SLASH_GT | SyntaxKind::EOF => AttrEnd::Refused,
         _ if is_apart => AttrEnd::Refused,
-        _ => read_refused_value(p, tag).1,
+        _ => read_refused_value(p).1,
     };
     let whole = attribute.span(p).unwrap_or(first);
     p.cover(whole);

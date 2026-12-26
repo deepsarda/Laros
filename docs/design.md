@@ -11631,7 +11631,7 @@ error: This `"` is never closed.
        Add the missing `"` where the value ends, for example: `class="note"`.
 ```
 
-**A value written any other way is one error, over the whole value**: with no quotes, in single quotes or backticks, or as `{…}`, `${…}` or `#{…}`. An unquoted value runs to the next white space, `>` or `/>`, and none of those ends it inside brackets that close on the same line, as in `class=[a, b]`. One exception keeps HTML's paths whole: on an element that isn't a void one, a value that is `/`, or that has another `/` in it, ends at the `>` alone, so in `<a href=/>Home</a>` the value is `/`, and in `<a href=/x/>` it's `/x/`:
+**A value written any other way is one error, over the whole value**: with no quotes, in single quotes or backticks, or as `{…}`, `${…}` or `#{…}`. An unquoted value runs to the next white space, `>` or `/>`, and none of those ends it inside brackets that close on the same line, as in `class=[a, b]`:
 
 ```
 error: an attribute's value goes in double quotes, or in @{ } when it's code.

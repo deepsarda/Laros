@@ -37,7 +37,7 @@ pub(super) fn parse_list_items(
 ) {
     let mut end = ListItemEnd::End;
     while !p.at(close) && !p.at(SyntaxKind::EOF) {
-        if p.take_closing_tags_for_item() {
+        if p.take_closing_tags() {
             continue;
         }
         if p.at(SyntaxKind::COMMA) {

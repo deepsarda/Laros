@@ -44,3 +44,5 @@ SOURCE_FILE@0..39
   NEWLINE@38..39 "\n"
 === DIAGNOSTICS ===
 S021.tag@18..19 "<"
+S120.no-quotes@35..36 "1"
+    not safe: "\"1\""

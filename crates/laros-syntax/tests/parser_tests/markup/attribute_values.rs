@@ -2,12 +2,10 @@
 //! written any other way is one error, over the whole value: with no quotes, in single quotes or
 //! backticks, or as `{…}`, `${…}` or `#{…}`. An unquoted value runs to the next white space, `>`
 //! or `/>`, and none of those ends it inside brackets that close on the same line, as in
-//! `class=[a, b]`. One exception keeps HTML's paths whole: on an element that isn't a void one, a
-//! value that is `/`, or that has another `/` in it, ends at the `>` alone, so in
-//! `<a href=/>Home</a>` the value is `/`, and in `<a href=/x/>` it's `/x/`" (Language specification → Markup → Attributes). The rest of the tag, and the element,
-//! read as if the value were well written. A value left out is the missing value of Recovery's
-//! worked case `<input type= />` (Compiler → 10. The front end → The parser → Recovery). JSX's
-//! `{…}` has its own cases in `attributes`.
+//! `class=[a, b]`" (Language specification → Markup → Attributes). The rest of the tag, and the
+//! element, read as if the value were well written. A value left out is the missing value of
+//! Recovery's worked case `<input type= />` (Compiler → 10. The front end → The parser →
+//! Recovery). JSX's `{…}` has its own cases in `attributes`.
 
 use laros_diagnostics::{
     NoteId,
@@ -122,8 +120,7 @@ one_refused_value! {
         S120::ValueInAText {}, not_safe "\"@{b}x\"";
 }
 
-// A list or a call in brackets is one value, white space and all, so the fix writes all of it, and a
-// comment that stands where the value should is one too: nothing in it is an attribute with a
+// A list or a call in brackets is one value, white space and all: nothing in it is an attribute with a
 // mistake of its own.
 one_refused_value! {
     a_list_with_no_braces: "<Card items=[a, b] id=\"c\">x</Card>\n", "[a, b]",
@@ -132,27 +129,8 @@ one_refused_value! {
         S120::NoQuotes {};
     a_call_with_two_arguments: "<Card size=f(a, b) open />\n", "f(a, b)",
         S120::NoQuotes {};
-    /// Brackets that don't close on their line hold no value together, so the value is the `[`.
-    /// What's left of the list is still no attribute with a mistake of its own.
-    a_list_over_lines: "<Card items=[\n  a,\n  b\n] open />\n", "[",
-        S120::NoQuotes {};
-    a_list_in_parentheses_over_lines: "<Card items=([\n  a,\n  b\n]) open />\n", "([",
-        S120::NoQuotes {};
     /// A `>` in the brackets doesn't end the tag either.
     a_comparison_in_a_list: "<Card items=[a > b] id=\"c\">x</Card>\n", "[a > b]",
-        S120::NoQuotes {};
-    a_javascript_comment_as_a_value: "<p class=/* a */>hi</p>\n", "/* a */",
-        S120::NoQuotes {};
-    a_javascript_comment_before_another_attribute: "<p class=/* a b */ id=\"c\">hi</p>\n", "/* a b */",
-        S120::NoQuotes {};
-    /// With a value after it, it's a comment: see `comments_of_javascript_in_a_tag`.
-    a_javascript_comment_before_the_slash_of_its_tag: "<img alt=/* a */ />\n<i>c</i>\n", "/* a */",
-        S120::NoQuotes {};
-    a_javascript_comment_right_before_the_slash_of_its_tag: "<img alt=/* a *//>\n<i>c</i>\n", "/* a */",
-        S120::NoQuotes {};
-    a_javascript_comment_after_a_space_and_before_the_end_of_its_tag: "<p a= /* x */>z</p>\n<i>c</i>\n", "/* x */",
-        S120::NoQuotes {};
-    a_javascript_comment_before_the_end_of_the_tag_on_the_next_line: "<p class=/* a */\n>hi</p>\n", "/* a */",
         S120::NoQuotes {};
 }
 
@@ -182,35 +160,13 @@ one_refused_value! {
         S120::NoQuotes {}, not_safe "\"/x\"";
     a_path_before_the_slash_of_a_void_element: "<img src=/a/logo.png/>y\n", "/a/logo.png",
         S120::NoQuotes {}, not_safe "\"/a/logo.png\"";
-    /// There's no other `/` in it, so it's no path, and the tag closes itself.
+    a_path_before_the_slash_of_an_element: "<a href=/x/>y\n", "/x",
+        S120::NoQuotes {}, not_safe "\"/x\"";
     a_word_before_the_slash_of_an_element: "<p class=big/>x\n", "big",
         S120::NoQuotes {}, not_safe "\"big\"";
     /// A `/` inside braces divides, and is no path's.
     a_division_in_braces_before_the_slash_of_an_element: "<a href={y/2}/>x\n", "{y/2}",
         S120::Braces {}, safe "@{y/2}";
-}
-
-// On an element that isn't a void one, a path keeps the `/` it ends in, and the `>` after it only
-// ends the start tag: the element goes on to its closing tag.
-one_refused_value! {
-    a_slash_alone_on_an_element: "<a href=/>Home</a>\n", "/",
-        S120::NoQuotes {}, not_safe "\"/\"";
-    a_path_that_ends_in_a_slash_on_an_element: "<a href=/x/>y</a>\n", "/x/",
-        S120::NoQuotes {}, not_safe "\"/x/\"";
-    a_path_that_ends_in_a_slash_after_another_attribute: "<p><a id=\"c\" href=/a/b/>y</a> z</p>\n", "/a/b/",
-        S120::NoQuotes {}, not_safe "\"/a/b/\"";
-    an_address_that_ends_in_a_slash: "<a href=https://x.y/>z</a>\n", "https://x.y/",
-        S120::NoQuotes {}, not_safe "\"https://x.y/\"";
-    a_path_with_an_insertion_that_ends_in_a_slash: "<a href=/x/@{b}/>y</a>\n", "/x/@{b}/",
-        S120::NoQuotes {}, not_safe "\"/x/@{b}/\"";
-    a_path_that_ends_in_a_slash_on_a_custom_element: "<my-link to=/x/>y</my-link>\n", "/x/",
-        S120::NoQuotes {}, not_safe "\"/x/\"";
-    /// The `/>` was most likely meant to close the `<div>`, so the missing `</div>` is part of this
-    /// mistake, and what's after the tag is no content of the element's.
-    a_path_that_ends_in_a_slash_on_an_element_with_no_closing_tag: "<div data=a/b/>\n<p>c</p>\n", "a/b/",
-        S120::NoQuotes {}, not_safe "\"a/b/\"";
-    a_path_that_ends_in_a_slash_at_the_end_of_an_element: "<p>c <b id=a/b/></p>\n<i>d</i>\n", "a/b/",
-        S120::NoQuotes {}, not_safe "\"a/b/\"";
 }
 
 /// "Runs to the next white space": the value is the `()`. The `>` of the `=>` after it, a word of

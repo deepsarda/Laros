@@ -5,8 +5,7 @@ use crate::SyntaxKind;
 use crate::lexer::{Mode, quoted_word_end, starts_at_keyword};
 use crate::parser::Parser;
 use crate::parser::markup::{
-    BareValue, QuotedValue, TagEnd, at_root_path, closing_name, is_void_element, misspells,
-    unfinished_at,
+    BareValue, QuotedValue, TagEnd, closing_name, is_void_element, misspells, unfinished_at,
 };
 
 use super::{CODE_IN_BRACES, Frame, Open, Step};
@@ -85,16 +84,13 @@ impl Parser<'_> {
             name: name.unwrap_or_default(),
         };
         let is_void = name.as_deref().is_some_and(is_void_element);
-        let kind = match name.as_deref() {
-            Some(name)
-                if matches!(kind, SyntaxKind::ATTR_NAME | SyntaxKind::ATTR_TEXT)
-                    || at_root_path(self, name) =>
-            {
-                self.skip_bare_value(name);
+        let kind =
+            if name.is_some() && matches!(kind, SyntaxKind::ATTR_NAME | SyntaxKind::ATTR_TEXT) {
+                self.skip_bare_value();
                 self.current()
-            }
-            _ => kind,
-        };
+            } else {
+                kind
+            };
         match kind {
             SyntaxKind::ATTR_NAME if name.is_none() => {
                 let start = self.current_token_start();
@@ -119,17 +115,17 @@ impl Parser<'_> {
         }
     }
 
-    /// Consumes the attribute's value at the current token, a word in the tag named `tag`, when
-    /// it's one with no quotes: up to a `{` in it, or to where the parser ends it, so that a `/>`
-    /// after it closes the tag here when it does there.
-    fn skip_bare_value(&mut self, tag: &str) {
+    /// Consumes the attribute's value at the current token, a word in a tag, when it's one with no quotes:
+    /// up to a `{` in it, or to where the parser ends it, so that a `/>` after it closes the tag here when
+    /// it does there.
+    fn skip_bare_value(&mut self) {
         let start = self.current_token_start();
         if self.text()[..self.offset()].ends_with('=')
             && !self.current_break_before()
             && quoted_word_end(self.text_in_reach(), start).is_none()
         {
             self.bump_trivia();
-            let end = BareValue::new(tag, start).part_end(self, start);
+            let end = BareValue::default().part_end(self, start);
             self.bump_text_to(SyntaxKind::ATTR_TEXT, end);
         }
     }

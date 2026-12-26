@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use crate::SyntaxKind;
-use crate::lexer::{holds_hole, range_usize, starts_at_keyword, starts_tag};
+use crate::lexer::{range_usize, starts_at_keyword, starts_tag};
 use crate::parser::{Missing, Parser};
 
 use super::attr::{AttrEnd, parse_tag_attribute};
@@ -38,8 +38,7 @@ pub(in crate::parser) enum TagEnd {
     Open,
     /// Without its `>` or, as JSX's `<>`, without a name, which is reported, or as React's fragment,
     /// which is too, where its content starts all the same. A closing tag that never comes is part of that one mistake: a tag
-    /// still being typed has none. So is one after a value without quotes that holds the `/`
-    /// before the `>`: `<div data=a/b/>` may well have been closed there.
+    /// still being typed has none.
     Unfinished,
 }
 
@@ -47,9 +46,7 @@ pub(in crate::parser) enum TagEnd {
 ///
 /// **A tag still being typed ends where its content or what's around it starts**
 /// ([`unfinished_at`]), with one error at its `<`, and the lines below it read as usual
-/// (Language specification → Markup → Attributes). What was read as attributes on the lines below
-/// its first is part of that mistake: in `<sp` above `number a = 1`, they're the code that
-/// follows it. One with code in it keeps its errors. An attribute's value that broke off at its
+/// (Language specification → Markup → Attributes). An attribute's value that broke off at its
 /// line swallowed the `>`, so there the tag ends with no error of its own: the value's is the
 /// one, and the element is still open (Compiler → 10. The front end → The lexers → How one mode
 /// is built; Compiler → 10. The front end → The parser → Recovery, rule 3).
@@ -63,26 +60,18 @@ pub(super) fn parse_start_tag(p: &mut Parser<'_>) -> StartTag {
     // How the attribute before the cursor ended: what follows a value with an error of its own
     // may be more of that value.
     let mut before = AttrEnd::Read;
-    // What was read as attributes below the tag's first line, with no code in it.
-    let mut below = Vec::new();
-    let mut is_below = false;
     let end = loop {
         if let Some(end) = unfinished_at(p, false) {
             if before != AttrEnd::Missing {
                 report_unfinished(p, open);
-                p.make_part_of_error(below);
             }
             take_tag_comment(p);
             break end;
         }
-        is_below |= p.current_break_before();
-        let part = p.checkpoint();
         match p.current() {
             SyntaxKind::GT => {
-                let slash_in_value =
-                    before == AttrEnd::Refused && p.text()[..p.offset()].ends_with('/');
                 p.bump();
-                break if written.is_empty() || is_fragment(&written) || slash_in_value {
+                break if written.is_empty() || is_fragment(&written) {
                     TagEnd::Unfinished
                 } else {
                     TagEnd::Open
@@ -99,7 +88,7 @@ pub(super) fn parse_start_tag(p: &mut Parser<'_>) -> StartTag {
                 }
             }
             _ if at_foreign_attribute(p) => {
-                before = parse_foreign_attribute(p, &name);
+                before = parse_foreign_attribute(p);
                 if before == AttrEnd::CutAtLine {
                     break TagEnd::Unfinished;
                 }
@@ -110,8 +99,6 @@ pub(super) fn parse_start_tag(p: &mut Parser<'_>) -> StartTag {
                 }
             }
         }
-        let read = p.span_since(part).filter(|_| is_below);
-        below.extend(read.filter(|&read| !holds_hole(&p.text()[read])));
     };
     start_tag.complete(p, SyntaxKind::START_TAG);
     StartTag {

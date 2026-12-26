@@ -171,13 +171,7 @@ fn validate_catch_names(catch: &SyntaxNode, errors: &mut Errors<'_>) {
     let parts = catch
         .children_with_tokens()
         .filter(|part| inside.contains_range(part.text_range()) && !part.kind().is_trivia());
-    let kinds: Vec<_> = parts
-        .map(|part| match part {
-            // It has its own error.
-            SyntaxElement::Node(name) if is_keyword_as_name(&name) => SyntaxKind::NAME_DEF,
-            other => other.kind(),
-        })
-        .collect();
+    let kinds: Vec<_> = parts.map(|part| part.kind()).collect();
     if kinds == CATCH_NAMES {
         return;
     }
@@ -195,15 +189,6 @@ fn validate_catch_names(catch: &SyntaxNode, errors: &mut Errors<'_>) {
     if name != ctx {
         errors.mend_last(written, &format!("({name}, {ctx})"));
     }
-}
-
-/// Whether `node` is a keyword of the language written where a name goes (`S095`).
-fn is_keyword_as_name(node: &SyntaxNode) -> bool {
-    let mut parts = node.children_with_tokens();
-    let word = parts.next();
-    node.kind() == SyntaxKind::ERROR
-        && word.is_some_and(|word| word.kind().is_reserved_keyword())
-        && parts.next().is_none()
 }
 
 /// Whether the construct at `node` has its block.

@@ -13,7 +13,6 @@ mod comments_open_in_a_hole;
 mod comments_opened_in_a_strings_hole;
 mod comments_right_after_a_colon;
 mod comments_with_no_end_of_their_own;
-mod cut_short_closing_tags;
 mod declared_names_with_other_letters;
 mod errors_in_text_order;
 mod extra_closers;

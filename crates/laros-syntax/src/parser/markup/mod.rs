@@ -24,11 +24,11 @@ mod tag;
 mod tag_in_code;
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, ends_at_keyword, escape_len, one_word_else_if};
+use crate::lexer::{Mode, escape_len};
 use crate::parser::{CompletedMarker, Nest, Parser};
 
+pub(super) use self::bare_value::BareValue;
 pub(crate) use self::bare_value::ClosedBrackets;
-pub(super) use self::bare_value::{BareValue, at_root_path};
 use self::braces::TextBraces;
 use self::closing::{
     Closes, parse_end_tag, parse_stray_closing_tag_in_content, report_unclosed_element, what_closes,
@@ -37,12 +37,13 @@ pub(super) use self::closing::{ClosingName, closing_name, misspells};
 pub(crate) use self::control::{CATCH_NAMES, at_catch_in_code, is_boundary, parse_catch_in_code};
 pub(super) use self::if_chain::{ElseWord, else_after_block};
 use self::insertion::{InsertionIn, parse_insertion};
+pub(super) use self::insertion_end::insertion_end;
 pub(crate) use self::open_element::{LateCloses, OpenElement};
 pub(super) use self::quoted_value::{QuoteBelow, QuotedValue, ValuePart, may_end_quoted_value};
 pub(super) use self::svelte_tags::{at_svelte_close, eat_svelte_close, eat_svelte_else};
 use self::tag::parse_start_tag;
 pub(super) use self::tag::{TagEnd, unfinished_at};
-pub(crate) use self::tag_in_code::{CutBrackets, parse_closing_tag_in_code};
+pub(crate) use self::tag_in_code::parse_closing_tag_in_code;
 
 /// The 13 HTML void elements (Language specification → Markup → Tags).
 const VOID_ELEMENTS: &[&str] = &[
@@ -104,9 +105,6 @@ fn parse_element_inner(p: &mut Parser<'_>) -> CompletedMarker {
         report_unclosed_element(p, &tag, content_from);
     }
     p.switch_mode(caller_mode);
-    if closing.is_some() && caller_mode == Mode::Code {
-        p.take_cut_closes(close_offset);
-    }
     p.leave_element(caller_mode);
 
     p.last_token_can_end_stmt = true;
@@ -171,7 +169,6 @@ pub(crate) fn parse_content_until(
                 {
                     return None;
                 }
-                let starts_no_tag = p.current_text() == "<";
                 let text = p.current_range();
                 if let Some(comment) = braces.comment_in(p, text) {
                     braces.read_comment(p, text, comment);
@@ -182,9 +179,6 @@ pub(crate) fn parse_content_until(
                 }
                 p.bump();
                 braces.read(p.text(), text);
-                if starts_no_tag {
-                    expect_close_of_no_tag(p);
-                }
             }
             SyntaxKind::AT_BRACE if p.current_text() == "${" && braces.is_code() => {
                 let sign = p.current_range();
@@ -201,17 +195,6 @@ pub(crate) fn parse_content_until(
             SyntaxKind::AT_CATCH => control::parse_markup_catch(p),
             _ => p.bump(),
         }
-    }
-}
-
-/// After a `<` in content that starts no tag, which has its error: a closing tag for the word it
-/// stands before, as in `<1a>x</1a>`, is part of the same mistake.
-fn expect_close_of_no_tag(p: &mut Parser<'_>) {
-    let rest = p.rest_in_reach(p.offset());
-    let end = rest.find(|c: char| c.is_whitespace() || matches!(c, '<' | '>' | '/'));
-    let word = &rest[..end.unwrap_or(rest.len())];
-    if !word.is_empty() {
-        p.expect_late_close(word);
     }
 }
 
@@ -234,33 +217,22 @@ fn parse_nameless_tag(p: &mut Parser<'_>) {
 /// closes as it would have (Compiler → 10. The front end → The parser → Recovery, rule 2: a
 /// bracket is never swallowed).
 ///
-/// The `}` closes a block for certain when another closing tag was typed in place of the
-/// element's own (`{ <b>3</i> } c`), when the closing tag right after the text is an element's
-/// that's open around the block, and, in the second parse, on the line that a block opened on
-/// around an element never closed.
+/// That an element is never closed is known in the second parse alone. There, the `}` is the block's when it
+/// stands on the line that the block opened on.
 fn split_text_before_block_close(p: &mut Parser<'_>, open_offset: usize) -> bool {
     let range = p.current_range();
     let text = &p.text()[range];
     if !text.contains('}') || escape_len(p.text(), range.start().into()).is_some() {
         return false;
     }
-    let end = usize::from(range.end());
     let (line, below) = text.split_once('\n').unwrap_or((text, ""));
-    let kept = if lost_its_closing_tag_in_a_block(p, end) {
-        before_first_close(text)
-    } else {
-        let blocks = blocks_a_closing_tag_ends(p, end);
-        before_closes_of_blocks(text, blocks).or_else(|| {
-            let on_its_line = stands_in_a_block_on_its_line(p, open_offset, below);
-            let line = on_its_line.then_some(line)?;
-            before_closes_of_blocks(line, 1).or_else(|| before_first_close(line))
-        })
-    };
-    let Some(kept) = kept else {
-        return false;
-    };
-    p.bump_prefix(SyntaxKind::MARKUP_TEXT, kept.trim_end().len());
-    true
+    if stands_in_a_block_on_its_line(p, open_offset, below)
+        && let Some(kept) = before_first_close(line)
+    {
+        p.bump_prefix(SyntaxKind::MARKUP_TEXT, kept.trim_end().len());
+        return true;
+    }
+    false
 }
 
 /// The part of `text` before the first `}` that no `{` in it opens.
@@ -276,91 +248,6 @@ fn before_first_close(text: &str) -> Option<&str> {
         false
     });
     close.map(|at| &text[..at])
-}
-
-/// The part of `text`, in which up to `count` blocks close, before the first `}` that closes one:
-/// where an `else` goes on after them, as in `3 } else { c }`, and otherwise at its end.
-fn before_closes_of_blocks(text: &str, count: usize) -> Option<&str> {
-    let before_else = before_first_close(text).filter(|kept| {
-        let mut after = &text[kept.len()..];
-        for _ in 0..count {
-            after = after.strip_prefix('}').unwrap_or(after).trim_start();
-        }
-        starts_else_branch(after)
-    });
-    before_else.or_else(|| before_last_closes(text, count))
-}
-
-/// Whether `text` starts with an `else` and what goes on after one: its block, or an `if`. The
-/// `elseif (b) {` of another language is one too.
-fn starts_else_branch(text: &str) -> bool {
-    let is_own = text.strip_prefix("else").is_some_and(|after| {
-        let branch = after.trim_start();
-        let nested = branch.strip_prefix("if").is_some_and(ends_at_keyword);
-        branch.starts_with('{') || (nested && branch.len() < after.len())
-    });
-    is_own || one_word_else_if(text).is_some()
-}
-
-/// The part of `text` before the `}` that ends it, or before as many in a row, up to `count`.
-fn before_last_closes(text: &str, count: usize) -> Option<&str> {
-    let mut kept = None;
-    for _ in 0..count {
-        match kept.unwrap_or(text).trim_end().strip_suffix('}') {
-            Some(before) => kept = Some(before),
-            None => break,
-        }
-    }
-    kept
-}
-
-/// Whether the element being read stands directly in a block and holds another closing tag typed
-/// in place of its own, which doesn't come at byte `at` after all.
-fn lost_its_closing_tag_in_a_block(p: &Parser<'_>, at: usize) -> bool {
-    let around = p.nest.len().checked_sub(2).map(|at| p.nest[at].nest);
-    let element = p.open_elements.last();
-    let element = element.filter(|element| element.wrongly_closed && around == Some(Nest::Block));
-    element.is_some_and(|element| {
-        let close = p.closing_tag_at(at);
-        !close.is_some_and(|name| element.is_closed_by(name))
-    })
-}
-
-/// How many code blocks stand between the element being read and the one that the closing tag at
-/// byte `at` closes, when it's one further out with nothing else between them.
-fn blocks_a_closing_tag_ends(p: &Parser<'_>, at: usize) -> usize {
-    let Some(close) = p.closing_tag_at(at) else {
-        return 0;
-    };
-    if close.is_empty() {
-        return 0;
-    }
-    let outer = p
-        .open_elements
-        .iter()
-        .rposition(|open| open.is_closed_by(close));
-    let inner = p.open_elements.len().saturating_sub(1);
-    let Some(outer) = outer.filter(|&outer| outer < inner) else {
-        return 0;
-    };
-    let mut elements_between = p.open_elements.len() - outer;
-    let mut blocks = 0;
-    for open in p.nest.iter().rev() {
-        match open.nest {
-            Nest::Element => elements_between -= 1,
-            Nest::Block => blocks += 1,
-            Nest::Paren
-            | Nest::Header
-            | Nest::Bracket
-            | Nest::Map
-            | Nest::Fields
-            | Nest::TypeArgs => return 0,
-        }
-        if elements_between == 0 {
-            break;
-        }
-    }
-    blocks
 }
 
 /// Whether, in the second parse, the element that opens at `open_offset` is one never closed that

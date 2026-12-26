@@ -29,11 +29,10 @@ use crate::SyntaxKind;
 pub(crate) use address::is_address;
 pub(crate) use code::{closes_refused_string, type_args_start};
 pub(crate) use comment_ends::CommentEnds;
-pub(crate) use hole::{escape_len, holds_hole, starts_hole};
+pub(crate) use hole::{escape_len, starts_hole};
 pub(crate) use markup::{
     AtKeyword, ELSE_IFS, WORDS_BEFORE_VALUES, else_if_word, ends_at_keyword, one_word_else_if,
-    quoted_word_end, refused_comment_end, starts_at_keyword, starts_tag, starts_tag_in_code,
-    tag_name_len,
+    quoted_word_end, starts_at_keyword, starts_tag, starts_tag_in_code, tag_name_len,
 };
 pub(crate) use number::is_decimal;
 pub use units::{DurationUnit, SizeUnit, Unit};
