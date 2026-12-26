@@ -10,11 +10,11 @@ macro_rules! syntax_codes_s100_to_s119 {
             $($rest),* ;
             $($rows)*
             S100 {
-                meaning: "function with no body",
+                meaning: "function, component, page or layout with no braces after its first line",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A function's header is followed by its body, a block in `{ }`: `function void f() { … }`. Only a function an `interface` lists has none, since it says what the types that implement it must have.",
+                explain: "What a function does stands in braces after its first line, and so does what a component, a page or a layout shows: `function void f() { … }`. Only a function an `interface` lists has none, since it says what the types that implement it must have.",
             }
             S101 {
                 meaning: "function in an `interface` with more than its signature",
@@ -64,13 +64,6 @@ macro_rules! syntax_codes_s100_to_s119 {
                 lint: None,
                 count_in_text: false,
                 explain: "A field, a parameter of a `tag` or a lambda, a cookie and a metric are a type and a name: `Circle(number radius)`, `(number n) => n * 2`. Of these, only a field of a record or a `collection` may have a default value, and none is written as a function's signature: a function held in one has a function type, `(number) => void changed`.",
-            }
-            S110 {
-                meaning: "attribute on a parameter of a function, a component, a page or a layout",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Attributes stand before a declaration, a field of a record or a `collection`, a union's member, a case's field, a `tag`'s parameter and a variable of `env`. A parameter of a function, a component, a page or a layout takes none.",
             }
             S111 {
                 meaning: "empty parentheses after the name of a union's case or a `tag`",

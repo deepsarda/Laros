@@ -120,8 +120,6 @@ ThisValue: this value
 ThisText: This text
 ThisTag: This tag
 This: This
-AStatement: a statement
-APattern: a pattern
 SingleQuotes: single quotes
 Backticks: backticks
 AHexNumber: a hex
@@ -143,7 +141,6 @@ PutTheLinesBelowInTheirBranch: «0», and put the lines below into the branch th
 WriteTheIf: Write «0».
 WriteTheIfOrInAText: Write «0». In a text, write «1».
 WriteInstead: Write `«0»` instead.
-RemoveItOrPutAllInBraces: Remove it, or put all the arm holds in braces, each statement on a line of its own.
 WriteIt: Write `«0»`.
 WriteItOrInAText: Write `«0»`. In a text, write «1».
 ReadFieldsInTheBody: Write a type and a name, like `Point point`, and read its fields in the body, like `point.x`.
@@ -157,17 +154,9 @@ NoTypeOutOfAnother: Laros doesn't make one type out of another
 DeclareItLike: Declare it at the file's top level, like `«0»`, and write `«1»` here.
 DeclareItInAnotherFile: Declare it in another file, like `«0»`, import it, and write `«1»` here.
 WriteTypeWithTextForm: An environment variable holds text, so write one type that has a text form, like `«0»`.
-WriteWithoutTheBraces: Write what's in the braces without them.
 Type: type
 ReturnType: return type
-ACaseField: a field of a union's case
-ATagParameter: a tag's parameter
-ALambdasParameter: a lambda's parameter
-ADefaultValue: a default value
-ParametersOfItsOwn: parameters of its own
-GiveItAFunctionType: Give it a function type, like `«0»`.
 RemoveIt: Remove `«0»`.
-ALambda: a lambda
 ATheme: a theme
 AnImpl: an `impl`
 TheTypeInAnImpl: the type in an `impl`

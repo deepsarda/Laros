@@ -146,6 +146,10 @@ S020.mut-in-front-of-a-parameter: You can't change a parameter, so it can't have
     - If it stays the same, take the `mut` out.
       laros fix takes it out
     - To change it in the function, copy it into a variable first, for example: `mut number total = price`.
+S020.attribute-on-a-parameter: A parameter can't have an attribute
+    - To check a value, put it in a record, whose fields can have them, for example: `record NewUser { @length(max: 50) string name }`. Then take a `NewUser` here.
+    - If you don't need it, take it out.
+      laros fix takes it out
 S020.with-advice: expected «expected», found «found»
     - «fix»
 S021.brace: This `{` is never closed
@@ -369,8 +373,9 @@ S097.anything-else: A `head` only holds fields, and lines with `meta(…)` or `l
     - For a stylesheet or a font, use `app.css`. Laros uses that file by itself.
     - For another `<meta>` or `<link>`, write it without the `<` and the `>`, for example: `meta(name: "author", content: "Asha")`.
     - To run some code on the page, put it in an `effect` of a component. To use a library, import its package there.
-S100: `«name»` has no body
-    - Write its body after its header, between `{` and `}`.
+S100: `«name»` doesn't do anything yet, because its braces are missing
+    - Write them after the parentheses, with what it does inside, for example: `«example»`.
+      laros fix writes ` { }`
 S101.body: A function in an `interface` only has its first line
     - Take the rest out, for example: `function number area()`. What it does goes into the `impl` of each type.
       laros fix takes it out
@@ -439,10 +444,11 @@ S108.square-brackets: Laros doesn't take a value apart into several names
     - To get an item of a list, write its position, for example: `names[0]`.
 S108.parameter: `«found»` can't stand in for a parameter, which is a type and a name
     - «fix»
-S109: «kind» is a type and a name, so it can't have «what»
-    - «fix»
-S110: a parameter of «of» takes no attributes
-    - Remove `«attribute»`. A record's fields take attributes, so a record can hold a value that needs one.
+S109.default: A «kind» can't have a default
+    - Take it out, and give the value where you use it.
+      laros fix takes it out
+S109.parameters: A field that holds a function has its type written another way
+    - Put the types in parentheses, then an arrow and what it gives back, for example: `(number) => void changed`.
 S111: `«name»` doesn't hold anything, so it doesn't need parentheses
     - Take them out and write just `«name»`.
       laros fix takes them out
@@ -646,8 +652,6 @@ S185: CSS doesn't look up a `var(…)` inside `url(…)`, so the picture would n
     - Put the whole `url("…")` in the variable, for example: `--hero: url("/hero.png")`. Then write only `var(--hero)` here.
 S186: Text over several lines goes between two `"""` in Laros, not between backticks
     - Put the first `"""` at the end of the line above the text, and the last one on a line of its own below it. Inside, a value goes in `@{ }`.
-S188: `«found»` isn't written as a parameter
-    - Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.
 S189: Laros doesn't know the word `«found»`
     - Did you mean `«near»`?
       laros fix writes `«near»`
@@ -738,6 +742,9 @@ S196.function-in-a-variable: A function in Laros starts with the word `function`
 S196.function-without-its-word: A function in Laros starts with the word `function`
     - Write it in front, for example: `function number total(number price) { … }`.
       laros fix writes `function` in front
+S196.body-behind-a-sign: The code of a «kind» goes in braces, not behind a `«sign»`
+    - Write it this way, for example: `«example»`.
+      laros fix writes the braces, with a `return` where a function gives something back, and takes the sign out, where nothing in the value is wrong
 S197.statements-in-braces: These braces make a map, not something to do
     - Write an arrow in front, for example: `() => { open = true }`.
       laros fix writes `() =>` in front of the inner brace

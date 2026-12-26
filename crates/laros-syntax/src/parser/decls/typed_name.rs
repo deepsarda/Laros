@@ -8,98 +8,57 @@ use laros_diagnostics::{NoteId, messages::S199};
 use crate::SyntaxKind;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::names::parse_new_name;
-use crate::parser::decls::types::{DeclaredType, parse_type_before_name, parse_type_of_value};
+use crate::parser::decls::types::{parse_type_before_name, parse_type_of_value};
 use crate::parser::decls::{at_type_start, parse_name_def, parse_name_of, parse_return_type};
 use crate::parser::foreign::{
-    Place, Takes, in_laros, pair_at, parse_pair, refuse_declaring_word, report_no_type,
-    void_before_name_at,
+    Place, Takes, pair_at, parse_pair, refuse_declaring_word, report_no_type, void_before_name_at,
 };
 use crate::parser::{Missing, Parser};
 
-/// A name that was read, and its type.
-pub(super) struct TypedName {
-    pub(super) name: TextRange,
-    /// Where its type is, if it has one that a value can have.
-    ty: Option<TextRange>,
-    /// The type as Laros writes it, where it's written another way.
-    laros: Option<String>,
-}
-
-impl TypedName {
-    fn with_no_type(name: TextRange) -> Self {
-        Self {
-            name,
-            ty: None,
-            laros: None,
-        }
-    }
-
-    /// Its type, as a message writes it: with none written, the one the error about that has.
-    pub(super) fn type_text(&self, p: &Parser<'_>) -> String {
-        match (&self.laros, self.ty) {
-            (Some(laros), _) => laros.clone(),
-            (None, Some(ty)) => in_laros(p, ty).text,
-            (None, None) => "string".to_owned(),
-        }
-    }
-}
-
-/// Parses the type and the name that stand in `place`, and returns them if there's a name.
-/// `then_params` where the pair may
-/// go on as a function's signature, `void changed(number v)`, whose return type may be `void`. They
-/// declare what's called `what`, like a parameter.
-pub(super) fn parse_typed_name(
-    p: &mut Parser<'_>,
-    place: Place,
-    then_params: bool,
-    what: &str,
-) -> Option<TypedName> {
+/// Parses the type and the name that stand in `place`. `then_params` where the pair may go on as a
+/// function's signature, `void changed(number v)`, whose return type may be `void`. They declare what's
+/// called `what`, like a parameter.
+pub(super) fn parse_typed_name(p: &mut Parser<'_>, place: Place, then_params: bool, what: &str) {
     if let Some(pair) = pair_at(p, 0, place)
         && !pair.is_in_order(p)
     {
-        let read = parse_pair(p, pair);
-        return Some(TypedName {
-            name: read.name,
-            ty: None,
-            laros: read.ty,
-        });
+        parse_pair(p, pair);
+        return;
     }
     if at_name_with_no_type(p) {
         let name = p.current_range();
         report_no_type(p, name, place.takes());
         parse_name_def(p);
-        return Some(TypedName::with_no_type(name));
+        return;
     }
     if refuse_declaring_word(p) && !at_typed_name_start(p) {
-        return None;
+        return;
     }
     if p.at(SyntaxKind::KW_VOID) && !(then_params && p.nth(2) == SyntaxKind::L_PAREN) {
         if void_before_name_at(p, 0).is_none() {
             p.error_expected_here(Missing::After(NoteId::MissingType));
-            return None;
+            return;
         }
         let _ = parse_type_of_value(p, "");
-        return parse_new_name(p).map(TypedName::with_no_type);
+        parse_new_name(p);
+        return;
     }
-    parse_type_and_name(p, place.takes(), what)
+    parse_type_and_name(p, place.takes(), what);
 }
 
-/// The return type or type at the cursor, one that the place `takes`, and the name after it, returned if
-/// there's a name. They declare what's called `what`.
+/// The return type or type at the cursor, one that the place `takes`, and the name after it. Returns where
+/// that is, if there's one. They declare what's called `what`.
 pub(super) fn parse_type_and_name(
     p: &mut Parser<'_>,
     takes: Takes,
     what: &str,
-) -> Option<TypedName> {
+) -> Option<TextRange> {
     let from = p.checkpoint();
-    let (kind, laros) = if p.at(SyntaxKind::KW_VOID) {
+    let kind = if p.at(SyntaxKind::KW_VOID) {
         parse_return_type(p);
-        (None, None)
+        None
     } else {
-        let declared = parse_type_before_name(p, "", takes);
-        declared.map_or((None, None), |DeclaredType { node, laros }| {
-            (Some(node.kind(p)), laros)
-        })
+        parse_type_before_name(p, "", takes).map(|ty| ty.kind(p))
     };
     if p.consumed_since(from) && p.at_broken_string_end() {
         return None; // the name is in the string left open, never on the line below it
@@ -114,7 +73,7 @@ pub(super) fn parse_type_and_name(
     parse_name_of(p, what);
     let name = name?;
     refuse_question_behind_name(p, kind.zip(ty).filter(|_| is_right));
-    Some(TypedName { name, ty, laros })
+    Some(name)
 }
 
 /// Takes the `?` that stands straight behind a name that was read, if there is one, and reports it:

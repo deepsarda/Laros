@@ -9,7 +9,6 @@
 //!
 //! Name lookup doesn't look into a module, so nothing here shows that `math.floor` is there.
 
-mod self_as_a_parameter;
 mod settings;
 
 use std::collections::BTreeSet;
@@ -236,13 +235,6 @@ fn assert_code_is_right(rows: &[&[Row]], sentences: &[String]) {
     let missing = sentences.iter().filter(|name| !tried.contains(*name));
     wrong.extend(missing.map(|name| format!("no row has a message with {name}")));
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-}
-
-/// What the other names of other languages are told has a row in the table of words, and `word_errors` tries
-/// out the code of each.
-#[test]
-fn the_advice_for_a_self_among_the_parameters_writes_code_that_is_right() {
-    assert_code_is_right(&[self_as_a_parameter::ROWS], &[]);
 }
 
 /// The sentences of the errors about the files with one block, `app.config.lr` and `tokens.lr`.

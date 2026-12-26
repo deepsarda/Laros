@@ -86,7 +86,7 @@ pub(super) fn parse_field_among_functions(p: &mut Parser<'_>, said: bool) -> boo
         return false;
     }
     let from = p.checkpoint();
-    let _ = parse_typed_name(p, Place::Alone, false, "field");
+    parse_typed_name(p, Place::Alone, false, "field");
     p.repeat_errors_since(from);
     if let Some(field) = p.span_since(from).filter(|_| !said) {
         p.error_at(S175::WithFunctions {}, field);

@@ -179,15 +179,18 @@ SOURCE_FILE@0..194
       R_BRACE@192..193 "}"
   NEWLINE@193..194 "\n"
 === DIAGNOSTICS ===
-S020.with-advice@40..48 "=> a + b"
-    expected: Quoted({)
-    found: Quoted(=> a + b)
-    fix: WriteType({ return a + b })
-S020.with-advice@121..130 "=> n += 1"
-    expected: Quoted({)
-    found: Quoted(=> n += 1)
-    fix: WriteType({ n += 1 })
-S020.with-advice@155..158 "= n"
-    expected: Quoted({)
-    found: Quoted(= n)
-    fix: WriteType({ return n })
+S196.body-behind-a-sign@40..48 "=> a + b"
+    kind: function
+    sign: =>
+    example: function number twice(number n) { return n * 2 }
+    safe: "{ return a + b }"
+S196.body-behind-a-sign@121..130 "=> n += 1"
+    kind: function
+    sign: =>
+    example: function number twice(number n) { return n * 2 }
+    safe: "{ n += 1 }"
+S196.body-behind-a-sign@155..158 "= n"
+    kind: function
+    sign: =
+    example: function number twice(number n) { return n * 2 }
+    safe: "{ return n }"

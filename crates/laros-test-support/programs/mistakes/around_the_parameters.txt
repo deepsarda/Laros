@@ -184,6 +184,20 @@ union Shape = Circle(number radius) | Dot
 function number next(number n = 1) { return n + 1 }
 record Circle { number radius = 5 }
 
+=== An attribute in front of a parameter
+From: Java, NestJS.
+--- wrong, orders/user.server.lr
+@public expose function void save(«@length(max: 50)» string name) { }
+!! S020.attribute-on-a-parameter
+--- after the quick fix
+@public expose function void save(string name) { }
+--- corrected
+record NewUser { @length(max: 50) string name }
+@public expose function void save(NewUser user) { }
+--- lookalike, lib/a.lr
+record NewUser { @length(max: 50) string name }
+union Found = Nothing | Hit(@length(max: 50) string text)
+
 === A field written like the first line of a function
 From: people who know Laros.
 A parameter may be written that way, and a field may not.

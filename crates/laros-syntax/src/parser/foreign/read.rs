@@ -2,7 +2,6 @@
 //! declared all the same, and how a value is kept stays as it was meant, so whatever uses it below
 //! gives nothing more.
 
-use laros_base::TextRange;
 use laros_diagnostics::words;
 
 use crate::SyntaxKind;
@@ -17,19 +16,10 @@ use crate::parser::stmt::ValueSite;
 use crate::parser::type_scan::{LtBelow, TypeNames};
 use crate::parser::{CompletedMarker, Parser, decls};
 
-/// A pair that was read, for a message about what follows it.
-#[derive(Debug)]
-pub(crate) struct PairRead {
-    pub(crate) name: TextRange,
-    /// Its type as Laros writes it, if it has one that a value can have.
-    pub(crate) ty: Option<String>,
-}
-
 /// Reads the `pair` at the cursor, which is out of Laros's order or has words of another
 /// language's, into the node open around it, with its one error.
-pub(crate) fn parse_pair(p: &mut Parser<'_>, pair: Pair) -> PairRead {
+pub(crate) fn parse_pair(p: &mut Parser<'_>, pair: Pair) {
     let in_laros = pair.type_in_laros(p);
-    let name = p.nth_range(pair.name);
     // A type with a mistake of its own has that one alone, unless a word before is wrong too.
     if pair.after != After::BrokenType || pair.words > 0 {
         report_pair(p, pair, in_laros.as_ref());
@@ -61,10 +51,6 @@ pub(crate) fn parse_pair(p: &mut Parser<'_>, pair: Pair) -> PairRead {
             let _ = decls::parse_type_node(p);
         }
         _ => {}
-    }
-    PairRead {
-        name,
-        ty: in_laros.map(|ty| ty.text),
     }
 }
 
@@ -165,7 +151,7 @@ pub(crate) fn parse_refused_type(
     ty: TypeAt,
     words: Option<&str>,
     takes: Takes,
-) -> (CompletedMarker, LarosType) {
+) -> CompletedMarker {
     let mut laros = ty.in_laros(p);
     let written = ty.range(p);
     let has_name = p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end);
@@ -179,7 +165,7 @@ pub(crate) fn parse_refused_type(
         .filter(|_| has_name)
         .map(|words| format!("{words}{} {}", laros.text, p.nth_text(ty.end)));
     report_type(p, written, &laros, declaration, takes);
-    (parse_as_error(p, ty), laros)
+    parse_as_error(p, ty)
 }
 
 /// Takes the `void` at the cursor, or the `void?`, as the type of the name after it, with its error.

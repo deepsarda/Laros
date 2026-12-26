@@ -43,7 +43,5 @@ SOURCE_FILE@0..34
       NUMBER@32..33 "2"
   NEWLINE@33..34 "\n"
 === DIAGNOSTICS ===
-S020.with-advice@14..15 ":"
-    expected: Quoted(=>)
-    found: Quoted(:)
-    fix: RemoveIt(: number)
+S020.leftover@14..22 ": number"
+    found: Quoted(: number)

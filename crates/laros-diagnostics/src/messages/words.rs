@@ -27,9 +27,4 @@ messages! {
         help: ["Did you mean `«near»`?"],
         quick_fix: 0 => "writes `«near»`",
     }
-    S188 {
-        holes: [found],
-        text: "`«found»` isn't written as a parameter",
-        help: ["Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`."],
-    }
 }

@@ -38,9 +38,10 @@ messages! {
         help: ["Choose another one, for example: `«name»Result`."],
     }
     S100 {
-        holes: [name],
-        text: "`«name»` has no body",
-        help: ["Write its body after its header, between `{` and `}`."],
+        holes: [name, example],
+        text: "`«name»` doesn't do anything yet, because its braces are missing",
+        help: ["Write them after the parentheses, with what it does inside, for example: `«example»`."],
+        quick_fix: 0 => "writes ` { }`",
     }
     S101 {
         Body {
@@ -85,9 +86,17 @@ messages! {
         }
     }
     S109 {
-        holes: [kind, what, fix],
-        text: "«kind» is a type and a name, so it can't have «what»",
-        help: ["«fix»"],
+        Default {
+            holes: [kind],
+            text: "A «kind» can't have a default",
+            help: ["Take it out, and give the value where you use it."],
+            quick_fix: 0 => "takes it out",
+        }
+        Parameters {
+            holes: [],
+            text: "A field that holds a function has its type written another way",
+            help: ["Put the types in parentheses, then an arrow and what it gives back, for example: `(number) => void changed`."],
+        }
     }
     S111 {
         holes: [name],
@@ -247,6 +256,12 @@ messages! {
             text: "A function in Laros starts with the word `function`",
             help: ["Write it in front, for example: `function number total(number price) { … }`."],
             quick_fix: 0 => "writes `function` in front",
+        }
+        BodyBehindASign {
+            holes: [kind, sign, example],
+            text: "The code of a «kind» goes in braces, not behind a `«sign»`",
+            help: ["Write it this way, for example: `«example»`."],
+            quick_fix: 0 => "writes the braces, with a `return` where a function gives something back, and takes the sign out, where nothing in the value is wrong",
         }
     }
     S198 {

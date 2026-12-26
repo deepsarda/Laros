@@ -1,24 +1,16 @@
 //! "The compiler infers only two things: a lambda's return type, and …" (Language specification →
 //! Types), so none is written. TypeScript's, after the parameters, is the same one error whether
-//! the lambda has parameters or not: its fix takes the type out, and what's left is the lambda.
+//! the lambda has parameters or not. It's over the type, and what's left is the lambda.
 
 use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::reads_as::assert_reads_as;
 use crate::{Diag, Entry, at, diag};
 
-/// The error at the colon of `ty`, a colon and a type.
+/// The error over `ty`, a colon and a type.
 fn result_type(input: &str, ty: &str) -> Diag {
-    let colon = at(input, ty, 0).start;
-    diag(
-        S020::WithAdvice {
-            expected: NoteId::Quoted.with(["=>"]),
-            found: NoteId::Quoted.with([":"]),
-            fix: NoteId::RemoveIt.with([ty]),
-        },
-        colon..colon + 1,
-        ":",
-    )
+    let found = NoteId::Quoted.with([ty]);
+    diag(S020::Leftover { found }, at(input, ty, 0), ty)
 }
 
 /// `text` holds the result type `ty`, and reads as it does without it.

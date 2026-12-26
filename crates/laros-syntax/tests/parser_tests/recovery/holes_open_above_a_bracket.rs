@@ -274,10 +274,8 @@ fn a_brace_below_an_open_hole_with_a_closing_tag_cut_short_is_that_lines_own() {
         .safe("</i>"),
         diag(S021::Brace {}, at(input, "{", 1), "{"),
         diag(
-            S020::WithAdvice {
-                expected: NoteId::AStatement,
+            S020::Leftover {
                 found: NoteId::Quoted.with(["{"]),
-                fix: NoteId::WriteWithoutTheBraces,
             },
             at(input, "{", 1),
             "{",

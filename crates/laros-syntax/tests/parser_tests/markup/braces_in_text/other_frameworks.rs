@@ -192,6 +192,20 @@ fn a_comment_in_braces_is_one_error_whose_quick_fix_writes_laross() {
     ]);
 }
 
+/// A comment ends at its own `*/`: what stands behind it is no part of it, and neither is a `/*` of the text.
+#[test]
+fn only_a_whole_comment_alone_in_its_braces_is_written_as_one_of_laros() {
+    assert_in_every_place(&[
+        told("«{» /* a */ name /* b */ }", "@{name}"),
+        forms(
+            COMMENT,
+            "image/* «{/* c */}» x",
+            &[Some("<!-- c -->")],
+            "image/* <!-- c --> x",
+        ),
+    ]);
+}
+
 /// The signs have to be the code's own. In a call or a list that's put together, they tell nothing of what's
 /// shown, so the message is the one with every meaning, at the first brace.
 #[test]

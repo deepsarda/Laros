@@ -2,7 +2,7 @@
 //! All of them stand in it, up to as much code as a message shows (Compiler → 12. Diagnostics →
 //! How a message's text is put together, rule 4).
 
-use laros_diagnostics::{MessageLine, enough_to_show};
+use laros_diagnostics::enough_to_show;
 
 /// `union Color = Red | Green`, or two cases that stand for any.
 pub(crate) fn union_example(name: &str, cases: &[String]) -> String {
@@ -33,10 +33,4 @@ pub(crate) fn list_to_write(parts: &[String], between: &str) -> String {
         }
     }
     written
-}
-
-/// Whether a message has no room for more than `parts`, so the ones after them needn't be read.
-pub(crate) fn fills_a_message(parts: &[String]) -> bool {
-    let chars: usize = parts.iter().map(|part| part.chars().count()).sum();
-    chars > MessageLine::Fix.most_chars()
 }

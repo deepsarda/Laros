@@ -25,7 +25,6 @@ mod params;
 mod react;
 mod refused;
 mod script_function;
-mod self_param;
 mod setup;
 mod store;
 mod strings;

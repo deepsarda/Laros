@@ -238,21 +238,15 @@ SOURCE_FILE@0..205
         R_PAREN@203..204 ")"
   NEWLINE@204..205 "\n"
 === DIAGNOSTICS ===
-S110@8..20 "@check(nope)"
-    of: ALambda
-    attribute: @check(nope)
-S110@55..62 "@min(1)"
-    of: ALambda
-    attribute: @min(1)
-S110@87..105 "@check @b(1, \"a)\")"
-    of: ALambda
-    attribute: @check @b(1, "a)")
-S110@139..144 "@trim"
-    of: ALambda
-    attribute: @trim
-S110@163..167 "@one"
-    of: ALambda
-    attribute: @one
-S110@180..184 "@two"
-    of: ALambda
-    attribute: @two
+S020.attribute-on-a-parameter@8..20 "@check(nope)"
+    not safe: "" over 8..21
+S020.attribute-on-a-parameter@55..62 "@min(1)"
+    not safe: "" over 55..63
+S020.attribute-on-a-parameter@87..105 "@check @b(1, \"a)\")"
+    not safe: "" over 87..106
+S020.attribute-on-a-parameter@139..144 "@trim"
+    not safe: "" over 139..145
+S020.attribute-on-a-parameter@163..167 "@one"
+    not safe: "" over 163..168
+S020.attribute-on-a-parameter@180..184 "@two"
+    not safe: "" over 180..185

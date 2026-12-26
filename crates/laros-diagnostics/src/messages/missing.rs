@@ -106,6 +106,15 @@ messages! {
             ],
             quick_fix: 0 => "takes it out",
         }
+        AttributeOnAParameter {
+            holes: [],
+            text: "A parameter can't have an attribute",
+            help: [
+                "To check a value, put it in a record, whose fields can have them, for example: `record NewUser { @length(max: 50) string name }`. Then take a `NewUser` here.",
+                "If you don't need it, take it out.",
+            ],
+            quick_fix: 1 => "takes it out",
+        }
         // Where a step to come has a message of its own for what's written there.
         WithAdvice {
             holes: [expected, found, fix],
@@ -213,11 +222,6 @@ messages! {
         holes: [name],
         text: "`«name»` has no starting value",
         help: ["Give it one: write `= value` after `«name»`."],
-    }
-    S110 {
-        holes: [of, attribute],
-        text: "a parameter of «of» takes no attributes",
-        help: ["Remove `«attribute»`. A record's fields take attributes, so a record can hold a value that needs one."],
     }
     S194 {
         BracesAroundABlock {

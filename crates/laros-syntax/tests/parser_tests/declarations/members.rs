@@ -4,29 +4,54 @@
 
 use laros_diagnostics::{
     Arg, Message, NoteId,
-    messages::{S100, S101, S109, S110, S111, S112, S114, S118, S157},
+    messages::{S020, S100, S101, S109, S111, S112, S114, S118, S157},
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, diag};
 
-/// `S100` at the name of the function declared by `header`, as in `function void save`.
+/// `S100` at the name in `header`, all that a declaration has. The quick fix writes its braces.
 fn no_body(input: &str, header: &str) -> Diag {
-    let name = header.rsplit(' ').next().unwrap_or(header);
-    let end = at(input, header, 0).end;
-    diag(S100 { name }, end - name.len()..end, name)
+    let (before, _) = header.split_once('(').expect("parentheses");
+    let name = before.rsplit(' ').next().unwrap_or(before);
+    let whole = at(input, header, 0);
+    let end = whole.start + before.len();
+    let example = format!("{header} {{ … }}");
+    diag(S100 { name, example }, end - name.len()..end, name)
+        .safe_over(whole.end..whole.end, " { }")
+}
+
+/// The error behind the first `()`, where a `{` is missing above its lines.
+pub(crate) fn no_brace_behind_parentheses(entry: Entry, input: &str) -> Diag {
+    let message = S020::Bracket {
+        missing: "{",
+        place: NoteId::Here,
+    };
+    diag(message, behind(input, "()", 0), "").with_its_edit(entry, input)
+}
+
+/// The error over the attributes `written` before a parameter. The quick fix takes them out, with the blank
+/// behind them.
+pub(crate) fn no_attribute(input: &str, written: &str) -> Diag {
+    let at = at(input, written, 0);
+    let with_blank = at.start..at.end + 1;
+    diag(S020::AttributeOnAParameter {}, at, written).not_safe_over(with_blank, "")
 }
 
 /// A `FunctionDecl` ends in a `Block` (Declarations → Functions), so one that ends after its header
-/// is one error at its name, and the declaration below it starts afresh.
+/// is one error at its name, and the declaration below it starts afresh. A component, a page and a layout
+/// end in a `Body`.
 #[test]
-fn a_function_with_no_body_is_one_error_at_its_name() {
+fn a_declaration_with_no_body_is_one_error_at_its_name() {
     let input = concat!(
         "function void a()\n",
         "function string b(string s)\n",
         "function void c() requires Viewer\n",
         "@public\n",
         "expose function void d()\n",
+        "component Card(string title)\n",
+        "page Home()\n",
+        "layout Main(Markup children)\n",
         "function void below()\n",
         "{\n",
         "}\n",
@@ -36,14 +61,34 @@ fn a_function_with_no_body_is_one_error_at_its_name() {
         Entry::File,
         input,
         &[
-            no_body(input, "function void a"),
-            no_body(input, "function string b"),
-            no_body(input, "function void c"),
-            no_body(input, "function void d"),
-            no_body(input, "function void e"),
+            no_body(input, "function void a()"),
+            no_body(input, "function string b(string s)"),
+            no_body(input, "function void c() requires Viewer"),
+            no_body(input, "function void d()"),
+            no_body(input, "component Card(string title)"),
+            no_body(input, "page Home()"),
+            no_body(input, "layout Main(Markup children)"),
+            no_body(input, "function void e()"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 6);
+}
+
+/// The example shows no more than the start of a header that goes over several lines.
+#[test]
+fn a_header_over_several_lines_with_no_body_has_a_short_example() {
+    let input = "function void many(\n  number a,\n  number b,\n)\nnumber n = 1\n";
+    let end = at(input, "\n)", 0).end;
+    let example = "function void many(…) { … }";
+    let expected = diag(
+        S100 {
+            name: "many",
+            example,
+        },
+        at(input, "many", 0),
+        "many",
+    );
+    assert_errors(Entry::File, input, &[expected.safe_over(end..end, " { }")]);
 }
 
 #[test]
@@ -71,23 +116,27 @@ fn several_methods_in_a_row_with_no_body_are_one_error_each() {
         Entry::File,
         input,
         &["a", "b", "c", "d", "e", "g"]
-            .map(|name| no_body(input, &format!("function void {name}"))),
+            .map(|name| no_body(input, &format!("function void {name}()"))),
     );
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 9);
 }
 
 /// The `{` was left out, so the `}` is the end of the body that isn't there: "one mistake gives
-/// one message".
+/// one message". With lines of code above the `}`, only the `{` is missing.
 #[test]
 fn a_lone_brace_after_a_function_with_no_body_is_part_of_the_one_error() {
-    for input in [
+    let nothing_inside = [
         "function void f()\n}\nfunction void g() { }\n",
-        "function void f()\n  log.info(\"a\")\n}\nfunction void g() { }\n",
         "store S {\n  function void f()\n  }\n  function void g() { }\n}\nnumber n = 1\n",
-    ] {
-        let checked = assert_errors(Entry::File, input, &[no_body(input, "function void f")]);
+    ];
+    for input in nothing_inside {
+        let checked = assert_errors(Entry::File, input, &[no_body(input, "function void f()")]);
         assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2, "{input}");
     }
+    let input = "function void f()\n  log.info(\"a\")\n}\nfunction void g() { }\n";
+    let expected = [no_brace_behind_parentheses(Entry::File, input)];
+    let checked = assert_errors(Entry::File, input, &expected);
+    assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);
 }
 
 /// `FunctionSig = "function" ReturnType identifier "(" [ Params ] ")"` (Types → Interfaces), so
@@ -133,7 +182,7 @@ fn what_a_signature_cant_have_is_one_error_that_names_it() {
 /// identifier` have no default value, and no field is written as a function's signature: only a
 /// parameter is (`SignatureParam`, Declarations → Functions).
 #[test]
-fn a_field_with_a_part_it_cant_have_is_one_error_at_that_part() {
+fn a_field_with_a_part_it_cant_have_is_one_error() {
     let input = concat!(
         "union U = Circle(number radius = 1) | Rect(number width)\n",
         "tag T(string id = \"a\")\n",
@@ -144,48 +193,30 @@ fn a_field_with_a_part_it_cant_have_is_one_error_at_that_part() {
         "record Ok { (number) => void changed; number n = 1 }\n",
         "function void fine(void changed(number v), number n = 1) { }\n",
     );
-    let no_default = |owner: Arg, default: &str| {
-        diag(
-            S109 {
-                kind: owner,
-                what: NoteId::ADefaultValue,
-                fix: NoteId::RemoveIt.with([default]),
-            },
-            at(input, default, 0),
-            default,
-        )
+    let no_default = |kind: &str, default: &str| {
+        let text = at(input, default, 0);
+        let with_blank = text.start - 1..text.end;
+        diag(S109::Default { kind }, text, default).safe_over(with_blank, "")
     };
-    let no_params = |owner: Arg, name: &str| {
-        let params = "(number v)";
-        let start = at(input, &format!("void {name}{params}"), 0).end - params.len();
-        diag(
-            S109 {
-                kind: owner,
-                what: NoteId::ParametersOfItsOwn,
-                fix: NoteId::GiveItAFunctionType.with([format!("(number) => void {name}")]),
-            },
-            start..start + params.len(),
-            params,
-        )
-    };
+    let no_params = |written: &str| diag(S109::Parameters {}, at(input, written, 0), written);
     assert_parse(
         "fields_with_parts_they_cant_have",
         Entry::File,
         input,
         &[
-            no_default(Arg::from(NoteId::ACaseField), "= 1"),
-            no_default(Arg::from(NoteId::ATagParameter), "= \"a\""),
-            no_params(Arg::from(NoteId::AField), "changed"),
-            no_params(Arg::from(NoteId::ACaseField), "named"),
-            no_params(Arg::from(NoteId::ATagParameter), "done"),
-            no_params(Arg::from(NoteId::AField), "saved"),
+            no_default("field of a case", "= 1"),
+            no_default("parameter of a `tag`", "= \"a\""),
+            no_params("void changed(number v)"),
+            no_params("void named(number v)"),
+            no_params("void done(number v)"),
+            no_params("void saved(number v)"),
         ],
     );
 }
 
 /// Where attributes stand is Language specification → Attributes: before a declaration, a field
 /// and a tag's parameter, and not before a function's, a component's, a page's or a layout's
-/// parameter (`Param = Type identifier …`).
+/// parameter (`Param = Type identifier …`). The quick fix may take a check out, so it isn't safe.
 #[test]
 fn attributes_on_a_parameter_that_takes_none_are_one_error() {
     let input = concat!(
@@ -199,27 +230,9 @@ fn attributes_on_a_parameter_that_takes_none_are_one_error() {
         "tag T(@owner string id)\n",
         "config { env { @masked string key } }\n",
     );
-    let attrs = |owner: Arg, written: &str| {
-        diag(
-            S110 {
-                of: owner,
-                attribute: written,
-            },
-            at(input, written, 0),
-            written,
-        )
-    };
-    assert_errors(
-        Entry::File,
-        input,
-        &[
-            attrs(Arg::from(NoteId::AFunction), "@email"),
-            attrs(Arg::from(NoteId::AComponent), "@one @two(1)"),
-            attrs(Arg::from(NoteId::APage), "@slug"),
-            attrs(Arg::from(NoteId::ALayout), "@main"),
-            attrs(Arg::from(NoteId::ALambda), "@item"),
-        ],
-    );
+    let attributes = ["@email", "@one @two(1)", "@slug", "@main", "@item"];
+    let expected = attributes.map(|written| no_attribute(input, written));
+    assert_errors(Entry::File, input, &expected);
 }
 
 /// A union's case with no fields and a `tag` with no parameters are written without parentheses:

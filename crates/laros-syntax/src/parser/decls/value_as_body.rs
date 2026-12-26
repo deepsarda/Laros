@@ -1,33 +1,31 @@
 //! A body written as one value after a `=>` or a `=`, as C#, Dart and Kotlin write a function's:
-//! `function number add(number a, number b) => a + b`. The value is read as the body, and the one
-//! error writes the braces, and the `return`.
+//! `function number add(number a, number b) => a + b`. The value is read as the body, and the quick fix
+//! writes the braces around it, with the `return`.
 
-use laros_diagnostics::{NoteId, messages::S020};
+use laros_base::TextRange;
+use laros_diagnostics::messages::S196;
 
 use crate::SyntaxKind;
 use crate::parser::decls::body::Body;
-use crate::parser::decls::script_function::{UNTOLD, at_statement_below};
-use crate::parser::foreign::{quote_line, written_in};
+use crate::parser::decls::script_function::at_statement_below;
 use crate::parser::stmt::StmtList;
-use crate::parser::{Parser, expr, quoted, stmt, token};
-
-/// The longest value a message copies, in bytes.
-const LONGEST_COPY: usize = 40;
+use crate::parser::{Parser, expr, stmt};
 
 /// Whether what stands before a value that's a body is at the cursor.
 pub(super) fn at_arrow(p: &mut Parser<'_>) -> bool {
     matches!(p.current(), SyntaxKind::FAT_ARROW | SyntaxKind::EQ)
 }
 
-/// Reads the `=>` or the `=` at the cursor and the value after it, which stands for `body`: what a
-/// function `returns`, or else its one statement. Before braces, only the `=>` is extra.
-pub(super) fn parse_value_as_body(p: &mut Parser<'_>, body: Body, returns: bool) {
-    let arrow = p.current_range();
+/// Reads the `=>` or the `=` at the cursor and the value after it, which stands for the `body` of what the
+/// word at `kind` declares: what a function `returns`, or else its one statement. Before braces, only the
+/// `=>` is extra.
+pub(super) fn parse_value_as_body(p: &mut Parser<'_>, kind: TextRange, body: Body, returns: bool) {
+    let sign = p.current_range();
     let err = p.start();
     p.bump();
     err.complete(p, SyntaxKind::ERROR);
     if p.at(SyntaxKind::L_BRACE) {
-        p.error_leftover_to_remove(arrow);
+        p.error_leftover_to_remove(sign);
         body.in_braces(p);
         return;
     }
@@ -37,28 +35,33 @@ pub(super) fn parse_value_as_body(p: &mut Parser<'_>, body: Body, returns: bool)
         laros_base::maybe_grow(|| parse_value(p, body, returns));
         block.complete_unless_empty(p, SyntaxKind::BLOCK);
     }
-    // What's wrong in the value has its own error, and this one is at the `=>` then.
-    let value = p.span_since(from).filter(|_| !p.found_mistake_since(from));
-    let whole = value.map_or(arrow, |value| arrow.cover(value));
-    let written = value
-        .map(|value| p.text()[value].trim_end_matches(';').trim_end())
-        .filter(|value| value.len() <= LONGEST_COPY && !value.contains(['\n', '\r']))
-        .unwrap_or(UNTOLD);
-    let braces = if returns {
-        format!("{{ return {written} }}")
-    } else {
-        format!("{{ {written} }}")
+    let kind = &p.text()[kind];
+    let example = match body {
+        Body::Ui(_) => format!("{kind} Card() {{ <p>Hello</p> }}"),
+        _ => "function number twice(number n) { return n * 2 }".to_owned(),
     };
-    let found = quoted(quote_line(p, whole));
-    let fix = written_in(NoteId::WriteType, braces);
-    p.error_at(
-        S020::WithAdvice {
-            expected: token("{"),
-            found,
-            fix,
-        },
-        whole,
-    );
+    let message = S196::BodyBehindASign {
+        kind,
+        sign: p.quote(sign),
+        example,
+    };
+    // What's wrong in the value has its own error, and this one is at the sign then.
+    let Some(value) = p.span_since(from).filter(|_| !p.found_mistake_since(from)) else {
+        p.error_at(message, sign);
+        return;
+    };
+    let whole = sign.cover(value);
+    let gap = TextRange::new(sign.end(), value.start());
+    if !p.text()[gap].trim().is_empty() {
+        p.error_at(message, whole); // a comment, which the quick fix would take out
+        return;
+    }
+    let open = if returns { "{ return " } else { "{ " };
+    let changes = [
+        (sign.cover(gap), open.to_owned()),
+        (TextRange::empty(value.end()), " }".to_owned()),
+    ];
+    p.error_with_changes(message, whole, changes);
 }
 
 /// Whether no value follows the `=>` before the cursor: its item ends, or another starts on the

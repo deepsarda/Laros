@@ -32,7 +32,7 @@ mod value_type;
 
 pub(crate) use self::call::close_of_type_args;
 pub(crate) use self::colon_eq::{at_colon_eq, refuse_colon_of_assignment};
-pub(crate) use self::examples::{fills_a_message, list_to_write};
+pub(crate) use self::examples::list_to_write;
 pub(crate) use self::laros_type::{LarosType, RefusedTypes, in_laros, refused_in_laros};
 pub use self::names::{TypeInLaros, foreign_type, type_in_laros};
 pub(crate) use self::names::{

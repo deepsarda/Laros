@@ -39,7 +39,7 @@ mod later_features;
 mod lists_after_export;
 mod long_code_in_advice;
 mod member_recovery;
-mod members;
+pub(crate) mod members;
 mod misplaced_prefixes;
 mod missing_names;
 mod open_strings_in_headers;

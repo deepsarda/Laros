@@ -77,7 +77,6 @@ fn rows<'a>(place: (&'a str, &'a str), of: &[[&'a str; 3]]) -> Vec<Advised<'a>> 
 }
 
 const LR: &str = "lib/a.lr";
-const SERVER: &str = "lib/a.server.lr";
 const COMPONENT: &str = "components/a.component.lr";
 
 /// "A `@{ }` block holds constants and then its value" (Markup → Inserting values), so a declaration with
@@ -198,41 +197,6 @@ fn a_component_as_in_react_or_with_its_props_taken_apart() {
             ],
         ],
     ));
-}
-
-#[test]
-fn a_default_value_where_none_goes() {
-    let all = [
-        rows(
-            (
-                SERVER,
-                "cookie string? a§\nfunction string? f() { return a.get() }\n",
-            ),
-            &[[" = \"x\"", "= \"x\"", ""], [" := \"x\"", ":= \"x\"", ""]],
-        ),
-        rows(
-            (
-                SERVER,
-                "metric Counter a§\nfunction void f() { a.add(1) }\n",
-            ),
-            &[[" = 1", "= 1", ""], [" := 1", ":= 1", ""]],
-        ),
-        rows(
-            (
-                LR,
-                "union U = One(number a§) | Two\nfunction U f() { return One(a: 1) }\n",
-            ),
-            &[[" = 1", "= 1", ""], [" := 1", ":= 1", ""]],
-        ),
-        rows(
-            (
-                "db/a.lr",
-                "tag T(string a§)\n@reads(T(a: \"b\"))\nfunction number all() { return 1 }\n",
-            ),
-            &[[" = \"x\"", "= \"x\"", ""], [" := \"x\"", ":= \"x\"", ""]],
-        ),
-    ];
-    assert_advice_works(&all.concat());
 }
 
 /// What has to be declared first is a line of its own in the program that follows the advice.

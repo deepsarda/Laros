@@ -1,25 +1,15 @@
 //! A `self` among a function's parameters, as in Python and Rust. "It isn't written as a parameter,
-//! since a method has it without one: `self`, `&self` and `self: Version` among the parameters are
-//! one error each, which says to leave it out" (Language specification → Types → Interfaces, rule 2).
+//! since a method has it without one" (Language specification → Types → Interfaces, rule 2). Each has a row
+//! in the table of words.
 
-use laros_diagnostics::messages::S188;
+use laros_diagnostics::words::Place;
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, of_word};
 
 /// Each way to write one.
-const WRITTEN: [&str; 9] = [
-    "self",
-    "&self",
-    "&mut self",
-    "mut self",
-    "& self",
-    "self: Version",
-    "self: List<Version>",
-    "self: Version?",
-    "self: () => void",
-];
+const WRITTEN: [&str; 3] = ["self", "&self", "&mut self"];
 
 /// Functions with a list of parameters around the `§`.
 const FUNCTIONS: [&str; 5] = [
@@ -32,11 +22,7 @@ const FUNCTIONS: [&str; 5] = [
 
 /// The error at `written`, which starts at `start`.
 fn left_out(written: &str, start: usize) -> Diag {
-    diag(
-        S188 { found: written },
-        start..start + written.len(),
-        written,
-    )
+    of_word(written, Place::Parameter, start..start + written.len())
 }
 
 /// The list reads as if it weren't there, and as the comma beside it weren't either.
@@ -106,7 +92,7 @@ fn a_list_or_a_use_that_only_looks_like_a_self_parameter_is_right() {
         ),
         (
             "function void go() { xs.map((number n) => n + self.major) }",
-            "function void go(«mut self») { xs.map((number n) => n + self.major) }",
+            "function void go(«&mut self») { xs.map((number n) => n + self.major) }",
         ),
         // `Self` is a type.
         (
@@ -115,7 +101,7 @@ fn a_list_or_a_use_that_only_looks_like_a_self_parameter_is_right() {
         ),
         (
             "function number compare(Self other, Self? last)",
-            "function number compare(«self: Self», Self other)",
+            "function number compare(«&self», Self other, Self? last)",
         ),
         // Names that only have the word in them.
         (
@@ -124,7 +110,7 @@ fn a_list_or_a_use_that_only_looks_like_a_self_parameter_is_right() {
         ),
         (
             "function number plus(Selfie self1, number a = 1) { return a }",
-            "function number plus(«self: Selfie», number a = 1) { return a }",
+            "function number plus(«&self», Selfie self1) { return 1 }",
         ),
         // A value of the parameter's own.
         (
@@ -161,12 +147,12 @@ fn the_tree_of_methods_with_a_self_among_their_parameters() {
         "impl Version {\n",
         "  function string name(self) { return self.name }\n",
         "  function number plus(&mut self, number a) { return self.major + a }\n",
-        "  function number less(number a, self: Version) { return self.major - a }\n",
+        "  function number less(number a, self) { return self.major - a }\n",
         "}\n",
         "interface Named { function string name(&self) }\n",
     );
     let mut from = 0;
-    let errors = ["self", "&mut self", "self: Version", "&self"].map(|written| {
+    let errors = ["self", "&mut self", "self", "&self"].map(|written| {
         // The one after a `(` or a `, `, and not one that's read.
         let start = from
             + [format!("({written}"), format!(", {written}")]

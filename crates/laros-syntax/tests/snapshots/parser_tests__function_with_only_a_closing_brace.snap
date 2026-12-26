@@ -43,3 +43,5 @@ SOURCE_FILE@0..42
 === DIAGNOSTICS ===
 S100@14..15 "f"
     name: f
+    example: function void f() { … }
+    safe: " { }" over 17..17

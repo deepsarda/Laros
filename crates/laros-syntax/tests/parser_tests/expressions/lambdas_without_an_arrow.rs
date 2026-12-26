@@ -1,12 +1,12 @@
 //! A lambda is its parameters in parentheses, a `=>` and a body, and "every parameter is a type
 //! and a name" (Language specification → Expressions → Lambdas). With no `=>` after them, or with
-//! a type missing, it's a lambda all the same: "`(number n) n * 2`, a lambda with no `=>`: one
-//! error at `n`" (Compiler → 10. The front end → The parser → Where the grammar alone can't
-//! choose), whose quick fix writes the arrow.
+//! a type missing, it's a lambda all the same (Compiler → 10. The front end → The parser → Where the
+//! grammar alone can't choose), and the quick fix writes the arrow. The error stands where the arrow goes,
+//! behind the `)` (`docs/errors.md`).
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S022, S065, S103, S104, S106, S145},
+    messages::{S022, S065, S103, S104, S106, S145},
     words::Place,
 };
 use laros_syntax::SyntaxKind;
@@ -14,11 +14,9 @@ use laros_syntax::SyntaxKind;
 use crate::type_errors::{no_type, no_types};
 use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, diag, of_word};
 
-/// The error at `first`, the first token of the body behind the `nth` `params`, where the quick fix writes the
-/// arrow.
-fn no_arrow(input: &str, params: &str, nth: usize, first: &str) -> Diag {
-    let start = at(input, params, nth).end + 1;
-    diag(S145 {}, start..start + first.len(), first).safe_over(start..start, "=> ")
+/// The error behind the `nth` `params`, where the quick fix writes the arrow. A blank stands there already.
+fn no_arrow(input: &str, params: &str, nth: usize) -> Diag {
+    diag(S145 {}, behind(input, params, nth), "").safe(" =>")
 }
 
 /// The error at the `nth` `name`, a lambda's only parameter, with neither a type nor parentheses.
@@ -27,7 +25,7 @@ fn no_parentheses(input: &str, name: &str, nth: usize) -> Diag {
 }
 
 #[test]
-fn a_body_right_after_the_parameters_is_one_error_at_its_first_token() {
+fn a_body_right_after_the_parameters_is_one_error_behind_them() {
     let input = concat!(
         "f((number a) a * 2)\n",
         "f((number b, string c) \"x\", 1)\n",
@@ -41,11 +39,11 @@ fn a_body_right_after_the_parameters_is_one_error_at_its_first_token() {
         Entry::Body,
         input,
         &[
-            no_arrow(input, "(number a)", 0, "a"),
-            no_arrow(input, "(number b, string c)", 0, "\""),
-            no_arrow(input, "(number d)", 0, "{"),
-            no_arrow(input, "(number e)", 0, "{"),
-            no_arrow(input, "(number h)", 0, "-"),
+            no_arrow(input, "(number a)", 0),
+            no_arrow(input, "(number b, string c)", 0),
+            no_arrow(input, "(number d)", 0),
+            no_arrow(input, "(number e)", 0),
+            no_arrow(input, "(number h)", 0),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 6);
@@ -65,9 +63,9 @@ fn a_body_right_after_empty_parentheses_is_the_same_error() {
         Entry::Body,
         input,
         &[
-            no_arrow(input, "()", 0, "1"),
-            no_arrow(input, "()", 1, "g"),
-            no_arrow(input, "()", 3, "{"),
+            no_arrow(input, "()", 0),
+            no_arrow(input, "()", 1),
+            no_arrow(input, "()", 3),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 4);
@@ -157,33 +155,6 @@ fn a_parameter_named_with_a_capital_letter_after_its_type_is_one_error_and_still
     assert_eq!(checked.count(SyntaxKind::PARAM), 3);
 }
 
-/// "The compiler infers only two things: a lambda's return type, and …" (Language specification →
-/// Types), so none is written: TypeScript's, after the parameters, is one error, whose fix takes it
-/// out.
-#[test]
-fn a_return_type_before_the_arrow_is_one_error_and_the_lambda_stays() {
-    for (input, ty) in [
-        ("x = (number a): number => a\ny = 2\n", ": number"),
-        (
-            "f((number a): List<number> => [a], 1)\ny = 2\n",
-            ": List<number>",
-        ),
-    ] {
-        let colon = at(input, ty, 0).start;
-        let expected = [diag(
-            S020::WithAdvice {
-                expected: NoteId::Quoted.with(["=>"]),
-                found: NoteId::Quoted.with([":"]),
-                fix: NoteId::RemoveIt.with([ty]),
-            },
-            colon..colon + 1,
-            ":",
-        )];
-        let checked = assert_errors(Entry::Body, input, &expected);
-        assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1, "{input}");
-    }
-}
-
 /// All of it is TypeScript's order, so the first type in the wrong place has the one error.
 #[test]
 fn a_parameter_and_a_return_type_in_typescripts_order_are_one_error() {
@@ -195,9 +166,9 @@ fn a_parameter_and_a_return_type_in_typescripts_order_are_one_error() {
 
 /// No value goes on with a `!`, so it starts the body.
 #[test]
-fn a_body_that_starts_with_a_bang_after_empty_parentheses_is_one_error_at_it() {
+fn a_body_that_starts_with_a_bang_after_empty_parentheses_is_one_error() {
     let input = "x = () !a\ny = 2\n";
-    let expected = [no_arrow(input, "()", 0, "!")];
+    let expected = [no_arrow(input, "()", 0)];
     assert_parse("lambda_body_with_a_bang", Entry::Body, input, &expected);
 }
 

@@ -7,16 +7,13 @@
 //! when they start with no key. Anywhere else `x = { a = 1 }` may mean a field, and only a word that no
 //! value starts with tells.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S197},
-};
+use laros_diagnostics::messages::S197;
 
 use crate::SyntaxKind;
 use crate::parser::expr::brace_scan::{
     start_with_if_or_markup_as_key, start_with_statement, start_with_word,
 };
-use crate::parser::{CompletedMarker, Parser, note, stmt, token};
+use crate::parser::{CompletedMarker, Parser, stmt};
 
 /// Reads the braces at the cursor, if they hold statements: as a block, with one error. In the tree
 /// it's a lambda's body where a value goes, so what it does is known, and else it stands in an error
@@ -41,12 +38,7 @@ pub(super) fn parse_statements_in_braces(p: &mut Parser<'_>) -> Option<Completed
     p.with_ctx(ctx, stmt::parse_block);
     let braces = p.span_since(from).unwrap_or(open);
     let kind = if in_place {
-        let message = S020::WithAdvice {
-            expected: NoteId::AStatement,
-            found: token("{"),
-            fix: note(NoteId::WriteWithoutTheBraces),
-        };
-        p.error_at(message, open);
+        p.error_leftover(open);
         SyntaxKind::ERROR
     } else {
         p.error_with_wider_fix(S197::StatementsInBraces {}, braces, open, "() => {");

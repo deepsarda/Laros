@@ -34,7 +34,8 @@ fn wrong_above(head: &str, expected: impl Fn(&str) -> Diag) -> Option<String> {
     None
 }
 
-/// With all of its header there, a function lacks its body, which is said at its name.
+/// With all of its header there, a function lacks its body, which is said at its name. Behind a `;`, the
+/// braces are no quick fix.
 #[test]
 fn a_function_with_only_its_body_missing_is_one_error_at_its_name() {
     for head in [
@@ -45,7 +46,9 @@ fn a_function_with_only_its_body_missing_is_one_error_at_its_name() {
     ] {
         let wrong = wrong_above(head, |input| {
             let end = at(input, "void f", 0).end;
-            diag(S100 { name: "f" }, end - 1..end, "f")
+            let header = head.trim_start_matches("export ");
+            let example = format!("{header} {{ … }}");
+            diag(S100 { name: "f", example }, end - 1..end, "f")
         });
         assert_eq!(wrong, None);
     }

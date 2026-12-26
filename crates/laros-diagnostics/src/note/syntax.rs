@@ -49,10 +49,6 @@ macro_rules! syntax_notes {
             ThisTag => "This tag",
             /// Anything else.
             This => "This",
-            /// A statement of a block.
-            AStatement => "a statement",
-            /// A pattern.
-            APattern => "a pattern",
 
             // A string's quotes, after "uses" or "not in".
 
@@ -117,8 +113,6 @@ macro_rules! syntax_notes {
 
             /// `«0»` is Laros's code for it.
             WriteInstead => "Write `«0»` instead.",
-            /// What stands on an arm's line behind the one thing that it holds without braces.
-            RemoveItOrPutAllInBraces => "Remove it, or put all the arm holds in braces, each statement on a line of its own.",
             /// Code to write where it lacks its parentheses or its braces.
             WriteIt => "Write `«0»`.",
             /// The same, where `«0»` holds a call for another language's `in`: `«1»` is that call for
@@ -153,8 +147,6 @@ macro_rules! syntax_notes {
             /// (`S153`, `S172`): `«0»` is one that it can.
             WriteTypeWithTextForm => "An environment variable holds text, so write one type that has a text form, like `«0»`.",
 
-            /// In a statement's place, where those go on over lines or have a mistake.
-            WriteWithoutTheBraces => "Write what's in the braces without them.",
         }
     };
 }

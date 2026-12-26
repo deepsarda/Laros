@@ -2,9 +2,10 @@
 //! and the lines below it are read as if it stood there (Compiler → 10. The front end → The parser
 //! → Recovery, items 2 and 3).
 
-use laros_diagnostics::messages::{S021, S100};
+use laros_diagnostics::messages::S021;
 use laros_syntax::SyntaxKind;
 
+use crate::declarations::members::no_brace_behind_parentheses;
 use crate::statements::no_braces;
 use crate::{Entry, assert_errors, at, behind, diag};
 
@@ -70,18 +71,14 @@ fn a_brace_missing_after_a_header_is_one_error_and_its_function_stays_whole() {
     }
 }
 
-/// A function's header with no block says what the function lacks.
+/// The lines below a function's header are its body, so only the `{` is missing.
 #[test]
 fn a_brace_missing_after_a_functions_header_is_one_error_and_its_lines_are_the_body() {
     let input = "function void f()\n  a()\n  a()\n}\nrecord Below { string b }\n";
     let checked = assert_errors(
         Entry::File,
         input,
-        &[diag(
-            S100 { name: "f" },
-            at(input, "f(", 0).start..at(input, "f(", 0).start + 1,
-            "f",
-        )],
+        &[no_brace_behind_parentheses(Entry::File, input)],
     );
     assert_eq!(checked.count(SyntaxKind::BLOCK), 1);
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);

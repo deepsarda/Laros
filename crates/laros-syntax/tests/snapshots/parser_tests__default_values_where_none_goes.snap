@@ -2,15 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (147 bytes, trailing-lf) ===
+=== SOURCE (123 bytes, trailing-lf) ===
 cookie string a = "x"
-cookie string b := 1
-metric Counter c := 2
-union U = One(number d := 3) | Two
-tag T(string e := 4)
+metric Counter c = 2
+union U = One(number d = 3) | Two
+tag T(string e = 4)
 record R { number f = 5 }
 === OUTPUT ===
-SOURCE_FILE@0..147
+SOURCE_FILE@0..123
   COOKIE_DECL@0..21
     NAME@0..6 "cookie"
     WHITESPACE@6..7 " "
@@ -28,138 +27,107 @@ SOURCE_FILE@0..147
         STRING_TEXT@19..20 "x"
         STRING_CLOSE@20..21 "\""
   NEWLINE@21..22 "\n"
-  COOKIE_DECL@22..42
-    NAME@22..28 "cookie"
+  METRIC_DECL@22..42
+    NAME@22..28 "metric"
     WHITESPACE@28..29 " "
-    NAME_TYPE@29..35
-      KW_STRING@29..35 "string"
-    WHITESPACE@35..36 " "
-    NAME_DEF@36..37
-      NAME@36..37 "b"
-    WHITESPACE@37..38 " "
-    ERROR@38..39
-      COLON@38..39 ":"
+    NAME_TYPE@29..36
+      NAME@29..36 "Counter"
+    WHITESPACE@36..37 " "
+    NAME_DEF@37..38
+      NAME@37..38 "c"
+    WHITESPACE@38..39 " "
     ERROR@39..42
       EQ@39..40 "="
       WHITESPACE@40..41 " "
       LITERAL_EXPR@41..42
-        NUMBER@41..42 "1"
+        NUMBER@41..42 "2"
   NEWLINE@42..43 "\n"
-  METRIC_DECL@43..64
-    NAME@43..49 "metric"
-    WHITESPACE@49..50 " "
-    NAME_TYPE@50..57
-      NAME@50..57 "Counter"
-    WHITESPACE@57..58 " "
-    NAME_DEF@58..59
-      NAME@58..59 "c"
-    WHITESPACE@59..60 " "
-    ERROR@60..61
-      COLON@60..61 ":"
-    ERROR@61..64
-      EQ@61..62 "="
-      WHITESPACE@62..63 " "
-      LITERAL_EXPR@63..64
-        NUMBER@63..64 "2"
-  NEWLINE@64..65 "\n"
-  UNION_DECL@65..99
-    NAME@65..70 "union"
+  UNION_DECL@43..76
+    NAME@43..48 "union"
+    WHITESPACE@48..49 " "
+    NAME_DEF@49..50
+      NAME@49..50 "U"
+    WHITESPACE@50..51 " "
+    EQ@51..52 "="
+    WHITESPACE@52..53 " "
+    UNION_MEMBER@53..70
+      NAME_DEF@53..56
+        NAME@53..56 "One"
+      PARAM_LIST@56..70
+        L_PAREN@56..57 "("
+        PARAM@57..69
+          NAME_TYPE@57..63
+            KW_NUMBER@57..63 "number"
+          WHITESPACE@63..64 " "
+          NAME_DEF@64..65
+            NAME@64..65 "d"
+          WHITESPACE@65..66 " "
+          ERROR@66..69
+            EQ@66..67 "="
+            WHITESPACE@67..68 " "
+            LITERAL_EXPR@68..69
+              NUMBER@68..69 "3"
+        R_PAREN@69..70 ")"
     WHITESPACE@70..71 " "
-    NAME_DEF@71..72
-      NAME@71..72 "U"
+    PIPE@71..72 "|"
     WHITESPACE@72..73 " "
-    EQ@73..74 "="
-    WHITESPACE@74..75 " "
-    UNION_MEMBER@75..93
-      NAME_DEF@75..78
-        NAME@75..78 "One"
-      PARAM_LIST@78..93
-        L_PAREN@78..79 "("
-        PARAM@79..92
-          NAME_TYPE@79..85
-            KW_NUMBER@79..85 "number"
-          WHITESPACE@85..86 " "
-          NAME_DEF@86..87
-            NAME@86..87 "d"
-          WHITESPACE@87..88 " "
-          ERROR@88..89
-            COLON@88..89 ":"
-          ERROR@89..92
-            EQ@89..90 "="
-            WHITESPACE@90..91 " "
-            LITERAL_EXPR@91..92
-              NUMBER@91..92 "3"
-        R_PAREN@92..93 ")"
-    WHITESPACE@93..94 " "
-    PIPE@94..95 "|"
-    WHITESPACE@95..96 " "
-    UNION_MEMBER@96..99
-      NAME_DEF@96..99
-        NAME@96..99 "Two"
-  NEWLINE@99..100 "\n"
-  TAG_DECL@100..120
-    NAME@100..103 "tag"
+    UNION_MEMBER@73..76
+      NAME_DEF@73..76
+        NAME@73..76 "Two"
+  NEWLINE@76..77 "\n"
+  TAG_DECL@77..96
+    NAME@77..80 "tag"
+    WHITESPACE@80..81 " "
+    NAME_DEF@81..82
+      NAME@81..82 "T"
+    PARAM_LIST@82..96
+      L_PAREN@82..83 "("
+      PARAM@83..95
+        NAME_TYPE@83..89
+          KW_STRING@83..89 "string"
+        WHITESPACE@89..90 " "
+        NAME_DEF@90..91
+          NAME@90..91 "e"
+        WHITESPACE@91..92 " "
+        ERROR@92..95
+          EQ@92..93 "="
+          WHITESPACE@93..94 " "
+          LITERAL_EXPR@94..95
+            NUMBER@94..95 "4"
+      R_PAREN@95..96 ")"
+  NEWLINE@96..97 "\n"
+  RECORD_DECL@97..122
+    NAME@97..103 "record"
     WHITESPACE@103..104 " "
     NAME_DEF@104..105
-      NAME@104..105 "T"
-    PARAM_LIST@105..120
-      L_PAREN@105..106 "("
-      PARAM@106..119
-        NAME_TYPE@106..112
-          KW_STRING@106..112 "string"
-        WHITESPACE@112..113 " "
-        NAME_DEF@113..114
-          NAME@113..114 "e"
-        WHITESPACE@114..115 " "
-        ERROR@115..116
-          COLON@115..116 ":"
-        ERROR@116..119
-          EQ@116..117 "="
-          WHITESPACE@117..118 " "
-          LITERAL_EXPR@118..119
-            NUMBER@118..119 "4"
-      R_PAREN@119..120 ")"
-  NEWLINE@120..121 "\n"
-  RECORD_DECL@121..146
-    NAME@121..127 "record"
-    WHITESPACE@127..128 " "
-    NAME_DEF@128..129
-      NAME@128..129 "R"
-    WHITESPACE@129..130 " "
-    L_BRACE@130..131 "{"
-    WHITESPACE@131..132 " "
-    FIELD_DECL@132..144
-      NAME_TYPE@132..138
-        KW_NUMBER@132..138 "number"
-      WHITESPACE@138..139 " "
-      NAME_DEF@139..140
-        NAME@139..140 "f"
-      WHITESPACE@140..141 " "
-      EQ@141..142 "="
-      WHITESPACE@142..143 " "
-      LITERAL_EXPR@143..144
-        NUMBER@143..144 "5"
-    WHITESPACE@144..145 " "
-    R_BRACE@145..146 "}"
-  NEWLINE@146..147 "\n"
+      NAME@104..105 "R"
+    WHITESPACE@105..106 " "
+    L_BRACE@106..107 "{"
+    WHITESPACE@107..108 " "
+    FIELD_DECL@108..120
+      NAME_TYPE@108..114
+        KW_NUMBER@108..114 "number"
+      WHITESPACE@114..115 " "
+      NAME_DEF@115..116
+        NAME@115..116 "f"
+      WHITESPACE@116..117 " "
+      EQ@117..118 "="
+      WHITESPACE@118..119 " "
+      LITERAL_EXPR@119..120
+        NUMBER@119..120 "5"
+    WHITESPACE@120..121 " "
+    R_BRACE@121..122 "}"
+  NEWLINE@122..123 "\n"
 === DIAGNOSTICS ===
-S109@16..21 "= \"x\""
-    kind: ACookie
-    what: ADefaultValue
-    fix: RemoveIt(= "x")
-S109@38..42 ":= 1"
-    kind: ACookie
-    what: ADefaultValue
-    fix: RemoveIt(:= 1)
-S109@60..64 ":= 2"
-    kind: AMetric
-    what: ADefaultValue
-    fix: RemoveIt(:= 2)
-S109@88..92 ":= 3"
-    kind: ACaseField
-    what: ADefaultValue
-    fix: RemoveIt(:= 3)
-S109@115..119 ":= 4"
-    kind: ATagParameter
-    what: ADefaultValue
-    fix: RemoveIt(:= 4)
+S109.default@16..21 "= \"x\""
+    kind: cookie
+    safe: "" over 15..21
+S109.default@39..42 "= 2"
+    kind: metric
+    safe: "" over 38..42
+S109.default@66..69 "= 3"
+    kind: field of a case
+    safe: "" over 65..69
+S109.default@92..95 "= 4"
+    kind: parameter of a `tag`
+    safe: "" over 91..95

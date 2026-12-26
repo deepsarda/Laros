@@ -37,7 +37,7 @@ pub(crate) fn parse_function_decl_body(p: &mut Parser<'_>) {
 pub(crate) fn parse_function_after(p: &mut Parser<'_>, mut header: Header) {
     let head = parse_head(p, &mut header, Site::Function);
     parse_clauses(p, true);
-    let lacks = head.name.map_or(Lacks::Brace, Lacks::FunctionBody);
+    let lacks = head.name.map_or(Lacks::Brace, Lacks::BodyOf);
     p.last_body_returned = None;
     header.body(p, Body::Code, lacks);
     if let Some(name) = head.lacks_type {
@@ -73,7 +73,7 @@ fn parse_head(p: &mut Parser<'_>, header: &mut Header, site: Site) -> Head {
     } else if has_no_type_in_front || no_name_either {
         parse_new_name(p)
     } else {
-        parse_type_and_name(p, Takes::AnyType, "function").map(|typed| typed.name)
+        parse_type_and_name(p, Takes::AnyType, "function")
     };
     let before_types = p.checkpoint();
     let limited = if at_type_params(p) {
@@ -186,7 +186,7 @@ pub(super) fn parse_signature(
         if p.at(SyntaxKind::L_BRACE) {
             stmt::parse_block(p);
         } else {
-            value_as_body::parse_value_as_body(p, Body::Code, true);
+            value_as_body::parse_value_as_body(p, header.word, Body::Code, true);
         }
         // The error below stands for all the body holds.
         p.repeat_errors_since(from);

@@ -4,7 +4,7 @@
 use laros_base::TextRange;
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S109, S110, S111, S202},
+    messages::{S020, S109, S111, S202},
     words,
 };
 
@@ -13,17 +13,15 @@ use crate::ast::ClauseKeyword;
 use crate::parser::ahead::code_at;
 use crate::parser::decls::lists::parse_fields;
 use crate::parser::decls::script_function::{TypeParams, skip_to, type_params_at};
-use crate::parser::decls::self_param::eat_self_param;
 use crate::parser::decls::strings::skip_string_left_open;
-use crate::parser::decls::typed_name::{TypedName, parse_typed_name};
+use crate::parser::decls::typed_name::parse_typed_name;
 use crate::parser::decls::{parse_attributes, parse_name_def};
 use crate::parser::foreign::{
-    Place, Takes, fills_a_message, join_type_errors, list_to_write, parse_type_in_a_mistake,
-    type_at,
+    Place, Takes, join_type_errors, parse_type_in_a_mistake, tokens_range, type_at,
 };
 use crate::parser::parts::Params;
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{ListItemEnd, Missing, Nest, Parser, expr, parts};
+use crate::parser::{Checkpoint, ListItemEnd, Missing, Nest, Parser, expr, parts};
 
 /// Whose parameters a list holds: it decides what one is made of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,12 +37,12 @@ pub(super) enum ParamSite {
 }
 
 impl ParamSite {
-    /// What a parameter is, where it's a type and a name and nothing more.
-    const fn plain_pair(self) -> Option<NoteId> {
+    /// What a parameter is called, where it's a type and a name and nothing more.
+    const fn plain_pair(self) -> Option<&'static str> {
         match self {
-            Self::Case => Some(NoteId::ACaseField),
-            Self::Tag => Some(NoteId::ATagParameter),
-            Self::Lambda => Some(NoteId::ALambdasParameter),
+            Self::Case => Some("field of a case"),
+            Self::Tag => Some("parameter of a `tag`"),
+            Self::Lambda => Some("parameter of a lambda"),
             _ => None,
         }
     }
@@ -69,18 +67,6 @@ impl ParamSite {
         match self {
             Self::Case => "field",
             _ => "parameter",
-        }
-    }
-
-    /// Whose parameter takes no attributes, as a message names it.
-    const fn refuses_attributes(self) -> Option<NoteId> {
-        match self {
-            Self::Function => Some(NoteId::AFunction),
-            Self::Component => Some(NoteId::AComponent),
-            Self::Page => Some(NoteId::APage),
-            Self::Layout => Some(NoteId::ALayout),
-            Self::Lambda => Some(NoteId::ALambda),
-            Self::Case | Self::Tag => None,
         }
     }
 }
@@ -295,7 +281,7 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
     } else if eat_rest_of_java(p) {
         return;
     }
-    if site == ParamSite::Function && eat_self_param(p) {
+    if site == ParamSite::Function && eat_self(p) {
         return;
     }
     let m = p.start();
@@ -309,16 +295,11 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
     }
     let from = p.checkpoint();
     if let Some(attributes) = parse_attributes(p)
-        && let Some(owner) = site.refuses_attributes()
+        && !site.holds_one()
         && !p.found_mistake_since(from)
     {
-        p.error_at(
-            S110 {
-                of: owner,
-                attribute: p.quote(attributes),
-            },
-            attributes,
-        );
+        let removed = p.with_blanks_behind(attributes);
+        p.error_with_unsafe_fix(S020::AttributeOnAParameter {}, attributes, removed, "");
         if matches!(p.current(), SyntaxKind::COMMA | SyntaxKind::R_PAREN) {
             m.complete(p, SyntaxKind::PARAM); // `f(@owner)`: there's no more of it to read
             return;
@@ -328,15 +309,15 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite, owner: Option<TextRange>) {
         Some(_) => Place::Alone,
         None => Place::WithDefault(Takes::AnyType),
     };
-    let typed = if site.plain_pair() != Some(NoteId::ACaseField) && p.at(SyntaxKind::KW_MUT) {
+    let pair_start = p.checkpoint();
+    if site != ParamSite::Case && p.at(SyntaxKind::KW_MUT) {
         refuse_mut(p);
-        None
     } else {
-        parse_typed_name(p, place, true, site.item())
-    };
+        parse_typed_name(p, place, true, site.item());
+    }
     let at_more = matches!(p.current(), SyntaxKind::L_PAREN | SyntaxKind::EQ);
     match site.plain_pair() {
-        Some(pair) if at_more => refuse_more_than_a_pair(p, pair, typed.as_ref()),
+        Some(kind) if at_more => refuse_more_than_a_pair(p, pair_start, kind),
         _ => parse_param_end(p),
     }
     skip_string_left_open(p);
@@ -367,6 +348,31 @@ fn eat_rest_of_java(p: &mut Parser<'_>) -> bool {
         param.complete(p, SyntaxKind::ERROR);
     }
     at_one
+}
+
+/// Takes the `self`, `&self` or `&mut self` at the cursor, as Python and Rust have it among a method's
+/// parameters. A method in an `impl` has its `self` without one, and a call gives none, so it's no
+/// parameter's place.
+fn eat_self(p: &mut Parser<'_>) -> bool {
+    let words = [("self", 1), ("&self", 2), ("&mut self", 3)];
+    let Some((word, len)) = words.into_iter().find(|&(word, len)| {
+        &p.text()[tokens_range(p, 0, len)] == word
+            && matches!(p.nth(len), SyntaxKind::COMMA | SyntaxKind::R_PAREN)
+    }) else {
+        return false;
+    };
+    let from = p.checkpoint();
+    let err = p.start();
+    for _ in 0..len {
+        p.bump();
+    }
+    err.complete(p, SyntaxKind::ERROR);
+    // The `&` has an error of its own.
+    p.cover_since(from);
+    if let Some(at) = p.span_since(from) {
+        p.error_of_word(word, words::Place::Parameter, at);
+    }
+    true
 }
 
 /// Reports the `mut` before a parameter, which a function can't change. The type and the name after it
@@ -404,79 +410,25 @@ pub(super) fn parse_param_end(p: &mut Parser<'_>) {
     }
 }
 
-/// Reads, in an error node, the default or the parameters written after a `pair` that takes
-/// neither, at the cursor, and reports them unless they have a mistake of their own. The `:` of a
-/// `:=` is part of the default. `typed` is the pair, if it has a name.
-pub(super) fn refuse_more_than_a_pair(p: &mut Parser<'_>, pair: NoteId, typed: Option<&TypedName>) {
-    let at_params = p.at(SyntaxKind::L_PAREN);
-    let function = match typed {
-        Some(typed) if at_params => Some(function_type(p, typed)),
-        _ => None,
-    };
-    let operator = p.current_range();
-    let colon = p
-        .last_token_range()
-        .filter(|&last| !at_params && &p.text()[last] == ":");
-    let from = p.checkpoint();
+/// Reads, in an error node, the default or the parameters at the cursor, which the type and the name read
+/// since `from` can't have, and reports them, unless there's a mistake in all of that already. A `kind` is
+/// what has no default there.
+pub(super) fn refuse_more_than_a_pair(p: &mut Parser<'_>, from: Checkpoint, kind: &str) {
+    let has_params = p.at(SyntaxKind::L_PAREN);
+    let behind_name = p.checkpoint();
     let err = p.start();
     parse_param_end(p);
     err.complete(p, SyntaxKind::ERROR);
-    let Some(mut range) = p.span_since(from) else {
-        return;
-    };
     if p.found_mistake_since(from) {
         return;
     }
-    if let Some(colon) = colon {
-        p.make_part_of_error([colon.cover(operator)]);
-        range = colon.cover(range);
+    if has_params && let Some(whole) = p.span_since(from) {
+        p.error_at(S109::Parameters {}, whole);
+    } else if let Some(default) = p.span_since(behind_name) {
+        let removed = p.with_blanks_before(default);
+        let kind = kind.to_owned();
+        p.error_with_wider_fix(S109::Default { kind }, default, removed, "");
     }
-    let what = if at_params {
-        NoteId::ParametersOfItsOwn
-    } else {
-        NoteId::ADefaultValue
-    };
-    let fix = match function {
-        Some(function) => Arg::Note(
-            NoteId::GiveItAFunctionType,
-            [Arg::Text(function.into())].into(),
-        ),
-        None => remove_it(p, range),
-    };
-    p.error_at(
-        S109 {
-            kind: pair,
-            what,
-            fix,
-        },
-        range,
-    );
-}
-
-/// The pair that `typed`, with its own parameters at the cursor, is meant to be: `void
-/// changed(number v)` is `(number) => void changed`.
-fn function_type(p: &mut Parser<'_>, typed: &TypedName) -> String {
-    let params = param_types(p).unwrap_or_else(|| "number".to_owned());
-    let name = &p.text()[typed.name];
-    format!("({params}) => {} {name}", typed.type_text(p))
-}
-
-/// The types in the parameter list at the cursor, `number, string` of `(number a, string b)`, or as
-/// many as a message has room for, if it holds nothing else.
-fn param_types(p: &mut Parser<'_>) -> Option<String> {
-    let mut types = Vec::new();
-    let mut n = 1;
-    while p.nth(n) != SyntaxKind::R_PAREN && !fills_a_message(&types) {
-        let ty = type_at(p, n, TypeNames::Foreign)?;
-        types.push(ty.in_laros_leaving_any_out(p).text);
-        n = ty.end + usize::from(p.nth(ty.end) == SyntaxKind::NAME);
-        match p.nth(n) {
-            SyntaxKind::COMMA => n += 1,
-            SyntaxKind::R_PAREN => {}
-            _ => return None,
-        }
-    }
-    Some(list_to_write(&types, ", "))
 }
 
 /// The fix that removes the text in `range`.

@@ -2,10 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{
-        S020, S032, S085, S100, S102, S103, S106, S108, S109, S110, S111, S115, S179, S188, S198,
-        S202,
-    },
+    messages::{S020, S032, S085, S100, S102, S103, S106, S108, S111, S115, S179, S198, S202},
 };
 
 use super::super::Entry::{Body, File};
@@ -32,7 +29,14 @@ pub(super) fn rows() -> Vec<Row> {
             "number «NAME»\n",
         ),
         row(S085 { name: "QUOTE" }, Body, "save «NAME»\n"),
-        row(S100 { name: "QUOTE" }, File, "function void «NAME»()\n"),
+        row(
+            S100 {
+                name: "QUOTE",
+                example: "function void NAME() { … }",
+            },
+            File,
+            "function void «NAME»();\n",
+        ),
         row(S102 { name: "QUOTE" }, File, "⟦void⟧ «NAME»\n"),
         row(
             S103::FunctionWithAValue { name: "QUOTE" },
@@ -60,23 +64,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             File,
             "component Card(«{ title, NAME }») { <p>a</p> }\n",
-        ),
-        row(
-            S109 {
-                kind: NoteId::ACookie,
-                what: NoteId::ADefaultValue,
-                fix: NoteId::RemoveIt.with(["QUOTE"]),
-            },
-            File,
-            "cookie string a «= CALLS»\n",
-        ),
-        row(
-            S110 {
-                of: NoteId::ALambda,
-                attribute: "QUOTE",
-            },
-            Body,
-            "xs.map((«@check(CALLS)» number x) => x)\n",
         ),
         row(S111 { name: "QUOTE" }, File, "tag «TYPENAME»⟦()⟧\n").safe(""),
         row(S115 { found: "QUOTE" }, File, "«@check(CALLS)»\n").not_safe(""),
@@ -107,11 +94,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             File,
             "⟦function «TYPENAME»({ title }: Props)⟧ { return <p>@{title}</p> }\n",
-        ),
-        row(
-            S188 { found: "QUOTE" },
-            File,
-            "impl R {\n  function void f(«self: TYPE», number n) { }\n}\n",
         ),
         row(
             S198::Limit { name: "QUOTE" },

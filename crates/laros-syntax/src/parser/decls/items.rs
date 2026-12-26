@@ -42,7 +42,7 @@ pub(super) fn parse_ui_decl(p: &mut Parser<'_>, site: ParamSite) -> SyntaxKind {
     header.part(parse_param_list(p, site, name));
     skip_extra_closes(p);
     parse_clauses(p, false);
-    header.body(p, Body::Ui(what), Lacks::Brace);
+    header.body(p, Body::Ui(what), name.map_or(Lacks::Brace, Lacks::BodyOf));
     kind
 }
 
@@ -129,9 +129,10 @@ pub(super) fn parse_field(p: &mut Parser<'_>) {
     parse_attributes(p);
     // `void changed(number v)`, on one line: the next one can start with a function type's `(`.
     let signature = p.nth(2) == SyntaxKind::L_PAREN && !p.nth_break_before(2);
-    let typed = parse_typed_name(p, Place::WithDefault(Takes::AnyType), signature, "field");
+    let from = p.checkpoint();
+    parse_typed_name(p, Place::WithDefault(Takes::AnyType), signature, "field");
     if p.at(SyntaxKind::L_PAREN) && !p.current_break_before() {
-        refuse_more_than_a_pair(p, NoteId::AField, typed.as_ref());
+        refuse_more_than_a_pair(p, from, "field");
     } else if p.eat(SyntaxKind::EQ) {
         expr::expect_expr_after(p, "=");
         field.complete(p, SyntaxKind::FIELD_DECL);
@@ -205,19 +206,15 @@ pub(super) fn parse_session_decl(p: &mut Parser<'_>) -> SyntaxKind {
 
 /// `cookie` or `metric`: a type and a name.
 pub(super) fn parse_named_value_decl(p: &mut Parser<'_>, kind: SyntaxKind) -> SyntaxKind {
-    let word = p.current_text();
+    let word = p.current_text().to_owned();
     p.bump(); // the word
     if refuse_declaration_as_type(p) {
         return kind;
     }
-    let typed = parse_typed_name(p, Place::Alone, false, word);
+    let from = p.checkpoint();
+    parse_typed_name(p, Place::Alone, false, &word);
     if p.at(SyntaxKind::EQ) && !p.current_break_before() {
-        let pair = if kind == SyntaxKind::COOKIE_DECL {
-            NoteId::ACookie
-        } else {
-            NoteId::AMetric
-        };
-        refuse_more_than_a_pair(p, pair, typed.as_ref());
+        refuse_more_than_a_pair(p, from, &word);
     }
     kind
 }

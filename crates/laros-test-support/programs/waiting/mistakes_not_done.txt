@@ -10,21 +10,12 @@ A component as a function
 A component as a function that takes all its props as one
 A component as a function, whose header goes over several lines
 A component as a function, whose props have a type
-A component whose tags stand behind an arrow
-A component with nothing after its first line
-A default for a parameter of a lambda or a field of a case
-A field written like the first line of a function
 A forgotten `}` of an insertion
-A function whose code stands behind an arrow or an equals sign
 A function with a capital letter and types behind its names, that shows nothing
-A function with nothing after its first line
-A lambda with a type behind its parentheses
-A lambda without its arrow
 A layout as a function
 A page and a component as functions in one file
 A page as a function
 A page as a function that waits for its data
-A page with nothing after its first line
 A store beside a page
 A variable without a value, whose type has no empty one
 An early `return null`
@@ -66,7 +57,6 @@ What `T` can be, behind the name of a type
 `return` that leaves an `after response` early
 `return` to show nothing
 `return` with a value in an `after response`
-`self` in front of another parameter
 `string | null`
 `string[]`
 `switch`, spelled wrong

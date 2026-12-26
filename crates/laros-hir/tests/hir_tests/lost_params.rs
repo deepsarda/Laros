@@ -314,7 +314,6 @@ fn a_self_among_a_functions_parameters_takes_no_place() {
         list("&mut self", &[Code::S188], &[]),
         list("self,", &[Code::S188], &[]),
         list("self, number n", &[Code::S188], &[Kept("number", "n")]),
-        list("self: R, number n", &[Code::S188], &[Kept("number", "n")]),
         list(
             "number a, &self, string b",
             &[Code::S188],

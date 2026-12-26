@@ -4,7 +4,7 @@
 use laros_diagnostics::{messages::S145, words::Place};
 
 use super::operators_of_other_languages_in_every_place::row;
-use crate::{Entry, assert_errors, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, behind, diag};
 
 #[test]
 fn async_with_no_lambda_after_it_on_its_line_is_a_name() {
@@ -74,8 +74,7 @@ fn async_before_a_function_with_no_parameters_has_the_error_of_the_word() {
 
     let input = "run(async () { a() })\n";
     let word = row(Place::Before, "async", 4, "async");
-    let brace = at(input, "{", 0);
-    let no_arrow = diag(S145 {}, brace.clone(), "{").safe_over(brace.start..brace.start, "=> ");
+    let no_arrow = diag(S145 {}, behind(input, "()", 0), "").safe(" =>");
     // A line shows its first error only.
     let checked = assert_errors(Entry::Body, input, std::slice::from_ref(&word));
     assert_eq!(checked.found, [word, no_arrow]);

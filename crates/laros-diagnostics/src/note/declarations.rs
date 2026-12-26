@@ -18,26 +18,8 @@ macro_rules! declaration_notes {
             /// A function's.
             ReturnType => "return type",
 
-            // What is a type and a name, and what more it was given.
-
-            /// `number radius` in `Circle(number radius)`.
-            ACaseField => "a field of a union's case",
-            /// `UserId owner` in `tag Todos(UserId owner)`.
-            ATagParameter => "a tag's parameter",
-            /// `number a` in `(number a) => a * 2`.
-            ALambdasParameter => "a lambda's parameter",
-            /// `= 1` after its name.
-            ADefaultValue => "a default value",
-            /// `(number v)` after its name.
-            ParametersOfItsOwn => "parameters of its own",
-            /// The fix for a field or a tag's parameter written as a function's signature: `«0»`
-            /// is it with the type of that function.
-            GiveItAFunctionType => "Give it a function type, like `«0»`.",
             /// The fix for what has no place there: `«0»` is the text.
             RemoveIt => "Remove `«0»`.",
-
-            /// Whose parameter it is: `(number a) => a * 2`.
-            ALambda => "a lambda",
 
             /// `theme dark { … }`.
             ATheme => "a theme",

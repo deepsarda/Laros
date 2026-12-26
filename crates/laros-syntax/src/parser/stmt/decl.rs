@@ -164,7 +164,7 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) {
     decls::parse_name_of(p, "variable");
     // So does the value after what's no name, like `_`.
     let has_name = is_named || keyword_name || p.consumed_since(before_name);
-    let kind = ty.as_ref().map(|ty| ty.node.kind(p));
+    let kind = ty.as_ref().map(|ty| ty.kind(p));
     // With no value behind it, moving the `?` would only lead to the error about that.
     let is_right_after = !is_wrong && (p.nth(1) == SyntaxKind::EQ || words == URL_MUT);
     let moved = kind.zip(type_span).filter(|_| is_right_after);

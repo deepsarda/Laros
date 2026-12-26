@@ -16,9 +16,6 @@ behind type: | null
 behind type: | undefined
 between: ? :
 name: None
-parameter: &mut self
-parameter: &self
-parameter: self
 statement: end
 statement: let … else
 statement: provide

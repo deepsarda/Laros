@@ -2,16 +2,16 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (259 bytes, trailing-lf) ===
+=== SOURCE (250 bytes, trailing-lf) ===
 impl Version {
   function string name(self) { return self.name }
   function number plus(&mut self, number a) { return self.major + a }
-  function number less(number a, self: Version) { return self.major - a }
+  function number less(number a, self) { return self.major - a }
 }
 interface Named { function string name(&self) }
 === OUTPUT ===
-SOURCE_FILE@0..259
-  IMPL_DECL@0..210
+SOURCE_FILE@0..250
+  IMPL_DECL@0..201
     NAME@0..4 "impl"
     WHITESPACE@4..5 " "
     NAME_TYPE@5..12
@@ -95,7 +95,7 @@ SOURCE_FILE@0..259
         R_BRACE@133..134 "}"
     NEWLINE@134..135 "\n"
     WHITESPACE@135..137 "  "
-    FUNCTION_DECL@137..208
+    FUNCTION_DECL@137..199
       KW_FUNCTION@137..145 "function"
       WHITESPACE@145..146 " "
       NAME_TYPE@146..152
@@ -103,7 +103,7 @@ SOURCE_FILE@0..259
       WHITESPACE@152..153 " "
       NAME_DEF@153..157
         NAME@153..157 "less"
-      PARAM_LIST@157..182
+      PARAM_LIST@157..173
         L_PAREN@157..158 "("
         PARAM@158..166
           NAME_TYPE@158..164
@@ -113,67 +113,59 @@ SOURCE_FILE@0..259
             NAME@165..166 "a"
         COMMA@166..167 ","
         WHITESPACE@167..168 " "
-        ERROR@168..181
+        ERROR@168..172
           KW_SELF@168..172 "self"
-          COLON@172..173 ":"
-          WHITESPACE@173..174 " "
-          NAME_TYPE@174..181
-            NAME@174..181 "Version"
-        R_PAREN@181..182 ")"
-      WHITESPACE@182..183 " "
-      BLOCK@183..208
-        L_BRACE@183..184 "{"
-        WHITESPACE@184..185 " "
-        RETURN_STMT@185..206
-          KW_RETURN@185..191 "return"
-          WHITESPACE@191..192 " "
-          BIN_EXPR@192..206
-            FIELD_EXPR@192..202
-              SELF_EXPR@192..196
-                KW_SELF@192..196 "self"
-              DOT@196..197 "."
-              NAME@197..202 "major"
-            WHITESPACE@202..203 " "
-            MINUS@203..204 "-"
-            WHITESPACE@204..205 " "
-            PATH_EXPR@205..206
-              NAME@205..206 "a"
-        WHITESPACE@206..207 " "
-        R_BRACE@207..208 "}"
-    NEWLINE@208..209 "\n"
-    R_BRACE@209..210 "}"
-  NEWLINE@210..211 "\n"
-  INTERFACE_DECL@211..258
-    NAME@211..220 "interface"
-    WHITESPACE@220..221 " "
-    NAME_DEF@221..226
-      NAME@221..226 "Named"
-    WHITESPACE@226..227 " "
-    L_BRACE@227..228 "{"
-    WHITESPACE@228..229 " "
-    FUNCTION_DECL@229..256
-      KW_FUNCTION@229..237 "function"
-      WHITESPACE@237..238 " "
-      NAME_TYPE@238..244
-        KW_STRING@238..244 "string"
-      WHITESPACE@244..245 " "
-      NAME_DEF@245..249
-        NAME@245..249 "name"
-      PARAM_LIST@249..256
-        L_PAREN@249..250 "("
-        ERROR@250..255
-          REFUSED_BIT_AND@250..251 "&"
-          KW_SELF@251..255 "self"
-        R_PAREN@255..256 ")"
-    WHITESPACE@256..257 " "
-    R_BRACE@257..258 "}"
-  NEWLINE@258..259 "\n"
+        R_PAREN@172..173 ")"
+      WHITESPACE@173..174 " "
+      BLOCK@174..199
+        L_BRACE@174..175 "{"
+        WHITESPACE@175..176 " "
+        RETURN_STMT@176..197
+          KW_RETURN@176..182 "return"
+          WHITESPACE@182..183 " "
+          BIN_EXPR@183..197
+            FIELD_EXPR@183..193
+              SELF_EXPR@183..187
+                KW_SELF@183..187 "self"
+              DOT@187..188 "."
+              NAME@188..193 "major"
+            WHITESPACE@193..194 " "
+            MINUS@194..195 "-"
+            WHITESPACE@195..196 " "
+            PATH_EXPR@196..197
+              NAME@196..197 "a"
+        WHITESPACE@197..198 " "
+        R_BRACE@198..199 "}"
+    NEWLINE@199..200 "\n"
+    R_BRACE@200..201 "}"
+  NEWLINE@201..202 "\n"
+  INTERFACE_DECL@202..249
+    NAME@202..211 "interface"
+    WHITESPACE@211..212 " "
+    NAME_DEF@212..217
+      NAME@212..217 "Named"
+    WHITESPACE@217..218 " "
+    L_BRACE@218..219 "{"
+    WHITESPACE@219..220 " "
+    FUNCTION_DECL@220..247
+      KW_FUNCTION@220..228 "function"
+      WHITESPACE@228..229 " "
+      NAME_TYPE@229..235
+        KW_STRING@229..235 "string"
+      WHITESPACE@235..236 " "
+      NAME_DEF@236..240
+        NAME@236..240 "name"
+      PARAM_LIST@240..247
+        L_PAREN@240..241 "("
+        ERROR@241..246
+          REFUSED_BIT_AND@241..242 "&"
+          KW_SELF@242..246 "self"
+        R_PAREN@246..247 ")"
+    WHITESPACE@247..248 " "
+    R_BRACE@248..249 "}"
+  NEWLINE@249..250 "\n"
 === DIAGNOSTICS ===
-S188@38..42 "self"
-    found: self
-S188@88..97 "&mut self"
-    found: &mut self
-S188@168..181 "self: Version"
-    found: self: Version
-S188@250..255 "&self"
-    found: &self
+parameter: self@38..42 "self"
+parameter: &mut self@88..97 "&mut self"
+parameter: self@168..172 "self"
+parameter: &self@241..246 "&self"

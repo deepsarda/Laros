@@ -54,8 +54,8 @@ SOURCE_FILE@0..53
       NUMBER@51..52 "1"
   NEWLINE@52..53 "\n"
 === DIAGNOSTICS ===
-S020.with-advice@28..30 "=>"
-    expected: Quoted({)
-    found: Quoted(=>)
-    fix: WriteType({ return … })
+S196.body-behind-a-sign@28..30 "=>"
+    kind: function
+    sign: =>
+    example: function number twice(number n) { return n * 2 }
 between: **@35..37 "**"

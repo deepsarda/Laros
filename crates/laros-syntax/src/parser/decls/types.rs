@@ -47,14 +47,7 @@ pub(crate) fn parse_tested_type(p: &mut Parser<'_>) {
 /// A type where one is declared, returning its node, or `None` where no type could start. No
 /// value follows it, so a `??` after it is a second `?`, and a `[]` or a `| null` is TypeScript's.
 pub(crate) fn parse_type_node(p: &mut Parser<'_>) -> Option<CompletedMarker> {
-    parse_declared_type(p, None, Takes::AnyType).map(|ty| ty.node)
-}
-
-/// A declaration's type that was read.
-pub(crate) struct DeclaredType {
-    pub(crate) node: CompletedMarker,
-    /// How Laros writes it, where all of it is one error for how another language writes types.
-    pub(crate) laros: Option<String>,
+    parse_declared_type(p, None, Takes::AnyType)
 }
 
 /// [`parse_type_node`] for the type of a name after it, with the `words` that the declaration keeps
@@ -64,7 +57,7 @@ pub(crate) fn parse_type_before_name(
     p: &mut Parser<'_>,
     words: &str,
     takes: Takes,
-) -> Option<DeclaredType> {
+) -> Option<CompletedMarker> {
     parse_declared_type(p, Some(words), takes)
 }
 
@@ -72,28 +65,24 @@ fn parse_declared_type(
     p: &mut Parser<'_>,
     words: Option<&str>,
     takes: Takes,
-) -> Option<DeclaredType> {
+) -> Option<CompletedMarker> {
     if let Some(ty) = type_at(p, 0, TypeNames::Foreign)
         && ty.form == Form::TypeScript
     {
-        let (node, laros) = parse_refused_type(p, ty, words, takes);
-        return Some(DeclaredType {
-            node,
-            laros: Some(laros.text),
-        });
+        return Some(parse_refused_type(p, ty, words, takes));
     }
     let from = p.checkpoint();
     let node = laros_base::maybe_grow(|| parse_type_inner(p))?;
     if at_question(p) {
         return Some(refuse_second_question(p, node, from));
     }
-    Some(DeclaredType { node, laros: None })
+    Some(node)
 }
 
 /// The type of a declaration that never returns nothing, or the `void` in its place, with its error:
 /// a value's type is never `void` (Language specification → Types → Writing types, rule 4). The name
 /// is declared all the same, so whatever uses it below gives nothing more.
-pub(crate) fn parse_type_of_value(p: &mut Parser<'_>, words: &str) -> Option<DeclaredType> {
+pub(crate) fn parse_type_of_value(p: &mut Parser<'_>, words: &str) -> Option<CompletedMarker> {
     if let Some(void) = foreign::void_before_name_at(p, 0) {
         foreign::parse_void_before_name(p, void);
         return None;
@@ -116,7 +105,7 @@ fn refuse_second_question(
     p: &mut Parser<'_>,
     ty: CompletedMarker,
     from: Checkpoint,
-) -> DeclaredType {
+) -> CompletedMarker {
     let written = p.span_since(from);
     let nullable = ty.kind(p) == SyntaxKind::NULLABLE_TYPE;
     let wrap = (!nullable).then(|| ty.precede(p));
@@ -143,7 +132,7 @@ fn refuse_second_question(
         let err = node.precede(p);
         node = err.complete(p, SyntaxKind::ERROR);
     }
-    DeclaredType { node, laros: None }
+    node
 }
 
 /// Returns `true` if the current token can start a type.

@@ -56,7 +56,7 @@ fn parse_type_and_name(p: &mut Parser<'_>) -> Option<TypeBefore> {
     let ty = decls::parse_type_of_value(p, "");
     let range = p.span_since(from);
     if !p.statement_ends_at_line_break(false) {
-        let nullable = ty.is_some_and(|ty| ty.node.kind(p) == SyntaxKind::NULLABLE_TYPE);
+        let nullable = ty.is_some_and(|ty| ty.kind(p) == SyntaxKind::NULLABLE_TYPE);
         decls::parse_name_of(p, "variable");
         return Some(TypeBefore { range, nullable });
     }

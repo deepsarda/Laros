@@ -3,24 +3,13 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S034, S110},
+    messages::{S020, S034},
 };
 use laros_syntax::SyntaxKind;
 
+use crate::declarations::members::no_attribute;
 use crate::statements::at_keywords_in_code::no_switch;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
-
-/// The error over `written`, the attributes before one parameter.
-fn takes_none(input: &str, written: &str, nth: usize) -> Diag {
-    diag(
-        S110 {
-            of: NoteId::ALambda,
-            attribute: written,
-        },
-        at(input, written, nth),
-        written,
-    )
-}
+use crate::{Entry, assert_errors, assert_parse, at, diag};
 
 /// Whether the attributes stand before the first parameter or a later one, or are several, the
 /// lambda is one all the same.
@@ -39,12 +28,12 @@ fn attributes_before_a_lambdas_parameter_are_one_error_and_the_lambda_stays() {
         Entry::Body,
         input,
         &[
-            takes_none(input, "@check(nope)", 0),
-            takes_none(input, "@min(1)", 0),
-            takes_none(input, "@check @b(1, \"a)\")", 0),
-            takes_none(input, "@trim", 0),
-            takes_none(input, "@one", 0),
-            takes_none(input, "@two", 0),
+            no_attribute(input, "@check(nope)"),
+            no_attribute(input, "@min(1)"),
+            no_attribute(input, "@check @b(1, \"a)\")"),
+            no_attribute(input, "@trim"),
+            no_attribute(input, "@one"),
+            no_attribute(input, "@two"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 5);

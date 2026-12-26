@@ -257,7 +257,10 @@ fn a_return_type_that_breaks_off_ends_above_the_next_declaration() {
     for unfinished in [": A |", ": A &"] {
         let input = format!("function f(\n){unfinished}\n{below}");
         let refused = diag(S104::Function {}, at(&input, unfinished, 0), unfinished);
-        let no_body = diag(S100 { name: "f" }, at(&input, "f", 1), "f");
+        let example = "function f(…) { … }";
+        let end = at(&input, unfinished, 0).end;
+        let no_body =
+            diag(S100 { name: "f", example }, at(&input, "f", 1), "f").safe_over(end..end, " { }");
         let checked = check(Entry::File, &input);
         assert_eq!(checked.diags, [no_body, refused], "{input:?}");
         let record = check(Entry::File, below).root().last_child();

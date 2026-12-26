@@ -9,7 +9,7 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Arg, Code, NoteId,
+    Code, NoteId,
     messages::{S020, S103, S145},
     words,
 };
@@ -28,9 +28,7 @@ use crate::parser::foreign::{
 };
 use crate::parser::stmt::{StmtList, at_assignment, in_function};
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{
-    Checkpoint, CompletedMarker, Missing, Parser, decls, note, parts, quoted, token,
-};
+use crate::parser::{Checkpoint, CompletedMarker, Missing, Parser, decls, note, parts, quoted};
 
 /// How the parameters of a lambda are written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -436,7 +434,6 @@ fn skip_return_type(p: &mut Parser<'_>, before: Checkpoint) {
     };
     // What the type's own tokens have to say is part of this mistake.
     let is_said = p.found_mistake_since(before);
-    let colon = p.current_range();
     let from = p.checkpoint();
     let err = p.start();
     p.bump(); // `:`
@@ -444,15 +441,8 @@ fn skip_return_type(p: &mut Parser<'_>, before: Checkpoint) {
     err.complete(p, SyntaxKind::ERROR);
     p.drop_edits(before, |error| error.code() == Code::S104);
     if !is_said && let Some(ty) = p.span_since(from) {
-        let fix = Arg::Note(NoteId::RemoveIt, [p.quote(ty)].into());
-        p.error_at(
-            S020::WithAdvice {
-                expected: token("=>"),
-                found: quoted(p.quote(colon)),
-                fix,
-            },
-            colon,
-        );
+        let found = quoted(p.quote(ty));
+        p.error_at(S020::Leftover { found }, ty);
     }
 }
 
@@ -494,9 +484,8 @@ fn parse_body_without_arrow(p: &mut Parser<'_>, is_first: bool) {
         return;
     }
     if is_first {
-        let body = p.current_range();
-        let arrow = (TextRange::empty(body.start()), "=> ".to_owned());
-        p.error_with_changes(S145 {}, body, [arrow]);
+        p.error_missing_here(S145 {});
+        p.fix_last_error_by_adding("=>");
     }
     let err = p.start();
     if p.at(SyntaxKind::L_BRACE) {

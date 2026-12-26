@@ -59,5 +59,6 @@ SOURCE_FILE@0..58
       R_BRACE@56..57 "}"
   NEWLINE@57..58 "\n"
 === DIAGNOSTICS ===
-S100@14..15 "f"
-    name: f
+S020.bracket@17..17 ""
+    missing: {
+    place: Here

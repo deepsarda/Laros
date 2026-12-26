@@ -102,7 +102,7 @@ S096  JavaScript `function` expression where a value goes  retired
 S097  line of a `head` block that's neither a field nor a `meta(…)` or `link(…)` line
 S098  `,` joining statements or values, as JavaScript's comma operator does  retired
 S099  `for` arm in a `match` used as a value  retired
-S100  function with no body
+S100  function, component, page or layout with no braces after its first line
 S101  function in an `interface` with more than its signature
 S102  `void` written as the type of a variable, a parameter or a field
 S103  declared name with no type before it
@@ -112,7 +112,7 @@ S106  name that starts with the wrong letter for what it names
 S107  `_` or a number written where a name goes  retired
 S108  parameter or loop's item taken apart in braces or brackets, as JavaScript does
 S109  field, parameter of a `tag` or a lambda, cookie or metric with a default value or parameters it can't have
-S110  attribute on a parameter of a function, a component, a page or a layout
+S110  attribute on a parameter of a function, a component, a page or a layout  retired
 S111  empty parentheses after the name of a union's case or a `tag`
 S112  type arguments where only a type's name goes
 S113  type arguments in a record literal
@@ -181,7 +181,7 @@ S192  `if`, `for` or `match` in page text without its `@`, like `<p>if (late) { 
 S193  JavaScript's `${…}` in a string, in page text or between the quotes of an attribute, like `"Hello ${name}"`
 S194  `if`, `for`, `while` or `match` without its parentheses or its braces, or a record's fields without theirs
 S195  loop written as in another language, like `for (let i = 0; i < 3; i++)` or `for x in xs`
-S196  function without the word `function` in front, like `number total(number price) { … }`, or one kept in a variable, like `const add = (a, b) => a + b`
+S196  function without the word `function` in front, like `number total(number price) { … }`, one kept in a variable, like `const add = (a, b) => a + b`, or one with its code behind a `=>`
 S197  statements in braces where a value goes, like `on:click=@{{ open = true }}`
 S198  type that builds on another one, or says what its `T` can be, like `record Admin extends User`
 S199  `?` behind a name and not behind its type, like `string name?`

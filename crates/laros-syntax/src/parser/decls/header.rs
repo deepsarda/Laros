@@ -46,8 +46,9 @@ pub(crate) struct Header {
 pub(super) enum Lacks {
     /// The `{` of its body.
     Brace,
-    /// The body of the function named there: the error stands at its name.
-    FunctionBody(TextRange),
+    /// The body of what's named there, a function or a component. Where nothing stands behind the header,
+    /// the error is about the name.
+    BodyOf(TextRange),
 }
 
 impl Header {
@@ -94,18 +95,24 @@ impl Header {
             self.broken = true;
         }
         let on_line = !p.current_break_before() && !p.at(SyntaxKind::EOF);
+        let is_below = !on_line && self.next_line_is_body(p);
         // A string left open on the next line, like `"x) {`, holds what the header lacks.
-        let holds_it = !on_line && self.next_line_is_body(p) && string_left_open_at(p, 0);
+        let holds_it = is_below && string_left_open_at(p, 0);
         let said = self.broken || swallowed || holds_it || p.said_at_cursor();
         if !said && body.gives_a_value() && value_as_body::at_arrow(p) {
             let returns = body == Body::Code && !returns_nothing(p, lacks);
-            value_as_body::parse_value_as_body(p, body, returns);
+            value_as_body::parse_value_as_body(p, self.word, body, returns);
             return;
         }
         let starts_on_line = on_line && body.starts_at_cursor(p);
         if starts_on_line || !on_line || at_junk_end(p) {
             if !said {
-                report_missing(p, lacks, starts_on_line);
+                match lacks {
+                    Lacks::BodyOf(name) if !starts_on_line && !is_below => {
+                        self.report_no_body(p, name, on_line);
+                    }
+                    _ => p.error_expected(Missing::Sign("{")),
+                }
             }
         } else {
             // The `{` may stand below a string left open, too.
@@ -129,6 +136,28 @@ impl Header {
             let err = p.start();
             p.bump();
             err.complete(p, SyntaxKind::ERROR);
+        }
+    }
+
+    /// Reports that what's called `name` has a header and nothing more. The quick fix writes its braces,
+    /// unless something that isn't its body is `on_line` with it.
+    fn report_no_body(&self, p: &mut Parser<'_>, name: TextRange, on_line: bool) {
+        let end = p.last_token_range().map_or(name.end(), TextRange::end);
+        let written = &p.text()[TextRange::new(self.word.start(), end)];
+        let example = if written.contains('\n') {
+            format!("{}(…) {{ … }}", &p.text()[self.word.cover(name)])
+        } else {
+            format!("{written} {{ … }}")
+        };
+        let message = S100 {
+            name: p.quote(name),
+            example,
+        };
+        if on_line {
+            p.error_at(message, name);
+        } else {
+            let braces = (TextRange::empty(end), " { }".to_owned());
+            p.error_with_changes(message, name, [braces]);
         }
     }
 
@@ -216,7 +245,7 @@ impl Header {
 /// Whether the function that `lacks` a body says that it gives no value: `void` or `never` stands before
 /// its name.
 fn returns_nothing(p: &Parser<'_>, lacks: Lacks) -> bool {
-    let Lacks::FunctionBody(name) = lacks else {
+    let Lacks::BodyOf(name) = lacks else {
         return false;
     };
     let before_name = &p.text()[..usize::from(name.start())];
@@ -233,22 +262,6 @@ fn pass_string_left_open(p: &mut Parser<'_>) -> bool {
         p.bump();
     }
     ended
-}
-
-/// Reports what a declaration lacks at the cursor, where its body goes. `inline` when the body's
-/// first item stands there, on the header's line: then only its `{` is missing.
-fn report_missing(p: &mut Parser<'_>, lacks: Lacks, inline: bool) {
-    match lacks {
-        Lacks::FunctionBody(name) if !inline => {
-            p.error_at(
-                S100 {
-                    name: p.quote(name),
-                },
-                name,
-            );
-        }
-        Lacks::Brace | Lacks::FunctionBody(_) => p.error_expected(Missing::Sign("{")),
-    }
 }
 
 /// Takes the words between a header and `next`, the sign that's `missing`, which belong to neither, up to

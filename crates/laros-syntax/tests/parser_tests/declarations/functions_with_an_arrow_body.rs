@@ -1,37 +1,61 @@
 //! `function number g(number a, number b) => a + b`, a named function with the body of a lambda, as
 //! in C#, Dart and Kotlin, and `= a + b` in the arrow's place. The body of a `FunctionDecl` is a
 //! `Block` (Language specification → Declarations → Functions). So it's one error over the `=>` and
-//! its value, which writes the block: `{ return a + b }`, or `{ g() }` for a function that returns
-//! nothing. The value is the body in the tree, and what stands around it stays. Components are in
-//! [`super::components_with_an_arrow_body`].
+//! its value, and the quick fix writes the block. The value is the body in the tree, and what stands around
+//! it stays. Components are in [`super::components_with_an_arrow_body`].
 
 use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S101},
+    messages::{S101, S196},
     words::Place::Between,
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Entry, assert_parse, assert_tree, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, check, diag, of_word};
 
 /// What other languages have before the value.
 const SIGNS: [&str; 2] = ["=>", "="];
 
-/// The value is read, so a mistake of its own is told too, where it isn't on the arrow's line, and the
-/// advice for the arrow doesn't copy it.
+/// The error over `written`, which starts with the `=>`.
+fn behind_an_arrow(input: &str, written: &str) -> Diag {
+    let message = S196::BodyBehindASign {
+        kind: "function",
+        sign: "=>",
+        example: "function number twice(number n) { return n * 2 }",
+    };
+    diag(message, at(input, written, 0), written)
+}
+
+/// Only a function that gives something back has a `return`.
+#[test]
+fn the_quick_fix_writes_the_braces_and_a_return_where_the_function_gives_something_back() {
+    for (gives, value, right) in [
+        ("number", "a + 1", "{ return a + 1 }"),
+        ("List<number>?", "null", "{ return null }"),
+        ("void", "g(a)", "{ g(a) }"),
+        ("never", "g(a)", "{ g(a) }"),
+    ] {
+        let written = format!("=> {value}");
+        let input = format!("function {gives} f(number a) {written}\nnumber n = 1\n");
+        let expected = behind_an_arrow(&input, &written).safe(right);
+        assert_errors(Entry::File, &input, &[expected]);
+    }
+}
+
+/// It would take the comment out with the arrow.
+#[test]
+fn a_comment_behind_the_arrow_leaves_the_error_without_a_quick_fix() {
+    let input = "function number f() => <!-- one --> 1\nnumber n = 1\n";
+    let expected = [behind_an_arrow(input, "=> <!-- one --> 1")];
+    assert_errors(Entry::File, input, &expected);
+}
+
+/// The value is read, so a mistake of its own is told too, where it isn't on the arrow's line, and the error
+/// for the arrow has no quick fix then.
 #[test]
 fn a_mistake_in_the_value_after_an_arrow_is_still_an_error() {
     let input = "function number g(number a) =>\n  a ** 2\nnumber n = 1\n";
     let power = of_word("**", Between, at(input, "**", 0));
-    let arrow = diag(
-        S020::WithAdvice {
-            expected: NoteId::Quoted.with(["{"]),
-            found: NoteId::Quoted.with(["=>"]),
-            fix: NoteId::WriteType.with(["{ return … }"]),
-        },
-        at(input, "=>", 0),
-        "=>",
-    );
+    let arrow = behind_an_arrow(input, "=>");
     assert_parse(
         "mistake_in_the_value_after_a_functions_arrow",
         Entry::File,
