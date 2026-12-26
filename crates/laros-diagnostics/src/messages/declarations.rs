@@ -167,9 +167,26 @@ messages! {
         }
     }
     S178 {
-        holes: [what, fix],
-        text: "«what»",
-        help: ["«fix»"],
+        Parentheses {
+            holes: [],
+            text: "The type that a `newtype` is made of goes in parentheses",
+            help: ["Write it this way, for example: `newtype Email(string)`."],
+            quick_fix: 0 => "writes the parentheses instead of the `=`, where nothing else stands there",
+        }
+        Name {
+            holes: [],
+            text: "A `newtype` has only a type in its parentheses, and no name",
+            help: ["Take the name out. The value inside is always called `value`, for example: `email.value`."],
+            quick_fix: 0 => "takes the name out",
+        }
+        SeveralTypes {
+            holes: [],
+            text: "A `newtype` is only made of one type",
+            help: [
+                "To say that something is one of several kinds, write a `union`, for example: `union Size = Small | Large`.",
+                "To put several values together, write a `record`, for example: `record User { string name; number age }`.",
+            ],
+        }
     }
     S179 {
         holes: [name, kind, right, moved, rest],

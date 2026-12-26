@@ -8,11 +8,11 @@
 use laros_diagnostics::words::Place;
 use laros_diagnostics::{
     NoteId,
-    messages::{S072, S103, S178},
+    messages::{S020, S072, S103, S178},
 };
 
 use crate::reads_as::{assert_goes_on, outline};
-use crate::{Diag, Entry, at, check, diag, of_word, one_error_on};
+use crate::{Diag, Entry, at, behind, check, diag, of_word, one_error_on};
 
 const RECORD: &str = "record R { string s }\n";
 
@@ -296,6 +296,22 @@ fn a_cookie_of_one_lowercase_word_is_one_error_that_asks_for_its_type() {
     }
 }
 
+/// The text in quotes stands where the name goes, and nothing behind that is a type.
+#[test]
+fn a_newtype_with_an_empty_text_for_its_name_is_the_error_of_the_name() {
+    let input = "newtype ''";
+    let no_name = S020::Name {
+        kind: "newtype",
+        example: "newtype UserId(string)",
+    };
+    let checked = check(Entry::File, input);
+    assert_eq!(
+        checked.diags,
+        [diag(no_name, behind(input, "newtype", 0), "")]
+    );
+    assert_eq!(checked.count(laros_syntax::SyntaxKind::NEWTYPE_DECL), 1);
+}
+
 #[test]
 fn a_newtype_with_its_type_and_no_parentheses_is_one_error_over_it() {
     assert_above(
@@ -303,14 +319,11 @@ fn a_newtype_with_its_type_and_no_parentheses_is_one_error_over_it() {
         ("newtype Id string", RECORD),
         |input| {
             let error = diag(
-                S178 {
-                    what: NoteId::ABaseGoesInParentheses,
-                    fix: NoteId::WriteType.with(["newtype Id(string)"]),
-                },
+                S178::Parentheses {},
                 at(input, "newtype Id string", 0),
                 "newtype Id string",
             );
-            vec![error.safe("newtype Id(string)")]
+            vec![error.safe_over(at(input, " string", 0), "(string)")]
         },
         &[
             "NEWTYPE_DECL newtype",

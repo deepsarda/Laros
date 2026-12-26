@@ -51,15 +51,6 @@ A layout as a function
 A longer type behind the name that isn't one in Laros
 A longer type behind the name that's one in Laros too
 A lowercase component, or an uppercase function
-A newtype of several types
-A newtype of several types in its parentheses
-A newtype with a colon, or with nothing in front of its type
-A newtype with a name behind its type
-A newtype with an attribute and an equals sign
-A newtype with an equals sign
-A newtype with no type yet
-A newtype with nothing behind its name
-A newtype without its first parenthesis
 A page and a component as functions in one file
 A page as a function
 A page as a function that waits for its data

@@ -4,7 +4,7 @@
 //! looks like), and "a declaration below an unfinished one is kept whole" (Compiler → 10. The front end →
 //! The parser → Recovery, item 3).
 
-use laros_diagnostics::Message;
+use laros_diagnostics::{Message, messages::S178};
 
 use super::said;
 use super::said::Place::After;
@@ -149,7 +149,8 @@ fn lines_of_a_file() -> Vec<Piece> {
             Fix::No,
         ),
         ("component C«»", said::a_bracket("(", After("C")), Fix::No),
-        ("newtype Id«»", said::a_bracket("(", After("Id")), Fix::No),
+        // Its agreed text is about the whole of it, so that's what it marks.
+        ("«newtype Id»", S178::Parentheses {}.into(), Fix::No),
         ("import { a }«»", said::no_path(), Fix::No),
         ("import a«»", said::no_path(), Fix::No),
         ("import { a } from«»", said::no_path(), Fix::No),

@@ -47,7 +47,6 @@ mod member_recovery;
 mod members;
 mod misplaced_prefixes;
 mod missing_names;
-mod newtypes_with_an_equals_sign;
 mod open_strings_in_headers;
 mod parameters_of_functions_of_other_languages;
 mod parameters_with_a_slip;

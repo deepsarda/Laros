@@ -17,20 +17,16 @@ SOURCE_FILE@0..56
       EQ@10..11 "="
     WHITESPACE@11..12 " "
     ERROR@12..33
-      FUNCTION_TYPE@12..33
-        L_PAREN@12..13 "("
-        R_PAREN@13..14 ")"
-        WHITESPACE@14..15 " "
-        FAT_ARROW@15..17 "=>"
-        WHITESPACE@17..18 " "
-        ERROR@18..33
-          NAME_TYPE@18..24
-            KW_STRING@18..24 "string"
-          WHITESPACE@24..25 " "
-          PIPE@25..26 "|"
-          WHITESPACE@26..27 " "
-          NAME_TYPE@27..33
-            KW_NUMBER@27..33 "number"
+      L_PAREN@12..13 "("
+      R_PAREN@13..14 ")"
+      WHITESPACE@14..15 " "
+      FAT_ARROW@15..17 "=>"
+      WHITESPACE@17..18 " "
+      KW_STRING@18..24 "string"
+      WHITESPACE@24..25 " "
+      PIPE@25..26 "|"
+      WHITESPACE@26..27 " "
+      KW_NUMBER@27..33 "number"
   NEWLINE@33..34 "\n"
   RECORD_DECL@34..55
     NAME@34..40 "record"
@@ -50,7 +46,4 @@ SOURCE_FILE@0..56
     R_BRACE@54..55 "}"
   NEWLINE@55..56 "\n"
 === DIAGNOSTICS ===
-S153@0..33 "newtype N = () => string | number"
-    found: string | number
-    why: PipesJoinTypesInUnions
-    fix: DeclareItLike(union Value = string | number, newtype N(() => Value))
+S178.several-types@0..33 "newtype N = () => string | number"

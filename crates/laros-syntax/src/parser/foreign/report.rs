@@ -95,7 +95,7 @@ pub(crate) fn written_in(advice: NoteId, right: String) -> Arg {
 
 /// The advice to write `right`, a declaration with the type `ty`. Where a type of any value was in
 /// that, `right` has one that may be meant, and [what else it lacks](what_type_to_write) can wait.
-pub(crate) fn what_to_write(ty: Option<&LarosType>, right: String) -> Arg {
+fn what_to_write(ty: Option<&LarosType>, right: String) -> Arg {
     match ty {
         None => written_in(NoteId::WriteType, right),
         Some(ty) if ty.holds_anything => written_in(NoteId::NoTypeForAnyValueBefore, right),

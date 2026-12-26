@@ -264,9 +264,9 @@ record Size { number width, number height }
 From: TS, Rust.
 --- wrong
 «newtype Email = string»
-!! S178
+!! S178.parentheses
 «newtype Tags=List<string>»;
-!! S178
+!! S178.parentheses
 function string textOf(Email email, Tags tags) { return email.value }
 --- with lib/b.lr
 import { Email } from "./a"
@@ -283,9 +283,9 @@ Email first = Email("asha@example.com")
 From: slips.
 --- wrong
 «newtype Email: string»
-!! S178
+!! S178.parentheses
 «newtype Price number»
-!! S178
+!! S178.parentheses
 --- after the quick fix
 newtype Email(string)
 newtype Price(number)
@@ -295,7 +295,7 @@ From: slips.
 What stands in front of it stays.
 --- wrong, lib/a.server.lr
 @email export «newtype Email = string»
-!! S178
+!! S178.parentheses
 --- after the quick fix
 @email export newtype Email(string)
 
@@ -304,7 +304,7 @@ From: slips.
 The quick fix writes no second `)`.
 --- wrong
 «newtype Id string)»
-!! S178
+!! S178.parentheses
 function string textOf(Id id) { return id.value }
 --- after the quick fix
 newtype Id(string)
@@ -315,7 +315,7 @@ From: unfinished.
 There's no type to put in the parentheses, so there's no quick fix.
 --- wrong
 «newtype Email =»
-!! S178
+!! S178.parentheses
 record User { Email email }
 --- corrected
 newtype Email(string)
@@ -375,7 +375,7 @@ newtype Choice((string, number) => boolean)
 From: unfinished.
 --- wrong
 «newtype Email»
-!! S178
+!! S178.parentheses
 record User { Email email }
 --- corrected
 newtype Email(string)

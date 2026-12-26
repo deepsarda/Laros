@@ -236,6 +236,15 @@ impl Expected {
         }
     }
 
+    /// `laros fix` writes `text` in place of the first `over` in the file, and leaves the rest of the mark.
+    pub fn rewriting(self, over: &str, text: &str) -> Self {
+        let (over, text) = (String::from(over), String::from(text));
+        Self {
+            insertion: Some(Insertion::Over { over, text }),
+            ..self
+        }
+    }
+
     /// The edit goes by one of several meanings, so it isn't a safe one.
     pub fn that_some_mean(self) -> Self {
         Self {

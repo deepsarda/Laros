@@ -5,19 +5,23 @@ use std::ops::Range;
 use laros_db::DbLocate;
 use laros_diagnostics::{Anchor, Change, Locate, Place};
 
-/// Text that `laros fix` writes into a file, which replaces nothing.
+/// Text that `laros fix` writes at a place of its own, not over the error's.
 #[derive(Debug, Clone)]
 pub(crate) enum Insertion {
     /// An import on a line of its own: above the first one, or at the top with an empty line below it.
     Import(String),
     /// Text in front of the first place where the file has `before`.
     Before { before: String, text: String },
+    /// Text in place of the first `over` in the file.
+    Over { over: String, text: String },
 }
 
 impl Insertion {
-    /// What it writes into the file `text`, and the place, which has no length.
+    /// What it writes into the file `text`, and the place, which has no length where it replaces nothing.
     #[track_caller]
     pub(crate) fn into_file(self, text: &str) -> (String, Range<u32>) {
+        let mut replaced = 0;
+        let find = |it: &str| text.find(it).unwrap_or_else(|| panic!("no {it:?}"));
         let (at, written) = match self {
             Self::Import(import) if text.starts_with("import ") => (0, format!("{import}\n")),
             Self::Import(import) => match text.find("\nimport ") {
@@ -27,13 +31,17 @@ impl Insertion {
             Self::Before {
                 before,
                 text: written,
+            } => (find(&before), written),
+            Self::Over {
+                over,
+                text: written,
             } => {
-                let at = text.find(&before);
-                (at.unwrap_or_else(|| panic!("no {before:?}")), written)
+                replaced = over.len();
+                (find(&over), written)
             }
         };
-        let at = u32::try_from(at).expect("a short text");
-        (written, at..at)
+        let place = |at: usize| u32::try_from(at).expect("a short text");
+        (written, place(at)..place(at + replaced))
     }
 }
 

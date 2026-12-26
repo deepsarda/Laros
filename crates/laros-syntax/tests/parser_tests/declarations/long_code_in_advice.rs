@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Message, NoSource, NoteId,
-    messages::{S104, S108, S178, S179},
+    messages::{S104, S108, S179},
 };
 
 use crate::around::assert_none;
@@ -39,7 +39,7 @@ fn plain(message: impl Into<Message>) -> Long {
     }
 }
 
-fn rows() -> [Long; 4] {
+fn rows() -> [Long; 3] {
     [
         Long {
             entry: Entry::Body,
@@ -73,16 +73,6 @@ fn rows() -> [Long; 4] {
                 right: "¤",
                 moved: "",
                 rest: "",
-            })
-        },
-        Long {
-            text: "newtype Id = §\n",
-            at: "newtype Id = §",
-            advised: ["newtype Id(§)", ""],
-            rewrite: Some(["newtype Id = §", "newtype Id(§)"]),
-            ..plain(S178 {
-                what: NoteId::ABaseGoesInParentheses,
-                fix: NoteId::WriteType.with(["¤"]),
             })
         },
     ]

@@ -6,12 +6,12 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S152, S153},
+    messages::{S152, S153, S178},
 };
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Checked, Diag, Entry, assert_parse, check, diag};
+use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
 
 /// Functions by their type, with every kind of result.
 const FUNCTIONS: [&str; 16] = [
@@ -172,16 +172,13 @@ fn a_bar_that_starts_no_member_is_still_an_error_over_the_types_it_joins() {
 /// "The declaration written as in another language" is the one mistake, and its types are part of it.
 #[test]
 fn a_newtype_of_a_function_whose_result_joins_types_is_one_error_over_all_of_it() {
-    let input = "newtype N = () => string | number\nrecord R { string s }\n";
+    let newtype = "newtype N = () => string | number";
+    let input = &format!("{newtype}\nrecord R {{ string s }}\n");
     assert_parse(
         "newtype_of_a_function_whose_result_joins_types",
         Entry::File,
         input,
-        &[joined(
-            0,
-            "newtype N = () => string | number",
-            "newtype N(() => Value)",
-        )],
+        &[diag(S178::SeveralTypes {}, at(input, newtype, 0), newtype)],
     );
 }
 

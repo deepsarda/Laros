@@ -24,18 +24,13 @@ fn slips() -> [Slip; 6] {
         file,
         expected,
     };
-    let newtype = || {
-        error(S178 {
-            what: NoteId::ABaseGoesInParentheses,
-            fix: NoteId::WriteType.with(["newtype Email(string)"]),
-        })
-    };
+    let newtype = || error(S178::Parentheses {});
     let no_walrus = || of_word(":=", Between);
     [
         slip(
             "Email",
             "«newtype Email = string»\n",
-            newtype().rewritten_as("newtype Email(string)"),
+            newtype().rewriting(" = string", "(string)"),
         ),
         slip("Email", "«newtype Email =»\n", newtype()),
         slip(

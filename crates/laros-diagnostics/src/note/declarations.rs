@@ -68,13 +68,6 @@ macro_rules! declaration_notes {
             /// The fix for a word that touches the string after it: `«0»` is the word.
             SpaceBeforeString => "Put a space after `«0»`: a name that touches a string tags it.",
 
-            // What's wrong with a newtype that has no parentheses (S178).
-
-            /// `newtype Email = string`.
-            ABaseGoesInParentheses => "a newtype's base type goes in parentheses",
-            /// `newtype Id = string | number` and `newtype Point = { x: number }`.
-            ANewtypeHoldsOneType => "a newtype holds one type",
-
             // A variable of `env` with the name that the server has for it.
 
             /// For a variable of `env` with the server's name for it: how it's written in `env`, and the

@@ -583,8 +583,15 @@ S176.if-let: Laros doesn't have `if let`
     - To look inside a case, use a `match`, for example: `match (shape) { Circle(radius) => radius; Square(side) => side }`.
 S176.while-let: Laros doesn't have `while let`
     - Get the value inside the loop, and stop when there's none, for example: `while (true) { string? line = next(); if (line == null) { break } }`. Below that, `line` can't be `null` any more.
-S178: «what»
-    - «fix»
+S178.parentheses: The type that a `newtype` is made of goes in parentheses
+    - Write it this way, for example: `newtype Email(string)`.
+      laros fix writes the parentheses instead of the `=`, where nothing else stands there
+S178.name: A `newtype` has only a type in its parentheses, and no name
+    - Take the name out. The value inside is always called `value`, for example: `email.value`.
+      laros fix takes the name out
+S178.several-types: A `newtype` is only made of one type
+    - To say that something is one of several kinds, write a `union`, for example: `union Size = Small | Large`.
+    - To put several values together, write a `record`, for example: `record User { string name; number age }`.
 S179: `«name»` is «kind», written as in React
     - Write `«right» { … }`, with «moved»its markup in the body and no `return`«rest».
 S180: «whose»'s body has no `return`: its markup stands in it

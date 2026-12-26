@@ -1,147 +1,151 @@
-//! `newtype Email(string)`, and one with its base type after an `=`, as TypeScript gives a type
-//! another name (Language specification → Types → Newtypes).
+//! `newtype Email(string)`, and one written another way: with an `=`, as TypeScript gives a type another
+//! name, or with fields, as in a class's header (Language specification → Types → Newtypes).
 
 use laros_base::TextRange;
 use laros_diagnostics::{NoteId, messages::S178};
 
 use crate::SyntaxKind;
-use crate::parser::decls::header::skip_words_before;
+use crate::parser::decls::heritage::refuse_heritage;
 use crate::parser::decls::items::parse_name_alone;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::{dispatch, parse_type_node};
-use crate::parser::foreign::{
-    LarosType, Takes, parse_type_in_a_mistake, report_undeclared, type_at, what_to_write,
-    written_in,
-};
 use crate::parser::stmt::ends_line;
-use crate::parser::type_scan::TypeNames;
-use crate::parser::{Checkpoint, Missing, Parser, note};
+use crate::parser::{Checkpoint, Parser};
 
 pub(super) fn parse_newtype_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let from = p.checkpoint();
     p.bump(); // `newtype`
     let name = parse_name_alone(p, NoteId::ANewtype);
-    if at_base_without_parens(p) {
-        parse_base_without_parens(p, from, name);
-        return SyntaxKind::NEWTYPE_DECL;
-    }
-    // `extends B`, or another word a newtype doesn't take: a type goes in the parentheses.
-    let at_words = p.at(SyntaxKind::NAME) && p.nth(1) == SyntaxKind::NAME;
-    if at_words && !p.current_break_before() {
-        let said = p.said_at_cursor();
-        if !skip_words_before(p, SyntaxKind::L_PAREN, Missing::Sign("("), said) {
-            return SyntaxKind::NEWTYPE_DECL;
-        }
-    }
-    if !skip_string_left_open(p) {
-        let _ = p.paren_header(|p| {
-            let _ = parse_type_node(p);
-            skip_string_left_open(p);
-        });
+    let builds_on = !p.at(SyntaxKind::COLON) && refuse_heritage(p, SyntaxKind::L_PAREN);
+    if p.at(SyntaxKind::L_PAREN) {
+        parse_in_parens(p, from);
+    } else if !builds_on && !skip_string_left_open(p) {
+        parse_without_parens(p, from, name);
     }
     SyntaxKind::NEWTYPE_DECL
 }
 
-/// Whether the base type stands at the cursor with no parentheses: after an `=` or a `:`, or alone
-/// up to the line's end.
-fn at_base_without_parens(p: &mut Parser<'_>) -> bool {
-    match p.current() {
-        SyntaxKind::EQ | SyntaxKind::COLON => true,
-        SyntaxKind::L_PAREN => false,
-        _ => !p.current_break_before() && at_type_alone(p),
+/// Reads the parentheses at the cursor of the newtype that starts at `from`. They hold one type, and no
+/// name behind it.
+fn parse_in_parens(p: &mut Parser<'_>, from: Checkpoint) {
+    let mut has_several = false;
+    let _ = p.paren_header(|p| {
+        let _ = parse_type_node(p);
+        if skip_string_left_open(p) {
+            return;
+        }
+        if p.at(SyntaxKind::NAME) && p.nth(1) == SyntaxKind::R_PAREN {
+            refuse_name(p);
+            return;
+        }
+        let comma = usize::from(p.at(SyntaxKind::NAME));
+        has_several = p.nth(comma) == SyntaxKind::COMMA && p.nth(comma + 1) != SyntaxKind::R_PAREN;
+        if has_several {
+            let err = p.start();
+            while !(p.at_enclosing_close_bracket()
+                || matches!(p.current(), SyntaxKind::EOF | SyntaxKind::SEMI)
+                || (p.current_break_before() && dispatch::at_top_level_recovery(p)))
+            {
+                p.skip_construct();
+            }
+            err.complete(p, SyntaxKind::ERROR);
+        }
+    });
+    if has_several {
+        report_several(p, from);
     }
 }
 
-/// Whether a type stands at the cursor, however it's written, and nothing after it on its line.
-fn at_type_alone(p: &mut Parser<'_>) -> bool {
-    type_at(p, 0, TypeNames::Foreign).is_some_and(|ty| ends_line(p, ty.end))
+/// Refuses the name at the cursor, behind a newtype's type.
+fn refuse_name(p: &mut Parser<'_>) {
+    let name = p.current_range();
+    let start = p.last_token_range().map_or(name.start(), TextRange::end);
+    let err = p.start();
+    p.bump();
+    err.complete(p, SyntaxKind::ERROR);
+    p.error_with_wider_fix(S178::Name {}, name, TextRange::new(start, name.end()), "");
 }
 
-/// Reads the base type at the cursor of the newtype called `name` that starts at `from`, with one
-/// error over the declaration. Nothing after an `=` is the same mistake.
-fn parse_base_without_parens(p: &mut Parser<'_>, from: Checkpoint, name: Option<TextRange>) {
-    // Between them stand no type parameters, whose own error `laros fix` leaves.
-    let follows_name = p.last_token_range() == name;
-    if matches!(p.current(), SyntaxKind::EQ | SyntaxKind::COLON) {
+/// Reports the newtype from `from` on, which has several types. That stands for how each is written.
+fn report_several(p: &mut Parser<'_>, from: Checkpoint) {
+    p.repeat_errors_since(from);
+    if let Some(whole) = p.span_since(from) {
+        p.error_at(S178::SeveralTypes {}, whole);
+    }
+}
+
+/// Reads what the newtype called `name` that starts at `from` is made of at the cursor, with no `(` in
+/// front of it.
+fn parse_without_parens(p: &mut Parser<'_>, from: Checkpoint, name: Option<TextRange>) {
+    let has_sign = matches!(p.current(), SyntaxKind::EQ | SyntaxKind::COLON);
+    if has_sign {
         let err = p.start();
         p.bump();
         err.complete(p, SyntaxKind::ERROR);
     }
-    let at_type = if p.current_break_before() {
-        at_type_alone(p) // what else stands on the line below is no part of it
-    } else {
-        type_at(p, 0, TypeNames::Any).is_some()
-    };
-    let base = if at_type {
-        parse_type_in_a_mistake(p)
+    let is_below = p.current_break_before() && !(has_sign && !dispatch::at_top_level_recovery(p));
+    let has_type = !(is_below || p.at_line_item_end());
+    let has_several = has_type && at_several_types(p);
+    let ty = if has_type && !has_several {
+        let start = p.checkpoint();
+        let _ = parse_type_node(p);
+        p.span_since(start)
     } else {
         None
     };
-    let more = !ends_line(p, 0) && !dispatch::at_top_level_recovery(p);
-    if more {
-        // TypeScript's `string & { … }`.
-        let err = p.start();
-        p.skip_rest_of_line();
-        err.complete_unless_empty(p, SyntaxKind::ERROR);
+    let err = p.start();
+    if p.at(SyntaxKind::R_PAREN) && ends_line(p, 1) {
+        p.bump(); // `newtype Id string)`
     }
+    let is_all = p.at_line_item_end();
+    if has_type {
+        p.skip_rest_of_line();
+    }
+    err.complete_unless_empty(p, SyntaxKind::ERROR);
     // A name that's missing is the one error.
-    if let (Some(name), Some(whole)) = (name, p.span_since(from)) {
-        report_base(p, whole, name, base, follows_name && !more);
+    let (Some(name), Some(whole)) = (name, p.span_since(from)) else {
+        return;
+    };
+    if has_several {
+        report_several(p, from);
+        return;
+    }
+    let is_told = is_all && !p.found_mistake_since(from);
+    p.repeat_errors_since(from);
+    let before = |ty: TextRange| TextRange::new(name.end(), ty.start());
+    match ty {
+        // A comment between them would be lost.
+        Some(ty) if is_told && matches!(p.text()[before(ty)].trim(), "" | "=" | ":") => {
+            let after = TextRange::new(ty.end(), whole.end());
+            let changes = [(before(ty), "(".to_owned()), (after, ")".to_owned())];
+            p.error_with_changes(S178::Parentheses {}, whole, changes);
+        }
+        _ => p.error_at(S178::Parentheses {}, whole),
     }
 }
 
-/// Reports `whole`, the newtype called `name` whose `base` stands with no parentheses. `is_all`
-/// when nothing else stands in it.
-fn report_base(
-    p: &mut Parser<'_>,
-    whole: TextRange,
-    name: TextRange,
-    base: Option<LarosType>,
-    is_all: bool,
-) {
-    let called = &p.text()[name];
-    let in_parens = |ty: &str| format!("newtype {called}({ty})");
-    let ty = base
-        .as_ref()
-        .map(|ty| ty.text.as_str())
-        .filter(|&ty| ty != "void");
-    let right = in_parens(ty.unwrap_or("string"));
-    if let Some(ty) = &base
-        && let Some(declared) = &ty.declares
-        && ty.is_to_declare()
-    {
-        let fix = written_in(NoteId::WriteType, declared.named(called));
-        p.error_at(
-            S178 {
-                what: NoteId::ANewtypeHoldsOneType,
-                fix,
-            },
-            whole,
-        );
-        return;
+/// Whether several types stand from the cursor to its line's end, or what's a declaration of its own:
+/// `string | number`, `"small" | "large"`, `{ name: string }`.
+fn at_several_types(p: &mut Parser<'_>) -> bool {
+    if matches!(p.current(), SyntaxKind::L_BRACE | SyntaxKind::STRING_OPEN) {
+        return true;
     }
-    if let Some(ty) = &base
-        && report_undeclared(p, whole, ty, right.clone(), Takes::AnyType)
-    {
-        return; // `List<string | number>`
+    let mut depth = 0usize;
+    let mut n = 0;
+    while depth > 0 || n == 0 || !ends_line(p, n) {
+        if n > 0 && p.nth_break_before(n) && dispatch::decl_word_at(p, n).is_some() {
+            return false; // a bracket left open
+        }
+        match p.nth(n) {
+            SyntaxKind::EOF => return false,
+            _ if depth == 0 && matches!(p.nth_text(n), "|" | "&") => return true,
+            SyntaxKind::L_PAREN | SyntaxKind::L_BRACE | SyntaxKind::LT => depth += 1,
+            SyntaxKind::R_PAREN | SyntaxKind::R_BRACE | SyntaxKind::GT => {
+                depth = depth.saturating_sub(1);
+            }
+            _ => {}
+        }
+        n += 1;
     }
-    let message = note(NoteId::ABaseGoesInParentheses);
-    if base.as_ref().is_some_and(|ty| ty.holds_anything) {
-        let fix = written_in(NoteId::WriteTypeAsIn, right);
-        p.error_at(S178 { what: message, fix }, whole);
-        return;
-    }
-    let message = S178 {
-        what: message,
-        fix: what_to_write(base.as_ref(), right.clone()),
-    };
-    let has_comment = ["<!--", "/*", "//"]
-        .iter()
-        .any(|open| p.text()[whole].contains(open));
-    let is_told = base.as_ref().is_some_and(LarosType::is_told);
-    if ty.is_some() && is_told && is_all && !has_comment {
-        p.error_with_fix(message, whole, right);
-    } else {
-        p.error_at(message, whole);
-    }
+    false
 }

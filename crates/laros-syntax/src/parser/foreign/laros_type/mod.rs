@@ -115,12 +115,7 @@ impl LarosType {
         }
     }
 
-    /// Whether the type is one to declare and nothing more, as `string | number` is.
-    pub(crate) fn is_to_declare(&self) -> bool {
-        self.declares.is_some() && self.text == NAME
-    }
-
-    /// Whether the type is [one to declare](Self::is_to_declare), or `null`, and not a list of them.
+    /// Whether the type is one to declare and nothing more, as `string | number` is, or `null`.
     pub(crate) fn is_one_to_declare(&self) -> bool {
         self.declares.is_some() && self.bare == NAME
     }
@@ -137,13 +132,6 @@ pub(crate) struct Declared {
     pub(crate) example: String,
     /// The type that each value has, where each member is one value: `string` for `"a" | "b"`.
     pub(crate) values: Option<&'static str>,
-}
-
-impl Declared {
-    /// Its example, which declares a type called `name`.
-    pub(crate) fn named(&self, name: &str) -> String {
-        self.example.replacen(NAME, name, 1)
-    }
 }
 
 /// A type that Laros has none for, and nothing to declare in its place.

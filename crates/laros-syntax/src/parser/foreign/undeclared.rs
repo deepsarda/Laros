@@ -25,7 +25,7 @@ pub(crate) enum Takes {
 /// Reports `whole`, which holds the type `ty`, if something has to be declared before a type can
 /// stand there, and returns whether it does. `write` is what to write in `whole` then, and the place
 /// `takes` that type.
-pub(crate) fn report_undeclared(
+pub(super) fn report_undeclared(
     p: &mut Parser<'_>,
     whole: TextRange,
     ty: &LarosType,

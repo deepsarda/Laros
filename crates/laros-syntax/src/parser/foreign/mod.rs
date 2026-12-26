@@ -50,12 +50,12 @@ pub(crate) use self::read::{
 };
 pub(crate) use self::report::{
     quote_line, report_no_type, report_no_type_with, report_type_after, report_word,
-    report_word_as, value_in_laros, what_to_write, written_in,
+    report_word_as, value_in_laros, written_in,
 };
 pub(crate) use self::stands::Stands;
 pub(crate) use self::type_at::{
     Form, TypeAt, is_foreign_word, tokens_range, type_at, type_in_code_at, whole_type_at,
 };
-pub(crate) use self::undeclared::{Takes, report_undeclared};
+pub(crate) use self::undeclared::Takes;
 pub(crate) use self::value_type::told_by_body;
 pub(crate) use crate::name_case::in_upper_camel_case;
