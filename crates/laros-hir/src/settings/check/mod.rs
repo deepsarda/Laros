@@ -1,6 +1,7 @@
-//! The check of a config against the [table](super::SETTINGS), without types: its names, and the
-//! values that are written out (`docs/errors.md`, "The config file"). A value that an expression gives
-//! waits for type checking, all but `env.x`, whose declaration stands in the same file.
+//! The check of a config against the [table](super::SETTINGS), without types: its names and its values
+//! (`docs/errors.md`, "The config file"). "A setting is a value, not code" (Guide → Rules for the config
+//! file), so little waits for type checking: whether an imported file is an image, what Vite's plugins
+//! are, and whether a type of the app's fits where its variable goes.
 
 mod report;
 mod value;

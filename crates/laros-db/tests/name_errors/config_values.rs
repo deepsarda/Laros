@@ -1,18 +1,18 @@
-//! The names in a setting's value (API reference → 17. Configuration, setting by setting). A name that
-//! stands for the whole value is told what the setting takes ([`super::config_errors`]); one inside a
-//! larger value is looked up like any other. The records only a setting takes, `Destination`, `Allow`
-//! and `Breaker`, are known in the config alone.
+//! The names in a setting's value (API reference → 17. Configuration, setting by setting). A setting takes
+//! no code, so a name in one is told what the setting takes ([`super::config_errors`]). Where code may
+//! stand, in `vite { }` and in a default of `env`, a name is looked up like any other. The records only a
+//! setting takes, `Destination`, `Allow` and `Breaker`, are known in the config alone.
 
-use laros_diagnostics::messages::F046;
+use laros_diagnostics::messages::{F046, G003};
 
 use crate::{
     assert_errors, assert_no_errors, error, no_type, no_type_near, unknown, unknown_function,
     unknown_or_text,
 };
 
-/// "A `config`'s values are code too" (Compiler → 10. The front end → Bodies), at every depth: in a
-/// text's `@{}`, a plugin and what it's given, a variable of `env`, and the default of an entry of
-/// `env`.
+/// "A `config`'s values are code too" (Compiler → 10. The front end → Bodies), at every depth: a plugin
+/// and what it's given, also in a text's `@{}`, a variable of `env`, and the default of an entry of `env`.
+/// Anywhere else a text with a `@{}` is wrong as a whole, and that's its one error.
 #[test]
 fn a_wrong_name_inside_a_settings_value_and_in_a_default_is_an_error() {
     assert_errors(
@@ -21,8 +21,8 @@ fn a_wrong_name_inside_a_settings_value_and_in_a_default_is_an_error() {
             concat!(
                 "import tailwindcss from \"@tailwindcss/vite\"\n",
                 "config {\n",
-                "  publicUrl: \"https://@{«wrong1»}\"\n",
-                "  vite { plugins: [«wrong2»(), tailwindcss(«wrong3»)] }\n",
+                "  publicUrl: «\"https://@{wrong}\"»\n",
+                "  vite { plugins: [«wrong1»(), tailwindcss(«wrong2», \"@{«wrong3»}\")] }\n",
                 "  env {\n",
                 "    @masked string stripeKey\n",
                 "    string region = «wrong4»\n",
@@ -35,9 +35,14 @@ fn a_wrong_name_inside_a_settings_value_and_in_a_default_is_an_error() {
             ),
         )],
         &[
-            unknown("wrong1", None),
-            unknown_function("wrong2"),
-            unknown_or_text("wrong3"),
+            error(G003::Value {
+                name: "publicUrl",
+                takes: "an address in quotes that starts with `https://` and has no path, or a `public` variable from `env`",
+                example: "publicUrl: \"https://todos.example\"",
+            }),
+            unknown_function("wrong1"),
+            unknown_or_text("wrong2"),
+            unknown("wrong3", None),
             unknown("wrong4", None),
             unknown_or_text("wrong5"),
             error(F046::Near {

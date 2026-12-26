@@ -6,6 +6,7 @@
 /// - `right`: values it takes. When none of them is a variable, `env.…` is an error there.
 /// - `wrong`: values it doesn't take, one error each: at the value, or at the part marked `«…»`.
 ///   After `=>`, what `laros fix` writes: the value without its quotes.
+/// - `code`: what has to be worked out first, so it's wrong as a whole.
 /// - `secret`, `public` and `picture`: the same, for texts whose error has a text of its own.
 /// - `takes`: what the error says of it, and `like`, the example it shows.
 pub(super) const SETTINGS: &str = r##"
@@ -16,7 +17,7 @@ target: §
   like target: Vercel(plan: Hobby)
 
 target: Vercel(plan: §)
-  right Hobby | Pro | Enterprise
+  right Hobby | Pro | Enterprise | VercelPlan.Pro
   wrong "pro" | Free | pro | 1
   wrong "Hobby" => Hobby
   takes `Hobby`, `Pro` or `Enterprise`
@@ -38,6 +39,7 @@ target: Node(proxies: §)
 target: Node(port: §)
   right 1 | 3000 | 65535 | env.serverPort
   wrong 0 | 65536 | -3000 | 3000.5 | null
+  code 3000 + 1 | parseInt("3000")
   wrong "3000" => 3000
   takes a whole number from 1 to 65535
   like target: Node(port: 3000)
@@ -94,6 +96,7 @@ target: Custom(preset: "bun", instances: 1, cdn: NoCdn, stream: true, timeLimit:
 publicUrl: §
   right "https://todos.example" | "https://todos.example:8443" | "https://www.todos.co.uk" | "https://todos.example/" | "https://todos.example:8443/" | env.siteUrl
   wrong "todos.example" | "http://localhost:3000" | "https://" | "https://todos.example//" | "https://todos.example/app" | "https://todos.example/app/" | "https://todos.example?a=1" | "https://me@todos.example" | "https://todos example" | "/" | "" | 3000 | null
+  code "https://todos.example" + "/shop" | "https://@{host}" | host | env.siteUrl ?? "https://todos.example"
   takes an address in quotes that starts with `https://` and has no path, or a `public` variable from `env`
   like publicUrl: "https://todos.example"
 
@@ -338,6 +341,7 @@ auth { login: § }
 redirects { "/old-blog/[slug]": § }
   right "/blog/[slug]" | "/" | "https://blog.example"
   wrong 5 | null | "blog" | "//blog.example"
+  code if (true) "/a" else "/b" | address()
   takes a path that starts with `/`, or a whole address, in quotes
   like redirects { "/old-blog/[slug]": "/blog/[slug]" }
 
@@ -435,8 +439,8 @@ observability { sampling: § }
   like observability { sampling: 10pct }
 
 observability { logLevel: § }
-  right Debug | Info | Warn | Error | env.level
-  wrong "info" | info | Warning | Trace | 2
+  right Debug | Info | Warn | Error | LogLevel.Warn | env.level
+  wrong "info" | info | Warning | Trace | LogLevel.Trace | 2
   wrong "Warn" => Warn
   takes `Debug`, `Info`, `Warn` or `Error`
   like observability { logLevel: Warn }
@@ -460,7 +464,7 @@ observability { reactionMetrics: § }
   like observability { reactionMetrics: false }
 
 vite { plugins: § }
-  right [] | [tailwindcss()] | [tailwindcss({ "optimize": true })]
+  right [] | [tailwindcss()] | [tailwindcss({ "optimize": true })] | [if (true) tailwindcss() else tailwindcss(1 + 1)] | tailwindcss()
   wrong "tailwindcss" | true
   takes a list of plugins
   like vite { plugins: [tailwindcss()] }

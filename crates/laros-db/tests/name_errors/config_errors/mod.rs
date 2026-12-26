@@ -24,9 +24,13 @@ use crate::edits::with_safety;
 use crate::{errors_as, project};
 
 /// The files a config imports in these tests.
-const BESIDE: [(&str, &str); 2] = [
+const BESIDE: [(&str, &str); 3] = [
     ("app-icon.png", ""),
     ("lib/port.lr", "newtype Port(number)\n"),
+    (
+        "lib/hosts.lr",
+        "string host = \"https://todos.example\"\nfunction string address() { return host }\n",
+    ),
 ];
 
 /// Asserts that each config file of `cases` has the errors written below it, and no other.

@@ -71,10 +71,10 @@ config { publicUrl: host }
 --- corrected
 config { publicUrl: "https://todos.example" }
 --- lookalike
-import { host } from "~/lib/hosts"
-config { publicUrl: host }
---- with lib/hosts.lr
-string host = "https://todos.example"
+import appIcon from "./app-icon.png"
+config { app { name: "Todos", icon: appIcon } }
+--- with app-icon.png
+x
 
 === A constant of JavaScript beside the settings
 --- wrong, app.config.lr
@@ -135,9 +135,7 @@ config {
   target: Node(port: 3000)
 }
 --- lookalike
-import { port } from "~/lib/port"
 config {
-  target: Node(port: port)
+  target: Node(port: env.serverPort)
+  env { number serverPort }
 }
---- with lib/port.lr
-number port = 3000

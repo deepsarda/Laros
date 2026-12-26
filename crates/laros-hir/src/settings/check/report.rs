@@ -7,7 +7,7 @@ use laros_diagnostics::{
 };
 
 use crate::body::{Body, Expr, ExprId, TypeRefId};
-use crate::resolve::ResolveAnchor;
+use crate::resolve::{Resolution, ResolveAnchor};
 use crate::settings::table::{
     CREDENTIALS, IN_SEVERAL_BLOCKS, ONLY_CLOSE, TEXT_INSTEAD, UNTIL_THEN,
 };
@@ -148,9 +148,12 @@ impl<'a> Check<'a> {
         self.report(message, at);
     }
 
-    /// Reports that the value `id` isn't what `takes` says. `whole` is all that `to` takes, which is a
-    /// list where `id` is one of its items.
+    /// Reports that the value `id` isn't what `takes` says, unless [another error](Self::is_told) is
+    /// enough. `whole` is all that `to` takes, which is a list where `id` is one of its items.
     pub(super) fn wrong(&mut self, to: For<'a>, whole: Takes, takes: Takes, id: ExprId) {
+        if self.is_told(id) {
+            return;
+        }
         self.settle_all(id);
         let (name, at) = (to.name, At::Expr(id));
         let one = if let Takes::Or(one, _) = takes {
@@ -195,11 +198,38 @@ impl<'a> Check<'a> {
 
     /// Takes the place of what name lookup says of each name in the value `id`.
     pub(super) fn settle_all(&mut self, id: ExprId) {
+        let mut names = self.names_in(id);
+        names.retain(|&at| self.is_unfound(at));
+        let settled: Vec<Anchor> = names.into_iter().map(|at| self.anchor(at)).collect();
+        self.out.settled.extend(settled);
+    }
+
+    /// Whether the value `id` has its error already: at what's declared beside the block, at a name that
+    /// another error has lost, or at one like `process.env`.
+    fn is_told(&self, id: ExprId) -> bool {
+        let names = self.names_in(id);
+        let is_told = |&at: &At| {
+            let found = match at {
+                At::Expr(id) => self.resolution.expr_resolutions.get(id),
+                At::Type(id) => self.resolution.type_resolutions.get(id),
+                At::Part(_) | At::Name(..) => None,
+            };
+            matches!(found, Some(Resolution::Unknown))
+                || matches!(found, Some(Resolution::Item(it)) if it.file == self.block.item.file)
+        };
+        names.iter().any(is_told) && !names.iter().any(|&at| self.is_unfound(at))
+    }
+
+    /// Whether name lookup found nothing at `at`, and says so there.
+    pub(super) fn is_unfound(&self, at: At) -> bool {
+        self.unfound.contains(&self.anchor(at))
+    }
+
+    /// Every place in the value `id` where name lookup may have an error.
+    fn names_in(&self, id: ExprId) -> Vec<At> {
         let mut names = NamesIn(Vec::new());
         names.visit_expr(self.body, id);
-        let settled = names.0.into_iter().map(|at| self.anchor(at));
-        let settled: Vec<Anchor> = settled.filter(|at| self.unfound.contains(at)).collect();
-        self.out.settled.extend(settled);
+        names.0
     }
 
     /// Takes the place of what name lookup says of the name `id`.

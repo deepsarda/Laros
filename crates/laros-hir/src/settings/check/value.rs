@@ -6,7 +6,7 @@ use laros_diagnostics::{
     messages::{G003, G005, G006},
 };
 
-use crate::body::{CallArg, Expr, ExprId, Stmt, TypeRef, TypeRefId, UnaryOp};
+use crate::body::{CallArg, Expr, ExprId, Stmt, TypeRef, TypeRefId};
 use crate::item_tree::EnvEntry;
 use crate::literal::{DurationUnit, Literal};
 use crate::resolve::Resolution;
@@ -55,6 +55,11 @@ impl<'a> Check<'a> {
             | (Takes::Null, Expr::Null)
             | (Takes::Plugins, Expr::List(_))
             | (Takes::Reasons, Expr::EmptyBraces) => true,
+            // What a package gives, or an imported file, waits for type checking.
+            (Takes::Plugins, _) if !is_written_out(expr) && !self.is_unfound(At::Expr(id)) => {
+                return None;
+            }
+            (Takes::Image, Expr::Path(_)) => return None,
             (Takes::Whole(from, to), Expr::Lit(Literal::Number(n))) => n.to_f64().is_none_or(|n| {
                 let is_under = to.is_none_or(|to| n <= f64::from(to));
                 n.fract() == 0.0 && n >= f64::from(from) && is_under
@@ -67,7 +72,7 @@ impl<'a> Check<'a> {
                 .is_none_or(|n| n * milliseconds(*unit) >= f64::from(from)),
             (Takes::Reasons, Expr::Map(entries)) => entries.iter().all(|&(_, reason)| {
                 let reason = &body.exprs[reason];
-                !matches!(reason, Expr::Lit(_))
+                matches!(reason, Expr::Missing)
                     || text_of(reason).is_some_and(|text| !text.trim().is_empty())
             }),
             (Takes::List(each, _), Expr::List(items)) => {
@@ -78,9 +83,7 @@ impl<'a> Check<'a> {
                 }
                 true
             }
-            (Takes::OneOf(_), Expr::Path(_) | Expr::Call { .. }) => {
-                return self.case(to, takes, id);
-            }
+            (Takes::OneOf(cases), _) => return self.case(to, cases, id),
             (
                 Takes::Record(ty),
                 Expr::Record {
@@ -103,78 +106,30 @@ impl<'a> Check<'a> {
                     matches!(&body.stmts[stmt], Stmt::Setting { key, .. } if key.text() == name)
                 })
             }
-            (Takes::Image, Expr::Path(_)) => return None,
-            _ => return if self.waits(id) { None } else { Some(false) },
+            _ => false,
         };
         Some(fits)
     }
 
-    /// Whether what the value `id` is waits for type checking: it's no literal, and no name that nothing
-    /// declares.
-    #[expect(
-        clippy::wildcard_enum_match_arm,
-        reason = "every other expression is worked out, like a call or an `if`"
-    )]
-    fn waits(&self, id: ExprId) -> bool {
-        match &self.body.exprs[id] {
-            Expr::Lit(_)
-            | Expr::List(_)
-            | Expr::Map(_)
-            | Expr::Braces(_)
-            | Expr::EmptyBraces
-            | Expr::Record { .. }
-            | Expr::Null => false,
-            Expr::Path(path) => path.segments.len() > 1 || self.is_brought_in(id),
-            Expr::Field { .. } => !self.starts_unfound(id),
-            Expr::Unary { op, operand } => *op != UnaryOp::Neg || self.waits(*operand),
-            _ => true,
-        }
-    }
-
-    /// Whether name lookup found nothing by what `id` starts with: the `process.env` of
-    /// `process.env.PORT`, or the `site` of `site.port`.
-    fn starts_unfound(&self, mut id: ExprId) -> bool {
-        while let Expr::Field { base, .. } = self.body.exprs[id] {
-            if self.is_unfound(id) {
-                return true;
-            }
-            id = base;
-        }
-        self.is_unfound(id)
-    }
-
-    /// Whether the name `id` is one that the file imports or declares, not a built-in value's. What it
-    /// names may be lost to an error of its own.
-    fn is_brought_in(&self, id: ExprId) -> bool {
-        match self.resolution.expr_resolutions.get(id) {
-            Some(Resolution::Local(_) | Resolution::Item(_) | Resolution::External(_)) => true,
-            Some(Resolution::Unknown) => !self.is_unfound(id),
-            _ => false,
-        }
-    }
-
-    /// Whether name lookup found nothing by the name `id`, and says so there.
-    fn is_unfound(&self, id: ExprId) -> bool {
-        self.unfound.contains(&self.anchor(At::Expr(id)))
-    }
-
-    /// Checks the name or the call `id` where one of a few built-in values goes, and says whether it's one
-    /// of those that `takes` lists.
-    fn case(&mut self, to: For<'a>, takes: Takes, id: ExprId) -> Option<bool> {
+    /// Checks the value `id` where one of the built-in values `cases` goes, and says whether it's one of
+    /// them. Its type may stand in front, as in `LogLevel.Warn`.
+    fn case(&mut self, to: For<'a>, cases: &'static [&'static str], id: ExprId) -> Option<bool> {
         let body = self.body;
         let (callee, args) = if let Expr::Call { callee, args, .. } = &body.exprs[id] {
             (*callee, args.as_slice())
         } else {
             (id, &[][..])
         };
-        let Expr::Path(path) = &body.exprs[callee] else {
-            return None;
-        };
-        let [name] = path.segments.as_slice() else {
-            return None;
-        };
-        let Takes::OneOf(cases) = takes else {
-            return None;
+        let name = if let Expr::Path(path) = &body.exprs[callee]
+            && let Some(name) = path.segments.first()
+        {
+            name
+        } else if let Expr::Field { base, name, .. } = &body.exprs[callee]
+            && self.is_built_in(*base)
+        {
+            name
+        } else {
+            return Some(false);
         };
         for &case in cases {
             let with_settings = case.strip_suffix("(…)");
@@ -186,7 +141,8 @@ impl<'a> Check<'a> {
             } else if let Some(arg) = args.first() {
                 self.settle_all(arg.value);
                 let named = arg.name.is_some().then_some(At::Name(id, 0));
-                self.report_value(to, takes, named.unwrap_or(At::Expr(arg.value)));
+                let at = named.unwrap_or(At::Expr(arg.value));
+                self.report_value(to, Takes::OneOf(cases), at);
             }
             return Some(true);
         }
@@ -194,11 +150,13 @@ impl<'a> Check<'a> {
             self.later(later, At::Expr(callee));
             return None;
         }
-        if self.is_brought_in(callee) {
-            None
-        } else {
-            Some(false)
-        }
+        Some(false)
+    }
+
+    /// Whether the name `id` is Laros's own, and none that the file imports.
+    fn is_built_in(&self, id: ExprId) -> bool {
+        let found = self.resolution.expr_resolutions.get(id);
+        matches!(found, Some(Resolution::Std(_)))
     }
 
     /// Checks the arguments of the built-in value `case`, which `call` calls by the name `callee`.
@@ -242,8 +200,8 @@ impl<'a> Check<'a> {
         };
         let name = path.segments.first().map_or("", Name::as_str);
         if name != ty {
-            // Another of the config's records is wrong here, and name lookup reports any other type.
-            return SettingRow::of_block(name).next().map(|_| false);
+            // A type that isn't declared has its error, which may know the right name.
+            return (!self.is_unfound(At::Type(type_ref))).then_some(false);
         }
         for (n, (name, value)) in (0..).zip(fields) {
             // A field with no name has its error from the parser.
@@ -269,7 +227,7 @@ impl<'a> Check<'a> {
         };
         let is_env = matches!(&body.exprs[*base], Expr::Path(path)
             if matches!(path.segments.as_slice(), [only] if only.as_str() == "env"));
-        (is_env && !self.is_brought_in(*base)).then_some(name)
+        (is_env && self.is_built_in(*base)).then_some(name)
     }
 
     /// Checks the value `id`, which is `env.` and `name`: whether the setting may come from a variable,
@@ -330,6 +288,19 @@ impl<'a> Check<'a> {
         });
         self.report_with(message, At::Expr(id), edit);
     }
+}
+
+/// Whether `expr` is a literal or braces, which no list of plugins is.
+const fn is_written_out(expr: &Expr) -> bool {
+    matches!(
+        expr,
+        Expr::Lit(_)
+            | Expr::Null
+            | Expr::Map(_)
+            | Expr::Braces(_)
+            | Expr::EmptyBraces
+            | Expr::Record { .. }
+    )
 }
 
 /// The text that `expr` writes, with nothing worked out in it.

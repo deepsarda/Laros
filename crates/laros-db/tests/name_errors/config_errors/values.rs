@@ -10,6 +10,7 @@ use crate::{Expected, compare, error};
 const AROUND: &str = r#"
 import appIcon from "./app-icon.png"
 import tailwindcss from "@tailwindcss/vite"
+import { host, address } from "~/lib/hosts"
 config {
   §
   env {
@@ -121,10 +122,11 @@ fn each_value_that_a_setting_takes_has_no_error_up_to_its_limits() {
     }));
 }
 
-#[test]
-fn each_value_that_a_setting_does_not_take_is_one_error_that_says_what_it_takes() {
+/// Each value from a line of one of `words` is one error, and none once its quick fix is made.
+#[track_caller]
+fn assert_wrong(words: &[&'static str]) {
     assert_none(rows().flat_map(|row| {
-        let wrong = ["wrong", "secret", "public", "picture"].into_iter();
+        let wrong = words.iter().copied();
         let wrong = wrong.flat_map(|word| row.all(word).map(move |values| (word, values)));
         let wrong = wrong.flat_map(|(word, values)| values.split(" | ").map(move |it| (word, it)));
         let differences = wrong.filter_map(|(word, value)| {
@@ -139,6 +141,18 @@ fn each_value_that_a_setting_does_not_take_is_one_error_that_says_what_it_takes(
         });
         differences.collect::<Vec<_>>()
     }));
+}
+
+#[test]
+fn each_value_that_a_setting_does_not_take_is_one_error_that_says_what_it_takes() {
+    assert_wrong(&["wrong", "secret", "public", "picture"]);
+}
+
+/// "A setting is a value, not code … No call, no other name from another file" (Guide → Rules for the
+/// config file). `vite { }` takes both.
+#[test]
+fn code_where_a_setting_takes_a_value_is_one_error_that_says_what_it_takes() {
+    assert_wrong(&["code"]);
 }
 
 /// "Every other setting is read when you build, so it's written out. `env` there is a compile error,

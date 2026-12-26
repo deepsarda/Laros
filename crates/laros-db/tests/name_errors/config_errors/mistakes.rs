@@ -260,6 +260,14 @@ config {
 ! G004.setting  name: versioning
 ! G003.value  example: publicUrl: "https://todos.example", name: publicUrl, takes: an address in quotes that starts with `https://` and has no path, or a `public` variable from `env`
 ! F007.near  name: tailwindcs, near: tailwindcss [writes tailwindcss] [changes what the code does]
+
+== a name of another file, where that file isn't found
+import { host } from «"~/lib/missing"»
+config {
+  publicUrl: host
+  auth { login: "/" + host }
+}
+! F002.unknown  file: lib/missing.lr, found: ~/lib/missing
 "##,
     );
 }

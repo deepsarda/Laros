@@ -202,7 +202,7 @@ flowchart LR
 - **`Some(x)`, `None` and `True`** where the type has no such case. `x is not None` may only suggest `!= null` when the union has no `None` of its own.
 - **`Map()`** called to make an empty map: write `{}`.
 - **A value that nothing uses**: `a == b`, `number` or a call without effect, alone on a line. As the last line of a function it's a habit from Rust: write `return a + 1`.
-- **Settings that depend on each other**: `offline { enabled: true }` without `fallback`; `Static` with `storage`, `redirects` or `serverFiles`; `databases` that aren't in `packages`; `credentials` with `packages`; `cookies` missing in an app with sessions; `publicUrl` missing in a build; `public` together with `@masked`; the same Redis twice; two destinations with one `url`; two names in `env` that read one variable. And settings whose value comes from a call or an import. The settings themselves are checked today (G001 to G008).
+- **Settings that depend on each other**: `offline { enabled: true }` without `fallback`; `Static` with `storage`, `redirects` or `serverFiles`; `databases` that aren't in `packages`; `credentials` with `packages`; `cookies` missing in an app with sessions; `publicUrl` missing in a build; `public` together with `@masked`; the same Redis twice; two destinations with one `url`; two names in `env` that read one variable. The settings themselves are checked today (G001 to G008).
 - **An attribute where it doesn't belong**: `@get` on a component, `@sameSite` on a session. The spec's attribute tables say where each one goes. Nothing checks it today.
 - **Values given to `log.info` without a name**: `log.info("total", total)`. Write `log.info("total", total: total)`.
 - **`await` in server code**, where it does nothing.
@@ -215,7 +215,7 @@ flowchart LR
 - A function used as a type, like `lib.twice`.
 - A case without fields that's called, like `Static()` in `app.config.lr`.
 - A task function called or named where it may not be (Calls, rule 7).
-- In `app.config.lr`: values that come from an expression, settings that depend on each other, such as `offline { enabled: true }` without `fallback`, and a variable that's both `public` and `@masked`.
+- In `app.config.lr`: whether an imported icon is an image, what the plugins of `vite { }` are, settings that depend on each other, such as `offline { enabled: true }` without `fallback`, and a variable that's both `public` and `@masked`.
 - The example type in a loop's message, `for (string x of xs)`, becomes the list's own type.
 
 **To settle before type checking starts:**

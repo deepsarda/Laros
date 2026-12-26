@@ -6660,11 +6660,11 @@ redirects { "/old": oldTarget() }            <!-- error -->
 ```
 
 ```
-error: `auth.login` is read when you build, so it can't come from `env.loginPath`.
-       Write the path here.
+error: `login` can't come from an environment variable.
+       Laros needs it when it builds your app, so write the value itself here, for example: `auth { login: "/login" }`.
 
-error: a setting is a value, and `oldTarget()` is a call.
-       Write the path here.
+error: `/old` needs a path that starts with `/`, or a whole address, in quotes.
+       For example: `redirects { "/old-blog/[slug]": "/blog/[slug]" }`.
 ```
 
 #### Settings that differ between deployments
