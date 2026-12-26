@@ -163,16 +163,15 @@ messages! {
         }
     }
     S140 {
-        holes: [types],
-        unsaid: "«types»",
+        holes: [],
         text: "Types in `< >` can only follow the name of a function or of a type",
         help: ["Take them out, or put them right behind the name, for example: `json.parse<Todo>(text)`."],
     }
     S145 {
-        holes: [found, parameters, body],
-        unsaid: "«found» «parameters» «body»",
+        holes: [],
         text: "There should be an arrow after the parentheses",
         help: ["Write `=>` between them and what comes out, for example: `(number price) => price * 2`."],
+        quick_fix: 0 => "writes `=>`",
     }
     S147 {
         SeveralThings {
@@ -190,8 +189,7 @@ messages! {
         }
     }
     S154 {
-        holes: [found],
-        unsaid: "«found»",
+        holes: [],
         text: "This can't be changed, because it's only a value",
         help: [
             "To change something, write a variable, a field or an item of a list in front of the `=`, for example: `todos[0].done = true`.",
@@ -199,8 +197,7 @@ messages! {
         ],
     }
     S155 {
-        holes: [found, before, tested],
-        unsaid: "«found» «before» «tested»",
+        holes: [],
         text: "You can't change something behind a `?.`, because there may be nothing there",
         help: [
             "For a variable of this function, check for `null` first, and then write a `.`, for example: `if (user != null) { user.name = \"Asha\" }`.",
@@ -291,6 +288,23 @@ messages! {
                 "To see if it's empty, use an `if`, for example: `if (names.isEmpty) { … }`.",
                 "To see how long it is, look at the length, for example: `match (names.length) { 0 => \"none\"; 1 => \"one\"; _ => \"many\" }`.",
                 "To use its first item, write it behind a dot, for example: `names.first`. For an empty list that's `null`.",
+            ],
+        }
+    }
+    S201 {
+        FieldWithoutAValue {
+            holes: [name],
+            text: "Each field needs its name, a `:` and its value, even when the variable has the same name",
+            help: ["Write `«name»: «name»`."],
+            quick_fix: 0 => "writes `:` and the name once more, for each of them",
+        }
+        NameAloneInAMap {
+            holes: [name],
+            text: "Braces without a type in front make a map, and each entry of a map needs a key, a `:` and a value",
+            help: [
+                "To make a record, write its type in front, and a value for each field, for example: `Todo { title: title }`.",
+                "To make a map, write the key in quotes, for example: `{ \"«name»\": «name» }`.",
+                "To give a function values with names, leave the braces out, for example: `log.info(\"saved\", «name»: «name»)`.",
             ],
         }
     }

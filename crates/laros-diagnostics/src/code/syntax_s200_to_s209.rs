@@ -15,6 +15,13 @@ macro_rules! syntax_codes_s200_to_s209 {
                 count_in_text: false,
                 explain: "A `match` compares a value with fixed values, types and the cases of a union. It doesn't look inside a list. The length of a list is a number, which a `match` can compare, and `names.first` and `names[0]` give you its items.",
             }
+            S201 {
+                meaning: "field or key without its value, like `Point { x, y }`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                explain: "JavaScript fills a field from the variable of the same name. In Laros each field has its name, a `:` and its value, so you see where a value comes from. Braces with no type in front of them make a map, whose key is a value too: `{ x: 1 }` has the key that's in the variable `x`.",
+            }
             S203 {
                 meaning: "`if` between a `match` arm's pattern and its `=>`",
                 severity: Error,

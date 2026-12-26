@@ -2,8 +2,8 @@
 //! binds (Language specification → Expressions → Precedence), and how it's taken.
 
 use crate::SyntaxKind;
+use crate::parser::Parser;
 use crate::parser::expr::foreign_infix::{bump_as_counterpart, foreign_infix_at};
-use crate::parser::{CompletedMarker, Parser};
 
 /// The binding power of `==` and `!=`.
 pub(super) const COMPARISON: u8 = 9;
@@ -67,26 +67,6 @@ pub(super) fn laros_counterpart(kind: SyntaxKind) -> Option<SyntaxKind> {
         SyntaxKind::REFUSED_PLUS_PLUS => Some(SyntaxKind::PLUS),
         SyntaxKind::REFUSED_MINUS_MINUS => Some(SyntaxKind::MINUS),
         _ => None,
-    }
-}
-
-/// Whether the lexer's operator `kind` is another language's that Laros has nothing alike for, a function
-/// of `math` at most: `**`, `&`, `^` and `~`.
-pub(super) const fn is_unlike(kind: SyntaxKind) -> bool {
-    matches!(
-        kind,
-        SyntaxKind::REFUSED_STAR_STAR
-            | SyntaxKind::REFUSED_BIT_AND
-            | SyntaxKind::REFUSED_BIT_XOR
-            | SyntaxKind::REFUSED_BIT_NOT
-    )
-}
-
-/// Has all advice write a `…` for `whole`, which was just read, and whose operator Laros has nothing alike
-/// for.
-pub(super) fn leave_out_operation(p: &mut Parser<'_>, whole: CompletedMarker) {
-    if let Some(at) = whole.span(p) {
-        p.write_gap_in_advice(at);
     }
 }
 

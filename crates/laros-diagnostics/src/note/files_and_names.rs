@@ -230,8 +230,6 @@ macro_rules! file_and_name_notes {
             // What replaces a JavaScript global (API reference → 3.10 JavaScript globals and what
             // replaces them). Each is code to write, printed in backquotes.
 
-            /// For `Array`.
-            UseListOrSet => "`List.range` or `Set.from`, and `is` to test a type",
             /// For `Date`.
             UseTime => "`time.now()` and the date types",
             /// For `Error`.
@@ -242,22 +240,14 @@ macro_rules! file_and_name_notes {
             UseJson => "`json.parse<T>` and `json.stringify`",
             /// For `Math`.
             UseMath => "`math.…`, and `random.number()` for a random number",
-            /// For `Number`.
-            UseNumberAndMath => "`number.parse(text)` and `math.…`",
-            /// For `Object`.
-            UseMapOrWith => "a map's `keys`, `entries` and `values`, `Map.from`, or a record's `.with(…)`",
             /// For `Promise`.
             UseAsync => "line order in server code, browser functions and worker functions, and an `Async` in components",
             /// For `TextDecoder`.
             UseStringFrom => "`string.from(bytes)`",
             /// For `TextEncoder`.
             UseBytesFrom => "`Bytes.from(text)`",
-            /// For `URL`.
-            UseUrl => "`Url`",
             /// For `URLSearchParams`.
             UseUrlQuery => "`url.query` and `url.withQuery(…)`",
-            /// For `RegExp`, a value or a type.
-            UseRegex => "`regex(\"…\")`, with its pattern written out as a string, and its type `Regex`",
             /// For `atob`.
             UseBytesFromBase64 => "`Bytes.fromBase64`",
             /// For `btoa`.

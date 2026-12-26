@@ -1,11 +1,11 @@
-//! Statements in braces where a value goes: `on:click=@{{ open = true }}` and `list.each({ save() })`
-//! (`S197`). The braces there are a map's, so nothing in them can run. **A `:` in place of the `=` would
-//! take the assignment away without a word**, so that's no advice there. What was meant is a function,
-//! whose body is that block: `() => { open = true }` (Language specification → Expressions → Lambdas).
+//! Statements in braces where a value goes: `on:click=@{{ open = true }}` (`S197`). The braces there are a
+//! map's, so nothing in them can run. What was meant is a function, whose body is that block:
+//! `() => { open = true }` (Language specification → Expressions → Lambdas). Among statements the braces are
+//! what's too much (Language specification → Statements → Grammar).
 //!
-//! Among statements the braces are what's too much (Language specification → Statements → Grammar).
-//! Anywhere else, `x = { a = 1 }` may mean a field. No field starts with an `if` or a `return` or has a
-//! `count++` for its value, so braces with one of those are a function's there too.
+//! **An event takes a function, and a line of its own takes a statement**, so braces there hold statements
+//! when they start with no key. Anywhere else `x = { a = 1 }` may mean a field, and only a word that no
+//! value starts with tells.
 
 use laros_diagnostics::{
     NoteId,
@@ -13,21 +13,26 @@ use laros_diagnostics::{
 };
 
 use crate::SyntaxKind;
-use crate::parser::ahead::code_at;
-use crate::parser::expr::statement_signs::{Runs, hold_statements, runs_at};
+use crate::parser::expr::brace_scan::{
+    start_with_if_or_markup_as_key, start_with_statement, start_with_word,
+};
 use crate::parser::{CompletedMarker, Parser, note, stmt, token};
 
 /// Reads the braces at the cursor, if they hold statements: as a block, with one error. In the tree
 /// it's a lambda's body where a value goes, so what it does is known, and else it stands in an error
 /// node.
 pub(super) fn parse_statements_in_braces(p: &mut Parser<'_>) -> Option<CompletedMarker> {
-    if !p.at(SyntaxKind::L_BRACE) {
-        return None;
-    }
-    let runs = runs_at(p);
     let open = p.current_range();
-    let first = code_at(p, open.end().into());
-    if !hold_statements(p, first, runs) {
+    let before = p.text()[..usize::from(open.start())].trim_end();
+    let in_place = p.in_statement()
+        && (p.current_break_before() || before.is_empty() || before.ends_with(['{', '}', ';']));
+    let at = usize::from(open.start());
+    let holds_statements = if in_place || is_of_event(before) {
+        !at_name_alone(p) && !p.spread_at(1) && start_with_statement(p, at)
+    } else {
+        start_with_word(p, at)
+    };
+    if !holds_statements || start_with_if_or_markup_as_key(p, at) {
         return None;
     }
     let from = p.checkpoint();
@@ -35,7 +40,7 @@ pub(super) fn parse_statements_in_braces(p: &mut Parser<'_>) -> Option<Completed
     let ctx = p.ctx().outside_condition().outside_statement();
     p.with_ctx(ctx, stmt::parse_block);
     let braces = p.span_since(from).unwrap_or(open);
-    let kind = if runs == Runs::InPlace {
+    let kind = if in_place {
         let message = S020::WithAdvice {
             expected: NoteId::AStatement,
             found: token("{"),
@@ -48,4 +53,25 @@ pub(super) fn parse_statements_in_braces(p: &mut Parser<'_>) -> Option<Completed
         SyntaxKind::LAMBDA_EXPR
     };
     Some(whole.complete(p, kind))
+}
+
+/// Whether the braces at the cursor start with a name alone, as in JavaScript's `{ x, y }`.
+fn at_name_alone(p: &mut Parser<'_>) -> bool {
+    p.nth(1) == SyntaxKind::NAME && matches!(p.nth(2), SyntaxKind::COMMA | SyntaxKind::R_BRACE)
+}
+
+/// Whether the text `before` a value ends with the `@{` of an event's attribute, `on:click=@{`, or
+/// with that of a component's, `onPick=@{`.
+fn is_of_event(before: &str) -> bool {
+    let name = before
+        .strip_suffix("@{")
+        .and_then(|before| before.trim_end().strip_suffix('='))
+        .map(str::trim_end)
+        .and_then(|before| {
+            let is_of_name =
+                |c: char| c.is_ascii_alphanumeric() || matches!(c, ':' | '-' | '_' | '.');
+            before.rsplit(|c| !is_of_name(c)).next()
+        });
+    name.and_then(|name| name.strip_prefix("on"))
+        .is_some_and(|event| event.starts_with(|c: char| c == ':' || c.is_ascii_uppercase()))
 }

@@ -97,12 +97,8 @@ pub enum TypeInLaros {
     MadeOfAnother,
     /// None: it's the type of any value.
     AnyValue,
-    /// A JavaScript global that Laros replaces: `instead` is what a use of it is told, and `ty` the
-    /// type that's meant, where there is one.
-    Global {
-        instead: Replacement,
-        ty: Option<&'static str>,
-    },
+    /// None: it's a JavaScript global that Laros replaces, and this is what a use of it is told.
+    Global(Replacement),
     /// None: it's one of React's, and its name doesn't tell which type is meant.
     OfReact,
 }
@@ -131,7 +127,7 @@ impl TypeInLaros {
                 ..
             } => is_nobodys_own || written == args,
             Self::ItsArgument | Self::MadeOfAnother => written > 0,
-            Self::OfDom | Self::AnyValue | Self::Global { .. } | Self::OfReact => true,
+            Self::OfDom | Self::AnyValue | Self::Global(_) | Self::OfReact => true,
         }
     }
 }
@@ -148,12 +144,7 @@ pub fn foreign_type(path: &str, first_arg: Option<&str>) -> Option<TypeInLaros> 
         .or_else(|| type_of_react(path, first_arg))
         .or_else(|| {
             let global = path.split('.').next()?;
-            let ty = match path {
-                "RegExp" => Some("Regex"),
-                "URL" => Some("Url"),
-                _ => None,
-            };
-            replaced_js_global(global).map(|instead| TypeInLaros::Global { instead, ty })
+            replaced_js_global(global).map(TypeInLaros::Global)
         })
 }
 
@@ -254,6 +245,8 @@ pub fn type_in_laros(word: &str) -> Option<TypeInLaros> {
         "Integer" | "Int" | "Long" | "Double" | "Float" | "Number" => ("number", 0, true),
         "String" | "Char" => ("string", 0, true),
         "Boolean" => ("boolean", 0, true),
+        "RegExp" => ("Regex", 0, true),
+        "URL" => ("Url", 0, true),
         "Readonly" => return Some(TypeInLaros::ItsArgument),
         "Partial" | "Pick" | "Omit" => return Some(TypeInLaros::MadeOfAnother),
         _ if holds_anything(word) => return Some(TypeInLaros::AnyValue),

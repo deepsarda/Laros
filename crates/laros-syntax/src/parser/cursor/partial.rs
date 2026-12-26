@@ -76,7 +76,7 @@ impl Parser<'_> {
         for error in read.errors {
             let start = error.anchor.direct_range().map(TextRange::start);
             if start.is_some_and(|start| usize::from(start) < end) {
-                self.record_token_error(error);
+                self.errors.push_from_token(error, self.text);
             }
         }
     }

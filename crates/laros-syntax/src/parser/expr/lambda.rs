@@ -15,23 +15,22 @@ use laros_diagnostics::{
 };
 
 use crate::SyntaxKind;
-use crate::parser::ahead::code_at;
 use crate::parser::expr::arms::directly_in_arms;
-use crate::parser::expr::arrow_member::reads_member;
+use crate::parser::expr::arrow_member::touches_member_name;
 use crate::parser::expr::atoms::is_primary_start;
-use crate::parser::expr::code_to_write::{LEFT_OUT, code_since, quote_code};
 use crate::parser::expr::{
     at_assign_op, at_expr_start, bump_assign_op, expect_body_after, expect_expr_after, parse_expr,
-    parse_expr_or_target, record_map, write_instead,
+    parse_expr_or_target, record_map,
 };
 use crate::parser::foreign::{
-    After, Form, Pair, Place, close_of_type_args, pair_at, parse_type_in_a_mistake,
-    refuse_colon_of_assignment, report_no_type, type_at,
+    After, Form, Pair, Place, pair_at, parse_type_in_a_mistake, refuse_colon_of_assignment,
+    report_no_type, type_at,
 };
-use crate::parser::lines::first_line_of;
 use crate::parser::stmt::{StmtList, at_assignment, in_function};
 use crate::parser::type_scan::TypeNames;
-use crate::parser::{Checkpoint, CompletedMarker, Missing, Parser, decls, parts, quoted, token};
+use crate::parser::{
+    Checkpoint, CompletedMarker, Missing, Parser, decls, note, parts, quoted, token,
+};
 
 /// How the parameters of a lambda are written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,6 +41,8 @@ pub(super) enum Head {
     Name,
     /// A type and a name with no parentheses, `Todo t => …`.
     Typed,
+    /// Between bars, Rust's `|v| …` and `|| …`. No value of Laros starts with one.
+    Bars,
 }
 
 /// What stands between a lambda's parameters and its body.
@@ -59,9 +60,9 @@ pub(super) fn head_at(p: &mut Parser<'_>) -> Option<Head> {
 }
 
 /// The lambda after the `async` at the cursor, on its line, if one stands there. No name goes on
-/// with a lambda, so `async(a)` stays a call.
+/// with a lambda, so `async(a)` stays a call, and `async || a` has an operator.
 fn head_after_async(p: &mut Parser<'_>) -> Option<Head> {
-    if !p.at_contextual_kw("async") || p.nth_break_before(1) {
+    if !p.at_contextual_kw("async") || p.nth_break_before(1) || p.nth(1) == SyntaxKind::PIPE_PIPE {
         return None;
     }
     head_from(p, 1)
@@ -71,6 +72,7 @@ fn head_after_async(p: &mut Parser<'_>) -> Option<Head> {
 fn head_from(p: &mut Parser<'_>, n: usize) -> Option<Head> {
     match p.nth(n) {
         SyntaxKind::L_PAREN => at_list(p, n).then_some(Head::List),
+        SyntaxKind::PIPE | SyntaxKind::PIPE_PIPE => Some(Head::Bars),
         // Where a line may start the next arm of a `match`, `n =>` and `Todo t =>` start that arm,
         // after a value that's missing.
         _ if p.nth_break_before(n) && directly_in_arms(p) => None,
@@ -84,11 +86,13 @@ fn head_from(p: &mut Parser<'_>, n: usize) -> Option<Head> {
 }
 
 /// Whether the name at lookahead token `n` is a parameter with no parentheses: an arrow follows it.
-/// Another language's arrow that touches it may [read a member](reads_member) instead, as PHP's does.
+/// Another language's arrow that touches a name on each side reads a member instead, as PHP's does.
 fn at_bare_param(p: &mut Parser<'_>, n: usize) -> bool {
     match arrow_on_line(p, n + 1) {
         Some(Arrow::Laros) => true,
-        Some(Arrow::Foreign) => !p.nth_is_contiguous_with_prev(n + 1) || !reads_member(p, n),
+        Some(Arrow::Foreign) => {
+            !p.nth_is_contiguous_with_prev(n + 1) || !touches_member_name(p, n + 3)
+        }
         None => false,
     }
 }
@@ -196,7 +200,7 @@ fn at_other_params(p: &mut Parser<'_>, first: usize) -> bool {
             return parts::arrow_follows(p, first - 1) || parts::type_follows(p, n);
         }
         let pair = pair_at(p, n, Place::Alone);
-        if pair.is_some_and(|pair| pair.after == After::BrokenType) || at_broken_type_args(p, n) {
+        if pair.is_some_and(|pair| pair.after == After::BrokenType) {
             return parts::arrow_follows(p, first - 1); // the type's own reading says what's wrong
         }
         if let Some(end) = pair.and_then(Pair::end) {
@@ -222,28 +226,6 @@ fn at_other_params(p: &mut Parser<'_>, first: usize) -> bool {
         }
     }
     arrow_at(p, n + 1).is_some()
-}
-
-/// Whether a type and a name stand from lookahead token `n` on one line, and what's between the
-/// type's `<` and its `>` are no type arguments as any language writes them: `Map<string number> a`.
-fn at_broken_type_args(p: &mut Parser<'_>, n: usize) -> bool {
-    let is_type = p.nth(n) == SyntaxKind::NAME
-        && starts_uppercase(p.nth_text(n))
-        && p.nth(n + 1) == SyntaxKind::LT
-        && type_at(p, n, TypeNames::Any).is_none();
-    if !is_type {
-        return false;
-    }
-    let open = p.nth_offset(n + 1);
-    let open = code_at(p, open);
-    let Some(close) = close_of_type_args(p, open) else {
-        return false;
-    };
-    let mut name = code_at(p, close.end);
-    if name.kind == SyntaxKind::QUESTION {
-        name = code_at(p, name.end);
-    }
-    name.kind == SyntaxKind::NAME && !p.text()[open.start..name.start].contains('\n')
 }
 
 /// Whether lookahead token `n` is a name, or what's written for one.
@@ -315,39 +297,26 @@ pub(super) fn at_async_lambda(p: &mut Parser<'_>) -> bool {
 pub(super) fn parse_lambda(p: &mut Parser<'_>, head: Head) -> CompletedMarker {
     let m = p.start();
     let before = p.checkpoint();
-    let typed = match head {
-        Head::List => {
-            decls::parse_lambda_param_list(p);
-            None
+    match head {
+        Head::List => decls::parse_lambda_param_list(p),
+        Head::Name => parse_bare_param(p),
+        Head::Typed => parse_bare_typed_param(p),
+        Head::Bars => {
+            parse_params_in_bars(p);
+            in_function(p, parse_body);
+            return m.complete(p, SyntaxKind::LAMBDA_EXPR);
         }
-        Head::Name => {
-            parse_bare_param(p);
-            None
-        }
-        Head::Typed => Some(parse_bare_typed_param(p)),
-    };
-    let params = p.span_since(before);
+    }
     p.skip_extra_closes(|p, n| arrow_kind_at(p, n).is_some());
     skip_return_type(p, before);
     let Some(arrow) = arrow_kind_at(p, 0) else {
         // Parameters with a mistake of their own may be no lambda's: that one error is enough.
-        let report = params.filter(|_| !p.found_mistake_since(before));
-        in_function(p, |p| parse_body_without_arrow(p, report));
+        let is_first = !p.found_mistake_since(before);
+        in_function(p, |p| parse_body_without_arrow(p, is_first));
         return m.complete(p, SyntaxKind::LAMBDA_EXPR);
     };
     bump_arrow(p, arrow);
-    let body = p.checkpoint();
     in_function(p, parse_body);
-    if let (Some(params), Some(param)) = (params, typed) {
-        let lambda = format!("({param}) => {}", show_body(p, body));
-        let found = quoted(p.quote(params));
-        let message = S020::WithAdvice {
-            expected: token("("),
-            found,
-            fix: write_instead(&lambda),
-        };
-        p.error_at(message, params);
-    }
     m.complete(p, SyntaxKind::LAMBDA_EXPR)
 }
 
@@ -360,7 +329,6 @@ fn bump_arrow(p: &mut Parser<'_>, arrow: Arrow) {
             p.bump_joined(SyntaxKind::FAT_ARROW, 2);
             if let Some(at) = p.span_since(before) {
                 p.error_of_word("->", words::Place::Lambda, at);
-                p.write_in_advice(at, "=>");
             }
         }
     }
@@ -373,16 +341,6 @@ pub(crate) fn eat_arrow(p: &mut Parser<'_>) -> bool {
         bump_arrow(p, arrow);
     }
     arrow.is_some()
-}
-
-/// The body read since `before`, as advice shows it.
-fn show_body(p: &Parser<'_>, before: Checkpoint) -> String {
-    code_since(p, before).unwrap_or_else(|| {
-        let is_block = p
-            .span_since(before)
-            .is_some_and(|body| p.text()[body].starts_with('{'));
-        if is_block { "{ … }" } else { LEFT_OUT }.to_owned()
-    })
 }
 
 /// `n` of JavaScript's `n => …`: a parameter that lacks its type and its parentheses, as one error.
@@ -405,18 +363,60 @@ fn parse_bare_param(p: &mut Parser<'_>) {
     list.complete(p, SyntaxKind::PARAM_LIST);
 }
 
-/// `Todo t` of C#'s `Todo t => …`: a parameter that lacks only its parentheses. Gives it back as Laros
-/// writes it, `number n` for `int n`.
-fn parse_bare_typed_param(p: &mut Parser<'_>) -> String {
+/// `Todo t` of C#'s `Todo t => …`: a parameter that lacks only its parentheses.
+fn parse_bare_typed_param(p: &mut Parser<'_>) {
+    let before = p.checkpoint();
     let list = p.start();
     let param = p.start();
-    let ty = parse_type_in_a_mistake(p);
-    let ty = ty.map_or_else(|| LEFT_OUT.to_owned(), |ty| ty.text);
-    let shown = format!("{ty} {}", p.current_text());
+    parse_type_in_a_mistake(p);
     decls::parse_name_def(p);
     param.complete(p, SyntaxKind::PARAM);
     list.complete(p, SyntaxKind::PARAM_LIST);
-    shown
+    let Some(at) = p.span_since(before) else {
+        return;
+    };
+    let message = S020::Bracket {
+        missing: "(",
+        place: note(NoteId::Here),
+    };
+    let parentheses = [(at.start(), "("), (at.end(), ")")];
+    let changes = parentheses.map(|(at, sign)| (TextRange::empty(at), sign.to_owned()));
+    p.error_with_changes(message, at, changes);
+}
+
+/// `|v|` or `||` of Rust's `|v| v + 1` and `|| save()`, as one error.
+fn parse_params_in_bars(p: &mut Parser<'_>) {
+    let ends = |p: &mut Parser<'_>| {
+        p.at(SyntaxKind::PIPE)
+            || p.at(SyntaxKind::EOF)
+            || p.current_break_before()
+            || p.at_enclosing_close_bracket()
+    };
+    let before = p.checkpoint();
+    let list = p.start();
+    let has_params = p.at(SyntaxKind::PIPE);
+    p.bump();
+    while has_params && !ends(p) {
+        let param = p.start();
+        if p.at(SyntaxKind::NAME) {
+            decls::parse_name_def(p);
+        }
+        let rest = p.start();
+        while !ends(p) && !p.at(SyntaxKind::COMMA) {
+            p.skip_construct();
+        }
+        rest.complete_unless_empty(p, SyntaxKind::ERROR);
+        param.complete_unless_empty(p, SyntaxKind::PARAM);
+        p.eat(SyntaxKind::COMMA);
+    }
+    if has_params {
+        p.eat(SyntaxKind::PIPE);
+    }
+    list.complete(p, SyntaxKind::PARAM_LIST);
+    if let Some(at) = p.span_since(before) {
+        let word = if has_params { "|v|" } else { "||" };
+        p.error_of_word(word, words::Place::Before, at);
+    }
 }
 
 /// TypeScript's return type, `: number` before the `=>`, as an error node with one error, unless
@@ -472,23 +472,25 @@ fn parse_body(p: &mut Parser<'_>) {
     }
 }
 
-/// What stands where the `=>` should, with `params` the lambda's parameters when their lack of one
-/// is still to be reported. A body there is one error node, and the lambda has none (Compiler → 10.
+/// What stands where the `=>` should, whose lack is the lambda's `is_first` mistake or not reported. A body there is one error node, and the lambda has none (Compiler → 10.
 /// The front end → The parser → Where the grammar alone can't choose).
-fn parse_body_without_arrow(p: &mut Parser<'_>, params: Option<TextRange>) {
+fn parse_body_without_arrow(p: &mut Parser<'_>, is_first: bool) {
     let at_body = !p.current_break_before()
         && !record_map::at_header_body(p)
         && !p.at(SyntaxKind::L_PAREN)
         && !p.at(SyntaxKind::L_BRACKET)
         && at_expr_start(p);
     if !at_body {
-        if params.is_some() {
+        if is_first {
             p.error_expected(Missing::Sign("=>"));
         }
         return;
     }
-    let first = p.current_range();
-    let before = p.checkpoint();
+    if is_first {
+        let body = p.current_range();
+        let arrow = (TextRange::empty(body.start()), "=> ".to_owned());
+        p.error_with_changes(S145 {}, body, [arrow]);
+    }
     let err = p.start();
     if p.at(SyntaxKind::L_BRACE) {
         record_map::parse_value_or_block(p, StmtList::Code);
@@ -496,21 +498,4 @@ fn parse_body_without_arrow(p: &mut Parser<'_>, params: Option<TextRange>) {
         parse_expr(p);
     }
     err.complete(p, SyntaxKind::ERROR);
-    let (Some(params), Some(body)) = (params, p.span_since(before)) else {
-        return;
-    };
-    let whole = params.cover(body);
-    let shown = if first_line_of(p.text(), whole) == whole {
-        quote_code(p, body)
-    } else if p.text()[body].starts_with('{') {
-        Arg::Text("{ … }".into())
-    } else {
-        Arg::Text("…".into())
-    };
-    let message = S145 {
-        found: p.quote(first),
-        parameters: quote_code(p, params),
-        body: shown,
-    };
-    p.error_at(message, first);
 }

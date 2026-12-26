@@ -1,130 +1,125 @@
-//! JavaScript's `{ id, title }`, where a name alone is a field and its value. A `FieldInit` and a
+//! JavaScript's `{ id, title }`, where a name alone is a field and its value (`S201`). A `FieldInit` and a
 //! `MapEntry` of Laros are a name or a key, a `:` and a value (Language specification → Expressions
-//! → Grammar), so it's one mistake however many names there are: one error at the first name with no
-//! `:` after it, which writes all of the braces, `{ id: id, title: title }`. A field that's written
-//! out stays as it is.
+//! → Grammar). In a record's braces it's one error for each line, and its quick fix writes the values of all
+//! names on that line. Braces with no type before them may be meant for a record, a map or a function's named
+//! values, so the error shows all three and has no quick fix.
+//!
+//! In a record literal a line break or a `;` stands between two fields as a comma does (Language specification
+//! → How to read this specification → Grammar notation, `Fields(X)`), so the names may stand on lines too.
 
-use laros_diagnostics::{NoteId, messages::S020};
+use laros_diagnostics::{
+    NoteId,
+    messages::{S020, S173, S201},
+};
 use laros_syntax::SyntaxKind;
 
-use crate::advice::{Slip, misleads};
-use crate::around::assert_none;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag};
 
-/// Texts with `§` for braces that hold fields or entries.
-pub(super) const PLACES: [(Entry, &str); 14] = [
-    (Entry::Body, "save(§)\ny = 2\n"),
-    (Entry::Body, "save(1, §, 2)\ny = 2\n"),
-    (Entry::Body, "save(1, body: §)\ny = 2\n"),
-    (Entry::Body, "x = §\ny = 2\n"),
-    (Entry::Body, "return §\n"),
-    (Entry::Body, "x = [§, 1]\ny = 2\n"),
-    (Entry::Body, "g(() => (§))\ny = 2\n"),
-    (Entry::Body, "x = Todo §\ny = 2\n"),
-    (Entry::Body, "save(Todo §, 1)\ny = 2\n"),
-    (Entry::Body, "return Ok(Todo §)\n"),
-    (Entry::Content, "<Card data=@{§} />\n<i>z</i>\n"),
-    (Entry::Content, "<p>@{g(§)}</p>\n<i>z</i>\n"),
-    (Entry::Content, "<p>@{show(Todo §)}</p>\n<i>z</i>\n"),
-    (
-        Entry::File,
-        "function void f(string id, string title) {\n  save(§)\n}\nrecord R { string s }\n",
-    ),
-];
-
-/// The braces, with `¦` before the first name that has no `:`, and before the token that stands where that
-/// goes, and what Laros has for them.
-#[rustfmt::skip]
-const BRACES: [(&str, &str); 10] = [
-    ("{ ¦id¦, title }", "{ id: id, title: title }"),
-    ("{ ¦id¦, title, done }", "{ id: id, title: title, done: done }"),
-    ("{ ¦id ¦}", "{ id: id }"),
-    ("{ id: 1, ¦title ¦}", "{ id: 1, title: title }"),
-    ("{ ¦id¦, title: \"a\" }", "{ id: id, title: \"a\" }"),
-    ("{ id: 1, ¦title¦, done: true }", "{ id: 1, title: title, done: true }"),
-    ("{ ¦id¦, title: t.name, done }", "{ id: id, title: t.name, done: done }"),
-    ("{ id: g(1, 2), ¦title ¦}", "{ id: g(1, 2), title: title }"),
-    ("{ id: \"a, b\", ¦title ¦}", "{ id: \"a, b\", title: title }"),
-    ("{ at: Point { x: 1 }, ¦title¦, done }", "{ at: Point { x: 1 }, title: title, done: done }"),
-];
-
-/// The error at `name`, which starts at `start` and has `found` after it. The specification has the code
-/// to write, and leaves the rest of the error open.
-pub(super) fn no_colon(start: usize, name: &str, found: &str, right: &str) -> Diag {
-    diag(
-        S020::WithAdvice {
-            expected: NoteId::Quoted.with([":"]),
-            found: NoteId::Quoted.with([found]),
-            fix: NoteId::WriteInstead.with([right]),
-        },
-        start..start + name.len(),
-        name,
-    )
-}
-
-/// The braces that `marked` stands for, where the name after its first `¦` starts, that name, and the
-/// token after its second one.
-pub(super) fn unmarked(marked: &str) -> (String, usize, &str, &str) {
-    let word = |text: &str| {
-        let end = text.find(|c: char| !c.is_ascii_alphanumeric());
-        end.expect("a name before the end of the braces")
-    };
-    let (before, rest) = marked.split_once('¦').expect("the name's place");
-    let (alone, after) = rest.split_once('¦').expect("the token's place");
-    let found = &after[..word(after).max(1)];
-    let name = &alone[..word(&rest.replace('¦', " "))];
-    (format!("{before}{alone}{after}"), before.len(), name, found)
-}
-
-#[test]
-fn names_alone_in_braces_are_one_error_that_writes_each_with_its_value() {
-    let mut wrong = Vec::new();
-    for place in PLACES {
-        for (marked, right) in BRACES {
-            let (written, at, name, found) = unmarked(marked);
-            wrong.extend(misleads(place, Slip::whole(&written, right), |start| {
-                no_colon(start + at, name, found, right)
-            }));
+/// The error of the names alone on one line of a record's braces. `marked` is that part of `input`, with a `¦`
+/// behind each name that has no value: the error is at the first, and the quick fix writes the values of all.
+pub(super) fn names_in_a_record(input: &str, marked: &str) -> Diag {
+    let (name, _) = marked.split_once('¦').expect("a name alone");
+    let line = at(input, &marked.replace('¦', ""), 0);
+    let first = line.start..line.start + name.len();
+    let mut written = String::new();
+    for part in marked.split_inclusive('¦') {
+        let code = part.strip_suffix('¦').expect("a name at the end");
+        let is_of_name = |c: char| c.is_ascii_alphanumeric();
+        let name = code.rsplit(|c| !is_of_name(c)).next().expect("a name");
+        if !written.is_empty() {
+            written.push_str(code);
         }
+        written.push_str(&format!(": {name}"));
     }
-    assert_none(&wrong, PLACES.len() * BRACES.len());
+    diag(S201::FieldWithoutAValue { name }, first.clone(), name)
+        .safe_over(first.end..line.end, &written)
 }
 
-/// Each pair of braces is a mistake of its own, and the fields written out in them stay.
+/// The error of the `nth` `name` in `input`, which stands alone in braces with no type before them.
+pub(super) fn name_in_braces(input: &str, name: &str, nth: usize) -> Diag {
+    diag(S201::NameAloneInAMap { name }, at(input, name, nth), name)
+}
+
 #[test]
-fn the_errors_of_names_alone_in_a_calls_and_a_records_braces() {
+fn names_alone_in_a_records_braces_are_one_error_for_each_line_that_writes_their_values() {
+    for (input, lines) in [
+        ("x = Todo { id }\ny = 2\n", &["id¦"][..]),
+        ("x = Todo { id, title }\ny = 2\n", &["id¦, title¦"]),
+        ("x = Todo { id: 1, title }\ny = 2\n", &["title¦"]),
+        (
+            "save(Todo { id, at: g(1, 2), title }, 1)\n",
+            &["id¦, at: g(1, 2), title¦"],
+        ),
+        ("return Ok(Todo { id; title; })\n", &["id¦; title¦"]),
+        (
+            "x = Todo {\n  id\n  title\n  done: true\n}\ny = 2\n",
+            &["id¦", "title¦"],
+        ),
+        (
+            "x = Todo {\n  id, title,\n  done: true,\n  at\n}\ny = 2\n",
+            &["id¦, title¦", "at¦"],
+        ),
+    ] {
+        let expected: Vec<Diag> = lines
+            .iter()
+            .map(|line| names_in_a_record(input, line))
+            .collect();
+        assert_errors(Entry::Body, input, &expected);
+    }
+}
+
+#[test]
+fn a_name_alone_in_braces_with_no_type_before_them_is_one_error_with_no_quick_fix() {
+    for (entry, input) in [
+        (Entry::Body, "save({ id, title })\ny = 2\n"),
+        (Entry::Body, "x = { id }\ny = 2\n"),
+        (Entry::Body, "return { id: 1, title: 2, id }\n"),
+        (Entry::Body, "x = { \"a-b\": 1, id }\ny = 2\n"),
+        (Entry::Body, "g(() => ({ id; title }))\n"),
+        (Entry::Content, "<Card data=@{{ id }} />\n<i>z</i>\n"),
+    ] {
+        let nth = input.matches("id").count() - 1;
+        assert_errors(entry, input, &[name_in_braces(input, "id", nth)]);
+    }
+}
+
+/// Each name is a field of its own, and none is another one's value. What stands below a name alone in braces with
+/// no type is in an error node.
+#[test]
+fn the_trees_of_names_alone_in_a_records_braces_and_in_others() {
     let input = concat!(
-        "function void f(string id, string title) {\n",
-        "  save({ id, title })\n",
-        "  Todo t = Todo { id: 1, title }\n",
-        "  save(t, { done: true, id, title })\n",
-        "}\n",
-        "component C(string id) {\n",
-        "  <Card data=@{{ id }} />\n",
-        "}\n",
-        "record R { string s }\n",
+        "Todo t = Todo { id, title; done: true }\n",
+        "save({\n",
+        "  id\n",
+        "  title: 1\n",
+        "})\n",
+        "y = 2\n",
     );
-    let error = |marked: &str, right: &str| {
-        let (braces, start, name, found) = unmarked(marked);
-        no_colon(at(input, &braces, 0).start + start, name, found, right)
-    };
-    let checked = assert_errors(
-        Entry::File,
+    let checked = assert_parse(
+        "names_that_stand_for_their_fields",
+        Entry::Body,
         input,
         &[
-            error("{ ¦id¦, title }", "{ id: id, title: title }"),
-            error("{ id: 1, ¦title ¦}", "{ id: 1, title: title }"),
-            error(
-                "{ done: true, ¦id¦, title }",
-                "{ done: true, id: id, title: title }",
-            ),
-            error("{ ¦id ¦}", "{ id: id }"),
+            names_in_a_record(input, "id¦, title¦"),
+            name_in_braces(input, "id", 1),
         ],
     );
-    assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);
-    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 8);
-    assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 3);
-    assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 0);
+    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 4);
+    assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 1);
+}
+
+/// With no type before the braces, `{ done = true }` may be meant for an assignment too, so only a record's quick
+/// fix is safe.
+#[test]
+fn an_equals_sign_behind_a_fields_name_is_one_error_whose_quick_fix_writes_a_colon() {
+    let error = |input: &str| {
+        let sign = at(input, "= true", 0).start;
+        diag(S173::Field { kind: "field" }, sign..sign + 1, "=")
+    };
+    let input = "x = Todo { id: 1, done = true }\ny = 2\n";
+    assert_errors(Entry::Body, input, &[error(input).safe(":")]);
+    let input = "x = { id: 1, done = true }\ny = 2\n";
+    assert_errors(Entry::Body, input, &[error(input).not_safe(":")]);
 }
 
 /// With their values written, the same braces have no error.
@@ -139,4 +134,61 @@ fn braces_with_a_value_for_each_name_have_no_error() {
     assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 5);
     assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 2);
     assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 0);
+}
+
+/// A line's end inside a field is no end of it: its `:`, its value and the rest of its value may
+/// stand on the line below. In a block, names on lines are statements.
+#[test]
+fn fields_over_lines_and_names_on_lines_in_a_block_have_no_error() {
+    let input = concat!(
+        "x = Todo {\n",
+        "  id:\n",
+        "    title\n",
+        "  title\n",
+        "    : t.name\n",
+        "  done: true\n",
+        "}\n",
+        "x = Todo { id: a; title: b; }\n",
+        "x = {\n",
+        "  id\n",
+        "    : 1,\n",
+        "  title\n",
+        "    .size: 2,\n",
+        "}\n",
+        "x = {\n",
+        "  id: a,\n",
+        "  title:\n",
+        "    b,\n",
+        "}\n",
+        "g(() => {\n",
+        "  id\n",
+        "  title\n",
+        "})\n",
+        "if (a) { id; title }\n",
+    );
+    let checked = assert_parse("fields_over_lines", Entry::Body, input, &[]);
+    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 7);
+    assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 2);
+    assert_eq!(checked.count(SyntaxKind::EXPR_STMT), 5);
+}
+
+/// On one line with nothing between them, the second name is the first one's value, and only the `:`
+/// is missing.
+#[test]
+fn two_names_on_one_line_are_a_field_and_its_value() {
+    for input in [
+        "x = Todo { id title }\ny = 2\n",
+        "x = Todo {\n  id title\n}\ny = 2\n",
+        "save({ id title })\ny = 2\n",
+    ] {
+        let expected = diag(
+            S020::Colon {
+                place: NoteId::AfterWord.with(["id"]),
+            },
+            behind(input, "id", 0),
+            "",
+        )
+        .safe(":");
+        assert_eq!(check(Entry::Body, input).diags, [expected], "{input:?}");
+    }
 }

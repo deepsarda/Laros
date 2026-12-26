@@ -9,7 +9,6 @@
 use laros_base::{TextRange, TextSize};
 
 use super::last_call::Calls;
-use super::not_copied::NotCopied;
 use crate::SyntaxKind;
 use crate::lexer::{Piece, range_usize};
 use crate::parser::Parser;
@@ -42,8 +41,6 @@ impl Checkpoint {
 pub(super) struct Consumed {
     starts: Vec<TextSize>,
     last_end: usize,
-    /// What advice doesn't copy of them and of the comments between them, in text order.
-    pub(super) not_copied: Vec<NotCopied>,
     /// The call they hold that was read last.
     pub(super) calls: Calls,
     /// How many there were when the element read last was whole: 0 while there's none.
@@ -72,14 +69,6 @@ impl Parser<'_> {
         let Piece { kind, len } = piece;
         let end = start + usize::from(len);
         self.events.push(Event::Trivia { kind, len });
-        if kind == SyntaxKind::COMMENT {
-            let at = range_usize(start, end);
-            self.consumed.not_copied.push(NotCopied {
-                at,
-                instead: None,
-                mistake: Some(at),
-            });
-        }
         end
     }
 

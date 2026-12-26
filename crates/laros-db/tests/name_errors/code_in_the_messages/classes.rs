@@ -32,17 +32,6 @@ const NUMBER_PARSE: Piece = Write(
 );
 
 pub(super) const ROWS: &[Row] = &[
-    // `Array`, `Number`, `Object`, `RegExp` and `URL` alone have a type in Laros, or are any value.
-    array(
-        "function void f(d: Array<Array.A>) { }",
-        &[
-            LIST,
-            Theirs("Array"),
-            Write("List.range", VALUE, "List.range(0, a)"),
-            Write("Set.from", VALUE, "Set.from(xs)"),
-            Write("is", VALUE, "maybe is string"),
-        ],
-    ),
     array(
         "function void f(d: Array<Date>) { }",
         &[
@@ -102,27 +91,6 @@ pub(super) const ROWS: &[Row] = &[
         ],
     ),
     array(
-        "function void f(d: Array<Number.A>) { }",
-        &[
-            LIST,
-            Theirs("Number"),
-            NUMBER_PARSE,
-            Write("math.…", VALUE, "math.floor(a)"),
-        ],
-    ),
-    array(
-        "function void f(d: Array<Object.A>) { }",
-        &[
-            LIST,
-            Theirs("Object"),
-            Write("keys", VALUE, "m.keys"),
-            Write("entries", VALUE, "m.entries"),
-            Write("values", VALUE, "m.values"),
-            Write("Map.from", VALUE, "Map.from(m.entries)"),
-            Write(".with(…)", VALUE, "p.with(s: s)"),
-        ],
-    ),
-    array(
         "function void f(d: Array<Promise>) { }",
         &[
             LIST,
@@ -132,15 +100,6 @@ pub(super) const ROWS: &[Row] = &[
                 COMPONENTS,
                 "component C(Async<number> n) { <p>a</p> }",
             ),
-        ],
-    ),
-    array(
-        "function void f(d: Array<RegExp.A>) { }",
-        &[
-            LIST,
-            Theirs("RegExp"),
-            Write("regex(\"…\")", VALUE, "regex(\"a\")"),
-            Write("Regex", FILE, "function void f(Regex r) { log.info(r) }"),
         ],
     ),
     array(
@@ -161,14 +120,6 @@ pub(super) const ROWS: &[Row] = &[
                 FILE,
                 "function Bytes f(string text) { return Bytes.from(text) }",
             ),
-        ],
-    ),
-    array(
-        "function void f(d: Array<URL.A>) { }",
-        &[
-            LIST,
-            Theirs("URL"),
-            Write("Url", FILE, "function void f(Url u) { log.info(u) }"),
         ],
     ),
     array(

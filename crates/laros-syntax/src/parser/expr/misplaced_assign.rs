@@ -4,7 +4,7 @@
 //! What was meant depends on where it stands: `==` in a condition, a `:` after the name of an
 //! argument or a field and after a map's key, and an assignment of its own anywhere else. Where
 //! Laros has a token for what was meant, the tree holds that one, so both sides read as they would
-//! in the right text. A `=!` there is a `!=` with its signs the wrong way round. A `:=` of Go and Python
+//! in the right text. A `=!` in a condition is a `!=` with its signs the wrong way round. A `:=` of Go and Python
 //! stands for a `=` in all of these places, but after a name alone it [declares that name](parse_declared).
 
 use laros_diagnostics::{Message, messages::S173, words::Place};
@@ -24,6 +24,8 @@ use crate::parser::{CompletedMarker, Missing, Parser};
 pub(super) enum Named {
     Argument,
     Field,
+    /// One in braces with no record's name in front, where an assignment may have been meant.
+    FieldInBraces,
     MapEntry,
 }
 
@@ -32,7 +34,7 @@ impl Named {
     fn with_equals(self) -> Message {
         let kind = match self {
             Self::Argument => "named value",
-            Self::Field => "field",
+            Self::Field | Self::FieldInBraces => "field",
             Self::MapEntry => return S173::Key {}.into(),
         };
         S173::Field { kind }.into()
@@ -136,17 +138,10 @@ pub(super) fn can_be_assigned(p: &Parser<'_>, target: CompletedMarker) -> bool {
     })
 }
 
-/// Whether a `=!` at the cursor goes on with the value in front of it: a `!=` with its signs the wrong way
-/// round. **Only where no assignment can stand**, since `open =!ready` is one.
+/// Whether a `=!` stands at the cursor in a condition: a `!=` with its signs the wrong way round. Anywhere
+/// else, `open =!ready` assigns.
 pub(super) fn at_swapped_unequal(p: &mut Parser<'_>) -> bool {
-    is_swapped_unequal(p, 0) && !p.statement_ends_at_line_break(false)
-}
-
-/// Whether the token at lookahead `n` is the `=` of a `=!`.
-pub(super) fn is_swapped_unequal(p: &mut Parser<'_>, n: usize) -> bool {
-    p.nth(n) == SyntaxKind::EQ
-        && p.nth(n + 1) == SyntaxKind::BANG
-        && p.nth_is_contiguous_with_prev(n + 1)
+    p.at(SyntaxKind::EQ) && p.nth(1) == SyntaxKind::BANG && p.nth_is_contiguous_with_prev(1)
 }
 
 /// The [`=!`](at_swapped_unequal) at the cursor and its right side, after `left`: read as the `!=` that was
@@ -157,7 +152,6 @@ pub(super) fn parse_swapped_unequal(p: &mut Parser<'_>, left: ReadExpr) -> ReadE
     p.bump_joined(SyntaxKind::BANG_EQ, 2);
     if let Some(at) = p.span_since(before) {
         p.error_of_word("=!", Place::Between, at);
-        p.write_in_advice(at, "!=");
     }
     let right = parse_right_side(p, "=!", COMPARISON);
     binary(comparison.complete(p, SyntaxKind::BIN_EXPR), right, None)
@@ -223,6 +217,10 @@ pub(super) fn parse_named_value(p: &mut Parser<'_>, named: Named) {
     let sign = p.span_since(before);
     let value = expect_expr_after(p, written);
     if let Some(sign) = sign.filter(|_| value.is_some()) {
-        p.error_with_fix(named.with_equals(), sign, ":");
+        if matches!(named, Named::FieldInBraces) {
+            p.error_with_unsafe_fix(named.with_equals(), sign, sign, ":");
+        } else {
+            p.error_with_fix(named.with_equals(), sign, ":");
+        }
     }
 }

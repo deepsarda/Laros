@@ -278,16 +278,18 @@ fn a_brace_below_an_open_hole_with_a_closing_tag_cut_short_is_that_lines_own() {
             "</",
         )
         .safe("</i>"),
+        diag(S021::Brace {}, at(input, "{", 1), "{"),
         diag(
-            S021::Bracket {
-                open: "{",
-                close: "}",
+            S020::WithAdvice {
+                expected: NoteId::AStatement,
+                found: NoteId::Quoted.with(["{"]),
+                fix: NoteId::WriteWithoutTheBraces,
             },
             at(input, "{", 1),
             "{",
         ),
     ];
-    let [hole, _, _, brace] = all.clone();
+    let [hole, _, _, brace, _] = all.clone();
     let checked = assert_parse(
         "hole_open_with_a_closing_tag_cut_short_above_a_brace",
         Entry::Body,

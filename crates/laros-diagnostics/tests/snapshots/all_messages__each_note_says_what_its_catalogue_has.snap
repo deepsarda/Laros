@@ -98,20 +98,15 @@ NoTypeForAnyValueBefore: Laros has no type for any value, so write the type it h
 WriteAndUse: Write `«0»`, and for `«1»` use «2».
 WriteWithNothingFor: Write `«0»`, without `«1»`: Laros has none, and needs nothing in its place.
 WriteWithNoneOfReact: Write `«0»`, with the type it holds: Laros has none of React's types.
-UseListOrSet: `List.range` or `Set.from`, and `is` to test a type
 UseTime: `time.now()` and the date types
 UseResult: `Result`, `?` and `panic`
 UseFormat: `format.…`, `text.compare` or `text.graphemes`
 UseJson: `json.parse<T>` and `json.stringify`
 UseMath: `math.…`, and `random.number()` for a random number
-UseNumberAndMath: `number.parse(text)` and `math.…`
-UseMapOrWith: a map's `keys`, `entries` and `values`, `Map.from`, or a record's `.with(…)`
 UseAsync: line order in server code, browser functions and worker functions, and an `Async` in components
 UseStringFrom: `string.from(bytes)`
 UseBytesFrom: `Bytes.from(text)`
-UseUrl: `Url`
 UseUrlQuery: `url.query` and `url.withQuery(…)`
-UseRegex: `regex("…")`, with its pattern written out as a string, and its type `Regex`
 UseBytesFromBase64: `Bytes.fromBase64`
 UseToBase64: `bytes.toBase64()`
 UseLog: `log.…`
@@ -161,11 +156,6 @@ BinaryDigits: only 0 and 1
 OctalDigits: only 0 to 7
 WriteItOrOctal: Write `«0»`, or `0o«0»` for an octal number.
 WriteTheNumber: Write `«0»`.
-ARateCountsInDecimal: `«0»` isn't a decimal number, and a rate counts in one
-WriteTheRate: Write the rate as `«0» per «1»`.
-NoRateWithoutDuration: `«0»` isn't a rate: a duration follows its `per`
-WriteTheWholeRate: Write `«0»`.
-GiveTheDurationAUnit: Write the duration with its unit, like `«0»`.
 WriteOneLike: Write «0», like «1».
 PutTheMarkupInAnIf: To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.
 RemoveReturnAndAddBraces: Remove `return`, and put the markup in braces, like: { <p>…</p> }.

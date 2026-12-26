@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use super::names_that_stand_for_their_fields::no_colon;
+use super::names_that_stand_for_their_fields::names_in_a_record;
 use crate::{
     Diag, Entry, assert_errors, assert_parse, at, behind, diag, place_behind, string_left_open,
 };
@@ -71,12 +71,7 @@ fn a_string_left_open_in_a_field_or_a_key_is_the_one_error() {
 #[test]
 fn a_field_as_javascript_writes_it_is_one_error_and_the_fields_around_it_stay() {
     let input = "x = Todo { a: 1; b }\ny = 2\n";
-    let expected = [no_colon(
-        at(input, "b }", 0).start,
-        "b",
-        "}",
-        "{ a: 1; b: b }",
-    )];
+    let expected = [names_in_a_record(input, "b¦")];
     assert_errors(Entry::Body, input, &expected);
     for (input, found) in [
         ("x = Todo { a: 1; \"b\": 2, c: 3 }\ny = 2\n", "\"b\""),

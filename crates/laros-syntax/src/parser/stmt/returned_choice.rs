@@ -8,7 +8,6 @@ use laros_diagnostics::Code;
 
 use crate::parser::ahead::code_at;
 use crate::parser::cursor::ErrorId;
-use crate::parser::expr::needs_parens_behind_not;
 use crate::parser::loop_text::{InLaros, test_at, test_both_ways_at};
 use crate::parser::words::{is_of_statement, row_of};
 use crate::parser::{CompletedMarker, Parser};
@@ -394,6 +393,18 @@ fn without_parens<'t>(p: &Parser<'_>, mut text: &'t str) -> Option<(&'t str, Syn
             None => return Some((text, kind)),
         }
     }
+}
+
+/// Whether a value of `kind` needs parentheses for a `!` before it to be of all of it.
+const fn needs_parens_behind_not(kind: SyntaxKind) -> bool {
+    matches!(
+        kind,
+        SyntaxKind::BIN_EXPR
+            | SyntaxKind::IS_EXPR
+            | SyntaxKind::RATE_EXPR
+            | SyntaxKind::IF_EXPR
+            | SyntaxKind::LAMBDA_EXPR
+    )
 }
 
 /// The test that's true when `test`, a value of `kind`, isn't.

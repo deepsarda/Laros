@@ -1,0 +1,88 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (72 bytes, trailing-lf) ===
+Todo t = Todo { id, title; done: true }
+save({
+  id
+  title: 1
+})
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..72
+  VALUE_DECL@0..39
+    NAME_TYPE@0..4
+      NAME@0..4 "Todo"
+    WHITESPACE@4..5 " "
+    NAME_DEF@5..6
+      NAME@5..6 "t"
+    WHITESPACE@6..7 " "
+    EQ@7..8 "="
+    WHITESPACE@8..9 " "
+    RECORD_EXPR@9..39
+      NAME_TYPE@9..13
+        NAME@9..13 "Todo"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      WHITESPACE@15..16 " "
+      RECORD_FIELD@16..18
+        NAME_REF@16..18
+          NAME@16..18 "id"
+      COMMA@18..19 ","
+      WHITESPACE@19..20 " "
+      RECORD_FIELD@20..25
+        NAME_REF@20..25
+          NAME@20..25 "title"
+      SEMI@25..26 ";"
+      WHITESPACE@26..27 " "
+      RECORD_FIELD@27..37
+        NAME_REF@27..31
+          NAME@27..31 "done"
+        COLON@31..32 ":"
+        WHITESPACE@32..33 " "
+        LITERAL_EXPR@33..37
+          KW_TRUE@33..37 "true"
+      WHITESPACE@37..38 " "
+      R_BRACE@38..39 "}"
+  NEWLINE@39..40 "\n"
+  EXPR_STMT@40..65
+    CALL_EXPR@40..65
+      PATH_EXPR@40..44
+        NAME@40..44 "save"
+      ARG_LIST@44..65
+        L_PAREN@44..45 "("
+        ARG@45..64
+          BRACES_EXPR@45..64
+            L_BRACE@45..46 "{"
+            NEWLINE@46..47 "\n"
+            WHITESPACE@47..49 "  "
+            RECORD_FIELD@49..51
+              NAME_REF@49..51
+                NAME@49..51 "id"
+            NEWLINE@51..52 "\n"
+            WHITESPACE@52..54 "  "
+            ERROR@54..62
+              NAME@54..59 "title"
+              COLON@59..60 ":"
+              WHITESPACE@60..61 " "
+              NUMBER@61..62 "1"
+            NEWLINE@62..63 "\n"
+            R_BRACE@63..64 "}"
+        R_PAREN@64..65 ")"
+  NEWLINE@65..66 "\n"
+  ASSIGN_STMT@66..71
+    PATH_EXPR@66..67
+      NAME@66..67 "y"
+    WHITESPACE@67..68 " "
+    EQ@68..69 "="
+    WHITESPACE@69..70 " "
+    LITERAL_EXPR@70..71
+      NUMBER@70..71 "2"
+  NEWLINE@71..72 "\n"
+=== DIAGNOSTICS ===
+S201.field-without-a-value@16..18 "id"
+    name: id
+    safe: ": id, title: title" over 18..25
+S201.name-alone-in-a-map@49..51 "id"
+    name: id

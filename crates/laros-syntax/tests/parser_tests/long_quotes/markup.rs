@@ -1,6 +1,6 @@
 //! Codes that quote markup, or code inside it.
 
-use laros_diagnostics::messages::{S061, S082, S122, S183, S191};
+use laros_diagnostics::messages::{S061, S082, S122, S183};
 
 use super::super::Entry::{Body, File};
 use super::{Row, assert_rows, row};
@@ -18,12 +18,6 @@ pub(super) fn rows() -> Vec<Row> {
             "<«NAME»>a⟦</>⟧\n",
         )
         .safe("</NAME>"),
-        row(
-            S191::TwoPairs { value: "QUOTE" },
-            Body,
-            "<p>@{⟦{ «CALLS» }⟧}</p>\n",
-        )
-        .not_safe("CALLS"),
         row(
             S183::Address {},
             File,

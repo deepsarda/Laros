@@ -1,20 +1,14 @@
-//! JavaScript's `{ id, title }`, where a name alone is a field and its value. In Laros each field has
-//! its name, a `:` and a value (Language specification → Expressions → Grammar). However many names
-//! stand alone in the braces, that's one mistake: one error where the first `:` is missing, which
-//! writes all of the braces, `{ id: id, title: title }`.
+//! JavaScript's `{ id, title }`, where a name alone is a field and its value (`S201`). In Laros each field
+//! has its name, a `:` and a value (Language specification → Expressions → Grammar).
 //!
-//! The names may stand on lines of their own, or have a `;` between them, as a record's fields do. Braces
-//! with no type before them take only a `,`, and that's part of the one mistake too: the advice has it.
+//! The names may stand on lines of their own, or have a `;` between them, as a record's fields do.
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::S020;
+use laros_diagnostics::messages::S201;
 
 use crate::SyntaxKind;
-use crate::parser::ahead::code_at;
+use crate::parser::Parser;
 use crate::parser::expr::assign_ops::at_assign_op;
-use crate::parser::expr::code_to_write::{LEFT_OUT, on_its_line};
-use crate::parser::expr::foreign_infix::write_instead;
-use crate::parser::{Checkpoint, CompletedMarker, Parser, decls, quoted, token};
 
 /// Whether a field stands at the cursor by its name alone.
 pub(super) fn at_name_alone(p: &mut Parser<'_>) -> bool {
@@ -48,123 +42,24 @@ fn field_at(p: &mut Parser<'_>, n: usize) -> bool {
     }
 }
 
-/// The fields or the entries of the braces being read, for the advice to write all of them out.
-#[derive(Debug)]
-pub(super) struct Shorthand {
-    /// The first name alone, and the token found where its `:` goes.
-    first_alone: Option<(TextRange, TextRange)>,
-    fields: Vec<Written>,
-    /// They're a record's, where a `;` or a line's end stands between two fields as a `,` does.
-    of_record: bool,
-}
-
-/// A field as it stands in the braces.
-#[derive(Debug, Clone, Copy)]
-enum Written {
-    /// By its name alone.
-    Alone(TextRange),
-    /// In full.
-    Whole(TextRange),
-    /// With a mistake of its own.
-    Wrong,
-}
-
-impl Written {
-    /// Whether a `;` stands straight after the field.
-    fn has_semi(self, p: &Parser<'_>) -> bool {
-        match self {
-            Self::Alone(field) | Self::Whole(field) => {
-                code_at(p, field.end().into()).kind == SyntaxKind::SEMI
-            }
-            Self::Wrong => false,
-        }
+/// Reports the `names` that stand alone in a record literal's braces, once for each line. The quick fix
+/// writes the values of all that stand on it.
+pub(super) fn report_names_in_a_record(p: &mut Parser<'_>, names: &[TextRange]) {
+    let text = p.text();
+    let on_one_line =
+        |a: &TextRange, b: &TextRange| !text[TextRange::new(a.end(), b.start())].contains('\n');
+    for names in names.chunk_by(on_one_line) {
+        let name = p.quote(names[0]);
+        let changes = names
+            .iter()
+            .map(|&name| (TextRange::empty(name.end()), format!(": {}", &text[name])));
+        p.error_with_changes(S201::FieldWithoutAValue { name }, names[0], changes);
     }
 }
 
-impl Shorthand {
-    /// None yet: in a record literal's braces, or in ones with no type before them.
-    pub(super) const fn new(of_record: bool) -> Self {
-        Self {
-            first_alone: None,
-            fields: Vec::new(),
-            of_record,
-        }
-    }
-
-    /// Takes what stands between the field that began at `item` and the next one in braces with no type
-    /// before them, where it's a `;` or a line's end and one of the two is a name alone, or another was
-    /// before. Returns whether it did: the `,` missing there is part of the names' one mistake.
-    pub(super) fn take_separator(&self, p: &mut Parser<'_>, item: Checkpoint) -> bool {
-        let is_semi = p.at(SyntaxKind::SEMI);
-        let next = usize::from(is_semi);
-        let is_one = (is_semi || p.current_break_before())
-            && p.clean_since(item)
-            && !p.at(SyntaxKind::R_BRACE)
-            && field_at(p, next)
-            && (self.first_alone.is_some() || name_alone_at(p, next));
-        if is_one && is_semi {
-            let semi = p.start();
-            p.bump();
-            semi.complete(p, SyntaxKind::ERROR);
-        }
-        is_one
-    }
-
-    /// Reads the [name alone](at_name_alone) at the cursor, and gives back the field and its name.
-    pub(super) fn read_name(
-        &mut self,
-        p: &mut Parser<'_>,
-    ) -> Option<(CompletedMarker, CompletedMarker)> {
-        self.fields.push(Written::Alone(p.current_range()));
-        let field = p.start();
-        let at = p.current_range();
-        let name = p.node_of(decls::parse_name_ref);
-        let field = field.complete(p, SyntaxKind::RECORD_FIELD);
-        let found = p.current_range();
-        self.first_alone.get_or_insert((at, found));
-        name.map(|name| (field, name))
-    }
-
-    /// Adds the field read since `before`, which wasn't a name alone.
-    pub(super) fn add(&mut self, p: &Parser<'_>, before: Checkpoint) {
-        let field = p.span_since(before).filter(|_| p.clean_since(before));
-        self.fields
-            .push(field.map_or(Written::Wrong, Written::Whole));
-    }
-
-    /// Reports the names alone, if there are any, once the braces are read. In a map, a name alone is
-    /// the text of its key: `{ "a-b": 1, id }` is `{ "a-b": 1, "id": id }`.
-    pub(super) fn report(&self, p: &mut Parser<'_>, is_map: bool) {
-        let Some((name, found)) = self.first_alone else {
-            return;
-        };
-        let in_full = |field: &Written| match *field {
-            Written::Alone(name) => {
-                let name = &p.text()[name];
-                let quote = if is_map { "\"" } else { "" };
-                format!("{quote}{name}{quote}: {name}")
-            }
-            Written::Whole(field) => on_its_line(p, field).unwrap_or_else(|| LEFT_OUT.to_owned()),
-            Written::Wrong => LEFT_OUT.to_owned(),
-        };
-        let mut fields = String::new();
-        let mut separator = "";
-        for field in &self.fields {
-            fields.push_str(separator);
-            fields.push_str(&in_full(field));
-            // One that may stand there does.
-            separator = if self.of_record && field.has_semi(p) {
-                "; "
-            } else {
-                ", "
-            };
-        }
-        let braces = format!("{{ {fields} }}");
-        let message = S020::WithAdvice {
-            expected: token(":"),
-            found: quoted(p.quote(found)),
-            fix: write_instead(&braces),
-        };
-        p.error_said_at(message, found, name);
-    }
+/// Reports the `name` that stands alone in braces with no type before them. They may be meant for a record,
+/// a map or named values.
+pub(super) fn report_name_in_braces(p: &mut Parser<'_>, name: TextRange) {
+    let quoted = p.quote(name);
+    p.error_at(S201::NameAloneInAMap { name: quoted }, name);
 }

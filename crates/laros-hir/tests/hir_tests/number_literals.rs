@@ -80,18 +80,23 @@ fn everywhere(value: NumberBits, negated: NumberBits, body: &[Expr]) -> (Vec<Exp
     (exprs, pats)
 }
 
-/// Asserts that `literal` is `value` in each place it stands, with `errors` at each. A rate's
-/// number is a decimal one (`RateLit = decimal_lit "per" duration_lit`, in Unit literals), so one
-/// with a prefix is an error there, which its line shows in place of `errors`, and has its value all the
-/// same.
-fn assert_value(literal: &str, value: f64, errors: &[Code]) {
-    let (codes, exprs, pats) = lowered(literal);
-    let mut expected = errors.repeat(5);
+/// The `errors` of `literal` at each place it stands. A rate's number is a decimal one (`RateLit =
+/// decimal_lit "per" duration_lit`, in Unit literals), so one with a prefix is an error there, which its line
+/// shows in place of `errors`.
+fn in_each_place(literal: &str, errors: &[Code]) -> Vec<Code> {
+    let mut each = errors.repeat(5);
     if ["0x", "0b", "0o"].iter().any(|p| literal.starts_with(p)) {
         let of_the_rate = RATE * errors.len()..(RATE + 1) * errors.len();
-        expected.splice(of_the_rate, [Code::S141]);
+        each.splice(of_the_rate, [Code::S141]);
     }
-    assert_eq!(codes, expected, "{literal}");
+    each
+}
+
+/// Asserts that `literal` is `value` in each place it stands, with `errors` at each. One with a prefix has
+/// its value in a rate all the same.
+fn assert_value(literal: &str, value: f64, errors: &[Code]) {
+    let (codes, exprs, pats) = lowered(literal);
+    assert_eq!(codes, in_each_place(literal, errors), "{literal}");
     let expected = everywhere(
         NumberBits::from_f64(value),
         NumberBits::from_f64(-value),
@@ -135,7 +140,7 @@ fn a_refused_literal_that_stands_for_no_number_has_an_unknown_value_everywhere()
         ("0x", Code::S052),
     ] {
         let (codes, exprs, pats) = lowered(literal);
-        assert_eq!(codes, [code; 5], "{literal}");
+        assert_eq!(codes, in_each_place(literal, &[code]), "{literal}");
         let expected = everywhere(NumberBits::UNKNOWN, NumberBits::UNKNOWN, &exprs);
         assert_eq!((exprs, pats), expected, "{literal}");
     }

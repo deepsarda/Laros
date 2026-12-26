@@ -1,0 +1,115 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (57 bytes, trailing-lf) ===
+f(|v| v + 1)
+f(1, |a, b| { g(a, b) })
+f(|| save())
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..57
+  EXPR_STMT@0..12
+    CALL_EXPR@0..12
+      PATH_EXPR@0..1
+        NAME@0..1 "f"
+      ARG_LIST@1..12
+        L_PAREN@1..2 "("
+        ARG@2..11
+          LAMBDA_EXPR@2..11
+            PARAM_LIST@2..5
+              PIPE@2..3 "|"
+              PARAM@3..4
+                NAME_DEF@3..4
+                  NAME@3..4 "v"
+              PIPE@4..5 "|"
+            WHITESPACE@5..6 " "
+            BIN_EXPR@6..11
+              PATH_EXPR@6..7
+                NAME@6..7 "v"
+              WHITESPACE@7..8 " "
+              PLUS@8..9 "+"
+              WHITESPACE@9..10 " "
+              LITERAL_EXPR@10..11
+                NUMBER@10..11 "1"
+        R_PAREN@11..12 ")"
+  NEWLINE@12..13 "\n"
+  EXPR_STMT@13..37
+    CALL_EXPR@13..37
+      PATH_EXPR@13..14
+        NAME@13..14 "f"
+      ARG_LIST@14..37
+        L_PAREN@14..15 "("
+        ARG@15..16
+          LITERAL_EXPR@15..16
+            NUMBER@15..16 "1"
+        COMMA@16..17 ","
+        WHITESPACE@17..18 " "
+        ARG@18..36
+          LAMBDA_EXPR@18..36
+            PARAM_LIST@18..24
+              PIPE@18..19 "|"
+              PARAM@19..20
+                NAME_DEF@19..20
+                  NAME@19..20 "a"
+              COMMA@20..21 ","
+              WHITESPACE@21..22 " "
+              PARAM@22..23
+                NAME_DEF@22..23
+                  NAME@22..23 "b"
+              PIPE@23..24 "|"
+            WHITESPACE@24..25 " "
+            BLOCK@25..36
+              L_BRACE@25..26 "{"
+              WHITESPACE@26..27 " "
+              EXPR_STMT@27..34
+                CALL_EXPR@27..34
+                  PATH_EXPR@27..28
+                    NAME@27..28 "g"
+                  ARG_LIST@28..34
+                    L_PAREN@28..29 "("
+                    ARG@29..30
+                      PATH_EXPR@29..30
+                        NAME@29..30 "a"
+                    COMMA@30..31 ","
+                    WHITESPACE@31..32 " "
+                    ARG@32..33
+                      PATH_EXPR@32..33
+                        NAME@32..33 "b"
+                    R_PAREN@33..34 ")"
+              WHITESPACE@34..35 " "
+              R_BRACE@35..36 "}"
+        R_PAREN@36..37 ")"
+  NEWLINE@37..38 "\n"
+  EXPR_STMT@38..50
+    CALL_EXPR@38..50
+      PATH_EXPR@38..39
+        NAME@38..39 "f"
+      ARG_LIST@39..50
+        L_PAREN@39..40 "("
+        ARG@40..49
+          LAMBDA_EXPR@40..49
+            PARAM_LIST@40..42
+              PIPE_PIPE@40..42 "||"
+            WHITESPACE@42..43 " "
+            CALL_EXPR@43..49
+              PATH_EXPR@43..47
+                NAME@43..47 "save"
+              ARG_LIST@47..49
+                L_PAREN@47..48 "("
+                R_PAREN@48..49 ")"
+        R_PAREN@49..50 ")"
+  NEWLINE@50..51 "\n"
+  ASSIGN_STMT@51..56
+    PATH_EXPR@51..52
+      NAME@51..52 "y"
+    WHITESPACE@52..53 " "
+    EQ@53..54 "="
+    WHITESPACE@54..55 " "
+    LITERAL_EXPR@55..56
+      NUMBER@55..56 "2"
+  NEWLINE@56..57 "\n"
+=== DIAGNOSTICS ===
+before: |v|@2..5 "|v|"
+before: |v|@18..24 "|a, b|"
+before: ||@40..42 "||"

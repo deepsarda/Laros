@@ -1,0 +1,87 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (74 bytes, trailing-lf) ===
+x = async || ready
+x = move || ready
+x = a
+  || b
+move = move + 1
+move(a)
+=== OUTPUT ===
+SOURCE_FILE@0..74
+  ASSIGN_STMT@0..18
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    BIN_EXPR@4..18
+      PATH_EXPR@4..9
+        NAME@4..9 "async"
+      WHITESPACE@9..10 " "
+      PIPE_PIPE@10..12 "||"
+      WHITESPACE@12..13 " "
+      PATH_EXPR@13..18
+        NAME@13..18 "ready"
+  NEWLINE@18..19 "\n"
+  ASSIGN_STMT@19..36
+    PATH_EXPR@19..20
+      NAME@19..20 "x"
+    WHITESPACE@20..21 " "
+    EQ@21..22 "="
+    WHITESPACE@22..23 " "
+    BIN_EXPR@23..36
+      PATH_EXPR@23..27
+        NAME@23..27 "move"
+      WHITESPACE@27..28 " "
+      PIPE_PIPE@28..30 "||"
+      WHITESPACE@30..31 " "
+      PATH_EXPR@31..36
+        NAME@31..36 "ready"
+  NEWLINE@36..37 "\n"
+  ASSIGN_STMT@37..49
+    PATH_EXPR@37..38
+      NAME@37..38 "x"
+    WHITESPACE@38..39 " "
+    EQ@39..40 "="
+    WHITESPACE@40..41 " "
+    BIN_EXPR@41..49
+      PATH_EXPR@41..42
+        NAME@41..42 "a"
+      NEWLINE@42..43 "\n"
+      WHITESPACE@43..45 "  "
+      PIPE_PIPE@45..47 "||"
+      WHITESPACE@47..48 " "
+      PATH_EXPR@48..49
+        NAME@48..49 "b"
+  NEWLINE@49..50 "\n"
+  ASSIGN_STMT@50..65
+    PATH_EXPR@50..54
+      NAME@50..54 "move"
+    WHITESPACE@54..55 " "
+    EQ@55..56 "="
+    WHITESPACE@56..57 " "
+    BIN_EXPR@57..65
+      PATH_EXPR@57..61
+        NAME@57..61 "move"
+      WHITESPACE@61..62 " "
+      PLUS@62..63 "+"
+      WHITESPACE@63..64 " "
+      LITERAL_EXPR@64..65
+        NUMBER@64..65 "1"
+  NEWLINE@65..66 "\n"
+  EXPR_STMT@66..73
+    CALL_EXPR@66..73
+      PATH_EXPR@66..70
+        NAME@66..70 "move"
+      ARG_LIST@70..73
+        L_PAREN@70..71 "("
+        ARG@71..72
+          PATH_EXPR@71..72
+            NAME@71..72 "a"
+        R_PAREN@72..73 ")"
+  NEWLINE@73..74 "\n"
+=== DIAGNOSTICS ===
+(none)

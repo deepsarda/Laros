@@ -19,7 +19,6 @@ mod late_hole;
 mod marker;
 mod missing;
 mod misspelled;
-mod not_copied;
 mod partial;
 mod placeholder;
 mod progress;
@@ -39,7 +38,7 @@ use crate::lexer::{CommentEnds, Mode};
 use crate::parser::ahead::NestedStrings;
 use crate::parser::closes::OddCloses;
 use crate::parser::event::Event;
-use crate::parser::expr::{ElementEnds, OwnNames, ReadStep, SpareBraces};
+use crate::parser::expr::{ElementEnds, OwnNames, ReadStep};
 use crate::parser::foreign::RefusedTypes;
 use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
 use crate::parser::markup::{ClosedBrackets, CutBrackets, LateCloses, OpenElement, QuoteBelow};
@@ -61,7 +60,6 @@ use late_hole::LateHoles;
 pub(crate) use marker::{CompletedMarker, Marker};
 pub(crate) use missing::Missing;
 use misspelled::MisspelledWord;
-pub(super) use not_copied::NotCopied;
 pub(crate) use progress::Checkpoint;
 use progress::Consumed;
 pub(super) use reach::CodeFrom;
@@ -137,8 +135,6 @@ pub(crate) struct Parser<'a> {
     pub(super) own_names: OwnNames<'a>,
     /// How many constructs were open at each list of a `match`'s arms around the cursor.
     pub(super) arm_lists: Vec<usize>,
-    /// How many `}`s close nothing and weren't skipped, in the code whose `match`es asked.
-    pub(super) spare_braces: SpareBraces,
     /// Where the elements read ahead so far end.
     pub(super) element_ends: ElementEnds,
     /// Where the strings read ahead so far end that stand in others.
@@ -220,7 +216,6 @@ impl<'a> Parser<'a> {
             bracket_scans: BracketScans::default(),
             own_names: OwnNames::default(),
             arm_lists: Vec::new(),
-            spare_braces: SpareBraces::default(),
             element_ends: ElementEnds::default(),
             nested_strings: NestedStrings::default(),
             constant_scans: ConstantScans::default(),

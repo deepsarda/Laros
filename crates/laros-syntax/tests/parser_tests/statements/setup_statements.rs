@@ -67,7 +67,7 @@ not_a_setup_statement! {
 /// that joins two values are none there either: most likely a declaration starts with them.
 #[test]
 fn what_no_component_could_hold_either_is_to_be_removed_or_declared() {
-    for line in ["foo bar baz", "foo: bar", "number", ", foo", "|| foo"] {
+    for line in ["foo bar baz", "foo: bar", "number", ", foo"] {
         assert_one_error_above_a_record(line, |input| unfinished(input, line));
     }
 }

@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S032, S073, S104, S113, S114, S140, S150, S151, S152, S153, S172, S174, S198},
+    messages::{S032, S073, S104, S113, S114, S150, S151, S152, S153, S172, S174, S198},
 };
 
 use super::super::Entry::{Body, File};
@@ -58,11 +58,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             File,
             "store S«<TYPENAME>» { mut number n = 1 }\n",
-        ),
-        row(
-            S140 { types: "QUOTE" },
-            File,
-            "x = if (a) b\n  «<TYPENAME>»(c) else d\n",
         ),
         row(
             S150 {

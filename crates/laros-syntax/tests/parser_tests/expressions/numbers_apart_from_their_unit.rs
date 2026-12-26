@@ -10,17 +10,7 @@ use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 /// What `apart`, a number and its unit in `input`, is reported as.
 fn apart_from_its_unit(input: &str, apart: &str) -> Diag {
     let joined: String = apart.split_whitespace().collect();
-    // A message quotes a run of blanks as one space.
-    let quoted = apart.split_whitespace().collect::<Vec<_>>().join(" ");
-    diag(
-        S171 {
-            found: &quoted,
-            right: &joined,
-        },
-        at(input, apart, 0),
-        apart,
-    )
-    .safe(&joined)
+    diag(S171 { right: &joined }, at(input, apart, 0), apart).safe(&joined)
 }
 
 #[test]

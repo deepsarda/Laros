@@ -68,4 +68,3 @@ SOURCE_FILE@0..47
   NEWLINE@46..47 "\n"
 === DIAGNOSTICS ===
 S140@20..28 "<number>"
-    types: <number>

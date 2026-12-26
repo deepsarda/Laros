@@ -32,7 +32,7 @@ fn assert_quoted(entry: Entry, input: &str, expected: Diag, quote: &str) {
 /// The one error of a statement that assigns to `target`, which can't be assigned to: its place is all of
 /// `target`.
 fn not_assignable(input: &str, target: &str) -> Diag {
-    diag(S154 { found: target }, at(input, target, 0), target)
+    diag(S154 {}, at(input, target, 0), target)
 }
 
 #[track_caller]

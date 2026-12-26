@@ -112,19 +112,6 @@ macro_rules! syntax_notes {
             /// `089`, `00.5` or `007m`, which no octal number is.
             WriteTheNumber => "Write `«0»`.",
 
-            // What's wrong with a rate, and what to write for it (`S141`).
-
-            /// `0x5 per 1m`: `«0»` is its number.
-            ARateCountsInDecimal => "`«0»` isn't a decimal number, and a rate counts in one",
-            /// Its number in decimal, and its duration.
-            WriteTheRate => "Write the rate as `«0» per «1»`.",
-            /// `5 per minute`, or `5 per 1`.
-            NoRateWithoutDuration => "`«0»` isn't a rate: a duration follows its `per`",
-            /// `5 per minute`: the rate in Laros.
-            WriteTheWholeRate => "Write `«0»`.",
-            /// `5 per 1`: a rate as it may be meant.
-            GiveTheDurationAUnit => "Write the duration with its unit, like `«0»`.",
-
             // What stands in place of a declaration as another language writes it (`S156`).
 
             /// `«0»`, what Laros has for it, and an example, `«1»`.

@@ -37,7 +37,7 @@ fn the_tree_of_signs_between_two_values() {
         Entry::Body,
         &[
             (Between, "=!", "if (a «=!» b) { f() }"),
-            (Between, "=!", "x = a && b «=!» c || d"),
+            (Between, "=!", "if (a && b «=!» c || d) { f() }"),
             (Between, "===", "x = a «===» b + 1"),
             (Between, "!==", "x = a «!==» null && b"),
             (Between, "**", "x = a «**» b * 2"),
@@ -48,6 +48,11 @@ fn the_tree_of_signs_between_two_values() {
             (Between, "<<", "x = a «<<» 1"),
             (Between, ">>", "x = a «>>» b + 1"),
             (Between, ">>>", "x = a «>>>» 1"),
+            (Between, "..", "x = [n«..»m]"),
+            (Between, "..", "x = n + 1 «..» m - 1"),
+            (Between, "..=", "x = n«..=»m"),
+            (Between, "..", "x = names[n«..»m]"),
+            (Between, "..", "n«..»m"),
         ],
     );
 }

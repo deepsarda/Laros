@@ -3,9 +3,13 @@
 //! specification → Grammar notation, its four errors). The error stands right behind the operator,
 //! whatever follows it.
 
-use laros_diagnostics::{NoteId, messages::S065};
+use std::slice;
+
+use laros_diagnostics::{NoteId, messages::S065, words::Place::Between};
 use laros_syntax::SyntaxKind;
 
+use super::operators_of_other_languages_in_every_place::row;
+use crate::recovery::mistakes;
 use crate::{Diag, Entry, check, diag};
 
 /// Every operator between two values (Language specification → Expressions → Precedence, levels 3
@@ -58,4 +62,19 @@ fn every_operator_with_no_value_after_it_is_one_error_that_names_it() {
         }
     }
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// Two errors at one place, and only the first one on a line is shown: the row's own.
+#[test]
+fn an_operator_of_another_language_with_no_value_after_it_has_the_error_of_its_row_first() {
+    for operator in ["..", "..=", "in", "not in"] {
+        let input = format!("x = f(a {operator})\ny = 2\n");
+        let start = "x = f(a ".len();
+        let own = row(Between, operator, start, operator);
+        let end = start + operator.len();
+        let missing = no_value(end, operator).not_safe_over(start - 1..end, "");
+        let checked = check(Entry::Body, &input);
+        assert_eq!(checked.diags, slice::from_ref(&own), "{input:?}");
+        assert_eq!(mistakes(&checked), [own, missing], "{input:?}");
+    }
 }

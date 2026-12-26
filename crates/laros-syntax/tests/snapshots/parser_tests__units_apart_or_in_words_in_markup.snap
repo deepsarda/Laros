@@ -59,14 +59,11 @@ SOURCE_FILE@0..72
   MARKUP_TEXT@71..72 "\n"
 === DIAGNOSTICS ===
 S171@11..20 "5 seconds"
-    found: 5 seconds
     right: 5s
     safe: "5s"
 S171@33..37 "30 s"
-    found: 30 s
     right: 30s
     safe: "30s"
 S171@60..66 "2 days"
-    found: 2 days
     right: 2d
     safe: "2d"

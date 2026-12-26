@@ -2,9 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{
-        S008, S010, S011, S012, S013, S048, S049, S051, S053, S054, S119, S141, S171, S183,
-    },
+    messages::{S008, S010, S011, S012, S013, S048, S049, S051, S053, S054, S119, S171, S183},
 };
 
 use super::super::Entry::File;
@@ -96,23 +94,7 @@ pub(super) fn rows() -> Vec<Row> {
             File,
             "tokens { space { gap: «4 NAME» } }\n",
         ),
-        row(
-            S141 {
-                what: NoteId::ARateCountsInDecimal.with(["QUOTE"]),
-                fix: NoteId::WriteTheRate.with(["…", "1m"]),
-            },
-            File,
-            "Rate r = «0xDIGITS» per 1m\n",
-        ),
-        row(
-            S171 {
-                found: "QUOTE",
-                right: "DIGITSs",
-            },
-            File,
-            "x = f(«DIGITS s»)\n",
-        )
-        .safe("DIGITSs"),
+        row(S171 { right: "DIGITSs" }, File, "x = f(«DIGITS s»)\n").safe("DIGITSs"),
         row(S183::Address {}, File, "x = «https://example.com/NAME»\n")
             .safe("\"https://example.com/NAME\""),
         row(

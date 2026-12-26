@@ -238,7 +238,7 @@ fn assert_code_is_right(rows: &[&[Row]], sentences: &[String]) {
 /// them), and the first one behind them in the catalogue. The parser puts its messages together from
 /// them. A name that's found nowhere has a row in the table of words, and `word_errors` tries out the
 /// code of each.
-const OF_THE_TABLES: (NoteId, NoteId) = (NoteId::UseListOrSet, NoteId::Quoted);
+const OF_THE_TABLES: (NoteId, NoteId) = (NoteId::UseTime, NoteId::Quoted);
 
 #[test]
 fn every_note_for_a_name_of_another_language_writes_code_that_is_right() {

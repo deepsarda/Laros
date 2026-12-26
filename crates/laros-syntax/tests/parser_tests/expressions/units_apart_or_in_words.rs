@@ -56,18 +56,9 @@ const SIZES_AND_PERCENTAGES_IN_WORDS: [(&str, &str); 6] = [
     ("40 percent", "40pct"),
 ];
 
-/// The error over `written`, which starts at `start`, and is `right` in Laros.
 /// The error at the number and its unit, as `written`, whose safe edit is the literal `right`.
 fn apart(start: usize, written: &str, right: &str) -> Diag {
-    diag(
-        S171 {
-            found: written,
-            right,
-        },
-        start..start + written.len(),
-        written,
-    )
-    .safe(right)
+    diag(S171 { right }, start..start + written.len(), written).safe(right)
 }
 
 /// Asserts that each of `slips` is its one error in each of `places`, which writes its literal.

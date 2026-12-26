@@ -480,6 +480,7 @@ S140: Types in `< >` can only follow the name of a function or of a type
     - Take them out, or put them right behind the name, for example: `json.parse<Todo>(text)`.
 S141: Laros can't read this rate
     - Write a number, the word `per` and a length of time, for example: `10 per 1m`. For a single minute it's still `1m`, not `m`.
+      laros fix writes the `1`
 S143: A case of a `match` has to be a fixed text, so you can't insert a value into it
     - To compare with a text that has a value in it, use an `if`, for example: `if (name == fullName) { … }`.
     - To write the braces as text, put a `\` in front of each: `\{` and `\}`.
@@ -489,6 +490,7 @@ S144: This `«wrong»` can't close a `«open»`
     - If the `«wrong»` is right, add the `«other»` that it should close.
 S145: There should be an arrow after the parentheses
     - Write `=>` between them and what comes out, for example: `(number price) => price * 2`.
+      laros fix writes `=>`
 S147.several-things: A case without braces holds only one thing
     - Put everything that belongs to it in braces, for example: `Free => { log.info("free"); 0 }`.
 S147.return: A `return` in a case needs braces
@@ -636,9 +638,6 @@ S191.closing-brace: This brace would show up on your page
 S191.whole-value: Between the quotes of an attribute, a value needs an `@` in front of its braces
     - To use a value, write it without the quotes, and with an `@`: `@{«name»}`.
     - To keep the braces as text, put a `\` in front of each: `\{` and `\}`.
-S191.two-pairs: `«value»` only needs one pair of braces
-    - To insert the value, write it without the inner braces: `@{«value»}`.
-    - To show braces around the value, put a `\` in front of each: `\{@{«value»}\}`.
 S192: This `«word»` would show up on your page as text
     - If it's code, put an `@` in front: `@«word»`.
     - If it's part of your text, put a `\` in front of each brace: `\{` and `\}`.
@@ -701,6 +700,13 @@ S200.list-as-a-case: A `match` can't look inside a list
     - To see if it's empty, use an `if`, for example: `if (names.isEmpty) { … }`.
     - To see how long it is, look at the length, for example: `match (names.length) { 0 => "none"; 1 => "one"; _ => "many" }`.
     - To use its first item, write it behind a dot, for example: `names.first`. For an empty list that's `null`.
+S201.field-without-a-value: Each field needs its name, a `:` and its value, even when the variable has the same name
+    - Write `«name»: «name»`.
+      laros fix writes `:` and the name once more, for each of them
+S201.name-alone-in-a-map: Braces without a type in front make a map, and each entry of a map needs a key, a `:` and a value
+    - To make a record, write its type in front, and a value for each field, for example: `Todo { title: title }`.
+    - To make a map, write the key in quotes, for example: `{ "«name»": «name» }`.
+    - To give a function values with names, leave the braces out, for example: `log.info("saved", «name»: «name»)`.
 S203: A case can't have an `if` in front of its arrow
     - Put the `if` behind the arrow, for example: `number n => if (n > 1) "many" else "one"`. The `else` covers everything else for this case, since no other case gets a turn after it.
 S204.equals-sign: A `union` has a `=` after its name, and a `|` between its cases

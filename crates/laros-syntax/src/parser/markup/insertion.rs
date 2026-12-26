@@ -10,7 +10,7 @@ use crate::lexer::{
 };
 use crate::parser::ahead::code_at;
 use crate::parser::closes::continues_value;
-use crate::parser::{ClosingTags, HoleEnd, Nest, Parser, expr, stmt};
+use crate::parser::{ClosingTags, HoleEnd, Nest, Parser, stmt};
 
 use super::next_attribute::{attributes_at, name_at_end};
 
@@ -68,7 +68,7 @@ pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd
         } else {
             ClosingTags::OrMisspelt
         };
-        let parse_code = |p: &mut Parser<'_>| parse_insertion_code(p, place, ends_code);
+        let parse_code = |p: &mut Parser<'_>| parse_insertion_code(p, ends_code);
         let end = if left_open {
             let code = p.start();
             let end = if let CodeEnd::TagGoesOn(at) = code_end {
@@ -130,23 +130,11 @@ pub(super) fn parse_insertion(p: &mut Parser<'_>, place: InsertionIn) -> HoleEnd
 
 /// The code of an `@{ }` and its `}`, from after the `@{`: zero or more statements, then a final
 /// value. `closing_tags` end it.
-fn parse_insertion_code(
-    p: &mut Parser<'_>,
-    place: InsertionIn,
-    closing_tags: ClosingTags,
-) -> HoleEnd {
+fn parse_insertion_code(p: &mut Parser<'_>, closing_tags: ClosingTags) -> HoleEnd {
     p.switch_mode(Mode::Code);
     let ctx = p.ctx().insertion(closing_tags);
     p.with_ctx(ctx, |p| {
-        let list = |p: &mut Parser<'_>| {
-            stmt::parse_stmt_list(p, SyntaxKind::R_BRACE, stmt::StmtList::Insertion);
-        };
-        // Only an attribute's whole value can be a map.
-        if place == InsertionIn::Tag {
-            list(p);
-        } else {
-            expr::without_inner_braces(p, list);
-        }
+        stmt::parse_stmt_list(p, SyntaxKind::R_BRACE, stmt::StmtList::Insertion);
         if p.eat(SyntaxKind::R_BRACE) {
             HoleEnd::Closed
         } else if p.at_hole_end() {

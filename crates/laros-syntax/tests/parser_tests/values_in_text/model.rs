@@ -1,6 +1,6 @@
 //! What somebody reads in a text that inserts values, worked out from the two rules alone: `@{name}` inserts
 //! a value, and a `\` in front of `@`, `{` or `}` writes the sign itself. A second pair of braces around the
-//! name is a mistake. Nothing here comes from the compiler, so where the two disagree, one of them is wrong.
+//! name makes a map, which lacks a value. Nothing here comes from the compiler, so where the two disagree, one of them is wrong.
 
 use std::collections::BTreeSet;
 
@@ -72,7 +72,9 @@ pub(super) fn read(kind: Kind, text: &str) -> Result<Vec<Shown>, Mistake> {
         }
         if rest.starts_with("@{") {
             if is_name_in_two_pairs(&rest[1..]) {
-                return Err(Mistake::Of(Code::S191, at + "@{".len()));
+                let inside = rest["@{{".len()..].trim_start_matches(' ');
+                let name = text.len() - inside.len();
+                return Err(Mistake::Of(Code::S201, name));
             }
             let (name, len) = name_in_a_pair(&rest[1..]).ok_or(Mistake::InCode(at))?;
             shown.push(Shown::Value(name.to_owned()));

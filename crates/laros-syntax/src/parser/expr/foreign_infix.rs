@@ -1,5 +1,5 @@
-//! Operators of other languages between two values: words like `and`, `in` and `as`, signs like `<>`
-//! and `?:`, and JavaScript's shifts and `|` (Language specification → Lexical structure → Operators
+//! Operators of other languages between two values: words like `and`, `in` and `as`, signs like `<>`,
+//! `?:` and `..`, and JavaScript's shifts and `|` (Language specification → Lexical structure → Operators
 //! and punctuation).
 //!
 //! [`foreign_infix_at`] is the one place that tells whether one stands after a value. The operators,
@@ -9,7 +9,6 @@
 use laros_diagnostics::{Arg, NoteId, words::Place};
 
 use crate::SyntaxKind;
-use crate::parser::expr::operators::leave_out_operation;
 use crate::parser::expr::pratt::{ReadExpr, binary, parse_right_side};
 use crate::parser::expr::{at_line_without_type, atoms, operators};
 use crate::parser::foreign::laros_name_of;
@@ -28,6 +27,8 @@ pub(super) enum ForeignInfix {
     Membership { negated: bool },
     /// `<<`, `>>`, `>>>` or `|`, of so many tokens.
     Bitwise(usize),
+    /// `..` or `..=`, of so many tokens.
+    Range(usize),
 }
 
 impl ForeignInfix {
@@ -35,7 +36,7 @@ impl ForeignInfix {
     pub(super) const fn counterpart(self) -> Option<SyntaxKind> {
         match self {
             Self::Word(kind) | Self::Sign(kind) => Some(kind),
-            Self::OfType | Self::Membership { .. } | Self::Bitwise(_) => None,
+            Self::OfType | Self::Membership { .. } | Self::Bitwise(_) | Self::Range(_) => None,
         }
     }
 
@@ -43,7 +44,7 @@ impl ForeignInfix {
     pub(super) const fn binding_power(self) -> u8 {
         match self {
             Self::Bitwise(1) => 6,
-            Self::Bitwise(_) => 12,
+            Self::Bitwise(_) | Self::Range(_) => 12,
             _ => 11,
         }
     }
@@ -60,6 +61,10 @@ pub(super) fn foreign_infix_at(p: &mut Parser<'_>) -> Option<ForeignInfix> {
             Some(ForeignInfix::Bitwise(if is_unsigned { 3 } else { 2 }))
         }
         SyntaxKind::PIPE => Some(ForeignInfix::Bitwise(1)),
+        SyntaxKind::DOT if touches(p, 1, SyntaxKind::DOT) => {
+            let has_end = touches(p, 2, SyntaxKind::EQ);
+            Some(ForeignInfix::Range(if has_end { 3 } else { 2 }))
+        }
         SyntaxKind::QUESTION if at_elvis(p) => {
             Some(ForeignInfix::Sign(SyntaxKind::QUESTION_QUESTION))
         }
@@ -228,6 +233,8 @@ pub(super) fn parse_unlike(p: &mut Parser<'_>, left: ReadExpr, op: ForeignInfix)
         ForeignInfix::Membership { negated } => {
             parse_membership(p, left, negated, 1 + usize::from(negated))
         }
+        ForeignInfix::Range(2) => parse_unknown(p, left, op, "..", 2),
+        ForeignInfix::Range(signs) => parse_unknown(p, left, op, "..=", signs),
         _ => parse_bitwise(p, left, op),
     }
 }
@@ -246,27 +253,38 @@ fn parse_type_after_value(p: &mut Parser<'_>, left: ReadExpr) -> ReadExpr {
     ReadExpr::operand(whole.complete(p, SyntaxKind::ERROR))
 }
 
-/// `a in b` or `a not in b`, whose operator is that many `words`: a `BIN_EXPR` with the words in an error
-/// node, so both sides are known and what they give isn't.
+/// `a in b` or `a not in b`, whose operator is that many `words`.
 pub(super) fn parse_membership(
     p: &mut Parser<'_>,
     left: ReadExpr,
     negated: bool,
     words: usize,
 ) -> ReadExpr {
-    let test = left.whole.precede(p);
+    let word = if negated { "not in" } else { "in" };
+    parse_unknown(p, left, ForeignInfix::Membership { negated }, word, words)
+}
+
+/// `op` at the cursor, `written` in the table of words and that many `tokens` long, with its right side: a
+/// `BIN_EXPR` with the operator in an error node, so both sides are known and what they give isn't.
+fn parse_unknown(
+    p: &mut Parser<'_>,
+    left: ReadExpr,
+    op: ForeignInfix,
+    written: &str,
+    tokens: usize,
+) -> ReadExpr {
+    let whole = left.whole.precede(p);
     let before = p.checkpoint();
     let operator = p.start();
-    for _ in 0..words {
+    for _ in 0..tokens {
         p.bump();
     }
     operator.complete(p, SyntaxKind::ERROR);
     if let Some(at) = p.span_since(before) {
-        p.error_of_word(if negated { "not in" } else { "in" }, Place::Between, at);
+        p.error_of_word(written, Place::Between, at);
     }
-    let bp = ForeignInfix::Membership { negated }.binding_power();
-    let right = parse_right_side(p, "in", bp);
-    binary(test.complete(p, SyntaxKind::BIN_EXPR), right, None)
+    let right = parse_right_side(p, written, op.binding_power());
+    binary(whole.complete(p, SyntaxKind::BIN_EXPR), right, None)
 }
 
 /// `a << b` or `a | b`, a function of `math` in Laros. Its own tokens aren't the lexer's to tell, so it's
@@ -286,6 +304,5 @@ fn parse_bitwise(p: &mut Parser<'_>, left: ReadExpr, infix: ForeignInfix) -> Rea
     }
     let right = parse_right_side(p, "operator", infix.binding_power());
     let whole = whole.complete(p, SyntaxKind::BIN_EXPR);
-    leave_out_operation(p, whole);
     binary(whole, right, None)
 }

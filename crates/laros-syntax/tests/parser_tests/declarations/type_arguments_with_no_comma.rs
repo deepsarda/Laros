@@ -7,7 +7,7 @@ use crate::{Entry, diag, place_behind};
 use laros_diagnostics::messages::S020;
 
 /// Where a type stands.
-const PLACES: [(Entry, &str); 10] = [
+const PLACES: [(Entry, &str); 9] = [
     (Entry::File, "§ a = {}\nrecord R { string s }\n"),
     (Entry::File, "record R { § a; string s }\n"),
     (Entry::File, "function void f(§ a, number n) { g(a) }\n"),
@@ -22,7 +22,6 @@ const PLACES: [(Entry, &str); 10] = [
     ),
     (Entry::Body, "§ a = {}\ny = 2\n"),
     (Entry::Body, "g()\nmut § a = {}\ny = 2\n"),
-    (Entry::Body, "f((§ a) => g(a))\ny = 2\n"),
     (Entry::Body, "f((number n, § a) => g(a))\ny = 2\n"),
 ];
 

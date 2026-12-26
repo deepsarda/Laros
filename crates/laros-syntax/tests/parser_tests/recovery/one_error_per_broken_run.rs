@@ -130,17 +130,13 @@ fn a_run_of_operators_after_an_operator_is_one_error_behind_it() {
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
 }
 
-/// `x.` followed by more dots: the member name is missing behind the first `.`, and the dots and the
-/// name after them are one run.
+/// `a.` followed by a dot apart from it: the member name is missing behind the first `.`, and the second and the
+/// name after it are one run. With no blank between them, `..` is a range of another language.
 #[test]
-fn a_run_of_dots_after_a_member_dot_is_one_error() {
-    for (name, input) in [
-        ("two_dots_before_a_members_name", "x = a..b\ny = 2\n"),
-        ("dots_and_blanks_before_a_members_name", "x.. .. ..z\n"),
-    ] {
-        let checked = assert_tree(name, Entry::Body, input);
-        assert_eq!(checked.count(SyntaxKind::ERROR), 1, "{input:?}");
-    }
+fn a_dot_after_a_member_dot_is_one_error() {
+    let input = "x = a. .b\ny = 2\n";
+    let checked = assert_tree("two_dots_before_a_members_name", Entry::Body, input);
+    assert_eq!(checked.count(SyntaxKind::ERROR), 1);
 }
 
 /// The dot that ends a line and the one that starts the next are one too many, so the name is missing at
@@ -148,7 +144,7 @@ fn a_run_of_dots_after_a_member_dot_is_one_error() {
 /// statement.
 #[test]
 fn a_dot_too_many_at_a_lines_end_is_one_error_and_the_lines_below_stay() {
-    for input in ["x = a.b.\n  .c()\n  .d()\ny = 2\n", "x = a.b..\ny = 2\n"] {
+    for input in ["x = a.b.\n  .c()\n  .d()\ny = 2\n", "x = a.b. .\ny = 2\n"] {
         let end = "x = a.b.".len();
         let expected = [diag(
             S020::AfterADot {

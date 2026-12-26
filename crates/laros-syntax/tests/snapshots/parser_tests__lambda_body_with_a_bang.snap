@@ -35,6 +35,4 @@ SOURCE_FILE@0..16
   NEWLINE@15..16 "\n"
 === DIAGNOSTICS ===
 S145@7..8 "!"
-    found: !
-    parameters: ()
-    body: !a
+    safe: "=> " over 7..7

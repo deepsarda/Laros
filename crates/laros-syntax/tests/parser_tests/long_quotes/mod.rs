@@ -146,7 +146,8 @@ fn assert_rows(rows: &[Row]) {
 }
 
 /// `text` with each word in capitals written out: a name, a type's name, a type and a call that
-/// nest, and a number, each longer than a quote can be.
+/// nest, and a number, each longer than a quote can be. `NAMETWICE` is a name that a fix line has twice in one
+/// piece, which it still shows whole.
 fn written_out(text: &str) -> String {
     written_out_times(text, 1)
 }
@@ -154,7 +155,9 @@ fn written_out(text: &str) -> String {
 /// The same, each `times` as long.
 fn written_out_times(text: &str, times: usize) -> String {
     let long = "Long".repeat(36 * times);
+    let shorter = "Long".repeat(25 * times);
     text.replace("TYPENAME", &format!("Very{long}Type"))
+        .replace("NAMETWICE", &format!("very{shorter}Name"))
         .replace("NAME", &format!("very{long}Name"))
         .replace("TYPE", &nested("List<", 30 * times, "string", ">"))
         .replace("CALLS", &nested("f(", 60 * times, "1", ")"))

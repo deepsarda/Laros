@@ -337,11 +337,7 @@ fn a_word_left_over_on_a_line_isnt_looked_up() {
         ),
         &[
             second(),
-            error(S171 {
-                found: "30 s",
-                right: "30s",
-            })
-            .rewritten_as("30s"),
+            error(S171 { right: "30s" }).rewritten_as("30s"),
             second(),
             unknown("s", None),
         ],

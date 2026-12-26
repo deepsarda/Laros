@@ -200,11 +200,7 @@ fn type_arguments_below_an_ifs_value_are_one_error() {
     assert_errors(
         Entry::Body,
         input,
-        &[diag(
-            S140 { types: "<Todo>" },
-            at(input, "<Todo>", 0),
-            "<Todo>",
-        )],
+        &[diag(S140 {}, at(input, "<Todo>", 0), "<Todo>")],
     );
 }
 

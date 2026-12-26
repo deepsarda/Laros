@@ -11,7 +11,7 @@
 
 use laros_diagnostics::{
     Code, NoteId,
-    messages::{S020, S094, S147, S191},
+    messages::{S020, S094, S147},
 };
 
 use crate::around::assert_none;
@@ -232,28 +232,20 @@ fn a_loop_or_a_block_that_is_no_value_is_one_error_with_something_behind_it_too(
     assert_none(&wrong, all);
 }
 
-/// In a text's `@{ }`, the braces around a call are ones too many, as in Vue's `{{ b() }}`. With something
-/// behind them they're read as a map, as they are everywhere else.
+/// Braces in a text's `@{ }` make a map, as they do everywhere else, so a call in them is a key without its value.
 #[test]
-fn a_call_in_braces_in_a_text_is_read_as_a_map_only_with_something_behind_it() {
-    let alone = diag(
-        S191::TwoPairs { value: "b()" },
-        "<p>@{".len().."<p>@{{ b() }".len(),
-        BLOCK,
-    )
-    .not_safe("b()");
-    let input = format!("<p>@{{{BLOCK}}}</p>");
-    assert_eq!(check(Entry::Content, &input).diags, [alone]);
-    for (behind, _) in BEHIND {
-        let as_a_map = diag(
+fn a_call_in_braces_in_a_text_is_a_key_without_its_value() {
+    for behind in ["", ".b()", "[0]"] {
+        let end = "<p>@{{ b()".len();
+        let input = format!("<p>@{{{BLOCK}{behind}}}</p>");
+        let expected = diag(
             S020::Colon {
                 place: NoteId::Here,
             },
-            "<p>@{{ b()".len().."<p>@{{ b()".len(),
+            end..end,
             "",
         );
-        let input = format!("<p>@{{{BLOCK}{behind}}}</p>");
-        assert_eq!(check(Entry::Content, &input).diags, [as_a_map], "{input:?}");
+        assert_eq!(check(Entry::Content, &input).diags, [expected], "{input:?}");
     }
 }
 

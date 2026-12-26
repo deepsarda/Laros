@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S061, S065, S147, S148, S180},
+    messages::{S020, S021, S061, S065, S147, S180},
 };
 use laros_syntax::SyntaxKind;
 
@@ -79,27 +79,6 @@ fn a_comma_and_an_arm_with_no_arrow_are_one_error_over_what_is_left() {
     )];
     let name = "comma_and_an_arm_with_no_arrow";
     assert_arms(name, Entry::Body, input, 1, &expected);
-}
-
-/// "An extra one is skipped, and the text after it is read as if it weren't there" (Recovery, rule
-/// 2), so the arms below it are the `match`'s.
-#[test]
-fn a_brace_too_many_after_an_arm_is_one_error_and_the_next_arm_stays() {
-    let input = "match (s) {\n  A => a() }\n  _ => { b() }\n}\ny = 2\n";
-    let expected =
-        [diag(S148 { close: "}" }, at(input, "}", 0), "}").safe_over(at(input, " }", 0), "")];
-    assert_arms(
-        "brace_too_many_after_an_arm",
-        Entry::Body,
-        input,
-        2,
-        &expected,
-    );
-
-    // The `{` it was meant to close is what's missing, after the `=>`.
-    let input = "x = match (s) {\n  \"a\" =>\n    c()\n  }\n  \"d\" => 2\n}\ny = 2\n";
-    let expected = [diag(S148 { close: "}" }, at(input, "}", 0), "}").safe("")];
-    assert_arms("arm_without_its_brace", Entry::Body, input, 2, &expected);
 }
 
 /// An arm holds one value, markup or a block, so a statement goes in braces.

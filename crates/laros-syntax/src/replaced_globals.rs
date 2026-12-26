@@ -17,9 +17,8 @@ pub enum Replacement {
 
 use Replacement::{Nothing, Use};
 
-/// Every replaced global, sorted by name (byte order).
+/// Every replaced global that stands for no type of Laros's, sorted by name (byte order).
 const REPLACED_JS_GLOBALS: &[(&str, Replacement)] = &[
-    ("Array", Use(NoteId::UseListOrSet)),
     ("BigInt", Nothing),
     ("Date", Use(NoteId::UseTime)),
     ("Error", Use(NoteId::UseResult)),
@@ -27,16 +26,12 @@ const REPLACED_JS_GLOBALS: &[(&str, Replacement)] = &[
     ("Intl", Use(NoteId::UseFormat)),
     ("JSON", Use(NoteId::UseJson)),
     ("Math", Use(NoteId::UseMath)),
-    ("Number", Use(NoteId::UseNumberAndMath)),
-    ("Object", Use(NoteId::UseMapOrWith)),
     ("Promise", Use(NoteId::UseAsync)),
     ("Proxy", Nothing),
     ("Reflect", Nothing),
-    ("RegExp", Use(NoteId::UseRegex)),
     ("Symbol", Nothing),
     ("TextDecoder", Use(NoteId::UseStringFrom)),
     ("TextEncoder", Use(NoteId::UseBytesFrom)),
-    ("URL", Use(NoteId::UseUrl)),
     ("URLSearchParams", Use(NoteId::UseUrlQuery)),
     ("WeakMap", Nothing),
     ("WeakRef", Nothing),

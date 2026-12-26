@@ -9,43 +9,19 @@ use laros_diagnostics::messages::S155;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The error over `target`, at its `nth` place, whose last `?.` stands after `owner`.
-fn through(input: &str, target: &str, nth: usize, owner: &str) -> Diag {
-    through_at(at(input, target, nth).start, target, owner)
+/// The error over `target`, which starts at `start`.
+fn through(start: usize, target: &str) -> Diag {
+    diag(S155 {}, start..start + target.len(), target)
 }
 
-fn through_at(start: usize, target: &str, owner: &str) -> Diag {
-    diag(
-        S155 {
-            found: target,
-            before: owner,
-            tested: owner,
-        },
-        start..start + target.len(),
-        target,
-    )
-}
-
-/// Each target, what's before its last `?.`, and the target with a `.` there.
-const TARGETS: [(&str, &str, &str); 14] = [
-    ("a?.b", "a", "a.b"),
-    ("a?.b.c", "a", "a.b.c"),
-    ("a.b?.c", "a.b", "a.b.c"),
-    ("a?.b[0]", "a", "a.b[0]"),
-    ("a[0]?.b", "a[0]", "a[0].b"),
-    ("a[b]?.c[0].d", "a[b]", "a[b].c[0].d"),
-    ("a[b?.c]?.d", "a[b?.c]", "a[b?.c].d"),
-    ("a?.b[c?.d]", "a", "a.b[c?.d]"),
-    ("a?.b[\"c\"]", "a", "a.b[\"c\"]"),
-    (
-        "chart.data.datasets.first?.data",
-        "chart.data.datasets.first",
-        "chart.data.datasets.first.data",
-    ),
-    ("f()?.b", "f()", "a.b"),
-    ("a.b(1)?.c", "a.b(1)", "a.b.c"),
-    ("a?.b?.c", "a?.b", "a.b.c"),
-    ("a?.b?.c.d", "a?.b", "a.b.c.d"),
+/// Targets, and each with a `.` for its `?.`.
+const TARGETS: [(&str, &str); 6] = [
+    ("a?.b", "a.b"),
+    ("a.b?.c", "a.b.c"),
+    ("a?.b[0]", "a.b[0]"),
+    ("a[b?.c]?.d", "a[b?.c].d"),
+    ("f()?.b", "a.b"),
+    ("a?.b?.c", "a.b.c"),
 ];
 
 /// Where an assignment may stand, with its target in the `§`.
@@ -79,10 +55,10 @@ const PLACES: [(Entry, &str); 14] = [
 fn a_target_through_a_question_dot_is_one_error_wherever_an_assignment_goes() {
     let (mut wrong, mut all) = (Vec::new(), 0);
     for (entry, text) in PLACES {
-        for (target, owner, right) in TARGETS {
+        for (target, right) in TARGETS {
             all += 1;
             wrong.extend(differs((entry, text), target, right, |start| {
-                through_at(start, target, owner)
+                through(start, target)
             }));
         }
     }
@@ -100,25 +76,18 @@ fn the_trees_of_targets_through_a_question_dot() {
         "a <!-- one -->\n",
         "  ?.b = x\n",
     );
+    let error = |target: &str| through(at(input, target, 0).start, target);
     assert_parse(
         "assignments_through_a_question_dot",
         Entry::Body,
         input,
         &[
-            through(input, "a?.b", 0, "a"),
-            through(input, "a?.b.c", 0, "a"),
-            through(input, "a.b?.c", 0, "a.b"),
-            through(input, "a?.b[0]", 0, "a"),
-            through(input, "a?.b?.c", 0, "a?.b"),
-            diag(
-                S155 {
-                    found: "a ?.b",
-                    before: "a",
-                    tested: "a",
-                },
-                at(input, "a <!-- one -->\n  ?.b", 0),
-                "a <!-- one -->\n  ?.b",
-            ),
+            error("a?.b"),
+            error("a?.b.c"),
+            error("a.b?.c"),
+            error("a?.b[0]"),
+            error("a?.b?.c"),
+            error("a <!-- one -->\n  ?.b"),
         ],
     );
 }

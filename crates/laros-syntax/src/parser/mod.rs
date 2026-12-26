@@ -52,7 +52,6 @@ pub(crate) use cursor::{
     quoted, token,
 };
 pub use decls::runs_on_a_server;
-pub(crate) use expr::{LEFT_OUT, value_in_laros};
 pub use foreign::{TypeInLaros, foreign_type, type_in_laros};
 pub(crate) use markup::{CATCH_NAMES, is_boundary};
 pub(crate) use nesting::{HeaderEnd, Nest};

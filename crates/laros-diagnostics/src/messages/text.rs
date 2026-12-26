@@ -221,10 +221,10 @@ messages! {
         help: ["Put them around it, for example: `url(\"/my file.png\")`."],
     }
     S141 {
-        holes: [what, fix],
-        unsaid: "«what» «fix»",
+        holes: [],
         text: "Laros can't read this rate",
         help: ["Write a number, the word `per` and a length of time, for example: `10 per 1m`. For a single minute it's still `1m`, not `m`."],
+        quick_fix: 0 => "writes the `1`",
     }
     S143 {
         holes: [],
@@ -252,8 +252,7 @@ messages! {
         }
     }
     S171 {
-        holes: [found, right],
-        unsaid: "«found»",
+        holes: [right],
         text: "A unit comes right after its number, without a space",
         help: ["Write `«right»`."],
     }

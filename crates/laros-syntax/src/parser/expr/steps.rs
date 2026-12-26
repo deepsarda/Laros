@@ -6,7 +6,6 @@
 use laros_base::TextRange;
 use laros_diagnostics::Code;
 
-use crate::SyntaxKind;
 use crate::parser::expr::misplaced_assign::can_be_assigned;
 use crate::parser::{Checkpoint, CompletedMarker, Parser};
 
@@ -18,14 +17,12 @@ pub(in crate::parser) struct ReadStep {
 }
 
 /// Keeps that the `++` or the `--` at `sign` changes `target`, which was read last. No assignment gives
-/// `f()` a value, so that has no quick fix. The advice for a mistake around it has a `…` for both: with one of
-/// them left out, the change would be gone without a word.
+/// `f()` a value, so that has no quick fix.
 pub(super) fn note_step(p: &mut Parser<'_>, sign: TextRange, target: CompletedMarker) {
     p.last_step = None;
     let Some(target_at) = target.span(p) else {
         return;
     };
-    p.write_gap_in_advice(sign.cover(target_at));
     if can_be_assigned(p, target) {
         p.last_step = Some(ReadStep {
             sign,
@@ -40,10 +37,6 @@ pub(super) fn mend_step(p: &mut Parser<'_>, from: Checkpoint, whole: Option<Text
     let Some(ReadStep { sign, target }) = p.last_step.filter(is_all) else {
         return;
     };
-    // Something may follow on its line that the edit would join.
-    if !p.at_line_item_end() && !p.at(SyntaxKind::COMMA) {
-        return;
-    }
     let Some(error) = p.error_since(from, Code::S159, sign) else {
         return;
     };
@@ -55,10 +48,6 @@ pub(super) fn mend_step(p: &mut Parser<'_>, from: Checkpoint, whole: Option<Text
     } else {
         TextRange::new(target.end(), sign.start())
     };
-    // A comment there stays.
-    if !p.text()[between].trim().is_empty() {
-        return;
-    }
     if is_before {
         let removed = (sign.cover(between), String::new());
         p.give_edit(error, [removed, (TextRange::empty(target.end()), assigned)]);

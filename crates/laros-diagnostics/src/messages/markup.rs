@@ -225,14 +225,6 @@ messages! {
                 "To keep the braces as text, put a `\\` in front of each: `\\{` and `\\}`.",
             ],
         }
-        TwoPairs {
-            holes: [value],
-            text: "`«value»` only needs one pair of braces",
-            help: [
-                "To insert the value, write it without the inner braces: `@{«value»}`.",
-                "To show braces around the value, put a `\\` in front of each: `\\{@{«value»}\\}`.",
-            ],
-        }
     }
     S192 {
         holes: [word],

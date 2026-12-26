@@ -93,16 +93,9 @@ fn anything_but_one_delay_is_one_error_and_the_block_stays() {
         "every( ) { a() }\n",
         "b()\n",
     );
-    // Right behind the one delay.
-    let no_close = |delay: &str| {
+    let no_close = |delay: &str, found: &str| {
         let end = at(input, delay, 0).end;
-        diag(
-            S020::Leftover {
-                found: NoteId::Quoted.with([","]),
-            },
-            end..end + 1,
-            ",",
-        )
+        left_over(end, found)
     };
     let no_value = |timer: &str| {
         let open = timer.find('(').expect("a parenthesis");
@@ -121,15 +114,9 @@ fn anything_but_one_delay_is_one_error_and_the_block_stays() {
         Entry::Body,
         input,
         &[
-            no_close("after(1s"),
-            no_close("after(5s"),
-            diag(
-                S020::Leftover {
-                    found: NoteId::Quoted.with([":"]),
-                },
-                at(input, ":", 0),
-                ":",
-            ),
+            no_close("after(1s", ","),
+            no_close("after(5s", ","),
+            no_close("after(x", ":"),
             no_value("after()"),
             no_value("every( )"),
         ],

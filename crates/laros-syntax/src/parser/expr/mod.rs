@@ -12,7 +12,6 @@ mod arrow_member;
 mod assign_ops;
 mod atoms;
 mod brace_scan;
-mod code_to_write;
 mod condition_decl;
 mod element_ahead;
 mod foreign_arms;
@@ -20,7 +19,6 @@ mod foreign_infix;
 mod foreign_ops;
 mod if_after_value;
 mod if_expr;
-mod inner_braces;
 mod is_test;
 mod lambda;
 mod misplaced_assign;
@@ -34,15 +32,12 @@ mod pratt;
 mod record_map;
 mod rest_of_arm;
 mod shorthand;
-mod spare_braces;
-mod statement_signs;
 mod statements_in_braces;
 mod steps;
 mod strings;
 mod ternary;
 mod timer;
 mod unopened_arms;
-mod unread_code;
 
 use laros_diagnostics::{
     Edit, Message, NoteId,
@@ -52,9 +47,7 @@ use laros_diagnostics::{
 use crate::SyntaxKind;
 use crate::lexer::starts_hole;
 use crate::parser::expr::foreign_infix::{foreign_infix_at, infix_word_at};
-use crate::parser::expr::misplaced_assign::{
-    at_declared, at_swapped_unequal, parse_declared, parse_swapped_unequal, refuse_assignments,
-};
+use crate::parser::expr::misplaced_assign::{at_declared, parse_declared, refuse_assignments};
 use crate::parser::expr::pratt::ReadExpr;
 use crate::parser::expr::steps::mend_step;
 use crate::parser::stmt::starts_statement_only;
@@ -69,27 +62,24 @@ pub(crate) use self::arms::{
 pub(crate) use self::assign_ops::{at_assign_op, bump_assign_op};
 pub(super) use self::atoms::is_primary_start;
 pub(crate) use self::atoms::parse_path_expr;
-pub(crate) use self::code_to_write::LEFT_OUT;
-pub(super) use self::code_to_write::needs_parens_behind_not;
+pub(super) use self::brace_scan::start_with_statement;
 pub(crate) use self::condition_decl::{at_let, parse_let};
 pub(super) use self::element_ahead::ElementEnds;
 pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
 pub(crate) use self::foreign_ops::at_foreign_word;
-pub(crate) use self::inner_braces::without_inner_braces;
 pub(crate) use self::lambda::eat_arrow;
 pub(super) use self::own_names::{OwnNames, is_name_of_file, is_type_of_file};
 pub(crate) use self::postfix::{parse_field_suffix, parse_index_suffix};
-pub(super) use self::spare_braces::SpareBraces;
-pub(super) use self::statement_signs::start_with_statement;
 pub(super) use self::steps::ReadStep;
 pub(crate) use self::strings::{parse_string_expr, parse_string_without_values};
 pub(crate) use self::ternary::at_ternary;
-pub(crate) use self::unread_code::value_in_laros;
 
 /// Whether an expression starts at the cursor: a prefix operator, or a primary
-/// expression, a lambda's `(` included.
+/// expression, a lambda's `(` included, and the bars of [Rust's](lambda::Head::Bars).
 pub(crate) fn at_expr_start(p: &mut Parser<'_>) -> bool {
-    operators::is_prefix_op(p.current()) || atoms::at_primary_start(p)
+    operators::is_prefix_op(p.current())
+        || matches!(p.current(), SyntaxKind::PIPE | SyntaxKind::PIPE_PIPE)
+        || atoms::at_primary_start(p)
 }
 
 /// Parses any expression. An assignment is none, so a `=` or a `+=` after the expression is one
@@ -139,26 +129,7 @@ fn read_value_with(p: &mut Parser<'_>, operators: ReadValue<ReadExpr>) -> Option
     if !p.in_condition() && at_declared(p) {
         return Some(parse_declared(p));
     }
-    let read = read_expr_with(p, operators)?;
-    Some(read_past_unequal(p, read))
-}
-
-/// `left`, and all that goes on with it behind a `=!`, where one stands at the cursor and no assignment can.
-fn read_past_unequal(p: &mut Parser<'_>, left: ReadExpr) -> ReadExpr {
-    let mut read = left;
-    while at_swapped_unequal(p) {
-        let compared = parse_swapped_unequal(p, read);
-        read = ReadExpr::operand(pratt::parse_rest_of_expr(p, compared.whole));
-    }
-    read
-}
-
-/// Reads what goes on behind a `=!` after `value`, which is all of a statement so far in an `@{ }` of markup.
-/// No code there assigns anything, and only the one of an event may have been meant to, as a function.
-pub(crate) fn read_past_unequal_in_insertion(p: &mut Parser<'_>, value: CompletedMarker) {
-    if !statement_signs::is_in_handler(p, value) {
-        read_past_unequal(p, ReadExpr::operand(value));
-    }
+    read_expr_with(p, operators)
 }
 
 fn read_expr(p: &mut Parser<'_>) -> Option<ReadExpr> {

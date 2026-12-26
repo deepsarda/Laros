@@ -32,7 +32,7 @@ fn an_index_below_its_name_is_a_list_that_nothing_is_assigned_to() {
         "index_below_its_name",
         Entry::Body,
         input,
-        &[diag(S154 { found: "[0]" }, at(input, "[0]", 0), "[0]")],
+        &[diag(S154 {}, at(input, "[0]", 0), "[0]")],
     );
 }
 

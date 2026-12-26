@@ -68,12 +68,16 @@ pub(super) const WHOLE: [File<'_>; 25] = [
     ),
 ];
 
-/// Signs between two values.
-const BETWEEN: [Sign<'_>; 22] = [
+/// `=!` between two values of a condition. Anywhere else, `open =!ready` assigns.
+const IN_A_CONDITION: [Sign<'_>; 4] = [
     (Between, "=!", "width «=!» height"),
     (Between, "=!", "user.name «=!» \"Ada\""),
     (Between, "=!", "width«=!»height"),
     (Between, "=!", "open && maybe «=!» null"),
+];
+
+/// Signs between two values.
+const BETWEEN: [Sign<'_>; 21] = [
     (Between, "===", "width «===» height"),
     (Between, "===", "maybe«===»null"),
     (Between, "!==", "user.name «!==» \"Ada\""),
@@ -92,6 +96,9 @@ const BETWEEN: [Sign<'_>; 22] = [
     (Between, ">>", "width«>>»1"),
     (Between, ">>>", "width «>>>» 1"),
     (Between, ">>>", "counts[0] «>>>» height"),
+    (Between, "..", "width«..»height"),
+    (Between, "..", "some[width «..» height - 1]"),
+    (Between, "..=", "width «..=» height"),
 ];
 
 /// Signs behind a value, and between one and its member.
@@ -138,9 +145,23 @@ fn a_sign_between_two_values_is_one_error_wherever_a_value_stands() {
         for sign in BETWEEN {
             check_sign(wrong, &WHOLE, sign);
         }
-        // In parentheses beside other operators, and as a statement: `a =! b` alone gives `a` a value.
+        // In parentheses beside other operators, and as a statement.
         for (place, word, code) in first_of_each(&BETWEEN) {
             check_sign(wrong, &VALUES, (place, word, &format!("({code})")));
+        }
+    });
+}
+
+#[test]
+fn an_equals_sign_before_a_bang_is_one_error_in_each_condition() {
+    let conditions: Vec<File<'_>> = WHOLE
+        .into_iter()
+        .filter(|(_, file)| file.contains("if (§)") || file.contains("while (§)"))
+        .collect();
+    assert_eq!(conditions.len(), 5);
+    assert_all(|wrong| {
+        for sign in IN_A_CONDITION {
+            check_sign(wrong, &conditions, sign);
         }
     });
 }

@@ -4,11 +4,10 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S065, S197},
+    messages::{S020, S021, S065},
 };
 use laros_syntax::SyntaxKind;
 
-use super::names_that_stand_for_their_fields::no_colon;
 use crate::{Checked, Diag, Entry, assert_errors, assert_parse, at, behind, diag};
 
 /// How many maps, map entries and blocks `checked` holds.
@@ -179,30 +178,20 @@ fn a_question_mark_before_an_entrys_colon_belongs_to_its_key() {
     assert_eq!(maps_entries_blocks(&checked), (1, 2, 0));
 }
 
-/// The braces of an argument hold entries or fields by name, never statements, so an item with no
-/// `:` lacks it. A name alone stands for a field and its value in JavaScript, and a call is a
-/// statement that a lambda's block would hold, and it's read as what was meant.
+/// The braces of an argument hold entries or fields by name, so an item with no `:` lacks it, also where a
+/// lambda's block would hold a call.
 #[test]
-fn an_arguments_braces_without_a_colon_are_one_error_and_read_as_what_was_meant() {
-    let input = "f({ a })\nf({ a, b })\nf({ save() })\ng()\n";
-    let name = |text: &str| at(input, text, 0).start;
-    let braces = at(input, "{ save() }", 0);
-    let brace = braces.start..braces.start + 1;
-    let a_call =
-        diag(S197::StatementsInBraces {}, braces, "{ save() }").safe_over(brace, "() => {");
-    let checked = assert_errors(
-        Entry::Body,
-        input,
-        &[
-            no_colon(name("a }"), "a", "}", "{ a: a }"),
-            no_colon(name("a, b"), "a", ",", "{ a: a, b: b }"),
-            a_call,
-        ],
+fn a_call_in_an_arguments_braces_is_a_key_without_its_value() {
+    let input = "f({ save() })\ng()\n";
+    let expected = diag(
+        S020::Colon {
+            place: NoteId::Here,
+        },
+        behind(input, "save()", 0),
+        "",
     );
-    assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 2);
-    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 3);
-    assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1);
-    assert_eq!(maps_entries_blocks(&checked), (0, 0, 1));
+    let checked = assert_errors(Entry::Body, input, &[expected]);
+    assert_eq!(maps_entries_blocks(&checked), (1, 1, 0));
 }
 
 fn cant_start(input: &str, text: &str, nth: usize) -> Diag {

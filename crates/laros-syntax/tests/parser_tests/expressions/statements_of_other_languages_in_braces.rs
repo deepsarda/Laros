@@ -4,8 +4,8 @@
 
 use laros_syntax::SyntaxKind;
 
-use super::names_that_stand_for_their_fields::no_colon;
-use crate::{Entry, assert_parse, at, check};
+use super::names_that_stand_for_their_fields::name_in_braces;
+use crate::{Entry, assert_errors, assert_parse};
 
 /// "These words aren't keywords", and a `:` after one says that it's a name here.
 #[test]
@@ -28,7 +28,5 @@ fn such_a_word_with_a_colon_after_it_is_a_name() {
 #[test]
 fn such_a_word_alone_in_braces_stands_for_its_field() {
     let input = "g({ loop, do })\ny = 2\n";
-    let start = at(input, "loop", 0).start;
-    let expected = no_colon(start, "loop", ",", "{ loop: loop, do: do }");
-    assert_eq!(check(Entry::Body, input).diags, [expected]);
+    assert_errors(Entry::Body, input, &[name_in_braces(input, "loop", 0)]);
 }

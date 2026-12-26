@@ -1,19 +1,15 @@
 //! "Text inside a tag is plain text" (Language specification → Markup → Text, rule 1), and so is each
 //! bracket in it: none opens or closes one of the code's. So text with a bracket reads as a word there
-//! would, whatever code stands above it, and a brace too many in the code is that one error, whatever the
-//! text around it shows. A bare brace in the text is a mistake of its own, and has only its own error.
+//! would, whatever code stands above it. A bare brace in the text is a mistake of its own, and has only its own error.
 
 use std::ops::Range;
 
-use laros_diagnostics::{
-    Code,
-    messages::{S067, S148},
-};
+use laros_diagnostics::messages::S067;
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use super::braces_in_text::{bare, unmark};
 use crate::around::assert_none;
-use crate::reads_as::{outline, without_trivia};
+use crate::reads_as::without_trivia;
 use crate::recovery::{mistakes, one_for_each_line};
 use crate::{Diag, Entry, assert_errors, at, check, diag};
 
@@ -136,102 +132,6 @@ fn the_errors_of_braces_in_text_below_and_after_a_match() {
         &[below - 1..below, after..after + 1].map(|brace| bare(input, brace)),
     );
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 3);
-}
-
-/// The error at the `}` right after `arm`.
-fn one_too_many(input: &str, arm: &str, nth: usize) -> Diag {
-    let end = at(input, &format!("{arm} }}"), nth).end;
-    diag(S148 { close: "}" }, end - 1..end, "}").with_its_edit(Entry::File, input)
-}
-
-/// "An extra one is skipped, and the text after it is read as if it weren't there" (Compiler → 10.
-/// The front end → The parser → Recovery, rule 2). `¤` is that brace, and `§` stands in text.
-#[test]
-fn a_brace_too_many_after_an_arm_is_one_error_beside_text_with_brackets() {
-    let programs = [
-        "component C() {\n  match (s) {\n    A => a()¤\n    B => b()\n  }\n  <p>§</p>\n}\n",
-        "component C() {\n  <p>§</p>\n  match (s) {\n    A => a()¤\n    B => b()\n  }\n}\n",
-        "component C() {\n  match (s) {\n    A => a()¤\n    B => b()\n  }\n}\ncomponent D() {\n  <p>§</p>\n}\n",
-        "component D() {\n  <p>§</p>\n}\ncomponent C() {\n  match (s) {\n    A => a()¤\n    B => b()\n  }\n}\n",
-        "component C(List<Row> rows) {\n  <ul>@for (Row r of rows; key r.id) {\n    match (s) {\n      A => a()¤\n      B => b()\n    }\n    <li>x§</li>\n  }</ul>\n}\n",
-        "component C() {\n  <div>@if (a) {\n    match (s) {\n      A => a()¤\n      B => b()\n    }\n  } else {\n    <b>§</b>\n  }</div>\n}\n",
-        "component C() {\n  <p>@{\n    match (s) {\n      A => a()¤\n      B => b()\n    }\n  } x § y</p>\n}\n",
-        "component C() {\n  <button on:click=@{() => {\n    match (s) {\n      A => a()¤\n      B => b()\n    }\n  }}>x §</button>\n}\n",
-    ];
-    for program in programs {
-        let meant = format!(
-            "{}number n = 1\n",
-            program.replace('§', "x").replace('¤', "")
-        );
-        for bracket in ["x", "«}»", "«{»", ")", "]", "«}»}", "«}» =>"] {
-            for bracket in [bracket.to_owned(), escaped(bracket)] {
-                let text = format!("{}number n = 1\n", program.replace('§', &bracket));
-                let (broken, marks) = unmark(&text.replace('¤', " }"));
-                let mut expected = bare_braces(&broken, marks);
-                expected.push(one_too_many(&broken, "a()", 0));
-                expected.sort_by_key(|error| error.at.start);
-                assert_reads_as_beside_text(&broken, &meant, &expected);
-            }
-        }
-    }
-}
-
-/// Asserts that `broken` has exactly the errors `expected`, that each brace too many is skipped, and that
-/// the rest of its tree is the tree of `meant`, whatever words the page shows.
-fn assert_reads_as_beside_text(broken: &str, meant: &str, expected: &[Diag]) {
-    let checked = check(Entry::File, broken);
-    assert_eq!(checked.diags, expected, "{broken}");
-    let too_many = expected.iter().filter(|error| error.code == Code::S148);
-    let root = checked.root();
-    let errors = root
-        .descendants()
-        .filter(|node| node.kind() == SyntaxKind::ERROR);
-    let skipped: Vec<String> = errors.map(|node| node.text().to_string()).collect();
-    assert_eq!(skipped, vec!["}"; too_many.count()], "{broken}");
-    let repaired = check(Entry::File, meant);
-    assert_eq!(repaired.diags, [], "{meant}");
-    let without_words = |root: &SyntaxNode| -> Vec<String> {
-        let lines = outline(root).into_iter();
-        lines
-            .map(|line| match line.find("CONTENT ") {
-                Some(at) => line[..at + "CONTENT".len()].to_owned(),
-                None => line,
-            })
-            .collect()
-    };
-    assert_eq!(
-        without_words(&root),
-        without_words(&repaired.root()),
-        "{broken}"
-    );
-}
-
-/// Each is a mistake of its own, and so is each bare brace in the text between them.
-#[test]
-fn a_brace_too_many_in_each_of_two_matches_is_an_error_at_each() {
-    let text = concat!(
-        "component C() {\n",
-        "  match (s) {\n    A => a()¤\n    B => b()\n  }\n",
-        "  <p>«}»</p>\n",
-        "  match (t) {\n    A => a()¤\n    B => b()\n  }\n",
-        "  <p>«{»</p>\n",
-        "}\n",
-    );
-    let (broken, marks) = unmark(&text.replace('¤', " }"));
-    let [below, last] = &bare_braces(&broken, marks)[..] else {
-        panic!("two bare braces");
-    };
-    let expected = [
-        one_too_many(&broken, "a()", 0),
-        below.clone(),
-        one_too_many(&broken, "a()", 1),
-        last.clone(),
-    ];
-    let meant = text
-        .replace('¤', "")
-        .replace("«}»", "x")
-        .replace("«{»", "x");
-    assert_reads_as_beside_text(&broken, &meant, &expected);
 }
 
 /// "A function takes a block as a lambda, between its parentheses. The error is at the `{`" (Language

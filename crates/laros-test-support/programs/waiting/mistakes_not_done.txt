@@ -87,7 +87,6 @@ A record in a store
 A record in lowercase
 A setting of another tool
 A setting outside its block
-A shorthand field
 A size in small letters
 A size with a capital letter in the wrong place
 A space in front of a token's unit
@@ -115,12 +114,10 @@ Components kept in a constant
 Every type of a function behind its name
 Fields in braces in place of a type
 Fields that `T` has to have, inside the `< >` of a function
-Fields that only have their name, on lines of their own
 Functions of a component whose types stand behind their names
 Functions of a type whose types stand behind their names
 Functions without the word `function`
 Letters behind a number that make no unit
-Names alone in braces
 Names in a function's type
 Names in the type of a function, in every place
 One type behind its name
@@ -144,7 +141,6 @@ The wrong kind of value
 Two `_` side by side in a number
 Two points between two numbers
 Types and functions of other languages, used below
-Types behind something that has no name
 Types of TypeScript for an environment variable
 Units of size and time that Laros doesn't have
 Variables without a value
@@ -158,8 +154,6 @@ What a function gives back stands behind its parentheses
 `<T>` behind the name of a page
 `<T>` behind the name of a store
 `<T>` behind the name of an interface or a newtype
-`=` behind a `?.`
-`=` behind something that can't change
 `[]` behind a type, in every place
 `children` taken apart in a layout
 `fn add(a: i32) -> i32`
@@ -187,4 +181,3 @@ What a function gives back stands behind its parentheses
 `x = 5` with no type
 `{#each names as name}` with Laros's sign in front of the name
 `| null` behind a type, in every place
-`|v| v + 1`

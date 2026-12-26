@@ -6,7 +6,9 @@ use crate::SyntaxKind;
 use crate::parser::expr::brace_scan::start_with_key;
 use crate::parser::expr::misplaced_assign::{Named, parse_named_value};
 use crate::parser::expr::pratt::parse_rest_of_expr;
-use crate::parser::expr::shorthand::{Shorthand, at_name_alone};
+use crate::parser::expr::shorthand::{
+    at_name_alone, report_name_in_braces, report_names_in_a_record,
+};
 use crate::parser::expr::{
     at_assign_op, at_expr_start, is_primary_start, parse_expr, parse_value_or_target,
 };
@@ -136,20 +138,18 @@ pub(super) fn parse_brace_expr(p: &mut Parser<'_>) -> CompletedMarker {
 /// written so too, when a field's name is a reserved word: `{ mode: 1, "function": tool }`
 /// (Language specification → Expressions → Literals). The type expected tells what the keys are.
 ///
-/// JavaScript's [names alone](Shorthand) are fields too.
+/// JavaScript's [names alone](at_name_alone) are fields too.
 fn parse_entries(
     p: &mut Parser<'_>,
     braces: Marker,
     first_key: Option<(Checkpoint, Marker)>,
 ) -> CompletedMarker {
     let mut fields = Vec::new();
-    let mut names = Shorthand::new(false);
     let mut is_map = first_key.is_some();
     let mut end = ListItemEnd::Next;
     if let Some((item, entry)) = first_key {
         parse_entry_value(p, entry);
-        names.add(p, item);
-        end = end_of_entry(p, &names, item);
+        end = p.finish_list_item(item, SyntaxKind::R_BRACE);
     }
     while end == ListItemEnd::Next && !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
         if p.at(SyntaxKind::COMMA) {
@@ -161,28 +161,25 @@ fn parse_entries(
         if p.eat_placeholder_item() {
             // Stands for entries that are left out.
         } else if at_name_alone(p) {
-            let field = names.read_name(p);
-            fields.extend(field.map(|(node, name)| Field {
-                node,
-                name: Some(name),
-            }));
+            let at = p.current_range();
+            report_name_in_braces(p, at);
+            let field = p.start();
+            let name = p.node_of(decls::parse_name_ref);
+            let node = field.complete(p, SyntaxKind::RECORD_FIELD);
+            fields.push(Field { node, name });
+        } else if p.spread_at(0) || (p.refused_placeholder_at(0) && p.nth(1) != SyntaxKind::COLON) {
+            p.refuse_placeholder();
+        } else if at_keyword_as_field(p)
+            || (!is_map && (at_named_field(p) || (!fields.is_empty() && !at_map_key(p))))
+        {
+            fields.extend(parse_record_field(p, Named::FieldInBraces));
         } else {
-            if p.spread_at(0) || (p.refused_placeholder_at(0) && p.nth(1) != SyntaxKind::COLON) {
-                p.refuse_placeholder();
-            } else if at_keyword_as_field(p)
-                || (!is_map && (at_named_field(p) || (!fields.is_empty() && !at_map_key(p))))
-            {
-                fields.extend(parse_record_field(p));
-            } else {
-                parse_map_entry(p);
-                is_map = true;
-            }
-            names.add(p, item);
+            parse_map_entry(p);
+            is_map = true;
         }
-        end = end_of_entry(p, &names, item);
+        end = p.finish_list_item(item, SyntaxKind::R_BRACE);
     }
     p.close_list(end);
-    names.report(p, is_map);
     let kind = if is_map {
         for Field { node, name } in fields {
             node.restate(p, SyntaxKind::MAP_ENTRY);
@@ -195,16 +192,6 @@ fn parse_entries(
         SyntaxKind::BRACES_EXPR
     };
     braces.complete(p, kind)
-}
-
-/// Reads what ends the entry that began at `item`: its `,`, or what stands [in place of one between
-/// names alone](Shorthand::take_separator).
-fn end_of_entry(p: &mut Parser<'_>, names: &Shorthand, item: Checkpoint) -> ListItemEnd {
-    if names.take_separator(p, item) {
-        ListItemEnd::Next
-    } else {
-        p.finish_list_item(item, SyntaxKind::R_BRACE)
-    }
 }
 
 /// Whether `name:` stands at the cursor, or a name with a `=` where its `:` goes. One that's a
@@ -252,7 +239,7 @@ struct Field {
 
 /// `name: value`, one field of a record literal or of named braces: `None` when nothing of it stands
 /// there.
-fn parse_record_field(p: &mut Parser<'_>) -> Option<Field> {
+fn parse_record_field(p: &mut Parser<'_>, named: Named) -> Option<Field> {
     let m = p.start();
     let name = if at_keyword_as_field(p) {
         let keyword = p.current_range();
@@ -262,7 +249,7 @@ fn parse_record_field(p: &mut Parser<'_>) -> Option<Field> {
     } else {
         p.node_of(decls::parse_name_ref)
     };
-    parse_named_value(p, Named::Field);
+    parse_named_value(p, named);
     let node = m.complete_unless_empty(p, SyntaxKind::RECORD_FIELD)?;
     Some(Field { node, name })
 }
@@ -376,23 +363,23 @@ pub(super) fn parse_record_fields(p: &mut Parser<'_>, record: Marker) -> Complet
         p.error_expected(Missing::Sign("{"));
         return record.complete(p, SyntaxKind::RECORD_EXPR);
     }
-    let mut names = Shorthand::new(true);
+    let mut names = Vec::new();
     let _ = p.nested(Nest::Fields, |p| {
         p.bump(); // `{`
-        p.field_list(|p, field| {
+        p.field_list(|p, _| {
             if at_name_alone(p) {
-                names.read_name(p);
-                return;
-            }
-            if p.spread_at(0) {
+                names.push(p.current_range());
+                let field = p.start();
+                decls::parse_name_ref(p);
+                field.complete(p, SyntaxKind::RECORD_FIELD);
+            } else if p.spread_at(0) {
                 p.refuse_placeholder();
             } else {
-                parse_record_field(p);
+                parse_record_field(p, Named::Field);
             }
-            names.add(p, field);
         });
     });
-    names.report(p, false);
+    report_names_in_a_record(p, &names);
     record.complete(p, SyntaxKind::RECORD_EXPR)
 }
 

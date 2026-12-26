@@ -35,10 +35,9 @@ SOURCE_FILE@0..17
         LT_SLASH@13..15 "</"
   NEWLINE@15..16 "\n"
   EXPR_STMT@16..17
-    BRACES_EXPR@16..17
-      L_BRACE@16..17 "{"
+    ERROR@16..17
+      BLOCK@16..17
+        L_BRACE@16..17 "{"
 === DIAGNOSTICS ===
 S021.value@7..9 "@{"
-S021.bracket@16..17 "{"
-    open: {
-    close: }
+S021.brace@16..17 "{"

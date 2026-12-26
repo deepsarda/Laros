@@ -47,7 +47,6 @@ use crate::parser::{Missing, Nest, Parser, decls, expr, markup};
 
 pub(crate) use bodies::Bodies;
 pub(crate) use borrowed::at_else_if_of_value;
-pub(super) use borrowed::borrowed_stmt;
 pub(super) use contextual::{
     ContextualStmt, at_word_before_type, contextual_stmt_at, contextual_stmt_from,
 };
@@ -537,11 +536,8 @@ fn parse_expr_or_assign_stmt(p: &mut Parser<'_>, list: StmtList) {
     let stands = Stands::here(p, list);
     let m = p.start();
     let lhs = expr::parse_expr_or_target(p);
-    if let Some(lhs) = lhs {
+    if lhs.is_some() {
         refuse_colon_of_statement(p, stands);
-        if stands == Stands::InAnInsertion {
-            expr::read_past_unequal_in_insertion(p, lhs);
-        }
     }
     if lhs.is_some() && expr::at_assign_op(p, 0) && !p.statement_ends_at_line_break(false) {
         let op = expr::bump_assign_op(p);

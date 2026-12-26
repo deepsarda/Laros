@@ -3,4 +3,3 @@ This list only gets shorter.
 
 An `if` and its `else` on two lines, without braces
 An event as a text, with a name of React's
-Fields that only have their name, on lines of their own

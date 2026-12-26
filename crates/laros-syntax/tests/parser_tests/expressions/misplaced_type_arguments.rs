@@ -12,11 +12,7 @@ use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag};
 
 /// The error at the `nth` `<number>` of `input`.
 fn misplaced(input: &str, nth: usize) -> Diag {
-    diag(
-        S140 { types: "<number>" },
-        at(input, "<number>", nth),
-        "<number>",
-    )
+    diag(S140 {}, at(input, "<number>", nth), "<number>")
 }
 
 #[test]

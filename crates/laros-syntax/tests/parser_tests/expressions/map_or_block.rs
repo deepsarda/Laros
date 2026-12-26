@@ -164,3 +164,36 @@ fn an_if_as_a_key_without_its_parentheses_is_an_error() {
     let checked = check(Entry::Body, "f(() => { if (a) 1 else 2: 1 })\n");
     assert!(!checked.diags.is_empty());
 }
+
+/// Where no block can stand, a key may be an `if` with no parentheses, and in an event's `@{ }` an entry still
+/// makes a map.
+#[test]
+fn a_map_that_starts_like_a_block_or_stands_where_one_could_is_a_map() {
+    let checked = assert_parse(
+        "maps_that_look_like_blocks",
+        Entry::Body,
+        concat!(
+            "x = { if (a) b else c: 1 }\n",
+            "x = { if (a) { 1 } else { 2 }: 1 }\n",
+            "x = {\n",
+            "  \"a\": 1,\n",
+            "  \"b\":\n",
+            "    2\n",
+            "}\n",
+            "x = match (a) {\n",
+            "  1 => { \"b\": 2 }\n",
+            "  _ => {}\n",
+            "}\n",
+            "<Card on:click=@{{ \"a\": b }} />\n",
+        ),
+        &[],
+    );
+    assert_eq!(maps_entries_blocks(&checked), (5, 6, 2));
+}
+
+#[test]
+fn markup_is_a_maps_key_in_braces_on_a_line_of_their_own() {
+    let name = "markup_as_a_key_on_a_line_of_its_own";
+    let checked = assert_parse(name, Entry::Body, "{ <p></p>: 1 }\n", &[]);
+    assert_eq!(maps_entries_blocks(&checked), (1, 1, 0));
+}

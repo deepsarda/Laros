@@ -34,4 +34,3 @@ SOURCE_FILE@0..14
   NEWLINE@13..14 "\n"
 === DIAGNOSTICS ===
 S154@2..5 "[0]"
-    found: [0]

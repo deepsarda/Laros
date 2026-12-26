@@ -6,7 +6,6 @@ use crate::SyntaxKind;
 use crate::parser::expr::arm_commas::ArmCommas;
 use crate::parser::expr::arms::{directly_in_arms, is_arm_and_no_statement, parse_match_arm};
 use crate::parser::expr::foreign_arms::word_at;
-use crate::parser::expr::spare_braces::take_spare_braces;
 use crate::parser::lines::LineItems;
 use crate::parser::stmt::StmtList;
 use crate::parser::{Nest, Parser};
@@ -74,9 +73,8 @@ pub(super) fn parse_unopened_arms(p: &mut Parser<'_>, list: StmtList) {
 }
 
 /// Whether the `}` at the cursor closes the arms, whose `{` is missing, and not the braces around the
-/// `match`. Those can't close before a bracket or an element in them does. On a line of its own the
-/// `}` is indented further than the line of their `{`. Behind an arm, or indented as that line is, it's
-/// one that they [don't need](take_spare_braces).
+/// `match`. Those can't close before a bracket or an element in them does. On a line of its own, it's
+/// indented further than the line of their `{`.
 fn at_own_close(p: &mut Parser<'_>) -> bool {
     if !p.at(SyntaxKind::R_BRACE) {
         return false;
@@ -86,12 +84,7 @@ fn at_own_close(p: &mut Parser<'_>) -> bool {
     let around = around.filter(|open| open.nest.close() == Some(SyntaxKind::R_BRACE));
     let here = p.current_token_start();
     let here = p.line_indent_width(here);
-    let around = around.map(|open| p.line_indent_width(open.at.start().into()));
-    // It has no `{`, so it counts as spare wherever it stands.
-    let is_spare = take_spare_braces(p, 1);
-    match around {
-        None => true,
-        Some(around) if p.current_break_before() => here > around || (here == around && is_spare),
-        Some(_) => is_spare,
-    }
+    around.is_none_or(|open| {
+        p.current_break_before() && here > p.line_indent_width(open.at.start().into())
+    })
 }

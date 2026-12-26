@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S072, S106, S145, S154, S155},
+    messages::{S020, S072, S106, S201},
 };
 
 use super::super::Entry::{Body, File, MatchArms};
@@ -28,23 +28,9 @@ pub(super) fn rows() -> Vec<Row> {
             "«NAME»(r) => 1\n_ => 2\n",
         ),
         row(
-            S145 {
-                found: "QUOTE",
-                parameters: "()",
-                body: "NAME",
-            },
-            File,
-            "x = () «NAME»\n",
-        ),
-        row(S154 { found: "QUOTE" }, Body, "«[CALLS]» = 1\n"),
-        row(
-            S155 {
-                found: "QUOTE",
-                before: "OTHER",
-                tested: "CALLS",
-            },
+            S201::NameAloneInAMap { name: "QUOTE" },
             Body,
-            "«‹CALLS›?.b» = 1\n",
+            "x = { «NAMETWICE» }\n",
         ),
     ]
 }

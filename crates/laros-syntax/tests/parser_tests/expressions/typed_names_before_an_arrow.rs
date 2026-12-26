@@ -9,17 +9,17 @@ use laros_syntax::SyntaxKind;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
-/// The error of the parameter `written`, which starts at byte `start`, whose fix writes `lambda`.
-fn no_parentheses(start: usize, written: &str, lambda: &str) -> Diag {
+/// The error of the parameter `written`, which starts at byte `start`. Its quick fix writes the parentheses.
+fn no_parentheses(start: usize, written: &str) -> Diag {
     diag(
-        S020::WithAdvice {
-            expected: NoteId::Quoted.with(["("]),
-            found: NoteId::Quoted.with([written]),
-            fix: NoteId::WriteInstead.with([lambda]),
+        S020::Bracket {
+            missing: "(",
+            place: NoteId::Here,
         },
         start..start + written.len(),
         written,
     )
+    .safe(&format!("({written})"))
 }
 
 /// Each place of a value, with `§` for the lambda.
@@ -39,85 +39,50 @@ const PLACES: [(Entry, &str); 13] = [
     (Entry::File, "Todo a = §\nrecord Below { string s }\n"),
 ];
 
-/// Types, and each as Laros writes it.
-const TYPES: [(&str, &str); 14] = [
-    ("number", "number"),
-    ("string", "string"),
-    ("boolean", "boolean"),
-    ("Todo", "Todo"),
-    ("Todo?", "Todo?"),
-    ("ui.Todo", "ui.Todo"),
-    ("List<Todo>", "List<Todo>"),
-    ("Map<string, List<Todo>>", "Map<string, List<Todo>>"),
-    // Another language's name for a type is part of the one mistake.
-    ("int", "number"),
-    ("String", "string"),
-    ("bool", "boolean"),
-    ("string[]", "List<string>"),
-    ("Todo[]", "List<Todo>"),
-    ("int?", "number?"),
+const TYPES: [&str; 10] = [
+    "number",
+    "string",
+    "boolean",
+    "Todo",
+    "Todo?",
+    "ui.Todo",
+    "List<Todo>",
+    "Map<string, List<Todo>>",
+    "List<string>",
+    "number?",
 ];
 
-/// Bodies, and each as the fix writes it.
-const BODIES: [(&str, &str); 5] = [
-    ("a.b * 2", "a.b * 2"),
-    ("g(a, 1)", "g(a, 1)"),
-    ("{ g(a) }", "{ g(a) }"),
-    ("Todo { a: 1 }", "Todo { a: 1 }"),
-    // A block over lines isn't quoted.
-    ("{\n    g(a)\n    g(b)\n  }", "{ … }"),
+const BODIES: [&str; 5] = [
+    "a.b * 2",
+    "g(a, 1)",
+    "{ g(a) }",
+    "Todo { a: 1 }",
+    "{\n    g(a)\n    g(b)\n  }",
 ];
-
-/// Asserts that a parameter of each type before `arrow` is the one error, and the lambda is read.
-#[track_caller]
-fn assert_one_error_each(arrow: &str) {
-    let mut wrong = Vec::new();
-    for (entry, place) in PLACES {
-        for (ty, laros) in TYPES {
-            for (body, shown) in BODIES {
-                let text = place.replace('§', &format!("§ {body}"));
-                let param = format!("{ty} a");
-                let written = format!("{param} {arrow}");
-                let right = format!("({laros} a) =>");
-                wrong.extend(differs((entry, &text), &written, &right, |start| {
-                    no_parentheses(start, &param, &format!("{right} {shown}"))
-                }));
-            }
-        }
-    }
-    assert_none(&wrong, PLACES.len() * TYPES.len() * BODIES.len());
-}
 
 #[test]
 fn a_typed_parameter_without_parentheses_is_one_error_in_every_place_of_a_value() {
-    assert_one_error_each("=>");
+    let mut wrong = Vec::new();
+    for (entry, place) in PLACES {
+        let text = place.replace('§', "§ => { g(a) }");
+        for ty in TYPES {
+            let param = format!("{ty} a");
+            let right = format!("({param})");
+            wrong.extend(differs((entry, &text), &param, &right, |start| {
+                no_parentheses(start, &param)
+            }));
+        }
+    }
+    assert_none(&wrong, PLACES.len() * TYPES.len());
 }
 
-/// The parentheses and the arrow are one mistake, and the fix has both.
+/// The arrow of Java and Kotlin is a mistake of its own, and shows once the parentheses are there.
 #[test]
-fn a_typed_parameter_without_parentheses_before_a_thin_arrow_is_one_error_too() {
-    assert_one_error_each("->");
-}
-
-#[test]
-fn the_errors_of_lambdas_whose_typed_parameter_has_no_parentheses() {
-    let input = concat!(
-        "x = l.map(number a => a * 2)\n",
-        "x = l.map(int[] b -> { g(b) })\n",
-        "f(1, ui.Todo c => c.d, 2)\n",
-        "y = 1\n",
-    );
-    let error =
-        |written: &str, lambda: &str| no_parentheses(at(input, written, 0).start, written, lambda);
-    assert_errors(
-        Entry::Body,
-        input,
-        &[
-            error("number a", "(number a) => a * 2"),
-            error("int[] b", "(List<number> b) => { g(b) }"),
-            error("ui.Todo c", "(ui.Todo c) => c.d"),
-        ],
-    );
+fn a_typed_parameter_without_parentheses_before_a_thin_arrow_has_the_error_of_its_parentheses() {
+    let input = "x = l.map(number a -> a * 2)\ny = 1\n";
+    let expected = no_parentheses(at(input, "number a", 0).start, "number a");
+    let checked = assert_errors(Entry::Body, input, &[expected]);
+    assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1);
 }
 
 /// "Arm = Pattern … `=>`", and a pattern may be a type and a name (Statements → match).
@@ -153,7 +118,7 @@ fn a_typed_parameter_without_parentheses_in_an_arms_value_is_one_error() {
     ] {
         let place = (Entry::Body, place);
         wrong.extend(differs(place, "number a =>", "(number a) =>", |start| {
-            no_parentheses(start, "number a", "(number a) => a * 2")
+            no_parentheses(start, "number a")
         }));
     }
     assert_none(&wrong, 3);
@@ -163,8 +128,8 @@ fn a_typed_parameter_without_parentheses_in_an_arms_value_is_one_error() {
 fn lambdas_with_their_parentheses_are_no_error() {
     let mut texts = 0;
     for (entry, place) in PLACES {
-        for (_, ty) in TYPES {
-            for (body, _) in BODIES {
+        for ty in TYPES {
+            for body in BODIES {
                 let input = place.replace('§', &format!("({ty} a) => {body}"));
                 let checked = check(entry, &input);
                 assert_eq!(checked.diags, [], "{input:?}");

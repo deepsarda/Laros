@@ -51,7 +51,6 @@ impl<'a> Writer<'a> {
                 let examples = vec![self.example(); args].join(", ");
                 self.write_instead(token, format!("{name}<{examples}>"));
             }
-            TypeInLaros::Global { ty: Some(ty), .. } => self.write_instead(token, ty),
             TypeInLaros::OfDom => self.write_instead(token, format!("dom.{written}")),
             TypeInLaros::ItsArgument => {
                 // The type in the `< >` is the type, as if parentheses stood around it.
@@ -77,7 +76,7 @@ impl<'a> Writer<'a> {
                 self.write_type(token, example, kind);
                 self.pass_type_args();
             }
-            TypeInLaros::Global { instead, ty: None } => {
+            TypeInLaros::Global(instead) => {
                 let name = self.text_of(token).to_owned();
                 self.write_lacked(token, Lacked::Global { name, instead });
             }

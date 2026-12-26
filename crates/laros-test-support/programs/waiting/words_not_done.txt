@@ -9,8 +9,6 @@ before: $derived
 before: $props
 before: $state
 before: move
-before: |v|
-before: ||
 behind is: None
 behind type: []
 behind type: |

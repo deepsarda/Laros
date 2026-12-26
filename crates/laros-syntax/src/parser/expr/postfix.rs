@@ -9,7 +9,9 @@ use laros_diagnostics::{
 use crate::SyntaxKind;
 use crate::lexer::type_args_start;
 use crate::parser::expr::arrow_member::{at_arrow_member, parse_arrow_member};
-use crate::parser::expr::foreign_infix::{at_elvis, at_not_equal, starts_right_side};
+use crate::parser::expr::foreign_infix::{
+    at_elvis, at_not_equal, foreign_infix_at, starts_right_side,
+};
 use crate::parser::expr::null_signs::{at_chained_bracket, at_claim, parse_chained, parse_claim};
 use crate::parser::expr::operators::laros_counterpart;
 use crate::parser::expr::steps::note_step;
@@ -34,9 +36,10 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
         match p.current() {
             SyntaxKind::BANG if at_claim(p, lhs) => parse_claim(p, lhs),
             SyntaxKind::QUESTION_DOT if at_chained_bracket(p) => lhs = parse_chained(p, lhs),
-            SyntaxKind::MINUS | SyntaxKind::QUESTION if at_arrow_member(p, lhs) => {
+            SyntaxKind::MINUS | SyntaxKind::QUESTION if at_arrow_member(p) => {
                 lhs = parse_arrow_member(p, lhs);
             }
+            SyntaxKind::DOT if foreign_infix_at(p).is_some() => break, // `a..b`
             SyntaxKind::DOT | SyntaxKind::QUESTION_DOT => lhs = parse_field_suffix(p, lhs),
             SyntaxKind::LT if at_call_type_args(p) => {
                 // The name in `new Map<string, number>()` is in an error node.
@@ -55,12 +58,7 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
                     && !p.found_mistake_since(before)
                     && let Some(types) = p.span_since(before)
                 {
-                    p.error_at(
-                        S140 {
-                            types: p.quote(types),
-                        },
-                        types,
-                    );
+                    p.error_at(S140 {}, types);
                 }
                 parse_arg_list(p);
                 lhs = wrap.complete(p, SyntaxKind::CALL_EXPR);

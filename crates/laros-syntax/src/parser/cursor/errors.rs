@@ -409,24 +409,6 @@ impl Parser<'_> {
         since.iter().map(|rec| rec.error.code())
     }
 
-    /// The errors recorded since `cp`, without a [whole comment's](is_whole_comment), each with the text
-    /// it's about.
-    pub(in crate::parser) fn told_since(
-        &self,
-        cp: Checkpoint,
-    ) -> impl Iterator<Item = (TextRange, &Diagnostic)> {
-        let since = self.errors.list.get(cp.errors()..).unwrap_or_default();
-        let mistakes = since.iter().filter(|rec| !is_whole_comment(&rec.error));
-        mistakes.map(|rec| (rec.range, &rec.error))
-    }
-
-    /// The text of each of the last `most` errors that's about a mistake, the last one first.
-    pub(super) fn last_mistakes(&self, most: usize) -> impl Iterator<Item = TextRange> + '_ {
-        let last = self.errors.list.iter().rev().take(most);
-        let mistakes = last.filter(|rec| !is_whole_comment(&rec.error));
-        mistakes.map(|rec| rec.range)
-    }
-
     /// Whether the error recorded last is one that the token at `range` has on its own.
     fn last_error_is_of_token(&self, range: TextRange) -> bool {
         let last = self.errors.list.last();

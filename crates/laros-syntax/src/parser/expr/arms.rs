@@ -7,7 +7,7 @@
 use laros_base::TextRange;
 use laros_diagnostics::{
     Edit,
-    messages::{S065, S147, S148, S203},
+    messages::{S065, S147, S203},
 };
 
 use crate::SyntaxKind;
@@ -20,7 +20,6 @@ use crate::parser::expr::if_expr::parse_arm_if;
 use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::record_map::parse_value_or_block;
 use crate::parser::expr::rest_of_arm::RestOfArm;
-use crate::parser::expr::spare_braces::take_spare_braces;
 use crate::parser::expr::unopened_arms::{at_colon_for_brace, parse_unopened_arms, skip_colon};
 use crate::parser::expr::{
     at_assign_op, at_statement_only, expect_expr_after, expect_expr_in, is_test_word,
@@ -76,7 +75,7 @@ fn parse_match_as(p: &mut Parser<'_>, list: StmtList, said: bool) -> CompletedMa
         parse_unopened_arms(p, list);
     } else {
         let arms = match list {
-            StmtList::UiBody => parse_showing_arms,
+            StmtList::UiBody => parse_match_arm_block,
             StmtList::Code | StmtList::Insertion => parse_code_arms,
         };
         stmt::parse_body_after(p, header, arms);
@@ -99,24 +98,18 @@ pub(crate) fn read_matched_value(p: &mut Parser<'_>) {
     }
 }
 
-/// `{ arms }` of an `@match`, whose arms produce markup.
+/// `{ arms }` of an `@match`, or of a `match` in a block that produces markup.
 pub(crate) fn parse_match_arm_block(p: &mut Parser<'_>) {
-    parse_arm_block(p, StmtList::UiBody, false);
-}
-
-/// `{ arms }` of a `match` in a block that produces markup.
-fn parse_showing_arms(p: &mut Parser<'_>) {
-    parse_arm_block(p, StmtList::UiBody, true);
+    parse_arm_block(p, StmtList::UiBody);
 }
 
 /// `{ arms }` of a `match` that is a value, or a statement of plain code.
 fn parse_code_arms(p: &mut Parser<'_>) {
-    parse_arm_block(p, StmtList::Code, true);
+    parse_arm_block(p, StmtList::Code);
 }
 
-/// `{ arms }`, whose blocks hold statements of `list`. After an `@match`, which isn't `in_code`,
-/// goes text. A `{` that's missing is one error, and the [arms are still read](parse_unopened_arms).
-fn parse_arm_block(p: &mut Parser<'_>, list: StmtList, in_code: bool) {
+/// `{ arms }`, whose blocks hold statements of `list`. A `{` that's missing is one error, and the [arms are still read](parse_unopened_arms).
+fn parse_arm_block(p: &mut Parser<'_>, list: StmtList) {
     if !p.at(SyntaxKind::L_BRACE) {
         if at_colon_for_brace(p) {
             skip_colon(p, false);
@@ -128,7 +121,7 @@ fn parse_arm_block(p: &mut Parser<'_>, list: StmtList, in_code: bool) {
     }
     let _ = p.nested(Nest::Block, |p| {
         p.bump(); // `{`
-        parse_arms(p, SyntaxKind::R_BRACE, list, in_code);
+        parse_arms(p, SyntaxKind::R_BRACE, list);
         p.expect_close();
     });
 }
@@ -136,21 +129,14 @@ fn parse_arm_block(p: &mut Parser<'_>, list: StmtList, in_code: bool) {
 /// Arms, one per line, up to `end` (`Lines(MatchArm)`, Language specification → How to read this
 /// specification → Grammar notation).
 pub(crate) fn parse_match_arm_list(p: &mut Parser<'_>, end: SyntaxKind) {
-    parse_arms(p, end, StmtList::Code, true);
+    parse_arms(p, end, StmtList::Code);
 }
 
-fn parse_arms(p: &mut Parser<'_>, end: SyntaxKind, list: StmtList, in_code: bool) {
+fn parse_arms(p: &mut Parser<'_>, end: SyntaxKind, list: StmtList) {
     p.arm_lists.push(p.nest.len());
     let mut lines = LineItems::default();
     let mut commas = ArmCommas::default();
-    while !p.at(SyntaxKind::EOF) {
-        if p.at(end) {
-            if !(in_code && skip_extra_braces(p)) {
-                break;
-            }
-            lines.separated();
-            continue;
-        }
+    while !p.at(end) && !p.at(SyntaxKind::EOF) {
         // An arm takes the `;` after it, so one here follows another, or no arm.
         if p.at(SyntaxKind::SEMI) {
             lines.skip_extra_semis(p);
@@ -190,38 +176,6 @@ fn parse_arms(p: &mut Parser<'_>, end: SyntaxKind, list: StmtList, in_code: bool
 pub(super) fn is_arm_and_no_statement(p: &mut Parser<'_>, n: usize) -> bool {
     let at_test_stmt = is_test_word(p, n) && p.nth(n + 1) != SyntaxKind::FAT_ARROW;
     !at_test_stmt && arm_starts_at(p, n) && !stmt::at_word_before_type(p, n)
-}
-
-/// Skips the `}`s at the cursor that are one too many, as in `1 => { save() }}`, as one error node
-/// with one error, and returns whether they are. **The arm that follows tells**, since [no statement
-/// starts like one](is_arm_and_no_statement). Inside an arm of another `match` it may be that one's,
-/// so there a `}` always closes. So it does where the `{`s of the code around it need [every `}`
-/// there is](super::spare_braces).
-fn skip_extra_braces(p: &mut Parser<'_>) -> bool {
-    if p.arm_lists.len() > 1 {
-        return false;
-    }
-    let mut run = 1;
-    while p.nth(run) == SyntaxKind::R_BRACE {
-        run += 1;
-    }
-    if !is_arm_and_no_statement(p, run) || !take_spare_braces(p, run) {
-        return false;
-    }
-    let first = p.current_range();
-    let from = p.checkpoint();
-    let err = p.start();
-    for _ in 0..run {
-        p.bump();
-    }
-    err.complete(p, SyntaxKind::ERROR);
-    let close = p.quote(first);
-    p.error_at(S148 { close }, first);
-    if let Some(extra) = p.span_since(from) {
-        let removed = p.anchor(p.with_blanks_beside(extra));
-        p.fix_last_error(Edit::safe_replace(removed, ""));
-    }
-    true
 }
 
 /// `Pattern => value`, or an [arm of another language](super::foreign_arms). What stands between the

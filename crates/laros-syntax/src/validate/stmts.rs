@@ -1,17 +1,11 @@
 //! Statements' rules that the tree shows and the parser accepts.
 
 use std::collections::VecDeque;
-use std::iter::successors;
 
 use laros_base::TextRange;
-use laros_diagnostics::{
-    Arg, MessageLine,
-    messages::{S154, S155},
-};
+use laros_diagnostics::messages::{S154, S155};
 
 use super::Errors;
-use crate::lexer::syntax_anchor;
-use crate::parser::{LEFT_OUT, value_in_laros};
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
 /// The target of `assign`, a statement's or a lambda's body: a name, then its fields and items,
@@ -52,15 +46,7 @@ pub(super) fn validate_assignment(
                     return;
                 };
                 if tokens(&part).any(|token| token.kind() == SyntaxKind::QUESTION_DOT) {
-                    if let Some(code) = code_range(&owner) {
-                        let in_laros = Arg::Text(in_laros(errors, &owner, code).into());
-                        let message = S155 {
-                            found: quote(errors, whole),
-                            before: quote(errors, code),
-                            tested: in_laros,
-                        };
-                        errors.push(message, whole);
-                    }
+                    errors.push(S155 {}, whole);
                     return;
                 }
                 part = owner;
@@ -82,10 +68,7 @@ pub(super) fn validate_assignment(
             // Name lookup says that there's no `self` here (`F039`).
             SyntaxKind::SELF_EXPR if !is_in_an_impl => return,
             _ => {
-                let message = S154 {
-                    found: quote(errors, whole),
-                };
-                errors.push(message, whole);
+                errors.push(S154 {}, whole);
                 return;
             }
         }
@@ -184,28 +167,4 @@ fn tokens(node: &SyntaxNode) -> impl Iterator<Item = SyntaxToken> + use<> {
     node.children_with_tokens()
         .filter_map(SyntaxElement::into_token)
         .filter(|token| !token.kind().is_trivia())
-}
-
-/// The code of `node`, without the blanks and comments at its ends.
-fn code_range(node: &SyntaxNode) -> Option<TextRange> {
-    let is_code = |token: &SyntaxToken| !token.kind().is_trivia();
-    let first = successors(node.first_token(), SyntaxToken::next_token).find(is_code)?;
-    let last = successors(node.last_token(), SyntaxToken::prev_token).find(is_code)?;
-    let (start, end) = (first.text_range().start(), last.text_range().end());
-    (start < end).then(|| TextRange::new(start, end)) // else it holds no code, and they're outside it
-}
-
-/// The value `node`, whose code stands at `code`, as advice writes it.
-fn in_laros(errors: &Errors<'_>, node: &SyntaxNode, code: TextRange) -> String {
-    /// The bytes that the most characters take which a message shows. A target may hold thousands of
-    /// others, and none of them reads more than this again.
-    const MOST_SHOWN: usize = 4 * MessageLine::Fix.most_chars();
-    if usize::from(code.len()) > MOST_SHOWN {
-        return LEFT_OUT.to_owned();
-    }
-    value_in_laros(errors.file, &node.text().to_string())
-}
-
-fn quote(errors: &Errors<'_>, range: TextRange) -> Arg {
-    Arg::Quote(syntax_anchor(errors.file, range))
 }

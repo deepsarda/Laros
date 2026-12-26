@@ -21,7 +21,7 @@ use crate::parser::stmt::{StmtList, control, in_while, misplaced, misspelled, pa
 
 /// What the statement is read as that starts with `word` in another language, if one does. A word that
 /// only stands before a declaration starts none, and `assert`, `mock` and `provide` are Laros's own.
-pub(in crate::parser) fn borrowed_stmt(word: &str) -> Option<ReadAs> {
+pub(super) fn borrowed_stmt(word: &str) -> Option<ReadAs> {
     let read_as = words::row(word, Place::Statement)?.row().read_as;
     let starts_none =
         matches!(read_as, ReadAs::Word | ReadAs::Declaration) || misspelled::is_keyword(word);

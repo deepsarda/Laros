@@ -2,13 +2,14 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (86 bytes, trailing-lf) ===
+=== SOURCE (106 bytes, trailing-lf) ===
 Rate r = 10 per 1m
 Rate r = 1_000 per 24h
 Rate r = 1.5 per 1m
+Rate r = 5e3 per 1m
 number per = 0xFF + per
 === OUTPUT ===
-SOURCE_FILE@0..86
+SOURCE_FILE@0..106
   VALUE_DECL@0..18
     NAME_TYPE@0..4
       NAME@0..4 "Rate"
@@ -57,23 +58,39 @@ SOURCE_FILE@0..86
       WHITESPACE@58..59 " "
       DURATION_LIT@59..61 "1m"
   NEWLINE@61..62 "\n"
-  VALUE_DECL@62..85
-    NAME_TYPE@62..68
-      KW_NUMBER@62..68 "number"
+  VALUE_DECL@62..81
+    NAME_TYPE@62..66
+      NAME@62..66 "Rate"
+    WHITESPACE@66..67 " "
+    NAME_DEF@67..68
+      NAME@67..68 "r"
     WHITESPACE@68..69 " "
-    NAME_DEF@69..72
-      NAME@69..72 "per"
-    WHITESPACE@72..73 " "
-    EQ@73..74 "="
-    WHITESPACE@74..75 " "
-    BIN_EXPR@75..85
-      LITERAL_EXPR@75..79
-        NUMBER@75..79 "0xFF"
-      WHITESPACE@79..80 " "
-      PLUS@80..81 "+"
-      WHITESPACE@81..82 " "
-      PATH_EXPR@82..85
-        NAME@82..85 "per"
-  NEWLINE@85..86 "\n"
+    EQ@69..70 "="
+    WHITESPACE@70..71 " "
+    RATE_EXPR@71..81
+      NUMBER@71..74 "5e3"
+      WHITESPACE@74..75 " "
+      NAME@75..78 "per"
+      WHITESPACE@78..79 " "
+      DURATION_LIT@79..81 "1m"
+  NEWLINE@81..82 "\n"
+  VALUE_DECL@82..105
+    NAME_TYPE@82..88
+      KW_NUMBER@82..88 "number"
+    WHITESPACE@88..89 " "
+    NAME_DEF@89..92
+      NAME@89..92 "per"
+    WHITESPACE@92..93 " "
+    EQ@93..94 "="
+    WHITESPACE@94..95 " "
+    BIN_EXPR@95..105
+      LITERAL_EXPR@95..99
+        NUMBER@95..99 "0xFF"
+      WHITESPACE@99..100 " "
+      PLUS@100..101 "+"
+      WHITESPACE@101..102 " "
+      PATH_EXPR@102..105
+        NAME@102..105 "per"
+  NEWLINE@105..106 "\n"
 === DIAGNOSTICS ===
 (none)

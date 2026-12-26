@@ -2,29 +2,22 @@
 //! and a name" (Language specification → Expressions → Lambdas). With no `=>` after them, or with
 //! a type missing, it's a lambda all the same: "`(number n) n * 2`, a lambda with no `=>`: one
 //! error at `n`" (Compiler → 10. The front end → The parser → Where the grammar alone can't
-//! choose), which says how to write the whole.
+//! choose), whose quick fix writes the arrow.
 
 use laros_diagnostics::{
     NoteId,
     messages::{S020, S022, S065, S103, S104, S106, S145},
+    words::Place,
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag, of_word};
 
-/// The error at `first`, the first token of the body of the lambda with `params`; `body` is how
-/// the fix writes that body.
-fn no_arrow(input: &str, params: &str, first: &str, body: &str) -> Diag {
-    let start = at(input, &format!("{params} {first}"), 0).start + params.len() + 1;
-    diag(
-        S145 {
-            found: first,
-            parameters: params,
-            body,
-        },
-        start..start + first.len(),
-        first,
-    )
+/// The error at `first`, the first token of the body behind the `nth` `params`, where the quick fix writes the
+/// arrow.
+fn no_arrow(input: &str, params: &str, nth: usize, first: &str) -> Diag {
+    let start = at(input, params, nth).end + 1;
+    diag(S145 {}, start..start + first.len(), first).safe_over(start..start, "=> ")
 }
 
 fn no_type(input: &str, name: &str, nth: usize, example: &str) -> Diag {
@@ -54,12 +47,11 @@ fn a_body_right_after_the_parameters_is_one_error_at_its_first_token() {
         Entry::Body,
         input,
         &[
-            no_arrow(input, "(number a)", "a", "a * 2"),
-            no_arrow(input, "(number b, string c)", "\"", "\"x\""),
-            no_arrow(input, "(number d)", "{", "{ g(d) }"),
-            // A body over lines isn't quoted.
-            no_arrow(input, "(number e)", "{", "{ … }"),
-            no_arrow(input, "(number h)", "-", "-h"),
+            no_arrow(input, "(number a)", 0, "a"),
+            no_arrow(input, "(number b, string c)", 0, "\""),
+            no_arrow(input, "(number d)", 0, "{"),
+            no_arrow(input, "(number e)", 0, "{"),
+            no_arrow(input, "(number h)", 0, "-"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 6);
@@ -75,22 +67,14 @@ fn a_body_right_after_empty_parentheses_is_the_same_error() {
         "f(() => g())\n",
         "g()\n",
     );
-    let nth = |nth: usize, first: &str, body: &str| {
-        let start = at(input, "()", nth).start + 3;
-        diag(
-            S145 {
-                found: first,
-                parameters: "()",
-                body,
-            },
-            start..start + first.len(),
-            first,
-        )
-    };
     let checked = assert_errors(
         Entry::Body,
         input,
-        &[nth(0, "1", "1"), nth(1, "g", "g()"), nth(3, "{", "{ g() }")],
+        &[
+            no_arrow(input, "()", 0, "1"),
+            no_arrow(input, "()", 1, "g"),
+            no_arrow(input, "()", 3, "{"),
+        ],
     );
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 4);
 }
@@ -224,7 +208,7 @@ fn a_parameter_and_a_return_type_in_typescripts_order_are_one_error() {
 #[test]
 fn a_body_that_starts_with_a_bang_after_empty_parentheses_is_one_error_at_it() {
     let input = "x = () !a\ny = 2\n";
-    let expected = [no_arrow(input, "()", "!", "!a")];
+    let expected = [no_arrow(input, "()", 0, "!")];
     assert_parse("lambda_body_with_a_bang", Entry::Body, input, &expected);
 }
 
@@ -236,4 +220,26 @@ fn the_whole_trees_of_lambdas_without_an_arrow() {
         Entry::Body,
         "x = (number a): number => a\ny = 2\n",
     );
+}
+
+/// Rust's parameters stand between bars. The rows of the table of words say how Laros writes them, and the
+/// lambda stays one.
+#[test]
+fn parameters_between_bars_are_one_error_and_the_lambda_stays() {
+    let input = "f(|v| v + 1)\nf(1, |a, b| { g(a, b) })\nf(|| save())\ny = 2\n";
+    let between_bars = |word: &str, written: &str| Diag {
+        text: written.to_owned(),
+        ..of_word(word, Place::Before, at(input, written, 0))
+    };
+    let checked = assert_parse(
+        "lambdas_with_their_parameters_between_bars",
+        Entry::Body,
+        input,
+        &[
+            between_bars("|v|", "|v|"),
+            between_bars("|v|", "|a, b|"),
+            between_bars("||", "||"),
+        ],
+    );
+    assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 3);
 }

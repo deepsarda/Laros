@@ -16,8 +16,7 @@ use crate::parser::expr::misplaced_assign::{
     at_declared, at_swapped_unequal, parse_as_comparison, parse_declared, parse_swapped_unequal,
 };
 use crate::parser::expr::operators::{
-    COMPARISON, bump_infix_op, is_prefix_op, is_unlike, leave_out_operation, op_display,
-    peek_infix_op,
+    COMPARISON, bump_infix_op, is_prefix_op, op_display, peek_infix_op,
 };
 use crate::parser::expr::postfix::{parse_postfix, parse_postfix_chain};
 use crate::parser::expr::steps::note_step;
@@ -206,9 +205,6 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
             range: op_range,
         };
         let whole = wrap.complete(p, SyntaxKind::BIN_EXPR);
-        if is_unlike(op_kind) {
-            leave_out_operation(p, whole);
-        }
         lhs = binary(whole, rhs, Some(op));
     }
 
@@ -319,7 +315,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
                 SyntaxKind::REFUSED_PLUS_PLUS | SyntaxKind::REFUSED_MINUS_MINUS => {
                     Opened::Step(m, sign)
                 }
-                _ => Opened::Operator(m, kind),
+                _ => Opened::Operator(m),
             });
         } else if let Some(word) = prefix_word_at(p) {
             last_op = p.current_text();
@@ -356,13 +352,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
     for prefix in opened.into_iter().rev() {
         expr = match prefix {
             Opened::Taken => expr,
-            Opened::Operator(m, kind) => {
-                let whole = m.complete(p, SyntaxKind::PREFIX_EXPR);
-                if is_unlike(kind) {
-                    leave_out_operation(p, whole);
-                }
-                Some(whole)
-            }
+            Opened::Operator(m) => Some(m.complete(p, SyntaxKind::PREFIX_EXPR)),
             Opened::Step(m, sign) => {
                 if let Some(target) = expr {
                     note_step(p, sign, target);
@@ -399,7 +389,7 @@ fn parse_operand(p: &mut Parser<'_>) -> Option<ReadExpr> {
 /// What stands before a value, read and not yet in a node with it.
 pub(super) enum Opened {
     /// A prefix operator.
-    Operator(Marker, SyntaxKind),
+    Operator(Marker),
     /// The `++` or `--` that stands there.
     Step(Marker, TextRange),
     /// JavaScript's `typeof`.

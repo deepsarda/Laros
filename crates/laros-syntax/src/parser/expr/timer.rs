@@ -8,13 +8,10 @@
 //! told sooner: its parentheses hold a type and a name, which no call does.
 
 use laros_base::TextRange;
-use laros_diagnostics::{
-    Message, NoteId,
-    messages::{S020, S065},
-};
+use laros_diagnostics::{NoteId, messages::S065};
 
 use crate::SyntaxKind;
-use crate::parser::expr::args::{ArgRead, parse_args};
+use crate::parser::expr::args::parse_args;
 use crate::parser::expr::atoms::parse_path_expr;
 use crate::parser::foreign::{Pair, Place, pair_at, parse_pair, report_no_type};
 use crate::parser::{CompletedMarker, HeaderEnd, Nest, Parser, decls, stmt};
@@ -43,8 +40,8 @@ pub(super) fn parse_timer_or_call(p: &mut Parser<'_>) -> CompletedMarker {
         let m = p.start();
         let closed = parse_args(p, |p, arg| {
             args.push(arg);
-            if p.at(SyntaxKind::COMMA) {
-                comma.get_or_insert(p.current_range());
+            if comma.is_none() && p.at(SyntaxKind::COMMA) {
+                comma = Some(p.current_range());
             }
         });
         list = Some(m.complete(p, SyntaxKind::ARG_LIST));
@@ -68,19 +65,29 @@ pub(super) fn parse_timer_or_call(p: &mut Parser<'_>) -> CompletedMarker {
         return whole.complete(p, SyntaxKind::CALL_EXPR);
     }
 
-    let stray = if every_frame {
-        refuse_values(p, &args)
-    } else {
-        take_value(p, &args, open, comma)
+    let is_said = p.found_mistake_since(before);
+    let value = args
+        .first()
+        .filter(|arg| !every_frame && arg.colon.is_none());
+    if let Some(value) = value {
+        value.node.dissolve(p);
+    }
+    for arg in args.iter().skip(usize::from(value.is_some())) {
+        arg.node.restate(p, SyntaxKind::ERROR);
+    }
+    let refused = match args.first() {
+        Some(arg) if every_frame => Some(arg.first_token),
+        Some(arg) => arg.colon.or(comma),
+        None => None,
     };
-    if let Some(Stray {
-        message,
-        found,
-        place,
-    }) = stray
-        && !p.found_mistake_since(before)
-    {
-        p.error_said_at(message, found, place);
+    if let Some(found) = refused.filter(|_| !is_said) {
+        p.error_leftover(found);
+    } else if args.is_empty() && !is_said {
+        let message = S065::Value {
+            sign: "(",
+            what: NoteId::MissingValue,
+        };
+        p.error_at(message, TextRange::empty(open.end()));
     }
     word.dissolve(p);
     if let Some(list) = list {
@@ -88,67 +95,6 @@ pub(super) fn parse_timer_or_call(p: &mut Parser<'_>) -> CompletedMarker {
     }
     stmt::parse_body_after(p, header, stmt::parse_block);
     whole.complete(p, SyntaxKind::TIMER_EXPR)
-}
-
-/// What a timer's parentheses hold wrong: the error to report, unless they have one.
-struct Stray {
-    message: Message,
-    /// The token it's found at.
-    found: TextRange,
-    /// What's marked.
-    place: TextRange,
-}
-
-impl Stray {
-    /// The text at `found`, which doesn't belong there.
-    fn leftover(p: &Parser<'_>, found: TextRange) -> Self {
-        let message = S020::Leftover {
-            found: p.leftover_in_words(found),
-        };
-        Self {
-            message: message.into(),
-            found,
-            place: found,
-        }
-    }
-}
-
-/// Makes the one argument of an `after` or an `every` its value: there must be one, and neither a
-/// name before it nor another after it, or a `,`: the first is `comma`. The parentheses start at `open`.
-fn take_value(
-    p: &mut Parser<'_>,
-    args: &[ArgRead],
-    open: TextRange,
-    comma: Option<TextRange>,
-) -> Option<Stray> {
-    let Some((value, more)) = args.split_first() else {
-        return Some(Stray {
-            message: S065::Value {
-                sign: "(",
-                what: NoteId::MissingValue,
-            }
-            .into(),
-            found: p.last_token_range()?,
-            place: TextRange::empty(open.end()),
-        });
-    };
-    if value.colon.is_some() {
-        value.node.restate(p, SyntaxKind::ERROR);
-    } else {
-        value.node.dissolve(p);
-    }
-    for arg in more {
-        arg.node.restate(p, SyntaxKind::ERROR);
-    }
-    value.colon.or(comma).map(|sign| Stray::leftover(p, sign))
-}
-
-/// Refuses what stands in the parentheses of an `everyFrame`, which take a type and a name.
-fn refuse_values(p: &mut Parser<'_>, args: &[ArgRead]) -> Option<Stray> {
-    for arg in args {
-        arg.node.restate(p, SyntaxKind::ERROR);
-    }
-    args.first().map(|arg| Stray::leftover(p, arg.first_token))
 }
 
 /// Whether the parentheses after an `everyFrame` hold a type and a name. Written as in another
