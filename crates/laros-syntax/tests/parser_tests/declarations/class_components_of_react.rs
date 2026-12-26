@@ -4,13 +4,10 @@
 //! specification → Declarations → The order of parts). What a class extends tells that it's one, and
 //! the first of its type arguments is what its props are. Any other class is a record and an `impl`.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S156, S179},
-};
+use laros_diagnostics::{Arg, NoteId, messages::S179, words::Place};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, diag};
+use crate::{Diag, Entry, diag, of_word};
 
 /// The one error over `header`, which starts at `start`: a class that is `right` in Laros. Where its props
 /// have the type `Props`, "nothing is guessed, and the advice says to take the types from there".
@@ -119,19 +116,7 @@ fn a_class_that_extends_anything_else_is_a_record_and_an_impl() {
             let written = format!("class App extends {base} {{ title = 1 }}");
             let right = "record App { number title }";
             wrong.extend(differs((Entry::File, file), &written, right, |start| {
-                diag(
-                    S156 {
-                        word: "class",
-                        fix: NoteId::WriteOneLike.with([
-                            Arg::from(NoteId::ARecord),
-                            Arg::from(
-                                "record App { … } for its data, and impl App { … } for its methods",
-                            ),
-                        ]),
-                    },
-                    start..start + "class".len(),
-                    "class",
-                )
+                of_word("class", Place::Declaration, start..start + "class".len())
             }));
         }
     }

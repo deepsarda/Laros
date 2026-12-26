@@ -113,23 +113,33 @@ SOURCE_FILE@0..182
     LITERAL_EXPR@124..125
       NUMBER@124..125 "1"
   NEWLINE@125..126 "\n"
-  ERROR@126..159
-    NAME@126..132 "public"
+  RECORD_DECL@126..159
+    ERROR@126..132
+      NAME@126..132 "public"
     WHITESPACE@132..133 " "
     NAME@133..139 "record"
     WHITESPACE@139..140 " "
     NAME_DEF@140..145
       NAME@140..145 "Point"
-    L_PAREN@145..146 "("
-    NAME@146..149 "int"
-    WHITESPACE@149..150 " "
-    NAME@150..151 "x"
-    COMMA@151..152 ","
+    ERROR@145..146
+      L_PAREN@145..146 "("
+    FIELD_DECL@146..151
+      ERROR@146..149
+        NAME@146..149 "int"
+      WHITESPACE@149..150 " "
+      NAME_DEF@150..151
+        NAME@150..151 "x"
+    ERROR@151..152
+      COMMA@151..152 ","
     WHITESPACE@152..153 " "
-    NAME@153..156 "int"
-    WHITESPACE@156..157 " "
-    NAME@157..158 "y"
-    R_PAREN@158..159 ")"
+    FIELD_DECL@153..158
+      ERROR@153..156
+        NAME@153..156 "int"
+      WHITESPACE@156..157 " "
+      NAME_DEF@157..158
+        NAME@157..158 "y"
+    ERROR@158..159
+      R_PAREN@158..159 ")"
   NEWLINE@159..160 "\n"
   RECORD_DECL@160..181
     NAME@160..166 "record"
@@ -162,4 +172,4 @@ S150@106..113 "private"
     example: number n
 S156@126..132 "public"
     word: public
-    fix: WriteOneLike(ARecord, record Point { number x; number y })
+    fix: WriteOneLike(TheDeclarationWithoutIt, record Point)

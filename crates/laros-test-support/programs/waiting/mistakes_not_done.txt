@@ -173,7 +173,6 @@ Backticks behind a call
 Backticks behind a member
 Backticks behind a member, with a value in them
 Components kept in a constant
-Every kind of `type X = …`
 Every type of a function behind its name
 Fields in braces in place of a type
 Fields that `T` has to have, inside the `< >` of a function
@@ -228,7 +227,6 @@ What `T` can be, behind the name of a component
 What `T` can be, behind the name of a type
 What `T` can be, inside the `< >` of a function
 What a function gives back stands behind its parentheses
-`"a" | "b"` as a type
 `"radius" in shape`
 `"use client"`
 `"use client"` above an `export default`
@@ -256,8 +254,6 @@ What a function gives back stands behind its parentheses
 `async` behind an `export` or an `expose`
 `async` in front of a component and a page
 `children` taken apart in a layout
-`class … extends`
-`class`
 `export default async` in a server file
 `export default async` in front of a function
 `export default` before a component
@@ -292,8 +288,6 @@ What a function gives back stands behind its parentheses
 `string | null`
 `string[]`
 `switch`, spelled wrong
-`type User = { … }`
-`type X { … }`
 `typeof window` in a component
 `url` and `local` without `mut`
 `where` on a record or a component

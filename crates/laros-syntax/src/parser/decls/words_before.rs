@@ -25,15 +25,9 @@ pub(crate) fn words_before_function(p: &mut Parser<'_>) -> usize {
     words_before(p, 0, is_function_at)
 }
 
-/// How many stand before a declaration that only a file's top level holds. A record with such words
-/// is another language's where its fields stand in parentheses, `public record Point(int x)`, and
-/// the one error is about all of it.
+/// How many stand before a declaration that only a file's top level holds.
 pub(crate) fn words_before_declaration(p: &mut Parser<'_>) -> usize {
-    let count = words_before(p, 0, is_declaration_at);
-    if count > 0 && stmt::at_foreign_type(p) {
-        return 0;
-    }
-    count
+    words_before(p, 0, is_declaration_at)
 }
 
 /// How many stand before a constant that keeps a function or takes a value apart. Before any other

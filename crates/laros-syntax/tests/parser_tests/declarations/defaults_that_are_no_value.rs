@@ -8,10 +8,11 @@
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{S104, S156},
+    words::Place,
 };
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// A name and its type, and Laros's type for one that may be missing.
 const NULLABLE: [(&str, &str); 14] = [
@@ -319,17 +320,8 @@ fn each_field_of_a_python_class_that_holds_none_is_told_in_laros() {
         ("@dataclass\n", "class A:"),
     ] {
         let mut input = format!("{above}{header}\n    \"\"\"What it is.\"\"\"\n");
-        let mut expected = vec![diag(
-            S156 {
-                word: "class",
-                fix: NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::ARecord),
-                    Arg::from("record A { … } for its data, and impl A { … } for its methods"),
-                ]),
-            },
-            above.len()..above.len() + "class".len(),
-            "class",
-        )];
+        let class = above.len()..above.len() + "class".len();
+        let mut expected = vec![of_word("class", Place::Declaration, class)];
         for (written, right) in fields {
             input.push_str("    ");
             expected.push(in_typescripts_order(input.len(), written, right));

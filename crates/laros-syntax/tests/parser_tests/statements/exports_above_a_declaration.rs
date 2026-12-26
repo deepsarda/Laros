@@ -75,21 +75,21 @@ fn an_export_above_another_languages_word_is_that_words_one_error() {
         (
             "function void f() {\n  expose\n  async function void g() {}\n}\n",
             "async",
-            NoteId::WriteOneLike.with([
+            Some(NoteId::WriteOneLike.with([
                 Arg::from(NoteId::TheFunctionWithoutIt),
                 Arg::from("function void g()"),
-            ]),
+            ])),
         ),
         (
             "component C() {\n  export\n  class K { }\n  <p>a</p>\n}\n",
             "class",
-            NoteId::WriteOneLike.with([
-                Arg::from(NoteId::ARecord),
-                Arg::from("record K { … } for its data, and impl K { … } for its methods"),
-            ]),
+            None,
         ),
     ] {
-        let expected = [has_no(input, word, fix)];
+        let expected = [match fix {
+            Some(fix) => has_no(input, word, fix),
+            None => of_word(word, Place::Declaration, at(input, word, 0)),
+        }];
         let checked = assert_errors(Entry::File, input, &expected);
         assert_eq!(checked.count(SyntaxKind::NAME_DEF), 2, "{input}");
     }

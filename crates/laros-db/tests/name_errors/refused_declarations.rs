@@ -56,50 +56,12 @@ fn a_use_of_a_refused_declarations_name_has_no_error() {
             ),
         )],
         &[
-            has_no(
-                "type",
-                NoteId::WriteOneLike
-                    .with([Arg::from(NoteId::ARecord), Arg::from("record User { … }")]),
-            ),
-            has_no(
-                "type",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::ANewtype),
-                    Arg::from("newtype Email(string)"),
-                ]),
-            ),
-            has_no(
-                "type",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AUnion),
-                    Arg::from("union Shape = Circle | Square"),
-                ]),
-            ),
-            has_no(
-                "enum",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AUnion),
-                    Arg::from("union Color = Red | Green"),
-                ]),
-            ),
-            has_no(
-                "class",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::ARecord),
-                    Arg::from(
-                        "record Cart { … } for its data, and impl Cart { … } for its methods",
-                    ),
-                ]),
-            ),
-            has_no(
-                "struct",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::ARecord),
-                    Arg::from(
-                        "record Point { … } for its data, and impl Point { … } for its methods",
-                    ),
-                ]),
-            ),
+            of_word("type", Place::Declaration),
+            of_word("type", Place::Declaration),
+            of_word("type", Place::Declaration),
+            of_word("enum", Place::Declaration),
+            of_word("class", Place::Declaration),
+            of_word("struct", Place::Declaration),
             of_word("let", Place::Statement),
             has_no(
                 "fn",
@@ -124,13 +86,7 @@ fn a_misspelled_use_of_a_refused_declarations_name_is_reported() {
             ),
         )],
         &[
-            has_no(
-                "enum",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AUnion),
-                    Arg::from("union Color = Red | Green"),
-                ]),
-            ),
+            of_word("enum", Place::Declaration),
             has_no(
                 "fn",
                 NoteId::WriteOneLike.with([
@@ -164,13 +120,7 @@ fn importing_a_refused_declarations_name_has_no_error() {
             ),
         ],
         &[
-            has_no(
-                "enum",
-                NoteId::WriteOneLike.with([
-                    Arg::from(NoteId::AUnion),
-                    Arg::from("union Color = Red | Green"),
-                ]),
-            ),
+            of_word("enum", Place::Declaration),
             has_no(
                 "fn",
                 NoteId::WriteOneLike.with([
@@ -237,10 +187,7 @@ fn a_misspelled_import_or_member_beside_a_refused_declaration_is_reported() {
         ),
     );
     let refused = [
-        has_no(
-            "enum",
-            NoteId::WriteOneLike.with([Arg::from(NoteId::AUnion), Arg::from("union Color = Red")]),
-        ),
+        of_word("enum", Place::Declaration),
         has_no(
             "fn",
             NoteId::WriteOneLike.with([

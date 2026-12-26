@@ -5,12 +5,13 @@
 
 use laros_diagnostics::{
     Arg, Message, NoteId,
-    messages::{S108, S156, S175, S179},
+    messages::{S108, S175, S179},
+    words::{self, Place},
 };
 
 use super::a_parameter_for_each;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// The error over props taken apart. `from` is the type that its advice says theirs are in.
 fn apart(start: usize, written: &str, right: &str, from: Option<&str>) -> Diag {
@@ -155,9 +156,8 @@ const TYPE: Declared = Declared {
     written: "type Props = {\n  title: string;\n  count?: number;\n  onSave: () => void;\n  tags: string[];\n}",
     error: Some((
         || {
-            let record = Arg::from("record Props { … }");
-            let fix = NoteId::WriteOneLike.with([NoteId::ARecord.into(), record]);
-            S156 { word: "type", fix }.into()
+            let row = words::row("type", Place::Declaration).expect("a row");
+            Message::of_word(row, "type")
         },
         "type",
     )),
@@ -314,15 +314,7 @@ fn the_trees_of_props_typed_by_name() {
         Entry::File,
         input,
         &[
-            diag(
-                S156 {
-                    word: "type",
-                    fix: NoteId::WriteOneLike
-                        .with([Arg::from(NoteId::ARecord), Arg::from("record Props { … }")]),
-                },
-                0..4,
-                "type",
-            ),
+            of_word("type", Place::Declaration, 0..4),
             as_in_react(
                 at(input, header, 0).start,
                 header,

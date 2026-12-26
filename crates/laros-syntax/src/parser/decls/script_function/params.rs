@@ -174,8 +174,6 @@ pub(in crate::parser::decls) struct FieldInParens {
     pub(in crate::parser::decls) text: String,
     /// Where its name starts, unless Laros would write that another way.
     pub(in crate::parser::decls) name: Option<usize>,
-    /// Whether it's one word or one type: no field, but the type of one, or a class to start from.
-    pub(in crate::parser::decls) is_one_word: bool,
     /// Where the `,` or the `)` after it stands.
     pub(in crate::parser::decls) end: usize,
 }
@@ -195,8 +193,7 @@ pub(in crate::parser::decls) fn fields_at(p: &mut Parser<'_>, open: Ahead) -> Ve
                 let first = after_modifiers(p, first);
                 let (param, last) = param_at(p, first);
                 let end = end_of_part(p, last).next.start;
-                let is_one_word = end_of_type(p, first.start).next.start == end;
-                fields.push(param.into_field(end, is_one_word));
+                fields.push(param.into_field(end));
                 end
             }
         };
@@ -240,7 +237,7 @@ pub(super) fn after_modifiers(p: &Parser<'_>, mut first: Ahead) -> Ahead {
 
 impl Param {
     /// The parameter as a record's field, which ends at byte `end`.
-    fn into_field(self, end: usize, is_one_word: bool) -> FieldInParens {
+    fn into_field(self, end: usize) -> FieldInParens {
         let Self::Named {
             name,
             at,
@@ -251,7 +248,6 @@ impl Param {
             return FieldInParens {
                 text: UNTOLD.to_owned(),
                 name: None,
-                is_one_word,
                 end,
             };
         };
@@ -259,7 +255,6 @@ impl Param {
         FieldInParens {
             text: format!("{} {right}{default}", ty.as_deref().unwrap_or(UNTOLD)),
             name: at.filter(|_| right == name),
-            is_one_word,
             end,
         }
     }

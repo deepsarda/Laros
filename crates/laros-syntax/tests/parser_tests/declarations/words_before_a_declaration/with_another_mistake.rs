@@ -58,8 +58,8 @@ fn a_word_before_another_languages_declaration_is_part_of_its_one_error() {
                 S156 {
                     word: "public",
                     fix: NoteId::WriteOneLike.with([
-                        Arg::from(NoteId::ARecord),
-                        Arg::from("record Point { number x; number y }"),
+                        Arg::from(NoteId::TheDeclarationWithoutIt),
+                        Arg::from("record Point"),
                     ]),
                 },
                 input,

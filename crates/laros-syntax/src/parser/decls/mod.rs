@@ -48,12 +48,9 @@ pub(crate) use self::attributes::parse_attribute;
 pub(crate) use self::config::parse_config_entries;
 pub(in crate::parser) use self::dispatch::is_declaration_word;
 pub(crate) use self::dispatch::{at_declaration, is_declaration_at};
-pub(crate) use self::fields_in_parens::fields_after;
 pub(crate) use self::file::parse_source_file;
 pub(crate) use self::function::parse_function_decl_body;
-pub(crate) use self::heritage::{
-    JoinedTypes, bump_heritage, bump_types_after_name, end_of_heritage,
-};
+pub(crate) use self::heritage::bump_types_after_name;
 pub(crate) use self::lists::parse_fields;
 pub(crate) use self::names::{parse_name_def, parse_name_ref};
 pub use self::no_item::runs_on_a_server;

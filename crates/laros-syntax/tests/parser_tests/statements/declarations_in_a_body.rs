@@ -193,40 +193,32 @@ fn a_record_in_a_body_that_lost_its_opening_brace_leaves_its_closing_one_over() 
 /// that word has the one error.
 #[test]
 fn an_export_before_another_languages_declaration_is_that_words_one_error() {
-    let has_no =
-        |input: &str, word: &str, fix: Arg| diag(S156 { word, fix }, at(input, word, 0), word);
-    for (input, word) in [
-        ("export const x = 1\ny = 2\n", "const"),
-        ("expose let x = 1\ny = 2\n", "let"),
-    ] {
-        let expected = [of_word(word, Place::Statement, at(input, word, 0))];
-        assert_errors(Entry::Body, input, &expected);
-    }
-    for (input, word, fix) in [
-        (
-            "export class X { }\ny = 2\n",
-            "class",
-            NoteId::WriteOneLike.with([
-                Arg::from(NoteId::ARecord),
-                Arg::from("record X { … } for its data, and impl X { … } for its methods"),
-            ]),
-        ),
+    for (input, word, place) in [
+        ("export const x = 1\ny = 2\n", "const", Place::Statement),
+        ("expose let x = 1\ny = 2\n", "let", Place::Statement),
+        ("export class X { }\ny = 2\n", "class", Place::Declaration),
         (
             "export enum X { A, B }\ny = 2\n",
             "enum",
-            NoteId::WriteOneLike.with([Arg::from(NoteId::AUnion), Arg::from("union X = A | B")]),
+            Place::Declaration,
         ),
-        (
-            "expose async function void f() { a() }\ny = 2\n",
-            "async",
-            NoteId::WriteOneLike.with([
+    ] {
+        let expected = [of_word(word, place, at(input, word, 0))];
+        assert_errors(Entry::Body, input, &expected);
+    }
+    let input = "expose async function void f() { a() }\ny = 2\n";
+    let expected = [diag(
+        S156 {
+            word: "async",
+            fix: NoteId::WriteOneLike.with([
                 Arg::from(NoteId::TheFunctionWithoutIt),
                 Arg::from("function void f()"),
             ]),
-        ),
-    ] {
-        assert_errors(Entry::Body, input, &[has_no(input, word, fix)]);
-    }
+        },
+        at(input, "async", 0),
+        "async",
+    )];
+    assert_errors(Entry::Body, input, &expected);
     let input = "expose number f() { a() }\ny = 2\n";
     let expected = [diag(
         S156 {

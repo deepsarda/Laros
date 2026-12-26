@@ -9069,8 +9069,8 @@ expose function List<Post> listPosts() { ... }
 **A component written as in React is one error over its header**, whose advice is the component's header in Laros, with a parameter for each prop: `export default function Card({ title }) { return <p>@{title}</p> }` and `const Card = ({ title }) => <p>@{title}</p>` both get `component Card(string title) { … }`, and so does one given to `memo(…)` or `forwardRef(…)`, with `React.` or without it. The `ref` that `forwardRef` hands on is no prop, and using it adds no error. Around the name of a component, as in `const Fancy = memo(Card)`, it's one error too: "Use `Card` by itself." For `export default memo(Card)`, the line goes. The advice never has an `export`, since no file of components, pages or layouts takes one. That's a function, or a `const`, `let` or `var` with a lambda, whose name starts with an uppercase letter, and whose body gives markup or whose file is a component's, a page's or a layout's. One with a type before its name, like `function number Total()`, is a function of Laros with a name that starts wrong. In a page's file the advice is `page Home() { … }`, and in a layout's `layout Frame(Markup children) { … }`. Its name isn't to be renamed, it lacks no return type, and its `return` before the markup is part of the same error: a component's markup stands in its body, with no `return`. Where the body reads `props.title`, the advice adds that it's `title` in Laros.
 
 ```
-error: Laros has no `enum`.
-       Write a union, like union Color = Red | Green.
+error: Laros calls this a `union`, not an `enum`.
+       List the choices with a `|` between them, for example: `union Color = Red | Green`.
 ```
 
 The words other languages use, `struct`, `fn`, `func` and `def`, get the same error. **What the advice already writes is no error of its own**, like the return type that `async function load()` lacks. The name in such a declaration counts as declared, so its uses add no errors.

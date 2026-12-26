@@ -190,8 +190,6 @@ pub(super) struct Field {
     range: TextRange,
     /// The field as Laros writes it.
     pub(super) written: String,
-    /// Whether its type has to be declared first.
-    pub(super) declares: bool,
     end: usize,
 }
 
@@ -209,7 +207,6 @@ fn field_at(p: &mut Parser<'_>, n: usize) -> Option<Field> {
     Some(Field {
         range: tokens_range(p, start, end),
         written: format!("{} {name}", ty.text),
-        declares: ty.needs_declaration(),
         end,
     })
 }

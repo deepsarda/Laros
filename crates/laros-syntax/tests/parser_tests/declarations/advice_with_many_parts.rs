@@ -5,8 +5,8 @@
 //! however many fields or names a list has, the advice doesn't stop after the first ones.
 
 use laros_diagnostics::{
-    Arg, Message, NoSource, NoteId,
-    messages::{S020, S108, S109, S153, S156, S172, S175, S179, S181},
+    Message, NoSource, NoteId,
+    messages::{S020, S108, S109, S153, S172, S175, S179, S181},
 };
 
 use crate::around::assert_none;
@@ -39,7 +39,7 @@ const CASES: [&str; 2] = ["N№", " | "];
 const NAMES: [&str; 2] = ["n№", ", "];
 const PARAMS: [&str; 2] = ["string n№", ", "];
 
-fn forms() -> [Form; 12] {
+fn forms() -> [Form; 9] {
     [
         Form {
             text: "record R(§)",
@@ -67,48 +67,6 @@ fn forms() -> [Form; 12] {
             written: TYPE_PARTS,
             advised: FIELDS,
             shown: "record UserData { § }",
-            edit: None,
-        },
-        Form {
-            text: "type S = §",
-            message: S156 {
-                word: "type",
-                fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AUnion), Arg::from("¶")]),
-            }
-            .into(),
-            place: "type",
-            quoted: "",
-            written: STRINGS,
-            advised: CASES,
-            shown: "union S = §",
-            edit: None,
-        },
-        Form {
-            text: "type S = §",
-            message: S156 {
-                word: "type",
-                fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AUnion), Arg::from("¶")]),
-            }
-            .into(),
-            place: "type",
-            quoted: "",
-            written: CASES,
-            advised: CASES,
-            shown: "union S = §",
-            edit: None,
-        },
-        Form {
-            text: "enum S { § }",
-            message: S156 {
-                word: "enum",
-                fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AUnion), Arg::from("¶")]),
-            }
-            .into(),
-            place: "enum",
-            quoted: "",
-            written: ["N№", ", "],
-            advised: CASES,
-            shown: "union S = §",
             edit: None,
         },
         Form {

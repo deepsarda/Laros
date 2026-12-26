@@ -195,28 +195,6 @@ fn a_bound_on_the_type_parameter_of_a_record_a_union_or_a_component() {
     );
 }
 
-#[test]
-fn a_tuple_with_a_name() {
-    let nine = "record Pair { string first; string second; string third; string fourth; string fifth; string sixth; string seventh; string eighth; number item9 }";
-    let two = "record Pair { string first; number second }";
-    let nullable = "record Pair { List<string> first; number? second }";
-    assert_works(
-        (
-            LR,
-            "§\nfunction void f(Pair a) { log.info(a.first, a.second) }\n",
-        ),
-        &[
-            ["type Pair = [string, number]", two, two],
-            ["type Pair = [string[], number | null]", nullable, nullable],
-            [
-                "type Pair = [string, string, string, string, string, string, string, string, number]",
-                nine,
-                nine,
-            ],
-        ],
-    );
-}
-
 /// The body reads the parameters, so advice without them would leave two unknown names.
 #[test]
 fn a_function_of_another_language_with_parameters() {
@@ -244,39 +222,5 @@ fn a_function_of_another_language_with_parameters() {
                 "function number add(number a, number b) { return a }",
             ],
         ],
-    );
-}
-
-/// A class gives a record for its data and an `impl` for its methods, whatever word stands before it.
-#[test]
-fn a_class_with_words_before_it() {
-    let record = "record Cart { … }";
-    let followed = "record Cart { number n }\nimpl Cart { function number one() { return 1 } }";
-    assert_works(
-        (LR, "§\nfunction void f(Cart a) { log.info(a) }\n"),
-        &[
-            ["public class Cart { }", record, followed],
-            ["sealed class Cart { }", record, followed],
-            ["open class Cart { }", record, followed],
-            ["final class Cart { }", record, followed],
-            ["static class Cart { }", record, followed],
-            ["public final class Cart { }", record, followed],
-            [
-                "data class Cart(val n: Int)",
-                "record Cart { number n }",
-                "record Cart { number n }",
-            ],
-        ],
-    );
-    assert_works(
-        (LR, "§\nrecord Square { number side }\n"),
-        &[[
-            "abstract class Shape { }",
-            "interface Shape { … }",
-            concat!(
-                "interface Shape { function number area() }\n",
-                "impl Shape for Square { function number area() { return 1 } }",
-            ),
-        ]],
     );
 }

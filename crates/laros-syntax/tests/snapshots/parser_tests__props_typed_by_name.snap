@@ -132,9 +132,7 @@ SOURCE_FILE@0..167
     R_BRACE@165..166 "}"
   NEWLINE@166..167 "\n"
 === DIAGNOSTICS ===
-S156@0..4 "type"
-    word: type
-    fix: WriteOneLike(ARecord, record Props { … })
+declaration: type@0..4 "type"
 S179@31..62 "function Card({ title }: Props)"
     name: Card
     kind: AComponent

@@ -15,14 +15,10 @@ use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::UNTOLD;
-use crate::parser::decls::interface::fields_from;
 use crate::parser::decls::script_function::{bump_to, end_of_bounds, end_of_type_params, skip_to};
-use crate::parser::foreign::{
-    close_of_type_args, list_to_write, quote_line, record_example, written_in,
-};
+use crate::parser::foreign::{list_to_write, quote_line, record_example, written_in};
 use crate::parser::lines::first_line_of;
-use crate::parser::parts::{end_of_brackets, end_of_type};
-use crate::parser::stmt::ends_line;
+use crate::parser::parts::end_of_type;
 use crate::parser::{Parser, quoted, token};
 
 /// What stands before the types that an interface extends.
@@ -291,83 +287,4 @@ impl Bases {
         let others = Arg::Text(list_to_write(&others, "`, `").into());
         Arg::Note(NoteId::QuotedAnd, [others, last].into())
     }
-}
-
-/// Types that a `&` joins into one, as TypeScript does: `Base & { title: string }`.
-#[derive(Debug, Default)]
-pub(crate) struct JoinedTypes {
-    /// The fields written out among them, in Laros, if a message can write each.
-    pub(crate) fields: Vec<String>,
-    /// The ones by name.
-    pub(crate) named: Bases,
-}
-
-impl JoinedTypes {
-    /// The ones at lookahead token `n`, when nothing else stands up to their line's end.
-    pub(crate) fn at(p: &mut Parser<'_>, mut n: usize) -> Option<Self> {
-        let mut named = Bases::default();
-        // The first token in the braces of each that has no name.
-        let mut unnamed = Vec::new();
-        // The first may have a `&` before it, on a line of its own.
-        if p.nth(n) == SyntaxKind::REFUSED_BIT_AND {
-            n += 1;
-        }
-        loop {
-            let start = p.nth_offset(n);
-            let end = match p.nth(n) {
-                SyntaxKind::L_BRACE => {
-                    unnamed.push(n + 1);
-                    end_of_brackets(p, start)?
-                }
-                SyntaxKind::NAME => {
-                    let end = end_of_named_type(p, start)?;
-                    named.0.push(range_usize(start, end));
-                    end
-                }
-                _ => return None,
-            };
-            while p.nth(n) != SyntaxKind::EOF && p.nth_offset(n) < end {
-                n += 1;
-            }
-            if p.nth(n) != SyntaxKind::REFUSED_BIT_AND {
-                break;
-            }
-            n += 1;
-        }
-        if named.0.len() + unnamed.len() < 2 || !ends_line(p, n) {
-            return None;
-        }
-        let fields = fields_of_all(p, &unnamed).unwrap_or_default();
-        let has_some = !(fields.is_empty() && named.0.is_empty());
-        has_some.then_some(Self { fields, named })
-    }
-}
-
-/// The fields in the braces whose first tokens are these. `None` where something else stands in
-/// some too, or a type that has to be declared first.
-fn fields_of_all(p: &mut Parser<'_>, braces: &[usize]) -> Option<Vec<String>> {
-    let mut all = Vec::new();
-    for &first in braces {
-        for field in fields_from(p, first)? {
-            if field.declares {
-                return None;
-            }
-            all.push(field.written);
-        }
-    }
-    Some(all)
-}
-
-/// Where the type at byte `at` ends that a name and its type arguments are: `React.Ref<T>`.
-fn end_of_named_type(p: &mut Parser<'_>, at: usize) -> Option<usize> {
-    let mut name = code_at(p, at);
-    let mut next = code_at(p, name.end);
-    while next.kind == SyntaxKind::DOT {
-        name = code_at(p, next.end);
-        next = code_at(p, name.end);
-    }
-    if next.kind == SyntaxKind::LT {
-        return Some(close_of_type_args(p, next)?.end);
-    }
-    (name.kind == SyntaxKind::NAME).then_some(name.end)
 }

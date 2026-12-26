@@ -277,7 +277,7 @@ fn a_word_that_another_errors_advice_leaves_out_is_no_error_beside_it() {
             "S156",
         ),
         ("lib/a.lr", "export const limit = 3\n", "S159"),
-        ("lib/a.lr", "export enum Color { Red, Blue }\n", "S156"),
+        ("lib/a.lr", "export enum Color { Red, Blue }\n", "S159"),
         (
             "lib/a.lr",
             "export private function void save() { }\n",

@@ -5,10 +5,11 @@
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{S102, S152, S153, S156},
+    words::Place,
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Entry, assert_errors, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, at, diag, of_word};
 
 /// A `|` joins types in a union's declaration and nowhere else, so the fix declares one with a name.
 #[test]
@@ -96,23 +97,30 @@ fn a_name_of_the_type_void_with_no_value_is_one_error_over_the_void() {
 
 #[test]
 fn a_class_or_a_function_of_another_language_in_a_body_is_one_error_with_its_block() {
-    for (input, word, kind, like) in [
+    let class = "class X implements Y { a() }\ny = 2\n";
+    let function = "Function f(int a) { b() }\ny = 2\n";
+    let like = [
+        Arg::from(NoteId::AFunction),
+        Arg::from("function void f(number a) { … }"),
+    ];
+    for (input, expected) in [
         (
-            "class X implements Y { a() }\ny = 2\n",
-            "class",
-            NoteId::ARecord,
-            "record X { … } for its data, and impl X { … } for its methods",
+            class,
+            of_word("class", Place::Declaration, at(class, "class", 0)),
         ),
         (
-            "Function f(int a) { b() }\ny = 2\n",
-            "Function",
-            NoteId::AFunction,
-            "function void f(number a) { … }",
+            function,
+            diag(
+                S156 {
+                    word: "Function",
+                    fix: NoteId::WriteOneLike.with(like),
+                },
+                at(function, "Function", 0),
+                "Function",
+            ),
         ),
     ] {
-        let fix = NoteId::WriteOneLike.with([Arg::from(kind), Arg::from(like)]);
-        let expected = [diag(S156 { word, fix }, at(input, word, 0), word)];
-        let checked = assert_errors(Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &[expected]);
         assert_eq!(checked.root().children().count(), 2, "{input}");
     }
 }

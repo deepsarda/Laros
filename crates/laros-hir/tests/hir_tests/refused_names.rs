@@ -47,7 +47,7 @@ fn a_files_refused_names_are_those_of_its_top_level_alone() {
             "interface Box<T> { function T get(T x) }\n",
         ),
         &[
-            Code::S156,
+            Code::S159,
             Code::S156,
             Code::S159,
             Code::S108,

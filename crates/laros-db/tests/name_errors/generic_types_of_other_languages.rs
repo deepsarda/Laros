@@ -6,11 +6,12 @@
 //! (Language specification → Declarations → Scope).
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S152, S153, S156, S172},
+    NoteId,
+    messages::{S152, S153, S172},
+    words::Place,
 };
 
-use crate::{Expected, assert_errors, assert_no_errors, error, no_foreign_type, no_type};
+use crate::{Expected, assert_errors, assert_no_errors, error, no_foreign_type, no_type, of_word};
 
 const PATH: &str = "lib/a.lr";
 
@@ -213,7 +214,7 @@ fn a_type_of_yours_whose_declaration_has_a_mistake_is_found() {
             "«class» Vec<T> { T first }\nfunction void f(Vec<string> a, «Array»<Vec<string>> b) { }\n",
         )],
         &[
-            error(S156 { word: "class", fix: NoteId::WriteOneLike.with([Arg::from(NoteId::ARecord), Arg::from("record Vec<T> { … } for its data, and function … name<T>(Vec<T> vec) { … } for each of its methods")]) }),
+            of_word("class", Place::Declaration),
             no_foreign_type("Array"),
         ],
     );

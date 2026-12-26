@@ -43,16 +43,12 @@ call: ...
 declaration: #[derive(…)]
 declaration: #[test]
 declaration: abstract
-declaration: abstract class
 declaration: async
 declaration: case
-declaration: class
 declaration: data
-declaration: data class
 declaration: declare
 declaration: def
 declaration: default
-declaration: enum
 declaration: export * from
 declaration: export default
 declaration: export { … }
@@ -64,23 +60,17 @@ declaration: inline
 declaration: inner
 declaration: internal
 declaration: mod
-declaration: module
-declaration: namespace
 declaration: open
 declaration: override
 declaration: partial
 declaration: private
 declaration: protected
-declaration: protocol
 declaration: pub
 declaration: public
 declaration: readonly
 declaration: sealed
 declaration: static
-declaration: struct
 declaration: suspend
-declaration: trait
-declaration: type
 declaration: unsafe
 declaration: value
 declaration: virtual

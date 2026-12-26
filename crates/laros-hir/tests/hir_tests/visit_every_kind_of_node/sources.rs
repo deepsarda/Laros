@@ -316,7 +316,7 @@ type Broken = (&'static str, Code, &'static str);
 
 /// What's missing, or refused, is a node too. Each stands in a function.
 const BROKEN: &[Broken] = &[
-    ("enum A { B }", Code::S156, "stmt Refused"),
+    ("enum A { B }", Code::S159, "stmt Refused"),
     (
         "else { a() }",
         Code::S075,

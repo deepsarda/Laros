@@ -2,7 +2,6 @@
 //! `record Point(int x, int y)`. Its one error writes the fields in braces, and each keeps its
 //! name. A class of theirs may have them too: `data class Point(val x: Int)`.
 
-use laros_base::TextRange;
 use laros_diagnostics::{NoteId, messages::S020};
 
 use crate::SyntaxKind;
@@ -12,10 +11,10 @@ use crate::parser::decls::header::skip_words_before;
 use crate::parser::decls::heritage::end_of_heritage;
 use crate::parser::decls::parse_name_def;
 use crate::parser::decls::script_function::{
-    FieldInParens, UNTOLD, after_type_params, end_of_bounds, fields_at, skip_to,
+    FieldInParens, UNTOLD, end_of_bounds, fields_at, skip_to,
 };
 use crate::parser::foreign::{quote_line, record_example, written_in};
-use crate::parser::parts::{end_of_brackets, end_of_unit};
+use crate::parser::parts::end_of_brackets;
 use crate::parser::{Parser, quoted, token};
 
 /// Reads the fields in the parentheses at the cursor, after the `name` of a record, and what
@@ -78,53 +77,6 @@ pub(super) fn parse_fields_in_parens(p: &mut Parser<'_>, name: Option<&str>) -> 
         Body::Fields.in_braces(p);
     }
     true
-}
-
-/// The fields that a class has in parentheses after its name, as Kotlin and C# write them, and
-/// whether a block with more in it follows them.
-#[derive(Debug)]
-pub(crate) struct FieldsOfClass {
-    /// Each as Laros writes it.
-    pub(crate) written: Vec<String>,
-    pub(crate) has_body: bool,
-}
-
-/// The fields in the parentheses after the `name` of a class. `None` where none stand there: the
-/// ones after Python's `class Admin(User):` name the classes it starts from, and those of Rust's
-/// `struct Id(u64)` have types alone.
-pub(crate) fn fields_after(p: &mut Parser<'_>, name: TextRange) -> Option<FieldsOfClass> {
-    let open = after_type_params(p, name).1;
-    if open.kind != SyntaxKind::L_PAREN || open.break_before {
-        return None;
-    }
-    let mut at = end_of_brackets(p, open.start)?;
-    let mut next = code_at(p, at);
-    if next.kind == SyntaxKind::COLON && code_at(p, next.end).break_before {
-        return None;
-    }
-    let fields = fields_at(p, open);
-    if fields.is_empty() || fields.iter().any(|field| field.is_one_word) {
-        return None;
-    }
-    // What it's made from may stand before its block, `: Base(x)`, and so may its bounds, each on a
-    // line of its own too.
-    while !matches!(
-        next.kind,
-        SyntaxKind::L_BRACE | SyntaxKind::EOF | SyntaxKind::SEMI
-    ) {
-        at = match end_of_heritage(p, next.start) {
-            Some(end) => end,
-            None if next.break_before => break,
-            None => end_of_unit(p, next),
-        };
-        next = code_at(p, at);
-    }
-    let has_body =
-        next.kind == SyntaxKind::L_BRACE && code_at(p, next.end).kind != SyntaxKind::R_BRACE;
-    Some(FieldsOfClass {
-        written: fields.into_iter().map(|field| field.text).collect(),
-        has_body,
-    })
 }
 
 /// Reads `field` and the `,` after it. Its type and its value are part of the error over the
