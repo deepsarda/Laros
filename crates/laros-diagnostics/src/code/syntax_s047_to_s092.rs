@@ -10,53 +10,18 @@ macro_rules! syntax_codes_s047_to_s092 {
             $($rest),* ;
             $($rows)*
             S048 {
-                meaning: "duration written with a word for its unit (`5min`)",
+                meaning: "unit that Laros doesn't have, or one in the wrong letter case (`5min`, `2TB`, `10KB`)",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A duration's unit is one of `ms`, `s`, `m`, `h` and `d`, written right after its number.",
-            }
-            S049 {
-                meaning: "unit written in the wrong letter case (`10KB`)",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Units are case-sensitive: `kB` is a size, and `KB` is no unit.",
-            }
-            S050 {
-                meaning: "number prefix `0X`, `0B` or `0O` in uppercase",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A hex, binary or octal number starts with a lowercase `0x`, `0b` or `0o`.",
+                explain: "The units are `ms`, `s`, `m`, `h` and `d` for a length of time, `B`, `kB`, `MB` and `GB` for a size, and `pct` for a percentage. Each is written right after its number, in exactly these letters. A week is `7d`.",
             }
             S051 {
-                meaning: "decimal number with a leading zero",
+                meaning: "decimal number that starts with a `0`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A decimal number starts with a digit other than `0` unless it is `0` itself, so `007` can't be misread as octal.",
-            }
-            S052 {
-                meaning: "number prefix `0x`, `0b` or `0o` with no digit after it",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A hex, binary or octal number has at least one digit after its prefix.",
-            }
-            S053 {
-                meaning: "prefixed number holding a digit its base doesn't have",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A hex number takes the digits 0 to 9 and a to f, a binary one 0 and 1, an octal one 0 to 7, and none takes a unit.",
-            }
-            S054 {
-                meaning: "decimal point with no digit after it (`5.`)",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A decimal number has a digit after its `.`: `5.0`, never `5.`.",
+                explain: "A decimal number starts with a digit other than `0`, unless it's `0` itself or a number like `0.5`. Older JavaScript reads `010` as 8, so Laros takes neither meaning. A phone number or a postcode is a text: as a number it would lose its zeros.",
             }
             S060 {
                 meaning: "unquoted CSS `url(…)` holding a space, a quote or a `(`",

@@ -9,7 +9,6 @@
 //! code, and one for each way the parser recovers, are asserted whole, through a snapshot of the
 //! complete CST, or, for inputs too large to print, through exact node counts.
 
-mod advice;
 mod around;
 mod correct_code_over_lines;
 mod correct_holes;

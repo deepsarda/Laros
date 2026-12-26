@@ -1,85 +1,10 @@
 //! "The unit follows the number with no space: `30s`, not `30 s`" (Language specification →
-//! Lexical structure → Literals). Two things on one line are nothing in Laros, so nothing else can be
-//! meant by a number and a unit there: they're one error whose fix joins them, in brackets and on a
-//! statement's own line. `units_apart_or_in_words` has them in every place of a value.
+//! Lexical structure → Literals). `units_apart_or_in_words` has the two in every place of a value.
 
-use laros_diagnostics::messages::{S065, S067, S171};
+use laros_diagnostics::messages::S065;
 
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
-
-/// What `apart`, a number and its unit in `input`, is reported as.
-fn apart_from_its_unit(input: &str, apart: &str) -> Diag {
-    let joined: String = apart.split_whitespace().collect();
-    diag(S171 { right: &joined }, at(input, apart, 0), apart).safe(&joined)
-}
-
-#[test]
-fn a_blank_before_a_unit_in_brackets_is_one_error_whose_fix_joins_them() {
-    for (line, apart) in [
-        ("after(5 s) { b() }", "5 s"),
-        ("every(10 m) { b() }", "10 m"),
-        ("f(300 ms)", "300 ms"),
-        ("f(300  ms)", "300  ms"),
-        ("f(1.5\th)", "1.5\th"),
-        ("f(1, 2 kB, 3)", "2 kB"),
-        ("f(timeout: 5 s)", "5 s"),
-        ("f(5 s + 1m)", "5 s"),
-        ("x = (5 s)", "5 s"),
-        ("x = [1s, 50 pct]", "50 pct"),
-        ("x = { \"a\": 5 s }", "5 s"),
-        ("x = Retry { delay: 5 s, times: 3 }", "5 s"),
-    ] {
-        let input = format!("a()\n{line}\nz()\n");
-        assert_eq!(
-            check(Entry::Body, &input).diags,
-            [apart_from_its_unit(&input, apart)],
-            "{input:?}"
-        );
-    }
-}
-
-#[test]
-fn a_number_and_the_unit_after_a_blank_are_one_error_node() {
-    let input = "after(5 s) { b() }\nx = [50 pct, 2]\n";
-    assert_errors(
-        Entry::Body,
-        input,
-        &[
-            apart_from_its_unit(input, "5 s"),
-            apart_from_its_unit(input, "50 pct"),
-        ],
-    );
-}
-
-#[test]
-fn a_blank_before_a_unit_on_a_statements_line_is_one_error_whose_fix_joins_them() {
-    for (line, apart) in [
-        ("number x = 30 s", "30 s"),
-        ("x = 30 s", "30 s"),
-        ("x += 30 s", "30 s"),
-        ("return 30  ms", "30  ms"),
-        ("x = 2 kB", "2 kB"),
-        ("number x = 40 pct", "40 pct"),
-        ("f(() => { x = 30 s })", "30 s"),
-    ] {
-        let input = format!("a()\n{line}\nz()\n");
-        assert_eq!(
-            check(Entry::Body, &input).diags,
-            [apart_from_its_unit(&input, apart)],
-            "{input:?}"
-        );
-    }
-}
-
-/// A unit follows a decimal number alone, so nothing joins these. `s` could be a statement, and
-/// nothing ends the one before it.
-#[test]
-fn a_unit_after_a_blank_and_a_number_in_another_base_is_a_second_statement() {
-    let input = "a()\nx = 0x5 s\nz()\n";
-    let expected =
-        [diag(S067::TwoThings {}, at(input, "s", 0), "s").not_safe_over(at(input, " ", 2), "\n")];
-    assert_eq!(check(Entry::Body, input).diags, expected);
-}
+use super::units_apart_or_in_words::apart;
+use crate::{Entry, assert_errors, assert_parse, at, diag};
 
 #[test]
 fn a_blank_before_a_unit_in_an_arm_is_one_error_whose_fix_joins_them() {
@@ -88,7 +13,7 @@ fn a_blank_before_a_unit_in_an_arm_is_one_error_whose_fix_joins_them() {
         "a_number_apart_from_its_unit_in_an_arm",
         Entry::Body,
         input,
-        &[apart_from_its_unit(input, "5 s")],
+        &[apart(at(input, "5 s", 0).start, "5 s", "5s")],
     );
 }
 

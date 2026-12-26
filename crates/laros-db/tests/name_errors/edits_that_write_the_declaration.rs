@@ -132,11 +132,12 @@ fn a_value_with_an_edit_of_its_own_is_mended_before_its_declaration() {
 /// Writing `=` alone would leave the value with an error, or the type without its `?`.
 #[test]
 fn a_declaration_that_one_edit_cant_mend_has_none() {
-    let half = error(S012 {
-        found: ".5",
-        right: "0.5",
-    });
-    assert_mended_in(&[("number g «:=»\n    «.5»", vec![no_colon(), half])]);
+    let half = error(S012::NoDigitInFront { found: ".5" }).rewritten_as("0.5");
+    assert_mended_in(&[
+        ("number g «:=»\n    «.5»", vec![no_colon(), half]),
+        ("number g «:=»\n    0.5", vec![no_colon().rewritten_as("=")]),
+        ("number g =\n    0.5", vec![]),
+    ]);
     for name in ["undefined", "nil"] {
         let both = [no_colon(), use_null(name)];
         assert_errors(&[(PATH, &format!("string c «:=» «{name}»\n"))], &both);

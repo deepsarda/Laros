@@ -1,14 +1,14 @@
 //! A design token's number, `css_number = decimal_lit [ css_unit ]`: a decimal number, as code
 //! writes one, and the CSS unit that touches it, letters or `%`.
 
-/// Why a value is no such number, each with the text to write instead.
+/// Why a value is no such number, with the text to write instead where the error has it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Wrong {
     /// A `_` that isn't between two digits: `1__0px`.
-    Underscore(String),
+    Underscore,
     /// `.5rem`.
-    NoDigitBeforePoint(String),
-    /// `5.`.
+    NoDigitBeforePoint,
+    /// `5.`, with its `5`.
     NoDigitAfterPoint(String),
     /// Any other text: `red`, `4 px`, `007px`, `0x1F`.
     NoValue(String),
@@ -34,13 +34,13 @@ pub(super) fn check(value: &str) -> Result<(), Wrong> {
     .into_iter()
     .any(has_stray_underscore);
     if digits_wrong {
-        return Err(Wrong::Underscore(number.written_right()));
+        return Err(Wrong::Underscore);
     }
     if number.int.is_empty() {
-        return Err(Wrong::NoDigitBeforePoint(number.written_right()));
+        return Err(Wrong::NoDigitBeforePoint);
     }
     if number.frac == Some("") {
-        return Err(Wrong::NoDigitAfterPoint(number.written_right()));
+        return Err(Wrong::NoDigitAfterPoint(digits_written_right(number.int)));
     }
     if number.int.len() > 1 && number.int.starts_with('0') {
         return Err(Wrong::NoValue(number.written_right()));

@@ -6,7 +6,7 @@
 
 use laros_diagnostics::{
     Message,
-    messages::{S011, S012, S054, S119},
+    messages::{S010, S012, S119},
 };
 use laros_syntax::SyntaxKind;
 
@@ -24,20 +24,47 @@ const PLACES: [&str; 6] = [
     "tokens {\n  space {\n    gap:\n      §\n    next: 8px\n  }\n}\n",
 ];
 
-/// Asserts that each of `values`, which is written wrong, is one error in each place, over the value,
-/// with the text that `says` gives for it, and that its entry and the ones around it stay. The second
-/// of each two is what the error writes.
-#[track_caller]
-fn assert_written_right(message: fn(&str, &str) -> Message, values: &[(&str, &str)]) {
+/// A tab in the value is named by its code point, as in any message.
+fn no_value(written: &str, right: &str) -> Message {
+    let found = written.replace('\t', "U+0009");
+    S119 {
+        found: &*found,
+        right,
+    }
+    .into()
+}
+
+/// Each is one error in each place, over the value, and its entry and the ones around it stay.
+#[test]
+fn a_number_written_wrong_is_one_error_over_the_value() {
+    let no_digit_in_front = |found| S012::NoDigitInFront { found }.into();
+    let no_digit_after = |digits| S012::NoDigitAfter { digits }.into();
+    let values: [(&str, &str, Message); 16] = [
+        (".5rem", "0.5rem", no_digit_in_front(".5rem")),
+        (".25%", "0.25%", no_digit_in_front(".25%")),
+        ("5.", "5.0", no_digit_after("5")),
+        ("5.px", "5.0px", no_digit_after("5")),
+        ("1__0px", "1_0px", S010::Underscore {}.into()),
+        ("1_px", "1px", S010::Underscore {}.into()),
+        // "A number with no prefix has no leading zeros."
+        ("007px", "7px", no_value("007px", "7px")),
+        ("00.5em", "0.5em", no_value("00.5em", "0.5em")),
+        // `css_number` has a `decimal_lit`, so CSS never sees a number of code in another base.
+        ("0x1F", "31", no_value("0x1F", "31")),
+        ("0o17", "15", no_value("0o17", "15")),
+        ("4 px", "4px", no_value("4 px", "4px")),
+        ("4\tpx", "4px", no_value("4\tpx", "4px")),
+        ("50 %", "50%", no_value("50 %", "50%")),
+        // What follows these is CSS of its own, so nothing joins them.
+        ("0 auto", "\"0 auto\"", no_value("0 auto", "\"0 auto\"")),
+        ("1 solid", "\"1 solid\"", no_value("1 solid", "\"1 solid\"")),
+        ("4 8", "\"4 8\"", no_value("4 8", "\"4 8\"")),
+    ];
     let mut wrong = Vec::new();
     for place in PLACES {
-        for (written, right) in values {
+        for (written, right, message) in &values {
             wrong.extend(differs((Entry::File, place), written, right, |start| {
-                diag(
-                    message(written, right),
-                    start..start + written.len(),
-                    written,
-                )
+                diag(message.clone(), start..start + written.len(), written)
             }));
             let input = place.replace('§', written);
             let root = check(Entry::File, &input).root();
@@ -49,103 +76,6 @@ fn assert_written_right(message: fn(&str, &str) -> Message, values: &[(&str, &st
         }
     }
     assert_none(&wrong, PLACES.len() * values.len());
-}
-
-/// A tab in the value is named by its code point, as in any message.
-fn no_value(written: &str, right: &str) -> Message {
-    let found = written.replace('\t', "U+0009");
-    S119 { found, right }.into()
-}
-
-/// "Write `0.5`, not `.5`."
-#[test]
-fn a_number_with_no_digit_before_its_point_is_one_error_that_writes_the_zero() {
-    assert_written_right(
-        |found, right| S012 { found, right }.into(),
-        &[
-            (".5rem", "0.5rem"),
-            (".5", "0.5"),
-            (".25%", "0.25%"),
-            (".05em", "0.05em"),
-        ],
-    );
-}
-
-/// "Write `0.5`, not … `5.`."
-#[test]
-fn a_number_with_no_digit_after_its_point_is_one_error_that_writes_the_zero() {
-    assert_written_right(
-        |found, right| S054 { found, right }.into(),
-        &[("5.", "5.0"), ("5.px", "5.0px"), ("50.%", "50.0%")],
-    );
-}
-
-/// "`_` may only sit between two digits."
-#[test]
-fn a_number_with_an_underscore_out_of_place_is_one_error_that_writes_it_between_two_digits() {
-    assert_written_right(
-        |found, right| S011 { found, right }.into(),
-        &[
-            ("1__0px", "1_0px"),
-            ("1___000", "1_000"),
-            ("1_px", "1px"),
-            ("1.5__0em", "1.5_0em"),
-        ],
-    );
-}
-
-/// "A number with no prefix has no leading zeros."
-#[test]
-fn a_number_with_a_zero_before_its_first_digit_is_one_error_that_leaves_it_out() {
-    assert_written_right(
-        no_value,
-        &[("007px", "7px"), ("010", "10"), ("00.5em", "0.5em")],
-    );
-}
-
-/// `css_number` has a `decimal_lit`, so CSS never sees a number of code in another base.
-#[test]
-fn a_hex_a_binary_and_an_octal_number_are_one_error_that_writes_the_decimal_one() {
-    assert_written_right(
-        no_value,
-        &[
-            ("0x1F", "31"),
-            ("0xff", "255"),
-            ("0b10", "2"),
-            ("0o17", "15"),
-        ],
-    );
-}
-
-#[test]
-fn a_unit_apart_from_its_number_is_one_error_that_joins_them_whatever_the_unit() {
-    assert_written_right(
-        no_value,
-        &[
-            ("4 px", "4px"),
-            ("4\tpx", "4px"),
-            ("1.5 rem", "1.5rem"),
-            ("2   em", "2em"),
-            ("50 %", "50%"),
-            ("200 ms", "200ms"),
-            ("1 fr", "1fr"),
-            ("90 deg", "90deg"),
-            ("100 vh", "100vh"),
-        ],
-    );
-}
-
-/// What follows the number is CSS of its own, so nothing joins them.
-#[test]
-fn a_number_with_a_word_that_is_no_unit_after_it_is_one_error_that_writes_a_string() {
-    assert_written_right(
-        no_value,
-        &[
-            ("0 auto", "\"0 auto\""),
-            ("1 solid", "\"1 solid\""),
-            ("4 8", "\"4 8\""),
-        ],
-    );
 }
 
 #[test]
@@ -254,30 +184,9 @@ fn the_trees_of_numbers_in_design_tokens() {
         Entry::File,
         input,
         &[
-            error(
-                S012 {
-                    found: ".5rem",
-                    right: "0.5rem",
-                }
-                .into(),
-                ".5rem",
-            ),
-            error(
-                S054 {
-                    found: "5.",
-                    right: "5.0",
-                }
-                .into(),
-                "5.",
-            ),
-            error(
-                S011 {
-                    found: "1__0px",
-                    right: "1_0px",
-                }
-                .into(),
-                "1__0px",
-            ),
+            error(S012::NoDigitInFront { found: ".5rem" }.into(), ".5rem"),
+            error(S012::NoDigitAfter { digits: "5" }.into(), "5."),
+            error(S010::Underscore {}.into(), "1__0px"),
             no_value("007px", "7px"),
             no_value("0x1F", "31"),
             no_value("4 rem", "4rem"),

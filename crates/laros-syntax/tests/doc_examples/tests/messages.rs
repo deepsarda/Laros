@@ -255,16 +255,12 @@ fn the_messages_after_an_example_with_no_error_are_unchecked() {
 #[test]
 fn an_unmarked_error_is_unexpected_even_when_its_message_is_printed() {
     let code = "Duration s = 5sec";
-    let no_such_unit = S048 {
-        found: "5sec",
-        unit: "sec",
-        right: "5s",
-    };
+    let no_such_unit = S048::Time { unit: "sec" };
     let check = check_example(&example_with_messages(code, ONE));
     assert_eq!(
         check,
         ExampleCheck {
-            unexpected: vec![finding(code, "5sec", 0, no_such_unit)],
+            unexpected: vec![finding(code, "sec", 0, no_such_unit)],
             messages: MessageCheck::Same,
             ..clean(Entry::Body)
         }

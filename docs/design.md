@@ -7586,32 +7586,52 @@ The prefixes are lowercase, as the grammar writes them, so `0B` is a size: zero 
 2. A decimal point needs a digit on both sides. Write `0.5`, not `.5` or `5.`.
 3. Every number literal has the type `number`.
 4. A number with no prefix has **no leading zeros**. Write `7`, not `007`. `0`, `0.5` and `10` are fine. Older JavaScript read `010` as 8, so Laros refuses it. For an octal number, write `0o10`.
-5. A number **can't run into a name**. A letter, a digit or `_` directly after a number literal is a compile error, as in `3x`, `0b12` or `0XFF`. The one exception is a **unit** after a number with no prefix, like `5m`. An exponent doesn't get in the way: `1.5e3ms` is 1,500 milliseconds. Units are case-sensitive, so `10KB` is an error that suggests `10kB`. Hex, binary and octal numbers take no unit. See **Unit literals**. **Inside `tokens { }` and `theme { }` the lexer reads a design token's value in its own mode**, as it reads CSS in a `style` block, so `4px` is one token there: see **Declarations**, under **Other declarations**.
+5. A number **can't run into a name**. A letter, a digit or `_` directly after a number literal is a compile error, as in `3x`, `0b12` or `0XFF`. The one exception is a **unit** after a number with no prefix, like `5m`. An exponent doesn't get in the way: `1.5e3ms` is 1,500 milliseconds. Units are case-sensitive, so `10KB` is an error whose advice is `kB`. Hex, binary and octal numbers take no unit. See **Unit literals**. **Inside `tokens { }` and `theme { }` the lexer reads a design token's value in its own mode**, as it reads CSS in a `style` block, so `4px` is one token there: see **Declarations**, under **Other declarations**.
 
 ```
-error: `5min` isn't a number. `min` isn't a unit.
-       A duration ends in `ms`, `s`, `m`, `h` or `d`. Write `5m`.
+error: `3x` isn't a number, because letters follow the last digit.
+       - To write a number, leave the letters out.
+       - To multiply two things, put a `*` between them: `3 * x`.
+       - To write a text, or a unit that Laros doesn't have, put it in quotes: `"3x"`.
+       - To use it as a name, start it with a letter, for example: `item2`.
 
-error: `10KB` isn't a number. Units are case-sensitive, and `KB` isn't one.
-       Write `10kB`.
+error: `5px` isn't a number in code.
+       - To use it as a size on the page, put it in quotes: `"5px"`.
+       - To count with it, write only the number: `5`.
 
-error: `3x` isn't a number: a letter or `_` can't follow its last digit.
-       Put a space or an operator between them, like `3 * x`.
+error: Laros doesn't have a unit called `min`.
+       For a length of time, use `ms`, `s`, `m`, `h` or `d`, for example: `5s`.
 
-error: `0XFF` isn't a number: the prefix is lowercase.
-       Write `0xFF`.
+error: Laros doesn't have a unit called `KB`, but it does have `kB`.
+       Write `kB` instead. Capital letters matter in units.
 
-error: `007` has a leading zero, which older JavaScript read as octal.
-       Write `7`, or `0o7` for an octal number.
+error: Laros doesn't have a unit called `TB`.
+       - For a length of time, use `ms`, `s`, `m`, `h` or `d`, for example: `500ms`.
+       - For a size, use `B`, `kB`, `MB` or `GB`, for example: `5MB`.
+       - For a percentage, use `pct`, for example: `40pct`.
 
-error: `1__000` has a `_` that isn't between two digits.
-       Write `1_000`.
+error: `0xZZ` isn't a hex number.
+       Write only the digits 0 to 9 and a to f after the prefix, and at least one of them, for example: `0xFF`.
 
-error: `.5` needs a digit before its decimal point.
+error: The start of this number is in lowercase in Laros.
+       Write `0x` instead.
+
+error: A number doesn't start with a `0` in Laros.
+       - To write a number, leave the `0` out: `7`.
+       - To write a phone number, a postcode or an id, put it in quotes: `"007"`. A number would lose its zeros.
+       - To write an octal number, start with `0o`, for example: `0o17`.
+
+error: This `_` isn't between two digits.
+       Take it out. You can use one `_` between two digits to make a long number easier to read, for example: `1_000_000`.
+
+error: There should be a digit in front of the point.
        Write `0.5`.
+
+error: There should be a digit after the point.
+       Write `5` or `5.0`.
 ```
 
-The first four are rule 5's, the fifth rule 4's, the sixth rule 1's (for `1_` too), and the last rule 2's (for `5.` too, which says to write `5.0` or `5`).
+The first seven are rule 5's: for letters that make no unit, a unit that only CSS has, a word for a duration's unit, a unit with a capital letter in the wrong place, one of time or size that Laros doesn't have, and a number in hex, binary or octal with a wrong digit or a capital prefix. The next one is rule 4's, for `007`: `laros fix` takes the zeros out of a number of at most four digits, since a longer one is likely a phone number or a postcode. Then come rule 1's and the two of rule 2.
 
 #### Strings
 
@@ -7822,11 +7842,21 @@ percent_lit  = decimal_lit "pct" .
 RateLit      = decimal_lit "per" duration_lit .
 ```
 
-1. The unit follows the number **with no space**: `30s`, not `30 s`. A rate has spaces inside it, because it's three tokens: a number with no unit, the word `per`, and a duration, as in `10 per 1m`. So `RateLit` is a syntax rule, not a lexical one. **A unit apart from its number, or in words, is one error that writes the literal**: `30 s` and `30 seconds` are `30s`, `2 weeks` is `14d`, `2 kB` is `2kB`, and `5 per minute` is `5 per 1m`.
+1. The unit follows the number **with no space**: `30s`, not `30 s`. A rate has spaces inside it, because it's three tokens: a number with no unit, the word `per`, and a duration, as in `10 per 1m`. So `RateLit` is a syntax rule, not a lexical one. **A unit apart from its number, or in words, is one error that writes the literal**: `30 s` and `30 seconds` are `30s`, and `2 kB` is `2kB`. A rate that isn't these three tokens is one error too, and `laros fix` writes the `1` where only that is missing: `5 per m` and `5 per minute` are `5 per 1m`.
 2. A plain number where a unit type is expected is a compile error, so seconds and milliseconds can't be mixed up.
 3. Sizes use decimal multiples: `1kB` is 1,000 bytes, and `1MB` is 1,000,000 bytes.
 4. `%` is the modulo operator, and only that: `count % 2`, `count%2` and `10 %3` are all a remainder, and the formatter writes a space on each side. `%=` is one operator, like `+=`.
 5. **Money has no literal.** An amount is built with a call that names its currency, like `Money(500, Usd)`. See **Types**, under **Money and Currency**.
+
+Rule 1's two errors:
+
+```
+error: A unit comes right after its number, without a space.
+       Write `30s`.
+
+error: Laros can't read this rate.
+       Write a number, the word `per` and a length of time, for example: `10 per 1m`. For a single minute it's still `1m`, not `m`.
+```
 
 ### Operators and punctuation
 

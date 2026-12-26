@@ -1,7 +1,7 @@
 //! The one table of units a number can end in (Language specification → Lexical structure → Literals → Unit literals), as
 //! the lexer sorts number tokens by it and the typed views read it back: every unit round-trips
 //! through its suffix, the longest suffix wins, and units are case-sensitive, so a unit in the
-//! wrong case is one error spanning the number (Literals → Numbers, rule 5).
+//! wrong case is one error over the unit (Literals → Numbers, rule 5).
 //!
 //! Errors are asserted by code and range: their wording is checked where the messages are.
 
@@ -178,17 +178,18 @@ fn only_the_tables_spellings_are_units() {
 }
 
 #[test]
-fn a_unit_in_the_wrong_case_is_one_number_with_one_error_spanning_it() {
+fn a_unit_in_the_wrong_case_is_part_of_its_number_and_has_one_error() {
     let wrong_case = [
         "10MS", "10Ms", "10mS", "10S", "10M", "10H", "10D", "10b", "10kb", "10KB", "10Kb", "10mb",
         "10Mb", "10mB", "10gb", "10Gb", "10gB", "10PCT", "10Pct", "10pCt", "1.5MS", "1_000KB",
     ];
     for literal in wrong_case {
+        let unit = literal.find(|c: char| c.is_ascii_alphabetic()).unwrap();
         assert_eq!(
             lex_code(literal),
             (
                 vec![(SyntaxKind::NUMBER, literal)],
-                vec![(Code::S049, 0..literal.len())]
+                vec![(Code::S048, unit..literal.len())]
             ),
             "{literal}"
         );

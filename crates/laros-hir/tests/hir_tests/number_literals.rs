@@ -85,7 +85,8 @@ fn everywhere(value: NumberBits, negated: NumberBits, body: &[Expr]) -> (Vec<Exp
 /// shows in place of `errors`.
 fn in_each_place(literal: &str, errors: &[Code]) -> Vec<Code> {
     let mut each = errors.repeat(5);
-    if ["0x", "0b", "0o"].iter().any(|p| literal.starts_with(p)) {
+    let prefix = literal.get(..2).unwrap_or_default().to_ascii_lowercase();
+    if ["0x", "0b", "0o"].contains(&prefix.as_str()) {
         let of_the_rate = RATE * errors.len()..(RATE + 1) * errors.len();
         each.splice(of_the_rate, [Code::S141]);
     }
@@ -134,10 +135,10 @@ fn a_refused_literal_that_stands_for_no_number_has_an_unknown_value_everywhere()
         ("00", Code::S051),
         ("3x", Code::S010),
         ("5min", Code::S048),
-        ("10KB", Code::S049),
-        ("0XFF", Code::S050),
-        ("0b12", Code::S053),
-        ("0x", Code::S052),
+        ("10KB", Code::S048),
+        ("0XFF", Code::S010),
+        ("0b12", Code::S010),
+        ("0x", Code::S010),
     ] {
         let (codes, exprs, pats) = lowered(literal);
         assert_eq!(codes, in_each_place(literal, &[code]), "{literal}");
@@ -150,10 +151,10 @@ fn a_refused_literal_that_stands_for_no_number_has_an_unknown_value_everywhere()
 #[test]
 fn a_refused_literal_whose_value_is_plain_is_read_past_its_mistake() {
     for (literal, value, code) in [
-        ("1__000", 1000.0, Code::S011),
-        ("1_", 1.0, Code::S011),
-        ("0x_1", 1.0, Code::S011),
-        ("5.", 5.0, Code::S054),
+        ("1__000", 1000.0, Code::S010),
+        ("1_", 1.0, Code::S010),
+        ("0x_1", 1.0, Code::S010),
+        ("5.", 5.0, Code::S012),
         (".5", 0.5, Code::S012),
     ] {
         assert_value(literal, value, &[code]);

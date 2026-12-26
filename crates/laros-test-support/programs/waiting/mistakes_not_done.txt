@@ -1,13 +1,9 @@
 The mistakes whose block in `mistakes/` doesn't hold yet. This list only gets shorter: a mistake that's
 done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
 
-A `_` at the end of a number
-A `_` behind the start of a hex number
 A `return` around the markup
 A `return` in front of one tag
 A `throw` behind an `if`, without braces
-A binary number that starts with a capital letter
-A binary number with a 2 in it
 A block and a map of the config behind a `=`
 A colon behind `where T`
 A comma behind a value of a store
@@ -46,16 +42,12 @@ A function with nothing after its first line
 A function with types behind its parameters, and none for what it gives back
 A function without its `()`
 A half-typed member
-A hex number that starts with a capital letter
-A hex number with a letter behind `F`
 A lambda whose types stand behind its two names
 A lambda with a type behind its parentheses
 A lambda with no types
 A lambda with types behind the names
 A lambda without its arrow
 A layout as a function
-A length of time with a capital letter
-A length of time with a word for its unit
 A longer type behind the name that isn't one in Laros
 A longer type behind the name that's one in Laros too
 A lowercase component, or an uppercase function
@@ -68,27 +60,16 @@ A newtype with an equals sign
 A newtype with no type yet
 A newtype with nothing behind its name
 A newtype without its first parenthesis
-A number of five digits that starts with a `0`
-A number that starts with a `0`
-A number with a point and a unit of CSS
-A number with a unit of CSS
-A number with a unit of CSS that starts like an exponent
-A number with a unit that starts with a `0`
 A page and a component as functions in one file
 A page as a function
 A page as a function that waits for its data
 A page or a component without its `()`
 A page with nothing after its first line
 A parameter with no type beside one that has its type
-A point with no digit behind it
-A point with no digit behind it, in front of a bracket
-A point with no digit in front of it
 A record in a store
 A record in lowercase
 A setting of another tool
 A setting outside its block
-A size in small letters
-A size with a capital letter in the wrong place
 A space in front of a token's unit
 A store beside a page
 A tag in a store
@@ -107,8 +88,6 @@ An early `return`
 An effect in a store
 An environment variable written the way servers write it
 An event as a text, with a name of React's
-An octal number that starts with a capital letter
-An octal number with an 8 in it
 An operator with nothing after it
 Components kept in a constant
 Every type of a function behind its name
@@ -117,11 +96,9 @@ Fields that `T` has to have, inside the `< >` of a function
 Functions of a component whose types stand behind their names
 Functions of a type whose types stand behind their names
 Functions without the word `function`
-Letters behind a number that make no unit
 Names in a function's type
 Names in the type of a function, in every place
 One type behind its name
-Only zeros
 Parameters of a component and a lambda without a type
 Parameters of a function taken apart
 Parameters of a lambda taken apart
@@ -134,15 +111,11 @@ Several types with a `|` between them, in every place
 Something to do in a store
 Text that touches a tag in a body
 The name before its type
-The start of a hex number with nothing behind it
 The type behind the name with nothing in between
 The type on both sides of the name
 The wrong kind of value
-Two `_` side by side in a number
-Two points between two numbers
 Types and functions of other languages, used below
 Types of TypeScript for an environment variable
-Units of size and time that Laros doesn't have
 Variables without a value
 What `T` can be, behind the name of a component
 What `T` can be, behind the name of a type

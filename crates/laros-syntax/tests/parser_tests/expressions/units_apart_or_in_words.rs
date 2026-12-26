@@ -1,121 +1,36 @@
 //! A duration, a size or a percentage written with a blank, or with its unit as a word: `30 s`, `2 kB`,
 //! `5 seconds`. "A unit apart from its number, or in words, is one error that writes the literal: `30 s`
-//! and `30 seconds` are `30s`, `2 weeks` is `14d`, `2 kB` is `2kB`" (Language specification → Lexical
-//! structure → Unit literals, rule 1). A name may be spelled like any of the words.
+//! and `30 seconds` are `30s`, and `2 kB` is `2kB`" (Language specification → Lexical structure → Unit
+//! literals, rule 1). A name may be spelled like any of the words.
 
-use laros_diagnostics::messages::{S067, S171};
+use laros_diagnostics::messages::S171;
 use laros_syntax::SyntaxKind;
 
 use super::operators_of_other_languages_in_every_place::PLACES;
-use crate::advice::{Slip, misleads};
-use crate::around::assert_none;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
-
-/// Durations as people say them, and as Laros writes them. It has no unit for a week.
-const DURATIONS: [(&str, &str); 20] = [
-    ("30 s", "30s"),
-    ("100 ms", "100ms"),
-    ("5 m", "5m"),
-    ("24 h", "24h"),
-    ("7 d", "7d"),
-    ("5 seconds", "5s"),
-    ("5 minutes", "5m"),
-    ("24 hours", "24h"),
-    ("2 days", "2d"),
-    ("250 milliseconds", "250ms"),
-    ("1 second", "1s"),
-    ("1 minute", "1m"),
-    ("1 hour", "1h"),
-    ("1 day", "1d"),
-    ("1 millisecond", "1ms"),
-    ("1.5 seconds", "1.5s"),
-    ("1_000 ms", "1_000ms"),
-    ("0 seconds", "0s"),
-    ("2 weeks", "14d"),
-    ("1 week", "7d"),
-];
-
-/// Sizes and percentages with a blank before their unit.
-const SIZES_AND_PERCENTAGES: [(&str, &str); 7] = [
-    ("512 B", "512B"),
-    ("2 kB", "2kB"),
-    ("1.5 MB", "1.5MB"),
-    ("1 GB", "1GB"),
-    ("40 pct", "40pct"),
-    ("12.5 pct", "12.5pct"),
-    ("0 pct", "0pct"),
-];
-
-/// The same with their unit as a word.
-const SIZES_AND_PERCENTAGES_IN_WORDS: [(&str, &str); 6] = [
-    ("512 bytes", "512B"),
-    ("2 kilobytes", "2kB"),
-    ("1 megabyte", "1MB"),
-    ("1.5 megabytes", "1.5MB"),
-    ("2 gigabytes", "2GB"),
-    ("40 percent", "40pct"),
-];
+use crate::around::{assert_none, differs};
+use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// The error at the number and its unit, as `written`, whose safe edit is the literal `right`.
-fn apart(start: usize, written: &str, right: &str) -> Diag {
+pub(super) fn apart(start: usize, written: &str, right: &str) -> Diag {
     diag(S171 { right }, start..start + written.len(), written).safe(right)
 }
 
-/// Asserts that each of `slips` is its one error in each of `places`, which writes its literal.
-#[track_caller]
-fn assert_one_error_each(places: &[(Entry, &str)], slips: &[(&str, &str)]) {
+#[test]
+fn a_unit_with_a_blank_or_a_word_is_one_error_that_writes_it_in_every_place_of_a_value() {
+    let slips = [
+        ("30 s", "30s"),
+        ("5 seconds", "5s"),
+        ("1.5 MB", "1.5MB"),
+        ("40 percent", "40pct"),
+    ];
     let mut wrong = Vec::new();
-    for &place in places {
-        for &(written, right) in slips {
-            wrong.extend(misleads(place, Slip::whole(written, right), |start| {
-                apart(start, written, right)
-            }));
+    for place in PLACES {
+        for (written, right) in slips {
+            let error = |start| apart(start, written, right);
+            wrong.extend(differs(place, written, right, error));
         }
     }
-    assert_none(&wrong, places.len() * slips.len());
-}
-
-#[test]
-fn a_duration_with_a_blank_or_a_word_is_one_error_that_writes_it_in_every_place_of_a_value() {
-    assert_one_error_each(&PLACES, &DURATIONS);
-}
-
-#[test]
-fn a_size_or_a_percentage_with_a_blank_is_one_error_that_writes_it_in_every_place_of_a_value() {
-    assert_one_error_each(&PLACES, &SIZES_AND_PERCENTAGES);
-}
-
-#[test]
-fn a_size_or_a_percentage_in_words_is_one_error_that_writes_it_in_every_place_of_a_value() {
-    assert_one_error_each(&PLACES, &SIZES_AND_PERCENTAGES_IN_WORDS);
-}
-
-/// Texts with `§` where a duration goes: a timer, a named argument and an attribute of a function.
-const PLACES_OF_A_DURATION: [(Entry, &str); 7] = [
-    (Entry::Body, "after(§) { a() }\nz = 1\n"),
-    (Entry::Body, "every(§) { a() }\nz = 1\n"),
-    (Entry::Body, "x = after(§) { a() }\nz = 1\n"),
-    (Entry::Body, "x = c + § * 2\nz = 1\n"),
-    (Entry::Body, "mount Timer t = every(§) { a() }\nz = 1\n"),
-    (
-        Entry::File,
-        "@fresh(§)\nexpose function void g() { }\nrecord Below { string s }\n",
-    ),
-    (
-        Entry::File,
-        "Duration wait = §\nfunction void g() { after(wait) { h() } }\n",
-    ),
-];
-
-#[test]
-fn a_duration_in_words_is_one_error_where_only_a_duration_goes() {
-    assert_one_error_each(&PLACES_OF_A_DURATION, &DURATIONS);
-}
-
-#[test]
-fn a_size_with_a_blank_is_one_error_in_a_functions_attribute() {
-    let text = "@maxBody(§)\nexpose function void g() { }\nrecord Below { string s }\n";
-    assert_one_error_each(&[(Entry::File, text)], &SIZES_AND_PERCENTAGES);
+    assert_none(&wrong, PLACES.len() * slips.len());
 }
 
 /// Both words are the one mistake, and the block stays the timer's.
@@ -129,7 +44,7 @@ fn the_tree_of_timers_and_values_with_units_apart_or_in_words() {
         "x = [1 hour, c]\n",
         "if (1 day < c) { h() }\n",
         "Size most = 2 kB\n",
-        "x = { \"a\": 40 pct,\n  \"b\": 2 weeks }\n",
+        "x = { \"a\": 40 pct }\n",
         "y = 2\n",
     );
     let error = |written: &str, right: &str| apart(at(input, written, 0).start, written, right);
@@ -147,7 +62,6 @@ fn the_tree_of_timers_and_values_with_units_apart_or_in_words() {
             error("1 day", "1d"),
             error("2 kB", "2kB"),
             error("40 pct", "40pct"),
-            error("2 weeks", "14d"),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::TIMER_EXPR), 2);
@@ -205,15 +119,4 @@ fn a_name_spelled_like_a_unit_and_a_text_with_one_are_no_error() {
     );
     let checked = assert_parse("names_spelled_like_units_in_words", Entry::Body, input, &[]);
     assert_eq!(checked.root().children().count(), 23);
-}
-
-/// "One word left over on a line is part of that line's one error: in `number x = 30 items`, the error
-/// for a second statement on the line is the only one" (Compiler → 10. The front end → The parser →
-/// Recovery, rule 3).
-#[test]
-fn a_word_that_names_no_unit_after_a_number_is_a_second_statement() {
-    let input = "number x = 30 items\ny = 2\n";
-    let expected = [diag(S067::TwoThings {}, at(input, "items", 0), "items")
-        .not_safe_over(at(input, " ", 3), "\n")];
-    assert_eq!(check(Entry::Body, input).diags, expected);
 }

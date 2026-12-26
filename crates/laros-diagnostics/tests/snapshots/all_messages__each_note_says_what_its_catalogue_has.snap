@@ -145,17 +145,12 @@ APattern: a pattern
 SingleQuotes: single quotes
 Backticks: backticks
 ALineBreak: a line break
-AHexDigit: a hex digit
-ABinaryDigit: a binary digit
-AnOctalDigit: an octal digit
-AHexNumber: A hex
-ABinaryNumber: A binary
-AnOctalNumber: An octal
-HexDigits: 0 to 9, a to f and A to F
-BinaryDigits: only 0 and 1
-OctalDigits: only 0 to 7
-WriteItOrOctal: Write `«0»`, or `0o«0»` for an octal number.
-WriteTheNumber: Write `«0»`.
+AHexNumber: a hex
+ABinaryNumber: a binary
+AnOctalNumber: an octal
+HexDigits: the digits 0 to 9 and a to f
+BinaryDigits: the digits 0 and 1
+OctalDigits: the digits 0 to 7
 WriteOneLike: Write «0», like «1».
 PutTheMarkupInAnIf: To show nothing in some case, put the markup in an if: if (…) { <p>…</p> }.
 RemoveReturnAndAddBraces: Remove `return`, and put the markup in braces, like: { <p>…</p> }.

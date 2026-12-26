@@ -106,25 +106,52 @@ messages! {
         }
     }
     S010 {
-        holes: [found, digits, rest],
-        text: "`«found»` isn't a number, because letters follow the last digit",
-        help: [
-            "To write a number, leave the letters out.",
-            "To multiply two things, put a `*` between them: `«digits» * «rest»`.",
-            "To write a text, or a unit that Laros doesn't have, put it in quotes: `\"«found»\"`.",
-            "To use it as a name, start it with a letter, for example: `item2`.",
-        ],
-    }
-    S011 {
-        holes: [found, right],
-        text: "`«found»` has a `_` that isn't between two digits",
-        help: ["Write `«right»`."],
+        Letters {
+            holes: [found, digits, rest],
+            text: "`«found»` isn't a number, because letters follow the last digit",
+            help: [
+                "To write a number, leave the letters out.",
+                "To multiply two things, put a `*` between them: `«digits» * «rest»`.",
+                "To write a text, or a unit that Laros doesn't have, put it in quotes: `\"«found»\"`.",
+                "To use it as a name, start it with a letter, for example: `item2`.",
+            ],
+        }
+        CssUnit {
+            holes: [found, number],
+            text: "`«found»` isn't a number in code",
+            help: [
+                "To use it as a size on the page, put it in quotes: `\"«found»\"`.",
+                "To count with it, write only the number: `«number»`.",
+            ],
+            quick_fix: 0 => "writes the quotes",
+        }
+        Underscore {
+            holes: [],
+            text: "This `_` isn't between two digits",
+            help: ["Take it out. You can use one `_` between two digits to make a long number easier to read, for example: `1_000_000`."],
+        }
+        OtherDigits {
+            holes: [found, kind, digits, example],
+            text: "`«found»` isn't «kind» number",
+            help: ["Write only «digits» after the prefix, and at least one of them, for example: `«example»`."],
+        }
+        BigPrefix {
+            holes: [right],
+            text: "The start of this number is in lowercase in Laros",
+            help: ["Write `«right»` instead."],
+        }
     }
     S012 {
-        holes: [found, right],
-        unsaid: "«found»",
-        text: "There should be a digit in front of the point",
-        help: ["Write `«right»`."],
+        NoDigitInFront {
+            holes: [found],
+            text: "There should be a digit in front of the point",
+            help: ["Write `0«found»`."],
+        }
+        NoDigitAfter {
+            holes: [digits],
+            text: "There should be a digit after the point",
+            help: ["Write `«digits»` or `«digits».0`."],
+        }
     }
     S013 {
         OtherLetters {
@@ -180,40 +207,35 @@ messages! {
         }
     }
     S048 {
-        holes: [found, unit, right],
-        unsaid: "«found» «right»",
-        text: "Laros doesn't have a unit called `«unit»`",
-        help: ["For a length of time, use `ms`, `s`, `m`, `h` or `d`, for example: `5s`."],
-    }
-    S049 {
-        holes: [found, unit, right],
-        text: "`«found»` isn't a number. Units are case-sensitive, and `«unit»` isn't one",
-        help: ["Write `«right»`."],
-    }
-    S050 {
-        holes: [found, right],
-        text: "`«found»` isn't a number: the prefix is lowercase",
-        help: ["Write `«right»`."],
+        Time {
+            holes: [unit],
+            text: "Laros doesn't have a unit called `«unit»`",
+            help: ["For a length of time, use `ms`, `s`, `m`, `h` or `d`, for example: `5s`."],
+        }
+        LetterCase {
+            holes: [found, right],
+            text: "Laros doesn't have a unit called `«found»`, but it does have `«right»`",
+            help: ["Write `«right»` instead. Capital letters matter in units."],
+        }
+        Other {
+            holes: [unit],
+            text: "Laros doesn't have a unit called `«unit»`",
+            help: [
+                "For a length of time, use `ms`, `s`, `m`, `h` or `d`, for example: `500ms`.",
+                "For a size, use `B`, `kB`, `MB` or `GB`, for example: `5MB`.",
+                "For a percentage, use `pct`, for example: `40pct`.",
+            ],
+        }
     }
     S051 {
-        holes: [found, fix],
-        text: "`«found»` has a leading zero, which older JavaScript read as octal",
-        help: ["«fix»"],
-    }
-    S052 {
-        holes: [found, example],
-        text: "`«found»` isn't a number: no digit follows its prefix",
-        help: ["Write the digits after it, like `«example»`."],
-    }
-    S053 {
-        holes: [found, wrong, what, kind, digits],
-        text: "`«found»` isn't a number: `«wrong»` isn't «what»",
-        help: ["«kind» number uses «digits», and takes no unit."],
-    }
-    S054 {
         holes: [found, right],
-        text: "`«found»` needs a digit after its decimal point",
-        help: ["Write `«right»`."],
+        text: "A number doesn't start with a `0` in Laros",
+        help: [
+            "To write a number, leave the `0` out: `«right»`.",
+            "To write a phone number, a postcode or an id, put it in quotes: `\"«found»\"`. A number would lose its zeros.",
+            "To write an octal number, start with `0o`, for example: `0o17`.",
+        ],
+        quick_fix: 0 => "takes the zeros out of a number with at most four digits",
     }
     S060 {
         holes: [],

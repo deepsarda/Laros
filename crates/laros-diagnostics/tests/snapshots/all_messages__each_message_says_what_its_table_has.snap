@@ -55,15 +55,25 @@ S009.dollar-sign-and-brace: To write the text `${`, the `\` goes in front of the
     - For a pattern that looks for the text `${`, write `\\$\\{` and `\\}`, for example: `regex("\\$\\{name\\}")`.
 S009.number-without-braces: The number after `\u` goes in braces
     - Put them around it: `\u{«digits»}`.
-S010: `«found»` isn't a number, because letters follow the last digit
+S010.letters: `«found»` isn't a number, because letters follow the last digit
     - To write a number, leave the letters out.
     - To multiply two things, put a `*` between them: `«digits» * «rest»`.
     - To write a text, or a unit that Laros doesn't have, put it in quotes: `"«found»"`.
     - To use it as a name, start it with a letter, for example: `item2`.
-S011: `«found»` has a `_` that isn't between two digits
-    - Write `«right»`.
-S012: There should be a digit in front of the point
-    - Write `«right»`.
+S010.css-unit: `«found»` isn't a number in code
+    - To use it as a size on the page, put it in quotes: `"«found»"`.
+      laros fix writes the quotes
+    - To count with it, write only the number: `«number»`.
+S010.underscore: This `_` isn't between two digits
+    - Take it out. You can use one `_` between two digits to make a long number easier to read, for example: `1_000_000`.
+S010.other-digits: `«found»` isn't «kind» number
+    - Write only «digits» after the prefix, and at least one of them, for example: `«example»`.
+S010.big-prefix: The start of this number is in lowercase in Laros
+    - Write `«right»` instead.
+S012.no-digit-in-front: There should be a digit in front of the point
+    - Write `0«found»`.
+S012.no-digit-after: There should be a digit after the point
+    - Write `«digits»` or `«digits».0`.
 S013.other-letters: `«found»` can't be a name, because names only use the letters a to z, digits and `_`
     - Write it another way, for example: `groesse` or `size`. In a text or on a page you can use every letter there is.
 S013.starts-with-a-digit: `«found»` can't be a name, because a name starts with a letter
@@ -211,20 +221,19 @@ S038.line-break: This line ends with a character that Laros doesn't take for a l
     - Write an ordinary line break instead. In most editors you can change all line endings of the file at once, to LF.
 S046: The code after this `@{` has to end on the same line
     - If it's too long for that, work it out in a variable first, and use only the name here, for example: `@{total}`.
-S048: Laros doesn't have a unit called `«unit»`
+S048.time: Laros doesn't have a unit called `«unit»`
     - For a length of time, use `ms`, `s`, `m`, `h` or `d`, for example: `5s`.
-S049: `«found»` isn't a number. Units are case-sensitive, and `«unit»` isn't one
-    - Write `«right»`.
-S050: `«found»` isn't a number: the prefix is lowercase
-    - Write `«right»`.
-S051: `«found»` has a leading zero, which older JavaScript read as octal
-    - «fix»
-S052: `«found»` isn't a number: no digit follows its prefix
-    - Write the digits after it, like `«example»`.
-S053: `«found»` isn't a number: `«wrong»` isn't «what»
-    - «kind» number uses «digits», and takes no unit.
-S054: `«found»` needs a digit after its decimal point
-    - Write `«right»`.
+S048.letter-case: Laros doesn't have a unit called `«found»`, but it does have `«right»`
+    - Write `«right»` instead. Capital letters matter in units.
+S048.other: Laros doesn't have a unit called `«unit»`
+    - For a length of time, use `ms`, `s`, `m`, `h` or `d`, for example: `500ms`.
+    - For a size, use `B`, `kB`, `MB` or `GB`, for example: `5MB`.
+    - For a percentage, use `pct`, for example: `40pct`.
+S051: A number doesn't start with a `0` in Laros
+    - To write a number, leave the `0` out: `«right»`.
+      laros fix takes the zeros out of a number with at most four digits
+    - To write a phone number, a postcode or an id, put it in quotes: `"«found»"`. A number would lose its zeros.
+    - To write an octal number, start with `0o`, for example: `0o17`.
 S060: An address with a space, a quote or a `(` in it needs quotes
     - Put them around it, for example: `url("/my file.png")`.
 S061.named: `</«name»>` doesn't close anything, because no `<«name»>` is open here

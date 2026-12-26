@@ -5,7 +5,7 @@
 use laros_base::{TextRange, is_invisible_char};
 use laros_diagnostics::{
     Message, NoteId,
-    messages::{S011, S012, S054, S119},
+    messages::{S010, S012, S119},
 };
 
 use crate::SyntaxKind;
@@ -206,9 +206,9 @@ fn report_value(p: &mut Parser<'_>, range: TextRange, value: &str) {
     };
     let found = p.quote(range);
     let message: Message = match wrong {
-        css_number::Wrong::Underscore(right) => S011 { found, right }.into(),
-        css_number::Wrong::NoDigitBeforePoint(right) => S012 { found, right }.into(),
-        css_number::Wrong::NoDigitAfterPoint(right) => S054 { found, right }.into(),
+        css_number::Wrong::Underscore => S010::Underscore {}.into(),
+        css_number::Wrong::NoDigitBeforePoint => S012::NoDigitInFront { found }.into(),
+        css_number::Wrong::NoDigitAfterPoint(digits) => S012::NoDigitAfter { digits }.into(),
         css_number::Wrong::NoValue(right) => S119 { found, right }.into(),
     };
     p.error_at(message, range);

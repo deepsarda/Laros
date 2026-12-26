@@ -16,7 +16,7 @@ macro_rules! syntax_codes_s140_to_s149 {
                 explain: "Type arguments say what a generic function's type parameters are, and only a function's own name can be generic: `firstN<number>(scores, count: 3)`. A function that a value holds, or that a call gives back, has no type parameters left to fill.",
             }
             S141 {
-                meaning: "rate whose number isn't in decimal, or that has no duration after its `per`",
+                meaning: "rate that isn't a number, `per` and a duration",
                 severity: Error,
                 lint: None,
                 count_in_text: false,

@@ -2,8 +2,8 @@
 //! one error (Language specification → Lexical structure → Literals → Numbers).
 
 use laros_diagnostics::{
-    NoteId,
-    messages::{S010, S011, S012, S038, S048, S049, S050, S051, S052, S053, S054},
+    Message, NoteId,
+    messages::{S010, S012, S038, S048, S051},
 };
 use laros_syntax::{Mode, SyntaxKind};
 
@@ -56,77 +56,123 @@ fn numbers_and_unit_literals_of_every_kind() {
     );
 }
 
-/// Each malformed number stays one `NUMBER` token, with one error spanning it.
-macro_rules! malformed_number {
-    ($($name:ident: $input:literal, $message:expr;)*) => {$(
-        #[test]
-        fn $name() {
-            let input: &str = $input;
-            let (items, errors) = lex_all_in_mode(Mode::Code, input);
-            assert_eq!(items, vec![tok(SyntaxKind::NUMBER, input, false)]);
-            assert_eq!(
-                lex_diags(input, &errors),
-                [ldiag($message, 0..input.len(), input)]
-            );
-        }
-    )*};
+/// What the quick fix writes over the error's place, and whether it's safe.
+#[derive(Clone, Copy)]
+enum Fix {
+    Safe(&'static str),
+    NotSafe(&'static str),
+    None,
 }
 
-malformed_number! {
-    a_leading_zero: "007", S051 { found: "007", fix: NoteId::WriteItOrOctal.with(["7"]) };
-    // An octal number has no point, no unit, and no 8 or 9.
-    a_leading_zero_before_a_point: "007.5", S051 { found: "007.5", fix: NoteId::WriteTheNumber.with(["7.5"]) };
-    two_zeros_before_a_point: "00.5", S051 { found: "00.5", fix: NoteId::WriteTheNumber.with(["0.5"]) };
-    a_leading_zero_before_an_exponent: "05e3", S051 { found: "05e3", fix: NoteId::WriteTheNumber.with(["5e3"]) };
-    a_leading_zero_before_a_unit: "007m", S051 { found: "007m", fix: NoteId::WriteTheNumber.with(["7m"]) };
-    a_leading_zero_before_a_digit_no_octal_number_has: "089", S051 { found: "089", fix: NoteId::WriteTheNumber.with(["89"]) };
-    a_letter_after_the_last_digit: "3x", S010 { found: "3x", digits: "3", rest: "x" };
-    a_word_that_is_not_a_unit: "5min", S048 { found: "5min", unit: "min", right: "5m" };
-    a_unit_in_the_wrong_case: "10KB", S049 { found: "10KB", unit: "KB", right: "10kB" };
-    an_uppercase_prefix: "0XFF", S050 { found: "0XFF", right: "0xFF" };
-    a_digit_outside_the_base: "0b12", S053 { found: "0b12", wrong: "2", what: NoteId::ABinaryDigit, kind: NoteId::ABinaryNumber, digits: NoteId::BinaryDigits };
-    a_binary_number_with_only_a_wrong_digit: "0b2", S053 { found: "0b2", wrong: "2", what: NoteId::ABinaryDigit, kind: NoteId::ABinaryNumber, digits: NoteId::BinaryDigits };
-    a_unit_after_a_prefixed_number: "0b1ms", S053 { found: "0b1ms", wrong: "m", what: NoteId::ABinaryDigit, kind: NoteId::ABinaryNumber, digits: NoteId::BinaryDigits };
-    a_digit_outside_octal: "0o8", S053 { found: "0o8", wrong: "8", what: NoteId::AnOctalDigit, kind: NoteId::AnOctalNumber, digits: NoteId::OctalDigits };
-    a_later_digit_outside_octal: "0o19", S053 { found: "0o19", wrong: "9", what: NoteId::AnOctalDigit, kind: NoteId::AnOctalNumber, digits: NoteId::OctalDigits };
-    a_letter_outside_hex: "0xG1", S053 { found: "0xG1", wrong: "G", what: NoteId::AHexDigit, kind: NoteId::AHexNumber, digits: NoteId::HexDigits };
-    a_later_letter_outside_hex: "0x1g", S053 { found: "0x1g", wrong: "g", what: NoteId::AHexDigit, kind: NoteId::AHexNumber, digits: NoteId::HexDigits };
-    a_hex_prefix_with_no_digit: "0x", S052 { found: "0x", example: "0xFF" };
-    a_binary_prefix_with_no_digit: "0b", S052 { found: "0b", example: "0b1010" };
-    an_octal_prefix_with_no_digit: "0o", S052 { found: "0o", example: "0o17" };
-    a_binary_prefix_with_an_underscore_and_no_digit: "0b_", S052 { found: "0b_", example: "0b1010" };
-    no_digit_before_the_point: ".5", S012 { found: ".5", right: "0.5" };
-    no_digit_after_the_point: "5.", S054 { found: "5.", right: "5.0` or `5" };
-    two_underscores_in_a_row: "1__000", S011 { found: "1__000", right: "1_000" };
-    two_underscores_in_a_hex_number: "0xA__B", S011 { found: "0xA__B", right: "0xA_B" };
-    an_underscore_at_the_end: "1_", S011 { found: "1_", right: "1" };
-    an_underscore_after_the_prefix: "0x_1", S011 { found: "0x_1", right: "0x1" };
-    an_underscore_after_the_prefix_of_hex_letters: "0x_ff", S011 { found: "0x_ff", right: "0xff" };
-    an_underscore_before_the_point: "1_.5", S011 { found: "1_.5", right: "1.5" };
-    an_underscore_before_the_exponent: "1_e5", S011 { found: "1_e5", right: "1e5" };
-    an_underscore_after_the_exponent: "1e_5", S011 { found: "1e_5", right: "1e5" };
-    an_underscore_before_a_unit: "1_ms", S011 { found: "1_ms", right: "1ms" };
-    two_underscores_in_a_row_before_a_unit: "1__000ms", S011 { found: "1__000ms", right: "1_000ms" };
+/// Each number that's written wrong stays one `NUMBER` token, with one error over the part in `«»`.
+#[test]
+fn a_number_written_wrong_is_one_token_with_one_error() {
+    use Fix::{NotSafe, Safe};
+    let letters = |found, digits, rest| S010::Letters {
+        found,
+        digits,
+        rest,
+    };
+    let zeros = |found, right| S051 { found, right };
+    let other_case = |found, right| S048::LetterCase { found, right };
+    let not_binary = |found| S010::OtherDigits {
+        found,
+        kind: NoteId::ABinaryNumber,
+        digits: NoteId::BinaryDigits,
+        example: "0b1010",
+    };
+    let not_hex = |found| S010::OtherDigits {
+        found,
+        kind: NoteId::AHexNumber,
+        digits: NoteId::HexDigits,
+        example: "0xFF",
+    };
+    let rows: [(&str, Message, Fix); 30] = [
+        ("«3x»", letters("3x", "3", "x").into(), Fix::None),
+        ("«1_x»", letters("1_x", "1", "_x").into(), Fix::None),
+        ("«1e_»", letters("1e_", "1", "e_").into(), Fix::None),
+        (
+            "«5px»",
+            S010::CssUnit {
+                found: "5px",
+                number: "5",
+            }
+            .into(),
+            NotSafe("\"5px\""),
+        ),
+        (
+            "«2em»",
+            S010::CssUnit {
+                found: "2em",
+                number: "2",
+            }
+            .into(),
+            NotSafe("\"2em\""),
+        ),
+        ("1_«_»000", S010::Underscore {}.into(), Safe("")),
+        ("1«_»", S010::Underscore {}.into(), Safe("")),
+        ("1«_».5", S010::Underscore {}.into(), Safe("")),
+        ("1«_»e5", S010::Underscore {}.into(), Safe("")),
+        ("1«_»ms", S010::Underscore {}.into(), Safe("")),
+        ("0xA_«_»B", S010::Underscore {}.into(), Safe("")),
+        ("0x«_»ff", S010::Underscore {}.into(), Safe("")),
+        ("«0b12»", not_binary("0b12").into(), Fix::None),
+        ("«0b1ms»", not_binary("0b1ms").into(), Fix::None),
+        ("«0b_»", not_binary("0b_").into(), Fix::None),
+        ("«0x1g»", not_hex("0x1g").into(), Fix::None),
+        ("«0x»", not_hex("0x").into(), Fix::None),
+        ("«0X»FF", S010::BigPrefix { right: "0x" }.into(), Safe("0x")),
+        (
+            "«.5»",
+            S012::NoDigitInFront { found: ".5" }.into(),
+            Safe("0.5"),
+        ),
+        (
+            "«.5ms»",
+            S012::NoDigitInFront { found: ".5ms" }.into(),
+            Safe("0.5ms"),
+        ),
+        ("«5.»", S012::NoDigitAfter { digits: "5" }.into(), Safe("5")),
+        ("5«min»", S048::Time { unit: "min" }.into(), Safe("m")),
+        ("10«KB»", other_case("KB", "kB").into(), Safe("kB")),
+        ("5«TB»", S048::Other { unit: "TB" }.into(), Fix::None),
+        ("«007»", zeros("007", "7").into(), NotSafe("7")),
+        ("«02134»", zeros("02134", "2134").into(), Fix::None),
+        ("«00.5»", zeros("00.5", "0.5").into(), NotSafe("0.5")),
+        ("«05e3»", zeros("05e3", "5e3").into(), NotSafe("5e3")),
+        ("«007m»", zeros("007m", "7m").into(), NotSafe("7m")),
+        ("«00»", zeros("00", "0").into(), NotSafe("0")),
+    ];
+    for (marked, message, fix) in rows {
+        let start = marked.find('«').expect("a start");
+        let end = marked.find('»').expect("an end") - '«'.len_utf8();
+        let input = marked.replace(['«', '»'], "");
+        let (items, errors) = lex_all_in_mode(Mode::Code, &input);
+        assert_eq!(items, [tok(SyntaxKind::NUMBER, &input, false)]);
+        let error = ldiag(message, start..end, &input[start..end]);
+        let error = match fix {
+            Safe(right) => error.safe(right),
+            NotSafe(right) => error.not_safe(right),
+            Fix::None => error,
+        };
+        assert_eq!(lex_diags(&input, &errors), [error], "{input:?}");
+    }
 }
 
-// A number with two mistakes is one error too, and what it writes has neither, unless the mistake is
-// a digit that's missing or outside the base.
-malformed_number! {
-    leading_zeros_and_nothing_else: "00", S051 { found: "00", fix: NoteId::WriteTheNumber.with(["0"]) };
-    leading_zeros_before_an_exponent: "00e3", S051 { found: "00e3", fix: NoteId::WriteTheNumber.with(["0e3"]) };
-    a_leading_zero_before_an_underscore: "0_7", S051 { found: "0_7", fix: NoteId::WriteItOrOctal.with(["7"]) };
-    a_leading_zero_before_a_word_that_is_no_unit: "05min", S048 { found: "05min", unit: "min", right: "5m" };
-    a_leading_zero_before_a_unit_in_the_wrong_case: "05KB", S049 { found: "05KB", unit: "KB", right: "5kB" };
-    a_leading_zero_and_no_digit_after_the_point: "05.", S054 { found: "05.", right: "5.0` or `5" };
-    an_uppercase_prefix_before_an_underscore_at_the_end: "0B1_", S050 { found: "0B1_", right: "0b1" };
-    an_uppercase_prefix_before_letters_outside_the_base: "0XZZ", S053 { found: "0XZZ", wrong: "Z", what: NoteId::AHexDigit, kind: NoteId::AHexNumber, digits: NoteId::HexDigits };
-    a_hex_prefix_with_an_underscore_and_no_digit: "0x_", S052 { found: "0x_", example: "0xFF" };
-    two_underscores_before_a_hex_letter: "0x1__f", S011 { found: "0x1__f", right: "0x1_f" };
-    an_underscore_before_a_letter: "1_x", S010 { found: "1_x", digits: "1", rest: "_x" };
-    an_exponent_of_an_underscore_alone: "1e_", S010 { found: "1e_", digits: "1", rest: "e_" };
-    an_underscore_before_the_point_of_a_number_with_another: "1_000_.5", S011 { found: "1_000_.5", right: "1_000.5" };
-    no_digit_before_the_point_and_an_underscore_at_the_end: ".5_", S012 { found: ".5_", right: "0.5" };
-    no_digit_before_the_point_of_a_number_with_a_unit: ".5ms", S012 { found: ".5ms", right: "0.5ms" };
+/// Other languages write a range so, and neither point is a number's.
+#[test]
+fn two_points_between_two_numbers_belong_to_none_of_them() {
+    let (items, errors) = lex_all_in_mode(Mode::Code, "1..5");
+    assert_eq!(errors, vec![]);
+    assert_eq!(
+        items,
+        [
+            tok(SyntaxKind::NUMBER, "1", false),
+            tok(SyntaxKind::DOT, ".", false),
+            tok(SyntaxKind::DOT, ".", false),
+            tok(SyntaxKind::NUMBER, "5", false),
+        ]
+    );
 }
 
 #[test]
@@ -162,7 +208,7 @@ fn a_hex_e_is_a_digit_and_a_lone_carriage_return_is_an_error() {
         lex_diags(input, &errors),
         [
             ldiag(
-                S010 {
+                S010::Letters {
                     found: "1e",
                     digits: "1",
                     rest: "e"
@@ -212,7 +258,7 @@ fn prefixed_numbers_stop_before_a_sign_and_an_exponent_needs_digits() {
     );
     let no_exponent_digits = |at: std::ops::Range<usize>| {
         ldiag(
-            S010 {
+            S010::Letters {
                 found: "1e",
                 digits: "1",
                 rest: "e",

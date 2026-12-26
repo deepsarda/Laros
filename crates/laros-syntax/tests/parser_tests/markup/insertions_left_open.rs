@@ -221,7 +221,7 @@ fn a_quoted_value_left_open_is_shown_before_the_mistake_in_its_hole() {
     let errors = [
         quoted_value_left_open(&input, 0),
         diag(
-            S010 {
+            S010::Letters {
                 found: "1a",
                 digits: "1",
                 rest: "a",

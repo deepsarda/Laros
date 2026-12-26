@@ -2,7 +2,7 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (192 bytes, trailing-lf) ===
+=== SOURCE (176 bytes, trailing-lf) ===
 after(5 seconds) { a() }
 every(2 days) { b() }
 Duration d = 30 s
@@ -11,11 +11,10 @@ g(5 minutes,
 x = [1 hour, c]
 if (1 day < c) { h() }
 Size most = 2 kB
-x = { "a": 40 pct,
-  "b": 2 weeks }
+x = { "a": 40 pct }
 y = 2
 === OUTPUT ===
-SOURCE_FILE@0..192
+SOURCE_FILE@0..176
   EXPR_STMT@0..24
     TIMER_EXPR@0..24
       NAME@0..5 "after"
@@ -163,13 +162,13 @@ SOURCE_FILE@0..192
       WHITESPACE@146..147 " "
       NAME@147..149 "kB"
   NEWLINE@149..150 "\n"
-  ASSIGN_STMT@150..185
+  ASSIGN_STMT@150..169
     PATH_EXPR@150..151
       NAME@150..151 "x"
     WHITESPACE@151..152 " "
     EQ@152..153 "="
     WHITESPACE@153..154 " "
-    MAP_EXPR@154..185
+    MAP_EXPR@154..169
       L_BRACE@154..155 "{"
       WHITESPACE@155..156 " "
       MAP_ENTRY@156..167
@@ -183,32 +182,18 @@ SOURCE_FILE@0..192
           NUMBER@161..163 "40"
           WHITESPACE@163..164 " "
           NAME@164..167 "pct"
-      COMMA@167..168 ","
-      NEWLINE@168..169 "\n"
-      WHITESPACE@169..171 "  "
-      MAP_ENTRY@171..183
-        STRING_EXPR@171..174
-          STRING_OPEN@171..172 "\""
-          STRING_TEXT@172..173 "b"
-          STRING_CLOSE@173..174 "\""
-        COLON@174..175 ":"
-        WHITESPACE@175..176 " "
-        ERROR@176..183
-          NUMBER@176..177 "2"
-          WHITESPACE@177..178 " "
-          NAME@178..183 "weeks"
-      WHITESPACE@183..184 " "
-      R_BRACE@184..185 "}"
-  NEWLINE@185..186 "\n"
-  ASSIGN_STMT@186..191
-    PATH_EXPR@186..187
-      NAME@186..187 "y"
-    WHITESPACE@187..188 " "
-    EQ@188..189 "="
-    WHITESPACE@189..190 " "
-    LITERAL_EXPR@190..191
-      NUMBER@190..191 "2"
-  NEWLINE@191..192 "\n"
+      WHITESPACE@167..168 " "
+      R_BRACE@168..169 "}"
+  NEWLINE@169..170 "\n"
+  ASSIGN_STMT@170..175
+    PATH_EXPR@170..171
+      NAME@170..171 "y"
+    WHITESPACE@171..172 " "
+    EQ@172..173 "="
+    WHITESPACE@173..174 " "
+    LITERAL_EXPR@174..175
+      NUMBER@174..175 "2"
+  NEWLINE@175..176 "\n"
 === DIAGNOSTICS ===
 S171@6..15 "5 seconds"
     right: 5s
@@ -237,6 +222,3 @@ S171@145..149 "2 kB"
 S171@161..167 "40 pct"
     right: 40pct
     safe: "40pct"
-S171@176..183 "2 weeks"
-    right: 14d
-    safe: "14d"

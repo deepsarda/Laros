@@ -35,7 +35,7 @@ pub(crate) use markup::{
     quoted_word_end, refused_comment_end, starts_at_keyword, starts_tag, starts_tag_in_code,
     tag_name_len,
 };
-pub(crate) use units::SaidUnit;
+pub(crate) use number::is_decimal;
 pub use units::{DurationUnit, SizeUnit, Unit};
 
 /// The lexer modes the parser drives. A string has two, single-line and multi-line, so lexing one

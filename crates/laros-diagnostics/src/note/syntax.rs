@@ -81,36 +81,18 @@ macro_rules! syntax_notes {
             // A prefixed number's base (Language specification → Lexical structure → Literals →
             // Numbers).
 
-            /// After "isn't".
-            AHexDigit => "a hex digit",
-            /// After "isn't".
-            ABinaryDigit => "a binary digit",
-            /// After "isn't".
-            AnOctalDigit => "an octal digit",
-            /// Before "number", starting a sentence.
-            AHexNumber => "A hex",
-            /// Before "number", starting a sentence.
-            ABinaryNumber => "A binary",
-            /// Before "number", starting a sentence.
-            AnOctalNumber => "An octal",
+            /// Before "number".
+            AHexNumber => "a hex",
+            /// Before "number".
+            ABinaryNumber => "a binary",
+            /// Before "number".
+            AnOctalNumber => "an octal",
             /// The digits a hex number takes.
-            HexDigits => "0 to 9, a to f and A to F",
+            HexDigits => "the digits 0 to 9 and a to f",
             /// The digits a binary number takes.
-            BinaryDigits => "only 0 and 1",
+            BinaryDigits => "the digits 0 and 1",
             /// The digits an octal number takes.
-            OctalDigits => "only 0 to 7",
-
-
-            // A `"""` string's indentation (Language specification → Lexical structure → Literals →
-            // Strings).
-
-
-            // What's written in place of a number with leading zeros (`S051`).
-
-            /// `007`: an octal number has only the digits 0 to 7.
-            WriteItOrOctal => "Write `«0»`, or `0o«0»` for an octal number.",
-            /// `089`, `00.5` or `007m`, which no octal number is.
-            WriteTheNumber => "Write `«0»`.",
+            OctalDigits => "the digits 0 to 7",
 
             // What stands in place of a declaration as another language writes it (`S156`).
 

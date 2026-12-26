@@ -12,9 +12,9 @@ S006  string in single quotes or in backticks
 S007  string with no closing `"` on its line
 S008  `\u{…}` with a number that no character has
 S009  `\` in a text in front of a character where it means nothing
-S010  letter or `_` directly after a number, making no unit
-S011  underscore `_` not between two digits in number literal
-S012  decimal number with no digit before its decimal point (`.5`)
+S010  number that isn't written right: letters or a unit of CSS behind it, a `_` that isn't between two digits, or a wrong digit or a capital letter in `0x`, `0b` or `0o`
+S011  underscore `_` not between two digits in number literal  retired
+S012  decimal number with no digit in front of its point (`.5`), or none behind it (`5.`)
 S013  a name that can't be one, like `größe`, `2nd`, `my-name` or `_`
 S014  JavaScript `===` or `!==`  retired
 S015  unescaped `<` in markup text that starts neither a tag nor a comment
@@ -50,13 +50,13 @@ S044  string in single quotes or backticks whose escapes mean something else in 
 S045  string in backticks holding `${…}` code, or Python's `f'{…}'`  retired
 S046  `@{` hole not closed on its line
 S047  quoted attribute value never closed  retired
-S048  duration written with a word for its unit (`5min`)
-S049  unit written in the wrong letter case (`10KB`)
-S050  number prefix `0X`, `0B` or `0O` in uppercase
-S051  decimal number with a leading zero
-S052  number prefix `0x`, `0b` or `0o` with no digit after it
-S053  prefixed number holding a digit its base doesn't have
-S054  decimal point with no digit after it (`5.`)
+S048  unit that Laros doesn't have, or one in the wrong letter case (`5min`, `2TB`, `10KB`)
+S049  unit written in the wrong letter case (`10KB`)  retired
+S050  number prefix `0X`, `0B` or `0O` in uppercase  retired
+S051  decimal number that starts with a `0`
+S052  number prefix `0x`, `0b` or `0o` with no digit after it  retired
+S053  prefixed number holding a digit its base doesn't have  retired
+S054  decimal point with no digit after it (`5.`)  retired
 S055  JavaScript `++` or `--`  retired
 S056  JavaScript `**`  retired
 S057  JavaScript bitwise XOR, NOT or shift operator  retired
@@ -135,7 +135,7 @@ S129  attribute written more than once on one tag
 S130  `else` straight after the block of an `@if`'s last `else`  retired
 S131  closing tag with no name, where there's nothing for it to close  retired
 S140  type arguments after a value that isn't a name
-S141  rate whose number isn't in decimal, or that has no duration after its `per`
+S141  rate that isn't a number, `per` and a duration
 S142  case in a pattern whose name starts lowercase  retired
 S143  `@{ }` in a pattern's string
 S144  `)`, `]` or `}` where a bracket of another kind closes

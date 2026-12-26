@@ -7,14 +7,13 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    NoteId,
+    Arg, NoteId, enough_to_show,
     messages::{S141, S171},
 };
 
 use crate::SyntaxKind;
-use crate::lexer::{SaidUnit, Unit};
+use crate::lexer::{Unit, is_decimal};
 use crate::parser::expr::foreign_infix::is_infix_word;
-use crate::parser::expr::operators::is_infix_op;
 use crate::parser::{CompletedMarker, Parser};
 
 /// Reads the number at the cursor, with its unit or the rest of its rate.
@@ -71,7 +70,7 @@ fn rate_at(p: &mut Parser<'_>) -> Option<usize> {
 /// error node, as it's no value.
 fn parse_rate(p: &mut Parser<'_>, tokens: usize) -> CompletedMarker {
     let is_rate = p.nth(2) == SyntaxKind::DURATION_LIT;
-    if tokens > 2 && !(is_rate && !has_prefix(p.current_text())) {
+    if tokens > 2 && !(is_rate && is_decimal(p.current_text())) {
         let whole = p.current_range().cover(p.nth_range(tokens - 1));
         let word = p.nth_text(2);
         let is_unit = matches!(Unit::from_suffix(word), Some(Unit::Duration(_)));
@@ -110,61 +109,33 @@ fn report_missing_duration(p: &mut Parser<'_>) {
     }
 }
 
-/// Whether a number's `text` is in hex, binary or octal, which a rate doesn't count in.
-fn has_prefix(text: &str) -> bool {
-    matches!(text.get(..2), Some("0x" | "0b" | "0o"))
-}
-
-/// Whether a number's `text` has no prefix like `0x`, so a unit may follow it.
-fn is_decimal(text: &str) -> bool {
-    !text.contains(|c: char| c.is_ascii_alphabetic())
-}
-
 /// The unit that the word after the decimal number at the cursor stands for, with nothing but a blank
-/// between them, as in `after(5 s)` and `x = 5 seconds`. The value ends there, or goes on with an
-/// operator: a word that starts something of its own, as in `x = 5 d.y = 1`, is no unit.
-fn unit_after_blank(p: &mut Parser<'_>) -> Option<SaidUnit> {
-    if p.nth(1) != SyntaxKind::NAME {
+/// between them, as in `after(5 s)` and `x = 5 seconds`.
+fn unit_after_blank(p: &mut Parser<'_>) -> Option<Unit> {
+    if p.nth(1) != SyntaxKind::NAME || !is_decimal(p.current_text()) {
         return None;
     }
-    let unit = SaidUnit::from_word(p.nth_text(1))?;
-    let (number, word) = (p.current_range(), p.nth_range(1));
-    let between = &p.text()[TextRange::new(number.end(), word.start())];
-    let is_apart = is_decimal(p.current_text())
-        && !between.is_empty()
-        && between.trim_start_matches([' ', '\t']).is_empty();
-    (is_apart && is_value_over_at(p, 2)).then_some(unit)
-}
-
-/// Whether what stands at lookahead token `n` ends the value before it, or goes on with it as an
-/// operator.
-fn is_value_over_at(p: &mut Parser<'_>, n: usize) -> bool {
-    let next = p.nth(n);
-    p.nth_break_before(n)
-        || is_infix_op(next)
-        || is_infix_word(p, n)
-        || matches!(
-            next,
-            SyntaxKind::COMMA
-                | SyntaxKind::SEMI
-                | SyntaxKind::COLON
-                | SyntaxKind::R_PAREN
-                | SyntaxKind::R_BRACKET
-                | SyntaxKind::R_BRACE
-                | SyntaxKind::KW_IF
-                | SyntaxKind::KW_ELSE
-                | SyntaxKind::EOF
-        )
+    let between = TextRange::new(p.current_range().end(), p.nth_range(1).start());
+    if !matches!(p.text()[between].trim_start_matches([' ', '\t']), "") || between.is_empty() {
+        return None;
+    }
+    Unit::from_word(p.nth_text(1))
 }
 
 /// The number at the cursor and the word for its `unit`, with a blank between them, as one error node:
 /// neither is a value of its own.
-fn parse_number_apart_from_unit(p: &mut Parser<'_>, unit: SaidUnit) -> CompletedMarker {
+fn parse_number_apart_from_unit(p: &mut Parser<'_>, unit: Unit) -> CompletedMarker {
     let whole = p.current_range().cover(p.nth_range(1));
-    let right = unit.literal(p.current_text());
-    p.error_with_fix(S171 { right: &*right }, whole, &*right);
+    let right = format!("{}{}", p.current_text(), unit.suffix());
+    let errors = p.recorded_errors();
     let m = p.start();
     p.bump(); // number
     p.bump(); // unit
+    if p.recorded_errors() == errors {
+        let message = S171 {
+            right: Arg::from(enough_to_show(&right)),
+        };
+        p.error_with_fix(message, whole, right);
+    }
     m.complete(p, SyntaxKind::ERROR)
 }

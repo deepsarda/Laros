@@ -14,8 +14,6 @@ behind type: []
 behind type: |
 behind type: | null
 behind type: | undefined
-between: ..
-between: ..=
 between: ? :
 declaration: def
 declaration: fn

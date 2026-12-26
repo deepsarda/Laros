@@ -116,15 +116,11 @@ SOURCE_FILE@0..147
     R_BRACE@145..146 "}"
   NEWLINE@146..147 "\n"
 === DIAGNOSTICS ===
-S012@40..45 ".5rem"
+S012.no-digit-in-front@40..45 ".5rem"
     found: .5rem
-    right: 0.5rem
-S054@54..56 "5."
-    found: 5.
-    right: 5.0
-S011@65..71 "1__0px"
-    found: 1__0px
-    right: 1_0px
+S012.no-digit-after@54..56 "5."
+    digits: 5
+S010.underscore@65..71 "1__0px"
 S119@86..91 "007px"
     found: 007px
     right: 7px

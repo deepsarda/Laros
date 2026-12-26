@@ -66,25 +66,18 @@ macro_rules! syntax_codes_s001_to_s046 {
                 explain: "These are all: `\\\\`, `\\\"`, `\\@`, `\\{`, `\\}`, `\\n`, `\\r`, `\\t`, `\\0` and `\\u{…}`. Any other `\\` is an error, so that a slip like `\\d` for `\\\\d` in a pattern shows.",
             }
             S010 {
-                meaning: "letter or `_` directly after a number, making no unit",
+                meaning: "number that isn't written right: letters or a unit of CSS behind it, a `_` that isn't between two digits, or a wrong digit or a capital letter in `0x`, `0b` or `0o`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A number ends at its last digit or its unit: a letter or `_` directly after it is part of no token.",
-            }
-            S011 {
-                meaning: "underscore `_` not between two digits in number literal",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Numeric separators `_` may appear only between two digits.",
+                explain: "A number ends at its last digit or its unit. A `_` may stand between two digits, one at a time: `1_000`. A number in hex, binary or octal starts with `0x`, `0b` or `0o`, in lowercase, and takes only its own digits and no unit.",
             }
             S012 {
-                meaning: "decimal number with no digit before its decimal point (`.5`)",
+                meaning: "decimal number with no digit in front of its point (`.5`), or none behind it (`5.`)",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A decimal number has a digit before its `.`: `0.5`, never `.5`.",
+                explain: "A decimal number has a digit on both sides of its point: `0.5` and `5.0`, never `.5` or `5.`.",
             }
             S013 {
                 meaning: "a name that can't be one, like `größe`, `2nd`, `my-name` or `_`",
