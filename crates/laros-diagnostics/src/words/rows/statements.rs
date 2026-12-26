@@ -46,7 +46,7 @@ pub(super) const ROWS: &[WordRow] = &[
         "For the cases of a union, write every case out. Then Laros tells you when one is missing.",
     ]),
     word(&["foreach"], LACKS, Loops, &[
-        "Use `for`, and put the type in front of the name, for example: `for (Task task of tasks) { … }`.",
+        "Use `for`, and put the type in front of the name, for example: `for (Task task of tasks; key task.id) { … }`.",
     ]).reads(ReadAs::For),
     word(&["until"], LACKS, Loops, &[
         "Use `while`, put a `!` in front and the whole test in parentheses, for example: `while (!(a == b)) { … }`.",

@@ -78,7 +78,7 @@ function Result<string, LoadError> go() {
 pub(super) const STATEMENT: Around = (
     SERVER,
     "\
-record Task { string title }
+record Task { string id; string title }
 union Value = string | number
 function List<string> cleaned(List<string> names) { return names }
 function void go(number a, number b, string key, string name, List<string> more, List<Task> tasks, Value value) {

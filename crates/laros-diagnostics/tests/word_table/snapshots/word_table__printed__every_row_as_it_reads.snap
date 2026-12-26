@@ -896,7 +896,7 @@ the word stands:
 
   foreach (loops)
     Laros doesn't have `foreach`.
-    - Use `for`, and put the type in front of the name, for example: `for (Task task of tasks) { … }`.
+    - Use `for`, and put the type in front of the name, for example: `for (Task task of tasks; key task.id) { … }`.
 
   until (loops)
     Laros doesn't have `until`.

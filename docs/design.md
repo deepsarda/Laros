@@ -10349,7 +10349,7 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `for x in xs { … }`, `for (x in xs)`, `for (Todo todo in todos)`, `for (x : xs)`, `for _, x := range xs` | The same loop over a list, one over the keys of a map, and one that counts |
 | `for (todo of todos)`, `for (const todo of todos)` | The item's type in front of its name, in place of a `const` |
 | `for (const { id, title } of rows)`, `for (const [name, age] of ages)`, `for ((todo, i) of todos)` | One name for each item, and its fields after a dot. For brackets, also a map's `entries` and a list's positions |
-| `foreach (…)` | `for (Task task of tasks) { … }` |
+| `foreach (…)` | `for (Task task of tasks; key task.id) { … }` |
 | `do { … } while (a)`, `do { … } until (a)`, `loop { … }` | `while (true) { … }`, which `break` leaves: `if (!a) { break }` as the block's last line |
 | `until (a)`, `unless (a)` | `while (!a)`, `if (!a)` |
 | `if a { … }`, `while a { … }`, `match a { … }` | `if (a) { … }`, `while (a) { … }`, `match (a) { … }`: the parentheses are always needed. The whole header is marked, and the quick fix writes them. Python's `if a:` above an indented block is the same one error, and the block is read |

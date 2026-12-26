@@ -172,7 +172,7 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
             "if (!(a == b)) { … }",
             "if (count < 0) { panic(\"no count\") }",
             "if (value is string) { … }",
-            "for (Task task of tasks) { … }",
+            "for (Task task of tasks; key task.id) { … }",
             "while (!(a == b)) { … }",
             "while (true) { … }",
             "while (true) { …; if (!open) { break } }",
