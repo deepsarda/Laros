@@ -38,7 +38,7 @@ import stripe from "stripe"
 
 === import: react, svelte
 --- wrong, ui/a.component.lr
-import React from "«§»"
+import React from «"§"»
 component A() {
   <p>a</p>
 }
@@ -51,7 +51,7 @@ import { readFile } from "node:fs/promises"
 
 === import: react-dom, next, vue
 --- wrong, ui/a.component.lr
-import { x } from "«§»"
+import { x } from «"§"»
 component A() {
   <p>a</p>
 }
@@ -64,7 +64,7 @@ import { readFile } from "node:fs/promises"
 
 === import: next/link
 --- wrong, ui/a.component.lr
-import Link from "«next/link»"
+import Link from «"next/link"»
 component A() {
   <Link href="/blog">Blog</Link>
 }
@@ -77,7 +77,7 @@ import { readFile } from "node:fs/promises"
 
 === import: next/image
 --- wrong, ui/a.component.lr
-import Image from "«next/image»"
+import Image from «"next/image"»
 component A() {
   <Image src="/a.png" alt="" />
 }
@@ -90,7 +90,7 @@ import { readFile } from "node:fs/promises"
 
 === import: next/head
 --- wrong, routes/page.lr
-import Head from "«next/head»"
+import Head from «"next/head"»
 page Home() {
   <Head><title>Home</title></Head>
 }

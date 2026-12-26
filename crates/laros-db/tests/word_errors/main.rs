@@ -10,6 +10,7 @@ mod examples;
 mod in_a_match;
 mod longest_path;
 mod lookalikes;
+mod packages_nobody_needs;
 mod places;
 mod question_mark_behind_a_name;
 mod quick_fixes;

@@ -131,8 +131,8 @@ fn a_member_of_react_that_is_changed_is_an_error_too() {
 fn react_is_the_files_own_where_the_file_declares_or_imports_it() {
     let uses = "log.info(React.useState(0), React.createElement(\"p\"), React.version)";
     for declaration in [
-        "import React from \"react\"",
-        "import * as React from \"react\"",
+        "import React from \"preact/compat\"",
+        "import * as React from \"preact/compat\"",
         "import { React } from \"./b\"",
         "record React { string version }",
     ] {
@@ -145,7 +145,7 @@ fn react_is_the_files_own_where_the_file_declares_or_imports_it() {
     }
     // Another name for the module is no `React`.
     let file = concat!(
-        "import * as R from \"react\"\n",
+        "import * as R from \"preact/compat\"\n",
         "function void go() { log.info(R.useState(0), «React.useState»(0), «React».version) }\n",
     );
     assert_errors(&[(LR, file)], &[no("useState"), no_react()]);
@@ -155,7 +155,7 @@ fn react_is_the_files_own_where_the_file_declares_or_imports_it() {
 #[test]
 fn an_import_of_a_name_of_reacts_leaves_react_itself_undeclared() {
     let file = concat!(
-        "import { useState } from \"react\"\n",
+        "import { useState } from \"preact/hooks\"\n",
         "function void go() { log.info(useState(0), «React.useState»(0)) }\n",
     );
     assert_errors(&[(LR, file)], &[no("useState")]);

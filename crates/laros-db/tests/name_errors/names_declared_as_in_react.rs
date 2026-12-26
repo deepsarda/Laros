@@ -280,28 +280,28 @@ const NAMES_OF_PATH: &str =
 fn the_names_of_two_imports_in_one_are_declared() {
     let two_imports = |names: &str, second: &str| {
         error(S181 {
-            first: format!("import {names} from \"react\""),
+            first: format!("import {names} from \"preact/compat\""),
             second,
         })
         .rewritten_with(
-            " from \"react\"",
-            &format!("{names} from \"react\"\n{second}"),
+            " from \"preact/compat\"",
+            &format!("{names} from \"preact/compat\"\n{second}"),
         )
     };
     for (written, second, used) in [
         (
-            "import «React, { cloneElement }» from \"react\"",
-            "import { cloneElement } from \"react\"",
+            "import «React, { cloneElement }» from \"preact/compat\"",
+            "import { cloneElement } from \"preact/compat\"",
             "«React».version, «cloneElement»(1)",
         ),
         (
-            "import «React, { cloneElement, createRef as makeBox }» from \"react\"",
-            "import { cloneElement, createRef as makeBox } from \"react\"",
+            "import «React, { cloneElement, createRef as makeBox }» from \"preact/compat\"",
+            "import { cloneElement, createRef as makeBox } from \"preact/compat\"",
             "«React».version, «cloneElement»(1), «makeBox»(1)",
         ),
         (
-            "import «React, * as All» from \"react\"",
-            "import * as All from \"react\"",
+            "import «React, * as All» from \"preact/compat\"",
+            "import * as All from \"preact/compat\"",
             "«React».version, «All».version",
         ),
     ] {
@@ -317,13 +317,16 @@ fn the_names_of_two_imports_in_one_are_declared() {
     }
     // The name that `as` replaces isn't one of them.
     let renamed = concat!(
-        "import «React, { createRef as makeBox }» from \"react\"\n",
+        "import «React, { createRef as makeBox }» from \"preact/compat\"\n",
         "function void f() { «createRef»(React.version, makeBox) }\n",
     );
     assert_errors(
         &[("lib/a.lr", renamed)],
         &[
-            two_imports("React", "import { createRef as makeBox } from \"react\""),
+            two_imports(
+                "React",
+                "import { createRef as makeBox } from \"preact/compat\"",
+            ),
             unknown("createRef", None),
         ],
     );

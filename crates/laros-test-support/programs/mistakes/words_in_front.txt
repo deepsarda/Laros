@@ -361,7 +361,7 @@ number total = price + tax
 === React and its hooks in one import
 From: React.
 --- wrong, ui/a.component.lr
-import React, { useState } from "«react»"
+import React, { useState } from «"react"»
 !! import: react
 
 component Counter() {

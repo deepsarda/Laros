@@ -6,12 +6,4 @@ attribute: v-if
 attribute: v-model
 attribute: v-show
 behind is: None
-import: next
-import: next/head
-import: next/image
-import: next/link
-import: react
-import: react-dom
-import: svelte
-import: vue
 name: None

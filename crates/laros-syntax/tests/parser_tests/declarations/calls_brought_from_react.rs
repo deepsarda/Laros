@@ -243,11 +243,11 @@ fn a_call_whose_form_the_code_does_not_tell_is_one_error_at_the_functions_name()
 }
 
 /// `const count = …` is an error in any case, so the advice goes by the name of the function alone,
-/// wherever that comes from: React, a file of the project's own, or this file.
+/// wherever that comes from: a package, a file of the project's own, or this file.
 #[test]
 fn the_advice_goes_by_the_name_alone() {
     for before in [
-        "import React from \"react\"\nimport { useRef, useState } from \"react\"\n",
+        "import { useRef, useState } from \"preact/hooks\"\n",
         "import { useRef, useState } from \"./mine\"\n",
         "function number useRef(number? a) { return 1 }\nfunction number useState(number a) { return a }\n",
         "",

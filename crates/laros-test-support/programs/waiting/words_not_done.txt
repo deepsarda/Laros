@@ -93,18 +93,10 @@ element: Fragment
 import: #include
 import: from
 import: import type
-import: next
-import: next/head
-import: next/image
-import: next/link
 import: package
-import: react
-import: react-dom
-import: svelte
 import: type
 import: use
 import: using
-import: vue
 list: ...
 name: None
 page text: {/* … */}

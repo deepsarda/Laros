@@ -178,8 +178,8 @@ fn a_name_the_file_declares_or_imports_is_its_own() {
             "function number go(Result<number, string> r) { return match (r) { Ok(§) => §(1); Err => 1 } }\n",
             "import { § } from \"./b.server\"\nfunction void go() { log.info(§(1), §) }\n",
             "import * as § from \"./b.server\"\nfunction void go() { log.info(§.other(), §) }\n",
-            "import { § } from \"react\"\nfunction void go() { log.info(§(1), §, §.size) }\n",
-            "import § from \"react\"\nfunction void go() { log.info(§(1), §, §.size) }\n",
+            "import { § } from \"react-use\"\nfunction void go() { log.info(§(1), §, §.size) }\n",
+            "import § from \"dayjs\"\nfunction void go() { log.info(§(1), §, §.size) }\n",
         ] {
             println!("{name} in {file}");
             let [file, other] = [file, other].map(|text| text.replace('§', name));

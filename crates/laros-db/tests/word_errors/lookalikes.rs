@@ -124,11 +124,11 @@ const VALUES: [&[File<'_>]; 22] = [
     ],
     &[(
         LR,
-        "import { § } from \"react\"\nfunction void go() { log.info(§(1), §, §.size) }\n",
+        "import { § } from \"react-use\"\nfunction void go() { log.info(§(1), §, §.size) }\n",
     )],
     &[(
         LR,
-        "import § from \"react\"\nfunction void go() { log.info(§(1), §, §.size) }\n",
+        "import § from \"dayjs\"\nfunction void go() { log.info(§(1), §, §.size) }\n",
     )],
     &[(
         COMPONENT,

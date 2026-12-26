@@ -8,6 +8,7 @@ mod project;
 mod repeated;
 mod resolver;
 mod shared_name;
+mod unneeded_packages;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;

@@ -155,7 +155,10 @@ fn resolve_import(
     }
 
     if !is_local_path(raw_path) {
-        resolver.bind_package_import(index, raw_path, kind);
+        match words::row(raw_path, Place::Package) {
+            Some(row) => resolver.refuse_package(index, raw_path, row, kind),
+            None => resolver.bind_package_import(index, raw_path, kind),
+        }
         return;
     }
 

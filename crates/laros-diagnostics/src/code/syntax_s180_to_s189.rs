@@ -18,11 +18,11 @@ macro_rules! syntax_codes_s180_to_s189 {
                 explain: "The body of a component, a page or a layout shows the markup that stands in it, in the order it's written, as in `component Card(string title) { <p>@{title}</p> }`. So it returns nothing, and neither does an `if`, a `for`, a `while` or an arm of a `match` in it. A block whose value is used, like an `if` after a `=`, gives its last line. Where there's nothing to show in some case, the markup goes in an `if`, which needs no `else`. A function, a lambda and a handler inside the body return their values as anywhere.",
             }
             S181 {
-                meaning: "two of JavaScript's imports in one, like `import React, { useState } from \"react\"`",
+                meaning: "two of JavaScript's imports in one, like `import dayjs, { isDayjs } from \"dayjs\"`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "An import brings in one thing: what a file or a package exports by default, as in `import React from \"react\"`, the names in its braces, as in `import { useState } from \"react\"`, or everything under one name, as in `import * as All from \"react\"`. JavaScript lets the first stand before either of the others, behind a `,`. In Laros each is an import of its own.",
+                explain: "An import brings in one thing: what a file or a package exports by default, as in `import dayjs from \"dayjs\"`, the names in its braces, as in `import { isDayjs } from \"dayjs\"`, or everything under one name, as in `import * as all from \"dayjs\"`. JavaScript lets the first stand before either of the others, behind a `,`. In Laros each is an import of its own.",
             }
             S182 {
                 meaning: "one declaration of several names, like `int a = 1, b = 2`",

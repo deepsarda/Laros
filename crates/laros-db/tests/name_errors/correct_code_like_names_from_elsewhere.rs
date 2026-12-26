@@ -66,7 +66,7 @@ fn a_function_or_a_value_with_such_a_name_is_right_where_its_declared() {
         ),
         (
             LR,
-            "import { otherPLACE } from \"react\"\nfunction void go() { log.info(other, ¤) }\n",
+            "import { otherPLACE } from \"dayjs\"\nfunction void go() { log.info(other, ¤) }\n",
             ", §",
             "«§»(1), «§»",
         ),
@@ -379,40 +379,6 @@ fn a_component_or_a_type_with_a_name_like_one_of_reacts_is_right() {
             &format!("«{name}»"),
             &[],
         );
-    }
-}
-
-/// React itself is a package like any other: what's imported from it is the file's own.
-#[test]
-fn code_that_uses_the_react_package_is_right() {
-    for (import, uses) in [
-        (
-            "import React from \"react\"",
-            "«React».version, «React».createElement(\"p\")",
-        ),
-        (
-            "import * as React from \"react\"",
-            "«React».version, «React».useState(0)",
-        ),
-        (
-            "import { useState, useRef } from \"react\"",
-            "«useState»(0), «useRef»(0)",
-        ),
-        ("import { useState as state } from \"react\"", "«state»(0)"),
-    ] {
-        let text = "§\nfunction void go() { log.info(¤) }\n";
-        // A name after `React.` that Laros has something for has its error over both.
-        if uses.contains("React».useState") {
-            assert_no_errors(&[(
-                LR,
-                &text
-                    .replace('§', import)
-                    .replace('¤', uses)
-                    .replace(['«', '»'], ""),
-            )]);
-        } else {
-            assert_declares((LR, text), (import, ""), uses, &[]);
-        }
     }
 }
 

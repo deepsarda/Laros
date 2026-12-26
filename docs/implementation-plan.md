@@ -209,7 +209,7 @@ flowchart LR
 - **Text keys without quotes** in a map, like `{ self: 1 }` or `{ notFound: 1 }`.
 
 *Checks of whole declarations and files:*
-- Whether `export` or `expose` fits a declaration, and imports of packages, `import React from "react"` among them.
+- Whether `export` or `expose` fits a declaration.
 - What a setup call at the top of a file may return.
 - A component with a `where` clause, which this version refuses (Types → Generics, rule 2).
 - A function used as a type, like `lib.twice`.

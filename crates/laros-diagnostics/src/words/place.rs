@@ -30,6 +30,8 @@ pub enum Place {
     /// At the start of an arm of a `match`.
     Arm,
     Import,
+    /// The path of an import, of a package that nobody needs.
+    Package,
     /// At the top of a file.
     Top,
     /// Before a value, or in its place: `new Date()`, `$state(0)`.
@@ -76,7 +78,7 @@ impl Place {
             Self::Statement => "statement",
             Self::Declaration => "declaration",
             Self::Arm => "arm",
-            Self::Import => "import",
+            Self::Import | Self::Package => "import",
             Self::Top => "top",
             Self::Before => "before",
             Self::Between => "between",
@@ -108,7 +110,7 @@ impl Place {
             Self::Statement => "At the start of a statement",
             Self::Declaration => "At the start of a declaration",
             Self::Arm => "In a `match`",
-            Self::Import => "In an import",
+            Self::Import | Self::Package => "In an import",
             Self::Top => "At the top of a file",
             Self::Before => "Before a value",
             Self::Between => "Between two values",
@@ -138,7 +140,7 @@ impl Place {
             | Self::BehindIs => Code::F008,
             Self::CalledWord => Code::F056,
             Self::Type => Code::F034,
-            Self::Import => Code::F024,
+            Self::Import | Self::Package => Code::F024,
             Self::Parameter => Code::S188,
             Self::BehindType => Code::S152,
             Self::Comment => Code::S003,

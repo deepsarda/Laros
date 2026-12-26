@@ -119,7 +119,7 @@ fn an_f_before_anything_but_a_string_is_an_unknown_name() {
 fn a_function_or_a_variable_called_f_may_be_a_strings_tag() {
     for file in [
         "function string f(string s) { return s }\nfunction void go() { log.info(f\"hi {name}\") }\n",
-        "import { f } from \"react\"\nfunction void go() { log.info(f\"hi {name}\") }\n",
+        "import { f } from \"dayjs\"\nfunction void go() { log.info(f\"hi {name}\") }\n",
         "function void go(string f) { log.info(f\"hi {name}\") }\n",
     ] {
         println!("{file}");

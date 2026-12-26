@@ -1,5 +1,5 @@
-//! "An import has one form, so two of JavaScript's at once are two imports", and `import React, {
-//! useState } from "react"` "is one error over the names" (Language specification → Modules →
+//! "An import has one form, so two of JavaScript's at once are two imports", and `import dayjs, {
+//! isDayjs } from "dayjs"` "is one error over the names" (Language specification → Modules →
 //! Imports, rule 2). "Every name counts as declared, and `laros fix` writes the two."
 
 use laros_diagnostics::messages::S181;
@@ -10,53 +10,53 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The names as they're written, the text after them, and the two imports.
 const TWO_FORMS: [(&str, &str, [&str; 2]); 8] = [
     (
-        "React, { useState }",
-        "from \"react\"",
+        "dayjs, { isDayjs }",
+        "from \"dayjs\"",
         [
-            "import React from \"react\"",
-            "import { useState } from \"react\"",
+            "import dayjs from \"dayjs\"",
+            "import { isDayjs } from \"dayjs\"",
         ],
     ),
     (
-        "React, { useState, useRef as useBox }",
-        "from \"react\"",
+        "dayjs, { isDayjs, extend as addPlugin }",
+        "from \"dayjs\"",
         [
-            "import React from \"react\"",
-            "import { useState, useRef as useBox } from \"react\"",
+            "import dayjs from \"dayjs\"",
+            "import { isDayjs, extend as addPlugin } from \"dayjs\"",
         ],
     ),
     (
-        "React, * as All",
-        "from \"react\"",
+        "dayjs, * as all",
+        "from \"dayjs\"",
         [
-            "import React from \"react\"",
-            "import * as All from \"react\"",
+            "import dayjs from \"dayjs\"",
+            "import * as all from \"dayjs\"",
         ],
     ),
     // One pair of quotes in Laros, whichever is written.
     (
-        "React, { useState }",
-        "from 'react'",
+        "dayjs, { isDayjs }",
+        "from 'dayjs'",
         [
-            "import React from \"react\"",
-            "import { useState } from \"react\"",
+            "import dayjs from \"dayjs\"",
+            "import { isDayjs } from \"dayjs\"",
         ],
     ),
     (
-        "React,\n  { useState }",
-        "from \"react\"",
+        "dayjs,\n  { isDayjs }",
+        "from \"dayjs\"",
         [
-            "import React from \"react\"",
-            "import { useState } from \"react\"",
+            "import dayjs from \"dayjs\"",
+            "import { isDayjs } from \"dayjs\"",
         ],
     ),
     // "What the advice already writes is no error of its own": it has no `type`.
     (
-        "React, { type ReactNode, useState }",
-        "from \"react\"",
+        "dayjs, { type Dayjs, isDayjs }",
+        "from \"dayjs\"",
         [
-            "import React from \"react\"",
-            "import { ReactNode, useState } from \"react\"",
+            "import dayjs from \"dayjs\"",
+            "import { Dayjs, isDayjs } from \"dayjs\"",
         ],
     ),
     (
@@ -78,14 +78,14 @@ const TWO_FORMS: [(&str, &str, [&str; 2]); 8] = [
 /// applies", and it keeps both as they were.
 const KEPT_BY_THE_FIX: [(&str, &str, &str); 2] = [
     (
-        "React, {\n  useState, <!-- a -->\n  useRef,\n}",
-        "import { useState, useRef } from \"react\"",
-        "import {\n  useState, <!-- a -->\n  useRef,\n} from \"react\"",
+        "dayjs, {\n  isDayjs, <!-- a -->\n  extend,\n}",
+        "import { isDayjs, extend } from \"dayjs\"",
+        "import {\n  isDayjs, <!-- a -->\n  extend,\n} from \"dayjs\"",
     ),
     (
-        "React, {\n  useState }",
-        "import { useState } from \"react\"",
-        "import {\n  useState } from \"react\"",
+        "dayjs, {\n  isDayjs }",
+        "import { isDayjs } from \"dayjs\"",
+        "import {\n  isDayjs } from \"dayjs\"",
     ),
 ];
 
@@ -127,8 +127,8 @@ fn two_forms_at_once_are_one_error_over_the_names_that_writes_two_imports() {
 
 #[test]
 fn the_advice_is_on_one_line_and_the_fix_keeps_the_lines_and_the_comments() {
-    let first = "import React from \"react\"";
-    let from = "from \"react\"";
+    let first = "import dayjs from \"dayjs\"";
+    let from = "from \"dayjs\"";
     let mut wrong = Vec::new();
     for place in PLACES {
         for (names, second, written) in KEPT_BY_THE_FIX {
@@ -136,7 +136,7 @@ fn the_advice_is_on_one_line_and_the_fix_keeps_the_lines_and_the_comments() {
             wrong.extend(differs(place, &whole, second, |start| {
                 let start = start + "import ".len();
                 Diag {
-                    safe: Some(format!("React from \"react\"\n{written}")),
+                    safe: Some(format!("dayjs from \"dayjs\"\n{written}")),
                     ..two_imports(start, names, from, [first, second])
                 }
             }));
@@ -158,23 +158,23 @@ fn the_two_imports_that_are_advised_are_valid() {
 /// covers that as well.
 #[test]
 fn a_type_word_before_two_forms_is_part_of_the_one_error() {
-    let input = "import type React, { FC } from \"react\"\nnumber n = 1\n";
-    let names = "type React, { FC }";
+    let input = "import type dayjs, { Dayjs } from \"dayjs\"\nnumber n = 1\n";
+    let names = "type dayjs, { Dayjs }";
     let imports = [
-        "import React from \"react\"",
-        "import { FC } from \"react\"",
+        "import dayjs from \"dayjs\"",
+        "import { Dayjs } from \"dayjs\"",
     ];
     let start = at(input, names, 0).start;
     assert_eq!(
         check(Entry::File, input).diags,
-        [two_imports(start, names, "from \"react\"", imports)]
+        [two_imports(start, names, "from \"dayjs\"", imports)]
     );
 }
 
 #[test]
 fn the_trees_of_imports_with_two_forms_at_once() {
     let input = concat!(
-        "import React, { useState, useRef as useBox } from \"react\"\n",
+        "import dayjs, { isDayjs, extend as addPlugin } from \"dayjs\"\n",
         "import chart, * as charts from 'chart.js'\n",
         "number n = 1\n",
     );
@@ -185,11 +185,11 @@ fn the_trees_of_imports_with_two_forms_at_once() {
         input,
         &[
             error(
-                "React, { useState, useRef as useBox }",
-                "from \"react\"",
+                "dayjs, { isDayjs, extend as addPlugin }",
+                "from \"dayjs\"",
                 [
-                    "import React from \"react\"",
-                    "import { useState, useRef as useBox } from \"react\"",
+                    "import dayjs from \"dayjs\"",
+                    "import { isDayjs, extend as addPlugin } from \"dayjs\"",
                 ],
             ),
             error(

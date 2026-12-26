@@ -12428,9 +12428,9 @@ import "leaflet/dist/leaflet.css"                            <!-- a package's st
 
 2. A path is **relative**, starting with `./` or `../`, or starts at the **project root** with `~/`. There are no other aliases. **A path is plain text**: it's read before any code runs, so it holds no `@{}`, and it's never empty. The same holds for a name written as a string, in rule 6.
    **A `..` may stand anywhere in it, and goes up one folder from where the path is by then**: `~/lib/x/../b` is `~/lib/b`, whether or not there is a folder `x`. **A path never climbs above the project root**, not even to come back down: `~/x/../../b` is the error "~/x/../../b leads out of the project", with "Write a path that stays inside the project, starting with ./, ../ or ~/."
-   **An import has one form, so two of JavaScript's at once are two imports**: `import React, { useState } from "react"` is one error over the names, "Write two imports: `import React from "react"` and `import { useState } from "react"`.", and `import React, * as All from "react"` is the same. Every name counts as declared, and `laros fix` writes the two.
+   **An import has one form, so two of JavaScript's at once are two imports**: `import dayjs, { isDayjs } from "dayjs"` is one error over the names, "Write two imports: `import dayjs from "dayjs"` and `import { isDayjs } from "dayjs"`.", and `import dayjs, * as all from "dayjs"` is the same. Every name counts as declared, and `laros fix` writes the two.
 3. Leave off the `.lr` extension. A binding file is the one file imported with its extension, `.ts`: see **Binding files**.
-4. A bare name, like `"stripe"`, imports an npm package. A package's subpath works too: `"openai/resources/chat/completions"`.
+4. A bare name, like `"stripe"`, imports an npm package. A package's subpath works too: `"openai/resources/chat/completions"`. A few packages that do what Laros does itself, like `react`, are an error there: see API reference → **3.10 JavaScript globals and what replaces them**.
 
 **Letter case counts, on every machine.** Wherever a file's name is compared with something, it's compared in exact letter case, even where the disk ignores case, as macOS's and Windows's usually do: an import's path, a file's kind (`page.lr`, the endings under **File kinds**), the `.lr` extension, a database file's name in `db.<name>`, and a route's folder against a link's path. A name that matches only when case is ignored is a compile error that names the real spelling, and `laros fix` corrects it. Otherwise a project that builds on a Mac would fail on a Linux server:
 
@@ -14463,6 +14463,8 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `props`, in a component, a page or a layout | the parameter's own name: `title` for `props.title` |
 | `super` | nothing: a union of the types, or a record inside a record |
 | `Fragment` | nothing: write its children by themselves |
+
+**Importing one of the packages that do what Laros does itself is an error too**, at its path: `react`, `react-dom`, `next`, `next/head`, `next/image`, `next/link`, `svelte` and `vue`. The names it brings in aren't declared, so `useState` below such an import keeps the error above, and a name with no error of its own gets none. Every other package is one like any other, `react-markdown` too.
 
 **After `React.` these names get the same error**, at the whole `React.useState`. Before any other member the error is "You don't need `React` in Laros". Neither says to import it.
 

@@ -264,17 +264,17 @@ fn an_import_that_keeps_its_names_silences_nothing() {
     assert_errors_in(
         "lib/a.lr",
         concat!(
-            "import «React, { useState }» from \"react\"\n",
+            "import «React, { useState }» from \"preact/compat\"\n",
             "function void f() { React.x; useState(); «other»() }\n",
         ),
         &[
             error(S181 {
-                first: "import React from \"react\"",
-                second: "import { useState } from \"react\"",
+                first: "import React from \"preact/compat\"",
+                second: "import { useState } from \"preact/compat\"",
             })
             .rewritten_with(
-                " from \"react\"",
-                "React from \"react\"\nimport { useState } from \"react\"",
+                " from \"preact/compat\"",
+                "React from \"preact/compat\"\nimport { useState } from \"preact/compat\"",
             ),
             unknown("other", None),
         ],

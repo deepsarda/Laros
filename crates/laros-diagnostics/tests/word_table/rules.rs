@@ -228,7 +228,7 @@ fn the_place_gives_the_code() {
             | Place::BehindIs => Code::F008,
             Place::CalledWord => Code::F056,
             Place::Type => Code::F034,
-            Place::Import => Code::F024,
+            Place::Import | Place::Package => Code::F024,
             Place::Parameter => Code::S188,
             Place::BehindType => Code::S152,
             Place::Comment => Code::S003,

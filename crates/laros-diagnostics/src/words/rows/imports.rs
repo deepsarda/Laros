@@ -1,7 +1,7 @@
 //! What an import can't have, and what stands at the top of a file in another language (Language
 //! specification → Modules → Imports).
 
-use crate::words::Place::{Import, Top};
+use crate::words::Place::{Import, Package, Top};
 use crate::words::Topic::{self, Components, Javascript, Markup, Pages, Server, Sharing};
 use crate::words::WordRow;
 
@@ -17,6 +17,14 @@ const fn import(
     help: &'static [&'static str],
 ) -> WordRow {
     WordRow::new(words, Import, wrong, topic, help)
+}
+
+const fn package(
+    words: &'static [&'static str],
+    topic: Topic,
+    help: &'static [&'static str],
+) -> WordRow {
+    WordRow::new(words, Package, NOT_NEEDED, topic, help)
 }
 
 const fn top(
@@ -48,17 +56,17 @@ pub(super) const ROWS: &[WordRow] = &[
     import(&["package"], NOT_NEEDED, Sharing, &[
         "Take this line out. Other files find this one by its name and its folder.",
     ]),
-    // Packages that nobody needs here, by their path.
-    import(&["next", "react", "react-dom", "svelte", "vue"], NOT_NEEDED, Components, &[
+    // By their whole path: `react-markdown` is a package like any other.
+    package(&["next", "react", "react-dom", "svelte", "vue"], Components, &[
         "Take this import out. Components and everything they need are part of the language.",
     ]).own_fix(),
-    import(&["next/image"], NOT_NEEDED, Components, &[
+    package(&["next/image"], Components, &[
         "Take this import out. `<Image>` is part of Laros, so you can just use it.",
     ]).own_fix(),
-    import(&["next/link"], NOT_NEEDED, Markup, &[
+    package(&["next/link"], Markup, &[
         "Take this import out, and use a normal link, for example: `<a href=\"/blog\">Blog</a>`.",
     ]),
-    import(&["next/head"], NOT_NEEDED, Pages, &[
+    package(&["next/head"], Pages, &[
         "Take this import out, and set the title in a `head` block, for example: `head { title: \"Home\" }`.",
     ]),
     top(&["\"use client\""], NOT_NEEDED, Server, &[

@@ -1,11 +1,12 @@
-//! Two of JavaScript's imports in one, `import React, { useState } from "react"` and
-//! `import React, * as All from "react"`, where Laros has an import for each (Language specification
+//! Two of JavaScript's imports in one, `import dayjs, { isDayjs } from "dayjs"` and
+//! `import dayjs, * as all from "dayjs"`, where Laros has an import for each (Language specification
 //! → Modules → Imports, rule 2).
 //!
 //! It's one error over the names. They're read as those of any import are, so each is declared.
 
 use laros_base::TextRange;
 use laros_diagnostics::messages::S181;
+use laros_diagnostics::words::{self, Place};
 
 use crate::SyntaxKind;
 use crate::lexer::{holds_hole, range_usize};
@@ -70,6 +71,9 @@ struct TwoImports {
     replacement: Option<String>,
     /// The path, which the message writes as Laros does, so there's no error for its quotes.
     path: Option<TextRange>,
+    /// Whether the import's own error says that nobody needs the package, as with `react`: then there's nothing
+    /// to write two imports of.
+    is_unneeded: bool,
     /// Each `type` before a name in the braces, which the message leaves out.
     type_words: Vec<TextRange>,
 }
@@ -107,6 +111,7 @@ impl TwoImports {
                 })
             }),
             path: path.map(|path| path.range),
+            is_unneeded: words::row(shown, Place::Package).is_some(),
             type_words: second.type_words,
         }
     }
@@ -115,6 +120,7 @@ impl TwoImports {
         let [first, second] = self.written;
         let message = S181 { first, second };
         match self.replacement.zip(self.path) {
+            _ if self.is_unneeded => {}
             Some((replacement, path)) => {
                 p.error_with_wider_fix(message, names, names.cover(path), replacement);
             }

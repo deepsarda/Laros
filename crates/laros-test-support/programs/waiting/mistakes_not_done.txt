@@ -286,7 +286,6 @@ Parameters of a lambda taken apart
 Parameters with no types, in a function that has its own
 Props taken apart in the header
 Props with a type, taken apart in the header
-React and its hooks in one import
 Settings with no block around them
 Several early `return`s
 Several parameters or fields without a type
@@ -392,7 +391,6 @@ What a function gives back stands behind its parentheses
 `if let`
 `if let` with a case, and its `else`
 `impl<T>`
-`import Link from "next/link"`
 `interface User { id: string }`
 `let mut x = 0;`
 `let` for a value that changes
@@ -430,7 +428,6 @@ What a function gives back stands behind its parentheses
 `type X { … }`
 `typeof window` in a component
 `url` and `local` without `mut`
-`useState`
 `where` on a record or a component
 `while let`
 `x = 5` with no type

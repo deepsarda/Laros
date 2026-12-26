@@ -166,7 +166,7 @@ S177  name of a type, a case, a component, a page, a store, a tag or a theme tha
 S178  newtype with its base type after an `=`, like `newtype Email = string`
 S179  component, page or layout written as in React, like `function Card({ title }) { return <p>…</p> }`
 S180  `return` in the body of a component, a page or a layout, like `component Card() { return <p>…</p> }`
-S181  two of JavaScript's imports in one, like `import React, { useState } from "react"`
+S181  two of JavaScript's imports in one, like `import dayjs, { isDayjs } from "dayjs"`
 S182  one declaration of several names, like `int a = 1, b = 2`
 S183  an address without its quotes in code or CSS, like `https://example.com`
 S184  `return` in an `after response` block, like `after response { return }`
