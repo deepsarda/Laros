@@ -200,28 +200,6 @@ macro_rules! file_and_name_notes {
             MoreFilesHaveOne => "«0» more files have one.",
             /// Below those, a name `«0»` that the file does have, and that's near.
             DidYouMeanTheName => "Did you mean `«0»`?",
-
-            // What replaces a JavaScript global (API reference → 3.10 JavaScript globals and what
-            // replaces them). Each is code to write, printed in backquotes.
-
-            /// For `Date`.
-            UseTime => "`time.now()` and the date types",
-            /// For `Error`.
-            UseResult => "`Result`, `?` and `panic`",
-            /// For `Intl`.
-            UseFormat => "`format.…`, `text.compare` or `text.graphemes`",
-            /// For `JSON`.
-            UseJson => "`json.parse<T>` and `json.stringify`",
-            /// For `Math`.
-            UseMath => "`math.…`, and `random.number()` for a random number",
-            /// For `Promise`.
-            UseAsync => "line order in server code, browser functions and worker functions, and an `Async` in components",
-            /// For `TextDecoder`.
-            UseStringFrom => "`string.from(bytes)`",
-            /// For `TextEncoder`.
-            UseBytesFrom => "`Bytes.from(text)`",
-            /// For `URLSearchParams`.
-            UseUrlQuery => "`url.query` and `url.withQuery(…)`",
         }
     };
 }

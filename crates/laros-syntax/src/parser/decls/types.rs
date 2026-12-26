@@ -1,16 +1,15 @@
 //! Type expressions and type argument lists.
 
-use laros_base::{TextRange, TextSize};
+use laros_base::TextRange;
 use laros_diagnostics::{
     NoteId,
-    messages::{S021, S112, S114, S148, S152, S172},
+    messages::{S021, S112, S114, S152, S172},
     words,
 };
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::decls::dispatch;
-use crate::parser::decls::script_function::skip_to;
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::expr::{at_ternary, eat_arrow};
 use crate::parser::foreign::{self, tokens_range};
@@ -58,11 +57,6 @@ pub(crate) fn parse_type_node(p: &mut Parser<'_>) -> Option<CompletedMarker> {
     } else {
         laros_base::maybe_grow(|| parse_type_inner(p))?
     };
-    let ty = if at_question(p) {
-        refuse_second_question(p, ty)
-    } else {
-        ty
-    };
     Some(refuse_signs_behind(p, ty, from))
 }
 
@@ -83,29 +77,6 @@ pub(super) fn at_question(p: &mut Parser<'_>) -> bool {
         p.current(),
         SyntaxKind::QUESTION | SyntaxKind::QUESTION_QUESTION
     ) && !p.current_break_before()
-}
-
-/// Takes each `?` at the cursor after the one a type may have, in an error node with one error.
-/// The type, which starts at `from`, is still one that allows `null`.
-fn refuse_second_question(p: &mut Parser<'_>, ty: CompletedMarker) -> CompletedMarker {
-    let nullable = ty.kind(p) == SyntaxKind::NULLABLE_TYPE;
-    let wrap = (!nullable).then(|| ty.precede(p));
-    let extra = p.checkpoint();
-    let err = p.start();
-    while at_question(p) {
-        p.bump();
-    }
-    err.complete(p, SyntaxKind::ERROR);
-    if let Some(extra) = p.span_since(extra) {
-        // In `string??`, the first one is right.
-        let (right, right_len) = if nullable { ("", 0) } else { ("?", 1) };
-        let too_many = TextRange::new(extra.start() + TextSize::new(right_len), extra.end());
-        p.error_with_wider_fix(S148 { close: "?" }, too_many, extra, right);
-    }
-    match wrap {
-        Some(wrap) => wrap.complete(p, SyntaxKind::NULLABLE_TYPE),
-        None => ty,
-    }
 }
 
 /// Whether the braces at the cursor stand where a type goes, `{ name: string } user`: a body has nothing of
@@ -465,23 +436,9 @@ pub(crate) fn parse_type_arg_list(p: &mut Parser<'_>) {
                 p.skip_extra_commas();
                 continue;
             }
-            let arg = p.checkpoint();
             parse_return_type(p);
-            if p.eat(SyntaxKind::COMMA) {
-                continue;
-            }
-            // What's no type, or has no `,` before it, is one error, and the rest is still read.
-            let Some(next) = end_of_wrong_arg(p) else {
+            if !p.eat(SyntaxKind::COMMA) {
                 break;
-            };
-            if !p.found_mistake_since(arg) {
-                p.error_expected(Missing::Comma);
-            }
-            if !(at_type_start(p) && p.consumed_since(arg)) {
-                skip_to(p, next);
-                if !p.eat(SyntaxKind::COMMA) {
-                    break;
-                }
             }
         }
         if p.eat(SyntaxKind::GT) {
@@ -507,35 +464,4 @@ pub(crate) fn parse_type_arg_list(p: &mut Parser<'_>) {
         }
         m.complete(p, SyntaxKind::TYPE_ARG_LIST);
     });
-}
-
-/// How many tokens are read ahead for the `>` of type arguments with a mistake in them.
-const MOST_WRONG_ARGS: usize = 64;
-
-/// The byte where the next type argument's `,` stands, or the list's `>`, when what's at the cursor
-/// is neither, and that `>` follows on its line.
-fn end_of_wrong_arg(p: &mut Parser<'_>) -> Option<usize> {
-    let mut at = p.nth_offset(0);
-    let (mut args, mut parens) = (0usize, 0usize);
-    let mut end = None;
-    for n in 0..MOST_WRONG_ARGS {
-        let token = code_at(p, at);
-        let is_outside = args == 0 && parens == 0;
-        match token.kind {
-            _ if token.break_before => return None,
-            SyntaxKind::GT if is_outside => {
-                return (n > 0).then(|| end.unwrap_or(token.start));
-            }
-            SyntaxKind::COMMA if is_outside => end = end.or(Some(token.start)),
-            SyntaxKind::LT => args += 1,
-            SyntaxKind::GT => args = args.checked_sub(1)?,
-            SyntaxKind::L_PAREN => parens += 1,
-            SyntaxKind::R_PAREN => parens = parens.checked_sub(1)?,
-            SyntaxKind::EQ | SyntaxKind::SEMI | SyntaxKind::EOF => return None,
-            SyntaxKind::L_BRACE | SyntaxKind::R_BRACE => return None,
-            _ => {}
-        }
-        at = token.end;
-    }
-    None
 }

@@ -88,15 +88,6 @@ MoveTheImplTo: Move the `impl` to `«0»`.
 OneMoreFileHasOne: 1 more file has one.
 MoreFilesHaveOne: «0» more files have one.
 DidYouMeanTheName: Did you mean `«0»`?
-UseTime: `time.now()` and the date types
-UseResult: `Result`, `?` and `panic`
-UseFormat: `format.…`, `text.compare` or `text.graphemes`
-UseJson: `json.parse<T>` and `json.stringify`
-UseMath: `math.…`, and `random.number()` for a random number
-UseAsync: line order in server code, browser functions and worker functions, and an `Async` in components
-UseStringFrom: `string.from(bytes)`
-UseBytesFrom: `Bytes.from(text)`
-UseUrlQuery: `url.query` and `url.withQuery(…)`
 Quoted: `«0»`
 AField: a field
 MissingValue: value

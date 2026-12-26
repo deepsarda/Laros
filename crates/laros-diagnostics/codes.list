@@ -142,7 +142,7 @@ S144  `)`, `]` or `}` where a bracket of another kind closes
 S145  lambda with no `=>` after its parameters
 S146  statement after a `match` arm's `=>`, with no braces  retired
 S147  more than one thing after a `match` arm's `=>`, or a statement that needs braces, with none around it
-S148  `)`, `]`, `}` or a type's `?` that's one too many
+S148  `)`, `]` or `}` that's one too many
 S149  word or operator of another language inside an expression, like `new`, `typeof` or `??=`  retired
 S150  word that's no type where a value's declaration starts, like `int`  retired
 S151  value's modifiers in the wrong order, or `url` or `local` with no `mut`

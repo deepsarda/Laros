@@ -1,96 +1,23 @@
-//! Type arguments whose `<` is never closed, or closed with nothing in it, behind each name that
-//! another language has for a type: `Array<`, `str<p`, `Record<>`. What a message says to write is made
-//! from the type as it's written, so this is about types that end before they're whole. The parser is
-//! one "that never fails" (Compiler → 10. The front end → The parser → Its method).
+//! Type arguments whose `<` is never closed, or closed with nothing in it, in each place where a type goes:
+//! `List<`, `str<p`, `User<>`. The parser is one "that never fails" (Compiler → 10. The front end → The parser →
+//! Its method).
 //!
 //! `check` asserts that no text is lost. Which errors there are is pinned for a few alone: the others
 //! only have one at all.
 
-use std::collections::BTreeSet;
 use std::panic::catch_unwind;
 
 use laros_diagnostics::{
     NoteId,
     messages::{S020, S021, S065},
 };
-use laros_syntax::foreign_type;
 
 use crate::around::assert_none;
 use crate::{Entry, assert_parse, at, behind, check, diag};
 
-/// The tables with the names, which a test can't go through but in their source.
-const TABLES: [&str; 2] = [
-    include_str!("../../../src/parser/foreign/names.rs"),
-    include_str!("../../../src/replaced_globals.rs"),
-];
-
-/// Names that no row spells out: a whole family is one row, or the name has a part before its `.`.
-const OF_FAMILIES: [&str; 14] = [
-    "HTMLDivElement",
-    "SVGSVGElement",
-    "ClickEventHandler",
-    "Dispatch",
-    "InputHTMLAttributes",
-    "Intl.NumberFormat",
-    "JSX.Element",
-    "React.FC",
-    "React.MouseEvent",
-    "React.ReactNode",
-    "ReactDOM.Root",
-    "f64",
-    "i32",
-    "uint8",
-];
-
-/// Names that Laros has too, or that only the program can have.
-const OF_LAROS: [&str; 6] = ["List", "Map", "User", "a.Props", "string", "void"];
-
-/// One name for each thing that a name can be in Laros: a type with one argument or two, one with none,
-/// `Markup`, the type's own argument, no type, and one of the program's own.
-const ONE_OF_EACH: [&str; 14] = [
-    "Array",
-    "Vec",
-    "Record",
-    "str",
-    "Integer",
-    "ReactNode",
-    "HTMLDivElement",
-    "React.MouseEvent",
-    "Readonly",
-    "Partial",
-    "any",
-    "Promise",
-    "React.FC",
-    "User",
-];
-
-/// Every name of another language's, of React's or of the browser's.
-fn names() -> BTreeSet<&'static str> {
-    let written = TABLES
-        .iter()
-        .flat_map(|table| table.split('"').skip(1).step_by(2));
-    let is_name = |name: &&str| {
-        let is_word =
-            |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_alphanumeric());
-        name.split('.').all(is_word) && foreign_type(name, Some("HTMLElement")).is_some()
-    };
-    let mut names: BTreeSet<_> = written.filter(is_name).collect();
-    // One of each function and table there, so none has moved away unseen.
-    for name in [
-        "Array",
-        "str",
-        "usize",
-        "any",
-        "MouseEvent",
-        "ReactNode",
-        "FC",
-        "Date",
-    ] {
-        assert!(names.contains(name), "{name} isn't read from the tables");
-    }
-    names.extend(OF_FAMILIES);
-    names
-}
+/// Names for a type: one that nothing declares, two of another language's in lowercase, one that the program
+/// may have, and one with a part before its `.`.
+const NAMES: [&str; 5] = ["Array", "str", "any", "User", "React.FC"];
 
 /// Types with the name in the `§`, each with a `<` too many or with nothing in its `< >`.
 const LEFT_OPEN: [&str; 20] = [
@@ -123,12 +50,6 @@ const PLACES: [&str; 5] = [
     "function § f() { g() }\nrecord Below { string s }\n",
     "function void f() {\n  § a = b\n  g()\n}\nrecord Below { string s }\n",
     "function void f() {\n  List<§> a = b\n  g()\n}\nrecord Below { string s }\n",
-];
-
-/// A field with parameters, which the message about them writes as one whose type is a function's.
-const WITH_PARAMETERS: [&str; 2] = [
-    "record R { § a(number v) }\nrecord Below { string s }\n",
-    "record{§ l(",
 ];
 
 /// More places, and the same ones as other languages write them.
@@ -222,21 +143,10 @@ fn assert_errors<'a>(places: impl IntoIterator<Item = &'a str>, types: &[String]
     assert_none(&wrong, all);
 }
 
-/// Each of [`LEFT_OPEN`] with each of `names`.
-fn left_open<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<String> {
-    let with = |name| LEFT_OPEN.map(|ty| ty.replace('§', name));
-    names.into_iter().flat_map(with).collect()
-}
-
-#[test]
-fn every_name_of_another_language_may_have_its_type_arguments_left_open() {
-    let types = left_open(names().into_iter().chain(OF_LAROS));
-    assert_errors(PLACES.into_iter().chain(WITH_PARAMETERS), &types);
-}
-
 #[test]
 fn type_arguments_may_be_left_open_wherever_a_type_goes() {
-    assert_errors(MORE_PLACES, &left_open(ONE_OF_EACH));
+    let types = NAMES.map(|name| LEFT_OPEN.map(|ty| ty.replace('§', name)));
+    assert_errors(PLACES.into_iter().chain(MORE_PLACES), &types.concat());
 }
 
 /// Long types, whole ones, with every kind of name in the type arguments of another.
@@ -254,8 +164,7 @@ fn a_long_type_may_break_off_at_any_character() {
         (open + 1..ty.len()).map(|end| ty[..end].to_owned())
     });
     let cuts: Vec<String> = cuts.collect();
-    let places = PLACES.into_iter().chain(WITH_PARAMETERS);
-    assert_errors(places.chain(MORE_PLACES), &cuts);
+    assert_errors(PLACES.into_iter().chain(MORE_PLACES), &cuts);
 }
 
 /// So the errors above are the types', and not the places'.

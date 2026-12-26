@@ -38,7 +38,7 @@ use crate::lexer::{CommentEnds, Mode};
 use crate::parser::ahead::NestedStrings;
 use crate::parser::closes::OddCloses;
 use crate::parser::event::Event;
-use crate::parser::expr::{ElementEnds, OwnNames, ReadStep};
+use crate::parser::expr::{ElementEnds, ReadStep};
 use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
 use crate::parser::markup::{ClosedBrackets, LateCloses, OpenElement, QuoteBelow};
 use crate::parser::nesting::Open;
@@ -123,9 +123,7 @@ pub(crate) struct Parser<'a> {
     pub(super) type_scans: TypeScans,
     /// Where the brackets read ahead so far end, that may take a value apart.
     pub(super) bracket_scans: BracketScans,
-    /// The names that the file declares or imports.
-    pub(super) own_names: OwnNames<'a>,
-    /// The names of the types that it declares or imports, once one was asked for.
+    /// The names of the types that the file declares or imports, once one was asked for.
     pub(super) types_of_file: Option<BTreeSet<&'a str>>,
     /// How many constructs were open at each list of a `match`'s arms around the cursor.
     pub(super) arm_lists: Vec<usize>,
@@ -205,7 +203,6 @@ impl<'a> Parser<'a> {
             lines_ahead: LinesAhead::default(),
             type_scans: TypeScans::default(),
             bracket_scans: BracketScans::default(),
-            own_names: OwnNames::default(),
             types_of_file: None,
             arm_lists: Vec::new(),
             element_ends: ElementEnds::default(),

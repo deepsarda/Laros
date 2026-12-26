@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S013, S065, S100, S102, S103, S104, S106, S148},
+    messages::{S013, S065, S100, S102, S103, S104, S106},
 };
 
 use crate::reads_as::without_trivia;
@@ -273,39 +273,6 @@ fn a_return_type_that_breaks_off_ends_above_the_next_declaration() {
             "{input:?}"
         );
     }
-}
-
-#[test]
-fn more_than_one_question_mark_after_a_type_is_one_error_at_the_marks() {
-    let input = concat!(
-        "string?? a = null\n",
-        "record R { number??? b }\n",
-        "function List<string>?? f(\n  User?? c,\n  List<string??> d) { return null }\n",
-        "string? ok = null\n",
-        "((number) => void)? fine = null\n",
-    );
-    // The first one is right.
-    let marks = |written: &str| {
-        let range = at(input, written, 0);
-        let marks = written.trim_start_matches(|c| c != '?');
-        let start = range.end - marks.len();
-        diag(S148 { close: "?" }, start + 1..range.end, &marks[1..])
-            .safe_over(start..range.end, "?")
-    };
-    assert_errors(
-        Entry::File,
-        input,
-        &[
-            marks("string??"),
-            marks("number???"),
-            marks("List<string>??"),
-            marks("User??"),
-            {
-                diag(S148 { close: "?" }, at(input, "?", 10), "?")
-                    .safe_over(at(input, "??", 4), "?")
-            },
-        ],
-    );
 }
 
 /// A value's name starts with a lowercase letter or `_` (Language specification → Lexical structure

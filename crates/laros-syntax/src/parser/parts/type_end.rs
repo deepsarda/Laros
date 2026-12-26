@@ -15,7 +15,7 @@
 use crate::SyntaxKind;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::foreign::laros_name_in_type;
+use crate::parser::foreign::is_foreign_type_name;
 use crate::parser::parts::ahead::{PartEnd, end_of_brackets, end_of_unit, end_or_stop};
 use crate::parser::parts::declaring_lines::{next_declaring_line, starts_declaration};
 
@@ -373,7 +373,7 @@ fn type_starts_at(p: &Parser<'_>, at: usize) -> bool {
 /// language has it for one of its own.
 pub(super) fn is_types_name(word: &str) -> bool {
     word.starts_with(|c: char| c.is_ascii_uppercase())
-        || laros_name_in_type(word).is_some()
+        || is_foreign_type_name(word)
         || matches!(word, "bigint" | "symbol" | "this" | "undefined")
 }
 

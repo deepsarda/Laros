@@ -2,8 +2,6 @@
 //! that has everything else. It's one error right behind the last token before the name (docs/errors.md →
 //! What an error looks like). Only the reader knows the name, so `laros fix` writes none.
 
-use laros_diagnostics::messages::S148;
-
 use super::said;
 use super::{Fix, assert_all_right, wrong_errors, wrong_in};
 use crate::Entry;
@@ -160,37 +158,6 @@ fn a_value_or_a_tag_that_does_not_fit_is_marked_itself() {
     assert_all_right(cases.map(|(entry, text, found)| {
         wrong_errors(entry, text, &said::does_not_fit(found), Fix::No)
     }));
-}
-
-/// One `?` is right behind a type, so only the others are too many.
-#[test]
-fn a_second_question_mark_behind_a_type_is_marked_and_the_fix_takes_it_out() {
-    let cases = [
-        (
-            Entry::File,
-            "string?«?» a = \"\"\nnumber b = 2\n",
-            "string? a = \"\"\nnumber b = 2\n",
-        ),
-        (
-            Entry::File,
-            "string?«??» a = \"\"\nnumber b = 2\n",
-            "string? a = \"\"\nnumber b = 2\n",
-        ),
-        (
-            Entry::File,
-            "function void f(string?«?» a, number b) { }\n",
-            "function void f(string? a, number b) { }\n",
-        ),
-        (
-            Entry::File,
-            "record R {\n  List<string?«?»>? a\n  number b\n}\n",
-            "record R {\n  List<string?>? a\n  number b\n}\n",
-        ),
-    ];
-    let says = S148 { close: "?" }.into();
-    assert_all_right(
-        cases.map(|(entry, text, fixed)| wrong_errors(entry, text, &says, Fix::To(fixed))),
-    );
 }
 
 /// Two meanings are shown, so the fix, which takes the word out, isn't safe.

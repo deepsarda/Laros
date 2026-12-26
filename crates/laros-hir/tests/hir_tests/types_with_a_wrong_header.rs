@@ -4,7 +4,7 @@
 //! gives one message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors).
 
 use laros_hir::{ItemTree, Signature, WrittenType, lower_item_tree};
-use laros_syntax::{foreign_type, parse_file};
+use laros_syntax::parse_file;
 
 use crate::{fp, shown_errors};
 
@@ -191,7 +191,7 @@ fn take_lost_types_out(written: &Signature, meant: &mut Signature) {
     match (written, meant) {
         (Signature::Record(written), Signature::Record(meant)) => {
             for (written, meant) in written.fields.iter().zip(&mut meant.fields) {
-                let is_foreign = |ty: &&WrittenType| foreign_type(ty.as_str(), None).is_some();
+                let is_foreign = |ty: &&WrittenType| matches!(ty.as_str(), "int" | "Int");
                 meant.ty = match written.ty.as_ref().filter(is_foreign) {
                     Some(ty) => Some(ty.clone()),
                     None => meant.ty.take().filter(|_| written.ty.is_some()),

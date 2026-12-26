@@ -14,7 +14,7 @@
 use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
-use crate::parser::foreign::laros_name_in_type;
+use crate::parser::foreign::is_foreign_type_name;
 use crate::parser::{CodeFrom, Parser};
 
 /// The names a scan takes for types. One that isn't Laros's own is an error wherever it's read, so
@@ -257,7 +257,7 @@ impl Parser<'_> {
                     || match names {
                         TypeNames::Laros => false,
                         TypeNames::Foreign => {
-                            i == start && !takes_args && laros_name_in_type(name).is_some()
+                            i == start && !takes_args && is_foreign_type_name(name)
                         }
                         TypeNames::Any => true,
                     };

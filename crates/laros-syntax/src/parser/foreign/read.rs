@@ -5,7 +5,7 @@
 use laros_diagnostics::words;
 
 use crate::SyntaxKind;
-use crate::parser::foreign::names::laros_name_in_type;
+use crate::parser::foreign::names::is_foreign_type_name;
 use crate::parser::foreign::pair::{After, Pair, Place, Word, is_declaring_word};
 use crate::parser::foreign::report::{report_pair, report_void};
 use crate::parser::foreign::type_at::{Form, TypeAt, type_at, whole_type_at};
@@ -167,7 +167,7 @@ fn parse_as_error(p: &mut Parser<'_>, ty: TypeAt) -> CompletedMarker {
             .is_some_and(|after| p.nth_end(after - 1) <= end);
         if is_plain {
             decls::parse_type(p);
-        } else if p.at(SyntaxKind::NAME) && laros_name_in_type(p.current_text()).is_some() {
+        } else if p.at(SyntaxKind::NAME) && is_foreign_type_name(p.current_text()) {
             let name = p.start();
             p.bump();
             name.complete(p, SyntaxKind::NAME_TYPE);

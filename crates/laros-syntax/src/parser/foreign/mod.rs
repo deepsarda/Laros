@@ -7,17 +7,15 @@
 //!
 //! - [`type_at`] reads a type ahead, however it's written, and [`pair_at`] reads a type and a name
 //!   with what stands around them: words before, a type after.
-//! - [`TypeAt::in_laros`] writes a type as Laros does.
 //! - [`parse_pair`] reads them, and says what's wrong once.
 //! - [`types_behind`] reports a type behind its name, or none, and makes one error of several.
 //!
-//! A new form of another language's is one more case in the first two. What a place decides for
+//! A new form of another language's is one more case in the first of them. What a place decides for
 //! itself is only whether something else could be meant there, as in a body, where a value or a
 //! line of text can start the same way.
 
 mod call;
 mod colon_eq;
-mod laros_type;
 mod names;
 mod pair;
 mod read;
@@ -27,9 +25,8 @@ mod types_behind;
 
 pub(crate) use self::call::close_of_type_args;
 pub(crate) use self::colon_eq::{at_colon_eq, refuse_colon_of_assignment};
-pub use self::names::{TypeInLaros, foreign_type, type_in_laros};
 pub(crate) use self::names::{
-    is_foreign_function_word, is_word_before_a_types, laros_name_in_type, laros_name_of,
+    is_foreign_function_word, is_foreign_type_name, is_word_before_a_types, laros_name_of,
 };
 pub(crate) use self::pair::{After, Pair, Place, Takes, Word, is_declaring_word, pair_at};
 pub(crate) use self::read::{
