@@ -55,8 +55,7 @@ pub(crate) fn parse_switch_of_value(p: &mut Parser<'_>) -> Option<CompletedMarke
         return None;
     }
     borrowed::report_switch(p)?;
-    let has_laros_arms =
-        parens::next_after(p, 1).is_some_and(|open| start_with_pattern(p, open.start));
+    let has_laros_arms = parens::brace_after(p, 1).is_some_and(|open| start_with_pattern(p, open));
     p.read_word_as(0, "match");
     Some(if has_laros_arms {
         parse_match_expr(p)

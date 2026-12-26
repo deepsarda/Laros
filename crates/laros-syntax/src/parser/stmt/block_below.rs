@@ -13,7 +13,7 @@ use crate::parser::ahead::code_at;
 use crate::parser::expr::start_with_statement;
 use crate::parser::parts::end_of_unit;
 use crate::parser::stmt::misplaced::starts_value;
-use crate::parser::stmt::parens::{TokensAhead, close_of, next_after};
+use crate::parser::stmt::parens::{TokensAhead, brace_after, close_of, next_after};
 
 /// Whether `( … ) {` follows the word at lookahead token `word`: with the `{` on the `)`'s line, or on
 /// one below, where nothing but a block can be meant.
@@ -84,8 +84,7 @@ fn is_block(p: &mut Parser<'_>, open: usize) -> bool {
 /// Whether the braces after the word at the cursor and its parentheses start with an arm, Laros's or
 /// another language's.
 pub(super) fn is_before_arms(p: &mut Parser<'_>) -> bool {
-    next_after(p, 1)
-        .is_some_and(|open| start_with_case(p, open.start) || start_with_pattern(p, open.start))
+    brace_after(p, 1).is_some_and(|open| start_with_case(p, open) || start_with_pattern(p, open))
 }
 
 /// Whether the braces at byte `open` start with another language's `case 1:`. No key of a map has a name

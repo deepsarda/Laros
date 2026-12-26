@@ -156,6 +156,12 @@ pub(super) fn next_after(p: &mut Parser<'_>, open: usize) -> Option<Ahead> {
     Some(after.next(p))
 }
 
+/// Where the `{` starts that comes after the parentheses at lookahead token `open`, if one does.
+pub(super) fn brace_after(p: &mut Parser<'_>, open: usize) -> Option<usize> {
+    let after = next_after(p, open)?;
+    (after.kind == SyntaxKind::L_BRACE).then_some(after.start)
+}
+
 /// The token after the parentheses at lookahead token `open`, on the `)`'s line.
 pub(super) fn after_parens(p: &mut Parser<'_>, open: usize) -> Option<Ahead> {
     next_after(p, open).filter(|after| !after.break_before)

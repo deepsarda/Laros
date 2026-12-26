@@ -75,7 +75,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
         let else_m = p.start();
         eat_stray_at(p);
         p.bump(); // `else`
-        if parens::next_after(p, 1).is_some_and(|after| after.kind == SyntaxKind::L_BRACE) {
+        if parens::brace_after(p, 1).is_some() {
             misspelled::read_misspelled_word(p, "if");
         }
         open_markers.push((else_m, SyntaxKind::ELSE_BRANCH));

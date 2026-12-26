@@ -4,7 +4,7 @@
 use laros_test_support::fuzz::{Input, assert_passes};
 
 use crate::check_input;
-use crate::invariants::{file, parse};
+use crate::invariants::{errors_of, file, parse};
 use crate::well_formed::check_well_formed;
 
 /// An attribute call cut off at the end of a function body, before its `)`.
@@ -289,5 +289,31 @@ fn a_misspelled_word_before_parentheses_parses_without_panicking() {
         ("file", "component C() {\n  moun()=>void\n}\n"),
     ] {
         assert_passes(&Input::one(entry, text), check_input);
+    }
+}
+
+/// A letter or a sign of several bytes behind a header's parentheses, where its `{` goes. What reads ahead
+/// into those braces once went on from the middle of that character.
+#[test]
+fn a_character_of_several_bytes_behind_a_headers_parentheses_parses_without_panicking() {
+    for header in [
+        "z = switch (a)",
+        "z = switch ()",
+        "z = match (a)",
+        "z = if (a)",
+        "switch (a)",
+        "match (a)",
+        "mtach (a)",
+        "if (a)",
+        "while (a)",
+        "for (T b of a)",
+        "try { g() } catch (e)",
+    ] {
+        for behind in ["…", " …", "é", " é", "\né"] {
+            let text = format!("{header}{behind}\ny = 2\n");
+            assert_passes(&Input::one("body", &text), check_input);
+            let (_, errors) = errors_of("body", &text);
+            assert!(!errors.is_empty(), "{text:?} has no error");
+        }
     }
 }
