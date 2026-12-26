@@ -2,10 +2,8 @@
 //! `"""` string laid out by its six rules, with the spec's two worked values, and a tagged
 //! string's text. Text pieces are never next to each other.
 
-use laros_diagnostics::{
-    Code, Message, NoteId,
-    messages::{S030, S063, S064},
-};
+use laros_diagnostics::Code;
+use laros_syntax::ast::MultilineStringError::{self, TextBesideQuotes};
 use laros_syntax::ast::{AstNode, StringExpr, StringPart, StringValue, TaggedStringExpr};
 
 use crate::{all, at, clean_body, errors, parse_body_snippet, parse_file, text};
@@ -195,48 +193,22 @@ fn a_hole_at_the_start_of_a_line_keeps_the_indentation_past_the_shared() {
 #[test]
 fn each_layout_mistake_of_a_multi_line_string_is_one_error() {
     // Rule 1, both ends, and rule 4, whose lines count from the opening's.
-    let after = || Message::from(S030 {});
-    let before = || Message::from(S063 {});
-    let mixed = |line: u32, indent, other_line: u32, other_indent| {
-        Message::from(S064 {
-            line,
-            indent,
-            other_line,
-            other_indent,
-        })
-    };
-    let cases = [
-        ("\"\"\" a\n  b\n  \"\"\"", after()),
-        ("\"\"\"a\"\"\"", after()),
-        ("\"\"\"@{x}\n  b\n  \"\"\"", after()),
-        ("\"\"\"\n  a\n  b \"\"\"", before()),
-        ("\"\"\"\n  a\n  @{x}\"\"\"", before()),
-        (
-            "\"\"\"\n  a\n\tb\n  \"\"\"",
-            mixed(3, NoteId::ATab, 2, NoteId::Spaces),
-        ),
-        (
-            "\"\"\"\n\ta\n\n  b\n\t\"\"\"",
-            mixed(4, NoteId::Spaces, 2, NoteId::ATab),
-        ),
-        (
-            "\"\"\"\n \n  a\n  b\n\t\"\"\"",
-            mixed(5, NoteId::ATab, 3, NoteId::Spaces),
-        ),
-        (
-            "\"\"\"\n  \ta\n   b\n  \"\"\"",
-            mixed(3, NoteId::Spaces, 2, NoteId::ATab),
-        ),
+    let mixed = |line| MultilineStringError::MixedIndentation { line };
+    for (string, mistake) in [
+        ("\"\"\" a\n  b\n  \"\"\"", TextBesideQuotes),
+        ("\"\"\"a\"\"\"", TextBesideQuotes),
+        ("\"\"\"@{x}\n  b\n  \"\"\"", TextBesideQuotes),
+        ("\"\"\"\n  a\n  b \"\"\"", TextBesideQuotes),
+        ("\"\"\"\n  a\n  @{x}\"\"\"", TextBesideQuotes),
+        ("\"\"\"a\n  b\"\"\"", TextBesideQuotes),
+        ("\"\"\"\n  a\n\tb\n  \"\"\"", mixed(2)),
+        ("\"\"\"\n\ta\n\n  b\n\t\"\"\"", mixed(3)),
+        ("\"\"\"\n \n  a\n  b\n\t\"\"\"", mixed(4)),
+        ("\"\"\"\n  \ta\n   b\n  \"\"\"", mixed(2)),
         // Only the first line that differs is told.
-        (
-            "\"\"\"\n  a\n\tb\n\tc\n\"\"\"",
-            mixed(3, NoteId::ATab, 2, NoteId::Spaces),
-        ),
-    ];
-    for (string, message) in cases {
-        let errors = value_of(string).errors.into_iter();
-        let messages: Vec<Message> = errors.map(|error| error.message()).collect();
-        assert_eq!(messages, [message], "{string:?}");
+        ("\"\"\"\n  a\n\tb\n\tc\n\"\"\"", mixed(2)),
+    ] {
+        assert_eq!(value_of(string).errors, [mistake], "{string:?}");
     }
     for string in [
         "\"\"\"\n  a\n  b\n  \"\"\"",

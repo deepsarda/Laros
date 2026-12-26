@@ -71,8 +71,6 @@ SOURCE_FILE@0..63
   NEWLINE@62..63 "\n"
 === DIAGNOSTICS ===
 S143@27..30 "@{b"
-S006@39..46 "'a${b}'"
-    found: 'a${b}'
+S006.quotes@39..46 "'a${b}'"
     words: SingleQuotes
-    right: "a${b}"
     safe: "\"a${b}\""

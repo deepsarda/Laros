@@ -31,4 +31,4 @@ SOURCE_FILE@0..34
               ERROR@33..34
                 STRING_OPEN@33..34 "\""
 === DIAGNOSTICS ===
-S007@33..34 "\""
+S007.missing-quote@33..34 "\""

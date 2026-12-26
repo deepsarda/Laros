@@ -79,13 +79,6 @@ macro_rules! syntax_codes_s047_to_s092 {
                 count_in_text: false,
                 explain: "`@{ }` switches from markup to code, and here there's no markup to switch from.",
             }
-            S063 {
-                meaning: "text before a `\"\"\"` string's closing delimiter on its line",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A multi-line `\"\"\"` string's closing `\"\"\"` starts its line, after the indentation every line shares.",
-            }
             S064 {
                 meaning: "lines of a `\"\"\"` string indented one with tabs, another with spaces",
                 severity: Error,

@@ -38,32 +38,32 @@ macro_rules! syntax_codes_s001_to_s046 {
                 explain: "Comments nest in Laros and every `<!--` must be matched by a closing `-->`.",
             }
             S006 {
-                meaning: "closed string in single quotes or backticks whose text carries over to double quotes",
+                meaning: "string in single quotes or in backticks",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "Laros strings always use double quotes (`\"...\"` or `\"\"\"...\"\"\"`).",
+                explain: "Text in Laros always stands in double quotes: `\"…\"` on one line, and `\"\"\"…\"\"\"` over several lines. `laros fix` writes them where the text stays the same. It leaves a string alone that never closes, one with an escape that Laros doesn't have, and one with code in it that may not be Laros's, as in `${open ? \"a\" : \"b\"}`.",
             }
             S007 {
-                meaning: "unclosed single-line string literal or interpolation hole at line break",
+                meaning: "string with no closing `\"` on its line",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
                 explain: "A single-line string must close before the end of its line: a `\"\"\"` string is the one that spans lines.",
             }
             S008 {
-                meaning: "invalid Unicode escape sequence `\\u{...}`",
+                meaning: "`\\u{…}` with a number that no character has",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "Unicode escapes `\\u{...}` must specify 1 to 6 hex digits representing a valid Unicode scalar value.",
+                explain: "Between the braces stand 1 to 6 digits, from 0 to 9 and from a to f: the number of a character in Unicode. The highest one is `10FFFF`. The numbers from `D800` to `DFFF` belong to no character. JavaScript writes an emoji as two of them.",
             }
             S009 {
-                meaning: "unknown string escape sequence",
+                meaning: "`\\` in a text in front of a character where it means nothing",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "Only the standard Laros escape sequences are recognized inside string literals.",
+                explain: "These are all: `\\\\`, `\\\"`, `\\@`, `\\{`, `\\}`, `\\n`, `\\r`, `\\t`, `\\0` and `\\u{…}`. Any other `\\` is an error, so that a slip like `\\d` for `\\\\d` in a pattern shows.",
             }
             S010 {
                 meaning: "letter or `_` directly after a number, making no unit",
@@ -178,11 +178,11 @@ macro_rules! syntax_codes_s001_to_s046 {
                 explain: "Only one `head` block is allowed per page or layout body.",
             }
             S030 {
-                meaning: "invalid multi-line `\"\"\"` string formatting or mixed indentation",
+                meaning: "text on the line of one of the `\"\"\"` around it",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A multi-line `\"\"\"` string's text starts on the line after its opening `\"\"\"`.",
+                explain: "The text of a `\"\"\"` string starts on the line below the first `\"\"\"`, and the last one stands on a line of its own. The indentation that all lines and the last `\"\"\"` share is no part of the text.",
             }
             S031 {
                 meaning: "`@{ }` block holds anything but constants and then its value",
@@ -225,27 +225,6 @@ macro_rules! syntax_codes_s001_to_s046 {
                 lint: None,
                 count_in_text: false,
                 explain: "Code is separated by ordinary spaces, tabs and line breaks: a line ends with `\\n` or `\\r\\n`. A character that shows nothing, a space of another kind, like one that keeps two words together, a carriage return alone, and a byte-order mark past a file's start belong to no word of code. They often come along with code from a website or a document. In a string, a comment or the text of a page, each of them is text.",
-            }
-            S043 {
-                meaning: "string in single quotes or backticks never closed",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Laros strings use double quotes. This one also never closes, so where it was meant to end is for you to say.",
-            }
-            S044 {
-                meaning: "string in single quotes or backticks whose escapes mean something else in Laros",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Laros strings use double quotes, and this one holds an escape that another language reads one way and Laros another, so it can't be carried over for certain.",
-            }
-            S045 {
-                meaning: "string in backticks holding `${…}` code, or Python's `f'{…}'`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Laros strings use double quotes, and the code in a template's `${…}` is JavaScript, which only you can write again as Laros. So is the code in an `f'{…}'`, which is Python.",
             }
             S046 {
                 meaning: "`@{` hole not closed on its line",

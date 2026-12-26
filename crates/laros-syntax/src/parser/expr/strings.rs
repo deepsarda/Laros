@@ -4,7 +4,7 @@
 use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{
     Edit, Message,
-    messages::{S007, S021, S143},
+    messages::{S021, S143},
 };
 
 use crate::SyntaxKind;
@@ -86,7 +86,7 @@ fn parse_string(p: &mut Parser<'_>) -> (CompletedMarker, Vec<TextRange>) {
             }
             SyntaxKind::EOF => {
                 if !is_multi {
-                    p.error_at(S007 {}, open_range);
+                    p.report_string_left_open(open_range);
                     p.note_broken_string(open_range);
                 } else {
                     p.error_at(S021::LongString {}, open_range);

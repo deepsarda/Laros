@@ -348,7 +348,6 @@ fn literals_have_no_error() {
         "\"@{a}\"",
         "\"@{a > b}\"",
         "\"@{if (a) b else c}\"",
-        "\"\"\"a\"\"\"",
         "10MB",
         "5m",
         "18pct",
@@ -359,4 +358,8 @@ fn literals_have_no_error() {
         "(a)",
         "((a))",
     ]);
+    // A hole in a string on one line ends on that line.
+    assert_no_error_where(&["\"\"\"\n  a\n  \"\"\""], |place| {
+        !place.contains("\"a @{")
+    });
 }

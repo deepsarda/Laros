@@ -32,7 +32,7 @@ use laros_diagnostics::{
     Anchor, Arg, Change, Code, Diagnostic, Edit, Message, Place, messages::S007, words,
 };
 
-use crate::lexer::{Mode, syntax_anchor};
+use crate::lexer::{Mode, range_usize, syntax_anchor, ts};
 use crate::parser::cursor::Step;
 use crate::parser::{Checkpoint, Parser};
 
@@ -122,7 +122,7 @@ impl Errors {
 /// Whether `code` says that a bracket, a string or a hole is left open: a mistake of its own,
 /// whatever stands before it.
 pub(super) const fn says_left_open(code: Code) -> bool {
-    matches!(code, Code::S007 | Code::S021 | Code::S043 | Code::S046)
+    matches!(code, Code::S007 | Code::S021 | Code::S046)
 }
 
 /// Whether `code` is said at the token the parser stopped at: something expected or missing
@@ -477,7 +477,32 @@ impl Parser<'_> {
         if self.text()[open].starts_with(['$', '@']) {
             self.error_of_cut_hole(open, around);
         } else if !self.last_error_is_of_token(open) {
-            self.error_at(S007 {}, open);
+            self.error_at(S007::MissingQuote {}, open);
+        }
+    }
+
+    /// Reports that the string whose quote stands at `open` has no other one on its line. A `\"` with nothing but
+    /// brackets behind it was most likely meant to end it, after a `\` as at the end of a path.
+    pub(in crate::parser) fn report_string_left_open(&mut self, open: TextRange) {
+        let start = usize::from(open.end());
+        let line = self.text[start..].lines().next().unwrap_or_default();
+        let line = line.split("<!--").next().unwrap_or_default();
+        let written = line.trim_end();
+        let text = written.trim_end_matches([')', ']', '{', '}', ',', ';', ' ']);
+        if let Some(before) = text.strip_suffix("\\\"") {
+            let quote = start + before.len();
+            let sign = range_usize(quote, quote + "\\\"".len());
+            // Two of them belong together, and the string's own quote is missing.
+            if before.contains("\\\"") {
+                self.error_at(S007::EndsInABackslash {}, sign);
+            } else {
+                self.error_with_unsafe_fix(S007::EndsInABackslash {}, sign, sign, "\\\\\"");
+            }
+        } else if text == written && !text.is_empty() {
+            let end = TextRange::empty(ts(start + text.len()));
+            self.error_with_unsafe_fix(S007::MissingQuote {}, open, end, "\"");
+        } else {
+            self.error_at(S007::MissingQuote {}, open);
         }
     }
 

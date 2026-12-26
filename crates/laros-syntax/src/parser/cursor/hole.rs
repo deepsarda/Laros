@@ -228,12 +228,7 @@ impl Parser<'_> {
             .close_of_hole_below(open.end().into(), around)
             .is_some()
         {
-            self.error_at(
-                S046 {
-                    sign: self.quote(open),
-                },
-                open,
-            );
+            self.error_at(S046 {}, open);
         }
     }
 
@@ -247,8 +242,7 @@ impl Parser<'_> {
             self.error_at(S021::Value {}, open);
             self.offer_hole_as_text(open, around);
         } else {
-            let sign = self.quote(open);
-            self.error_at(S046 { sign }, open);
+            self.error_at(S046 {}, open);
         }
     }
 

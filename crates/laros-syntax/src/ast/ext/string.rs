@@ -1,13 +1,8 @@
 //! A string's value: the one decoder of string text, for every stage that reads one
 //! (Language specification → Lexical structure → Literals → Strings).
 
-use laros_diagnostics::{
-    Message, NoteId,
-    messages::{S030, S063, S064},
-};
-
 use crate::ast::{AstNode, StringExpr, StringInterp};
-use crate::lexer::{closes_refused_string, from_its_quote, is_address};
+use crate::lexer::{closes_refused_string, is_address};
 use crate::{SyntaxElement, SyntaxKind};
 
 /// One piece of a string's value, in order.
@@ -24,62 +19,11 @@ pub enum StringPart {
 /// Strings).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MultilineStringError {
-    /// Text follows the opening `"""` on its line (`S030`).
-    TextAfterOpening,
-    /// Text precedes the closing `"""` on its line (`S063`).
-    TextBeforeClosing,
-    /// Line `line` of the string, counting the opening's as line 1, is indented with
-    /// `indent`, and line `first_line` with `first_indent`, so they share no indentation
-    /// (`S064`).
-    MixedIndentation {
-        line: u32,
-        indent: Indent,
-        first_line: u32,
-        first_indent: Indent,
-    },
-}
-
-/// The character a line's indentation differs in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Indent {
-    Tab,
-    Spaces,
-}
-
-impl Indent {
-    fn of(c: char) -> Self {
-        if c == '\t' { Self::Tab } else { Self::Spaces }
-    }
-
-    const fn note(self) -> NoteId {
-        match self {
-            Self::Tab => NoteId::ATab,
-            Self::Spaces => NoteId::Spaces,
-        }
-    }
-}
-
-impl MultilineStringError {
-    /// What its error says.
-    #[must_use]
-    pub fn message(self) -> Message {
-        match self {
-            Self::TextAfterOpening => S030 {}.into(),
-            Self::TextBeforeClosing => S063 {}.into(),
-            Self::MixedIndentation {
-                line,
-                indent,
-                first_line,
-                first_indent,
-            } => S064 {
-                line,
-                indent: indent.note(),
-                other_line: first_line,
-                other_indent: first_indent.note(),
-            }
-            .into(),
-        }
-    }
+    /// Text stands on the line of one of its two `"""` (`S030`).
+    TextBesideQuotes,
+    /// The line with this index, counting the opening's as 0, is indented with a tab where the first one has a
+    /// space, or the other way round, so they share no indentation (`S064`).
+    MixedIndentation { line: usize },
 }
 
 /// What a string's text means.
@@ -230,7 +174,7 @@ fn strip_refused_quotes(raw: &str) -> &str {
     if is_address(raw) {
         return raw;
     }
-    let mut inside = from_its_quote(raw).chars();
+    let mut inside = raw.chars();
     match (inside.next(), inside.next_back()) {
         (Some(open), Some(last)) if closes_refused_string(open, last) => inside.as_str(),
         _ => raw,
@@ -274,32 +218,31 @@ fn lay_out_lines(pieces: Vec<Piece>) -> (Vec<StringPart>, Vec<MultilineStringErr
     let mut lines = split_lines(pieces);
 
     if lines.len() <= 1 {
-        errors.push(MultilineStringError::TextAfterOpening);
+        errors.push(MultilineStringError::TextBesideQuotes);
         return (decode(lines.into_iter().flatten().collect()), errors);
     }
 
     let first_line = lines.remove(0);
-    if !is_blank(&first_line) {
-        errors.push(MultilineStringError::TextAfterOpening);
-    }
-
     let closing_line = lines.pop().unwrap_or_default();
-    let closing_indent = if is_blank(&closing_line) {
+    let is_closing_alone = is_blank(&closing_line);
+    let closing_indent = if is_closing_alone {
         indent_of(&closing_line)
     } else {
-        errors.push(MultilineStringError::TextBeforeClosing);
         String::new()
     };
+    if !is_blank(&first_line) || !is_closing_alone {
+        errors.push(MultilineStringError::TextBesideQuotes);
+    }
 
-    // Each non-blank line's indentation with its line number in the string, the opening
-    // line being line 1, then the closing line's.
+    // Each non-blank line's indentation with its index in the string, the opening line's being 0,
+    // then the closing line's.
     let mut indents: Vec<(usize, String)> = lines
         .iter()
         .enumerate()
         .filter(|(_, line)| !is_blank(line))
-        .map(|(idx, line)| (idx + 2, indent_of(line)))
+        .map(|(idx, line)| (idx + 1, indent_of(line)))
         .collect();
-    indents.push((lines.len() + 2, closing_indent));
+    indents.push((lines.len() + 1, closing_indent));
     let (shared, mismatch) = shared_indent(&indents);
     errors.extend(mismatch);
 
@@ -341,28 +284,19 @@ fn split_lines(pieces: Vec<Piece>) -> Vec<Vec<Piece>> {
 /// How many leading characters every line in `indents` shares, and the error of the first
 /// line whose indentation mixes a tab with spaces against the first line's.
 fn shared_indent(indents: &[(usize, String)]) -> (usize, Option<MultilineStringError>) {
-    let Some(((first_no, first), rest)) = indents.split_first() else {
+    let Some(((_, first), rest)) = indents.split_first() else {
         return (0, None);
     };
     let mut prefix: Vec<char> = first.chars().collect();
     let mut mismatch = None;
-    for (line_no, indent) in rest {
+    for (line, indent) in rest {
         let matched = prefix
             .iter()
             .zip(indent.chars())
             .take_while(|&(&a, b)| a == b)
             .count();
-        if mismatch.is_none()
-            && let Some(theirs) = indent.chars().nth(matched)
-            && let Some(&ours) = prefix.get(matched)
-        {
-            let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
-            mismatch = Some(MultilineStringError::MixedIndentation {
-                line: count(*line_no),
-                indent: Indent::of(theirs),
-                first_line: count(*first_no),
-                first_indent: Indent::of(ours),
-            });
+        if mismatch.is_none() && matched < indent.chars().count().min(prefix.len()) {
+            mismatch = Some(MultilineStringError::MixedIndentation { line: *line });
         }
         prefix.truncate(matched);
     }

@@ -1,22 +1,19 @@
-//! Exhaustive tests for string & markup lowering in `Body`: multi-line `"""` dedent (`S030`),
+//! Exhaustive tests for string & markup lowering in `Body`: multi-line `"""` dedent,
 //! escapes, blank lines, trailing spaces, CRLF, interpolation, `BAD_STRING` text preservation
 //! (`S006`), markup `\@` escaping, and `<pre>` whitespace preservation.
 
 use laros_base::Name;
-use laros_diagnostics::{
-    Code, Message,
-    messages::{S021, S030, S063},
-};
+use laros_diagnostics::{Code, Message, messages::S021};
 use laros_hir::{
     Attr, AttrPrefix, AttrValue, BodyOwner, Expr, Literal, MarkupChild, Stmt, StrPart, lower_body,
     lower_item_tree,
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, said, says, shown_codes, shown_errors, syntax_range};
+use crate::{fp, shown_codes, shown_errors, syntax_range};
 
 #[test]
-fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors() {
+fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_left_open() {
     // Escapes (\n, \t, \r), whitespace-only blank line, trailing spaces preserved, CRLF, interpolation.
     let valid_src = concat!(
         "function void f(string name) {\n",
@@ -92,38 +89,7 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors(
     let (body_crlf, _) = lower_body(&BodyOwner::cast(d_crlf.clone()).expect("a declaration"));
     assert_eq!(body, body_crlf);
 
-    // Error cases: text on the opening line (S030), text before the closing delimiter (S063), and
-    // a string unclosed at the end of the file (no cascading S030 or S063).
-    let open_err = "string a = \"\"\"hello\n  world\n  \"\"\"\n";
-    let p_open = parse_file(&fp("lib/open.lr"), open_err);
-    let (t_open, sm_open) = lower_item_tree(&fp("lib/open.lr"), &p_open.syntax());
-    let (b_open, _) = lower_body(
-        &BodyOwner::cast(
-            sm_open
-                .item_ptr(&t_open.items[0].key)
-                .unwrap()
-                .to_node(&p_open.syntax()),
-        )
-        .expect("a declaration"),
-    );
-    assert_eq!(b_open.diagnostics.len(), 1);
-    assert_eq!(says(&b_open.diagnostics[0].message), said(S030 {}));
-
-    let close_err = "string b = \"\"\"\n  hello\n  world\"\"\"\n";
-    let p_close = parse_file(&fp("lib/close.lr"), close_err);
-    let (t_close, sm_close) = lower_item_tree(&fp("lib/close.lr"), &p_close.syntax());
-    let (b_close, _) = lower_body(
-        &BodyOwner::cast(
-            sm_close
-                .item_ptr(&t_close.items[0].key)
-                .unwrap()
-                .to_node(&p_close.syntax()),
-        )
-        .expect("a declaration"),
-    );
-    assert_eq!(b_close.diagnostics.len(), 1);
-    assert_eq!(says(&b_close.diagnostics[0].message), said(S063 {}));
-
+    // A string unclosed at the end of the file has one error, and none for how its lines are laid out.
     let unclosed_eof = "string c = \"\"\"\n  unterminated";
     let p_eof = parse_file(&fp("lib/eof.lr"), unclosed_eof);
     // The one error is the opening `"""`'s: it's never closed.
@@ -147,11 +113,7 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_errors(
         )
         .expect("a declaration"),
     );
-    assert_eq!(
-        b_eof.diagnostics,
-        vec![],
-        "unclosed triple-quoted string at EOF must not cascade S030 or S063"
-    );
+    assert_eq!(b_eof.diagnostics, vec![]);
 }
 
 #[test]

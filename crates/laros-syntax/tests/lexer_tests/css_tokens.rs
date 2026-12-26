@@ -1,8 +1,5 @@
 use laros_base::TextSize;
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S021, S060},
-};
+use laros_diagnostics::messages::{S021, S060};
 use laros_syntax::{Mode, SyntaxKind, lex};
 
 use crate::{LexDiag, at, ldiag, lex_all_in_mode, lex_diags, mended_comment, test_file, tok, triv};
@@ -78,7 +75,8 @@ fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
             triv(SyntaxKind::WHITESPACE, " "),
             tok(SyntaxKind::CSS_TEXT, "background:", false),
             triv(SyntaxKind::WHITESPACE, " "),
-            tok(SyntaxKind::CSS_UNCLOSED_URL, "url(bg.png;", false),
+            tok(SyntaxKind::CSS_UNCLOSED_URL, "url(bg.png", false),
+            tok(SyntaxKind::CSS_TEXT, ";", false),
             triv(SyntaxKind::NEWLINE, "\n"),
             tok(SyntaxKind::CSS_R_BRACE, "}", true),
             triv(SyntaxKind::NEWLINE, "\n"),
@@ -117,16 +115,10 @@ fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
             bad_url(
                 at(css, "url(a b.png)", 0),
                 "url(a b.png)",
-                NoteId::ASpace,
                 "url(\"a b.png\")"
             ),
             // Up to the `)` that closes the `url(`, though CSS ends the address at the first one.
-            bad_url(
-                at(css, "url(a(b))", 0),
-                "url(a(b))",
-                NoteId::AnOpenParen,
-                "url(\"a(b)\")"
-            ),
+            bad_url(at(css, "url(a(b))", 0), "url(a(b))", "url(\"a(b)\")"),
             mended_comment(at(css, "// bad", 0).start, "// bad", "<!-- bad -->"),
         ]
     );
@@ -140,17 +132,9 @@ fn unclosed_url(css: &str, open: &str) -> LexDiag {
     ldiag(S021::AddressInAStyle {}, url, "url(").safe_over(over, &format!("{open})"))
 }
 
-/// The fix line quotes the address the `url(` holds (Language specification → Styles → Syntax, rule 7).
-fn bad_url(at: std::ops::Range<usize>, text: &str, what: impl Into<Arg>, quoted: &str) -> LexDiag {
-    ldiag(
-        S060 {
-            address: text,
-            what,
-            right: quoted,
-        },
-        at,
-        text,
-    )
+/// The quick fix puts the address that the `url(` holds in quotes (Language specification → Styles → Syntax, rule 7).
+fn bad_url(at: std::ops::Range<usize>, text: &str, quoted: &str) -> LexDiag {
+    ldiag(S060 {}, at, text).safe(quoted)
 }
 
 #[test]
@@ -172,6 +156,26 @@ fn an_escaped_paren_at_a_line_end_leaves_the_url_unclosed() {
         ]
     );
     assert_eq!(lex_diags(css, &errors), [unclosed_url(css, "url(a\\)")]);
+}
+
+/// "An unquoted `url(` with no `)` before the end of its line ends there, in front of a `;` or a `}` at the
+/// line's end" (Language specification → Styles → Syntax, rule 7).
+#[test]
+fn a_url_left_open_ends_in_front_of_what_closes_the_declaration_or_the_block() {
+    for (line, address) in [
+        ("url(/a.png", "url(/a.png"),
+        ("url(/a.png ; }", "url(/a.png"),
+        ("url(/a.png}", "url(/a.png"),
+        ("url(/a;b.png;", "url(/a;b.png"),
+    ] {
+        let css = format!("p {{ background: {line}\n}}");
+        let (items, errors) = lex_all_in_mode(Mode::Css, &css);
+        let found = items.contains(&tok(SyntaxKind::CSS_UNCLOSED_URL, address, false));
+        assert!(found, "{css:?}: {items:?}");
+        assert_eq!(items.last(), Some(&tok(SyntaxKind::CSS_R_BRACE, "}", true)));
+        let error = unclosed_url(&css, address);
+        assert_eq!(lex_diags(&css, &errors), [error]);
+    }
 }
 
 #[test]

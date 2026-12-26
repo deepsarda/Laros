@@ -12,7 +12,7 @@ use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at the `nth` `@{` of `input`, a hole with no `}` on its line.
 fn not_closed(input: &str, nth: usize) -> Diag {
-    diag(S046 { sign: "@{" }, at(input, "@{", nth), "@{")
+    diag(S046 {}, at(input, "@{", nth), "@{")
 }
 
 macro_rules! one_error_at_the_hole {

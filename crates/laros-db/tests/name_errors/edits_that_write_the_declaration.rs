@@ -72,10 +72,8 @@ fn twice(name: &str, declaration: &str) -> Expected {
 }
 
 fn single_quotes() -> Expected {
-    error(S006 {
-        found: "'a'",
+    error(S006::Quotes {
         words: NoteId::SingleQuotes,
-        right: "\"a\"",
     })
     .rewritten_as("\"a\"")
 }

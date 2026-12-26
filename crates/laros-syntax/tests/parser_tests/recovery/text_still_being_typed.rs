@@ -136,7 +136,7 @@ fn a_hole_that_ends_with_the_file_is_one_error_at_its_opening() {
     assert_errors(
         Entry::File,
         input,
-        &[diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{")],
+        &[diag(S046 {}, at(input, "@{", 0), "@{")],
     );
 }
 

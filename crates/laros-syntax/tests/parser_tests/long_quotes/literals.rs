@@ -3,8 +3,7 @@
 use laros_diagnostics::{
     NoteId,
     messages::{
-        S006, S008, S010, S011, S012, S013, S043, S044, S045, S048, S049, S051, S053, S054, S119,
-        S141, S171, S183, S187,
+        S008, S010, S011, S012, S013, S048, S049, S051, S053, S054, S119, S141, S171, S183,
     },
 };
 
@@ -13,34 +12,7 @@ use super::{Row, assert_rows, row};
 
 pub(super) fn rows() -> Vec<Row> {
     vec![
-        row(
-            S006 {
-                found: "QUOTE",
-                words: NoteId::SingleQuotes,
-                right: "\"NAME\"",
-            },
-            File,
-            "x = «'NAME'»\n",
-        )
-        .safe("\"NAME\""),
-        row(
-            S006 {
-                found: "QUOTE",
-                words: NoteId::Backticks,
-                right: "\"NAME @{a} b\"",
-            },
-            File,
-            "x = «`NAME ${a} b`»\n",
-        )
-        .safe("\"NAME @{a} b\""),
-        row(
-            S008 {
-                found: "QUOTE",
-                why: NoteId::EscapeTooLong,
-            },
-            File,
-            "x = \"«\\u{DIGITS}»\"\n",
-        ),
+        row(S008 { found: "QUOTE" }, File, "x = \"«\\u{DIGITS}»\"\n"),
         row(
             S010 {
                 found: "QUOTE",
@@ -70,40 +42,6 @@ pub(super) fn rows() -> Vec<Row> {
             S013::OtherLetters { found: "QUOTE" },
             File,
             "number «ÉNAME» = 1\n",
-        ),
-        row(
-            S043 {
-                found: "QUOTE",
-                words: NoteId::SingleQuotes,
-                or: "",
-            },
-            File,
-            "x = «'NAME»\n",
-        ),
-        row(
-            S043 {
-                found: "QUOTE",
-                words: NoteId::Backticks,
-                or: NoteId::OrBetweenTripleQuotes,
-            },
-            File,
-            "x = «`NAME»\n",
-        ),
-        row(
-            S044 {
-                found: "QUOTE",
-                words: NoteId::SingleQuotes,
-            },
-            File,
-            "x = «'NAME\\1'»\n",
-        ),
-        row(
-            S045 {
-                found: "QUOTE",
-                words: NoteId::Backticks,
-            },
-            File,
-            "x = «`NAME ${`b`} c`»\n",
         ),
         row(
             S049 {
@@ -185,14 +123,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             File,
             "x = «DIGITSmin»\n",
-        ),
-        row(
-            S187 {
-                found: "QUOTE",
-                right: "styled.button(\"NAME\")",
-            },
-            File,
-            "Button a = styled.button«`NAME`»\n",
         ),
     ]
 }

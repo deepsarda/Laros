@@ -233,7 +233,7 @@ fn a_handler_with_no_braces_and_spaces_in_it_is_one_error() {
 #[test]
 fn a_bracket_left_open_in_a_tag_inside_a_quoted_value_is_one_error() {
     let input = "<u v=\"@{<p a=f(.\n)/>}\">t</u>\n<i>z</i>\n";
-    let hole = diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{");
+    let hole = diag(S046 {}, at(input, "@{", 0), "@{");
     let tag = diag(
         S021::Tag {},
         at(input, "<p", 0).start..at(input, "<p", 0).start + 1,

@@ -83,9 +83,8 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
     assert_eq!(docs(&db, comp_id).as_deref(), Some("Renders one todo row."));
     assert_eq!(body(&db, comp_id).diagnostics, vec![]);
 
-    // Every stage's errors, in stage order: the file's name, its imports, then the page's
-    // block body (lowering, then resolution), then its signature.
-    let ml = "\"\"\"\n  ok\n\tmixed\n  \"\"\"";
+    // Every stage's errors, in stage order: the file's name, its syntax, its imports, then the page's
+    // block body, then its signature.
     assert_eq!(
         shown(
             &db,
@@ -107,6 +106,8 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
                     kind: NoteId::PageFile
                 })
             },
+            // At the indentation that isn't like the line's above.
+            at(S064 {}, page, page_src, "\t", 0, None),
             at(
                 F003::Path {
                     right: "./todo-item.component"
@@ -122,20 +123,6 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
                     )],
                     true
                 )),
-            ),
-            // At the whole string.
-            at(
-                S064 {
-                    line: 3,
-                    indent: NoteId::ATab,
-                    other_line: 2,
-                    other_indent: NoteId::Spaces
-                },
-                page,
-                page_src,
-                ml,
-                0,
-                None,
             ),
             // Scope: "There's already something called `title`: the parameter of `add`."
             at(

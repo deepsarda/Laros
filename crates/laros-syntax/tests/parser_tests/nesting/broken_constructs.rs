@@ -86,7 +86,7 @@ broken! {
     a_stray_operator_in_each_pair_of_parens: "(*\n", "1", ")", levels 1,
         S065::Value { sign: "(", what: NoteId::MissingValue }, behind "(" at "";
     a_string_left_open_in_each_call_before_a_lambda: "f(\"abc, () => {\n", "g", "\n})", levels 2,
-        S007 {}, behind "f(" at "\"";
+        S007::MissingQuote {}, behind "f(" at "\"";
 }
 
 /// One in parentheses is a mistake of its own, and no part of a chain.

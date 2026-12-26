@@ -4,10 +4,10 @@
 
 use laros_diagnostics::{
     Message,
-    messages::{S007, S046, S160},
+    messages::{S046, S160},
 };
 
-use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, string_left_open};
 
 /// The one error of a string, at its first `@{…}`, the `nth` `hole` of the input.
 fn plain_text(input: &str, hole: &str, nth: usize, says: impl Into<Message>) -> Diag {
@@ -81,7 +81,7 @@ fn one_left_open_is_one_error_and_what_stands_below_it_stays() {
         "}\n",
         "function void f() { }\n",
     );
-    let open_string = |nth| diag(S007 {}, at(input, "\"", nth), "\"");
+    let open_string = |nth| string_left_open(input, nth);
     let checked = assert_errors(
         Entry::File,
         input,
@@ -92,7 +92,7 @@ fn one_left_open_is_one_error_and_what_stands_below_it_stays() {
         ],
     );
     let hole = at(input, "@{d", 0).start;
-    let open_hole = diag(S046 { sign: "@{" }, hole..hole + 2, "@{");
+    let open_hole = diag(S046 {}, hole..hole + 2, "@{");
     assert!(checked.found.contains(&open_hole), "{:?}", checked.found);
 }
 

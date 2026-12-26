@@ -77,7 +77,7 @@ fn an_error_mark_in_a_string_left_open_marks_nothing() {
     assert_eq!(
         check_example(&example(code)),
         ExampleCheck {
-            unexpected: vec![finding(code, "\"", 0, S007 {})],
+            unexpected: vec![finding(code, "\"", 0, S007::MissingQuote {})],
             ..clean(Entry::Body)
         }
     );

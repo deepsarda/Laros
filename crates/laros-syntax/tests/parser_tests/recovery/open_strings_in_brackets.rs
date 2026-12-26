@@ -3,17 +3,14 @@
 //! one: … each bracket opened on that line, as in `log.info("abc)`" (Compiler → 10. The front end
 //! → The parser → Recovery, rule 3). So the tree is the one of the text with its quote written.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S007, S043},
-};
+use laros_diagnostics::{NoteId, messages::S006};
 
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_errors, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag, string_left_open};
 
 /// The error at the `nth` `"` of `input`, whose string its line ends.
 pub(super) fn left_open(input: &str, nth: usize) -> Diag {
-    diag(S007 {}, at(input, "\"", nth), "\"")
+    string_left_open(input, nth)
 }
 
 /// Each `(broken, nth, meant)`: the string at the `nth` quote is the one error.
@@ -229,7 +226,7 @@ fn text_that_looks_like_code_opens_nothing() {
     );
 }
 
-/// `S043`, the error of a string in single quotes, covers what an open one swallowed.
+/// `S006`, the error of a string in single quotes, covers what an open one swallowed.
 #[test]
 fn a_single_quoted_string_left_open_ends_its_brackets_the_same_way() {
     for (broken, written, meant) in [
@@ -242,10 +239,8 @@ fn a_single_quoted_string_left_open_ends_its_brackets_the_same_way() {
         ),
     ] {
         let expected = diag(
-            S043 {
-                found: written,
+            S006::Quotes {
                 words: NoteId::SingleQuotes,
-                or: "",
             },
             at(broken, written, 0),
             written,

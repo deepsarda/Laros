@@ -80,10 +80,8 @@ pub(crate) fn finding(
 
 /// `S006` at the single-quoted string `written`, the only one of `text`.
 fn single_quotes(text: &str, written: &str) -> SyntaxFinding {
-    let message = S006 {
-        found: written,
+    let message = S006::Quotes {
         words: NoteId::SingleQuotes,
-        right: written.replace('\'', "\""),
     };
     finding(text, written, 0, message)
 }

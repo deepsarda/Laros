@@ -13,6 +13,8 @@
 //! - An `if` used as a value has an `else` (`S094`): the grammar's `IfExpr` takes one. An `if`
 //!   arm of a `match` with no `else` is a statement, never an `IF_EXPR`: body lowering checks it
 //!   too, which knows whether that `match` is a value.
+//! - The two `"""` of a string each stand on a line without its text (`S030`), and its lines are indented alike
+//!   (`S064`).
 //! - The first letter of a declared name is its kind's (`S106`).
 
 #![expect(
@@ -25,6 +27,7 @@ mod if_values;
 mod markup;
 mod names;
 mod stmts;
+mod strings;
 
 use laros_base::{FilePath, TextRange, TextSize};
 use laros_diagnostics::{
@@ -67,6 +70,7 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
                 errors.push_at_word(S028 {}, &node);
             }
             SyntaxKind::INSERTION_EXPR => validate_insertion_block(&node, &mut errors),
+            SyntaxKind::STRING_EXPR => strings::validate_lines(&node, &mut errors),
             SyntaxKind::NAME_DEF => names::validate_first_letter(&node, &mut errors),
             SyntaxKind::RECORD_EXPR => decls::validate_record_literal(&node, &mut errors),
             SyntaxKind::IMPL_DECL => impl_end = node.text_range().end(),
@@ -119,9 +123,21 @@ impl Errors<'_> {
 
     /// Gives the error pushed last the safe quick fix that writes `text` in place of `replaced`.
     fn mend_last(&mut self, replaced: TextRange, text: &str) {
-        let at = syntax_anchor(self.file, replaced);
+        self.mend_last_with([(replaced, text.to_owned())]);
+    }
+
+    /// [`Self::mend_last`] with several `changes`, in text order.
+    fn mend_last_with(&mut self, changes: impl IntoIterator<Item = (TextRange, String)>) {
+        let changes = changes.into_iter().map(|(replaced, text)| Change::Text {
+            at: syntax_anchor(self.file, replaced),
+            place: Place::Replace,
+            text,
+        });
         if let Some(last) = self.list.last_mut() {
-            last.edit = Some(Edit::safe_replace(at, text));
+            last.edit = Some(Edit {
+                changes: changes.collect(),
+                safe: true,
+            });
         }
     }
 

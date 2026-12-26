@@ -2,11 +2,11 @@
 //! read as code, so it gives no S003, S006 or bracket error of its own.
 
 use laros_diagnostics::{
-    NoteId,
-    messages::{S006, S020, S072},
+    Code, NoteId,
+    messages::{S020, S072},
 };
 
-use crate::{Entry, assert_errors, at, diag};
+use crate::{Entry, assert_errors, at, check, diag};
 
 #[test]
 fn a_url_in_a_string_in_a_stray_top_level_block_is_not_a_comment() {
@@ -44,33 +44,30 @@ fn a_string_where_a_field_belongs_is_one_error_and_its_slashes_are_text() {
     );
 }
 
+/// "Writes `"` at the line's end, where nothing but the text follows": behind a bracket, a `,` or a `;`, the text
+/// was meant to end before it.
 #[test]
-fn closed_single_quoted_and_backtick_strings_get_a_safe_double_quoted_rewrite() {
-    let input = "function void f() {\n  x = 'a'\n  y = `b`\n}\n";
-    assert_errors(
-        Entry::File,
-        input,
-        &[
-            diag(
-                S006 {
-                    found: "'a'",
-                    words: NoteId::SingleQuotes,
-                    right: "\"a\"",
-                },
-                at(input, "'a'", 0),
-                "'a'",
-            )
-            .safe("\"a\""),
-            diag(
-                S006 {
-                    found: "`b`",
-                    words: NoteId::Backticks,
-                    right: "\"b\"",
-                },
-                at(input, "`b`", 0),
-                "`b`",
-            )
-            .safe("\"b\""),
-        ],
-    );
+fn the_quick_fix_of_a_string_left_open_writes_its_quote_only_where_the_text_ends() {
+    for (line, mended) in [
+        ("s = \"a b", Some("s = \"a b\"")),
+        ("s = \"a b.  ", Some("s = \"a b.\"  ")),
+        ("s = \"a b <!-- c -->", Some("s = \"a b\" <!-- c -->")),
+        ("s = \"", None),
+        ("f(\"a b)", None),
+        ("x = [\"a b]", None),
+        ("x = [\"a b,", None),
+        ("s = \"a b;", None),
+        ("if (s == \"a b) {", None),
+        ("f(() => { g(\"a b) }", None),
+    ] {
+        let input = format!("{line}\ny = 1\n");
+        let found = check(Entry::Body, &input).found;
+        let error = found.iter().find(|error| error.code == Code::S007);
+        let error = error.expect("a string left open");
+        let written = error.not_safe.as_deref().map(|written| {
+            let over = error.over.clone().expect("a place at the line's end");
+            [&line[..over.start], written, &line[over.end..]].concat()
+        });
+        assert_eq!(written.as_deref(), mended, "{line:?}");
+    }
 }

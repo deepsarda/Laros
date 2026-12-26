@@ -1,7 +1,6 @@
 //! Pattern CST-to-HIR lowering (`Pat`).
 
 use laros_base::{Name, TextRange};
-use laros_diagnostics::BodyNode;
 use laros_syntax::{
     SyntaxElement, SyntaxKind, SyntaxNode,
     ast::{self, AstNode},
@@ -108,11 +107,8 @@ impl LowerCtx {
             }
             ast::Pat::LiteralPat(literal_pat) => {
                 if let Some(string) = literal_pat.string_expr() {
-                    let value = string.value();
-                    let text = Literal::String(value.plain_text());
-                    let pat = self.alloc_pat(Pat::Lit(text), Some(node));
-                    self.report_layout(value.errors, BodyNode::Pat(pat.into_raw()));
-                    return pat;
+                    let text = Literal::String(string.value().plain_text());
+                    return self.alloc_pat(Pat::Lit(text), Some(node));
                 }
                 let literal = literal_pat
                     .literal()

@@ -1,9 +1,6 @@
 //! Codes that quote markup, or code inside it.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S060, S061, S082, S122, S183, S185, S191},
-};
+use laros_diagnostics::messages::{S061, S082, S122, S183, S191};
 
 use super::super::Entry::{Body, File};
 use super::{Row, assert_rows, row};
@@ -12,15 +9,6 @@ pub(super) fn rows() -> Vec<Row> {
     vec![
         row(S061::Named { name: "QUOTE" }, Body, "<p>⟦</«NAME»>⟧</p>\n").not_safe(""),
         row(S082 { name: "QUOTE" }, Body, "⟦<«NAME»⟧>\n"),
-        row(
-            S060 {
-                address: "QUOTE",
-                what: NoteId::AnOpenParen,
-                right: "url(\"/NAME(1).png\")",
-            },
-            File,
-            "component C() {\n  <p>x</p>\n  style { p { background: «url(/NAME(1).png)»; } }\n}\n",
-        ),
         row(
             S122 {
                 name: "",
@@ -42,14 +30,6 @@ pub(super) fn rows() -> Vec<Row> {
             "component C() {\n  <p>x</p>\n  style { p { background: «https://example.com/NAME»; } }\n}\n",
         )
         .safe("url(\"https://example.com/NAME\")"),
-        row(
-            S185 {
-                found: "QUOTE",
-                property: "OTHER",
-            },
-            File,
-            "component C() {\n  <p>x</p>\n  style { p { background: «url(var(‹--NAME›))»; } }\n}\n",
-        ),
     ]
 }
 

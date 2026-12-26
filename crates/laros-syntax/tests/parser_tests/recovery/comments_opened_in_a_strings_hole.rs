@@ -13,7 +13,7 @@ use crate::{Diag, Entry, assert_errors, assert_tree, at, diag, mended_comment};
 
 /// The error at the `@{` of `input`, whose `}` the comment holds.
 fn hole_left_open(input: &str) -> Diag {
-    diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{")
+    diag(S046 {}, at(input, "@{", 0), "@{")
 }
 
 /// The error after the `=` of `number x =`.

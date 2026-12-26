@@ -59,13 +59,6 @@ macro_rules! syntax_codes_s180_to_s189 {
                 count_in_text: false,
                 explain: "In JavaScript, a string in backticks may go on over several lines. In Laros a string in `\"` ends on its line, and one over several lines stands between `\"\"\"`, with its text on the lines between them. The text leaves out the indentation that all its lines and the last `\"\"\"` share, so it can be indented like the code around it: to keep some, put the last `\"\"\"` further left. In JavaScript that indentation is part of the text, so `laros fix` leaves the string to you.",
             }
-            S187 {
-                meaning: "string in backticks behind a member or a call, like ``styled.button`color: red` ``",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "In JavaScript any value can tag a string, as in ``styled.button`color: red` ``. In Laros only a single name does, as in `sql\"select 1\"`, so behind a member or a call the string is an argument: `styled.button(\"color: red\")`. JavaScript hands a tag the text and the values in it apart, and a call hands over one string, so `laros fix` leaves it to you.",
-            }
             S188 {
                 meaning: "`self` in a function's list of parameters, like `function string label(self)`",
                 severity: Error,

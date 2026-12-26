@@ -64,49 +64,17 @@ macro_rules! syntax_notes {
             SingleQuotes => "single quotes",
             /// `` `…` ``.
             Backticks => "backticks",
-            /// For a string in backticks that nothing closes (`S043`), after "closed where the string
-            /// ends".
-            OrBetweenTripleQuotes => ", or between `\"\"\"` if its text has several lines",
 
-            // What stands in the place of a string's backticks when it has several lines (`S186`),
-            // after "Write".
-
-            /// The quotes alone.
-            TripleQuotesForBackticks => "`\"\"\"` for each backtick",
-            /// The quotes and a call around them, behind a value that tags no string.
-            TripleQuotesInACall => "a call, with `(\"\"\"` for the first backtick and `\"\"\")` for the last, since only a single name tags a string",
 
             // What else to change in a string in backticks over several lines (`S186`), after the
             // sentence about its quotes.
 
-            /// Its `${…}`.
-            AndTheCodeInHoles => " Write the code in it as Laros code in @{…}, on one line.",
-            /// Escapes that mean something else in Laros.
-            AndItsEscapes => " Check its escapes: there, only \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…} are escapes.",
-            /// A `"""` in its text.
-            AndItsTripleQuotes => " Write a `\"\"\"` in the text as `\\\"\"\"`.",
 
             // What makes a `\u{…}` escape name no character, after "is".
 
-            /// Its `}` is missing.
-            EscapeNotClosed => "missing its closing `}`",
-            /// It has no digit.
-            EscapeWithNoDigit => "empty, with no hex digit",
-            /// It has more than six digits.
-            EscapeTooLong => "too long, with more than six hex digits",
-            /// A character in it isn't a hex digit.
-            EscapeNotHex => "written with a character that isn't a hex digit",
-            /// Its value is past `10FFFF`.
-            PastHighestCodePoint => "past 10FFFF, the highest Unicode code point",
-            /// Its value is from `D800` to `DFFF`.
-            Surrogate => "a surrogate, which isn't a character on its own",
 
             // What a `\` stands before that starts no escape (`S009`).
 
-            /// A character, quoted.
-            AChar => "a «0»",
-            /// The end of the text.
-            Nothing => "nothing",
             /// A line break.
             ALineBreak => "a line break",
 
@@ -132,24 +100,10 @@ macro_rules! syntax_notes {
             /// The digits an octal number takes.
             OctalDigits => "only 0 to 7",
 
-            // What an unquoted `url(…)` can't hold (Language specification → Styles → Syntax, rule 7).
-
-            /// A space inside the address.
-            ASpace => "a space",
-            /// `"`.
-            ADoubleQuote => "a `\"`",
-            /// `'`.
-            ASingleQuote => "a `'`",
-            /// `(`.
-            AnOpenParen => "a `(`",
 
             // A `"""` string's indentation (Language specification → Lexical structure → Literals →
             // Strings).
 
-            /// A line indented with a tab.
-            ATab => "a tab",
-            /// A line indented with spaces.
-            Spaces => "spaces",
 
             // What's written in place of a number with leading zeros (`S051`).
 

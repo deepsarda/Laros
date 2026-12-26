@@ -117,19 +117,15 @@ SOURCE_FILE@0..124
       R_BRACE@122..123 "}"
   NEWLINE@123..124 "\n"
 === DIAGNOSTICS ===
-S006@42..45 "'x'"
-    found: 'x'
+S006.quotes@42..45 "'x'"
     words: SingleQuotes
-    right: "x"
     safe: "\"x\""
 S021.brace@58..59 "{"
 S020.comma@67..67 ""
     place: AfterWord(a)
     safe: ","
-S006@86..89 "`y`"
-    found: `y`
+S006.quotes@86..89 "`y`"
     words: Backticks
-    right: "y"
     safe: "\"y\""
 S020.comma@118..118 ""
     place: AfterWord(1)

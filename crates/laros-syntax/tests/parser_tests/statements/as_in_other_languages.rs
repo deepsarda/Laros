@@ -4,7 +4,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S006, S020, S043, S156},
+    messages::{S006, S020, S156},
     words::Place,
 };
 
@@ -40,10 +40,8 @@ fn a_foreign_constant_in_single_quotes_is_two_errors() {
     let input = "const a =\n  'x'\nlet b =\n  'y'\nsave()\n";
     let quotes = |written: &str, right: &str| {
         diag(
-            S006 {
-                found: written,
+            S006::Quotes {
                 words: NoteId::SingleQuotes,
-                right,
             },
             at(input, written, 0),
             written,
@@ -73,10 +71,8 @@ fn an_apostrophe_in_a_block_on_one_line_is_one_error() {
         Entry::Body,
         input,
         &[diag(
-            S043 {
-                found: "'s fine }",
+            S006::Quotes {
                 words: NoteId::SingleQuotes,
-                or: "",
             },
             at(input, "'s fine }", 0),
             "'s fine }",

@@ -42,12 +42,15 @@ fn differs_from_right(entry: Entry, text: &str, comment: &str, own: Own) -> Opti
     if let Some(own_error) = own_error {
         others.remove(own_error);
     }
+    let others = without_the_quote(others);
     let expected = moved(mistakes(&meant), start, (RIGHT, comment), &input);
+    let expected = without_the_quote(expected);
     let mut to_show = moved(meant.diags.clone(), start, (RIGHT, comment), &input);
     if own_error.is_some() {
         to_show.push(refused);
     }
-    let to_show = one_for_each_line(&input, to_show);
+    let to_show = without_the_quote(one_for_each_line(&input, to_show));
+    let shown = without_the_quote(checked.diags.clone());
 
     let root = checked.root();
     let same = read(&root) == read(&meant.root());
@@ -70,16 +73,24 @@ fn differs_from_right(entry: Entry, text: &str, comment: &str, own: Own) -> Opti
         let errors = errors.iter().cloned();
         errors.map(Diag::without_its_edit).collect()
     };
-    let errors_are_right =
-        bare(&others) == bare(&expected) && bare(&checked.diags) == bare(&to_show);
+    let errors_are_right = bare(&others) == bare(&expected) && bare(&shown) == bare(&to_show);
     let is_right = errors_are_right && own_is_right && (same || is_text);
     (!is_right).then(|| {
         format!(
             "{input:?}, same tree: {same}\n  found {:?}\n  meant {expected:?}\n  shown {:?}\n  meant \
              {to_show:?}",
-            mistakes(&checked), checked.diags
+            mistakes(&checked), shown
         )
     })
+}
+
+/// `errors`, but for the quick fix of a string left open: it writes the `"` in front of a `<!--`, and behind any
+/// other comment, which may be the string's text.
+fn without_the_quote(mut errors: Vec<Diag>) -> Vec<Diag> {
+    for error in errors.iter_mut().filter(|error| error.code == Code::S007) {
+        (error.not_safe, error.over) = (None, None);
+    }
+    errors
 }
 
 /// Every node and token, but for a space beside a comment, which may be the page's text or none.
@@ -239,7 +250,7 @@ fn the_errors_of_closed_comments_in_holes_left_open() {
         "y = 1\n",
     );
     let comment = |written: &str, right: &str| refused(at(input, written, 0).start, written, right);
-    let hole = |nth: usize| diag(S046 { sign: "@{" }, at(input, "@{", nth), "@{");
+    let hole = |nth: usize| diag(S046 {}, at(input, "@{", nth), "@{");
     let tag = diag(
         S021::Tag {},
         at(input, "<p", 0).start..at(input, "<p", 0).start + 1,

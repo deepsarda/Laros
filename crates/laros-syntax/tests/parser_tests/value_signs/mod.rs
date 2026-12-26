@@ -4,7 +4,6 @@
 
 mod behind_a_backslash;
 mod in_attributes;
-mod in_other_quotes;
 mod in_strings;
 mod messages;
 mod on_a_page;

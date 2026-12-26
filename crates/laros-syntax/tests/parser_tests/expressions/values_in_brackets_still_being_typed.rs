@@ -5,12 +5,14 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S007, S020, S021, S022},
+    messages::{S020, S021, S022},
 };
 use laros_syntax::SyntaxKind;
 
 use super::names_that_stand_for_their_fields::no_colon;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, diag, place_behind};
+use crate::{
+    Diag, Entry, assert_errors, assert_parse, at, behind, diag, place_behind, string_left_open,
+};
 
 fn never_closed(entry: Entry, input: &str, opener: &str, close: &str) -> Diag {
     diag(
@@ -25,7 +27,7 @@ fn never_closed(entry: Entry, input: &str, opener: &str, close: &str) -> Diag {
 }
 
 fn string_never_closed(input: &str) -> Diag {
-    diag(S007 {}, at(input, "\"", 0), "\"")
+    string_left_open(input, 0)
 }
 
 /// The error at the first `found` of `input`, which stands where `expected` goes.

@@ -5,12 +5,12 @@
 
 use laros_diagnostics::{
     Code, Message, NoteId,
-    messages::{S006, S007, S009, S160},
+    messages::{S006, S009, S160},
 };
 
 use super::case_patterns::takes_no_value;
 use crate::around::assert_none;
-use crate::{Diag, Entry, assert_errors, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag, string_left_open};
 
 /// Such a string, in code with `§` for what's between its quotes.
 struct Place {
@@ -209,7 +209,7 @@ fn a_string_left_open_behind_a_value_has_the_same_errors_with_either_sign() {
     ] {
         let input = code.replace('§', "${b}");
         let checked = check(entry, &input);
-        let not_closed = diag(S007 {}, at(&input, "\"", 0), "\"");
+        let not_closed = string_left_open(&input, 0);
         assert_eq!(checked.diags.first(), Some(&not_closed), "{input:?}");
         let mut meant = check(entry, &code.replace('§', "@{b}")).found;
         for error in &mut meant {
@@ -231,24 +231,12 @@ fn single_quotes_around_a_value_are_told_before_that_the_string_takes_none() {
     let of_one_line = || places().filter(|place| !place.code.contains("\"\"\""));
     for (place, hole) in of_one_line().flat_map(|place| [(place, "${b}"), (place, "@{b}")]) {
         let quoted = format!("'a{hole}'");
-        let right = format!("\"a{hole}\"");
         let input = place.code.replace("\"§\"", &quoted);
         let checked = check(place.entry, &input);
-        let quotes = diag(
-            S006 {
-                found: &quoted,
-                words: NoteId::SingleQuotes,
-                right: &right,
-            },
-            at(&input, &quoted, 0),
-            &quoted,
-        )
-        .safe(&right);
-        // JavaScript's sign is found too, and nothing else.
-        let others = checked.found.iter().filter(|error| **error != quotes);
-        let others: Vec<_> = others.map(|it| (it.code, it.at.start)).collect();
-        let sign = input.find("${").map(|start| (Code::S193, start));
-        if checked.diags != [quotes] || others != Vec::from_iter(sign) {
+        let words = NoteId::SingleQuotes;
+        let quotes = diag(S006::Quotes { words }, at(&input, &quoted, 0), &quoted);
+        let quotes = quotes.safe(&format!("\"a{hole}\""));
+        if checked.found != [quotes] {
             wrong.push(format!("{input:?}\n  {:?}", checked.found));
         }
     }
@@ -263,11 +251,12 @@ fn a_value_beside_another_mistake_of_the_string_is_told_the_same() {
         diag(
             S009::NoSuchEscape {
                 found: "\\q",
-                letter: NoteId::AChar.with(["q"]),
+                letter: "q",
             },
             start..start + 2,
             "\\q",
         )
+        .not_safe("\\\\q")
     };
     let behind_it = [
         ("\\q${b}", vec![(2, "${b}")]),

@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S043, S094},
+    messages::{S006, S094},
     words::Place,
 };
 use laros_syntax::SyntaxKind;
@@ -213,10 +213,8 @@ fn an_else_on_the_line_of_a_single_quoted_string_is_no_missing_else() {
     assert_eq!(
         checked.diags,
         [crate::diag(
-            S043 {
-                found: "'abc else 2",
-                words: NoteId::SingleQuotes,
-                or: ""
+            S006::Quotes {
+                words: NoteId::SingleQuotes
             },
             crate::at(input, "'abc else 2", 0),
             "'abc else 2"

@@ -240,14 +240,19 @@ SOURCE_FILE@0..250
       R_BRACE@248..249 "}"
   NEWLINE@249..250 "\n"
 === DIAGNOSTICS ===
-S007@16..17 "\""
-S007@48..49 "\""
-S007@75..76 "\""
-S007@111..112 "\""
-S007@137..138 "\""
-S007@153..154 "\""
-S007@168..169 "\""
-S007@186..187 "\""
-S007@197..198 "\""
-S007@214..215 "\""
-S007@224..225 "\""
+S007.missing-quote@16..17 "\""
+S007.missing-quote@48..49 "\""
+S007.missing-quote@75..76 "\""
+S007.missing-quote@111..112 "\""
+S007.missing-quote@137..138 "\""
+    not safe: "\"" over 139..139
+S007.missing-quote@153..154 "\""
+S007.missing-quote@168..169 "\""
+S007.missing-quote@186..187 "\""
+    not safe: "\"" over 188..188
+S007.missing-quote@197..198 "\""
+    not safe: "\"" over 199..199
+S007.missing-quote@214..215 "\""
+    not safe: "\"" over 216..216
+S007.missing-quote@224..225 "\""
+    not safe: "\"" over 226..226

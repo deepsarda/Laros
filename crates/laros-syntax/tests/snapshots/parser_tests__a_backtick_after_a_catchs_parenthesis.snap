@@ -55,7 +55,5 @@ SOURCE_FILE@0..61
     R_BRACE@59..60 "}"
   NEWLINE@60..61 "\n"
 === DIAGNOSTICS ===
-S043@35..36 "`"
-    found: `
+S006.quotes@35..36 "`"
     words: Backticks
-    or: OrBetweenTripleQuotes

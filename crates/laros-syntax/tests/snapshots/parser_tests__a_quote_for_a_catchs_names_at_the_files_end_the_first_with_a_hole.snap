@@ -32,4 +32,4 @@ SOURCE_FILE@0..36
                 STRING_OPEN@33..34 "\""
                 AT_BRACE@34..36 "@{"
 === DIAGNOSTICS ===
-S007@33..34 "\""
+S007.missing-quote@33..34 "\""

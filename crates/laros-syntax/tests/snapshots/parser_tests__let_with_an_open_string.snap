@@ -38,4 +38,5 @@ SOURCE_FILE@0..31
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
 statement: let@0..3 "let"
-S007@10..11 "\""
+S007.missing-quote@10..11 "\""
+    not safe: "\"" over 12..12

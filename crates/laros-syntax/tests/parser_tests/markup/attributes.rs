@@ -90,7 +90,7 @@ fn a_hole_in_a_quoted_value_ends_at_its_line() {
     assert_errors(
         Entry::Content,
         input,
-        &[diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{")],
+        &[diag(S046 {}, at(input, "@{", 0), "@{")],
     );
 }
 

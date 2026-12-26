@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S007, S010, S021, S043, S046, S065},
+    messages::{S006, S010, S021, S046, S065},
 };
 
 use super::quoted_value_left_open;
@@ -15,6 +15,7 @@ use crate::reads_as::without_trivia;
 use crate::recovery::assert_the_first_is_shown;
 use crate::{
     Checked, Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, check, diag,
+    string_left_open,
 };
 
 const BELOW: &str = "<i>below</i>\n";
@@ -30,7 +31,7 @@ fn assert_only_the_hole(line: &str) {
 
 /// The error at the first `@{` of `input`, in a quoted value that its line cuts off.
 fn cut_off(input: &str) -> Diag {
-    diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{")
+    diag(S046 {}, at(input, "@{", 0), "@{")
 }
 
 /// The brace was typed after the closing tag. In code it's skipped with no error of its own, since
@@ -244,16 +245,10 @@ fn a_quoted_value_left_open_is_shown_before_the_mistake_in_its_hole() {
 fn a_string_left_open_in_a_quoted_values_hole_is_one_error_with_the_brace_below_it() {
     let quote = "Todo a = <s l=\"@{if (a) { b(\") } else if (b) {\n}\n";
     let backtick = "Todo a = <s l=\"@{b(`){\n}\n";
-    let open_string = diag(
-        S007 {},
-        at(quote, "\")", 0).start..at(quote, "\")", 0).start + 1,
-        "\"",
-    );
+    let open_string = string_left_open(quote, 1);
     let in_backticks = diag(
-        S043 {
-            found: "`){",
+        S006::Quotes {
             words: NoteId::Backticks,
-            or: NoteId::OrBetweenTripleQuotes,
         },
         at(backtick, "`){", 0),
         "`){",

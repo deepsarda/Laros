@@ -15,22 +15,46 @@ S002.name-with-a-dollar: A name in Laros doesn't start with a `$`
     - Take it out and write just `«name»`.
 S004: This comment never ends, so the rest of the file is part of it
     - Add `-->` where the comment ends. If there's another comment inside it, each of the two needs its own `-->`.
-S006: Text goes in double quotes in Laros, not in «words»
+S006.quotes: Text goes in double quotes in Laros, not in «words»
     - Write a `"` at both ends instead. You can use `@{ }` inside.
-S007: This string never ends, because its second `"` is missing
+S006.behind-a-dot: Text goes in double quotes in Laros, not in backticks
+    - Write it as a call, for example: `styled.button("color: red")`.
+S007.missing-quote: This string never ends, because its second `"` is missing
     - If the text ends on this line, add a `"` after it.
+      laros fix writes `"` at the line's end, where nothing but the text follows
     - To write text over several lines, put `"""` on a line above it and on a line below it.
     - To put a line break into a short text, write `\n`, for example: `"first\nsecond"`.
+S007.ends-in-a-backslash: This string never ends, because `\"` writes a `"` into the text
+    - To end the text with a `\`, write two, for example: `"C:\\temp\\"`.
+      laros fix writes the second `\` in front of the last `"`
+    - To write a `"` into the text, the string still needs its own `"` at the end, for example: `"She said \"hi\""`.
 S008: There's no character with the number in `«found»`
     - Write 1 to 6 digits between the braces, from 0 to 9 and from a to f, for example: `\u{1F600}`. The highest one is `10FFFF`.
-S009.no-such-escape: «found» isn't an escape
-    - Write \«found» for a backslash and «letter». The escapes are \\, \", \@, \{, \}, \n, \r, \t, \0 and \u{…}.
-S009.dollar: A `$` doesn't need a `\` in front
+S009.no-such-escape: `«found»` doesn't mean anything in a text
+    - To write a real backslash, double it: `\\«letter»`.
+      laros fix writes the second `\`
+    - To write just the `«letter»`, leave the `\` out.
+    - To write a special character, use `\n` for a line break, `\t` for a tab, `\"` for a quote, `\@{` for the text `@{`, or `\u{1F600}` for any other.
+S009.line-end: A `\` at the end of a line doesn't join it with the next one
+    - To write text over several lines, put `"""` on a line above it and on a line below it.
+    - To write a long text as one line, put it all on this line. It can be as long as you like.
+    - To write a real backslash, double it, and end the text on this line: `\\"`.
+S009.line-end-in-several-lines: A `\` at the end of a line doesn't join it with the next one
+    - To write both lines as one, put them on one line here, too.
+    - To write a real backslash, double it: `\\`.
+      laros fix writes the second `\`
+S009.other-quote: `«found»` doesn't mean anything in a text
+    - Write just the `«letter»`. Only a `"` needs a `\` in front.
+S009.dollar-sign: A `$` doesn't need a `\` in front
     - Write just the `$`.
+      laros fix takes the `\` out
     - For a `\` in front of the `$`, as in a pattern, write `\\$`.
-S009.dollar-and-brace: To write the text `${`, the `\` goes in front of the braces, not in front of the `$`
+S009.dollar-sign-and-brace: To write the text `${`, the `\` goes in front of the braces, not in front of the `$`
     - Write `$\{` and `\}`, for example: `"$\{name\}"`.
+      laros fix takes the `\` out, and writes one in front of each brace
     - For a pattern that looks for the text `${`, write `\\$\\{` and `\\}`, for example: `regex("\\$\\{name\\}")`.
+S009.number-without-braces: The number after `\u` goes in braces
+    - Put them around it: `\u{«digits»}`.
 S010: `«found»` isn't a number, because letters follow the last digit
     - To write a number, leave the letters out.
     - To multiply two things, put a `*` between them: `«digits» * «rest»`.
@@ -156,8 +180,12 @@ S028: The `style` goes at the very end, below everything else
     - Move it there, just above the last `}`. If there's one already, put these rules into it.
 S029: There's already a `head` above, and a page can only have one
     - Move these lines into the first one.
-S030: The two `"""` each need a line without any text
+S030.several-lines: The two `"""` each need a line without any text
     - Start the text on the line below the first `"""`, and put the last one on a line of its own.
+S030.one-line: The two `"""` each need a line without any text
+    - For a text on one line, use a single `"` at both ends, for example: `"Hello"`.
+      laros fix writes a single `"` at both ends
+    - For a text over several lines, start it on the line below the first `"""`, and put the last one on a line of its own.
 S031.change: You can't change a variable while the page is being shown
     - To change it on a click or while someone types, write an arrow in front, for example: `on:click=@{() => open = true}`.
     - To work something out, do it above the tags, and show only the result here, for example: `@{total}`.
@@ -181,12 +209,6 @@ S038.space: This looks like a normal space, but it's a different character, `«c
     - Write a normal space instead. The other one often comes along when you paste code from a website or a document.
 S038.line-break: This line ends with a character that Laros doesn't take for a line break, `«code»`
     - Write an ordinary line break instead. In most editors you can change all line endings of the file at once, to LF.
-S043: strings use double quotes, and «found» uses «words»
-    - Write it between double quotes, closed where the string ends«or».
-S044: strings use double quotes, and «found» uses «words»
-    - Write it between double quotes, and check its escapes: there, only \\, \", \@, \{, \}, \n, \r, \t, \0 and \u{…} are escapes.
-S045: strings use double quotes, and «found» uses «words»
-    - Write it between double quotes, and the code in it as Laros code, in @{…}.
 S046: The code after this `@{` has to end on the same line
     - If it's too long for that, work it out in a variable first, and use only the name here, for example: `@{total}`.
 S048: Laros doesn't have a unit called `«unit»`
@@ -212,8 +234,6 @@ S061.no-name: `</>` doesn't close anything
     - Take it out.
 S062: You don't need `@{ }` here, because this is code already
     - Write only what's inside it.
-S063: text precedes the closing """ on its line, and a """ closing delimiter starts its line
-    - Put the closing """ on its own line.
 S064: Some lines of this text start with tabs, and others with spaces
     - Use the same for all of them. Laros takes away what they have in common, and it can't tell how many spaces a tab stands for.
 S065.value: There should be a «what» after this `«sign»`
@@ -575,8 +595,6 @@ S185: CSS doesn't look up a `var(…)` inside `url(…)`, so the picture would n
     - Put the whole `url("…")` in the variable, for example: `--hero: url("/hero.png")`. Then write only `var(--hero)` here.
 S186: Text over several lines goes between two `"""` in Laros, not between backticks
     - Put the first `"""` at the end of the line above the text, and the last one on a line of its own below it. Inside, a value goes in `@{ }`.
-S187: strings use double quotes, and «found» uses backticks
-    - Write a call, «right»: only a single name tags a string.
 S188: `«found»` isn't written as a parameter
     - Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.
 S189: Laros doesn't know the word `«found»`

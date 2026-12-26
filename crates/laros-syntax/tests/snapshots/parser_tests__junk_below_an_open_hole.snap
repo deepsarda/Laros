@@ -48,7 +48,6 @@ SOURCE_FILE@0..26
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
 S046@5..7 "@{"
-    sign: @{
 S065.value@14..14 ""
     sign: *
     what: MissingValue

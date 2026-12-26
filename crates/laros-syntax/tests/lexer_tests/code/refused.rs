@@ -4,13 +4,12 @@
 
 use laros_diagnostics::words::Place::{Before, Behind, Between};
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S006, S013, S037, S038, S043, S045},
+    NoteId,
+    messages::{S006, S013, S037, S038},
 };
 use laros_syntax::{Mode, SyntaxKind};
 
-use crate::value_signs::dollar_sign;
-use crate::{LexDiag, at, ldiag, lex_all_in_mode, lex_diags, of_word, tok, triv};
+use crate::{at, ldiag, lex_all_in_mode, lex_diags, of_word, tok, triv};
 
 #[test]
 fn javascript_operators_quotes_and_stray_characters_are_each_one_error() {
@@ -75,20 +74,16 @@ fn javascript_operators_quotes_and_stray_characters_are_each_one_error() {
         sign("^", Between),
         sign("~", Before),
         ldiag(
-            S006 {
-                found: "'hi'",
+            S006::Quotes {
                 words: NoteId::SingleQuotes,
-                right: "\"hi\"",
             },
             at(input, "'hi'", 0),
             "'hi'",
         )
         .safe("\"hi\""),
         ldiag(
-            S006 {
-                found: "`yo`",
+            S006::Quotes {
                 words: NoteId::Backticks,
-                right: "\"yo\"",
             },
             at(input, "`yo`", 0),
             "`yo`",
@@ -113,93 +108,4 @@ fn javascript_operators_quotes_and_stray_characters_are_each_one_error() {
     let mark = S038::Invisible { code: "U+FEFF" };
     expected.push(ldiag(mark, last_bom..input.len(), "\u{feff}").safe(""));
     assert_eq!(lex_diags(input, &errors), expected);
-}
-
-/// `laros fix` turns every closed single-quoted or backtick string into the double-quoted
-/// string with the same text (Lexical structure → Literals → Strings, rule 1): JavaScript's escapes are rewritten,
-/// a `"` gets its backslash, and a backtick's `${` becomes the sign of Laros's own values.
-pub(super) fn converted(input: &str, quotes: impl Into<Arg>, laros: &str) -> LexDiag {
-    ldiag(
-        S006 {
-            found: input,
-            words: quotes,
-            right: laros,
-        },
-        0..input.len(),
-        input,
-    )
-    .safe(laros)
-}
-
-macro_rules! closed_js_string {
-    ($($name:ident: $input:literal, $quotes:expr => $laros:literal;)*) => {$(
-        #[test]
-        fn $name() {
-            let input: &str = $input;
-            let (items, errors) = lex_all_in_mode(Mode::Code, input);
-            assert_eq!(items, vec![tok(SyntaxKind::BAD_STRING, input, false)]);
-            assert_eq!(lex_diags(input, &errors), [converted(input, $quotes, $laros)]);
-        }
-    )*};
-}
-
-closed_js_string! {
-    a_double_quote_inside_single_quotes_gets_a_backslash:
-        "'say \"hi\"'", NoteId::SingleQuotes => "\"say \\\"hi\\\"\"";
-    an_escaped_apostrophe_becomes_a_plain_one:
-        "'it\\'s'", NoteId::SingleQuotes => "\"it's\"";
-    an_escaped_double_quote_stays_escaped:
-        "'a\\\"b'", NoteId::SingleQuotes => "\"a\\\"b\"";
-    a_backtick_interpolation_stays_a_value:
-        "`a ${b} c`", NoteId::Backticks => "\"a @{b} c\"";
-}
-
-/// "In single quotes it can be the value or text. So the fix … changes only the quotes, … and the `${` has
-/// rule 2's error, as between double quotes" (Lexical structure → Literals → Strings).
-#[test]
-fn a_dollar_and_a_brace_in_single_quotes_are_an_error_beside_the_one_of_the_quotes() {
-    let input = "'${x}'";
-    let (items, errors) = lex_all_in_mode(Mode::Code, input);
-    assert_eq!(items, vec![tok(SyntaxKind::BAD_STRING, input, false)]);
-    let quotes = converted(input, NoteId::SingleQuotes, "\"${x}\"");
-    let expected = [quotes, dollar_sign(1)];
-    assert_eq!(lex_diags(input, &errors), expected);
-}
-
-#[test]
-fn an_unclosed_single_quoted_string_gets_advice_and_no_rewrite() {
-    let input = "'open";
-    let (items, errors) = lex_all_in_mode(Mode::Code, input);
-    assert_eq!(items, vec![tok(SyntaxKind::BAD_STRING, input, false)]);
-    assert_eq!(
-        lex_diags(input, &errors),
-        [ldiag(
-            S043 {
-                found: "'open",
-                words: NoteId::SingleQuotes,
-                or: ""
-            },
-            0..5,
-            "'open"
-        )]
-    );
-}
-
-#[test]
-fn a_backtick_string_nested_in_a_backtick_interpolation_is_one_error_with_no_rewrite() {
-    // The inner string is JavaScript too, so no one double-quoted string says the same thing.
-    let input = "`a ${`b`} c`";
-    let (items, errors) = lex_all_in_mode(Mode::Code, input);
-    assert_eq!(items, vec![tok(SyntaxKind::BAD_STRING, input, false)]);
-    assert_eq!(
-        lex_diags(input, &errors),
-        [ldiag(
-            S045 {
-                found: "`a ${`b`} c`",
-                words: NoteId::Backticks
-            },
-            0..input.len(),
-            input
-        )]
-    );
 }

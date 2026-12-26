@@ -46,7 +46,7 @@ page Home() {
 From: JS.
 --- wrong
 string title = 'Home'
-!! S006  words: single quotes
+!! S006.quotes  words: single quotes
 --- after the quick fix
 string title = "Home"
 
@@ -55,7 +55,7 @@ From: JS.
 --- wrong
 function string hello(string name) {
   return `Hello, ${name}!`
-!! S006  words: backticks
+!! S006.quotes  words: backticks
 }
 --- after the quick fix
 function string hello(string name) {

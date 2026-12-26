@@ -32,7 +32,5 @@ SOURCE_FILE@0..25
         R_PAREN@23..24 ")"
   NEWLINE@24..25 "\n"
 === DIAGNOSTICS ===
-S043@11..20 "'s fine }"
-    found: 's fine }
+S006.quotes@11..20 "'s fine }"
     words: SingleQuotes
-    or:

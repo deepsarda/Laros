@@ -73,13 +73,12 @@ const AROUND_ANOTHER: [&str; 13] = [
 ];
 
 /// Values that have a brace in them, or a sign that stands before a block in another language.
-const WITH_A_BRACE: [&str; 20] = [
+const WITH_A_BRACE: [&str; 19] = [
     "\"{\"",
     "\"{b}\"",
     "\"@{b}\"",
     "\"a: @{b} {\"",
     "\"@{f({ \"a\": 1 })}\"",
-    "\"\"\"a {b}\"\"\"",
     "\"\"\"\n{b}\n\"\"\"",
     "\"\"\"\n@{b}\n\"\"\"",
     "\"\"\"\n  a: 1; }\n  {\n\"\"\"",

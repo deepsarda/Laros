@@ -37,4 +37,3 @@ SOURCE_FILE@0..18
                   R_PAREN@17..18 ")"
 === DIAGNOSTICS ===
 S046@5..7 "@{"
-    sign: @{

@@ -86,7 +86,7 @@ function number half(number a) {
 From: all.
 --- wrong
 string title = "Home
-!! S007
+!! S007.missing-quote
 string path = "/home"
 --- after the quick fix
 string title = "Home"

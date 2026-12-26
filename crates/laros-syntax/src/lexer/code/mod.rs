@@ -3,8 +3,6 @@
 mod backticks;
 mod joined_names;
 mod js_string;
-mod python_code;
-mod python_string;
 pub(crate) mod refused;
 mod scan;
 mod tagging_value;
@@ -15,7 +13,7 @@ use logos::Logos;
 use crate::SyntaxKind;
 use crate::lexer::Src;
 
-pub(crate) use js_string::{closes_refused_string, from_its_quote, string_of};
+pub(crate) use js_string::closes_refused_string;
 pub(crate) use scan::lex_code;
 pub(crate) use tagging_value::type_args_start;
 

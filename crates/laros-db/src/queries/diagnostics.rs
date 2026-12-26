@@ -28,7 +28,7 @@ use super::syntax::{file_kind, validate};
 
 /// Collects every front-end diagnostic of `file`, unplaced, in stage order: how its bytes read
 /// (`S001`), `file_kind`, `validate` (lexer, parser and structural checks),
-/// `file_scope_errors`, `misplaced_items`, then each declaration's `body` (`S030`),
+/// `file_scope_errors`, `misplaced_items`, then each declaration's `body` (`S094`),
 /// `body_resolution` and `signature_resolution`.
 ///
 /// Each stage's anchors name their nodes by id, so this list backdates across edits that move

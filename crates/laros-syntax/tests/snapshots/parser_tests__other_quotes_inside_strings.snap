@@ -1,0 +1,35 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (89 bytes, trailing-lf) ===
+x = "“c d”, ‘e’, it's `f`"
+y = """
+  Write `npm start`, or “npm test”.
+  """
+=== OUTPUT ===
+SOURCE_FILE@0..89
+  ASSIGN_STMT@0..34
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    STRING_EXPR@4..34
+      STRING_OPEN@4..5 "\""
+      STRING_TEXT@5..33 "“c d”, ‘e’, it's `f`"
+      STRING_CLOSE@33..34 "\""
+  NEWLINE@34..35 "\n"
+  ASSIGN_STMT@35..88
+    PATH_EXPR@35..36
+      NAME@35..36 "y"
+    WHITESPACE@36..37 " "
+    EQ@37..38 "="
+    WHITESPACE@38..39 " "
+    STRING_EXPR@39..88
+      MULTILINE_STRING_OPEN@39..42 "\"\"\""
+      STRING_TEXT@42..85 "\n  Write `npm start`, or “npm test”.\n  "
+      MULTILINE_STRING_CLOSE@85..88 "\"\"\""
+  NEWLINE@88..89 "\n"
+=== DIAGNOSTICS ===
+(none)

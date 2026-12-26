@@ -40,7 +40,7 @@ use std::sync::{Mutex, PoisonError};
 use laros_base::FilePath;
 use laros_diagnostics::{
     Anchor, Arg, Change, Code, Diagnostic, LineMap, Message, MessageLine, NoSource, NoteId, Place,
-    one_per_line, words,
+    messages::S007, one_per_line, words,
 };
 use laros_syntax::{
     Parse, SyntaxKind, SyntaxNode, parse_body_snippet, parse_config_snippet, parse_content_snippet,
@@ -219,6 +219,20 @@ pub(crate) fn mended_comment(start: usize, comment: &str, right: &str) -> Diag {
     } else {
         error.safe_over(whole, right)
     }
+}
+
+/// The error of the string that the `nth` `"` of `input` starts, and that its line never closes. The quick fix
+/// writes the missing `"` at the line's end, unless the line ends as code does.
+pub(crate) fn string_left_open(input: &str, nth: usize) -> Diag {
+    let quote = at(input, "\"", nth);
+    let line = input[quote.end..].lines().next().unwrap_or_default();
+    let before_a_comment = line.split("<!--").next().unwrap_or_default();
+    let end = quote.end + before_a_comment.trim_end().len();
+    let error = diag(S007::MissingQuote {}, quote.clone(), "\"");
+    if end == quote.end || input[..end].ends_with([')', ']', '}', '{', ',', ';']) {
+        return error;
+    }
+    error.not_safe_over(end..end, "\"")
 }
 
 impl Diag {

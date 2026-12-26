@@ -3,12 +3,12 @@
 //! hole swallows neither the start tag nor what follows it, and an element that's never closed is an
 //! error beside it.
 
-use laros_diagnostics::messages::{S007, S021, S082};
+use laros_diagnostics::messages::{S021, S082};
 
 use crate::around::{assert_none, differs};
 use crate::correct_holes::left_open::never_closed;
 use crate::recovery::assert_the_first_is_shown;
-use crate::{Entry, assert_errors, at, behind, check, diag};
+use crate::{Entry, assert_errors, at, behind, check, diag, string_left_open};
 
 #[test]
 fn the_closing_tag_on_its_line_closes_the_element() {
@@ -133,6 +133,6 @@ fn what_follows_a_value_whose_hole_is_left_open_reads_as_with_the_hole_closed() 
 #[test]
 fn a_quote_behind_a_hole_left_open_in_text_opens_a_string() {
     let input = "<p>@{b\">Hi</p>\n<i>below</i>\n";
-    let not_closed = diag(S007 {}, at(input, "\"", 0), "\"");
+    let not_closed = string_left_open(input, 0);
     assert_eq!(check(Entry::Content, input).diags, [not_closed]);
 }

@@ -102,4 +102,4 @@ SOURCE_FILE@0..89
       R_BRACE@87..88 "}"
   NEWLINE@88..89 "\n"
 === DIAGNOSTICS ===
-S007@33..34 "\""
+S007.missing-quote@33..34 "\""

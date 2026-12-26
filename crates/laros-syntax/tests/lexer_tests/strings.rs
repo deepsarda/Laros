@@ -1,8 +1,5 @@
 use laros_base::TextSize;
-use laros_diagnostics::{
-    NoteId,
-    messages::{S008, S009},
-};
+use laros_diagnostics::messages::{S008, S009};
 use laros_syntax::{Mode, SyntaxKind, lex};
 use laros_test_support::assert_lossless_round_trip;
 
@@ -114,54 +111,32 @@ fn string_single_and_multi_escapes_interpolations_and_errors() {
     assert_eq!(
         lex_diags(bad, &bad_errs),
         [
+            ldiag(S008 { found: "\\u{}" }, 0..4, "\\u{}"),
             ldiag(
                 S008 {
-                    found: "\\u{}",
-                    why: NoteId::EscapeWithNoDigit
-                },
-                0..4,
-                "\\u{}"
-            ),
-            ldiag(
-                S008 {
-                    found: "\\u{1234567}",
-                    why: NoteId::EscapeTooLong
+                    found: "\\u{1234567}"
                 },
                 4..15,
                 "\\u{1234567}"
             ),
             ldiag(
                 S008 {
-                    found: "\\u{110000}",
-                    why: NoteId::PastHighestCodePoint
+                    found: "\\u{110000}"
                 },
                 15..25,
                 "\\u{110000}"
             ),
-            ldiag(
-                S008 {
-                    found: "\\u{D800}",
-                    why: NoteId::Surrogate
-                },
-                25..33,
-                "\\u{D800}"
-            ),
+            ldiag(S008 { found: "\\u{D800}" }, 25..33, "\\u{D800}"),
             ldiag(
                 S009::NoSuchEscape {
                     found: "\\q",
-                    letter: NoteId::AChar.with(["q"])
+                    letter: "q"
                 },
                 33..35,
                 "\\q"
-            ),
-            ldiag(
-                S008 {
-                    found: "\\u{1F",
-                    why: NoteId::EscapeNotClosed
-                },
-                35..40,
-                "\\u{1F"
-            ),
+            )
+            .not_safe("\\\\q"),
+            ldiag(S008 { found: "\\u{1F" }, 35..40, "\\u{1F"),
         ]
     );
     assert_eq!(&bad[off..], "\n"); // newline left for parser (which emits S007 at opening quote)!
@@ -303,15 +278,46 @@ fn string_single_crlf_and_trailing_lone_backslash_at_eof() {
     );
     assert_eq!(
         lex_diags(lone_bs, &bs_errs),
-        [ldiag(
-            S009::NoSuchEscape {
-                found: "\\",
-                letter: NoteId::Nothing
-            },
-            3..4,
-            "\\"
-        )]
+        [ldiag(S009::LineEnd {}, 3..4, "\\")]
     );
+}
+
+/// "After a `\\` at its line's end, the string goes on below up to its `\"`" (Compiler → 10. The front end →
+/// The lexers → Errors the lexer finds). It does where the next line has a `"`, or ends in such a `\\` too.
+#[test]
+fn a_backslash_at_a_lines_end_goes_on_below_where_the_text_does() {
+    let text = |text| tok(SyntaxKind::STRING_TEXT, text, false);
+    let escape = |text| tok(SyntaxKind::STRING_ESCAPE, text, false);
+    let close = || tok(SyntaxKind::STRING_CLOSE, "\"", false);
+    for (input, tokens) in [
+        (
+            "a \\\nb\"",
+            vec![text("a "), escape("\\\n"), text("b"), close()],
+        ),
+        (
+            "a \\\r\nb\"",
+            vec![text("a "), escape("\\\r\n"), text("b"), close()],
+        ),
+        (
+            "a\\\nb\\\nc\"",
+            vec![
+                text("a"),
+                escape("\\\n"),
+                text("b"),
+                escape("\\\n"),
+                text("c"),
+                close(),
+            ],
+        ),
+    ] {
+        let (items, errors) = lex_all_in_mode(Mode::StringSingle, input);
+        assert_eq!(items, tokens, "{input:?}");
+        let ends = input.match_indices("\\").map(|(at, _)| at);
+        let expected: Vec<_> = ends
+            .map(|at| ldiag(S009::LineEnd {}, at..at + 1, "\\"))
+            .collect();
+        assert_eq!(lex_diags(input, &errors), expected, "{input:?}");
+    }
 }
 
 /// Escapes for signs, and signs that need none, in strings of both kinds. The braces behind an escaped `@`,

@@ -7626,7 +7626,7 @@ line_char     = /* any character but `\` and a line break, and no `"` that start
 tagged_string = identifier ( string_lit | multiline_lit ) /* one token: nothing stands between the name and the quote */ .
 ```
 
-1. Strings use **double quotes only**. Single quotes and backticks are compile errors, and `laros fix` converts them. In JavaScript, a string in backticks may go on over several lines. When a backtick closes it within 500 lines, the whole of it is **one** error, whose advice is a `"""` string. `laros fix` leaves that one alone: a `"""` string leaves out the indentation that its lines share, so the text would change. A backtick that nothing closes ends at its line, and so does one after which the next backtick opens a string of its own.
+1. Strings use **double quotes only**. Single quotes and backticks are compile errors, and `laros fix` writes the double ones where the text stays the same. In JavaScript, a string in backticks may go on over several lines. When a backtick closes it within 500 lines, the whole of it is **one** error, whose advice is a `"""` string. `laros fix` leaves that one alone: a `"""` string leaves out the indentation that its lines share, so the text would change. A backtick that nothing closes ends at its line, and so does one after which the next backtick opens a string of its own.
 2. **There's one way to insert a value into a text**, in a string, in page text and between the quotes of an attribute: `@{expr}` inserts the value of `expr`. To write the sign itself, put a `\` in front of it: `\@{name}` is the text `@{name}` (**Markup**, under **Back to code with @**, rule 8). In a string a `{` with no `@` in front is text, as in `"https://tile.example.com/{z}/{x}/{y}.png"`, and `@@{user}` is an `@` and then the value. **A value in braces of its own, like `@{{ name }}` or `@{{ price * 2 }}`, is an error**, since in code only a map has braces around it, and none can stand in a text. The quick fix takes the inner pair out. **JavaScript's `${` is an error in all three places**, at the `${`, and the rest is read as if an `@{` stood there. Any other `$` is text, so `"$5"` and `"$@{price}"` need nothing, and the text `${name}` is written `$\{name\}`.
 
    In a string, the value must be a **text value** (**Types**, under **Using one type where another is expected**). Anything else needs an explicit conversion, like `format.date(d)`. A `boolean` too: write `if (done) "yes" else "no"`, so the words `true` and `false` never reach a page by accident. **A value labeled `Pii` labels the whole string**: `"Hi @{user.email}"` is a `Pii<string>`. See **Types**, under **Labels**.
@@ -7645,28 +7645,47 @@ tagged_string = identifier ( string_lit | multiline_lit ) /* one token: nothing 
 | `\u{1F600}` | The Unicode code point in hex |
 
 ```
-error: this string isn't closed before the end of its line.
-       Close it with `"`, or use `\n` or a `"""` string for text that spans lines.
+error: This string never ends, because its second `"` is missing.
+       - If the text ends on this line, add a `"` after it.
+       - To write text over several lines, put `"""` on a line above it and on a line below it.
+       - To put a line break into a short text, write `\n`, for example: `"first\nsecond"`.
 
-error: this `@{` isn't closed on its line.
-       Put the expression on one line, or compute it into a constant first.
+error: This string never ends, because `\"` writes a `"` into the text.
+       - To end the text with a `\`, write two, for example: `"C:\\temp\\"`.
+       - To write a `"` into the text, the string still needs its own `"` at the end, for example: `"She said \"hi\""`.
+
+error: The code after this `@{` has to end on the same line.
+       If it's too long for that, work it out in a variable first, and use only the name here, for example: `@{total}`.
 
 error: This `@{` is never closed.
        - To insert a value, add the missing `}` after the value, for example: `@{name}`.
        - To write the text `@{` itself, put a `\` in front: `\@{`.
 ```
 
-The second is for a hole whose code goes on below its line: it ends after an operator, a `,` or an open bracket, or its `}` stands further down. The third is for one whose code is complete on its line, with only the `}` missing, and for one that the string's own `"` cuts off, as in `"hi @{a + "`. Rule 1's error, rule 4's, and the error for an escape the table doesn't list:
+The second is for a string whose last `"` on the line has a `\` in front. The third is for a hole whose code goes on below its line: it ends after an operator, a `,` or an open bracket, or its `}` stands further down. The fourth is for one whose code is complete on its line, with only the `}` missing, and for one that the string's own `"` cuts off, as in `"hi @{a + "`. Rule 1's error, rule 4's, and the error for an escape the table doesn't list:
 
 ```
-error: strings use double quotes, and 'Saved' uses single ones.
-       Write "Saved". laros fix writes it.
+error: Text goes in double quotes in Laros, not in single quotes.
+       Write a `"` at both ends instead. You can use `@{ }` inside.
 
-error: \u{D800} is a surrogate, which isn't a character on its own.
-       Write a character's code point, from 1 to 6 hex digits, at most 10FFFF and outside D800 to DFFF.
+error: There's no character with the number in `\u{110000}`.
+       Write 1 to 6 digits between the braces, from 0 to 9 and from a to f, for example: `\u{1F600}`. The highest one is `10FFFF`.
 
-error: \q isn't an escape.
-       Write \\q for a backslash and a q. The escapes are \\, \", \@, \{, \}, \n, \r, \t, \0 and \u{…}.
+error: `\q` doesn't mean anything in a text.
+       - To write a real backslash, double it: `\\q`.
+       - To write just the `q`, leave the `\` out.
+       - To write a special character, use `\n` for a line break, `\t` for a tab, `\"` for a quote, `\@{` for the text `@{`, or `\u{1F600}` for any other.
+
+error: `\'` doesn't mean anything in a text.
+       Write just the `'`. Only a `"` needs a `\` in front.
+
+error: The number after `\u` goes in braces.
+       Put them around it: `\u{00E9}`.
+
+error: A `\` at the end of a line doesn't join it with the next one.
+       - To write text over several lines, put `"""` on a line above it and on a line below it.
+       - To write a long text as one line, put it all on this line. It can be as long as you like.
+       - To write a real backslash, double it, and end the text on this line: `\\"`.
 
 error: A `$` doesn't need a `\` in front.
        - Write just the `$`.
@@ -7696,14 +7715,14 @@ error: `price * 2` only needs one pair of braces.
        To show braces around the value, put a `\` in front of each: `\{@{price * 2}\}`.
 ```
 
-Rule 1's names backticks too (`` `Saved` ``), and there a `${name}` can only be the value: the fix for `` `Hello ${name}` `` writes `"Hello @{name}"`. In single quotes it can be the value or text. So the fix for `'Hello ${name}'` changes only the quotes, to `"Hello ${name}"`, and the `${` has rule 2's error, as between double quotes. An `@{name}` is the value in whatever quotes: the fix for `'Hello @{name}'` writes `"Hello @{name}"`. A string in backticks over several lines has an error of its own:
+The last one stands at the end of a line in a `"""` string too, where it says to put both lines on one, or to double the `\`. Rule 1's names backticks too (`` `Saved` ``), and there a `${name}` can only be the value: the fix for `` `Hello ${name}` `` writes `"Hello @{name}"`. In single quotes it can be the value or text. So the fix for `'Hello ${name}'` changes only the quotes, to `"Hello ${name}"`, and the `${` has rule 2's error, as between double quotes. An `@{name}` is the value in whatever quotes: the fix for `'Hello @{name}'` writes `"Hello @{name}"`. The quick fix takes over the escapes that Laros has too, JavaScript's `\x41`, and the values whose code is only names, numbers, calls, `+`, `-` and `*`. A text with anything else has the error without a quick fix. A string in backticks over several lines has an error of its own:
 
 ```
-error: a string over several lines stands between `"""`, and this one between backticks.
-       Write `"""` for each backtick: the first ends its line, and the last stands on a line of its own. The indentation that all the lines share isn't part of the text.
+error: Text over several lines goes between two `"""` in Laros, not between backticks.
+       Put the first `"""` at the end of the line above the text, and the last one on a line of its own below it. Inside, a value goes in `@{ }`.
 ```
 
-Rule 4's gives its reason for each kind of mistake: no digit, more than six, a value past `10FFFF`, or a surrogate.
+Rule 4's error is the same for each kind of mistake: no digit, more than six, a value past `10FFFF`, or a surrogate.
 
 ##### Multi-line strings
 
@@ -7730,12 +7749,14 @@ Interpolation and escapes work the same way as in ordinary strings.
 Rule 1's error, and rule 4's:
 
 ```
-error: text follows the opening """ on its line, and a """ string starts on the next line.
-       Move the text to the line below the """.
+error: The two `"""` each need a line without any text.
+       Start the text on the line below the first `"""`, and put the last one on a line of its own.
 
-error: line 3 of this string is indented with a tab, and line 2 with spaces, so they share no indentation.
-       Indent every line of the string the same way: all tabs, or all spaces.
+error: Some lines of this text start with tabs, and others with spaces.
+       Use the same for all of them. Laros takes away what they have in common, and it can't tell how many spaces a tab stands for.
 ```
+
+With both `"""` on one line, as in `"""Hello"""`, rule 1's says first to use a single `"` at both ends, and `laros fix` writes that.
 
 Here the closing line sits two spaces left of the text, so two spaces stay:
 
@@ -7772,7 +7793,7 @@ error: `input` is a string, and a PlainDate is expected. Only a string literal i
 
 A name written directly before a string literal, with no space, **tags** it: `sql"select * from posts where id = @{id}"`. The name and the string are one token, `tagged_string`, so a name at the end of one line and a string on the next are two.
 
-1. The name is a function from an npm package whose first parameter is a `TemplateStringsArray`. Any other name there is a compile error. **Only a single name tags a string.** Behind a member, a call, an index or type arguments the string is an argument: `styled.button("…")`, `css<Props>("…")`. JavaScript's string in backticks there is one error whose advice is that call, and `laros fix` leaves it alone.
+1. The name is a function from an npm package whose first parameter is a `TemplateStringsArray`. Any other name there is a compile error. **Only a single name tags a string.** Behind a member, a call, an index or type arguments the string is an argument: `styled.button("…")`, `css<Props>("…")`. JavaScript's string in backticks there is one error whose advice is that call, and `laros fix` writes it where the text stays the same.
 2. **Each `@{}` value is handed to the function apart from the text**, never joined into it. That's what makes the line above a query with a parameter and not text with an id pasted in.
 3. **The string may be a `"""` string**, for text of several lines, like a query: `sql"""`, the lines, then the closing `"""`. Each `@{}` is still handed over apart from the text.
 4. A tagged string is a call into a package, so it follows every rule of one. See **Expressions**, under **Calls**, and API reference → **7.3 npm packages and JavaScript**.
@@ -11780,14 +11801,14 @@ error: :root can't go in a component's style block: the block is scoped to Badge
        Put rules for the whole page in app.css, or in the root layout's style block.
 ```
 
-7. **A `url(` left open ends at its line.** An unquoted `url(` with no `)` before the end of its line ends there, with one error, so the block's closing `}` is never swallowed and the rest of the block still reads. It's the one place a `style` block reads differently from CSS, which would read a broken `url(` on to the next `)` anywhere after it. Inside a `url(` that is closed, a space, a quote or a `(` is invalid CSS (rule 5): an address with one goes in quotes. **The whole address is that one error**, up to the `)` that closes the `url(` on its line, though CSS ends it at the first `)`: nothing in it is read as CSS. Where no `)` on the line closes the `url(`, it ends at the first one. A `var(…)` in it is an error of its own, because CSS reads none there: the property has to hold the whole `url("…")`.
+7. **A `url(` left open ends at its line.** An unquoted `url(` with no `)` before the end of its line ends there, in front of a `;` or a `}` at the line's end, with one error, so the block's closing `}` is never swallowed and the rest of the block still reads. It's the one place a `style` block reads differently from CSS, which would read a broken `url(` on to the next `)` anywhere after it. Inside a `url(` that is closed, a space, a quote or a `(` is invalid CSS (rule 5): an address with one goes in quotes. **The whole address is that one error**, up to the `)` that closes the `url(` on its line, though CSS ends it at the first `)`: nothing in it is read as CSS. Where no `)` on the line closes the `url(`, it ends at the first one. A `var(…)` in it is an error of its own, because CSS reads none there: the property has to hold the whole `url("…")`.
 
 ```
 component Hero() {
   <div class="hero"></div>
 
   style {
-    .hero { background: url(bg.png;          <!-- syntax error: the url( ends at this line's end -->
+    .hero { background: url(bg.png;          <!-- syntax error: the url( ends in front of the ; -->
     }                                         <!-- so the } on the next line still closes .hero -->
     .logo { background: url(a b.png) }        <!-- syntax error: a space in an address outside quotes -->
   }
@@ -28896,7 +28917,7 @@ Each gives the token the person most likely meant, so the parse goes on as if it
 | `'text'` and `` `text` `` | **Strings**, rule 1 | A string |
 | A line break before a string's `"` or a hole's `}` | **Strings**, rule 5 | A string or a hole that ends at the line's end |
 | `\u{}` with no digit or more than six, a value past `10FFFF`, or a surrogate (`\u{D800}` to `\u{DFFF}`) | **Strings**, rule 4 | An escape whose value is U+FFFD, the replacement character |
-| An escape the table doesn't list, like `\q` or `\x41` | **Strings**, the escape table | An escape whose value is the character after the backslash |
+| An escape the table doesn't list, like `\q` or `\x41`, and a `\` at the end of a line | **Strings**, the escape table | An escape whose value is the character after the backslash. After a `\` at its line's end, the string goes on below up to its `"` |
 | `${`, in a string, in page text or in a quoted attribute value | Language specification → **Lexical structure**, under **Strings**, rule 2 | An `@{`, so what follows is read as the hole it was most likely meant to be. Where its `}` is missing too, this error is the one to see |
 | `007`, `3x`, `5min`, `10KB`, `0XFF`, `0b12` | **Numbers**, rules 4 and 5 | One number, whose value is `Unknown` |
 | `1__000` and `1_` (an `_` not between two digits) | **Numbers**, rule 1 | One number, whose value is read with the `_` left out |
@@ -28946,7 +28967,7 @@ Two errors, one per mistake. The condition is an ordinary comparison, so type ch
 | **A quote after the `(` and its spaces makes it a function holding a CSS string** | `url( "a b.png" )` | A function and a string, which the string rule reads |
 | **A right one ends at the first `)` that isn't escaped**, and a backslash escapes the character after it | `url(a\)b.png)` | One token, holding `a)b.png` |
 | A `"`, a `'` or a `(` inside it, or a space followed by anything but `)`, is an error, as CSS says | `url(a b.png)` | One url token up to the `)` that closes the `url(` on its line, or up to the first `)` where none does, with one error |
-| **A line break ends it, with one error**, so the block's `}` is never swallowed: Language specification → **Styles**, under **Syntax**, rule 7, which states the rule and prints the message. It's the one place Laros reads differently from CSS | `background: url(bg.png;` then `}` on the next line | A url token up to the line's end, the error, and the `}` closes the style block |
+| **A line break ends it, with one error**, so the block's `}` is never swallowed: Language specification → **Styles**, under **Syntax**, rule 7, which states the rule and prints the message. It's the one place Laros reads differently from CSS | `background: url(bg.png;` then `}` on the next line | A url token up to the `;`, the error, and the `}` closes the style block |
 
 Lightning CSS reads the same text later and would report the broken url again. `style_css` keeps the ranges where the lexer already reported an error, and a CSS error inside one of them is dropped, so one mistake stays one message (**Diagnostics**, under **What stops a flood of follow-on errors**).
 
@@ -33971,7 +33992,7 @@ Every fact this section states about an outside tool is about the version named 
 
 `style_css(item)` gives the block's CSS with every `<!-- -->` comment taken out, a map from that text back to the file, and the ranges where the lexer already reported an error (**The front end**, under **Strings, and CSS**). `style_model(item)` reads that text with Lightning CSS, then keeps what the checks and the emitter need, as data of its own.
 
-**Lightning CSS parses with error recovery.** Lightning CSS's parser options let it skip an invalid rule or declaration and go on, returning each as a warning, instead of stopping at the first. The compiler turns each into one error of rule 5 (Language specification → **Styles**, under **Syntax**: "Invalid CSS is a compile error"), anchored at its range: an anchor `Text { file, range }` whose offsets `style_css`'s map turns back into the file's (**Diagnostics**, under **Anchors: where a diagnostic points**). **A `url(` the lexer ended at its line is closed before Lightning CSS reads it.** CSS's own reading of an unclosed `url(` runs on to the next `)` anywhere after it, so Lightning CSS, given the text as it is, would swallow the block's `}` and every rule after it, the one thing rule 7 is there to stop (Language specification → **Styles**, under **Syntax**, rule 7). So the text `style_model` hands Lightning CSS is `style_css`'s with one `)` added at the end of each such line, mapped to that line's end; `style_css`'s own text is left as written, for the formatter. **And an error whose range falls inside one the lexer already reported is dropped**, so a broken `url(` is one message, the lexer's. Which invalid CSS Lightning CSS reports as a warning, and which it keeps silently as an unknown token, is confirmed while building, against rule 5.
+**Lightning CSS parses with error recovery.** Lightning CSS's parser options let it skip an invalid rule or declaration and go on, returning each as a warning, instead of stopping at the first. The compiler turns each into one error of rule 5 (Language specification → **Styles**, under **Syntax**: "Invalid CSS is a compile error"), anchored at its range: an anchor `Text { file, range }` whose offsets `style_css`'s map turns back into the file's (**Diagnostics**, under **Anchors: where a diagnostic points**). **A `url(` the lexer ended at its line is closed before Lightning CSS reads it.** CSS's own reading of an unclosed `url(` runs on to the next `)` anywhere after it, so Lightning CSS, given the text as it is, would swallow the block's `}` and every rule after it, the one thing rule 7 is there to stop (Language specification → **Styles**, under **Syntax**, rule 7). So the text `style_model` hands Lightning CSS is `style_css`'s with one `)` added at the end of each such token, mapped to that place; `style_css`'s own text is left as written, for the formatter. **And an error whose range falls inside one the lexer already reported is dropped**, so a broken `url(` is one message, the lexer's. Which invalid CSS Lightning CSS reports as a warning, and which it keeps silently as an unknown token, is confirmed while building, against rule 5.
 
 *A failing case.* A `url(` left open, then a declaration with no value:
 
@@ -33981,8 +34002,8 @@ Every fact this section states about an outside tool is about the version named 
 .title { color: ; }
 ```
 
-1. **The lexer** reads `url(bg.png;` as one url token up to the line's end, with its error: "This `url(` is never closed", by rule 7. The `}` on the next line closes `.hero` (**The front end**, under **Strings, and CSS**, its last row).
-2. **Lightning CSS** reads the text with a `)` added after `bg.png;`, so `url(bg.png;)` is a whole url, the `}` closes `.hero`, and `.title` is read as its own rule. It reports `color: ;` as an invalid declaration, outside any lexer range, so that one is kept. Without the added `)`, it would read the url on through `.title`'s rule to the end of the block, and report nothing about `color: ;`.
+1. **The lexer** reads `url(bg.png` as one url token up to the `;`, with its error: "This `url(` is never closed", by rule 7. The `}` on the next line closes `.hero` (**The front end**, under **Strings, and CSS**, its last row).
+2. **Lightning CSS** reads the text with a `)` added after `bg.png`, so `url(bg.png)` is a whole url, the `}` closes `.hero`, and `.title` is read as its own rule. It reports `color: ;` as an invalid declaration, outside any lexer range, so that one is kept. Without the added `)`, it would read the url on through `.title`'s rule to the end of the block, and report nothing about `color: ;`.
 3. **Two errors, one per mistake**, each at its own place.
 
 **The block's own errors**, after Lightning CSS has read it:

@@ -110,7 +110,7 @@ fn a_slash_star_left_open_before_a_value_in_a_strings_hole_is_the_holes_one_erro
             let input = format!("{line}\n{below}\n");
             let checked = check(Entry::Body, &input);
             let hole = line.find("@{").expect("the hole");
-            let cut = diag(S046 { sign: "@{" }, hole..hole + 2, "@{");
+            let cut = diag(S046 {}, hole..hole + 2, "@{");
             let statements: Vec<String> = checked
                 .root()
                 .children()

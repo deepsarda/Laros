@@ -8,10 +8,10 @@ S002  character in code that means nothing there, like `$`, `#` or a `\`
 S003  comment as another language writes one: `//`, `/* */` or `#`
 S004  unclosed `<!--` comment running to end of file
 S005  stray `-->` comment terminator outside a comment  retired
-S006  closed string in single quotes or backticks whose text carries over to double quotes
-S007  unclosed single-line string literal or interpolation hole at line break
-S008  invalid Unicode escape sequence `\u{...}`
-S009  unknown string escape sequence
+S006  string in single quotes or in backticks
+S007  string with no closing `"` on its line
+S008  `\u{…}` with a number that no character has
+S009  `\` in a text in front of a character where it means nothing
 S010  letter or `_` directly after a number, making no unit
 S011  underscore `_` not between two digits in number literal
 S012  decimal number with no digit before its decimal point (`.5`)
@@ -32,7 +32,7 @@ S026  `@else` does not follow an `@if` block  retired
 S027  `head` block anywhere but first in a page or layout body
 S028  `style` block anywhere but last in a component, page or layout body, or a second one
 S029  multiple `head` blocks in a single page or layout body
-S030  invalid multi-line `"""` string formatting or mixed indentation
+S030  text on the line of one of the `"""` around it
 S031  `@{ }` block holds anything but constants and then its value
 S032  value declaration missing initializer
 S033  `head` block anywhere but directly in a page or layout body  retired
@@ -45,9 +45,9 @@ S039  space character other than a space or a tab in code  retired
 S040  carriage return not followed by a line feed in code  retired
 S041  JavaScript `/*` comment never closed  retired
 S042  JavaScript comment whose text holds `<!--` or `-->`  retired
-S043  string in single quotes or backticks never closed
-S044  string in single quotes or backticks whose escapes mean something else in Laros
-S045  string in backticks holding `${…}` code, or Python's `f'{…}'`
+S043  string in single quotes or backticks never closed  retired
+S044  string in single quotes or backticks whose escapes mean something else in Laros  retired
+S045  string in backticks holding `${…}` code, or Python's `f'{…}'`  retired
 S046  `@{` hole not closed on its line
 S047  quoted attribute value never closed  retired
 S048  duration written with a word for its unit (`5min`)
@@ -65,7 +65,7 @@ S059  JavaScript conditional `? :`  retired
 S060  unquoted CSS `url(…)` holding a space, a quote or a `(`
 S061  closing tag with no element of its name open, or with no name and nothing for it to close
 S062  `@{ }` in code, outside markup
-S063  text before a `"""` string's closing delimiter on its line
+S063  text before a `"""` string's closing delimiter on its line  retired
 S064  lines of a `"""` string indented one with tabs, another with spaces
 S065  value, type or name missing after a sign or a word, or between parentheses, braces or quotes
 S066  condition missing in an `if` or a `while` header  retired
@@ -172,7 +172,7 @@ S183  an address or an import's path without its quotes, like `https://example.c
 S184  `return` in an `after response` block, like `after response { return }`
 S185  a `var(…)` in an unquoted CSS `url(…)`, like `url(var(--hero))`
 S186  string in backticks over several lines
-S187  string in backticks behind a member or a call, like ``styled.button`color: red` ``
+S187  string in backticks behind a member or a call, like ``styled.button`color: red` ``  retired
 S188  `self` in a function's list of parameters, like `function string label(self)`
 S189  word of Laros spelled wrong, like `retrun price`
 S190  something outside the one block of `app.config.lr` or `tokens.lr`

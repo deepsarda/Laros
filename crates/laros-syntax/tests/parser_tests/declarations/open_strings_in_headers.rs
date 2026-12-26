@@ -4,14 +4,14 @@
 //! (Compiler → 10. The front end → The parser → Recovery, rule 3). So the body on the lines below is
 //! still the declaration's, and the declaration after it starts afresh.
 
-use laros_diagnostics::messages::{S007, S020};
+use laros_diagnostics::messages::S020;
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, behind, check, diag, string_left_open};
 
 /// The string's own error, at the `nth` `"` of the input.
 fn left_open(input: &str, nth: usize) -> Diag {
-    diag(S007 {}, at(input, "\"", nth), "\"")
+    string_left_open(input, nth)
 }
 
 /// A string may stand here, so it's the one mistake.

@@ -1,16 +1,11 @@
 The mistakes whose block in `mistakes/` doesn't hold yet. This list only gets shorter: a mistake that's
 done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
 
-A `\` at a line's end in a text of several lines
-A `\` at a line's end in a text, to go on below
-A `\` in front of a letter where it means nothing
-A `\u` with no number behind it
 A `_` at the end of a number
 A `_` behind the start of a hex number
 A `return` around the markup
 A `return` in front of one tag
 A `throw` behind an `if`, without braces
-A backtick with a `\` in front
 A binary number that starts with a capital letter
 A binary number with a 2 in it
 A block and a map of the config behind a `=`
@@ -85,8 +80,6 @@ A page as a function that waits for its data
 A page or a component without its `()`
 A page with nothing after its first line
 A parameter with no type beside one that has its type
-A path that ends in a `\`
-A path that ends in a `\`, with code behind it
 A point with no digit behind it
 A point with no digit behind it, in front of a bracket
 A point with no digit in front of it
@@ -95,16 +88,11 @@ A record in lowercase
 A setting of another tool
 A setting outside its block
 A shorthand field
-A single quote with a `\` in front
 A size in small letters
 A size with a capital letter in the wrong place
 A space in front of a token's unit
 A store beside a page
-A string left open
 A tag in a store
-A template string
-A text that ends in a quoted word, without its own `"`
-A text with a quoted word in it, without its own `"`
 A token in no group
 A token of several words without its quotes
 A token without its quotes
@@ -115,21 +103,14 @@ A variable without a value, whose type has no empty one
 An `if` and its `else` on two lines, without braces
 An `if` in a `for`, both without braces
 An `if` with neither parentheses nor braces
-An address with a space in it, in a style
 An early `return null`
 An early `return`
 An effect in a store
-An emoji written as two numbers without their braces
 An environment variable written the way servers write it
 An event as a text, with a name of React's
 An octal number that starts with a capital letter
 An octal number with an 8 in it
 An operator with nothing after it
-Backticks around a value
-Backticks around code that isn't Laros
-Backticks behind a call
-Backticks behind a member
-Backticks behind a member, with a value in them
 Components kept in a constant
 Every type of a function behind its name
 Fields in braces in place of a type
@@ -138,7 +119,6 @@ Fields that only have their name, on lines of their own
 Functions of a component whose types stand behind their names
 Functions of a type whose types stand behind their names
 Functions without the word `function`
-Half an emoji
 Letters behind a number that make no unit
 Names alone in braces
 Names in a function's type
@@ -154,19 +134,9 @@ Props with a type, taken apart in the header
 Several early `return`s
 Several parameters or fields without a type
 Several types with a `|` between them, in every place
-Single quotes
-Single quotes around a text with double ones in it
-Single quotes that are never closed
-Single quotes with an escape that no string in Laros has
-Single quotes with an escape that only JavaScript has
 Something to do in a store
-Text in front of the last `"""`
-Text in single quotes
 Text that touches a tag in a body
-The hexadecimal escape of JavaScript and Python
 The name before its type
-The number of a character without its braces
-The number of a character without its braces, and a letter behind it
 The start of a hex number with nothing behind it
 The type behind the name with nothing in between
 The type on both sides of the name

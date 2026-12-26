@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S004, S021, S043, S046, S072, S117},
+    messages::{S004, S006, S021, S046, S072, S117},
 };
 
 use super::open_strings_in_brackets::left_open;
@@ -115,10 +115,8 @@ fn a_string_left_open_before_a_brace_that_ends_the_file_is_the_one_error() {
         assert_eq!(
             check(Entry::File, input).diags,
             [diag(
-                S043 {
-                    found: string,
-                    words: NoteId::Backticks,
-                    or: NoteId::OrBetweenTripleQuotes
+                S006::Quotes {
+                    words: NoteId::Backticks
                 },
                 at(input, string, 0),
                 string
@@ -135,10 +133,7 @@ fn a_hole_left_open_above_a_brace_that_ends_the_file_is_one_error_and_the_brace_
     let input = "\"a @{b +\nc {\n";
     assert_eq!(
         check(Entry::File, input).diags,
-        [
-            diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{"),
-            to_do(input, "c {"),
-        ]
+        [diag(S046 {}, at(input, "@{", 0), "@{"), to_do(input, "c {"),]
     );
 }
 

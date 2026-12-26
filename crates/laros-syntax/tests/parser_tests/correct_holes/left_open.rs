@@ -98,7 +98,7 @@ fn a_quote_too_many_in_a_closed_hole_is_an_error_at_the_hole() {
             "<p title=\"@{b ?? \"\"\"}\">k</p>\n<i>below</i>\n",
         ),
     ] {
-        let expected = diag(S046 { sign: opener }, at(input, opener, 0), opener);
+        let expected = diag(S046 {}, at(input, opener, 0), opener);
         assert_eq!(check(entry, input).diags, [expected], "{input:?}");
     }
 }

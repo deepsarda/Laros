@@ -5,21 +5,22 @@
 //! bracket opened on that line" (Compiler → 10. The front end → The parser → Recovery, rule 3).
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S002, S007, S021, S022, S043, S046, S082, S128},
+    NoteId,
+    messages::{S002, S006, S007, S021, S022, S046, S082, S128},
 };
 
 use crate::recovery::assert_the_first_is_shown;
 use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
-/// The error of a string that no quote closes on its line.
+/// The error of a string that no quote closes on its line. No string can stand here, so its error has no quick
+/// fix.
 fn open_string(input: &str) -> Diag {
-    diag(S007 {}, at(input, "\"", 0), "\"")
+    diag(S007::MissingQuote {}, at(input, "\"", 0), "\"")
 }
 
 /// The error of a string's hole that its line cuts off.
 fn open_hole(input: &str) -> Diag {
-    diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{")
+    diag(S046 {}, at(input, "@{", 0), "@{")
 }
 
 /// The error at the first `<Boundary` of `input`, which nothing closes.
@@ -132,29 +133,15 @@ fn a_string_with_a_hole_left_open_in_a_catch_is_one_error_at_the_string() {
 }
 
 /// Quotes that Laros's strings don't have, open or closed, take the rest of the line as `"` does.
-/// Text in backticks may have had several lines, so its advice names `"""` too.
 #[test]
 fn a_backtick_or_a_single_quote_in_a_catch_is_one_error() {
-    let or_lines = ", or between `\"\"\"` if its text has several lines";
-    for (written, uses, or_lines) in [
-        ("`", Arg::from(NoteId::Backticks), or_lines),
-        ("'", Arg::from(NoteId::SingleQuotes), ""),
-        (
-            "`) { <p>b</p> }</Boundary>",
-            Arg::from(NoteId::Backticks),
-            or_lines,
-        ),
+    for (written, words) in [
+        ("`", NoteId::Backticks),
+        ("'", NoteId::SingleQuotes),
+        ("`) { <p>b</p> }</Boundary>", NoteId::Backticks),
     ] {
         let input = in_a_catch(written);
-        let error = diag(
-            S043 {
-                found: written,
-                words: uses,
-                or: or_lines,
-            },
-            at(&input, written, 0),
-            written,
-        );
+        let error = diag(S006::Quotes { words }, at(&input, written, 0), written);
         assert_errors(Entry::File, &input, &[error]);
     }
 }

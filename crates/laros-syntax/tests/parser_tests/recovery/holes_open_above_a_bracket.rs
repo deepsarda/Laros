@@ -331,7 +331,7 @@ string a = \"\"\"
     \"\"\"
 string b = \"after\"
 ";
-    let hole = |nth: usize| diag(S046 { sign: "@{" }, at(input, "@{", nth), "@{");
+    let hole = |nth: usize| diag(S046 {}, at(input, "@{", nth), "@{");
     let leftover = |start: usize, text: &str| {
         let found = NoteId::Quoted.with([text]);
         diag(S020::Leftover { found }, start..start + 1, text)

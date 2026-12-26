@@ -19,4 +19,5 @@ SOURCE_FILE@0..15
       STRING_OPEN@11..12 "\""
       STRING_TEXT@12..15 "abc"
 === DIAGNOSTICS ===
-S007@11..12 "\""
+S007.missing-quote@11..12 "\""
+    not safe: "\"" over 15..15

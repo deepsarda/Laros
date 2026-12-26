@@ -6,15 +6,13 @@
 
 mod brackets;
 mod correct_addresses;
-mod data_images;
 mod properties;
 
-use laros_diagnostics::{NoteId, messages::S060};
 use laros_syntax::SyntaxKind;
 use laros_syntax::SyntaxKind::{CSS_L_BRACE, CSS_R_BRACE, CSS_TEXT};
 
 use crate::around::around;
-use crate::{Diag, Entry, at, check, diag};
+use crate::{Diag, Entry, at, check};
 
 /// A file whose `style` block holds `rule`, with another rule and a declaration below it.
 fn styled(rule: &str) -> String {
@@ -71,15 +69,4 @@ fn assert_value(value: &str, tokens: &[(SyntaxKind, &str)], expected: impl FnOnc
         around(&meant.root(), &(place.start..place.start + right.len())),
         "{input}"
     );
-}
-
-/// The error of `whole`, an address that holds `what` and is longer than a message shows. Its advice
-/// writes `quoted`.
-fn long_url(start: usize, whole: &str, what: NoteId, quoted: &str) -> Diag {
-    let message = S060 {
-        address: format!("{}…", &whole[..100]),
-        what,
-        right: quoted,
-    };
-    diag(message, start..start + whole.len(), whole)
 }

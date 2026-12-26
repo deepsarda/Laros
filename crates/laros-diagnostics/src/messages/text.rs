@@ -31,38 +31,78 @@ messages! {
         }
     }
     S006 {
-        holes: [found, words, right],
-        unsaid: "«found» «right»",
-        text: "Text goes in double quotes in Laros, not in «words»",
-        help: ["Write a `\"` at both ends instead. You can use `@{ }` inside."],
+        Quotes {
+            holes: [words],
+            text: "Text goes in double quotes in Laros, not in «words»",
+            help: ["Write a `\"` at both ends instead. You can use `@{ }` inside."],
+        }
+        BehindADot {
+            holes: [],
+            text: "Text goes in double quotes in Laros, not in backticks",
+            help: ["Write it as a call, for example: `styled.button(\"color: red\")`."],
+        }
     }
     S008 {
-        holes: [found, why],
-        unsaid: "«why»",
+        holes: [found],
         text: "There's no character with the number in `«found»`",
         help: ["Write 1 to 6 digits between the braces, from 0 to 9 and from a to f, for example: `\\u{1F600}`. The highest one is `10FFFF`."],
     }
     S009 {
         NoSuchEscape {
             holes: [found, letter],
-            text: "«found» isn't an escape",
-            help: ["Write \\«found» for a backslash and «letter». The escapes are \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…}."],
+            text: "`«found»` doesn't mean anything in a text",
+            help: [
+                "To write a real backslash, double it: `\\\\«letter»`.",
+                "To write just the `«letter»`, leave the `\\` out.",
+                "To write a special character, use `\\n` for a line break, `\\t` for a tab, `\\\"` for a quote, `\\@{` for the text `@{`, or `\\u{1F600}` for any other.",
+            ],
+            quick_fix: 0 => "writes the second `\\`",
         }
-        Dollar {
+        LineEnd {
+            holes: [],
+            text: "A `\\` at the end of a line doesn't join it with the next one",
+            help: [
+                "To write text over several lines, put `\"\"\"` on a line above it and on a line below it.",
+                "To write a long text as one line, put it all on this line. It can be as long as you like.",
+                "To write a real backslash, double it, and end the text on this line: `\\\\\"`.",
+            ],
+        }
+        LineEndInSeveralLines {
+            holes: [],
+            text: "A `\\` at the end of a line doesn't join it with the next one",
+            help: [
+                "To write both lines as one, put them on one line here, too.",
+                "To write a real backslash, double it: `\\\\`.",
+            ],
+            quick_fix: 1 => "writes the second `\\`",
+        }
+        OtherQuote {
+            holes: [found, letter],
+            text: "`«found»` doesn't mean anything in a text",
+            help: ["Write just the `«letter»`. Only a `\"` needs a `\\` in front."],
+        }
+        DollarSign {
             holes: [],
             text: "A `$` doesn't need a `\\` in front",
             help: [
                 "Write just the `$`.",
                 "For a `\\` in front of the `$`, as in a pattern, write `\\\\$`.",
             ],
+            quick_fix: 0 => "takes the `\\` out",
         }
-        DollarAndBrace {
+        DollarSignAndBrace {
             holes: [],
             text: "To write the text `${`, the `\\` goes in front of the braces, not in front of the `$`",
             help: [
                 "Write `$\\{` and `\\}`, for example: `\"$\\{name\\}\"`.",
                 "For a pattern that looks for the text `${`, write `\\\\$\\\\{` and `\\\\}`, for example: `regex(\"\\\\$\\\\{name\\\\}\")`.",
             ],
+            quick_fix: 0 => "takes the `\\` out, and writes one in front of each brace",
+        }
+        NumberWithoutBraces {
+            holes: [digits],
+            text: "The number after `\\u` goes in braces",
+            help: ["Put them around it: `\\u{«digits»}`."],
         }
     }
     S010 {
@@ -139,21 +179,6 @@ messages! {
             help: ["Write an ordinary line break instead. In most editors you can change all line endings of the file at once, to LF."],
         }
     }
-    S043 {
-        holes: [found, words, or],
-        text: "strings use double quotes, and «found» uses «words»",
-        help: ["Write it between double quotes, closed where the string ends«or»."],
-    }
-    S044 {
-        holes: [found, words],
-        text: "strings use double quotes, and «found» uses «words»",
-        help: ["Write it between double quotes, and check its escapes: there, only \\\\, \\\", \\@, \\{, \\}, \\n, \\r, \\t, \\0 and \\u{…} are escapes."],
-    }
-    S045 {
-        holes: [found, words],
-        text: "strings use double quotes, and «found» uses «words»",
-        help: ["Write it between double quotes, and the code in it as Laros code, in @{…}."],
-    }
     S048 {
         holes: [found, unit, right],
         unsaid: "«found» «right»",
@@ -191,8 +216,7 @@ messages! {
         help: ["Write `«right»`."],
     }
     S060 {
-        holes: [address, what, right],
-        unsaid: "«address» «what» «right»",
+        holes: [],
         text: "An address with a space, a quote or a `(` in it needs quotes",
         help: ["Put them around it, for example: `url(\"/my file.png\")`."],
     }
@@ -248,20 +272,13 @@ messages! {
         }
     }
     S185 {
-        holes: [found, property],
-        unsaid: "«found» «property»",
+        holes: [],
         text: "CSS doesn't look up a `var(…)` inside `url(…)`, so the picture would never load",
         help: ["Put the whole `url(\"…\")` in the variable, for example: `--hero: url(\"/hero.png\")`. Then write only `var(--hero)` here."],
     }
     S186 {
-        holes: [words, code, escapes, quotes],
-        unsaid: "«words» «code» «escapes» «quotes»",
+        holes: [],
         text: "Text over several lines goes between two `\"\"\"` in Laros, not between backticks",
         help: ["Put the first `\"\"\"` at the end of the line above the text, and the last one on a line of its own below it. Inside, a value goes in `@{ }`."],
-    }
-    S187 {
-        holes: [found, right],
-        text: "strings use double quotes, and «found» uses backticks",
-        help: ["Write a call, «right»: only a single name tags a string."],
     }
 }

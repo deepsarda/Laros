@@ -10,9 +10,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
-use crate::lexer::{
-    Lexed, Mode, closes_refused_string, from_its_quote, is_address, starts_tag_in_code,
-};
+use crate::lexer::{Lexed, Mode, closes_refused_string, is_address, starts_tag_in_code};
 use crate::parser::closes::continues_value;
 use crate::parser::cursor::Step;
 use crate::parser::tag_starts::TagStarts;
@@ -378,7 +376,7 @@ pub(crate) fn is_left_open(string: &str) -> bool {
     if is_address(string) {
         return false;
     }
-    let mut inside = from_its_quote(string).chars();
+    let mut inside = string.chars();
     let (Some(open), Some(last)) = (inside.next(), inside.next_back()) else {
         return true;
     };

@@ -46,14 +46,10 @@ SOURCE_FILE@0..37
   NEWLINE@36..37 "\n"
 === DIAGNOSTICS ===
 statement: const@0..5 "const"
-S006@12..15 "'x'"
-    found: 'x'
+S006.quotes@12..15 "'x'"
     words: SingleQuotes
-    right: "x"
     safe: "\"x\""
 statement: let@16..19 "let"
-S006@26..29 "'y'"
-    found: 'y'
+S006.quotes@26..29 "'y'"
     words: SingleQuotes
-    right: "y"
     safe: "\"y\""

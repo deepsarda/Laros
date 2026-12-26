@@ -30,10 +30,8 @@ fn a_block_never_closed_comes_before_the_errors_inside_it_and_after_those_above_
         input,
         &[
             diag(
-                S006 {
-                    found: "'x'",
+                S006::Quotes {
                     words: NoteId::SingleQuotes,
-                    right: "\"x\"",
                 },
                 at(input, "'x'", 0),
                 "'x'",
@@ -49,10 +47,8 @@ fn a_block_never_closed_comes_before_the_errors_inside_it_and_after_those_above_
             )
             .safe(","),
             diag(
-                S006 {
-                    found: "`y`",
+                S006::Quotes {
                     words: NoteId::Backticks,
-                    right: "\"y\"",
                 },
                 at(input, "`y`", 0),
                 "`y`",

@@ -149,20 +149,6 @@ AStatement: a statement
 APattern: a pattern
 SingleQuotes: single quotes
 Backticks: backticks
-OrBetweenTripleQuotes: , or between `"""` if its text has several lines
-TripleQuotesForBackticks: `"""` for each backtick
-TripleQuotesInACall: a call, with `("""` for the first backtick and `""")` for the last, since only a single name tags a string
-AndTheCodeInHoles:  Write the code in it as Laros code in @{…}, on one line.
-AndItsEscapes:  Check its escapes: there, only \\, \", \@, \{, \}, \n, \r, \t, \0 and \u{…} are escapes.
-AndItsTripleQuotes:  Write a `"""` in the text as `\"""`.
-EscapeNotClosed: missing its closing `}`
-EscapeWithNoDigit: empty, with no hex digit
-EscapeTooLong: too long, with more than six hex digits
-EscapeNotHex: written with a character that isn't a hex digit
-PastHighestCodePoint: past 10FFFF, the highest Unicode code point
-Surrogate: a surrogate, which isn't a character on its own
-AChar: a «0»
-Nothing: nothing
 ALineBreak: a line break
 AHexDigit: a hex digit
 ABinaryDigit: a binary digit
@@ -173,12 +159,6 @@ AnOctalNumber: An octal
 HexDigits: 0 to 9, a to f and A to F
 BinaryDigits: only 0 and 1
 OctalDigits: only 0 to 7
-ASpace: a space
-ADoubleQuote: a `"`
-ASingleQuote: a `'`
-AnOpenParen: a `(`
-ATab: a tab
-Spaces: spaces
 WriteItOrOctal: Write `«0»`, or `0o«0»` for an octal number.
 WriteTheNumber: Write `«0»`.
 ARateCountsInDecimal: `«0»` isn't a decimal number, and a rate counts in one

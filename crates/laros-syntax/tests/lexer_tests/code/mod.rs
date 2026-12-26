@@ -2,10 +2,9 @@
 //! two colons between names.
 
 mod characters_nobody_can_see;
-mod escapes_of_javascript_strings;
 mod numbers;
-mod python_strings;
 mod refused;
+mod strings_in_other_quotes;
 mod two_colons;
 
 use laros_diagnostics::messages::{S004, S022};

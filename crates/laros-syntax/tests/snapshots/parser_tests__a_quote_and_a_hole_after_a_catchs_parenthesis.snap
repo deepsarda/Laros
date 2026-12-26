@@ -56,4 +56,4 @@ SOURCE_FILE@0..63
     R_BRACE@61..62 "}"
   NEWLINE@62..63 "\n"
 === DIAGNOSTICS ===
-S007@35..36 "\""
+S007.missing-quote@35..36 "\""

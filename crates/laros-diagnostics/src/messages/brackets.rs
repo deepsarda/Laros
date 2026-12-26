@@ -7,13 +7,25 @@ messages! {
         help: ["Add `-->` where the comment ends. If there's another comment inside it, each of the two needs its own `-->`."],
     }
     S007 {
-        holes: [],
-        text: "This string never ends, because its second `\"` is missing",
-        help: [
-            "If the text ends on this line, add a `\"` after it.",
-            "To write text over several lines, put `\"\"\"` on a line above it and on a line below it.",
-            "To put a line break into a short text, write `\\n`, for example: `\"first\\nsecond\"`.",
-        ],
+        MissingQuote {
+            holes: [],
+            text: "This string never ends, because its second `\"` is missing",
+            help: [
+                "If the text ends on this line, add a `\"` after it.",
+                "To write text over several lines, put `\"\"\"` on a line above it and on a line below it.",
+                "To put a line break into a short text, write `\\n`, for example: `\"first\\nsecond\"`.",
+            ],
+            quick_fix: 0 => "writes `\"` at the line's end, where nothing but the text follows",
+        }
+        EndsInABackslash {
+            holes: [],
+            text: "This string never ends, because `\\\"` writes a `\"` into the text",
+            help: [
+                "To end the text with a `\\`, write two, for example: `\"C:\\\\temp\\\\\"`.",
+                "To write a `\"` into the text, the string still needs its own `\"` at the end, for example: `\"She said \\\"hi\\\"\"`.",
+            ],
+            quick_fix: 0 => "writes the second `\\` in front of the last `\"`",
+        }
     }
     S021 {
         Brace {
@@ -81,13 +93,23 @@ messages! {
         quick_fix: 0 => "takes it out",
     }
     S030 {
-        holes: [],
-        text: "The two `\"\"\"` each need a line without any text",
-        help: ["Start the text on the line below the first `\"\"\"`, and put the last one on a line of its own."],
+        SeveralLines {
+            holes: [],
+            text: "The two `\"\"\"` each need a line without any text",
+            help: ["Start the text on the line below the first `\"\"\"`, and put the last one on a line of its own."],
+        }
+        OneLine {
+            holes: [],
+            text: "The two `\"\"\"` each need a line without any text",
+            help: [
+                "For a text on one line, use a single `\"` at both ends, for example: `\"Hello\"`.",
+                "For a text over several lines, start it on the line below the first `\"\"\"`, and put the last one on a line of its own.",
+            ],
+            quick_fix: 0 => "writes a single `\"` at both ends",
+        }
     }
     S046 {
-        holes: [sign],
-        unsaid: "«sign»",
+        holes: [],
         text: "The code after this `@{` has to end on the same line",
         help: ["If it's too long for that, work it out in a variable first, and use only the name here, for example: `@{total}`."],
     }
@@ -106,14 +128,8 @@ messages! {
             help: ["Take it out."],
         }
     }
-    S063 {
-        holes: [],
-        text: "text precedes the closing \"\"\" on its line, and a \"\"\" closing delimiter starts its line",
-        help: ["Put the closing \"\"\" on its own line."],
-    }
     S064 {
-        holes: [line, indent, other_line, other_indent],
-        unsaid: "«line» «indent» «other_line» «other_indent»",
+        holes: [],
         text: "Some lines of this text start with tabs, and others with spaces",
         help: ["Use the same for all of them. Laros takes away what they have in common, and it can't tell how many spaces a tab stands for."],
     }

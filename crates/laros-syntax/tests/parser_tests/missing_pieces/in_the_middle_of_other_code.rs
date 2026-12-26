@@ -3,8 +3,8 @@
 //! behind the last token before it (docs/errors.md → What an error looks like), and "everything around
 //! it" stays as it is (Compiler → 10. The front end → The parser → Recovery).
 
-use laros_diagnostics::Message;
-use laros_diagnostics::messages::S193;
+use laros_diagnostics::messages::S006;
+use laros_diagnostics::{Message, NoteId};
 
 use super::said;
 use super::{Fix, assert_all_right, wrong_errors, wrong_in};
@@ -257,15 +257,17 @@ fn a_percent_sign_behind_a_number_with_nothing_behind_it_may_be_a_percentage() {
     assert_all_right([of_a_name]);
 }
 
-/// Backticks end the text, so the `}` can't stand behind them. The sign is named as it's written, not as
-/// Laros's own `@{`.
+/// A text in backticks has one error, for the backticks, whatever it lacks inside.
 #[test]
-fn a_dollar_sign_and_a_brace_left_open_in_backticks_are_marked_as_they_are_written() {
+fn backticks_are_the_one_error_of_a_text_with_a_dollar_sign_and_a_brace_left_open() {
     let cases = [
-        "x = `a «${»b`\ny = 2\n",
-        "f(`a «${»b.c`, 1)\ny = 2\n",
-        "x = `a ${b} «${»c`\ny = 2\n",
+        "x = «`a ${b`»\ny = 2\n",
+        "f(«`a ${b.c`, 1)»\ny = 2\n",
+        "x = «`a ${b} ${c`»\ny = 2\n",
     ];
-    let says = S193::DollarSign {}.into();
+    let says = S006::Quotes {
+        words: NoteId::Backticks,
+    }
+    .into();
     assert_all_right(cases.map(|text| wrong_errors(Entry::Body, text, &says, Fix::No)));
 }

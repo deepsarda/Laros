@@ -178,10 +178,8 @@ fn a_hole_left_open_in_a_patterns_string_is_its_one_error() {
         &[
             works_out(input, "@{b", 0),
             diag(
-                S006 {
-                    found: "'a${b}'",
+                S006::Quotes {
                     words: NoteId::SingleQuotes,
-                    right: "\"a${b}\"",
                 },
                 at(input, "'a${b}'", 0),
                 "'a${b}'",

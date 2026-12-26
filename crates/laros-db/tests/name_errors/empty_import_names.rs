@@ -73,10 +73,8 @@ fn an_empty_name_and_a_wrong_path_are_two_errors() {
 fn an_empty_name_in_single_quotes_is_the_quotes_error() {
     assert_errors(
         &[("app/a.lr", "import { «''» as x } from \"pkg\"\n")],
-        &[error(S006 {
-            found: "''",
+        &[error(S006::Quotes {
             words: NoteId::SingleQuotes,
-            right: "\"\"",
         })
         .rewritten_as("\"\"")],
     );

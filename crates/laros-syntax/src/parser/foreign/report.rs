@@ -476,8 +476,7 @@ pub(super) fn short_value_after(p: &Parser<'_>, eq_end: usize) -> String {
 }
 
 /// The one-token value `written` as Laros writes it, so a message never writes what has an error of
-/// its own: `null` for `undefined` or `nil`, and double quotes. `None` for quoted text that they'd change,
-/// and for Python's with a letter before its quote.
+/// its own: `null` for `undefined` or `nil`, and double quotes. `None` for quoted text that they'd change.
 pub(crate) fn value_in_laros(written: &str) -> Option<String> {
     if is_foreign_null(written) {
         return Some("null".to_owned());
@@ -486,8 +485,7 @@ pub(crate) fn value_in_laros(written: &str) -> Option<String> {
         return Some(format!("0{written}"));
     }
     let Some(inside) = written.strip_prefix(['\'', '`']) else {
-        let has_prefix = !written.starts_with('"') && written.ends_with('\'');
-        return (!has_prefix).then(|| written.to_owned());
+        return Some(written.to_owned());
     };
     let inside = inside.strip_suffix(['\'', '`'])?;
     (!inside.contains(['"', '$', '\\'])).then(|| format!("\"{inside}\""))

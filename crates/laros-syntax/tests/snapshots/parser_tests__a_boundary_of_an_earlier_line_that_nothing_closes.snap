@@ -72,4 +72,4 @@ SOURCE_FILE@0..79
 === DIAGNOSTICS ===
 S082@18..27 "<Boundary"
     name: Boundary
-S007@53..54 "\""
+S007.missing-quote@53..54 "\""

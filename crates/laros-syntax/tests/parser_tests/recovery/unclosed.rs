@@ -4,10 +4,10 @@
 //! Brackets left open inside a list close at the `}` of the block around them, with the error
 //! at the bracket (Compiler → 10. The front end → The parser → Recovery, rule 2).
 
-use laros_diagnostics::messages::{S007, S021, S082};
+use laros_diagnostics::messages::{S021, S082};
 use laros_syntax::SyntaxKind;
 
-use crate::{Entry, assert_errors, assert_parse, at, behind, diag};
+use crate::{Entry, assert_errors, assert_parse, at, behind, diag, string_left_open};
 
 #[test]
 fn a_string_open_at_the_end_of_the_file_is_one_error_at_its_quote() {
@@ -16,7 +16,7 @@ fn a_string_open_at_the_end_of_the_file_is_one_error_at_its_quote() {
         "unclosed_string_at_eof",
         Entry::File,
         input,
-        &[diag(S007 {}, at(input, "\"", 0), "\"")],
+        &[string_left_open(input, 0)],
     );
 }
 

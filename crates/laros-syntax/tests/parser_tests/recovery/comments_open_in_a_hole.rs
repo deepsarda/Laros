@@ -137,7 +137,7 @@ fn errors_of_the_close(above: usize) -> Vec<Diag> {
 
 /// The error at the `nth` `@{` of `input`, which its line cuts off.
 fn hole_cut(input: &str, nth: usize) -> Diag {
-    diag(S046 { sign: "@{" }, at(input, "@{", nth), "@{")
+    diag(S046 {}, at(input, "@{", nth), "@{")
 }
 
 #[test]
@@ -184,10 +184,11 @@ fn a_comment_open_in_an_element_cut_short_in_a_one_line_hole_is_no_error_of_its_
     ];
     // In a `"""` string, these cost it its close as well.
     let in_its_code = ["<p>@{a /* b", "<p>@if (a /* b"];
-    for quote in ["\"", "\"\"\""] {
-        let in_its_code = in_its_code.iter().filter(|_| quote == "\"");
+    for (open, close) in [("\"", "\""), ("\"\"\"\n  ", "\n  \"\"\"")] {
+        let in_its_code = in_its_code.iter().filter(|_| open == "\"");
         for code in in_a_tag.iter().chain(in_its_code) {
-            let input = format!("x = {quote}a @{{{code}{quote}\ny = 1\n");
+            let string = format!("x = {open}a @{{{code}{close}");
+            let input = format!("{string}\ny = 1\n");
             let checked = check(Entry::Body, &input);
             assert_eq!(checked.diags, [hole_cut(&input, 0)], "{input:?}");
             let statements: Vec<String> = checked
@@ -195,15 +196,14 @@ fn a_comment_open_in_an_element_cut_short_in_a_one_line_hole_is_no_error_of_its_
                 .children()
                 .map(|statement| statement.text().to_string())
                 .collect();
-            let line = input.lines().next().unwrap_or_default();
-            assert_eq!(statements, [line, "y = 1"], "{input:?}");
+            assert_eq!(statements, [&*string, "y = 1"], "{input:?}");
         }
     }
     let input = concat!(
         "x = \"@{<p /* b\"\n",
         "x = \"@{<p a=\"b\" <!-- c\"\n",
         "x = \"@{<p>a <!-- b\"\n",
-        "x = \"\"\"a @{<p>a</p /* b\"\"\"\n",
+        "x = \"\"\"\n  a @{<p>a</p /* b\n  \"\"\"\n",
         "y = 1\n",
     );
     assert_errors(

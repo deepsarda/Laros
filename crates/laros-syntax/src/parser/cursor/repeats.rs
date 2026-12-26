@@ -182,7 +182,7 @@ fn taken_by(rec: &Recorded, text: &str, line_end: usize) -> Option<Taken> {
     let (range, has_quote) = match rec.error.code() {
         Code::S007 => (line, false),
         Code::S003 | Code::S004 if rec.error.edit.is_none() => (line, text[line].contains('"')),
-        Code::S043 => (own, true),
+        Code::S006 if rec.error.edit.is_none() => (own, true),
         Code::S037 if text[after].trim_start().is_empty() => (own, true),
         Code::S003 => (own, text[own].contains('"')),
         _ => return None,

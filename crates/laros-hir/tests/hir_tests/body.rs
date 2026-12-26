@@ -2,14 +2,14 @@
 //! invalid binary/unary operators, string-keyed config entries, and markup whitespace helpers.
 
 use laros_base::Name;
-use laros_diagnostics::{Code, NoteId, messages::S064};
+use laros_diagnostics::Code;
 use laros_hir::{
     BodyOwner, ElseBranch, Expr, Literal, MarkupChild, NumberBits, Pat, Path, Stmt,
     decode_percent_token, lower_body, lower_item_tree, normalize_markup_text,
 };
 use laros_syntax::parse_file;
 
-use crate::{fp, said, says, shown_errors, syntax_range};
+use crate::{fp, shown_errors, syntax_range};
 
 /// Every syntax error of `parsed`: its code and the bytes it points at.
 fn errors_at(parsed: &laros_syntax::Parse) -> Vec<(Code, std::ops::Range<usize>)> {
@@ -66,21 +66,19 @@ fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
         )))]
     );
 
-    // `bad` indents one line with spaces and the next with a tab -> exactly `S064`.
+    // `bad` indents one line with spaces and the next with a tab. That's the syntax's error (`S064`), and
+    // lowering has none.
     let bad_decl = smap
         .item_ptr(&tree.items[1].key)
         .unwrap()
         .to_node(&p.syntax());
     let (bad_body, _) = lower_body(&BodyOwner::cast(bad_decl.clone()).expect("a declaration"));
-    assert_eq!(bad_body.diagnostics.len(), 1);
+    assert_eq!(bad_body.diagnostics, vec![]);
     assert_eq!(
-        says(&bad_body.diagnostics[0].message),
-        said(S064 {
-            line: 3,
-            indent: NoteId::ATab,
-            other_line: 2,
-            other_indent: NoteId::Spaces
-        })
+        bad_body.exprs.iter().map(|(_, e)| e).collect::<Vec<_>>(),
+        vec![&Expr::Lit(Literal::String(String::from(
+            "  line1\n\tline2"
+        )))]
     );
 
     // `Failed( => raise` -> `Pat::Case { path: Failed, args: [Pat::Missing] }`.

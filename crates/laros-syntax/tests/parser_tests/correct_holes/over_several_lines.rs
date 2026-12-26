@@ -14,7 +14,7 @@ use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// The error at the `opener` that starts at `start`.
 fn over_lines(start: usize, opener: &str) -> Diag {
-    diag(S046 { sign: opener }, start..start + opener.len(), opener)
+    diag(S046 {}, start..start + opener.len(), opener)
 }
 
 /// A hole's code, with `§` for the string.

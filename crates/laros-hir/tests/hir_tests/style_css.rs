@@ -87,9 +87,9 @@ fn comments_are_taken_out_and_each_run_maps_back_byte_for_byte() {
             (c2 + "<!-- mid comment -->".len(), close),
         ],
     );
-    let url = src.find("url(bg.png;").unwrap();
-    let url_css = css.find("url(bg.png;").unwrap();
-    let url_css_end = url_css + "url(bg.png;".len();
+    let url = src.find("url(bg.png").unwrap();
+    let url_css = css.find("url(bg.png").unwrap();
+    let url_css_end = url_css + "url(bg.png".len();
 
     let sc = extract(src);
     assert_eq!(
@@ -114,15 +114,15 @@ fn comments_are_taken_out_and_each_run_maps_back_byte_for_byte() {
     // The lexer's error range maps to the broken url itself.
     assert_eq!(
         sc.map.map_range(sc.lexer_error_ranges[0]),
-        Some(range(url, url + "url(bg.png;".len()))
+        Some(range(url, url + "url(bg.png".len()))
     );
 
-    // The CSS parser's copy gets one `)` after `url(bg.png;`, mapped to the empty range at
+    // The CSS parser's copy gets one `)` after `url(bg.png`, mapped to the empty range at
     // the line's end; every other byte is copied.
     let patched = sc.for_css_parser();
-    let expected_patched = css.replacen("url(bg.png;", "url(bg.png;)", 1);
+    let expected_patched = css.replacen("url(bg.png", "url(bg.png)", 1);
     assert_eq!(patched.css, expected_patched);
-    let file_url_end = url + "url(bg.png;".len();
+    let file_url_end = url + "url(bg.png".len();
     // The middle run splits at the url's end, around the inserted `)`; later runs shift by 1.
     let (s1, s2) = (segments[1], segments[2]);
     let expected_patched_segments = [
@@ -286,10 +286,10 @@ fn each_unclosed_url_gets_its_own_paren_mapped_to_its_line_end() {
         "}\n",
     );
     let sc = extract(src);
-    let one = sc.css.find("url(one.png;").unwrap();
-    let two = sc.css.find("url(two.png;").unwrap();
-    let one_end = one + "url(one.png;".len();
-    let two_end = two + "url(two.png;".len();
+    let one = sc.css.find("url(one.png").unwrap();
+    let two = sc.css.find("url(two.png").unwrap();
+    let one_end = one + "url(one.png".len();
+    let two_end = two + "url(two.png".len();
     assert_eq!(
         sc.lexer_error_ranges,
         vec![range(one, one_end), range(two, two_end)]
@@ -301,17 +301,17 @@ fn each_unclosed_url_gets_its_own_paren_mapped_to_its_line_end() {
         patched.css,
         concat!(
             "\n",
-            "    .a { background: url(one.png;)\n",
+            "    .a { background: url(one.png);\n",
             "    }\n",
-            "    .b { background: url(two.png;)\n",
+            "    .b { background: url(two.png);\n",
             "    }\n",
             "    .c { color: blue; }\n",
             "  ",
         )
     );
     assert_segments_match(src, &patched.css, &patched.map);
-    let file_one_end = src.find("url(one.png;").unwrap() + "url(one.png;".len();
-    let file_two_end = src.find("url(two.png;").unwrap() + "url(two.png;".len();
+    let file_one_end = src.find("url(one.png").unwrap() + "url(one.png".len();
+    let file_two_end = src.find("url(two.png").unwrap() + "url(two.png".len();
     let inserted: Vec<Segment> = patched
         .map
         .segments()
