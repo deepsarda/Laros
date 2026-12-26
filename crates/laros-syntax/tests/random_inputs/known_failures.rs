@@ -276,3 +276,16 @@ fn a_declaration_of_several_names_in_something_unfinished_leaves_no_empty_node()
         assert_passes(&Input::one(entry, text), check_input);
     }
 }
+
+/// A misspelled word with a `(` behind it, where a statement starts. No row of the table of other languages'
+/// words is about it as it's written, only about the word that was meant.
+#[test]
+fn a_misspelled_word_before_parentheses_parses_without_panicking() {
+    for (entry, text) in [
+        ("body", "moun()=>void"),
+        ("file", "function void f() {\n  moun()=>void\n}\n"),
+        ("file", "component C() {\n  moun()=>void\n}\n"),
+    ] {
+        assert_passes(&Input::one(entry, text), check_input);
+    }
+}
