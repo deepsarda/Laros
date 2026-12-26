@@ -27,10 +27,7 @@ pub(super) fn parse_misnamed(
 /// only a declaration starts with, no `=` at all. Or such a type with no name before its `=`, or a
 /// type with a `?` too many before a name.
 fn at_misnamed(p: &mut Parser<'_>) -> bool {
-    let of_language = matches!(
-        p.current(),
-        SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
-    );
+    let of_language = p.current().is_builtin_type();
     let Some(after_type) = p.scan_type_lookahead(0) else {
         return false;
     };

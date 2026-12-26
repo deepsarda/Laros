@@ -190,14 +190,8 @@ pub(super) const fn follows_no_name(kind: SyntaxKind) -> bool {
 pub(super) const fn starts_type(kind: SyntaxKind) -> bool {
     matches!(
         kind,
-        SyntaxKind::NAME
-            | SyntaxKind::KW_STRING
-            | SyntaxKind::KW_NUMBER
-            | SyntaxKind::KW_BOOLEAN
-            | SyntaxKind::KW_FUNCTION
-            | SyntaxKind::KW_VOID
-            | SyntaxKind::KW_NEVER
-    )
+        SyntaxKind::NAME | SyntaxKind::KW_FUNCTION | SyntaxKind::KW_VOID | SyntaxKind::KW_NEVER
+    ) || kind.is_builtin_type()
 }
 
 /// Takes the word or the sign at the cursor, which stands for `operator`, as that token, with its error.

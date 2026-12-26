@@ -74,7 +74,19 @@ fn what_no_component_could_hold_either_is_to_be_removed_or_declared() {
 
 #[test]
 fn a_statement_or_a_value_is_to_be_moved_to_where_one_can_stand() {
-    for line in ["if (a) { b() }", "return 1", "[1, 2]", "1", "foo.bar"] {
+    for line in [
+        "if (a) { b() }",
+        "return 1",
+        "[1, 2]",
+        "1",
+        "foo.bar",
+        // The word is a variable's name here, and starts no declaration.
+        "cookie ??= a",
+        "metric ??= a",
+        "component ??= a",
+        "test ??= a",
+        "config ^= a",
+    ] {
         assert_one_error_above_a_record(line, |input| to_do(input, line));
     }
     let tag = "<p>a</p>";

@@ -463,9 +463,6 @@ pub(super) const fn is_in_pattern(kind: SyntaxKind) -> bool {
             | SyntaxKind::KW_NULL
             | SyntaxKind::KW_TRUE
             | SyntaxKind::KW_FALSE
-            | SyntaxKind::KW_STRING
-            | SyntaxKind::KW_NUMBER
-            | SyntaxKind::KW_BOOLEAN
             | SyntaxKind::L_PAREN
-    )
+    ) || kind.is_builtin_type()
 }

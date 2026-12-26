@@ -445,6 +445,16 @@ impl SyntaxKind {
         )
     }
 
+    /// Whether this is one of the language's own types: `string`, `number` or `boolean`.
+    pub(crate) const fn is_builtin_type(self) -> bool {
+        matches!(self, Self::KW_STRING | Self::KW_NUMBER | Self::KW_BOOLEAN)
+    }
+
+    /// Whether this is a keyword that is a type by itself, wherever a value's can stand.
+    pub(crate) const fn is_type_word(self) -> bool {
+        self.is_builtin_type() || matches!(self, Self::KW_NEVER | Self::KW_SELF_TYPE)
+    }
+
     /// The close of the bracket that a token of this kind opens, if it opens one.
     #[expect(
         clippy::wildcard_enum_match_arm,

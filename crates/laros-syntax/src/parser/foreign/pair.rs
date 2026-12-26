@@ -3,6 +3,7 @@
 //! It's told by the line's first few words and at most two types, so what isn't one costs little.
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::Parser;
 use crate::parser::foreign::names::{holds_anything, laros_name_of};
 use crate::parser::foreign::type_at::{TypeAt, TypeNames, type_behind_at, type_in_code_at};
@@ -224,10 +225,6 @@ fn typed_at(p: &mut Parser<'_>, start: usize, words: usize, place: Place) -> Opt
     is_named.then_some(pair)
 }
 
-fn is_uppercase(p: &mut Parser<'_>, n: usize) -> bool {
-    p.nth_text(n).starts_with(|c: char| c.is_ascii_uppercase())
-}
-
 /// What follows a name, from lookahead token `n` on.
 fn after_name(p: &mut Parser<'_>, n: usize, place: Place) -> After {
     let is_value = matches!(place, Place::Value(_));
@@ -263,7 +260,7 @@ fn after_name(p: &mut Parser<'_>, n: usize, place: Place) -> After {
 /// The type at lookahead token `n`, straight behind a name and with nothing else after it on its line, as in
 /// Go: `title string`.
 fn type_alone_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt> {
-    let is_name = !is_uppercase(p, n - 1)
+    let is_name = !starts_uppercase(p.nth_text(n - 1))
         && laros_name_of(p.nth_text(n - 1)).is_none()
         && !is_declaring_word(p, n - 1);
     // A `(` opens the parameters of a function: `void onSave()`. A `{` opens its body, behind a header
@@ -287,7 +284,7 @@ pub(super) fn word_at(p: &mut Parser<'_>, n: usize, place: Place) -> Option<Word
     if is_value && p.nth(n) == SyntaxKind::KW_MUT {
         return Some(Word::Mut);
     }
-    if p.nth(n) != SyntaxKind::NAME || is_uppercase(p, n) {
+    if p.nth(n) != SyntaxKind::NAME || starts_uppercase(p.nth_text(n)) {
         return None;
     }
     Some(match p.nth_text(n) {

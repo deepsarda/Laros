@@ -4,6 +4,7 @@
 use laros_base::TextRange;
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::foreign::{MOST_TYPE_TOKENS, is_declaring_word};
@@ -117,7 +118,7 @@ pub(crate) fn params_after(p: &mut Parser<'_>, name: TextRange) -> Option<Ahead>
     let mut open = code_at(p, name.end().into());
     if open.kind == SyntaxKind::LT && !open.break_before {
         let first = code_at(p, open.end).start;
-        if !p.text()[first..].starts_with(|c: char| c.is_ascii_uppercase()) {
+        if !starts_uppercase(&p.text()[first..]) {
             return None;
         }
         open = after_type_params(p, open)?;

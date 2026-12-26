@@ -138,13 +138,8 @@ fn is_word_for_function(p: &mut Parser<'_>, n: usize) -> bool {
 fn is_of_language(p: &mut Parser<'_>, ty: TypeAt) -> bool {
     matches!(ty.form, Form::TypeScript | Form::Void)
         || ty.is_foreign_word(p)
-        || matches!(
-            p.nth(ty.start),
-            SyntaxKind::KW_STRING
-                | SyntaxKind::KW_NUMBER
-                | SyntaxKind::KW_BOOLEAN
-                | SyntaxKind::KW_NEVER
-        )
+        || p.nth(ty.start).is_builtin_type()
+        || p.nth(ty.start) == SyntaxKind::KW_NEVER
 }
 
 /// Whether a `{` or a `=>` follows the parentheses that open with `open`.

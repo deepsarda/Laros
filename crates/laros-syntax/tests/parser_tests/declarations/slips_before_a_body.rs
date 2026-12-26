@@ -85,6 +85,19 @@ fn a_brace_left_out_before_a_body_is_one_error_and_its_members_stay() {
     }
 }
 
+/// The `}` is the body's, so it has no error of its own.
+#[test]
+fn a_brace_left_out_before_a_break_is_one_error_whose_quick_fix_writes_it() {
+    let input = "function void f() break }\n";
+    let message = S020::Bracket {
+        missing: "{",
+        place: NoteId::Here,
+    };
+    let missing = diag(message, behind(input, ")", 0), "").safe(" {");
+    let meant = "function void f() { break }\n";
+    assert_reads_as(Entry::File, input, meant, &[], &[missing]);
+}
+
 #[test]
 fn a_brace_left_out_after_env_is_one_error_and_its_variables_stay() {
     for (broken, meant) in [

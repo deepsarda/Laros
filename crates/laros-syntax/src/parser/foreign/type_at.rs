@@ -5,6 +5,7 @@ use laros_base::TextRange;
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
+use crate::name_case::starts_uppercase;
 use crate::parser::Parser;
 use crate::parser::foreign::names::{is_foreign_type_name, laros_name_of};
 use crate::parser::parts::{TYPE_PREFIXES, end_of_type};
@@ -67,10 +68,7 @@ impl TypeAt {
 
     /// Whether it starts with a lowercase name, as no type of Laros's does.
     pub(crate) fn starts_lowercase(self, p: &mut Parser<'_>) -> bool {
-        p.nth(self.start) == SyntaxKind::NAME
-            && !p
-                .nth_text(self.start)
-                .starts_with(|c: char| c.is_ascii_uppercase())
+        p.nth(self.start) == SyntaxKind::NAME && !starts_uppercase(p.nth_text(self.start))
     }
 
     /// Whether a value could start the same way, up to what follows it: `short ? a : b`.
@@ -182,17 +180,13 @@ fn last_of_name(p: &mut Parser<'_>, n: usize) -> usize {
 /// Whether a type's name stands at lookahead token `n`.
 fn names_type(p: &mut Parser<'_>, n: usize, names: TypeNames) -> bool {
     match p.nth(n) {
-        SyntaxKind::KW_STRING
-        | SyntaxKind::KW_NUMBER
-        | SyntaxKind::KW_BOOLEAN
-        | SyntaxKind::KW_NEVER
-        | SyntaxKind::KW_SELF_TYPE
-        | SyntaxKind::KW_VOID => true,
+        SyntaxKind::KW_VOID => true,
+        kind if kind.is_type_word() => true,
         SyntaxKind::NAME => {
             let last = last_of_name(p, n);
             let name = p.nth_text(last);
             names == TypeNames::Any
-                || name.starts_with(|c: char| c.is_ascii_uppercase())
+                || starts_uppercase(name)
                 || (last == n && is_foreign_type_name(name))
         }
         _ => false,

@@ -150,12 +150,8 @@ fn at_key(p: &mut Parser<'_>) -> bool {
 /// writes after a function's parameters (`throws Error`).
 fn at_statement(p: &mut Parser<'_>) -> bool {
     match p.current() {
-        SyntaxKind::KW_RETURN
-        | SyntaxKind::KW_IF
-        | SyntaxKind::KW_FOR
-        | SyntaxKind::KW_WHILE
-        | SyntaxKind::KW_MATCH
-        | SyntaxKind::KW_MUT => true,
+        SyntaxKind::KW_IF | SyntaxKind::KW_MATCH => true,
+        kind if kind.is_statement_word() => true,
         SyntaxKind::LT => p.at_tag_start(),
         _ if p.is_type_then_value_ident() => true,
         SyntaxKind::NAME => matches!(

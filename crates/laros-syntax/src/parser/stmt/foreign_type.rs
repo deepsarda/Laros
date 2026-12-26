@@ -8,6 +8,7 @@
 use laros_diagnostics::words::{self, Place, ReadAs, Topic};
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::foreign::{is_foreign_word, is_word_before_a_types, tokens_range};
 use crate::parser::stmt::decl::ValueSite;
 use crate::parser::stmt::junk::ends_line;
@@ -72,25 +73,18 @@ fn declaring_words(words: &str) -> Option<&'static str> {
 /// Whether what stands at lookahead token `after` follows the name behind a `type`: TypeScript's `=`,
 /// a block, or Go's types, as in `type User struct {` and `type Id string`.
 fn is_type_of_words(p: &mut Parser<'_>, after: usize) -> bool {
-    let is_type = matches!(
-        p.nth(after),
-        SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
-    ) || is_foreign_word(p, after);
+    let is_type = p.nth(after).is_builtin_type() || is_foreign_word(p, after);
     match p.nth(after) {
         SyntaxKind::EQ | SyntaxKind::LT | SyntaxKind::L_BRACE => true,
         _ if p.nth_break_before(after) => false,
         SyntaxKind::NAME if p.nth(after + 1) == SyntaxKind::L_BRACE => true,
-        _ => is_type && is_upper(p, after - 1) && ends_line(p, after + 1),
+        _ => is_type && starts_uppercase(p.nth_text(after - 1)) && ends_line(p, after + 1),
     }
 }
 
 /// Whether lookahead token `n` is a name with another token after it on its line.
 fn is_word(p: &mut Parser<'_>, n: usize) -> bool {
     p.nth(n) == SyntaxKind::NAME && !p.nth_break_before(n + 1)
-}
-
-fn is_upper(p: &mut Parser<'_>, n: usize) -> bool {
-    p.nth_text(n).starts_with(|c: char| c.is_ascii_uppercase())
 }
 
 /// Whether lookahead token `after`, which stands after a type's name, goes on with its declaration
@@ -101,7 +95,8 @@ fn goes_on(p: &mut Parser<'_>, after: usize, site: ValueSite) -> bool {
         || (p.nth(after) == SyntaxKind::LT && !p.nth_break_before(after))
         || p.nth_is_contextual_kw(after, "extends")
         || p.nth_is_contextual_kw(after, "implements")
-        || ((may_be || ends_line(p, after)) && (site == ValueSite::File || is_upper(p, after - 1)))
+        || ((may_be || ends_line(p, after))
+            && (site == ValueSite::File || starts_uppercase(p.nth_text(after - 1))))
 }
 
 /// Reads the declaration `ty` at the cursor into the node open around it: one error at its words,

@@ -409,11 +409,9 @@ impl Parser<'_> {
                 | SyntaxKind::COMMA
                 | SyntaxKind::QUESTION
                 | SyntaxKind::FAT_ARROW
-                | SyntaxKind::KW_STRING
-                | SyntaxKind::KW_NUMBER
-                | SyntaxKind::KW_BOOLEAN
                 | SyntaxKind::KW_VOID
                 | SyntaxKind::KW_NEVER => Step::Consume,
+                _ if kind.is_builtin_type() => Step::Consume,
                 // Nothing else can stand in a list of types: the list ends unclosed.
                 _ => Step::PopOnly,
             },

@@ -91,10 +91,7 @@ impl Parser<'_> {
     /// types.
     pub(crate) fn at_type_word_in_angles(&mut self) -> bool {
         self.at(SyntaxKind::LT)
-            && matches!(
-                self.nth(1),
-                SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
-            )
+            && self.nth(1).is_builtin_type()
             && self.nth_is_contiguous_with_prev(1)
     }
 
@@ -241,9 +238,7 @@ impl Parser<'_> {
                     || stmt::contextual_stmt_at(self).is_some()
                     || self.at_type_and_name()
             }
-            SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN => {
-                self.at_type_and_name()
-            }
+            kind if kind.is_builtin_type() => self.at_type_and_name(),
             SyntaxKind::KW_IF
             | SyntaxKind::KW_FOR
             | SyntaxKind::KW_WHILE
@@ -255,20 +250,19 @@ impl Parser<'_> {
             | SyntaxKind::KW_FUNCTION
             | SyntaxKind::KW_MUT
             | SyntaxKind::KW_RETURN => {
-                matches!(
-                    next,
-                    SyntaxKind::NAME
-                        | SyntaxKind::KW_STRING
-                        | SyntaxKind::KW_NUMBER
-                        | SyntaxKind::KW_BOOLEAN
-                        | SyntaxKind::KW_VOID
-                        | SyntaxKind::KW_NEVER
-                        | SyntaxKind::KW_EXPOSE
-                        | SyntaxKind::KW_FUNCTION
-                        | SyntaxKind::STRING_OPEN
-                        | SyntaxKind::NUMBER
-                        | SyntaxKind::L_BRACE
-                ) && !expr::at_word_after_value(self, 1)
+                (next.is_builtin_type()
+                    || matches!(
+                        next,
+                        SyntaxKind::NAME
+                            | SyntaxKind::KW_VOID
+                            | SyntaxKind::KW_NEVER
+                            | SyntaxKind::KW_EXPOSE
+                            | SyntaxKind::KW_FUNCTION
+                            | SyntaxKind::STRING_OPEN
+                            | SyntaxKind::NUMBER
+                            | SyntaxKind::L_BRACE
+                    ))
+                    && !expr::at_word_after_value(self, 1)
             }
             _ => false,
         }

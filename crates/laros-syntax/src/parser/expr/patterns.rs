@@ -126,10 +126,7 @@ fn report_list(p: &mut Parser<'_>) -> bool {
 /// `A | B b` could be two patterns. `A | B` reads as one type of TypeScript's, so `B` is asked about
 /// with `A`: up to the byte offset `read_to`, no pattern is such a binding.
 fn at_typed_binding(p: &mut Parser<'_>, read_to: &mut usize) -> bool {
-    let is_own = matches!(
-        p.current(),
-        SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
-    );
+    let is_own = p.current().is_builtin_type();
     if is_own || (p.at(SyntaxKind::NAME) && p.is_type_then_value_ident()) {
         return true;
     }

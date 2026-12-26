@@ -50,22 +50,16 @@ pub(super) fn parse_value_decl(p: &mut Parser<'_>) {
 /// Whether one of the language's own types stands at the cursor with an `=` after it, where a name
 /// goes between: `string = ""`.
 pub(super) fn at_type_with_no_name(p: &mut Parser<'_>) -> bool {
-    matches!(
-        p.current(),
-        SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
-    ) && p
-        .scan_type_lookahead(0)
-        .is_some_and(|end| p.nth(end) == SyntaxKind::EQ && !p.nth_break_before(end))
+    p.current().is_builtin_type()
+        && p.scan_type_lookahead(0)
+            .is_some_and(|end| p.nth(end) == SyntaxKind::EQ && !p.nth_break_before(end))
 }
 
 /// A constant at the cursor whose name is none a constant has, though its type and the line say it
 /// declares one: `number Count = 1`, `List<string> Names = xs`, `number _ = 1`. A type of the
 /// language's own says so with no `=` too, since nothing else starts like that.
 pub(super) fn at_misnamed_constant(p: &mut Parser<'_>) -> bool {
-    let of_language = matches!(
-        p.current(),
-        SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
-    );
+    let of_language = p.current().is_builtin_type();
     let Some(name) = p.scan_type_lookahead(0) else {
         return false;
     };

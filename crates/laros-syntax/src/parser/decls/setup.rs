@@ -105,8 +105,5 @@ fn at_item_end(p: &mut Parser<'_>) -> bool {
             | SyntaxKind::KW_EXPOSE
             | SyntaxKind::KW_FUNCTION
             | SyntaxKind::KW_MUT
-            | SyntaxKind::KW_STRING
-            | SyntaxKind::KW_NUMBER
-            | SyntaxKind::KW_BOOLEAN
-    )
+    ) || p.current().is_builtin_type()
 }

@@ -64,10 +64,7 @@ fn stands_without_value(p: &mut Parser<'_>, pair: Pair, list: StmtList) -> bool 
         let of_language = pair.ty.is_some_and(|ty| {
             // `Tom & Jerry run` is text too.
             (ty.form != Form::Laros && !is_word && !ty.is_joined(p))
-                || matches!(
-                    p.nth(ty.start),
-                    SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
-                )
+                || p.nth(ty.start).is_builtin_type()
         });
         // `string[] a, b` and `let a, b`: more names follow. `let me see, please` is text.
         let goes_on = p.nth(pair.name + 1) == SyntaxKind::COMMA

@@ -205,14 +205,12 @@ fn at_named_field(p: &mut Parser<'_>) -> bool {
 fn at_keyword_as_field(p: &mut Parser<'_>) -> bool {
     let keyword = p.current();
     let is_value = is_primary_start(keyword)
+        && !keyword.is_builtin_type()
         && !matches!(
             keyword,
             SyntaxKind::KW_IF
                 | SyntaxKind::KW_MATCH
                 | SyntaxKind::KW_SWITCH
-                | SyntaxKind::KW_STRING
-                | SyntaxKind::KW_NUMBER
-                | SyntaxKind::KW_BOOLEAN
                 | SyntaxKind::KW_FUNCTION
         );
     keyword.is_reserved_keyword()

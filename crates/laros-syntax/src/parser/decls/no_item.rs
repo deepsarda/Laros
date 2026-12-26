@@ -70,11 +70,7 @@ pub(super) fn refuse_line_of_another_language(p: &mut Parser<'_>) -> bool {
 /// declaration starts there, whose word isn't Laros's or isn't all typed yet.
 fn at_statement(p: &mut Parser<'_>) -> bool {
     if !p.at(SyntaxKind::NAME) {
-        let starts_constant = matches!(
-            p.current(),
-            SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN
-        );
-        return !starts_constant && stmt::at_stmt_start(p);
+        return !p.current().is_builtin_type() && stmt::at_stmt_start(p);
     }
     let declares = stmt::contextual_stmt_at(p).is_some();
     let next = p.nth(1);

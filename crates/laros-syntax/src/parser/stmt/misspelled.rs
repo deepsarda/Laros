@@ -243,9 +243,7 @@ pub(crate) fn starts_value_after_word(p: &mut Parser<'_>, n: usize) -> bool {
         SyntaxKind::BANG | SyntaxKind::BAD_STRING => !p.nth_is_contiguous_with_prev(n),
         SyntaxKind::KW_AWAIT => true,
         // `number.parse(a)`
-        SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN => {
-            p.nth(n + 1) == SyntaxKind::DOT
-        }
+        _ if kind.is_builtin_type() => p.nth(n + 1) == SyntaxKind::DOT,
         // A call goes on from a name, and a lambda from none.
         SyntaxKind::L_PAREN => {
             parens::after_parens(p, n).is_some_and(|after| after.kind == SyntaxKind::FAT_ARROW)

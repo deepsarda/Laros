@@ -133,15 +133,10 @@ fn at_run_end(p: &mut Parser<'_>, end_tok: SyntaxKind, own: &OwnBrackets) -> boo
 /// only a line's first token is read as one: in the middle of a run, `foo` is part of it.
 fn at_stmt_word(p: &mut Parser<'_>) -> bool {
     p.current().is_statement_word()
+        || p.current().is_builtin_type()
         || matches!(
             p.current(),
-            SyntaxKind::KW_IF
-                | SyntaxKind::KW_MATCH
-                | SyntaxKind::KW_FUNCTION
-                | SyntaxKind::KW_NUMBER
-                | SyntaxKind::KW_STRING
-                | SyntaxKind::KW_BOOLEAN
-                | SyntaxKind::AT
+            SyntaxKind::KW_IF | SyntaxKind::KW_MATCH | SyntaxKind::KW_FUNCTION | SyntaxKind::AT
         )
         || contextual_stmt_at(p).is_some()
 }

@@ -208,16 +208,8 @@ fn refuse_signs_behind(
 
 /// Returns `true` if the current token can start a type.
 pub(crate) fn at_type_start(p: &mut Parser<'_>) -> bool {
-    matches!(
-        p.current(),
-        SyntaxKind::KW_STRING
-            | SyntaxKind::KW_NUMBER
-            | SyntaxKind::KW_BOOLEAN
-            | SyntaxKind::KW_NEVER
-            | SyntaxKind::KW_SELF_TYPE
-            | SyntaxKind::NAME
-            | SyntaxKind::L_PAREN
-    )
+    let kind = p.current();
+    kind.is_type_word() || matches!(kind, SyntaxKind::NAME | SyntaxKind::L_PAREN)
 }
 
 fn parse_type_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
@@ -238,11 +230,7 @@ fn parse_null_after(p: &mut Parser<'_>, base: CompletedMarker) -> CompletedMarke
 /// A type up to the `?` after it.
 fn parse_type_without_null(p: &mut Parser<'_>) -> Option<CompletedMarker> {
     Some(match p.current() {
-        SyntaxKind::KW_STRING
-        | SyntaxKind::KW_NUMBER
-        | SyntaxKind::KW_BOOLEAN
-        | SyntaxKind::KW_NEVER
-        | SyntaxKind::KW_SELF_TYPE => {
+        kind if kind.is_type_word() => {
             let m = p.start();
             p.bump();
             m.complete(p, SyntaxKind::NAME_TYPE)

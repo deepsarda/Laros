@@ -14,6 +14,7 @@
 use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::{CodeFrom, Parser};
 
 /// The scans kept, by where each started.
@@ -116,11 +117,7 @@ impl Parser<'_> {
     fn scan_type_start(&mut self, i: usize, parts: &mut Vec<Part>) -> Option<(usize, Step)> {
         let start = i;
         match self.nth(i) {
-            SyntaxKind::KW_STRING
-            | SyntaxKind::KW_NUMBER
-            | SyntaxKind::KW_BOOLEAN
-            | SyntaxKind::KW_NEVER
-            | SyntaxKind::KW_SELF_TYPE => Some((i + 1, Step::Suffixes)),
+            kind if kind.is_type_word() => Some((i + 1, Step::Suffixes)),
             // `void` is no type of a value: only a function's result and a type argument.
             SyntaxKind::KW_VOID => match parts.last()?.kind {
                 PartKind::Parens { .. } => None,
@@ -133,10 +130,7 @@ impl Parser<'_> {
                 while self.nth(i + 1) == SyntaxKind::DOT && self.nth(i + 2) == SyntaxKind::NAME {
                     i += 2;
                 }
-                if !self
-                    .nth_text(i)
-                    .starts_with(|c: char| c.is_ascii_uppercase())
-                {
+                if !starts_uppercase(self.nth_text(i)) {
                     return None;
                 }
                 if self.nth(i + 1) != SyntaxKind::LT {

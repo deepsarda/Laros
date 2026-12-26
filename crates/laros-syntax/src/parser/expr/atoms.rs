@@ -80,11 +80,8 @@ pub(in crate::parser) const fn is_primary_start(kind: SyntaxKind) -> bool {
             | SyntaxKind::L_BRACE
             | SyntaxKind::AT_BRACE
             | SyntaxKind::NAME
-            | SyntaxKind::KW_STRING
-            | SyntaxKind::KW_NUMBER
-            | SyntaxKind::KW_BOOLEAN
             | SyntaxKind::KW_FUNCTION
-    )
+    ) || kind.is_builtin_type()
 }
 
 /// How many words of other languages, like `async`, stand at the cursor before a `function` that's a value.
@@ -221,7 +218,7 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
 
             Some(parse_path_expr(p))
         }
-        SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN => {
+        kind if kind.is_builtin_type() => {
             // Type constructors / built-in type values (e.g. `string` in expressions if ever
             // written).
             Some(parse_path_expr(p))

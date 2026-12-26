@@ -31,14 +31,9 @@ fn starts_item(p: &Parser<'_>, token: Ahead) -> bool {
     match token.kind {
         SyntaxKind::KW_FUNCTION | SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE => true,
         SyntaxKind::NAME => {
+            let next = code_at(p, token.end).kind;
             dispatch::is_declaration_word(&p.text()[token.start..token.end])
-                && matches!(
-                    code_at(p, token.end).kind,
-                    SyntaxKind::NAME
-                        | SyntaxKind::KW_STRING
-                        | SyntaxKind::KW_NUMBER
-                        | SyntaxKind::KW_BOOLEAN
-                )
+                && (next == SyntaxKind::NAME || next.is_builtin_type())
         }
         _ => false,
     }
@@ -113,7 +108,7 @@ fn eat_question(p: &mut Parser<'_>) -> bool {
 /// `List<T>` (Language specification → Types → Unions → Members: type cases and new cases, rule 2).
 fn at_type_without_word(p: &mut Parser<'_>) -> bool {
     match p.current() {
-        SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN => true,
+        kind if kind.is_builtin_type() => true,
         SyntaxKind::NAME => {
             p.nth(1) == SyntaxKind::DOT || (p.nth(1) == SyntaxKind::LT && !p.nth_break_before(1))
         }

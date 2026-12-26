@@ -159,7 +159,7 @@ fn is_declaration_at(p: &mut Parser<'_>, n: usize) -> bool {
             | SyntaxKind::L_PAREN // its name is missing
             | SyntaxKind::EQ => true,
             // `cookie string theme { … }`
-            SyntaxKind::KW_STRING | SyntaxKind::KW_NUMBER | SyntaxKind::KW_BOOLEAN => {
+            kind if kind.is_builtin_type() => {
                 matches!(word, DeclWord::Cookie | DeclWord::Metric)
             }
             _ => false,
@@ -217,18 +217,17 @@ pub(super) fn at_top_level_recovery(p: &mut Parser<'_>) -> bool {
 /// Whether the file ends at lookahead token `n`, or an item only its top level holds, or a
 /// constant, starts there, in the text itself.
 pub(super) fn ends_or_starts_item(p: &mut Parser<'_>, n: usize) -> bool {
+    let kind = p.raw_token(n).0;
     matches!(
-        p.raw_token(n).0,
+        kind,
         SyntaxKind::EOF
             | SyntaxKind::KW_IMPORT
             | SyntaxKind::AT
             | SyntaxKind::KW_EXPORT
             | SyntaxKind::KW_EXPOSE
             | SyntaxKind::KW_FUNCTION
-            | SyntaxKind::KW_STRING
-            | SyntaxKind::KW_NUMBER
-            | SyntaxKind::KW_BOOLEAN
-    ) || decl_word_at(p, n).is_some()
+    ) || kind.is_builtin_type()
+        || decl_word_at(p, n).is_some()
 }
 
 /// Parses the declaration a `function` or a declaration word at the cursor starts, after

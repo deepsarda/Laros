@@ -71,10 +71,9 @@ fn head_from(p: &mut Parser<'_>, n: usize) -> Option<Head> {
         // after a value that's missing.
         _ if p.nth_break_before(n) && directly_in_arms(p) => None,
         SyntaxKind::NAME | SyntaxKind::UNDERSCORE if at_bare_param(p, n) => Some(Head::Name),
-        SyntaxKind::NAME
-        | SyntaxKind::KW_STRING
-        | SyntaxKind::KW_NUMBER
-        | SyntaxKind::KW_BOOLEAN => at_bare_typed_param(p, n).then_some(Head::Typed),
+        kind if kind == SyntaxKind::NAME || kind.is_builtin_type() => {
+            at_bare_typed_param(p, n).then_some(Head::Typed)
+        }
         _ => None,
     }
 }
