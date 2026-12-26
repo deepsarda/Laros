@@ -1,35 +1,35 @@
 //! An `if` used as a value takes its `else` (`IfExpr = "if" "(" Expression ")" Branch "else"
 //! Branch`, Language specification → Expressions → Grammar): one written without it is one
-//! error, at its `if`, the last one of an `else if` chain. Its fix is
-//! the `else` the spec prints for an arm (Patterns → Arms, rule 3's error), and, for a lambda's
-//! body, the statement `if` in braces besides. An `if` that is a `match` arm is the arm's
-//! business, checked where the `match` is known to be a value, and an `if` statement needs no
-//! `else`.
+//! error, at its `if`, the last one of an `else if` chain. In a lambda's body most people want a
+//! statement, so there the message starts with the braces, which the quick fix writes where the branches
+//! have theirs. In page text it starts with `@if`. An `if` that is a `match` arm is the arm's business, checked where the `match` is
+//! known to be a value, and an `if` statement needs no `else`.
 
 use laros_diagnostics::{
-    Arg, NoteId,
+    Message, NoteId,
     messages::{S065, S094},
 };
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-const LIKE_AN_EMPTY_ELSE: NoteId = NoteId::LikeAnEmptyElse;
-
-/// The error of the `nth` `if` of `input`.
-fn needs_an_else(input: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
-    diag(S094 { fix }, at(input, "if", nth), "if")
-}
-
-/// The advice for the lambda `written` with braces around its `if`.
-fn in_braces(written: &str) -> Arg {
-    let (parameters, body) = written.split_once(" { ").expect("the body's brace");
-    let body = body.strip_suffix(" }").expect("the body's end");
-    NoteId::IfInBraces.with([parameters, body])
+/// The error of the `nth` `if` of `input`. Its quick fix, if it has one, writes the second of `braces`
+/// over the first.
+fn needs_an_else(
+    input: &str,
+    nth: usize,
+    says: impl Into<Message>,
+    braces: Option<(&str, &str)>,
+) -> Diag {
+    let error = diag(says, at(input, "if", nth), "if");
+    match braces {
+        Some((whole, in_braces)) => error.not_safe_over(at(input, whole, 0), in_braces),
+        None => error,
+    }
 }
 
 macro_rules! value_if_without_else {
-    ($($name:ident: $entry:ident, $input:expr, if # $nth:literal, $fix:expr;)*) => {$(
+    ($($name:ident: $entry:ident, $input:expr, if # $nth:literal, $says:expr, $braces:expr;)*) => {$(
         #[test]
         fn $name() {
             let input: &str = $input;
@@ -37,7 +37,7 @@ macro_rules! value_if_without_else {
                 stringify!($name),
                 Entry::$entry,
                 input,
-                &[needs_an_else(input, $nth, $fix)],
+                &[needs_an_else(input, $nth, $says, $braces)],
             );
             assert_eq!(checked.count(SyntaxKind::ERROR), 0);
         }
@@ -45,34 +45,33 @@ macro_rules! value_if_without_else {
 }
 
 value_if_without_else! {
-    an_if_value_with_no_else: Body, "x = if (a) 1\ny = 2\n", if # 0, LIKE_AN_EMPTY_ELSE;
-    an_if_value_whose_branch_is_a_block: Body, "x = if (a) { 1 }\n", if # 0, LIKE_AN_EMPTY_ELSE;
+    an_if_value_with_no_else: Body, "x = if (a) 1\ny = 2\n", if # 0, S094::If {}, None;
+    an_if_value_whose_branch_is_a_block: Body, "x = if (a) { 1 }\n", if # 0, S094::If {}, None;
     // The chain's last link is the one with no `else`, and the error is at its `if`.
-    an_else_if_chain_with_no_last_else: Body, "x = if (a) 1 else if (b) 2\n", if # 1, LIKE_AN_EMPTY_ELSE;
+    an_else_if_chain_with_no_last_else: Body, "x = if (a) 1 else if (b) 2\n", if # 1, S094::If {}, None;
     a_returned_if_with_no_else:
-        File, "function number f(boolean a) {\n  return if (a) 1\n}\n", if # 0,
-        LIKE_AN_EMPTY_ELSE;
-    an_insertions_if_with_no_else: Content, "<p>@{ if (a) \"x\" }</p>\n", if # 0, LIKE_AN_EMPTY_ELSE;
+        File, "function number f(boolean a) {\n  return if (a) 1\n}\n", if # 0, S094::If {}, None;
+    an_insertions_if_with_no_else:
+        Content, "<p>@{ if (a) \"x\" }</p>\n", if # 0, S094::IfInPageText {}, None;
     // The inner `if` in parentheses is a value too; the outer one has its `else`.
     an_if_in_parentheses_with_no_else:
-        Body, "x = if (a) (if (b) 1) else 2\n", if # 1, LIKE_AN_EMPTY_ELSE;
+        Body, "x = if (a) (if (b) 1) else 2\n", if # 1, S094::If {}, None;
     // A lambda's body: the `if` written as a statement in braces needs no `else`.
     a_lambdas_if_with_a_block_and_no_else:
-        Body, "f = () => if (a) { g() }\n", if # 0, in_braces("() => { if (a) { g() } }");
+        Body, "f = () => if (a) { g() }\n", if # 0, S094::IfInALambda {},
+        Some(("if (a) { g() }", "{ if (a) { g() } }"));
     a_lambdas_if_with_a_value_and_no_else:
-        Body, "f = () => if (a) g()\n", if # 0, in_braces("() => { if (a) { g() } }");
+        Body, "f = () => if (a) g()\n", if # 0, S094::IfInALambda {}, None;
     a_lambdas_else_if_chain_of_blocks_with_no_last_else:
-        Body, "f = () => if (a) { g() } else if (b) { h() }\n", if # 1,
-        in_braces("() => { if (a) { g() } else if (b) { h() } }");
+        Body, "f = () => if (a) { g() } else if (b) { h() }\n", if # 1, S094::IfInALambda {},
+        Some(("if (a) { g() } else if (b) { h() }", "{ if (a) { g() } else if (b) { h() } }"));
     a_lambda_with_a_parameter_keeps_it_in_the_fix:
-        Body, "f = (number n) => if (n > 0) { g(n) }\n", if # 0,
-        in_braces("(number n) => { if (n > 0) { g(n) } }");
+        Body, "f = (number n) => if (n > 0) { g(n) }\n", if # 0, S094::IfInALambda {},
+        Some(("if (n > 0) { g(n) }", "{ if (n > 0) { g(n) } }"));
     a_handlers_if_with_no_else:
-        Content, "<button on:click=@{() => if (a) save()}>x</button>\n", if # 0,
-        in_braces("() => { if (a) { save() } }");
-    // A chain with a value branch is more than a line to rewrite as a statement: the `else` only.
-    a_lambdas_else_if_chain_with_values_gets_the_else_only:
-        Body, "f = () => if (a) 1 else if (b) 2\n", if # 1, LIKE_AN_EMPTY_ELSE;
+        Content, "<button on:click=@{() => if (a) save()}>x</button>\n", if # 0, S094::IfInALambda {}, None;
+    a_lambdas_else_if_chain_with_values_and_no_last_else:
+        Body, "f = () => if (a) 1 else if (b) 2\n", if # 1, S094::IfInALambda {}, None;
 }
 
 #[test]

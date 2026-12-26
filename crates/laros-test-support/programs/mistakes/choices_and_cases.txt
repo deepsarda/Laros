@@ -1,0 +1,293 @@
+The cases of a `match` written as another language has them, and an `if` or a loop where a value goes.
+
+=== Commas between the cases of a `match` on one line
+From: Rust.
+Once for the `match`.
+--- wrong
+function string label(number n) {
+  return match (n) { 1 => "one"«,» 2 => "two", _ => "many" }
+!! S071.between-cases
+}
+--- after the quick fix
+function string label(number n) {
+  return match (n) { 1 => "one"; 2 => "two"; _ => "many" }
+}
+--- lookalike
+function List<number> below(number n) {
+  return match (n) { 1 => [1, 0]; 2 => [2, 1, 0]; _ => [] }
+}
+
+=== Commas between several values of one case
+From: Kotlin, Go, Swift.
+--- wrong
+function string label(number n) {
+  return match (n) {
+    1«,» 2, 3 => "few"
+!! S071.several-cases
+    _ => "many"
+  }
+}
+--- after the quick fix
+function string label(number n) {
+  return match (n) {
+    1 | 2 | 3 => "few"
+    _ => "many"
+  }
+}
+--- lookalike
+function number larger(number a, number b) { return if (a > b) a else b }
+function number size(number n) {
+  return match (n) {
+    1 | 2 | 3 => larger(n, 2)
+    _ => n
+  }
+}
+
+=== A comma between two cases that name what they hold
+From: Swift.
+--- wrong
+union Shape = Circle(number size) | Square(number size) | Dot
+function number width(Shape shape) {
+  return match (shape) {
+    Circle(size)«,» Square(size) => size
+!! S071.several-cases
+    Dot => 0
+  }
+}
+--- after the quick fix
+union Shape = Circle(number size) | Square(number size) | Dot
+function number width(Shape shape) {
+  return match (shape) {
+    Circle(size) | Square(size) => size
+    Dot => 0
+  }
+}
+--- lookalike
+union Shape = Box(number width, number height) | Dot
+function number area(Shape shape) {
+  return match (shape) {
+    Box(width, height) => width * height
+    Dot => 0
+  }
+}
+
+=== `case` and `default` in a `match`
+From: JS, TS, Java, C#, Go, Swift.
+--- wrong
+function string label(number n) {
+  return match (n) {
+    «case» 1: "one"
+!! arm: case
+    «default»: "many"
+!! arm: default
+  }
+}
+--- corrected
+function string label(number n) {
+  return match (n) {
+    1 => "one"
+    _ => "many"
+  }
+}
+--- lookalike
+function number after(number case) {
+  return match (case) {
+    1 => case
+    default => default + 1
+  }
+}
+
+=== Several lines in a case, without braces
+From: JS, TS, Python, Go, Swift.
+--- wrong
+function void tell(number n) {
+  match (n) {
+    1 =>
+      log.info("one")
+      «log.info("done")»
+!! S147.several-things
+    _ => log.info("many")
+  }
+}
+--- corrected
+function void tell(number n) {
+  match (n) {
+    1 => {
+      log.info("one")
+      log.info("done")
+    }
+    _ => log.info("many")
+  }
+}
+--- lookalike
+function void tell(number n) {
+  match (n) {
+    1 =>
+      log.info("one")
+    _ =>
+      log.info("many")
+  }
+}
+
+=== A variable changed in a case, without braces
+From: Rust, Kotlin, Swift.
+--- wrong
+function number pointsFor(string mark) {
+  mut number points = 0
+  match (mark) {
+    "a" => «points = 3»
+!! S147.several-things
+    _ => «points += 1»
+!! S147.several-things
+  }
+  return points
+}
+--- corrected
+function number pointsFor(string mark) {
+  mut number points = 0
+  match (mark) {
+    "a" => { points = 3 }
+    _ => { points += 1 }
+  }
+  return points
+}
+--- lookalike
+function boolean isBest(string mark, number points) {
+  return match (mark) {
+    "a" => points == 3
+    _ => points >= 1
+  }
+}
+
+=== `return` in a case, without braces
+From: Rust, Kotlin.
+--- wrong
+function number points(string mark) {
+  match (mark) {
+    "a" => «return» 3
+!! S147.return
+    _ => «return» 1
+!! S147.return
+  }
+}
+--- after the quick fix
+function number points(string mark) {
+  match (mark) {
+    "a" => { return 3 }
+    _ => { return 1 }
+  }
+}
+--- lookalike
+function number points(string mark) {
+  return match (mark) {
+    "a" => 3
+    _ => 1
+  }
+}
+
+=== A test in front of a case's arrow
+From: Rust, Kotlin, Scala.
+--- wrong
+function string label(number n) {
+  return match (n) {
+    0 => "none"
+    count «if» count > 10 => "many"
+!! S203
+    _ => "few"
+  }
+}
+--- corrected
+function string label(number n) {
+  return match (n) {
+    0 => "none"
+    count => if (count > 10) "many" else "few"
+  }
+}
+--- lookalike
+function string label(boolean open) {
+  return match (open) {
+    true => if (open) "open" else "closed"
+    false => "closed"
+  }
+}
+
+=== An `if` without `else` as the whole code of a small function
+From: all.
+--- wrong
+function void show(List<string> names) {
+  names.forEach((string name) => «if» (name != "") { log.info(name) })
+!! S094.if-in-a-lambda
+}
+--- after the quick fix
+function void show(List<string> names) {
+  names.forEach((string name) => { if (name != "") { log.info(name) } })
+}
+--- lookalike
+function List<string> shown(List<string> names) {
+  return names.map((string name) => if (name == "") "nobody" else name)
+}
+
+=== An `if` without `else` in a page's text
+From: React, Svelte.
+--- wrong, routes/page.lr
+page Home() {
+  boolean open = true
+  <p>We're @{ «if» (open) "open" }</p>
+!! S094.if-in-page-text
+}
+--- corrected
+page Home() {
+  boolean open = true
+  <p>We're @if (open) { open }</p>
+}
+--- lookalike
+page Home() {
+  boolean open = true
+  <p>We're @{ if (open) "open" else "closed" }</p>
+}
+
+=== A `for` that makes a list
+From: Python, Kotlin, Scala.
+--- wrong
+function List<number> twice(List<number> all) {
+  List<number> doubled = «for» (number n of all) { n * 2 }
+!! S094.loop
+  return doubled
+}
+--- corrected
+function List<number> twice(List<number> all) {
+  List<number> doubled = all.map((number n) => n * 2)
+  return doubled
+}
+--- lookalike
+function number total(List<number> all) {
+  mut number sum = 0
+  for (number n of all) { sum += n * 2 }
+  return sum
+}
+
+=== A value inserted in the text of a case
+From: JS, TS.
+The quick fix keeps the characters as they are written, so it's only right for one who means those.
+--- wrong
+function boolean isSame(string first, string second) {
+  return match (first) {
+    "«@{second}»" => true
+!! S143
+    _ => false
+  }
+}
+--- after the quick fix
+function boolean isSame(string first, string second) {
+  return match (first) {
+    "@\{second\}" => true
+    _ => false
+  }
+}
+--- lookalike
+function string greeting(string first, string second) {
+  return match (first) {
+    "" => "Hello @{second}"
+    _ => "Hello @{first}"
+  }
+}

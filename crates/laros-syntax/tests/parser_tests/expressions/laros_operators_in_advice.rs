@@ -8,7 +8,7 @@ use std::ops::Range;
 
 use laros_diagnostics::{
     Code, Message, NoSource, NoteId,
-    messages::{S018, S020, S086, S149, S173},
+    messages::{S018, S086, S149, S173},
 };
 
 use super::first_of_each_line;
@@ -340,9 +340,9 @@ fn advice_around_an_operator_of_another_language_is_the_advice_around_the_one_of
     assert_none(&wrong, all);
 }
 
-/// A list made with a `Set`, and an arm with a condition, repeat a value too.
+/// A list made with a `Set` repeats a value too.
 #[test]
-fn a_value_in_a_set_or_in_an_arms_condition_is_repeated_with_the_operators_of_laros() {
+fn a_value_in_a_set_is_repeated_with_the_operators_of_laros() {
     for (written, meant) in BOUND_ALIKE {
         if ["<>", "?:"].iter().any(|sign| written.contains(sign)) {
             continue;
@@ -365,21 +365,6 @@ fn a_value_in_a_set_or_in_an_arms_condition_is_repeated_with_the_operators_of_la
         let shown = first_of_each_line(&input, expected);
         assert_eq!(checked.diags, shown, "{input:?}");
         let followed = format!("x = f({meant}).distinct()\ny = 1\n");
-        assert_eq!(check(Entry::Body, &followed).diags, [], "{followed:?}");
-
-        let input = format!("x = match (a) {{ B t if f({written}) => 1; _ => 2 }}\ny = 1\n");
-        let error = diag(
-            S020 {
-                expected: NoteId::Quoted.with(["=>"]),
-                found: NoteId::Quoted.with(["if"]),
-                fix: NoteId::WriteTheIfAfterTheArrow.with([format!("B t => if (f({meant})) …")]),
-            },
-            at(&input, "if", 0),
-            "if",
-        );
-        assert_eq!(check(Entry::Body, &input).diags, [error], "{input:?}");
-        let followed =
-            format!("x = match (a) {{ B t => if (f({meant})) 1 else 2; _ => 2 }}\ny = 1\n");
         assert_eq!(check(Entry::Body, &followed).diags, [], "{followed:?}");
     }
 }

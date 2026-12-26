@@ -4,11 +4,11 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S059, S149, S170},
+    messages::{S020, S149, S170},
 };
 use laros_syntax::SyntaxKind;
 
-use super::missing;
+use super::{missing, no_ternary};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -203,13 +203,11 @@ fn a_name_before_an_operator_of_another_language_is_an_error_beside_the_operator
         assert_both(text, &|input| word(input, word_there, laros));
     }
     // The test has a mistake of its own that no form of Laros stands for.
-    for (text, right) in [
-        ("x = s is Circle c§? 1 : 2\ny = 1\n", "if (…) 1 else 2"),
-        ("if (s is Circle c§? a : b) { g() }\n", "if (…) a else b"),
+    for text in [
+        "x = s is Circle c§? 1 : 2\ny = 1\n",
+        "if (s is Circle c§? a : b) { g() }\n",
     ] {
-        assert_both(text, &|input| {
-            diag(S059 { instead: right }, at(input, "?", 0), "?")
-        });
+        assert_both(text, &|input| no_ternary(at(input, "?", 0).start));
     }
 }
 

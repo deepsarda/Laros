@@ -124,14 +124,7 @@ fn an_item_beside_a_broken_one_on_its_line_adds_no_second_error() {
 }
 
 fn comma_between_arms(input: &str, safe: &str) -> Diag {
-    diag(
-        S071 {
-            fix: NoteId::EndTheArmWithoutComma,
-        },
-        at(input, ",", 0),
-        ",",
-    )
-    .safe(safe)
+    diag(S071::BetweenCases {}, at(input, ",", 0), ",").safe(safe)
 }
 
 #[test]

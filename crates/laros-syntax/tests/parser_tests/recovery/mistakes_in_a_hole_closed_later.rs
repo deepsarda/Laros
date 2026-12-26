@@ -71,7 +71,6 @@ const BROKEN: &[(Entry, &str)] = &[
     (Entry::Body, "try { g(§) } catch (e) { h(e) }\n"),
     (Entry::Body, "if § { g() }\n"),
     (Entry::Body, "if (a § b) { g() }\n"),
-    (Entry::Body, "match (a) { § b => c }\n"),
     (Entry::Body, "x = <p title={§}>b</p>\n"),
     (Entry::Body, "x = <p title=`${§}`>b</p>\n"),
     (Entry::Body, "x = <p {...f(§)}>b</p>\n"),

@@ -71,5 +71,4 @@ SOURCE_FILE@0..59
       NUMBER@57..58 "2"
   NEWLINE@58..59 "\n"
 === DIAGNOSTICS ===
-S146@23..39 "mut number x = 1"
-    statement: mut number x = 1
+S147.several-things@23..39 "mut number x = 1"

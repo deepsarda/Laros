@@ -1,10 +1,10 @@
 //! String literals: one-line `"…"`, multi-line `"""…"""`, recovered `'…'` and `` `…` ``,
 //! and their `@{ }` holes (Language specification → Lexical structure → Literals → Strings).
 
-use laros_base::TextRange;
+use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{
-    Message, NoteId,
-    messages::{S007, S021},
+    Edit, Message, NoteId,
+    messages::{S007, S021, S143},
 };
 
 use crate::SyntaxKind;
@@ -21,9 +21,31 @@ pub(crate) fn parse_string_expr(p: &mut Parser<'_>) -> CompletedMarker {
 /// Parses a string that can hold no value. `message` says so over each `@{ }` in it, whatever its sign is and
 /// whatever stands in it: to mend that would only lead here.
 pub(crate) fn parse_string_without_values(p: &mut Parser<'_>, message: &Message) {
-    let (_, holes) = parse_string(p);
-    for hole in holes {
+    for hole in parse_string(p).1 {
         p.error_over(message.clone(), hole);
+    }
+}
+
+/// Parses the string of a pattern, which holds no value either. The braces may be meant as text, so the quick
+/// fix of each `@{ }` writes a `\` in front of them. That's a guess. Where braces or a `"` stand in it, that
+/// would only lead to the next mistake.
+pub(super) fn parse_string_of_pattern(p: &mut Parser<'_>) {
+    for hole in parse_string(p).1 {
+        let brace = TextSize::of('{');
+        let is_simple = p.text()[hole]["@{".len()..]
+            .strip_suffix('}')
+            .is_some_and(|inside| !inside.contains(['{', '}', '"']));
+        if !is_simple {
+            p.error_over(S143 {}, hole);
+            continue;
+        }
+        let braces = [hole.start() + TextSize::of('@'), hole.end() - brace];
+        let edit = Edit {
+            safe: false,
+            ..p.edit_of(braces.map(|brace| (TextRange::empty(brace), "\\".to_owned())))
+        };
+        p.cover(hole);
+        p.error_with_edit(S143 {}, hole, edit);
     }
 }
 

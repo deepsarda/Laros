@@ -49,6 +49,5 @@ SOURCE_FILE@0..41
       R_BRACE@39..40 "}"
   NEWLINE@40..41 "\n"
 === DIAGNOSTICS ===
-S071@29..30 ","
-    fix: EndTheArmAtItsSemicolon
+S071.between-cases@29..30 ","
     safe: ""

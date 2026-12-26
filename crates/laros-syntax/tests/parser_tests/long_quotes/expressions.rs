@@ -2,9 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{
-        S020, S023, S067, S068, S072, S077, S142, S145, S146, S147, S149, S154, S155, S173, S176,
-    },
+    messages::{S020, S023, S067, S068, S072, S077, S142, S145, S149, S154, S155, S173, S176},
 };
 
 use super::super::Entry::{Body, File, MatchArms};
@@ -94,19 +92,6 @@ pub(super) fn rows() -> Vec<Row> {
             },
             File,
             "x = () «NAME»\n",
-        ),
-        row(
-            S146 { statement: "QUOTE" },
-            MatchArms,
-            "A => «return CALLS»\n_ => c()\n",
-        ),
-        row(
-            S147 {
-                found: "QUOTE",
-                fix: NoteId::RemoveItOrPutAllInBraces,
-            },
-            MatchArms,
-            "A => 5 «CALLS»\n_ => c()\n",
         ),
         row(
             S149 {

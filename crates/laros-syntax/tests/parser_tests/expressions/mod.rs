@@ -20,6 +20,7 @@ mod async_before_a_lambda;
 mod bitwise_operators_in_chains_and_comparisons;
 mod case_patterns;
 mod colon_equals_in_a_values_place;
+mod commas_between_cases;
 mod comment_marks_in_strings;
 mod computed_keys_with_a_comma;
 mod computed_map_keys;
@@ -88,6 +89,7 @@ mod ternaries_after_a_type_test;
 mod ternaries_of_markup;
 mod ternary_or_call;
 mod timers;
+mod trees_of_signs_of_other_languages;
 mod type_args_at_statement_start;
 mod typed_names_before_an_arrow;
 mod types_missing_after_is;
@@ -96,16 +98,26 @@ mod values_after_is;
 mod values_in_brackets_still_being_typed;
 mod values_missing_above_the_next_entry;
 mod values_that_go_on_after_a_brace;
+mod values_that_may_be_missing;
 mod values_with_a_bang_after_them;
+mod what_a_case_holds;
 mod words_of_other_languages;
 mod words_of_other_languages_in_advice;
 mod words_of_other_languages_together;
 
 use std::cmp::Reverse;
 
-use laros_diagnostics::{NoteId, messages::S020};
+use laros_diagnostics::{NoteId, messages::S020, words::Place};
 
-use crate::{Diag, diag};
+use crate::{Diag, diag, of_word};
+
+/// The error of a ternary, whose `?` starts at byte `question`.
+pub(crate) fn no_ternary(question: usize) -> Diag {
+    Diag {
+        text: "?".to_owned(),
+        ..of_word("? :", Place::Between, question..question + 1)
+    }
+}
 
 /// The error for `needed`, which is missing right behind the token that ends at byte `end`. What stands
 /// there is `found`, in its quotes, or a line break.

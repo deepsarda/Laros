@@ -189,8 +189,7 @@ SOURCE_FILE@0..210
       STRING_CLOSE@208..209 "\""
   NEWLINE@209..210 "\n"
 === DIAGNOSTICS ===
-S059@20..21 "?"
-    instead: if (done) "yes" else "no"
+between: ? :@20..21 "?"
 between: ===@45..48 "==="
     safe: "=="
 behind: ++@61..63 "++"
@@ -201,5 +200,4 @@ between: **@103..105 "**"
 before: ~@115..116 "~"
 between: !==@146..149 "!=="
     safe: "!="
-S059@195..196 "?"
-    instead: if (count == 2) many else one
+between: ? :@195..196 "?"

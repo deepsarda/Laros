@@ -9,7 +9,9 @@
 //! read [`Parser::rest_in_reach`] and [`Parser::tag_name_at`], for the same reason. What's taken by its
 //! characters ends there too, so the cursor never stands behind the text it reads.
 
-use crate::lexer::{Lexed, Mode, Src, blanks_end, lex_src, tag_name_len};
+use laros_base::TextRange;
+
+use crate::lexer::{Lexed, Mode, Src, blanks_end, lex_src, range_usize, tag_name_len};
 use crate::parser::Parser;
 
 /// The code from a byte on, as far as it was read. What a look ahead finds is kept by this, so that
@@ -65,6 +67,13 @@ impl<'a> Parser<'a> {
     /// Where the spaces, line breaks and comments that start at byte `at` end.
     pub(in crate::parser) fn blanks_end(&self, at: usize) -> usize {
         blanks_end(self.src_to(self.text_end()), at)
+    }
+
+    /// The `word` with the blanks behind it on its line, as a quick fix takes it out.
+    pub(in crate::parser) fn with_blanks_behind(&self, word: TextRange) -> TextRange {
+        let behind = self.rest_in_reach(word.end().into());
+        let blanks = behind.len() - behind.trim_start_matches([' ', '\t']).len();
+        range_usize(word.start().into(), usize::from(word.end()) + blanks)
     }
 
     /// Checks that the cursor isn't behind the text it reads.

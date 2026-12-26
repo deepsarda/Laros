@@ -61,7 +61,7 @@ S055  JavaScript `++` or `--`  retired
 S056  JavaScript `**`  retired
 S057  JavaScript bitwise XOR, NOT or shift operator  retired
 S058  JavaScript bitwise `&` or `|` between two values  retired
-S059  JavaScript conditional `? :`
+S059  JavaScript conditional `? :`  retired
 S060  unquoted CSS `url(…)` holding a space, a quote or a `(`
 S061  closing tag with no element of its name open
 S062  `@{ }` in code, outside markup and an arm's value
@@ -73,7 +73,7 @@ S067  statement or declaration starting on the line of the one before, with no `
 S068  `...` placeholder in a file
 S069  JSX `{…}` attribute value  retired
 S070  JSX `{…}` attribute value never closed on its line  retired
-S071  comma between `match` arms
+S071  comma in a `match`: between its arms, or between the patterns of one
 S072  code at a file's top level that isn't a declaration or a setup statement
 S073  comparison at the start of a statement read as type arguments
 S074  type at the start of a statement with no name after it on its line
@@ -95,13 +95,13 @@ S089  index missing between `[` and `]`
 S090  map entry with no key before its `:`
 S091  JSX `{…}` attribute value with nothing in it, or too long to write out in a fix  retired
 S092  `@{ }` block holds a statement that is neither a constant before its value nor its value
-S093  `if` arm with no `else` in a `match` used as a value
-S094  `if` used as a value with no `else`
+S093  `if` arm with no `else` in a `match` used as a value  retired
+S094  `if` with no `else`, or a `for`, where a value goes
 S095  keyword of the language written where a name goes
 S096  JavaScript `function` expression where a value goes
 S097  line of a `head` block that's neither a field nor a `meta(…)` or `link(…)` line
 S098  `,` joining statements or values, as JavaScript's comma operator does
-S099  `for` arm in a `match` used as a value
+S099  `for` arm in a `match` used as a value  retired
 S100  function with no body
 S101  function in an `interface` with more than its signature
 S102  `void` written as the type of a variable, a parameter or a field
@@ -140,8 +140,8 @@ S142  case in a pattern whose name starts lowercase
 S143  `@{ }` in a pattern's string
 S144  `)`, `]` or `}` where a bracket of another kind closes
 S145  lambda with no `=>` after its parameters
-S146  statement after a `match` arm's `=>`, with no braces
-S147  more than one thing after a `match` arm's `=>`, with no braces
+S146  statement after a `match` arm's `=>`, with no braces  retired
+S147  more than one thing after a `match` arm's `=>`, or a statement that needs braces, with none around it
 S148  `)`, `]` or `}` too many, before the ones that close what's open
 S149  word or operator of another language inside an expression, like `new`, `typeof` or `??=`
 S150  word that's no type where a value's declaration starts, like `int`
@@ -179,6 +179,8 @@ S191  bare `{` or `}` in page text, like `<h1>Hello {name}</h1>`, a name in brac
 S192  `if`, `for` or `match` in page text without its `@`, like `<p>if (late) { … }</p>`
 S193  JavaScript's `${…}` in a string, in page text or between the quotes of an attribute, like `"Hello ${name}"`
 S199  `?` behind a name and not behind its type, like `string name?`
+S200  list as a pattern of a `match`, like `[]` or `[first, second]`
+S203  `if` between a `match` arm's pattern and its `=>`
 
 # F — Files, routes, imports, and name resolution
 F001  file kind placed in wrong folder or wrong filename casing  retired

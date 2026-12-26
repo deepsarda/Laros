@@ -236,12 +236,6 @@ impl CodeTokens {
             kind => kind,
         }
     }
-
-    /// Whether the token read last is directly followed by one of kind `next`.
-    pub(super) fn touches(&self, p: &Parser<'_>, next: SyntaxKind) -> bool {
-        let token = token_before(p, Mode::Code, self.at, self.end);
-        token.kind == next && token.start == self.at
-    }
 }
 
 /// Whether what stands at byte `at`, straight after a `<`, makes that a tag's: a name, or the `>`

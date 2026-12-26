@@ -7,7 +7,7 @@
 //! The last test is the other way round: the statements that the advice writes, functions of your own
 //! with these names, and page text that starts with one of them have no error.
 
-use laros_diagnostics::words::Place::Between;
+use laros_diagnostics::words::Place::{Arm, Between};
 use laros_diagnostics::{
     NoteId,
     messages::{S020, S159, S173},
@@ -29,9 +29,8 @@ pub(super) struct Statement {
     block: &'static str,
     /// Whether `right` has the opposite of the condition.
     pub(super) opposite: bool,
-    /// The words in its block that have an error of their own, which its own stands for, and what each
-    /// one's advice writes.
-    arms: &'static [(&'static str, &'static str)],
+    /// The words in its block that have an error of their own.
+    arms: &'static [&'static str],
 }
 
 pub(super) const BODY: (Entry, &str) = (Entry::Body, "§\ny = 2\n");
@@ -146,7 +145,7 @@ pub(super) const OTHERS: [Statement; 8] = [
         "1 => g(); _ => h()",
     ),
     Statement {
-        arms: &[("case", "1 => 2"), ("default", "_ => 3")],
+        arms: &["case", "default"],
         ..same(
             (Entry::Body, "x = §\ny = 2\n"),
             "switch",
@@ -260,16 +259,9 @@ impl Statement {
         condition: &str,
     ) -> impl Iterator<Item = Diag> {
         let written = self.written.replace('§', condition);
-        self.arms.iter().map(move |(word, advice)| {
+        self.arms.iter().map(move |word| {
             let at = start + written.find(word).expect("the word of an arm");
-            diag(
-                S159 {
-                    word: *word,
-                    fix: NoteId::WriteInstead.with([*advice]),
-                },
-                at..at + word.len(),
-                word,
-            )
+            of_word(word, Arm, at..at + word.len())
         })
     }
 

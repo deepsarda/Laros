@@ -150,6 +150,7 @@ pub(super) const fn said_at_a_token(code: Code) -> bool {
             | Code::S088
             | Code::S089
             | Code::S090
+            | Code::S094
             | Code::S095
             | Code::S144
             | Code::S148
@@ -304,6 +305,16 @@ impl Parser<'_> {
         changes: impl IntoIterator<Item = (TextRange, String)>,
     ) {
         let edit = self.edit_of(changes);
+        self.error_with_edit(message, range, edit);
+    }
+
+    /// Reports `message` at `range`, with what its quick fix writes.
+    pub(in crate::parser) fn error_with_edit(
+        &mut self,
+        message: impl Into<Message>,
+        range: TextRange,
+        edit: Edit,
+    ) {
         let error = Diagnostic::new(message, self.anchor(range)).with_edit(edit);
         self.record(error, range);
     }

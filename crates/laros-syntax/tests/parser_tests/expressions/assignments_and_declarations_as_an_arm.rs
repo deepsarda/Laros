@@ -5,7 +5,7 @@
 use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     NoteId,
-    messages::{S104, S146, S156},
+    messages::{S104, S147, S156},
 };
 
 use crate::around::{assert_none, differs};
@@ -110,11 +110,8 @@ fn a_declaration_with_its_type_after_its_name_as_an_arm_is_one_error_that_writes
 
 /// The error over `written`, a statement of Laros that starts at `start`.
 fn needs_braces(start: usize, written: &str) -> Diag {
-    diag(
-        S146 { statement: written },
-        start..start + written.len(),
-        written,
-    )
+    let at = start..start + written.len();
+    diag(S147::SeveralThings {}, at, written)
 }
 
 #[test]

@@ -3,13 +3,11 @@
 //! b` for a value", and "as a statement, `if (c) { a } else { b }`" (Language specification → Lexical
 //! structure → Operators and punctuation). It's the one error of any other ternary, at the `?`.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S059, S149},
-};
+use laros_diagnostics::{Arg, NoteId, messages::S149};
 
+use super::no_ternary;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Entry, assert_parse, at, diag};
 
 /// Conditions with a type at their end, or before an operator.
 const TESTS: [&str; 12] = [
@@ -100,11 +98,6 @@ fn branch(value: &str) -> &str {
     inside.unwrap_or(value)
 }
 
-/// The error at the `?` that starts at `start`, whose advice writes `right`.
-fn no_ternary(start: usize, right: &str) -> Diag {
-    diag(S059 { instead: right }, start..start + 1, "?")
-}
-
 /// What's wrong with the ternary of `test` and two values in `place`, if anything, where `right` is
 /// Laros's form.
 fn wrong_with(
@@ -115,7 +108,7 @@ fn wrong_with(
     let blank = question.find('?').expect("a question mark");
     let written = format!("{test}{question}{a}{colon}{b}");
     differs(place, &written, right, |start| {
-        no_ternary(start + test.len() + blank, right)
+        no_ternary(start + test.len() + blank)
     })
 }
 
@@ -190,10 +183,10 @@ fn a_ternary_over_lines_in_a_field_or_an_entry_is_one_error_at_its_question_mark
 }
 
 #[test]
-fn a_ternary_after_a_type_test_as_a_statement_is_told_an_if_with_braces() {
+fn a_ternary_after_a_type_test_as_a_statement_is_one_error_at_its_question_mark() {
     let (mut wrong, mut all) = (Vec::new(), 0);
     for place in STATEMENTS {
-        for (question, colon) in ON_ONE_LINE.into_iter().chain(OVER_LINES) {
+        for (question, colon) in ON_ONE_LINE.into_iter().take(1).chain(OVER_LINES) {
             for test in TESTS {
                 // A statement can't start with a `!`, nor a line with a `(`.
                 if test.starts_with(['!', '(']) {
@@ -214,7 +207,7 @@ fn a_ternary_after_a_type_test_as_a_statement_is_told_an_if_with_braces() {
     assert_none(&wrong, all);
 }
 
-/// A chain is one mistake, whose advice writes all of it, and beside it so is a test that isn't written as Laros's:
+/// A chain is one mistake, and beside it so is a test that isn't written as Laros's:
 /// "`x is null` … is `x == null`", and "`x is not Admin` is `!(x is Admin)`" (Expressions → is, rule
 /// 1).
 #[test]
@@ -232,7 +225,7 @@ fn the_tree_of_ternaries_after_type_tests() {
         "x is Admin ? save() : stop()\n",
         "f = if (x is Admin) 1 else 2\n",
     );
-    let question = |nth, right| no_ternary(at(input, "?", nth).start, right);
+    let question = |nth| no_ternary(at(input, "?", nth).start);
     let no =
         |written: &str, fix: Arg| diag(S149 { word: written, fix }, at(input, written, 0), written);
     assert_parse(
@@ -240,14 +233,14 @@ fn the_tree_of_ternaries_after_type_tests() {
         Entry::Body,
         input,
         &[
-            question(0, "if (x is Admin) \"a\" else \"b\""),
-            question(1, "if (x is Admin) 1 else if (x is lib.User) 2 else 3"),
-            question(3, "if (x is List<Todo>) 1 else 2"),
+            question(0),
+            question(1),
+            question(3),
             no("is null", NoteId::CompareInstead.with(["x", "==", "null"])),
-            question(4, "if (x == null) 1 else 2"),
+            question(4),
             no("is not Admin", NoteId::NegateTheTest.with(["x", "Admin"])),
-            question(5, "if (!(x is Admin)) 1 else 2"),
-            question(6, "if (x is Admin) { save() } else { stop() }"),
+            question(5),
+            question(6),
         ],
     );
 }

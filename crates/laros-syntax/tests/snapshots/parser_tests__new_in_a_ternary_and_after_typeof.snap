@@ -174,10 +174,8 @@ SOURCE_FILE@0..160
       R_BRACE@158..159 "}"
   NEWLINE@159..160 "\n"
 === DIAGNOSTICS ===
-S059@6..7 "?"
-    instead: if (c) {} else Set.from(xs)
-S059@38..39 "?"
-    instead: if (c) {} else Set.from(xs)
+between: ? :@6..7 "?"
+between: ? :@38..39 "?"
 S149@42..45 "new"
     word: new
     fix: WriteInstead({})

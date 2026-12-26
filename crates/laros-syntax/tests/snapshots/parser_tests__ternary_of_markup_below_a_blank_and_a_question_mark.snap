@@ -101,5 +101,4 @@ SOURCE_FILE@0..88
         GT@86..87 ">"
   NEWLINE@87..88 "\n"
 === DIAGNOSTICS ===
-S059@36..37 "?"
-    instead: if (t.done) { <a/> } else { <b/> }
+between: ? :@36..37 "?"

@@ -1,14 +1,13 @@
 //! JavaScript's operators that "don't exist": "each of them is one compile error" (Language specification →
 //! Lexical structure → Operators and punctuation), and what stands around it is read as if Laros's form
-//! stood there. The one of `? :` "shows the `if` with the code's own names and values", so that's asserted
-//! with names that no message would make up. All in every place where a value or a statement stands.
+//! stood there. All in every place where a value or a statement stands.
 
-use laros_diagnostics::messages::S059;
 use laros_diagnostics::words::Place::{self, Before, Behind, Between};
 
+use super::no_ternary;
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_parse, at, check, of_word};
 
 /// Code with an operator of another language, and Laros's form of the whole.
 pub(super) struct Mistake {
@@ -85,9 +84,7 @@ fn before(values: &[&str]) -> Vec<Mistake> {
 
 /// A `? :` of a condition and two values, and `right`, Laros's form of it.
 fn ternary(written: &str, right: &str) -> Mistake {
-    let instead = right;
-    let error = diag(S059 { instead }, 0..0, "?");
-    Mistake::new(written.to_owned(), "?", right.to_owned(), error)
+    Mistake::new(written.to_owned(), "?", right.to_owned(), no_ternary(0))
 }
 
 /// Asserts that each of `mistakes` is its one error in each of `places`.
@@ -128,7 +125,7 @@ fn a_tilde_is_one_error_in_every_place() {
 
 /// A statement's `? :` has braces, so it's in a test of its own below.
 #[test]
-fn a_ternary_is_told_the_if_with_its_own_condition_and_values_in_every_place() {
+fn a_ternary_is_one_error_in_every_place() {
     let mistakes = [
         ternary("done ? \"yes\" : \"no\"", "if (done) \"yes\" else \"no\""),
         ternary("count > 1 ? count : 1", "if (count > 1) count else 1"),
@@ -170,7 +167,7 @@ pub(super) const IN_A_BODY: [(Entry, &str); 6] = [
 ];
 
 #[test]
-fn a_ternary_as_a_statement_is_told_the_if_with_its_own_calls_in_braces() {
+fn a_ternary_as_a_statement_is_one_error_and_reads_as_an_if_with_braces() {
     let mistakes = [
         ternary(
             "done ? save(todo) : cancel()",
@@ -188,9 +185,9 @@ fn a_ternary_as_a_statement_is_told_the_if_with_its_own_calls_in_braces() {
     assert_told(&IN_A_BODY[..], &mistakes);
 }
 
-/// "For markup, `if (c) { <p>a</p> } else { <b>b</b> }`, which stands in a body too."
+/// Laros's form has braces around markup: `if (c) { <p>a</p> } else { <b>b</b> }`.
 #[test]
-fn a_ternary_of_markup_is_told_the_if_with_its_own_elements_in_braces() {
+fn a_ternary_of_markup_is_one_error_and_reads_as_an_if_with_braces() {
     let mistakes = [
         ternary(
             "done ? <p>Done</p> : <b>Open</b>",
@@ -261,37 +258,36 @@ fn a_count_alone_is_one_error_whose_edit_writes_the_assignment() {
 }
 
 /// "`a ? 1 : b ? 2 : 3` is one error for the whole chain". One in parentheses, or in the first place, is a
-/// mistake of its own, which shows on a line of its own, and what the outer one's advice writes has no
-/// other in it.
+/// mistake of its own, which shows on a line of its own.
 #[test]
-fn a_ternary_inside_another_is_told_its_own_if_unless_it_goes_on_as_a_chain() {
-    for (written, inner, outer) in [
+fn a_ternary_inside_another_has_its_own_error_unless_it_goes_on_as_a_chain() {
+    for (written, goes_on, right) in [
         (
-            "none ? 0 : many ? 9 : 1",
-            "",
+            "none ? 0 : §many ? 9 : 1",
+            true,
             "if (none) 0 else if (many) 9 else 1",
         ),
         (
             "none ? §many ? 9 : 1 : 0",
-            "if (many) 9 else 1",
+            false,
             "if (none) if (many) 9 else 1 else 0",
         ),
         (
             "none ? 0 : §(many ? 9 : 1)",
-            "if (many) 9 else 1",
+            false,
             "if (none) 0 else if (many) 9 else 1",
         ),
     ] {
         for before_the_inner in ["", "\n  "] {
             let written = written.replace('§', before_the_inner);
             let input = format!("number shown = {written}\nclose()\n");
-            let told = |nth, right: &str| diag(S059 { instead: right }, at(&input, "?", nth), "?");
-            let mut expected = vec![told(0, outer)];
-            if !inner.is_empty() && !before_the_inner.is_empty() {
-                expected.push(told(1, inner));
+            let error = |nth| no_ternary(at(&input, "?", nth).start);
+            let mut expected = vec![error(0)];
+            if !goes_on && !before_the_inner.is_empty() {
+                expected.push(error(1));
             }
             assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
-            let followed = input.replace(&written, outer);
+            let followed = input.replace(&written, right);
             assert_eq!(check(Entry::Body, &followed).diags, [], "{followed:?}");
         }
     }
@@ -309,13 +305,12 @@ fn the_trees_of_operators_of_javascript_with_the_codes_own_names() {
         "string text = \"@{count == 2 ? many : one}\"\n",
     );
     let sign = |op: &str, place| of_word(op, place, at(input, op, 0));
-    let ternary = |start: usize, instead: &str| diag(S059 { instead }, start..start + 1, "?");
     assert_parse(
         "operators_of_javascript_with_the_codes_own_names",
         Entry::Body,
         input,
         &[
-            ternary(at(input, "?", 0).start, "if (done) \"yes\" else \"no\""),
+            no_ternary(at(input, "?", 0).start),
             sign("===", Between),
             sign("++", Behind).safe(" += 1"),
             sign("&=", Between),
@@ -323,10 +318,7 @@ fn the_trees_of_operators_of_javascript_with_the_codes_own_names() {
             sign("**", Between),
             sign("~", Before),
             sign("!==", Between),
-            ternary(
-                at(input, "? many", 1).start,
-                "if (count == 2) many else one",
-            ),
+            no_ternary(at(input, "? many", 1).start),
         ],
     );
 }

@@ -278,7 +278,7 @@ fn parse_cast(p: &mut Parser<'_>, left: ReadExpr) -> ReadExpr {
         );
         p.write_form_in_advice(written, word, "");
     }
-    ReadExpr::ending_with_type(cast.complete(p, SyntaxKind::ERROR))
+    ReadExpr::operand(cast.complete(p, SyntaxKind::ERROR))
 }
 
 /// `a in b` or `a not in b`, whose operator is that many `words`: a `BIN_EXPR` with the words in an error

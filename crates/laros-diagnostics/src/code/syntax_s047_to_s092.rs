@@ -65,13 +65,6 @@ macro_rules! syntax_codes_s047_to_s092 {
                 count_in_text: false,
                 explain: "A decimal number has a digit after its `.`: `5.0`, never `5.`.",
             }
-            S059 {
-                meaning: "JavaScript conditional `? :`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Laros has no `? :`: an `if` with an `else` is a value. As a statement, its branches need braces: `if (c) { a } else { b }`.",
-            }
             S060 {
                 meaning: "unquoted CSS `url(…)` holding a space, a quote or a `(`",
                 severity: Error,
@@ -136,11 +129,11 @@ macro_rules! syntax_codes_s047_to_s092 {
                 explain: "`...` stands for code left out only in the examples of the documentation: in a file, `todo()` marks code still to write. JavaScript's spread is written with a member that says what it does: `appendedAll` joins two lists, and `with` copies a record or a map with a change.",
             }
             S071 {
-                meaning: "comma between `match` arms",
+                meaning: "comma in a `match`: between its arms, or between the patterns of one",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A `match`'s arms are ended like statements, by a line break or a `;`.",
+                explain: "Each case of a `match` stands on a line of its own, or has a `;` behind it on the same line, so there's no comma between two of them. Several cases that do the same have a `|` between them: `Pro | Team => \"paid\"`.",
             }
             S072 {
                 meaning: "code at a file's top level that isn't a declaration or a setup statement",
@@ -275,19 +268,12 @@ macro_rules! syntax_codes_s047_to_s092 {
                 count_in_text: false,
                 explain: "An `@{ }` block's last statement is the value it inserts, and every statement before it declares a constant.",
             }
-            S093 {
-                meaning: "`if` arm with no `else` in a `match` used as a value",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Every arm of a `match` used as a value gives a value, so an `if` arm needs its `else`. An arm of a `match` that shows markup, or whose value nothing uses, needs none.",
-            }
             S094 {
-                meaning: "`if` used as a value with no `else`",
+                meaning: "`if` with no `else`, or a `for`, where a value goes",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "An `if` used as a value needs `else`, so it has a value either way. To show markup only when a condition holds, use `@if`; to run code only then, write the `if` as a statement, in braces when it's a lambda's body.",
+                explain: "An `if` used as a value needs an `else`, so that there's a value either way. That's the same behind the arrow of a case, where the `match` is a value. A `for` never gives a value. To show something only sometimes, use `@if`. To do something only sometimes, write the `if` as a statement, and put it in braces behind the arrow of a lambda.",
             }
             S095 {
                 meaning: "keyword of the language written where a name goes",
@@ -316,13 +302,6 @@ macro_rules! syntax_codes_s047_to_s092 {
                 lint: None,
                 count_in_text: false,
                 explain: "A `,` separates the items of a list, a map or a record, and a call's arguments or a function's parameters. It never joins statements: a line break or a `;` ends one, and a declaration declares one name.",
-            }
-            S099 {
-                meaning: "`for` arm in a `match` used as a value",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Every arm of a `match` used as a value gives a value, and a `for` is a statement, which has none. An arm of a `match` that shows markup, or whose value nothing uses, may be a `for`.",
             }
         }
     };

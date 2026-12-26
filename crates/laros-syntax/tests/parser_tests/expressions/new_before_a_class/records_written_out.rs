@@ -8,12 +8,13 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S006, S021, S059, S065, S173},
+    messages::{S006, S021, S065, S173},
 };
 use laros_syntax::SyntaxKind;
 
 use super::{Call, DATE, Write, assert_the_first_new_on_one_line, no_new, no_new_at};
 use crate::around::{around, assert_none, differs};
+use crate::expressions::no_ternary;
 use crate::{Entry, assert_parse, at, check, diag};
 
 /// A record written out, with what goes on after it.
@@ -97,29 +98,20 @@ fn a_new_before_a_question_mark_leaves_it_and_what_follows_out_of_the_advice() {
         Write("Todo { title: \"b\" }.done"),
         Call("Foo<string?>(1)"),
     ];
-    let ternary = |nth: usize, test: &str| {
-        let sign = at(input, "  ? ", nth).start + 2;
-        diag(
-            S059 {
-                instead: format!("if ({test}) 1 else 2"),
-            },
-            sign..sign + 1,
-            "?",
-        )
-    };
+    let ternary = |nth| no_ternary(at(input, "  ? ", nth).start + 2);
     assert_parse(
         "new_before_a_question_mark",
         Entry::Body,
         input,
         &[
             no_new(input, 0, advice[0]),
-            ternary(0, "Foo()"),
+            ternary(0),
             no_new(input, 1, advice[1]),
-            ternary(1, "Foo<string?>()"),
+            ternary(1),
             no_new(input, 2, advice[2]),
-            ternary(2, "Foo(1).a"),
+            ternary(2),
             no_new(input, 3, advice[3]),
-            ternary(3, "Todo { title: \"b\" }.done"),
+            ternary(3),
             no_new(input, 4, advice[4]),
         ],
     );

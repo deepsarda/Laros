@@ -50,19 +50,12 @@ macro_rules! syntax_codes_s140_to_s149 {
                 count_in_text: false,
                 explain: "A lambda is its parameters, a `=>` and what it gives, which is a value, an assignment or a block: `(number n) => n * 2`, `() => { save() }`.",
             }
-            S146 {
-                meaning: "statement after a `match` arm's `=>`, with no braces",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "After its `=>`, an arm holds a value, or an `if` or a `for` where the `match` allows a statement. Anything else goes in braces.",
-            }
             S147 {
-                meaning: "more than one thing after a `match` arm's `=>`, with no braces",
+                meaning: "more than one thing after a `match` arm's `=>`, or a statement that needs braces, with none around it",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "An arm without braces is one value, or one statement where the `match` allows one, and it ends at its line's end. An arm with braces is a block, which holds any number of statements.",
+                explain: "Without braces, a case holds one value, or one `if` or `for` where nothing uses the value of the `match`, and it ends at its line's end. Anything else goes in braces, which hold any number of statements: `Free => { log.info(\"free\"); 0 }`.",
             }
             S148 {
                 meaning: "`)`, `]` or `}` too many, before the ones that close what's open",

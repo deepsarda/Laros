@@ -1,7 +1,7 @@
 //! Where an element ends that's read ahead of the cursor. What stands in its text is no code, and a
 //! `}` or a `)` there closes nothing, so a look ahead over code passes it whole
-//! ([`Parser::end_of_element_in_code`]). And in `c ?`, with `<p>a</p> :` on the line below, only the
-//! `:` after the element tells that the `?` is JavaScript's ([`ternary`](super::ternary)).
+//! ([`Parser::end_of_element_in_code`]). And in `c ? <p>a</p> : b`, the
+//! `:` that tells whose the `?` is stands after the element ([`ternary`](super::ternary)).
 //!
 //! Each part of the element is read in the mode the lexer needs there, with a loop and a stack, never
 //! by recursing. An element ends at its own closing tag, whatever is left open in it, as the parser

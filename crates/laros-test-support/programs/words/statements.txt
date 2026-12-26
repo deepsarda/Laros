@@ -263,14 +263,19 @@ function number f(number case) { return case + 1 }
 
 === arm: default
 --- wrong, in a function
-string s = match (plan) {
-  Free => "a"
-  «default» => "b"
+string s = match (text) {
+  "a" => "first"
+  «default»: "other"
 }
 --- corrected
-string s = match (plan) {
-  Free => "a"
-  _ => "b"
+string s = match (text) {
+  "a" => "first"
+  _ => "other"
+}
+--- lookalike, in a function
+string s = match (text) {
+  "a" => "first"
+  default => "other"
 }
 --- lookalike, lib/a.lr
 function number f(number default) { return default + 1 }

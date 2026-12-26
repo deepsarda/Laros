@@ -6,7 +6,7 @@
 
 mod after_tested_type;
 mod args;
-mod arm_condition;
+mod arm_commas;
 mod arm_patterns;
 mod arms;
 mod arrow_member;
@@ -55,7 +55,7 @@ mod unopened_arms;
 mod unread_code;
 mod without_repeats;
 
-use laros_diagnostics::{Message, NoteId};
+use laros_diagnostics::{Message, NoteId, messages::S094};
 
 use crate::SyntaxKind;
 use crate::lexer::starts_hole;
@@ -93,8 +93,7 @@ pub(super) use self::spare_braces::SpareBraces;
 pub(super) use self::statement_signs::start_with_statement;
 pub(super) use self::steps::ReadStep;
 pub(crate) use self::strings::{parse_string_expr, parse_string_without_values};
-pub(super) use self::ternary::QuestionScans;
-pub(crate) use self::ternary::at_ternary_after_type;
+pub(crate) use self::ternary::at_ternary;
 pub(super) use self::typeof_test::Compared;
 pub(crate) use self::unread_code::value_in_laros;
 pub(super) use self::unread_code::{UnreadValue, code_ahead};
@@ -275,7 +274,7 @@ fn expect_in(
 
 /// Reports `message` ("a value is missing: …") where one is missing at the current token.
 fn missing_value_in(p: &mut Parser<'_>, message: impl Into<Message>) {
-    if !p.report_stray_close() {
+    if !report_loop(p) && !p.report_stray_close() {
         p.error_missing_here(message);
     }
 }
@@ -303,7 +302,7 @@ fn at_line_of_its_own(p: &mut Parser<'_>) -> bool {
         return false;
     }
     let is_own = (arms::directly_in_arms(p)
-        && (arms::arm_starts_at(p, 0) || foreign_arms::starts_at(p, 0)))
+        && (arms::arm_starts_at(p, 0) || foreign_arms::word_at(p, 0)))
         || ((at_statement_only(p) || decls::at_declaration(p)) && !at_value_that_goes_on(p));
     if is_own {
         p.note_own_line();
@@ -432,9 +431,23 @@ fn missing_type_after(p: &mut Parser<'_>, after: &str) {
     missing_here(p, after, NoteId::MissingType);
 }
 
+/// Reports the `for` at the cursor, where a value goes: that has none (Language specification → Patterns →
+/// Arms, rule 3). Tells whether one stands there, on the line of what it follows.
+fn report_loop(p: &mut Parser<'_>) -> bool {
+    let is_loop = p.at(SyntaxKind::KW_FOR) && !p.current_break_before();
+    if is_loop {
+        let word = p.current_range();
+        p.error_at(S094::Loop {}, word);
+    }
+    is_loop
+}
+
 /// Reports that `what` is missing at the current token, after `after`.
 fn missing_here(p: &mut Parser<'_>, after: &str, what: NoteId) {
-    if p.report_stray_close() || p.take_closing_tags() {
+    if (what == NoteId::MissingValue && report_loop(p))
+        || p.report_stray_close()
+        || p.take_closing_tags()
+    {
         return;
     }
     p.error_missing(after, what);

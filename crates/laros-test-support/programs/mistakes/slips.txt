@@ -349,7 +349,7 @@ union Plan = Free | Pro
 function string label(Plan plan) {
   return match (plan) {
     Free => "Free",
-!! S071
+!! S071.between-cases
     Pro  => "Pro",
   }
 }

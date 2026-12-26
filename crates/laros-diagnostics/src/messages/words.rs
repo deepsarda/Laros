@@ -16,11 +16,6 @@ messages! {
         text: "`«sign»` doesn't start a comment. A comment is written <!-- -->, in code, markup and styles alike",
         help: ["Put the text between <!-- and -->, without the <!-- or --> it holds: inside a comment, those open or end one."],
     }
-    S059 {
-        holes: [instead],
-        text: "`? :` is JavaScript's, and Laros has no such operator",
-        help: ["Write «instead»."],
-    }
     S068 {
         holes: [fix],
         text: "`...` isn't valid Laros code",

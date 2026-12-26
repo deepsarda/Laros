@@ -3,11 +3,11 @@
 //! → Lexical structure → Operators and punctuation). So wherever a value stands, a count is one error with
 //! no edit, and what stands around it is read as if the value stood there alone.
 
-use laros_diagnostics::messages::S059;
 use laros_diagnostics::words::Place::Behind;
 
+use super::no_ternary;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Entry, assert_parse, at, check, of_word};
 
 const VALUES: [&str; 3] = ["i", "todo.at", "counts[0]"];
 
@@ -226,31 +226,22 @@ fn two_counts_of_one_variable_in_a_statement_are_an_error_each() {
     }
 }
 
-/// The ternary's own advice shows `…` for the count, which keeps its own error on a line of its own.
+/// The first mistake on a line is the one that people see, so the count's shows on a line of its own.
 #[test]
-fn a_count_in_a_ternarys_value_is_left_out_of_its_advice() {
+fn a_count_in_a_ternarys_value_is_an_error_beside_the_ternarys() {
     let mut wrong = Vec::new();
     let rows = [
-        (
-            "return i < n ? §xs[i++] : null",
-            "if (i < n) … else null",
-            "++",
-        ),
-        ("first = open ? §count++ : 0", "if (open) … else 0", "++"),
-        ("first = open ? §--count : 0", "if (open) … else 0", "--"),
-        ("first = open ? 0 : §count--", "if (open) 0 else …", "--"),
-        ("g(open ? §count++ : 0)", "if (open) … else 0", "++"),
-        (
-            "first = open ? 0 : ready ? §count++ : 1",
-            "if (open) 0 else if (ready) … else 1",
-            "++",
-        ),
+        ("return i < n ? §xs[i++] : null", "++"),
+        ("first = open ? §count++ : 0", "++"),
+        ("first = open ? §--count : 0", "--"),
+        ("first = open ? 0 : §count--", "--"),
+        ("g(open ? §count++ : 0)", "++"),
+        ("first = open ? 0 : ready ? §count++ : 1", "++"),
     ];
-    for (statement, choice, op) in rows {
+    for (statement, op) in rows {
         for line_break in ["", "\n  "] {
             let input = format!("{}\nclose()\n", statement.replace('§', line_break));
-            let ternary = diag(S059 { instead: choice }, at(&input, "?", 0), "?");
-            let mut expected: Vec<Diag> = vec![ternary];
+            let mut expected = vec![no_ternary(at(&input, "?", 0).start)];
             if !line_break.is_empty() {
                 expected.push(of_word(op, Behind, at(&input, op, 0)));
             }

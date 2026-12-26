@@ -7215,7 +7215,7 @@ end         = newline | ";" .
 
 - **A comma after the last item, a `;`, and a second kind of separator are never needed.** Each is allowed where the table says. The formatter removes each, but a `;` between two items on one line: see **Lexical structure**, under **Statements and line breaks**.
 - **Two commas or two `;` in a row are a syntax error**: `f(a,,b)`, `f(,)`, `[1,,]`.
-- **A comma between two match arms is a syntax error.** Arms are items on lines.
+- **A comma between two match arms is a syntax error.** Arms are items on lines. All the commas between the arms of one `match` are one error, at the first of them.
 - A comma list that isn't inside brackets, like a `where` clause or a `requires` list, takes no last comma.
 - **The parser finds a syntax error at the first token no production can take there. Where it's reported depends on what's wrong.** Something missing is reported right behind the last token before it, on that token's line. A wrong word or sign where something else belongs is reported itself, and so is a bracket that closes nothing, or one that's never closed. A header without its parentheses is reported whole. `docs/errors.md` has the rules, under **What an error looks like**. Four errors:
 
@@ -7820,11 +7820,11 @@ RateLit      = decimal_lit "per" duration_lit .
 | `**` | `math.pow(a, b)` |
 | `++`, `--` | `+= 1`, `-= 1` |
 | `===`, `!==` | `==`, `!=`, which always compare values |
-| `? :` | `if (c) a else b` for a value. For markup, `if (c) { <p>a</p> } else { <b>b</b> }`, which stands in a body too. As a statement, `if (c) { a } else { b }`. Beside markup, a value stands in a body as well, `else { null }`: an empty body has no value. A chain, `a ? 1 : b ? 2 : 3`, is one error, whose advice goes on with `else if` |
+| `? :` | `if (c) a else b` for a value. For markup, `if (c) { <p>a</p> } else { <b>b</b> }`, which stands in a body too. As a statement, `if (c) { a } else { b }`. Beside markup, a value stands in a body as well, `else { null }`: an empty body has no value. A chain, `a ? 1 : b ? 2 : 3`, is one error, at its first `?` |
 | `&=`, `\|=`, `^=`, `<<=`, `>>=`, `>>>=`, `**=` | The same functions, with `=`: `flags = math.bitAnd(flags, 4)` |
 | `&&=`, `\|\|=`, `??=` | `=` with the operator: `name = name ?? ""` |
 
-Each of them is one compile error. **Its message is a fixed sentence**: the reader's own line stands above it, so nothing of it is written again. Where one sign isn't enough to explain it, there's an example. Only the message of `? :` shows the `if` with the code's own names and values. For `count === 3`, `count++` and `done ? "yes" : "no"`:
+Each of them is one compile error. **Its message is a fixed sentence**: the reader's own line stands above it, so nothing of it is written again. Where one sign isn't enough to explain it, there's an example. For `count === 3`, `count++` and `done ? "yes" : "no"`:
 
 ```
 error: Laros only has `==`, not `===`.
@@ -7833,8 +7833,8 @@ error: Laros only has `==`, not `===`.
 error: Laros doesn't have `++`.
        To add 1, use `+=` on a line of its own, for example: `count += 1`.
 
-error: `? :` is JavaScript's, and Laros has no such operator.
-       Write if (done) "yes" else "no".
+error: Laros doesn't have `? :`.
+       Use `if` and `else`. They can give you a value, too, for example: `if (open) "yes" else "no"`.
 ```
 
 **A `++` or a `--` whose value is used**, as in `g(i++)`, has the same message. It has to become two lines, since an assignment has no value, and where the other line goes is up to what the code means. So `laros fix` writes `count += 1` only where `count++` is a whole statement, or all of a lambda's body, as in `() => count++`.
@@ -10741,13 +10741,14 @@ number area = match (shape) {
 1. Arms are tried **in order**, and the first that matches runs.
 2. An arm that can never match, because earlier arms cover everything it would, is a compile error.
 3. **An arm without braces is an expression, or one statement where the `match` allows one.** An arm with braces is a block of the same kind. Where the `match` stands decides:
-   - **Used as a value**: an expression, and every arm needs a value, so an `if` there needs its `else`, and a `for` can't be one: "this match is a value, so each arm needs one, and a `for` has none". The arms have one type, as the branches of an `if` do: see **Expressions**, under **if and match as values**.
+   - **Used as a value**: an expression, and every arm needs a value, so an `if` there needs its `else`, and a `for` can't be one: "A `for` doesn't give you a value." The arms have one type, as the branches of an `if` do: see **Expressions**, under **if and match as values**.
    - **Showing markup**: one markup statement, an `if` with no `else` included. See **Markup**, under **Markup statements**.
    - **A statement whose value nothing uses**: an expression, or an `if` or a `for` statement. Its arms need no value, so that `if` needs no `else`. Anything else goes in braces.
 
 ```
-error: this match is a value, so each arm needs one, and this `if` has no `else`.
-       Add the `else`, like: else "".
+error: This `if` gives you a value, so it also has to say what you get otherwise.
+       To give a value in both cases, add an `else`, for example: `if (done) "yes" else "no"`.
+       To get nothing otherwise, write `else null`.
 ```
 
 Rule 2's error, for an arm after `Failed(e)` that names a failure `Failed(e)` already takes:

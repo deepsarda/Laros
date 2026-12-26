@@ -68,10 +68,16 @@ messages! {
         help: ["Write only what's inside it."],
     }
     S071 {
-        holes: [fix],
-        unsaid: "«fix»",
-        text: "The cases of a `match` don't have commas between them",
-        help: ["Take the commas out, and put each case on a line of its own. On one line, write a `;` between them."],
+        BetweenCases {
+            holes: [],
+            text: "The cases of a `match` don't have commas between them",
+            help: ["Take the commas out, and put each case on a line of its own. On one line, write a `;` between them."],
+        }
+        SeveralCases {
+            holes: [],
+            text: "Laros puts a `|` between cases, not a comma",
+            help: ["To handle several cases at once, write for example: `Pro | Team => \"paid\"`."],
+        }
     }
     S073 {
         holes: [found, name],
@@ -83,20 +89,40 @@ messages! {
         text: "`??` and `«sign»` can't be mixed without parentheses: «code» could mean two things",
         help: ["Write «left», or «right»."],
     }
-    S093 {
-        holes: [],
-        text: "this match is a value, so each arm needs one, and this `if` has no `else`",
-        help: ["Add the `else`, like: else \"\"."],
-    }
     S094 {
-        holes: [fix],
-        text: "this `if` is a value, so it needs an `else`",
-        help: ["Add the `else`, «fix»."],
-    }
-    S099 {
-        holes: [],
-        text: "this match is a value, so each arm needs one, and a `for` has none",
-        help: ["Write a value here, or run the `for` before the `match`."],
+        If {
+            holes: [],
+            text: "This `if` gives you a value, so it also has to say what you get otherwise",
+            help: [
+                "To give a value in both cases, add an `else`, for example: `if (done) \"yes\" else \"no\"`.",
+                "To get nothing otherwise, write `else null`.",
+            ],
+        }
+        IfInALambda {
+            holes: [],
+            text: "This `if` gives you a value, so it also has to say what you get otherwise",
+            help: [
+                "To do something only sometimes, put the `if` in braces, for example: `() => { if (open) { save() } }`.",
+                "To give a value in both cases, add an `else`, for example: `() => if (open) \"yes\" else \"no\"`.",
+                "To get nothing otherwise, write `else null`.",
+            ],
+        }
+        IfInPageText {
+            holes: [],
+            text: "This `if` gives you a value, so it also has to say what you get otherwise",
+            help: [
+                "To show something only sometimes, use `@if`, for example: `@if (done) { <p>Done</p> }`.",
+                "To show one of two values, add an `else`, for example: `@{if (done) \"yes\" else \"no\"}`.",
+            ],
+        }
+        Loop {
+            holes: [],
+            text: "A `for` doesn't give you a value",
+            help: [
+                "To make a list from another one, use `map`, for example: `names.map((string name) => name.trim())`.",
+                "To work something out in a loop, put the `for` on the lines above, and use its result here.",
+            ],
+        }
     }
     S108 {
         holes: [found, fix],
@@ -115,16 +141,20 @@ messages! {
         text: "There should be an arrow after the parentheses",
         help: ["Write `=>` between them and what comes out, for example: `(number price) => price * 2`."],
     }
-    S146 {
-        holes: [statement],
-        text: "`«statement»` is a statement, which an arm holds only in braces",
-        help: ["Put it in braces, like: => { «statement» }"],
-    }
     S147 {
-        holes: [found, fix],
-        unsaid: "«found» «fix»",
-        text: "A case without braces holds only one thing",
-        help: ["Put everything that belongs to it in braces, for example: `Free => { log.info(\"free\"); 0 }`."],
+        SeveralThings {
+            holes: [],
+            text: "A case without braces holds only one thing",
+            help: ["Put everything that belongs to it in braces, for example: `Free => { log.info(\"free\"); 0 }`."],
+        }
+        Return {
+            holes: [],
+            text: "A `return` in a case needs braces",
+            help: [
+                "To leave the function here, put them around it, for example: `1 => { return \"one\" }`.",
+                "To give back what the whole `match` gives you, write the `return` in front of it, for example: `return match (count) { 1 => \"one\"; _ => \"many\" }`.",
+            ],
+        }
     }
     S154 {
         holes: [found],
@@ -194,5 +224,21 @@ messages! {
         unsaid: "«name»",
         text: "You can't make a variable inside a test",
         help: ["Make it on the line above, and test it here, for example: `if (name != null) { … }`."],
+    }
+    S200 {
+        ListAsACase {
+            holes: [],
+            text: "A `match` can't look inside a list",
+            help: [
+                "To see if it's empty, use an `if`, for example: `if (names.isEmpty) { … }`.",
+                "To see how long it is, look at the length, for example: `match (names.length) { 0 => \"none\"; 1 => \"one\"; _ => \"many\" }`.",
+                "To use its first item, write it behind a dot, for example: `names.first`. For an empty list that's `null`.",
+            ],
+        }
+    }
+    S203 {
+        holes: [],
+        text: "A case can't have an `if` in front of its arrow",
+        help: ["Put the `if` behind the arrow, for example: `number n => if (n > 1) \"many\" else \"one\"`. The `else` covers everything else for this case, since no other case gets a turn after it."],
     }
 }

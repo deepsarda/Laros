@@ -128,7 +128,7 @@ SOURCE_FILE@0..176
       WHITESPACE@96..97 " "
       L_BRACE@97..98 "{"
       WHITESPACE@98..99 " "
-      MATCH_ARM@99..108
+      MATCH_ARM@99..109
         ERROR@99..103
           NAME@99..103 "case"
         WHITESPACE@103..104 " "
@@ -136,17 +136,21 @@ SOURCE_FILE@0..176
           NUMBER@104..105 "1"
         FAT_ARROW@105..106 ":"
         WHITESPACE@106..107 " "
-        LITERAL_EXPR@107..108
-          NUMBER@107..108 "2"
-      SEMI@108..109 ";"
+        BLOCK@107..109
+          EXPR_STMT@107..108
+            LITERAL_EXPR@107..108
+              NUMBER@107..108 "2"
+          SEMI@108..109 ";"
       WHITESPACE@109..110 " "
       MATCH_ARM@110..120
         WILDCARD_PAT@110..117
           UNDERSCORE@110..117 "default"
         FAT_ARROW@117..118 ":"
         WHITESPACE@118..119 " "
-        LITERAL_EXPR@119..120
-          NUMBER@119..120 "3"
+        BLOCK@119..120
+          EXPR_STMT@119..120
+            LITERAL_EXPR@119..120
+              NUMBER@119..120 "3"
       WHITESPACE@120..121 " "
       R_BRACE@121..122 "}"
   NEWLINE@122..123 "\n"

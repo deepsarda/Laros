@@ -13,7 +13,7 @@ use crate::parser::expr::foreign_infix::{at_elvis, at_not_equal, starts_right_si
 use crate::parser::expr::null_signs::{at_chained_bracket, at_claim, parse_chained, parse_claim};
 use crate::parser::expr::operators::laros_counterpart;
 use crate::parser::expr::steps::note_step;
-use crate::parser::expr::ternary::{at_colon, at_ternary, note_choice, parse_question};
+use crate::parser::expr::ternary::at_ternary;
 use crate::parser::expr::{atoms, expect_expr_in, parse_arg_list, parse_string_expr};
 use crate::parser::nesting::close_text;
 use crate::parser::{CompletedMarker, Nest, Parser, decls, either, expected_found, note, quoted};
@@ -30,7 +30,6 @@ pub(super) fn parse_postfix(p: &mut Parser<'_>) -> Option<CompletedMarker> {
 /// the line below goes on too, since no line break ends anything there (Language specification → Lexical
 /// structure → Statements and line breaks, rule 3).
 pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) -> CompletedMarker {
-    let mut question = None;
     loop {
         p.skip_extra_closes(Parser::continues_value_at);
         match p.current() {
@@ -97,9 +96,9 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
                 if at_ternary(p) {
                     break;
                 }
-                let (tried, read) = parse_question(p, lhs);
-                lhs = tried;
-                question = Some(read);
+                let wrap = lhs.precede(p);
+                p.bump();
+                lhs = wrap.complete(p, SyntaxKind::TRY_EXPR);
             }
             // On the line below, one before a value is that value's: `++b`.
             step @ (SyntaxKind::REFUSED_PLUS_PLUS | SyntaxKind::REFUSED_MINUS_MINUS)
@@ -117,11 +116,6 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
             }
             _ => break,
         }
-    }
-    if let Some(question) = question
-        && at_colon(p, lhs, question)
-    {
-        note_choice(p, question);
     }
     lhs
 }

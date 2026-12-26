@@ -41,5 +41,4 @@ SOURCE_FILE@0..22
         NAME@20..21 "b"
   NEWLINE@21..22 "\n"
 === DIAGNOSTICS ===
-S059@13..14 "?"
-    instead: if (c) -a else b
+between: ? :@13..14 "?"

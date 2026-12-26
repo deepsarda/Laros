@@ -1,15 +1,12 @@
 //! An arm with several statements on lines and no braces around them, as Python, Swift and a `switch`
 //! have it. "An arm without braces is an expression, or one statement", and "an arm with braces is a
-//! block" (Language specification → Patterns → Arms, rule 3). So it's one error, and what stands around
-//! the arm reads as it does around `A => { a(); b() }`.
+//! block" (Language specification → Patterns → Arms, rule 3). So it's one error, at the second statement,
+//! and what stands around the arm reads as it does around `A => { a(); b() }`.
 //!
 //! A line below an arm may be the next arm's pattern. It isn't one when it can't start a pattern, or
 //! when it's a whole statement with no `=>` after it on its line.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S142, S147},
-};
+use laros_diagnostics::messages::{S142, S147};
 use laros_syntax::SyntaxKind;
 
 use super::missing;
@@ -61,15 +58,9 @@ const STATEMENTS: [&[&str]; 14] = [
 const PATTERNS: [&str; 4] = ["A", "A(n)", "\"a\"", "1 | 2"];
 
 /// The error at the statement `second`, which starts at `start` and is one too many for its arm.
-fn too_many(start: usize, second: &str, arm: &str) -> Diag {
-    diag(
-        S147 {
-            found: second,
-            fix: NoteId::WriteInstead.with([arm]),
-        },
-        start..start + second.len(),
-        second,
-    )
+fn too_many(start: usize, second: &str) -> Diag {
+    let at = start..start + second.len();
+    diag(S147::SeveralThings {}, at, second)
 }
 
 #[test]
@@ -92,7 +83,7 @@ fn an_arm_of_several_lines_without_braces_is_one_error_and_reads_as_the_one_with
                     let written = format!("{head}{}", statements[1..].join(between));
                     let arm = format!("{pattern} => {{ {} }}", statements.join("; "));
                     wrong.extend(differs(place, &written, &arm, |start| {
-                        too_many(start + head.len(), statements[1], &arm)
+                        too_many(start + head.len(), statements[1])
                     }));
                 }
             }
@@ -119,21 +110,15 @@ fn the_tree_of_arms_of_several_lines_keeps_the_arms_and_the_declarations_around_
         "}\n",
         "record R { string s }\n",
     );
-    let error = |second: &str, arm: &str| {
-        too_many(
-            at(input, &format!("      {second}\n"), 0).start + 6,
-            second,
-            arm,
-        )
+    let error = |second: &str| {
+        let line = at(input, &format!("      {second}\n"), 0);
+        too_many(line.start + 6, second)
     };
     let checked = assert_parse(
         "arms_of_several_lines",
         Entry::File,
         input,
-        &[
-            error("close()", "Paid => { save(); close() }"),
-            error("count = 1", "Sent(by) => { save(by); count = 1; close() }"),
-        ],
+        &[error("close()"), error("count = 1")],
     );
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 3);
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1);

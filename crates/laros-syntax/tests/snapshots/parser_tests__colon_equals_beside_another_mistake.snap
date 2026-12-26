@@ -216,8 +216,7 @@ S173.inside-a-value@15..17 ":="
     fix: DeclareAbove(number, a, 1)
 S176@26..36 "y := b = 1"
     name: y
-S059@52..53 "?"
-    instead: if (c) … else 2
+between: ? :@52..53 "?"
 S173.inside-a-value@58..60 ":="
     fix: DeclareAbove(number, y, 1)
 S173.inside-a-value@73..75 ":="

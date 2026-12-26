@@ -9,7 +9,7 @@
 
 use laros_diagnostics::{
     Code, Message, NoteId,
-    messages::{S020, S065, S088, S093, S099},
+    messages::{S020, S065, S088, S094},
 };
 use laros_hir::{BlockRole, Body, BodyOwner, lower_body, lower_item_tree};
 use laros_syntax::parse_file;
@@ -51,12 +51,12 @@ pub(crate) fn lowered(path: &str, src: &str) -> (Body, Vec<(Code, String, String
 
 /// Patterns → Arms, rule 3's error, word for word, at the `if` marked in its `line`.
 pub(crate) fn needs_else(line: &str) -> (Code, String, String, String) {
-    said_at(line.to_owned(), S093 {})
+    said_at(line.to_owned(), S094::If {})
 }
 
 /// The same rule's error for a `for`, marked in its `line`.
 pub(crate) fn no_value(line: &str) -> (Code, String, String, String) {
-    said_at(line.to_owned(), S099 {})
+    said_at(line.to_owned(), S094::Loop {})
 }
 
 #[test]

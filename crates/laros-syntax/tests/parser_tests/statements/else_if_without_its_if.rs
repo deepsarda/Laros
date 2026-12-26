@@ -234,13 +234,7 @@ fn a_value_with_such_an_else_and_no_other_lacks_its_else_too() {
         let start = at(input, "(b", 0).start;
         let found = [
             no_if(start, "b", ""),
-            diag(
-                S094 {
-                    fix: NoteId::LikeAnEmptyElse,
-                },
-                start..start + 1,
-                "(",
-            ),
+            diag(S094::If {}, start..start + 1, "("),
         ];
         let checked = check(Entry::Body, input);
         assert_eq!(checked.found, found, "{input:?}");

@@ -4,12 +4,10 @@
 
 use std::slice;
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S059, S103},
-};
+use laros_diagnostics::{NoteId, messages::S103};
 use laros_syntax::SyntaxKind;
 
+use super::no_ternary;
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
 use crate::{Entry, assert_parse, at, check, diag};
@@ -99,15 +97,8 @@ fn a_member_named_like_a_keyword_above_another_field_is_no_ternary() {
 fn a_member_named_like_a_keyword_is_a_ternarys_value_too() {
     for value in ["[1].is : b", "a.match : b", "(1).if : b", "a.else :\n    b"] {
         let input = format!("x = Todo {{\n  a: c ? {value}\n  d: 2\n}}\ny = 2\n");
-        let (first, _) = value.split_once(" :").expect("the colon");
-        let expected = diag(
-            S059 {
-                instead: format!("if (c) {first} else b"),
-            },
-            at(&input, "?", 0),
-            "?",
-        );
-        assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
+        let expected = [no_ternary(at(&input, "?", 0).start)];
+        assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
     }
 }
 
@@ -155,18 +146,7 @@ fn a_ternary_is_one_error_whatever_its_values_look_like() {
         "x = c ? -a : b\n",
         "g()\n",
     );
-    let rights = [
-        "if (c) a else b",
-        "if (c) a else b",
-        "if (c) a else b",
-        "if (c) f(id: 1) else [b]",
-        "if (c) -a else b",
-    ];
-    let expected: Vec<_> = rights
-        .into_iter()
-        .enumerate()
-        .map(|(nth, right)| diag(S059 { instead: right }, at(input, "?", nth), "?"))
-        .collect();
+    let expected = [0, 1, 2, 3, 4].map(|nth| no_ternary(at(input, "?", nth).start));
     assert_parse("ternaries", Entry::Body, input, &expected);
 }
 
@@ -186,14 +166,7 @@ fn a_ternary_whose_second_value_is_a_lambda_keeps_its_first_in_parentheses() {
         )
     };
     for text in ["x = a ? (b)§: c => d\n", "f(a ? (b)§: c => d, 2)\ny = 2\n"] {
-        let ternary = diag(
-            S059 {
-                // The lambda has a mistake of its own, so the advice doesn't copy it.
-                instead: "if (a) b else …",
-            },
-            at(text, "?", 0),
-            "?",
-        );
+        let ternary = no_ternary(at(text, "?", 0).start);
         let on_one_line = text.replace('§', " ");
         let shown = check(Entry::Body, &on_one_line).diags;
         assert_eq!(shown, slice::from_ref(&ternary), "{on_one_line:?}");
@@ -217,34 +190,29 @@ fn a_ternary_whose_second_value_is_a_lambda_keeps_its_first_in_parentheses() {
 /// start a line.
 #[test]
 fn a_ternary_with_colons_in_its_strings_or_over_lines_is_one_error() {
-    for (name, input, right) in [
+    for (name, input) in [
         (
             "ternary_with_a_hole_in_its_string",
             "x = c ? \"a @{b} : e\" : d\ny = 2\n",
-            "if (c) \"a @{b} : e\" else d",
         ),
         (
             "ternary_with_a_map_in_its_strings_hole",
             "x = c ? \"a @{f({ \"k\": 1 })}\" : d\ny = 2\n",
-            "if (c) \"a @{f({ \"k\": 1 })}\" else d",
         ),
         (
             "ternary_with_a_string_over_lines",
             "x = c ? \"\"\"\n  a : @{b}\n  \"\"\" : d\ny = 2\n",
-            "if (c) … else d",
         ),
         (
             "ternary_with_its_parts_on_lines_of_their_own",
             "x = c\n  ? a\n  : b\ny = 2\n",
-            "if (c) a else b",
         ),
         (
             "ternary_with_its_colon_on_the_next_line",
             "x = c ? a\n  : b\ny = 2\n",
-            "if (c) a else b",
         ),
     ] {
-        let expected = [diag(S059 { instead: right }, at(input, "?", 0), "?")];
+        let expected = [no_ternary(at(input, "?", 0).start)];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input}");
     }
@@ -258,13 +226,7 @@ fn a_ternary_below_a_line_that_ends_with_a_question_mark_is_one_error() {
         "ternary_below_a_question_mark",
         Entry::Body,
         input,
-        &[diag(
-            S059 {
-                instead: "if (c) -a else b",
-            },
-            at(input, "?", 1),
-            "?",
-        )],
+        &[no_ternary(at(input, "?", 1).start)],
     );
 }
 
@@ -279,15 +241,7 @@ fn a_ternary_between_elements_is_one_error_in_an_insertion_and_in_code() {
         "  <p>@{if (c) <b>a</b> else <i>d</i>}</p>\n",
         "}\n",
     );
-    let ternary = |nth| {
-        diag(
-            S059 {
-                instead: "if (c) { <b>a</b> } else { <i>d</i> }",
-            },
-            at(input, "?", nth),
-            "?",
-        )
-    };
+    let ternary = |nth| no_ternary(at(input, "?", nth).start);
     let checked = assert_parse(
         "ternaries_between_elements",
         Entry::File,

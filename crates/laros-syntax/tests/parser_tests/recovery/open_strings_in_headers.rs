@@ -235,13 +235,7 @@ fn an_else_that_no_string_swallowed_is_still_missing() {
     let checked = check(Entry::Body, input);
     assert_eq!(
         checked.diags,
-        [crate::diag(
-            S094 {
-                fix: NoteId::LikeAnEmptyElse
-            },
-            crate::at(input, "if", 0),
-            "if"
-        )]
+        [crate::diag(S094::If {}, crate::at(input, "if", 0), "if")]
     );
 }
 

@@ -5,10 +5,9 @@
 use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
-use crate::parser::expr::arms::{
-    directly_in_arms, is_arm_and_no_statement, parse_match_arm, stray_arm_comma,
-};
-use crate::parser::expr::foreign_arms;
+use crate::parser::expr::arm_commas::ArmCommas;
+use crate::parser::expr::arms::{directly_in_arms, is_arm_and_no_statement, parse_match_arm};
+use crate::parser::expr::foreign_arms::word_at;
 use crate::parser::expr::spare_braces::take_spare_braces;
 use crate::parser::lines::LineItems;
 use crate::parser::stmt::StmtList;
@@ -45,7 +44,7 @@ pub(super) fn parse_unopened_arms(p: &mut Parser<'_>, list: StmtList) {
         let here = p.current_token_start();
         let may_be_own =
             !in_an_arm || !p.current_break_before() || p.line_indent_width(here) > header_indent;
-        may_be_own && (foreign_arms::starts_at(p, 0) || is_arm_and_no_statement(p, 0))
+        may_be_own && (word_at(p, 0) || is_arm_and_no_statement(p, 0))
     };
     if !goes_on(p) {
         return;
@@ -54,14 +53,14 @@ pub(super) fn parse_unopened_arms(p: &mut Parser<'_>, list: StmtList) {
         p.leave_level_unopened();
         p.arm_lists.push(p.nest.len());
         let mut lines = LineItems::default();
+        let mut commas = ArmCommas::default();
         loop {
             let before = p.checkpoint();
             let item = lines.start(p);
             parse_match_arm(p, list);
-            let failed = p.found_mistake_since(before);
             lines.finish(p, item, NoteId::AnotherArm);
             if p.at(SyntaxKind::COMMA) {
-                stray_arm_comma(p, !failed, lines.after_clean_item());
+                commas.take(p);
                 lines.separated();
             }
             if !p.consumed_since(before) || !goes_on(p) {
@@ -69,6 +68,7 @@ pub(super) fn parse_unopened_arms(p: &mut Parser<'_>, list: StmtList) {
             }
         }
         p.arm_lists.pop();
+        commas.report(p);
         if at_own_close(p) {
             p.bump();
         }

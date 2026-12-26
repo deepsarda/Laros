@@ -103,6 +103,12 @@ fn read((code, marked): (Code, &str)) -> (Diagnostic, String) {
     (error(code, anchor), text)
 }
 
+/// The error of the row for `name`, a name of another language, where `text` has it.
+#[track_caller]
+fn of_name(name: &str, text: &str) -> (Diagnostic, String) {
+    read_word(Place::Name, &text.replacen(name, &format!("«{name}»"), 1))
+}
+
 fn choose(found: Vec<Diagnostic>, text: &str) -> Vec<Diagnostic> {
     one_per_line(
         found,
@@ -114,7 +120,14 @@ fn choose(found: Vec<Diagnostic>, text: &str) -> Vec<Diagnostic> {
 /// The error of the table's row for the word at the `«»` of `marked`, and the text without them.
 #[track_caller]
 fn read_word(place: Place, marked: &str) -> (Diagnostic, String) {
-    let (anchor, word, text) = read_mark(marked);
+    read_row(place, read_mark(marked).1, marked)
+}
+
+/// The error of the table's row for `word`, at the `«»` of `marked`, and the text without them. The row of
+/// `!(` is marked at its `!` alone.
+#[track_caller]
+fn read_row(place: Place, word: &str, marked: &str) -> (Diagnostic, String) {
+    let (anchor, _, text) = read_mark(marked);
     let row = words::row(word, place).unwrap_or_else(|| panic!("no row for `{word}`"));
     (Diagnostic::of_word(row, word, anchor), text)
 }
@@ -219,6 +232,92 @@ fn an_unknown_name_with_the_code_of_a_word_counts_as_a_name() {
             (Code::S159, "f((Nothing m) => m, a «===» b)\n"),
         ],
         &[(Code::S159, "f((Nothing m) => m, a «===» b)\n")],
+    );
+}
+
+/// "The more precise row wins": `println!("saved")` is about `println`, whose row says what prints in Laros,
+/// and not about the `!` behind it. And in `let count = $state(0)`, `$state` says more than `let`.
+#[test]
+fn a_word_that_yields_gives_way_to_a_name_of_another_language_on_its_line() {
+    // The name stands before it, behind it and around it.
+    for (place, word, marked) in [
+        (Place::Behind, "!(", "println«!»(a)\n"),
+        (Place::Behind, "!", "f(a«!», println(b))\n"),
+        (Place::Behind, "!", "f(println(a«!».b))\n"),
+        (Place::Behind, "![", "f(a«!»[0], println(b))\n"),
+        (Place::Before, "new", "f(«new» A(), println(b))\n"),
+        (Place::Statement, "let", "«let» a = println(b)\n"),
+        (Place::Statement, "var", "«var» a = println(b)\n"),
+        (Place::Statement, "const", "«const» a = println(b)\n"),
+    ] {
+        let yields = read_row(place, word, marked);
+        let name = of_name("println", &yields.1);
+        assert_shown_of(vec![yields, name.clone()], vec![name]);
+    }
+    // On a line of its own it's the only one to tell of.
+    for marked in ["f(a«!»)\nprintln(b)\n", "println(b)\nf(a«!»)\n"] {
+        let sign = read_word(Place::Behind, marked);
+        let mut both = vec![of_name("println", &sign.1), sign];
+        both.sort_by_key(|(error, _)| error.anchor.direct_range().map(TextRange::start));
+        assert_shown_of(both.clone(), both);
+    }
+}
+
+/// Of several names it's the first one, as everywhere, and several words that yield change nothing.
+#[test]
+fn of_two_names_beside_a_word_that_yields_the_first_is_shown() {
+    for signs in [
+        &["f(a«!», println(b), parseInt(c))\n"][..],
+        &[
+            "println(a«!», parseInt(b!))\n",
+            "println(a!, parseInt(b«!»))\n",
+        ],
+    ] {
+        let mut found: Vec<_> = signs
+            .iter()
+            .map(|marked| read_word(Place::Behind, marked))
+            .collect();
+        let text = found[0].1.clone();
+        let first = of_name("println", &text);
+        found.extend([first.clone(), of_name("parseInt", &text)]);
+        assert_shown_of(found, vec![first]);
+    }
+}
+
+#[test]
+fn a_sign_that_yields_comes_before_everything_but_a_name_of_another_language() {
+    let bang = read_word(Place::Behind, "f(nope, a«!», b->c)\n");
+    assert_shown_of(
+        vec![
+            read((Code::F007, "f(«nope», a!, b->c)\n")),
+            bang.clone(),
+            read_word(Place::Between, "f(nope, a!, b«->»c)\n"),
+        ],
+        vec![bang],
+    );
+    // And any other sign comes before a name behind it, whatever yields between them.
+    let arrow = read_word(Place::Between, "f(a«->»b, c!, parseInt(d))\n");
+    assert_shown_of(
+        vec![
+            arrow.clone(),
+            read_word(Place::Behind, "f(a->b, c«!», parseInt(d))\n"),
+            read_word(Place::Name, "f(a->b, c!, «parseInt»(d))\n"),
+        ],
+        vec![arrow],
+    );
+}
+
+/// The line would show the `!`, so the name takes its place, also from behind a sign that yields to nothing.
+#[test]
+fn a_name_takes_the_place_of_a_word_that_yields_from_behind_another_sign() {
+    let name = read_word(Place::Name, "f(a!, b->c, «parseInt»(d))\n");
+    assert_shown_of(
+        vec![
+            read_word(Place::Behind, "f(a«!», b->c, parseInt(d))\n"),
+            read_word(Place::Between, "f(a!, b«->»c, parseInt(d))\n"),
+            name.clone(),
+        ],
+        vec![name],
     );
 }
 

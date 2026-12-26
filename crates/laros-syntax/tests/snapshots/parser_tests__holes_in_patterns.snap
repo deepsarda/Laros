@@ -175,6 +175,10 @@ SOURCE_FILE@0..163
   NEWLINE@162..163 "\n"
 === DIAGNOSTICS ===
 S143@27..31 "@{b}"
+    not safe: "\\{b\\" over 28..30
 S143@53..57 "@{e}"
+    not safe: "\\{e\\" over 54..56
 S143@79..83 "@{f}"
+    not safe: "\\{f\\" over 80..82
 S143@101..105 "@{g}"
+    not safe: "\\{g\\" over 102..104

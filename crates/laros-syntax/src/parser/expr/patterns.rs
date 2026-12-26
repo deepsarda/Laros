@@ -2,12 +2,14 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S021, S081, S142, S143},
+    messages::{S021, S081, S142, S200},
 };
 
 use crate::SyntaxKind;
-use crate::parser::expr::strings::parse_string_without_values;
+use crate::lexer::range_usize;
+use crate::parser::expr::strings::parse_string_of_pattern;
 use crate::parser::foreign::type_in_code_at;
+use crate::parser::parts::end_of_brackets;
 use crate::parser::{CompletedMarker, ListItemEnd, Nest, Parser, decls, note};
 
 /// A pattern, or `A | B`. Returns `false` when no pattern can start at the cursor: then
@@ -15,7 +17,9 @@ use crate::parser::{CompletedMarker, ListItemEnd, Nest, Parser, decls, note};
 pub(super) fn parse_pattern(p: &mut Parser<'_>) -> bool {
     let mut read_to = p.offset();
     let Some(first) = parse_single_pattern(p, &mut read_to) else {
-        p.error_in_place_of(note(NoteId::APattern));
+        if !report_list(p) {
+            p.error_in_place_of(note(NoteId::APattern));
+        }
         return false;
     };
     if p.at(SyntaxKind::PIPE) {
@@ -104,6 +108,20 @@ fn parse_single_pattern(p: &mut Parser<'_>, read_to: &mut usize) -> Option<Compl
     Some(pattern)
 }
 
+/// Reports the list at the cursor, which no pattern looks into (Language specification → Patterns → Pattern
+/// forms). Tells whether a whole one stands there.
+fn report_list(p: &mut Parser<'_>) -> bool {
+    let start = p.current_token_start();
+    if !p.at(SyntaxKind::L_BRACKET) {
+        return false;
+    }
+    let Some(end) = end_of_brackets(p, start) else {
+        return false;
+    };
+    p.error_at(S200::ListAsACase {}, range_usize(start, end));
+    true
+}
+
 /// Whether a type and the name it gives the value stand at the cursor: `User u`,
 /// `Stripe.Checkout.Session s`, `(() => void) run`. After one of the language's own types nothing
 /// else could.
@@ -138,7 +156,7 @@ fn at_typed_binding(p: &mut Parser<'_>, read_to: &mut usize) -> bool {
 /// A string to compare with, which holds no `@{ }` (Language specification → Patterns → Pattern forms).
 fn parse_string_pattern(p: &mut Parser<'_>) -> CompletedMarker {
     let m = p.start();
-    parse_string_without_values(p, &S143 {}.into());
+    parse_string_of_pattern(p);
     m.complete(p, SyntaxKind::LITERAL_PAT)
 }
 

@@ -13,7 +13,7 @@
 //!   statement out of place `S092`.
 //! - An `if` used as a value has an `else` (`S094`): the grammar's `IfExpr` takes one. An `if`
 //!   arm of a `match` with no `else` is a statement, never an `IF_EXPR`: body lowering checks it
-//!   (`S093`), which knows whether that `match` is a value.
+//!   too, which knows whether that `match` is a value.
 //! - The first letter of a declared name is its kind's (`S106`, `S177`).
 
 #![expect(
@@ -29,7 +29,7 @@ mod stmts;
 
 use laros_base::{FilePath, TextRange};
 use laros_diagnostics::{
-    Arg, Diagnostic, Message, NoteId,
+    Arg, Change, Diagnostic, Edit, Message, NoteId, Place,
     messages::{S027, S028, S029, S031, S033, S036, S092},
 };
 
@@ -95,6 +95,28 @@ impl Errors<'_> {
     fn push(&mut self, message: impl Into<Message>, range: TextRange) {
         let anchor = syntax_anchor(self.file, range);
         self.list.push(Diagnostic::new(message, anchor));
+    }
+
+    /// [`Self::push`] with a quick fix that may not be what was meant, unless there are no `changes`: it writes
+    /// each of them, in text order, in place of its range.
+    fn push_with_guess(
+        &mut self,
+        message: impl Into<Message>,
+        range: TextRange,
+        changes: Vec<(TextRange, &str)>,
+    ) {
+        self.push(message, range);
+        if let Some(last) = self.list.last_mut().filter(|_| !changes.is_empty()) {
+            let changes = changes.into_iter().map(|(replaced, text)| Change::Text {
+                at: syntax_anchor(self.file, replaced),
+                place: Place::Replace,
+                text: text.to_owned(),
+            });
+            last.edit = Some(Edit {
+                changes: changes.collect(),
+                safe: false,
+            });
+        }
     }
 
     /// Marks the error pushed last as one that [repeats](Diagnostic::repeats) another.

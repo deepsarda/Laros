@@ -128,13 +128,7 @@ const WHOLE: [Value; 5] = [
 ];
 
 fn needs_an_else(start: usize) -> Diag {
-    diag(
-        S094 {
-            fix: NoteId::LikeAnEmptyElse,
-        },
-        start..start + "if".len(),
-        "if",
-    )
+    diag(S094::If {}, start..start + "if".len(), "if")
 }
 
 /// What's wrong, if anything, with one of `values` with something behind it, in each place: its errors
@@ -205,17 +199,17 @@ fn a_loop_or_a_block_that_is_no_value_is_one_error_with_something_behind_it_too(
             Entry::Body,
             "match (s) { 1 => §; _ => 2 }",
             WHILE,
-            Code::S146,
+            Code::S147,
         ),
-        (Entry::Body, "x = () => §\nend()\n", FOR, Code::S065),
+        (Entry::Body, "x = () => §\nend()\n", FOR, Code::S094),
         (Entry::Body, "x = () => §\nend()\n", WHILE, Code::S065),
         (Entry::Body, "g(§)\nend()\n", FOR, Code::S020),
         (Entry::Body, "g(§)\nend()\n", WHILE, Code::S020),
         (Entry::Body, "g(§)\nend()\n", BLOCK, Code::S020),
-        (Entry::Body, "x = §\nend()\n", FOR, Code::S065),
+        (Entry::Body, "x = §\nend()\n", FOR, Code::S094),
         (Entry::Body, "x = §\nend()\n", WHILE, Code::S065),
         (Entry::Body, "x = §\nend()\n", BLOCK, Code::S020),
-        (Entry::Body, "return §\n", FOR, Code::S065),
+        (Entry::Body, "return §\n", FOR, Code::S094),
         (Entry::Body, "return §\n", WHILE, Code::S065),
         (Entry::Body, "return §\n", BLOCK, Code::S020),
         (Entry::Content, "<p>@{§}</p>", FOR, Code::S031),
@@ -266,53 +260,21 @@ fn a_call_in_braces_in_a_text_is_read_as_a_map_only_with_something_behind_it() {
     }
 }
 
-/// An arm's `for` and its block are statements, so what stands behind one is left over on its line, and is
-/// no arm below it.
+/// An arm's `for` and its block are statements, so what stands behind one is left over on its line.
 #[test]
 fn nothing_goes_on_from_the_loop_or_the_block_of_an_arm() {
-    let mut wrong = Vec::new();
-    let mut all = 0;
     for written in [FOR, BLOCK, "{ b }"] {
-        for (behind, _) in BEHIND
-            .into_iter()
-            .filter(|(behind, _)| !behind.contains('\n'))
-        {
-            let end = "match (s) {\n  1 => ".len() + written.len();
-            let left_over = diag(
-                S147 {
-                    found: behind,
-                    fix: NoteId::RemoveItOrPutAllInBraces,
-                },
-                end..end + behind.len(),
-                behind,
-            );
-            let sign = if behind.starts_with("?.") {
-                "?."
-            } else {
-                &behind[..1]
-            };
-            let below = end + "\n    ".len();
-            let no_pattern = diag(
-                S020 {
-                    expected: NoteId::APattern,
-                    found: NoteId::Quoted.with([sign]),
-                    fix: NoteId::AddHere.with([NoteId::APattern]),
-                },
-                below..below + sign.len(),
-                sign,
-            );
-            for (line, expected) in [("", left_over), ("\n    ", no_pattern)] {
-                all += 1;
-                let input =
-                    format!("match (s) {{\n  1 => {written}{line}{behind}\n  _ => 2\n}}\nend()\n");
-                let found = check(Entry::Body, &input).diags;
-                if found != [expected] {
-                    wrong.push(format!("{input:?}\n  {found:?}"));
-                }
+        for (behind, _) in BEHIND {
+            if behind.contains('\n') {
+                continue;
             }
+            let end = "match (s) {\n  1 => ".len() + written.len();
+            let left_over = diag(S147::SeveralThings {}, end..end + behind.len(), behind);
+            let input = format!("match (s) {{\n  1 => {written}{behind}\n  _ => 2\n}}\nend()\n");
+            let found = check(Entry::Body, &input).diags;
+            assert_eq!(found, [left_over], "{input:?}");
         }
     }
-    assert_none(&wrong, all);
 }
 
 /// Nor from the block of a lambda: a `.` there has no value, and what may start a statement does so on
@@ -363,14 +325,7 @@ fn the_trees_of_what_stands_behind_a_brace() {
         Entry::Body,
         input,
         &[
-            diag(
-                S147 {
-                    found: ".c()",
-                    fix: NoteId::RemoveItOrPutAllInBraces,
-                },
-                at(input, ".c()", 0),
-                ".c()",
-            ),
+            diag(S147::SeveralThings {}, at(input, ".c()", 0), ".c()"),
             diag(
                 S020 {
                     expected: NoteId::APattern,

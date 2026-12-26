@@ -63,5 +63,4 @@ SOURCE_FILE@0..39
       NUMBER@37..38 "2"
   NEWLINE@38..39 "\n"
 === DIAGNOSTICS ===
-S059@6..7 "?"
-    instead: if (c) "a @{f({ "k": 1 })}" else d
+between: ? :@6..7 "?"

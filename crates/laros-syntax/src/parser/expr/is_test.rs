@@ -65,7 +65,7 @@ pub(super) fn parse_is_test(p: &mut Parser<'_>, tested: ReadExpr, bp: u8, min_bp
         to_repeat.report(p, &after, false, written, of_word);
     }
     let test = test.complete(p, SyntaxKind::IS_EXPR);
-    ReadExpr::ending_with_type(test)
+    ReadExpr::operand(test)
 }
 
 /// What follows the missing type of `test`. In `a is | Square` that's the type before the `|`, and what
@@ -175,7 +175,7 @@ fn parse_comparison(
             to_repeat.report(p, &after, negated, written, None);
         }
         let comparison = comparison.complete(p, SyntaxKind::BIN_EXPR);
-        return ReadExpr::ending_with_type(comparison);
+        return ReadExpr::operand(comparison);
     }
     // The advice is about the literal alone, whatever goes on with it: `x is null ? 1 : 2`.
     let right = match value {
@@ -232,7 +232,7 @@ fn parse_negated(p: &mut Parser<'_>, tested: ReadExpr, to_repeat: Tested) -> Rea
         });
     }
     let test = test.complete(p, SyntaxKind::IS_EXPR);
-    ReadExpr::ending_with_type(test)
+    ReadExpr::operand(test)
 }
 
 /// Reports the type that's missing after the `is` just taken, and returns whether it is: the line

@@ -174,14 +174,7 @@ fn a_block_left_open_around_an_arm_of_two_lines_is_an_error_beside_it() {
         "}\n",
         "record R { string s }\n",
     );
-    let left_over = diag(
-        S147 {
-            found: "b()",
-            fix: NoteId::WriteInstead.with(["A => { a(); b() }"]),
-        },
-        at(input, "b()", 0),
-        "b()",
-    );
+    let left_over = diag(S147::SeveralThings {}, at(input, "b()", 0), "b()");
     let checked = assert_parse(
         "block_left_open_around_an_arm_of_two_lines",
         Entry::File,

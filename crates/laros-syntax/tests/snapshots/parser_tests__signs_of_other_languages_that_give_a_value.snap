@@ -1,0 +1,106 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (72 bytes, trailing-lf) ===
+a := 1 + b
+a ??= b.c
+a.b &&= c || d
+a[0] **= 2
+a >>= 1
+return a ??= f()
+=== OUTPUT ===
+SOURCE_FILE@0..72
+  VALUE_DECL@0..10
+    NAME_DEF@0..1
+      NAME@0..1 "a"
+    WHITESPACE@1..2 " "
+    ERROR@2..3
+      COLON@2..3 ":"
+    EQ@3..4 "="
+    WHITESPACE@4..5 " "
+    BIN_EXPR@5..10
+      LITERAL_EXPR@5..6
+        NUMBER@5..6 "1"
+      WHITESPACE@6..7 " "
+      PLUS@7..8 "+"
+      WHITESPACE@8..9 " "
+      PATH_EXPR@9..10
+        NAME@9..10 "b"
+  NEWLINE@10..11 "\n"
+  ASSIGN_STMT@11..20
+    PATH_EXPR@11..12
+      NAME@11..12 "a"
+    WHITESPACE@12..13 " "
+    REFUSED_ASSIGN@13..16 "??="
+    WHITESPACE@16..17 " "
+    FIELD_EXPR@17..20
+      PATH_EXPR@17..18
+        NAME@17..18 "b"
+      DOT@18..19 "."
+      NAME@19..20 "c"
+  NEWLINE@20..21 "\n"
+  ASSIGN_STMT@21..35
+    FIELD_EXPR@21..24
+      PATH_EXPR@21..22
+        NAME@21..22 "a"
+      DOT@22..23 "."
+      NAME@23..24 "b"
+    WHITESPACE@24..25 " "
+    REFUSED_ASSIGN@25..28 "&&="
+    WHITESPACE@28..29 " "
+    BIN_EXPR@29..35
+      PATH_EXPR@29..30
+        NAME@29..30 "c"
+      WHITESPACE@30..31 " "
+      PIPE_PIPE@31..33 "||"
+      WHITESPACE@33..34 " "
+      PATH_EXPR@34..35
+        NAME@34..35 "d"
+  NEWLINE@35..36 "\n"
+  ASSIGN_STMT@36..46
+    INDEX_EXPR@36..40
+      PATH_EXPR@36..37
+        NAME@36..37 "a"
+      L_BRACKET@37..38 "["
+      LITERAL_EXPR@38..39
+        NUMBER@38..39 "0"
+      R_BRACKET@39..40 "]"
+    WHITESPACE@40..41 " "
+    REFUSED_ASSIGN@41..44 "**="
+    WHITESPACE@44..45 " "
+    LITERAL_EXPR@45..46
+      NUMBER@45..46 "2"
+  NEWLINE@46..47 "\n"
+  ASSIGN_STMT@47..54
+    PATH_EXPR@47..48
+      NAME@47..48 "a"
+    WHITESPACE@48..49 " "
+    REFUSED_ASSIGN@49..52 ">>="
+    WHITESPACE@52..53 " "
+    LITERAL_EXPR@53..54
+      NUMBER@53..54 "1"
+  NEWLINE@54..55 "\n"
+  RETURN_STMT@55..71
+    KW_RETURN@55..61 "return"
+    WHITESPACE@61..62 " "
+    BIN_EXPR@62..71
+      PATH_EXPR@62..63
+        NAME@62..63 "a"
+      WHITESPACE@63..64 " "
+      REFUSED_ASSIGN@64..67 "??="
+      WHITESPACE@67..68 " "
+      CALL_EXPR@68..71
+        PATH_EXPR@68..69
+          NAME@68..69 "f"
+        ARG_LIST@69..71
+          L_PAREN@69..70 "("
+          R_PAREN@70..71 ")"
+  NEWLINE@71..72 "\n"
+=== DIAGNOSTICS ===
+between: :=@2..4 ":="
+between: ??=@13..16 "??="
+between: &&=@25..28 "&&="
+between: **=@41..44 "**="
+between: >>=@49..52 ">>="
+between: ??=@64..67 "??="

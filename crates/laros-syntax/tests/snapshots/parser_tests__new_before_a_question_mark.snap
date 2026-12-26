@@ -178,23 +178,19 @@ SOURCE_FILE@0..148
 S149@4..7 "new"
     word: new
     fix: CallTheClassName(Foo, ())
-S059@14..15 "?"
-    instead: if (Foo()) 1 else 2
+between: ? :@14..15 "?"
 S149@26..29 "new"
     word: new
     fix: CallTheClassName(Foo<string?>, ())
-S059@45..46 "?"
-    instead: if (Foo<string?>()) 1 else 2
+between: ? :@45..46 "?"
 S149@57..60 "new"
     word: new
     fix: CallTheClassName(Foo(1).a, )
-S059@72..73 "?"
-    instead: if (Foo(1).a) 1 else 2
+between: ? :@72..73 "?"
 S149@84..87 "new"
     word: new
     fix: WriteInstead(Todo { title: "b" }.done)
-S059@115..116 "?"
-    instead: if (Todo { title: "b" }.done) 1 else 2
+between: ? :@115..116 "?"
 S149@127..130 "new"
     word: new
     fix: CallTheClassName(Foo<string?>(1), )

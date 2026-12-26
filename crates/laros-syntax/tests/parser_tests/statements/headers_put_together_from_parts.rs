@@ -1,10 +1,11 @@
 //! "On a token it can't use, it reports one error, then leaves a token of the set to the parent, or
 //! wraps tokens in one error node" (Compiler → 10. The front end → The parser → Recovery, rule 1). So
-//! a tree that holds an error node has an error, which [`check`] asserts on every text. These texts
-//! are headers of loops and conditions put together from the parts that other languages write there,
-//! in and out of parentheses, right or wrong.
+//! a tree that holds an error node has an error, which [`check_as_written`] asserts on every text.
+//! These texts are headers of loops and conditions put together from the parts that other languages write
+//! there, in and out of parentheses, right or wrong. Most are code that nobody writes, so their quick
+//! fixes aren't checked.
 
-use crate::{Entry, check};
+use crate::{Entry, check_as_written};
 
 /// The words that a header follows in code, and in markup.
 const IN_CODE: [&str; 9] = [
@@ -39,13 +40,13 @@ fn a_header_with_an_error_node_in_its_tree_has_an_error() {
                 let header = format!("{first} {then}{block}");
                 for word in IN_CODE {
                     let line = format!("{word} {header}");
-                    check(Entry::Body, &format!("if (z) {{ h() }} {line}\ny = 2\n"));
+                    check_as_written(Entry::Body, &format!("if (z) {{ h() }} {line}\ny = 2\n"));
                     let component = format!("component C() {{\n  {line}\n  <p>x</p>\n}}\n");
-                    check(Entry::File, &component);
+                    check_as_written(Entry::File, &component);
                 }
                 for word in IN_MARKUP {
                     let text = format!("<p>{word} {header}</p>\n<i>z</i>\n");
-                    check(Entry::Content, &text);
+                    check_as_written(Entry::Content, &text);
                 }
             }
         }

@@ -135,15 +135,11 @@ SOURCE_FILE@0..110
       NUMBER@108..109 "1"
   NEWLINE@109..110 "\n"
 === DIAGNOSTICS ===
-S159@11..15 "then"
-    word: then
-    fix: NoThenBeforeAValue
-S159@32..36 "then"
-    word: then
-    fix: NoThenBeforeAValue
-S159@53..57 "then"
-    word: then
-    fix: NoThenBeforeABlock
-S159@78..82 "then"
-    word: then
-    fix: NoThenBeforeABlock
+statement: then@11..15 "then"
+    safe: "" over 11..16
+statement: then@32..36 "then"
+    safe: "" over 32..37
+statement: then@53..57 "then"
+    safe: "" over 53..58
+statement: then@78..82 "then"
+    safe: "" over 78..83

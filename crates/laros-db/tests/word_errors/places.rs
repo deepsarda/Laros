@@ -14,7 +14,7 @@ const LR: &str = "lib/a.lr";
 const COMPONENT: &str = "components/a.component.lr";
 
 /// Where a value stands, with `§` for it.
-const VALUES: [File<'_>; 31] = [
+pub(super) const VALUES: [File<'_>; 31] = [
     // A statement by itself, and what stands in one.
     (LR, "function void go() { § }\n"),
     (

@@ -167,7 +167,5 @@ SOURCE_FILE@0..133
       R_BRACE@131..132 "}"
   NEWLINE@132..133 "\n"
 === DIAGNOSTICS ===
-S059@31..32 "?"
-    instead: if (c) { <b>a</b> } else { <i>d</i> }
-S059@62..63 "?"
-    instead: if (c) { <b>a</b> } else { <i>d</i> }
+between: ? :@31..32 "?"
+between: ? :@62..63 "?"

@@ -1,0 +1,216 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (178 bytes, trailing-lf) ===
+<p>@{a!.b}! c++</p>
+<p>@{a->b}->c</p>
+<p class="d @{a === b} e">f =! g</p>
+<b on:click=@{() -> f(1)}>a := 1</b>
+@if (a =! b) { <p>c</p> } else { <p>d</p> }
+<p>@{a?.[0]}?.[0]</p>
+=== OUTPUT ===
+SOURCE_FILE@0..178
+  ELEMENT@0..19
+    START_TAG@0..3
+      LT@0..1 "<"
+      TAG_NAME@1..2 "p"
+      GT@2..3 ">"
+    CONTENT@3..15
+      INSERTION_EXPR@3..10
+        AT_BRACE@3..5 "@{"
+        EXPR_STMT@5..9
+          FIELD_EXPR@5..9
+            PATH_EXPR@5..6
+              NAME@5..6 "a"
+            ERROR@6..7
+              BANG@6..7 "!"
+            DOT@7..8 "."
+            NAME@8..9 "b"
+        R_BRACE@9..10 "}"
+      MARKUP_TEXT@10..15 "! c++"
+    END_TAG@15..19
+      LT_SLASH@15..17 "</"
+      TAG_NAME@17..18 "p"
+      GT@18..19 ">"
+  MARKUP_TEXT@19..20 "\n"
+  ELEMENT@20..37
+    START_TAG@20..23
+      LT@20..21 "<"
+      TAG_NAME@21..22 "p"
+      GT@22..23 ">"
+    CONTENT@23..33
+      INSERTION_EXPR@23..30
+        AT_BRACE@23..25 "@{"
+        EXPR_STMT@25..29
+          FIELD_EXPR@25..29
+            PATH_EXPR@25..26
+              NAME@25..26 "a"
+            DOT@26..28 "->"
+            NAME@28..29 "b"
+        R_BRACE@29..30 "}"
+      MARKUP_TEXT@30..33 "->c"
+    END_TAG@33..37
+      LT_SLASH@33..35 "</"
+      TAG_NAME@35..36 "p"
+      GT@36..37 ">"
+  MARKUP_TEXT@37..38 "\n"
+  ELEMENT@38..74
+    START_TAG@38..64
+      LT@38..39 "<"
+      TAG_NAME@39..40 "p"
+      WHITESPACE@40..41 " "
+      TAG_ATTRIBUTE@41..63
+        ATTR_NAME@41..46 "class"
+        EQ@46..47 "="
+        ATTR_VALUE_STR@47..63
+          STRING_OPEN@47..48 "\""
+          ATTR_TEXT@48..50 "d "
+          INSERTION_EXPR@50..60
+            AT_BRACE@50..52 "@{"
+            EXPR_STMT@52..59
+              BIN_EXPR@52..59
+                PATH_EXPR@52..53
+                  NAME@52..53 "a"
+                WHITESPACE@53..54 " "
+                EQ_EQ@54..57 "==="
+                WHITESPACE@57..58 " "
+                PATH_EXPR@58..59
+                  NAME@58..59 "b"
+            R_BRACE@59..60 "}"
+          ATTR_TEXT@60..62 " e"
+          STRING_CLOSE@62..63 "\""
+      GT@63..64 ">"
+    CONTENT@64..70
+      MARKUP_TEXT@64..70 "f =! g"
+    END_TAG@70..74
+      LT_SLASH@70..72 "</"
+      TAG_NAME@72..73 "p"
+      GT@73..74 ">"
+  MARKUP_TEXT@74..75 "\n"
+  ELEMENT@75..111
+    START_TAG@75..101
+      LT@75..76 "<"
+      TAG_NAME@76..77 "b"
+      WHITESPACE@77..78 " "
+      TAG_ATTRIBUTE@78..100
+        ATTR_NAME@78..86 "on:click"
+        EQ@86..87 "="
+        ATTR_VALUE_HOLE@87..100
+          INSERTION_EXPR@87..100
+            AT_BRACE@87..89 "@{"
+            EXPR_STMT@89..99
+              LAMBDA_EXPR@89..99
+                PARAM_LIST@89..91
+                  L_PAREN@89..90 "("
+                  R_PAREN@90..91 ")"
+                WHITESPACE@91..92 " "
+                FAT_ARROW@92..94 "->"
+                WHITESPACE@94..95 " "
+                CALL_EXPR@95..99
+                  PATH_EXPR@95..96
+                    NAME@95..96 "f"
+                  ARG_LIST@96..99
+                    L_PAREN@96..97 "("
+                    ARG@97..98
+                      LITERAL_EXPR@97..98
+                        NUMBER@97..98 "1"
+                    R_PAREN@98..99 ")"
+            R_BRACE@99..100 "}"
+      GT@100..101 ">"
+    CONTENT@101..107
+      MARKUP_TEXT@101..107 "a := 1"
+    END_TAG@107..111
+      LT_SLASH@107..109 "</"
+      TAG_NAME@109..110 "b"
+      GT@110..111 ">"
+  MARKUP_TEXT@111..112 "\n"
+  MARKUP_IF@112..155
+    AT_IF@112..115 "@if"
+    WHITESPACE@115..116 " "
+    CONDITION@116..124
+      L_PAREN@116..117 "("
+      BIN_EXPR@117..123
+        PATH_EXPR@117..118
+          NAME@117..118 "a"
+        WHITESPACE@118..119 " "
+        BANG_EQ@119..121 "=!"
+        WHITESPACE@121..122 " "
+        PATH_EXPR@122..123
+          NAME@122..123 "b"
+      R_PAREN@123..124 ")"
+    WHITESPACE@124..125 " "
+    BLOCK@125..137
+      L_BRACE@125..126 "{"
+      WHITESPACE@126..127 " "
+      EXPR_STMT@127..135
+        ELEMENT@127..135
+          START_TAG@127..130
+            LT@127..128 "<"
+            TAG_NAME@128..129 "p"
+            GT@129..130 ">"
+          CONTENT@130..131
+            MARKUP_TEXT@130..131 "c"
+          END_TAG@131..135
+            LT_SLASH@131..133 "</"
+            TAG_NAME@133..134 "p"
+            GT@134..135 ">"
+      WHITESPACE@135..136 " "
+      R_BRACE@136..137 "}"
+    WHITESPACE@137..138 " "
+    ELSE_BRANCH@138..155
+      KW_ELSE@138..142 "else"
+      WHITESPACE@142..143 " "
+      BLOCK@143..155
+        L_BRACE@143..144 "{"
+        WHITESPACE@144..145 " "
+        EXPR_STMT@145..153
+          ELEMENT@145..153
+            START_TAG@145..148
+              LT@145..146 "<"
+              TAG_NAME@146..147 "p"
+              GT@147..148 ">"
+            CONTENT@148..149
+              MARKUP_TEXT@148..149 "d"
+            END_TAG@149..153
+              LT_SLASH@149..151 "</"
+              TAG_NAME@151..152 "p"
+              GT@152..153 ">"
+        WHITESPACE@153..154 " "
+        R_BRACE@154..155 "}"
+  MARKUP_TEXT@155..156 "\n"
+  ELEMENT@156..177
+    START_TAG@156..159
+      LT@156..157 "<"
+      TAG_NAME@157..158 "p"
+      GT@158..159 ">"
+    CONTENT@159..173
+      INSERTION_EXPR@159..168
+        AT_BRACE@159..161 "@{"
+        EXPR_STMT@161..167
+          INDEX_EXPR@161..167
+            PATH_EXPR@161..162
+              NAME@161..162 "a"
+            ERROR@162..164
+              QUESTION_DOT@162..164 "?."
+            L_BRACKET@164..165 "["
+            LITERAL_EXPR@165..166
+              NUMBER@165..166 "0"
+            R_BRACKET@166..167 "]"
+        R_BRACE@167..168 "}"
+      MARKUP_TEXT@168..173 "?.[0]"
+    END_TAG@173..177
+      LT_SLASH@173..175 "</"
+      TAG_NAME@175..176 "p"
+      GT@176..177 ">"
+  MARKUP_TEXT@177..178 "\n"
+=== DIAGNOSTICS ===
+behind: !@6..7 "!"
+between: ->@26..28 "->"
+between: ===@54..57 "==="
+    safe: "=="
+lambda: ->@92..94 "->"
+    safe: "=>"
+between: =!@119..121 "=!"
+    not safe: "!="
+behind: ?.[@162..164 "?."

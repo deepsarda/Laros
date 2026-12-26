@@ -163,9 +163,5 @@ SOURCE_FILE@0..190
     R_BRACE@188..189 "}"
   NEWLINE@189..190 "\n"
 === DIAGNOSTICS ===
-S147@67..74 "close()"
-    found: close()
-    fix: WriteInstead(Paid => { save(); close() })
-S147@112..121 "count = 1"
-    found: count = 1
-    fix: WriteInstead(Sent(by) => { save(by); count = 1; close() })
+S147.several-things@67..74 "close()"
+S147.several-things@112..121 "count = 1"

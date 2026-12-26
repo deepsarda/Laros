@@ -69,5 +69,4 @@ SOURCE_FILE@0..52
       R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
-S094@23..25 "if"
-    fix: LikeAnEmptyElse
+S094.if@23..25 "if"

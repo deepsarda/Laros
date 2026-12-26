@@ -134,6 +134,4 @@ SOURCE_FILE@0..129
 S021@37..38 "{"
     open: {
     close: CloseBlock
-S147@74..77 "b()"
-    found: b()
-    fix: WriteInstead(A => { a(); b() })
+S147.several-things@74..77 "b()"

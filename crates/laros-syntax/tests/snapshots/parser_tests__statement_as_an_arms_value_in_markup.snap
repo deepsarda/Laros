@@ -101,5 +101,4 @@ SOURCE_FILE@0..92
       R_BRACE@90..91 "}"
   NEWLINE@91..92 "\n"
 === DIAGNOSTICS ===
-S146@49..66 "while (a) { b() }"
-    statement: while (a) { b() }
+S147.several-things@49..66 "while (a) { b() }"

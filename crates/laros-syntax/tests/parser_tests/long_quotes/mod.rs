@@ -58,7 +58,6 @@ const QUOTES_A_WORD: &[Code] = &[
     Code::S052,
     Code::S083,
     Code::S086,
-    Code::S094,
     Code::S095,
     Code::S116,
     Code::S144,

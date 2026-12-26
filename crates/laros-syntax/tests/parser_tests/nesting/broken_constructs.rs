@@ -4,10 +4,11 @@
 
 use laros_diagnostics::{
     Message, NoteId,
-    messages::{S007, S059, S065, S082},
+    messages::{S007, S065, S082},
 };
 
 use super::on_small_stack;
+use crate::expressions::no_ternary;
 use crate::{Diag, Entry, check, diag};
 
 /// As deep as code may nest.
@@ -85,8 +86,7 @@ broken! {
         S007 {}, behind "f(" at "\"";
 }
 
-/// The advice for each writes the ones in it too, so what's nested deeper than it shows is a `…`: a
-/// thousand of them are no advice of a thousand `if`s.
+/// One in parentheses is a mistake of its own, and no part of a chain.
 #[test]
 fn a_ternary_in_each_ternary() {
     on_small_stack(|| {
@@ -98,18 +98,7 @@ fn a_ternary_in_each_ternary() {
         assert_eq!(found.len(), times);
         for (nth, error) in found.iter().enumerate() {
             let start = before.len() + nth * open.len() + "(a ".len();
-            // All of the ones below it, where they're few.
-            let (below, levels) = (times - nth, error.fix.matches("if (a)").count());
-            let deepest = if below <= 5 {
-                assert_eq!(levels, below);
-                "1"
-            } else {
-                assert!((1..=5).contains(&levels), "{error:?}");
-                "…"
-            };
-            let instead = format!("{}{deepest}", "if (a) b else ".repeat(levels));
-            let expected = diag(S059 { instead }, start..start + 1, "?");
-            assert_eq!(*error, expected);
+            assert_eq!(*error, no_ternary(start));
         }
     });
 }

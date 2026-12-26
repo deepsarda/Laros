@@ -13,7 +13,7 @@ use crate::parser::decls::dispatch;
 use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::script_function::skip_to;
 use crate::parser::decls::strings::skip_string_left_open;
-use crate::parser::expr::{at_ternary_after_type, eat_arrow};
+use crate::parser::expr::{at_ternary, eat_arrow};
 use crate::parser::foreign::{self, Form, Takes, parse_refused_type, refused_in_laros, type_at};
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Checkpoint, CompletedMarker, Nest, Parser, either, note, token};
@@ -40,7 +40,7 @@ pub(crate) fn parse_type(p: &mut Parser<'_>) {
 pub(crate) fn parse_tested_type(p: &mut Parser<'_>) {
     let base = laros_base::maybe_grow(|| parse_type_without_null(p));
     if let Some(base) = base
-        && !at_ternary_after_type(p)
+        && !at_ternary(p)
     {
         let _ = parse_null_after(p, base);
     }

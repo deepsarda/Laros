@@ -6,17 +6,18 @@
 
 use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{
-    Arg, Code, NoteId,
-    messages::{S023, S071, S087, S146, S147, S148},
+    Arg, Code, Edit, NoteId,
+    messages::{S023, S087, S147, S148, S203},
 };
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::code_at;
+use crate::parser::expr::arm_commas::ArmCommas;
+use crate::parser::expr::arm_patterns::parse_patterns;
 use crate::parser::expr::code_to_write::quote_code;
-use crate::parser::expr::foreign_arms::{self, parse_after_pattern, parse_arm_from_word};
+use crate::parser::expr::foreign_arms::{parse_arm_from_word, word_at};
 use crate::parser::expr::if_expr::parse_arm_if;
-use crate::parser::expr::patterns::parse_pattern;
 use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::record_map::parse_value_or_block;
 use crate::parser::expr::rest_of_arm::RestOfArm;
@@ -142,52 +143,46 @@ pub(crate) fn parse_match_arm_list(p: &mut Parser<'_>, end: SyntaxKind) {
 fn parse_arms(p: &mut Parser<'_>, end: SyntaxKind, list: StmtList, in_code: bool) {
     p.arm_lists.push(p.nest.len());
     let mut lines = LineItems::default();
-    let mut prev_arm_failed = false;
+    let mut commas = ArmCommas::default();
     while !p.at(SyntaxKind::EOF) {
         if p.at(end) {
             if !(in_code && skip_extra_braces(p)) {
                 break;
             }
             lines.separated();
-            prev_arm_failed = false;
             continue;
         }
         // An arm takes the `;` after it, so one here follows another, or no arm.
         if p.at(SyntaxKind::SEMI) {
             lines.skip_extra_semis(p, NoteId::AMatchArm);
-            prev_arm_failed = false;
             continue;
         }
         if lines.eat_end_or_placeholder(p, NoteId::AnotherArm) {
-            prev_arm_failed = false;
             continue;
         }
         if p.at(SyntaxKind::COMMA) {
-            stray_arm_comma(p, !prev_arm_failed, lines.after_clean_item());
+            commas.take(p);
             p.eat(SyntaxKind::SEMI);
             lines.separated();
-            prev_arm_failed = false;
             continue;
         }
         if p.take_closing_tags() {
             lines.separated();
-            prev_arm_failed = false;
             continue;
         }
         if p.at_stray_close().is_some() {
             p.skip_extra_closes(|_, _| true);
             lines.separated();
-            prev_arm_failed = false;
             continue;
         }
         let before = p.checkpoint();
         let item = lines.start(p);
         parse_match_arm(p, list);
-        prev_arm_failed = p.found_mistake_since(before);
         lines.finish(p, item, NoteId::AnotherArm);
         p.ensure_progress(before, note(NoteId::AMatchArm));
     }
     p.arm_lists.pop();
+    commas.report(p);
 }
 
 /// Whether an arm starts at lookahead token `n`, where a statement may stand too. None starts with a
@@ -229,90 +224,61 @@ fn skip_extra_braces(p: &mut Parser<'_>) -> bool {
     true
 }
 
-/// A comma between two arms, or after the last one, is a syntax error: arms are items on
-/// lines (Language specification → How to read this specification → Grammar notation). It's one
-/// error node, reported unless the arm before it reported an error of its own. Straight after a
-/// clean arm the fix is certain: drop the comma before a line break or the `}`, and write `;` in
-/// its place before an arm on the same line. A `;` after it ends the arm already, and two would be
-/// a mistake of their own, so there the comma can only go.
-pub(super) fn stray_arm_comma(p: &mut Parser<'_>, report: bool, after_clean_arm: bool) {
-    let comma = p.current_range();
-    let before_semi = p.nth(1) == SyntaxKind::SEMI;
-    let ends_line = before_semi
-        || p.nth_break_before(1)
-        || matches!(p.nth(1), SyntaxKind::R_BRACE | SyntaxKind::EOF);
-    let m = p.start();
-    p.bump(); // `,`
-    m.complete(p, SyntaxKind::ERROR);
-    if !report {
-        return;
-    }
-    let fix = if before_semi {
-        note(NoteId::EndTheArmAtItsSemicolon)
-    } else {
-        note(NoteId::EndTheArmWithoutComma)
-    };
-    if after_clean_arm {
-        let replacement = if ends_line { "" } else { ";" };
-        p.error_with_fix(S071 { fix }, comma, replacement);
-    } else {
-        p.error_at(S071 { fix }, comma);
-    }
-}
-
-/// `Pattern => value`, or an [arm of another language](foreign_arms). What stands between the
+/// `Pattern => value`, or an [arm of another language](super::foreign_arms). What stands between the
 /// pattern and the `=>` on the arm's line is one error node: a token no pattern can start
 /// (`+ => 1`) is the pattern's one error, and the arm keeps its value with no pattern. A line with no
 /// `=>` and no pattern is no arm: its text is one error node of the list (Compiler → 12. Diagnostics
 /// → What stops a flood of follow-on errors, rule 1).
 pub(super) fn parse_match_arm(p: &mut Parser<'_>, list: StmtList) {
-    if let Some(word) = foreign_arms::word_at(p, 0) {
-        parse_arm_from_word(p, word, list);
+    if word_at(p, 0) {
+        parse_arm_from_word(p, list);
         return;
     }
     let m = p.start();
-    let several = p.start();
     let before = p.checkpoint();
-    let has_pattern = parse_pattern(p);
-    if p.eat_swallowed_block() {
-        several.abandon(p);
+    let has_pattern = parse_patterns(p);
+    if p.eat_swallowed_block() || parse_rest_of_arm(p, before, has_pattern, list) || has_pattern {
         m.complete(p, SyntaxKind::MATCH_ARM);
-        return;
+    } else {
+        m.abandon(p);
     }
-    if has_pattern && foreign_arms::at_rest_of_foreign_arm(p) {
-        parse_after_pattern(p, several, before, list);
-        m.complete(p, SyntaxKind::MATCH_ARM);
-        return;
-    }
-    several.abandon(p);
+}
+
+/// The `=>` of the arm that began at `arm`, and what it holds. Returns whether it has one. The arm may lack
+/// its pattern, which is its one mistake then.
+pub(super) fn parse_rest_of_arm(
+    p: &mut Parser<'_>,
+    arm: Checkpoint,
+    has_pattern: bool,
+    list: StmtList,
+) -> bool {
     if !p.eat(SyntaxKind::FAT_ARROW) {
         // A pattern that broke, its bracket left open included, is the arm's one mistake:
         // the `=>` missing after it is part of it.
-        if has_pattern && !p.found_mistake_since(before) {
-            p.error_expected(token("=>"));
+        if has_pattern && !p.found_mistake_since(arm) {
+            if p.at(SyntaxKind::KW_IF) && !p.current_break_before() {
+                p.error_here(S203 {});
+            } else {
+                p.error_expected(token("=>"));
+            }
         }
         if !skip_to_arrow(p, has_pattern) {
-            if has_pattern {
-                m.complete(p, SyntaxKind::MATCH_ARM);
-            } else {
-                m.abandon(p);
-            }
-            return;
+            return false;
         }
     }
-    let head = m.span(p);
-    if let Some(rest) = parse_after_arrow(p, head, before, list)
-        && !p.found_mistake_since(before)
+    let head = p.span_since(arm);
+    if let Some(rest) = parse_after_arrow(p, head, arm, list)
+        && !p.found_mistake_since(arm)
     {
-        rest.report(p, head);
+        rest.report(p);
     }
-    m.complete(p, SyntaxKind::MATCH_ARM);
+    true
 }
 
 /// Skips what stands on the arm's line before its `=>` as one error node, and takes that. Returns
 /// whether there was one. Where the arm `has_pattern`, its line may end already; else the token where
 /// the pattern should be starts it.
-pub(super) fn skip_to_arrow(p: &mut Parser<'_>, has_pattern: bool) -> bool {
+fn skip_to_arrow(p: &mut Parser<'_>, has_pattern: bool) -> bool {
     let junk = p.start();
     let junk_start = p.checkpoint();
     while !p.at(SyntaxKind::EOF)
@@ -329,7 +295,7 @@ pub(super) fn skip_to_arrow(p: &mut Parser<'_>, has_pattern: bool) -> bool {
 
 /// What an arm holds after its `=>`, and what [belongs to it](RestOfArm) behind that. `head` is the arm
 /// up to there, and `arm` is where it starts. Whoever asks reports the rest.
-pub(super) fn parse_after_arrow(
+fn parse_after_arrow(
     p: &mut Parser<'_>,
     head: Option<TextRange>,
     arm: Checkpoint,
@@ -385,16 +351,7 @@ fn parse_held(p: &mut Parser<'_>, head: Option<TextRange>, arm: Checkpoint, list
         let from = p.checkpoint();
         p.recover_rest_of_statement();
         if let Some(rest) = p.span_since(from) {
-            let first_line = first_line_of(p.text(), rest);
-            let quoted = p.quote(first_line);
-            let advice = note(NoteId::RemoveItOrPutAllInBraces);
-            p.error_over(
-                S147 {
-                    found: quoted,
-                    fix: advice,
-                },
-                rest,
-            );
+            p.error_over(S147::SeveralThings {}, rest);
         }
     }
 }
@@ -406,7 +363,7 @@ fn at_arm_end(p: &mut Parser<'_>) -> bool {
         || p.at(SyntaxKind::PLACEHOLDER)
         || p.at_stray_close().is_some()
         || p.at_any_closing_tag()
-        || foreign_arms::word_at(p, 0).is_some()
+        || word_at(p, 0)
     {
         return true;
     }
@@ -465,13 +422,28 @@ fn parse_statement_without_braces(p: &mut Parser<'_>, list: StmtList) {
     }
 }
 
-/// Reports the statement read since `from` as one that needs braces.
+/// Reports the statement read since `from` as one that needs braces. A `return` may also be meant for the
+/// whole `match`, so writing its braces is a guess.
 fn report_statement(p: &mut Parser<'_>, from: Checkpoint) {
-    if let Some(statement) = p.span_since(from) {
+    let Some(statement) = p.span_since(from) else {
+        return;
+    };
+    let word = code_at(p, statement.start().into());
+    if word.kind != SyntaxKind::KW_RETURN {
         let first_line = first_line_of(p.text(), statement);
-        let quoted = quote_code(p, first_line);
-        p.error_over(S146 { statement: quoted }, first_line);
+        p.error_over(S147::SeveralThings {}, first_line);
+        return;
     }
+    let braces = [
+        (TextRange::empty(statement.start()), "{ ".to_owned()),
+        (TextRange::empty(statement.end()), " }".to_owned()),
+    ];
+    let edit = Edit {
+        safe: false,
+        ..p.edit_of(braces)
+    };
+    let word = range_usize(word.start, word.end);
+    p.error_with_edit(S147::Return {}, word, edit);
 }
 
 /// Whether the arm holds text where its value would be, as in `Loading => Loading more`. A `,` that
@@ -529,7 +501,7 @@ pub(crate) fn directly_in_arms(p: &Parser<'_>) -> bool {
 }
 
 /// Whether an arm starts at lookahead token `n`: a pattern, with its `=>` on the same line, or several
-/// with a [`,` in place of the `|`](super::arm_patterns). A lambda starts with a `(`, which no pattern
+/// with a `,` in place of the `|`. A lambda starts with a `(`, which no pattern
 /// does. A `=>` alone tells nothing.
 pub(super) fn arm_starts_at(p: &mut Parser<'_>, n: usize) -> bool {
     let starts_none = matches!(

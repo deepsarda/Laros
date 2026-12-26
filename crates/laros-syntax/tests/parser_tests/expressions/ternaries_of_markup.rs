@@ -2,11 +2,10 @@
 //! for markup `if (c) { <p>a</p> } else { <b>b</b> }`, which stands in a body too" (Language
 //! specification → Lexical structure → Operators and punctuation). It's one error at the `?`.
 
-use laros_diagnostics::messages::S059;
-
+use super::no_ternary;
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_parse, at, check};
 
 /// How many of the places are for a statement.
 const STATEMENTS: usize = 6;
@@ -51,8 +50,8 @@ const PLACES: [(Entry, &str); 21] = [
     ),
 ];
 
-/// What's written, up to its `?` and after it, and the two values as they stand in the braces of an `if`.
-/// An advice shows no element over several lines.
+/// What's written, up to its `?` and after it, and the two values as they stand in the braces of an `if`,
+/// with a `…` for an element over several lines.
 const TERNARIES: [(&str, &str, [&str; 2]); 28] = [
     ("done ", " <p>a</p> : <b>b</b>", ["<p>a</p>", "<b>b</b>"]),
     (
@@ -162,11 +161,6 @@ const TERNARIES: [(&str, &str, [&str; 2]); 28] = [
     ),
 ];
 
-/// The error at the `?` that starts at `start`, whose advice writes `right`.
-fn no_ternary(start: usize, right: &str) -> Diag {
-    diag(S059 { instead: right }, start..start + 1, "?")
-}
-
 /// The `if` with braces for a ternary: "`if (c) { <p>a</p> } else { <b>b</b> }`". A `null` is a value like
 /// any other, "`else { null }`", but in a statement it does nothing.
 fn in_braces(condition: &str, [a, b]: [&str; 2], is_statement: bool) -> String {
@@ -178,18 +172,17 @@ fn in_braces(condition: &str, [a, b]: [&str; 2], is_statement: bool) -> String {
     }
 }
 
-/// The right text in each place is an `if` like the one advised, so it's checked to be valid there too.
+/// An `if` with braces is the right text in each place, so it's checked to be valid there too.
 #[test]
-fn a_ternary_of_markup_is_one_error_whose_advice_is_an_if_with_braces() {
+fn a_ternary_of_markup_is_one_error_and_reads_as_an_if_with_braces() {
     let mut wrong = Vec::new();
     for (nth, place) in PLACES.into_iter().enumerate() {
         for (condition, both, values) in TERNARIES {
             let written = format!("{condition}?{both}");
             let right = in_braces(condition, values, nth < STATEMENTS);
-            // What an advice leaves out is no code.
-            let valid = right.replace('…', "<i>c</i>");
-            wrong.extend(differs(place, &written, &valid, |start| {
-                no_ternary(start + condition.len(), &right)
+            let right = right.replace('…', "<i>c</i>");
+            wrong.extend(differs(place, &written, &right, |start| {
+                no_ternary(start + condition.len())
             }));
         }
     }
@@ -198,7 +191,7 @@ fn a_ternary_of_markup_is_one_error_whose_advice_is_an_if_with_braces() {
 
 /// Markup in the condition is none of the two values.
 #[test]
-fn a_ternary_of_other_values_keeps_the_advice_with_no_braces() {
+fn a_ternary_with_no_markup_in_its_values_is_one_error() {
     let mut wrong = Vec::new();
     let places = &PLACES[STATEMENTS..];
     let rows = [
@@ -216,17 +209,16 @@ fn a_ternary_of_other_values_keeps_the_advice_with_no_braces() {
         for (condition, both, right) in rows {
             let written = format!("{condition}?{both}");
             wrong.extend(differs(*place, &written, right, |start| {
-                no_ternary(start + condition.len(), right)
+                no_ternary(start + condition.len())
             }));
         }
     }
     assert_none(&wrong, places.len() * rows.len());
 }
 
-/// "As a statement, `if (c) { a } else { b }`": one without braces is no statement of Laros, so the
-/// advice for a value would only lead to the next error.
+/// "As a statement, `if (c) { a } else { b }`": one without braces is no statement of Laros.
 #[test]
-fn a_ternary_as_a_statement_is_told_an_if_with_braces() {
+fn a_ternary_as_a_statement_is_one_error_and_reads_as_an_if_with_braces() {
     let mut wrong = Vec::new();
     let both = ["save()", "cancel()"];
     let rows = [
@@ -242,7 +234,7 @@ fn a_ternary_as_a_statement_is_told_an_if_with_braces() {
             let written = format!("{condition}?{values}");
             let right = in_braces(condition, both, true);
             wrong.extend(differs(*place, &written, &right, |start| {
-                no_ternary(start + condition.len(), &right)
+                no_ternary(start + condition.len())
             }));
         }
     }
@@ -251,7 +243,7 @@ fn a_ternary_as_a_statement_is_told_an_if_with_braces() {
 
 /// A lambda's value, an arm's and a hole's are values, also where the whole is a statement.
 #[test]
-fn a_ternary_as_a_value_inside_a_statement_keeps_the_advice_for_a_value() {
+fn a_ternary_as_a_value_inside_a_statement_is_one_error_and_reads_as_an_if_without_braces() {
     let places = [
         (Entry::Body, "() => §\ny = 2\n"),
         (Entry::Body, "match (x) {\n  1 => §\n  _ => c()\n}\ny = 2\n"),
@@ -262,25 +254,23 @@ fn a_ternary_as_a_value_inside_a_statement_keeps_the_advice_for_a_value() {
     for place in places {
         let right = "if (done) save() else cancel()";
         wrong.extend(differs(place, "done ? save() : cancel()", right, |start| {
-            no_ternary(start + "done ".len(), right)
+            no_ternary(start + "done ".len())
         }));
     }
     assert_none(&wrong, places.len());
 }
 
-/// "`a ? 1 : b ? 2 : 3` is one error for the whole chain", and its advice is all of it.
+/// "`a ? 1 : b ? 2 : 3` is one error for the whole chain".
 #[test]
-fn a_chain_of_ternaries_over_lines_is_one_error_that_writes_the_whole_chain() {
+fn a_chain_of_ternaries_over_lines_is_one_error() {
     for (first, second) in [("save()", "cancel()"), ("<p>a</p>", "<i>b</i>")] {
         for (then, other) in [(" ", " "), ("\n    ", "\n      ")] {
             let input = format!(
                 "component C(boolean c, boolean d) {{\n  c ?{then}{first} :{then}d ?{other}{second} :{other}{second}\n}}\nrecord R {{ string s }}\n"
             );
-            let right =
-                format!("if (c) {{ {first} }} else if (d) {{ {second} }} else {{ {second} }}");
             assert_eq!(
                 check(Entry::File, &input).diags,
-                [no_ternary(at(&input, "?", 0).start, &right)],
+                [no_ternary(at(&input, "?", 0).start)],
                 "{input}"
             );
         }
@@ -335,18 +325,11 @@ fn a_ternary_in_an_element_of_a_chain_is_an_error_beside_the_chains() {
         "  <p>y</p>\n",
         "}\n",
     );
-    let question = |nth| at(input, "?", nth).start;
-    let inner = "if (n > 9) \"many\" else \"some\"";
-    let chain = format!(
-        "if (n == 0) {{ <p>none</p> }} else if (n == 1) {{ <p>one</p> }} else {{ <b>@{{{inner}}}</b> }}"
-    );
+    let error = |nth| no_ternary(at(input, "?", nth).start);
     assert_parse(
         "ternaries_of_markup_in_a_chain",
         Entry::File,
         input,
-        &[
-            no_ternary(question(0), &chain),
-            no_ternary(question(2), inner),
-        ],
+        &[error(0), error(2)],
     );
 }

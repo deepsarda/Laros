@@ -58,7 +58,6 @@ fn a_thrown_value_stands_in_the_advice_as_laros_writes_it() {
         ("a ?? b", "a ?? b"),
         ("a and b", "a && b"),
         ("a === b", "a == b"),
-        ("a ? b : c", "if (a) b else c"),
     ];
     let mut wrong = Vec::new();
     for place in PLACES {

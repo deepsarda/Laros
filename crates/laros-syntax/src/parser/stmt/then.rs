@@ -3,7 +3,7 @@
 //! the branch after it reads as if it weren't there.
 
 use laros_base::TextRange;
-use laros_diagnostics::{NoteId, messages::S159};
+use laros_diagnostics::words::Place;
 
 use crate::SyntaxKind;
 use crate::parser::stmt::misspelled::starts_value_after_word;
@@ -33,17 +33,15 @@ impl Then {
         !self.before_block
     }
 
-    /// Reports it in an `if` whose branches are of kind `branch`.
+    /// Reports it in an `if` whose branches are of kind `branch`. The quick fix takes it out, with the blanks
+    /// behind it, where the `if` is right without it.
     pub(crate) fn report(self, p: &mut Parser<'_>, branch: Branch) {
-        let fix = if self.before_block {
-            NoteId::NoThenBeforeABlock
-        } else if branch == Branch::Value {
-            NoteId::NoThenBeforeAValue
-        } else {
-            NoteId::ABlockForThen
-        };
-        let message = S159 { word: "then", fix };
-        p.error_at(message, self.at);
+        if !self.before_block && branch != Branch::Value {
+            p.error_of_word("then", Place::Statement, self.at); // it needs braces, too
+            return;
+        }
+        let changes = [(p.with_blanks_behind(self.at), String::new())];
+        p.error_of_word_with_changes("then", Place::Statement, self.at, changes);
     }
 }
 

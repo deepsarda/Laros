@@ -1,30 +1,20 @@
 //! A condition between an arm's pattern and its `=>`, which Rust, Scala and Python have: `number n if
 //! (n > 1) => "a"`. "`MatchArm = Pattern "=>" ( Expression | Block | ArmStatement )`" (Language
-//! specification → Patterns → Grammar) has none, so it's one error, which tells to put the `if` behind
-//! the `=>`. The arm is one all the same, and the arms around it stay.
+//! specification → Patterns → Grammar) has none, so it's one error, at the `if`, whose place is
+//! behind the `=>`. The arm is one all the same, and the arms around it stay.
 
-use laros_diagnostics::{NoteId, messages::S020};
+use laros_diagnostics::messages::S203;
 use laros_syntax::SyntaxKind;
 
 use super::arms_of_other_languages::PLACES;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// The error at the `if` behind `pattern`, whose arm starts at `start`, with its `condition` in
-/// parentheses.
-/// The error at the `if` behind `pattern`. What the `if` gives is left out, with the `else` that a value
-/// needs: no later arm is tried where the condition fails, so only the reader knows what's given then.
-fn no_condition(start: usize, pattern: &str, condition: &str) -> Diag {
+/// The error at the `if` behind `pattern`, whose arm starts at `start`. No later arm is tried where the
+/// condition fails, so only the reader knows what's given then, and there's no quick fix.
+fn no_condition(start: usize, pattern: &str) -> Diag {
     let at = start + pattern.len() + 1;
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with(["=>"]),
-            found: NoteId::Quoted.with(["if"]),
-            fix: NoteId::WriteTheIfAfterTheArrow.with([format!("{pattern} => if {condition} …")]),
-        },
-        at..at + "if".len(),
-        "if",
-    )
+    diag(S203 {}, at..at + "if".len(), "if")
 }
 
 /// A pattern, the condition as it's written, and the same in parentheses.
@@ -59,7 +49,7 @@ fn a_condition_on_an_arm_is_one_error_that_puts_it_behind_the_arrow() {
                 let written = format!("{pattern} if {condition} => {value}");
                 let right = format!("{pattern} => if {in_parentheses} {with_else}");
                 wrong.extend(differs(place, &written, &right, |start| {
-                    no_condition(start, pattern, in_parentheses)
+                    no_condition(start, pattern)
                 }));
             }
         }
@@ -98,19 +88,15 @@ fn the_tree_of_matches_with_conditions_on_their_arms() {
         "}\n",
         "y = 2\n",
     );
-    let error = |pattern: &str, condition: &str| {
+    let error = |pattern: &str| {
         let start = at(input, &format!("{pattern} if"), 0).start;
-        no_condition(start, pattern, condition)
+        no_condition(start, pattern)
     };
     let checked = assert_parse(
         "conditions_on_arms",
         Entry::Body,
         input,
-        &[
-            error("number n", "(n > 1)"),
-            error("Paid(by)", "(by == a)"),
-            error("Sent(by)", "(by != a)"),
-        ],
+        &[error("number n"), error("Paid(by)"), error("Sent(by)")],
     );
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 5);
 }

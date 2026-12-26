@@ -60,5 +60,4 @@ S103@9..10 "f"
     name: f
     what: ReturnType
     fix: WriteItBeforeTheName(function Markup? f())
-S059@35..36 "?"
-    instead: if (a) { <b>x</b> } else { null }
+between: ? :@35..36 "?"

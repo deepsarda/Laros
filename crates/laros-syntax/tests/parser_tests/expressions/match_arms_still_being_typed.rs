@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S021, S022, S061, S065, S071, S081, S087, S088, S146, S147, S148, S180},
+    messages::{S020, S021, S061, S065, S081, S087, S088, S147, S148, S180},
 };
 use laros_syntax::SyntaxKind;
 
@@ -78,10 +78,7 @@ fn a_map_still_open_in_an_arms_if_is_an_error_at_it_and_at_the_match() {
 fn a_comma_and_an_arm_with_no_arrow_are_one_error_over_what_is_left() {
     let input = "x = match (s) {\n  1 => \"a\", 2 \"b\"\n}\ny = 2\n";
     let expected = [diag(
-        S147 {
-            found: ", 2 \"b\"",
-            fix: NoteId::RemoveItOrPutAllInBraces,
-        },
+        S147::SeveralThings {},
         at(input, ", 2 \"b\"", 0),
         ", 2 \"b\"",
     )];
@@ -118,9 +115,7 @@ fn a_statement_as_an_arms_value_in_markup_is_one_error_over_it() {
         "}\n",
     );
     let expected = [diag(
-        S146 {
-            statement: "while (a) { b() }",
-        },
+        S147::SeveralThings {},
         at(input, "while (a) { b() }", 0),
         "while (a) { b() }",
     )];
@@ -146,33 +141,6 @@ fn a_return_as_an_arms_value_in_markup_is_the_error_of_one_in_a_body() {
     )];
     let name = "return_as_an_arms_value_in_markup";
     assert_arms(name, Entry::File, input, 2, &expected);
-}
-
-/// The two mistakes are each one error: `;` or a line break separates arms.
-#[test]
-fn a_paren_too_many_before_a_comma_between_arms_is_an_error_at_each() {
-    let input = "x = match (s) { A => f(1))\n  , _ => g() }\ny = 2\n";
-    let paren = at(input, "))", 0).start + 1;
-    let comma = at(input, ",", 0);
-    let expected = [
-        diag(
-            S022 {
-                close: ")",
-                open: "(",
-            },
-            paren..paren + 1,
-            ")",
-        ),
-        diag(
-            S071 {
-                fix: NoteId::EndTheArmWithoutComma,
-            },
-            comma,
-            ",",
-        ),
-    ];
-    let name = "paren_too_many_before_a_comma_between_arms";
-    assert_arms(name, Entry::Body, input, 2, &expected);
 }
 
 #[test]
@@ -255,18 +223,27 @@ fn an_arm_with_no_pattern_and_half_a_declaration_leaves_no_empty_node() {
 
 /// A word that starts a statement and nothing else is the arm's on the line below its `=>` too.
 #[test]
-fn a_statement_on_the_line_below_an_arms_arrow_is_one_error_over_it() {
+fn a_statement_on_the_line_below_an_arms_arrow_is_one_error() {
+    let text =
+        |statement| format!("match (s) {{\n  A =>\n    {statement}\n  _ => c()\n}}\ny = 2\n");
     for (name, statement) in [
-        ("return_below_an_arms_arrow", "return 1"),
         ("while_below_an_arms_arrow", "while (a) { b() }"),
         ("mut_below_an_arms_arrow", "mut number x = 1"),
     ] {
-        let input = format!("match (s) {{\n  A =>\n    {statement}\n  _ => c()\n}}\ny = 2\n");
-        let expected = [diag(
-            S146 { statement },
-            at(&input, statement, 0),
-            statement,
-        )];
+        let input = text(statement);
+        let at = at(&input, statement, 0);
+        let expected = [diag(S147::SeveralThings {}, at, statement)];
         assert_arms(name, Entry::Body, &input, 2, &expected);
     }
+    let input = text("return 1");
+    let returned = at(&input, "return 1", 0);
+    let word = returned.start..returned.start + "return".len();
+    let expected = [diag(S147::Return {}, word, "return").not_safe_over(returned, "{ return 1 }")];
+    assert_arms(
+        "return_below_an_arms_arrow",
+        Entry::Body,
+        &input,
+        2,
+        &expected,
+    );
 }

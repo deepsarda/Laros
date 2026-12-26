@@ -6,11 +6,11 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S059, S065, S149},
+    messages::{S020, S065, S149},
 };
 
-use super::missing;
 use super::operators_with_nothing_after_them::operators_alone;
+use super::{missing, no_ternary};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -358,14 +358,8 @@ fn a_maps_key_over_two_lines_is_one_key() {
 #[test]
 fn a_colon_after_a_name_below_a_question_mark_starts_no_entry() {
     let input = "x = {\n  \"c\": a ? b +\n    d : e\n}\nz = 1\n";
-    let expected = diag(
-        S059 {
-            instead: "if (a) … else e",
-        },
-        at(input, "?", 0),
-        "?",
-    );
-    assert_eq!(check(Entry::Body, input).diags, [expected]);
+    let expected = [no_ternary(at(input, "?", 0).start)];
+    assert_eq!(check(Entry::Body, input).diags, expected);
 }
 
 #[test]

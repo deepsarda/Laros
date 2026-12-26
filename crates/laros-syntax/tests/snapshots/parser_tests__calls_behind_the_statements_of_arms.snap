@@ -112,9 +112,7 @@ SOURCE_FILE@0..88
         R_PAREN@86..87 ")"
   NEWLINE@87..88 "\n"
 === DIAGNOSTICS ===
-S147@42..46 ".c()"
-    found: .c()
-    fix: RemoveItOrPutAllInBraces
+S147.several-things@42..46 ".c()"
 S020@66..67 "."
     expected: APattern
     found: Quoted(.)

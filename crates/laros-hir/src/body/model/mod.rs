@@ -476,7 +476,7 @@ pub struct InnerBody {
 }
 
 /// A diagnostic body lowering found, at a node of the body: a `"""` string's layout (`S030`,
-/// `S063` and `S064`), or an arm that gives no value in a `match` used as one (`S093` and `S099`).
+/// `S063` and `S064`), or an arm that gives no value in a `match` used as one (`S094`).
 /// It's position-free and doesn't know its body: the db anchors it there with
 /// [`Self::in_body`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

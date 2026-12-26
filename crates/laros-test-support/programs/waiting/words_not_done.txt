@@ -1,8 +1,6 @@
 The words whose block in `words/` doesn't hold yet, each with its place. This list only gets shorter:
 a word that's done must leave it, which `LAROS_UPDATE_RECORDS=1` does.
 
-arm: case
-arm: default
 attribute: :class
 attribute: :href
 attribute: @click
@@ -176,7 +174,6 @@ statement: loop
 statement: mock
 statement: provide
 statement: switch
-statement: then
 statement: throw
 statement: try
 statement: unless

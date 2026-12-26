@@ -2,10 +2,7 @@
 //! Lambdas are in `lower_fn`.
 
 use laros_base::Name;
-use laros_diagnostics::{
-    BodyNode, Message,
-    messages::{S093, S099},
-};
+use laros_diagnostics::{BodyNode, Message, messages::S094};
 use laros_syntax::lexer::Unit;
 use laros_syntax::{
     SyntaxElement, SyntaxKind, SyntaxNode, SyntaxNodePtr, SyntaxToken,
@@ -352,7 +349,7 @@ impl LowerCtx {
         let mut stmt = *self.body.blocks[block].stmts.first()?;
         let written = arm.stmt()?;
         if let ast::Stmt::ForStmt(_) = written {
-            return Some((S099 {}.into(), stmt));
+            return Some((S094::Loop {}.into(), stmt));
         }
         let ast::Stmt::IfStmt(mut if_stmt) = written else {
             return None;
@@ -367,7 +364,7 @@ impl LowerCtx {
             };
             (if_stmt, stmt) = (next, next_stmt);
         }
-        if_stmt.lacks_else().then(|| (S093 {}.into(), stmt))
+        if_stmt.lacks_else().then(|| (S094::If {}.into(), stmt))
     }
 
     fn lower_record_fields(

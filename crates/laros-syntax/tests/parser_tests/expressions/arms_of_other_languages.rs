@@ -1,62 +1,38 @@
 //! An arm of a `match` as another language writes it: `case Paid: "x"` and `default: "x"` of
-//! JavaScript's and Java's `switch`, `Paid -> "x"` and `else -> "x"` of Kotlin's `when`, and
-//! `case Paid => "x"` of Scala's `match`. "`MatchArm = Pattern "=>" ( Expression | Block |
-//! ArmStatement )`" (Language specification → Patterns → Grammar), and `_` matches anything. So each
-//! is one error, which writes the arm in Laros: `Paid => "x"`, or `_ => "x"`. It says nothing of the
-//! arm's value, which is read as it is there, and the arms around it stay.
+//! JavaScript's and Java's `switch`, `Paid -> "x"` of Kotlin's `when`, and `case Paid => "x"` of
+//! Scala's `match`. "`MatchArm = Pattern "=>" ( Expression | Block | ArmStatement )`" (Language
+//! specification → Patterns → Grammar), and `_` matches anything. So each is one error, at the first
+//! word or sign that no arm of Laros has there, and the arms around it stay. Behind a `case` and a
+//! `default` with their `:`, the arm's value is read too.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S159},
-};
+use laros_diagnostics::{NoteId, messages::S020, words::Place};
 use laros_syntax::SyntaxKind;
 
-use crate::advice::{Slip, misleads};
-use crate::around::assert_none;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use super::missing;
+use crate::around::{assert_none, differs};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
-/// The first token that no arm of Laros has where it stands.
-#[derive(Clone, Copy, Debug)]
-enum Wrong {
-    /// `case` or `default`, a word of another language's `switch`.
-    Word(&'static str),
-    /// `else`, which is a word of Laros, and no pattern.
-    Else,
-    /// What's written for the `=>` after the pattern, which is this long with its blank.
-    Arrow(&'static str, usize),
-}
-
-use Wrong::{Arrow, Else, Word};
-
-/// What stands before an arm's value, and what Laros has there.
-const HEADS: [(&str, &str, Wrong); 26] = [
-    ("case 1 =>", "1 =>", Word("case")),
-    ("case Paid(by) =>", "Paid(by) =>", Word("case")),
-    ("case _ =>", "_ =>", Word("case")),
-    ("case User u =>", "User u =>", Word("case")),
-    ("case Paid ->", "Paid =>", Word("case")),
-    ("case 1 | 2:", "1 | 2 =>", Word("case")),
-    ("case Status.Paid:", "Status.Paid =>", Word("case")),
-    ("1 ->", "1 =>", Arrow("->", 2)),
-    ("case Paid:", "Paid =>", Word("case")),
-    ("case Paid(by):", "Paid(by) =>", Word("case")),
-    ("case \"a: b\":", "\"a: b\" =>", Word("case")),
-    ("case 1:", "1 =>", Word("case")),
-    ("Paid:", "Paid =>", Arrow(":", 4)),
-    ("Paid(by):", "Paid(by) =>", Arrow(":", 8)),
-    ("\"a: b\":", "\"a: b\" =>", Arrow(":", 6)),
-    ("1:", "1 =>", Arrow(":", 1)),
-    ("_:", "_ =>", Arrow(":", 1)),
-    ("Paid ->", "Paid =>", Arrow("->", 5)),
-    ("Paid(by) ->", "Paid(by) =>", Arrow("->", 9)),
-    ("\"a -> b\" ->", "\"a -> b\" =>", Arrow("->", 9)),
-    ("_ ->", "_ =>", Arrow("->", 2)),
-    ("default:", "_ =>", Word("default")),
-    ("default ->", "_ =>", Word("default")),
-    ("else:", "_ =>", Else),
-    ("else ->", "_ =>", Else),
-    ("else =>", "_ =>", Else),
+/// What stands before an arm's value, with `case` or `default`, and what Laros has there.
+const WITH_A_WORD: [(&str, &str); 14] = [
+    ("case 1 =>", "1 =>"),
+    ("case Paid(by) =>", "Paid(by) =>"),
+    ("case _ =>", "_ =>"),
+    ("case User u =>", "User u =>"),
+    ("case 1 | 2:", "1 | 2 =>"),
+    ("case Status.Paid:", "Status.Paid =>"),
+    ("case Paid:", "Paid =>"),
+    ("case Paid(by):", "Paid(by) =>"),
+    ("case \"a: b\":", "\"a: b\" =>"),
+    ("case 1:", "1 =>"),
+    ("default:", "_ =>"),
+    // The rest of the line is skipped.
+    ("case Paid ->", "Paid =>"),
+    ("case Paid(by) ->", "Paid(by) =>"),
+    ("default ->", "_ =>"),
 ];
+
+/// The patterns that a `:` or a `->` may stand behind.
+const PATTERNS: [&str; 5] = ["1", "Paid", "Paid(by)", "\"a: b -> c\"", "_"];
 
 /// The values an arm may have in code and in markup, some with a `:` or a `->` of their own.
 const VALUES: [&str; 7] = [
@@ -69,37 +45,29 @@ const VALUES: [&str; 7] = [
     "{ <p>a</p> }",
 ];
 
-/// The error at an arm that starts at `start`. The specification has the code to write, and leaves
-/// the rest of the error open.
-fn no_arm(start: usize, wrong: Wrong, arm: &str) -> Diag {
-    match wrong {
-        Word(word) => diag(
-            S159 {
-                word,
-                fix: NoteId::WriteInstead.with([arm]),
-            },
-            start..start + word.len(),
-            word,
-        ),
-        Else => diag(
-            S020 {
-                expected: NoteId::APattern,
-                found: NoteId::Quoted.with(["else"]),
-                fix: NoteId::WriteInstead.with([arm]),
-            },
-            start..start + "else".len(),
-            "else",
-        ),
-        Arrow(written, after) => diag(
-            S020 {
-                expected: NoteId::Quoted.with(["=>"]),
-                found: NoteId::Quoted.with([written]),
-                fix: NoteId::WriteInstead.with([arm]),
-            },
-            start + after..start + after + written.len(),
-            written,
-        ),
+/// The error at the `case` or the `default` that `head` starts with, which stands at `start`.
+fn no_word(start: usize, head: &str) -> Diag {
+    let word = if head.starts_with("case") {
+        "case"
+    } else {
+        "default"
+    };
+    of_word(word, Place::Arm, start..start + word.len())
+}
+
+/// The error for the `=>` in whose place `sign` stands, a `:` or a `->`, behind the pattern that ends at
+/// `end`.
+fn no_arrow(end: usize, sign: &str) -> Diag {
+    if sign == "->" {
+        return missing(end, "`=>`", "`-`");
     }
+    let arrow = NoteId::Quoted.with(["=>"]);
+    let message = S020 {
+        expected: arrow.clone(),
+        found: NoteId::Quoted.with([sign]),
+        fix: NoteId::AddHere.with([arrow]),
+    };
+    diag(message, end..end + sign.len(), sign)
 }
 
 /// Texts with `§` for an arm: a value's, a statement's and markup's `match`, with the arm as the
@@ -146,28 +114,59 @@ pub(super) const PLACES: [(Entry, &str); 15] = [
     (Entry::MatchArms, "A => 1\n§\nB => 2\n"),
 ];
 
+/// The places where nothing else stands behind the arm on its line. What does isn't told apart from an arm
+/// with no `=>`.
+pub(super) fn places_on_lines() -> impl Iterator<Item = (Entry, &'static str)> + Clone {
+    PLACES.into_iter().filter(|(_, text)| !text.contains("§;"))
+}
+
 #[test]
-fn an_arm_of_another_language_is_one_error_that_writes_it_in_laros() {
-    let mut wrong = Vec::new();
-    for place in PLACES {
-        for (head, right, at) in HEADS {
+fn an_arm_with_a_word_of_another_language_is_one_error_at_the_word() {
+    let (mut wrong, mut all) = (Vec::new(), 0);
+    for (head, right) in WITH_A_WORD {
+        for place in PLACES {
+            if !head.ends_with("=>") && place.1.contains("§;") {
+                continue;
+            }
             for value in VALUES {
+                all += 1;
                 let written = format!("{head} {value}");
                 let arm = format!("{right} {value}");
-                wrong.extend(misleads(place, Slip::whole(&written, &arm), |start| {
-                    no_arm(start, at, &arm)
-                }));
+                wrong.extend(differs(place, &written, &arm, |start| no_word(start, head)));
             }
         }
     }
-    assert_none(&wrong, PLACES.len() * HEADS.len() * VALUES.len());
+    assert_none(&wrong, all);
+}
+
+#[test]
+fn an_arm_with_another_sign_for_its_arrow_is_one_error_at_the_sign() {
+    let mut wrong = Vec::new();
+    for place in places_on_lines() {
+        for pattern in PATTERNS {
+            for (sign, blank) in [(":", ""), ("->", " ")] {
+                for value in VALUES {
+                    let written = format!("{pattern}{blank}{sign} {value}");
+                    let arm = format!("{pattern} => {value}");
+                    wrong.extend(differs(place, &written, &arm, |start| {
+                        no_arrow(start + pattern.len(), sign)
+                    }));
+                }
+            }
+        }
+    }
+    let all = places_on_lines().count() * PATTERNS.len() * 2 * VALUES.len();
+    assert_none(&wrong, all);
 }
 
 /// Each is an arm all the same, so the `match` has as many as were written.
 #[test]
-fn an_arm_of_another_language_is_an_arm_with_its_value() {
+fn an_arm_with_a_word_of_another_language_is_an_arm_with_its_value() {
+    let with_their_value = WITH_A_WORD
+        .into_iter()
+        .filter(|(head, _)| !head.ends_with("->"));
     for (entry, text) in PLACES {
-        for (head, right, _) in HEADS {
+        for (head, right) in with_their_value.clone() {
             let arms = |head: &str| {
                 let input = text.replace('§', &format!("{head} save(a: 1)"));
                 let checked = check(entry, &input);
@@ -191,52 +190,43 @@ fn a_whole_match_of_another_languages_arms_has_an_error_for_each() {
         "  match (s) {\n",
         "    Paid -> g()\n",
         "    Sent(by) -> { g(by) }\n",
-        "    else -> h()\n",
+        "    _ -> h()\n",
         "  }\n",
         "  return match (s) {\n",
         "    Paid: \"a\"\n",
         "    Sent(by): by\n",
-        "    else => \"b\"\n",
+        "    _ => \"b\"\n",
         "  }\n",
         "}\n",
         "component C(Status s) {\n",
         "  <p>@match (s) {\n",
         "    case Paid: <b>a</b>\n",
-        "    Sent(by) -> <i>@{by}</i>\n",
+        "    case Sent(by): <i>@{by}</i>\n",
         "    default -> c\n",
         "  }</p>\n",
         "}\n",
     );
-    let error = |head: &str, value: &str, right: &str, wrong| {
-        let start = at(input, &format!("{head} {value}"), 0).start;
-        no_arm(start, wrong, &format!("{right} {value}"))
+    let word = |head: &str, nth| no_word(at(input, head, nth).start, head);
+    let sign = |pattern: &str, sign: &str, value: &str| {
+        let arm = format!("    {pattern}{sign} {value}");
+        no_arrow(at(input, &arm, 0).start + 4 + pattern.len(), sign.trim())
     };
     let checked = assert_parse(
         "matches_of_other_languages_arms",
         Entry::File,
         input,
         &[
-            error("case Paid:", "\"a\"", "Paid =>", Word("case")),
-            error("case Sent(by):", "by", "Sent(by) =>", Word("case")),
-            error("default:", "\"b\"", "_ =>", Word("default")),
-            error("Paid ->", "g()", "Paid =>", Arrow("->", 5)),
-            error("Sent(by) ->", "{ g(by) }", "Sent(by) =>", Arrow("->", 9)),
-            error("else ->", "h()", "_ =>", Else),
-            // The first `Paid: "a"` of the text is the one after a `case`.
-            no_arm(
-                at(input, "    Paid: ", 0).start + 4,
-                Arrow(":", 4),
-                "Paid => \"a\"",
-            ),
-            no_arm(
-                at(input, "    Sent(by): ", 0).start + 4,
-                Arrow(":", 8),
-                "Sent(by) => by",
-            ),
-            error("else =>", "\"b\"", "_ =>", Else),
-            error("case Paid:", "<b>a</b>", "Paid =>", Word("case")),
-            error("Sent(by) ->", "<i>@{by}</i>", "Sent(by) =>", Arrow("->", 9)),
-            error("default ->", "c", "_ =>", Word("default")),
+            word("case Paid:", 0),
+            word("case Sent(by):", 0),
+            word("default:", 0),
+            sign("Paid", " ->", "g()"),
+            sign("Sent(by)", " ->", "{ g(by) }"),
+            sign("_", " ->", "h()"),
+            sign("Paid", ":", "\"a\""),
+            sign("Sent(by)", ":", "by"),
+            word("case Paid:", 1),
+            word("case Sent(by):", 1),
+            word("default ->", 0),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 12);

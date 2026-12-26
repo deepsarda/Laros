@@ -35,5 +35,4 @@ SOURCE_FILE@0..19
       NUMBER@17..18 "2"
   NEWLINE@18..19 "\n"
 === DIAGNOSTICS ===
-S094@4..6 "if"
-    fix: LikeAnEmptyElse
+S094.if@4..6 "if"

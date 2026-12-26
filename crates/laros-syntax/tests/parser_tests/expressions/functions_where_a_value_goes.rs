@@ -6,9 +6,10 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S059, S096, S103, S104},
+    messages::{S096, S103, S104},
 };
 
+use super::no_ternary;
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, check, diag};
@@ -321,25 +322,10 @@ fn a_colon_and_a_brace_behind_other_parentheses_read_as_ever() {
 /// value. The function's own error is on the same line, so it shows once the `?` is gone.
 #[test]
 fn the_colon_of_a_ternary_starts_no_result_type() {
-    let ternary = |input: &str, first: &str| {
-        let at = input.find('?').expect("a question mark");
-        diag(
-            S059 {
-                instead: format!("if (a) {first} else {{ \"c\": 1 }}"),
-            },
-            at..at + 1,
-            "?",
-        )
-    };
-    // The advice needs no parentheses around a name.
-    for (value, advised) in [
-        ("b", "b"),
-        ("(b)", "b"),
-        ("f(b)", "f(b)"),
-        ("b.c(1)", "b.c(1)"),
-    ] {
+    let ternary = |input: &str| no_ternary(input.find('?').expect("a question mark"));
+    for value in ["b", "(b)", "f(b)", "b.c(1)"] {
         let input = format!("x = a ? {value} : {{ \"c\": 1 }}\ny = 1\n");
-        let expected = [ternary(&input, advised)];
+        let expected = [ternary(&input)];
         assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
     }
     for function in [
@@ -352,7 +338,7 @@ fn the_colon_of_a_ternary_starts_no_result_type() {
     ] {
         let input = format!("x = a ? {function} : {{ \"c\": 1 }}\ny = 1\n");
         let start = input.find(function).expect("the function");
-        let both = [ternary(&input, "…"), no_function(start, function)];
+        let both = [ternary(&input), no_function(start, function)];
         let checked = check(Entry::Body, &input);
         assert_eq!(checked.diags, both[..1], "{input:?}");
         assert_eq!(checked.found, both, "{input:?}");

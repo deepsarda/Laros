@@ -88,7 +88,7 @@ function string label(Size s) {
   return match s {
 !! S194.parentheses-around-a-value  word: match
     Small => "S",
-!! S071
+!! S071.between-cases
     Large => "L",
   }
 }

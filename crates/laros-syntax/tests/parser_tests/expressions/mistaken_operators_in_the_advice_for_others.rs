@@ -2,12 +2,12 @@
 //! "Where one stands as the operator, it's one compile error there" (Language specification → Lexical
 //! structure → Operators and punctuation), and what an advice writes "has to compile" (Declarations → The
 //! order of parts), so the advice around it has Laros's operator. That's so for a call that stands for a
-//! statement, a spread's argument, a test for `null`, a list made with a `Set`, an arm's condition and
-//! Python's `a if b else c`.
+//! statement, a spread's argument, a test for `null`, a list made with a `Set`, and Python's
+//! `a if b else c`.
 
 use laros_diagnostics::{
     Code, Message, NoSource, NoteId,
-    messages::{S020, S068, S149, S155, S159},
+    messages::{S068, S149, S155, S159},
 };
 
 use crate::around::assert_none;
@@ -38,7 +38,7 @@ struct Around {
     followed: &'static str,
 }
 
-const AROUND: [Around; 6] = [
+const AROUND: [Around; 5] = [
     Around {
         text: "delete todos[pick(§)]",
         says: || {
@@ -83,19 +83,6 @@ const AROUND: [Around; 6] = [
             .into()
         },
         followed: "shown = pick(§).distinct()",
-    },
-    Around {
-        text: "match (plan) { Pro p if pick(§) => save(); _ => close() }",
-        says: || {
-            let quoted = |sign| NoteId::Quoted.with([sign]);
-            S020 {
-                expected: quoted("=>"),
-                found: quoted("if"),
-                fix: NoteId::WriteTheIfAfterTheArrow.with(["Pro p => if (pick(§)) …"]),
-            }
-            .into()
-        },
-        followed: "match (plan) { Pro p => if (pick(§)) { save() }; _ => close() }",
     },
     Around {
         text: "shown = § if pick(§) else §",

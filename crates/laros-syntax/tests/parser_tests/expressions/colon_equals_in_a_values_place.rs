@@ -6,13 +6,14 @@
 use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S059, S065, S103, S173},
+    messages::{S065, S103, S173},
 };
 
 use super::equals_signs_after_a_value::Meant::{
     Argument, Comparison, Field, LoneField, MapEntry, Value,
 };
 use super::equals_signs_after_a_value::{Meant, PLACES, no_assignment, repaired, sides};
+use super::no_ternary;
 use crate::around::{assert_none, differs};
 use crate::statements::declarations_in_a_condition::no_declaration;
 use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
@@ -290,13 +291,7 @@ fn a_colon_equals_beside_another_mistake_is_still_an_error() {
             no_colon_equals(Value, start("a := 1"), "a", "1"),
             // Its text holds the assignment, so it stands for the error of that too.
             no_declaration(start("y := b"), "y := b = 1", "y"),
-            diag(
-                S059 {
-                    instead: "if (c) … else 2",
-                },
-                at(input, "?", 0),
-                "?",
-            ),
+            no_ternary(start("?")),
             no_colon_equals(Value, start("y := 1 :"), "y", "1"),
             with_no_type("y :=\n  (d"),
             diag(

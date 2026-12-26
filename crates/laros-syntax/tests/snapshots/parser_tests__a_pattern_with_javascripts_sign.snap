@@ -63,3 +63,4 @@ SOURCE_FILE@0..47
   NEWLINE@46..47 "\n"
 === DIAGNOSTICS ===
 S143@20..24 "${b}"
+    not safe: "\\{b\\" over 21..23

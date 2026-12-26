@@ -214,13 +214,7 @@ fn a_call_like_a_misspelled_else_below_an_if_that_is_a_value_is_a_call() {
     for call in ["els(c)", "els (c)", "esle(c, d)"] {
         let input = format!("x = if (a) b\n{call}\nz = 1\n");
         let checked = check(Entry::Body, &input);
-        let expected = diag(
-            S094 {
-                fix: NoteId::LikeAnEmptyElse,
-            },
-            at(&input, "if", 0),
-            "if",
-        );
+        let expected = diag(S094::If {}, at(&input, "if", 0), "if");
         assert_eq!(checked.diags, [expected], "{input:?}");
         let meant = check(Entry::Body, &input.replace("if (a) b", "if (a) b else b"));
         assert_eq!(meant.diags, [], "{input:?}");

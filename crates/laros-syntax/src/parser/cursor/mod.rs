@@ -40,7 +40,7 @@ use crate::lexer::{CommentEnds, Mode};
 use crate::parser::ahead::NestedStrings;
 use crate::parser::closes::OddCloses;
 use crate::parser::event::Event;
-use crate::parser::expr::{ElementEnds, OwnNames, QuestionScans, ReadStep, SpareBraces};
+use crate::parser::expr::{ElementEnds, OwnNames, ReadStep, SpareBraces};
 use crate::parser::foreign::RefusedTypes;
 use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
 use crate::parser::markup::{ClosedBrackets, CutBrackets, LateCloses, OpenElement, QuoteBelow};
@@ -146,8 +146,6 @@ pub(crate) struct Parser<'a> {
     pub(super) nested_strings: NestedStrings,
     /// The scans after a type's name and `<` in an `@{ }` made so far.
     pub(super) constant_scans: ConstantScans,
-    /// The scans after a `?` made so far.
-    pub(super) question_scans: QuestionScans,
     /// The `++` or the `--` that was read last, with what it changes.
     pub(super) last_step: Option<ReadStep>,
     /// The `"` found last below a quoted attribute value's line.
@@ -223,7 +221,6 @@ impl<'a> Parser<'a> {
             element_ends: ElementEnds::default(),
             nested_strings: NestedStrings::default(),
             constant_scans: ConstantScans::default(),
-            question_scans: QuestionScans::default(),
             last_step: None,
             quote_below: QuoteBelow::default(),
             odd_closes: OddCloses::default(),

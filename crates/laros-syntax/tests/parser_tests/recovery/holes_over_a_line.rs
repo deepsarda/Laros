@@ -162,13 +162,7 @@ fn an_if_with_no_else_in_a_closed_hole_is_the_ifs_error() {
         "an_if_with_no_else_in_a_hole",
         Entry::Body,
         input,
-        &[diag(
-            S094 {
-                fix: NoteId::LikeAnEmptyElse,
-            },
-            at(input, "if", 0),
-            "if",
-        )],
+        &[diag(S094::If {}, at(input, "if", 0), "if")],
     );
 }
 

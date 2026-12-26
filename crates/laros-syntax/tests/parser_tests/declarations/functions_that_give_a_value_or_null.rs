@@ -5,10 +5,11 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S059, S103, S156},
+    messages::{S103, S156},
 };
 
 use crate::around::assert_none;
+use crate::expressions::no_ternary;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// A body, and the type of what it gives.
@@ -56,47 +57,14 @@ const BODIES: [(&str, &str); 23] = [
     ("string? s = null\n  return <b>x</b>", "Markup"),
 ];
 
-/// Each `? :` of the bodies, and what the advice for it writes.
-const TERNARIES: [(&str, &str); 9] = [
-    (
-        "a ? <b>x</b> : <i>y</i>",
-        "if (a) { <b>x</b> } else { <i>y</i> }",
-    ),
-    ("a ? <b>x</b> : null", "if (a) { <b>x</b> } else { null }"),
-    ("a ? null : <b>x</b>", "if (a) { null } else { <b>x</b> }"),
-    (
-        "a\n    ? <b>x</b>\n    : null",
-        "if (a) { <b>x</b> } else { null }",
-    ),
-    ("a ? \"x\" : \"y\"", "if (a) \"x\" else \"y\""),
-    ("a ? \"x\" : null", "if (a) \"x\" else null"),
-    ("a ? null : 1", "if (a) null else 1"),
-    (
-        "a ? \"x\" : b ? \"y\" : null",
-        "if (a) \"x\" else if (b) \"y\" else null",
-    ),
-    (
-        "a ? null : b ? \"x\" : \"y\"",
-        "if (a) null else if (b) \"x\" else \"y\"",
-    ),
-];
-
 /// The error at the `?` of each `? :` in `input`, which stands between two spaces, as a type's
-/// doesn't. "A chain, `a ? 1 : b ? 2 : 3`, is one error, whose advice goes on with `else if`"
-/// (Language specification → Lexical structure → Operators and punctuation).
+/// doesn't. "A chain, `a ? 1 : b ? 2 : 3`, is one error" (Language specification → Lexical structure →
+/// Operators and punctuation).
 fn ternaries(input: &str) -> Vec<Diag> {
     input
         .match_indices(" ? ")
         .filter(|(space, _)| !input[..*space].ends_with(" : b"))
-        .map(|(space, _)| {
-            let is_it = |(written, _): &&(&str, &str)| {
-                let question = written.find('?').expect("a question mark");
-                input[..=space].len() >= question
-                    && input[space + 1 - question..].starts_with(written)
-            };
-            let (_, right) = TERNARIES.iter().find(is_it).expect("one of the ternaries");
-            diag(S059 { instead: *right }, space + 1..space + 2, "?")
-        })
+        .map(|(space, _)| no_ternary(space + 1))
         .collect()
 }
 

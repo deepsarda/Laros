@@ -57,5 +57,5 @@ SOURCE_FILE@0..38
           R_BRACE@36..37 "}"
   NEWLINE@37..38 "\n"
 === DIAGNOSTICS ===
-S094@18..20 "if"
-    fix: IfInBraces((number n) =>, if (n > 0) { g(n) })
+S094.if-in-a-lambda@18..20 "if"
+    not safe: "{ if (n > 0) { g(n) } }" over 18..37

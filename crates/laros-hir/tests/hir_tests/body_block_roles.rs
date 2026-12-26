@@ -6,7 +6,7 @@
 
 use laros_diagnostics::{
     Code, NoteId,
-    messages::{S065, S093},
+    messages::{S065, S094},
 };
 use laros_hir::{
     BlockId, BlockRole, Body, BodyOwner, BodySourceMap, Expr, MatchArmBody, Stmt, lower_body,
@@ -128,7 +128,10 @@ fn assert_role(path: &str, row: &str, part: Part, role: BlockRole, others: &[Blo
         others: others.to_vec(),
     };
     let line = src.lines().find(|line| line.contains(MATCH));
-    let needs_else = said_at(line.expect("the `match`").replace(MATCH, MARKED), S093 {});
+    let needs_else = said_at(
+        line.expect("the `match`").replace(MATCH, MARKED),
+        S094::If {},
+    );
     let errors = if role == Value {
         vec![needs_else]
     } else {

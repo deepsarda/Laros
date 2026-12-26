@@ -3,14 +3,19 @@
 //! and what the statement holds adds none". Neither word is a keyword, so each is a name of yours
 //! wherever its statement doesn't follow it.
 
-use laros_diagnostics::{Arg, NoteId, messages::S159};
+use laros_diagnostics::{Arg, NoteId, messages::S159, words::Place};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 /// The error at `word`, which starts at `start`.
 fn has_no(start: usize, word: &str, fix: impl Into<Arg>) -> Diag {
     diag(S159 { word, fix }, start..start + word.len(), word)
+}
+
+/// The error at the `then` that starts at `start`.
+fn no_then(start: usize) -> Diag {
+    of_word("then", Place::Statement, start..start + "then".len())
 }
 
 /// `§` is where the `then` stands, and what's left without it is right.
@@ -58,22 +63,17 @@ fn a_then_after_a_condition_is_one_error_at_it_and_both_branches_read_as_without
         ),
     ] {
         all += 1;
-        let fix = if text.contains("§{") {
-            Arg::from(NoteId::NoThenBeforeABlock)
-        } else {
-            Arg::from(NoteId::NoThenBeforeAValue)
-        };
         wrong.extend(differs((entry, text), "then ", "", |start| {
-            has_no(start, "then", fix.clone())
+            no_then(start).safe_over(start..start + "then ".len(), "")
         }));
     }
     assert_none(&wrong, all);
 }
 
-/// "At the start of a statement, an `if` is an `IfStmt`", whose branches are blocks. `§` is where the
-/// whole statement stands.
+/// "At the start of a statement, an `if` is an `IfStmt`", whose branches are blocks. So without the word
+/// it would lack its braces. `§` is where the whole statement stands.
 #[test]
-fn a_then_with_no_block_after_it_in_a_statement_is_one_error_that_writes_the_block() {
+fn a_then_with_no_block_after_it_in_a_statement_is_one_error_without_a_quick_fix() {
     let (mut wrong, mut all) = (Vec::new(), 0);
     for statement in [
         "if (a) then b()",
@@ -101,7 +101,7 @@ fn a_then_with_no_block_after_it_in_a_statement_is_one_error_that_writes_the_blo
                 (entry, text),
                 statement,
                 "if (a) { b() }",
-                |start| has_no(start + then, "then", NoteId::ABlockForThen),
+                |start| no_then(start + then),
             ));
         }
     }
@@ -117,17 +117,15 @@ fn a_then_in_each_link_of_a_chain_is_an_error_each() {
         "else if (c) then { d() } else { e() }\n",
         "z = 1\n",
     );
-    let error = |nth, fix: Arg| has_no(at(input, "then", nth).start, "then", fix);
+    let error = |nth| {
+        let word = at(input, "then", nth);
+        no_then(word.start).safe_over(word.start..word.end + 1, "")
+    };
     assert_parse(
         "thens_in_a_chain",
         Entry::Body,
         input,
-        &[
-            error(0, Arg::from(NoteId::NoThenBeforeAValue)),
-            error(1, Arg::from(NoteId::NoThenBeforeAValue)),
-            error(2, Arg::from(NoteId::NoThenBeforeABlock)),
-            error(3, Arg::from(NoteId::NoThenBeforeABlock)),
-        ],
+        &[error(0), error(1), error(2), error(3)],
     );
 }
 

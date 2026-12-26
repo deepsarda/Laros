@@ -57,6 +57,5 @@ SOURCE_FILE@0..48
       R_BRACE@46..47 "}"
   NEWLINE@47..48 "\n"
 === DIAGNOSTICS ===
-S071@33..34 ","
-    fix: EndTheArmWithoutComma
+S071.between-cases@33..34 ","
     safe: ""

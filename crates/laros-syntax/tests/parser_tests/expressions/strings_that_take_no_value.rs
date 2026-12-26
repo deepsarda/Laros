@@ -5,9 +5,10 @@
 
 use laros_diagnostics::{
     Code, NoteId,
-    messages::{S006, S007, S009, S143, S160},
+    messages::{S006, S007, S009, S160},
 };
 
+use super::case_patterns::takes_no_value;
 use crate::around::assert_none;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
@@ -80,7 +81,7 @@ impl Place {
     fn takes_none(&self, start: usize, hole: &str) -> Diag {
         let at = self.start() + start..self.start() + start + hole.len();
         match self.holds {
-            Holds::Pattern => diag(S143 {}, at, hole),
+            Holds::Pattern => takes_no_value(at, hole),
             Holds::PlainText(what, example) => diag(
                 S160 {
                     what,

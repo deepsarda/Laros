@@ -1,0 +1,73 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (35 bytes, trailing-lf) ===
+x = ~a + 1
+f(&a.b, c)
+f(&mut a, c)
+=== OUTPUT ===
+SOURCE_FILE@0..35
+  ASSIGN_STMT@0..10
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    BIN_EXPR@4..10
+      PREFIX_EXPR@4..6
+        REFUSED_BIT_NOT@4..5 "~"
+        PATH_EXPR@5..6
+          NAME@5..6 "a"
+      WHITESPACE@6..7 " "
+      PLUS@7..8 "+"
+      WHITESPACE@8..9 " "
+      LITERAL_EXPR@9..10
+        NUMBER@9..10 "1"
+  NEWLINE@10..11 "\n"
+  EXPR_STMT@11..21
+    CALL_EXPR@11..21
+      PATH_EXPR@11..12
+        NAME@11..12 "f"
+      ARG_LIST@12..21
+        L_PAREN@12..13 "("
+        ARG@13..17
+          ERROR@13..14
+            REFUSED_BIT_AND@13..14 "&"
+          FIELD_EXPR@14..17
+            PATH_EXPR@14..15
+              NAME@14..15 "a"
+            DOT@15..16 "."
+            NAME@16..17 "b"
+        COMMA@17..18 ","
+        WHITESPACE@18..19 " "
+        ARG@19..20
+          PATH_EXPR@19..20
+            NAME@19..20 "c"
+        R_PAREN@20..21 ")"
+  NEWLINE@21..22 "\n"
+  EXPR_STMT@22..34
+    CALL_EXPR@22..34
+      PATH_EXPR@22..23
+        NAME@22..23 "f"
+      ARG_LIST@23..34
+        L_PAREN@23..24 "("
+        ARG@24..30
+          ERROR@24..28
+            REFUSED_BIT_AND@24..25 "&"
+            KW_MUT@25..28 "mut"
+          WHITESPACE@28..29 " "
+          PATH_EXPR@29..30
+            NAME@29..30 "a"
+        COMMA@30..31 ","
+        WHITESPACE@31..32 " "
+        ARG@32..33
+          PATH_EXPR@32..33
+            NAME@32..33 "c"
+        R_PAREN@33..34 ")"
+  NEWLINE@34..35 "\n"
+=== DIAGNOSTICS ===
+before: ~@4..5 "~"
+before: &@13..14 "&"
+    safe: ""
+before: &mut@24..28 "&mut"

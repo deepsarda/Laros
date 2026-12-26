@@ -24,10 +24,6 @@ macro_rules! syntax_notes {
             /// A token found that belongs to nothing there, like an operator where a member goes:
             /// `«0»` is the token, `«1»` what was expected.
             RemoveOrWriteInItsPlace => "Remove «0», or write «1» in its place.",
-            /// For a `,` after a `match`'s arm.
-            EndTheArmWithoutComma => "Remove the `,` and put the next arm on a line of its own, or write `;` in its place.",
-            /// The same, where a `;` ends the arm already.
-            EndTheArmAtItsSemicolon => "Remove the `,`.",
 
             // The fix for a comment written as JavaScript's.
 
@@ -272,21 +268,6 @@ macro_rules! syntax_notes {
             /// A line indented with spaces.
             Spaces => "spaces",
 
-            // How an `if` used as a value gets its `else` (`S094`), after "Add the `else`,". An
-            // `if` that is a lambda's body can be a statement in braces instead (Language
-            // specification → Statements → Blocks and their values): it's written out from
-            // the lambda's code.
-
-            /// An `if` anywhere a value goes.
-            LikeAnEmptyElse => "like: else \"\"",
-            /// A lambda's body: one `if` whose branch is a value. The lambda up to its `=>`, the
-            /// condition with its parentheses, and the branch, which a statement `if` takes in
-            /// braces.
-            IfValueInBraces => "or put the `if` in braces: «0» { if «1» { «2» } }",
-            /// A lambda's body: an `if`, or a chain of them, whose every branch is a block. The
-            /// lambda up to its `=>`, and the `if`.
-            IfInBraces => "or put the `if` in braces: «0» { «1» }",
-
             // What's written in place of a number with leading zeros (`S051`).
 
             /// `007`: an octal number has only the digits 0 to 7.
@@ -368,12 +349,6 @@ macro_rules! syntax_notes {
 
             /// `retrun a`, whose keyword is `«0»`.
             DidYouMeanTheKeyword => "Did you mean `«0»`?",
-            /// `then`, before the value of an `if`.
-            NoThenBeforeAValue => "Remove it: the value comes right after the condition.",
-            /// `then`, before the block of an `if`.
-            NoThenBeforeABlock => "Remove it: the block comes right after the condition.",
-            /// `then`, before a statement with no braces around it.
-            ABlockForThen => "Write a block instead: `if (a) { … }`.",
             /// `delete`, before the field `«0»`.
             SetTheFieldToNull => "Write «0» = null, if the field can be null.",
             /// `delete`, before the entry of the map `«0»` at the key `«1»`.
@@ -404,8 +379,6 @@ macro_rules! syntax_notes {
             /// What's written once behind a value that would run once for each test in `«0»`, where
             /// `value` stands for it.
             NameAndWrite => "Give it a name first, like `value`, and write `«0»`.",
-            /// A condition behind an arm's pattern: `«0»` is the arm with the `if` where it goes.
-            WriteTheIfAfterTheArrow => "Write the `if` after the `=>`, like `«0»`.",
             /// What stands on an arm's line behind the one thing that it holds without braces.
             RemoveItOrPutAllInBraces => "Remove it, or put all the arm holds in braces, each statement on a line of its own.",
             /// `new`, before the class `«0»`, which Laros needs nothing in place of.

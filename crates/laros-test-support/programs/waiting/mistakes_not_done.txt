@@ -49,10 +49,8 @@ A case with its fields in braces and their types behind them
 A case with its value behind `is`
 A cast with `as`
 A character that nobody can see behind a name
-A choice with `? :`
 A colon behind `where T`
 A colon in front of a group of tokens
-A comma after an arm of a `match`
 A comma behind a value of a store
 A comma forgotten in a list over lines
 A comment with `/*` that's never closed
@@ -144,7 +142,6 @@ A length of time with a capital letter
 A length of time with a word for its unit
 A letter that names can't have
 A line that ends in a carriage return alone
-A list as a pattern
 A longer type behind the name that isn't one in Laros
 A longer type behind the name that's one in Laros too
 A loop at the top of a file
@@ -297,7 +294,6 @@ An `elif` without parentheses
 An `if` and its `else` on one line, without braces
 An `if` and its `else` on two lines, without braces
 An `if` in a `for`, both without braces
-An `if` value without `else`
 An `if` with neither parentheses nor braces
 An `if` without braces
 An `if` without parentheses

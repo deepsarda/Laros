@@ -121,8 +121,6 @@ S053: `«found»` isn't a number: `«wrong»` isn't «what»
     - «kind» number uses «digits», and takes no unit.
 S054: `«found»` needs a digit after its decimal point
     - Write `«right»`.
-S059: `? :` is JavaScript's, and Laros has no such operator
-    - Write «instead».
 S060: An address with a space, a quote or a `(` in it needs quotes
     - Put them around it, for example: `url("/my file.png")`.
 S061: `</«name»>` doesn't close anything, because no `<«name»>` is open here
@@ -142,8 +140,10 @@ S067: `«word»` starts «what» on this line, and nothing ends the one before i
     - Put `«word»` on a line of its own, or write `;` before it.
 S068: `...` isn't valid Laros code
     - «fix»
-S071: The cases of a `match` don't have commas between them
+S071.between-cases: The cases of a `match` don't have commas between them
     - Take the commas out, and put each case on a line of its own. On one line, write a `;` between them.
+S071.several-cases: Laros puts a `|` between cases, not a comma
+    - To handle several cases at once, write for example: `Pro | Team => "paid"`.
 S072: a file's top level holds declarations and setup statements, so `«found»` can't stand here
     - «fix»
 S073: `«found»` isn't a type: at the start of a statement, `«name» <` opens type arguments, never a comparison
@@ -186,10 +186,19 @@ S090: a value is missing: a map entry starts with its key, and there's none here
     - Write the key before `:`, like `"name": value`.
 S092: a @{ } block holds constants and then its value, so `«found»` can't stand here
     - Leave only constants in the block, then the value it inserts.
-S093: this match is a value, so each arm needs one, and this `if` has no `else`
-    - Add the `else`, like: else "".
-S094: this `if` is a value, so it needs an `else`
-    - Add the `else`, «fix».
+S094.if: This `if` gives you a value, so it also has to say what you get otherwise
+    - To give a value in both cases, add an `else`, for example: `if (done) "yes" else "no"`.
+    - To get nothing otherwise, write `else null`.
+S094.if-in-a-lambda: This `if` gives you a value, so it also has to say what you get otherwise
+    - To do something only sometimes, put the `if` in braces, for example: `() => { if (open) { save() } }`.
+    - To give a value in both cases, add an `else`, for example: `() => if (open) "yes" else "no"`.
+    - To get nothing otherwise, write `else null`.
+S094.if-in-page-text: This `if` gives you a value, so it also has to say what you get otherwise
+    - To show something only sometimes, use `@if`, for example: `@if (done) { <p>Done</p> }`.
+    - To show one of two values, add an `else`, for example: `@{if (done) "yes" else "no"}`.
+S094.loop: A `for` doesn't give you a value
+    - To make a list from another one, use `map`, for example: `names.map((string name) => name.trim())`.
+    - To work something out in a loop, put the `for` on the lines above, and use its result here.
 S095: `«name»` is a word that Laros uses itself, so nothing else can have that name
     - Choose another one, for example: `«name»Result`.
 S096: a `function` expression is JavaScript's. In Laros, a function used as a value is a lambda
@@ -198,8 +207,6 @@ S097: `«found»` can't stand in head, which holds fields and meta(…) and link
     - Write a field, like title: …, or a meta(…) or link(…) line.
 S098: a `,` can't join two statements or two values: Laros has no comma operator
     - Write each statement on a line of its own, without the `,`.
-S099: this match is a value, so each arm needs one, and a `for` has none
-    - Write a value here, or run the `for` before the `match`.
 S100: `«name»` has no body
     - Write its body after its header, between `{` and `}`.
 S101: a function in an interface is a signature, so it can't have «what»
@@ -282,10 +289,11 @@ S144: `«open»` closes with `«right»`, and this is `«wrong»`
     - Write `«right»` here, or the `«other»` that this `«wrong»` closes.
 S145: There should be an arrow after the parentheses
     - Write `=>` between them and what comes out, for example: `(number price) => price * 2`.
-S146: `«statement»` is a statement, which an arm holds only in braces
-    - Put it in braces, like: => { «statement» }
-S147: A case without braces holds only one thing
+S147.several-things: A case without braces holds only one thing
     - Put everything that belongs to it in braces, for example: `Free => { log.info("free"); 0 }`.
+S147.return: A `return` in a case needs braces
+    - To leave the function here, put them around it, for example: `1 => { return "one" }`.
+    - To give back what the whole `match` gives you, write the `return` in front of it, for example: `return match (count) { 1 => "one"; _ => "many" }`.
 S148: this `«close»` is one too many
     - Remove it.
 S149: Laros has no `«word»`
@@ -390,6 +398,12 @@ S193.behind-a-backslash: In Laros, a value goes in `@{ }`, not in `${ }`
     - To write a `\` and then a value, double the `\`, for example: `\\@{name}`.
 S199.question-mark: The `?` goes behind the type, not behind the name
     - Move it there, for example: `string? name`.
+S200.list-as-a-case: A `match` can't look inside a list
+    - To see if it's empty, use an `if`, for example: `if (names.isEmpty) { … }`.
+    - To see how long it is, look at the length, for example: `match (names.length) { 0 => "none"; 1 => "one"; _ => "many" }`.
+    - To use its first item, write it behind a dot, for example: `names.first`. For an empty list that's `null`.
+S203: A case can't have an `if` in front of its arrow
+    - Put the `if` behind the arrow, for example: `number n => if (n > 1) "many" else "one"`. The `else` covers everything else for this case, since no other case gets a turn after it.
 F002.near: «found» names no file: there's no «file»
     - Check the path. The folder holds «near».
 F002.unknown: There's no file at `«found»`

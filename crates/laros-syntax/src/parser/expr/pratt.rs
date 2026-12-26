@@ -28,10 +28,8 @@ use crate::parser::expr::operators::{
 use crate::parser::expr::postfix::{parse_postfix, parse_postfix_chain};
 use crate::parser::expr::record_map::parse_record_expr;
 use crate::parser::expr::steps::note_step;
-use crate::parser::expr::ternary::{goes_on_as_ternary, parse_ternary};
-use crate::parser::expr::{
-    directly_in_arms, foreign_arms, missing_value_after, missing_value_at_line_end,
-};
+use crate::parser::expr::ternary::{at_ternary, parse_ternary};
+use crate::parser::expr::{missing_value_after, missing_value_at_line_end};
 use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser};
 
 /// Precedence climbing over binary operators, `is`, and refused JS infix operators
@@ -63,12 +61,8 @@ pub(super) fn parse_expr_bp(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
 
 /// Another language's choice between two values, where one goes on after `read`, a whole expression read
 /// since `from`. Gives back `read` itself when none does.
-pub(super) fn parse_rest_of_choice(
-    p: &mut Parser<'_>,
-    read: ReadExpr,
-    from: Checkpoint,
-) -> ReadExpr {
-    if goes_on_as_ternary(p, read) {
+fn parse_rest_of_choice(p: &mut Parser<'_>, read: ReadExpr, from: Checkpoint) -> ReadExpr {
+    if at_ternary(p) {
         parse_ternary(p, read)
     } else if at_if_after_value(p) {
         parse_if_after_value(p, read, from)
@@ -92,8 +86,6 @@ pub(super) struct ReadExpr {
     pub(super) last: Option<CompletedMarker>,
     /// Whether it ends with a [`name := value`](parse_declared), which has its error.
     pub(super) declares: bool,
-    /// Whether it ends with a type, as `a is Todo` does.
-    pub(super) ends_with_type: bool,
     /// Its operator, for a binary node.
     pub(super) op: Option<TopOp>,
 }
@@ -110,16 +102,7 @@ impl ReadExpr {
             whole,
             last,
             declares: false,
-            ends_with_type: false,
             op: None,
-        }
-    }
-
-    /// `whole`, a node that ends with a type.
-    pub(super) const fn ending_with_type(whole: CompletedMarker) -> Self {
-        Self {
-            ends_with_type: true,
-            ..Self::operand(whole)
         }
     }
 
@@ -146,7 +129,7 @@ impl ReadExpr {
 /// members, calls and operators. Gives back `lhs` itself when nothing of the kind follows.
 pub(super) fn parse_rest_of_expr(p: &mut Parser<'_>, lhs: CompletedMarker) -> CompletedMarker {
     let read = parse_rest_of_operand(p, lhs, 0);
-    if goes_on_as_ternary(p, read) {
+    if at_ternary(p) {
         parse_ternary(p, read).whole
     } else {
         read.whole
@@ -208,10 +191,6 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
 
         // `is Type` sits at level 5 (bp 9) and takes a Type on its right.
         if op_kind == SyntaxKind::KW_IS {
-            // Kotlin's `is Sent -> …` is the next arm.
-            if p.current_break_before() && directly_in_arms(p) && foreign_arms::starts_at(p, 0) {
-                break;
-            }
             lhs = parse_is_test(p, lhs, bp, min_bp);
             continue;
         }
@@ -265,7 +244,6 @@ pub(super) fn binary(whole: CompletedMarker, rhs: Option<ReadExpr>, op: Option<T
         whole,
         last: rhs.and_then(|rhs| rhs.last),
         declares: rhs.is_some_and(|rhs| rhs.declares),
-        ends_with_type: rhs.is_some_and(|rhs| rhs.ends_with_type),
         op,
     }
 }
@@ -364,7 +342,6 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
     let mut expr = None;
     let mut last = None;
     let mut declares = false;
-    let mut ends_with_type = false;
     if opened.is_empty() && made.is_none() {
         // A declaration's value goes on to the condition's end, so nothing binds tighter to it.
         if min_bp < COMPARISON
@@ -423,7 +400,6 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
                     });
                     expr = read.map(|read| read.whole);
                     last = read.and_then(|read| read.last);
-                    ends_with_type = read.is_some_and(|read| read.ends_with_type);
                 }
                 word.close(p, expr)
             }
@@ -431,7 +407,6 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
     }
     expr.map(|whole| ReadExpr {
         declares,
-        ends_with_type,
         ..ReadExpr::ending_with(whole, last)
     })
 }

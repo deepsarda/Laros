@@ -57,6 +57,4 @@ SOURCE_FILE@0..42
       NUMBER@40..41 "2"
   NEWLINE@41..42 "\n"
 === DIAGNOSTICS ===
-S147@26..33 ", 2 \"b\""
-    found: , 2 "b"
-    fix: RemoveItOrPutAllInBraces
+S147.several-things@26..33 ", 2 \"b\""

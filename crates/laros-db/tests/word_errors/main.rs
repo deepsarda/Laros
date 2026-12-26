@@ -1,22 +1,25 @@
-//! What name lookup does with the table of words from other languages (`docs/errors.md`, How a message
+//! What the compiler does with the table of words from other languages (`docs/errors.md`, How a message
 //! is tested): each row in every place where its word can stand, correct code with the same words, and
-//! programs written as the messages say.
+//! programs written as the messages say. The names are here, and the signs in `signs`.
 //!
 //! The words, and what the compiler says of each, come from the table itself, so a new row is tested with
 //! all others. What the rows say is in the snapshot of `laros-diagnostics`, and programs for each word are
 //! in `laros-test-support`.
 
 mod examples;
+mod in_a_match;
 mod longest_path;
 mod lookalikes;
 mod places;
+mod question_mark_behind_a_name;
 mod quick_fixes;
+mod signs;
 
 use std::fmt;
 use std::ops::Range;
 
 use laros_base::{FilePath, TextRange};
-use laros_db::{DbLocate, LarosDb, front_end_diagnostics};
+use laros_db::{DbLocate, LarosDb, LarosFile, front_end_diagnostics, shown_diagnostics};
 use laros_diagnostics::{
     Anchor, Change, Code, Diagnostic, Locate, Message, NoSource, Place as Beside,
     messages::F007,
@@ -63,6 +66,20 @@ fn file_path(path: &str) -> FilePath {
 /// The errors of the first of `files`, by place. The others have none.
 #[track_caller]
 fn errors_of(files: &[File<'_>]) -> Vec<Found> {
+    errors_by(files, |db, file| front_end_diagnostics(db, file).to_vec())
+}
+
+/// The errors of the first of `files` that people see, one for a line. The others have none.
+#[track_caller]
+fn shown_in(files: &[File<'_>]) -> Vec<Found> {
+    errors_by(files, |db, file| shown_diagnostics(db, file))
+}
+
+#[track_caller]
+fn errors_by(
+    files: &[File<'_>],
+    diagnostics: impl Fn(&LarosDb, LarosFile) -> Vec<Diagnostic>,
+) -> Vec<Found> {
     let mut db = LarosDb::default();
     for (path, text) in files {
         db.set_file(file_path(path), *text);
@@ -75,7 +92,7 @@ fn errors_of(files: &[File<'_>]) -> Vec<Found> {
             assert_ne!(n, 0, "{path} isn't a Laros file");
             continue;
         };
-        let found = front_end_diagnostics(&db, file);
+        let found = diagnostics(&db, file);
         let mut found: Vec<Found> = found.iter().map(|d| found_in(text, d, &locate)).collect();
         if n == 0 {
             found.sort_by_key(|error| error.range.as_ref().map(|range| range.start));
@@ -100,16 +117,17 @@ fn found_in(text: &str, error: &Diagnostic, locate: &DbLocate<'_>) -> Found {
             .changes
             .iter()
             .map(|change| {
-                let Change::Text {
-                    at,
-                    place: Beside::Replace,
-                    text,
-                } = change
-                else {
-                    panic!("the edit isn't a replacement: {error:?}");
+                let Change::Text { at, place, text } = change else {
+                    panic!("the edit changes no text: {error:?}");
                 };
                 assert_eq!(at.file(), error.anchor.file(), "an edit of another file");
-                (bytes(at).expect("a change has a place"), &text[..])
+                let range = bytes(at).expect("a change has a place");
+                let range = match place {
+                    Beside::Before => range.start..range.start,
+                    Beside::After => range.end..range.end,
+                    Beside::Replace => range,
+                };
+                (range, &text[..])
             })
             .collect();
         // From the last one, so that the places of the others stay as they are.
@@ -211,7 +229,16 @@ impl Wrong {
     /// Notes when the first of `files` has other errors than `expected`.
     #[track_caller]
     fn check(&mut self, files: &[File<'_>], expected: &[Found]) {
-        let found = errors_of(files);
+        self.compare(files, &errors_of(files), expected);
+    }
+
+    /// Notes when people see other errors in `file` than `expected`.
+    #[track_caller]
+    fn check_shown(&mut self, file: File<'_>, expected: &[Found]) {
+        self.compare(&[file], &shown_in(&[file]), expected);
+    }
+
+    fn compare(&mut self, files: &[File<'_>], found: &[Found], expected: &[Found]) {
         if found == expected {
             return;
         }
@@ -230,7 +257,7 @@ impl Wrong {
         self.0.push(format!(
             "{path}: {}\n  has\n{}  and not\n{}",
             text.trim_end(),
-            list(&found),
+            list(found),
             list(expected)
         ));
     }

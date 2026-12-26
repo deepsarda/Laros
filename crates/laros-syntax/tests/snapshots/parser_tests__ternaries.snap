@@ -145,13 +145,8 @@ SOURCE_FILE@0..90
         R_PAREN@88..89 ")"
   NEWLINE@89..90 "\n"
 === DIAGNOSTICS ===
-S059@6..7 "?"
-    instead: if (c) a else b
-S059@20..21 "?"
-    instead: if (c) a else b
-S059@36..37 "?"
-    instead: if (c) a else b
-S059@54..55 "?"
-    instead: if (c) f(id: 1) else [b]
-S059@77..78 "?"
-    instead: if (c) -a else b
+between: ? :@6..7 "?"
+between: ? :@20..21 "?"
+between: ? :@36..37 "?"
+between: ? :@54..55 "?"
+between: ? :@77..78 "?"

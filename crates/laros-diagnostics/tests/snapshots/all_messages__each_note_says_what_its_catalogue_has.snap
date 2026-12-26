@@ -174,8 +174,6 @@ EitherQuoted: `«0»` or `«1»`
 EndOfFile: end of file
 AddHere: Add «0» here.
 RemoveOrWriteInItsPlace: Remove «0», or write «1» in its place.
-EndTheArmWithoutComma: Remove the `,` and put the next arm on a line of its own, or write `;` in its place.
-EndTheArmAtItsSemicolon: Remove the `,`.
 PutInCommentMarks: Put the text between <!-- and -->. `laros fix` does this.
 PutInCommentMarksWhereItEnds: Put the text between <!-- and -->, and close it with --> where the comment ends.
 PutMinusAbove: Put the `-` at the end of the line above.
@@ -269,9 +267,6 @@ ParensAroundValue: the parentheses around its value
 ParensAroundParameters: the parentheses around its parameters
 ATab: a tab
 Spaces: spaces
-LikeAnEmptyElse: like: else ""
-IfValueInBraces: or put the `if` in braces: «0» { if «1» { «2» } }
-IfInBraces: or put the `if` in braces: «0» { «1» }
 WriteItOrOctal: Write `«0»`, or `0o«0»` for an octal number.
 WriteTheNumber: Write `«0»`.
 ARateCountsInDecimal: `«0»` isn't a decimal number, and a rate counts in one
@@ -302,9 +297,6 @@ PutTheLinesBelowInTheirBranch: «0», and put the lines below into the branch th
 WriteTheIf: Write «0».
 WriteTheIfOrInAText: Write «0». In a text, write «1».
 DidYouMeanTheKeyword: Did you mean `«0»`?
-NoThenBeforeAValue: Remove it: the value comes right after the condition.
-NoThenBeforeABlock: Remove it: the block comes right after the condition.
-ABlockForThen: Write a block instead: `if (a) { … }`.
 SetTheFieldToNull: Write «0» = null, if the field can be null.
 RemoveTheEntry: Write «0».remove(«1»).
 RemoveAtThePosition: Write «0».removeAt(«1»).
@@ -317,7 +309,6 @@ NoCast: Remove `«0»` where the value has that type. To test whether it does, u
 WriteInstead: Write `«0»` instead.
 WriteItWithTheFieldsFor: Write `«0»` instead, with the fields for `«1»` in it too, by their names.
 NameAndWrite: Give it a name first, like `value`, and write `«0»`.
-WriteTheIfAfterTheArrow: Write the `if` after the `=>`, like `«0»`.
 RemoveItOrPutAllInBraces: Remove it, or put all the arm holds in braces, each statement on a line of its own.
 WriteItWithout: Write this code without `«0»`: Laros has none, and needs nothing in its place.
 WriteInsteadOrInAText: Write `«0»` instead. In a text, write «1».

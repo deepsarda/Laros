@@ -1,6 +1,8 @@
 //! The patterns that name a union's case or hold a string (Language specification → Patterns →
 //! Grammar: "`CasePattern = [ TypeName "." ] type_identifier [ "(" List(Pattern) ")" ]`").
 
+use std::ops::Range;
+
 use laros_diagnostics::{
     NoteId,
     messages::{S006, S095, S142, S143},
@@ -86,9 +88,24 @@ fn a_union_with_a_keyword_or_nothing_after_its_dot_is_one_error_and_the_arm_stay
     );
 }
 
-/// The error at the first `hole` of a pattern's string, from its `@{` to its `}` if it has one.
+/// The error at a `hole` of a pattern's string, which stands `at` this place, from its `@{` to its `}` if
+/// it has one. The quick fix writes the braces as text. A hole that's never closed has none, nor has one
+/// with a `"` or another brace in it.
+pub(super) fn takes_no_value(at: Range<usize>, hole: &str) -> Diag {
+    let error = diag(S143 {}, at.clone(), hole);
+    let (sign, code) = hole.split_once('{').expect("the hole's brace");
+    match code.strip_suffix('}') {
+        Some(code) if !code.contains(['{', '}', '"']) => {
+            let from_brace_to_brace = at.start + sign.len()..at.end - 1;
+            error.not_safe_over(from_brace_to_brace, &format!("\\{{{code}\\"))
+        }
+        _ => error,
+    }
+}
+
+/// The same for the `nth` `hole` of `input`.
 fn works_out(input: &str, hole: &str, nth: usize) -> Diag {
-    diag(S143 {}, at(input, hole, nth), hole)
+    takes_no_value(at(input, hole, nth), hole)
 }
 
 /// "A string here holds no `@{}`: it's a value to compare with, not one to work out" (Pattern

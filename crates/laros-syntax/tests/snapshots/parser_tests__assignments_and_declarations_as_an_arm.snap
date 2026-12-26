@@ -132,8 +132,7 @@ SOURCE_FILE@0..93
 === DIAGNOSTICS ===
 between: :=@21..23 ":="
 between: :=@37..39 ":="
-S146@49..57 "l[0] = 2"
-    statement: l[0] = 2
+S147.several-things@49..57 "l[0] = 2"
 S156@65..68 "let"
     word: let
     fix: PutInBracesWithType(mut number x = 2)

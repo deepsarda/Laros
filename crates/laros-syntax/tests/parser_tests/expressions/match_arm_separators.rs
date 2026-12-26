@@ -101,14 +101,7 @@ fn a_comma_before_a_semicolon_between_arms_is_one_error_fixed_by_dropping_it() {
         "comma_and_semicolon_between_arms",
         Entry::Body,
         input,
-        &[diag(
-            S071 {
-                fix: NoteId::EndTheArmAtItsSemicolon,
-            },
-            at(input, ",", 0),
-            ",",
-        )
-        .safe("")],
+        &[diag(S071::BetweenCases {}, at(input, ",", 0), ",").safe("")],
     );
 }
 
@@ -120,18 +113,14 @@ fn a_name_for_an_arms_value_in_a_component_is_no_text_before_the_next_arm() {
         (
             "names_arm_and_a_comma_at_its_lines_end",
             "\n    A => loading,\n    B => <p>b</p>\n  ",
-            Message::from(S071 {
-                fix: NoteId::EndTheArmWithoutComma,
-            }),
+            Message::from(S071::BetweenCases {}),
             ",",
             Some(""),
         ),
         (
             "names_arm_and_a_comma_before_the_next_on_its_line",
             " A => loading, B => <p>b</p> ",
-            Message::from(S071 {
-                fix: NoteId::EndTheArmWithoutComma,
-            }),
+            Message::from(S071::BetweenCases {}),
             ",",
             Some(";"),
         ),

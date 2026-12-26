@@ -3,7 +3,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S059, S149, S156, S159},
+    messages::{S149, S156, S159},
 };
 
 use super::{
@@ -11,6 +11,7 @@ use super::{
     no_new_at,
 };
 use crate::around::{assert_none, differs};
+use crate::expressions::no_ternary;
 use crate::expressions::operators_of_other_languages_in_every_place::PLACES;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
@@ -138,15 +139,7 @@ fn a_new_in_a_ternary_or_after_a_typeof_is_an_error_beside_theirs() {
         "if (typeof new Date() == \"object\") { b() }\n",
         "if (typeof f(\n  new Date()) == \"object\") { b() }\n",
     );
-    let ternary = |nth| {
-        diag(
-            S059 {
-                instead: "if (c) {} else Set.from(xs)",
-            },
-            at(input, "?", nth),
-            "?",
-        )
-    };
+    let ternary = |nth| no_ternary(at(input, "?", nth).start);
     let type_of = |nth, value: &str| {
         diag(
             S149 {

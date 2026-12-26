@@ -6,14 +6,10 @@
 //! reads the same in every place and its length never deepens the Rust stack.
 
 use laros_base::TextRange;
-use laros_diagnostics::{
-    NoteId,
-    messages::{S088, S094},
-};
+use laros_diagnostics::messages::{S088, S094};
 
 use crate::SyntaxKind;
 use crate::parser::cursor::SwallowedElse;
-use crate::parser::expr::foreign_arms::at_else_arm;
 use crate::parser::expr::record_map::parse_value_or_block;
 use crate::parser::expr::{
     ReadValue, expect_after, expect_in, parse_expr, parse_value_or_target, pratt,
@@ -119,12 +115,7 @@ impl ValueBranch {
                 p.recover_rest_of_statement();
             }
             Self::Entries => {
-                p.error_at(
-                    S094 {
-                        fix: NoteId::LikeAnEmptyElse,
-                    },
-                    last_if,
-                );
+                p.error_at(S094::If {}, last_if);
             }
             Self::Broken => {}
         }
@@ -248,7 +239,7 @@ impl Chain {
             }
             p.skip_extra_closes(|p, n| p.nth(n) == SyntaxKind::KW_ELSE);
             let is_else_said = read_misspelled_else(p, true);
-            if !at_keyword(p, SyntaxKind::KW_ELSE) || at_else_arm(p) {
+            if !at_keyword(p, SyntaxKind::KW_ELSE) {
                 break if_m;
             }
             let else_m = p.start();

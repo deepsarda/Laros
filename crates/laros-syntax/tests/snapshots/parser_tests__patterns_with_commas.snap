@@ -6,9 +6,9 @@ expression: snap
 function string f(Status s) {
   return match (s) {
     Paid, Sent => "a"
-    1, 2, 3 -> "b"
+    1, 2, 3 => "b"
     case Open: "c"
-    A(x), B(x) -> x
+    A(x), B(x) => x
     _ => "d"
   }
 }
@@ -90,7 +90,7 @@ SOURCE_FILE@0..270
               LITERAL_PAT@83..84
                 NUMBER@83..84 "3"
             WHITESPACE@84..85 " "
-            FAT_ARROW@85..87 "->"
+            FAT_ARROW@85..87 "=>"
             WHITESPACE@87..88 " "
             STRING_EXPR@88..91
               STRING_OPEN@88..89 "\""
@@ -106,10 +106,12 @@ SOURCE_FILE@0..270
               NAME@101..105 "Open"
             FAT_ARROW@105..106 ":"
             WHITESPACE@106..107 " "
-            STRING_EXPR@107..110
-              STRING_OPEN@107..108 "\""
-              STRING_TEXT@108..109 "c"
-              STRING_CLOSE@109..110 "\""
+            BLOCK@107..110
+              EXPR_STMT@107..110
+                STRING_EXPR@107..110
+                  STRING_OPEN@107..108 "\""
+                  STRING_TEXT@108..109 "c"
+                  STRING_CLOSE@109..110 "\""
           NEWLINE@110..111 "\n"
           WHITESPACE@111..115 "    "
           MATCH_ARM@115..130
@@ -130,7 +132,7 @@ SOURCE_FILE@0..270
                   NAME@123..124 "x"
                 R_PAREN@124..125 ")"
             WHITESPACE@125..126 " "
-            FAT_ARROW@126..128 "->"
+            FAT_ARROW@126..128 "=>"
             WHITESPACE@128..129 " "
             PATH_EXPR@129..130
               NAME@129..130 "x"
@@ -265,22 +267,12 @@ SOURCE_FILE@0..270
     R_BRACE@268..269 "}"
   NEWLINE@269..270 "\n"
 === DIAGNOSTICS ===
-S020@59..60 ","
-    expected: Quoted(=>)
-    found: Quoted(,)
-    fix: WriteInstead(Paid | Sent => "a")
-S020@78..79 ","
-    expected: Quoted(=>)
-    found: Quoted(,)
-    fix: WriteInstead(1 | 2 | 3 => "b")
-S159@96..100 "case"
-    word: case
-    fix: WriteInstead(Open => "c")
-S020@119..120 ","
-    expected: Quoted(=>)
-    found: Quoted(,)
-    fix: WriteInstead(A(x) | B(x) => x)
-S020@199..200 ","
-    expected: Quoted(=>)
-    found: Quoted(,)
-    fix: WriteInstead("a" | "b" => <b>a, b</b>)
+S071.several-cases@59..60 ","
+    safe: " | " over 59..61
+S071.several-cases@78..79 ","
+    safe: " | 2 | " over 78..83
+arm: case@96..100 "case"
+S071.several-cases@119..120 ","
+    safe: " | " over 119..121
+S071.several-cases@199..200 ","
+    safe: " | " over 199..201

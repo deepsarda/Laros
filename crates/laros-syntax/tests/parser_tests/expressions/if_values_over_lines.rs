@@ -244,13 +244,7 @@ fn a_minus_below_the_value_of_an_if_in_an_arm_starts_the_next_arm() {
 
 /// The error of an `if` whose `else` was forgotten: at the first `if` of `input`.
 fn no_else(input: &str) -> Diag {
-    diag(
-        S094 {
-            fix: NoteId::LikeAnEmptyElse,
-        },
-        at(input, "if", 0),
-        "if",
-    )
+    diag(S094::If {}, at(input, "if", 0), "if")
 }
 
 /// The trees of `statements`, each parsed alone, one below the other.
