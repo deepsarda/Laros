@@ -10,6 +10,7 @@ use crate::parser::ahead::code_at;
 use crate::parser::cursor::ErrorId;
 use crate::parser::expr::needs_parens_behind_not;
 use crate::parser::loop_text::{InLaros, test_at, test_both_ways_at};
+use crate::parser::words::row_of;
 use crate::parser::{CompletedMarker, Parser};
 use crate::{SyntaxKind, SyntaxNode};
 
@@ -76,10 +77,12 @@ pub(super) fn if_instead(
 /// advice: so however they nest, no text is read again for one of them.
 fn may_choose(p: &Parser<'_>, value: CompletedMarker, error: ErrorId) -> bool {
     let mut has_mark = false;
-    for code in p.codes_after(error) {
-        match code {
+    for later in p.errors_after(error) {
+        match later.code() {
             Code::S180 => return false,
-            Code::S059 | Code::S149 | Code::S159 => has_mark = true,
+            Code::S059 | Code::S149 => has_mark = true,
+            // A sign, as in `a === b`, chooses nothing.
+            Code::S159 => has_mark |= row_of(later).is_none(),
             _ => {}
         }
     }

@@ -76,7 +76,7 @@ fn an_error_in_one_file_of_a_project_is_found() {
     let found = errors_of(&files);
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(
-        found[0].starts_with("lib/b.lr: S055 Some(\"++\")"),
+        found[0].starts_with("lib/b.lr: S159 Some(\"++\")"),
         "{found:?}"
     );
 }

@@ -265,10 +265,7 @@ S020@62..64 "if"
     expected: AMapEntry
     found: Quoted(if)
     fix: WriteInstead(() => { if (count > 3) { stop() } })
-S055@130..132 "++"
-    sign: ++
-    what: Increment
-    fix: WriteInstead(() => { count += 1 })
+behind: ++@130..132 "++"
 S020@184..187 "for"
     expected: AMapEntry
     found: Quoted(for)

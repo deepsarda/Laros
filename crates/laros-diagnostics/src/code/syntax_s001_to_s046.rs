@@ -100,13 +100,6 @@ macro_rules! syntax_codes_s001_to_s046 {
                 count_in_text: false,
                 explain: "A name in code holds the letters a to z and A to Z, digits and `_`, and doesn't start with a digit. A tag's name also holds `-`, like `my-widget`, and an attribute's name `-` and `:`, like `aria-label` and `on:click`. No name holds any other letter: `café` isn't one. Text for people goes in strings and in markup, which hold all of Unicode.",
             }
-            S014 {
-                meaning: "JavaScript `===` or `!==`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Laros has no `===` or `!==`: its `==` and `!=` always compare values.",
-            }
             S015 {
                 meaning: "unescaped `<` in markup text that starts neither a tag nor a comment",
                 severity: Error,

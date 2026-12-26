@@ -1,48 +1,18 @@
-//! "**A `++` or a `--` whose value is used**, as in `g(i++)`, has to become two lines, since an assignment
-//! has no value: "Write i += 1 on a line of its own, below this one, and use `i` here." For `++i` it's the
-//! line above." And "**where nothing runs below the line, or not each time**, the advice says where it goes
-//! instead" (Language specification → Lexical structure → Operators and punctuation).
+//! "**A `++` or a `--` whose value is used**, as in `g(i++)`, has the same message", and "`laros fix` writes
+//! `count += 1` only where `count++` is a whole statement, or all of a lambda's body" (Language specification
+//! → Lexical structure → Operators and punctuation). So wherever a value stands, a count is one error with
+//! no edit, and what stands around it is read as if the value stood there alone.
 
-use laros_diagnostics::messages::S055;
+use laros_diagnostics::messages::S059;
+use laros_diagnostics::words::Place::Behind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
-/// The error at the `++` or `--` at `start`, with its `fix`.
-pub(super) fn count_error(start: usize, op: &str, fix: &str) -> Diag {
-    let name = if op == "++" { "increment" } else { "decrement" };
-    diag(
-        S055 {
-            sign: op,
-            what: name,
-            fix,
-        },
-        start..start + 2,
-        op,
-    )
-}
-
-/// `+= 1` for `++`, and `-= 1` for `--`.
-pub(super) fn assignment(op: &str, value: &str) -> String {
-    format!("{value} {}= 1", &op[..1])
-}
-
-/// "Write i += 1 on a line of its own, below this one, and use `i` here."
-pub(super) fn own_line(op: &str, value: &str, side: &str, used: &str) -> String {
-    let line = assignment(op, value);
-    format!("Write {line} on a line of its own, {side} this one, and use `{used}` here.")
-}
-
-/// What stands for `value++` once `value += 1` has run: `value - 1`.
-fn before_the_count(op: &str, value: &str) -> String {
-    let back = if op == "++" { "-" } else { "+" };
-    format!("{value} {back} 1")
-}
-
-pub(super) const VALUES: [&str; 3] = ["i", "todo.at", "counts[0]"];
+const VALUES: [&str; 3] = ["i", "todo.at", "counts[0]"];
 
 /// Texts with `§` where a value is used, in a statement that the next one runs after.
-const GOES_ON: [&str; 12] = [
+const IN_A_STATEMENT: [&str; 12] = [
     "number first = §\nclose()\n",
     "first = §\nclose()\n",
     "first += §\nclose()\n",
@@ -58,7 +28,7 @@ const GOES_ON: [&str; 12] = [
 ];
 
 /// The same where nothing runs below the line, or not each time.
-const LEAVES: [&str; 10] = [
+const IN_A_HEADER_OR_AT_THE_END: [&str; 12] = [
     "return §\n",
     "return g(§)\n",
     "raise Late(§)\n",
@@ -68,24 +38,95 @@ const LEAVES: [&str; 10] = [
     "if (§ < 3) { close() }\n",
     "if (g(§)) { close() } else { open() }\n",
     "match (§) { 1 => close(); _ => open() }\n",
-    // The block reads the variable once it has counted, with the line above as in JavaScript.
+    // The block may read the variable too.
     "if (§ < 3) { close(i, todo.at, counts[0]) }\n",
+    "while (§ < 3) { close() }\nopen()\n",
+    "while (g(§) < 3) {\n  close(i, todo.at, counts[0])\n}\nopen()\n",
 ];
 
-/// What's wrong with each count in the `§` of each of `texts`, where `behind` is the advice for `i++`.
-fn wrong_in(texts: &[&str], behind: impl Fn(&str, &str) -> String) -> Vec<String> {
+/// Texts with `§` where a condition decides whether the count runs.
+const DECIDED: [&str; 21] = [
+    "first = open && § > 0\nclose()\n",
+    "first = open || § > 0\nclose()\n",
+    "first = open && ready && § > 0\nclose()\n",
+    "first = open && g(§)\nclose()\n",
+    "first = other ?? §\nclose()\n",
+    "first = todo?.move(§)\nclose()\n",
+    "first = if (open) § else 0\nclose()\n",
+    "first = if (open) 0 else g(§)\nclose()\n",
+    "first = \"at @{if (open) § else 0}\"\nclose()\n",
+    "g(open && § > 0)\nclose()\n",
+    "return open && § > 0\n",
+    "raise Late(if (open) § else 0)\n",
+    "if (open && § < 3) { close() }\n",
+    "if (open || § < 3) { close() }\n",
+    "if (open) { close() } else if (§ < 3) { close() }\n",
+    "while (open && § < 3) { close() }\n",
+    "while (open || § < 3) { close() }\n",
+    "for (Todo todo of if (open) lists[§] else rest) { close() }\n",
+    "first = match (state) {\n  Open => §\n  _ => 0\n}\nclose()\n",
+    "first = match (state) {\n  Open => g(§)\n  _ => 0\n}\nclose()\n",
+    "match (state) {\n  Open => g(§)\n  _ => close()\n}\nclose()\n",
+];
+
+/// Texts that read or set the counted variable once more, where `¤` stands.
+const READ_AGAIN: [&str; 14] = [
+    "g(§, ¤)\nclose()\n",
+    "g(¤, §)\nclose()\n",
+    "g(at: ¤, to: §)\nclose()\n",
+    "g(§, () => ¤)\nclose()\n",
+    "first = § + ¤\nclose()\n",
+    "number first = ¤ * §\nclose()\n",
+    "first = [¤, §]\nclose()\n",
+    "first = \"@{§} of @{¤}\"\nclose()\n",
+    "sizes[¤] = §\nclose()\n",
+    "sizes[§] = ¤\nclose()\n",
+    "¤ = §\nclose()\n",
+    "¤ += §\nclose()\n",
+    "return g(§, ¤)\n",
+    "if (§ < 3 && ¤ > 0) { close() }\n",
+];
+
+/// Texts with `§` where a lambda's body stands.
+const LAMBDAS: [(Entry, &str); 9] = [
+    (Entry::Body, "g(() => §)\nclose()\n"),
+    (Entry::Body, "g(open, (number n) => §)\nclose()\n"),
+    (Entry::Body, "first = sizes.map((number n) => §)\nclose()\n"),
+    (Entry::Body, "return sizes.map((number n) => §)\n"),
+    (Entry::Body, "g(() => h((number n) => §))\nclose()\n"),
+    (Entry::Body, "g((number n) => §).close()\n"),
+    (Entry::Body, "g((number n) => { h(§) })\nclose()\n"),
+    (
+        Entry::Body,
+        "g((number n) => {\n  h(§)\n  close()\n})\nclose()\n",
+    ),
+    (
+        Entry::Content,
+        "<button on:click=@{() => §}>text</button>\n<i>below</i>\n",
+    ),
+];
+
+/// What's wrong with each count of one of `values` in the `§` of each of `places`, where the right code
+/// is what `right` gives for the value. Each `¤` stands for the value itself.
+fn wrong_in<'a>(
+    places: impl IntoIterator<Item = (Entry, &'a str)>,
+    values: &[&str],
+    right: impl Fn(&str) -> String,
+) -> Vec<String> {
     let mut wrong = Vec::new();
-    for text in texts {
-        for value in VALUES {
+    for (entry, text) in places {
+        for value in values {
+            let text = text.replace('¤', value);
             for op in ["++", "--"] {
-                let written = format!("{value}{op}");
-                wrong.extend(differs((Entry::Body, text), &written, value, |start| {
-                    count_error(start + value.len(), op, &behind(op, value))
-                }));
-                let written = format!("{op}{value}");
-                wrong.extend(differs((Entry::Body, text), &written, value, |start| {
-                    count_error(start, op, &own_line(op, value, "above", value))
-                }));
+                for (written, before) in [
+                    (format!("{value}{op}"), value.len()),
+                    (format!("{op}{value}"), 0),
+                ] {
+                    wrong.extend(differs((entry, &text), &written, &right(value), |start| {
+                        let sign = start + before;
+                        of_word(op, Behind, sign..sign + 2)
+                    }));
+                }
             }
         }
     }
@@ -93,239 +134,133 @@ fn wrong_in(texts: &[&str], behind: impl Fn(&str, &str) -> String) -> Vec<String
 }
 
 #[test]
-fn a_count_whose_value_is_used_is_told_the_two_lines_that_mean_the_same() {
-    let wrong = wrong_in(&GOES_ON, |op, value| own_line(op, value, "below", value));
-    assert_none(&wrong, GOES_ON.len() * VALUES.len() * 4);
-}
-
-#[test]
-fn a_count_in_a_return_or_in_a_header_goes_above_with_its_old_value_used() {
-    let wrong = wrong_in(&LEAVES, |op, value| {
-        own_line(op, value, "above", &before_the_count(op, value))
-    });
-    assert_none(&wrong, LEAVES.len() * VALUES.len() * 4);
-}
-
-/// With `i` at 2, `5 - i++` is 3. With `i += 1` above it that's `5 - (i - 1)`, and `5 - i - 1` is 1.
-#[test]
-fn the_old_value_of_a_count_stands_in_parentheses_beside_an_operator_that_would_split_it() {
+fn a_count_whose_value_is_used_is_one_error_with_no_edit() {
     let texts = [
-        "return 5 - §\n",
-        "return § * 2\n",
-        "return 10 / §\n",
-        "if (5 - § > 2) { close() }\n",
-    ];
-    let wrong = wrong_in(&texts, |op, value| {
-        let used = format!("({})", before_the_count(op, value));
-        own_line(op, value, "above", &used)
-    });
-    assert_none(&wrong, texts.len() * VALUES.len() * 4);
-    let texts = ["return § + 5\n", "return § - 5\n", "return § > 5\n"];
-    let wrong = wrong_in(&texts, |op, value| {
-        own_line(op, value, "above", &before_the_count(op, value))
-    });
+        &IN_A_STATEMENT[..],
+        &IN_A_HEADER_OR_AT_THE_END,
+        &DECIDED,
+        &READ_AGAIN,
+    ]
+    .concat();
+    let places = texts.iter().map(|text| (Entry::Body, *text));
+    let wrong = wrong_in(places, &VALUES, str::to_owned);
     assert_none(&wrong, texts.len() * VALUES.len() * 4);
 }
 
-/// "In a `while`'s header it goes into the loop", whose test then has the value that JavaScript's has:
-/// the one before the first line of the block for `i++`, and the one after it for `++i`.
+/// An `if` stands for the whole statement: what a condition decides on is no statement by itself. An arm
+/// holds an assignment only in braces, so an edit would bring another error there.
 #[test]
-fn a_count_in_a_whiles_header_goes_into_the_loop() {
-    let mut wrong = Vec::new();
+fn a_count_behind_a_condition_or_as_an_arm_is_one_error_with_no_edit() {
     let texts = [
-        "while (§ < 3) { close() }\nopen()\n",
-        // The block may read the variable: it does after the line, as after JavaScript's test.
-        "while (g(§) < 3) {\n  close(i, todo.at, counts[0])\n}\nopen()\n",
+        "open && §\nclose()\n",
+        "close()\nopen || §;\nclose()\n",
+        "if (ready) { check() || § }\nclose()\n",
+        "listen(() => {\n  left > 1 && §\n})\nclose()\n",
+        "(open || ready) && !done && §\nclose()\n",
+        "match (state) {\n  Open => §\n  _ => close()\n}\nclose()\n",
+        "match (state) { Open => open && §; _ => close() }\nclose()\n",
     ];
-    for text in texts {
-        for value in VALUES {
-            for op in ["++", "--"] {
-                let line = assignment(op, value);
-                let fix = |used: &str| {
-                    format!(
-                        "Write {line} as the first line of the loop's block, and use `{used}` here."
-                    )
-                };
-                let written = format!("{value}{op}");
-                wrong.extend(differs((Entry::Body, text), &written, value, |start| {
-                    count_error(start + value.len(), op, &fix(value))
-                }));
-                let counted = format!("{value} {} 1", &op[..1]);
-                let written = format!("{op}{value}");
-                wrong.extend(differs((Entry::Body, text), &written, value, |start| {
-                    count_error(start, op, &fix(&counted))
-                }));
-            }
-        }
-    }
+    let places = texts.map(|text| (Entry::Body, text));
+    let wrong = wrong_in(places, &VALUES, str::to_owned);
     assert_none(&wrong, texts.len() * VALUES.len() * 4);
 }
 
-/// "**Where a condition decides whether it runs, a statement keeps the condition**: `open && count++` is
-/// `if (open) { count += 1 }`, and `open || count++` the same with `!open`."
+/// Markup only shows values, and an event's attribute wants a function.
 #[test]
-fn a_count_behind_a_condition_as_a_statement_is_told_the_if() {
-    let mut wrong = Vec::new();
+fn a_count_in_markup_is_one_error_with_no_edit() {
     let places = [
-        "§\nclose()\n",
-        "close()\n§;\nclose()\n",
-        "if (ready) { § }\nclose()\n",
-        "listen(() => {\n  §\n})\nclose()\n",
-    ];
-    let rows = [
-        ("open && ", "open"),
-        ("open || ", "!open"),
-        ("todo.open && ", "todo.open"),
-        ("check() || ", "!check()"),
-        ("!open && ", "!open"),
-        ("left > 1 && ", "left > 1"),
-        ("left > 1 || ", "!(left > 1)"),
-        ("open && ready && ", "open && ready"),
-        ("open || ready || ", "!(open || ready)"),
-        ("(open || ready) && ", "open || ready"),
-        ("open && !ready && ", "open && !ready"),
-        // Two times "not" is none.
-        ("!open || ", "open"),
-        ("!check() || ", "check()"),
-    ];
-    for text in places {
-        for (before, test) in rows {
-            for op in ["++", "--"] {
-                let right = format!("if ({test}) {{ {} }}", assignment(op, "count"));
-                for (written, behind) in [
-                    (format!("{before}count{op}"), "count".len()),
-                    (format!("{before}{op}count"), 0),
-                ] {
-                    wrong.extend(differs((Entry::Body, text), &written, &right, |start| {
-                        let start = start + before.len() + behind;
-                        count_error(start, op, &format!("Write {right}."))
-                    }));
-                }
-            }
-        }
-    }
-    assert_none(&wrong, places.len() * rows.len() * 4);
+        "<p>@{§}</p>\n<i>below</i>\n",
+        "<p>at @{g(§)}</p>\n<i>below</i>\n",
+        "<p class=@{§}>text</p>\n<i>below</i>\n",
+        "<p class=\"at-@{§}\">text</p>\n<i>below</i>\n",
+        "<Card at=@{§} />\n<i>below</i>\n",
+        "<button on:click=@{§}>text</button>\n<i>below</i>\n",
+    ]
+    .map(|text| (Entry::Content, text));
+    let wrong = wrong_in(places, &VALUES, str::to_owned);
+    assert_none(&wrong, places.len() * VALUES.len() * 4);
 }
 
-/// An arm holds an assignment only in braces.
 #[test]
-fn a_count_as_an_arm_is_told_the_assignment_in_braces() {
+fn a_used_count_in_a_lambda_is_one_error_with_no_edit() {
+    let bodies = [
+        "sizes[§]",
+        "g(§)",
+        "§ + 1",
+        "[§, 2]",
+        "Todo { at: § }",
+        "open && §",
+        "if (open) § else 0",
+        "g(§, n)",
+    ];
     let mut wrong = Vec::new();
-    let text = "match (state) {\n  Open => §\n  _ => close()\n}\nclose()\n";
-    for op in ["++", "--"] {
-        let right = format!("{{ {} }}", assignment(op, "count"));
-        wrong.extend(differs(
-            (Entry::Body, text),
-            &format!("count{op}"),
-            &right,
-            |start| count_error(start + "count".len(), op, &format!("Write {right}.")),
-        ));
+    for body in bodies {
+        for (entry, text) in LAMBDAS {
+            let text = text.replace('§', body);
+            wrong.extend(wrong_in([(entry, &text[..])], &["n"], str::to_owned));
+        }
     }
-    assert_none(&wrong, 2);
+    assert_none(&wrong, bodies.len() * LAMBDAS.len() * 4);
 }
 
-/// A line beside an element would be text on the page, so in markup the advice names another place, and
-/// where a function is wanted it writes one.
+/// The second one shows on a line of its own.
 #[test]
-fn a_count_in_markup_goes_where_the_value_changes() {
-    let (mut wrong, mut all) = (Vec::new(), 0);
-    for (text, is_handler) in [
-        ("<p>@{§}</p>\n<i>below</i>\n", false),
-        ("<p>at @{g(§)}</p>\n<i>below</i>\n", false),
-        ("<p class=@{§}>text</p>\n<i>below</i>\n", false),
-        ("<p class=\"at-@{§}\">text</p>\n<i>below</i>\n", false),
-        ("<Card at=@{§} />\n<i>below</i>\n", false),
-        ("<button on:click=@{§}>text</button>\n<i>below</i>\n", true),
+fn two_counts_of_one_variable_in_a_statement_are_an_error_each() {
+    for (input, first, second) in [
+        ("first = i++ + i++\nclose()\n", "++", "++"),
+        ("first = i++ +\n  i++\nclose()\n", "++", "++"),
+        ("g(i--, i++)\nclose()\n", "--", "++"),
+        ("g(i--,\n  i++)\nclose()\n", "--", "++"),
+        ("return g(i++, i--)\n", "++", "--"),
+        ("return g(i++,\n  i--)\n", "++", "--"),
     ] {
-        for value in VALUES {
-            for op in ["++", "--"] {
-                let line = assignment(op, value);
-                let (fix, right) = if is_handler {
-                    (format!("Write () => {line}."), format!("() => {line}"))
-                } else {
-                    let fix = format!(
-                        "Use `{value}` here, and write {line} where it changes, like in an `on:` \
-                         handler."
-                    );
-                    (fix, value.to_owned())
-                };
-                for (written, before) in [
-                    (format!("{value}{op}"), value.len()),
-                    (format!("{op}{value}"), 0),
-                ] {
-                    all += 1;
-                    wrong.extend(differs((Entry::Content, text), &written, &right, |start| {
-                        count_error(start + before, op, &fix)
-                    }));
-                }
+        let nth = usize::from(first == second);
+        let both = [
+            of_word(first, Behind, at(input, first, 0)),
+            of_word(second, Behind, at(input, second, nth)),
+        ];
+        let checked = check(Entry::Body, input);
+        assert_eq!(checked.found, both, "{input:?}");
+        let shown = if input.contains("\n  ") { 2 } else { 1 };
+        assert_eq!(checked.diags, both[..shown], "{input:?}");
+    }
+}
+
+/// The ternary's own advice shows `…` for the count, which keeps its own error on a line of its own.
+#[test]
+fn a_count_in_a_ternarys_value_is_left_out_of_its_advice() {
+    let mut wrong = Vec::new();
+    let rows = [
+        (
+            "return i < n ? §xs[i++] : null",
+            "if (i < n) … else null",
+            "++",
+        ),
+        ("first = open ? §count++ : 0", "if (open) … else 0", "++"),
+        ("first = open ? §--count : 0", "if (open) … else 0", "--"),
+        ("first = open ? 0 : §count--", "if (open) 0 else …", "--"),
+        ("g(open ? §count++ : 0)", "if (open) … else 0", "++"),
+        (
+            "first = open ? 0 : ready ? §count++ : 1",
+            "if (open) 0 else if (ready) … else 1",
+            "++",
+        ),
+    ];
+    for (statement, choice, op) in rows {
+        for line_break in ["", "\n  "] {
+            let input = format!("{}\nclose()\n", statement.replace('§', line_break));
+            let ternary = diag(S059 { instead: choice }, at(&input, "?", 0), "?");
+            let mut expected: Vec<Diag> = vec![ternary];
+            if !line_break.is_empty() {
+                expected.push(of_word(op, Behind, at(&input, op, 0)));
+            }
+            let found = check(Entry::Body, &input).diags;
+            if found != expected {
+                wrong.push(format!("{input:?}\n  {found:?}"));
             }
         }
     }
-    assert_none(&wrong, all);
-}
-
-/// Each advice, followed: the lines have no error where it puts them.
-#[test]
-fn the_lines_that_a_count_is_told_are_correct_code() {
-    let mut followed = Vec::new();
-    for text in GOES_ON {
-        let line = text.replace('§', "i");
-        let (first, below) = line.split_once('\n').expect("a line below");
-        followed.push(format!("{first}\ni += 1\n{below}"));
-        followed.push(format!("i += 1\n{first}\n{below}"));
-    }
-    for text in LEAVES {
-        followed.push(format!("i += 1\n{}", text.replace('§', "i - 1")));
-        followed.push(format!("i += 1\n{}", text.replace('§', "i")));
-    }
-    followed.push("while (i < 3) {\n  i += 1\n  close()\n}\n".to_owned());
-    followed.push("while (i + 1 < 3) {\n  i += 1\n  close()\n}\n".to_owned());
-    followed.push("while (i > 0) {\n  i -= 1\n  close()\n}\n".to_owned());
-    for input in followed {
-        assert_eq!(check(Entry::Body, &input).diags, [], "{input:?}");
-    }
-}
-
-/// Programs worked out by hand, with `i` at 1 and `xs` holding 10, 20 and 30. Each advice gives what
-/// JavaScript gives.
-#[test]
-fn a_followed_advice_gives_what_javascript_gives() {
-    for (input, fix, followed) in [
-        // `first` is `xs[1]`, so 20, and `i` is 2 below it.
-        (
-            "first = xs[i++]\nclose(i)\n",
-            own_line("++", "i", "below", "i"),
-            "first = xs[i]\ni += 1\nclose(i)\n",
-        ),
-        // `first` is `xs[2]`, so 30, and `i` is 2.
-        (
-            "first = xs[++i]\nclose(i)\n",
-            own_line("++", "i", "above", "i"),
-            "i += 1\nfirst = xs[i]\nclose(i)\n",
-        ),
-        // It gives `xs[1]`, so 20, and leaves `i` at 2.
-        (
-            "return xs[i++]\n",
-            own_line("++", "i", "above", "i - 1"),
-            "i += 1\nreturn xs[i - 1]\n",
-        ),
-        // 1 is below 2, so it calls `close(2)`.
-        (
-            "if (i++ < 2) { close(i) }\n",
-            own_line("++", "i", "above", "i - 1"),
-            "i += 1\nif (i - 1 < 2) { close(i) }\n",
-        ),
-        // It calls `close(2)` and `close(3)`.
-        (
-            "while (i++ < 3) { close(i) }\n",
-            "Write i += 1 as the first line of the loop's block, and use `i` here.".to_owned(),
-            "while (i < 3) { i += 1; close(i) }\n",
-        ),
-    ] {
-        let error = count_error(at(input, "++", 0).start, "++", &fix);
-        assert_eq!(check(Entry::Body, input).diags, [error], "{input:?}");
-        assert_eq!(check(Entry::Body, followed).diags, [], "{followed:?}");
-    }
+    assert_none(&wrong, rows.len() * 2);
 }
 
 #[test]
@@ -337,29 +272,17 @@ fn the_tree_of_counts_whose_value_is_used() {
         "count++\n",
         "return next++\n",
     );
-    let start = |text: &str| at(input, text, 0).start;
+    let count = |op: &str, nth| of_word(op, Behind, at(input, op, nth));
     assert_parse(
         "counts_whose_value_is_used",
         Entry::Body,
         input,
         &[
-            count_error(start("++)"), "++", &own_line("++", "i", "below", "i")),
-            count_error(
-                start("--todo"),
-                "--",
-                &own_line("--", "todo.at", "above", "todo.at"),
-            ),
-            count_error(
-                start("-- > 0"),
-                "--",
-                "Write left -= 1 as the first line of the loop's block, and use `left` here.",
-            ),
-            count_error(start("++\nreturn"), "++", "Write count += 1."),
-            count_error(
-                at(input, "next++", 0).end - 2,
-                "++",
-                &own_line("++", "next", "above", "next - 1"),
-            ),
+            count("++", 0),
+            count("--", 0),
+            count("--", 1),
+            count("++", 1).safe(" += 1"),
+            count("++", 2),
         ],
     );
 }

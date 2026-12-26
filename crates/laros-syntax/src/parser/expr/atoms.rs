@@ -13,8 +13,7 @@ use crate::parser::expr::number::parse_number;
 use crate::parser::expr::statements_in_braces::parse_statements_in_braces;
 use crate::parser::expr::without_repeats::{list_of_set_at, spread_set_at};
 use crate::parser::expr::{
-    expect_expr_after, in_value_of, parse_expr, parse_match_expr, parse_string_expr, record_map,
-    timer,
+    expect_expr_after, parse_expr, parse_match_expr, parse_string_expr, record_map, timer,
 };
 use crate::parser::stmt::stray_at_keyword;
 use crate::parser::{CompletedMarker, Nest, Parser, decls, markup, parts, stmt};
@@ -164,7 +163,7 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
                 && !p.at(SyntaxKind::COMMA)
                 && !p.current_break_before()
             {
-                in_value_of(p, "raise", parse_expr);
+                parse_expr(p);
             }
             Some(m.complete(p, SyntaxKind::RAISE_EXPR))
         }

@@ -2,14 +2,15 @@
 //! and characters no token takes (Language specification → Lexical structure → Comments, Names, Literals → Strings, and
 //! Operators and punctuation).
 
+use laros_diagnostics::words::Place::{Before, Behind, Between};
 use laros_diagnostics::{
     Arg, Message, NoteId,
-    messages::{S006, S013, S014, S037, S038, S039, S043, S045, S055, S056, S057, S058},
+    messages::{S006, S013, S037, S038, S039, S043, S045},
 };
 use laros_syntax::{Mode, SyntaxKind};
 
 use crate::value_signs::dollar_sign;
-use crate::{LexDiag, at, ldiag, lex_all_in_mode, lex_diags, tok, triv};
+use crate::{LexDiag, at, ldiag, lex_all_in_mode, lex_diags, of_word, tok, triv};
 
 #[test]
 fn javascript_operators_quotes_and_stray_characters_are_each_one_error() {
@@ -63,79 +64,16 @@ fn javascript_operators_quotes_and_stray_characters_are_each_one_error() {
         ]
     );
 
+    let sign = |op: &str, place| of_word(op, place, at(input, op, 0));
     let mut expected = vec![
-        ldiag(
-            S014 {
-                sign: "===",
-                ours: "==",
-                fix: "… == …",
-            },
-            at(input, "===", 0),
-            "===",
-        )
-        .safe("=="),
-        ldiag(
-            S014 {
-                sign: "!==",
-                ours: "!=",
-                fix: "… != …",
-            },
-            at(input, "!==", 0),
-            "!==",
-        )
-        .safe("!="),
-        ldiag(
-            S056 {
-                instead: "math.pow(…, …)",
-            },
-            at(input, "**", 0),
-            "**",
-        ),
-        ldiag(
-            S055 {
-                sign: "++",
-                what: NoteId::Increment,
-                fix: NoteId::WriteTheCode.with(["… += 1"]),
-            },
-            at(input, "++", 0),
-            "++",
-        ),
-        ldiag(
-            S055 {
-                sign: "--",
-                what: NoteId::Decrement,
-                fix: NoteId::WriteTheCode.with(["… -= 1"]),
-            },
-            at(input, "--", 0),
-            "--",
-        ),
-        ldiag(
-            S058 {
-                sign: "&",
-                what: NoteId::And,
-                fix: NoteId::WriteTheCallOrTheTest.with(["math.bitAnd(…, …)", "… && …"]),
-            },
-            at(input, "&", 0),
-            "&",
-        ),
-        ldiag(
-            S057 {
-                sign: "^",
-                what: NoteId::BitwiseXor,
-                instead: "math.bitXor(…, …)",
-            },
-            at(input, "^", 0),
-            "^",
-        ),
-        ldiag(
-            S057 {
-                sign: "~",
-                what: NoteId::BitwiseNot,
-                instead: "math.bitNot(…)",
-            },
-            at(input, "~", 0),
-            "~",
-        ),
+        sign("===", Between).safe("=="),
+        sign("!==", Between).safe("!="),
+        sign("**", Between),
+        sign("++", Behind),
+        sign("--", Behind),
+        sign("&", Between),
+        sign("^", Between),
+        sign("~", Before),
         ldiag(
             S006 {
                 found: "'hi'",

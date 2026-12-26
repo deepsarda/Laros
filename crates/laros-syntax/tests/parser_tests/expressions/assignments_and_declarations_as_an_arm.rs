@@ -1,15 +1,15 @@
 //! An arm without braces is "an expression, or an `if` or a `for` statement. … Anything else goes in
 //! braces" (Language specification → Patterns → Arms, rule 3). So the advice for a declaration or an
-//! assignment there has them, with another language's `:=` or `let` too: `number x = 2` alone would
-//! be refused in turn.
+//! assignment there has them, with JavaScript's `let` too: `number x = 2` alone would be refused in turn.
 
+use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
-    Message, NoteId,
-    messages::{S104, S146, S149, S156},
+    NoteId,
+    messages::{S104, S146, S156},
 };
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 /// Texts with `§` for what stands after an arm's `=>`.
 const ARMS: [(Entry, &str); 6] = [
@@ -27,72 +27,54 @@ const ARMS: [(Entry, &str); 6] = [
     (Entry::MatchArms, "1 => §\n_ => 3\n"),
 ];
 
-/// A word or a sign of another language, what's written with it, and the statement in Laros.
-const OF_OTHER_LANGUAGES: [(&str, &str, NoteId, &str); 9] = [
-    (":=", "x := 2", NoteId::PutInBracesWithEq, "number x = 2"),
-    (
-        ":=",
-        "x := \"b\"",
-        NoteId::PutInBracesWithEq,
-        "string x = \"b\"",
-    ),
-    (":=", "a.b := 2", NoteId::PutInBracesWithEq, "a.b = 2"),
-    (":=", "l[0] := 2", NoteId::PutInBracesWithEq, "l[0] = 2"),
-    (
-        ":=",
-        "l[0].b := true",
-        NoteId::PutInBracesWithEq,
-        "l[0].b = true",
-    ),
-    (
-        ":=",
-        "x := f()",
-        NoteId::PutInBracesWithTypeAndEq,
-        "… x = …",
-    ),
-    (
-        "let",
-        "let x = 2",
-        NoteId::PutInBracesWithType,
-        "mut number x = 2",
-    ),
-    (
-        "var",
-        "var x = 2",
-        NoteId::PutInBracesWithType,
-        "mut number x = 2",
-    ),
-    (
-        "const",
-        "const x = 2",
-        NoteId::PutInBracesWithType,
-        "number x = 2",
-    ),
+/// A word of JavaScript's, what's written with it, and the statement in Laros.
+const WITH_A_WORD: [(&str, &str, &str); 3] = [
+    ("let", "let x = 2", "mut number x = 2"),
+    ("var", "var x = 2", "mut number x = 2"),
+    ("const", "const x = 2", "number x = 2"),
 ];
 
-/// The error at `word` in `written`, which starts at `start`.
-fn no_such(start: usize, (word, written, how, statement): (&str, &str, NoteId, &str)) -> Diag {
-    let fix = how.with([statement]);
-    let message = if word == ":=" {
-        Message::from(S149 { word, fix })
-    } else {
-        Message::from(S156 { word, fix })
-    };
-    let from = start + at(written, word, 0).start;
-    diag(message, from..from + word.len(), word)
+/// Values given with a `:=`.
+const WITH_A_COLON_EQUALS: [&str; 6] = [
+    "x := 2",
+    "x := \"b\"",
+    "a.b := 2",
+    "l[0] := 2",
+    "l[0].b := true",
+    "x := f()",
+];
+
+/// The error at `word`, which starts at `start`.
+fn no_word(start: usize, word: &str, statement: &str) -> Diag {
+    let fix = NoteId::PutInBracesWithType.with([statement]);
+    diag(S156 { word, fix }, start..start + word.len(), word)
 }
 
 #[test]
-fn a_statement_of_another_language_as_an_arm_is_one_error_that_writes_braces() {
+fn a_declaration_with_a_word_of_javascript_as_an_arm_is_one_error_that_writes_braces() {
     let mut wrong = Vec::new();
     for place in ARMS {
-        for form in OF_OTHER_LANGUAGES {
-            wrong.extend(differs(place, form.1, "{ g() }", |start| {
-                no_such(start, form)
+        for (word, written, statement) in WITH_A_WORD {
+            wrong.extend(differs(place, written, "{ g() }", |start| {
+                no_word(start, word, statement)
             }));
         }
     }
-    assert_none(&wrong, ARMS.len() * OF_OTHER_LANGUAGES.len());
+    assert_none(&wrong, ARMS.len() * WITH_A_WORD.len());
+}
+
+#[test]
+fn a_colon_equals_as_an_arm_is_one_error() {
+    let mut wrong = Vec::new();
+    for place in ARMS {
+        for written in WITH_A_COLON_EQUALS {
+            wrong.extend(differs(place, written, "{ g() }", |start| {
+                let start = start + at(written, ":=", 0).start;
+                of_word(":=", Between, start..start + 2)
+            }));
+        }
+    }
+    assert_none(&wrong, ARMS.len() * WITH_A_COLON_EQUALS.len());
 }
 
 /// A type after its name is TypeScript's order, so the braces hold it in Laros's.
@@ -193,19 +175,16 @@ fn the_trees_of_assignments_and_declarations_as_an_arm() {
         "y = 2\n",
     );
     let start = |text: &str| at(input, text, 0).start;
-    let of = |written: &str| {
-        let form = OF_OTHER_LANGUAGES.iter().find(|form| form.1 == written);
-        no_such(start(written), *form.expect("a form of the table"))
-    };
+    let no_sign = |nth| of_word(":=", Between, at(input, ":=", nth));
     assert_parse(
         "assignments_and_declarations_as_an_arm",
         Entry::Body,
         input,
         &[
-            of("x := 2"),
-            of("a.b := 2"),
+            no_sign(0),
+            no_sign(1),
             needs_braces(start("l[0] = 2"), "l[0] = 2"),
-            of("let x = 2"),
+            no_word(start("let"), "let", "mut number x = 2"),
         ],
     );
 }

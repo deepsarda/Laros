@@ -12,7 +12,7 @@ use crate::parser::decls::strings::{at_string, skip_string_left_open};
 use crate::parser::decls::typed_name::parse_typed_name;
 use crate::parser::decls::{parse_attributes, parse_name_def, parse_name_ref};
 use crate::parser::foreign::{
-    Place, Takes, at_colon_eq, report_colon_eq, report_no_type, report_no_type_with,
+    Place, Takes, at_colon_eq, report_no_type, report_no_type_with, tokens_range,
 };
 use crate::parser::{Checkpoint, Nest, Parser, either, expr, note, stmt};
 
@@ -68,16 +68,20 @@ fn parse_config_entry(p: &mut Parser<'_>) {
     }
     key.complete(p, SyntaxKind::CONFIG_KEY);
 
+    // An `=` or a `:=` before a value stands for the `:`. Before a `{`, which most often starts a block,
+    // it's more than there should be.
     let and_eq = at_colon_eq(p, 0);
-    if and_eq {
-        report_colon_eq(p, ":");
-    }
-    // An `=` before a value stands for the `:`. Before a `{`, which most often starts a block, it's more
-    // than there should be.
     let equals = p.at(SyntaxKind::EQ) && !p.current_break_before();
+    if equals || and_eq {
+        report_equals(p, if and_eq { 2 } else { 1 });
+    }
     let is_colon = equals && p.nth(1) != SyntaxKind::L_BRACE;
-    if equals {
-        report_equals(p, is_colon);
+    if is_colon {
+        p.bump_remap(Some(SyntaxKind::COLON));
+    } else if equals {
+        let err = p.start();
+        p.bump();
+        err.complete(p, SyntaxKind::ERROR);
     }
     if is_colon || p.eat(SyntaxKind::COLON) {
         if and_eq {
@@ -111,26 +115,16 @@ fn parse_config_entry(p: &mut Parser<'_>) {
     entry.complete(p, SyntaxKind::CONFIG_ENTRY);
 }
 
-/// Reports the `=` at the cursor, which stands after a setting's name, and reads it: as the `:` it stands for
-/// where it `is_colon`.
-fn report_equals(p: &mut Parser<'_>, is_colon: bool) {
-    let equals = p.current_range();
-    if is_colon {
-        let message = S173::Setting {
-            fix: NoteId::WriteTheColon,
-        };
-        p.error_with_changes(message, equals, [(equals, ":".to_owned())]);
-        p.bump_remap(Some(SyntaxKind::COLON));
+/// Reports the `=` or the `:=` at the cursor, which stands after a setting's name and is `len` tokens.
+fn report_equals(p: &mut Parser<'_>, len: usize) {
+    let equals = tokens_range(p, 0, len);
+    if p.nth(len) == SyntaxKind::L_BRACE {
+        let fix = NoteId::WriteBraceOrColon;
+        p.error_at(S173::Setting { fix }, equals);
     } else {
-        p.error_at(
-            S173::Setting {
-                fix: NoteId::WriteBraceOrColon,
-            },
-            equals,
-        );
-        let err = p.start();
-        p.bump();
-        err.complete(p, SyntaxKind::ERROR);
+        let fix = NoteId::WriteTheColon;
+        let colon = [(equals, ":".to_owned())];
+        p.error_with_changes(S173::Setting { fix }, equals, colon);
     }
 }
 

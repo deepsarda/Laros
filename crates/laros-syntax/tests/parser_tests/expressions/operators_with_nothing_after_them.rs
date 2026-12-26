@@ -3,9 +3,10 @@
 //! the next statement below" (Language specification → Lexical structure → Operators and
 //! punctuation). An operator that Laros has, like `&&`, has the error of its missing value there.
 
+use laros_diagnostics::words::Place::{Before, Behind, Between};
 use laros_diagnostics::{
     Arg, Message, NoteId,
-    messages::{S014, S032, S055, S056, S057, S058, S085, S149, S156},
+    messages::{S032, S085, S149, S156},
 };
 
 use super::operators_of_other_languages_in_every_place::{PLACES, operators};
@@ -14,80 +15,24 @@ use crate::around::{assert_none, differs};
 use crate::statements::values_missing_at_a_lines_end::{
     DECLARATIONS_OF_A_FILE, STATEMENTS_OF_A_BODY,
 };
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
-/// Each operator between two values, and its error after `a` when nothing follows it. "The Laros
-/// form shows where the value goes": "a side that's missing is `…`".
+/// Each operator between two values, and its error after `a` when nothing follows it.
 pub(super) fn operators_alone() -> Vec<(&'static str, Diag)> {
-    let either =
-        |number: &str, boolean: &str| NoteId::WriteTheCallOrTheTest.with([number, boolean]);
-    let alone = |op: &'static str, error: Diag| {
-        let instead = |instead: &str, what| {
-            Message::from(S057 {
-                sign: op,
-                what,
-                instead,
-            })
-        };
-        let message = match op {
-            "in" => S149 {
-                word: op,
-                fix: NoteId::TestWhatHasIt.with(["…", "a"]),
-            }
-            .into(),
-            "not in" => S149 {
-                word: op,
-                fix: NoteId::TestThatNoneHas.with(["…", "a"]),
-            }
-            .into(),
-            "===" => S014 {
-                sign: op,
-                ours: "==",
-                fix: "a == …",
-            }
-            .into(),
-            "!==" => S014 {
-                sign: op,
-                ours: "!=",
-                fix: "a != …",
-            }
-            .into(),
-            "**" => S056 {
-                instead: "math.pow(a, …)",
-            }
-            .into(),
-            "&" => S058 {
-                sign: op,
-                what: NoteId::And,
-                fix: either("math.bitAnd(a, …)", "a && …"),
-            }
-            .into(),
-            "|" => S058 {
-                sign: op,
-                what: NoteId::Or,
-                fix: either("math.bitOr(a, …)", "a || …"),
-            }
-            .into(),
-            "^" => instead("math.bitXor(a, …)", NoteId::BitwiseXor),
-            "<<" => instead("math.shiftLeft(a, …)", NoteId::Shift),
-            ">>" => instead("math.shiftRight(a, …)", NoteId::Shift),
-            ">>>" => instead("math.shiftRightUnsigned(a, …)", NoteId::Shift),
-            "as" => S149 {
-                word: op,
-                fix: NoteId::NoCast.with(["as"]),
-            }
-            .into(),
-            _ => return error,
-        };
-        // Its edit stays: it writes Laros's sign, whatever stands around it.
-        Diag {
-            safe: error.safe,
-            ..diag(message, error.at, op)
-        }
-    };
-    let operators = operators().into_iter();
-    operators
-        .map(|(op, _, error)| (op, alone(op, error)))
+    operators()
+        .into_iter()
+        .map(|(op, _, error)| {
+            let fix = match op {
+                "in" => "Write ….has(a). In a text, write ….includes(a).",
+                "not in" => "Write !….has(a). In a text, write !….includes(a).",
+                "as" => {
+                    "Remove `as` where the value has that type. To test whether it does, use `is` or `match`."
+                }
+                _ => return (op, error),
+            };
+            let fix = fix.to_owned();
+            (op, Diag { fix, ..error })
+        })
         .collect()
 }
 
@@ -231,32 +176,7 @@ fn a_question_mark_and_a_colon_after_a_name_in_a_record_is_the_operators_one_err
 #[test]
 fn a_prefix_operator_laros_has_none_of_with_no_value_is_one_error() {
     let (mut wrong, mut all) = (Vec::new(), 0);
-    for (op, message) in [
-        (
-            "~",
-            Message::from(S057 {
-                sign: "~",
-                what: NoteId::BitwiseNot,
-                instead: "math.bitNot(…)",
-            }),
-        ),
-        (
-            "++",
-            Message::from(S055 {
-                sign: "++",
-                what: NoteId::Increment,
-                fix: NoteId::WriteTheCode.with(["… += 1"]),
-            }),
-        ),
-        (
-            "--",
-            Message::from(S055 {
-                sign: "--",
-                what: NoteId::Decrement,
-                fix: NoteId::WriteTheCode.with(["… -= 1"]),
-            }),
-        ),
-    ] {
+    for (op, place) in [("~", Before), ("++", Behind), ("--", Behind)] {
         for (entry, text) in PLACES {
             // On a line of its own it follows the line above, or stands before the one below.
             if text.contains("c()\n§") {
@@ -264,7 +184,7 @@ fn a_prefix_operator_laros_has_none_of_with_no_value_is_one_error() {
             }
             all += 1;
             wrong.extend(differs((entry, text), op, "a", |start| {
-                diag(message.clone(), start..start + op.len(), op)
+                of_word(op, place, start..start + op.len())
             }));
         }
     }
@@ -377,16 +297,7 @@ fn the_trees_of_operators_of_other_languages_with_nothing_after_them() {
                 at(input, "not in", 0),
                 "not in",
             ),
-            diag(
-                S014 {
-                    sign: "===",
-                    ours: "==",
-                    fix: "a == …",
-                },
-                at(input, "===", 0),
-                "===",
-            )
-            .safe("=="),
+            of_word("===", Between, at(input, "===", 0)),
             diag(
                 S149 {
                     word: "<>",

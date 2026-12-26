@@ -158,15 +158,6 @@ SOURCE_FILE@0..174
     R_BRACE@172..173 "}"
   NEWLINE@173..174 "\n"
 === DIAGNOSTICS ===
-S055@78..80 "++"
-    sign: ++
-    what: Increment
-    fix: WriteInstead(() => { a += 1; b -= 1 })
-S055@124..126 "++"
-    sign: ++
-    what: Increment
-    fix: WriteInstead(() => { … })
-S055@132..134 "--"
-    sign: --
-    what: Decrement
-    fix: WriteTheCode(b -= 1)
+behind: ++@78..80 "++"
+behind: ++@124..126 "++"
+behind: --@132..134 "--"

@@ -112,7 +112,8 @@ pub(super) const ROWS: &[WordRow] = &[
     between(&["!=="], "Laros only has `!=`, not `!==`", Values, &[
         "Write `!=` instead. It never converts types here, so there's no need for a stricter one.",
     ]).swap("!="),
-    between(&["<>"], LACKS, Values, &["Write `!=` instead."]).swap("!="),
+    // `~=` is Lua's.
+    between(&["<>", "~="], LACKS, Values, &["Write `!=` instead."]).swap("!="),
     // `a =! b` is `a = !b` to the parser, whose own quick fix would leave a mistake that no error shows.
     between(&["=!"], LACKS, Values, &[
         "To check that two things are different, write `!=` instead.",
@@ -196,10 +197,11 @@ pub(super) const ROWS: &[WordRow] = &[
         "To get a part of a list, use `skip` and `take`, for example: `names.skip(1).take(3)`.",
     ]),
     // Assignments.
+    // The quick fix is for a variable with a type before it, and for a field: `user.name := name`.
     between(&[":="], LACKS, Values, &[
         "To make a new variable, start with its type, for example: `number total = 0`.",
         "To change one you already have, use `=`, for example: `total = 0`.",
-    ]),
+    ]).own_fix().for_line(1),
     between(&["??="], LACKS, Null, &["Write it out, for example: `name = name ?? \"none\"`."]),
     between(&["||="], LACKS, Conditions, &[
         "Write it out, for example: `open = open || ready`.",

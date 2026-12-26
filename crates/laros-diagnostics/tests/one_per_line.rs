@@ -11,7 +11,7 @@ use std::cmp::Reverse;
 use laros_base::{FilePath, TextRange};
 use laros_diagnostics::{
     Anchor, Diagnostic, LineMap, Message,
-    messages::{F007, F020, F034, F059, S014, S020, S021, S055},
+    messages::{F007, F020, F034, F059, S020, S021, S159},
     one_per_line,
     words::{self, Place},
 };
@@ -28,10 +28,9 @@ enum Code {
     F020,
     F034,
     F059,
-    S014,
     S020,
     S021,
-    S055,
+    S159,
 }
 
 impl Code {
@@ -50,12 +49,6 @@ impl Code {
                 example: "",
             }
             .into(),
-            Self::S014 => S014 {
-                sign: "",
-                ours: "",
-                fix: "",
-            }
-            .into(),
             Self::S020 => S020 {
                 expected: "",
                 found: "",
@@ -67,12 +60,7 @@ impl Code {
                 close: "",
             }
             .into(),
-            Self::S055 => S055 {
-                sign: "",
-                what: "",
-                fix: "",
-            }
-            .into(),
+            Self::S159 => S159 { word: "", fix: "" }.into(),
         }
     }
 }
@@ -164,14 +152,14 @@ fn a_file_without_errors_shows_none() {
 fn the_first_error_of_a_line_is_shown_and_each_line_has_its_own() {
     assert_shown(
         &[
-            (Code::S014, "f(a «===» b, x++)\ng(y++)\nh(z)\n"),
-            (Code::S055, "f(a === b, x«++»)\ng(y++)\nh(z)\n"),
-            (Code::S055, "f(a === b, x++)\ng(y«++»)\nh(z)\n"),
+            (Code::S159, "f(a «===» b, x++)\ng(y++)\nh(z)\n"),
+            (Code::S159, "f(a === b, x«++»)\ng(y++)\nh(z)\n"),
+            (Code::S159, "f(a === b, x++)\ng(y«++»)\nh(z)\n"),
             (Code::F007, "f(a === b, x++)\ng(y++)\nh(«z»)\n"),
         ],
         &[
-            (Code::S014, "f(a «===» b, x++)\ng(y++)\nh(z)\n"),
-            (Code::S055, "f(a === b, x++)\ng(y«++»)\nh(z)\n"),
+            (Code::S159, "f(a «===» b, x++)\ng(y++)\nh(z)\n"),
+            (Code::S159, "f(a === b, x++)\ng(y«++»)\nh(z)\n"),
             (Code::F007, "f(a === b, x++)\ng(y++)\nh(«z»)\n"),
         ],
     );
@@ -183,9 +171,9 @@ fn an_error_in_the_writing_comes_before_a_name_that_nothing_declares() {
     assert_shown(
         &[
             (Code::F007, "f(«nope», a === b)\n"),
-            (Code::S014, "f(nope, a «===» b)\n"),
+            (Code::S159, "f(nope, a «===» b)\n"),
         ],
-        &[(Code::S014, "f(nope, a «===» b)\n")],
+        &[(Code::S159, "f(nope, a «===» b)\n")],
     );
 }
 
@@ -227,9 +215,9 @@ fn an_unknown_name_with_the_code_of_a_word_counts_as_a_name() {
     assert_shown(
         &[
             (code, "f((«Nothing» m) => m, a === b)\n"),
-            (Code::S014, "f((Nothing m) => m, a «===» b)\n"),
+            (Code::S159, "f((Nothing m) => m, a «===» b)\n"),
         ],
-        &[(Code::S014, "f((Nothing m) => m, a «===» b)\n")],
+        &[(Code::S159, "f((Nothing m) => m, a «===» b)\n")],
     );
 }
 
@@ -249,7 +237,7 @@ fn what_is_missing_is_shown_before_what_follows_it_at_the_same_place() {
         &[
             (Code::S020, "class «»{\n  a === b\n"),
             (Code::S021, "class «{\n  a === b\n»"),
-            (Code::S014, "class {\n  a «===» b\n"),
+            (Code::S159, "class {\n  a «===» b\n"),
         ],
         &[(Code::S020, "class «»{\n  a === b\n")],
     );
@@ -260,13 +248,13 @@ fn an_error_over_several_lines_stands_for_all_errors_inside_it() {
     assert_shown(
         &[
             (Code::S021, "«f(\n  a === b,\n  nope\n»g(x++)\n"),
-            (Code::S014, "f(\n  a «===» b,\n  nope\ng(x++)\n"),
+            (Code::S159, "f(\n  a «===» b,\n  nope\ng(x++)\n"),
             (Code::F007, "f(\n  a === b,\n  «nope»\ng(x++)\n"),
-            (Code::S055, "f(\n  a === b,\n  nope\ng(x«++»)\n"),
+            (Code::S159, "f(\n  a === b,\n  nope\ng(x«++»)\n"),
         ],
         &[
             (Code::S021, "«f(\n  a === b,\n  nope\n»g(x++)\n"),
-            (Code::S055, "f(\n  a === b,\n  nope\ng(x«++»)\n"),
+            (Code::S159, "f(\n  a === b,\n  nope\ng(x«++»)\n"),
         ],
     );
 }
@@ -281,7 +269,7 @@ fn an_unknown_component_hides_no_error_on_the_lines_inside_it() {
             "«<Nope>\n  @{a === b} @{nope}\n  @{nope}\n</Nope>»\n",
         ),
         (
-            Code::S014,
+            Code::S159,
             "<Nope>\n  @{a «===» b} @{nope}\n  @{nope}\n</Nope>\n",
         ),
         (
@@ -310,7 +298,7 @@ fn what_is_missing_right_behind_an_error_is_not_inside_it() {
 #[test]
 fn of_two_errors_with_the_same_text_the_one_found_first_is_shown() {
     let text = "f(a b)\n";
-    let (one, other) = (error_at(Code::S020, 4, 5), error_at(Code::S014, 4, 5));
+    let (one, other) = (error_at(Code::S020, 4, 5), error_at(Code::S159, 4, 5));
     let both = vec![one.clone(), other.clone()];
     assert_eq!(choose(both, text), std::slice::from_ref(&one));
     let both = vec![other.clone(), one];
@@ -324,7 +312,7 @@ fn an_error_that_only_repeats_another_is_shown_where_the_file_has_no_other() {
     let repeats = [
         repeating(error_at(Code::S020, 4, 5)),
         repeating(error_at(Code::S020, 9, 10)),
-        repeating(error_at(Code::S014, 11, 12)),
+        repeating(error_at(Code::S159, 11, 12)),
     ];
     let mut all = repeats.to_vec();
     all.push(own.clone());

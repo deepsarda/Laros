@@ -81,7 +81,7 @@ fn parse_rest_without_type(p: &mut Parser<'_>, test: Marker) -> ReadExpr {
     {
         let (before, bar) = (p.checkpoint(), p.current_range().start());
         read = parse_unlike(p, read, or);
-        p.drop_as_said(before, Code::S058, bar);
+        p.drop_as_said(before, Code::S159, bar);
     }
     read
 }

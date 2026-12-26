@@ -138,34 +138,6 @@ impl CompletedMarker {
         own_token_at(p, self.pos as usize)
     }
 
-    /// The kind of the value that this node is, and [its own token](Self::own_token), without the
-    /// parentheses around it.
-    pub(crate) fn without_parens(self, p: &Parser<'_>) -> (SyntaxKind, Option<SyntaxKind>) {
-        let mut at = self.pos as usize;
-        loop {
-            let kind = match p.events.get(at) {
-                Some(Event::Start { kind, .. }) => *kind,
-                _ => SyntaxKind::ERROR,
-            };
-            // The innermost node behind the `(`, and from there the one around all that starts there.
-            let mut behind = (at + 1..p.events.len())
-                .skip_while(|&at| !matches!(p.events[at], Event::Token { .. }));
-            let is_start = |at: &usize| matches!(p.events[*at], Event::Start { .. });
-            let inside = (kind == SyntaxKind::PAREN_EXPR).then(|| behind.find(is_start));
-            let Some(mut outer) = inside.flatten() else {
-                return (kind, own_token_at(p, at));
-            };
-            while let Event::Start {
-                forward_parent: Some(delta),
-                ..
-            } = p.events[outer]
-            {
-                outer += delta as usize;
-            }
-            at = outer;
-        }
-    }
-
     /// Whether each node that starts with this one's first token, from the innermost to this one,
     /// is `allowed`, by its kind and [its own token](Self::own_token).
     pub(crate) fn is_chain_of(

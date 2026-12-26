@@ -8,56 +8,38 @@ use laros_diagnostics::{
 
 use crate::SyntaxKind;
 use crate::lexer::type_args_start;
-use crate::parser::expr::arrow_member::{ArrowMembers, at_arrow_member};
+use crate::parser::expr::arrow_member::{at_arrow_member, parse_arrow_member};
 use crate::parser::expr::foreign_infix::{at_elvis, at_not_equal, starts_right_side};
-use crate::parser::expr::null_signs::{NullSigns, at_chained_bracket, at_claim};
+use crate::parser::expr::null_signs::{at_chained_bracket, at_claim, parse_chained, parse_claim};
 use crate::parser::expr::operators::laros_counterpart;
-use crate::parser::expr::steps::{StepSign, Target};
+use crate::parser::expr::steps::note_step;
 use crate::parser::expr::ternary::{at_colon, at_ternary, note_choice, parse_question};
 use crate::parser::expr::{atoms, expect_expr_in, parse_arg_list, parse_string_expr};
 use crate::parser::nesting::close_text;
-use crate::parser::{
-    Checkpoint, CompletedMarker, Nest, Parser, decls, either, expected_found, note, quoted,
-};
+use crate::parser::{CompletedMarker, Nest, Parser, decls, either, expected_found, note, quoted};
 
 /// Parses primary expression followed by an iterative chain of postfix operations.
 pub(super) fn parse_postfix(p: &mut Parser<'_>) -> Option<CompletedMarker> {
-    let start = p.checkpoint();
     let lhs = atoms::parse_primary(p)?;
-    Some(parse_chain(p, lhs, start))
+    Some(parse_postfix_chain(p, lhs))
 }
 
-/// The postfix operations after `lhs`, a value that was read before.
-pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, lhs: CompletedMarker) -> CompletedMarker {
-    let start = p.checkpoint();
-    parse_chain(p, lhs, start)
-}
-
-/// The postfix operations after `lhs`, read since `start`, in a loop: `.field`, `?.field`,
+/// The postfix operations after `lhs`, a value that was read before, in a loop: `.field`, `?.field`,
 /// `<TypeArgs>(args)`, `(args)`, `[index]`, `?`, refused `++`/`--`, [`!`, `?.[index]` and
-/// `?.(args)`](NullSigns), and [`->field`](ArrowMembers). Inside brackets a `(` or a `[` on the line
-/// below goes on too, since no line break ends anything there (Language specification → Lexical
+/// `?.(args)`](super::null_signs), and [`->field`](super::arrow_member). Inside brackets a `(` or a `[` on
+/// the line below goes on too, since no line break ends anything there (Language specification → Lexical
 /// structure → Statements and line breaks, rule 3).
-fn parse_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker, start: Checkpoint) -> CompletedMarker {
+pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) -> CompletedMarker {
     let mut question = None;
-    let mut signs = NullSigns::new(start);
-    let mut arrows = ArrowMembers::default();
     loop {
         p.skip_extra_closes(Parser::continues_value_at);
         match p.current() {
-            SyntaxKind::BANG if at_claim(p, lhs) => lhs = signs.parse_claim(p, lhs),
-            SyntaxKind::QUESTION_DOT if at_chained_bracket(p) => lhs = signs.parse_chained(p, lhs),
-            SyntaxKind::DOT => lhs = parse_field_suffix(p, lhs),
+            SyntaxKind::BANG if at_claim(p, lhs) => lhs = parse_claim(p, lhs),
+            SyntaxKind::QUESTION_DOT if at_chained_bracket(p) => lhs = parse_chained(p, lhs),
             SyntaxKind::MINUS | SyntaxKind::QUESTION if at_arrow_member(p, lhs) => {
-                if p.at(SyntaxKind::QUESTION) {
-                    signs.note_optional_member();
-                }
-                lhs = arrows.parse_member(p, lhs);
+                lhs = parse_arrow_member(p, lhs);
             }
-            SyntaxKind::QUESTION_DOT => {
-                signs.note_optional_member();
-                lhs = parse_field_suffix(p, lhs);
-            }
+            SyntaxKind::DOT | SyntaxKind::QUESTION_DOT => lhs = parse_field_suffix(p, lhs),
             SyntaxKind::LT if at_call_type_args(p) => {
                 // The name in `new Map<string, number>()` is in an error node.
                 let named = matches!(
@@ -120,29 +102,22 @@ fn parse_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker, start: Checkpoint) 
                 question = Some(read);
             }
             // On the line below, one before a value is that value's: `++b`.
-            SyntaxKind::REFUSED_PLUS_PLUS | SyntaxKind::REFUSED_MINUS_MINUS
+            step @ (SyntaxKind::REFUSED_PLUS_PLUS | SyntaxKind::REFUSED_MINUS_MINUS)
                 if !p.current_break_before() || !starts_right_side(p.nth(1)) =>
             {
                 // `x++` is read as `x +` with its operand missing (Compiler → 10. The front end →
                 // The lexers → Errors the lexer finds), so the tree stays valid.
-                signs.report(p);
-                arrows.report(p);
-                let target = Target::of(p, lhs);
+                let sign = p.current_range();
+                note_step(p, sign, lhs);
                 let wrap = lhs.precede(p);
-                let (kind, at) = (p.current(), p.current_range());
-                p.bump_remap(laros_counterpart(kind));
+                p.bump_remap(laros_counterpart(step));
                 // Nothing has to follow, unlike the `+` it's read as.
                 p.last_token_can_end_stmt = true;
-                if let Some(target) = target {
-                    StepSign::read(p, kind, at).write_out(p, target);
-                }
                 lhs = wrap.complete(p, SyntaxKind::BIN_EXPR);
             }
             _ => break,
         }
     }
-    signs.report(p);
-    arrows.report(p);
     if let Some(question) = question
         && at_colon(p, lhs, question)
     {
@@ -286,7 +261,7 @@ fn parse_index(p: &mut Parser<'_>, lhs: CompletedMarker) -> (CompletedMarker, bo
     let is_whole = p.nested(Nest::Bracket, |p| {
         p.bump(); // `[`
         let inside = p.checkpoint();
-        expect_expr_in(p, "", S089 {});
+        expect_expr_in(p, S089 {});
         p.drop_edits_of_joints(inside);
         let item_of = below.filter(|_| p.at(SyntaxKind::COMMA));
         if let Some(close) = item_of {

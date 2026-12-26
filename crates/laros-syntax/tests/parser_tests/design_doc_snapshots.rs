@@ -1,13 +1,14 @@
 //! Whole-file snapshots of realistic inputs: the design document's own examples, and one
 //! file per area mixing every construct of it.
 
+use laros_diagnostics::words::Place::{Behind, Between};
 use laros_diagnostics::{
     NoteId,
-    messages::{S014, S017, S018, S021, S022, S027, S028, S031, S055, S061, S065, S083},
+    messages::{S017, S018, S021, S022, S027, S028, S031, S061, S065, S083},
 };
 use laros_syntax::{ast, ast::AstNode};
 
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_parse, at, diag, of_word};
 
 #[test]
 fn design_doc_shop_page_parses_cleanly() {
@@ -184,25 +185,8 @@ fn stray_brackets_refused_operators_bad_tags_and_an_indentation_suspect() {
                 at(input, ")", 2),
                 ")",
             ),
-            diag(
-                S014 {
-                    sign: "===",
-                    ours: "==",
-                    fix: "a == b",
-                },
-                at(input, "===", 0),
-                "===",
-            )
-            .safe("=="),
-            diag(
-                S055 {
-                    sign: "++",
-                    what: NoteId::Increment,
-                    fix: NoteId::WriteTheCode.with(["x += 1"]),
-                },
-                at(input, "++", 0),
-                "++",
-            ),
+            of_word("===", Between, at(input, "===", 0)),
+            of_word("++", Behind, at(input, "++", 0)).safe(" += 1"),
             diag(
                 S065 {
                     sign: "=",

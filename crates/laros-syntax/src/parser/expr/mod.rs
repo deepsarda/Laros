@@ -41,17 +41,14 @@ mod patterns;
 mod postfix;
 mod pratt;
 mod record_map;
-mod refused;
 mod rest_of_arm;
 mod shorthand;
 mod spare_braces;
 mod statement_signs;
 mod statements_in_braces;
-mod step_lines;
 mod steps;
 mod strings;
 mod ternary;
-mod test_before;
 mod timer;
 mod typeof_test;
 mod unopened_arms;
@@ -61,12 +58,11 @@ mod without_repeats;
 use laros_diagnostics::{Message, NoteId};
 
 use crate::SyntaxKind;
-use crate::lexer::refused::{StepLine, StepUse};
 use crate::lexer::starts_hole;
 use crate::parser::expr::foreign_infix::{foreign_infix_at, infix_word_at};
 use crate::parser::expr::misplaced_assign::{at_declared, parse_declared, refuse_assignments};
 use crate::parser::expr::pratt::ReadExpr;
-use crate::parser::expr::steps::{as_all_of, as_all_of_insertion};
+use crate::parser::expr::steps::mend_step;
 use crate::parser::stmt::starts_statement_only;
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{CompletedMarker, Nest, Parser, decls};
@@ -76,10 +72,11 @@ pub(crate) use self::arms::{
     directly_in_arms, parse_match_arm_block, parse_match_arm_list, parse_match_expr,
     parse_match_header, parse_match_stmt, parse_match_with_foreign_arms, read_matched_value,
 };
-pub(crate) use self::assign_ops::{at_assign_op, bump_assign_op, write_assignment_out};
+pub(crate) use self::assign_ops::{at_assign_op, bump_assign_op};
 pub(super) use self::atoms::is_primary_start;
 pub(crate) use self::atoms::parse_path_expr;
 pub(super) use self::brace_scan::BraceScans;
+pub(crate) use self::code_to_write::LEFT_OUT;
 pub(super) use self::code_to_write::{
     is_operand, literal_in_laros, needs_parens_behind_not, quote_code, quote_operand,
     shown_on_its_line,
@@ -90,10 +87,8 @@ pub(crate) use self::foreign_ops::at_foreign_word;
 pub(crate) use self::inner_braces::without_inner_braces;
 pub(super) use self::own_names::{OwnNames, is_name_of_file, is_type_of_file};
 pub(crate) use self::postfix::{parse_field_suffix, parse_index_suffix};
-pub(super) use self::refused::ReadOperation;
 pub(super) use self::spare_braces::SpareBraces;
 pub(super) use self::statement_signs::start_with_statement;
-pub(super) use self::step_lines::name_lines;
 pub(super) use self::steps::ReadStep;
 pub(crate) use self::strings::{parse_string_expr, parse_string_without_values};
 pub(super) use self::ternary::QuestionScans;
@@ -126,31 +121,19 @@ pub(crate) fn parse_expr_or_target(p: &mut Parser<'_>) -> Option<CompletedMarker
         .is_some_and(|open| starts_hole(p.text()[open.at].as_bytes()));
     if is_value {
         let ctx = p.ctx().outside_statement();
-        let value = p.with_ctx(ctx, read_expr)?.whole;
-        as_all_of_insertion(p, value.span(p));
-        return Some(value);
+        return p.with_ctx(ctx, parse_value_or_target);
     }
     let ctx = p.ctx().statement(p.nest.len());
-    p.with_ctx(ctx, parse_value_or_target)
+    let from = p.checkpoint();
+    let value = p.with_ctx(ctx, parse_value_or_target)?;
+    let whole = value.span(p);
+    mend_step(p, from, whole);
+    Some(value)
 }
 
-/// Parses a value where an assignment may stand too, so that a `=` after it is the caller's. So may one
-/// for a `++`.
+/// Parses a value where an assignment may stand too, so that a `=` after it is the caller's.
 fn parse_value_or_target(p: &mut Parser<'_>) -> Option<CompletedMarker> {
-    read_all_of(p, StepUse::Statement)
-}
-
-/// [`parse_value_or_target`] for a branch without braces of an arm's `if`, which needs them for an
-/// assignment.
-fn parse_branch_of_arm(p: &mut Parser<'_>) -> Option<CompletedMarker> {
-    read_all_of(p, StepUse::Arm)
-}
-
-/// An expression, where a `++` that's all of it `stands` for more than a value.
-fn read_all_of(p: &mut Parser<'_>, stands: StepUse) -> Option<CompletedMarker> {
-    let read = read_expr(p)?.whole;
-    as_all_of(p, read.span(p), stands);
-    Some(read)
+    Some(read_expr(p)?.whole)
 }
 
 /// [`read_expr`] where no assignment can stand, so that a `name :=` is a mistake of its own. In a
@@ -199,9 +182,13 @@ pub(crate) fn expect_expr_after(p: &mut Parser<'_>, after: &str) -> Option<Compl
     expect_after(p, after, parse_expr)
 }
 
-/// [`expect_expr_after`] for a lambda's body, where an assignment may stand. So may one for a `++`.
+/// [`expect_expr_after`] for a lambda's body, where an assignment may stand.
 fn expect_body_after(p: &mut Parser<'_>, after: &str) -> Option<CompletedMarker> {
-    expect_after(p, after, |p| read_all_of(p, StepUse::Body))
+    let from = p.checkpoint();
+    let body = expect_after(p, after, parse_value_or_target)?;
+    let whole = body.span(p);
+    mend_step(p, from, whole);
+    Some(body)
 }
 
 /// What reads a value.
@@ -212,12 +199,7 @@ fn expect_after<T>(p: &mut Parser<'_>, after: &str, read: ReadValue<T>) -> Optio
     if missing_value_at_line_end(p, after) {
         return None;
     }
-    let word = if after == "of" && is_markups_header(p) {
-        "@for"
-    } else {
-        after
-    };
-    let (parsed, reported) = in_value_of(p, word, |p| parse_past_closing_tags(p, read));
+    let (parsed, reported) = parse_past_closing_tags(p, read);
     if parsed.is_none() && !reported {
         missing_value_after(p, after);
     }
@@ -250,43 +232,12 @@ pub(crate) fn expect_stmt_value_after(p: &mut Parser<'_>, after: &str) -> Option
 
 /// Parses a value the grammar requires where no single token comes before it (like an
 /// `if`'s condition): when there's none, reports one error, `message` ("a value is missing: …"), at
-/// the first token that can't start one. `word` is the one whose header the value stands in, if any.
+/// the first token that can't start one.
 pub(crate) fn expect_expr_in(
     p: &mut Parser<'_>,
-    word: &str,
     message: impl Into<Message>,
 ) -> Option<CompletedMarker> {
-    let value = in_value_of(p, word, |p| expect_in(p, message, parse_expr));
-    if word == "while" {
-        as_all_of(p, value.and_then(|value| value.span(p)), StepUse::Test);
-    }
-    value
-}
-
-/// Runs `read`, which reads the value that `word` takes: the one after a `return`, or in the header of an
-/// `if`. After any other word, or an operator, it's a part of the value around it.
-pub(super) fn in_value_of<R>(
-    p: &mut Parser<'_>,
-    word: &str,
-    read: impl FnOnce(&mut Parser<'_>) -> R,
-) -> R {
-    let line = match word {
-        "return" | "raise" | "if" | "match" | "of" => StepLine::Above,
-        "while" => StepLine::InLoop,
-        "@if" | "@for" | "@match" => StepLine::Elsewhere,
-        _ => return read(p),
-    };
-    let ctx = p.ctx().with_step_line(line);
-    p.with_ctx(ctx, read)
-}
-
-/// Whether the header around the cursor is one of markup's, whose word starts with an `@`.
-fn is_markups_header(p: &Parser<'_>) -> bool {
-    let header = p.nest.last().filter(|open| open.nest == Nest::Header);
-    header.is_some_and(|open| {
-        let before = p.text()[..usize::from(open.at.start())].trim_end();
-        before.ends_with("@for")
-    })
+    expect_in(p, message, parse_expr)
 }
 
 /// [`expect_expr_in`] for the value that `read` reads.

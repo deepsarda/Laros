@@ -373,7 +373,6 @@ Names in a function's type
 Names in the type of a function, in every place
 One type behind its name
 Only zeros
-Optional value with `user!`
 Pairs in a loop
 Parameters of a component and a lambda without a type
 Parameters of a function taken apart
@@ -470,7 +469,6 @@ Words that start a statement, spelled wrong
 `<T>` behind the name of a store
 `<T>` behind the name of an interface or a newtype
 `<script>` in a component
-`===`
 `=` where `==` is meant
 `[]` behind a type, in every place
 `and`, `or`, `not`
@@ -486,7 +484,6 @@ Words that start a statement, spelled wrong
 `const`, `let` and `var` with the type behind the name
 `count += 1` in a component's function, with no `count`
 `count += 1` with no `count`
-`count++`
 `elif`
 `export default async` in a server file
 `export default async` in front of a function

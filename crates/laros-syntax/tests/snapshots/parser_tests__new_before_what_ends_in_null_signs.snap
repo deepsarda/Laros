@@ -457,30 +457,20 @@ S149@176..179 "new"
 S149@207..210 "new"
     word: new
     fix: WriteInstead(Todo { … }.g)
-S149@232..233 "!"
-    word: Todo { title: "h" }!
-    fix: NameAndTestOrBug(Todo { … })
+behind: !@232..233 "!"
 S149@240..243 "new"
     word: new
     fix: WriteInstead(Todo { … }[0])
-S149@265..267 "?."
-    word: ?.[
-    fix: NameAndTestAndWrite([0])
+behind: ?.[@265..267 "?."
 S149@275..278 "new"
     word: new
     fix: WriteInstead(Todo { … }.f(1))
-S149@302..304 "?."
-    word: ?.(
-    fix: NameAndTestAndWrite((1))
+behind: ?.(@302..304 "?."
 S149@312..315 "new"
     word: new
     fix: CallTheClassName(Foo( 3), .f())
-S149@325..326 "!"
-    word: Foo( 3)!
-    fix: NameAndTestOrBug(Foo( … ))
+behind: !@325..326 "!"
 S149@335..338 "new"
     word: new
     fix: CallTheClassName(Foo< string>(4).f(), )
-S149@360..361 "!"
-    word: Foo< string>(4).f()!
-    fix: NameAndTestOrBug(…)
+behind: !@360..361 "!"

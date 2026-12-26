@@ -48,7 +48,6 @@ struct Mistake {
     /// What the error says, where a `§` is the value: as it's written in the first line, and in Laros in
     /// the advice.
     message: Message,
-    safe: Option<&'static str>,
     /// The text once that's followed.
     followed: &'static str,
 }
@@ -57,12 +56,11 @@ fn mistake(text: &'static str, message: impl Into<Message>, followed: &'static s
     Mistake {
         text,
         message: message.into(),
-        safe: None,
         followed,
     }
 }
 
-fn mistakes() -> [Mistake; 14] {
+fn mistakes() -> [Mistake; 13] {
     [
         mistake(
             "x = «new» Foo(§)",
@@ -80,17 +78,6 @@ fn mistakes() -> [Mistake; 14] {
             },
             "x = Foo(§).d",
         ),
-        Mistake {
-            safe: Some("."),
-            ..mistake(
-                "x = f(§)«->»d",
-                S149 {
-                    word: "->",
-                    fix: NoteId::WriteInstead.with(["f(§).d"]),
-                },
-                "x = f(§).d",
-            )
-        },
         mistake(
             "x = d[§] «=» 1",
             S173::InsideAValue {
@@ -221,7 +208,7 @@ fn a_value_that_an_advice_repeats_has_the_operators_of_laros() {
                 text: input[start..end].to_owned(),
                 message: mistake.message.text(&NoSource).replace('§', written),
                 fix: mistake.message.help(&NoSource).replace('§', meant),
-                safe: mistake.safe.map(str::to_owned),
+                safe: None,
                 not_safe: None,
                 over: None,
             };
@@ -320,7 +307,7 @@ fn advice_around_an_operator_of_another_language_is_the_advice_around_the_one_of
             // The condition's own error stands for the `let` in it, whose type is only told where the
             // value shows it.
             let is_its_own = |error: &Diag| {
-                error.code == Code::S014
+                error.code == Code::S159 && ["===", "!=="].contains(&error.text.as_str())
                     || error.code == Code::S156
                     || OPERATORS.iter().any(|&(theirs, laros)| {
                         let says = S149 {

@@ -4,7 +4,6 @@ use laros_base::TextRange;
 use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
-use crate::lexer::refused::StepLine;
 use crate::lexer::{Mode, starts_tag_in_code};
 use crate::parser::Parser;
 
@@ -73,10 +72,6 @@ pub(crate) struct Ctx {
     union_member: Option<usize>,
     /// Which closing tags end the code around the cursor.
     closing_tags: ClosingTags,
-    /// Where the assignment goes that a `++` in the code around the cursor has to become.
-    step_line: StepLine,
-    /// The arms around the cursor are those of a `match` whose value is used.
-    arms_of_value: bool,
     /// The body of a component, a page or a layout around the cursor. The code of a function in it
     /// is no statement of the body, and it has its `return`: only the
     /// [list](crate::parser::stmt::StmtList) of the statements tells which they are.
@@ -145,7 +140,6 @@ impl Ctx {
     pub(crate) const fn statement(self, depth: usize) -> Self {
         Self {
             statement: Some(depth),
-            arms_of_value: false,
             ..self
         }
     }
@@ -170,37 +164,8 @@ impl Ctx {
     pub(crate) const fn insertion(self, closing_tags: ClosingTags) -> Self {
         Self {
             closing_tags,
-            step_line: StepLine::Elsewhere,
             ..self
         }
-    }
-
-    /// In the value that stands after a `return`, or in a header, where the assignment of a `++` goes on
-    /// another [line](StepLine). Markup has none for it, whatever stands there.
-    pub(in crate::parser) const fn with_step_line(self, line: StepLine) -> Self {
-        let step_line = match self.step_line {
-            StepLine::Elsewhere => StepLine::Elsewhere,
-            StepLine::Beside | StepLine::Above | StepLine::InLoop => line,
-        };
-        Self { step_line, ..self }
-    }
-
-    /// In the arms of a `match`, whose value may be used.
-    pub(in crate::parser) const fn in_arms(self, of_value: bool) -> Self {
-        Self {
-            arms_of_value: of_value,
-            ..self
-        }
-    }
-
-    /// Whether the arms around the cursor are those of a `match` whose value is used.
-    pub(in crate::parser) const fn is_in_arms_of_value(self) -> bool {
-        self.arms_of_value
-    }
-
-    /// Where the assignment goes that a `++` at the cursor has to become.
-    pub(in crate::parser) const fn step_line(self) -> StepLine {
-        self.step_line
     }
 
     /// In the `body` of a component, a page or a layout.
@@ -228,8 +193,6 @@ impl Ctx {
     pub(crate) const fn in_function(self) -> Self {
         Self {
             code_of: CodeOf::Function,
-            step_line: StepLine::Beside,
-            arms_of_value: false,
             after_response: false,
             ..self
         }

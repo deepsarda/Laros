@@ -7,8 +7,8 @@
 //! It's the same for every advice that declares something, so each value here stands in each place.
 
 use laros_diagnostics::{
-    Arg, Code, Message, NoteId,
-    messages::{S103, S108, S149, S156, S173},
+    Arg, Code, NoteId,
+    messages::{S103, S108, S156, S173},
 };
 
 use crate::around::{assert_none, differs};
@@ -159,12 +159,6 @@ fn no_word(start: usize, text: &str, fix: Arg) -> Diag {
     diag(S156 { word, fix }, start..start + text.len(), text)
 }
 
-/// The error at the `:=` of `v := …`.
-fn no_walrus(start: usize, message: impl Into<Message>) -> Diag {
-    let start = start + "v ".len();
-    diag(message, start..start + ":=".len(), ":=")
-}
-
 /// `Write a type, like …`, with this declaration.
 fn a_type_like(declaration: String) -> Arg {
     NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from(declaration)])
@@ -176,16 +170,6 @@ fn like(start: usize, word: &str, mutable: &str, value: &Value) -> Diag {
     no_word(start, word, fix)
 }
 
-/// A `:=` on a line of its own.
-fn colon_equals(start: usize, value: &Value) -> Diag {
-    let fix = if value.is_told() {
-        NoteId::WriteType.with([format!("{} v = {}", value.ty, value.or_ellipsis())])
-    } else {
-        a_type_like(value.as_an_example())
-    };
-    no_walrus(start, S149 { word: ":=", fix })
-}
-
 /// A `:=` in a value's place, whose declaration stands on a line above.
 fn colon_equals_in_a_value(start: usize, value: &Value) -> Diag {
     let ty = value.ty;
@@ -194,7 +178,7 @@ fn colon_equals_in_a_value(start: usize, value: &Value) -> Diag {
     } else {
         NoteId::DeclareAboveWithType.with([ty, "v"])
     };
-    no_walrus(start, S173::InsideAValue { fix })
+    diag(S173::InsideAValue { fix }, start + 2..start + 4, ":=")
 }
 
 /// The error at the `const` of a function with the name on the left, whose header is `like` in Laros.
@@ -204,7 +188,7 @@ fn no_const(start: usize, like: &str) -> Diag {
     no_word(start, "const", fix)
 }
 
-const PLACES: [Place; 12] = [
+const PLACES: [Place; 11] = [
     Place {
         entry: Entry::File,
         text: "§\nrecord R { string s }\n",
@@ -237,13 +221,6 @@ const PLACES: [Place; 12] = [
             let fix = NoteId::WriteEachDeclaration.with([first.as_str(), "number w = 1"]);
             no_word(start, &written, fix)
         },
-    },
-    Place {
-        entry: Entry::Body,
-        text: "§\ny = 2\n",
-        written: "v := §",
-        right: "number a = 1",
-        error: colon_equals,
     },
     Place {
         entry: Entry::Body,
@@ -337,26 +314,6 @@ fn each_place_that_declares_something_has_the_type_that_its_value_tells_and_no_g
     assert_none(&wrong, PLACES.len() * VALUES.len());
 }
 
-/// An arm has its declaration in braces.
-#[test]
-fn an_arm_has_the_type_that_its_value_tells_and_no_guess() {
-    let arm = (Entry::Body, "match (s) {\n  1 => §\n  _ => 3\n}\ny = 2\n");
-    let mut wrong = Vec::new();
-    for value in &VALUES {
-        let written = format!("v := {}", value.written);
-        wrong.extend(differs(arm, &written, "{ g() }", |start| {
-            let how = if value.is_told() {
-                NoteId::PutInBracesWithEq
-            } else {
-                NoteId::PutInBracesWithTypeAndEq
-            };
-            let fix = how.with([format!("{} v = {}", value.ty, value.or_ellipsis())]);
-            no_walrus(start, S149 { word: ":=", fix })
-        }));
-    }
-    assert_none(&wrong, VALUES.len());
-}
-
 /// "A `@{ }` block holds constants and then its value" (Markup → Inserting values), so one with a
 /// declaration alone has it above the markup.
 #[test]
@@ -365,7 +322,7 @@ fn an_insertion_has_the_type_that_its_value_tells_and_no_guess() {
     let rows: Vec<&Value> = VALUES.iter().filter(|v| v.short || !v.is_told()).collect();
     let mut wrong = Vec::new();
     for value in &rows {
-        let written = format!("v := {}", value.written);
+        let written = format!("const v = {}", value.written);
         wrong.extend(differs(insertion, &written, "v", |start| {
             let line = format!("{} v = {}", value.ty, value.or_ellipsis());
             let how = if value.is_told() {
@@ -373,8 +330,7 @@ fn an_insertion_has_the_type_that_its_value_tells_and_no_guess() {
             } else {
                 NoteId::WriteAboveTheMarkupWithType
             };
-            let fix = how.with([line.as_str(), "v"]);
-            no_walrus(start, S149 { word: ":=", fix })
+            no_word(start, "const", how.with([line.as_str(), "v"]))
         }));
     }
     assert_none(&wrong, rows.len());

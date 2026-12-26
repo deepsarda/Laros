@@ -82,15 +82,9 @@ SOURCE_FILE@0..44
       NUMBER@42..43 "3"
   NEWLINE@43..44 "\n"
 === DIAGNOSTICS ===
-S149@4..6 ":="
-    word: :=
-    fix: WriteInstead(=)
+between: :=@4..6 ":="
     safe: "="
-S149@14..16 ":="
-    word: :=
-    fix: WriteInstead(=)
+between: :=@14..16 ":="
     safe: "="
-S149@32..34 ":="
-    word: :=
-    fix: WriteInstead(=)
+between: :=@32..34 ":="
     safe: "="

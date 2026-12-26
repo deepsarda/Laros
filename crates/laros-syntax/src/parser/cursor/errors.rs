@@ -215,7 +215,7 @@ impl Parser<'_> {
     }
 
     /// Records `error`, which the grammar found at `range`.
-    fn record(&mut self, error: Diagnostic, range: TextRange) {
+    pub(in crate::parser) fn record(&mut self, error: Diagnostic, range: TextRange) {
         self.count_step(Step::Error);
         self.errors.found += 1;
         self.errors.list.push(Recorded::new(error, range, false));
@@ -303,17 +303,25 @@ impl Parser<'_> {
         range: TextRange,
         changes: impl IntoIterator<Item = (TextRange, String)>,
     ) {
+        let edit = self.edit_of(changes);
+        let error = Diagnostic::new(message, self.anchor(range)).with_edit(edit);
+        self.record(error, range);
+    }
+
+    /// The safe edit that writes each of the `changes`, in text order, in place of its range.
+    pub(in crate::parser) fn edit_of(
+        &self,
+        changes: impl IntoIterator<Item = (TextRange, String)>,
+    ) -> Edit {
         let changes = changes.into_iter().map(|(replaced, text)| Change::Text {
             at: self.anchor(replaced),
             place: Place::Replace,
             text,
         });
-        let edit = Edit {
+        Edit {
             changes: changes.collect(),
             safe: true,
-        };
-        let error = Diagnostic::new(message, self.anchor(range)).with_edit(edit);
-        self.record(error, range);
+        }
     }
 
     /// Marks `range` as text the parser reports as one error: one that a token in it reports on its
@@ -375,11 +383,15 @@ impl Parser<'_> {
         since.iter().map(|rec| rec.error.code())
     }
 
-    /// [`Self::codes_since`] `cp`, without those of the blanks and the comments between the tokens.
-    pub(in crate::parser) fn mistakes_since(&self, cp: Checkpoint) -> impl Iterator<Item = Code> {
+    /// The errors recorded since `cp`, in the order found, without those of the blanks and the comments
+    /// between the tokens.
+    pub(in crate::parser) fn mistakes_since(
+        &self,
+        cp: Checkpoint,
+    ) -> impl Iterator<Item = &Diagnostic> {
         let since = self.errors.list.get(cp.errors()..).unwrap_or_default();
         let mistakes = since.iter().filter(|rec| !rec.in_blanks);
-        mistakes.map(|rec| rec.error.code())
+        mistakes.map(|rec| &rec.error)
     }
 
     /// The errors recorded since `cp`, without a [whole comment's](is_whole_comment), each with the text

@@ -130,12 +130,8 @@ SOURCE_FILE@0..93
       NUMBER@91..92 "2"
   NEWLINE@92..93 "\n"
 === DIAGNOSTICS ===
-S149@21..23 ":="
-    word: :=
-    fix: PutInBracesWithEq(number x = 2)
-S149@37..39 ":="
-    word: :=
-    fix: PutInBracesWithEq(a.b = 2)
+between: :=@21..23 ":="
+between: :=@37..39 ":="
 S146@49..57 "l[0] = 2"
     statement: l[0] = 2
 S156@65..68 "let"

@@ -4,15 +4,16 @@
 //! and anywhere else the assignment on a line of its own. What stands around it reads as it does
 //! around the right text.
 
+use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     Message, NoteId,
-    messages::{S020, S056, S173},
+    messages::{S020, S173},
 };
 use laros_syntax::SyntaxKind;
 
 use super::first_of_each_line;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// What a `=` was written for, by where it stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -356,19 +357,11 @@ fn an_equals_sign_after_a_member_in_braces_has_an_edit_only_beside_another_entry
     assert_none(&wrong, all);
 }
 
-/// `**` in either side is a mistake of its own, and the advice for the `=` has Laros's form of it: the
-/// two errors would undo each other's advice otherwise. On one line, the first of the two shows.
+/// `**` in either side is a mistake of its own, and the advice for the `=` has a `…` for it: the two
+/// errors would undo each other's advice otherwise. On one line, the first of the two shows.
 #[test]
 fn a_mistake_in_either_side_of_the_equals_sign_is_still_an_error() {
-    let no_power = |input: &str| {
-        diag(
-            S056 {
-                instead: "math.pow(c, 2)",
-            },
-            at(input, "**", 0),
-            "**",
-        )
-    };
+    let no_power = |input: &str| of_word("**", Between, at(input, "**", 0));
     for (meant, text, left, right) in [
         (Comparison, "if (§) { d() }\n", "a", "f(c ** 2)"),
         (Comparison, "if (§) { d() }\n", "f(c ** 2)", "b"),
@@ -380,8 +373,7 @@ fn a_mistake_in_either_side_of_the_equals_sign_is_still_an_error() {
         (Value, "return (§)\n", "a", "f(c ** 2)"),
     ] {
         let start = text.find('§').expect("a place for the `=`");
-        let [told_left, told_right] =
-            [left, right].map(|side| side.replace("c ** 2", "math.pow(c, 2)"));
+        let [told_left, told_right] = [left, right].map(|side| side.replace("c ** 2", "…"));
         // The line ends between the `=` and the side with the `**`.
         let over_lines = if left.contains("**") {
             format!("{left}\n= {right}")

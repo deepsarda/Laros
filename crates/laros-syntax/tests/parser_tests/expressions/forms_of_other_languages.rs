@@ -3,54 +3,41 @@
 //! Lexical structure → Operators and punctuation), and Laros has no spread and no pattern after
 //! `is`. So each of these is one error at what was written, and the statements around it stay.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S037, S149, S170},
-};
+use laros_diagnostics::messages::{S037, S170};
+use laros_diagnostics::words::Place::Between;
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
 use crate::recovery::mistakes;
 use crate::value_signs::Sentence;
-use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
+use crate::{Checked, Diag, Entry, assert_parse, at, check, diag, of_word};
 
-/// What the assignment operator `op` in `input` is reported as, where `whole` is the assignment in full.
-fn no_such_assignment(input: &str, op: &str, whole: &str) -> Diag {
-    diag(
-        S149 {
-            word: op,
-            fix: NoteId::WriteTheCode.with([whole]),
-        },
-        at(input, op, 0),
-        op,
-    )
+/// What the assignment operator `op` in `input` is reported as.
+fn no_such_assignment(input: &str, op: &str) -> Diag {
+    of_word(op, Between, at(input, op, 0))
 }
 
 /// `+=`, `-=`, `*=`, `/=` and `%=` are all there are. The others are "the same functions, with
 /// `=`", or "`=` with the operator".
 #[test]
-fn an_assignment_operator_laros_has_none_of_is_one_error_that_writes_it_in_full() {
-    for (line, op, value) in [
-        ("z ^= 2", "^=", "z = math.bitXor(z, 2)"),
-        ("z **= 2", "**=", "z = math.pow(z, 2)"),
-        ("z &= 2", "&=", "z = math.bitAnd(z, 2)"),
-        ("z |= 2", "|=", "z = math.bitOr(z, 2)"),
-        ("z <<= 2", "<<=", "z = math.shiftLeft(z, 2)"),
-        ("z >>= 2", ">>=", "z = math.shiftRight(z, 2)"),
-        ("z >>>= 2", ">>>=", "z = math.shiftRightUnsigned(z, 2)"),
-        ("z ??= 2", "??=", "z = z ?? 2"),
-        ("z &&= c", "&&=", "z = z && c"),
-        ("z ||= c", "||=", "z = z || c"),
-        ("t.u ??= f(1)", "??=", "t.u = t.u ?? f(1)"),
-        ("l[0] ^=\n  2", "^=", "l[0] = math.bitXor(l[0], 2)"),
+fn an_assignment_operator_laros_has_none_of_is_one_error() {
+    for (line, op) in [
+        ("z ^= 2", "^="),
+        ("z **= 2", "**="),
+        ("z &= 2", "&="),
+        ("z |= 2", "|="),
+        ("z <<= 2", "<<="),
+        ("z >>= 2", ">>="),
+        ("z >>>= 2", ">>>="),
+        ("z ??= 2", "??="),
+        ("z &&= c", "&&="),
+        ("z ||= c", "||="),
+        ("t.u ??= f(1)", "??="),
+        ("l[0] ^=\n  2", "^="),
     ] {
         let input = format!("a()\n{line}\nb()\n");
         let checked = check(Entry::Body, &input);
-        assert_eq!(
-            checked.diags,
-            [no_such_assignment(&input, op, value)],
-            "{input:?}"
-        );
+        assert_eq!(checked.diags, [no_such_assignment(&input, op)], "{input:?}");
         let statements: Vec<(SyntaxKind, String)> = checked
             .root()
             .children()
@@ -77,8 +64,8 @@ fn the_tree_of_an_assignment_operator_laros_has_none_of() {
         Entry::Body,
         input,
         &[
-            no_such_assignment(input, "??=", "z = z ?? f(1)"),
-            no_such_assignment(input, ">>>=", "z = math.shiftRightUnsigned(z, 2)"),
+            no_such_assignment(input, "??="),
+            no_such_assignment(input, ">>>="),
         ],
     );
 }
@@ -97,10 +84,10 @@ fn an_assignment_operator_laros_has_none_of_is_the_same_error_wherever_an_assign
         Entry::Body,
         input,
         &[
-            no_such_assignment(input, "??=", "t.u = t.u ?? g(1)"),
-            no_such_assignment(input, "^=", "b = math.bitXor(b, 2)"),
-            no_such_assignment(input, "<<=", "d = math.shiftLeft(d, 1)"),
-            no_such_assignment(input, "&&=", "z = z && 2"),
+            no_such_assignment(input, "??="),
+            no_such_assignment(input, "^="),
+            no_such_assignment(input, "<<="),
+            no_such_assignment(input, "&&="),
         ],
     );
 
@@ -109,32 +96,13 @@ fn an_assignment_operator_laros_has_none_of_is_the_same_error_wherever_an_assign
         "refused_assignment_operator_in_a_page",
         Entry::File,
         input,
-        &[no_such_assignment(
-            input,
-            "??=",
-            "page.title = page.title ?? \"a\"",
-        )],
+        &[no_such_assignment(input, "??=")],
     );
 }
 
-/// Each assignment operator that Laros has none of, and what the advice writes after its `=`.
-const NO_SUCH_ASSIGNMENTS: [(&str, &str); 10] = [
-    ("^=", "z = math.bitXor(z, …)"),
-    ("**=", "z = math.pow(z, …)"),
-    (
-        "&=",
-        "z = math.bitAnd(z, …) for whole numbers, or z = z && … for booleans",
-    ),
-    (
-        "|=",
-        "z = math.bitOr(z, …) for whole numbers, or z = z || … for booleans",
-    ),
-    ("<<=", "z = math.shiftLeft(z, …)"),
-    (">>=", "z = math.shiftRight(z, …)"),
-    (">>>=", "z = math.shiftRightUnsigned(z, …)"),
-    ("??=", "z = z ?? …"),
-    ("&&=", "z = z && …"),
-    ("||=", "z = z || …"),
+/// Each assignment operator that Laros has none of.
+const NO_SUCH_ASSIGNMENTS: [&str; 10] = [
+    "^=", "**=", "&=", "|=", "<<=", ">>=", ">>>=", "??=", "&&=", "||=",
 ];
 
 /// "Where the value after such an operator is missing too, that's still the operator's one error",
@@ -147,11 +115,11 @@ fn an_assignment_operator_laros_has_none_of_with_no_value_is_still_its_one_error
         "refused_assignment_operator_with_no_value",
         Entry::Body,
         input,
-        &[no_such_assignment(input, "^=", "z = math.bitXor(z, …)")],
+        &[no_such_assignment(input, "^=")],
     );
 
     let (mut wrong, mut all) = (Vec::new(), 0);
-    for (op, value) in NO_SUCH_ASSIGNMENTS {
+    for op in NO_SUCH_ASSIGNMENTS {
         for (entry, text, right) in [
             (Entry::Body, "§", "z = 1"),
             (Entry::Body, "§\n", "z = 1"),
@@ -169,16 +137,7 @@ fn an_assignment_operator_laros_has_none_of_with_no_value_is_still_its_one_error
         ] {
             all += 1;
             wrong.extend(differs((entry, text), &format!("z {op}"), right, |start| {
-                // Used as a value: the assignment of numbers alone.
-                let fix = if right == "z" {
-                    let (assigned, _) = value.split_once(" for ").unwrap_or((value, ""));
-                    let (_, assigned) = assigned.split_once(" = ").expect("an assignment");
-                    NoteId::AssignAbove.with(["z", "=", assigned])
-                } else {
-                    NoteId::WriteTheCode.with([value])
-                };
-                let at = start + 2..start + 2 + op.len();
-                diag(S149 { word: op, fix }, at, op)
+                of_word(op, Between, start + 2..start + 2 + op.len())
             }));
         }
     }
@@ -193,14 +152,7 @@ fn a_tilde_and_an_equals_sign_may_have_meant_a_comparison_or_an_assignment() {
         "a_tilde_and_an_equals_sign",
         Entry::Body,
         input,
-        &[diag(
-            S149 {
-                word: "~=",
-                fix: NoteId::CompareOrAssign,
-            },
-            at(input, "~=", 0),
-            "~=",
-        )],
+        &[of_word("~=", Between, at(input, "~=", 0))],
     );
 }
 

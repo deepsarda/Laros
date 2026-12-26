@@ -65,34 +65,6 @@ macro_rules! syntax_codes_s047_to_s092 {
                 count_in_text: false,
                 explain: "A decimal number has a digit after its `.`: `5.0`, never `5.`.",
             }
-            S055 {
-                meaning: "JavaScript `++` or `--`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Laros has no `++` or `--`: `+= 1` and `-= 1` say the same.",
-            }
-            S056 {
-                meaning: "JavaScript `**`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Laros has no `**`: `math.pow` raises a number to a power.",
-            }
-            S057 {
-                meaning: "JavaScript bitwise XOR, NOT or shift operator",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Laros has no `^`, `~`, `<<`, `>>` or `>>>`: functions in `math` do what they do.",
-            }
-            S058 {
-                meaning: "JavaScript bitwise `&` or `|` between two values",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Laros has no bitwise `&` or `|`: functions in `math` do what they do, and `&&` and `||` are the boolean operators.",
-            }
             S059 {
                 meaning: "JavaScript conditional `? :`",
                 severity: Error,

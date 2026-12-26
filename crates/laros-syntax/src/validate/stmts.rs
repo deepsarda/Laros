@@ -10,9 +10,8 @@ use laros_diagnostics::{
 };
 
 use super::Errors;
-use crate::lexer::refused::LEFT_OUT;
 use crate::lexer::syntax_anchor;
-use crate::parser::value_in_laros;
+use crate::parser::{LEFT_OUT, value_in_laros};
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
 /// The target of `assign`, a statement's or a lambda's body: a name, then its fields and items,

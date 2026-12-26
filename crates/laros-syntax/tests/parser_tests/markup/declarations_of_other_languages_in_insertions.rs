@@ -4,13 +4,14 @@
 //! the braces. With a value after it a constant may stay, and what changes goes above, since "code
 //! inside markup can't change variables".
 
+use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
-    Arg, Message, NoteId,
-    messages::{S031, S104, S149, S156},
+    Arg, NoteId,
+    messages::{S031, S104, S156},
 };
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 /// Texts with `§` for the code of an `@{ }`.
 const INSERTIONS: [(Entry, &str); 5] = [
@@ -26,14 +27,15 @@ const INSERTIONS: [(Entry, &str); 5] = [
 
 /// The error at `sign` in `written`, which starts at `start`.
 fn no_such(start: usize, sign: &str, written: &str, fix: &Arg) -> Diag {
-    let (word, fix) = (sign, fix.clone());
-    let message = if sign == ":=" {
-        Message::from(S149 { word, fix })
-    } else {
-        Message::from(S156 { word, fix })
-    };
     let from = start + at(written, sign, 0).start;
-    diag(message, from..from + sign.len(), sign)
+    let (word, fix) = (sign, fix.clone());
+    diag(S156 { word, fix }, from..from + sign.len(), sign)
+}
+
+/// The error at the `:=` in `written`, which starts at `start`: its row's, wherever it stands.
+fn colon_equals(start: usize, written: &str) -> Diag {
+    let from = start + at(written, ":=", 0).start;
+    of_word(":=", Between, from..from + 2)
 }
 
 /// The advice to write `declaration`, which declares `name`, above the markup.
@@ -66,8 +68,6 @@ fn a_declaration_alone_in_an_insertion_is_one_error_that_writes_it_above_the_mar
     let number = || above("number a = 1", "a");
     let changing = || above("mut number a = 1", "a");
     assert_one_error_in_each_insertion(&[
-        (":=", "a := 1", number()),
-        (":=", "a := true", above("boolean a = true", "a")),
         ("const", "const a = 1", number()),
         ("const", "const a = 1;", number()),
         ("const", "const number a = 1", number()),
@@ -104,7 +104,6 @@ fn a_declaration_with_its_type_after_its_name_alone_in_an_insertion_is_written_a
 #[test]
 fn a_constant_before_an_insertions_value_stays_there() {
     assert_one_error_in_each_insertion(&[
-        (":=", "a := 1; a", NoteId::WriteType.with(["number a = 1"])),
         ("const", "const a = 1; a", with_a_type("number a = 1")),
         (
             "const",
@@ -120,6 +119,21 @@ fn what_changes_before_an_insertions_value_goes_above_the_markup() {
         ("let", "let a = 1; a", above("mut number a = 1", "a")),
         ("var", "var a = 1; a", above("mut number a = 1", "a")),
     ]);
+}
+
+/// The row of `:=` has no code of the reader's, so it says the same in each `@{ }`, alone or before a value.
+#[test]
+fn a_colon_equals_that_declares_a_name_in_an_insertion_is_the_error_of_its_sign() {
+    let mut wrong = Vec::new();
+    let declarations = ["a := 1", "a := true", "a := 1; a", "a := f(b); a"];
+    for place in INSERTIONS {
+        for written in declarations {
+            wrong.extend(differs(place, written, "a", |start| {
+                colon_equals(start, written)
+            }));
+        }
+    }
+    assert_none(&wrong, INSERTIONS.len() * declarations.len());
 }
 
 /// An assignment changes a variable, however its sign is written, so it has the error of `count +=
@@ -151,7 +165,7 @@ fn the_trees_of_declarations_of_other_languages_in_insertions() {
         Entry::Content,
         input,
         &[
-            error(":=", "a := 1", above("number a = 1", "a")),
+            colon_equals(at(input, "a := 1", 0).start, "a := 1"),
             error("const", "const b = 1", above("number b = 1", "b")),
             error("const", "const c = 1", with_a_type("number c = 1")),
         ],

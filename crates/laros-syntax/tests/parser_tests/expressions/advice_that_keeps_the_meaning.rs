@@ -7,7 +7,7 @@
 //! Each advice is read too: it has no error, and in its tree the value is still one node.
 
 use laros_diagnostics::{
-    Message, NoteId,
+    NoteId,
     messages::{S068, S149, S173},
 };
 
@@ -308,13 +308,12 @@ fn no_value_of_an_assignment(sign: &str, value: &str, whole: &str) -> Mistake {
     let input = format!("x = g(a() {sign} {value})\ny = 1\n");
     let writes = vec![format!("a() {operator} {whole}")];
     let fix = NoteId::WriteTheCode.with([&writes[0]]);
-    let message = if matches!(operator, "||" | "&&" | "??") {
-        Message::from(S149 { word: sign, fix })
-    } else {
-        Message::from(S173::InsideAValue { fix })
-    };
     let around = at(&input, &format!(" {sign} "), 0);
-    let error = diag(message, around.start + 1..around.end - 1, sign);
+    let error = diag(
+        S173::InsideAValue { fix },
+        around.start + 1..around.end - 1,
+        sign,
+    );
     Mistake {
         input,
         error,
@@ -345,19 +344,6 @@ fn the_right_side_of_an_assigning_operator_keeps_its_parts_together() {
     }
     for sign in ["*=", "/=", "%="] {
         assert_keeps(&prefixed, &[&products, &sums, &LOOSE], |value, whole| {
-            no_value_of_an_assignment(sign, value, whole)
-        });
-    }
-    // "Mixing `??` with `&&` or `||` needs parentheses".
-    let compared = ["a == b", "a < b", "a is B"];
-    let whole = [&prefixed[..], &products, &sums, &compared].concat();
-    let and = [&whole[..], &["a && b"]].concat();
-    for (sign, whole, several) in [
-        ("||=", &and, &["a || b", "a ?? b"][..]),
-        ("&&=", &whole, &["a && b", "a || b", "a ?? b"][..]),
-        ("??=", &whole, &["a && b", "a || b", "a ?? b"][..]),
-    ] {
-        assert_keeps(whole, &[several], |value, whole| {
             no_value_of_an_assignment(sign, value, whole)
         });
     }
@@ -416,28 +402,4 @@ fn a_tested_value_stands_before_the_test_as_it_was_written() {
             }
         });
     }
-}
-
-/// A `!` behind parentheses claims it of all that they hold, and so does the `orBug` in its place.
-#[test]
-fn the_value_before_a_bang_keeps_its_parentheses() {
-    let several = [&TIGHT[..], &PREFIXED, &LOOSE].concat();
-    assert_keeps(&[], &[&several], |_, whole| {
-        let input = format!("x = {whole}!\ny = 1\n");
-        let bang = input.find("!\n").expect("a bang");
-        let writes = vec![format!("{whole}.orBug(\"…\")")];
-        let error = diag(
-            S149 {
-                word: format!("{whole}!"),
-                fix: format!("Give it a name and test that, or write `{}`.", writes[0]),
-            },
-            bang..bang + 1,
-            "!",
-        );
-        Mistake {
-            input,
-            error,
-            writes,
-        }
-    });
 }

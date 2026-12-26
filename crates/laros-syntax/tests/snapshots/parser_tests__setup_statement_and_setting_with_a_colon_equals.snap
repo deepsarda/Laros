@@ -77,11 +77,8 @@ SOURCE_FILE@0..74
     R_BRACE@72..73 "}"
   NEWLINE@73..74 "\n"
 === DIAGNOSTICS ===
-S149@10..12 ":="
-    word: :=
-    fix: WriteInstead(=)
+between: :=@10..12 ":="
     safe: "="
-S149@33..35 ":="
-    word: :=
-    fix: WriteInstead(:)
+S173.setting@33..35 ":="
+    fix: WriteTheColon
     safe: ":"

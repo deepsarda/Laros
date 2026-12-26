@@ -22,14 +22,12 @@ use laros_diagnostics::messages::S059;
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
-use crate::lexer::refused::StepUse;
 use crate::parser::ahead::{CodeTokens, is_tag_after_lt, token_at};
 use crate::parser::expr::choice::{Case, Form, Part, if_in_laros};
 use crate::parser::expr::code_to_write::write_whole_in_advice;
 use crate::parser::expr::misplaced_assign::refuse_assignments;
 use crate::parser::expr::operators::is_prefix_op;
 use crate::parser::expr::pratt::{ReadExpr, parse_rest_of_choice};
-use crate::parser::expr::steps::as_all_of;
 use crate::parser::expr::{
     at_cleanup, at_line_of_its_own, atoms, parse_expr, read_value_before_choice,
 };
@@ -214,7 +212,7 @@ pub(super) fn parse_ternary(p: &mut Parser<'_>, first: ReadExpr) -> ReadExpr {
     let mut mark = None;
     let mut tested = first;
     let last = loop {
-        let (question, case) = parse_case(p, tested, &mut opened, is_statement);
+        let (question, case) = parse_case(p, tested, &mut opened);
         cases.push(case);
         mark.get_or_insert(question);
         // Behind a `:` at a line's end, the next statement is no value of it.
@@ -231,7 +229,7 @@ pub(super) fn parse_ternary(p: &mut Parser<'_>, first: ReadExpr) -> ReadExpr {
         }
         let read = parse_rest_of_choice(p, read, from);
         let value = refuse_assignments(p, read);
-        break branch(p, value, is_statement);
+        break Part::of(p, value);
     };
     let form = Form::of(p, start, is_statement);
     let laros = if_in_laros(p, &cases, last, form);
@@ -255,12 +253,7 @@ pub(super) fn parse_ternary(p: &mut Parser<'_>, first: ReadExpr) -> ReadExpr {
 
 /// Reads the `?` at the cursor and the value after it, up to the `:`, in a node that starts with
 /// `tested`, which is added to those `opened`. Gives back where the `?` stands too.
-fn parse_case(
-    p: &mut Parser<'_>,
-    tested: ReadExpr,
-    opened: &mut Vec<Marker>,
-    is_statement: bool,
-) -> (TextRange, Case) {
+fn parse_case(p: &mut Parser<'_>, tested: ReadExpr, opened: &mut Vec<Marker>) -> (TextRange, Case) {
     if let (Some(question), Some(read)) = (question_of_colon(p), tested.whole.span(p)) {
         // The value was read as the arguments of a call.
         opened.push(tested.whole.precede(p));
@@ -275,17 +268,8 @@ fn parse_case(
     p.bump(); // `?`
     let before_colon = p.ctx().map_key(p.nest.len());
     let value = p.with_ctx(before_colon, parse_expr);
-    let value = value.and_then(|value| branch(p, value, is_statement));
+    let value = value.and_then(|value| Part::of(p, value));
     (question, Case { test, value })
-}
-
-/// `value`, straight after it was read as one of what a choice gives. In a statement a `++` that's all of it is
-/// one too.
-fn branch(p: &mut Parser<'_>, value: CompletedMarker, is_statement: bool) -> Option<Part> {
-    if is_statement {
-        as_all_of(p, value.span(p), StepUse::Statement);
-    }
-    Part::of(p, value)
 }
 
 /// What stands after the `?` at the cursor.

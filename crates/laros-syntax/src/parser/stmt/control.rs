@@ -241,7 +241,7 @@ fn read_condition(p: &mut Parser<'_>, keyword: &str) {
     }
     let condition = p.ctx().condition(p.nest.len());
     p.with_ctx(condition, |p| {
-        expr::expect_expr_in(p, keyword, S066 { word: keyword });
+        expr::expect_expr_in(p, S066 { word: keyword });
     });
 }
 

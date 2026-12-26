@@ -7,14 +7,15 @@
 //! The last test is the other way round: the statements that the advice writes, functions of your own
 //! with these names, and page text that starts with one of them have no error.
 
+use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
-    Message, NoteId,
-    messages::{S020, S058, S159, S173},
+    NoteId,
+    messages::{S020, S159, S173},
 };
 
 use super::first_of_each_line;
 use crate::around::{around, assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// A statement of another language: its word, and where it stands (`§`).
 pub(super) struct Statement {
@@ -302,53 +303,31 @@ fn the_advice_has_the_statements_own_condition_with_laros_operators_and_can_be_w
     assert_none(&wrong, all);
 }
 
-/// A mistake in a condition: what its error says, the text before what's marked, and that text.
-type Mistake = (&'static str, fn() -> Message, [&'static str; 2]);
+/// A mistake in a condition: its text, the part of that before what's marked, and the error, where the
+/// mark starts.
+type Mistake = (&'static str, &'static str, fn(usize) -> Diag);
 
 /// A `match` compares a value with its arms, so an assignment there may be meant as one.
-const IN_A_MATCH: Mistake = (
-    "a = b",
-    || {
-        let fix = NoteId::AssignAbove.with(["a", "=", "b"]);
-        S173::InsideAValue { fix }.into()
-    },
-    ["a ", "="],
-);
+const IN_A_MATCH: Mistake = ("a = b", "a ", |at| {
+    let fix = NoteId::AssignAbove.with(["a", "=", "b"]);
+    diag(S173::InsideAValue { fix }, at..at + 1, "=")
+});
 
-const IN_A_TEST: Mistake = (
-    "a = b",
-    || {
-        let fix = NoteId::WriteAComparison.with(["a", "b"]);
-        S173::Test { fix }.into()
-    },
-    ["a ", "="],
-);
+const IN_A_TEST: Mistake = ("a = b", "a ", |at| {
+    let fix = NoteId::WriteAComparison.with(["a", "b"]);
+    diag(S173::Test { fix }, at..at + 1, "=")
+});
 
 const ANYWHERE: [Mistake; 2] = [
-    (
-        "a & 1",
-        || {
-            S058 {
-                sign: "&",
-                what: NoteId::And,
-                fix: NoteId::WriteTheCode.with(["math.bitAnd(a, 1)"]),
-            }
-            .into()
-        },
-        ["a ", "&"],
-    ),
-    (
-        "a, b",
-        || {
-            S020 {
-                expected: NoteId::Quoted.with([")"]),
-                found: NoteId::Quoted.with([","]),
-                fix: NoteId::AddHere.with([NoteId::Quoted.with([")"])]),
-            }
-            .into()
-        },
-        ["a", ""],
-    ),
+    ("a & 1", "a ", |at| of_word("&", Between, at..at + 1)),
+    ("a, b", "a", |at| {
+        let no_comma = S020 {
+            expected: NoteId::Quoted.with([")"]),
+            found: NoteId::Quoted.with([","]),
+            fix: NoteId::AddHere.with([NoteId::Quoted.with([")"])]),
+        };
+        diag(no_comma, at..at, "")
+    }),
 ];
 
 /// On the statement's line the error at its word is the one that's shown, and the mistake is found beside
@@ -367,7 +346,7 @@ fn a_mistake_in_the_condition_is_dots_in_the_advice_and_keeps_its_own_error() {
         }
         let is_match = statement.right.contains("match");
         let assigned = if is_match { IN_A_MATCH } else { IN_A_TEST };
-        for (condition, message, [in_front, sign]) in [assigned].into_iter().chain(ANYWHERE) {
+        for (condition, in_front, no_such) in [assigned].into_iter().chain(ANYWHERE) {
             let (entry, text) = statement.place;
             let condition = format!("{before}{condition}");
             let written = statement.written.replace('§', &condition);
@@ -376,10 +355,7 @@ fn a_mistake_in_the_condition_is_dots_in_the_advice_and_keeps_its_own_error() {
             let own = statement.written.find('§').expect("its condition");
             let own = start + own + before.len() + in_front.len();
             let dots = if statement.opposite { "!(…)" } else { "…" };
-            let mut found = vec![
-                statement.error(start, dots),
-                diag(message(), own..own + sign.len(), sign),
-            ];
+            let mut found = vec![statement.error(start, dots), no_such(own)];
             found.extend(statement.errors_of_arms(start, &condition));
             let shown = first_of_each_line(&input, &found);
             let checked = check(entry, &input);

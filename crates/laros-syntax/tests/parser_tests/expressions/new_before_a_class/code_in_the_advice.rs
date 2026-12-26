@@ -3,14 +3,12 @@
 //! So a string stands in Laros's quotes, a comment stays where it is, and a `!` or a `?.` that Laros
 //! lacks is left out: each of them has its own error, or needs none.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S006, S149},
-};
+use laros_diagnostics::words::Place::Behind;
+use laros_diagnostics::{Arg, NoteId, messages::S006};
 
 use super::{Call, Write, assert_the_first_new_on_one_line, no_new, no_new_at};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// The error of a string in other quotes, whose edit writes `right`.
 fn other_quotes(input: &str, written: &str, right: &str) -> Diag {
@@ -231,7 +229,7 @@ fn a_comment_is_left_out_of_the_advice() {
 }
 
 /// "Laros has no `!` after a value", and no `?.[` or `?.(`: the `new`'s advice has none of them. Each has
-/// its own error, whose advice is a test of the value, and which shows on another line than the `new`.
+/// its own error, which shows on another line than the `new`.
 #[test]
 fn a_bang_and_a_question_dot_are_left_out_of_the_advice() {
     let input = concat!(
@@ -249,27 +247,14 @@ fn a_bang_and_a_question_dot_are_left_out_of_the_advice() {
         "x = new Foo<\n  string>(4).f()!\n",
         "y = 1\n",
     );
-    let no_bang = |line: &str, value: &str, form: &str| {
+    let no_bang = |line: &str| {
         let bang = at(input, line, 0).end;
-        diag(
-            S149 {
-                word: format!("{value}!"),
-                fix: NoteId::NameAndTestOrBug.with([form]),
-            },
-            bang - 1..bang,
-            "!",
-        )
+        of_word("!", Behind, bang - 1..bang)
     };
-    let no_question = |bracket: &str, call: &str| {
-        let sign = at(input, &format!("?.{bracket}"), 1).start;
-        diag(
-            S149 {
-                word: format!("?.{bracket}"),
-                fix: NoteId::NameAndTestAndWrite.with([call]),
-            },
-            sign..sign + 2,
-            "?.",
-        )
+    let no_question = |bracket: &str| {
+        let sign = format!("?.{bracket}");
+        let start = at(input, &sign, 1).start;
+        of_word(&sign, Behind, start..start + "?.".len())
     };
     assert_parse(
         "new_before_what_ends_in_null_signs",
@@ -285,15 +270,15 @@ fn a_bang_and_a_question_dot_are_left_out_of_the_advice() {
             // A `?.` before a name is Laros's own.
             no_new(input, 6, Write("Todo { title: \"g\" }?.x")),
             no_new(input, 7, Write("Todo { … }.g")),
-            no_bang("\"h\" }!", "Todo { title: \"h\" }", "Todo { … }"),
+            no_bang("\"h\" }!"),
             no_new(input, 8, Write("Todo { … }[0]")),
-            no_question("[", "[0]"),
+            no_question("["),
             no_new(input, 9, Write("Todo { … }.f(1)")),
-            no_question("(", "(1)"),
+            no_question("("),
             no_new(input, 10, Call("Foo( 3).f()")),
-            no_bang("3)!", "Foo( 3)", "Foo( … )"),
+            no_bang("3)!"),
             no_new(input, 11, Call("Foo< string>(4).f()")),
-            no_bang("(4).f()!", "Foo< string>(4).f()", "…"),
+            no_bang("(4).f()!"),
         ],
     );
 }
@@ -313,14 +298,7 @@ fn an_index_behind_a_records_value_follows_it_with_no_blank() {
         "y = 1\n",
     );
     let bang = at(input, "a!", 1).end;
-    let no_bang = diag(
-        S149 {
-            word: "a!",
-            fix: NoteId::TestForNullOrBug.with(["a"]),
-        },
-        bang - 1..bang,
-        "!",
-    );
+    let no_bang = of_word("!", Behind, bang - 1..bang);
     assert_eq!(
         check(Entry::Body, input).diags,
         [
@@ -343,14 +321,7 @@ fn a_bang_inside_brackets_leaves_a_gap_there() {
     );
     let no_bang = |value: &str| {
         let bang = at(input, &format!("{value}!"), 0).end;
-        diag(
-            S149 {
-                word: format!("{value}!"),
-                fix: NoteId::TestForNullOrBug.with([value]),
-            },
-            bang - 1..bang,
-            "!",
-        )
+        of_word("!", Behind, bang - 1..bang)
     };
     let advice = [
         Write("Todo { title: \"b\" }.f( … )"),

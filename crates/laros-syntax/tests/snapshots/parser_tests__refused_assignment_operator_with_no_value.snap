@@ -26,6 +26,4 @@ SOURCE_FILE@0..18
       NUMBER@16..17 "2"
   NEWLINE@17..18 "\n"
 === DIAGNOSTICS ===
-S149@2..4 "^="
-    word: ^=
-    fix: WriteTheCode(z = math.bitXor(z, …))
+between: ^=@2..4 "^="

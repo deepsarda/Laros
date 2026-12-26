@@ -1,65 +1,53 @@
-//! JavaScript's operators that "don't exist": "each of them is one compile error, whose fix is the
-//! table's right column, **written with the code's own names and values**, never with stand-ins like `a`
-//! and `x`" (Language specification → Lexical structure → Operators and punctuation). So each is asserted
-//! with names that no message would make up, in every place where a value or a statement stands, and what
-//! its advice writes has no error there.
+//! JavaScript's operators that "don't exist": "each of them is one compile error" (Language specification →
+//! Lexical structure → Operators and punctuation), and what stands around it is read as if Laros's form
+//! stood there. The one of `? :` "shows the `if` with the code's own names and values", so that's asserted
+//! with names that no message would make up. All in every place where a value or a statement stands.
 
-use laros_diagnostics::{
-    Message, NoteId,
-    messages::{S014, S055, S056, S057, S058, S059, S149},
-};
+use laros_diagnostics::messages::S059;
+use laros_diagnostics::words::Place::{self, Before, Behind, Between};
 
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
-/// One operator between or beside the code's own values, and Laros's forms of the whole.
+/// Code with an operator of another language, and Laros's form of the whole.
 pub(super) struct Mistake {
     written: String,
     /// Where the operator starts in `written`.
     at: usize,
-    /// What its advice writes, one or the other.
-    forms: Vec<String>,
+    right: String,
+    /// Its error. What the edit writes over, if that isn't the operator alone, is counted from the start of
+    /// `written`.
     error: Diag,
 }
 
 impl Mistake {
-    /// `op` in `written`, which is `right` in Laros. That's what `says` gets, to put it in the advice.
-    pub(super) fn new(
-        written: String,
-        op: &str,
-        right: String,
-        says: impl FnOnce(&str) -> Message,
-    ) -> Self {
-        let message = says(&right);
-        Self::of_forms(written, op, vec![right], message)
-    }
-
-    pub(super) fn of_forms(
-        written: String,
-        op: &str,
-        forms: Vec<String>,
-        message: impl Into<Message>,
-    ) -> Self {
+    /// `written`, whose `op` has the `error`.
+    fn new(written: String, op: &str, right: String, error: Diag) -> Self {
         Self {
             at: written.find(op).expect("the operator"),
             written,
-            forms,
-            error: diag(message, 0..0, op),
+            right,
+            error,
         }
     }
 
-    /// What's wrong with it in `place`, if anything: it's another error, or one of the forms has one
-    /// there, or changes what stands around it.
+    /// `written` with the sign `op`, whose error is its row for the `place`.
+    pub(super) fn of_sign(written: String, op: &str, place: Place, right: String) -> Self {
+        Self::new(written, op, right, of_word(op, place, 0..0))
+    }
+
+    /// What's wrong with it in `place`, if anything: it's another error, or the tree around it isn't the one
+    /// around Laros's form.
     fn wrong_in(&self, place: (Entry, &str)) -> Option<String> {
-        self.forms.iter().find_map(|form| {
-            differs(place, &self.written, form, |start| {
-                let start = start + self.at;
-                Diag {
-                    at: start..start + self.error.text.len(),
-                    ..self.error.clone()
-                }
-            })
+        differs(place, &self.written, &self.right, |start| {
+            let sign = start + self.at;
+            let over = self.error.over.as_ref();
+            Diag {
+                at: sign..sign + self.error.text.len(),
+                over: over.map(|over| start + over.start..start + over.end),
+                ..self.error.clone()
+            }
         })
     }
 }
@@ -68,102 +56,38 @@ impl Mistake {
 fn between(values: &[(&str, &str)]) -> Vec<Mistake> {
     let mut all = Vec::new();
     for (left, right) in values {
-        for (op, equals) in [("===", "=="), ("!==", "!=")] {
-            let mut mistake = Mistake::new(
-                format!("{left} {op} {right}"),
-                op,
-                format!("{left} {equals} {right}"),
-                |fix| {
-                    S014 {
-                        sign: op,
-                        ours: equals,
-                        fix,
-                    }
-                    .into()
-                },
-            );
-            mistake.error = mistake.error.safe(equals);
-            all.push(mistake);
-        }
-        for (op, what, function) in [
-            ("^", NoteId::BitwiseXor, "bitXor"),
-            ("<<", NoteId::Shift, "shiftLeft"),
-            (">>", NoteId::Shift, "shiftRight"),
-            (">>>", NoteId::Shift, "shiftRightUnsigned"),
+        for (op, meant) in [
+            ("===", format!("{left} == {right}")),
+            ("!==", format!("{left} != {right}")),
+            ("^", format!("math.bitXor({left}, {right})")),
+            ("<<", format!("math.shiftLeft({left}, {right})")),
+            (">>", format!("math.shiftRight({left}, {right})")),
+            (">>>", format!("math.shiftRightUnsigned({left}, {right})")),
+            ("&", format!("{left} && {right}")),
+            ("|", format!("{left} || {right}")),
+            ("**", format!("math.pow({left}, {right})")),
         ] {
-            all.push(Mistake::new(
-                format!("{left} {op} {right}"),
-                op,
-                format!("math.{function}({left}, {right})"),
-                |instead| {
-                    S057 {
-                        sign: op,
-                        what,
-                        instead,
-                    }
-                    .into()
-                },
-            ));
+            let written = format!("{left} {op} {right}");
+            all.push(Mistake::of_sign(written, op, Between, meant));
         }
-        all.extend(["&", "|"].map(|op| either(left, op, right)));
-        all.push(Mistake::new(
-            format!("{left} ** {right}"),
-            "**",
-            format!("math.pow({left}, {right})"),
-            |instead| S056 { instead }.into(),
-        ));
     }
     all
-}
-
-/// What the message calls a `&` or a `|`, and the function in `math` for it.
-pub(super) fn bitwise(op: &str) -> (NoteId, &'static str) {
-    match op {
-        "&" => (NoteId::And, "bitAnd"),
-        _ => (NoteId::Or, "bitOr"),
-    }
-}
-
-/// `&` or `|` between two values that may be whole numbers or booleans.
-fn either(left: &str, op: &str, right: &str) -> Mistake {
-    let (what, function) = bitwise(op);
-    let number = format!("math.{function}({left}, {right})");
-    let boolean = format!("{left} {op}{op} {right}");
-    let fix = NoteId::WriteTheCallOrTheTest.with([&number, &boolean]);
-    let written = format!("{left} {op} {right}");
-    let message = S058 {
-        sign: op,
-        what,
-        fix,
-    };
-    Mistake::of_forms(written, op, vec![number, boolean], message)
 }
 
 /// `~` before each of `values`.
 fn before(values: &[&str]) -> Vec<Mistake> {
     let not = |value: &&str| {
-        Mistake::new(
-            format!("~{value}"),
-            "~",
-            format!("math.bitNot({value})"),
-            |instead| {
-                S057 {
-                    sign: "~",
-                    what: NoteId::BitwiseNot,
-                    instead,
-                }
-                .into()
-            },
-        )
+        let right = format!("math.bitNot({value})");
+        Mistake::of_sign(format!("~{value}"), "~", Before, right)
     };
     values.iter().map(not).collect()
 }
 
 /// A `? :` of a condition and two values, and `right`, Laros's form of it.
 fn ternary(written: &str, right: &str) -> Mistake {
-    Mistake::new(written.to_owned(), "?", right.to_owned(), |instead| {
-        S059 { instead }.into()
-    })
+    let instead = right;
+    let error = diag(S059 { instead }, 0..0, "?");
+    Mistake::new(written.to_owned(), "?", right.to_owned(), error)
 }
 
 /// Asserts that each of `mistakes` is its one error in each of `places`.
@@ -183,65 +107,19 @@ pub(super) fn assert_told<'a>(
 }
 
 #[test]
-fn an_operator_between_two_values_is_told_laros_form_of_them_in_every_place() {
+fn an_operator_between_two_values_is_one_error_in_every_place() {
     let mistakes = between(&[
         ("flags", "mask"),
-        ("todo.flags", "MASK"),
-        ("sizes[0]", "limit()"),
+        ("todo.flags", "4"),
+        ("0xff", "limit()"),
+        ("sizes[0]", "!open"),
+        ("(count > 1)", "true"),
     ]);
     assert_told(&PLACES, &mistakes);
 }
 
-/// "The advice is the function alone … where a side is a number that's written out, the logical operator
-/// alone where a side can only be a `boolean`, like a comparison, a `!a`, a `true` or an `is`."
 #[test]
-fn a_bitwise_operator_beside_a_number_or_a_boolean_is_told_the_one_form_that_fits() {
-    let mut mistakes = Vec::new();
-    for op in ["&", "|"] {
-        let (what, function) = bitwise(op);
-        let says = |right: &str| {
-            let fix = NoteId::WriteTheCode.with([right]);
-            Message::from(S058 {
-                sign: op,
-                what,
-                fix,
-            })
-        };
-        for (left, right) in [
-            ("flags", "4"),
-            ("4", "flags"),
-            ("todo.flags", "0xff"),
-            ("limit()", "1"),
-        ] {
-            mistakes.push(Mistake::new(
-                format!("{left} {op} {right}"),
-                op,
-                format!("math.{function}({left}, {right})"),
-                says,
-            ));
-        }
-        for (left, right) in [
-            ("!open", "ready"),
-            ("ready", "!open"),
-            ("open", "true"),
-            ("false", "open"),
-            ("(count > 1)", "open"),
-            ("open", "(count == 1)"),
-            ("(todo is Done)", "open"),
-        ] {
-            mistakes.push(Mistake::new(
-                format!("{left} {op} {right}"),
-                op,
-                format!("{left} {op}{op} {right}"),
-                says,
-            ));
-        }
-    }
-    assert_told(&PLACES, &mistakes);
-}
-
-#[test]
-fn a_tilde_is_told_the_function_with_the_value_behind_it_in_every_place() {
+fn a_tilde_is_one_error_in_every_place() {
     assert_told(
         &PLACES,
         &before(&["flags", "todo.flags", "sizes[0]", "limit()"]),
@@ -352,30 +230,20 @@ fn a_ternary_of_markup_is_told_the_if_with_its_own_elements_in_braces() {
     assert_told(&places[..places.len() - 1], &beside_null);
 }
 
-/// `++` and `--` alone, "`+= 1`, `-= 1`", and "a lambda's body may be the assignment itself, so for
-/// `() => count++` it's just `count += 1`".
+/// "`laros fix` writes `count += 1` only where `count++` is a whole statement, or all of a lambda's body."
 #[test]
-fn a_count_alone_is_told_the_assignment_to_its_own_variable() {
+fn a_count_alone_is_one_error_whose_edit_writes_the_assignment() {
     let mut mistakes = Vec::new();
     for value in ["count", "todo.count", "sizes[0]", "sizes[todo.at]"] {
-        for (op, what, assign) in [
-            ("++", NoteId::Increment, "+="),
-            ("--", NoteId::Decrement, "-="),
-        ] {
-            for written in [format!("{value}{op}"), format!("{op}{value}")] {
-                mistakes.push(Mistake::new(
-                    written,
-                    op,
-                    format!("{value} {assign} 1"),
-                    |right| {
-                        S055 {
-                            sign: op,
-                            what,
-                            fix: NoteId::WriteTheCode.with([right]),
-                        }
-                        .into()
-                    },
-                ));
+        for (op, assign) in [("++", " += 1"), ("--", " -= 1")] {
+            let right = format!("{value}{assign}");
+            let behind = of_word(op, Behind, 0..0).safe(assign);
+            let before = of_word(op, Behind, 0..0).safe_over(0..value.len() + 2, &right);
+            for (written, error) in [
+                (format!("{value}{op}"), behind),
+                (format!("{op}{value}"), before),
+            ] {
+                mistakes.push(Mistake::new(written, op, right.clone(), error));
             }
         }
     }
@@ -440,88 +308,25 @@ fn the_trees_of_operators_of_javascript_with_the_codes_own_names() {
         "string text = \"@{count !== 1 ? many : one}\"\n",
         "string text = \"@{count == 2 ? many : one}\"\n",
     );
-    let mut second = diag(
-        S059 {
-            instead: "if (count == 2) many else one",
-        },
-        at(input, "?", 0),
-        "?",
-    );
-    second.at = at(input, " ? many", 1).start + 1..at(input, " ? many", 1).start + 2;
+    let sign = |op: &str, place| of_word(op, place, at(input, op, 0));
+    let ternary = |start: usize, instead: &str| diag(S059 { instead }, start..start + 1, "?");
     assert_parse(
         "operators_of_javascript_with_the_codes_own_names",
         Entry::Body,
         input,
         &[
-            diag(
-                S059 {
-                    instead: "if (done) \"yes\" else \"no\"",
-                },
-                at(input, "?", 0),
-                "?",
+            ternary(at(input, "?", 0).start, "if (done) \"yes\" else \"no\""),
+            sign("===", Between),
+            sign("++", Behind).safe(" += 1"),
+            sign("&=", Between),
+            sign("??=", Between),
+            sign("**", Between),
+            sign("~", Before),
+            sign("!==", Between),
+            ternary(
+                at(input, "? many", 1).start,
+                "if (count == 2) many else one",
             ),
-            diag(
-                S014 {
-                    sign: "===",
-                    ours: "==",
-                    fix: "count == 3",
-                },
-                at(input, "===", 0),
-                "===",
-            )
-            .safe("=="),
-            diag(
-                S055 {
-                    sign: "++",
-                    what: NoteId::Increment,
-                    fix: NoteId::WriteTheCode.with(["count += 1"]),
-                },
-                at(input, "++", 0),
-                "++",
-            ),
-            diag(
-                S149 {
-                    word: "&=",
-                    fix: NoteId::WriteTheCode.with(["flags = math.bitAnd(flags, 4)"]),
-                },
-                at(input, "&=", 0),
-                "&=",
-            ),
-            diag(
-                S149 {
-                    word: "??=",
-                    fix: NoteId::WriteTheCode.with(["name = name ?? \"\""]),
-                },
-                at(input, "??=", 0),
-                "??=",
-            ),
-            diag(
-                S056 {
-                    instead: "math.pow(rate, years)",
-                },
-                at(input, "**", 0),
-                "**",
-            ),
-            diag(
-                S057 {
-                    sign: "~",
-                    what: NoteId::BitwiseNot,
-                    instead: "math.bitNot(flags)",
-                },
-                at(input, "~", 0),
-                "~",
-            ),
-            diag(
-                S014 {
-                    sign: "!==",
-                    ours: "!=",
-                    fix: "count != 1",
-                },
-                at(input, "!==", 0),
-                "!==",
-            )
-            .safe("!="),
-            second,
         ],
     );
 }

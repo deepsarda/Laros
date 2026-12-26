@@ -2,13 +2,14 @@
 //! the line above, and a test of its variable" (Language specification → Expressions). It's one
 //! error, from the declaration to the end of its value, and what the condition decides still reads.
 
+use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S056, S156, S176},
+    messages::{S156, S176},
 };
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 /// The error over the declaration `text` of `name`, which starts at `start`.
 pub(crate) fn no_declaration(start: usize, text: &str, name: &str) -> Diag {
@@ -127,13 +128,7 @@ fn a_mistake_in_the_value_of_a_declaration_in_a_condition_is_found_inside_its_er
             "let",
         ),
         no_declaration(at(input, text, 0).start, text, "a"),
-        diag(
-            S056 {
-                instead: "math.pow(b, 2)",
-            },
-            at(input, "**", 0),
-            "**",
-        ),
+        of_word("**", Between, at(input, "**", 0)),
     ];
     let name = "a_mistake_in_a_declaration_in_a_condition";
     let checked = assert_parse(name, Entry::Body, input, &found[1..2]);

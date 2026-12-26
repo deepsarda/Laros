@@ -117,15 +117,7 @@ SOURCE_FILE@0..83
       NUMBER@81..82 "2"
   NEWLINE@82..83 "\n"
 === DIAGNOSTICS ===
-S149@12..15 "??="
-    word: ??=
-    fix: WriteTheCode(t.u = t.u ?? g(1))
-S149@44..46 "^="
-    word: ^=
-    fix: WriteTheCode(b = math.bitXor(b, 2))
-S149@59..62 "<<="
-    word: <<=
-    fix: WriteTheCode(d = math.shiftLeft(d, 1))
-S149@71..74 "&&="
-    word: &&=
-    fix: WriteTheCode(z = z && 2)
+between: ??=@12..15 "??="
+between: ^=@44..46 "^="
+between: <<=@59..62 "<<="
+between: &&=@71..74 "&&="

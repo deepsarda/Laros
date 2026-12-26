@@ -45,7 +45,6 @@ before: not
 before: typeof
 before: |v|
 before: ||
-before: ~
 behind is: "…"
 behind is: None
 behind is: null
@@ -53,40 +52,13 @@ behind type: []
 behind type: |
 behind type: | null
 behind type: | undefined
-behind: !
-behind: !(
-behind: ![
-behind: ++
-behind: --
-behind: ?.(
-behind: ?.[
-behind: vec!
-between: !==
-between: &
-between: &&=
-between: &=
-between: **
-between: **=
-between: ->
 between: ..
 between: ..=
 between: ::
-between: :=
-between: <<
-between: <<=
 between: <>
 between: =!
-between: ===
-between: >>
-between: >>=
-between: >>>
-between: >>>=
 between: ? :
-between: ?->
 between: ?:
-between: ??=
-between: ^
-between: ^=
 between: and
 between: as
 between: in
@@ -95,9 +67,6 @@ between: is not
 between: not in
 between: or
 between: satisfies
-between: |
-between: |=
-between: ||=
 call: ...
 called word: cleanup
 comment: #

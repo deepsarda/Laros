@@ -8,17 +8,12 @@
 //! name alone it [declares that name](parse_declared).
 
 use laros_base::TextRange;
-use laros_diagnostics::{
-    Arg, Message, NoteId,
-    messages::{S149, S173},
-};
+use laros_diagnostics::{Arg, Message, NoteId, messages::S173};
 
 use crate::SyntaxKind;
 use crate::name_case::right_name;
-use crate::parser::expr::assign_ops::{
-    AssignOp, Operation, at_assign_op, take_assign_op, worked_out,
-};
-use crate::parser::expr::code_to_write::{LEFT_OUT, part_in, quote_code};
+use crate::parser::expr::assign_ops::{AssignOp, at_assign_op, bump_assign_op, worked_out};
+use crate::parser::expr::code_to_write::{part_in, quote_code};
 use crate::parser::expr::new_map::IndexedEntry;
 use crate::parser::expr::operators::COMPARISON;
 use crate::parser::expr::pratt::{ReadExpr, binary, parse_expr_bp};
@@ -27,7 +22,7 @@ use crate::parser::expr::{
 };
 use crate::parser::foreign::at_colon_eq;
 use crate::parser::parts::type_to_write_for;
-use crate::parser::{CompletedMarker, Parser, note};
+use crate::parser::{CompletedMarker, Parser};
 
 /// What takes a `:` and a value after its name or its key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,8 +84,8 @@ enum Meant<'a> {
     },
     /// An assignment by this operator, whose value is wanted here.
     Assignment(&'a str),
-    /// What a `+=` or its kin works out, after what can't be given a value.
-    Value(Operation),
+    /// What this operator of a `+=` or its kin works out, after what can't be given a value.
+    Value(SyntaxKind),
     /// The declaration of a name, by `:=`, whose value is wanted here, with the type to write for it.
     Declaration {
         ty: &'a str,
@@ -121,7 +116,7 @@ pub(super) fn refuse_assignments(p: &mut Parser<'_>, value: ReadExpr) -> Complet
         let op = if at_colon_assign(p) {
             take_colon_eq(p)
         } else {
-            take_assign_op(p)
+            bump_assign_op(p)
         };
         let right = expect_after(p, op.text, read_value);
         // In `x = y := 1` the declaration has the error.
@@ -130,17 +125,13 @@ pub(super) fn refuse_assignments(p: &mut Parser<'_>, value: ReadExpr) -> Complet
         let worked_out = op.operation().filter(|_| !assigns);
         meant = match worked_out {
             _ if compares => Meant::Comparison,
-            Some(operation) => Meant::Value(operation),
+            Some(operator) => Meant::Value(operator),
             // A `:=` stands for a `=`.
             None => Meant::Assignment(if op.text == ":=" { "=" } else { op.text }),
         };
-        // Another language's operator, like `??=`, is an error of its own.
-        misplaced = if op.is_refused {
-            refuse_operator(p, op, assigns, left, value);
-            None
-        } else {
-            op.range.zip(left.zip(value))
-        };
+        // Another language's operator, like `??=`, has an error of its own.
+        let sides = left.zip(value).filter(|_| !op.is_refused);
+        misplaced = op.range.zip(sides);
         whole = assignment.complete(p, SyntaxKind::BIN_EXPR);
         target = right.and_then(ReadExpr::before_assignment);
     }
@@ -155,40 +146,6 @@ fn take_colon_eq(p: &mut Parser<'_>) -> AssignOp<'static> {
     let before = p.checkpoint();
     p.bump_joined(SyntaxKind::REFUSED_ASSIGN, 2);
     AssignOp::colon_eq(p.span_since(before))
-}
-
-/// Reports `op`, an operator that Laros has none of, between `left` and `right`. Where `left` can be
-/// given a value, as `assigns` says, the assignment has to stand alone. After anything else the advice
-/// is only what the operator works out.
-fn refuse_operator(
-    p: &mut Parser<'_>,
-    op: AssignOp<'_>,
-    assigns: bool,
-    left: Option<TextRange>,
-    right: Option<CompletedMarker>,
-) {
-    let Some(at) = op.range else {
-        return;
-    };
-    let advice = if let Some(operation) = op.operation() {
-        let left = left.map_or_else(|| LEFT_OUT.to_owned(), |left| part_in(p, left));
-        let value = Arg::Text(worked_out(p, operation, &left, right).code.into());
-        if assigns {
-            let parts = [Arg::Text(left.into()), Arg::Text("=".into()), value];
-            Arg::Note(NoteId::AssignAbove, parts.into())
-        } else {
-            Arg::Note(NoteId::WriteTheCode, [value].into())
-        }
-    } else {
-        note(NoteId::CompareOrAssign)
-    };
-    p.error_at(
-        S149 {
-            word: p.quote(at),
-            fix: advice,
-        },
-        at,
-    );
 }
 
 /// Whether a name with a `:=` after it stands at the cursor, where a value is wanted: in Go and
@@ -322,10 +279,14 @@ pub(super) fn parse_named_value(p: &mut Parser<'_>, name: Option<CompletedMarker
         // The name of an argument or a field may be a variable's too.
         let assigns = named != Named::MapEntry || name.is_some_and(|key| can_be_assigned(p, key));
         let wrong = p.start();
-        let op = take_assign_op(p);
+        let op = bump_assign_op(p);
         wrong.complete(p, SyntaxKind::ERROR);
-        let right = expect_expr_after(p, op.text);
-        report_operator(p, op, assigns, left, right);
+        let sides = left.zip(expect_expr_after(p, op.text));
+        if let Some((at, sides)) = op.range.zip(sides).filter(|_| !op.is_refused) {
+            let worked_out = op.operation().filter(|_| !assigns);
+            let meant = worked_out.map_or(Meant::Assignment(op.text), Meant::Value);
+            report(p, meant, at, sides);
+        }
         return;
     }
     let before = p.checkpoint();
@@ -344,24 +305,6 @@ pub(super) fn parse_named_value(p: &mut Parser<'_>, name: Option<CompletedMarker
     if let Some((op, sides)) = op.zip(sides) {
         let is_sure = name.is_some_and(|name| named.takes_only_a_colon(p, name));
         report(p, Meant::Colon { named, is_sure }, op, sides);
-    }
-}
-
-/// Reports `op`, an operator like `+=`, between `left` and `right`. `assigns` is whether the left one can
-/// be given a value.
-fn report_operator(
-    p: &mut Parser<'_>,
-    op: AssignOp<'_>,
-    assigns: bool,
-    left: Option<TextRange>,
-    right: Option<CompletedMarker>,
-) {
-    if op.is_refused {
-        refuse_operator(p, op, assigns, left, right);
-    } else if let Some((at, sides)) = op.range.zip(left.zip(right)) {
-        let worked_out = op.operation().filter(|_| !assigns);
-        let meant = worked_out.map_or(Meant::Assignment(op.text), Meant::Value);
-        report(p, meant, at, sides);
     }
 }
 
@@ -402,9 +345,9 @@ fn report(
             let fix = NoteId::AssignAbove.with([left, written.into(), right]);
             S173::InsideAValue { fix }.into()
         }
-        Meant::Value(operation) => {
+        Meant::Value(operator) => {
             let left = part_in(p, sides.0);
-            let value = worked_out(p, operation, &left, Some(sides.1)).code;
+            let value = worked_out(p, operator, &left, sides.1);
             let fix = NoteId::WriteTheCode.with([value]);
             S173::InsideAValue { fix }.into()
         }

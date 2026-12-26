@@ -109,27 +109,9 @@ SOURCE_FILE@0..94
       NAME@89..93 "name"
   NEWLINE@93..94 "\n"
 === DIAGNOSTICS ===
-S149@5..7 "->"
-    word: ->
-    fix: WriteInstead(a.b)
-    safe: "."
-S149@14..16 "->"
-    word: ->
-    fix: WriteInstead(c.d)
-    safe: "."
-S149@19..21 "->"
-    word: ->
-    fix: WriteInstead(a.b(c.d, e).f)
-    safe: ".b(c->d, e)." over 19..33
-S149@38..40 "->"
-    word: ->
-    fix: WriteInstead(a.b( … ))
-    safe: ".b(\n  c->d, e)." over 38..55
-S149@46..48 "->"
-    word: ->
-    fix: WriteInstead(c.d)
-    safe: "."
-S149@70..72 "->"
-    word: ->
-    fix: WriteInstead(user.address?.street)
-    safe: ".address?." over 70..82
+between: ->@5..7 "->"
+between: ->@14..16 "->"
+between: ->@19..21 "->"
+between: ->@38..40 "->"
+between: ->@46..48 "->"
+between: ->@70..72 "->"

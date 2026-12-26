@@ -4,12 +4,13 @@
 //! shows, before the word's: "A word that only stands before a value gives way to a name with a row on its
 //! line" (`docs/errors.md` → One error for a line).
 
+use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S104, S149, S150, S156, S174},
+    messages::{S020, S104, S150, S156, S174},
 };
 
-use crate::{Expected, assert_errors, error, not_laros};
+use crate::{Expected, assert_errors, error, not_laros, of_word};
 
 const PATH: &str = "lib/a.lr";
 
@@ -66,7 +67,7 @@ fn a_variable_whose_value_is_undefined_or_nil_is_one_error_that_writes_null() {
 /// message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors).
 #[test]
 fn an_undefined_that_another_errors_advice_writes_as_null_adds_no_error() {
-    let no_colon = |fix: Arg| error(S149 { word: ":=", fix });
+    let no_colon = || of_word(":=", Between);
     let kept = |header: &str| {
         let fix = NoteId::WriteOneLike.with([
             Arg::from(NoteId::AFunction),
@@ -76,16 +77,8 @@ fn an_undefined_that_another_errors_advice_writes_as_null_adds_no_error() {
     };
     for name in ["undefined", "nil"] {
         for (declaration, expected) in [
-            (
-                "c «:=» §",
-                no_colon(
-                    NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("…? c = null")]),
-                ),
-            ),
-            (
-                "string c «:=» §",
-                no_colon(NoteId::WriteType.with(["string? c = null"])),
-            ),
+            ("c «:=» §", no_colon()),
+            ("string c «:=» §", no_colon()),
             (
                 "«string c: string» = §",
                 error(S174 {
@@ -224,14 +217,7 @@ fn an_undefined_that_the_first_errors_advice_leaves_is_a_second_error() {
                     example: "…? c",
                 }),
             ),
-            (
-                "s.x «:=» «§»",
-                error(S149 {
-                    word: ":=",
-                    fix: NoteId::WriteInstead.with(["="]),
-                })
-                .rewritten_as("="),
-            ),
+            ("s.x «:=» «§»", of_word(":=", Between).rewritten_as("=")),
             (
                 "«x: string» = «§»",
                 error(S104 {
@@ -324,9 +310,5 @@ fn a_variable_whose_value_is_the_files_own_undefined_is_one_error_too() {
         assert_errors(&[(PATH, file)], &[has_no("let", "mut …? x = null")]);
     }
     let file = "function void go(number nil) {\n  x «:=» nil\n  log.info(x)\n}\n";
-    let no_colon = error(S149 {
-        word: ":=",
-        fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("…? x = null")]),
-    });
-    assert_errors(&[(PATH, file)], &[no_colon]);
+    assert_errors(&[(PATH, file)], &[of_word(":=", Between)]);
 }

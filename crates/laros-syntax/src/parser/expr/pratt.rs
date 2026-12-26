@@ -21,14 +21,13 @@ use crate::parser::expr::misplaced_assign::{
 };
 use crate::parser::expr::mixed_nullish::{Mixed, refuse_mix};
 use crate::parser::expr::operators::{
-    COMPARISON, bump_infix_op, is_prefix_op, is_refused, op_display, peek_infix_op,
+    COMPARISON, bump_infix_op, is_prefix_op, is_unlike, leave_out_operation, op_display,
+    peek_infix_op,
 };
 use crate::parser::expr::postfix::{parse_postfix, parse_postfix_chain};
 use crate::parser::expr::record_map::parse_record_expr;
-use crate::parser::expr::refused::{Powers, RefusedInfix, RefusedPrefix, Side};
-use crate::parser::expr::steps::{StepSign, Target, put_behind};
+use crate::parser::expr::steps::note_step;
 use crate::parser::expr::ternary::{goes_on_as_ternary, parse_ternary};
-use crate::parser::expr::test_before::TestBefore;
 use crate::parser::expr::{
     directly_in_arms, foreign_arms, missing_value_after, missing_value_at_line_end,
 };
@@ -38,7 +37,7 @@ use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser};
 /// (Language specification → Expressions → Precedence).
 ///
 /// Binding powers (tightest -> loosest, all left-associative). A refused operator binds as it does in
-/// JavaScript, so that its advice has the values that it's between:
+/// JavaScript, so that what stands around it reads as it was meant:
 /// - 16: refused `**`
 /// - 15: `*`, `/`, `%`
 /// - 13: `+`, `-`
@@ -169,13 +168,9 @@ pub(super) fn parse_rest_of_operand(
 fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExpr {
     let mut lhs = first;
     let mut compared = false;
-    let mut powers = Powers::default();
 
     loop {
         p.skip_extra_closes(Parser::continues_value_at);
-        if !p.at(SyntaxKind::REFUSED_STAR_STAR) {
-            powers.write_out(p);
-        }
         if p.statement_ends_at_line_break(false) || p.at_tag_on_line_below() {
             break;
         }
@@ -217,32 +212,15 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
         }
 
         let op_range = p.current_range();
-        let left = if is_refused(op_kind) {
-            Side::of(p, left_operand(p, lhs, op_kind))
-        } else {
-            None
-        };
         let left_of_nullish = if op_kind == SyntaxKind::QUESTION_QUESTION {
             Mixed::of(p, lhs)
         } else {
             None
         };
-        let test = TestBefore::of(p, lhs.whole, op_kind);
         let wrap = lhs.whole.precede(p);
         bump_infix_op(p, op_kind);
-        let refused = left.map(|left| RefusedInfix::read(p, op_kind, op_range, left));
 
         let rhs = parse_right_side(p, op_display(op_kind), bp);
-        if let Some((test, rhs)) = test.zip(rhs) {
-            put_behind(p, test, rhs.whole);
-        }
-        if let Some(refused) = refused {
-            if op_kind == SyntaxKind::REFUSED_STAR_STAR {
-                powers.push(p, refused, rhs);
-            } else {
-                refused.write_out(p, rhs);
-            }
-        }
         if let Some(left) = left_of_nullish {
             refuse_mix(p, left, rhs.and_then(|rhs| Mixed::of(p, rhs)));
         }
@@ -253,20 +231,14 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
             joins_logical: [Some(lhs), rhs]
                 .map(|side| side.and_then(|side| side.op).is_some_and(TopOp::is_logical)),
         };
-        lhs = binary(wrap.complete(p, SyntaxKind::BIN_EXPR), rhs, Some(op));
+        let whole = wrap.complete(p, SyntaxKind::BIN_EXPR);
+        if is_unlike(op_kind) {
+            leave_out_operation(p, whole);
+        }
+        lhs = binary(whole, rhs, Some(op));
     }
-    powers.write_out(p);
 
     lhs
-}
-
-/// What stands on the left of `op`, after `lhs`. In `-a ** 2` that's the `a`: a sign before it is the
-/// whole power's.
-fn left_operand(p: &Parser<'_>, lhs: ReadExpr, op: SyntaxKind) -> ReadExpr {
-    let has_sign = op == SyntaxKind::REFUSED_STAR_STAR
-        && lhs.whole.kind(p) == SyntaxKind::PREFIX_EXPR
-        && lhs.whole.own_token(p) == Some(SyntaxKind::MINUS);
-    lhs.last.filter(|_| has_sign).map_or(lhs, ReadExpr::operand)
 }
 
 /// The right side of the operator `op`, which was just taken and binds as tight as `bp`. One that's
@@ -360,15 +332,14 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
         }
         if is_prefix_op(p.current()) {
             let m = p.start();
-            let (kind, at) = (p.current(), p.current_range());
+            let (kind, sign) = (p.current(), p.current_range());
             last_op = p.current_text();
             p.bump();
             opened.push(match kind {
-                SyntaxKind::REFUSED_BIT_NOT => Opened::Not(m, RefusedPrefix::read(p, at)),
                 SyntaxKind::REFUSED_PLUS_PLUS | SyntaxKind::REFUSED_MINUS_MINUS => {
-                    Opened::Step(m, StepSign::read(p, kind, at))
+                    Opened::Step(m, sign)
                 }
-                _ => Opened::Operator(m),
+                _ => Opened::Operator(m, kind),
             });
         } else if let Some(value) = new_value_at(p) {
             made = Some(value);
@@ -421,16 +392,16 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
 
     for prefix in opened.into_iter().rev() {
         expr = match prefix {
-            Opened::Operator(m) => Some(m.complete(p, SyntaxKind::PREFIX_EXPR)),
-            Opened::Not(m, sign) => {
-                if let Some(value) = expr {
-                    sign.write_out(p, value);
+            Opened::Operator(m, kind) => {
+                let whole = m.complete(p, SyntaxKind::PREFIX_EXPR);
+                if is_unlike(kind) {
+                    leave_out_operation(p, whole);
                 }
-                Some(m.complete(p, SyntaxKind::PREFIX_EXPR))
+                Some(whole)
             }
             Opened::Step(m, sign) => {
-                if let Some(target) = expr.and_then(|value| Target::of(p, value)) {
-                    sign.write_out(p, target);
+                if let Some(target) = expr {
+                    note_step(p, sign, target);
                 }
                 Some(m.complete(p, SyntaxKind::PREFIX_EXPR))
             }
@@ -468,11 +439,9 @@ fn parse_operand(p: &mut Parser<'_>) -> Option<ReadExpr> {
 /// What stands before a value, read and not yet in a node with it.
 enum Opened {
     /// A prefix operator.
-    Operator(Marker),
-    /// `~`.
-    Not(Marker, RefusedPrefix),
-    /// `++` or `--`.
-    Step(Marker, StepSign),
+    Operator(Marker, SyntaxKind),
+    /// The `++` or `--` that stands there.
+    Step(Marker, TextRange),
     /// Another language's word, like `new`.
     Word(OpenPrefix),
 }

@@ -191,31 +191,15 @@ SOURCE_FILE@0..210
 === DIAGNOSTICS ===
 S059@20..21 "?"
     instead: if (done) "yes" else "no"
-S014@45..48 "==="
-    sign: ===
-    ours: ==
-    fix: count == 3
+between: ===@45..48 "==="
     safe: "=="
-S055@61..63 "++"
-    sign: ++
-    what: Increment
-    fix: WriteTheCode(count += 1)
-S149@72..74 "&="
-    word: &=
-    fix: WriteTheCode(flags = math.bitAnd(flags, 4))
-S149@82..85 "??="
-    word: ??=
-    fix: WriteTheCode(name = name ?? "")
-S056@103..105 "**"
-    instead: math.pow(rate, years)
-S057@115..116 "~"
-    sign: ~
-    what: BitwiseNot
-    instead: math.bitNot(flags)
-S014@146..149 "!=="
-    sign: !==
-    ours: !=
-    fix: count != 1
+behind: ++@61..63 "++"
+    safe: " += 1"
+between: &=@72..74 "&="
+between: ??=@82..85 "??="
+between: **@103..105 "**"
+before: ~@115..116 "~"
+between: !==@146..149 "!=="
     safe: "!="
 S059@195..196 "?"
     instead: if (count == 2) many else one

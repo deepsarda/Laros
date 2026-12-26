@@ -88,9 +88,7 @@ SOURCE_FILE@0..64
       GT@62..63 ">"
   MARKUP_TEXT@63..64 "\n"
 === DIAGNOSTICS ===
-S149@7..9 ":="
-    word: :=
-    fix: WriteAboveTheMarkup(number a = 1, a)
+between: :=@7..9 ":="
 S156@22..27 "const"
     word: const
     fix: WriteAboveTheMarkup(number b = 1, b)

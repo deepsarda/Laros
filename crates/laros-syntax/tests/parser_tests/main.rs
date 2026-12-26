@@ -39,7 +39,8 @@ use std::sync::{Mutex, PoisonError};
 
 use laros_base::FilePath;
 use laros_diagnostics::{
-    Arg, Change, Code, Diagnostic, LineMap, Message, MessageLine, NoSource, Place, one_per_line,
+    Anchor, Arg, Change, Code, Diagnostic, LineMap, Message, MessageLine, NoSource, Place,
+    one_per_line, words,
 };
 use laros_syntax::{
     Parse, SyntaxKind, SyntaxNode, parse_body_snippet, parse_config_snippet, parse_content_snippet,
@@ -143,6 +144,29 @@ pub(crate) fn diag_in_full(
         safe: None,
         not_safe: None,
         over: None,
+    }
+}
+
+/// The error about `word`, of another language, at `at`: what its row for the `place` says, with the edit
+/// that puts another word in its place where the row has one. Of a `!(`, the `!` is marked.
+pub(crate) fn of_word(word: &str, place: words::Place, at: Range<usize>) -> Diag {
+    let anchor = Anchor::File(test_file());
+    let error = Diagnostic::of_known_word(word, place, anchor);
+    let edit = error.edit.as_ref().map(|edit| {
+        let [Change::Text { text, .. }] = &edit.changes[..] else {
+            panic!("a swap of {word:?} is one change: {edit:?}")
+        };
+        (text.clone(), edit.safe)
+    });
+    let written = |safe| {
+        edit.clone()
+            .filter(|edit| edit.1 == safe)
+            .map(|edit| edit.0)
+    };
+    Diag {
+        safe: written(true),
+        not_safe: written(false),
+        ..diag(error.message, at, word.trim_end_matches(['(', '[']))
     }
 }
 

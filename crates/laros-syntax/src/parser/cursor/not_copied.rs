@@ -6,10 +6,10 @@
 //! stands, however many there are elsewhere.
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Change, Code, Diagnostic, Place};
+use laros_diagnostics::{Change, Code, Diagnostic, Place, words};
 
-use crate::lexer::refused::LEFT_OUT;
-use crate::parser::{Checkpoint, Parser};
+use crate::parser::words::row_of;
+use crate::parser::{Checkpoint, LEFT_OUT, Parser};
 
 /// A part of the code that advice doesn't copy as it stands.
 #[derive(Debug)]
@@ -29,10 +29,12 @@ impl NotCopied {
     }
 
     /// The token that `error` is about, as Laros writes it, where that's its one mistake: a string in
-    /// other quotes, or a `===`. `None` for any other mistake.
+    /// other quotes, or an operator between two values that Laros spells otherwise, like `===`. `None` for
+    /// any other mistake.
     pub(in crate::parser) fn token(error: &Diagnostic) -> Option<Self> {
-        let is_other_spelling = matches!(error.code(), Code::S006 | Code::S014);
-        let edit = error.edit.as_ref().filter(|_| is_other_spelling)?;
+        let is_operator = row_of(error).is_some_and(|row| row.place == words::Place::Between);
+        let edit = error.edit.as_ref();
+        let edit = edit.filter(|edit| edit.safe && (is_operator || error.code() == Code::S006))?;
         let [
             Change::Text {
                 at,

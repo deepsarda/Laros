@@ -41,7 +41,7 @@ use crate::parser::ahead::NestedStrings;
 use crate::parser::closes::OddCloses;
 use crate::parser::event::Event;
 use crate::parser::expr::{
-    BraceScans, ElementEnds, OwnNames, QuestionScans, ReadOperation, ReadStep, SpareBraces,
+    BraceScans, ElementEnds, OwnNames, QuestionScans, ReadStep, SpareBraces,
 };
 use crate::parser::foreign::RefusedTypes;
 use crate::parser::indent::{IndentRecovery, LinesAhead, SuspectLog, lines_of};
@@ -154,8 +154,6 @@ pub(crate) struct Parser<'a> {
     pub(super) question_scans: QuestionScans,
     /// The `++` or the `--` that was read last, with what it changes.
     pub(super) last_step: Option<ReadStep>,
-    /// The operator between two values that was read last, of those that only JavaScript has.
-    pub(super) last_operation: Option<ReadOperation>,
     /// The `"` found last below a quoted attribute value's line.
     pub(super) quote_below: QuoteBelow,
     /// What was found of the closes that no bracket of their kind waits for.
@@ -232,7 +230,6 @@ impl<'a> Parser<'a> {
             constant_scans: ConstantScans::default(),
             question_scans: QuestionScans::default(),
             last_step: None,
-            last_operation: None,
             quote_below: QuoteBelow::default(),
             odd_closes: OddCloses::default(),
             reads_closes_as_written: false,

@@ -10,9 +10,7 @@ use laros_base::{TextRange, TextSize};
 use laros_diagnostics::enough_to_show;
 
 use crate::SyntaxKind;
-use crate::lexer::refused::LEFT_OUT;
-use crate::parser::expr::code_to_write::part_in;
-use crate::parser::expr::refused::null_for_undefined;
+use crate::parser::expr::code_to_write::{LEFT_OUT, part_in};
 use crate::parser::{Checkpoint, CompletedMarker, Parser};
 
 /// A test or a value of a choice.
@@ -45,7 +43,9 @@ impl Part {
         let code = &p.text()[range];
         let blanks = TextSize::of(code) - TextSize::of(code.trim_start());
         let text = TextRange::at(range.start() + blanks, TextSize::of(code.trim()));
-        null_for_undefined(p, text);
+        if &p.text()[text] == "undefined" {
+            p.write_in_advice(text, "null");
+        }
         Self {
             text,
             in_parens: false,

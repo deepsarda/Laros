@@ -62,9 +62,9 @@ fn a_value_that_its_declarations_error_writes_as_null_is_missing() {
             ("let x =", Code::S156, 0, NO_TYPE),
             ("var x =", Code::S156, 0, NO_TYPE),
             ("let x: string =", Code::S156, 0, STRING),
-            ("x :=", Code::S149, 0, NO_TYPE),
-            ("string x :=", Code::S149, 0, STRING),
-            ("string? x :=", Code::S149, 1, &nullable),
+            ("x :=", Code::S159, 0, NO_TYPE),
+            ("string x :=", Code::S159, 0, STRING),
+            ("string? x :=", Code::S159, 1, &nullable),
             ("string x: string =", Code::S174, 0, STRING),
             ("string? x: string? =", Code::S174, 1, &nullable),
         ] {
@@ -113,8 +113,8 @@ fn the_value_of_a_files_constant_that_its_error_writes_as_null_is_missing() {
         for (declaration, code) in [
             ("const x =", Code::S156),
             ("export let x =", Code::S156),
-            ("x :=", Code::S149),
-            ("string x :=", Code::S149),
+            ("x :=", Code::S159),
+            ("string x :=", Code::S159),
             ("string x: string =", Code::S174),
         ] {
             let src = format!("{declaration} {name}\n");
@@ -215,7 +215,7 @@ fn any_other_undefined_keeps_its_error() {
             ),
             (
                 format!("x := {name}.length"),
-                Some(Code::S149),
+                Some(Code::S159),
                 dump(0, 1, &format!("{path}{member}"), NO_TYPE),
             ),
             (

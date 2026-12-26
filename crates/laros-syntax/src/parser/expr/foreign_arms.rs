@@ -20,7 +20,6 @@ use laros_diagnostics::{
 
 use crate::SyntaxKind;
 use crate::lexer::Mode;
-use crate::lexer::refused::StepUse;
 use crate::parser::ahead::{Ahead, code_at, token_at};
 use crate::parser::expr::arm_condition::{Condition, end_of_condition};
 use crate::parser::expr::arm_patterns::{Labels, at_another_pattern, starts_pattern};
@@ -31,7 +30,6 @@ use crate::parser::expr::code_to_write::{LEFT_OUT, code_of, code_since, is_over_
 use crate::parser::expr::foreign_infix::write_instead;
 use crate::parser::expr::if_expr::parse_arm_if;
 use crate::parser::expr::record_map::parse_value_or_block;
-use crate::parser::expr::steps::as_all_of;
 use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::{self, StmtList};
 use crate::parser::{Checkpoint, CompletedMarker, Marker, Parser, quoted, token};
@@ -282,7 +280,6 @@ impl Body {
         let alone = alone.filter(|_| count == 1);
         if let Some(node) = alone {
             if node.kind(p) == SyntaxKind::EXPR_STMT {
-                as_all_of(p, span, StepUse::Arm);
                 node.dissolve(p);
             }
             block.abandon(p);

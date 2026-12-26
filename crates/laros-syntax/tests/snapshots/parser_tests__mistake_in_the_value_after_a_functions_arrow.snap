@@ -58,5 +58,4 @@ S020@28..30 "=>"
     expected: Quoted({)
     found: Quoted(=>)
     fix: WriteType({ return … })
-S056@35..37 "**"
-    instead: math.pow(a, 2)
+between: **@35..37 "**"

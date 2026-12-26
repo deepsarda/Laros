@@ -6,15 +6,14 @@
 //! the end of a statement and the start of one all ask it, so each is the same one error wherever a
 //! value can go on. The tokens that only JavaScript has, like `===` and `&`, are the lexer's to tell.
 
-use laros_diagnostics::{Arg, NoteId, messages::S149};
+use laros_diagnostics::{Arg, NoteId, messages::S149, words::Place};
 
 use crate::SyntaxKind;
-use crate::lexer::refused::{Operand, code_of, operator_message};
 use crate::parser::expr::code_to_write::{
     LEFT_OUT, code_in, operand_in, quote_code, quote_operand_at, write_form_in_advice,
 };
+use crate::parser::expr::operators::leave_out_operation;
 use crate::parser::expr::pratt::{ReadExpr, binary, parse_right_side};
-use crate::parser::expr::refused::{RefusedInfix, Side};
 use crate::parser::expr::{at_line_without_type, atoms, operators};
 use crate::parser::foreign::laros_name_of;
 use crate::parser::{Parser, decls};
@@ -359,28 +358,20 @@ const fn method_of_literal(kind: SyntaxKind) -> Option<&'static str> {
 /// `a << b` or `a | b`, a function of `math` in Laros. Its own tokens aren't the lexer's to tell, so it's
 /// reported here.
 fn parse_bitwise(p: &mut Parser<'_>, left: ReadExpr, infix: ForeignInfix) -> ReadExpr {
-    let op = match infix {
-        ForeignInfix::Bitwise(1) => SyntaxKind::PIPE,
-        ForeignInfix::Bitwise(3) => SyntaxKind::REFUSED_USHR,
-        _ if p.at(SyntaxKind::LT) => SyntaxKind::REFUSED_SHL,
-        _ => SyntaxKind::REFUSED_SHR,
+    let (op, word) = match infix {
+        ForeignInfix::Bitwise(1) => (SyntaxKind::PIPE, "|"),
+        ForeignInfix::Bitwise(3) => (SyntaxKind::REFUSED_USHR, ">>>"),
+        _ if p.at(SyntaxKind::LT) => (SyntaxKind::REFUSED_SHL, "<<"),
+        _ => (SyntaxKind::REFUSED_SHR, ">>"),
     };
-    let side = Side::of(p, left);
     let whole = left.whole.precede(p);
     let before = p.checkpoint();
-    match infix {
-        ForeignInfix::Bitwise(tokens) if tokens > 1 => p.bump_joined(op, tokens),
-        _ => p.bump(),
+    p.bump_joined(op, word.len());
+    if let Some(at) = p.span_since(before) {
+        p.error_of_word(word, Place::Between, at);
     }
-    let refused = p.span_since(before).zip(side).map(|(at, side)| {
-        if code_of(op).is_some() {
-            p.error_at(operator_message(op, p.quote(at), &Operand::default()), at);
-        }
-        RefusedInfix::read(p, op, at, side)
-    });
     let right = parse_right_side(p, "operator", infix.binding_power());
-    if let Some(refused) = refused {
-        refused.write_out(p, right);
-    }
-    binary(whole.complete(p, SyntaxKind::BIN_EXPR), right, None)
+    let whole = whole.complete(p, SyntaxKind::BIN_EXPR);
+    leave_out_operation(p, whole);
+    binary(whole, right, None)
 }

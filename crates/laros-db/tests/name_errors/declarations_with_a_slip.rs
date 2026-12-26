@@ -3,12 +3,13 @@
 //! → What stops a flood of follow-on errors), so its uses add no errors (Language specification →
 //! Declarations → Scope, the table of types and names written as in another language).
 
+use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S149, S174, S175, S178},
+    messages::{S020, S174, S175, S178},
 };
 
-use crate::{Expected, assert_errors, assert_undeclared, error, unknown};
+use crate::{Expected, assert_errors, assert_undeclared, error, of_word, unknown};
 
 /// The name a mistake's declaration has, the declaration with its marks, and its one error.
 struct Slip {
@@ -29,12 +30,7 @@ fn slips() -> [Slip; 6] {
             fix: NoteId::WriteType.with(["newtype Email(string)"]),
         })
     };
-    let no_walrus = || {
-        error(S149 {
-            word: ":=",
-            fix: NoteId::WriteType.with(["number limit = 3"]),
-        })
-    };
+    let no_walrus = || of_word(":=", Between);
     [
         slip(
             "Email",

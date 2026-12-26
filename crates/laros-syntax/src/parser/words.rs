@@ -1,0 +1,43 @@
+//! The parser's one way to ask the table of words (Compiler → 12. Diagnostics; `docs/errors.md`, "One
+//! lookup"). It asks where Laros's own grammar has just failed, and the row it gets has all that the error
+//! says.
+
+use laros_base::TextRange;
+use laros_diagnostics::Diagnostic;
+use laros_diagnostics::words::{Place, RowId, WordRow};
+
+use crate::parser::Parser;
+
+impl Parser<'_> {
+    /// Reports `word`, another language's, which stands at `at`, as its row for `place` says.
+    pub(in crate::parser) fn error_of_word(&mut self, word: &str, place: Place, at: TextRange) {
+        let error = Diagnostic::of_known_word(word, place, self.anchor(at));
+        self.record(error, at);
+    }
+
+    /// [`Self::error_of_word`] where what stands around the word tells what to write: the quick fix writes
+    /// each of the `changes`, in text order, in place of its range.
+    pub(in crate::parser) fn error_of_word_with_changes(
+        &mut self,
+        word: &str,
+        place: Place,
+        at: TextRange,
+        changes: impl IntoIterator<Item = (TextRange, String)>,
+    ) {
+        let error = Diagnostic::of_known_word(word, place, self.anchor(at));
+        let error = error.with_edit(self.edit_of(changes));
+        self.record(error, at);
+    }
+}
+
+/// The row that `error` prints. `None` for one that's about no word of another language.
+pub(in crate::parser) fn row_of(error: &Diagnostic) -> Option<&'static WordRow> {
+    error.message.row().map(RowId::row)
+}
+
+/// Whether `error` is about a `++` or a `--`.
+pub(in crate::parser) fn is_of_step(error: &Diagnostic) -> bool {
+    row_of(error).is_some_and(|row| {
+        row.place == Place::Behind && (row.words.contains(&"++") || row.words.contains(&"--"))
+    })
+}

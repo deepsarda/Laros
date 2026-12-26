@@ -1,29 +1,22 @@
 //! JavaScript's `u?.[0]` and `onDone?.()`. In Laros a name stands behind `?.`: "`a?.b` reads `b` only
 //! when `a` isn't `null`" (Language specification → Expressions → Member access and indexing). So before
-//! a `[` or a `(` it's one error, which says to test the value, and to index or call it as it is.
+//! a `[` or a `(` it's one error, and what stands around it is read as if the `?.` weren't there.
 
-use laros_diagnostics::{Arg, NoteId, messages::S149};
+use laros_diagnostics::words::Place::Behind;
 
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, of_word};
 
-/// The error at the `?.` between `value`, which starts at `start`, and the index or the arguments
-/// `behind` it, with their brackets.
+/// The error at the `?.` between `value`, which starts at `start`, and the index or the call `behind` it.
 fn no_optional(start: usize, value: &str, behind: &str) -> Diag {
-    let fix = NoteId::TestForNullAndWrite.with([value, &format!("{value}{behind}")]);
-    told(start, value, behind, fix)
-}
-
-/// The same with the advice `fix`.
-fn told(start: usize, value: &str, behind: &str, fix: Arg) -> Diag {
     let at = start + value.len();
     let word = format!("?.{}", &behind[..1]);
-    diag(S149 { word, fix }, at..at + "?.".len(), "?.")
+    of_word(&word, Behind, at..at + "?.".len())
 }
 
 /// What's indexed, the index, and what's written after it.
-const INDEXES: [(&str, &str, &str); 7] = [
+const INDEXES: [(&str, &str, &str); 11] = [
     ("u", "[0]", ""),
     ("u.v", "[0]", ""),
     ("u", "[i + 1]", ""),
@@ -31,10 +24,14 @@ const INDEXES: [(&str, &str, &str); 7] = [
     ("u", "[0]", ".name"),
     ("u", "[0]", "?.name"),
     ("u", "[0]", " ?? b"),
+    ("u?.v", "[0]", ""),
+    ("f(a)", "[0]", ""),
+    ("u[1]", "[0]", ""),
+    ("u.f().v", "[0]", ""),
 ];
 
 /// What's called, its arguments, and what's written after them.
-const CALLS: [(&str, &str, &str); 8] = [
+const CALLS: [(&str, &str, &str); 12] = [
     ("onDone", "()", ""),
     ("onDone", "(a)", ""),
     ("onDone", "(a, b: 1)", ""),
@@ -43,6 +40,10 @@ const CALLS: [(&str, &str, &str); 8] = [
     ("u.onDone", "()", ""),
     ("onDone", "(a)", ".b"),
     ("onDone", "()", " ?? b"),
+    ("u?.v", "(a)", ""),
+    ("f(a)", "(a)", ""),
+    ("u[1]", "(a)", ""),
+    ("u.f().v", "(a)", ""),
 ];
 
 /// Asserts that each of `forms` is its one error in each of `places`, and that what stands around it
@@ -147,30 +148,8 @@ fn the_tree_of_optional_indexes_and_calls_in_markups_code() {
     );
 }
 
-/// "Only a name or a field path narrows. A call or an index, like `list[0]`, never does: bind the
-/// result to a name first" (Expressions → is, rule 5). So a test of one of these is no advice, since
-/// what's behind it would still be an error.
-#[test]
-fn an_optional_index_or_call_of_what_no_test_narrows_is_told_to_name_it_first() {
-    let mut wrong = Vec::new();
-    let values = ["u?.v", "f(a)", "u[1]", "u.f().v"];
-    for place in PLACES {
-        for value in values {
-            for behind in ["[0]", "(a)"] {
-                let written = format!("{value}?.{behind}");
-                let right = format!("value{behind}");
-                wrong.extend(differs(place, &written, &right, |start| {
-                    let fix = NoteId::NameAndTestAndWrite.with([behind]);
-                    told(start, value, behind, fix)
-                }));
-            }
-        }
-    }
-    assert_none(&wrong, 2 * PLACES.len() * values.len());
-}
-
 /// "A target can't step through a nullable, so it has no `?.`: test the value first" (Statements →
-/// Assignment, rule 6). That's the one error, and what it says to write is the index.
+/// Assignment, rule 6). That's the one error.
 #[test]
 fn an_optional_index_that_is_assigned_to_is_one_error() {
     assert_one_error_each(

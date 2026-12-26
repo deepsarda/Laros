@@ -1,44 +1,37 @@
 //! `user->name`, as C++ and PHP read a member. Laros reads it with a `.`, and a member of a value that may
-//! be missing with a `?.` (Language specification → Expressions → Member access and indexing). The arrow is
+//! be missing with a `?.` (Language specification → Expressions → Member access and indexing). Each arrow is
 //! one error where it stands, as "some languages write an operator as a word, or with other characters"
-//! (Lexical structure → Operators and punctuation), and `laros fix` writes the `.`. Java's and Kotlin's
-//! lambda has the same arrow, so what stands behind it tells one from the other.
+//! (Lexical structure → Operators and punctuation). Java's and Kotlin's lambda has the same arrow, so what
+//! stands behind it tells one from the other.
 
+use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     NoteId,
-    messages::{S103, S107, S149},
+    messages::{S103, S107},
 };
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
-/// The error at the first arrow of `written`, which starts at `start`: `laros` is what to write. The edit
-/// writes every arrow of one chain.
-fn no_arrow(start: usize, written: &str, laros: &str) -> Diag {
-    let first = written.find("->").expect("an arrow");
-    let (first, arrow) = match written[..first].strip_suffix('?') {
-        Some(before) => (before.len(), "?->"),
-        None => (first, "->"),
+/// The errors at the arrows of `written`, which starts at `start`: one for each.
+fn no_arrows(start: usize, written: &str) -> Vec<Diag> {
+    let error = |(arrow, _): (usize, &str)| {
+        let (word, at) = match written[..arrow].strip_suffix('?') {
+            Some(before) => ("?->", before.len()),
+            None => ("->", arrow),
+        };
+        of_word(word, Between, start + at..start + at + word.len())
     };
-    let last = written.rfind("->").expect("an arrow") + "->".len();
-    let error = diag(
-        S149 {
-            word: arrow,
-            fix: NoteId::WriteInstead.with([laros]),
-        },
-        start + first..start + first + arrow.len(),
-        arrow,
-    );
-    let replaced = written[first..last].replace("->", ".");
-    if first + arrow.len() == last {
-        error.safe(&replaced)
-    } else {
-        error.safe_over(start + first..start + last, &replaced)
-    }
+    written.match_indices("->").map(error).collect()
 }
 
-/// A member behind an arrow. The advice shows it with all that it's read from.
+/// The one of them that a line shows.
+fn no_arrow(start: usize, written: &str) -> Diag {
+    no_arrows(start, written).swap_remove(0)
+}
+
+/// A member behind an arrow, and all that it's read from.
 const MEMBERS: [&str; 17] = [
     "user->name",
     "self->name",
@@ -87,7 +80,7 @@ const PLACES: [(Entry, &str); 23] = [
 ];
 
 #[test]
-fn an_arrow_before_a_members_name_is_one_error_whose_edit_is_a_dot() {
+fn an_arrow_before_a_members_name_is_one_error_in_every_place() {
     let mut wrong = Vec::new();
     for (entry, text) in PLACES {
         // One mistake at a time.
@@ -95,7 +88,7 @@ fn an_arrow_before_a_members_name_is_one_error_whose_edit_is_a_dot() {
         for written in MEMBERS {
             let laros = written.replace("->", ".");
             wrong.extend(differs((entry, &text), written, &laros, |start| {
-                no_arrow(start, written, &laros)
+                no_arrow(start, written)
             }));
         }
     }
@@ -111,14 +104,14 @@ fn a_member_behind_an_arrow_can_be_assigned_to() {
         for written in ["user->name", "a.b->c", "a[0]->c", "a->b->c"] {
             let laros = written.replace("->", ".");
             wrong.extend(differs((Entry::Body, text), written, &laros, |start| {
-                no_arrow(start, written, &laros)
+                no_arrow(start, written)
             }));
         }
     }
     assert_none(&wrong, 4 * texts.len());
 }
 
-/// Each chain is one error, those in each other's brackets too, which show on a line of their own.
+/// A line shows its first one.
 #[test]
 fn the_trees_of_members_behind_arrows() {
     let input = concat!(
@@ -129,53 +122,16 @@ fn the_trees_of_members_behind_arrows() {
         "  c->d, e)->f()\n",
         "return user->address?->street.name\n",
     );
-    let error = |written: &str, laros: &str| no_arrow(at(input, written, 0).start, written, laros);
-    let around = {
-        let whole = "a->b(c->d, e)->f";
-        let start = at(input, whole, 0).start;
-        diag(
-            S149 {
-                word: "->",
-                fix: NoteId::WriteInstead.with(["a.b(c.d, e).f"]),
-            },
-            start + 1..start + 3,
-            "->",
-        )
-        .safe_over(start + 1..start + whole.len() - 1, ".b(c->d, e).")
-    };
-    let around_over_lines = {
-        let whole = "a->b(\n  c->d, e)->f";
-        let start = at(input, whole, 0).start;
-        Diag {
-            safe: Some(".b(\n  c->d, e).".to_owned()),
-            over: Some(start + 1..start + whole.len() - 1),
-            ..no_arrow(start, "a->b", "a.b( … )")
-        }
-    };
-    let inner = {
-        let start = at(input, "  c->d, e", 0).start + 2;
-        no_arrow(start, "c->d", "c.d")
-    };
-    assert_parse(
-        "members_behind_arrows",
-        Entry::Body,
-        input,
-        &[
-            error("a->b", "a.b"),
-            error("c->d", "c.d"),
-            around,
-            around_over_lines,
-            inner,
-            error("user->address?->street", "user.address?.street"),
-        ],
-    );
+    let all = no_arrows(0, input);
+    let shown = [0, 1, 2, 5, 6, 8].map(|nth| all[nth].clone());
+    let checked = assert_parse("members_behind_arrows", Entry::Body, input, &shown);
+    assert_eq!(checked.found, all);
 }
 
-/// PHP and C++ call the object of a method `this`, and what it is in Laros is told by an error of its own,
-/// since that depends on where it stands (API reference → 3.10 JavaScript globals and what replaces them).
-/// So the one here shows no `this.name`, which would be an error again.
+/// PHP and C++ call the object of a method `this`. What it is in Laros is told by an error of its own, since
+/// that depends on where it stands (API reference → 3.10 JavaScript globals and what replaces them).
 #[test]
-fn an_arrow_behind_this_is_told_by_itself() {
+fn an_arrow_behind_this_is_one_error() {
     let places = [
         (Entry::Body, "x = §\ny = 1\n"),
         (
@@ -195,7 +151,7 @@ fn an_arrow_behind_this_is_told_by_itself() {
         ] {
             let laros = written.replace("->", ".");
             wrong.extend(differs(place, written, &laros, |start| {
-                no_arrow(start, written, ".")
+                no_arrow(start, written)
             }));
         }
     }
@@ -208,19 +164,19 @@ fn an_arrow_behind_this_is_told_by_itself() {
 fn an_arrow_before_a_call_that_uses_another_value_reads_a_member() {
     let mut wrong = Vec::new();
     let calls = [
-        ("t->save()", "t.save"),
-        ("t->save(u)", "t.save"),
-        ("t->save(c.t)", "t.save"),
-        ("t->save(c?.t, 1)", "t.save"),
-        ("t->save(tt)", "t.save"),
-        ("t->list.add(u)", "t.list"),
+        "t->save()",
+        "t->save(u)",
+        "t->save(c.t)",
+        "t->save(c?.t, 1)",
+        "t->save(tt)",
+        "t->list.add(u)",
     ];
     let places = ["l.map(§)\ny = 1\n", "f(1, §)\ny = 1\n", "x = [§]\ny = 1\n"];
     for place in places {
-        for (written, member) in calls {
+        for written in calls {
             let laros = written.replace("->", ".");
             wrong.extend(differs((Entry::Body, place), written, &laros, |start| {
-                no_arrow(start, written, member)
+                no_arrow(start, written)
             }));
         }
     }

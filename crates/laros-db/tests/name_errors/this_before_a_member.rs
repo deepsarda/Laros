@@ -3,21 +3,11 @@
 //! them). An arrow behind it is a mistake of its own, which shows once `this` is mended, since a line shows
 //! one error. Each says what stands in its place, so both followed leave a program with no error.
 
-use laros_diagnostics::{NoteId, messages::S149};
+use laros_diagnostics::words::Place::Between;
 
-use crate::{Expected, assert_errors, assert_no_errors, error, not_laros};
+use crate::{Expected, assert_errors, assert_no_errors, not_laros, of_word};
 
 const COMPONENT: &str = "components/a.component.lr";
-
-/// The error for the arrow, whose advice is the member with a `.`.
-fn no_arrow(whole: &str) -> Expected {
-    let advice = NoteId::WriteInstead.with([whole]);
-    error(S149 {
-        word: "->",
-        fix: advice,
-    })
-    .rewritten_as(".")
-}
 
 /// Asserts that `«this»` in the `§` of `file` has the error `this`, the one for it with that sign behind it,
 /// before a `.` and before an arrow, and that the member written as `laros` there has none.
@@ -40,17 +30,13 @@ fn this_in_an_impl_is_self() {
         "  function void f() { log.info(§) }\n",
         "}\n",
     );
-    for (member, whole) in [
-        ("name", "self.name"),
-        ("tags.length", "self.tags"),
-        ("named()", "self.named"),
-    ] {
+    for member in ["name", "tags.length", "named()"] {
         let this = |_: &str| not_laros("this").rewritten_as("self");
         assert_told(file, member, this, &format!("self.{member}"));
         let mended = format!("self«->»{member}");
         assert_errors(
             &[(COMPONENT, &file.replace('§', &mended))],
-            &[no_arrow(whole)],
+            &[of_word("->", Between)],
         );
     }
 }

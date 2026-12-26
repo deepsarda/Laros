@@ -11,12 +11,13 @@ use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Arg, Diagnostic, NoteId, enough_to_show};
 
 use crate::SyntaxKind;
-pub(super) use crate::lexer::refused::LEFT_OUT;
 use crate::lexer::{Mode, starts_tag_in_code};
 use crate::parser::cursor::NotCopied;
-use crate::parser::expr::null_signs::is_path;
 use crate::parser::parts::on_one_line;
 use crate::parser::{Checkpoint, CompletedMarker, Parser};
+
+/// Stands for a part that no advice can show, or that nothing is known of.
+pub(crate) const LEFT_OUT: &str = "…";
 
 /// The most characters of one part that advice puts together with others, as both sides of `a == b`.
 pub(super) const LONGEST_PART: usize = 60;
@@ -39,6 +40,14 @@ pub(super) fn whole_in(p: &Parser<'_>, span: TextRange) -> Option<String> {
     let is_right =
         is_path(&p.text()[span]) || !(p.has_mistake_in_advice(span) || p.breaks_off_at(span.end()));
     is_right.then(|| on_its_line(p, span)).flatten()
+}
+
+/// Whether `code` is a name, or a path of fields.
+pub(super) fn is_path(code: &str) -> bool {
+    code.starts_with(|c: char| c.is_alphabetic() || c == '_')
+        && code
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '_' | '.'))
 }
 
 /// The code between byte `start` and byte `end` as [`part_in`] shows it, without the blanks around it.

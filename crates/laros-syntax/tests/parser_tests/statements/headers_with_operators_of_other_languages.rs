@@ -5,14 +5,15 @@
 //! none that stands in the same place, the advice shows the form alone, and the operator has its own
 //! error, which shows once the parentheses are there.
 
+use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
-    Message, NoteId,
-    messages::{S020, S025, S056, S057, S058, S065, S149},
+    NoteId,
+    messages::{S020, S025, S065, S149},
 };
 
 use crate::around::{around, assert_none, differs};
 use crate::table_rows::strings_in;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// The word whose header lacks its parentheses, and texts with `§` for that header.
 const HEADERS: [(&str, Entry, &str); 6] = [
@@ -266,19 +267,7 @@ fn a_header_with_is_not_is_one_error_that_writes_the_test_of_laros() {
 /// parentheses are there.
 #[test]
 fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
-    let math = |sign: &str, says: Message| vec![diag(says, 2..2 + sign.len(), sign)];
-    let bits = |sign: &str, what: NoteId, call: &str| {
-        let fix = NoteId::WriteTheCode.with([call]);
-        math(sign, S058 { sign, what, fix }.into())
-    };
-    let instead_of = |sign: &str, what: NoteId, instead: &str| {
-        let says = S057 {
-            sign,
-            what,
-            instead,
-        };
-        math(sign, says.into())
-    };
+    let sign = |op: &str| vec![of_word(op, Between, 2..2 + op.len())];
     let cast = || {
         diag(
             S149 {
@@ -316,26 +305,11 @@ fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
     };
     // Each condition with what's found in it, counted from where it starts.
     let rows = [
-        ("a & 4", bits("&", NoteId::And, "math.bitAnd(a, 4)")),
-        ("a | 4", bits("|", NoteId::Or, "math.bitOr(a, 4)")),
-        (
-            "a ^ 4",
-            instead_of("^", NoteId::BitwiseXor, "math.bitXor(a, 4)"),
-        ),
-        (
-            "a << 2",
-            instead_of("<<", NoteId::Shift, "math.shiftLeft(a, 2)"),
-        ),
-        (
-            "a ** 2",
-            math(
-                "**",
-                S056 {
-                    instead: "math.pow(a, 2)",
-                }
-                .into(),
-            ),
-        ),
+        ("a & 4", sign("&")),
+        ("a | 4", sign("|")),
+        ("a ^ 4", sign("^")),
+        ("a << 2", sign("<<")),
+        ("a ** 2", sign("**")),
         ("a as Todo", vec![cast()]),
         ("a as Todo == b", vec![cast()]),
         ("a and", borrowed("and", "&&")),

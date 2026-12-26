@@ -244,21 +244,6 @@ AnOctalNumber: An octal
 HexDigits: 0 to 9, a to f and A to F
 BinaryDigits: only 0 and 1
 OctalDigits: only 0 to 7
-Increment: increment
-Decrement: decrement
-AssignBelow: Write «0» on a line of its own, below this one, and use `«1»` here.
-AssignOnTheLineAbove: Write «0» on a line of its own, above this one, and use `«1»` here.
-AssignFirstInTheLoop: Write «0» as the first line of the loop's block, and use `«1»` here.
-WriteTheLoop: Write while («0») { … }, with `«1»` as the first line of the loop's block.
-AssignWhereItChanges: Use `«0»` here, and write «1» where it changes, like in an `on:` handler.
-AssignInTheLambda: Give the lambda a body in braces, and write «0» on a line of its own in it.
-AssignOnItsOwn: Write «0» as a statement of its own: an assignment has no value.
-BitwiseXor: bitwise XOR
-BitwiseNot: bitwise NOT
-Shift: shift
-And: AND
-Or: OR
-WriteTheCallOrTheTest: Write «0» for whole numbers, or «1» for booleans.
 ASpace: a space
 ADoubleQuote: a `"`
 ASingleQuote: a `'`
@@ -318,12 +303,6 @@ TestTheTypeWithIs: To test the type of a value, use `is`, like: «0» is string
 NoCast: Remove `«0»` where the value has that type. To test whether it does, use `is` or `match`.
 WriteInstead: Write `«0»` instead.
 WriteItWithTheFieldsFor: Write `«0»` instead, with the fields for `«1»` in it too, by their names.
-TestForNullOrBug: Test it first, like `if («0» != null)`, or write `«0».orBug("…")`.
-TestForNull: Test it first, like `if («0» != null)`.
-NameAndTestOrBug: Give it a name and test that, or write `«0».orBug("…")`.
-NameAndTest: Give it a name and test that.
-TestForNullAndWrite: Test it first, like `if («0» != null)`, and write `«1»`.
-NameAndTestAndWrite: Give it a name first, like `value`, test that, and write `value«0»`.
 NameAndWrite: Give it a name first, like `value`, and write `«0»`.
 WriteTheIfAfterTheArrow: Write the `if` after the `=>`, like `«0»`.
 RemoveItOrPutAllInBraces: Remove it, or put all the arm holds in braces, each statement on a line of its own.
@@ -381,7 +360,6 @@ TestWhatHasIt: Write «0».has(«1»). In a text, write «0».includes(«1»).
 TestThatNoneHas: Write !«0».has(«1»). In a text, write !«0».includes(«1»).
 InParentheses: («0»)
 LambdaWithoutAsync: Write the lambda without it: one that waits needs no word for it.
-CompareOrAssign: To compare, write `!=`. To change a value, write `=`.
 SettingsInConfig: settings in `app.config.lr`
 TokensInTokens: design tokens in `tokens.lr`
 WriteSettingsLike: Write them like `config { target: Node() }`.

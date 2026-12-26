@@ -164,9 +164,9 @@ fn each_prefix_operator_is_its_token() {
 #[test]
 fn a_refused_prefix_operator_is_one_token_and_one_error() {
     for (op, kind, code) in [
-        ("~", SyntaxKind::REFUSED_BIT_NOT, Code::S057),
-        ("++", SyntaxKind::REFUSED_PLUS_PLUS, Code::S055),
-        ("--", SyntaxKind::REFUSED_MINUS_MINUS, Code::S055),
+        ("~", SyntaxKind::REFUSED_BIT_NOT, Code::S159),
+        ("++", SyntaxKind::REFUSED_PLUS_PLUS, Code::S159),
+        ("--", SyntaxKind::REFUSED_MINUS_MINUS, Code::S159),
     ] {
         let src = format!("x = {op}a\n");
         let parse = parse_body_snippet(&src);
@@ -189,17 +189,17 @@ fn a_refused_binary_operator_is_one_token_and_one_error() {
             "**",
             BinOp::Refused,
             SyntaxKind::REFUSED_STAR_STAR,
-            Code::S056,
+            Code::S159,
         ),
-        ("<<", BinOp::Refused, SyntaxKind::REFUSED_SHL, Code::S057),
-        (">>", BinOp::Refused, SyntaxKind::REFUSED_SHR, Code::S057),
-        (">>>", BinOp::Refused, SyntaxKind::REFUSED_USHR, Code::S057),
-        ("&", BinOp::Refused, SyntaxKind::REFUSED_BIT_AND, Code::S058),
-        ("|", BinOp::Refused, SyntaxKind::PIPE, Code::S058),
-        ("^", BinOp::Refused, SyntaxKind::REFUSED_BIT_XOR, Code::S057),
+        ("<<", BinOp::Refused, SyntaxKind::REFUSED_SHL, Code::S159),
+        (">>", BinOp::Refused, SyntaxKind::REFUSED_SHR, Code::S159),
+        (">>>", BinOp::Refused, SyntaxKind::REFUSED_USHR, Code::S159),
+        ("&", BinOp::Refused, SyntaxKind::REFUSED_BIT_AND, Code::S159),
+        ("|", BinOp::Refused, SyntaxKind::PIPE, Code::S159),
+        ("^", BinOp::Refused, SyntaxKind::REFUSED_BIT_XOR, Code::S159),
         // `===` and `!==` read as the Laros operator their fix names.
-        ("===", BinOp::Eq, SyntaxKind::EQ_EQ, Code::S014),
-        ("!==", BinOp::Ne, SyntaxKind::BANG_EQ, Code::S014),
+        ("===", BinOp::Eq, SyntaxKind::EQ_EQ, Code::S159),
+        ("!==", BinOp::Ne, SyntaxKind::BANG_EQ, Code::S159),
     ];
     for (op, expected, kind, code) in cases {
         let src = format!("x = a {op} b\n");
@@ -233,7 +233,7 @@ fn a_refused_binary_operator_is_one_token_and_one_error() {
 fn a_postfix_increment_is_a_sum_missing_its_right_side() {
     let src = "x++\n";
     let parse = parse_body_snippet(src);
-    assert_eq!(errors(&parse), [(Code::S055, 1..3)]);
+    assert_eq!(errors(&parse), [(Code::S159, 1..3)]);
     let [bin] = all::<BinExpr>(&parse)
         .try_into()
         .expect("one binary expression");

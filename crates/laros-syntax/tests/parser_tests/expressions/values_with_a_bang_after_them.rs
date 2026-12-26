@@ -1,105 +1,74 @@
 //! TypeScript's `u!`, for a value that isn't `null`. "There's no `undefined`, and no force-unwrap. Where
 //! you know a value is there, `.orBug("reason")` says why" (Language specification → Types →
-//! Nullable types, rule 4). So a `!` after a value is one error, which says to test the value or to
-//! write that reason. Before a value, a `!` is "not", and `a != b` compares.
+//! Nullable types, rule 4). So a `!` after a value is one error, and what stands around it is read as if the
+//! value stood there alone. Before a value, a `!` is "not", and `a != b` compares.
 
-use laros_diagnostics::{Arg, NoteId, messages::S149};
+use laros_diagnostics::words::Place::Behind;
 
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, of_word};
 
-/// The error at the `bangs` behind `value`, which starts at `start`, for one that a test narrows.
-fn no_bang(start: usize, value: &str, bangs: &str) -> Diag {
-    told(start, value, bangs, NoteId::TestForNullOrBug.with([value]))
+/// The error at the `bangs` behind `value`, which starts at `start`, with the text `behind` them: an index or
+/// a call has a row of its own.
+fn no_bang(start: usize, value: &str, bangs: &str, behind: &str) -> Diag {
+    let word = match behind.chars().next() {
+        Some('(') => "!(",
+        Some('[') => "![",
+        _ => "!",
+    };
+    let at = start + value.len();
+    Diag {
+        text: bangs.to_owned(),
+        ..of_word(word, Behind, at..at + bangs.len())
+    }
 }
 
-/// The same with the advice `fix`.
-fn told(start: usize, value: &str, bangs: &str, fix: Arg) -> Diag {
-    let (at, word) = (start + value.len(), format!("{value}{bangs}"));
-    diag(S149 { word, fix }, at..at + bangs.len(), bangs)
-}
-
-/// A value and its bangs, what's written after them, and all of it once the advice is followed.
-const FORMS: [(&str, &str, &str, &str); 11] = [
-    ("u", "!", "", "u.orBug(\"set\")"),
-    ("u", "!", ".length", "u.orBug(\"set\").length"),
-    ("u", "!", "[0]", "u.orBug(\"set\")[0]"),
-    ("u", "!!", "", "u.orBug(\"set\")"),
-    ("u", "!!", ".length", "u.orBug(\"set\").length"),
-    ("u", "!", ".f(a).g", "u.orBug(\"set\").f(a).g"),
-    ("u", "!", "?.v", "u.orBug(\"set\")?.v"),
-    ("u.v", "!", "", "u.v.orBug(\"set\")"),
-    ("u.v", "!", ".w", "u.v.orBug(\"set\").w"),
-    ("u", "!", " + 1", "u.orBug(\"set\") + 1"),
-    ("u", "!", " == b", "u.orBug(\"set\") == b"),
+/// A value and its bangs, and what's written after them.
+const FORMS: [(&str, &str, &str); 25] = [
+    ("u", "!", ""),
+    ("u", "!", ".length"),
+    ("u", "!", "[0]"),
+    ("u", "!", "(a)"),
+    ("u", "!!", ""),
+    ("u", "!!", ".length"),
+    ("u", "!", ".f(a).g"),
+    ("u", "!", "?.v"),
+    ("u.v", "!", ""),
+    ("u.v", "!", ".w"),
+    ("u.v", "!", "[0].w"),
+    ("u", "!", " + 1"),
+    ("u", "!", " == b"),
+    // What no test narrows.
+    ("f(a)", "!", ""),
+    ("u[0]", "!", ""),
+    ("u.f()", "!", ""),
+    ("f(a).v", "!", ""),
+    // A chain that may end early.
+    ("u?.v", "!", ""),
+    ("u?.v.w", "!", ""),
+    ("u?.f()", "!", ""),
+    ("u?.v[0]", "!", ""),
+    // What's never `null`, and `null` itself.
+    ("null", "!", ""),
+    ("1", "!", ""),
+    ("5s", "!", ""),
+    ("true", "!", ""),
 ];
 
-/// What stands around it reads as it does around both forms of the advice: the value with its reason,
-/// and the value alone, which is what's written once it's tested.
 #[test]
 fn a_bang_after_a_value_is_one_error_in_every_place_of_a_value() {
     let mut wrong = Vec::new();
     for place in PLACES {
-        for (value, bangs, after, with_a_reason) in FORMS {
+        for (value, bangs, after) in FORMS {
             let written = format!("{value}{bangs}{after}");
-            let expected = |start| no_bang(start, value, bangs);
-            wrong.extend(differs(place, &written, with_a_reason, expected));
-            let tested = format!("{value}{after}");
-            wrong.extend(differs(place, &written, &tested, expected));
-        }
-    }
-    assert_none(&wrong, 2 * PLACES.len() * FORMS.len());
-}
-
-/// "Only a name or a field path narrows. A call or an index, like `list[0]`, never does: bind the
-/// result to a name first" (Expressions → is, rule 5). So a test of one of these is no advice.
-#[test]
-fn a_bang_after_what_no_test_narrows_is_told_to_name_it_or_give_the_reason() {
-    let mut wrong = Vec::new();
-    let values = ["f(a)", "u[0]", "u.f()", "f(a).v"];
-    for place in PLACES {
-        for value in values {
-            let right = format!("{value}.orBug(\"set\")");
-            wrong.extend(differs(place, &format!("{value}!"), &right, |start| {
-                told(start, value, "!", NoteId::NameAndTestOrBug.with([value]))
+            let right = format!("{value}{after}");
+            wrong.extend(differs(place, &written, &right, |start| {
+                no_bang(start, value, bangs, after)
             }));
         }
     }
-    assert_none(&wrong, PLACES.len() * values.len());
-}
-
-/// "Parentheses end the chain" (Expressions → Member access and indexing, rule 2), and nothing
-/// to the right of a `?.` runs where that finds `null`. So the reason goes behind parentheses there.
-#[test]
-fn a_bang_after_a_chain_that_may_end_early_is_told_to_give_the_reason_behind_parentheses() {
-    let mut wrong = Vec::new();
-    let values = ["u?.v", "u?.v.w", "u?.f()", "u?.v[0]"];
-    for place in PLACES {
-        for value in values {
-            let right = format!("({value}).orBug(\"set\")");
-            wrong.extend(differs(place, &format!("{value}!"), &right, |start| {
-                let of = format!("({value})");
-                told(start, value, "!", NoteId::NameAndTestOrBug.with([of]))
-            }));
-        }
-    }
-    assert_none(&wrong, PLACES.len() * values.len());
-}
-
-/// A literal is there and `null` never is, so nothing is to be tested.
-#[test]
-fn a_bang_after_a_literal_or_null_is_told_to_leave_it_out() {
-    let mut wrong = Vec::new();
-    let values = ["null", "1", "5s", "true"];
-    for place in PLACES {
-        for value in values {
-            wrong.extend(differs(place, &format!("{value}!"), value, |start| {
-                told(start, value, "!", NoteId::WriteInstead.with([value]))
-            }));
-        }
-    }
-    assert_none(&wrong, PLACES.len() * values.len());
+    assert_none(&wrong, PLACES.len() * FORMS.len());
 }
 
 /// The same after an operator, a comma or a `!`, and with more behind the value.
@@ -118,9 +87,9 @@ fn a_bang_after_a_value_beside_others_is_one_error() {
         "return §\n",
     ];
     for place in places {
-        let expected = |start| no_bang(start, "u", "!");
-        let right = "u.orBug(\"set\")";
-        wrong.extend(differs((Entry::Body, place), "u!", right, expected));
+        let behind = &place[place.find('§').expect("a place") + '§'.len_utf8()..];
+        let expected = |start| no_bang(start, "u", "!", behind);
+        wrong.extend(differs((Entry::Body, place), "u!", "u", expected));
     }
     assert_none(&wrong, places.len());
 }
@@ -138,8 +107,8 @@ fn the_tree_of_values_with_a_bang_after_them() {
         "y = 2\n",
     );
     let error = |value: &str, bangs: &str| {
-        let start = at(input, &format!("{value}{bangs}"), 0).start;
-        no_bang(start, value, bangs)
+        let all = at(input, &format!("{value}{bangs}"), 0);
+        no_bang(all.start, value, bangs, &input[all.end..])
     };
     assert_parse(
         "values_with_a_bang_after_them",
@@ -166,7 +135,9 @@ fn the_tree_of_values_with_a_bang_after_them_in_markups_code() {
         "  @{e!}! f!.g</p>\n",
         "@if (h!) { <b>x</b> }\n",
     );
-    let error = |value: &str, written: &str| no_bang(at(input, written, 0).start, value, "!");
+    let error = |value: &str, written: &str| {
+        no_bang(at(input, written, 0).start, value, "!", &written[2..])
+    };
     assert_parse(
         "values_with_a_bang_after_them_in_markup",
         Entry::Content,
@@ -180,56 +151,42 @@ fn the_tree_of_values_with_a_bang_after_them_in_markups_code() {
     );
 }
 
-/// "What the advice writes has to compile" (Declarations → The order of parts), and a target is made
-/// of names, fields and indexes alone (Statements → Grammar, `Target`). So the advice there is the
-/// test, and no `orBug`.
+/// What's assigned to is set whether it was `null` or not.
 #[test]
-fn a_bang_in_what_is_assigned_to_is_one_error_that_tells_to_test_the_value() {
+fn a_bang_in_what_is_assigned_to_is_one_error() {
     let mut wrong = Vec::new();
-    let targets = [("u!.v", "u.v"), ("u![0]", "u[0]"), ("u!.v.w", "u.v.w")];
+    let targets = [
+        ("u", ".v"),
+        ("u", "[0]"),
+        ("u", ".v.w"),
+        ("u", ""),
+        ("u.v", ""),
+        ("u[0]", ""),
+    ];
     let places = [
         "§ = 1\nz = 1\n",
         "§ += 1\nz = 1\n",
         "g(() => { § = 1 })\nz = 1\n",
     ];
     for place in places {
-        for (written, tested) in targets {
-            let expected = |start| told(start, "u", "!", NoteId::TestForNull.with(["u"]));
-            wrong.extend(differs((Entry::Body, place), written, tested, expected));
-        }
-    }
-    assert_none(&wrong, places.len() * targets.len());
-}
-
-/// What's set is set whether it's `null` or not, so nothing is to be tested.
-#[test]
-fn a_bang_at_the_end_of_what_is_assigned_to_is_told_to_leave_it_out() {
-    let mut wrong = Vec::new();
-    let targets = ["u", "u.v", "u[0]"];
-    let places = ["§ = 1\nz = 1\n", "g(() => { § = 1 })\nz = 1\n"];
-    for place in places {
-        for target in targets {
-            let written = format!("{target}!");
-            wrong.extend(differs((Entry::Body, place), &written, target, |start| {
-                told(start, target, "!", NoteId::WriteInstead.with([target]))
+        for (value, after) in targets {
+            let (written, right) = (format!("{value}!{after}"), format!("{value}{after}"));
+            wrong.extend(differs((Entry::Body, place), &written, &right, |start| {
+                no_bang(start, value, "!", after)
             }));
         }
     }
     assert_none(&wrong, places.len() * targets.len());
 }
 
-/// The message quotes what's written, and the advice for the second is what's right once the first is
-/// followed. It shows on another line than the first.
+/// The second shows on another line than the first.
 #[test]
-fn each_bang_of_a_chain_is_an_error_whose_advice_has_no_bang() {
+fn each_bang_of_a_chain_is_an_error() {
     let input = "x = a!.b!.c\nx = a!\n  .b!.c\ny = 2\n";
-    let first = |nth| no_bang(at(input, "a!", nth).start, "a", "!");
-    let end = at(input, "  .b!", 0).end;
-    // A line break in the code quoted is one space.
-    let (word, fix) = ("a! .b!", NoteId::TestForNullOrBug.with(["a.b"]));
-    let second = diag(S149 { word, fix }, end - 1..end, "!");
-    let expected = [first(0), first(1), second];
-    assert_eq!(check(Entry::Body, input).diags, expected);
+    let bang = |nth| of_word("!", Behind, at(input, "!", nth));
+    let checked = check(Entry::Body, input);
+    assert_eq!(checked.found, [bang(0), bang(1), bang(2), bang(3)]);
+    assert_eq!(checked.diags, [bang(0), bang(2), bang(3)]);
 }
 
 /// A `!` before a value, the operator `!=`, the start of the next line's statement, and any `!` in a

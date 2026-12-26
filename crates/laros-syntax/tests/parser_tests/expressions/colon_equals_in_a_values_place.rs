@@ -3,9 +3,10 @@
 //! what's written there in Laros" (Language specification → Expressions, rule 2). In a condition it
 //! declares the variable it tests, like `if (let user = find())`.
 
+use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S059, S065, S103, S149, S173},
+    messages::{S059, S065, S103, S173},
 };
 
 use super::equals_signs_after_a_value::Meant::{
@@ -15,7 +16,7 @@ use super::equals_signs_after_a_value::{Meant, PLACES, no_assignment, repaired, 
 use super::missing;
 use crate::around::{assert_none, differs};
 use crate::statements::declarations_in_a_condition::no_declaration;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// Values of a variable, with the type that they show, if they do.
 const VALUES: [(&str, Option<&str>); 12] = [
@@ -163,14 +164,7 @@ fn a_colon_equals_in_a_block_that_gives_a_value_is_told_to_declare_its_variable(
     for text in places {
         for (written, right) in declarations {
             wrong.extend(differs((Entry::Body, text), written, right, |start| {
-                diag(
-                    S149 {
-                        word: ":=",
-                        fix: NoteId::WriteType.with([right]),
-                    },
-                    start + 2..start + 4,
-                    ":=",
-                )
+                of_word(":=", Between, start + 2..start + 4)
             }));
         }
     }
@@ -216,14 +210,7 @@ fn a_colon_equals_in_the_block_after_an_unclosed_condition_declares_its_variable
         input,
         &[
             missing(at(input, "f(", 0).end, "`)`", "`{`"),
-            diag(
-                S149 {
-                    word: ":=",
-                    fix: NoteId::WriteType.with(["number y = 2"]),
-                },
-                at(input, ":=", 0),
-                ":=",
-            ),
+            of_word(":=", Between, at(input, ":=", 0)),
         ],
     );
 }
@@ -384,13 +371,6 @@ fn a_value_missing_after_a_colon_equals_names_the_colon_equals() {
 
     // In a condition it declares a variable, so the `:=` itself comes first on the line.
     let input = "if (y :=) { g() }\nz = 1\n";
-    let no_sign = diag(
-        S149 {
-            word: ":=",
-            fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… y")]),
-        },
-        at(input, ":=", 0),
-        ":=",
-    );
+    let no_sign = of_word(":=", Between, at(input, ":=", 0));
     assert_eq!(check(Entry::Body, input).diags, [no_sign]);
 }

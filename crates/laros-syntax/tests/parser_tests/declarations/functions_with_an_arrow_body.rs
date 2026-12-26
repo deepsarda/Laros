@@ -5,15 +5,16 @@
 //! nothing. The value is the body in the tree, and what stands around it stays. Components are in
 //! [`super::components_with_an_arrow_body`].
 
+use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S056, S101, S103},
+    messages::{S020, S101, S103},
 };
 use laros_syntax::SyntaxKind;
 
 use crate::advice::{Slip, misleads};
 use crate::around::assert_none;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// Texts with `§` for the function.
 const PLACES: [&str; 8] = [
@@ -181,13 +182,7 @@ fn an_arrow_with_no_value_is_one_error_and_the_declaration_below_it_stays() {
 #[test]
 fn a_mistake_in_the_value_after_an_arrow_is_still_an_error() {
     let input = "function number g(number a) =>\n  a ** 2\nnumber n = 1\n";
-    let power = diag(
-        S056 {
-            instead: "math.pow(a, 2)",
-        },
-        at(input, "**", 0),
-        "**",
-    );
+    let power = of_word("**", Between, at(input, "**", 0));
     let arrow = no_block(at(input, "=>", 0).start, "=>", "{ return … }");
     assert_parse(
         "mistake_in_the_value_after_a_functions_arrow",

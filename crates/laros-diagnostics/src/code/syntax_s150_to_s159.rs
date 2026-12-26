@@ -72,11 +72,11 @@ macro_rules! syntax_codes_s150_to_s159 {
                 explain: "`assert` checks something in a test, `mock` replaces a function for a test, and `provide` hands a test a value its components require. Anywhere else the three are ordinary names. For a state that can't happen, `panic(\"…\")` stops with a message.",
             }
             S159 {
-                meaning: "statement of another language, like `switch` or `throw`, or a keyword spelled wrong",
+                meaning: "word or sign of another language, like `switch`, `typeof` or `===`, or a keyword spelled wrong",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "Laros's statements are `if` and `else`, `for`, which goes over a list, `while`, `match`, `return`, `break` and `continue`. Every branch and every body stands in braces. Errors are values: a function that can fail returns a `Result`, its caller decides with a `match` or a `?`, and nothing is thrown or caught.",
+                explain: "Laros's statements are `if` and `else`, `for`, which goes over a list, `while`, `match`, `return`, `break` and `continue`. Every branch and every body stands in braces. Errors are values: a function that can fail returns a `Result`, its caller decides with a `match` or a `?`, and nothing is thrown or caught. Its operators are `+`, `-`, `*`, `/` and `%`, the comparisons `==`, `!=`, `<`, `<=`, `>` and `>=`, and `&&`, `||`, `!` and `??`. `==` and `!=` never convert a value first, so there's no `===`. Powers and bits are functions of `math`. An assignment is `=`, `+=`, `-=`, `*=`, `/=` or `%=`, and always a statement of its own: `count += 1`, never `count++`.",
             }
         }
     };

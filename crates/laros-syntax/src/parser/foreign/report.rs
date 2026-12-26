@@ -293,7 +293,7 @@ pub(super) fn report_pair(
             }
         }
         _ if pair.after == After::ColonValue => {
-            report_colon_value(p, pair, ty, &example, elsewhere);
+            report_colon_value(p, pair, ty, &example, elsewhere.is_none());
         }
         _ => report_no_type(p, named, example),
     }

@@ -10,8 +10,10 @@
 //! always an escape's, since the two start an insertion otherwise.
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::messages::{S191, S192};
-use laros_diagnostics::{Arg, Code, NoteId, enough_to_show};
+use laros_diagnostics::{
+    Arg, Code, NoteId, enough_to_show,
+    messages::{S191, S192},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::{escape_len, range_usize};
@@ -129,7 +131,9 @@ impl TextBraces {
     pub(super) fn around(&mut self, p: &mut Parser<'_>, parse: impl FnOnce(&mut Parser<'_>)) {
         let before = p.checkpoint();
         parse(p);
-        let is_mistaken = p.mistakes_since(before).any(may_leave_a_brace);
+        let is_mistaken = p
+            .mistakes_since(before)
+            .any(|mistake| may_leave_a_brace(mistake.code()));
         match p.last_token_range() {
             Some(last) if &p.text()[last] == "}" => {
                 self.mistaken_block = is_mistaken.then(|| last.end().into());
@@ -182,7 +186,9 @@ impl TextBraces {
 /// rest of that one, as in `<p @click={a > b}>c</p>`.
 fn has_mistake(p: &Parser<'_>) -> bool {
     match p.open_elements.last() {
-        Some(element) => p.mistakes_since(element.opened).any(may_leave_a_brace),
+        Some(element) => p
+            .mistakes_since(element.opened)
+            .any(|mistake| may_leave_a_brace(mistake.code())),
         None => p.codes_since(0).any(may_leave_a_brace),
     }
 }

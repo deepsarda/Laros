@@ -5,8 +5,8 @@
 
 use laros_db::{LarosDb, placed_diagnostics};
 use laros_diagnostics::{
-    Arg, CommandKind, Message, NoSource, NoteId,
-    messages::{F007, S007, S055},
+    CommandKind, Message, NoSource,
+    messages::{F007, S007, S013},
 };
 
 use crate::{Keys, REPARSE, executed_queries, forget_executed_queries, fp, queries};
@@ -22,12 +22,11 @@ const QUOTES_NOTHING: &str = concat!(
     "}\n",
 );
 
-/// JavaScript's `++` and `--` (`S055`), each quoted as it's written.
+/// Two names with other letters than a to z (`S013`), each quoted as it's written.
 const QUOTES_CODE: &str = concat!(
     "function void g() {\n",
-    "  number a = 1\n",
-    "  a++\n",
-    "  a--\n",
+    "  number größe = 1\n",
+    "  number höhe = 2\n",
     "}\n",
 );
 
@@ -78,20 +77,8 @@ fn errors_that_quote_nothing(above: u32) -> Vec<Printed> {
 
 /// The errors of [`QUOTES_CODE`], with `above` lines written over it.
 fn errors_that_quote_code(above: u32) -> Vec<Printed> {
-    let count = |line, written: &str, what: Arg, sign: &str| {
-        error(
-            S055 {
-                sign: written,
-                what,
-                fix: NoteId::WriteTheCode.with([format!("a {sign} 1")]),
-            },
-            (above + line, 4),
-        )
-    };
-    vec![
-        count(3, "++", Arg::from(NoteId::Increment), "+="),
-        count(4, "--", Arg::from(NoteId::Decrement), "-="),
-    ]
+    let no_name = |line, written: &str| error(S013 { found: written }, (above + line, 10));
+    vec![no_name(2, "größe"), no_name(3, "höhe")]
 }
 
 #[test]

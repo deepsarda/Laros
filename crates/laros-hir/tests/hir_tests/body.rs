@@ -176,7 +176,7 @@ fn negative_literal_pattern_invalid_binary_op_and_string_keyed_config() {
     );
     let p = parse_file(&fp("lib/ops.lr"), fn_src);
     // `<<` is JavaScript's shift operator, which Laros doesn't have.
-    assert_eq!(errors_at(&p), vec![(Code::S057, at(fn_src, "<<"))]);
+    assert_eq!(errors_at(&p), vec![(Code::S159, at(fn_src, "<<"))]);
     let (tree, smap) = lower_item_tree(&fp("lib/ops.lr"), &p.syntax());
     let decl = smap
         .item_ptr(&tree.items[0].key)
@@ -255,7 +255,7 @@ fn refused_unary_operators_lower_to_unary_op_invalid() {
     // `~` is JavaScript's bitwise NOT, and a prefix `++` its increment.
     assert_eq!(
         errors_at(&p),
-        vec![(Code::S057, at(src, "~")), (Code::S055, at(src, "++"))]
+        vec![(Code::S159, at(src, "~")), (Code::S159, at(src, "++"))]
     );
     let (tree, smap) = lower_item_tree(&fp("lib/bad-unary.lr"), &p.syntax());
     let decl = smap

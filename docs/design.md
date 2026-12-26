@@ -7824,22 +7824,28 @@ RateLit      = decimal_lit "per" duration_lit .
 | `&=`, `\|=`, `^=`, `<<=`, `>>=`, `>>>=`, `**=` | The same functions, with `=`: `flags = math.bitAnd(flags, 4)` |
 | `&&=`, `\|\|=`, `??=` | `=` with the operator: `name = name ?? ""` |
 
-Each of them is one compile error, whose fix is the table's right column, **written with the code's own names and values**, never with stand-ins like `a` and `x`. For `count === 3`, `count++` and `done ? "yes" : "no"`:
+Each of them is one compile error. **Its message is a fixed sentence**: the reader's own line stands above it, so nothing of it is written again. Where one sign isn't enough to explain it, there's an example. Only the message of `? :` shows the `if` with the code's own names and values. For `count === 3`, `count++` and `done ? "yes" : "no"`:
 
 ```
-error: `===` is JavaScript's. Laros's `==` always compares values.
-       Write count == 3.
+error: Laros only has `==`, not `===`.
+       Write `==` instead. It never converts types here, so there's no need for a stricter one.
 
-error: `++` is JavaScript's, and Laros has no increment.
-       Write count += 1.
+error: Laros doesn't have `++`.
+       To add 1, use `+=` on a line of its own, for example: `count += 1`.
 
 error: `? :` is JavaScript's, and Laros has no such operator.
        Write if (done) "yes" else "no".
 ```
 
-**A `++` or a `--` whose value is used**, as in `g(i++)`, has to become two lines, since an assignment has no value: "Write i += 1 on a line of its own, below this one, and use `i` here." For `++i` it's the line above. A lambda's body may be the assignment itself, so for `() => count++` it's just "Write count += 1." **Where nothing runs below the line, or not each time**, the advice says where it goes instead: for `return i++` and `raise Late(i++)`, and in the header of an `if`, a `match` or a `for`, "Write i += 1 on a line of its own, above this one, and use `i - 1` here." In a `while`'s header it goes into the loop: for `while (i++ < 3)`, "Write i += 1 as the first line of the loop's block, and use `i` here", for `while (++i < 3)` the same with `i + 1`, since JavaScript counts before it tests, and for `while (i--)`, `while (i > 0) { … }` with `i -= 1` as that first line. **Where a condition decides whether it runs, a statement keeps the condition**: `open && count++` is `if (open) { count += 1 }`, and `open || count++` the same with `!open`. **Where the value is used, and a condition decides or the statement reads or sets the variable once more**, moving the count can change what the code does, as in `return i < n ? xs[i++] : null` and `f(i++, i)`. So the advice doesn't say where it goes: "Write i += 1 as a statement of its own: an assignment has no value." **In a lambda whose body is one value, the line goes into the lambda**: for `f((number n) => sizes[n++])` it's "Give the lambda a body in braces, and write n += 1 on a line of its own in it." For `() => open && count++` the body is `{ if (open) { count += 1 } }`. **Markup only shows values**, so for `<p>@{i++}</p>` it's "Use `i` here, and write i += 1 where it changes, like in an `on:` handler." In an `on:` attribute, `on:click=@{i++}`, it's "Write () => i += 1."
+**A `++` or a `--` whose value is used**, as in `g(i++)`, has the same message. It has to become two lines, since an assignment has no value, and where the other line goes is up to what the code means. So `laros fix` writes `count += 1` only where `count++` is a whole statement, or all of a lambda's body, as in `() => count++`.
 
-**`&` and `|` are often meant as `&&` and `||`.** The advice is the function alone, `math.bitAnd(flags, 4)`, where a side is a number that's written out, the logical operator alone where a side can only be a `boolean`, like a comparison, a `!a`, a `true` or an `is`, and otherwise both: "Write math.bitAnd(a, b) for whole numbers, or a && b for booleans." Each error of a chain has both forms, as in `a | b | c`. In `flags & READ == 0`, JavaScript compares first, often against what was meant, so the advice has both there too: `math.bitAnd(flags, READ) == 0`, or `flags && READ == 0`. A side that's missing is `…`. The same goes for `&=` and `|=`: `flags = math.bitAnd(flags, 4)`, `done = done && ready == 1`, or both.
+**`&` and `|` are often meant as `&&` and `||`**, so their message names both, and `laros fix` leaves them:
+
+```
+error: Laros doesn't have a single `&`.
+       To check two things at once, use `&&`, for example: `open && ready`.
+       To work with bits, use `math.bitAnd`, for example: `math.bitAnd(a, b)`.
+```
 
 **Some languages write an operator as a word, or with other characters.** None of the words is a keyword, so a value or a function of yours may have the name. Where one stands as the operator, it's one compile error there:
 
@@ -7847,7 +7853,9 @@ error: `? :` is JavaScript's, and Laros has no such operator.
 | --- | --- |
 | `a and b`, `a or b`, `not a` | `a && b`, `a \|\| b`, `!a` |
 | `x in tags`, `x not in tags` | `tags.has(x)`, `!tags.has(x)`; in a text, `text.includes(x)` |
-| `a <> b` | `a != b` |
+| `a <> b`, `a ~= b` | `a != b` |
+| `user->name`, `user?->name` | `user.name`, `user?.name` |
+| `user!.name`, `items?.[0]`, `save?.()` | A test for `null` first, or `user.orBug("signed in above").name`, which says why it's there |
 | `a ?: b` | `a ?? b` |
 | `new Todo(title)` | `Todo(title)` |
 | `new Todo() { Title = "a" }`, as in C# | `Todo { title: "a" }`. Each `=` in it is an error of its own, whose fix is a `:`. The same with type arguments and without the parentheses: `new Page<int> { Value = 1 }` is `Page { value: 1 }`, since a record is built by its name alone (Types → Generics, rule 5) |
@@ -7865,7 +7873,7 @@ error: Laros has no `and`.
        Write `&&` instead.
 ```
 
-**Where the value after such an operator is missing too, that's still the operator's one error**, for every operator in the two tables: `x = a and` and `x = a ===`, with nothing after them or with the next statement below. The Laros form shows where the value goes. A word at the end of its line is the operator, and a word alone on a line is a name.
+**Where the value after such an operator is missing too, that's still the operator's one error**, for every operator in the two tables: `x = a and` and `x = a ===`, with nothing after them or with the next statement below. A word at the end of its line is the operator, and a word alone on a line is a name.
 
 **What follows `is` is a type, or a union's case without its fields.** `shape is Circle(r)` is one compile error: `match` looks inside a case, and `==` compares with a whole value.
 
@@ -9657,7 +9665,7 @@ error: `Self` only works inside an `interface`.
 | `a: { name: string }`, `a: [string, number]` | It isn't a type: a record is declared, and has a name | `record Value { string name }` or `record Value { string first; number second }`, and `Value a` |
 | `a: void` | `a` can't have the type `void` | Write the type of the value it holds |
 | `number a: number` | The type is written twice | `number a` |
-| `number a := 1`, `a := 1` | Laros has no `:=` | `number a = 1` |
+| `number a := 1`, `a := 1` | Laros has no `:=` | `number a = 1` for a new variable, `a = 1` for one that's there |
 | `newtype Email = string` | A newtype's base type goes in parentheses | `newtype Email(string)` |
 
 **`interface User { name: string }` is a record in Laros**: an interface holds only functions. So a field in one is one error over the declaration, whose advice is `record User { string name }`.
@@ -28869,8 +28877,8 @@ Each gives the token the person most likely meant, so the parse goes on as if it
 
 ```text
 Code   if  (  a  ===  b  )  {  x  ++  }          === and ++ are each one refused token
-       error 1, at ===:  `===` is JavaScript's. Laros's `==` always compares values.
-       error 2, at ++:   `++` is JavaScript's, and Laros has no increment.
+       error 1, at ===:  Laros only has `==`, not `===`.
+       error 2, at ++:   Laros doesn't have `++`.
 tree   IF_STMT
          CONDITION  BIN_EXPR (PATH_EXPR a)  EQ_EQ "==="  (PATH_EXPR b)
          BLOCK      EXPR_STMT  BIN_EXPR (PATH_EXPR x)  PLUS "+"  (MISSING)

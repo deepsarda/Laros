@@ -50,6 +50,4 @@ S020@6..6 ""
     expected: Quoted())
     found: Quoted({)
     fix: AddHere(Quoted()))
-S149@13..15 ":="
-    word: :=
-    fix: WriteType(number y = 2)
+between: :=@13..15 ":="

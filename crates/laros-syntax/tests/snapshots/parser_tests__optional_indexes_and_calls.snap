@@ -207,27 +207,11 @@ SOURCE_FILE@0..143
       NUMBER@141..142 "2"
   NEWLINE@142..143 "\n"
 === DIAGNOSTICS ===
-S149@5..7 "?."
-    word: ?.[
-    fix: TestForNullAndWrite(a, a[0])
-S149@16..18 "?."
-    word: ?.[
-    fix: TestForNullAndWrite(b.c, b.c[i + 1])
-S149@35..37 "?."
-    word: ?.[
-    fix: TestForNullAndWrite(e, e[0])
-S149@64..66 "?."
-    word: ?.[
-    fix: TestForNullAndWrite(h, h["k"])
-S149@81..83 "?."
-    word: ?.[
-    fix: TestForNullAndWrite(l, l[0])
-S149@96..98 "?."
-    word: ?.(
-    fix: TestForNullAndWrite(onDone, onDone())
-S149@109..111 "?."
-    word: ?.(
-    fix: TestForNullAndWrite(u.onSave, u.onSave(a, b: 1))
-S149@129..131 "?."
-    word: ?.(
-    fix: TestForNullAndWrite(pick, pick(a))
+behind: ?.[@5..7 "?."
+behind: ?.[@16..18 "?."
+behind: ?.[@35..37 "?."
+behind: ?.[@64..66 "?."
+behind: ?.[@81..83 "?."
+behind: ?.(@96..98 "?."
+behind: ?.(@109..111 "?."
+behind: ?.(@129..131 "?."

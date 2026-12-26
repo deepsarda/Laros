@@ -57,7 +57,7 @@ pub(crate) fn parse_pair_of_statement(p: &mut Parser<'_>, pair: Pair, stands: St
     }
     let writes_value = has_short_value
         && p.codes_since(from.errors())
-            .any(|code| matches!(code, Code::S149 | Code::S174));
+            .any(|code| matches!(code, Code::S159 | Code::S174));
 
     let mut words = WordReader::of(p, pair);
     for _ in 0..pair.words {

@@ -31,7 +31,7 @@ mod value_type;
 
 pub(crate) use self::call::{NamedCall, call_at, close_of_type_args};
 pub(crate) use self::colon_eq::{
-    at_colon_eq, refuse_colon_of_assignment, refuse_colon_of_statement, report_colon_eq,
+    at_colon_eq, refuse_colon_of_assignment, refuse_colon_of_statement,
 };
 pub(crate) use self::examples::{fills_a_message, list_to_write, record_example, union_example};
 pub(crate) use self::laros_type::{LarosType, RefusedTypes, in_laros, refused_in_laros};

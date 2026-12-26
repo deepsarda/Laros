@@ -4,18 +4,18 @@
 //! value is: with a `:` it would be gone without a word. The value's mistake is an error of its own, and
 //! with it the lambda can't be written out.
 
-use laros_diagnostics::{Arg, Code, Message, NoteId, messages::S173};
+use laros_diagnostics::{Arg, Message, NoteId, messages::S173};
 
 use super::statements_in_an_arguments_braces::PLACES;
 use crate::around::assert_none;
 use crate::{Checked, Diag, Entry, check, diag};
 
-/// Values with one mistake each, and what stands for them in an advice: Laros's form, or nothing. A count
-/// needs a line of its own beside the value, which no advice for the braces shows.
+/// Values with one mistake each, and what stands for them in an advice: Laros's form, or nothing. The error
+/// of a count and of a power says what they become, and no advice beside it writes that.
 const VALUES: [(&str, Option<&str>); 9] = [
     ("i++", None),
     ("a.b--", None),
-    ("c ** 2", Some("math.pow(c, 2)")),
+    ("c ** 2", None),
     ("y!", None),
     ("a->b", Some("a.b")),
     ("(a) => a", None),
@@ -83,13 +83,7 @@ fn an_assignment_of_a_mistaken_value_in_an_arguments_braces_is_never_made_an_ent
                 all += 1;
                 // `x = ` is one longer than `x: `.
                 let as_a_field = text.replace('§', &format!("{{ x:{before}{value} }}"));
-                let mut mistake = mistake_in(entry, &as_a_field, value, 1);
-                // The statement in the braces reads as a lambda's, where a count has a line of its own, in
-                // markup too.
-                if mistake.code == Code::S055 {
-                    let as_a_lambda = text.replace('§', &format!("() => {{ x = {value} }}"));
-                    mistake.fix = mistake_in(entry, &as_a_lambda, value, 0).fix;
-                }
+                let mistake = mistake_in(entry, &as_a_field, value, 1);
                 let fix = match right {
                     // The advice shows no block over lines.
                     _ if before == "\n" => a_lambda("…"),
@@ -146,23 +140,22 @@ fn an_assignment_of_a_mistaken_value_beside_another_statement_is_told_to_write_a
 /// The same outside of braces, where one more error writes the value: a count that it left out without a
 /// word would be lost.
 #[test]
-fn an_assignment_of_a_used_count_as_a_value_leaves_the_count_out_of_its_advice() {
-    for (value, right) in &VALUES[..3] {
-        let right = right.unwrap_or("…");
+fn an_assignment_of_a_used_count_or_a_power_as_a_value_has_dots_for_it_in_its_advice() {
+    for (value, _) in &VALUES[..3] {
         // The value stands on the line below, where its own error shows.
         for (text, equals, message) in [
             (
                 format!("x = y =\n  {value}\nz = 1\n"),
                 "x = y ".len(),
                 Message::from(S173::InsideAValue {
-                    fix: NoteId::AssignAbove.with(["y", "=", right]),
+                    fix: NoteId::AssignAbove.with(["y", "=", "…"]),
                 }),
             ),
             (
                 format!("f(c, b =\n  {value})\nz = 1\n"),
                 "f(c, b ".len(),
                 Message::from(S173::Argument {
-                    fix: NoteId::WriteAColon.with(["b", right]),
+                    fix: NoteId::WriteAColon.with(["b", "…"]),
                 }),
             ),
         ] {

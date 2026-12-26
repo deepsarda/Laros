@@ -144,27 +144,11 @@ SOURCE_FILE@0..88
       NUMBER@86..87 "2"
   NEWLINE@87..88 "\n"
 === DIAGNOSTICS ===
-S149@5..6 "!"
-    word: a!
-    fix: TestForNullOrBug(a)
-S149@17..18 "!"
-    word: b!
-    fix: TestForNullOrBug(b)
-S149@25..26 "!"
-    word: c!
-    fix: TestForNullOrBug(c)
-S149@32..33 "!"
-    word: d!
-    fix: TestForNullOrBug(d)
-S149@42..44 "!!"
-    word: e!!
-    fix: TestForNullOrBug(e)
-S149@50..51 "!"
-    word: h!
-    fix: TestForNullOrBug(h)
-S149@65..66 "!"
-    word: k.l!
-    fix: TestForNullOrBug(k.l)
-S149@76..77 "!"
-    word: m!
-    fix: TestForNullOrBug(m)
+behind: !@5..6 "!"
+behind: !@17..18 "!"
+behind: !@25..26 "!"
+behind: ![@32..33 "!"
+behind: !@42..44 "!!"
+behind: !@50..51 "!"
+behind: !@65..66 "!"
+behind: !@76..77 "!"

@@ -1,19 +1,20 @@
 //! An `if`, a `match`, a loop, a `return` or JavaScript's `count++` in braces where a value goes, as in
 //! `on:click=@{{ if (open) { close() } }}`. Nothing in a map's braces can run, so what was meant is a
 //! lambda whose body is that block: `() => { … }` (Language specification → Expressions → Lambdas).
-//! It's one error, which writes the lambda. None of these can be read as an entry with something
-//! missing, so nothing is said of a key, of a `:` or of an `else`.
+//! It's one error, which writes the lambda, but for a count, whose own error comes first. None of these can
+//! be read as an entry with something missing, so nothing is said of a key, of a `:` or of an `else`.
 
+use laros_diagnostics::words::Place::Behind;
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S055, S095, S159},
+    NoteId,
+    messages::{S020, S095, S159},
 };
 use laros_syntax::SyntaxKind;
 
 use super::statements_in_an_arguments_braces::{PLACES, no_entry};
 use crate::advice::{Slip, misleads};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// Texts with `§` for a value that nothing says is a function's. An assignment there may be a field
 /// with a `=` for its `:`, and none of the statements below can be one.
@@ -173,37 +174,18 @@ const COUNTS: [(&str, &str, &str); 5] = [
     ("cart.items[i].n", "++", "cart.items[i].n += 1"),
 ];
 
-/// The error at `op`, which starts at `start`.
-pub(super) fn no_such_operator(start: usize, op: &str, lambda: &str) -> Diag {
-    let what = if op == "++" {
-        Arg::from(NoteId::Increment)
-    } else {
-        Arg::from(NoteId::Decrement)
-    };
-    diag(
-        S055 {
-            sign: op,
-            what,
-            fix: NoteId::WriteInstead.with([lambda]),
-        },
-        start..start + op.len(),
-        op,
-    )
-}
-
-/// The advice for the operator alone would lead to the error of an assignment in braces, and a lambda
-/// that keeps the operator would lead to the operator's. So the lambda has it written right.
+/// What those braces hold is read as a lambda's block, so what stands around them stays.
 #[test]
-fn a_count_in_a_values_braces_is_one_error_that_writes_a_lambda_with_an_assignment() {
+fn a_count_in_a_values_braces_is_one_error() {
     let mut wrong = Vec::new();
     for place in every_place() {
         for (target, op, right) in COUNTS {
             for (before, after) in [("", ""), ("", "; save()"), ("save(); ", "")] {
                 let written = format!("{{ {before}{target}{op}{after} }}");
                 let lambda = format!("() => {{ {before}{right}{after} }}");
-                wrong.extend(misleads(place, Slip::whole(&written, &lambda), |start| {
+                wrong.extend(differs(place, &written, &lambda, |start| {
                     let at = start + "{ ".len() + before.len() + target.len();
-                    no_such_operator(at, op, &lambda)
+                    of_word(op, Behind, at..at + op.len())
                 }));
             }
         }
@@ -346,7 +328,7 @@ fn the_tree_of_statements_in_a_values_braces_has_them_in_a_lambda() {
         input,
         &[
             no_map_entry(after("@{{ "), "if", "() => { if (count > 3) { stop() } }"),
-            no_such_operator(after("{{ count"), "++", "() => { count += 1 }"),
+            of_word("++", Behind, at(input, "++", 0)),
             no_map_entry(
                 after("each({ "),
                 "for",

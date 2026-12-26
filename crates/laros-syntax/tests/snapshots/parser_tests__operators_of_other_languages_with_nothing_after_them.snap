@@ -155,10 +155,7 @@ S149@15..18 "and"
 S149@36..42 "not in"
     word: not in
     fix: TestThatNoneHas(…, a.b)
-S014@59..62 "==="
-    sign: ===
-    ours: ==
-    fix: a == …
+between: ===@59..62 "==="
     safe: "=="
 S149@68..70 "<>"
     word: <>

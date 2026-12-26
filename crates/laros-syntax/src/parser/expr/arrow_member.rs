@@ -1,6 +1,6 @@
-//! The `->` of C++ and PHP before a member's name, `user->name`, and PHP's `?->` (`S149`). Laros reads a
-//! member with a `.` or a `?.` (Language specification → Lexical structure → Operators and punctuation),
-//! so it's read as that one.
+//! The `->` of C++ and PHP before a member's name, `user->name`, and PHP's `?->`. Laros reads a member with
+//! a `.` or a `?.` (Language specification → Lexical structure → Operators and punctuation), so it's read as
+//! that one. Each has its row in the table of words.
 //!
 //! **The same two characters are the arrow of a lambda** in Java and Kotlin. A blank beside them tells one
 //! from the other, `x -> x * 2`, and where there's none, [what follows does](reads_member).
@@ -9,12 +9,11 @@
 //! in an `impl`, and elsewhere nothing, since a value has its own name. The name's own error says which
 //! (`F008`), so the one here is of the arrow alone.
 
-use laros_base::TextRange;
-use laros_diagnostics::{Arg, NoteId, enough_to_show, messages::S149};
+use laros_diagnostics::enough_to_show;
+use laros_diagnostics::words::Place;
 
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::expr::code_to_write::quote_code;
 use crate::parser::expr::foreign_infix::starts_right_side;
 use crate::parser::expr::postfix::parse_member_name;
 use crate::parser::tag_starts::TagStarts;
@@ -58,68 +57,22 @@ const fn is_member_name(kind: SyntaxKind) -> bool {
     matches!(kind, SyntaxKind::NAME | SyntaxKind::TAGGED_STRING_NAME) || kind.is_reserved_keyword()
 }
 
-/// The arrows of one chain of members, calls and indexes, [reported](Self::report) as one error at its
-/// end.
-#[derive(Debug, Default)]
-pub(super) struct ArrowMembers {
-    /// What each stands for, `.` or `?.`.
-    found: Vec<(TextRange, &'static str)>,
-    /// The first arrow, and the chain through the member after the last one.
-    chain: Option<(TextRange, TextRange)>,
-}
-
-impl ArrowMembers {
-    /// Reads the [arrow](at_arrow_member) at the cursor, behind `value`, and the member's name.
-    pub(super) fn parse_member(
-        &mut self,
-        p: &mut Parser<'_>,
-        value: CompletedMarker,
-    ) -> CompletedMarker {
-        let member = value.precede(p);
-        let before = p.checkpoint();
-        let (kind, laros, len) = if p.at(SyntaxKind::QUESTION) {
-            (SyntaxKind::QUESTION_DOT, "?.", 3)
-        } else {
-            (SyntaxKind::DOT, ".", 2)
-        };
-        p.bump_joined(kind, len);
-        let arrow = p.span_since(before);
-        let name = p.checkpoint();
-        parse_member_name(p);
-        // A name that's missing is the one error.
-        let is_named = !p.found_mistake_since(name);
-        let member = member.complete(p, SyntaxKind::FIELD_EXPR);
-        if is_named && let (Some(arrow), Some(whole)) = (arrow, member.span(p)) {
-            p.write_in_advice(arrow, laros);
-            self.found.push((arrow, laros));
-            let first = self.chain.map_or(arrow, |(first, _)| first);
-            self.chain = Some((first, whole));
-        }
-        member
+/// Reads the [arrow](at_arrow_member) at the cursor, behind `value`, and the member's name.
+pub(super) fn parse_arrow_member(p: &mut Parser<'_>, value: CompletedMarker) -> CompletedMarker {
+    let member = value.precede(p);
+    let before = p.checkpoint();
+    let (kind, word, laros) = if p.at(SyntaxKind::QUESTION) {
+        (SyntaxKind::QUESTION_DOT, "?->", "?.")
+    } else {
+        (SyntaxKind::DOT, "->", ".")
+    };
+    p.bump_joined(kind, word.len()); // each of its characters is a token
+    if let Some(arrow) = p.span_since(before) {
+        p.error_of_word(word, Place::Between, arrow);
+        p.write_in_advice(arrow, laros);
     }
-
-    /// Reports the arrows read so far.
-    pub(super) fn report(&mut self, p: &mut Parser<'_>) {
-        let Some((first, chain)) = self.chain.take() else {
-            return;
-        };
-        let object = code_at(p, chain.start().into());
-        let laros = match self.found.first() {
-            Some(&(_, dot)) if &p.text()[object.start..object.end] == "this" => {
-                Arg::Text(dot.into())
-            }
-            _ => quote_code(p, chain),
-        };
-        let message = S149 {
-            word: p.quote(first),
-            fix: NoteId::WriteInstead.with([laros]),
-        };
-        let changes = self
-            .found
-            .drain(..)
-            .map(|(at, laros)| (at, laros.to_owned()));
-        p.error_with_changes(message, first, changes);
-    }
+    parse_member_name(p);
+    member.complete(p, SyntaxKind::FIELD_EXPR)
 }
 
 /// Whether the arrow behind the name at lookahead token `n`, which it touches, reads a member of it, and

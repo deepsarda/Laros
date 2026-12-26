@@ -2,8 +2,8 @@
 //! binds (Language specification → Expressions → Precedence), and how it's taken.
 
 use crate::SyntaxKind;
-use crate::parser::Parser;
 use crate::parser::expr::foreign_infix::{bump_as_counterpart, foreign_infix_at};
+use crate::parser::{CompletedMarker, Parser};
 
 /// The binding power of `==` and `!=`.
 pub(super) const COMPARISON: u8 = 9;
@@ -70,6 +70,26 @@ pub(super) fn laros_counterpart(kind: SyntaxKind) -> Option<SyntaxKind> {
     }
 }
 
+/// Whether the lexer's operator `kind` is another language's that Laros has nothing alike for, a function
+/// of `math` at most: `**`, `&`, `^` and `~`.
+pub(super) const fn is_unlike(kind: SyntaxKind) -> bool {
+    matches!(
+        kind,
+        SyntaxKind::REFUSED_STAR_STAR
+            | SyntaxKind::REFUSED_BIT_AND
+            | SyntaxKind::REFUSED_BIT_XOR
+            | SyntaxKind::REFUSED_BIT_NOT
+    )
+}
+
+/// Has all advice write a `…` for `whole`, which was just read, and whose operator Laros has nothing alike
+/// for.
+pub(super) fn leave_out_operation(p: &mut Parser<'_>, whole: CompletedMarker) {
+    if let Some(at) = whole.span(p) {
+        p.write_gap_in_advice(at);
+    }
+}
+
 /// Bumps the operator [`peek_infix_op`] found as the one token the tree holds for it.
 pub(super) fn bump_infix_op(p: &mut Parser<'_>, kind: SyntaxKind) {
     if kind == SyntaxKind::GT_EQ {
@@ -79,21 +99,6 @@ pub(super) fn bump_infix_op(p: &mut Parser<'_>, kind: SyntaxKind) {
     } else {
         p.bump_remap(laros_counterpart(kind));
     }
-}
-
-/// Whether `kind` is an operator that only JavaScript has, whose token has its error.
-pub(super) const fn is_refused(kind: SyntaxKind) -> bool {
-    matches!(
-        kind,
-        SyntaxKind::REFUSED_EQ_EQ_EQ
-            | SyntaxKind::REFUSED_BANG_EQ_EQ
-            | SyntaxKind::REFUSED_STAR_STAR
-            | SyntaxKind::REFUSED_BIT_AND
-            | SyntaxKind::REFUSED_BIT_XOR
-            | SyntaxKind::REFUSED_BIT_NOT
-            | SyntaxKind::REFUSED_PLUS_PLUS
-            | SyntaxKind::REFUSED_MINUS_MINUS
-    )
 }
 
 /// The text of the infix operator `kind`.

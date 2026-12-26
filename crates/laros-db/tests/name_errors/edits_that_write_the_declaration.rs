@@ -1,14 +1,15 @@
-//! What `laros fix` writes for a declaration with a slip is what the error's advice says to write.
+//! What `laros fix` writes for a declaration with a slip leaves it with no error of that slip.
 //! "The compiler never quietly changes what you wrote. Where it knows the fix, it's a compile error,
 //! and `laros fix` writes the fix into your file": so an edit that does only a part of the advice,
 //! and leaves a line with another error, isn't there.
 
+use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     NoteId,
-    messages::{S006, S012, S149, S174},
+    messages::{S006, S012, S174},
 };
 
-use crate::{Expected, assert_errors, error};
+use crate::{Expected, assert_errors, error, of_word};
 
 const PATH: &str = "lib/a.lr";
 
@@ -50,11 +51,8 @@ fn assert_mended_in(steps: &[(&str, Vec<Expected>)]) {
     }
 }
 
-fn no_colon(declaration: &str) -> Expected {
-    error(S149 {
-        word: ":=",
-        fix: NoteId::WriteType.with([declaration]),
-    })
+fn no_colon() -> Expected {
+    of_word(":=", Between)
 }
 
 fn twice(name: &str, declaration: &str) -> Expected {
@@ -79,7 +77,7 @@ fn undefined_is_written_as_null_together_with_the_sign_or_the_type_before_it() {
         assert_mended_in(&[
             (
                 &format!("string? c «:=» {name}"),
-                vec![no_colon("string? c = null").rewritten_with(&format!(" {name}"), "= null")],
+                vec![no_colon().rewritten_with(&format!(" {name}"), "= null")],
             ),
             ("string? c = null", vec![]),
         ]);
@@ -102,11 +100,11 @@ fn a_value_with_an_edit_of_its_own_is_mended_before_its_declaration() {
     assert_mended_in(&[
         (
             "string f «:=»\n    «'a'»",
-            vec![no_colon("string f = \"a\""), single_quotes()],
+            vec![no_colon(), single_quotes()],
         ),
         (
             "string f «:=»\n    \"a\"",
-            vec![no_colon("string f = \"a\"").rewritten_as("=")],
+            vec![no_colon().rewritten_as("=")],
         ),
         ("string f =\n    \"a\"", vec![]),
     ]);
@@ -130,15 +128,9 @@ fn a_declaration_that_one_edit_cant_mend_has_none() {
         found: ".5",
         right: "0.5",
     });
-    assert_mended_in(&[(
-        "number g «:=»\n    «.5»",
-        vec![no_colon("number g = 0.5"), half],
-    )]);
+    assert_mended_in(&[("number g «:=»\n    «.5»", vec![no_colon(), half])]);
     for name in ["undefined", "nil"] {
-        assert_mended_in(&[(
-            &format!("string c «:=» {name}"),
-            vec![no_colon("string? c = null")],
-        )]);
+        assert_mended_in(&[(&format!("string c «:=» {name}"), vec![no_colon()])]);
         assert_mended_in(&[(
             &format!("«string c: string» = {name}"),
             vec![twice("c", "string? c = null")],
@@ -149,10 +141,7 @@ fn a_declaration_that_one_edit_cant_mend_has_none() {
 #[test]
 fn a_sign_or_a_type_that_is_the_only_mistake_is_mended_alone() {
     assert_mended_in(&[
-        (
-            "string j «:=» \"a\"",
-            vec![no_colon("string j = \"a\"").rewritten_as("=")],
-        ),
+        ("string j «:=» \"a\"", vec![no_colon().rewritten_as("=")]),
         ("string j = \"a\"", vec![]),
     ]);
     assert_mended_in(&[

@@ -1,47 +1,21 @@
-//! `&` and `|` in a chain, and beside a comparison: "Each error of a chain has both forms, as in
-//! `a | b | c`. In `flags & READ == 0`, JavaScript compares first, often against what was meant, so the
-//! advice has both there too: `math.bitAnd(flags, READ) == 0`, or `flags && READ == 0`" (Language
-//! specification → Lexical structure → Operators and punctuation).
+//! `&` and `|` in a chain, and beside a comparison: each is one error of its own, and what stands around it
+//! is read as if `&&` or `||` stood there (Language specification → Lexical structure → Operators and
+//! punctuation).
 
-use laros_diagnostics::{Message, NoteId, messages::S058};
+use laros_diagnostics::words::Place::Between;
 
-use super::operators_of_javascript_with_the_codes_own_names::{Mistake, assert_told, bitwise};
+use super::operators_of_javascript_with_the_codes_own_names::{Mistake, assert_told};
 use super::operators_of_other_languages_in_every_place::PLACES;
-use crate::{Diag, Entry, at, check, diag};
+use crate::{Entry, check, of_word};
 
-/// What's said of `op`, which is `number` between whole numbers and `boolean` between booleans.
-fn both(op: &str, number: &str, boolean: &str) -> Message {
-    let (what, _) = bitwise(op);
-    let fix = NoteId::WriteTheCallOrTheTest.with([number, boolean]);
-    S058 {
-        sign: op,
-        what,
-        fix,
-    }
-    .into()
-}
-
+/// A line shows the first one.
 #[test]
-fn each_bitwise_operator_of_a_chain_is_told_both_forms_of_what_stands_before_it() {
-    for (written, ops, first, second) in [
-        (
-            "a | b | c",
-            ["|", "|"],
-            ["math.bitOr(a, b)", "a || b"],
-            ["math.bitOr(math.bitOr(a, b), c)", "a || b || c"],
-        ),
-        (
-            "a & b & c",
-            ["&", "&"],
-            ["math.bitAnd(a, b)", "a && b"],
-            ["math.bitAnd(math.bitAnd(a, b), c)", "a && b && c"],
-        ),
-        (
-            "a & b | c",
-            ["&", "|"],
-            ["math.bitAnd(a, b)", "a && b"],
-            ["math.bitOr(math.bitAnd(a, b), c)", "a && b || c"],
-        ),
+fn each_bitwise_operator_of_a_chain_is_an_error_of_its_own() {
+    for (written, ops) in [
+        ("a | b | c", ["|", "|"]),
+        ("a & b & c", ["&", "&"]),
+        ("a & b | c", ["&", "|"]),
+        ("a | b & c", ["|", "&"]),
     ] {
         let over_lines = format!("{}\n{}", &written[..5], &written[6..]);
         for text in [
@@ -51,62 +25,34 @@ fn each_bitwise_operator_of_a_chain_is_told_both_forms_of_what_stands_before_it(
         ] {
             let start = text.find('§').expect("a place");
             // Each operator stands behind a name of one letter and a space or a line break.
-            let told = |nth: usize, [number, boolean]: [&str; 2]| -> Diag {
+            let both = [0, 1].map(|nth| {
                 let at = start + 2 + nth * 4;
-                diag(both(ops[nth], number, boolean), at..at + 1, ops[nth])
-            };
-            let on_one_line = text.replace('§', written);
-            let found = check(Entry::Body, &on_one_line).diags;
-            assert_eq!(found, [told(0, first)], "{on_one_line:?}");
-            let over_lines = text.replace('§', &over_lines);
-            let found = check(Entry::Body, &over_lines).diags;
-            assert_eq!(found, [told(0, first), told(1, second)], "{over_lines:?}");
-            for followed in second {
-                let followed = text.replace('§', followed);
-                assert_eq!(check(Entry::Body, &followed).diags, [], "{followed:?}");
-            }
+                of_word(ops[nth], Between, at..at + 1)
+            });
+            let on_one_line = check(Entry::Body, &text.replace('§', written));
+            assert_eq!(on_one_line.found, both, "{written:?} in {text:?}");
+            assert_eq!(on_one_line.diags, both[..1], "{written:?} in {text:?}");
+            let over_lines = check(Entry::Body, &text.replace('§', &over_lines));
+            assert_eq!(over_lines.diags, both, "{written:?} in {text:?}");
         }
     }
 }
 
 #[test]
-fn a_bitwise_operator_before_a_comparison_is_told_both_things_it_may_have_meant() {
+fn a_bitwise_operator_beside_a_comparison_is_one_error() {
     let mut mistakes = Vec::new();
     for (op, logical) in [("&", "&&"), ("|", "||")] {
-        let (_, function) = bitwise(op);
-        for (left, right, test) in [
-            ("flags", "READ", "== 0"),
-            ("flags", "READ", "!= 0"),
-            ("todo.flags", "MASK", "== MASK"),
+        for (left, right) in [
+            ("flags", "READ == 0"),
+            ("flags", "READ != 0"),
+            ("todo.flags", "MASK == MASK"),
+            ("a > 0", "b == 0"),
         ] {
-            let number = format!("math.{function}({left}, {right}) {test}");
-            let boolean = format!("{left} {logical} {right} {test}");
-            let message = both(op, &number, &boolean);
-            mistakes.push(Mistake::of_forms(
-                format!("{left} {op} {right} {test}"),
-                op,
-                vec![number, boolean],
-                message,
-            ));
+            let written = format!("{left} {op} {right}");
+            let right = format!("{left} {logical} {right}");
+            mistakes.push(Mistake::of_sign(written, op, Between, right));
         }
     }
     let in_code = PLACES.iter().filter(|(_, text)| !text.contains("c()\n§"));
     assert_told(in_code, &mistakes);
-}
-
-/// "Where a side is a boolean without doubt", it's the logical operator alone.
-#[test]
-fn a_bitwise_operator_between_two_comparisons_is_told_the_logical_one() {
-    for (op, logical) in [("&", "&&"), ("|", "||")] {
-        let input = format!("if (a > 0 {op} b == 0) {{ close() }}\n");
-        let (what, _) = bitwise(op);
-        let fix = NoteId::WriteTheCode.with([format!("a > 0 {logical} b == 0")]);
-        let message = S058 {
-            sign: op,
-            what,
-            fix,
-        };
-        let expected = diag(message, at(&input, op, 0), op);
-        assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
-    }
 }

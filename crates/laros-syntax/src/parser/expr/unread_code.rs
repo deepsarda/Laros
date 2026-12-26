@@ -3,12 +3,11 @@
 //! advice shows it as it's written.
 
 use laros_base::{FilePath, TextRange};
-use laros_diagnostics::{Code, enough_to_show};
+use laros_diagnostics::enough_to_show;
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
-use crate::parser::expr::code_to_write::{LEFT_OUT, on_its_line};
-use crate::parser::expr::null_signs::is_path;
+use crate::parser::expr::code_to_write::{LEFT_OUT, is_path, on_its_line};
 use crate::parser::expr::parse_expr;
 
 /// The value `written`, code of `file`, as [the advice for a mistake beside it](super::code_to_write) writes it. A
@@ -48,9 +47,7 @@ fn read(file: &FilePath, written: &str) -> Option<UnreadValue> {
     p.reads_back = true;
     let value = parse_expr(&mut p)?;
     let span = value.span(&p)?;
-    // What an `i++` does goes on a line of its own, which no part of a line can say.
-    let has_step = p.codes_since(0).any(|code| code == Code::S055);
-    let is_right = !has_step && !p.has_mistake_in_advice(span);
+    let is_right = !p.has_mistake_in_advice(span);
     let code = on_its_line(&p, span).filter(|_| p.at_text_end())?;
     Some(UnreadValue {
         code,

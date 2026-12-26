@@ -69,8 +69,8 @@ fn triple_equals_and_a_postfix_increment_read_as_equals_and_a_sum_missing_its_ri
     assert_eq!(
         errors,
         [
-            (Code::S014, at(src, "===", 0)),
-            (Code::S055, at(src, "++", 0))
+            (Code::S159, at(src, "===", 0)),
+            (Code::S159, at(src, "++", 0))
         ]
     );
     assert_eq!(
@@ -99,7 +99,7 @@ fn triple_equals_and_a_postfix_increment_read_as_equals_and_a_sum_missing_its_ri
 fn not_double_equals_reads_as_not_equals() {
     let src = "function boolean f(number a, number b) {\n  return a !== b\n}\n";
     let (_, body, errors) = lower_first("lib/a.lr", src);
-    assert_eq!(errors, [(Code::S014, at(src, "!==", 0))]);
+    assert_eq!(errors, [(Code::S159, at(src, "!==", 0))]);
     assert_eq!(
         exprs(&body),
         [
@@ -133,12 +133,12 @@ fn operators_with_no_laros_counterpart_lower_as_invalid_operators() {
     assert_eq!(
         errors,
         [
-            (Code::S056, at(src, "**", 0)),
-            (Code::S058, at(src, "&", 0)),
-            (Code::S057, at(src, "^", 0)),
-            (Code::S057, at(src, "~", 0)),
-            (Code::S055, at(src, "++", 0)),
-            (Code::S055, at(src, "--", 0)),
+            (Code::S159, at(src, "**", 0)),
+            (Code::S159, at(src, "&", 0)),
+            (Code::S159, at(src, "^", 0)),
+            (Code::S159, at(src, "~", 0)),
+            (Code::S159, at(src, "++", 0)),
+            (Code::S159, at(src, "--", 0)),
         ]
     );
     let invalid_binary = |lhs, rhs| Expr::Binary {

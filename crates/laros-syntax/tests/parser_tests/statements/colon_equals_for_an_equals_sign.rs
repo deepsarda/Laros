@@ -6,38 +6,27 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S149, S159},
+    messages::{S159, S173},
+    words::Place::Between,
 };
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
-/// The error at a `:=` that starts at `start`, where Laros writes `right`.
-fn no_colon_equals(start: usize, right: &str) -> Diag {
-    diag(
-        S149 {
-            word: ":=",
-            fix: NoteId::WriteInstead.with([right]),
-        },
-        start..start + 2,
-        ":=",
-    )
-    .safe(right)
+/// The error at a `:=` that starts at `start`, where Laros writes a `=`.
+fn no_colon_equals(start: usize) -> Diag {
+    of_word(":=", Between, start..start + 2).safe("=")
 }
 
 /// Asserts that each of `forms`, a text with its `:=` and what's meant, has the one error at its
 /// `:=` in each of `places`, and that what's around it reads as it does around the right text.
 #[track_caller]
-fn assert_one_error_at_the_colon_equals(
-    places: &[(Entry, &str)],
-    forms: &[(&str, &str)],
-    right_sign: &str,
-) {
+fn assert_one_error_at_the_colon_equals(places: &[(Entry, &str)], forms: &[(&str, &str)]) {
     let mut wrong = Vec::new();
     for &place in places {
         for (written, meant) in forms {
             wrong.extend(differs(place, written, meant, |start| {
-                no_colon_equals(start + at(written, ":=", 0).start, right_sign)
+                no_colon_equals(start + at(written, ":=", 0).start)
             }));
         }
     }
@@ -76,7 +65,6 @@ fn a_member_or_an_item_given_a_value_with_a_colon_equals_is_one_error() {
             ("a.b[0] := [1, 2]", "a.b[0] = [1, 2]"),
             ("a.b :=\n    1", "a.b =\n    1"),
         ],
-        "=",
     );
 }
 
@@ -105,7 +93,6 @@ fn an_assignment_with_a_colon_equals_as_a_lambdas_body_is_one_error() {
             ("(Event e) => a := e.b", "(Event e) => a = e.b"),
             ("() =>\n    a := 1", "() =>\n    a = 1"),
         ],
-        "=",
     );
 }
 
@@ -128,34 +115,45 @@ fn a_setup_statement_with_a_colon_equals_is_one_error() {
             ("app[\"x\"] := 1", "app[\"x\"] = 1"),
             ("app.l[0].b := [1, 2]", "app.l[0].b = [1, 2]"),
         ],
-        "=",
     );
+}
+
+/// The error of a setting at a `:=` that starts at `start`: the one that a `=` has there.
+fn setting_with_equals(start: usize) -> Diag {
+    let fix = NoteId::WriteTheColon;
+    diag(S173::Setting { fix }, start..start + 2, ":=").safe(":")
 }
 
 /// A setting is a name, a `:` and its value (Declarations → Other declarations).
 #[test]
 fn a_setting_with_a_colon_equals_is_one_error_that_writes_a_colon() {
-    assert_one_error_at_the_colon_equals(
-        &[
-            (Entry::Config, "§\nport: 1\n"),
-            (Entry::Config, "port: 1\ndb { § }\n"),
-            (
-                Entry::File,
-                "config {\n  §\n  port: 1\n}\nrecord R { string s }\n",
-            ),
-            (
-                Entry::File,
-                "config {\n  port: 1\n  db { a: 1, § }\n  b: 2\n}\n",
-            ),
-        ],
-        &[
-            ("name := \"x\"", "name: \"x\""),
-            ("\"a-b\" := 1", "\"a-b\": 1"),
-            ("name := [1, 2]", "name: [1, 2]"),
-            ("name := Redis(env.url)", "name: Redis(env.url)"),
-        ],
-        ":",
-    );
+    let mut wrong = Vec::new();
+    let places = [
+        (Entry::Config, "§\nport: 1\n"),
+        (Entry::Config, "port: 1\ndb { § }\n"),
+        (
+            Entry::File,
+            "config {\n  §\n  port: 1\n}\nrecord R { string s }\n",
+        ),
+        (
+            Entry::File,
+            "config {\n  port: 1\n  db { a: 1, § }\n  b: 2\n}\n",
+        ),
+    ];
+    let forms = [
+        ("name := \"x\"", "name: \"x\""),
+        ("\"a-b\" := 1", "\"a-b\": 1"),
+        ("name := [1, 2]", "name: [1, 2]"),
+        ("name := Redis(env.url)", "name: Redis(env.url)"),
+    ];
+    for place in places {
+        for (written, meant) in forms {
+            wrong.extend(differs(place, written, meant, |start| {
+                setting_with_equals(start + at(written, ":=", 0).start)
+            }));
+        }
+    }
+    assert_none(&wrong, places.len() * forms.len());
 }
 
 #[test]
@@ -166,7 +164,7 @@ fn the_trees_of_a_colon_equals_that_gives_a_value() {
         "g(() => c := 2)\n",
         "d = 3\n",
     );
-    let expected = [0, 1, 2].map(|nth| no_colon_equals(at(input, ":=", nth).start, "="));
+    let expected = [0, 1, 2].map(|nth| no_colon_equals(at(input, ":=", nth).start));
     assert_parse(
         "assignments_with_a_colon_equals",
         Entry::Body,
@@ -187,8 +185,8 @@ fn the_trees_of_a_colon_equals_that_gives_a_value() {
         Entry::File,
         input,
         &[
-            no_colon_equals(at(input, ":=", 0).start, "="),
-            no_colon_equals(at(input, ":=", 1).start, ":"),
+            no_colon_equals(at(input, ":=", 0).start),
+            setting_with_equals(at(input, ":=", 1).start),
         ],
     );
 }

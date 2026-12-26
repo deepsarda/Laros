@@ -32,6 +32,7 @@ mod skip;
 mod stmt;
 mod tag_starts;
 mod type_scan;
+mod words;
 
 use std::sync::Arc;
 
@@ -51,7 +52,7 @@ pub(crate) use cursor::{
     Checkpoint, ClosingTags, CompletedMarker, HoleEnd, Marker, OuterEnd, Parser, either,
     expected_found, is_junk, note, quoted, token,
 };
-pub(crate) use expr::value_in_laros;
+pub(crate) use expr::{LEFT_OUT, value_in_laros};
 pub(crate) use foreign::laros_name_in_type;
 pub use foreign::{TypeInLaros, foreign_type, type_in_laros};
 pub(crate) use markup::{CATCH_NAMES, is_boundary};
@@ -233,9 +234,6 @@ fn parse_with_entry(
 
     let (events, mut errors) = finished.finish();
     let green = Arc::new(GreenRoot::new(replay(text, events)));
-    expr::name_lines(text, &mut errors, || {
-        SyntaxNode::new_root(Arc::clone(&green))
-    });
     keep_edits_apart(file, text, &mut errors);
     Parse {
         file: file.clone(),

@@ -36,12 +36,7 @@ SOURCE_FILE@0..23
       R_BRACE@21..22 "}"
   NEWLINE@22..23 "\n"
 === DIAGNOSTICS ===
-S014@6..9 "==="
-    sign: ===
-    ours: ==
-    fix: a == b
+between: ===@6..9 "==="
     safe: "=="
-S055@18..20 "++"
-    sign: ++
-    what: Increment
-    fix: WriteTheCode(x += 1)
+behind: ++@18..20 "++"
+    safe: " += 1"

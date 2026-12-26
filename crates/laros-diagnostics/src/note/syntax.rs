@@ -237,43 +237,6 @@ macro_rules! syntax_notes {
             /// The digits an octal number takes.
             OctalDigits => "only 0 to 7",
 
-            // The refused JavaScript operators (Language specification → Lexical structure →
-            // Operators and punctuation).
-
-            /// What `++` does.
-            Increment => "increment",
-            /// What `--` does.
-            Decrement => "decrement",
-            /// What to write for `«1»++` where its value is used: `«0»` is the assignment.
-            AssignBelow => "Write «0» on a line of its own, below this one, and use `«1»` here.",
-            /// The same for `++«1»`, whose value is the new one, and wherever nothing runs below the line,
-            /// or not each time.
-            AssignOnTheLineAbove => "Write «0» on a line of its own, above this one, and use `«1»` here.",
-            /// The same in the header of a `while`, which tests `«1»`.
-            AssignFirstInTheLoop => "Write «0» as the first line of the loop's block, and use `«1»` here.",
-            /// The same for a `while` that tests nothing else, as in `while (i--)`: `«0»` is the test.
-            WriteTheLoop => "Write while («0») { … }, with `«1»` as the first line of the loop's block.",
-            /// The same in markup, which only shows values: `«0»` is what's shown.
-            AssignWhereItChanges => "Use `«0»` here, and write «1» where it changes, like in an `on:` handler.",
-            /// The same in a lambda whose body is one value.
-            AssignInTheLambda => "Give the lambda a body in braces, and write «0» on a line of its own in it.",
-            /// The same where any other line may change what the code does: a condition decides whether the
-            /// `++` runs, or its statement has the variable once more, as in `f(i++, i)`.
-            AssignOnItsOwn => "Write «0» as a statement of its own: an assignment has no value.",
-            /// `^`'s kind.
-            BitwiseXor => "bitwise XOR",
-            /// `~`'s kind.
-            BitwiseNot => "bitwise NOT",
-            /// `<<`, `>>` and `>>>`'s kind.
-            Shift => "shift",
-            /// `&`'s, as a bitwise and a boolean operator.
-            And => "AND",
-            /// `|`'s, as a bitwise and a boolean operator.
-            Or => "OR",
-            /// What to write for `&` or `|` between values that may be either: the call `«0»`, or the test
-            /// `«1»` by the boolean operator.
-            WriteTheCallOrTheTest => "Write «0» for whole numbers, or «1» for booleans.",
-
             // What an unquoted `url(…)` can't hold (Language specification → Styles → Syntax, rule 7).
 
             /// A space inside the address.
@@ -438,18 +401,6 @@ macro_rules! syntax_notes {
             /// and `new`, before a class whose object Laros makes with the code `«0»`.
             WriteInstead => "Write `«0»` instead.",
             WriteItWithTheFieldsFor => "Write `«0»` instead, with the fields for `«1»` in it too, by their names.",
-            /// TypeScript's `!` behind the name or the field path `«0»`, which may be `null`.
-            TestForNullOrBug => "Test it first, like `if («0» != null)`, or write `«0».orBug(\"…\")`.",
-            /// The same in what's assigned to, which holds no call.
-            TestForNull => "Test it first, like `if («0» != null)`.",
-            /// `!` behind any other value `«0»`, which no test narrows.
-            NameAndTestOrBug => "Give it a name and test that, or write `«0».orBug(\"…\")`.",
-            /// The same in what's assigned to.
-            NameAndTest => "Give it a name and test that.",
-            /// JavaScript's `«0»?.[0]` and `«0»?.()`: `«1»` is the same without the `?.`.
-            TestForNullAndWrite => "Test it first, like `if («0» != null)`, and write `«1»`.",
-            /// The same behind a value that no test narrows: `«0»` is the index or the arguments.
-            NameAndTestAndWrite => "Give it a name first, like `value`, test that, and write `value«0»`.",
             /// What's written once behind a value that would run once for each test in `«0»`, where
             /// `value` stands for it.
             NameAndWrite => "Give it a name first, like `value`, and write `«0»`.",
@@ -589,8 +540,6 @@ macro_rules! syntax_notes {
             InParentheses => "(«0»)",
             /// `async`, before a lambda.
             LambdaWithoutAsync => "Write the lambda without it: one that waits needs no word for it.",
-            /// `~=`, which in some languages is `!=`.
-            CompareOrAssign => "To compare, write `!=`. To change a value, write `=`.",
 
             // What stands in the one block of its file, and what to write instead of what stands outside
             // it (`S190`).

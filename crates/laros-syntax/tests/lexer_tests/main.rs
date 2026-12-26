@@ -14,7 +14,8 @@ mod value_signs;
 use std::ops::Range;
 
 use laros_base::{FilePath, TextRange, TextSize};
-use laros_diagnostics::{Change, Code, Diagnostic, Message, NoSource};
+use laros_diagnostics::words::Place;
+use laros_diagnostics::{Anchor, Change, Code, Diagnostic, Message, NoSource};
 use laros_syntax::{Mode, SyntaxKind, TextSource, lex};
 use laros_test_support::{
     assert_contiguous_coverage, assert_lossless_round_trip, assert_span_in_bounds,
@@ -163,6 +164,13 @@ impl LexDiag {
         self.not_safe = Some(replacement.to_owned());
         self
     }
+}
+
+/// The error of an operator that Laros doesn't have, as the table of words says it. What each row says is
+/// written out in the snapshot of all rows (`word_table`).
+pub(crate) fn of_word(word: &str, place: Place, at: Range<usize>) -> LexDiag {
+    let error = Diagnostic::of_known_word(word, place, Anchor::File(test_file()));
+    ldiag(error.message, at, word)
 }
 
 /// An expected lexer error with no edit, which says `message`. It has the message's own words, and what the words stand

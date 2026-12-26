@@ -80,4 +80,16 @@ impl Diagnostic {
             None => error,
         }
     }
+
+    /// [`Self::of_word`] for a `word` that whoever asks knows to have a row at `place`, as each sign that
+    /// the lexer or the parser takes for another language's has.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the table has none.
+    #[must_use]
+    pub fn of_known_word(word: &str, place: Place, at: Anchor) -> Self {
+        let row = row(word, place).expect("each sign of another language has a row");
+        Self::of_word(row, word, at)
+    }
 }

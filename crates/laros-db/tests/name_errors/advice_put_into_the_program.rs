@@ -102,10 +102,6 @@ fn a_declaration_or_an_assignment_as_an_arm() {
     assert_advice_works(&rows(
         place,
         &[
-            ["x := 2", "{ number x = 2 }", "{ number x = 2 }"],
-            ["x := \"b\"", "{ string x = \"b\" }", "{ string x = \"b\" }"],
-            ["a.b := 2", "{ a.b = 2 }", "{ a.b = 2 }"],
-            ["l[0] := 2", "{ l[0] = 2 }", "{ l[0] = 2 }"],
             ["a.b = 2", "{ a.b = 2 }", "{ a.b = 2 }"],
             ["l[0] = 2", "{ l[0] = 2 }", "{ l[0] = 2 }"],
             ["l[0] += 2", "{ l[0] += 2 }", "{ l[0] += 2 }"],
@@ -126,14 +122,8 @@ fn a_declaration_alone_in_an_insertion() {
     assert_advice_works(&rows(
         place,
         &[
-            ["<p>@{a := 1}</p>", "number a = 1", above],
             ["<p>@{const a = 1}</p>", "number a = 1", above],
             ["<p>@{a: number = 1}</p>", "number a = 1", above],
-            [
-                "<p title=@{a := \"x\"}>b</p>",
-                "string a = \"x\"",
-                "string a = \"x\"\n  <p title=@{a}>b</p>",
-            ],
             [
                 "<p title=\"b @{const a = \"x\"}\">b</p>",
                 "string a = \"x\"",
@@ -155,7 +145,7 @@ fn a_declaration_before_an_insertions_value() {
     assert_advice_works(&rows(
         place,
         &[
-            ["<p>@{a := 1; a + 1}</p>", constant, stays],
+            ["<p>@{a := 1; a + 1}</p>", "number total = 0", stays],
             ["<p>@{const a = 1; a + 1}</p>", constant, stays],
             ["<p>@{a: number = 1; a + 1}</p>", "number a", stays],
             ["<p>@{let a = 1; a + 1}</p>", changes, above],
@@ -196,8 +186,8 @@ fn a_colon_equals_that_gives_a_value() {
                 ["l[0] := 1", "=", "l[0] = 1"],
                 ["each(() => n := 1)", "=", "each(() => n = 1)"],
                 ["each(() => a.b := 1)", "=", "each(() => a.b = 1)"],
-                ["x := 1", "number x = 1", "number x = 1"],
-                ["mut number x := 1", "mut number x = 1", "mut number x = 1"],
+                ["x := 1", "number total = 0", "number x = 1"],
+                ["mut number x := 1", "=", "mut number x = 1"],
             ],
         ),
         rows(

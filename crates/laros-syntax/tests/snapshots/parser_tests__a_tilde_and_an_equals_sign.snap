@@ -34,6 +34,5 @@ SOURCE_FILE@0..15
         R_PAREN@13..14 ")"
   NEWLINE@14..15 "\n"
 === DIAGNOSTICS ===
-S149@6..8 "~="
-    word: ~=
-    fix: CompareOrAssign
+between: ~=@6..8 "~="
+    safe: "!="

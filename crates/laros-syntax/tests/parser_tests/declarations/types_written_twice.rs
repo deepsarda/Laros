@@ -3,14 +3,12 @@
 //! written as in another language are one error, the same one wherever a type and a name can stand"
 //! (Language specification → Declarations → Scope), and what's declared stays.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S149, S174},
-};
+use laros_diagnostics::words::Place::Between;
+use laros_diagnostics::{NoteId, messages::S174};
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// The error over `written`, a type and the name `a` with a type after it.
 fn written_twice(start: usize, written: &str, right: &str) -> Diag {
@@ -182,8 +180,7 @@ fn a_declaration_keeps_the_first_of_its_two_types() {
         let fix = NoteId::WriteType.with([right]);
         diag(S174 { name, fix }, at(input, written, 0), written)
     };
-    let no_operator =
-        |nth: usize, fix: Arg| diag(S149 { word: ":=", fix }, at(input, ":=", nth), ":=");
+    let no_operator = |nth| of_word(":=", Between, at(input, ":=", nth));
     assert_parse(
         "types_written_twice",
         Entry::File,
@@ -191,90 +188,46 @@ fn a_declaration_keeps_the_first_of_its_two_types() {
         &[
             twice("number a: string", "a", "number a = 1"),
             twice("number b: number", "b", "number b").safe("number b"),
-            no_operator(0, NoteId::WriteType.with(["mut number c = 2"])).safe("="),
-            no_operator(1, NoteId::WriteType.with(["number d = 3"])),
+            no_operator(0).safe("="),
+            no_operator(1),
         ],
     );
 }
 
-/// The error at `:=`.
-fn no_walrus(input: &str, fix: impl Into<Arg>) -> Diag {
-    diag(S149 { word: ":=", fix }, at(input, ":=", 0), ":=")
-}
-
 #[test]
 fn a_colon_and_an_equals_sign_after_a_declared_name_are_one_error() {
-    for (entry, file, right) in [
-        (Entry::Body, "number a § 1\ny = 2\n", "number a = 1"),
-        (Entry::Body, "mut number a § 1\ny = 2\n", "mut number a = 1"),
-        (Entry::Body, "string a § \"x\"\ny = 2\n", "string a = \"x\""),
-        (
-            Entry::Body,
-            "List<string> a § f(1)\ny = 2\n",
-            "List<string> a = …",
-        ),
-        (
-            Entry::File,
-            "number a § 1\nrecord R { string s }\n",
-            "number a = 1",
-        ),
+    for (entry, file) in [
+        (Entry::Body, "number a § 1\ny = 2\n"),
+        (Entry::Body, "mut number a § 1\ny = 2\n"),
+        (Entry::Body, "string a § \"x\"\ny = 2\n"),
+        (Entry::Body, "List<string> a § f(1)\ny = 2\n"),
+        (Entry::File, "number a § 1\nrecord R { string s }\n"),
         (
             Entry::File,
             "record P { number a § 1; string s }\nrecord R { string s }\n",
-            "number a = …",
         ),
         (
             Entry::File,
             "function void f(string s, number a § 1) { g(s) }\nrecord R { string s }\n",
-            "number a = …",
         ),
     ] {
         let input = file.replace('§', ":=");
-        let expected = no_walrus(&input, NoteId::WriteType.with([right])).safe("=");
+        let expected = of_word(":=", Between, at(&input, ":=", 0)).safe("=");
         assert_reads_as(entry, &input, &file.replace('§', "="), &[":"], &[expected]);
     }
 }
 
-/// With no type before the name, the advice has the one the value tells, and `…` for what it doesn't
-/// tell, so nobody is sent to a type that's a guess. `laros fix` leaves it.
+/// With no type before the name, somebody has to write one, so `laros fix` leaves it.
 #[test]
-fn a_colon_and_an_equals_sign_after_a_name_with_no_type_show_the_type() {
+fn a_colon_and_an_equals_sign_after_a_name_with_no_type_are_one_error() {
     let written = [
-        (
-            "x := 1",
-            "number x = 1",
-            NoteId::WriteType.with(["number x = 1"]),
-        ),
-        (
-            "x := \"a\"",
-            "string x = \"a\"",
-            NoteId::WriteType.with(["string x = \"a\""]),
-        ),
-        (
-            "x := true",
-            "boolean x = true",
-            NoteId::WriteType.with(["boolean x = true"]),
-        ),
-        (
-            "x := [1, 2]",
-            "List<number> x = [1, 2]",
-            NoteId::WriteType.with(["List<number> x = …"]),
-        ),
-        (
-            "x := [\"a\"]",
-            "List<string> x = [\"a\"]",
-            NoteId::WriteType.with(["List<string> x = …"]),
-        ),
-        (
-            "x := f()",
-            "string x = f()",
-            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("… x")]),
-        ),
-        (
-            "x := []",
-            "List<string> x = []",
-            NoteId::WriteOneLike.with([Arg::from(NoteId::AType), Arg::from("List<…> x")]),
-        ),
+        ("x := 1", "number x = 1"),
+        ("x := \"a\"", "string x = \"a\""),
+        ("x := true", "boolean x = true"),
+        ("x := [1, 2]", "List<number> x = [1, 2]"),
+        ("x := [\"a\"]", "List<string> x = [\"a\"]"),
+        ("x := f()", "string x = f()"),
+        ("x := []", "List<string> x = []"),
     ];
     let places = [
         (Entry::Body, "§\ny = 2\n"),
@@ -287,17 +240,10 @@ fn a_colon_and_an_equals_sign_after_a_name_with_no_type_show_the_type() {
     ];
     let mut wrong = Vec::new();
     for place in places {
-        for (slip, right, fix) in written.clone() {
+        for (slip, right) in written {
             wrong.extend(differs(place, slip, right, |start| {
                 let at = start + "x ".len();
-                diag(
-                    S149 {
-                        word: ":=",
-                        fix: fix.clone(),
-                    },
-                    at..at + 2,
-                    ":=",
-                )
+                of_word(":=", Between, at..at + 2)
             }));
         }
     }

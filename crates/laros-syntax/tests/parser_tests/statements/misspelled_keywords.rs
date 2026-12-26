@@ -3,14 +3,15 @@
 //! Statements of other languages). What follows the word reads as it does after the keyword, and
 //! "it's a guess, so `laros fix` leaves it to you".
 
+use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     NoteId,
-    messages::{S056, S085, S159},
+    messages::{S085, S159},
 };
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// The error at `word`, which starts at `start` and is nearest to `keyword`.
 pub(super) fn misspelled(start: usize, word: &str, keyword: &str) -> Diag {
@@ -343,29 +344,14 @@ fn a_word_too_far_from_every_keyword_gets_no_guess() {
 /// `**` in what follows is a mistake of its own, here on a line of its own.
 #[test]
 fn a_mistake_in_what_follows_a_misspelled_keyword_is_still_an_error() {
-    for (input, word, keyword, power) in [
-        (
-            "retrun f(\n  a ** 2\n)\nz = 1\n",
-            "retrun",
-            "return",
-            "math.pow(a, 2)",
-        ),
-        (
-            "whlie (\n  a ** 2\n) { b() }\nz = 1\n",
-            "whlie",
-            "while",
-            "math.pow(a, 2)",
-        ),
-        (
-            "fi (a) {\n  b(c ** 2)\n}\nz = 1\n",
-            "fi",
-            "if",
-            "math.pow(c, 2)",
-        ),
+    for (input, word, keyword) in [
+        ("retrun f(\n  a ** 2\n)\nz = 1\n", "retrun", "return"),
+        ("whlie (\n  a ** 2\n) { b() }\nz = 1\n", "whlie", "while"),
+        ("fi (a) {\n  b(c ** 2)\n}\nz = 1\n", "fi", "if"),
     ] {
         let expected = [
             misspelled(0, word, keyword),
-            diag(S056 { instead: power }, at(input, "**", 0), "**"),
+            of_word("**", Between, at(input, "**", 0)),
         ];
         assert_eq!(check(Entry::Body, input).diags, expected, "{input:?}");
     }

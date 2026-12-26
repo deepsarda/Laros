@@ -1,51 +1,19 @@
 //! Every operator between two values that Laros has none of, in every place a value stands. Each of
-//! JavaScript's "is one compile error, whose fix is the table's right column", and where another
-//! language's word or sign "stands as the operator, it's one compile error there" (Language
+//! JavaScript's "is one compile error", and where another language's word or sign "stands as the operator,
+//! it's one compile error there" (Language
 //! specification → Lexical structure → Operators and punctuation). "A line that starts with a token
 //! that only ever continues what came before it continues the line above", a binary operator among
 //! them (Statements and line breaks, rule 2), so each is that one error on the line below too.
 
-use laros_diagnostics::{
-    Arg, Message, NoteId,
-    messages::{S014, S056, S057, S058, S149},
-};
+use laros_diagnostics::words::Place::Between;
+use laros_diagnostics::{Arg, NoteId, messages::S149};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// Each operator, its right side after an `a`, and its error.
 pub(super) fn operators() -> Vec<(&'static str, &'static str, Diag)> {
-    let bitwise = |op: &'static str, what: NoteId, function: &str| {
-        let instead = format!("math.{function}(a, b)");
-        let message = if matches!(op, "&" | "|") {
-            let fix = NoteId::WriteTheCallOrTheTest.with([instead, format!("a {op}{op} b")]);
-            Message::from(S058 {
-                sign: op,
-                what,
-                fix,
-            })
-        } else {
-            Message::from(S057 {
-                sign: op,
-                what,
-                instead,
-            })
-        };
-        (op, "b", diag(message, 0..0, op))
-    };
-    let strict = |op: &'static str, instead: &str| {
-        let error = diag(
-            S014 {
-                sign: op,
-                ours: instead,
-                fix: format!("a {instead} b"),
-            },
-            0..0,
-            op,
-        )
-        .safe(instead);
-        (op, "b", error)
-    };
+    let sign = |op: &'static str| (op, "b", of_word(op, Between, 0..0));
     let foreign = |op: &'static str, right: &'static str, fix: Arg| {
         (op, right, diag(S149 { word: op, fix }, 0..0, op))
     };
@@ -54,25 +22,15 @@ pub(super) fn operators() -> Vec<(&'static str, &'static str, Diag)> {
         (op, right, error.safe(instead))
     };
     vec![
-        bitwise("<<", NoteId::Shift, "shiftLeft"),
-        bitwise(">>", NoteId::Shift, "shiftRight"),
-        bitwise(">>>", NoteId::Shift, "shiftRightUnsigned"),
-        bitwise("^", NoteId::BitwiseXor, "bitXor"),
-        bitwise("&", NoteId::And, "bitAnd"),
-        bitwise("|", NoteId::Or, "bitOr"),
-        (
-            "**",
-            "b",
-            diag(
-                S056 {
-                    instead: "math.pow(a, b)",
-                },
-                0..0,
-                "**",
-            ),
-        ),
-        strict("===", "=="),
-        strict("!==", "!="),
+        sign("<<"),
+        sign(">>"),
+        sign(">>>"),
+        sign("^"),
+        sign("&"),
+        sign("|"),
+        sign("**"),
+        sign("==="),
+        sign("!=="),
         written("and", "b", "&&"),
         written("or", "b", "||"),
         written("instanceof", "B", "is"),

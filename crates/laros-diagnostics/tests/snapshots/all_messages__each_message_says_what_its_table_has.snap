@@ -39,8 +39,6 @@ S012: There should be a digit in front of the point
     - Write `«right»`.
 S013: `«found»` can't be a name, because names only use the letters a to z, digits and `_`
     - Write it another way, for example: `groesse` or `size`. In a text or on a page you can use every letter there is.
-S014: `«sign»` is JavaScript's. Laros's `«ours»` always compares values
-    - Write «fix».
 S015: A `<` starts a tag on a page, and this one doesn't
     - To show the sign itself, write `&lt;` instead.
 S016: this url( is never closed, so it ends at the end of its line
@@ -123,14 +121,6 @@ S053: `«found»` isn't a number: `«wrong»` isn't «what»
     - «kind» number uses «digits», and takes no unit.
 S054: `«found»` needs a digit after its decimal point
     - Write `«right»`.
-S055: `«sign»` is JavaScript's, and Laros has no «what»
-    - «fix»
-S056: `**` is JavaScript's, and Laros has no exponent operator
-    - Write «instead».
-S057: `«sign»` is JavaScript's «what» operator, which Laros doesn't have
-    - Write «instead».
-S058: `«sign»` is JavaScript's bitwise «what» operator, which Laros doesn't have
-    - «fix»
 S059: `? :` is JavaScript's, and Laros has no such operator
     - Write «instead».
 S060: An address with a space, a quote or a `(` in it needs quotes

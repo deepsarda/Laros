@@ -16,7 +16,7 @@ S010  letter or `_` directly after a number, making no unit
 S011  underscore `_` not between two digits in number literal
 S012  decimal number with no digit before its decimal point (`.5`)
 S013  non-ASCII character in identifier
-S014  JavaScript `===` or `!==`
+S014  JavaScript `===` or `!==`  retired
 S015  unescaped `<` in markup text that starts neither a tag nor a comment
 S016  unquoted CSS `url(` not closed on its line
 S017  leading `-` on a new line after a complete statement
@@ -57,10 +57,10 @@ S051  decimal number with a leading zero
 S052  number prefix `0x`, `0b` or `0o` with no digit after it
 S053  prefixed number holding a digit its base doesn't have
 S054  decimal point with no digit after it (`5.`)
-S055  JavaScript `++` or `--`
-S056  JavaScript `**`
-S057  JavaScript bitwise XOR, NOT or shift operator
-S058  JavaScript bitwise `&` or `|` between two values
+S055  JavaScript `++` or `--`  retired
+S056  JavaScript `**`  retired
+S057  JavaScript bitwise XOR, NOT or shift operator  retired
+S058  JavaScript bitwise `&` or `|` between two values  retired
 S059  JavaScript conditional `? :`
 S060  unquoted CSS `url(…)` holding a space, a quote or a `(`
 S061  closing tag with no element of its name open
@@ -153,7 +153,7 @@ S155  `?.` in what an assignment changes
 S156  declaration written as in another language, like `let`, `enum` or `int f() { … }`
 S157  `import`, `export` or a top-level declaration in a body
 S158  `assert`, `mock` or `provide` outside a `test`
-S159  statement of another language, like `switch` or `throw`, or a keyword spelled wrong
+S159  word or sign of another language, like `switch`, `typeof` or `===`, or a keyword spelled wrong
 S160  `@{ }` in an import's path, an exported name or a test's name
 S170  pattern after `is`, like `shape is Circle(r)`
 S171  blank between a number and its unit (`5 s`, `5 seconds`)

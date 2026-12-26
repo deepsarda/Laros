@@ -6,13 +6,16 @@
 //! The last test is the other way round: `return Err(…)`, and a function or a field of your own that's
 //! called `throw`, have no error.
 
+use std::ops::Range;
+
 use laros_diagnostics::{
     NoteId,
     messages::{S159, S173},
+    words::Place::Between,
 };
 
 use crate::around::{around, assert_none, differs};
-use crate::{Diag, Entry, check, diag};
+use crate::{Diag, Entry, check, diag, of_word};
 
 /// Texts with `§` for the statement.
 const PLACES: [(Entry, &str); 5] = [
@@ -38,6 +41,9 @@ fn no_throw(start: usize, value: &str) -> Diag {
     )
 }
 
+/// A `throw` whose value has a mistake at its third word, and the error there.
+type Mistake = (&'static str, fn(Range<usize>) -> Diag);
+
 /// The value as it's written, and as Laros has it.
 #[test]
 fn a_thrown_value_stands_in_the_advice_as_laros_writes_it() {
@@ -53,7 +59,6 @@ fn a_thrown_value_stands_in_the_advice_as_laros_writes_it() {
         ("a and b", "a && b"),
         ("a === b", "a == b"),
         ("a ? b : c", "if (a) b else c"),
-        ("a & 1", "math.bitAnd(a, 1)"),
     ];
     let mut wrong = Vec::new();
     for place in PLACES {
@@ -96,32 +101,30 @@ fn an_object_made_to_be_thrown_is_dots_in_the_advice_and_no_second_error() {
 /// The `throw` comes first on the line, so its error is the one that's shown.
 #[test]
 fn a_mistake_in_a_thrown_value_is_dots_in_the_advice_and_is_found_beside_it() {
-    let written = "throw a = b";
+    let no_value = |at| {
+        let fix = NoteId::AssignAbove.with(["a", "=", "b"]);
+        diag(S173::InsideAValue { fix }, at, "=")
+    };
+    let no_and = |at| of_word("&", Between, at);
+    let mistakes: [Mistake; 2] = [("throw a = b", no_value), ("throw a & 1", no_and)];
     let mut wrong = Vec::new();
     for (entry, text) in PLACES {
-        let input = text.replace('§', written);
-        let start = text.find('§').expect("a place for the statement");
-        let equals = start + "throw a ".len();
-        let found = [
-            no_throw(start, "…"),
-            diag(
-                S173::InsideAValue {
-                    fix: NoteId::AssignAbove.with(["a", "=", "b"]),
-                },
-                equals..equals + 1,
-                "=",
-            ),
-        ];
-        let checked = check(entry, &input);
-        let right = "return Err(e)";
-        let meant = check(entry, &text.replace('§', right));
-        let same = around(&checked.root(), &(start..start + written.len()))
-            == around(&meant.root(), &(start..start + right.len()));
-        if checked.found != found || checked.diags != found[..1] || !same {
-            wrong.push(format!("{input:?}, tree {same}\n  {:?}", checked.found));
+        for (written, mistake) in mistakes {
+            let input = text.replace('§', written);
+            let start = text.find('§').expect("a place for the statement");
+            let sign = start + "throw a ".len();
+            let found = [no_throw(start, "…"), mistake(sign..sign + 1)];
+            let checked = check(entry, &input);
+            let right = "return Err(e)";
+            let meant = check(entry, &text.replace('§', right));
+            let same = around(&checked.root(), &(start..start + written.len()))
+                == around(&meant.root(), &(start..start + right.len()));
+            if checked.found != found || checked.diags != found[..1] || !same {
+                wrong.push(format!("{input:?}, tree {same}\n  {:?}", checked.found));
+            }
         }
     }
-    assert_none(&wrong, PLACES.len());
+    assert_none(&wrong, PLACES.len() * mistakes.len());
 }
 
 /// "These words aren't keywords, so a function of yours may have one as its name."

@@ -1176,7 +1176,7 @@ the word stands:
     - Write `!=` instead. It never converts types here, so there's no need for a stricter one.
     Quick fix: !=
 
-  <> (values)
+  <>, ~= (values)
     Laros doesn't have `<>`.
     - Write `!=` instead.
     Quick fix: !=
@@ -1288,6 +1288,7 @@ the word stands:
     Laros doesn't have `:=`.
     - To make a new variable, start with its type, for example: `number total = 0`.
     - To change one you already have, use `=`, for example: `total = 0`.
+    Quick fix: by what stands there (line 2)
 
   ??= (null)
     Laros doesn't have `??=`.

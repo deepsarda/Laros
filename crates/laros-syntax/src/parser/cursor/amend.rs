@@ -26,16 +26,12 @@ impl Parser<'_> {
         Some(ErrorId(cp.errors() + nth))
     }
 
-    /// The first [mistake](Self::mistakes_since) recorded since `cp`, and its code.
-    pub(in crate::parser) fn first_mistake_since(&self, cp: Checkpoint) -> Option<(ErrorId, Code)> {
-        let mut since = self.errors.list.iter().enumerate().skip(cp.errors());
-        let (at, first) = since.find(|(_, rec)| !rec.in_blanks)?;
-        Some((ErrorId(at), first.error.code()))
-    }
-
-    /// The code of each error recorded after `error`, in the order found.
-    pub(in crate::parser) fn codes_after(&self, error: ErrorId) -> impl Iterator<Item = Code> + '_ {
-        self.codes_since(error.0 + 1)
+    /// Each error recorded after `error`, in the order found.
+    pub(in crate::parser) fn errors_after(
+        &self,
+        error: ErrorId,
+    ) -> impl Iterator<Item = &Diagnostic> {
+        self.errors.list[error.0 + 1..].iter().map(|rec| &rec.error)
     }
 
     /// Has one that says `message` about the text in `range` stand in the place of `error`: for one said at
@@ -68,17 +64,24 @@ impl Parser<'_> {
         }
     }
 
-    /// The error recorded last, when it's one of `code` about the text at `range`. The one about a value
-    /// that's missing may be about the same text.
-    pub(in crate::parser) fn last_error_at(&self, code: Code, range: TextRange) -> Option<ErrorId> {
-        let at = self.errors.list.len().checked_sub(1)?;
-        let last = &self.errors.list[at];
-        (last.error.code() == code && last.range == range).then_some(ErrorId(at))
+    /// Gives `error` a safe quick fix, which writes each of the `changes`, in text order, in place of its
+    /// range: for one whose text the code read after it says.
+    pub(in crate::parser) fn give_edit(
+        &mut self,
+        error: ErrorId,
+        changes: impl IntoIterator<Item = (TextRange, String)>,
+    ) {
+        let edit = self.edit_of(changes);
+        self.errors.list[error.0].error.edit = Some(edit);
     }
 
-    /// Has `error` say `message`, now that more of the code is read. What its edit writes stays right.
-    pub(in crate::parser) fn restate_error(&mut self, error: ErrorId, message: impl Into<Message>) {
-        self.errors.list[error.0].error.message = message.into();
+    /// Takes the quick fix off each error recorded since `cp` that `is` one of those asked for: where it stands,
+    /// what it writes would have the next error.
+    pub(in crate::parser) fn drop_edits(&mut self, cp: Checkpoint, is: fn(&Diagnostic) -> bool) {
+        let since = self.errors.list.iter_mut().skip(cp.errors());
+        for rec in since.filter(|rec| is(&rec.error)) {
+            rec.error.edit = None;
+        }
     }
 
     /// Takes the edit off each error of a `::` recorded since `cp`, where the name before it is no type's.

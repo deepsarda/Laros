@@ -19,10 +19,11 @@ use laros_diagnostics::{
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::{Ahead, code_at};
-use crate::parser::expr::code_to_write::{code_of, is_over_lines, on_its_line, shown_on_its_line};
+use crate::parser::expr::code_to_write::{code_of, is_over_lines, shown_on_its_line};
 use crate::parser::expr::foreign_infix::write_instead;
 use crate::parser::expr::statement_signs::{Runs, Sign, runs_at, sign_of_statements};
 use crate::parser::parts::{end_of_unit, type_to_write};
+use crate::parser::words::{is_of_step, row_of};
 use crate::parser::{Checkpoint, CompletedMarker, Parser, note, quoted, stmt, token};
 
 /// Reads the braces at the cursor, if they hold statements: as a block, with one error. In the tree
@@ -47,10 +48,12 @@ pub(super) fn parse_statements_in_braces(p: &mut Parser<'_>) -> Option<Completed
     if let Some(lost) = lost {
         report_without_its_loop(p, lost, from);
     } else if let Some(braces) = braces
-        && (runs == Runs::InPlace || !amend_own_error(p, sign, first, braces, from))
+        && (runs == Runs::InPlace || !amend_own_error(p, sign, first, from))
     {
         report(p, sign, runs, braces, from);
     }
+    // No assignment can stand in these braces, `count += 1` neither.
+    p.drop_edits(from, is_of_step);
     // In a lambda, that `break` would be one more error.
     let kind = if runs == Runs::InPlace || lost.is_some() {
         SyntaxKind::ERROR
@@ -68,10 +71,10 @@ pub(super) fn parse_statements_in_braces(p: &mut Parser<'_>) -> Option<Completed
 /// others, which have the same mistake, aren't read again for the ones around them.
 fn without_its_loop(p: &mut Parser<'_>, braces: TextRange, from: Checkpoint) -> Option<TextRange> {
     let mut end = usize::from(braces.end());
-    if has_only(p, from, Code::S055) {
+    if has_only(p, from, is_of_step) {
         // The one error of the braces inside stands for these too, so what's read again has an end.
         end = usize::from(braces.start()) + enough_to_show(&p.text()[braces]).len();
-    } else if p.found_mistake_since(from) && !has_only(p, from, Code::S006) {
+    } else if p.found_mistake_since(from) && !has_only(p, from, is_of_quotes) {
         return None;
     }
     let mut at = usize::from(braces.start());
@@ -104,7 +107,7 @@ fn without_its_loop(p: &mut Parser<'_>, braces: TextRange, from: Checkpoint) -> 
 /// they want would cut it off from its loop, so it's what has to change first. A `++` among them has its
 /// error already.
 fn report_without_its_loop(p: &mut Parser<'_>, lost: TextRange, from: Checkpoint) {
-    if has_only(p, from, Code::S055) {
+    if has_only(p, from, is_of_step) {
         return;
     }
     let word = p.quote(lost);
@@ -119,73 +122,57 @@ fn report_without_its_loop(p: &mut Parser<'_>, lost: TextRange, from: Checkpoint
     );
 }
 
-/// Writes the lambda in the error that the statements in `braces`, read since `from`, have already,
-/// if it's one whose own advice is right only in a lambda: JavaScript's `++`, and another language's
-/// statement at the `sign` of them. `first` is the first token in the braces. Returns whether that's the
-/// one error they need. In `{ n = i++ }` it isn't: the `++` stands in a value, which no lambda makes right.
-fn amend_own_error(
-    p: &mut Parser<'_>,
-    sign: Sign,
-    first: Ahead,
-    braces: TextRange,
-    from: Checkpoint,
-) -> bool {
+/// Whether the statements in braces, read since `from`, need no other error than the first they have
+/// already: that of a `++`, or of another language's statement at the `sign` of them, whose own advice is
+/// right only in a lambda, so that the lambda is written in it. `first` is the first token in the braces. In
+/// `{ n = i++ }` they need another: the `++` stands in a value, which no lambda makes right.
+fn amend_own_error(p: &mut Parser<'_>, sign: Sign, first: Ahead, from: Checkpoint) -> bool {
     let assigns = matches!(sign, Sign::Assignment { .. } | Sign::ColonEq { .. });
-    match p.first_mistake_since(from) {
-        Some((own, Code::S055)) => {
-            let is_right = p.told_since(from).all(|(_, error)| is_step_alone(error));
-            let block = is_right.then(|| on_its_line(p, braces)).flatten();
-            if block.is_none() && assigns {
-                return false;
-            }
-            let advice = write_instead(&lambda(block.as_deref()));
-            p.amend_advice(own, |_| Some(advice));
-            true
-        }
-        Some((_, Code::S159)) => {
-            if let Sign::Word(word) = sign
-                && let Some(own) = p.error_since(from, Code::S159, word)
-            {
-                let before = usize::from(word.start()) != first.start;
-                let after = has_another_after(p, word);
-                p.amend_advice(own, |error| {
-                    let Arg::Note(
-                        note @ (NoteId::WriteInstead | NoteId::WriteInsteadOrInAText),
-                        args,
-                    ) = error.message.word("fix")?
-                    else {
-                        return None;
-                    };
-                    let [Arg::Text(statement), in_a_text @ ..] = &args[..] else {
-                        return None;
-                    };
-                    let before = if before { "…; " } else { "" };
-                    let after = if after { "; …" } else { "" };
-                    let block = format!("{{ {before}{statement}{after} }}");
-                    let mut args = vec![Arg::Text(lambda(Some(&block)).into())];
-                    args.extend_from_slice(in_a_text);
-                    Some(Arg::Note(*note, args.into()))
-                });
-            }
-            !assigns
-        }
-        _ => false,
+    let Some(error) = p.mistakes_since(from).next() else {
+        return false;
+    };
+    if is_of_step(error) {
+        // One with a quick fix is a statement.
+        let is_statement = |error: &Diagnostic| is_of_step(error) && error.edit.is_some();
+        return !assigns || p.mistakes_since(from).all(is_statement);
     }
+    if error.code() != Code::S159 || row_of(error).is_some() {
+        return false;
+    }
+    if let Sign::Word(word) = sign
+        && let Some(own) = p.error_since(from, Code::S159, word)
+    {
+        let before = usize::from(word.start()) != first.start;
+        let after = has_another_after(p, word);
+        p.amend_advice(own, |error| {
+            let Arg::Note(note @ (NoteId::WriteInstead | NoteId::WriteInsteadOrInAText), args) =
+                error.message.word("fix")?
+            else {
+                return None;
+            };
+            let [Arg::Text(statement), in_a_text @ ..] = &args[..] else {
+                return None;
+            };
+            let before = if before { "…; " } else { "" };
+            let after = if after { "; …" } else { "" };
+            let block = format!("{{ {before}{statement}{after} }}");
+            let mut args = vec![Arg::Text(lambda(Some(&block)).into())];
+            args.extend_from_slice(in_a_text);
+            Some(Arg::Note(*note, args.into()))
+        });
+    }
+    !assigns
 }
 
-/// Whether `error` is that of a `++` which is a statement, so that it has a form in a block.
-fn is_step_alone(error: &Diagnostic) -> bool {
-    let is_statement = matches!(
-        error.message.word("fix"),
-        Some(Arg::Note(NoteId::WriteTheCode, _))
-    );
-    error.code() == Code::S055 && is_statement
+/// Whether what was read since `from` has mistakes, and each `is` one that's asked for.
+fn has_only(p: &Parser<'_>, from: Checkpoint, is: fn(&Diagnostic) -> bool) -> bool {
+    let mut mistakes = p.mistakes_since(from).peekable();
+    mistakes.peek().is_some() && mistakes.all(is)
 }
 
-/// Whether what was read since `from` has mistakes of `code` and no other.
-fn has_only(p: &Parser<'_>, from: Checkpoint, code: Code) -> bool {
-    let mut codes = p.mistakes_since(from).peekable();
-    codes.peek().is_some() && codes.all(|found| found == code)
+/// Whether `error` is about a string in another language's quotes.
+fn is_of_quotes(error: &Diagnostic) -> bool {
+    error.code() == Code::S006
 }
 
 /// The lambda whose body is `block`, or one that no message can show.
@@ -226,7 +213,7 @@ fn report(p: &mut Parser<'_>, sign: Sign, runs: Runs, braces: TextRange, from: C
             let value = code_at(p, op.end().into());
             let ty = type_to_write(p, value).text;
             // The statement itself has an error for the `:=`.
-            let is_right = p.codes_since(from.errors()).eq([Code::S149]);
+            let is_right = p.codes_since(from.errors()).eq([Code::S159]);
             is_right
                 .then(|| with_equals(p, shown, op, target, &ty))
                 .flatten()
@@ -248,7 +235,7 @@ fn report(p: &mut Parser<'_>, sign: Sign, runs: Runs, braces: TextRange, from: C
     };
     match sign {
         Sign::Assignment { op, name } => {
-            let has_own_mistake = p.found_mistake_since(from) && !has_only(p, from, Code::S006);
+            let has_own_mistake = p.found_mistake_since(from) && !has_only(p, from, is_of_quotes);
             let field = name.filter(|_| {
                 let is_one = !is_over_lines(p, inside(p, braces));
                 runs == Runs::AsArgument && has_own_mistake && is_one
@@ -263,7 +250,7 @@ fn report(p: &mut Parser<'_>, sign: Sign, runs: Runs, braces: TextRange, from: C
         Sign::ColonEq { op, .. } => {
             // The statement's own error is right only where that may stand. This one takes its place,
             // with no edit.
-            if let Some(own) = p.error_since(from, Code::S149, op) {
+            if let Some(own) = p.error_since(from, Code::S159, op) {
                 p.replace_error(own, no_value(), op);
             }
         }
@@ -275,7 +262,7 @@ fn report(p: &mut Parser<'_>, sign: Sign, runs: Runs, braces: TextRange, from: C
                 Sign::Word(word) => {
                     // One that's wrong as a statement too says so first. Wrong quotes the advice writes
                     // right.
-                    if p.found_mistake_since(from) && !has_only(p, from, Code::S006) {
+                    if p.found_mistake_since(from) && !has_only(p, from, is_of_quotes) {
                         return;
                     }
                     (note(NoteId::AMapEntry), word, word)
