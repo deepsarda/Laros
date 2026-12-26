@@ -96,5 +96,7 @@ SOURCE_FILE@0..108
 === DIAGNOSTICS ===
 S111@18..20 "()"
     name: Small
+    safe: ""
 S111@56..58 "()"
     name: Catalog
+    safe: ""

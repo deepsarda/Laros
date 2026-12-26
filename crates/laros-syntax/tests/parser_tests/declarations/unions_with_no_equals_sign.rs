@@ -1,25 +1,16 @@
-//! A union's members on lines of their own with no `=` above them, as an enum lists its cases: one
-//! error at the first, whose advice is the whole union, `union Shape = Circle | Square` (Language
-//! specification → Types → Unions: `UnionDecl = "union" type_identifier … "=" … UnionMember`). What
-//! stands below the members is as written.
+//! A union's members on lines of their own with no `=` above them, or in braces, as an enum lists its
+//! cases: one error at the first wrong sign (Language specification → Types → Unions: `UnionDecl =
+//! "union" type_identifier … "=" … UnionMember`). What stands below the members is as written.
 
-use laros_diagnostics::{NoteId, messages::S020};
+use laros_diagnostics::messages::S204;
 
-use super::{missing_before, missing_behind};
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The error at `first`, which starts at `start`.
-fn no_equals(start: usize, first: &str, union: &str) -> Diag {
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with(["="]),
-            found: NoteId::Quoted.with([first]),
-            fix: NoteId::WriteType.with([union]),
-        },
-        start..start + first.len(),
-        first,
-    )
+/// The error at the empty place behind the union's name, which ends at `end`. With each case set apart by
+/// a `|`, the edit there writes the `=`.
+fn no_equals(end: usize) -> Diag {
+    diag(S204::EqualsSign {}, end..end, "")
 }
 
 /// What may stand below a union's last member.
@@ -38,38 +29,29 @@ const BELOW: [&str; 9] = [
 #[test]
 fn members_on_lines_below_a_unions_name_are_one_error_and_what_is_below_stays() {
     let unions = [
-        (
-            "union Shape\n  Circle\n  Square",
-            "union Shape = Circle | Square",
-        ),
-        ("union Shape\n  Circle", "union Shape = Circle"),
-        (
-            "union Shape\nCircle\nSquare\nTriangle",
-            "union Shape = Circle | Square | Triangle",
-        ),
-        (
-            "union Shape\n  Circle(number r)\n  Square(number a)",
-            "union Shape = Circle(number r) | Square(number a)",
-        ),
-        (
-            "union Shape\n\n  Circle\n\n  Square",
-            "union Shape = Circle | Square",
-        ),
-        (
-            "union Shape\n  Circle,\n  Square,",
-            "union Shape = Circle | Square",
-        ),
-        (
-            "union Shape\n  Circle,\n  Square",
-            "union Shape = Circle | Square",
-        ),
+        ("union Shape\n  Circle\n  Square", None),
+        ("union Shape\n  Circle", Some(" =")),
+        ("union Shape\nCircle\nSquare\nTriangle", None),
+        ("union Shape\n  Circle(number r)\n  Square(number a)", None),
+        ("union Shape\n\n  Circle\n\n  Square", None),
+        ("union Shape\n  Circle,\n  Square", Some(" =\n  Circle |")),
+        ("union Shape\n  | Circle\n  | Square", Some(" =")),
     ];
+    let right = "union Shape = Circle | Square";
     let mut wrong = Vec::new();
     for place in BELOW {
-        for (written, right) in unions {
+        for (written, fixed) in unions {
             wrong.extend(differs((Entry::File, place), written, right, |start| {
-                let first = written.find("Circle").expect("the first member");
-                no_equals(start + first, "Circle", right)
+                let name = start + "union Shape".len();
+                let error = no_equals(name);
+                match fixed {
+                    None => error,
+                    Some(" =") => error.safe(" ="),
+                    Some(fixed) => {
+                        let comma = start + written.find(',').expect("a sign to put right");
+                        error.safe_over(name..comma + 1, fixed)
+                    }
+                }
             }));
         }
     }
@@ -80,35 +62,26 @@ fn members_on_lines_below_a_unions_name_are_one_error_and_what_is_below_stays() 
 #[test]
 fn braces_or_a_colon_where_a_unions_equals_sign_goes_are_one_error_at_them() {
     let unions = [
-        ("union Shape { Circle, Square }", "{"),
-        ("union Shape {\n  Circle,\n  Square,\n}", "{"),
-        ("union Shape: Circle | Square", ":"),
+        ("union Shape { Circle, Square }", "{", "= Circle | Square"),
+        ("union Shape {\n  Circle,\n  Square,\n}", "{", ""),
+        ("union Shape: Circle | Square", ":", " ="),
     ];
     let right = "union Shape = Circle | Square";
     let mut wrong = Vec::new();
     for place in BELOW {
-        for (written, found) in unions {
+        for (written, found, fixed) in unions {
             wrong.extend(differs((Entry::File, place), written, right, |start| {
-                let found_at = written.find(found).expect("what stands for the `=`");
-                no_equals(start + found_at, found, right)
+                let found_at = start + written.find(found).expect("what stands for the `=`");
+                let error = diag(S204::EqualsSign {}, found_at..found_at + 1, found);
+                match (found, fixed) {
+                    (_, "") => error,
+                    ("{", _) => error.safe_over(found_at..start + written.len(), fixed),
+                    _ => error.safe(fixed),
+                }
             }));
         }
     }
     assert_none(&wrong, BELOW.len() * unions.len());
-}
-
-/// With a `|` before each member only the `=` is missing, so that's the advice.
-#[test]
-fn members_with_a_bar_each_below_a_unions_name_lack_the_equals_sign_alone() {
-    let mut wrong = Vec::new();
-    for place in BELOW {
-        let written = "union Shape\n  | Circle\n  | Square";
-        let right = "union Shape =\n  | Circle\n  | Square";
-        wrong.extend(differs((Entry::File, place), written, right, |start| {
-            missing_behind(start + "union Shape".len(), "`=`", "a line break")
-        }));
-    }
-    assert_none(&wrong, BELOW.len());
 }
 
 /// The whole tree, with a union written on one line, which lacks its `=` alone.
@@ -126,12 +99,8 @@ fn a_unions_members_below_its_name_are_its_members() {
         Entry::File,
         input,
         &[
-            no_equals(
-                at(input, "Circle", 0).start,
-                "Circle",
-                "union Shape = Circle(number r) | Square",
-            ),
-            missing_before(input, "`=`", "Red", 0),
+            no_equals(at(input, "Shape", 0).end),
+            no_equals(at(input, "Color", 0).end).safe(" ="),
         ],
     );
 }

@@ -183,9 +183,11 @@ S194  `if`, `for`, `while` or `match` without its parentheses or its braces
 S195  loop written as in another language, like `for (let i = 0; i < 3; i++)` or `for x in xs`
 S196  a function kept in a variable, as in JavaScript, like `const add = (a, b) => a + b`
 S197  statements in braces where a value goes, like `on:click=@{{ open = true }}`
+S198  type that builds on another one, or says what its `T` can be, like `record Admin extends User`
 S199  `?` behind a name and not behind its type, like `string name?`
 S200  list as a pattern of a `match`, like `[]` or `[first, second]`
 S203  `if` between a `match` arm's pattern and its `=>`
+S204  union written as in another language, like `union Shape { Circle, Square }`
 
 # F — Files, routes, imports, and name resolution
 F001  file kind placed in wrong folder or wrong filename casing  retired

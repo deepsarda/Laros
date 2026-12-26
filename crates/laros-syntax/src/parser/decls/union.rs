@@ -1,345 +1,274 @@
-//! `union Shape = Circle(number r) | Square`, and a union with no `=`, whose members may stand as an
-//! `enum`'s do (Language specification → Types → Unions).
+//! `union Shape = Circle(number radius) | Square` (Language specification → Types → Unions).
+//!
+//! What stands between the cases another way, or in place of the `=`, is one mistake however often it
+//! does: a `,`, a `:`, or braces around them all. The cases are read all the same.
 
-use laros_diagnostics::{Arg, NoteId, messages::S020};
+use laros_base::{TextRange, TextSize};
+use laros_diagnostics::messages::S204;
 
 use crate::SyntaxKind;
-use crate::parser::decls::at_type_start;
-use crate::parser::decls::header::skip_words_before;
-use crate::parser::decls::items::parse_name_to_write;
+use crate::parser::decls::heritage::refuse_heritage;
+use crate::parser::decls::items::parse_name_and_type_params;
 use crate::parser::decls::strings::{at_string, string_left_open_at};
-use crate::parser::decls::union_member::{Member, parse_member, parse_union_member};
-use crate::parser::foreign::{
-    at_foreign_null, fills_a_message, in_upper_camel_case, union_example, written_in,
-};
-use crate::parser::stmt::{close_of_parens, ends_line, enum_cases};
-use crate::parser::{Checkpoint, Nest, Parser, note, quoted, token};
+use crate::parser::decls::union_member::{at_case, parse_union_member};
+use crate::parser::{Nest, Parser, token};
 
 pub(super) fn parse_union_decl(p: &mut Parser<'_>) -> SyntaxKind {
     p.bump(); // `union`
-    let name = parse_name_to_write(p);
-    if let Some(list) = list_without_eq_at(p) {
-        parse_list_without_eq(p, list, name.as_deref());
-    } else if expect_eq(p) {
-        parse_members(p, name.as_deref());
+    parse_name_and_type_params(p);
+    if !p.at(SyntaxKind::COLON) {
+        refuse_heritage(p, SyntaxKind::EQ);
+    }
+    let from = p.checkpoint();
+    let mut signs = Signs::default();
+    if signs.read_equals(p) {
+        if p.at(SyntaxKind::L_BRACE) {
+            let _ = p.nested(Nest::Block, |p| parse_members_in_braces(p, &mut signs));
+        } else {
+            parse_members(p, &mut signs, false);
+        }
+    }
+    if let Some(first) = signs.first {
+        if signs.lacks_one || p.found_mistake_since(from) {
+            p.error_at(S204::EqualsSign {}, first);
+        } else {
+            p.error_with_changes(S204::EqualsSign {}, first, signs.changes);
+        }
     }
     SyntaxKind::UNION_DECL
 }
 
-/// Reads the members after the `=` of the union called `name`. One that's a value, as in
-/// TypeScript's `"open" | "closed" | null`, is an error node, and the first has the error for them
-/// all, which gives each a name. A `null` gets none: no member is one, and the union's own type is
-/// made nullable where it's used (Language specification → Types → Unions → What can be a member,
-/// rule 2).
-fn parse_members(p: &mut Parser<'_>, name: Option<&str>) {
-    p.eat(SyntaxKind::PIPE);
-    let mut cases: Vec<String> = Vec::new();
-    let mut first_value = None;
-    let (mut has_member, mut has_null, mut has_other_value) = (false, false, false);
-    // The function type straight before the first `null`, which it may return.
-    let mut function = None;
-    loop {
-        let from = p.checkpoint();
-        let is_null = at_null(p);
-        let is_value = is_null || at_value(p);
-        let mut kind = None;
-        if is_value {
-            let err = p.start();
-            p.skip_construct();
-            err.complete(p, SyntaxKind::ERROR);
-        } else {
-            let member = parse_union_member(p);
-            refuse_nullable(p, member, name);
-            kind = member.kind;
+/// The signs that stand in a union in place of its own.
+#[derive(Debug, Default)]
+struct Signs {
+    /// The one that has the error.
+    first: Option<TextRange>,
+    /// What each should be.
+    changes: Vec<(TextRange, String)>,
+    /// A case has no sign in front of it at all, so other signs alone make the union no right one.
+    lacks_one: bool,
+}
+
+impl Signs {
+    fn wrong(&mut self, sign: TextRange, right: &str) {
+        self.first.get_or_insert(sign);
+        self.changes.push((sign, right.to_owned()));
+    }
+
+    /// Reads the `=`, or what stands in its place, and returns whether the cases follow.
+    fn read_equals(&mut self, p: &mut Parser<'_>) -> bool {
+        if p.eat(SyntaxKind::EQ) {
+            return true;
         }
-        let read = p.span_since(from);
-        if is_value {
-            first_value = first_value.or(read);
+        if p.at(SyntaxKind::COLON) {
+            self.wrong(p.current_range(), " =");
+            bump_as_error(p);
+            return true;
         }
-        let case = match read {
-            _ if is_null => None,
-            Some(value) if is_value => in_upper_camel_case(&p.text()[value]),
-            _ => text_to_write(p, from),
+        if p.at(SyntaxKind::L_BRACE) {
+            self.wrong(p.current_range(), "=");
+            return true;
+        }
+        let ends = matches!(
+            p.current(),
+            SyntaxKind::SEMI | SyntaxKind::R_BRACE | SyntaxKind::EOF
+        );
+        let breaks_off = ends || p.current_break_before();
+        if breaks_off && !p.at(SyntaxKind::PIPE) && !at_case(p, 0) {
+            p.error_expected(token("="));
+            return false;
+        }
+        if !p.said_at_cursor()
+            && !string_left_open_at(p, 0)
+            && let Some(name) = p.last_token_range()
+        {
+            self.wrong(TextRange::empty(name.end()), " =");
+        }
+        true
+    }
+
+    /// Reads the sign between two cases, or what stands in its place, and returns whether another case
+    /// follows.
+    fn read_next(&mut self, p: &mut Parser<'_>, in_braces: bool) -> bool {
+        let sign = p.current_range();
+        let is_sign = match p.current() {
+            SyntaxKind::PIPE => return p.eat(SyntaxKind::PIPE),
+            SyntaxKind::COMMA | SyntaxKind::PIPE_PIPE => in_braces || at_case(p, 1),
+            SyntaxKind::SEMI => in_braces,
+            _ => false,
         };
-        if !has_null && !is_null {
-            function = case
-                .clone()
-                .filter(|_| kind == Some(SyntaxKind::FUNCTION_TYPE));
+        if is_sign {
+            let right = if p.at(SyntaxKind::PIPE_PIPE) {
+                "|"
+            } else {
+                " |"
+            };
+            bump_as_error(p);
+            self.wrong(sign, if p.at(SyntaxKind::R_BRACE) { "" } else { right });
+            return true;
         }
-        has_member |= !is_value;
-        has_null |= is_null;
-        has_other_value |= is_value && !is_null;
-        if !fills_a_message(&cases) {
-            cases.extend(case.filter(|case| !cases.contains(case)));
+        // On a line of its own, with no sign.
+        let is_next = self.first.is_some() && p.current_break_before() && at_case(p, 0);
+        self.lacks_one |= is_next;
+        is_next
+    }
+}
+
+/// Reads the cases in the braces at the cursor.
+fn parse_members_in_braces(p: &mut Parser<'_>, signs: &mut Signs) {
+    let open = p.current_range();
+    bump_as_error(p); // `{`
+    if signs.first.is_none() {
+        signs.wrong(TextRange::new(open.start(), p.current_range().start()), "");
+        signs.first = Some(open);
+    }
+    parse_members(p, signs, true);
+    signs.lacks_one |= p.current_break_before();
+    let end = p.last_token_range().map_or(open.end(), TextRange::end);
+    let close = p.start();
+    if p.at(SyntaxKind::R_BRACE) {
+        signs.wrong(TextRange::new(end, p.current_range().end()), "");
+    }
+    p.expect_close();
+    close.complete_unless_empty(p, SyntaxKind::ERROR);
+}
+
+/// Reads the cases at the cursor, up to the `}` where they stand `in_braces`.
+fn parse_members(p: &mut Parser<'_>, signs: &mut Signs, in_braces: bool) {
+    p.eat(SyntaxKind::PIPE);
+    let mut refused = Refused::default();
+    // Where the case before the last sign ends.
+    let mut before = None;
+    loop {
+        if in_braces && matches!(p.current(), SyntaxKind::R_BRACE | SyntaxKind::EOF) {
+            break;
         }
-        if !p.eat(SyntaxKind::PIPE) {
+        if at_null(p) {
+            refused.null(p, before);
+        } else if at_value(p) {
+            refused.value(p);
+        } else {
+            let from = p.checkpoint();
+            let is_nullable = parse_union_member(p);
+            if is_nullable && !p.found_mistake_since(from) {
+                refused.question(p);
+            }
+            if in_braces {
+                signs.lacks_one |= skip_to_next(p);
+            }
+        }
+        before = p.last_token_range().map(TextRange::end);
+        if !signs.read_next(p, in_braces) {
             break;
         }
     }
-    // With no name, that's the one error.
-    if let (Some(name), Some(value)) = (name, first_value) {
-        let example = Arg::Text(union_example(name, &cases).into());
-        let nullable = Arg::Text(format!("{name}?").into());
-        let fix = if !has_null {
-            Arg::Note(NoteId::WriteOneLike, [note(NoteId::AUnion), example].into())
-        } else if has_other_value || !has_member {
-            Arg::Note(NoteId::WriteUnionAndItsNullable, [example, nullable].into())
-        } else if let Some(function) = function.and_then(|function| returning_null(&function)) {
-            let function = Arg::Text(function.into());
-            Arg::Note(NoteId::NullOfAFunctionOrUnion, [function, nullable].into())
+    refused.report_nulls(p);
+}
+
+/// Skips what a case in braces has besides its name and its fields, like the value that an `enum` gives
+/// it, and returns whether there was any.
+fn skip_to_next(p: &mut Parser<'_>) -> bool {
+    let from = p.checkpoint();
+    let err = p.start();
+    while !(matches!(
+        p.current(),
+        SyntaxKind::PIPE
+            | SyntaxKind::PIPE_PIPE
+            | SyntaxKind::COMMA
+            | SyntaxKind::SEMI
+            | SyntaxKind::R_BRACE
+            | SyntaxKind::EOF
+    ) || p.current_break_before()
+        || p.at_enclosing_close_bracket())
+    {
+        p.skip_construct();
+    }
+    err.complete_unless_empty(p, SyntaxKind::ERROR);
+    p.consumed_since(from)
+}
+
+/// What stands among the cases and is none. Each kind has one error, at the first.
+#[derive(Debug, Default)]
+struct Refused {
+    /// The first `null`, or `?` behind a case.
+    null: Option<TextRange>,
+    /// What takes each of them out.
+    out: Vec<(TextRange, String)>,
+    has_value: bool,
+}
+
+impl Refused {
+    /// Reads the `null` at the cursor. Its quick fix also takes out the `|` that it has in front, or
+    /// behind it where it's the first. `before` is where the case before it ends.
+    fn null(&mut self, p: &mut Parser<'_>, before: Option<TextSize>) {
+        let null = p.current_range();
+        let sign = p.last_token_range().filter(|_| before.is_some());
+        bump_as_error(p);
+        let (found, out) = if let (Some(before), Some(sign)) = (before, sign) {
+            let start = self
+                .out
+                .last()
+                .map_or(before, |last| before.max(last.0.end()));
+            (sign.cover(null), TextRange::new(start, null.end()))
+        } else if p.at(SyntaxKind::PIPE) {
+            let next = p.nth_range(1).start();
+            (
+                null.cover(p.current_range()),
+                TextRange::new(null.start(), next),
+            )
         } else {
-            Arg::Note(NoteId::WriteUnionsNullable, [nullable].into())
+            (null, null)
         };
-        let found = quoted(p.quote(value));
-        p.error_at(
-            S020 {
-                expected: NoteId::AUnionMember,
-                found,
-                fix,
-            },
-            value,
-        );
+        self.take_out(found, out);
+    }
+
+    /// The `?` behind a case, just read.
+    fn question(&mut self, p: &Parser<'_>) {
+        if let Some(question) = p.last_token_range() {
+            self.take_out(question, question);
+        }
+    }
+
+    fn take_out(&mut self, found: TextRange, out: TextRange) {
+        self.null.get_or_insert(found);
+        self.out.push((out, String::new()));
+    }
+
+    fn report_nulls(self, p: &mut Parser<'_>) {
+        if let Some(found) = self.null {
+            let message = S204::Nullable {
+                found: p.quote(found),
+            };
+            p.error_with_changes(message, found, self.out);
+        }
+    }
+
+    /// Reads the text, the number or the like at the cursor.
+    fn value(&mut self, p: &mut Parser<'_>) {
+        let from = p.checkpoint();
+        let err = p.start();
+        p.skip_construct();
+        err.complete(p, SyntaxKind::ERROR);
+        if let Some(value) = p.span_since(from)
+            && !std::mem::replace(&mut self.has_value, true)
+        {
+            p.error_at(S204::Values {}, value);
+        }
     }
 }
 
-/// Reports the `?` of `member`, one of the union called `name`: that goes on the union's own type.
-fn refuse_nullable(p: &mut Parser<'_>, member: Member, name: Option<&str>) {
-    // With no name, that's the one error.
-    let (Some(name), Some(nullable)) = (name, member.nullable) else {
-        return;
-    };
-    let unions = Arg::Text(format!("{name}?").into());
-    let fix = Arg::Note(NoteId::WriteUnionNullableInstead, [unions].into());
-    let found = quoted(p.quote(nullable));
-    p.error_at(
-        S020 {
-            expected: NoteId::AUnionMember,
-            found,
-            fix,
-        },
-        nullable,
-    );
-}
-
-/// The member `function`, `type () => string`, whose result may be `null` too. `None` where its
-/// result takes no `?`.
-fn returning_null(function: &str) -> Option<String> {
-    let result = function.rsplit("=>").next()?.trim();
-    (result != "void" && !result.ends_with('?')).then(|| format!("{function}?"))
-}
-
-/// Whether `null` stands at the cursor, where a member goes, or JavaScript's `undefined`.
+/// Whether `null` stands at the cursor, where a case goes, or JavaScript's `undefined`.
 fn at_null(p: &mut Parser<'_>) -> bool {
-    p.at(SyntaxKind::KW_NULL)
-        || (at_foreign_null(p, 0)
-            && (matches!(
-                p.nth(1),
-                SyntaxKind::PIPE | SyntaxKind::SEMI | SyntaxKind::EOF
-            ) || p.nth_break_before(1)))
+    p.at(SyntaxKind::KW_NULL) || p.at_contextual_kw("undefined")
 }
 
-/// Whether a value stands at the cursor, where a member goes: a string, `true` or `false`. A number
-/// there has the error of a name that starts with a digit.
+/// Whether a value stands at the cursor, where a case goes. `3D` is a name that starts with a digit.
 fn at_value(p: &mut Parser<'_>) -> bool {
     match p.current() {
         SyntaxKind::MULTILINE_STRING_OPEN | SyntaxKind::KW_TRUE | SyntaxKind::KW_FALSE => true,
+        SyntaxKind::NUMBER => !p.current_text().contains(|c: char| c.is_ascii_alphabetic()),
         _ => at_string(p, 0) && !string_left_open_at(p, 0),
     }
-}
-
-/// The `=` before a union's members, and whether they follow. Without it, one error: over the
-/// words before it, `extends B`, or at the first member.
-fn expect_eq(p: &mut Parser<'_>) -> bool {
-    if p.eat(SyntaxKind::EQ) {
-        return true;
-    }
-    if p.at(SyntaxKind::PIPE) && !p.nth_break_before(1) && p.scan_type_lookahead(1).is_some() {
-        p.error_expected(token("="));
-        return true;
-    }
-    let ends_member = matches!(
-        p.nth(1),
-        SyntaxKind::PIPE | SyntaxKind::L_PAREN | SyntaxKind::EOF
-    ) || p.nth_break_before(1);
-    let at_member = at_type_start(p) && ends_member;
-    if p.current_break_before() || p.at(SyntaxKind::EOF) || at_member {
-        let more_follow = p.nth(1) == SyntaxKind::PIPE
-            || case_end(p, 0).is_some_and(|end| p.nth(end) == SyntaxKind::PIPE);
-        p.error_expected(token("="));
-        return at_member && (!p.current_break_before() || more_follow);
-    }
-    let said = p.said_at_cursor();
-    skip_words_before(p, SyntaxKind::EQ, "=", said) && p.eat(SyntaxKind::EQ)
-}
-
-/// How the members stand of a union that has no `=`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum List {
-    /// Each on a line of its own below the name, with a `,` after it or without.
-    Lines,
-    /// In braces.
-    Braces,
-    /// In braces that hold more than cases, like the values of an `enum`'s.
-    OtherBraces,
-    /// After a `:`.
-    Colon,
-}
-
-/// The members at the cursor, where a union's `=` goes, if they stand another way than with only
-/// the `=` missing.
-fn list_without_eq_at(p: &mut Parser<'_>) -> Option<List> {
-    match p.current() {
-        SyntaxKind::COLON => {
-            let type_at = 1 + usize::from(p.nth_is_contextual_kw(1, "type"));
-            let holds_type = !p.nth_break_before(1) && p.scan_type_lookahead(type_at).is_some();
-            holds_type.then_some(List::Colon)
-        }
-        SyntaxKind::L_BRACE if p.nth(1) == SyntaxKind::R_BRACE => None,
-        SyntaxKind::L_BRACE => Some(if braces_hold_cases(p) {
-            List::Braces
-        } else {
-            List::OtherBraces
-        }),
-        // With a `|` after it, only the `=` is missing.
-        _ => {
-            let is_alone = p.current_break_before()
-                && listed_case_end(p, 0).is_some_and(|end| p.nth(end) != SyntaxKind::PIPE);
-            is_alone.then_some(List::Lines)
-        }
-    }
-}
-
-/// Whether the braces at the cursor hold cases and what stands between them, and close.
-fn braces_hold_cases(p: &mut Parser<'_>) -> bool {
-    let mut n = 1;
-    loop {
-        while is_separator(p.nth(n)) {
-            n += 1;
-        }
-        if p.nth(n) == SyntaxKind::R_BRACE {
-            return true;
-        }
-        match listed_case_end(p, n) {
-            Some(end) => n = end,
-            None => return false,
-        }
-    }
-}
-
-/// The lookahead index after the case at token `n`, `Circle` or `Circle(number r)`.
-fn case_end(p: &mut Parser<'_>, n: usize) -> Option<usize> {
-    let is_case =
-        p.nth(n) == SyntaxKind::NAME && p.nth_text(n).starts_with(|c: char| c.is_ascii_uppercase());
-    if !is_case {
-        return None;
-    }
-    if p.nth(n + 1) != SyntaxKind::L_PAREN || p.nth_break_before(n + 1) {
-        return Some(n + 1);
-    }
-    close_of_parens(p, n + 1).map(|close| close + 1)
-}
-
-/// [`case_end`], when nothing else stands in the case's place in a list.
-fn listed_case_end(p: &mut Parser<'_>, n: usize) -> Option<usize> {
-    case_end(p, n).filter(|&end| is_separator(p.nth(end)) || ends_line(p, end))
-}
-
-const fn is_separator(kind: SyntaxKind) -> bool {
-    matches!(
-        kind,
-        SyntaxKind::COMMA | SyntaxKind::PIPE | SyntaxKind::SEMI
-    )
-}
-
-/// Reads the members of the union called `name`, which stand as `list` says, with one error at the
-/// first token of them, which writes the union out.
-fn parse_list_without_eq(p: &mut Parser<'_>, list: List, name: Option<&str>) {
-    let first = p.current_range();
-    let called = name.unwrap_or_default();
-    let fix = match list {
-        List::Lines => {
-            let cases = parse_cases(p, |kind| {
-                matches!(kind, SyntaxKind::COMMA | SyntaxKind::PIPE)
-            });
-            written_in(NoteId::WriteType, union_example(called, &cases))
-        }
-        List::Braces => {
-            let mut cases = Vec::new();
-            let _ = p.nested(Nest::Block, |p| {
-                bump_as_error(p); // `{`
-                cases = parse_cases(p, is_separator);
-                let close = p.start();
-                p.expect_close();
-                close.complete_unless_empty(p, SyntaxKind::ERROR);
-            });
-            written_in(NoteId::WriteType, union_example(called, &cases))
-        }
-        List::OtherBraces => {
-            let cases = enum_cases(p, usize::from(first.end()));
-            let err = p.start();
-            p.skip_construct();
-            err.complete(p, SyntaxKind::ERROR);
-            let example = Arg::Text(union_example(called, &cases).into());
-            Arg::Note(NoteId::WriteOneLike, [note(NoteId::AUnion), example].into())
-        }
-        List::Colon => {
-            bump_as_error(p); // `:`
-            let from = p.checkpoint();
-            loop {
-                let member = parse_union_member(p);
-                refuse_nullable(p, member, name);
-                if !p.eat(SyntaxKind::PIPE) {
-                    break;
-                }
-            }
-            let cases = text_to_write(p, from).into_iter().collect::<Vec<_>>();
-            written_in(NoteId::WriteType, union_example(called, &cases))
-        }
-    };
-    // With no name, that's the one error.
-    if name.is_some() {
-        let found = quoted(p.quote(first));
-        p.error_at(
-            S020 {
-                expected: token("="),
-                found,
-                fix,
-            },
-            first,
-        );
-    }
-}
-
-/// Reads the cases at the cursor, each on a line of its own or after what `separates` them, and
-/// returns them as a message writes them.
-fn parse_cases(p: &mut Parser<'_>, separates: impl Fn(SyntaxKind) -> bool) -> Vec<String> {
-    let mut cases = Vec::new();
-    loop {
-        let mut goes_on = cases.is_empty() || p.current_break_before();
-        while separates(p.current()) {
-            bump_as_error(p);
-            goes_on = true;
-        }
-        if !goes_on || listed_case_end(p, 0).is_none() {
-            return cases;
-        }
-        let from = p.checkpoint();
-        parse_member(p);
-        cases.push(text_to_write(p, from).unwrap_or_else(|| "…".to_owned()));
-    }
-}
-
-/// The text read since `from`, as a message writes it. What a case holds is left out where it has
-/// a mistake of its own, or stands on more than one line. `None` for any other member with one: its
-/// text, like `(a: string) => string`, is no example.
-fn text_to_write(p: &Parser<'_>, from: Checkpoint) -> Option<String> {
-    let text = &p.text()[p.span_since(from)?];
-    if !p.found_mistake_since(from) && !text.contains(['\n', '\r']) {
-        return Some(text.to_owned());
-    }
-    let (name, _) = text.split_once('(')?;
-    let is_name = name.chars().all(|c| c.is_alphanumeric() || c == '_');
-    (is_name && !name.is_empty()).then(|| format!("{name}(…)"))
 }
 
 fn bump_as_error(p: &mut Parser<'_>) {

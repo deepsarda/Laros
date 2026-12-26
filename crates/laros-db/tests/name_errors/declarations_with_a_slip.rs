@@ -6,7 +6,7 @@
 use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S174, S175, S178},
+    messages::{S174, S175, S178, S204},
 };
 
 use crate::{Expected, assert_errors, assert_undeclared, error, of_word, unknown_or_text};
@@ -55,12 +55,8 @@ fn slips() -> [Slip; 6] {
         slip("limit", "limit «:=» 3\n", no_walrus()),
         slip(
             "Shape",
-            "union Shape\n  «Circle»\n  Square\n",
-            error(S020 {
-                expected: NoteId::Quoted.with(["="]),
-                found: NoteId::Quoted.with(["Circle"]),
-                fix: NoteId::WriteType.with(["union Shape = Circle | Square"]),
-            }),
+            "union Shape«»\n  Circle\n  Square\n",
+            error(S204::EqualsSign {}),
         ),
     ]
 }

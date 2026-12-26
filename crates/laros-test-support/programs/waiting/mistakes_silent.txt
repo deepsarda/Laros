@@ -1,8 +1,6 @@
 The mistakes with a line that has no error at all today. Each stands on the list of those not done too.
 This list only gets shorter.
 
-A union with another sign between its cases
-A union with no sign at all
 An `if` and its `else` on two lines, without braces
 An event as a text, with a name of React's
 Fields that only have their name, on lines of their own

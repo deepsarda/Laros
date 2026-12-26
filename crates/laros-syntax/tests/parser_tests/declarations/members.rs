@@ -235,7 +235,7 @@ fn empty_parentheses_after_a_case_or_a_tag_are_one_error() {
     );
     let empty = |name: &str| {
         let start = at(input, &format!("{name}()"), 0).end - 2;
-        diag(S111 { name }, start..start + 2, "()")
+        diag(S111 { name }, start..start + 2, "()").safe("")
     };
     assert_parse(
         "empty_parentheses_after_a_name",

@@ -62,7 +62,7 @@ pub(crate) use decl::{
 
 pub(crate) use foreign_decl::{is_constant_of_javascript_at, parse_foreign_declaration};
 pub(crate) use foreign_function::{foreign_function_at, parse_foreign_function, parse_method};
-pub(crate) use foreign_type::{at_foreign_type, enum_cases, parse_type_exported_by_default};
+pub(crate) use foreign_type::{at_foreign_type, parse_type_exported_by_default};
 pub(crate) use junk::{at_text_line, ends_line, parse_text_line};
 pub(crate) use keyword_of_value::{parse_switch_of_value, read_misspelled_keyword_of_value};
 pub(crate) use leading_minus::refuse_minus_below;

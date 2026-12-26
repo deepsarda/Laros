@@ -316,6 +316,7 @@ S110: a parameter of «of» takes no attributes
     - Remove `«attribute»`. A record's fields take attributes, so a record can hold a value that needs one.
 S111: `«name»` doesn't hold anything, so it doesn't need parentheses
     - Take them out and write just `«name»`.
+      laros fix takes them out
 S112: Only the name of a type goes here, without anything in `< >`
     - Take the `< >` out.
 S113: You don't need `< >` when you make a `«name»`. Laros sees the types from its fields
@@ -575,6 +576,13 @@ S196.function-in-a-variable: A function in Laros starts with the word `function`
 S197.statements-in-braces: These braces make a map, not something to do
     - Write an arrow in front, for example: `() => { open = true }`.
       laros fix writes `() =>` in front of the inner brace
+S198.extends: A type in Laros can't build on another one
+    - To use the same fields or functions, write them out again. You can also put one record in the other, for example: `record Admin { User user; string role }`.
+    - To promise that a type has certain functions, write an `impl`, for example: `impl Shape for Circle { … }`.
+    - To say that something is one of several kinds, write a `union`, for example: `union Shape = Circle | Square`.
+S198.limit-elsewhere: Only a function can say what its `«name»` can be
+    - Take it out here, and write it in each function that needs it, for example: `function T? largest<T>(List<T> items) where T is Comparable { … }`.
+      laros fix takes it out
 S199.question-mark: The `?` goes behind the type, not behind the name
     - Move it there, for example: `string? name`.
 S200.list-as-a-case: A `match` can't look inside a list
@@ -583,6 +591,17 @@ S200.list-as-a-case: A `match` can't look inside a list
     - To use its first item, write it behind a dot, for example: `names.first`. For an empty list that's `null`.
 S203: A case can't have an `if` in front of its arrow
     - Put the `if` behind the arrow, for example: `number n => if (n > 1) "many" else "one"`. The `else` covers everything else for this case, since no other case gets a turn after it.
+S204.equals-sign: A `union` has a `=` after its name, and a `|` between its cases
+    - Write it this way, for example: `union Shape = Circle | Square`.
+      laros fix writes the `=` and each `|`, where only signs are wrong and the cases are fine
+S204.fields-in-braces: The fields of a case go in parentheses, not in braces
+    - Write it this way, for example: `Circle(number radius)`.
+      laros fix writes parentheses instead of the braces, and a `,` between two fields, where nothing else is wrong
+S204.values: The cases of a `union` are names, not strings or numbers
+    - Give each one a name that starts with a capital letter, for example: `union Status = Open | Closed`.
+S204.nullable: The cases of a `union` can't be `null` themselves
+    - Take the `«found»` out. Where there may be nothing, put a `?` behind the whole type, for example: `Shape? shape`.
+      laros fix takes it out
 F002.near: There's no file at `«found»`
     - Did you mean `«near»`?
       laros fix writes `«near»`

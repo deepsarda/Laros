@@ -7,7 +7,7 @@ union Shape = Circle, Square
 record R { string s }
 === OUTPUT ===
 SOURCE_FILE@0..51
-  UNION_DECL@0..20
+  UNION_DECL@0..28
     NAME@0..5 "union"
     WHITESPACE@5..6 " "
     NAME_DEF@6..11
@@ -18,10 +18,12 @@ SOURCE_FILE@0..51
     UNION_MEMBER@14..20
       NAME_DEF@14..20
         NAME@14..20 "Circle"
-  ERROR@20..28
-    COMMA@20..21 ","
+    ERROR@20..21
+      COMMA@20..21 ","
     WHITESPACE@21..22 " "
-    NAME@22..28 "Square"
+    UNION_MEMBER@22..28
+      NAME_DEF@22..28
+        NAME@22..28 "Square"
   NEWLINE@28..29 "\n"
   RECORD_DECL@29..50
     NAME@29..35 "record"
@@ -41,4 +43,5 @@ SOURCE_FILE@0..51
     R_BRACE@49..50 "}"
   NEWLINE@50..51 "\n"
 === DIAGNOSTICS ===
-S072.unfinished@20..28 ", Square"
+S204.equals-sign@20..21 ","
+    safe: " |"

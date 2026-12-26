@@ -3,25 +3,17 @@
 //! { "|" UnionMember }`). Each is one error, and the union and its members that can be read stay, as
 //! does the declaration below.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S072, S095, S107, S150},
-};
+use std::ops::Range;
+
+use laros_diagnostics::messages::{S095, S150, S204};
 
 use super::{missing_at_the_end, missing_before};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The error at the `nth` `found`, which stands where the `=` of `union` goes.
-fn no_equals(input: &str, (found, nth): (&str, usize), union: &str) -> Diag {
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with(["="]),
-            found: NoteId::Quoted.with([found]),
-            fix: NoteId::WriteType.with([union]),
-        },
-        at(input, found, nth),
-        found,
-    )
+/// The error at `at`, where a union has another sign than its `=` or its `|`, or none. The edit there puts
+/// `right` in its place.
+fn wrong_sign(at: Range<usize>, sign: &str, right: &str) -> Diag {
+    diag(S204::EqualsSign {}, at, sign).safe(right)
 }
 
 #[test]
@@ -33,50 +25,53 @@ fn members_with_no_equals_before_them_are_one_error_and_stay_members() {
         "  Small | Large\n",
         "record R { string s }\n",
     );
+    let behind = |name: &str| {
+        let end = at(input, name, 0).end;
+        wrong_sign(end..end, "", " =")
+    };
     assert_parse(
         "unions_with_no_equals",
         Entry::File,
         input,
-        &[
-            missing_before(input, "`=`", "Circle", 0),
-            missing_before(input, "`=`", "Circle", 1),
-            missing_before(input, "`=`", "Small", 0),
-        ],
+        &[behind("Shape"), behind("Only"), behind("Size")],
     );
 }
 
 #[test]
-fn members_in_braces_or_after_a_colon_are_one_error_that_shows_the_union() {
+fn members_in_braces_or_after_a_colon_are_one_error_at_the_sign() {
     let input = concat!(
         "union Kind { A, B }\n",
         "union Mode { On | Off }\n",
         "union Side: Left | Right\n",
         "record R { string s }\n",
     );
+    let in_braces = |members: &str, right: &str| {
+        let members = at(input, members, 0);
+        let open = members.start..members.start + 1;
+        diag(S204::EqualsSign {}, open, "{").safe_over(members, right)
+    };
     assert_parse(
         "unions_with_other_punctuation",
         Entry::File,
         input,
         &[
-            no_equals(input, ("{", 0), "union Kind = A | B"),
-            no_equals(input, ("{", 1), "union Mode = On | Off"),
-            no_equals(input, (":", 0), "union Side = Left | Right"),
+            in_braces("{ A, B }", "= A | B"),
+            in_braces("{ On | Off }", "= On | Off"),
+            wrong_sign(at(input, ":", 0), ":", " ="),
         ],
     );
 }
 
-/// A comma or a `||` ends the union, and "one word left over on a line is part of that line's one
-/// error".
 #[test]
-fn members_joined_with_a_comma_or_two_bars_are_one_error_from_there_on() {
-    for (name, joiner) in [("a_comma", ","), ("two_bars", " ||")] {
+fn members_joined_with_a_comma_or_two_bars_are_one_error_at_it() {
+    for (name, joiner, right) in [("a_comma", ",", " |"), ("two_bars", " ||", "|")] {
         let input = format!("union Shape = Circle{joiner} Square\nrecord R {{ string s }}\n");
-        let rest = format!("{} Square", joiner.trim());
+        let joiner = joiner.trim();
         assert_parse(
             &format!("union_members_joined_with_{name}"),
             Entry::File,
             &input,
-            &[diag(S072::Unfinished {}, at(&input, &rest, 0), &rest)],
+            &[wrong_sign(at(&input, joiner, 0), joiner, right)],
         );
     }
 }
@@ -150,28 +145,18 @@ fn a_cases_value_with_a_word_too_many_or_its_words_swapped_is_one_error() {
     );
 }
 
-/// A case's name is a name, which "can't start with a digit" (Lexical structure → Names).
 #[test]
-fn numbers_as_a_unions_members_are_one_error_each_and_the_other_members_stay() {
+fn numbers_as_a_unions_members_are_one_error_at_the_first_and_the_other_members_stay() {
     let input = concat!(
         "union Size = 1\n  | 2\n",
         "union Half = 1.5 | Whole\n",
         "record R { string s }\n",
     );
-    let not_a_name = |number: &str| {
-        diag(
-            S107 {
-                found: number,
-                why: NoteId::StartsWithADigit,
-            },
-            at(input, number, 0),
-            number,
-        )
-    };
+    let error = |number: &str| diag(S204::Values {}, at(input, number, 0), number);
     assert_parse(
         "unions_of_numbers",
         Entry::File,
         input,
-        &[not_a_name("1"), not_a_name("2"), not_a_name("1.5")],
+        &[error("1"), error("1.5")],
     );
 }

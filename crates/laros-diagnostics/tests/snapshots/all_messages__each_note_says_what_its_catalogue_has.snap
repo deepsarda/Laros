@@ -322,10 +322,6 @@ MoveToAComponent: Move it into a component, whose body holds markup.
 MoveToAStoreFunction: Move it into a function of the store.
 MoveOutOfTheStore: Move it out of the store, to the top level of the file.
 MoveToTheTopOfTheFile: Move it to the top of the file, above every declaration.
-WriteUnionsNullable: Leave it out, and write `«0»` where a value may be `null`.
-NullOfAFunctionOrUnion: If the function returns it, write `«0»`. Otherwise leave it out, and write `«1»` where a value may be `null`.
-WriteUnionAndItsNullable: Write a union, like «0», and `«1»` where a value may be `null`.
-WriteUnionNullableInstead: Leave out the `?`, and write `«0»` where a value may be `null`.
 WriteItBefore: Write `«0»` before `«1»`.
 SpaceBeforeString: Put a space after `«0»`: a name that touches a string tags it.
 ABaseGoesInParentheses: a newtype's base type goes in parentheses

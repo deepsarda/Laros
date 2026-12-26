@@ -39,7 +39,7 @@ const CASES: [&str; 2] = ["N№", " | "];
 const NAMES: [&str; 2] = ["n№", ", "];
 const PARAMS: [&str; 2] = ["string n№", ", "];
 
-fn forms() -> [Form; 13] {
+fn forms() -> [Form; 12] {
     [
         Form {
             text: "record R(§)",
@@ -54,21 +54,6 @@ fn forms() -> [Form; 13] {
             written: ["number n№", ", "],
             advised: ["number n№", "; "],
             shown: "record R { § }",
-            edit: None,
-        },
-        Form {
-            text: "union S = §",
-            message: S020 {
-                expected: NoteId::AUnionMember,
-                found: NoteId::Quoted.with(["¶"]),
-                fix: NoteId::WriteOneLike.with([Arg::from(NoteId::AUnion), Arg::from("¶")]),
-            }
-            .into(),
-            place: "¤",
-            quoted: "¤",
-            written: STRINGS,
-            advised: CASES,
-            shown: "union S = §",
             edit: None,
         },
         Form {

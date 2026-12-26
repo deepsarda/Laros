@@ -64,6 +64,13 @@ macro_rules! syntax_codes_s190_to_s199 {
                 count_in_text: false,
                 explain: "Braces where a value goes make a map, whose entries have a `:` each, so nothing in them can run. What runs later is a function, and a short one is written with an arrow in front of its braces: `on:click=@{() => { open = true }}`.",
             }
+            S198 {
+                meaning: "type that builds on another one, or says what its `T` can be, like `record Admin extends User`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                explain: "No type in Laros builds on another one, so there's no `extends` and no `implements`. A record that needs the fields of another writes them out, or holds the other one as a field: `record Admin { User user; string role }`. That a type has certain functions is said beside it, with an `impl` of the `interface`: `impl Shape for Circle { … }`. What a `T` can be is only said by a function, behind its parentheses: `where T is Comparable`.",
+            }
             S199 {
                 meaning: "`?` behind a name and not behind its type, like `string name?`",
                 severity: Error,

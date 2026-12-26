@@ -71,15 +71,9 @@ SOURCE_FILE@0..95
     R_BRACE@93..94 "}"
   NEWLINE@94..95 "\n"
 === DIAGNOSTICS ===
-S020@11..11 ""
-    expected: Quoted(=)
-    found: Quoted(Circle)
-    fix: AddHere(Quoted(=))
-S020@38..38 ""
-    expected: Quoted(=)
-    found: Quoted(Circle)
-    fix: AddHere(Quoted(=))
-S020@56..56 ""
-    expected: Quoted(=)
-    found: ALineBreak
-    fix: AddHere(Quoted(=))
+S204.equals-sign@11..11 ""
+    safe: " ="
+S204.equals-sign@38..38 ""
+    safe: " ="
+S204.equals-sign@56..56 ""
+    safe: " ="

@@ -8,19 +8,16 @@ union
 record R { string s }
 === OUTPUT ===
 SOURCE_FILE@0..46
-  UNION_DECL@0..23
+  UNION_DECL@0..5
     NAME@0..5 "union"
-    NEWLINE@5..6 "\n"
-    WHITESPACE@6..8 "  "
-    UNION_MEMBER@8..14
-      NAME_TYPE@8..14
-        KW_NUMBER@8..14 "number"
+  NEWLINE@5..6 "\n"
+  WHITESPACE@6..8 "  "
+  ERROR@8..23
+    KW_NUMBER@8..14 "number"
     WHITESPACE@14..15 " "
     PIPE@15..16 "|"
     WHITESPACE@16..17 " "
-    UNION_MEMBER@17..23
-      NAME_TYPE@17..23
-        KW_STRING@17..23 "string"
+    KW_STRING@17..23 "string"
   NEWLINE@23..24 "\n"
   RECORD_DECL@24..45
     NAME@24..30 "record"

@@ -144,7 +144,7 @@ pub(super) fn rows() -> Vec<Row> {
                 why: NoteId::StartsWithADigit,
             },
             File,
-            "union Size = «DIGITS»\n",
+            "record «DIGITS» { string a }\n",
         ),
         row(
             S119 {

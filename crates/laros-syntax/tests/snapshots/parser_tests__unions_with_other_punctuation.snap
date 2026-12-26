@@ -44,8 +44,7 @@ SOURCE_FILE@0..91
       NAME_DEF@33..35
         NAME@33..35 "On"
     WHITESPACE@35..36 " "
-    ERROR@36..37
-      PIPE@36..37 "|"
+    PIPE@36..37 "|"
     WHITESPACE@37..38 " "
     UNION_MEMBER@38..41
       NAME_DEF@38..41
@@ -90,15 +89,9 @@ SOURCE_FILE@0..91
     R_BRACE@89..90 "}"
   NEWLINE@90..91 "\n"
 === DIAGNOSTICS ===
-S020@11..12 "{"
-    expected: Quoted(=)
-    found: Quoted({)
-    fix: WriteType(union Kind = A | B)
-S020@31..32 "{"
-    expected: Quoted(=)
-    found: Quoted({)
-    fix: WriteType(union Mode = On | Off)
-S020@54..55 ":"
-    expected: Quoted(=)
-    found: Quoted(:)
-    fix: WriteType(union Side = Left | Right)
+S204.equals-sign@11..12 "{"
+    safe: "= A | B" over 11..19
+S204.equals-sign@31..32 "{"
+    safe: "= On | Off" over 31..43
+S204.equals-sign@54..55 ":"
+    safe: " ="

@@ -370,7 +370,7 @@ fn start_of_block(p: &Parser<'_>, mut token: Ahead) -> Option<usize> {
 
 /// The names of an `enum`'s members, which start at byte `at`, as a union names them, or as many of
 /// them as a message has room for.
-pub(crate) fn enum_cases(p: &Parser<'_>, at: usize) -> Vec<String> {
+fn enum_cases(p: &Parser<'_>, at: usize) -> Vec<String> {
     let mut cases = Vec::new();
     let mut next = Some(at);
     while let Some(at) = next.filter(|_| !fills_a_message(&cases)) {

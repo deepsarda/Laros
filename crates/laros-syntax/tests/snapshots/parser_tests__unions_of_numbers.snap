@@ -17,16 +17,14 @@ SOURCE_FILE@0..68
     WHITESPACE@10..11 " "
     EQ@11..12 "="
     WHITESPACE@12..13 " "
-    UNION_MEMBER@13..14
-      ERROR@13..14
-        NUMBER@13..14 "1"
+    ERROR@13..14
+      NUMBER@13..14 "1"
     NEWLINE@14..15 "\n"
     WHITESPACE@15..17 "  "
     PIPE@17..18 "|"
     WHITESPACE@18..19 " "
-    UNION_MEMBER@19..20
-      ERROR@19..20
-        NUMBER@19..20 "2"
+    ERROR@19..20
+      NUMBER@19..20 "2"
   NEWLINE@20..21 "\n"
   UNION_DECL@21..45
     NAME@21..26 "union"
@@ -36,9 +34,8 @@ SOURCE_FILE@0..68
     WHITESPACE@31..32 " "
     EQ@32..33 "="
     WHITESPACE@33..34 " "
-    UNION_MEMBER@34..37
-      ERROR@34..37
-        NUMBER@34..37 "1.5"
+    ERROR@34..37
+      NUMBER@34..37 "1.5"
     WHITESPACE@37..38 " "
     PIPE@38..39 "|"
     WHITESPACE@39..40 " "
@@ -64,12 +61,5 @@ SOURCE_FILE@0..68
     R_BRACE@66..67 "}"
   NEWLINE@67..68 "\n"
 === DIAGNOSTICS ===
-S107@13..14 "1"
-    found: 1
-    why: StartsWithADigit
-S107@19..20 "2"
-    found: 2
-    why: StartsWithADigit
-S107@34..37 "1.5"
-    found: 1.5
-    why: StartsWithADigit
+S204.values@13..14 "1"
+S204.values@34..37 "1.5"

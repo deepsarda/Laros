@@ -9,7 +9,7 @@ use laros_diagnostics::{
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
-use crate::parser::decls::lists::skip_extra_commas;
+use crate::parser::decls::lists::{parse_fields, skip_extra_commas};
 use crate::parser::decls::rest_param::{at_rest_param, parse_rest_param};
 use crate::parser::decls::script_function::{TypeParams, skip_to, type_params_at};
 use crate::parser::decls::self_param::eat_self_param;
@@ -171,14 +171,26 @@ pub(super) fn parse_param_list(
         && site.holds_one()
         && let (Some(name), Some(parens)) = (owner, p.span_since(from))
     {
-        p.error_at(
-            S111 {
-                name: p.quote(name),
-            },
-            parens,
-        );
+        let message = S111 {
+            name: p.quote(name),
+        };
+        p.error_with_fix(message, parens, "");
     }
     closed
+}
+
+/// The fields of the union's case `owner` in the braces at the cursor, which other languages have there
+/// in place of parentheses.
+pub(super) fn parse_fields_in_braces(p: &mut Parser<'_>, owner: TextRange) {
+    let _ = p.nested(Nest::Block, |p| {
+        let m = p.start();
+        p.bump(); // `{`
+        parse_fields(p, SyntaxKind::R_BRACE, NoteId::AField, |p| {
+            parse_param(p, ParamSite::Case, Some(owner));
+        });
+        p.expect_close();
+        m.complete(p, SyntaxKind::PARAM_LIST);
+    });
 }
 
 /// `( params )` of a lambda. Before it's known for one, its `(` could as well start a value, so a

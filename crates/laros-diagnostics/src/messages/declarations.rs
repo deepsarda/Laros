@@ -84,6 +84,7 @@ messages! {
         holes: [name],
         text: "`«name»` doesn't hold anything, so it doesn't need parentheses",
         help: ["Take them out and write just `«name»`."],
+        quick_fix: 0 => "takes them out",
     }
     S112 {
         holes: [found, name],
@@ -162,11 +163,53 @@ messages! {
             help: ["Write it this way, for example: `function number total(number price) { … }`. The type of what it gives back comes in front of its name."],
         }
     }
+    S198 {
+        Extends {
+            holes: [],
+            text: "A type in Laros can't build on another one",
+            help: [
+                "To use the same fields or functions, write them out again. You can also put one record in the other, for example: `record Admin { User user; string role }`.",
+                "To promise that a type has certain functions, write an `impl`, for example: `impl Shape for Circle { … }`.",
+                "To say that something is one of several kinds, write a `union`, for example: `union Shape = Circle | Square`.",
+            ],
+        }
+        LimitElsewhere {
+            holes: [name],
+            text: "Only a function can say what its `«name»` can be",
+            help: ["Take it out here, and write it in each function that needs it, for example: `function T? largest<T>(List<T> items) where T is Comparable { … }`."],
+            quick_fix: 0 => "takes it out",
+        }
+    }
     S199 {
         QuestionMark {
             holes: [],
             text: "The `?` goes behind the type, not behind the name",
             help: ["Move it there, for example: `string? name`."],
+        }
+    }
+    S204 {
+        EqualsSign {
+            holes: [],
+            text: "A `union` has a `=` after its name, and a `|` between its cases",
+            help: ["Write it this way, for example: `union Shape = Circle | Square`."],
+            quick_fix: 0 => "writes the `=` and each `|`, where only signs are wrong and the cases are fine",
+        }
+        FieldsInBraces {
+            holes: [],
+            text: "The fields of a case go in parentheses, not in braces",
+            help: ["Write it this way, for example: `Circle(number radius)`."],
+            quick_fix: 0 => "writes parentheses instead of the braces, and a `,` between two fields, where nothing else is wrong",
+        }
+        Values {
+            holes: [],
+            text: "The cases of a `union` are names, not strings or numbers",
+            help: ["Give each one a name that starts with a capital letter, for example: `union Status = Open | Closed`."],
+        }
+        Nullable {
+            holes: [found],
+            text: "The cases of a `union` can't be `null` themselves",
+            help: ["Take the `«found»` out. Where there may be nothing, put a `?` behind the whole type, for example: `Shape? shape`."],
+            quick_fix: 0 => "takes it out",
         }
     }
 }

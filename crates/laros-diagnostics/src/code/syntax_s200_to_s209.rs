@@ -22,6 +22,13 @@ macro_rules! syntax_codes_s200_to_s209 {
                 count_in_text: false,
                 explain: "The first case that fits runs, and no other case gets a turn after it. So a case has no test of its own in front of its arrow, as it has in Rust. An `if` behind the arrow says the same, with an `else` for when the test doesn't hold.",
             }
+            S204 {
+                meaning: "union written as in another language, like `union Shape { Circle, Square }`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                explain: "A union has a `=` after its name and a `|` between its cases: `union Shape = Circle(number radius) | Square`. Each case is a name, and what it holds stands in parentheses behind it. Texts and numbers are no cases, so `\"open\" | \"closed\"` becomes `Open | Closed`. Neither is `null`: `Shape` always has a value, and where there may be none, you write `Shape?`.",
+            }
         }
     };
 }

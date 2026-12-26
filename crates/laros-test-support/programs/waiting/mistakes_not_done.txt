@@ -16,8 +16,6 @@ A binary number that starts with a capital letter
 A binary number with a 2 in it
 A block and a map of the config behind a `=`
 A case with a name for its value behind `is`
-A case with its fields in braces
-A case with its fields in braces and their types behind them
 A case with its value behind `is`
 A cast with `as`
 A colon behind `where T`
@@ -139,12 +137,6 @@ A type that builds on several, over lines
 A type that starts with a digit
 A type with a `-` in its name
 A typed function
-A union of strings or numbers
-A union with another sign between its cases
-A union with its cases in braces
-A union with its cases in braces over lines
-A union with no sign at all
-A union without its equals sign
 A variable of `env` with no type
 A variable that starts with a capital letter
 A variable that starts with a digit
@@ -181,7 +173,6 @@ Backticks behind a call
 Backticks behind a member
 Backticks behind a member, with a value in them
 Components kept in a constant
-Empty parentheses behind a case
 Every kind of `type X = …`
 Every type of a function behind its name
 Fields in braces in place of a type
@@ -280,7 +271,6 @@ What a function gives back stands behind its parentheses
 `new Set()`
 `new` with a class of one's own
 `not` in front of a comparison
-`null` in a union
 `params` taken apart in a page
 `private async` in front of a function
 `private` and `public` in a store

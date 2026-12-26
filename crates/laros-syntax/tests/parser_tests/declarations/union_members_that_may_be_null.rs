@@ -3,28 +3,17 @@
 //! specification → Types → Unions, and Writing types). So no member may be `null`, and a value of the
 //! union that may be is one of the type `Lazy?`.
 
-use laros_diagnostics::{NoteId, messages::S020};
+use laros_diagnostics::messages::S204;
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The one error of `member`, which starts at `start`, in the union `Lazy`.
+/// The one error of `member`, which starts at `start` and ends with a `?`: it's over that, and its edit takes
+/// it out.
 fn may_be_null(start: usize, member: &str) -> Diag {
-    may_be_null_in("Lazy", start, member)
-}
-
-/// The same in the union that's the type `own_type`.
-fn may_be_null_in(own_type: &str, start: usize, member: &str) -> Diag {
-    diag(
-        S020 {
-            expected: NoteId::AUnionMember,
-            found: NoteId::Quoted.with([member]),
-            fix: NoteId::WriteUnionNullableInstead.with([format!("{own_type}?")]),
-        },
-        start..start + member.len(),
-        member,
-    )
+    let end = start + member.len();
+    diag(S204::Nullable { found: "?" }, end - 1..end, "?").safe("")
 }
 
 /// Members as they're right, of each kind: a type with its word, one that needs none, and a case.
@@ -57,7 +46,7 @@ const UNIONS: [&str; 8] = [
 ];
 
 #[test]
-fn a_member_with_a_question_mark_is_one_error_over_it_and_every_member_stays() {
+fn a_member_with_a_question_mark_is_one_error_at_the_mark_and_every_member_stays() {
     let mut wrong = Vec::new();
     for union in UNIONS {
         for member in MEMBERS {
@@ -96,47 +85,22 @@ fn a_type_with_a_question_mark_on_the_line_below_the_equals_sign_is_the_unions_f
 }
 
 #[test]
-fn each_such_member_is_an_error_and_the_tree_has_them_all() {
+fn a_union_with_several_such_members_is_one_error_and_the_tree_has_them_all() {
     let input = concat!(
         "export union Lazy = type string?\n",
         "  | Nothing? | @named(\"n\") number\n",
         "  | List<User>?\n",
         "record R { string s }\n",
     );
-    let error = |member: &str| may_be_null(at(input, member, 0).start, member);
+    let first = at(input, "?", 0);
+    let all = first.start..at(input, "?", 2).end;
+    let taken_out = input[all.clone()].replace('?', "");
+    let error = diag(S204::Nullable { found: "?" }, first, "?").safe_over(all, &taken_out);
     let checked = assert_parse(
         "union_members_that_may_be_null",
         Entry::File,
         input,
-        &[
-            error("type string?"),
-            error("Nothing?"),
-            error("List<User>?"),
-        ],
+        &[error],
     );
     assert_eq!(checked.count(SyntaxKind::UNION_MEMBER), 4);
-}
-
-/// The type of a union with type parameters has their names behind its own.
-#[test]
-fn the_advice_for_a_union_with_type_parameters_writes_its_whole_type() {
-    let mut wrong = Vec::new();
-    for (union, own_type) in [
-        (
-            "union Lazy<T> = § | Nothing\nrecord R { string s }\n",
-            "Lazy<T>",
-        ),
-        (
-            "union Either<A, B> =\n  | type A\n  | §\nrecord R { string s }\n",
-            "Either<A, B>",
-        ),
-    ] {
-        for member in ["type User", "string", "Gone"] {
-            let written = format!("{member}?");
-            wrong.extend(differs((Entry::File, union), &written, member, |start| {
-                may_be_null_in(own_type, start, &written)
-            }));
-        }
-    }
-    assert_none(&wrong, 6);
 }
