@@ -17,12 +17,12 @@ const PATH: &str = "lib/bytes.lr";
 
 /// The one error of `lib/bytes.lr`, read with a broken byte: at the whole file, with no bytes of
 /// its own.
-fn not_utf8(byte: &str, line: u32) -> Shown {
+fn not_utf8(line: u32) -> Shown {
     Shown {
         at: (String::from(PATH), None),
         text: None,
         edit: None,
-        ..Shown::saying(S001 { byte, line })
+        ..Shown::saying(S001 { line })
     }
 }
 
@@ -54,15 +54,9 @@ fn a_file_with_several_broken_sequences_has_one_error_naming_the_first() {
     let found = diagnostics(&db, file);
     assert_eq!(
         found,
-        [Diagnostic::new(
-            S001 {
-                byte: "0xE2",
-                line: 1
-            },
-            Anchor::File(fp(PATH)),
-        )]
+        [Diagnostic::new(S001 { line: 1 }, Anchor::File(fp(PATH)),)]
     );
-    assert_eq!(shown(&db, &found), [not_utf8("0xE2", 1)]);
+    assert_eq!(shown(&db, &found), [not_utf8(1)]);
 }
 
 /// The error is for Laros source: an image, which is never UTF-8, is a file of the project like
@@ -105,7 +99,7 @@ fn a_bytes_edit_with_the_same_text_changes_only_the_files_one_error() {
         let id = ItemId::new(db, half.clone());
         (body_resolution(db, id), signature_resolution(db, id))
     };
-    assert_eq!(shown(&db, &diagnostics(&db, file)), [not_utf8("0xE9", 1)]);
+    assert_eq!(shown(&db, &diagnostics(&db, file)), [not_utf8(1)]);
     let resolved = resolve(&db);
     let keys = Keys::files(&db, &[PATH]).items(&db, PATH);
 
@@ -113,13 +107,13 @@ fn a_bytes_edit_with_the_same_text_changes_only_the_files_one_error() {
         Save {
             what: "another first byte",
             bytes: saved(b"\xE8"),
-            errors: vec![not_utf8("0xE8", 1)],
+            errors: vec![not_utf8(1)],
             reported: &["front_end_diagnostics"],
         },
         Save {
             what: "the same first byte, of a longer sequence",
             bytes: saved(b"\xE8\x80"),
-            errors: vec![not_utf8("0xE8", 1)],
+            errors: vec![not_utf8(1)],
             reported: &[],
         },
         Save {

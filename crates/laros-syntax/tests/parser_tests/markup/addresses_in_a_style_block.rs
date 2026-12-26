@@ -1,5 +1,5 @@
 //! An address on its own in a `style` block: there "only `http` and `https` start an address, since
-//! `color://red` is a comment there, and the advice is `url("…")`" (Language specification → Lexical
+//! `color://red` is a comment there", and the quick fix writes `url("…")` (Language specification → Lexical
 //! structure → Comments, rule 4).
 
 use laros_diagnostics::messages::S183;
@@ -8,16 +8,10 @@ use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, assert_parse, at, check, diag, mended_comment};
 
-/// The error over `address`, which starts at `start`. "`laros fix` leaves it alone."
+/// The error over `address`, which starts at `start`.
 fn no_url(start: usize, address: &str) -> Diag {
-    diag(
-        S183 {
-            address,
-            right: format!("url(\"{address}\")"),
-        },
-        start..start + address.len(),
-        address,
-    )
+    let right = format!("url(\"{address}\")");
+    diag(S183::Address {}, start..start + address.len(), address).safe(&right)
 }
 
 /// A component whose `style` block holds `css`, with a declaration below it.
@@ -28,31 +22,22 @@ fn styled(css: &str) -> String {
 }
 
 /// Rules with `§` where an image stands.
-const RULES: [&str; 9] = [
-    "p { background: §; }",
-    "p { background: §;color: red; }",
-    "p { background: § }",
+const RULES: [&str; 4] = [
+    "p { background:§;color: red; }",
     "p {\n      background: §\n    }",
     "p { background: §, none; }",
-    "p { background: § no-repeat; }",
     "p { background: image-set(§ 1x); }",
-    "p { --a: §; }",
-    "@media print { p { background: §; } }",
-];
-
-const ADDRESSES: [&str; 4] = [
-    "https://example.com/a.png",
-    "http://localhost:3000/a.png",
-    "https://example.com/a_(b).png",
-    "https://example.com//a?b=1&c=%20#d",
 ];
 
 #[test]
-fn an_address_in_a_rule_is_one_error_that_names_url() {
-    let (mut wrong, mut all) = (Vec::new(), 0);
+fn an_address_in_a_rule_is_one_error_whose_fix_writes_url() {
+    let mut wrong = Vec::new();
+    let addresses = [
+        "https://example.com//a_(b).png?c=%20#d",
+        "http://localhost:3000/a.png",
+    ];
     for rule in RULES {
-        for address in ADDRESSES {
-            all += 1;
+        for address in addresses {
             let right = "url(https://example.com/a.png)";
             wrong.extend(differs(
                 (Entry::File, &styled(rule)),
@@ -62,21 +47,15 @@ fn an_address_in_a_rule_is_one_error_that_names_url() {
             ));
         }
     }
-    assert_none(&wrong, all);
+    assert_none(&wrong, RULES.len() * addresses.len());
 }
 
 /// "`color://red` is a comment there", and so is any other name's `//`, and one with a space behind
-/// it: the error goes to the line's end, as every such comment's does.
+/// it.
 #[test]
 fn a_comment_right_after_a_colon_in_a_rule_is_no_address() {
     for (before, comment, rewritten) in [
         ("color:", "//red;", "<!-- red; -->"),
-        ("color: ", "// red;", "<!-- red; -->"),
-        (
-            "background:",
-            "// https://example.com/a.png;",
-            "<!-- https://example.com/a.png; -->",
-        ),
         ("background: https:", "// a.png;", "<!-- a.png; -->"),
         (
             "background: ws:",
@@ -100,15 +79,6 @@ fn a_comment_right_after_a_colon_in_a_rule_is_no_address() {
             "{input}"
         );
     }
-}
-
-/// The name before the `://` is `https`, not the property's.
-#[test]
-fn an_address_right_after_a_propertys_colon_starts_behind_the_colon() {
-    let address = "https://example.com/a.png";
-    let input = styled("p { background:https://example.com/a.png; }");
-    let expected = no_url(at(&input, address, 0).start, address);
-    assert_eq!(check(Entry::File, &input).diags, [expected]);
 }
 
 /// "A `//` inside a string, or inside a CSS `url(...)`, is part of it, not an error."

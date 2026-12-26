@@ -40,8 +40,16 @@ S011: `«found»` has a `_` that isn't between two digits
     - Write `«right»`.
 S012: There should be a digit in front of the point
     - Write `«right»`.
-S013: `«found»` can't be a name, because names only use the letters a to z, digits and `_`
+S013.other-letters: `«found»` can't be a name, because names only use the letters a to z, digits and `_`
     - Write it another way, for example: `groesse` or `size`. In a text or on a page you can use every letter there is.
+S013.starts-with-a-digit: `«found»` can't be a name, because a name starts with a letter
+    - Put a letter first, for example: `«example»`.
+S013.underscore: `_` alone can't be a name. It stands for something you don't need
+    - To use it, give it a real name, for example: `count`.
+    - If you don't need it, start its name with a `_`, for example: `_item`.
+S013.dash: A name can't have a `-` in it, because Laros would subtract
+    - Write the words together, each new one with a capital letter: `«right»`.
+      laros fix writes the name that way
 S015.sign: A `<` starts a tag on a page, and this one doesn't
     - To show the sign itself, write `&lt;` instead.
 S015.space: A `<` starts a tag on a page, and this one doesn't
@@ -366,8 +374,6 @@ S106.uppercase: The name of «kind» starts with a capital letter
 S106.uppercase-component: The name of a component starts with a capital letter
     - Write `«right»` instead. Laros tells by the first letter whether a tag is one of yours or one of HTML.
       laros fix writes `«right»` here and wherever the name is used
-S107: `«found»` isn't a name: «why»
-    - Write a name that starts with a letter.
 S108.loop-with-braces: Laros doesn't take a value apart into several names
     - Take one record at a time, for example: `for (User user of users) { … }`. You get its fields after a dot, for example: `user.name`.
 S108.loop-with-braces-in-page-text: Laros doesn't take a value apart into several names
@@ -557,8 +563,12 @@ S181: An import can only have one of these: a name, a list in braces, or a `* as
       laros fix writes both imports
 S182: You can only make one variable at a time
     - Write a line for each, with its own type, for example: `number width = 5` and below it `number height = 3`.
-S183: This address is a text, and its quotes are missing
+S183.address: This address is a text, and its quotes are missing
     - Put it in quotes, for example: `"https://example.com"`.
+      laros fix writes the quotes
+S183.path: This path is a text, and its quotes are missing
+    - Put it in quotes, for example: `"~/lib/words"`.
+      laros fix writes the quotes
 S184: an `after response` block has no `return`: it runs once the answer has gone
     - «fix»
 S185: CSS doesn't look up a `var(…)` inside `url(…)`, so the picture would never load

@@ -37,13 +37,11 @@ pub(super) fn rows() -> Vec<Row> {
         )
         .not_safe("CALLS"),
         row(
-            S183 {
-                address: "QUOTE",
-                right: "url(\"https://example.com/NAME\")",
-            },
+            S183::Address {},
             File,
             "component C() {\n  <p>x</p>\n  style { p { background: «https://example.com/NAME»; } }\n}\n",
-        ),
+        )
+        .safe("url(\"https://example.com/NAME\")"),
         row(
             S185 {
                 found: "QUOTE",

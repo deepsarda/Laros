@@ -77,7 +77,8 @@ fn errors_that_quote_nothing(above: u32) -> Vec<Printed> {
 
 /// The errors of [`QUOTES_CODE`], with `above` lines written over it.
 fn errors_that_quote_code(above: u32) -> Vec<Printed> {
-    let no_name = |line, written: &str| error(S013 { found: written }, (above + line, 10));
+    let no_name =
+        |line, written: &str| error(S013::OtherLetters { found: written }, (above + line, 10));
     vec![no_name(2, "größe"), no_name(3, "höhe")]
 }
 

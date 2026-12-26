@@ -395,14 +395,7 @@ fn a_file_with_a_character_cut_short_reads_it_as_one_replacement_with_one_error(
     );
     assert_eq!(
         printed(&placed_diagnostics(&db, CommandKind::Check)),
-        vec![error(
-            S001 {
-                byte: "0xF0",
-                line: 2
-            },
-            "lib/bytes.lr",
-            None
-        )]
+        vec![error(S001 { line: 2 }, "lib/bytes.lr", None)]
     );
 
     db.set_file_bytes(

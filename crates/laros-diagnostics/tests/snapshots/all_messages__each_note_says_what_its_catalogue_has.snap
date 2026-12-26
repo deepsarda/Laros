@@ -224,8 +224,6 @@ WriteItBeforeTheName: Write it before the name, like `«0»`.
 WriteWithoutTheBraces: Write what's in the braces without them.
 Type: type
 ReturnType: return type
-TheWildcard: on its own it's the wildcard in patterns
-StartsWithADigit: a name can't start with a digit
 ACaseField: a field of a union's case
 ATagParameter: a tag's parameter
 ALambdasParameter: a lambda's parameter

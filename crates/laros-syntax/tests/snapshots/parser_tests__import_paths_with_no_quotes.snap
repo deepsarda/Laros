@@ -59,11 +59,7 @@ SOURCE_FILE@0..62
     R_BRACE@60..61 "}"
   NEWLINE@61..62 "\n"
 === DIAGNOSTICS ===
-S020.with-advice@18..21 "./a"
-    expected: AModulePath
-    found: Quoted(./a)
-    fix: WriteInstead("./a")
-S020.with-advice@36..39 "./b"
-    expected: AModulePath
-    found: Quoted(./b)
-    fix: WriteInstead("./b")
+S183.path@18..21 "./a"
+    safe: "\"./a\""
+S183.path@36..39 "./b"
+    safe: "\"./b\""

@@ -244,7 +244,7 @@ fn a_declared_name_with_a_letter_outside_a_to_z_is_one_error() {
         ("function void f(number «Größe») { }\n", "Größe"),
     ] {
         println!("{file}");
-        let expected = error(S013 { found: name });
+        let expected = error(S013::OtherLetters { found: name });
         assert_errors(&[(LR, file)], &[expected]);
     }
 }

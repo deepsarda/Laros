@@ -9,7 +9,7 @@ use laros_syntax::{
 
 use crate::item_tree::{has_token, refused_names};
 
-use super::lower_shared::{lacks_its_value, name_of};
+use super::lower_shared::{lacks_its_value, name_of, names_refused_in};
 use super::model::{
     AssignOp, Block, BlockId, BlockRole, Expr, HeadEntry, Local, LocalId, LocalOrigin, Stmt,
     StmtId, StyleRef, TypeRefId,
@@ -104,6 +104,13 @@ impl LowerCtx {
             out.push(s);
             return;
         };
+        if let ast::Stmt::ValueDecl(_) = &stmt {
+            let refused = names_refused_in(node);
+            if !refused.is_empty() {
+                let s = self.alloc_stmt(Stmt::Refused(refused), Some(node));
+                out.push(s);
+            }
+        }
         let s = self.lower_stmt(&stmt, role);
         out.push(s);
     }

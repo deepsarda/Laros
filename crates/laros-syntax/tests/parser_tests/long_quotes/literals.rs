@@ -3,8 +3,8 @@
 use laros_diagnostics::{
     NoteId,
     messages::{
-        S006, S008, S010, S011, S012, S013, S043, S044, S045, S048, S049, S051, S053, S054, S107,
-        S119, S141, S171, S183, S187,
+        S006, S008, S010, S011, S012, S013, S043, S044, S045, S048, S049, S051, S053, S054, S119,
+        S141, S171, S183, S187,
     },
 };
 
@@ -66,7 +66,11 @@ pub(super) fn rows() -> Vec<Row> {
             File,
             "x = «.DIGITS»\n",
         ),
-        row(S013 { found: "QUOTE" }, File, "number «ÉNAME» = 1\n"),
+        row(
+            S013::OtherLetters { found: "QUOTE" },
+            File,
+            "number «ÉNAME» = 1\n",
+        ),
         row(
             S043 {
                 found: "QUOTE",
@@ -139,9 +143,9 @@ pub(super) fn rows() -> Vec<Row> {
             "x = «12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890.»\n",
         ),
         row(
-            S107 {
+            S013::StartsWithADigit {
                 found: "QUOTE",
-                why: NoteId::StartsWithADigit,
+                example: "Item2",
             },
             File,
             "record «DIGITS» { string a }\n",
@@ -171,14 +175,8 @@ pub(super) fn rows() -> Vec<Row> {
             "x = f(«DIGITS s»)\n",
         )
         .safe("DIGITSs"),
-        row(
-            S183 {
-                address: "QUOTE",
-                right: "\"https://example.com/NAME\"",
-            },
-            File,
-            "x = «https://example.com/NAME»\n",
-        ),
+        row(S183::Address {}, File, "x = «https://example.com/NAME»\n")
+            .safe("\"https://example.com/NAME\""),
         row(
             S048 {
                 found: "QUOTE",

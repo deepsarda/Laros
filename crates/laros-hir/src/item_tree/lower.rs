@@ -77,6 +77,13 @@ pub fn lower_item_tree(file: &FilePath, root: &SyntaxNode) -> (ItemTree, ItemSou
             });
             setup_count += 1;
         } else {
+            // The words that a `-` joins to its name.
+            let mut behind = node.children();
+            if behind.any(|child| child.kind() == SyntaxKind::NAME_DEF)
+                && let Some(words) = behind.next().filter(|n| n.kind() == SyntaxKind::ERROR)
+            {
+                refused.extend(refused_names(&words));
+            }
             items.push(decls.lower(&ast_item, None));
         }
     }

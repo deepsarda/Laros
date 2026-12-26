@@ -10,7 +10,7 @@ use laros_base::{TextRange, TextSize};
 use laros_diagnostics::words::Place;
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S160},
+    messages::{S020, S021, S160, S183},
 };
 
 use crate::SyntaxKind;
@@ -22,7 +22,7 @@ use crate::parser::decls::strings::{at_string, skip_string_left_open};
 use crate::parser::decls::two_imports::{at_two_imports, parse_two_imports};
 use crate::parser::decls::words_before::take_words;
 use crate::parser::stmt::{self, read_misspelled_word};
-use crate::parser::{Missing, Nest, Parser, expr, note, quoted, token};
+use crate::parser::{Missing, Nest, Parser, expr, quoted, token};
 
 /// Parses an import, at its `import`. A broken one ends with its line, whose names are still
 /// read: what uses them finds them.
@@ -105,28 +105,19 @@ fn parse_names_and_path(p: &mut Parser<'_>) {
 }
 
 /// Reports that an import has no path at the cursor. What stands there may be the path without its quotes,
-/// `./a`, whose one mistake that is.
+/// `./a`, whose one mistake that is. The quick fix writes them.
 fn report_no_path(p: &mut Parser<'_>) {
     let first = p.current_range();
     let rest = &p.text()[usize::from(first.start())..];
-    let in_path = |c: char| c.is_alphanumeric() || matches!(c, '.' | '/' | '@' | '-' | '_');
+    let in_path = |c: char| c.is_alphanumeric() || matches!(c, '.' | '/' | '@' | '-' | '_' | '~');
     let path = &rest[..rest.find(|c| !in_path(c)).unwrap_or(rest.len())];
     if p.current_break_before() || !path.contains(char::is_alphanumeric) {
         p.error_missing_expected(Missing::Path);
         return;
     }
-    let in_quotes = expr::write_instead(&format!("\"{path}\""));
-    let path = TextRange::at(first.start(), TextSize::of(path));
-    let found = quoted(p.quote(path));
-    p.error_said_at(
-        S020::WithAdvice {
-            expected: note(NoteId::AModulePath),
-            found,
-            fix: in_quotes,
-        },
-        first,
-        path,
-    );
+    let range = TextRange::at(first.start(), TextSize::of(path));
+    p.cover(range);
+    p.error_with_fix(S183::Path {}, range, format!("\"{path}\""));
 }
 
 /// Refuses another word where the `from` before an import's path goes, like the `of` in `import { a }

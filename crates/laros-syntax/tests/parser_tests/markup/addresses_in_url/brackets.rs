@@ -192,24 +192,18 @@ fn the_closing_bracket_is_looked_for_past_64_open_ones() {
     }
 }
 
-/// Outside a `url(…)`, an address "is one error", whose advice puts it in one (Language specification →
+/// Outside a `url(…)`, an address "is one error", whose quick fix puts it in one (Language specification →
 /// Lexical structure → Comments, rule 4). Its escapes mean the same between quotes.
 #[test]
-fn an_address_outside_url_keeps_its_escapes_in_the_advice() {
+fn an_address_outside_url_keeps_its_escapes_in_the_quick_fix() {
     let mut wrong = Vec::new();
     let addresses = ["https://a.com/x\\(1\\).png", "https://a.com/a\\ b.png"];
     let text = styled("p { background: §; }");
     for address in addresses {
         let right = format!("url({address})");
         wrong.extend(differs((Entry::File, &text), address, &right, |start| {
-            diag(
-                S183 {
-                    address,
-                    right: format!("url(\"{address}\")"),
-                },
-                start..start + address.len(),
-                address,
-            )
+            diag(S183::Address {}, start..start + address.len(), address)
+                .safe(&format!("url(\"{address}\")"))
         }));
     }
     assert_none(&wrong, addresses.len());

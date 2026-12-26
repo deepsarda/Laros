@@ -94,7 +94,11 @@ fn javascript_operators_quotes_and_stray_characters_are_each_one_error() {
             "`yo`",
         )
         .safe("\"yo\""),
-        ldiag(S013 { found: "größe" }, at(input, "größe", 0), "größe"),
+        ldiag(
+            S013::OtherLetters { found: "größe" },
+            at(input, "größe", 0),
+            "größe",
+        ),
         ldiag(S037 { found: "“" }, at(input, "“", 0), "“"),
         ldiag(
             S038::Space { code: "U+00A0" },

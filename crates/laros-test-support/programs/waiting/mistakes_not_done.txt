@@ -27,7 +27,6 @@ A component whose types stand behind the names of its parameters
 A component with nothing after its first line
 A component without its `()`
 A default for a parameter of a lambda or a field of a case
-A field with a `-` in its name
 A field with no type
 A field written like the first line of a function
 A forgotten `)` of a call
@@ -43,7 +42,6 @@ A function that gives something back and doesn't say what
 A function that starts with a capital letter
 A function whose code stands behind an arrow or an equals sign
 A function whose types stand behind their names and aren't all types of Laros
-A function with a `-` in its name
 A function with a bare `return` that doesn't say what it gives back
 A function with a capital letter and types behind its names, that shows nothing
 A function with a capital letter that shows nothing
@@ -63,7 +61,6 @@ A lambda without its arrow
 A layout as a function
 A length of time with a capital letter
 A length of time with a word for its unit
-A letter that names can't have
 A longer type behind the name that isn't one in Laros
 A longer type behind the name that's one in Laros too
 A lowercase component, or an uppercase function
@@ -87,11 +84,7 @@ A page as a function
 A page as a function that waits for its data
 A page or a component without its `()`
 A page with nothing after its first line
-A parameter that starts with a digit
-A parameter that's only a `_`
-A parameter with a `-` in its name
 A parameter with no type beside one that has its type
-A path of several folders without its quotes
 A path that ends in a `\`
 A path that ends in a `\`, with code behind it
 A point with no digit behind it
@@ -114,30 +107,21 @@ A text that ends in a quoted word, without its own `"`
 A text with a quoted word in it, without its own `"`
 A token in no group
 A token of several words without its quotes
-A token with a dash in its name
 A token without its quotes
-A type that starts with a digit
-A type with a `-` in its name
 A typed function
 A variable of `env` with no type
 A variable that starts with a capital letter
-A variable that starts with a digit
-A variable that's only a `_`
-A variable with a `-` in its name
-A variable with two `-` in its name
 A variable without a value, whose type has no empty one
 An `if` and its `else` on two lines, without braces
 An `if` in a `for`, both without braces
 An `if` with neither parentheses nor braces
 An address with a space in it, in a style
-An address without its quotes
 An early `return null`
 An early `return`
 An effect in a store
 An emoji written as two numbers without their braces
 An environment variable written the way servers write it
 An event as a text, with a name of React's
-An import's path without its quotes
 An octal number that starts with a capital letter
 An octal number with an 8 in it
 An operator with nothing after it
@@ -183,7 +167,6 @@ The hexadecimal escape of JavaScript and Python
 The name before its type
 The number of a character without its braces
 The number of a character without its braces, and a letter behind it
-The path of a file beside this one without its quotes
 The start of a hex number with nothing behind it
 The type behind the name with nothing in between
 The type on both sides of the name

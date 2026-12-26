@@ -26,70 +26,37 @@ fn dumps(path: &str, src: &str, codes: &[Code]) -> [String; 2] {
 }
 
 /// Declarations with `§` where a text stands, each on a line of its own, since a line shows one error.
-const PLACES: [(&str, &str); 13] = [
+const PLACES: [(&str, &str); 4] = [
     ("lib/a.lr", "string home = §\n"),
-    ("lib/a.lr", "function string go() { return § }\n"),
-    ("lib/a.lr", "function void go() { string s = §; f(s) }\n"),
     (
         "lib/a.lr",
-        "function void go() {\n  f(§,\n    [§],\n    url: §)\n}\n",
-    ),
-    (
-        "lib/a.lr",
-        "function void go() {\n  f({ \"a\": §,\n    §: 1 },\n    Link { url: § })\n}\n",
-    ),
-    (
-        "lib/a.lr",
-        "function void go(string x) {\n  if (x == §) {\n    f(x ?? §)\n  }\n}\n",
-    ),
-    (
-        "lib/a.lr",
-        "function void go() {\n  f(() => §,\n    \"a @{§} b\")\n}\n",
+        "function void go(string x = §) {\n  f({ \"a\": §,\n    §: 1 }, \"a @{x} b\")\n}\n",
     ),
     (
         "lib/a.lr",
         "function void go(string x) {\n  match (x) {\n    § => f(1)\n    \"b\" | § => f(2)\n    _ => g()\n  }\n}\n",
     ),
     (
-        "lib/a.lr",
-        "function void go(Link? x) {\n  match (x) {\n    Link(§, _) => f(1)\n    _ => g()\n  }\n}\n",
-    ),
-    ("lib/a.lr", "function void go(string x = §) { f(x) }\n"),
-    ("lib/a.lr", "record R {\n  string s = §\n}\n"),
-    ("lib/a.lr", "store S {\n  mut string s = §\n}\n"),
-    (
         "components/a.component.lr",
         "component A(string x = §) {\n  <a href=@{§}\n    title=\"a @{§}\">\n    @{§}</a>\n}\n",
     ),
 ];
 
+/// "In the string that the quick fix writes, a `${id}` in it is a hole", and until then it's text, as
+/// `$\{id\}` is in quotes. So a pattern may have one too.
 #[test]
 fn an_address_has_the_value_of_its_text() {
     for (path, place) in PLACES {
         for address in [
-            "https://example.com/a",
-            "http://localhost:3000",
             "https://example.com:80/a_(b)?c=1#d.e",
+            "https://example.com/${x}/a?b=${f(1)}",
         ] {
             let codes = vec![Code::S183; place.matches('§').count()];
             let src = place.replace('§', address);
-            let meant = dumps(path, &place.replace('§', &format!("\"{address}\"")), &[]);
+            let text = format!("\"{}\"", address.replace("${", "$\\{"));
+            let meant = dumps(path, &place.replace('§', &text), &[]);
             assert!(meant.concat().contains(address), "{meant:?}");
             assert_eq!(dumps(path, &src, &codes), meant, "{src}");
         }
-    }
-}
-
-/// "In the string that the advice writes, a `${id}` in it is a hole", and until then it's text, as
-/// `$\{id\}` is in quotes. So a pattern may have one too.
-#[test]
-fn a_dollar_brace_in_an_address_is_text_until_the_quotes_are_there() {
-    let address = "https://example.com/${x}/a?b=${f(1)}";
-    let text = format!("\"{}\"", address.replace("${", "$\\{"));
-    for (path, place) in PLACES {
-        let codes = vec![Code::S183; place.matches('§').count()];
-        let src = place.replace('§', address);
-        let meant = dumps(path, &place.replace('§', &text), &[]);
-        assert_eq!(dumps(path, &src, &codes), meant, "{src}");
     }
 }

@@ -107,17 +107,23 @@ pub(super) fn type_param_names(decl: &SyntaxNode) -> Vec<Name> {
 }
 
 /// The names a syntax error refuses to declare for the code in `decl`: those its own error nodes
-/// hold.
+/// hold, and its parameters'.
 ///
 /// Most are type parameters written where none can stand, like the `T` of `page P<T>` or
-/// `interface Box<T>`. The names that a parameter takes apart are that parameter's own
-/// ([`LocalOrigin::LostParam`]).
+/// `interface Box<T>`, or the words that a `-` joins to a name, like the `name` of `first-name`. The names that
+/// a parameter takes apart are that parameter's own ([`LocalOrigin::LostParam`]).
 ///
 /// [`LocalOrigin::LostParam`]: super::model::LocalOrigin::LostParam
 pub(crate) fn names_refused_in(decl: &SyntaxNode) -> Vec<Name> {
     let mut names = Vec::new();
-    for error in decl
+    let params = decl
         .children()
+        .filter(|node| node.kind() == SyntaxKind::PARAM_LIST)
+        .flat_map(|list| list.children())
+        .filter(|node| node.kind() == SyntaxKind::PARAM);
+    for error in std::iter::once(decl.clone())
+        .chain(params)
+        .flat_map(|node| node.children())
         .filter(|node| node.kind() == SyntaxKind::ERROR)
     {
         names.extend(refused_names(&error));

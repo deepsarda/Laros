@@ -7,7 +7,7 @@ use laros_diagnostics::{NoteId, messages::S204};
 use crate::SyntaxKind;
 use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::decls::attributes::token_after_attributes;
-use crate::parser::decls::names::{parse_new_name, why_no_name};
+use crate::parser::decls::names::{cant_be_a_name, parse_new_name};
 use crate::parser::decls::params::{ParamSite, parse_fields_in_braces, parse_param_list};
 use crate::parser::decls::strings::skip_string_left_open;
 use crate::parser::decls::types::{at_question, parse_type_node};
@@ -123,7 +123,7 @@ fn at_type_without_word(p: &mut Parser<'_>) -> bool {
 
 /// A case, `Circle(number r)`.
 fn parse_case(p: &mut Parser<'_>) {
-    if p.at(SyntaxKind::NAME) || why_no_name(p, 0).is_some() {
+    if p.at(SyntaxKind::NAME) || cant_be_a_name(p, 0) {
         let case = parse_new_name(p);
         if p.current_break_before() {
             return;

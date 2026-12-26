@@ -6,7 +6,7 @@
 use laros_diagnostics::words::Place;
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S021, S065},
+    messages::{S020, S021, S065, S183},
 };
 
 use crate::reads_as::{assert_goes_on, assert_reads_as};
@@ -143,15 +143,7 @@ fn a_path_with_no_quotes_is_one_error_and_the_names_stay() {
         "record R { string s }\n",
     );
     let path = |written: &str| {
-        diag(
-            S020::WithAdvice {
-                expected: NoteId::AModulePath,
-                found: NoteId::Quoted.with([written]),
-                fix: NoteId::WriteInstead.with([format!("\"{written}\"")]),
-            },
-            at(input, written, 0),
-            written,
-        )
+        diag(S183::Path {}, at(input, written, 0), written).safe(&format!("\"{written}\""))
     };
     assert_parse(
         "import_paths_with_no_quotes",

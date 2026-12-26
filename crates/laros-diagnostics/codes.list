@@ -15,7 +15,7 @@ S009  unknown string escape sequence
 S010  letter or `_` directly after a number, making no unit
 S011  underscore `_` not between two digits in number literal
 S012  decimal number with no digit before its decimal point (`.5`)
-S013  non-ASCII character in identifier
+S013  a name that can't be one, like `größe`, `2nd`, `my-name` or `_`
 S014  JavaScript `===` or `!==`  retired
 S015  unescaped `<` in markup text that starts neither a tag nor a comment
 S016  unquoted CSS `url(` not closed on its line  retired
@@ -109,7 +109,7 @@ S103  declared name with no type before it
 S104  type written after the name it's for, as in TypeScript
 S105  more than one `?` after a type  retired
 S106  name that starts with the wrong letter for what it names
-S107  `_` or a number written where a name goes
+S107  `_` or a number written where a name goes  retired
 S108  parameter or loop's item taken apart in braces or brackets, as JavaScript does
 S109  field, parameter of a `tag` or a lambda, cookie or metric with a default value or parameters it can't have
 S110  attribute on a parameter of a function, a component, a page or a layout
@@ -168,7 +168,7 @@ S179  component, page or layout written as in React, like `function Card({ title
 S180  `return` in the body of a component, a page or a layout, like `component Card() { return <p>…</p> }`
 S181  two of JavaScript's imports in one, like `import dayjs, { isDayjs } from "dayjs"`
 S182  one declaration of several names, like `int a = 1, b = 2`
-S183  an address without its quotes in code or CSS, like `https://example.com`
+S183  an address or an import's path without its quotes, like `https://example.com`
 S184  `return` in an `after response` block, like `after response { return }`
 S185  a `var(…)` in an unquoted CSS `url(…)`, like `url(var(--hero))`
 S186  string in backticks over several lines

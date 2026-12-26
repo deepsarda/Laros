@@ -83,8 +83,6 @@ mod values_that_may_be_missing;
 mod what_a_case_holds;
 mod words_of_other_languages;
 
-use std::cmp::Reverse;
-
 use laros_diagnostics::words::Place;
 
 use crate::{Diag, of_word};
@@ -95,12 +93,4 @@ pub(crate) fn no_ternary(question: usize) -> Diag {
         text: "?".to_owned(),
         ..of_word("? :", Place::Between, question..question + 1)
     }
-}
-
-/// Of the `errors` in `input`, the ones that people see: the first that starts on each line, and of two at
-/// one place the longer.
-fn first_of_each_line(input: &str, mut errors: Vec<Diag>) -> Vec<Diag> {
-    errors.sort_by_key(|error| (error.at.start, Reverse(error.at.end)));
-    errors.dedup_by_key(|error| input[..error.at.start].matches('\n').count());
-    errors
 }

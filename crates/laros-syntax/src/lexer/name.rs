@@ -48,7 +48,7 @@ pub(crate) fn scan_name(
     let error = (rest > 0).then(|| {
         let end = start + len;
         src.error(
-            S013 {
+            S013::OtherLetters {
                 found: src.quote(start, end),
             },
             start,

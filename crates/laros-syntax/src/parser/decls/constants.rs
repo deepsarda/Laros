@@ -2,7 +2,7 @@
 //! the mistake, never the line.
 
 use crate::SyntaxKind;
-use crate::parser::decls::names::why_no_name;
+use crate::parser::decls::names::cant_be_a_name;
 use crate::parser::decls::strings::string_left_open_at;
 use crate::parser::stmt::{self, ValueSite};
 use crate::parser::{Marker, Parser};
@@ -46,6 +46,6 @@ fn at_misnamed(p: &mut Parser<'_>) -> bool {
         return false;
     }
     matches!(p.nth(name), SyntaxKind::EQ | SyntaxKind::NAME)
-        || why_no_name(p, name).is_some()
+        || cant_be_a_name(p, name)
         || string_left_open_at(p, name)
 }

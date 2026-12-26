@@ -18,13 +18,6 @@ macro_rules! declaration_notes {
             /// A function's.
             ReturnType => "return type",
 
-            // Why a token isn't a name.
-
-            /// `_` alone.
-            TheWildcard => "on its own it's the wildcard in patterns",
-            /// `1a`, or a number.
-            StartsWithADigit => "a name can't start with a digit",
-
             // What is a type and a name, and what more it was given.
 
             /// `number radius` in `Circle(number radius)`.

@@ -29,7 +29,7 @@ fn syntax_errors() -> Vec<(&'static str, Expected, &'static str)> {
         ("number «Total» = 5\n", constants, "number total = 5\n"),
         (
             "number «größe» = 5\n",
-            error(S013 { found: "größe" }),
+            error(S013::OtherLetters { found: "größe" }),
             "number size = 5\n",
         ),
         (

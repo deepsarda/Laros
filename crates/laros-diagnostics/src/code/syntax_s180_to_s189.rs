@@ -32,11 +32,11 @@ macro_rules! syntax_codes_s180_to_s189 {
                 explain: "Java, C# and C let several names share a type, as in `int a = 1, b = 2`. In Laros each name has a declaration of its own, with its type, on a line of its own: `number a = 1`, and `number b = 2` below it. Each has a value to start with, too. A `,` separates the items of a list, a map or a record, and a call's arguments or a function's parameters.",
             }
             S183 {
-                meaning: "an address without its quotes in code or CSS, like `https://example.com`",
+                meaning: "an address or an import's path without its quotes, like `https://example.com`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "An address is a text like any other, so in code it stands in double quotes: `string home = \"https://example.com\"`. In a `style` block it stands in a `url(\"…\")`. In page text, as in `<p>See https://example.com</p>`, it needs none. A `//` starts no comment anywhere: a comment is written `<!-- -->`.",
+                explain: "An address is a text like any other, so in code it stands in double quotes: `string home = \"https://example.com\"`. The path of an import is one too: `import { greeting } from \"~/lib/words\"`. In a `style` block an address stands in a `url(\"…\")`. In page text, as in `<p>See https://example.com</p>`, it needs none. A `//` starts no comment anywhere: a comment is written `<!-- -->`.",
             }
             S184 {
                 meaning: "`return` in an `after response` block, like `after response { return }`",

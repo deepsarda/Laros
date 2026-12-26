@@ -51,13 +51,6 @@ macro_rules! syntax_codes_s100_to_s119 {
                 count_in_text: false,
                 explain: "The first letter of a name says what it is wherever it's used: `<Card>` is a component and `<div>` an element, and a bare `Pro` is a case of a union. So the names of types, cases, components, pages, layouts, stores, tags and themes start with a capital letter, and all others with a lowercase one.",
             }
-            S107 {
-                meaning: "`_` or a number written where a name goes",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A name starts with a letter or `_`, and holds letters, digits and `_`. A `_` on its own isn't one: it's the wildcard in patterns.",
-            }
             S108 {
                 meaning: "parameter or loop's item taken apart in braces or brackets, as JavaScript does",
                 severity: Error,

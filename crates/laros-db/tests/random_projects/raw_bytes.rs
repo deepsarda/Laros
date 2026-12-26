@@ -5,8 +5,8 @@
 //!
 //! Such a file is read with each broken sequence as one U+FFFD, the WHATWG decoder's rule,
 //! which `String::from_utf8_lossy` follows too; the lossless check then holds its tree to that
-//! text. It reports one `S001`, at the whole file, naming its first bad byte and that byte's
-//! line (Language specification → Lexical structure → Source text).
+//! text. It reports one `S001`, at the whole file, naming the line of its first
+//! bad byte (Language specification → Lexical structure → Source text).
 
 use laros_diagnostics::{Anchor, Arg, Code};
 use laros_test_support::fuzz::{Failure, Rng};
@@ -45,8 +45,7 @@ pub(crate) fn break_utf8(rng: &mut Rng, text: &str) -> String {
 }
 
 /// Checks that each Laros file set from bytes that aren't UTF-8 reports exactly one `S001`,
-/// at the whole file, naming its first bad byte and that byte's line, and that no other file
-/// reports one. Returns whether any file reported one.
+/// at the whole file, naming the line of its first bad byte, and that no other file reports one. Returns whether any file reported one.
 pub(crate) fn check_bad_bytes_reported(
     files: &[ProjectFile],
     observation: &Observation,
@@ -65,10 +64,7 @@ pub(crate) fn check_bad_bytes_reported(
             let bad_at = std::str::from_utf8(bytes).err()?.valid_up_to();
             let line = bytes[..bad_at].iter().filter(|&&b| b == b'\n').count() + 1;
             let line = u32::try_from(line).expect("a line number");
-            Some([
-                Arg::Text(format!("0x{:02X}", bytes[bad_at]).into()),
-                Arg::Count(line),
-            ])
+            Some([Arg::Count(line)])
         });
         let matches = match (&expected, s001.as_slice()) {
             (None, []) => true,

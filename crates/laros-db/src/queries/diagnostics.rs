@@ -98,16 +98,9 @@ pub(crate) fn front_end_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagn
     out.into()
 }
 
-/// `S001` for a file that isn't valid UTF-8, at the whole file: its first bad byte, written as
-/// hex (`0xE9`), and that byte's line.
+/// `S001` for a file that isn't valid UTF-8, at the whole file, with the line of its first bad byte.
 fn bad_utf8_diagnostic(file: &laros_base::FilePath, bad: BadUtf8) -> Diagnostic {
-    Diagnostic::new(
-        S001 {
-            byte: format!("0x{:02X}", bad.byte),
-            line: bad.line,
-        },
-        Anchor::File(file.clone()),
-    )
+    Diagnostic::new(S001 { line: bad.line }, Anchor::File(file.clone()))
 }
 
 /// A body's lowering diagnostics, at their expressions in `at`, then its resolution's.

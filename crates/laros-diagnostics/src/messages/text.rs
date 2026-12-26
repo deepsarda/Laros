@@ -2,8 +2,7 @@
 
 messages! {
     S001 {
-        holes: [byte, line],
-        unsaid: "«byte»",
+        holes: [line],
         text: "Laros can't read a character on line «line», because the file isn't saved as UTF-8",
         help: ["Save it again as UTF-8. Most editors ask for the encoding when you save, or show it at the bottom of the window."],
     }
@@ -88,9 +87,30 @@ messages! {
         help: ["Write `«right»`."],
     }
     S013 {
-        holes: [found],
-        text: "`«found»` can't be a name, because names only use the letters a to z, digits and `_`",
-        help: ["Write it another way, for example: `groesse` or `size`. In a text or on a page you can use every letter there is."],
+        OtherLetters {
+            holes: [found],
+            text: "`«found»` can't be a name, because names only use the letters a to z, digits and `_`",
+            help: ["Write it another way, for example: `groesse` or `size`. In a text or on a page you can use every letter there is."],
+        }
+        StartsWithADigit {
+            holes: [found, example],
+            text: "`«found»` can't be a name, because a name starts with a letter",
+            help: ["Put a letter first, for example: `«example»`."],
+        }
+        Underscore {
+            holes: [],
+            text: "`_` alone can't be a name. It stands for something you don't need",
+            help: [
+                "To use it, give it a real name, for example: `count`.",
+                "If you don't need it, start its name with a `_`, for example: `_item`.",
+            ],
+        }
+        Dash {
+            holes: [right],
+            text: "A name can't have a `-` in it, because Laros would subtract",
+            help: ["Write the words together, each new one with a capital letter: `«right»`."],
+            quick_fix: 0 => "writes the name that way",
+        }
     }
     S019 {
         holes: [],
@@ -176,11 +196,6 @@ messages! {
         text: "An address with a space, a quote or a `(` in it needs quotes",
         help: ["Put them around it, for example: `url(\"/my file.png\")`."],
     }
-    S107 {
-        holes: [found, why],
-        text: "`«found»` isn't a name: «why»",
-        help: ["Write a name that starts with a letter."],
-    }
     S141 {
         holes: [what, fix],
         unsaid: "«what» «fix»",
@@ -219,10 +234,18 @@ messages! {
         help: ["Write `«right»`."],
     }
     S183 {
-        holes: [address, right],
-        unsaid: "«address» «right»",
-        text: "This address is a text, and its quotes are missing",
-        help: ["Put it in quotes, for example: `\"https://example.com\"`."],
+        Address {
+            holes: [],
+            text: "This address is a text, and its quotes are missing",
+            help: ["Put it in quotes, for example: `\"https://example.com\"`."],
+            quick_fix: 0 => "writes the quotes",
+        }
+        Path {
+            holes: [],
+            text: "This path is a text, and its quotes are missing",
+            help: ["Put it in quotes, for example: `\"~/lib/words\"`."],
+            quick_fix: 0 => "writes the quotes",
+        }
     }
     S185 {
         holes: [found, property],

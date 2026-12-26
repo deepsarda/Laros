@@ -3,7 +3,7 @@
 //! would take what stands after the address with it, a `)` or a `}` too.
 
 use laros_base::is_invisible_char;
-use laros_diagnostics::{Diagnostic, enough_to_show, messages::S183};
+use laros_diagnostics::{Diagnostic, Edit, messages::S183};
 
 use crate::lexer::Src;
 
@@ -94,32 +94,24 @@ const fn is_in_name(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_'
 }
 
-/// The one error of the address from byte `start` to byte `end`, written as `in_quotes` puts it. It
-/// may stand in broken code, so `laros fix` leaves it alone.
-fn missing_quotes(
-    src: Src<'_>,
-    (start, end): (usize, usize),
-    in_quotes: impl FnOnce(&str) -> String,
-) -> Diagnostic {
-    let written = enough_to_show(&src.text[start..end]);
-    let message = S183 {
-        address: src.quote(start, end),
-        right: in_quotes(written),
-    };
-    src.error(message, start, end)
+/// The one error of the address from byte `start` to byte `end`, which `in_quotes` stands for.
+fn missing_quotes(src: Src<'_>, (start, end): (usize, usize), in_quotes: String) -> Diagnostic {
+    src.error(S183::Address {}, start, end)
+        .with_edit(Edit::safe_replace(src.at(start, end), in_quotes))
 }
 
-/// The error of an address in code, whose advice is a string. A `${id}` in it is a value, as Laros writes one.
+/// The error of an address in code, whose quick fix writes a string. A `${id}` in it is a value, as
+/// Laros writes one.
 pub(super) fn address_in_code(src: Src<'_>, range: (usize, usize)) -> Diagnostic {
-    missing_quotes(src, range, |address| {
-        let text = address.replace('\\', "\\\\").replace("${", "@{");
-        format!("\"{text}\"")
-    })
+    let address = &src.text[range.0..range.1];
+    let text = address.replace('\\', "\\\\").replace("${", "@{");
+    missing_quotes(src, range, format!("\"{text}\""))
 }
 
-/// The error of an address in a `style` block, whose advice is a `url("…")`.
+/// The error of an address in a `style` block, whose quick fix writes a `url("…")`.
 pub(super) fn address_in_css(src: Src<'_>, range: (usize, usize)) -> Diagnostic {
-    missing_quotes(src, range, |address| quoted_url("url(", address))
+    let in_quotes = quoted_url("url(", &src.text[range.0..range.1]);
+    missing_quotes(src, range, in_quotes)
 }
 
 /// `url("address")`: the address without the spaces around it, a `"` in it escaped. Its

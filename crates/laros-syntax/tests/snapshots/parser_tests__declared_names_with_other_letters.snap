@@ -94,13 +94,13 @@ SOURCE_FILE@0..124
       NUMBER@122..123 "2"
   NEWLINE@123..124 "\n"
 === DIAGNOSTICS ===
-S013@7..17 "MAX_ÉÉ_B"
+S013.other-letters@7..17 "MAX_ÉÉ_B"
     found: MAX_ÉÉ_B
-S013@29..33 "A_É"
+S013.other-letters@29..33 "A_É"
     found: A_É
-S013@45..49 "B_É"
+S013.other-letters@45..49 "B_É"
     found: B_É
-S013@75..79 "C_É"
+S013.other-letters@75..79 "C_É"
     found: C_É
-S013@96..104 "X_日本"
+S013.other-letters@96..104 "X_日本"
     found: X_日本

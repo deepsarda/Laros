@@ -87,11 +87,11 @@ macro_rules! syntax_codes_s001_to_s046 {
                 explain: "A decimal number has a digit before its `.`: `0.5`, never `.5`.",
             }
             S013 {
-                meaning: "non-ASCII character in identifier",
+                meaning: "a name that can't be one, like `größe`, `2nd`, `my-name` or `_`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A name in code holds the letters a to z and A to Z, digits and `_`, and doesn't start with a digit. A tag's name also holds `-`, like `my-widget`, and an attribute's name `-` and `:`, like `aria-label` and `on:click`. No name holds any other letter: `café` isn't one. Text for people goes in strings and in markup, which hold all of Unicode.",
+                explain: "A name in code holds the letters a to z and A to Z, digits and `_`, and doesn't start with a digit. A `_` on its own isn't one: it stands for something that you don't need, as in a pattern. Nor does it hold a `-`, because `first-name` is `first` minus `name`. A tag's name also holds `-`, like `my-widget`, and an attribute's name `-` and `:`, like `aria-label` and `on:click`. No name holds any other letter: `café` isn't one. Text for people goes in strings and in markup, which hold all of Unicode.",
             }
             S015 {
                 meaning: "unescaped `<` in markup text that starts neither a tag nor a comment",

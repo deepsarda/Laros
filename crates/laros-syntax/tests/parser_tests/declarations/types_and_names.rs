@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S065, S100, S102, S103, S104, S106, S107, S108, S148, S153},
+    messages::{S013, S065, S100, S102, S103, S104, S106, S108, S148, S153},
 };
 
 use crate::reads_as::without_trivia;
@@ -43,17 +43,23 @@ fn type_after(input: &str, written: &str, nth: usize, right: &str) -> Diag {
     )
 }
 
-/// `S107`: `written` stands where a name goes and can't be one.
-fn no_name(input: &str, context: &str, written: &str, why: impl Into<Arg>) -> Diag {
+/// `S013`: `written`, at the end of `context`, stands where a name goes and starts with a digit.
+fn digit_first(input: &str, context: &str, written: &str, example: &str) -> Diag {
     let end = at(input, context, 0).end;
     diag(
-        S107 {
+        S013::StartsWithADigit {
             found: written,
-            why,
+            example,
         },
         end - written.len()..end,
         written,
     )
+}
+
+/// `S013`: the `_` at the end of `context` stands where a name goes.
+fn underscore(input: &str, context: &str) -> Diag {
+    let end = at(input, context, 0).end;
+    diag(S013::Underscore {}, end - 1..end, "_")
 }
 
 /// "A variable, a field or a parameter can't have it, because there would be nothing to put in
@@ -377,15 +383,15 @@ fn a_wildcard_or_a_number_where_a_name_goes_is_one_error() {
         Entry::File,
         input,
         &[
-            no_name(input, "function void _", "_", NoteId::TheWildcard),
-            no_name(input, "number _", "_", NoteId::TheWildcard),
-            no_name(input, "record R { string _", "_", NoteId::TheWildcard),
-            no_name(input, "string 1a", "1a", NoteId::StartsWithADigit),
-            no_name(input, "f(string _", "_", NoteId::TheWildcard),
-            no_name(input, "string 2b", "2b", NoteId::StartsWithADigit),
-            no_name(input, "record 3d", "3d", NoteId::StartsWithADigit),
-            no_name(input, "component 4c", "4c", NoteId::StartsWithADigit),
-            no_name(input, "tag 5e", "5e", NoteId::StartsWithADigit),
+            underscore(input, "function void _"),
+            underscore(input, "number _"),
+            underscore(input, "record R { string _"),
+            digit_first(input, "string 1a", "1a", "item2"),
+            underscore(input, "f(string _"),
+            digit_first(input, "string 2b", "2b", "item2"),
+            digit_first(input, "record 3d", "3d", "Item2"),
+            digit_first(input, "component 4c", "4c", "Item2"),
+            digit_first(input, "tag 5e", "5e", "Item2"),
         ],
     );
 }

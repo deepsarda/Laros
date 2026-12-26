@@ -361,7 +361,7 @@ fn a_part_without_its_name_and_a_lost_parameter_are_counted_and_have_no_place() 
         ),
         (
             "function void go<T, 1, U>(number a) { }\n",
-            vec![Code::S107],
+            vec![Code::S013],
             vec![
                 (ItemPart::Name, "go"),
                 (ItemPart::Param(0), "number a"),

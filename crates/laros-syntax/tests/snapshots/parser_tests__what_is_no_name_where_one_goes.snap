@@ -195,30 +195,22 @@ SOURCE_FILE@0..230
     R_BRACE@228..229 "}"
   NEWLINE@229..230 "\n"
 === DIAGNOSTICS ===
-S107@14..15 "_"
-    found: _
-    why: TheWildcard
-S107@29..30 "_"
-    found: _
-    why: TheWildcard
-S107@53..54 "_"
-    found: _
-    why: TheWildcard
-S107@65..67 "1a"
+S013.underscore@14..15 "_"
+S013.underscore@29..30 "_"
+S013.underscore@53..54 "_"
+S013.starts-with-a-digit@65..67 "1a"
     found: 1a
-    why: StartsWithADigit
-S107@104..105 "_"
-    found: _
-    why: TheWildcard
-S107@116..118 "2b"
+    example: item2
+S013.underscore@104..105 "_"
+S013.starts-with-a-digit@116..118 "2b"
     found: 2b
-    why: StartsWithADigit
-S107@143..145 "3d"
+    example: item2
+S013.starts-with-a-digit@143..145 "3d"
     found: 3d
-    why: StartsWithADigit
-S107@169..171 "4c"
+    example: Item2
+S013.starts-with-a-digit@169..171 "4c"
     found: 4c
-    why: StartsWithADigit
-S107@191..193 "5e"
+    example: Item2
+S013.starts-with-a-digit@191..193 "5e"
     found: 5e
-    why: StartsWithADigit
+    example: Item2

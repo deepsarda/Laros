@@ -5,8 +5,8 @@
 //! item 4). A name it couldn't mean, out of its scope or of another kind, is reported as ever.
 
 use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S067, S073, S095, S107, S171, S181},
+    NoteId,
+    messages::{S013, S020, S067, S073, S095, S171, S181},
 };
 
 use crate::{
@@ -20,9 +20,9 @@ fn keyword(word: &str) -> Expected {
 }
 
 fn digit(written: &str) -> Expected {
-    error(S107 {
+    error(S013::StartsWithADigit {
         found: written,
-        why: NoteId::StartsWithADigit,
+        example: "item2",
     })
 }
 
@@ -368,13 +368,6 @@ fn a_comparison_at_a_statement_start_is_its_one_error() {
 /// the name that's lost.
 #[test]
 fn the_value_of_a_declaration_whose_name_is_no_name_is_looked_up() {
-    let no_name = |written: &str, why: Arg| {
-        error(S107 {
-            found: written,
-            why,
-        })
-    };
-    let digit = Arg::from(NoteId::StartsWithADigit);
     let no_member = |name: &str| not_in_file("lib/b.lr", name, &["total"]);
     assert_errors(
         &[
@@ -393,11 +386,11 @@ fn the_value_of_a_declaration_whose_name_is_no_name_is_looked_up() {
             ),
         ],
         &[
-            no_name("_", Arg::from(NoteId::TheWildcard)),
+            error(S013::Underscore {}),
             no_member("nope"),
-            no_name("_", Arg::from(NoteId::TheWildcard)),
+            error(S013::Underscore {}),
             no_member("zilch"),
-            no_name("1a", digit),
+            digit("1a"),
         ],
     );
 }
