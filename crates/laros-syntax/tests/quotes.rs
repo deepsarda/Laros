@@ -116,31 +116,40 @@ fn longer_than_a_quote() -> String {
     line.repeat(4)
 }
 
-/// Both stop after 100 characters of what they print, wherever that is, and put a `…` there only
-/// when there's more of the code: "Any other quote stops after 100 characters and ends with `…`"
-/// (step 1).
+/// Both stop at the same place, and there are two reasons for a `…` at the end. "Any other quote stops after
+/// 100 characters and ends with `…`". And a `…` stands for a line break in the code, "from its first line break
+/// to its last" (steps 1 and 4), so a quote ends with one where nothing but blanks follows that break. Only a
+/// range inside one comment or between two tokens has a break to show: from any other it's left out.
 #[test]
 fn a_token_list_cuts_every_long_quote_as_the_parse_does() {
     let text = longer_than_a_quote();
     let (parse, list) = parse_and_list(&text);
-    let mut cut = 0;
+    let (mut after_100, mut at_a_break) = (0, 0);
     for start in 0..text.len() {
         for end in start..=text.len() {
             let at = range(start, end);
             let quote = quoted_by_list(&list, at);
             assert_eq!(quote, quoted_by_parse(&parse, at), "{at:?}");
             let quote = Arg::Quote(anchor(at)).print(&parse, MessageLine::First);
-            match quote.strip_suffix('…') {
-                Some(shown) => {
-                    assert_eq!(shown.chars().count(), 100, "{at:?}: {quote:?}");
-                    cut += 1;
-                }
-                None => assert!(quote.chars().count() <= 100, "{at:?}: {quote:?}"),
+            let Some(shown) = quote.strip_suffix('…') else {
+                assert!(quote.chars().count() <= 100, "{at:?}: {quote:?}");
+                continue;
+            };
+            if shown.chars().count() == 100 {
+                after_100 += 1;
+                continue;
             }
+            let (first_line, below) = text[start..end]
+                .split_once(['\r', '\n'])
+                .unwrap_or_else(|| panic!("{at:?} has no line break: {quote:?}"));
+            assert_eq!(shown, first_line, "{at:?}");
+            assert_eq!(below.trim_start(), "", "{at:?}: {quote:?}");
+            at_a_break += 1;
         }
     }
-    // 896 of the ranges hold more than 100 characters of code.
-    assert!(cut > 500, "only {cut} quotes are cut");
+    // Both are counted, so that neither kind can disappear unseen. Each of the text's four lines has 22 of
+    // the second: 18 inside its comment, 3 at the `\r\n` and 1 at the `\n`.
+    assert_eq!((after_100, at_a_break), (896, 4 * 22));
 }
 
 /// A quote is the code as it's written, up to the end of its range or the 100th character. (The
