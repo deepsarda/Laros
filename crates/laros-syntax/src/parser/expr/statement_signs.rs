@@ -10,7 +10,7 @@ use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::expr::brace_scan;
 use crate::parser::parts::end_of_unit;
 use crate::parser::tag_starts::TagStarts;
-use crate::parser::{Nest, Parser, stmt};
+use crate::parser::{CompletedMarker, Nest, Parser, stmt};
 
 /// What braces stand as whose statements may have been meant to run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,6 +59,13 @@ pub(super) fn runs_at(p: &mut Parser<'_>) -> Runs {
     } else {
         Runs::AsValue
     }
+}
+
+/// Whether `value`, read straight before the cursor, starts what an event's attribute has in its `@{ }`.
+pub(super) fn is_in_handler(p: &Parser<'_>, value: CompletedMarker) -> bool {
+    value
+        .span(p)
+        .is_some_and(|value| is_of_event(p.text()[..usize::from(value.start())].trim_end()))
 }
 
 /// Whether the text `before` a value ends with the `@{` of an event's attribute, `on:click=@{`, or

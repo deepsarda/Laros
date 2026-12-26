@@ -3,34 +3,23 @@
 //! lambda reads as it does with a `=>` there. Where no parameters stand before it, a `-` and a `>` stay
 //! the two operators.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S103, S145},
-};
+use laros_diagnostics::{NoteId, messages::S103, words::Place::Lambda};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
-/// The error of the `->` at byte `start`, behind `params` and before what the fix writes as `body`.
-fn no_thin_arrow(start: usize, params: &str, body: &str) -> Diag {
-    diag(
-        S145 {
-            found: "->",
-            parameters: params,
-            body,
-        },
-        start..start + 2,
-        "->",
-    )
+/// The error of the `->` at byte `start`, whose edit writes the `=>`.
+fn no_thin_arrow(start: usize) -> Diag {
+    of_word("->", Lambda, start..start + 2)
 }
 
-/// `n` of `n -> …`, which lacks its type and its parentheses too: one error, which shows the `=>`.
+/// `n` of `n -> …`, which lacks its type and its parentheses too.
 fn no_type(start: usize, name: &str) -> Diag {
     diag(
         S103 {
             name,
             what: NoteId::Type,
-            fix: NoteId::WriteItBeforeTheName.with([format!("(string {name}) => …")]),
+            fix: NoteId::WriteItBeforeTheName.with([format!("(string {name})")]),
         },
         start..start + name.len(),
         name,
@@ -64,18 +53,16 @@ const PARAMS: [&str; 5] = [
     "(List<string> a, () => void b)",
 ];
 
-/// Bodies, and each as the fix writes it.
-const BODIES: [(&str, &str); 9] = [
-    ("a * 2", "a * 2"),
-    ("g(a, b)", "g(a, b)"),
-    ("-a", "-a"),
-    ("[a]", "[a]"),
-    ("\"@{a}\"", "\"@{a}\""),
-    ("Todo { a: 1 }", "Todo { a: 1 }"),
-    ("{ g(a) }", "{ g(a) }"),
-    ("{}", "{}"),
-    // A block over lines isn't quoted.
-    ("{\n    g(a)\n    g(b)\n  }", "{ … }"),
+const BODIES: [&str; 9] = [
+    "a * 2",
+    "g(a, b)",
+    "-a",
+    "[a]",
+    "\"@{a}\"",
+    "Todo { a: 1 }",
+    "{ g(a) }",
+    "{}",
+    "{\n    g(a)\n    g(b)\n  }",
 ];
 
 #[test]
@@ -83,22 +70,21 @@ fn a_thin_arrow_after_a_lambdas_parameters_is_one_error_in_every_place_of_a_valu
     let mut wrong = Vec::new();
     for (entry, place) in PLACES {
         for params in PARAMS {
-            for (body, shown) in BODIES {
+            for body in BODIES {
                 let text = place.replace('§', &format!("{params} § {body}"));
-                wrong.extend(differs((entry, &text), "->", "=>", |start| {
-                    no_thin_arrow(start, params, shown)
-                }));
+                wrong.extend(differs((entry, &text), "->", "=>", no_thin_arrow));
             }
         }
     }
     assert_none(&wrong, PLACES.len() * PARAMS.len() * BODIES.len());
 }
 
+/// The arrow's own error stands on the same line, so it shows once the name has its type.
 #[test]
-fn a_name_before_a_thin_arrow_is_one_error_that_shows_the_whole_lambda() {
+fn a_name_before_a_thin_arrow_is_told_to_have_a_type_first() {
     let mut wrong = Vec::new();
     for (entry, place) in PLACES {
-        for (body, _) in BODIES {
+        for body in BODIES {
             let text = place.replace('§', &format!("§ {body}"));
             for name in ["a", "todo"] {
                 let written = format!("{name} ->");
@@ -118,17 +104,14 @@ fn a_thin_arrow_at_a_lines_end_or_start_is_the_same_error() {
     let mut wrong = Vec::new();
     for arrow in ["§\n  a * 2", "\n  § a * 2", "§\r\n  a * 2"] {
         let text = format!("x = l.map((number a) {arrow})\ny = 1\n");
-        wrong.extend(differs((Entry::Body, &text), "->", "=>", |start| {
-            no_thin_arrow(start, "(number a)", "a * 2")
-        }));
+        wrong.extend(differs((Entry::Body, &text), "->", "=>", no_thin_arrow));
     }
     assert_none(&wrong, 3);
 }
 
-/// Parameters with mistakes of their own aren't repeated as if they were right. The arrow has its error on
-/// another line than theirs.
+/// The arrow has its error on another line than theirs.
 #[test]
-fn parameters_with_a_mistake_are_left_out_of_the_fix() {
+fn parameters_with_a_mistake_and_a_thin_arrow_have_an_error_each() {
     let input = concat!(
         "x = l.map((a)\n  -> a * 2)\n",
         "x = l.reduce(0, (a,\n  b)\n  -> { g(a, b) })\n",
@@ -151,10 +134,10 @@ fn parameters_with_a_mistake_are_left_out_of_the_fix() {
         checked.diags,
         [
             no_type("a", 1),
-            no_thin_arrow(arrow(0), "(…)", "a * 2"),
+            no_thin_arrow(arrow(0)),
             no_type("a", 3),
             no_type("b", 0),
-            no_thin_arrow(arrow(1), "(…)", "{ g(a, b) }"),
+            no_thin_arrow(arrow(1)),
         ]
     );
 }
@@ -172,8 +155,8 @@ fn the_trees_of_lambdas_with_a_thin_arrow() {
         Entry::Body,
         input,
         &[
-            no_thin_arrow(at(input, "->", 0).start, "(number a)", "a * 2"),
-            no_thin_arrow(at(input, "->", 1).start, "()", "{ g() }"),
+            no_thin_arrow(at(input, "->", 0).start),
+            no_thin_arrow(at(input, "->", 1).start),
             no_type(at(input, "b ->", 0).start, "b"),
         ],
     );

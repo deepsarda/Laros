@@ -3,7 +3,7 @@
 //! and its name is known all the same.
 
 use laros_base::TextRange;
-use laros_diagnostics::NoteId;
+use laros_diagnostics::{NoteId, messages::S199};
 
 use crate::SyntaxKind;
 use crate::parser::decls::dispatch;
@@ -87,11 +87,14 @@ pub(super) fn parse_typed_name(
 /// there's a name.
 pub(super) fn parse_type_and_name(p: &mut Parser<'_>, takes: Takes) -> Option<TypedName> {
     let from = p.checkpoint();
-    let laros = if p.at(SyntaxKind::KW_VOID) {
+    let (kind, laros) = if p.at(SyntaxKind::KW_VOID) {
         parse_return_type(p);
-        None
+        (None, None)
     } else {
-        parse_type_before_name(p, "", takes).and_then(|DeclaredType { laros, .. }| laros)
+        let declared = parse_type_before_name(p, "", takes);
+        declared.map_or((None, None), |DeclaredType { node, laros }| {
+            (Some(node.kind(p)), laros)
+        })
     };
     if p.consumed_since(from) && p.at_broken_string_end() {
         return None; // the name is in the string left open, never on the line below it
@@ -101,8 +104,40 @@ pub(super) fn parse_type_and_name(p: &mut Parser<'_>, takes: Takes) -> Option<Ty
         p.error_expected_here(note(NoteId::AName));
         return None;
     }
+    let is_right = !p.found_mistake_since(from);
     let name = parse_new_name(p)?;
+    refuse_question_behind_name(p, kind.zip(ty).filter(|_| is_right));
     Some(TypedName { name, ty, laros })
+}
+
+/// Takes the `?` that stands straight behind a name that was read, if there is one, and reports it:
+/// TypeScript writes it there. The quick fix moves it behind the type before the name: `ty` is its node's
+/// kind and where it stands, for one with no mistake. Gives back whether there was one.
+pub(crate) fn refuse_question_behind_name(
+    p: &mut Parser<'_>,
+    ty: Option<(SyntaxKind, TextRange)>,
+) -> bool {
+    if !p.at(SyntaxKind::QUESTION) || p.current_break_before() {
+        return false;
+    }
+    let sign = p.current_range();
+    let removed = (sign, String::new());
+    let changes = match ty {
+        Some((SyntaxKind::NULLABLE_TYPE, _)) => Some(vec![removed]),
+        Some((SyntaxKind::NAME_TYPE, ty)) => {
+            Some(vec![(TextRange::empty(ty.end()), "?".to_owned()), removed])
+        }
+        // A `?` behind a function's type would be its return type's.
+        _ => None,
+    };
+    let err = p.start();
+    p.bump();
+    err.complete(p, SyntaxKind::ERROR);
+    match changes {
+        Some(changes) => p.error_with_changes(S199::QuestionMark {}, sign, changes),
+        None => p.error_at(S199::QuestionMark {}, sign),
+    }
+    true
 }
 
 /// Whether the item on the line below stands at the cursor, where a typed name goes. A `<` after the

@@ -66,6 +66,7 @@ pub(crate) use self::script_function::{
 };
 pub(crate) use self::setup::skip_with_lines_that_go_on;
 pub(in crate::parser) use self::strings::string_left_open_at;
+pub(crate) use self::typed_name::refuse_question_behind_name;
 pub(crate) use self::types::{
     at_type_start, parse_return_type, parse_tested_type, parse_type, parse_type_arg_list,
     parse_type_node, parse_type_of_value,

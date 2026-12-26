@@ -9,14 +9,11 @@
 //! in an `impl`, and elsewhere nothing, since a value has its own name. The name's own error says which
 //! (`F008`), so the one here is of the arrow alone.
 
-use laros_diagnostics::enough_to_show;
 use laros_diagnostics::words::Place;
 
 use crate::SyntaxKind;
-use crate::parser::ahead::{Ahead, code_at};
 use crate::parser::expr::foreign_infix::starts_right_side;
 use crate::parser::expr::postfix::parse_member_name;
-use crate::parser::tag_starts::TagStarts;
 use crate::parser::{CompletedMarker, Parser};
 
 /// Whether an arrow at the cursor reads a member of `value`, with nothing beside it: `user->name`. So does
@@ -78,9 +75,8 @@ pub(super) fn parse_arrow_member(p: &mut Parser<'_>, value: CompletedMarker) -> 
 /// Whether the arrow behind the name at lookahead token `n`, which it touches, reads a member of it, and
 /// isn't a lambda's after its one parameter.
 ///
-/// **What touches it on its other side tells**. A value that's no name, as in `x->1`, or a block is a
-/// lambda's body. So is a name that's the parameter's again, straight there, as in `x->x * 2`, or in the
-/// brackets behind it, as in `t->save(t)`: a lambda is made to use what it's given.
+/// **What touches it on its other side tells**: a member's name, or nothing yet. A value that's no name, as in
+/// `x->1`, or a block is a lambda's body.
 pub(super) fn reads_member(p: &mut Parser<'_>, n: usize) -> bool {
     let body = n + 3;
     if p.nth(n) == SyntaxKind::UNDERSCORE {
@@ -99,66 +95,8 @@ pub(super) fn reads_member(p: &mut Parser<'_>, n: usize) -> bool {
         | SyntaxKind::KW_STRING
         | SyntaxKind::KW_NUMBER
         | SyntaxKind::KW_BOOLEAN
-        | SyntaxKind::KW_FUNCTION => true,
-        SyntaxKind::NAME => {
-            let param = p.nth_text(n);
-            param == "this" || (p.nth_text(body) != param && !passes_on(p, body, param))
-        }
+        | SyntaxKind::KW_FUNCTION
+        | SyntaxKind::NAME => true,
         kind => !starts_right_side(kind),
     }
-}
-
-/// Whether the call that starts with the name at lookahead token `n` has `param` in its brackets, alone or
-/// with a member read by a `.`: `save(t)` and `list.add(t.id)`. With an arrow behind it there too, `a->c`,
-/// both read members.
-///
-/// The brackets are read as far as a message shows code, so an arrow before each of thousands of calls,
-/// each in the brackets of the one before, costs no more than that.
-fn passes_on(p: &mut Parser<'_>, n: usize, param: &str) -> bool {
-    let mut open = n + 1;
-    while p.nth(open) == SyntaxKind::DOT && p.nth(open + 1) == SyntaxKind::NAME {
-        open += 2;
-    }
-    if p.nth(open) != SyntaxKind::L_PAREN || !p.nth_is_contiguous_with_prev(open) {
-        return false;
-    }
-    let start = p.nth_offset(open);
-    let text = p.text();
-    let shown = start + enough_to_show(&text[start..]).len();
-    let mut depth = 0_usize;
-    let mut is_used = false;
-    let mut before = SyntaxKind::EOF;
-    let mut tags = TagStarts::after(SyntaxKind::NAME);
-    let mut token = code_at(p, start);
-    while token.start < shown && token.kind != SyntaxKind::EOF {
-        // What stands in an element is no code.
-        if let Some(end) = p.end_of_element_within(shown, token, &tags) {
-            token.kind = SyntaxKind::SLASH_GT;
-            token.end = end;
-        }
-        match token.kind {
-            SyntaxKind::L_PAREN => depth += 1,
-            SyntaxKind::R_PAREN if depth == 1 => break,
-            SyntaxKind::R_PAREN => depth -= 1,
-            SyntaxKind::NAME => {
-                let is_member = matches!(before, SyntaxKind::DOT | SyntaxKind::QUESTION_DOT);
-                if &text[token.start..token.end] == param && !is_member {
-                    if is_before_arrow(p, token) {
-                        return false;
-                    }
-                    is_used = true;
-                }
-            }
-            _ => {}
-        }
-        before = token.kind;
-        tags.pass(token.kind);
-        token = code_at(p, token.end);
-    }
-    is_used
-}
-
-/// Whether an arrow touches `token`, straight behind it.
-fn is_before_arrow(p: &Parser<'_>, token: Ahead) -> bool {
-    p.text()[token.end..].starts_with("->")
 }

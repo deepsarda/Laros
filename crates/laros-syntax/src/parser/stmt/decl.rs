@@ -164,7 +164,7 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
 
     let type_start = p.checkpoint();
     let ty = decls::parse_type_of_value(p, words);
-    // One with a mistake of its own has that error alone, whatever follows the name.
+    // One with a mistake of its own has that error alone, whether or not it has a value.
     let is_wrong = p.found_mistake_since(type_start);
     let type_span = p.span_since(type_start);
     skip_type_args_below(p);
@@ -195,6 +195,11 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
     decls::parse_name_def(p);
     // So does the value after what's no name, like `_`.
     let has_name = is_named || keyword_name || p.consumed_since(before_name);
+    let kind = ty.as_ref().map(|ty| ty.node.kind(p));
+    // With no value behind it, moving the `?` would only lead to the error about that.
+    let is_right_after = !is_wrong && (p.nth(1) == SyntaxKind::EQ || words == URL_MUT);
+    let moved = kind.zip(type_span).filter(|_| is_right_after);
+    let has_question = is_named && decls::refuse_question_behind_name(p, moved);
     let first = match (&ty, type_span) {
         (Some(ty), Some(written_ty)) if is_named => Some(First {
             before,
@@ -226,8 +231,8 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) -> Option<First> {
     }
     // Only a `url` field with a nullable type may stop after its name: it's `null`
     // when the URL doesn't hold it (Language specification → Declarations → Values).
-    let nullable = ty.is_some_and(|ty| ty.node.kind(p) == SyntaxKind::NULLABLE_TYPE);
-    if !(is_wrong || (words == URL_MUT && nullable)) {
+    let nullable = has_question || kind == Some(SyntaxKind::NULLABLE_TYPE);
+    if !(is_wrong || has_question || (words == URL_MUT && nullable)) {
         report_no_value(p, decl_start, words, type_span, nullable);
     }
     let more_is_part = match site {

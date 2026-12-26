@@ -158,12 +158,17 @@ fn an_arrow_behind_this_is_one_error() {
     assert_none(&wrong, 5 * places.len());
 }
 
-/// A call in the brackets of another, where a lambda may stand, is a member's too, unless it's given what
-/// stands before the arrow: `t->save(t)` is a lambda, and `t->save(c.t)` calls the `save` of `t`.
+/// In the brackets of a call too, where a lambda may stand, and whatever the name behind the arrow is: what it's
+/// used for isn't looked at, and the error's text has both meanings.
 #[test]
-fn an_arrow_before_a_call_that_uses_another_value_reads_a_member() {
+fn an_arrow_that_touches_a_name_reads_a_member_in_brackets_too() {
     let mut wrong = Vec::new();
     let calls = [
+        "t->t * 2",
+        "t->t.id",
+        "t->save(t)",
+        "t->save(g(t))",
+        "t->list.add(t.id)",
         "t->save()",
         "t->save(u)",
         "t->save(c.t)",
@@ -183,26 +188,11 @@ fn an_arrow_before_a_call_that_uses_another_value_reads_a_member() {
     assert_none(&wrong, places.len() * calls.len());
 }
 
-/// The arrow of a lambda, whose one parameter stands before it: its body is no member's name, or a use of
-/// the parameter. The error is the one of a parameter with no type.
+/// The arrow of a lambda, whose one parameter stands before it: its body starts with no name. The error is the
+/// one of a parameter with no type.
 #[test]
 fn an_arrow_before_a_lambdas_body_is_no_members() {
-    let bodies = [
-        "n * 2",
-        "n.title",
-        "save(n)",
-        "save((1), n)",
-        "save(g(1), n)",
-        "save(g(n))",
-        "list.add(n.id)",
-        "1",
-        "\"a\"",
-        "(n + 1)",
-        "[n]",
-        "{ g() }",
-        "!n",
-        "true",
-    ];
+    let bodies = ["1", "\"a\"", "(n + 1)", "[n]", "{ g() }", "!n", "true"];
     for body in bodies {
         for arrow in ["->", " -> ", "-> ", " ->"] {
             let input = format!("x = l.map(n{arrow}{body})\ny = 1\n");
@@ -210,7 +200,7 @@ fn an_arrow_before_a_lambdas_body_is_no_members() {
                 S103 {
                     name: "n",
                     what: NoteId::Type,
-                    fix: NoteId::WriteItBeforeTheName.with(["(string n) => …"]),
+                    fix: NoteId::WriteItBeforeTheName.with(["(string n)"]),
                 },
                 at(&input, "n", 0),
                 "n",
@@ -225,7 +215,7 @@ fn an_arrow_before_a_lambdas_body_is_no_members() {
 /// A blank or a line break behind the arrow tells it from a member's too, in brackets.
 #[test]
 fn an_arrow_with_the_body_apart_from_it_is_a_lambdas() {
-    for body in ["b", "g()", "n", "b.c"] {
+    for body in ["b", "g()", "n", "n * 2", "save(n)", "b.c"] {
         for gap in ["-> ", " -> ", "->\n  ", " ->\n  "] {
             let input = format!("x = l.map(n{gap}{body})\ny = 1\n");
             let checked = check(Entry::Body, &input);
@@ -233,7 +223,7 @@ fn an_arrow_with_the_body_apart_from_it_is_a_lambdas() {
                 S103 {
                     name: "n",
                     what: NoteId::Type,
-                    fix: NoteId::WriteItBeforeTheName.with(["(string n) => …"]),
+                    fix: NoteId::WriteItBeforeTheName.with(["(string n)"]),
                 },
                 at(&input, "n", 0),
                 "n",

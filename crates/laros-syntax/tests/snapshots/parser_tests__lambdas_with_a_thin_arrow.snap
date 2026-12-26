@@ -120,15 +120,11 @@ SOURCE_FILE@0..77
       NUMBER@75..76 "1"
   NEWLINE@76..77 "\n"
 === DIAGNOSTICS ===
-S145@21..23 "->"
-    found: ->
-    parameters: (number a)
-    body: a * 2
-S145@36..38 "->"
-    found: ->
-    parameters: ()
-    body: { g() }
+lambda: ->@21..23 "->"
+    safe: "=>"
+lambda: ->@36..38 "->"
+    safe: "=>"
 S103@61..62 "b"
     name: b
     what: Type
-    fix: WriteItBeforeTheName((string b) => …)
+    fix: WriteItBeforeTheName((string b))

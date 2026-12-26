@@ -34,7 +34,7 @@ pub(super) fn parse_postfix_chain(p: &mut Parser<'_>, mut lhs: CompletedMarker) 
     loop {
         p.skip_extra_closes(Parser::continues_value_at);
         match p.current() {
-            SyntaxKind::BANG if at_claim(p, lhs) => lhs = parse_claim(p, lhs),
+            SyntaxKind::BANG if at_claim(p, lhs) => parse_claim(p, lhs),
             SyntaxKind::QUESTION_DOT if at_chained_bracket(p) => lhs = parse_chained(p, lhs),
             SyntaxKind::MINUS | SyntaxKind::QUESTION if at_arrow_member(p, lhs) => {
                 lhs = parse_arrow_member(p, lhs);

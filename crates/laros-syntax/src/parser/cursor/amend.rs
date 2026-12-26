@@ -4,7 +4,7 @@
 //! comments before a token are recorded with the token's own, and before them.
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Arg, Code, Diagnostic, Message};
+use laros_diagnostics::{Arg, Code, Diagnostic, Message, words};
 
 use crate::parser::{Checkpoint, Parser};
 
@@ -46,6 +46,20 @@ impl Parser<'_> {
         let recorded = &mut self.errors.list[error.0];
         recorded.range = range;
         recorded.error = Diagnostic::new(message, anchor);
+    }
+
+    /// [`Self::replace_error`] by what the row of `word`, another language's, says for `place`.
+    pub(in crate::parser) fn replace_with_word(
+        &mut self,
+        error: ErrorId,
+        word: &str,
+        place: words::Place,
+        range: TextRange,
+    ) {
+        let anchor = self.anchor(range);
+        let recorded = &mut self.errors.list[error.0];
+        recorded.range = range;
+        recorded.error = Diagnostic::of_known_word(word, place, anchor);
     }
 
     /// Gives `error` another advice: the text in its hole `fix`, which `advice` works out from the error,

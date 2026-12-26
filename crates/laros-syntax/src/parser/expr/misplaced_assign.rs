@@ -4,11 +4,11 @@
 //! What was meant depends on where it stands: `==` in a condition, a `:` after the name of an
 //! argument or a field and after a map's key, and an assignment of its own anywhere else. Where
 //! Laros has a token for what was meant, the tree holds that one, so both sides read as they would
-//! in the right text. A `:=` of Go and Python stands for a `=` in all of these places, but after a
-//! name alone it [declares that name](parse_declared).
+//! in the right text. A `=!` there is a `!=` with its signs the wrong way round. A `:=` of Go and Python
+//! stands for a `=` in all of these places, but after a name alone it [declares that name](parse_declared).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, Message, NoteId, messages::S173};
+use laros_diagnostics::{Arg, Message, NoteId, messages::S173, words::Place};
 
 use crate::SyntaxKind;
 use crate::name_case::right_name;
@@ -16,7 +16,7 @@ use crate::parser::expr::assign_ops::{AssignOp, at_assign_op, bump_assign_op, wo
 use crate::parser::expr::code_to_write::{part_in, quote_code};
 use crate::parser::expr::new_map::IndexedEntry;
 use crate::parser::expr::operators::COMPARISON;
-use crate::parser::expr::pratt::{ReadExpr, binary, parse_expr_bp};
+use crate::parser::expr::pratt::{ReadExpr, binary, parse_expr_bp, parse_right_side};
 use crate::parser::expr::{
     at_line_of_its_own, expect_after, expect_expr_after, missing_value_after, read_expr, read_value,
 };
@@ -241,6 +241,33 @@ pub(super) fn can_be_assigned(p: &Parser<'_>, target: CompletedMarker) -> bool {
         SyntaxKind::FIELD_EXPR => own_token == SyntaxKind::DOT,
         _ => false,
     })
+}
+
+/// Whether a `=!` at the cursor goes on with the value in front of it: a `!=` with its signs the wrong way
+/// round. **Only where no assignment can stand**, since `open =!ready` is one.
+pub(super) fn at_swapped_unequal(p: &mut Parser<'_>) -> bool {
+    is_swapped_unequal(p, 0) && !p.statement_ends_at_line_break(false)
+}
+
+/// Whether the token at lookahead `n` is the `=` of a `=!`.
+pub(super) fn is_swapped_unequal(p: &mut Parser<'_>, n: usize) -> bool {
+    p.nth(n) == SyntaxKind::EQ
+        && p.nth(n + 1) == SyntaxKind::BANG
+        && p.nth_is_contiguous_with_prev(n + 1)
+}
+
+/// The [`=!`](at_swapped_unequal) at the cursor and its right side, after `left`: read as the `!=` that was
+/// most likely meant.
+pub(super) fn parse_swapped_unequal(p: &mut Parser<'_>, left: ReadExpr) -> ReadExpr {
+    let comparison = left.whole.precede(p);
+    let before = p.checkpoint();
+    p.bump_joined(SyntaxKind::BANG_EQ, 2);
+    if let Some(at) = p.span_since(before) {
+        p.error_of_word("=!", Place::Between, at);
+        p.write_in_advice(at, "!=");
+    }
+    let right = parse_right_side(p, "=!", COMPARISON);
+    binary(comparison.complete(p, SyntaxKind::BIN_EXPR), right, None)
 }
 
 /// The `=` at the cursor and its right side, after `left`, in a condition: read as the `==` that

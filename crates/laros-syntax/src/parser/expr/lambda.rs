@@ -11,6 +11,7 @@ use laros_base::TextRange;
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{S020, S145, S149},
+    words,
 };
 
 use crate::SyntaxKind;
@@ -18,7 +19,7 @@ use crate::parser::ahead::code_at;
 use crate::parser::expr::arms::directly_in_arms;
 use crate::parser::expr::arrow_member::reads_member;
 use crate::parser::expr::atoms::is_primary_start;
-use crate::parser::expr::code_to_write::{LEFT_OUT, code_since, on_its_line, quote_code};
+use crate::parser::expr::code_to_write::{LEFT_OUT, code_since, quote_code};
 use crate::parser::expr::{
     at_assign_op, at_expr_start, bump_assign_op, expect_body_after, expect_expr_after, parse_expr,
     parse_expr_or_target, record_map, write_instead,
@@ -329,7 +330,6 @@ pub(super) fn parse_lambda(p: &mut Parser<'_>, head: Head) -> CompletedMarker {
         Head::Typed => Some(parse_bare_typed_param(p)),
     };
     let params = p.span_since(before);
-    let are_right = !p.found_mistake_since(before);
     p.skip_extra_closes(|p, n| arrow_kind_at(p, n).is_some());
     skip_return_type(p, before);
     let Some(arrow) = arrow_kind_at(p, 0) else {
@@ -338,46 +338,44 @@ pub(super) fn parse_lambda(p: &mut Parser<'_>, head: Head) -> CompletedMarker {
         in_function(p, |p| parse_body_without_arrow(p, report));
         return m.complete(p, SyntaxKind::LAMBDA_EXPR);
     };
-    let written = bump_arrow(p, arrow);
+    bump_arrow(p, arrow);
     let body = p.checkpoint();
     in_function(p, parse_body);
-    if let (Some(params), Some(written)) = (params, written) {
-        if let Some(param) = typed {
-            let lambda = format!("({param}) => {}", show_body(p, body));
-            let found = quoted(p.quote(params));
-            let message = S020 {
-                expected: token("("),
-                found,
-                fix: write_instead(&lambda),
-            };
-            p.error_at(message, params);
-        } else if head == Head::List && arrow == Arrow::Foreign {
-            let params = on_its_line(p, params).filter(|_| are_right);
-            let params = params.unwrap_or_else(|| format!("({LEFT_OUT})"));
-            let body = show_body(p, body);
-            let [params, body] = [params, body].map(|code| Arg::Text(code.into()));
-            p.error_at(
-                S145 {
-                    found: p.quote(written),
-                    parameters: params,
-                    body,
-                },
-                written,
-            );
-        }
-        // The one error of a name alone shows the `=>` too.
+    if let (Some(params), Some(param)) = (params, typed) {
+        let lambda = format!("({param}) => {}", show_body(p, body));
+        let found = quoted(p.quote(params));
+        let message = S020 {
+            expected: token("("),
+            found,
+            fix: write_instead(&lambda),
+        };
+        p.error_at(message, params);
     }
     m.complete(p, SyntaxKind::LAMBDA_EXPR)
 }
 
-/// Takes the `arrow` at the cursor as a `=>`, and gives back where it stands.
-fn bump_arrow(p: &mut Parser<'_>, arrow: Arrow) -> Option<TextRange> {
-    let before = p.checkpoint();
+/// Takes the `arrow` at the cursor as a `=>`, and reports one that Laros writes another way.
+fn bump_arrow(p: &mut Parser<'_>, arrow: Arrow) {
     match arrow {
         Arrow::Laros => p.bump(),
-        Arrow::Foreign => p.bump_joined(SyntaxKind::FAT_ARROW, 2),
+        Arrow::Foreign => {
+            let before = p.checkpoint();
+            p.bump_joined(SyntaxKind::FAT_ARROW, 2);
+            if let Some(at) = p.span_since(before) {
+                p.error_of_word("->", words::Place::Lambda, at);
+                p.write_in_advice(at, "=>");
+            }
+        }
     }
-    p.span_since(before)
+}
+
+/// Takes the arrow at the cursor, if one stands there: a `=>`, or the `->` that others write for it.
+pub(crate) fn eat_arrow(p: &mut Parser<'_>) -> bool {
+    let arrow = arrow_kind_at(p, 0);
+    if let Some(arrow) = arrow {
+        bump_arrow(p, arrow);
+    }
+    arrow.is_some()
 }
 
 /// The body read since `before`, as advice shows it.
@@ -390,17 +388,12 @@ fn show_body(p: &Parser<'_>, before: Checkpoint) -> String {
     })
 }
 
-/// `n` of JavaScript's `n => …`: a parameter that lacks its type and its parentheses, as one error. So
-/// does the one of Java's `n -> …`, whose arrow the advice for it shows too.
+/// `n` of JavaScript's `n => …`: a parameter that lacks its type and its parentheses, as one error.
 fn parse_bare_param(p: &mut Parser<'_>) {
     let list = p.start();
     let param = p.start();
     if p.at(SyntaxKind::NAME) {
-        let arrow = match arrow_kind_at(p, 1) {
-            Some(Arrow::Foreign) => " => …",
-            _ => "",
-        };
-        let example = format!("(string {}){arrow}", p.current_text());
+        let example = format!("(string {})", p.current_text());
         let name = p.current_range();
         report_no_type(p, name, example);
     }

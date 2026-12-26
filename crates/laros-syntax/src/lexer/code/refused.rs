@@ -14,20 +14,21 @@ pub(super) fn error_of(
     op: SyntaxKind,
     (start, end): (usize, usize),
 ) -> Option<Diagnostic> {
-    let (sign, place) = row_of(op)?;
+    let (sign, place) = row_of(op, &src.text[start..end])?;
     let error = Diagnostic::of_known_word(sign, place, src.at(start, end));
     Some(error)
 }
 
-/// The operator as the table has it, however many `=` were typed for a `===`, and the place that it's a
-/// word of.
+/// The operator `written` as the table has it, however many `=` were typed for a `===`, and the place that
+/// it's a word of.
 #[expect(
     clippy::wildcard_enum_match_arm,
     reason = "every other kind is one of Laros's, or no operator"
 )]
-const fn row_of(op: SyntaxKind) -> Option<(&'static str, Place)> {
+fn row_of(op: SyntaxKind, written: &str) -> Option<(&'static str, Place)> {
     Some(match op {
         SyntaxKind::REFUSED_EQ_EQ_EQ => ("===", Place::Between),
+        SyntaxKind::REFUSED_BANG_EQ_EQ if written == "~=" => ("~=", Place::Between),
         SyntaxKind::REFUSED_BANG_EQ_EQ => ("!==", Place::Between),
         SyntaxKind::REFUSED_STAR_STAR => ("**", Place::Between),
         // Between two values. Elsewhere the parser reads it as Laros's.

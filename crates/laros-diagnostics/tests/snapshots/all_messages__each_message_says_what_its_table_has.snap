@@ -388,6 +388,8 @@ S193.behind-a-backslash: In Laros, a value goes in `@{ }`, not in `${ }`
     - To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
     - To insert a value, write `@{ }` instead, for example: `@{name}`.
     - To write a `\` and then a value, double the `\`, for example: `\\@{name}`.
+S199.question-mark: The `?` goes behind the type, not behind the name
+    - Move it there, for example: `string? name`.
 F002.near: «found» names no file: there's no «file»
     - Check the path. The folder holds «near».
 F002.unknown: There's no file at `«found»`

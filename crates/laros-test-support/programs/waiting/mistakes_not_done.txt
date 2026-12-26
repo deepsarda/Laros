@@ -405,7 +405,6 @@ Text beside the tags of a body
 Text in front of the last `"""`
 Text in single quotes
 Text that touches a tag in a body
-The `?` behind the name
 The hexadecimal escape of JavaScript and Python
 The line breaks of Unicode
 The mark between two paragraphs in Unicode

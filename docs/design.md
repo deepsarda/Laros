@@ -7853,8 +7853,9 @@ error: Laros doesn't have a single `&`.
 | --- | --- |
 | `a and b`, `a or b`, `not a` | `a && b`, `a \|\| b`, `!a` |
 | `x in tags`, `x not in tags` | `tags.has(x)`, `!tags.has(x)`; in a text, `text.includes(x)` |
-| `a <> b`, `a ~= b` | `a != b` |
-| `user->name`, `user?->name` | `user.name`, `user?.name` |
+| `a <> b`, `a ~= b`, and `a =! b` where no assignment can stand | `a != b` |
+| `user->name`, `user?->name` | `user.name`, `user?.name`. The `->` touches a name on each side: any other is a lambda's, as in `n -> n + 1` |
+| `save(&todo)`, `save(&mut todo)`, as in Rust | `save(todo)`. A function can't change what you give it, so one that did gives back the new value |
 | `user!.name`, `items?.[0]`, `save?.()` | A test for `null` first, or `user.orBug("signed in above").name`, which says why it's there |
 | `a ?: b` | `a ?? b` |
 | `new Todo(title)` | `Todo(title)` |
@@ -7866,6 +7867,7 @@ error: Laros doesn't have a single `&`.
 | `a as Todo` | `a` where it has that type, and `is` or `match` to test whether it does |
 | `async (number a) => …` | The lambda without the word: one that waits needs none |
 | `(number a) -> a * 2`, `number a => a * 2` | `(number a) => a * 2` |
+| `(number) -> string`, a function's type | `(number) => string` |
 | `Plan::Free`, `std::string` | `Plan.Free`, `string`. After a lowercase name in an index, as in `xs[a::b]`, `laros fix` leaves it, since a slice in Python looks the same |
 
 ```

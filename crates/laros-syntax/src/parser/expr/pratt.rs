@@ -12,12 +12,13 @@ use crate::parser::expr::called_class::{
 use crate::parser::expr::condition_decl::{declaration_at, parse_declaration};
 use crate::parser::expr::foreign_infix::{ForeignInfix, foreign_infix_at, parse_unlike};
 use crate::parser::expr::foreign_ops::{
-    OpenPrefix, bump_prefix_word, new_value_at, prefix_word_at,
+    OpenPrefix, bump_borrow, bump_prefix_word, new_value_at, prefix_word_at,
 };
 use crate::parser::expr::if_after_value::{at_if_after_value, parse_if_after_value};
 use crate::parser::expr::is_test::parse_is_test;
 use crate::parser::expr::misplaced_assign::{
-    Named, at_declared, parse_as_comparison, parse_declared,
+    Named, at_declared, at_swapped_unequal, parse_as_comparison, parse_declared,
+    parse_swapped_unequal,
 };
 use crate::parser::expr::mixed_nullish::{Mixed, refuse_mix};
 use crate::parser::expr::operators::{
@@ -179,8 +180,12 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
             if !p.at(SyntaxKind::EQ) || !p.in_condition() || COMPARISON <= min_bp {
                 break;
             }
-            lhs = parse_as_comparison(p, lhs, compared);
-            compared = true;
+            if at_swapped_unequal(p) {
+                lhs = parse_swapped_unequal(p, lhs);
+            } else {
+                lhs = parse_as_comparison(p, lhs, compared);
+                compared = true;
+            }
             continue;
         }
 
@@ -330,7 +335,11 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
             missing = true;
             break;
         }
-        if is_prefix_op(p.current()) {
+        if p.at(SyntaxKind::REFUSED_BIT_AND) {
+            last_op = p.current_text();
+            bump_borrow(p);
+            opened.push(Opened::Borrow);
+        } else if is_prefix_op(p.current()) {
             let m = p.start();
             let (kind, sign) = (p.current(), p.current_range());
             last_op = p.current_text();
@@ -392,6 +401,7 @@ fn parse_prefix_and_postfix(p: &mut Parser<'_>, min_bp: u8) -> Option<ReadExpr> 
 
     for prefix in opened.into_iter().rev() {
         expr = match prefix {
+            Opened::Borrow => expr,
             Opened::Operator(m, kind) => {
                 let whole = m.complete(p, SyntaxKind::PREFIX_EXPR);
                 if is_unlike(kind) {
@@ -444,4 +454,6 @@ enum Opened {
     Step(Marker, TextRange),
     /// Another language's word, like `new`.
     Word(OpenPrefix),
+    /// Rust's `&`, which has a node of its own.
+    Borrow,
 }

@@ -16,14 +16,15 @@ SOURCE_FILE@0..15
         L_PAREN@1..2 "("
         R_PAREN@2..3 ")"
   NEWLINE@3..4 "\n"
-  ASSIGN_STMT@4..10
-    PATH_EXPR@4..5
-      NAME@4..5 "z"
-    WHITESPACE@5..6 " "
-    REFUSED_ASSIGN@6..8 "~="
-    WHITESPACE@8..9 " "
-    LITERAL_EXPR@9..10
-      NUMBER@9..10 "2"
+  EXPR_STMT@4..10
+    BIN_EXPR@4..10
+      PATH_EXPR@4..5
+        NAME@4..5 "z"
+      WHITESPACE@5..6 " "
+      BANG_EQ@6..8 "~="
+      WHITESPACE@8..9 " "
+      LITERAL_EXPR@9..10
+        NUMBER@9..10 "2"
   NEWLINE@10..11 "\n"
   EXPR_STMT@11..14
     CALL_EXPR@11..14

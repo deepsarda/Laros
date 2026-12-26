@@ -2,6 +2,10 @@
 //! of TypeScript's `user!.name`, which claims that there is one, and the `?.` of JavaScript's
 //! `list?.[0]` and `run?.()`. Laros's own `?.` stands before a member's name and nothing else. Each has
 //! its row in the table of words. A `!` before a bracket is also how Rust calls a macro.
+//!
+//! **Only the sign is in an error node, beside the value.** So the names in the value are looked up:
+//! `println!("saved")` and `document.getElementById("root")!` have an error about `println` and `document`,
+//! which says what to write instead.
 
 use laros_diagnostics::words::Place;
 
@@ -36,9 +40,9 @@ pub(super) fn at_chained_bracket(p: &mut Parser<'_>) -> bool {
 }
 
 /// Reads the [`!`](at_claim) at the cursor, behind `value`, and any others that touch it.
-pub(super) fn parse_claim(p: &mut Parser<'_>, value: CompletedMarker) -> CompletedMarker {
+pub(super) fn parse_claim(p: &mut Parser<'_>, value: CompletedMarker) {
     let name = value.span(p).filter(|&name| &p.text()[name] == "vec");
-    let whole = value.precede(p);
+    let signs = p.start();
     let before = p.checkpoint();
     p.bump();
     while p.at(SyntaxKind::BANG) && !p.blank_before_current() {
@@ -57,16 +61,16 @@ pub(super) fn parse_claim(p: &mut Parser<'_>, value: CompletedMarker) -> Complet
         };
         p.error_of_word(word, Place::Behind, at);
     }
-    whole.complete(p, SyntaxKind::ERROR)
+    signs.complete(p, SyntaxKind::ERROR);
 }
 
 /// Reads the [`?.`](at_chained_bracket) at the cursor, behind `value`, and the call's or the index's
 /// brackets after it.
 pub(super) fn parse_chained(p: &mut Parser<'_>, value: CompletedMarker) -> CompletedMarker {
     let at = p.current_range();
-    let whole = value.precede(p);
+    let sign = p.start();
     p.bump();
-    let value = whole.complete(p, SyntaxKind::ERROR);
+    sign.complete(p, SyntaxKind::ERROR);
     if p.at(SyntaxKind::L_PAREN) {
         p.error_of_word("?.(", Place::Behind, at);
         let call = value.precede(p);

@@ -36,6 +36,13 @@ macro_rules! syntax_codes_s190_to_s199 {
                 count_in_text: false,
                 explain: "There's one sign for a value in a text: `@{…}`. It's the same in a string, `\"Hello @{name}\"`, in page text, `<p>Hello @{name}</p>`, and between the quotes of an attribute, `href=\"/blog/@{slug}\"`. JavaScript's `${…}` would be read as plain text there, and your visitors would see the code. So it's an error. A `$` in front of a value is no part of the sign, so a price is `$@{price}`. The text `${name}` itself is written `$\\{name\\}`.",
             }
+            S199 {
+                meaning: "`?` behind a name and not behind its type, like `string name?`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                explain: "A `?` belongs to a type and says that there may be no value: `string? name` holds a text or `null`. TypeScript writes it behind the name, `name?: string`, for something that may be left out. A parameter that a call may leave out has a default in Laros, like `string name = \"\"`, and one with a `?` behind its type and no default gets `null` from the call.",
+            }
         }
     };
 }

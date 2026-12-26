@@ -132,4 +132,11 @@ messages! {
         text: "`«name»` is «kind», written as in React",
         help: ["Write `«right» { … }`, with «moved»its markup in the body and no `return`«rest»."],
     }
+    S199 {
+        QuestionMark {
+            holes: [],
+            text: "The `?` goes behind the type, not behind the name",
+            help: ["Move it there, for example: `string? name`."],
+        }
+    }
 }

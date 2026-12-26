@@ -21,9 +21,9 @@ SOURCE_FILE@0..77
           INSERTION_EXPR@9..14
             AT_BRACE@9..11 "@{"
             EXPR_STMT@11..13
-              ERROR@11..13
-                PATH_EXPR@11..12
-                  NAME@11..12 "a"
+              PATH_EXPR@11..12
+                NAME@11..12 "a"
+              ERROR@12..13
                 BANG@12..13 "!"
             R_BRACE@13..14 "}"
       NEWLINE@14..15 "\n"
@@ -38,9 +38,9 @@ SOURCE_FILE@0..77
             AT_BRACE@27..29 "@{"
             EXPR_STMT@29..33
               FIELD_EXPR@29..33
-                ERROR@29..31
-                  PATH_EXPR@29..30
-                    NAME@29..30 "c"
+                PATH_EXPR@29..30
+                  NAME@29..30 "c"
+                ERROR@30..31
                   BANG@30..31 "!"
                 DOT@31..32 "."
                 NAME@32..33 "d"
@@ -52,9 +52,9 @@ SOURCE_FILE@0..77
       INSERTION_EXPR@39..44
         AT_BRACE@39..41 "@{"
         EXPR_STMT@41..43
-          ERROR@41..43
-            PATH_EXPR@41..42
-              NAME@41..42 "e"
+          PATH_EXPR@41..42
+            NAME@41..42 "e"
+          ERROR@42..43
             BANG@42..43 "!"
         R_BRACE@43..44 "}"
       MARKUP_TEXT@44..50 "! f!.g"
@@ -68,9 +68,9 @@ SOURCE_FILE@0..77
     WHITESPACE@58..59 " "
     CONDITION@59..63
       L_PAREN@59..60 "("
-      ERROR@60..62
-        PATH_EXPR@60..61
-          NAME@60..61 "h"
+      PATH_EXPR@60..61
+        NAME@60..61 "h"
+      ERROR@61..62
         BANG@61..62 "!"
       R_PAREN@62..63 ")"
     WHITESPACE@63..64 " "

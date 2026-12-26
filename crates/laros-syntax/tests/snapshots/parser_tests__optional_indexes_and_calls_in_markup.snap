@@ -22,9 +22,9 @@ SOURCE_FILE@0..117
             AT_BRACE@9..11 "@{"
             EXPR_STMT@11..17
               INDEX_EXPR@11..17
-                ERROR@11..14
-                  PATH_EXPR@11..12
-                    NAME@11..12 "a"
+                PATH_EXPR@11..12
+                  NAME@11..12 "a"
+                ERROR@12..14
                   QUESTION_DOT@12..14 "?."
                 L_BRACKET@14..15 "["
                 LITERAL_EXPR@15..16
@@ -43,9 +43,9 @@ SOURCE_FILE@0..117
             AT_BRACE@35..37 "@{"
             EXPR_STMT@37..43
               INDEX_EXPR@37..43
-                ERROR@37..40
-                  PATH_EXPR@37..38
-                    NAME@37..38 "c"
+                PATH_EXPR@37..38
+                  NAME@37..38 "c"
+                ERROR@38..40
                   QUESTION_DOT@38..40 "?."
                 L_BRACKET@40..41 "["
                 LITERAL_EXPR@41..42
@@ -60,12 +60,12 @@ SOURCE_FILE@0..117
         AT_BRACE@49..51 "@{"
         EXPR_STMT@51..59
           INDEX_EXPR@51..59
-            ERROR@51..56
-              FIELD_EXPR@51..54
-                PATH_EXPR@51..52
-                  NAME@51..52 "d"
-                DOT@52..53 "."
-                NAME@53..54 "e"
+            FIELD_EXPR@51..54
+              PATH_EXPR@51..52
+                NAME@51..52 "d"
+              DOT@52..53 "."
+              NAME@53..54 "e"
+            ERROR@54..56
               QUESTION_DOT@54..56 "?."
             L_BRACKET@56..57 "["
             LITERAL_EXPR@57..58
@@ -98,9 +98,9 @@ SOURCE_FILE@0..117
                 FAT_ARROW@95..97 "=>"
                 WHITESPACE@97..98 " "
                 CALL_EXPR@98..109
-                  ERROR@98..106
-                    PATH_EXPR@98..104
-                      NAME@98..104 "onDone"
+                  PATH_EXPR@98..104
+                    NAME@98..104 "onDone"
+                  ERROR@104..106
                     QUESTION_DOT@104..106 "?."
                   ARG_LIST@106..109
                     L_PAREN@106..107 "("

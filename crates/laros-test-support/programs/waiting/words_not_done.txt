@@ -33,8 +33,6 @@ before: $derived
 before: $effect
 before: $props
 before: $state
-before: &
-before: &mut
 before: async
 before: function
 before: move
@@ -56,7 +54,6 @@ between: ..
 between: ..=
 between: ::
 between: <>
-between: =!
 between: ? :
 between: ?:
 between: and
@@ -132,7 +129,6 @@ import: type
 import: use
 import: using
 import: vue
-lambda: ->
 list: ...
 markup word: <>
 markup word: @elif

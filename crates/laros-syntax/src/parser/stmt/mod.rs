@@ -531,8 +531,11 @@ fn parse_expr_or_assign_stmt(p: &mut Parser<'_>, list: StmtList) {
     let stands = Stands::here(p, list);
     let m = p.start();
     let lhs = expr::parse_expr_or_target(p);
-    if lhs.is_some() {
+    if let Some(lhs) = lhs {
         refuse_colon_of_statement(p, stands);
+        if stands == Stands::InAnInsertion {
+            expr::read_past_unequal_in_insertion(p, lhs);
+        }
     }
     if lhs.is_some() && expr::at_assign_op(p, 0) && !p.statement_ends_at_line_break(false) {
         let op = expr::bump_assign_op(p);

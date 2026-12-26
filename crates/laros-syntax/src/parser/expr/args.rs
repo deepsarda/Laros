@@ -5,7 +5,7 @@ use laros_diagnostics::NoteId;
 
 use crate::SyntaxKind;
 use crate::parser::expr::atoms::at_primary_start;
-use crate::parser::expr::misplaced_assign::{Named, parse_named_value};
+use crate::parser::expr::misplaced_assign::{Named, is_swapped_unequal, parse_named_value};
 use crate::parser::expr::record_map::at_header_body;
 use crate::parser::expr::{operators, parse_expr};
 use crate::parser::{
@@ -61,7 +61,10 @@ pub(super) fn parse_args(
         let first_token = p.current_range();
         let arg = p.start();
         let mut colon = None;
-        if p.at(SyntaxKind::NAME) && matches!(p.nth(1), SyntaxKind::COLON | SyntaxKind::EQ) {
+        let is_named = p.at(SyntaxKind::NAME)
+            && matches!(p.nth(1), SyntaxKind::COLON | SyntaxKind::EQ)
+            && !is_swapped_unequal(p, 1);
+        if is_named {
             let name = p.node_of(decls::parse_name_ref);
             colon = Some(p.current_range());
             parse_named_value(p, name, Named::Argument);

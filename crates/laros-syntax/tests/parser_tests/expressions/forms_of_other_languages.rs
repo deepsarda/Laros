@@ -146,7 +146,7 @@ fn an_assignment_operator_laros_has_none_of_with_no_value_is_still_its_one_error
 
 /// `~=` is `!=` in some languages, and no language's assignment.
 #[test]
-fn a_tilde_and_an_equals_sign_may_have_meant_a_comparison_or_an_assignment() {
+fn a_tilde_and_an_equals_sign_is_read_as_a_comparison() {
     let input = "a()\nz ~= 2\nb()\n";
     assert_parse(
         "a_tilde_and_an_equals_sign",

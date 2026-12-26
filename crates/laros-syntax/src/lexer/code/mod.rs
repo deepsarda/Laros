@@ -55,7 +55,6 @@ pub(super) enum CodeToken {
     #[token("&=")]
     #[token("|=")]
     #[token("^=")]
-    #[token("~=")]
     #[token("??=")]
     #[token("&&=")]
     #[token("||=")]
@@ -64,6 +63,7 @@ pub(super) enum CodeToken {
     #[regex("===+")]
     RefusedEqEqEq,
     #[regex("!==+")]
+    #[token("~=")]
     RefusedBangEqEq,
     #[token("**")]
     RefusedStarStar,

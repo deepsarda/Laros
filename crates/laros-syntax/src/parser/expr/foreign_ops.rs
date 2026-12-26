@@ -7,7 +7,7 @@
 //! means the same, the tree holds that one, so what stands around the word is read as it was meant.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, NoteId, messages::S149};
+use laros_diagnostics::{Arg, Code, NoteId, messages::S149, words::Place};
 
 use crate::SyntaxKind;
 use crate::parser::expr::called_class::without_new;
@@ -144,6 +144,27 @@ pub(super) fn bump_prefix_word(p: &mut Parser<'_>, word: PrefixWord) -> OpenPref
         at,
         node,
         operand: p.checkpoint(),
+    }
+}
+
+/// Takes Rust's `&` or `&mut` at the cursor, before a value, as an error node. The lexer reported the `&` as
+/// one between two values, since it can't tell the two apart.
+pub(super) fn bump_borrow(p: &mut Parser<'_>) {
+    let before = p.checkpoint();
+    let node = p.start();
+    p.bump();
+    let sign = p.span_since(before);
+    let is_mut = p.at(SyntaxKind::KW_MUT) && !p.current_break_before();
+    if is_mut {
+        p.bump();
+    }
+    node.complete(p, SyntaxKind::ERROR);
+    let own = sign.and_then(|sign| p.error_since(before, Code::S159, sign));
+    if let (Some(own), Some(at)) = (own, p.span_since(before)) {
+        let word = if is_mut { "&mut" } else { "&" };
+        p.replace_with_word(own, word, Place::Before, at);
+        let value = p.current_range().start().max(at.end());
+        p.write_form_in_advice(TextRange::new(at.start(), value), at, "");
     }
 }
 

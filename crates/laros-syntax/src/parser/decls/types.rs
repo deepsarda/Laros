@@ -13,7 +13,7 @@ use crate::parser::decls::dispatch;
 use crate::parser::decls::lists::skip_extra_commas;
 use crate::parser::decls::script_function::skip_to;
 use crate::parser::decls::strings::skip_string_left_open;
-use crate::parser::expr::at_ternary_after_type;
+use crate::parser::expr::{at_ternary_after_type, eat_arrow};
 use crate::parser::foreign::{self, Form, Takes, parse_refused_type, refused_in_laros, type_at};
 use crate::parser::type_scan::TypeNames;
 use crate::parser::{Checkpoint, CompletedMarker, Nest, Parser, either, note, token};
@@ -321,7 +321,7 @@ fn parse_paren_or_function_type(p: &mut Parser<'_>) -> CompletedMarker {
         p.expect_close();
         count
     });
-    if p.eat(SyntaxKind::FAT_ARROW) {
+    if eat_arrow(p) {
         parse_return_type(p);
         return m.complete(p, SyntaxKind::FUNCTION_TYPE);
     }

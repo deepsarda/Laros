@@ -169,6 +169,7 @@ define_syntax_kind! {
 
         // --- Refused JavaScript operators (lexed as single error tokens) ---
         REFUSED_EQ_EQ_EQ,
+        // `!==`, and the `~=` of Lua.
         REFUSED_BANG_EQ_EQ,
         REFUSED_STAR_STAR,
         REFUSED_PLUS_PLUS,

@@ -122,13 +122,14 @@ pub(super) fn op_display(kind: SyntaxKind) -> &'static str {
     }
 }
 
-/// Whether `kind` is an operator that stands before its value, one that only JavaScript has included.
+/// Whether `kind` is an operator that stands before its value, one that only another language has included.
 pub(super) const fn is_prefix_op(kind: SyntaxKind) -> bool {
     matches!(
         kind,
         SyntaxKind::BANG
             | SyntaxKind::MINUS
             | SyntaxKind::KW_AWAIT
+            | SyntaxKind::REFUSED_BIT_AND
             | SyntaxKind::REFUSED_BIT_NOT
             | SyntaxKind::REFUSED_PLUS_PLUS
             | SyntaxKind::REFUSED_MINUS_MINUS

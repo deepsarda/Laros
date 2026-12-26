@@ -60,7 +60,9 @@ use laros_diagnostics::{Message, NoteId};
 use crate::SyntaxKind;
 use crate::lexer::starts_hole;
 use crate::parser::expr::foreign_infix::{foreign_infix_at, infix_word_at};
-use crate::parser::expr::misplaced_assign::{at_declared, parse_declared, refuse_assignments};
+use crate::parser::expr::misplaced_assign::{
+    at_declared, at_swapped_unequal, parse_declared, parse_swapped_unequal, refuse_assignments,
+};
 use crate::parser::expr::pratt::ReadExpr;
 use crate::parser::expr::steps::mend_step;
 use crate::parser::stmt::starts_statement_only;
@@ -85,6 +87,7 @@ pub(super) use self::element_ahead::ElementEnds;
 pub(crate) use self::foreign_infix::{is_infix_word, write_instead};
 pub(crate) use self::foreign_ops::at_foreign_word;
 pub(crate) use self::inner_braces::without_inner_braces;
+pub(crate) use self::lambda::eat_arrow;
 pub(super) use self::own_names::{OwnNames, is_name_of_file, is_type_of_file};
 pub(crate) use self::postfix::{parse_field_suffix, parse_index_suffix};
 pub(super) use self::spare_braces::SpareBraces;
@@ -149,9 +152,27 @@ fn read_value_before_choice(p: &mut Parser<'_>) -> Option<ReadExpr> {
 
 fn read_value_with(p: &mut Parser<'_>, operators: ReadValue<ReadExpr>) -> Option<ReadExpr> {
     if !p.in_condition() && at_declared(p) {
-        Some(parse_declared(p))
-    } else {
-        read_expr_with(p, operators)
+        return Some(parse_declared(p));
+    }
+    let read = read_expr_with(p, operators)?;
+    Some(read_past_unequal(p, read))
+}
+
+/// `left`, and all that goes on with it behind a `=!`, where one stands at the cursor and no assignment can.
+fn read_past_unequal(p: &mut Parser<'_>, left: ReadExpr) -> ReadExpr {
+    let mut read = left;
+    while at_swapped_unequal(p) {
+        let compared = parse_swapped_unequal(p, read);
+        read = ReadExpr::operand(pratt::parse_rest_of_expr(p, compared.whole));
+    }
+    read
+}
+
+/// Reads what goes on behind a `=!` after `value`, which is all of a statement so far in an `@{ }` of markup.
+/// No code there assigns anything, and only the one of an event may have been meant to, as a function.
+pub(crate) fn read_past_unequal_in_insertion(p: &mut Parser<'_>, value: CompletedMarker) {
+    if !statement_signs::is_in_handler(p, value) {
+        read_past_unequal(p, ReadExpr::operand(value));
     }
 }
 
