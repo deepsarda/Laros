@@ -4,10 +4,10 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{F029, F044, F049},
+    messages::{F029, F049},
 };
 
-use crate::{Expected, assert_errors, assert_no_errors, error};
+use crate::{Expected, assert_errors, assert_no_errors, error, near_in_file, not_in_file};
 
 pub(crate) const LIB: (&str, &str) = (
     "lib/lib.lr",
@@ -189,11 +189,7 @@ fn a_type_named_alone_or_in_either_pattern_of_an_arm_is_an_error_at_the_dotted_n
             lib("UserId"),
             own.clone(),
             own,
-            error(F044::Near {
-                file: "lib/lib.lr",
-                name: "Shap",
-                near: "Shape",
-            }),
+            near_in_file("lib/lib.lr", "Shap", "Shape"),
         ],
     );
 }
@@ -312,28 +308,13 @@ fn a_dotted_type_the_file_doesnt_share_is_the_names_error() {
             ),
         ],
         &[
-            error(F044::OtherNames {
-                file: "lib/data.server.lr",
-                name: "Nope",
-                names: NoteId::BareNames.with(["Shown"]),
-            }),
-            error(F044::Near {
-                file: "lib/data.server.lr",
-                name: "Show",
-                near: "Shown",
-            }),
+            not_in_file("lib/data.server.lr", "Nope", &["Shown"]),
+            near_in_file("lib/data.server.lr", "Show", "Shown"),
             dotted(
                 "data.Shown",
                 NoteId::ImportItFrom.with(["Shown", "./data.server"]),
             ),
-            error(F029 {
-                name: "secret",
-                file: "lib/data.server.lr",
-                fix: NoteId::OrImportShared.with([
-                    Arg::from(NoteId::MarkExportForServerFiles),
-                    NoteId::NamesAfterColon.with(["Shown"]),
-                ]),
-            }),
+            error(F029::Export { name: "secret" }),
         ],
     );
 }

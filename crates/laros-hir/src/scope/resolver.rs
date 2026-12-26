@@ -6,15 +6,16 @@ use std::collections::BTreeMap;
 use laros_base::{FilePath, ImportKey, Name};
 use laros_diagnostics::{
     Anchor, Arg, Diagnostic, Edit, ImportPart, ItemPart, Message,
-    messages::{F002, F003, F005, F021, F022, F024, F033, F051, F053},
+    messages::{F002, F003, F005, F021, F022, F024, F027, F033, F051},
 };
 
 use crate::declared::{imported_from, item_declared, right_name};
 use crate::item_tree::{ImportKind, ImportSpec, Item, ItemTree};
 
 use super::path::{
-    LocalLookup, LocalTarget, file_named_like_script, is_in_bindings, nearest_sibling,
-    resolve_local_candidate, rewrite_import_path_with_real_case, script_extension,
+    LocalLookup, LocalTarget, binding_file_without_ending, is_in_bindings, kind_of_asset,
+    named_like_script, nearest_sibling, resolve_local_candidate,
+    rewrite_import_path_with_real_case, script_extension,
 };
 use super::{AssetKind, FileBinding, FileScope, ImportTarget, LostNames, ProjectView};
 
@@ -140,6 +141,16 @@ impl<'a> ScopeResolver<'a> {
         self.report(Diagnostic::new(message, at));
     }
 
+    /// Reports `message` at the path of the file's `index`th import, where `right` is meant instead.
+    fn report_path(&mut self, index: usize, message: impl Into<Message>, right: &str, safe: bool) {
+        let at = self.import_anchor(index, ImportPart::Path);
+        let edit = Edit {
+            safe,
+            ..Edit::unsafe_replace(at.clone(), format!("\"{right}\""))
+        };
+        self.report(Diagnostic::new(message, at).with_edit(edit));
+    }
+
     /// Reports `message` at the `spec`th name of the file's `index`th import.
     pub(super) fn report_at_specifier(
         &mut self,
@@ -149,6 +160,21 @@ impl<'a> ScopeResolver<'a> {
     ) {
         let at = self.specifier_anchor(index, spec);
         self.report(Diagnostic::new(message, at));
+    }
+
+    /// Reports `message` at the `spec`th name of the file's `index`th import, where `near` is meant
+    /// instead. An `as` after it stays.
+    pub(super) fn report_imported_name(
+        &mut self,
+        index: usize,
+        spec: usize,
+        message: Message,
+        near: Option<&Name>,
+    ) {
+        let imported = self.import_anchor(index, ImportPart::Imported(place_in_list(spec)));
+        let mut error = Diagnostic::new(message, self.specifier_anchor(index, spec));
+        error.edit = near.map(|near| Edit::unsafe_replace(imported, near.as_str()));
+        self.report(error);
     }
 
     /// The scope, and the errors reported while it was built.
@@ -163,7 +189,7 @@ impl<'a> ScopeResolver<'a> {
     }
 
     /// Resolves a local import candidate (`./...`, `../...`, `~/...`), emitting `F003` (wrong
-    /// case), `F002` (missing file), `F053` or `F024` (a missing one named like a script) or
+    /// case), `F002` (missing file), `F027` or `F024` (a missing one, where the ending says why) or
     /// `F022` (a path out of the project), and binding all imported names as `ImportError` on
     /// failure so downstream uses do not cascade.
     pub(super) fn resolve_local_file(
@@ -174,73 +200,75 @@ impl<'a> ScopeResolver<'a> {
         target_kind: LocalTarget,
         kind: &ImportKind,
     ) -> Option<FilePath> {
+        let rewritten = |file: &FilePath| {
+            rewrite_import_path_with_real_case(self.file, raw_path, file, target_kind)
+        };
         match resolve_local_candidate(self.file, candidate_raw, target_kind, self.project) {
             LocalLookup::Exact(target_path) => return Some(target_path),
             LocalLookup::WrongCase(real_path) => {
-                let suggested = rewrite_import_path_with_real_case(
-                    self.file,
-                    raw_path,
-                    &real_path,
-                    target_kind,
-                );
-                let at = self.import_anchor(index, ImportPart::Path);
-                let diagnostic = Diagnostic::new(
-                    F003 {
-                        found: raw_path,
-                        file: Arg::At(Anchor::File(real_path.clone())),
-                        right: suggested.as_str(),
-                    },
-                    at.clone(),
-                )
-                .with_edit(Edit::safe_replace(at, format!("\"{suggested}\"")));
-                self.report(diagnostic);
+                let right = rewritten(&real_path);
+                let right = right.as_str();
+                self.report_path(index, F003::Path { right }, right, true);
             }
             // Which one is meant follows from the errors of their names.
             LocalLookup::Several => {}
-            LocalLookup::Missing(..) if self.report_script(index, raw_path) => {}
+            LocalLookup::Missing(ref expected, _)
+                if self.report_ending(index, raw_path, expected, target_kind) => {}
             LocalLookup::Missing(expected, all_files) => {
-                let near = nearest_sibling(&expected, target_kind, self.file, &all_files);
-                let (found, file) = (raw_path, expected.as_str());
-                match near {
-                    Some(near) => self.report_at_path(index, F002::Near { found, file, near }),
-                    None => self.report_at_path(index, F002::Unknown { found, file }),
+                let found = raw_path;
+                match nearest_sibling(&expected, target_kind, self.file, &all_files) {
+                    Some(near) => {
+                        let near = rewritten(&near);
+                        let near = near.as_str();
+                        self.report_path(index, F002::Near { found, near }, near, false);
+                    }
+                    None => {
+                        let file = expected.as_str();
+                        self.report_at_path(index, F002::Unknown { found, file });
+                    }
                 }
             }
-            LocalLookup::OutsideProject => {
-                self.report_at_path(index, F022 { path: raw_path });
-            }
+            LocalLookup::OutsideProject => self.report_at_path(index, F022 {}),
         }
         // Still bind the names as `ImportError`, so their uses don't cascade.
         self.bind_import_error(kind, index);
         None
     }
 
-    /// Reports the import path `raw_path`, which names no file an import can, when it has a
-    /// script's extension, and says whether it has: `F053` when there's no such script but a file
-    /// of that name an import can name, and otherwise `F024`.
-    fn report_script(&mut self, index: usize, raw_path: &str) -> bool {
+    /// Reports the import path `raw_path`, which names no `target_kind` of the project, not even
+    /// `expected`, when its ending says why, and says whether it does: `F027` when a file of that name has
+    /// another ending, or a binding file has one that the path leaves off, and otherwise `F024` for
+    /// JavaScript of one's own.
+    fn report_ending(
+        &mut self,
+        index: usize,
+        raw_path: &str,
+        expected: &FilePath,
+        target_kind: LocalTarget,
+    ) -> bool {
         let Some(ext) = script_extension(raw_path) else {
-            return false;
+            let whole = (target_kind == LocalTarget::LarosFile && is_in_bindings(expected))
+                .then(|| binding_file_without_ending(self.file, raw_path, self.project));
+            let Some(right) = whole.flatten() else {
+                return false;
+            };
+            let right = right.as_str();
+            self.report_path(index, F027::MissingEnding { right }, right, true);
+            return true;
         };
-        let at = self.import_anchor(index, ImportPart::Path);
-        let error = match file_named_like_script(self.file, raw_path, ext, self.project) {
-            Some((file, right)) => {
-                let edit = Edit::safe_replace(at.clone(), format!("\"{right}\""));
-                let file = Arg::At(Anchor::File(file));
-                Diagnostic::new(
-                    F053 {
-                        path: raw_path,
-                        ending: format!(".{ext}"),
-                        file,
-                        right,
-                    },
-                    at,
-                )
-                .with_edit(edit)
+        match named_like_script(self.file, raw_path, ext, self.project) {
+            Some((LocalTarget::LarosFile, right)) => {
+                let right = right.as_str();
+                self.report_path(index, F027::LarosFile { right }, right, true);
             }
-            None => Diagnostic::new(F024::Script {}, at),
-        };
-        self.report(error);
+            Some((LocalTarget::BindingFile | LocalTarget::Asset, right)) => {
+                let right = right.as_str();
+                self.report_path(index, F027::WrongEnding { right }, right, true);
+            }
+            // It may be a binding file with another name.
+            None if ext.eq_ignore_ascii_case("ts") => return false,
+            None => self.report_at_path(index, F024::Script {}),
+        }
         true
     }
 
@@ -289,8 +317,7 @@ impl<'a> ScopeResolver<'a> {
             return;
         };
         if !is_in_bindings(&target_path) {
-            let file = Arg::At(Anchor::File(target_path.clone()));
-            self.report_at_path(index, F021 { file });
+            self.report_at_path(index, F021 {});
             self.bind_import_error(kind, index);
             return;
         }
@@ -351,10 +378,47 @@ impl<'a> ScopeResolver<'a> {
                 );
             }
             ImportKind::Named(_) | ImportKind::Namespace(_) | ImportKind::SideEffect => {
-                self.report_at_path(index, F033 { path: raw_path });
+                self.report_names_of_asset(index, raw_path, asset_kind, kind);
                 self.bind_import_error(kind, index);
             }
         }
+    }
+
+    /// `F033` for an asset that's imported with braces, a `* as` or no name: at the one name that it
+    /// has, or else at the path. The quick fix leaves that name alone.
+    fn report_names_of_asset(
+        &mut self,
+        index: usize,
+        raw_path: &str,
+        asset_kind: AssetKind,
+        kind: &ImportKind,
+    ) {
+        let one = match kind {
+            ImportKind::Named(specs) => match specs.as_slice() {
+                [only] => Some(&only.local),
+                _ => None,
+            },
+            ImportKind::Namespace(local) => Some(local),
+            ImportKind::Default(_) | ImportKind::SideEffect => None,
+        };
+        let one = one.filter(|name| !name.is_missing());
+        let message: Message = if asset_kind == AssetKind::Svg {
+            F033::Drawing {}.into()
+        } else {
+            let what = kind_of_asset(raw_path);
+            F033::OneName { what }.into()
+        };
+        let Some(name) = one else {
+            self.report_at_path(index, message);
+            return;
+        };
+        let mut error = Diagnostic::new(message, self.specifier_anchor(index, 0));
+        // An SVG is a component, whose name has a capital letter.
+        if asset_kind != AssetKind::Svg || name.as_str().starts_with(|c: char| c.is_uppercase()) {
+            let names = self.import_anchor(index, ImportPart::Names);
+            error.edit = Some(Edit::safe_replace(names, name.as_str()));
+        }
+        self.report(error);
     }
 
     /// Binds `local`, the `spec`th name of the file's `index`th import. One that error recovery

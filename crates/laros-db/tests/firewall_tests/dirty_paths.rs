@@ -48,7 +48,7 @@ fn errors_with(prefix: &str) -> Vec<Shown> {
             F028::OtherNames {
                 name: "Missing",
                 file: "lib/other.lr",
-                names: NoteId::BareNames.with(["other"]),
+                names: NoteId::Names.with(["other"]),
             }
             .into(),
             "{ Missing }",
@@ -171,7 +171,7 @@ fn a_new_db_file_reruns_only_the_resolutions_of_bodies_that_name_db() {
             at: (String::from(user), Some(nth_range(src, "orders", 0))),
             text: Some(String::from("orders")),
             edit: None,
-            ..Shown::saying(F043::Unknown { name: "orders" })
+            ..Shown::saying(F043::NoFiles { name: "orders" })
         }]
     );
     assert_eq!(plain.diagnostics, []);

@@ -40,7 +40,8 @@ fn a_wrong_name_inside_a_settings_value_and_in_a_default_is_an_error() {
             error(F046::Near {
                 name: "stripeKye",
                 near: "stripeKey",
-            }),
+            })
+            .rewritten_to_do("stripeKey"),
         ],
     );
 }

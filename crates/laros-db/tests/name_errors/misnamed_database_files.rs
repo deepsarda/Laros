@@ -3,7 +3,7 @@
 //! with another name has the one error: code that uses it has none, whichever name it writes,
 //! because renaming the file is what's left to do.
 
-use laros_diagnostics::{Arg, NoteId, messages::F052};
+use laros_diagnostics::messages::F052;
 
 use crate::{Expected, assert_errors_and_misnamed, assert_no_errors, error, unknown};
 
@@ -15,23 +15,18 @@ const ITEMS: &str = concat!(
     "function number of(string order) { return 2 }\n",
 );
 
-/// The error of the file `path`, whose name without `.lr` is `name`.
-fn misnamed(path: &str, name: &str, fix: impl Into<Arg>) -> Expected {
-    error(F052 {
-        file: path,
-        name,
-        fix,
-    })
+/// The error of a file that's to be called `right`. An import of it has to change too, so the edit isn't
+/// a safe one.
+fn misnamed(right: &str) -> Expected {
+    error(F052::Name { right })
+        .renamed_to(&format!("db/{right}"))
+        .that_some_mean()
 }
 
 const ORDER_ITEMS: &str = "db/order-items.lr";
 
 fn order_items() -> Expected {
-    misnamed(
-        ORDER_ITEMS,
-        "order-items",
-        NoteId::RenameItTo.with(["db/orderItems.lr"]),
-    )
+    misnamed("orderItems.lr")
 }
 
 /// Each use alone, in a server file: as the file is called, which reads as a difference, and as
@@ -131,23 +126,14 @@ fn a_misnamed_database_file_quiets_no_other_name() {
 /// structure → Names).
 #[test]
 fn a_database_file_is_misnamed_when_its_name_isnt_one_plain_name() {
-    let letters = Arg::from(NoteId::RenameWithNameLetters);
-    for (path, name, fix) in [
-        ("db/a.b.lr", "a.b", NoteId::RenameItTo.with(["db/aB.lr"])),
-        (
-            "db/order items.lr",
-            "order items",
-            NoteId::RenameItTo.with(["db/orderItems.lr"]),
-        ),
-        (
-            "db/2024.lr",
-            "2024",
-            NoteId::RenameItTo.with(["db/_2024.lr"]),
-        ),
-        ("db/größe.lr", "größe", letters),
+    for (path, error) in [
+        ("db/a.b.lr", misnamed("aB.lr")),
+        ("db/order items.lr", misnamed("orderItems.lr")),
+        ("db/2024.lr", misnamed("_2024.lr")),
+        ("db/größe.lr", error(F052::OtherLetters {})),
     ] {
         println!("{path}");
-        assert_errors_and_misnamed(&[(path, ITEMS)], (path, &misnamed(path, name, fix)), &[]);
+        assert_errors_and_misnamed(&[(path, ITEMS)], (path, &error), &[]);
     }
     for name in [
         "todos",

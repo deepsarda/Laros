@@ -315,8 +315,7 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
             (
                 said_at(
                     import_at(&comp_tree, &comp_path, 1, ImportPart::Path),
-                    F027 {
-                        path: "~/db/todos.lr",
+                    F027::LarosFile {
                         right: "~/db/todos"
                     }
                 ),
@@ -397,10 +396,10 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
     assert_eq!(
         ord_diags,
         vec![said_at(
-            import_at(&ord_tree, &ord_path, 0, ImportPart::Specifier(0)),
+            import_at(&ord_tree, &ord_path, 0, ImportPart::Path),
             F031 {
-                name: "Shop",
-                file: "routes/shop/page.lr"
+                file: "routes/shop/page.lr",
+                kind: "page"
             }
         )]
     );

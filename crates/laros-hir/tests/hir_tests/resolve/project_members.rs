@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use laros_base::{ArenaMap, FilePath, Name};
 use laros_diagnostics::{
     Message, NoteId,
-    messages::{F007, F042, F043, F044, F046, F047},
+    messages::{F003, F007, F028, F043, F046, F047},
 };
 use laros_hir::{
     Body, BodyOwner, BodyResolution, Expr, ExprId, FileKind, ItemKey, ItemKind, ItemName, ItemTree,
@@ -145,18 +145,32 @@ fn a_member_the_project_lacks_is_an_error_at_its_name_and_resolves_to_unknown() 
     assert_eq!(
         full(&res),
         [
-            error(F043::Unknown { name: "orders" }.into(), "orders"),
             error(
-                F044::OnlyFunction {
+                F043::OtherNames {
+                    name: "orders",
+                    names: NoteId::Names.with(["todos", "users"])
+                }
+                .into(),
+                "orders"
+            ),
+            error(
+                F028::OtherNames {
                     file: "db/todos.lr",
                     name: "missing",
-                    only: NoteId::BareNames.with(["forUser"])
+                    names: NoteId::Names.with(["forUser"])
                 }
                 .into(),
                 "missing"
             ),
             error(F047::Unknown { name: "Nope" }.into(), "Nope"),
-            error(F046::Unknown { name: "NOPE" }.into(), "NOPE"),
+            error(
+                F046::Unknown {
+                    name: "NOPE",
+                    line: "string NOPE"
+                }
+                .into(),
+                "NOPE"
+            ),
         ],
         "got: {}",
         res.dump()
@@ -194,11 +208,7 @@ fn a_database_file_in_another_letter_case_is_an_error_and_resolves_to_the_file()
                 expr: fields(&body, "Todos")[0],
                 name: 0,
             },
-            F042 {
-                found: "Todos",
-                file: "db/todos.lr",
-                right: "todos"
-            },
+            F003::Database { right: "db.todos" },
             None
         )],
         "got: {}",

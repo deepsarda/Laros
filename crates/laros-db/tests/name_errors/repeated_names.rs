@@ -15,9 +15,9 @@ fn declared(name: &str, first: impl Into<Arg>) -> Expected {
     error(F005 { name, first })
 }
 
-/// "`title` is already set, at todo.lr:3".
-fn set(name: &str, at: &str) -> Expected {
-    error(F048 { name, line: at })
+/// `F048`, where the first `name` is on the line `line`.
+fn set(name: &str, line: &str) -> Expected {
+    error(F048 { name, line })
 }
 
 #[test]
@@ -134,11 +134,11 @@ fn a_setting_is_set_once_in_its_block() {
             ),
         )],
         &[
-            set("publicUrl", "app.config.lr:2"),
-            set("packages", "app.config.lr:4"),
-            set("db", "app.config.lr:4"),
-            set("a-b", "app.config.lr:6"),
-            set("c", "app.config.lr:6"),
+            set("publicUrl", "2"),
+            set("packages", "4"),
+            set("db", "4"),
+            set("a-b", "6"),
+            set("c", "6"),
         ],
     );
 }
@@ -194,10 +194,10 @@ fn a_record_literal_sets_each_field_once() {
         )],
         // Each is told where the first one is, the third as the second.
         &[
-            set("id", "lib/a.lr:2"),
-            set("id", "lib/a.lr:4"),
-            set("id", "lib/a.lr:4"),
-            set("n", "lib/a.lr:9"),
+            set("id", "2"),
+            set("id", "4"),
+            set("id", "4"),
+            set("n", "9"),
         ],
     );
 }

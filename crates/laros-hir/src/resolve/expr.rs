@@ -205,11 +205,11 @@ impl ResolveCtx<'_> {
         for (n, (name, value)) in (0..).zip(fields) {
             let at = |name| ResolveAnchor::ExprName { expr: record, name };
             if let Some(&first) = first.get(name) {
-                let place = Arg::At(self.anchor(at(first)));
+                let line = Arg::Line(self.anchor(at(first)));
                 self.report(
                     F048 {
                         name: name.clone(),
-                        line: place,
+                        line,
                     },
                     at(n),
                 );

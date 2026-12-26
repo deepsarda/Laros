@@ -6,7 +6,7 @@
 use laros_base::{FilePath, Name};
 use laros_diagnostics::{
     Anchor, Arg, Message, NoteId,
-    messages::{F029, F031},
+    messages::{F028, F029},
     nearest_name,
 };
 
@@ -28,10 +28,11 @@ pub(crate) struct SharedName<'a> {
 pub(crate) enum FoundName<'a> {
     /// The declaration the file shares by that name.
     Shared(&'a ExportEntry),
-    /// A declaration of the file it doesn't share: what the error says, `F029` or `F031`.
+    /// A declaration of the file it doesn't share: what the error says, `F029`.
     NotShared(Message),
-    /// One that an error in the file refuses to declare, or that a declaration there is to have
-    /// once its first letter is right: that error is the one.
+    /// One that has its error elsewhere: an error in the file refuses to declare it, or a declaration
+    /// there is to have that name once its first letter is right, or nothing can be imported from the
+    /// file.
     Refused,
     /// The file declares nothing of that name.
     NotDeclared,
@@ -44,89 +45,53 @@ impl<'a> SharedName<'a> {
     /// file's `export`ed function is found from any file, and a call to it from code that runs
     /// where it can't is the error, at the call.
     pub(crate) fn find(&self) -> FoundName<'a> {
-        let file = || Arg::At(Anchor::File(self.file.clone()));
         if let Some(entry) = self.exports.get(self.name) {
-            // Only a route's page or layout is kept from some files: from all but test files.
             return if is_visible_to(entry.visibility, self.importer) {
                 FoundName::Shared(entry)
             } else {
-                FoundName::NotShared(
-                    F031 {
-                        name: self.name.clone(),
-                        file: file(),
-                    }
-                    .into(),
-                )
+                FoundName::Refused
             };
         }
         match self.exports.private_names.get(self.name) {
-            Some(&kind) => {
-                let fix = self.or_import_shared(self.how_to_share(kind));
-                FoundName::NotShared(
-                    F029 {
-                        name: self.name.clone(),
-                        file: file(),
-                        fix,
-                    }
-                    .into(),
-                )
-            }
+            Some(&kind) => FoundName::NotShared(self.not_shared(kind)),
             None if self.exports.refused_names.contains(self.name) => FoundName::Refused,
             None => FoundName::NotDeclared,
         }
     }
 
-    /// The nearest name the file shares with the importing one.
-    pub(crate) fn nearest(&self) -> Option<Name> {
-        let offered: Vec<Name> = self.offered().collect();
-        nearest_name(self.name.as_str(), offered.iter().map(Name::as_str)).map(Name::new)
+    /// What the error says of a name that the file doesn't declare, and the name that's meant, if one it
+    /// shares is near.
+    pub(crate) fn not_declared(&self) -> (Message, Option<Name>) {
+        let shared = self.exports.names_to_offer(self.importer).collect();
+        nothing_called(self.name, self.file, shared)
     }
 
-    /// The names the file shares with the importing one, in the order it declares them, as the
-    /// list `list`.
-    pub(crate) fn shared(&self, list: NoteId) -> Arg {
-        Arg::names(list, self.offered())
-    }
-
-    fn offered(&self) -> impl Iterator<Item = Name> {
-        self.exports.names_to_offer(self.importer)
-    }
-
-    /// The fix `how`, then, when the file shares something with the importing one, what: "Mark
-    /// it export to share it with other server files, or import what the file shares: Todo,
-    /// listTodos".
-    fn or_import_shared(&self, how: Arg) -> Arg {
-        if self.offered().next().is_none() {
-            return how;
-        }
-        Arg::Note(
-            NoteId::OrImportShared,
-            Box::new([how, self.shared(NoteId::NamesAfterColon)]),
-        )
-    }
-
-    /// How the file's private declaration, of the kind `kind`, could reach other files, by the
-    /// file's own kind (Modules → What a module shares). Only a function can be `export`ed, and
-    /// only one is reached as `db.<file>.<name>`: anything else has to be declared in a file that
-    /// shares it.
-    fn how_to_share(&self, kind: ItemKind) -> Arg {
-        let note = |id| Arg::Note(id, Box::new([]));
-        if kind != ItemKind::Function {
-            return note(NoteId::MoveToSharedFile);
-        }
+    /// What `F029` says of the file's private declaration, of the kind `kind`: how other files can have
+    /// it, by the file's own kind (Modules → What a module shares). Only a function can be `export`ed,
+    /// and only one is reached as `db.<file>.<name>`: anything else goes to a file that shares it.
+    fn not_shared(&self, kind: ItemKind) -> Message {
+        let name = self.name.clone();
+        let is_function = kind == ItemKind::Function;
         match classify_file_kind(self.file).kind {
-            FileKind::Server | FileKind::RouteServer => note(NoteId::MarkExportForServerFiles),
-            FileKind::Client | FileKind::Worker => note(NoteId::MarkExport),
-            FileKind::Database => {
-                let file = reached_as(self.file).unwrap_or_else(Name::missing);
-                Arg::Note(
-                    NoteId::CallThroughDb,
-                    Box::new([
-                        Arg::Text(file.as_str().into()),
-                        Arg::Name(as_renamed(self.name, is_named_capitalized(kind))),
-                    ]),
-                )
+            // Nothing in the advice for the server's own code opens a function to everyone.
+            FileKind::Server | FileKind::RouteServer
+                if is_function
+                    && (self.importer.is_server_file() || self.importer == FileKind::Test) =>
+            {
+                F029::Export { name }.into()
             }
+            FileKind::Server | FileKind::RouteServer if is_function => F029::Server { name }.into(),
+            FileKind::Client | FileKind::Worker if is_function => F029::Export { name }.into(),
+            FileKind::Database if is_function => {
+                let file = reached_as(self.file).unwrap_or_else(Name::missing);
+                let function = as_renamed(self.name, is_named_capitalized(kind));
+                let right = format!("db.{file}.{function}");
+                F029::Database { name, right }.into()
+            }
+            FileKind::Server | FileKind::RouteServer | FileKind::Client | FileKind::Worker => {
+                F029::Value { name }.into()
+            }
+            FileKind::Database => F029::ValueOfTheDatabase { name }.into(),
             FileKind::Page
             | FileKind::Layout
             | FileKind::NotFound
@@ -138,7 +103,30 @@ impl<'a> SharedName<'a> {
             | FileKind::Tokens
             | FileKind::Config
             | FileKind::Ordinary
-            | FileKind::Ignored => note(NoteId::MoveToSharedFile),
+            | FileKind::Ignored => F029::NoPlaceToShare { name }.into(),
         }
     }
+}
+
+/// What `F028` says of `name`, which `file` doesn't declare, and the name that's meant, if one of `names`
+/// is near: those that can be used from there, in the order the file declares them.
+pub(crate) fn nothing_called(
+    name: &Name,
+    file: &FilePath,
+    names: Vec<Name>,
+) -> (Message, Option<Name>) {
+    let near = nearest_name(name.as_str(), names.iter().map(Name::as_str)).map(Name::new);
+    let (name, file) = (name.clone(), Arg::At(Anchor::File(file.clone())));
+    let message = match &near {
+        Some(near) => {
+            let near = near.clone();
+            F028::Near { file, name, near }.into()
+        }
+        None if names.is_empty() => F028::EmptyFile { file, name }.into(),
+        None => {
+            let names = Arg::names(NoteId::Names, names);
+            F028::OtherNames { file, name, names }.into()
+        }
+    };
+    (message, near)
 }

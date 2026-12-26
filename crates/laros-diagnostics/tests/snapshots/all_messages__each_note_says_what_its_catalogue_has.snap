@@ -4,7 +4,6 @@ expression: "notes.collect::<String>()"
 ---
 Names: 
 BareNames: 
-NamesAfterColon: 
 CallPath: 
 Lines: 
 More: «0» more
@@ -42,17 +41,12 @@ TheKind: the «0»
 AParameter: a parameter
 TheBody: the body
 PageFile: a page
-PageFiles: pages
 LayoutFile: a layout
-LayoutFiles: layouts
 NotFoundFile: a not-found page
-NotFoundFiles: not-found pages
 ForbiddenFile: a forbidden page
-ForbiddenFiles: forbidden pages
 RouteFile: a server route
-RouteFiles: server routes
-TokensFile: the design tokens
-ConfigFile: the project's config
+TokensFile: the file of your tokens
+ConfigFile: the file of your settings
 ServerFile: a server file
 ClientFile: a client file
 WorkerFile: a worker file
@@ -63,19 +57,6 @@ TestFile: a test file
 DatabaseFile: a database file
 OrdinaryFile: an ordinary file
 LarosFile: a Laros file
-PageOf: the page of «0»
-LayoutOf: the layout of «0»
-NotFoundOf: the not-found page of «0»
-ForbiddenOf: the forbidden page of «0»
-RouteOf: the server route of «0»
-FileOf: the file of «0»
-RenameItTo: Rename it to «0»
-RenameWithNameLetters: Rename it with the letters a to z and A to Z, digits and _, and no digit first
-MarkExportForServerFiles: Mark it export to share it with other server files
-MarkExport: Mark it export to share it
-CallThroughDb: Call it from server code as db.«0».«1»
-MoveToSharedFile: Move it to a file that shares it
-OrImportShared: «0», or import what the file shares: «1»
 YourOwnFunction: your own function
 YourOwnConstant: your own constant
 YourOwnStore: your own store

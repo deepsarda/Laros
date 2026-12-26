@@ -3,10 +3,7 @@
 //! it's to hold and what it shares". So the error of its folder is the one error, whatever declarations the
 //! file has, and whatever word stands before them.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{F014, F015, F016, F018, F019},
-};
+use laros_diagnostics::messages::{F014, F015, F016, F019, F052};
 
 use crate::{assert_errors_and_misnamed, error};
 
@@ -27,90 +24,41 @@ const TEXTS: [&str; 8] = [
 
 #[test]
 fn a_file_in_the_wrong_folder_has_the_error_of_its_folder_alone() {
-    let routes = |path: &str, name: &str, of: Arg, many: Arg| {
-        (
-            String::from(path),
-            error(F014 {
-                file: name,
-                kind: of,
-                kinds: many,
-                name: path,
-            }),
-        )
-    };
-    let root = |path: &str, name: &str, of: Arg| {
-        (
-            String::from(path),
-            error(F015 {
-                file: name,
-                kind: of,
-                name: path,
-            }),
-        )
+    let [page, layout, not_found] = ["page.lr", "layout.lr", "not-found.lr"];
+    let (forbidden, route) = ("forbidden.lr", "route.server.lr");
+    let for_the_database = F052::Ending {
+        file: "todos.server.lr",
+        right: "todos.lr",
     };
     for (path, folder) in [
-        routes(
-            "lib/page.lr",
-            "page.lr",
-            Arg::from(NoteId::PageFile),
-            Arg::from(NoteId::PageFiles),
-        ),
-        routes(
-            "lib/layout.lr",
-            "layout.lr",
-            Arg::from(NoteId::LayoutFile),
-            Arg::from(NoteId::LayoutFiles),
-        ),
-        routes(
+        ("lib/page.lr", error(F014::Page { file: page })),
+        ("lib/layout.lr", error(F014::Layout { file: layout })),
+        (
             "lib/not-found.lr",
-            "not-found.lr",
-            Arg::from(NoteId::NotFoundFile),
-            Arg::from(NoteId::NotFoundFiles),
+            error(F014::NotFound { file: not_found }),
         ),
-        routes(
+        (
             "lib/forbidden.lr",
-            "forbidden.lr",
-            Arg::from(NoteId::ForbiddenFile),
-            Arg::from(NoteId::ForbiddenFiles),
+            error(F014::Forbidden { file: forbidden }),
         ),
-        routes(
-            "lib/route.server.lr",
-            "route.server.lr",
-            Arg::from(NoteId::RouteFile),
-            Arg::from(NoteId::RouteFiles),
-        ),
-        root("lib/tokens.lr", "tokens.lr", Arg::from(NoteId::TokensFile)),
-        root(
+        ("lib/route.server.lr", error(F014::Route { file: route })),
+        ("lib/tokens.lr", error(F015::Tokens { file: "tokens.lr" })),
+        (
             "lib/app.config.lr",
-            "app.config.lr",
-            Arg::from(NoteId::ConfigFile),
-        ),
-        (
-            String::from("db/todos.server.lr"),
-            error(F018 {
-                file: "db/todos.server.lr",
-                kind: NoteId::ServerFile,
-                right: "db/todos.lr",
+            error(F015::Config {
+                file: "app.config.lr",
             }),
         ),
         (
-            String::from("db/old/todos.lr"),
-            error(F016 {
-                file: "db/old/todos.lr",
-            }),
+            "db/todos.server.lr",
+            error(for_the_database)
+                .renamed_to("db/todos.lr")
+                .that_some_mean(),
         ),
-        (
-            String::from("static/seed.server.lr"),
-            error(F019 {
-                file: "static/seed.server.lr",
-            }),
-        ),
-        (
-            String::from("static/seed.lr"),
-            error(F019 {
-                file: "static/seed.lr",
-            }),
-        ),
+        ("db/page.lr", error(F052::WholeName { file: page })),
+        ("db/old/todos.lr", error(F016 {})),
+        ("static/seed.server.lr", error(F019 {})),
+        ("static/seed.lr", error(F019 {})),
     ] {
         for text in TEXTS {
             // What stands beside its block is an error of how `app.config.lr` is written, in any folder.
@@ -118,7 +66,7 @@ fn a_file_in_the_wrong_folder_has_the_error_of_its_folder_alone() {
                 continue;
             }
             println!("{path}:\n{text}");
-            assert_errors_and_misnamed(&[(&path, text)], (&path, &folder), &[]);
+            assert_errors_and_misnamed(&[(path, text)], (path, &folder), &[]);
         }
     }
 }

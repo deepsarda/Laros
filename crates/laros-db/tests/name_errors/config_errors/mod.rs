@@ -20,6 +20,7 @@ use laros_db::DbLocate;
 use laros_diagnostics::Message;
 use laros_test_support::programs;
 
+use crate::edits::with_safety;
 use crate::{errors_as, project};
 
 /// The files a config imports in these tests.
@@ -129,8 +130,12 @@ fn wrong_after_the_quick_fixes(path: &str, text: &str) -> Option<String> {
 }
 
 /// The bytes that the quick fix of an error replaces, and its text, from the end of the error's `words`:
-/// `[writes keptPages]` over the error's own place, or `[writes : over 14..15]`.
+/// `[writes keptPages]` over the error's own place, or `[writes : over 14..15]`, and then maybe that it
+/// changes what the code does.
 fn quick_fix<'w>(at: &Range<usize>, words: &'w str) -> Option<(Range<usize>, &'w str)> {
+    let words = words
+        .strip_suffix(&with_safety(String::new(), true))
+        .unwrap_or(words);
     let (_, written) = words.strip_suffix(']')?.rsplit_once(" [writes ")?;
     let elsewhere = written.rsplit_once(" over ").and_then(|(text, over)| {
         let (start, end) = over.split_once("..")?;

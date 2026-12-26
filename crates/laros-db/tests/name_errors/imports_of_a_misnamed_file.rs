@@ -5,42 +5,37 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{F002, F003, F020, F028, F053},
+    messages::{F002, F003, F020, F027},
 };
 
-use crate::{Expected, assert_errors, assert_errors_and_misnamed, compare, error};
+use crate::{
+    Expected, assert_errors, assert_errors_and_misnamed, compare, error, near_in_file, not_in_file,
+};
 
-/// A misnamed file: its path, the name it's to have, what it isn't while it has the wrong one, and
-/// its text.
+/// A misnamed file: its path, the name it's to have, what nothing sees that it is while it has the wrong
+/// one, and its text.
 #[derive(Debug, Clone, Copy)]
 struct Misnamed<'a> {
     path: &'a str,
     right: &'a str,
-    not_yet: &'a str,
+    kind: NoteId,
     text: &'a str,
 }
 
 const TODO_ITEM: Misnamed<'_> = Misnamed {
     path: "todo-item.Component.lr",
     right: "todo-item.component.lr",
-    not_yet: "a component file",
+    kind: NoteId::ComponentFile,
     text: "component TodoItem() { <p>x</p> }\n",
 };
 
 impl Misnamed<'_> {
     fn error(&self) -> Expected {
         let Self {
-            path,
-            right,
-            not_yet,
-            ..
-        } = self;
-        error(F020 {
-            found: *path,
-            right: *right,
-            kind: *not_yet,
-        })
-        .renamed_to(&self.renamed())
+            path, right, kind, ..
+        } = *self;
+        let found = path.rsplit_once('/').map_or(path, |(_, name)| name);
+        error(F020 { found, right, kind }).renamed_to(&self.renamed())
     }
 
     /// Its path once it's renamed.
@@ -86,7 +81,7 @@ fn an_import_by_the_name_a_misnamed_file_is_to_have_has_no_error() {
             Misnamed {
                 path: "lib/todo.LR",
                 right: "todo.lr",
-                not_yet: "a Laros file",
+                kind: NoteId::LarosFile,
                 text: "number n = 1\nrecord Todo { string id }\n",
             },
             (
@@ -102,7 +97,7 @@ fn an_import_by_the_name_a_misnamed_file_is_to_have_has_no_error() {
             Misnamed {
                 path: "lib/cart.Store.lr",
                 right: "cart.store.lr",
-                not_yet: "a store file",
+                kind: NoteId::StoreFile,
                 text: "store Cart { mut number count = 0 }\n",
             },
             (
@@ -114,7 +109,7 @@ fn an_import_by_the_name_a_misnamed_file_is_to_have_has_no_error() {
             Misnamed {
                 path: "routes/Page.lr",
                 right: "page.lr",
-                not_yet: "the page of /",
+                kind: NoteId::PageFile,
                 text: "page Home() { <p>x</p> }\n",
             },
             (
@@ -132,9 +127,7 @@ fn an_import_by_the_name_a_misnamed_file_is_to_have_has_no_error() {
 #[test]
 fn an_import_in_another_letter_case_is_told_the_name_the_file_is_to_have() {
     for written in ["./todo-item.Component", "./Todo-Item.component"] {
-        let wrong_case = error(F003 {
-            found: written,
-            file: "todo-item.component.lr",
+        let wrong_case = error(F003::Path {
             right: "./todo-item.component",
         })
         .rewritten_as("\"./todo-item.component\"");
@@ -149,9 +142,9 @@ fn an_import_in_another_letter_case_is_told_the_name_the_file_is_to_have() {
 fn a_misspelled_import_is_offered_the_name_a_misnamed_file_is_to_have() {
     let no_file = error(F002::Near {
         found: "./todo-itm.component",
-        file: "todo-itm.component.lr",
-        near: "todo-item.component.lr",
-    });
+        near: "./todo-item.component",
+    })
+    .rewritten_to_do("\"./todo-item.component\"");
     TODO_ITEM.assert_the_one_error(
         (
             "a.component.lr",
@@ -190,17 +183,11 @@ fn an_import_of_a_script_is_told_the_name_a_misnamed_file_is_to_have() {
     let todo = Misnamed {
         path: "todo.LR",
         right: "todo.lr",
-        not_yet: "a Laros file",
+        kind: NoteId::LarosFile,
         text: "number n = 1\n",
     };
     for written in ["./todo.js", "./Todo.js"] {
-        let script = error(F053 {
-            path: written,
-            ending: ".js",
-            file: "todo.lr",
-            right: "./todo",
-        })
-        .rewritten_as("\"./todo\"");
+        let script = error(F027::LarosFile { right: "./todo" }).rewritten_as("\"./todo\"");
         let importer = format!("import {{ n }} from «\"{written}\"»\n");
         todo.assert_the_one_error(("a.lr", &importer), &[script]);
     }
@@ -210,11 +197,7 @@ fn an_import_of_a_script_is_told_the_name_a_misnamed_file_is_to_have() {
 #[test]
 fn an_import_of_a_file_that_has_the_name_already_means_that_file() {
     let right = "component Other() { <p>x</p> }\n";
-    let no_name = error(F028::OtherNames {
-        name: "TodoItem",
-        file: "todo-item.component.lr",
-        names: NoteId::BareNames.with(["Other"]),
-    });
+    let no_name = not_in_file("todo-item.component.lr", "TodoItem", &["Other"]);
     assert_errors_and_misnamed(
         &[
             (TODO_ITEM.path, TODO_ITEM.text),
@@ -235,12 +218,7 @@ fn an_import_of_a_file_that_has_the_name_already_means_that_file() {
 /// What it shares is checked as ever.
 #[test]
 fn a_name_that_a_misnamed_file_doesnt_share_is_still_an_error() {
-    let no_name = error(F028::Near {
-        name: "TodoItm",
-        file: "todo-item.Component.lr",
-        names: NoteId::BareNames.with(["TodoItem"]),
-        near: "TodoItem",
-    });
+    let no_name = near_in_file("todo-item.Component.lr", "TodoItm", "TodoItem");
     assert_errors_and_misnamed(
         &[
             (TODO_ITEM.path, TODO_ITEM.text),

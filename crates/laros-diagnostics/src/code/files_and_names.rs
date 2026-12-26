@@ -16,11 +16,11 @@ macro_rules! file_and_name_codes {
                 explain: "Every local import path must name a file of the project, in exact letter case.",
             }
             F003 {
-                meaning: "imported file path differs in letter case from file on disk",
+                meaning: "a file's name in an import or after `db.` in another letter case",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "Import paths are compared in exact letter case on every OS.",
+                explain: "A file's name is compared in exact letter case on every OS: an import's path, and the name after `db.`, which is the name of a file in db/.",
             }
             F005 {
                 meaning: "name declared more than once in the same or enclosing scope",
@@ -106,20 +106,6 @@ macro_rules! file_and_name_codes {
                 count_in_text: false,
                 explain: "Server code names a database function as db.<file>.<function>, so a database file sits directly in db/.",
             }
-            F017 {
-                meaning: "a file in db/ with the name of another kind of file",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "db/ holds only database files and their tests; a name like page.lr or tokens.lr belongs to another kind of file.",
-            }
-            F018 {
-                meaning: "a file in db/ with the ending of another kind of file",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "db/ holds only database files and their tests; an ending like .server.lr belongs to another kind of file.",
-            }
             F019 {
                 meaning: "a .lr file under static/",
                 severity: Error,
@@ -156,32 +142,32 @@ macro_rules! file_and_name_codes {
                 explain: "An import brings in names from a Laros file, a binding file or a package, an asset like a picture, or a package's stylesheet. Data, fonts, styles of your own and JavaScript of your own each have another place.",
             }
             F027 {
-                meaning: "an import path written with the .lr extension",
+                meaning: "an import path without the ending it needs, or with one it doesn't",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "An import of a Laros file leaves off its .lr extension.",
+                explain: "An import names a Laros file without its .lr extension, and a binding file with its .ts.",
             }
             F028 {
-                meaning: "an imported name that its file doesn't declare",
+                meaning: "a name that its file doesn't declare, in an import, or after `db.<file>` or the name of an `import * as`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "An import names a declaration its file shares.",
+                explain: "An import names a declaration that its file shares. So does the name after an import * as, and the one after db.<file> is a function of that file, as in db.todos.all.",
             }
             F029 {
-                meaning: "an imported name that its file declares and doesn't share",
+                meaning: "a name that its file declares and doesn't share",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
                 explain: "A declaration is private to its file until export or expose shares it.",
             }
             F031 {
-                meaning: "an imported name from a route's file, which only test files can import from",
+                meaning: "an import from the file of a page, a layout or a test, or from another one that shares nothing",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "A route's files (page.lr, layout.lr, not-found.lr, forbidden.lr) share their declarations with test files only.",
+                explain: "The files of pages, layouts and tests, tokens.lr and app.config.lr share nothing. Only a test can import from a page's or a layout's file.",
             }
             F033 {
                 meaning: "an asset imported with names, or with no name",
@@ -232,26 +218,12 @@ macro_rules! file_and_name_codes {
                 count_in_text: false,
                 explain: "A setup statement stands in a component's, a page's, a layout's or a store's file, a client file or a worker file: code that loads once and stays. In any other file it's written in the function that needs it.",
             }
-            F042 {
-                meaning: "a name after `db.` that names a database file in another letter case",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "A file's name is compared in exact letter case on every OS, so db.todos names db/todos.lr and db.Todos names no file.",
-            }
             F043 {
                 meaning: "a name after `db.` that names no database file",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
                 explain: "The db module is made from the files directly in db/: db.todos is the file db/todos.lr, and its functions are db.todos.all and so on.",
-            }
-            F044 {
-                meaning: "a name read through `db.<file>` or an `import * as` that the file doesn't declare",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "The name after a file's name is one the file declares: a function of a database file, as in db.todos.all, or what a file brought in with import * as shares.",
             }
             F045 {
                 meaning: "a name read through `db.<file>` that the file declares and that isn't a function",
@@ -303,18 +275,11 @@ macro_rules! file_and_name_codes {
                 explain: "A name written as a string in an import is the name of an export Laros can't spell, like $t, so it's never empty.",
             }
             F052 {
-                meaning: "a database file whose name isn't one plain name",
+                meaning: "a file in db/ that its name gives another kind, or that server code can't name",
                 severity: Error,
                 lint: None,
                 count_in_text: false,
-                explain: "Server code names a database function as db.<file>.<function>, so a database file's name, without .lr, is one plain name: letters a to z and A to Z, digits and _, with no digit first.",
-            }
-            F053 {
-                meaning: "an import path with a script's extension, where only a Laros file or a binding file has the name",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "An import names a Laros file without its .lr extension, and a binding file with its .ts.",
+                explain: "db/ holds only database files and their tests. Server code names a database function as db.<file>.<function>, so a database file's name, without .lr, is one plain name: letters a to z and A to Z, digits and _, with no digit first. A name like page.lr, or an ending like .server.lr, belongs to another kind of file.",
             }
             F055 {
                 meaning: "a variable's first value that reads the variable itself",

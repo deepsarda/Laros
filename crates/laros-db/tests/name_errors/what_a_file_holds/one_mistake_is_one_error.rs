@@ -97,9 +97,9 @@ fn a_file_with_any_other_mistake_does_not_lack_its_page_yet() {
 #[test]
 fn a_misnamed_file_does_not_lack_its_page_yet() {
     let name = error(F020 {
-        found: "routes/Page.lr",
+        found: "Page.lr",
         right: "page.lr",
-        kind: NoteId::PageOf.with(["/"]),
+        kind: NoteId::PageFile,
     })
     .renamed_to("routes/page.lr");
     assert_errors_and_misnamed(&[("routes/Page.lr", "")], ("routes/Page.lr", &name), &[]);

@@ -2,10 +2,10 @@
 //! (Language specification → Modules → File kinds; Compiler → 10. The front end → Name resolution →
 //! Imports, the table of where a name is compared).
 
-use laros_base::{FilePath, Name};
+use laros_base::FilePath;
 use laros_diagnostics::{
-    Anchor, Arg, Change, Code, Diagnostic, Edit, NoteId,
-    messages::{F014, F015, F016, F017, F018, F019, F020, F052},
+    Anchor, Change, Code, Diagnostic, Edit, Message, NoteId,
+    messages::{F014, F015, F016, F019, F020, F052},
 };
 
 use crate::database_name::{database_name, is_plain_name, plain_name_for};
@@ -138,20 +138,21 @@ pub struct FileKindResult {
 }
 
 impl FileKindResult {
-    /// Whether a file of this kind can't be where it is (`F014` to `F019`). Its error says to move
-    /// it or to rename it, and a new name may give it another kind.
+    /// Whether a file of this kind can't be where it is (`F014` to `F019`, and `F052` for one in `db/`
+    /// that its name gives another kind). Its error says to move it or to rename it, and a new name may
+    /// give it another kind.
     pub(crate) fn is_in_a_wrong_folder(&self) -> bool {
         self.diagnostics.iter().any(|diagnostic| {
-            matches!(
-                diagnostic.code(),
-                Code::F014 | Code::F015 | Code::F016 | Code::F017 | Code::F018 | Code::F019
-            )
+            let code = diagnostic.code();
+            matches!(code, Code::F014 | Code::F015 | Code::F016 | Code::F019)
+                || code == Code::F052 && self.kind != FileKind::Database
         })
     }
 
     /// The path the file is to have, when its name is right but for its letter case (`F020`).
     pub(crate) fn renamed_to(&self) -> Option<&FilePath> {
-        let edits = self.diagnostics.iter().filter_map(|d| d.edit.as_ref());
+        let of_case = self.diagnostics.iter().filter(|d| d.code() == Code::F020);
+        let edits = of_case.filter_map(|d| d.edit.as_ref());
         edits
             .flat_map(|edit| edit.changes.iter())
             .find_map(|change| match change {
@@ -161,8 +162,7 @@ impl FileKindResult {
     }
 }
 
-/// A kind by its whole name: the name, the kind, and the note naming what the file is ("page.lr
-/// is the file of a page").
+/// A kind by its whole name: the name, the kind, and the note naming what the file is ("a page").
 struct WholeName {
     name: &'static str,
     kind: FileKind,
@@ -207,21 +207,17 @@ const WHOLE_NAMES: &[WholeName] = &[
     },
 ];
 
-/// A route's whole name, with the notes for its kind in the plural ("pages live under
-/// routes/") and for the one file a folder of `routes/` gives it ("the page of /about").
-struct RouteName {
-    plural: NoteId,
-    of_url: NoteId,
-}
-
-/// The notes of a route's whole name; `None` for `tokens.lr` and `app.config.lr`.
-const fn route_name(kind: FileKind) -> Option<RouteName> {
-    let (plural, of_url) = match kind {
-        FileKind::Page => (NoteId::PageFiles, NoteId::PageOf),
-        FileKind::Layout => (NoteId::LayoutFiles, NoteId::LayoutOf),
-        FileKind::NotFound => (NoteId::NotFoundFiles, NoteId::NotFoundOf),
-        FileKind::Forbidden => (NoteId::ForbiddenFiles, NoteId::ForbiddenOf),
-        FileKind::RouteServer => (NoteId::RouteFiles, NoteId::RouteOf),
+/// What's wrong when the file `file`, of the kind `kind`, which goes by its whole name, isn't where
+/// such a file lives: a route's under `routes/`, the project's at its root. `None` for the other kinds.
+fn out_of_place(kind: FileKind, file: &str) -> Option<Message> {
+    Some(match kind {
+        FileKind::Page => F014::Page { file }.into(),
+        FileKind::Layout => F014::Layout { file }.into(),
+        FileKind::NotFound => F014::NotFound { file }.into(),
+        FileKind::Forbidden => F014::Forbidden { file }.into(),
+        FileKind::RouteServer => F014::Route { file }.into(),
+        FileKind::Tokens => F015::Tokens { file }.into(),
+        FileKind::Config => F015::Config { file }.into(),
         FileKind::Server
         | FileKind::Database
         | FileKind::Client
@@ -230,12 +226,9 @@ const fn route_name(kind: FileKind) -> Option<RouteName> {
         | FileKind::Store
         | FileKind::Content
         | FileKind::Test
-        | FileKind::Tokens
-        | FileKind::Config
         | FileKind::Ordinary
         | FileKind::Ignored => return None,
-    };
-    Some(RouteName { plural, of_url })
+    })
 }
 
 /// A kind by its ending, with the note naming what such a file is ("a server file").
@@ -312,12 +305,7 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
 
     // Rule 4 of folder rules: no `.lr` file under root `static/`.
     if in_root_static {
-        diagnostics.push(Diagnostic::new(
-            F019 {
-                file: path_arg(path),
-            },
-            Anchor::File(path.clone()),
-        ));
+        diagnostics.push(of_file(path, F019 {}));
     }
 
     // Step 1: Whole-name match (exact case first, then case-insensitive fallback).
@@ -330,14 +318,7 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
         } else if effective_name.eq_ignore_ascii_case(whole.name) {
             matched_whole = Some(whole);
             emitted_rename = true;
-            let isnt = match route_name(whole.kind) {
-                Some(route) if in_root_routes => Arg::Note(
-                    route.of_url,
-                    Box::new([Arg::Text(route_url(parent_segments).into())]),
-                ),
-                Some(_) | None => Arg::Note(NoteId::FileOf, Box::new([note(whole.is)])),
-            };
-            diagnostics.push(make_rename_diag(path, whole.name, isnt));
+            diagnostics.push(in_another_case(path, whole.name, whole.is));
             break;
         }
     }
@@ -360,7 +341,7 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
                     &effective_name[..effective_name.len() - ending.len()],
                     ending
                 );
-                diagnostics.push(make_rename_diag(path, &fixed_name, note(is)));
+                diagnostics.push(in_another_case(path, &fixed_name, is));
                 break;
             }
         }
@@ -368,11 +349,7 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
 
     // If ONLY the `.lr` extension had wrong casing (not already coalesced into a whole-name/ending rename):
     if ext_wrong_case && !emitted_rename {
-        diagnostics.push(make_rename_diag(
-            path,
-            effective_name,
-            note(NoteId::LarosFile),
-        ));
+        diagnostics.push(in_another_case(path, effective_name, NoteId::LarosFile));
     }
 
     // Resolve final kind respecting folder priority (db/ check + folder validation).
@@ -380,38 +357,29 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
         // Inside root `db/`: ONLY direct plain `db/<name>.lr` (Database) or `db/<name>.test.lr` (Test).
         let directly_in_db = parent_segments.len() == 1;
         if !directly_in_db {
-            diagnostics.push(Diagnostic::new(
-                F016 {
-                    file: path_arg(path),
-                },
-                Anchor::File(path.clone()),
-            ));
+            diagnostics.push(of_file(path, F016 {}));
             matched_kind
                 .or_else(|| matched_ending.map(|(_, k, _)| k))
                 .unwrap_or(FileKind::Database)
         } else if let Some(whole) = matched_whole {
-            diagnostics.push(Diagnostic::new(
-                F017 {
-                    file: path_arg(path),
-                    kind: whole.is,
-                },
-                Anchor::File(path.clone()),
-            ));
+            diagnostics.push(of_file(path, F052::WholeName { file: file_name }));
             whole.kind
-        } else if let Some((ending, end_kind, is)) = matched_ending {
+        } else if let Some((ending, end_kind, _)) = matched_ending {
             if end_kind == FileKind::Test {
                 FileKind::Test
             } else {
                 let stem = &effective_name[..effective_name.len() - ending.len()];
                 let stem = plain_name_for(stem).unwrap_or_else(|| stem.to_owned());
-                diagnostics.push(Diagnostic::new(
-                    F018 {
-                        file: path_arg(path),
-                        kind: is,
-                        right: format!("db/{stem}.lr"),
+                let right = format!("{stem}.lr");
+                let mut error = of_file(
+                    path,
+                    F052::Ending {
+                        file: file_name,
+                        right: right.as_str(),
                     },
-                    Anchor::File(path.clone()),
-                ));
+                );
+                error.edit = renamed(path, &right, false);
+                diagnostics.push(error);
                 end_kind
             }
         } else {
@@ -419,29 +387,16 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
             FileKind::Database
         }
     } else if let Some(whole) = matched_whole {
-        // Validate folder requirements for whole-name files: a route's under `routes/`, the
-        // project's at its root.
-        let misplaced = match route_name(whole.kind) {
-            Some(route) if !in_root_routes && !in_root_static => Some(Diagnostic::new(
-                F014 {
-                    file: whole.name,
-                    kind: whole.is,
-                    kinds: route.plural,
-                    name: path_arg(path),
-                },
-                Anchor::File(path.clone()),
-            )),
-            None if !parent_segments.is_empty() && !in_root_static => Some(Diagnostic::new(
-                F015 {
-                    file: whole.name,
-                    kind: whole.is,
-                    name: path_arg(path),
-                },
-                Anchor::File(path.clone()),
-            )),
-            Some(_) | None => None,
+        // A static file has its error already.
+        let is_in_place = if whole.kind.is_route_file() {
+            in_root_routes
+        } else {
+            parent_segments.is_empty()
         };
-        diagnostics.extend(misplaced);
+        if !is_in_place && !in_root_static {
+            let message = out_of_place(whole.kind, file_name);
+            diagnostics.extend(message.map(|message| of_file(path, message)));
+        }
         whole.kind
     } else if let Some((_, end_kind, _)) = matched_ending {
         end_kind
@@ -456,16 +411,19 @@ pub fn classify_file_kind(path: &FilePath) -> FileKindResult {
 /// code can't write it as `db.<name>` (File kinds, folder rule 3).
 fn not_a_plain_name(path: &FilePath) -> Option<Diagnostic> {
     let written = database_name(path).filter(|name| !is_plain_name(name))?;
-    let fix = match plain_name_for(written) {
-        Some(plain) => NoteId::RenameItTo.with([format!("db/{plain}.lr")]),
-        None => NoteId::RenameWithNameLetters.into(),
+    let Some(plain) = plain_name_for(written) else {
+        return Some(of_file(path, F052::OtherLetters {}));
     };
-    let message = F052 {
-        file: path_arg(path),
-        name: Name::new(written),
-        fix,
-    };
-    Some(Diagnostic::new(message, Anchor::File(path.clone())))
+    let right = format!("{plain}.lr");
+    let mut error = of_file(
+        path,
+        F052::Name {
+            right: right.as_str(),
+        },
+    );
+    // An import of the file has to change with it.
+    error.edit = renamed(path, &right, false);
+    Some(error)
 }
 
 fn ends_with_ascii_ignore_case(haystack: &str, ascii_suffix: &str) -> bool {
@@ -475,62 +433,26 @@ fn ends_with_ascii_ignore_case(haystack: &str, ascii_suffix: &str) -> bool {
     hb.len() >= sb.len() && hb[hb.len() - sb.len()..].eq_ignore_ascii_case(sb)
 }
 
-/// A file, as an argument: its path.
-fn path_arg(path: &FilePath) -> Arg {
-    Arg::At(Anchor::File(path.clone()))
+/// An error about the whole file `path`.
+fn of_file(path: &FilePath, message: impl Into<Message>) -> Diagnostic {
+    Diagnostic::new(message, Anchor::File(path.clone()))
 }
 
-/// A note with no holes, as an argument.
-fn note(id: NoteId) -> Arg {
-    Arg::Note(id, Box::new([]))
+/// `F020` for `path`, whose name is `right` in another letter case, so nothing sees that it's `kind`,
+/// with the new name as a safe edit.
+fn in_another_case(path: &FilePath, right: &str, kind: NoteId) -> Diagnostic {
+    let found = path.file_name();
+    let mut error = of_file(path, F020 { found, right, kind });
+    error.edit = renamed(path, right, true);
+    error
 }
 
-/// The URL a route's folder answers: its folders under `routes/`, group folders like `(app)`
-/// left out (Guide → Routing and layouts).
-fn route_url(parent_segments: &[&str]) -> String {
-    let mut url = String::new();
-    for folder in parent_segments.iter().skip(1) {
-        if folder.starts_with('(') && folder.ends_with(')') {
-            continue;
-        }
-        url.push('/');
-        url.push_str(folder);
-    }
-    if url.is_empty() {
-        url.push('/');
-    }
-    url
-}
-
-/// `F020` for `path`, whose name is `fixed_name` in another letter case, so it isn't `isnt`,
-/// with the rename as a safe edit.
-fn make_rename_diag(path: &FilePath, fixed_name: &str, isnt: Arg) -> Diagnostic {
-    let mut diag = Diagnostic::new(
-        F020 {
-            found: path_arg(path),
-            right: fixed_name,
-            kind: isnt,
-        },
-        Anchor::File(path.clone()),
-    );
-    if let Some(to) = replace_file_name(path, fixed_name) {
-        diag = diag.with_edit(Edit {
-            changes: vec![Change::Rename {
-                file: path.clone(),
-                to,
-            }]
-            .into(),
-            safe: true,
-        });
-    }
-    diag
-}
-
-fn replace_file_name(path: &FilePath, new_name: &str) -> Option<FilePath> {
-    let s = path.as_str();
-    let replaced = match s.rsplit_once('/') {
-        Some((dir, _)) => format!("{dir}/{new_name}"),
-        None => new_name.to_owned(),
-    };
-    FilePath::new(&replaced).ok()
+/// The edit that calls the file `path` by the name `name`.
+fn renamed(path: &FilePath, name: &str, safe: bool) -> Option<Edit> {
+    let to = path.resolve_relative(&format!("./{name}")).ok()?;
+    let file = path.clone();
+    Some(Edit {
+        changes: [Change::Rename { file, to }].into(),
+        safe,
+    })
 }

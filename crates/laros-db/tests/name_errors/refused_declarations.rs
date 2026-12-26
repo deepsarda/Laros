@@ -5,10 +5,12 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{F028, F034, F044, S118, S156, S157, S159},
+    messages::{F034, S118, S156, S157, S159},
 };
 
-use crate::{Expected, assert_errors, assert_undeclared, error, unknown};
+use crate::{
+    Expected, assert_errors, assert_undeclared, error, near_in_file, not_in_file, unknown,
+};
 
 /// The one error of a declaration that starts with `word`, with what to write for it.
 fn has_no(word: &str, write: impl Into<Arg>) -> Expected {
@@ -277,17 +279,8 @@ fn a_misspelled_import_or_member_beside_a_refused_declaration_is_reported() {
         &[
             color,
             make,
-            error(F028::OtherNames {
-                name: "Colr",
-                file: "lib/b.lr",
-                names: NoteId::BareNames.with(["size"]),
-            }),
-            error(F028::Near {
-                name: "sizes",
-                file: "lib/b.lr",
-                names: NoteId::BareNames.with(["size"]),
-                near: "size",
-            }),
+            not_in_file("lib/b.lr", "Colr", &["size"]),
+            near_in_file("lib/b.lr", "sizes", "size"),
         ],
     );
     let [color, make] = refused;
@@ -302,15 +295,7 @@ fn a_misspelled_import_or_member_beside_a_refused_declaration_is_reported() {
                 ),
             ),
         ],
-        &[
-            color,
-            make,
-            error(F044::OtherNames {
-                file: "lib/b.lr",
-                name: "mak",
-                names: NoteId::BareNames.with(["size"]),
-            }),
-        ],
+        &[color, make, not_in_file("lib/b.lr", "mak", &["size"])],
     );
 }
 
@@ -335,11 +320,7 @@ fn a_function_refused_in_a_database_file_is_still_one_of_its_functions() {
                     Arg::from("function void list() { … }"),
                 ]),
             ),
-            error(F044::OnlyFunction {
-                file: "db/todos.lr",
-                name: "lists",
-                only: NoteId::BareNames.with(["all"]),
-            }),
+            not_in_file("db/todos.lr", "lists", &["all"]),
         ],
     );
 }

@@ -6,10 +6,10 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{F005, F044, F049},
+    messages::{F005, F049},
 };
 
-use crate::{Expected, assert_errors, error};
+use crate::{Expected, assert_errors, error, not_in_file};
 
 const LIB: (&str, &str) = (
     "lib/b.lr",
@@ -25,11 +25,7 @@ fn lib_again() -> Expected {
 }
 
 fn no_nope() -> Expected {
-    error(F044::OtherNames {
-        file: "lib/b.lr",
-        name: "nope",
-        names: NoteId::BareNames.with(["make", "UserId"]),
-    })
+    not_in_file("lib/b.lr", "nope", &["make", "UserId"])
 }
 
 /// Asserts the errors of a file that imports [`LIB`] whole, as `lib`, before `marked`.

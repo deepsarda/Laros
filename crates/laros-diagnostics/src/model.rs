@@ -268,7 +268,7 @@ mod tests {
     use laros_base::{ItemKey, ItemKind, ItemName, TextSize};
 
     use super::*;
-    use crate::messages::F017;
+    use crate::messages::F020;
     use crate::{BodyNode, BodyPart, BodyRef, ItemPart, MessageLine, ShownCode, Source};
 
     fn item_key(file: &FilePath) -> ItemKey {
@@ -378,8 +378,9 @@ mod tests {
             note: Arg::Text("here".into()),
         };
         let message = || {
-            Message::from(F017 {
-                file: "m",
+            Message::from(F020 {
+                found: "m",
+                right: "n",
                 kind: "fix",
             })
         };

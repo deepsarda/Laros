@@ -189,14 +189,8 @@ impl Lists<'_> {
                 *next += 1;
                 if let Some(key) = setting.key.text() {
                     if let Some(&first) = first.get(key) {
-                        let place = Arg::At(self.at(ItemPart::Setting(first)));
-                        self.report(
-                            F048 {
-                                name: key,
-                                line: place,
-                            },
-                            ItemPart::Setting(n),
-                        );
+                        let line = Arg::Line(self.at(ItemPart::Setting(first)));
+                        self.report(F048 { name: key, line }, ItemPart::Setting(n));
                     } else {
                         first.insert(key, n);
                     }

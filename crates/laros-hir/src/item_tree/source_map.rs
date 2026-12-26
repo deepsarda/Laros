@@ -21,6 +21,8 @@ pub struct ImportSource {
     pub decl_ptr: SyntaxNodePtr,
     /// The path's string; `None` when the import has none.
     pub path_ptr: Option<SyntaxNodePtr>,
+    /// All that it names, with its braces; `None` when it names nothing.
+    pub names_ptr: Option<SyntaxNodePtr>,
     /// Each name it brings in, in written order.
     pub specs: Vec<SpecSource>,
 }
@@ -118,7 +120,7 @@ impl ItemSourceMap {
     }
 
     /// The range of `part` of the import `key` names: its path (the whole import when the path
-    /// is missing), one of its names (the whole import when it has fewer), or what one of them
+    /// is missing), all of its names (the whole import when it has none), one of its names (the whole import when it has fewer), or what one of them
     /// imports (all of that name when it has no such part).
     #[must_use]
     pub fn import_range(&self, key: &ImportKey, part: ImportPart) -> Option<TextRange> {
@@ -128,6 +130,7 @@ impl ItemSourceMap {
         Some(match part {
             ImportPart::Whole => whole,
             ImportPart::Path => src.path_ptr.map_or(whole, |ptr| ptr.text_range()),
+            ImportPart::Names => src.names_ptr.map_or(whole, |ptr| ptr.text_range()),
             ImportPart::Specifier(n) => spec(n).map_or(whole, |spec| spec.ptr.text_range()),
             ImportPart::Imported(n) => spec(n).map_or(whole, |spec| {
                 spec.imported_ptr.unwrap_or(spec.ptr).text_range()

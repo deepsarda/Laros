@@ -68,23 +68,13 @@ A component without its `()`
 A condition partly in parentheses
 A constant beside the settings
 A constant of JavaScript beside the settings
-A dash in a database file's name
 A declaration in a condition
 A default for a parameter of a lambda or a field of a case
 A default that uses a parameter behind it
-A drawing that's imported in braces
-A field that's set twice
 A field with `=` and not `:`
 A field with a `-` in its name
 A field with no type
 A field written like the first line of a function
-A file in `db/` that ends like a server file
-A file in `db/` that's called like a page
-A file of the database that isn't there, beside others
-A file of the database that's spelled wrong
-A file of the database when there's none yet
-A file of the database with a capital letter
-A folder inside `db/`
 A forgotten `)` of a call
 A forgotten `)` of a header
 A forgotten `}` of an inner block
@@ -96,20 +86,11 @@ A function called like an import
 A function for every type, whose types stand behind their names
 A function for every type, without its `<T>`
 A function inside a component that gives back tags
-A function of a database file, imported by a page
-A function of a database file, imported by a server file
 A function of an interface that doesn't say what it gives back
 A function over several lines with no types
 A function over several lines, whose types stand behind their names
-A function that a client file keeps
-A function that a server file keeps, imported by a component
-A function that a server file keeps, imported by an ordinary file
-A function that a server file keeps, imported by another server file
-A function that a server file keeps, imported by its test
-A function that a worker file keeps
 A function that gives nothing back and doesn't say so
 A function that gives something back and doesn't say what
-A function that stands beside a page
 A function that starts with a capital letter
 A function whose code stands behind an arrow or an equals sign
 A function whose types stand behind their names and aren't all types of Laros
@@ -129,7 +110,6 @@ A handler in two pairs of braces, over several lines
 A handler kept in a variable
 A hex number that starts with a capital letter
 A hex number with a letter behind `F`
-A key that isn't in the config file
 A keyword spelled wrong
 A lambda whose types stand behind its two names
 A lambda with a type behind its parentheses
@@ -137,7 +117,6 @@ A lambda with no types
 A lambda with types behind the names
 A lambda without its arrow
 A layout as a function
-A layout outside of `routes/`
 A length of time with a capital letter
 A length of time with a word for its unit
 A letter that names can't have
@@ -155,7 +134,6 @@ A name and a list in one import
 A name and a list in one import, from a file of one's own
 A name behind `where` that the function doesn't have
 A name spelled wrong
-A name that a page's file doesn't even have
 A name that only starts like `$state`
 A name used above the line that makes it with no type
 A name with a `$` in front
@@ -193,23 +171,16 @@ A package that's set up at the top of an ordinary file
 A page and a component as functions in one file
 A page as a function
 A page as a function that waits for its data
-A page file in the wrong folder
 A page or a component without its `()`
-A page that uses a function its server file keeps
-A page whose file starts with a capital letter
 A page with nothing after its first line
-A page, imported by a name without braces
-A page, imported by another file
 A parameter that starts with a digit
 A parameter that's only a `_`
 A parameter with a `-` in its name
 A parameter with a type and no name
 A parameter with no type beside one that has its type
 A path of several folders without its quotes
-A path spelled wrong in an import
 A path that ends in a `\`
 A path that ends in a `\`, with code behind it
-A picture that's imported in braces
 A point with no digit behind it
 A point with no digit behind it, in front of a bracket
 A point with no digit in front of it
@@ -251,14 +222,12 @@ A token in no group
 A token of several words without its quotes
 A token with a dash in its name
 A token without its quotes
-A type behind `db.`
 A type behind a name that nothing imports
 A type behind the name of its file
 A type of this file behind a name that nothing imports
 A type spelled wrong
 A type that builds on another behind a colon
 A type that builds on several, over lines
-A type that stands beside a layout, imported by a page
 A type that starts with a digit
 A type that's nowhere, in lowercase
 A type with a `-` in its name
@@ -269,12 +238,8 @@ A union with its cases in braces
 A union with its cases in braces over lines
 A union with no sign at all
 A union without its equals sign
-A value behind `db.`
 A value in braces between an attribute's quotes
 A value in braces in an attribute's text
-A value of a client file
-A value of a database file
-A value of a server file
 A value that calls a function which needs something from below
 A value used above its declaration
 A variable of `env` with no type
@@ -300,7 +265,6 @@ An `if` without parentheses
 An `import` inside a function
 An `unless` with an `else`
 An `until` with a `break` in it
-An address of its own outside of `routes/`
 An address with a space in it, in a style
 An address without its quotes
 An arrow function in a constant
@@ -313,22 +277,10 @@ An early `return`
 An effect in a store
 An emoji written as two numbers without their braces
 An empty interface that extends another
-An environment variable that a component reads, and that isn't in the config file
-An environment variable that isn't in the config file
-An environment variable that's spelled wrong
 An environment variable written the way servers write it
 An equals sign behind a token's name
 An exported function in a variable
-An import from `bindings/` that ends in `.js`
-An import from `bindings/` without its ending
-An import from a file that has nothing yet
-An import of a file of Laros that ends in `.ts`
-An import of your own TypeScript from outside of `bindings/`
-An import that ends in `.lr`
-An import whose capital letters differ from the file's
 An import's path without its quotes
-An imported name that its file doesn't have
-An imported name that's spelled wrong
 An interface of fields on one line that extends another
 An interface of functions that extends another
 An interface that only has fields
@@ -388,7 +340,6 @@ React and its hooks in one import
 Records taken apart in a loop
 Settings with no block around them
 Several early `return`s
-Several names of a page's file, each on a line of its own
 Several parameters or fields without a type
 Several things around the settings
 Several types with a `|` between them, in every place
@@ -414,19 +365,13 @@ The mark between two paragraphs in Unicode
 The name before its type
 The number of a character without its braces
 The number of a character without its braces, and a letter behind it
-The page for an address that doesn't exist
-The page for an address that doesn't exist, outside of `routes/`
-The page for people who may not see one, outside of `routes/`
 The path of a file beside this one without its quotes
 The same name twice
-The settings in a folder
 The settings of Vite, in the file of Laros
 The sign of an amount in front of a number
 The start of a hex number with nothing behind it
-The tokens in a folder
 The type behind the name with nothing in between
 The type on both sides of the name
-The whole file of a page
 The wide space of a Chinese or Japanese keyboard
 The word `config` with a `:` behind it
 The word `config` with a `=` behind it

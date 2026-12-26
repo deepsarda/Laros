@@ -18,13 +18,9 @@ fn no_file(path: &str, file: &str) -> Expected {
     error(F002::Unknown { found: path, file })
 }
 
-/// [`no_file`], where `near` is the nearest file of the folder.
-fn nearest(path: &str, file: &str, near: &str) -> Expected {
-    error(F002::Near {
-        found: path,
-        file,
-        near,
-    })
+/// `F002`, where `near` is the path of the nearest file of the folder.
+fn nearest(path: &str, near: &str) -> Expected {
+    error(F002::Near { found: path, near }).rewritten_to_do(&format!("\"{near}\""))
 }
 
 /// Its names are declared all the same, as any failed import's are.
@@ -80,7 +76,7 @@ fn a_one_letter_path_is_offered_a_longer_name_and_no_file_of_another_letter() {
             ("b/use.lr", "import { f } from «\"./b\"»\n"),
             ("b/bb.lr", "function void f() { }\n"),
         ],
-        &[no_file("./b", "a/b.lr"), nearest("./b", "b/b.lr", "bb.lr")],
+        &[no_file("./b", "a/b.lr"), nearest("./b", "./bb")],
     );
     let bindings = "import { f } from «\"./bindings/b.ts\"»\n";
     let declared = "export function f(): void {}\n";
@@ -90,7 +86,7 @@ fn a_one_letter_path_is_offered_a_longer_name_and_no_file_of_another_letter() {
     );
     assert_errors(
         &[("use.lr", bindings), ("bindings/db.ts", declared)],
-        &[nearest("./bindings/b.ts", "bindings/b.ts", "db.ts")],
+        &[nearest("./bindings/b.ts", "./bindings/db.ts")],
     );
 }
 
@@ -105,12 +101,7 @@ fn a_one_letter_path_in_the_other_letter_case_names_its_file() {
             ),
             ("B.lr", "function void f() { }\n"),
         ],
-        &[error(F003 {
-            found: "./b",
-            file: "B.lr",
-            right: "./B",
-        })
-        .rewritten_as("\"./B\"")],
+        &[error(F003::Path { right: "./B" }).rewritten_as("\"./B\"")],
     );
 }
 
@@ -140,10 +131,10 @@ fn how_near_a_file_must_be_goes_by_the_name_without_its_ending() {
         ],
         &[
             no_file("./far/abcd", "far/abcd.lr"),
-            nearest("./near/db", "near/db.lr", "dc.lr"),
-            nearest("./near/tdoos", "near/tdoos.lr", "todos.lr"),
-            nearest("./near/sttnigs", "near/sttnigs.lr", "settings.lr"),
-            nearest("~/bindings/tdoos.ts", "bindings/tdoos.ts", "todos.ts"),
+            nearest("./near/db", "./near/dc"),
+            nearest("./near/tdoos", "./near/todos"),
+            nearest("./near/sttnigs", "./near/settings"),
+            nearest("~/bindings/tdoos.ts", "~/bindings/todos.ts"),
         ],
     );
 }
@@ -186,7 +177,7 @@ fn a_misspelled_asset_is_offered_the_nearest_one() {
             ("use.lr", "import hero from «\"./hreo.png\"»\n"),
             ("hero.png", "png"),
         ],
-        &[nearest("./hreo.png", "hreo.png", "hero.png")],
+        &[nearest("./hreo.png", "./hero.png")],
     );
 }
 
@@ -202,11 +193,7 @@ fn a_path_near_the_files_own_name_offers_only_another_file() {
             ("index.lr", "import { f } from «\"./todso\"»\n"),
             ("todos.lr", "function void f() { }\n"),
         ],
-        &[error(F002::Near {
-            found: "./todso",
-            file: "todso.lr",
-            near: "todos.lr",
-        })],
+        &[nearest("./todso", "./todos")],
     );
 }
 
@@ -214,13 +201,6 @@ fn a_path_near_the_files_own_name_offers_only_another_file() {
 /// functions are called through `db`.
 #[test]
 fn a_database_files_own_names_say_how_they_are_reached() {
-    let private = |name: &str, fix: Arg| {
-        error(F029 {
-            name,
-            file: "db/todos.lr",
-            fix,
-        })
-    };
     assert_errors(
         &[
             (
@@ -238,20 +218,11 @@ fn a_database_files_own_names_say_how_they_are_reached() {
             ),
         ],
         &[
-            private(
-                "conn",
-                NoteId::OrImportShared.with([
-                    Arg::from(NoteId::MoveToSharedFile),
-                    NoteId::NamesAfterColon.with(["Secret"]),
-                ]),
-            ),
-            private(
-                "all",
-                NoteId::OrImportShared.with([
-                    NoteId::CallThroughDb.with(["todos", "all"]),
-                    NoteId::NamesAfterColon.with(["Secret"]),
-                ]),
-            ),
+            error(F029::ValueOfTheDatabase { name: "conn" }),
+            error(F029::Database {
+                name: "all",
+                right: "db.todos.all",
+            }),
         ],
     );
 }
@@ -272,14 +243,7 @@ fn a_private_name_after_the_word_type_is_still_private() {
             ),
         ],
         &[
-            error(F029 {
-                name: "conn",
-                file: "db/todos.lr",
-                fix: NoteId::OrImportShared.with([
-                    Arg::from(NoteId::MoveToSharedFile),
-                    NoteId::NamesAfterColon.with(["Todo"]),
-                ]),
-            }),
+            error(F029::ValueOfTheDatabase { name: "conn" }),
             error(S156 {
                 word: "type",
                 fix: NoteId::WriteOneLike

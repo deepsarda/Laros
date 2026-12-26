@@ -92,8 +92,6 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
             &front_end_diagnostics(&db, page_sf.laros(&db).expect("a Laros file"))
         ),
         vec![
-            // Imports, "Letter case counts": "routes/about/Page.lr is named like page.lr in
-            // another letter case, so it isn't the page of /about."
             Shown {
                 at: (page.to_owned(), None),
                 text: None,
@@ -104,15 +102,13 @@ fn end_to_end_front_end_diagnostics_style_css_and_docs_queries() {
                     true
                 )),
                 ..Shown::saying(F020 {
-                    found: "routes/todos/Page.lr",
+                    found: "Page.lr",
                     right: "page.lr",
-                    kind: NoteId::PageOf.with(["/todos"])
+                    kind: NoteId::PageFile
                 })
             },
             at(
-                F003 {
-                    found: "./Todo-Item.component",
-                    file: "routes/todos/todo-item.component.lr",
+                F003::Path {
                     right: "./todo-item.component"
                 },
                 page,
@@ -252,13 +248,11 @@ fn front_end_diagnostics_anchors_missing_export_on_import_spec_and_duplicate_ite
             &front_end_diagnostics(&db, page_sf.laros(&db).expect("a Laros file"))
         ),
         vec![
-            // What a module shares: "db/todos.lr declares no Tod." / "It shares Todo and
-            // NewTodo. Did you mean Todo?", with no line where no name is close.
             at(
                 F028::OtherNames {
                     name: "MissingExport",
                     file: "routes/shop/todo-item.component.lr",
-                    names: NoteId::BareNames.with(["TodoItem"])
+                    names: NoteId::Names.with(["TodoItem"])
                 },
                 page,
                 page_src,

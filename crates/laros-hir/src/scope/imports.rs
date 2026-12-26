@@ -8,11 +8,11 @@ use laros_base::FilePath;
 use laros_diagnostics::words::{self, Place};
 use laros_diagnostics::{
     Anchor, Arg, Diagnostic, Edit, ImportPart, Message, NoteId,
-    messages::{F024, F027, F028, F050},
+    messages::{F024, F027, F031, F050},
 };
 
-use crate::exports::FileExports;
-use crate::file_kind::FileKind;
+use crate::exports::{FileExports, shares_nothing_with};
+use crate::file_kind::{FileKind, classify_file_kind};
 use crate::item_tree::{Import, ImportKind, ItemTree};
 
 use super::path::{
@@ -136,8 +136,11 @@ fn resolve_import(
         .filter(|_| is_local_path(raw_path))
         .and_then(Refused::of);
 
-    // An import with no names brings in a package's stylesheet, and nothing else (rule 12).
-    if matches!(kind, ImportKind::SideEffect) {
+    // An import with no names brings in a package's stylesheet, and nothing else (rule 12). For an
+    // asset, the error says how to give it one.
+    let asset_kind = extension.and_then(classify_asset_extension);
+    if matches!(kind, ImportKind::SideEffect) && !(is_local_path(raw_path) && asset_kind.is_some())
+    {
         if let Some(refused @ (Refused::Json | Refused::Font | Refused::LocalCss)) = refused {
             let diagnostic = refused.diagnostic(resolver, index, raw_path);
             resolver.report(diagnostic);
@@ -165,7 +168,7 @@ fn resolve_import(
         return;
     }
 
-    if let Some(asset_kind) = extension.and_then(classify_asset_extension) {
+    if let Some(asset_kind) = asset_kind {
         resolver.resolve_asset_import(index, raw_path, asset_kind, kind);
         return;
     }
@@ -183,6 +186,12 @@ fn resolve_import(
     else {
         return;
     };
+    if let Some(of) = shares_nothing_with(classify_file_kind(&target).kind, file_kind) {
+        let file = Arg::At(Anchor::File(target));
+        resolver.report_at_path(index, F031 { file, kind: of });
+        resolver.bind_import_error(kind, index);
+        return;
+    }
     let exports = project.exports_of(&target);
     match kind {
         ImportKind::Named(specs) => {
@@ -267,15 +276,9 @@ impl Refused {
             Self::Font => F024::Font {}.into(),
             Self::LocalCss => F024::Css {}.into(),
             Self::WithLrExtension => {
-                let without = &raw_path[..raw_path.len() - ".lr".len()];
-                return Diagnostic::new(
-                    F027 {
-                        path: raw_path,
-                        right: without,
-                    },
-                    at.clone(),
-                )
-                .with_edit(Edit::safe_replace(at, format!("\"{without}\"")));
+                let right = &raw_path[..raw_path.len() - ".lr".len()];
+                return Diagnostic::new(F027::LarosFile { right }, at.clone())
+                    .with_edit(Edit::safe_replace(at, format!("\"{right}\"")));
             }
         };
         Diagnostic::new(message, at)
@@ -284,7 +287,7 @@ impl Refused {
 
 /// The binding of `name`, the `spec`th name of the file's `index`th import: the declaration the
 /// target shares, or an `ImportError` after the one error that says why it can't be imported
-/// (`F028`, `F029` or `F031`). When the name `may_be_a_part` of another, one the target doesn't
+/// (`F028` or `F029`). When the name `may_be_a_part` of another, one the target doesn't
 /// declare is no error, since the syntax error beside it is.
 fn bind_shared_name(
     resolver: &mut ScopeResolver<'_>,
@@ -293,27 +296,15 @@ fn bind_shared_name(
     name: &SharedName<'_>,
     may_be_a_part: bool,
 ) -> FileBinding {
-    let message = match name.find() {
+    match name.find() {
         FoundName::Shared(entry) => return FileBinding::ImportedItem(entry.item.clone()),
-        FoundName::NotShared(message) => message,
-        FoundName::Refused => return FileBinding::ImportError,
-        FoundName::NotDeclared if may_be_a_part => return FileBinding::ImportError,
+        FoundName::NotShared(message) => resolver.report_at_specifier(index, spec, message),
+        FoundName::Refused => {}
+        FoundName::NotDeclared if may_be_a_part => {}
         FoundName::NotDeclared => {
-            let file = Arg::At(Anchor::File(name.file.clone()));
-            let (names, near) = (name.shared(NoteId::BareNames), name.nearest());
-            let name = name.name.clone();
-            match near {
-                Some(near) => F028::Near {
-                    name,
-                    file,
-                    names,
-                    near,
-                }
-                .into(),
-                None => F028::OtherNames { name, file, names }.into(),
-            }
+            let (message, near) = name.not_declared();
+            resolver.report_imported_name(index, spec, message, near.as_ref());
         }
-    };
-    resolver.report_at_specifier(index, spec, message);
+    }
     FileBinding::ImportError
 }

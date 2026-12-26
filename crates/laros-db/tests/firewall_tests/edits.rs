@@ -221,7 +221,7 @@ fn firewall_comment_body_signature_export_and_file_list_edits() {
             ..Shown::saying(F028::OtherNames {
                 name: "TodoItem",
                 file: "routes/todos/todo-item.component.lr",
-                names: NoteId::BareNames.with(["TodoRow"])
+                names: NoteId::Names.with(["TodoRow"])
             })
         }]
     );
@@ -275,9 +275,7 @@ fn firewall_remove_file_backdates_unrelated_and_reports_missing_import_on_import
         executed_queries(&db, &keys),
         queries(&[(COMPONENT, &["file_at"]), (PAGE, SCOPE)])
     );
-    // Imports: "./todo-itme.component names no file: there's no
-    // routes/(app)/todos/todo-itme.component.lr." The folder holds only `page.lr`, nothing
-    // close, so the fix is the check alone.
+    // The folder holds only `page.lr`, nothing close, so no other file is offered.
     assert_eq!(
         shown(&db, &errors_after),
         [Shown {

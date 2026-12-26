@@ -2,13 +2,10 @@
 //! `import type A`. Laros imports a type by its name alone, so the word is one error, and each
 //! name after it counts as imported. Every other name of the file is looked up as ever.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{F028, S156},
-};
+use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::names_in_other_files::Missing;
-use crate::{Expected, assert_errors, assert_no_errors, error, no_type, unknown};
+use crate::{Expected, assert_errors, assert_no_errors, error, no_type, not_in_file, unknown};
 
 const TYPES: (&str, &str) = (
     "lib/b.lr",
@@ -156,16 +153,8 @@ fn a_misspelled_name_after_type_is_still_no_export() {
         ],
         &[
             import_type("{ Zed }"),
-            error(F028::OtherNames {
-                name: "Zed",
-                file: "lib/b.lr",
-                names: NoteId::BareNames.with(["A", "B", "C"]),
-            }),
-            error(F028::OtherNames {
-                name: "Zoo",
-                file: "lib/b.lr",
-                names: NoteId::BareNames.with(["A", "B", "C"]),
-            }),
+            not_in_file("lib/b.lr", "Zed", &["A", "B", "C"]),
+            not_in_file("lib/b.lr", "Zoo", &["A", "B", "C"]),
             type_before("Zoo"),
         ],
     );

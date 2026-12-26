@@ -10,9 +10,19 @@ messages! {
         ],
     }
     F045 {
-        holes: [found, file, name, kind, fix],
-        text: "db.«found» reaches only the functions of «file», and «name» is «kind»",
-        help: ["«fix»."],
+        Type {
+            holes: [file],
+            text: "`db` only reaches the functions of a file",
+            help: ["To use a type from `«file»`, import it, for example: `import { Todo } from \"~/db/todos\"`."],
+        }
+        ValueOfTheDatabase {
+            holes: [name],
+            text: "`«name»` can only be used in its own file, because it's a value of a file in `db/`",
+            help: [
+                "To use your database somewhere else, leave it there, and write a function beside it that does the work, for example: `@reads() function List<Todo> all() { … }`.",
+                "If it has nothing to do with your database, move it to a file of its own, for example `lib/limits.lr`, and import it in both places.",
+            ],
+        }
     }
     S095 {
         holes: [name],

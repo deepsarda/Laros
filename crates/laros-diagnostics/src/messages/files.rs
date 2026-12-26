@@ -3,9 +3,10 @@
 messages! {
     F002 {
         Near {
-            holes: [found, file, near],
-            text: "«found» names no file: there's no «file»",
-            help: ["Check the path. The folder holds «near»."],
+            holes: [found, near],
+            text: "There's no file at `«found»`",
+            help: ["Did you mean `«near»`?"],
+            quick_fix: 0 => "writes `«near»`",
         }
         Unknown {
             holes: [found, file],
@@ -18,43 +19,89 @@ messages! {
         }
     }
     F003 {
-        holes: [found, file, right],
-        unsaid: "«found» «file»",
-        text: "The capital letters in this path don't match the name of the file",
-        help: ["Write `«right»` instead. Some computers don't care about them, but most servers do, so Laros always goes by the exact name."],
+        Path {
+            holes: [right],
+            text: "The capital letters in this path don't match the name of the file",
+            help: ["Write `«right»` instead. Some computers don't care about them, but most servers do, so Laros always goes by the exact name."],
+            quick_fix: 0 => "writes `«right»`",
+        }
+        Database {
+            holes: [right],
+            text: "The capital letters don't match the name of the file",
+            help: ["Write `«right»` instead."],
+            quick_fix: 0 => "writes `«right»`",
+        }
     }
     F014 {
-        holes: [file, kind, kinds, name],
-        text: "«file» is the file of «kind», and «kinds» live under routes/",
-        help: ["Move «name» under routes/, or rename it."],
+        Page {
+            holes: [file],
+            text: "A file called `«file»` only works inside the folder `routes/`",
+            help: [
+                "To make it a page of your site, move it there. The folder it's in becomes its address: `routes/cart/page.lr` is `/cart`.",
+                "If it's something else, give the file another name.",
+            ],
+        }
+        Layout {
+            holes: [file],
+            text: "A file called `«file»` only works inside the folder `routes/`",
+            help: [
+                "To put it around your pages, move it there. It wraps every page in its folder, and in the folders inside that one.",
+                "If it's something else, give the file another name.",
+            ],
+        }
+        Route {
+            holes: [file],
+            text: "A file called `«file»` only works inside the folder `routes/`",
+            help: [
+                "To answer at an address of its own, move it there. The folder it's in becomes that address: `routes/api/orders/route.server.lr` answers at `/api/orders`.",
+                "If it's something else, give the file another name.",
+            ],
+        }
+        NotFound {
+            holes: [file],
+            text: "A file called `«file»` only works inside the folder `routes/`",
+            help: [
+                "To show it for an address that doesn't exist, move it there. It's for its folder, and for the folders inside that one.",
+                "If it's something else, give the file another name.",
+            ],
+        }
+        Forbidden {
+            holes: [file],
+            text: "A file called `«file»` only works inside the folder `routes/`",
+            help: [
+                "To show it to people who may not see a page, move it there. It's for its folder, and for the folders inside that one.",
+                "If it's something else, give the file another name.",
+            ],
+        }
     }
     F015 {
-        holes: [file, kind, name],
-        text: "«file» is the file of «kind», and it lives at the project root",
-        help: ["Move «name» to the project root, or rename it."],
+        Tokens {
+            holes: [file],
+            text: "Laros only reads `«file»` in the top folder of your project",
+            help: [
+                "If it's the one with your colors, sizes and other tokens, move it there.",
+                "If it's something else, give the file another name.",
+            ],
+        }
+        Config {
+            holes: [file],
+            text: "Laros only reads `«file»` in the top folder of your project",
+            help: [
+                "If it's the one with your settings, move it there.",
+                "If it's something else, give the file another name.",
+            ],
+        }
     }
     F016 {
-        holes: [file],
-        unsaid: "«file»",
+        holes: [],
         text: "The folder `db/` can't have folders inside it",
         help: [
             "If it's a file for the database, move it directly into `db/`.",
             "If it isn't, move it to another place, for example to `lib/`.",
         ],
     }
-    F017 {
-        holes: [file, kind],
-        text: "db/ holds only database files and their tests, and «file» is the file of «kind»",
-        help: ["Rename it, or move it out of db/."],
-    }
-    F018 {
-        holes: [file, kind, right],
-        text: "db/ holds only database files and their tests, and «file» ends like «kind»",
-        help: ["Rename it to «right», or move it out of db/."],
-    }
     F019 {
-        holes: [file],
-        unsaid: "«file»",
+        holes: [],
         text: "Everyone could read the code in this file, because all of `static/` is public",
         help: [
             "If it's part of your app, move it to another folder, for example to `lib/`.",
@@ -63,12 +110,12 @@ messages! {
     }
     F020 {
         holes: [found, right, kind],
-        text: "«found» is named like «right» in another letter case, so it isn't «kind»",
-        help: ["Rename it to «right». laros fix renames it."],
+        text: "Laros doesn't see that this is «kind», because its name is `«found»` and not `«right»`",
+        help: ["Call it `«right»`. Capital letters matter in the names of files."],
+        quick_fix: 0 => "renames the file",
     }
     F021 {
-        holes: [file],
-        unsaid: "«file»",
+        holes: [],
         text: "TypeScript files only work from the folder `bindings/`",
         help: [
             "To keep it, move it there, and import it from its new place, for example: `import { slug } from \"~/bindings/slug.ts\"`. Each function that you import needs its types there.",
@@ -76,8 +123,7 @@ messages! {
         ],
     }
     F022 {
-        holes: [path],
-        unsaid: "«path»",
+        holes: [],
         text: "This path leads out of your project, and Laros only uses files inside it",
         help: [
             "If the file is in your project, start the path at the top folder with `~/`, for example: `\"~/lib/words\"`.",
@@ -125,81 +171,121 @@ messages! {
         }
     }
     F027 {
-        holes: [path, right],
-        unsaid: "«path»",
-        text: "You don't need the ending of a file when you import it",
-        help: ["Write `«right»` instead."],
+        LarosFile {
+            holes: [right],
+            text: "You don't need the ending of a file when you import it",
+            help: ["Write `«right»` instead."],
+            quick_fix: 0 => "takes the ending off",
+        }
+        MissingEnding {
+            holes: [right],
+            text: "A file in `bindings/` needs its ending when you import it",
+            help: ["Write `«right»` instead."],
+            quick_fix: 0 => "writes the ending",
+        }
+        WrongEnding {
+            holes: [right],
+            text: "The file in `bindings/` with this name ends in `.ts`",
+            help: ["Write `«right»` instead."],
+            quick_fix: 0 => "writes the right ending",
+        }
     }
     F028 {
         Near {
-            holes: [name, file, names, near],
-            unsaid: "«names»",
+            holes: [file, name, near],
             text: "There's nothing called `«name»` in `«file»`",
             help: ["Did you mean `«near»`?"],
+            quick_fix: 0 => "writes `«near»`",
         }
         OtherNames {
-            holes: [name, file, names],
-            text: "«file» declares no «name»",
-            help: ["It shares «names»."],
+            holes: [file, name, names],
+            text: "There's nothing called `«name»` in `«file»`",
+            help: ["These are the names you can use from there: «names»."],
+        }
+        EmptyFile {
+            holes: [file, name],
+            text: "There's nothing called `«name»` in `«file»`",
+            help: ["Write it there first. The file has nothing yet that you could import."],
         }
     }
     F029 {
-        holes: [name, file, fix],
-        text: "«name» is private to «file», so other files can't import it",
-        help: ["«fix»."],
+        Database {
+            holes: [name, right],
+            text: "You don't import `«name»`, because it's a function of the database",
+            help: [
+                "To use it in server code, take the import out, and call it as `«right»()?`. The `?` hands on an error of the database.",
+                "To use it on a page, call `«right»()?` in a function of your own, in a file that ends in `.server.lr`, and import that function here. If everyone may call it, write `@public expose` in front of it. If only people who are signed in may, write `expose` there, and `requires Viewer` behind its parentheses.",
+            ],
+        }
+        Server {
+            holes: [name],
+            text: "`«name»` can only be used in its own file so far",
+            help: [
+                "To call it from a page or a component, write `@public expose` in front of it, for example: `@public expose function void save() { … }`. Then everyone on the internet can call it.",
+                "If only some people may call it, write `requires` instead of `@public`, for example: `expose function void save() requires Viewer { … }`. That lets in everyone who's signed in.",
+                "To use it only in other server code, write `export` in front of it, for example: `export function void save() { … }`.",
+            ],
+        }
+        Export {
+            holes: [name],
+            text: "`«name»` can only be used in its own file so far",
+            help: ["Write `export` in front of it, for example: `export function void save() { … }`."],
+        }
+        Value {
+            holes: [name],
+            text: "`«name»` can't be used in another file, because a file like that one only shares functions and types",
+            help: ["Move it to a file of its own, for example `lib/limits.lr`, and import it in both places."],
+        }
+        ValueOfTheDatabase {
+            holes: [name],
+            text: "`«name»` can only be used in its own file, because it's a value of a file in `db/`",
+            help: [
+                "To use your database somewhere else, leave it there, and write a function beside it that does the work, for example: `@reads() function List<Todo> all() { … }`.",
+                "If it has nothing to do with your database, move it to a file of its own, for example `lib/limits.lr`, and import it in both places.",
+            ],
+        }
+        // Beside a page, for its test, or in a file of content.
+        NoPlaceToShare {
+            holes: [name],
+            text: "`«name»` can only be used in its own file",
+            help: ["Move it to a file of its own, for example `lib/words.lr`, and import it in both places."],
+        }
     }
     F031 {
-        holes: [name, file],
-        text: "«name» is declared in «file», a route's file, which only test files can import from",
-        help: ["Move «name» to a file that shares it."],
+        holes: [file, kind],
+        text: "Nothing can be imported from `«file»`, because it's the file of a «kind»",
+        help: ["Put what both places need into a file of its own, for example a component in `ui/price.component.lr`, and import it from there."],
     }
     F033 {
-        holes: [path],
-        text: "«path» is an asset, which is imported with one name",
-        help: ["Import it with one name of your choosing, like import hero from \"«path»\"."],
-    }
-    F042 {
-        holes: [found, file, right],
-        text: "db.«found» names the database file «file» in another letter case",
-        help: ["Write db.«right». laros fix writes it."],
+        OneName {
+            holes: [what],
+            text: "A «what» is imported with a single name, without braces",
+            help: ["Write it this way, for example: `import hero from \"./hero.png\"`. You choose the name yourself."],
+            quick_fix: 0 => "takes the braces out, where there's one name in them",
+        }
+        Drawing {
+            holes: [],
+            text: "An SVG is imported with a single name, without braces",
+            help: ["Write it this way, for example: `import Logo from \"./logo.svg\"`. The name starts with a capital letter, because it's a component: `<Logo alt=\"Asha's Shop\" />`."],
+            quick_fix: 0 => "takes the braces out, where there's one name in them that starts with a capital letter",
+        }
     }
     F043 {
         Near {
             holes: [name, near],
             text: "There's no file called `«name».lr` in `db/`",
             help: ["Did you mean `«near»`?"],
-        }
-        Unknown {
-            holes: [name],
-            text: "db/ has no file «name».lr, so there's no db.«name»",
-            help: ["Check the spelling, or add db/«name».lr."],
-        }
-    }
-    F044 {
-        Near {
-            holes: [file, name, near],
-            text: "«file» declares no «name»",
-            help: ["Did you mean «near»?"],
+            quick_fix: 0 => "writes `«near»`",
         }
         OtherNames {
-            holes: [file, name, names],
-            text: "«file» declares no «name»",
-            help: ["It shares «names»."],
+            holes: [name, names],
+            text: "There's no file called `«name».lr` in `db/`",
+            help: ["These are the files there: «names»."],
         }
-        OtherFunctions {
-            holes: [file, name, names],
-            text: "«file» declares no «name»",
-            help: ["Its functions are «names»."],
-        }
-        OnlyFunction {
-            holes: [file, name, only],
-            text: "«file» declares no «name»",
-            help: ["Its only function is «only»."],
-        }
-        NoFunctions {
-            holes: [file, name],
-            text: "«file» declares no «name»",
-            help: ["It has no functions."],
+        NoFiles {
+            holes: [name],
+            text: "There's no file called `«name».lr` in `db/`",
+            help: ["Make it, and write your function in there, for example: `@reads() function List<Todo> all() { … }`. A function that changes something has `@writes()` in front instead."],
         }
     }
     F046 {
@@ -207,11 +293,12 @@ messages! {
             holes: [name, near],
             text: "There's no environment variable called `«name»`",
             help: ["Did you mean `«near»`?"],
+            quick_fix: 0 => "writes `«near»`",
         }
         Unknown {
-            holes: [name],
-            text: "env has no «name»",
-            help: ["Check the spelling, or declare it in the env block of app.config.lr."],
+            holes: [name, line],
+            text: "There's no environment variable called `«name»`",
+            help: ["List it in the `env` block of `app.config.lr`, with its type, for example: `env { «line» }`."],
         }
     }
     F047 {
@@ -219,6 +306,7 @@ messages! {
             holes: [name, near],
             text: "There's no collection called `«name»`",
             help: ["Did you mean `«near»`?"],
+            quick_fix: 0 => "writes `«near»`",
         }
         Unknown {
             holes: [name],
@@ -228,18 +316,39 @@ messages! {
     }
     F048 {
         holes: [name, line],
-        text: "`«name»` is already set, at «line»",
-        help: ["Keep one of them."],
+        text: "`«name»` is set twice",
+        help: ["Keep one of them. The first one is on line «line»."],
     }
     F052 {
-        holes: [file, name, fix],
-        text: "server code reaches «file» as db.<name>, and `«name»` isn't a name",
-        help: ["«fix»."],
-    }
-    F053 {
-        holes: [path, ending, file, right],
-        text: "«path» ends with «ending», and the file of that name is «file»",
-        help: ["Write \"«right»\". laros fix writes it."],
+        Name {
+            holes: [right],
+            text: "Server code can't write this file's name after `db.`",
+            help: ["Call the file `«right»`. A name in code only has letters, digits and `_`."],
+            quick_fix: 0 => "renames the file",
+        }
+        // With a letter that no name has, like the `ö` of `größe.lr`, so there's no nearest one.
+        OtherLetters {
+            holes: [],
+            text: "Server code can't write this file's name after `db.`",
+            help: ["Give it a name that only has the letters `a` to `z` and `A` to `Z`, digits and `_`, for example `todos.lr`."],
+        }
+        Ending {
+            holes: [file, right],
+            text: "A file in `db/` can't be called `«file»`, because that's the name of another kind of file",
+            help: [
+                "If it's for the database, call it `«right»`. Everything in `db/` runs on the server anyway.",
+                "If it isn't, move it out of `db/`.",
+            ],
+            quick_fix: 0 => "renames the file",
+        }
+        WholeName {
+            holes: [file],
+            text: "A file in `db/` can't be called `«file»`, because that's the name of another kind of file",
+            help: [
+                "If it's for the database, give it another name, for example the name of the table it reads.",
+                "If it isn't, move it out of `db/`.",
+            ],
+        }
     }
     S035 {
         holes: [word],

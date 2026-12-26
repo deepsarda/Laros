@@ -5,7 +5,7 @@
 //! neither declares it nor imports it, so that a real app's file would have to. An error at any
 //! other name is a bug, of name lookup or of the document.
 
-use laros_diagnostics::Code::{F007, F028, F034, F044};
+use laros_diagnostics::Code::{F007, F028, F034};
 
 use crate::check::LeftOut;
 
@@ -23,7 +23,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "routes/shop/products.server.lr",
         "A first look",
-        &[(F044, "all")],
+        &[(F028, "all")],
         "the first look calls a database function that it doesn't print",
     ),
     LeftOut::of(
@@ -158,7 +158,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "reports.server.lr",
         "Report progress",
-        &[(F034, "Report ReportError Viewer Order"), (F044, "inMonth")],
+        &[(F034, "Report ReportError Viewer Order"), (F028, "inMonth")],
         ORDINARY_APP,
     ),
     LeftOut::of(
@@ -176,7 +176,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "reports.test.lr",
         "Fake data, states, time and users",
-        &[(F028, "monthlyReport"), (F044, "isAdmin")],
+        &[(F028, "monthlyReport"), (F028, "isAdmin")],
         "another section prints `monthlyReport`, and `isAdmin` is a function you add to db/users.lr",
     ),
     LeftOut::of(
@@ -206,7 +206,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "routes/api/orders/[id]/route.server.lr",
         "5. Server functions, endpoints and raw routes",
-        &[(F034, "Order OrderId ApiClient"), (F044, "byId")],
+        &[(F034, "Order OrderId ApiClient"), (F028, "byId")],
         ORDINARY_APP,
     ),
     LeftOut::of(
@@ -377,7 +377,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "routes/blog/[slug]/post.server.lr",
         "Worked: two that pass, one that fails",
-        &[(F034, "Post"), (F044, "postBySlug")],
+        &[(F034, "Post"), (F028, "postBySlug")],
         IN_FIRST_LINE,
     ),
     LeftOut::of(
@@ -416,7 +416,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "roles.server.lr",
         "Providers",
-        &[(F034, "OrgId"), (F028, "UserId"), (F044, "isAdmin")],
+        &[(F034, "OrgId"), (F028, "UserId"), (F028, "isAdmin")],
         "its comments say whose they are, and the identity.server.lr above leaves `UserId` at its `...`",
     ),
     LeftOut::of(

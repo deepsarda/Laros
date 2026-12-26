@@ -9,7 +9,7 @@
 use laros_db::{ItemId, LarosDb, body_kinds, body_resolution, file_items, front_end_diagnostics};
 use laros_diagnostics::{
     Message, NoteId,
-    messages::{F007, F043, F044, F046, F049},
+    messages::{F007, F028, F043, F046, F049},
     words::Place,
 };
 
@@ -74,6 +74,15 @@ impl Edited<'_> {
         }
     }
 
+    /// [`error`](Self::error), where the name that's meant is `near`, which the edit writes.
+    fn error_near(&self, message: impl Into<Message>, name: &str, near: &str) -> Shown {
+        let at = nth_range(self.reader.1, name, 0);
+        Shown {
+            edit: Some((vec![format!("replace {at:?} with {near}")], false)),
+            ..self.error(message, name)
+        }
+    }
+
     /// The reader's errors are `before`, then `after` once the edit is made, and `before` again
     /// once it's undone. Between the first two exactly `ran` runs.
     #[track_caller]
@@ -115,7 +124,7 @@ fn a_missing_database_file_is_no_error_once_the_file_is_added() {
         from: None,
         to: "@reads\nfunction number find() { return 1 }\n",
     };
-    let missing = edited.error(F043::Unknown { name: "users" }, "users");
+    let missing = edited.error(F043::NoFiles { name: "users" }, "users");
     edited.assert_errors(
         &[missing],
         &[],
@@ -146,10 +155,10 @@ fn a_function_a_database_file_lacks_is_no_error_once_it_declares_it() {
         to: "@reads\nfunction number find() { return 1 }\n",
     };
     let missing = edited.error(
-        F044::OnlyFunction {
+        F028::OtherNames {
             file: "db/users.lr",
             name: "find",
-            only: NoteId::BareNames.with(["other"]),
+            names: NoteId::Names.with(["other"]),
         },
         "find",
     );
@@ -182,10 +191,10 @@ fn a_name_a_file_brought_in_whole_lacks_is_no_error_once_it_declares_it() {
         to: "function void find() { }\n",
     };
     let missing = edited.error(
-        F044::OtherNames {
+        F028::OtherNames {
             file: "lib/b.lr",
             name: "find",
-            names: NoteId::BareNames.with(["other"]),
+            names: NoteId::Names.with(["other"]),
         },
         "find",
     );
@@ -212,7 +221,11 @@ fn a_name_env_lacks_is_no_error_once_the_config_declares_it() {
         from: Some("config { env { string OTHER } }\n"),
         to: "config { env { string OTHER; string KEY } }\n",
     };
-    let missing = edited.error(F046::Unknown { name: "KEY" }, "KEY");
+    let unknown = F046::Unknown {
+        name: "KEY",
+        line: "@masked string KEY",
+    };
+    let missing = edited.error(unknown, "KEY");
     edited.assert_errors(
         &[missing],
         &[],
@@ -277,18 +290,18 @@ fn an_error_of_a_signature_follows_what_a_file_brought_in_whole_declares() {
     edited.assert_errors(
         &[
             edited.error(
-                F044::OtherNames {
+                F028::OtherNames {
                     file: "lib/b.lr",
                     name: "Todo",
-                    names: NoteId::BareNames.with(["other"]),
+                    names: NoteId::Names.with(["other"]),
                 },
                 "Todo",
             ),
             edited.error(
-                F044::OtherNames {
+                F028::OtherNames {
                     file: "lib/b.lr",
                     name: "least",
-                    names: NoteId::BareNames.with(["other"]),
+                    names: NoteId::Names.with(["other"]),
                 },
                 "least",
             ),
@@ -320,17 +333,10 @@ fn an_error_offers_the_nearest_name_of_now() {
         to: "@reads\nfunction number fund() { return 1 }\n",
     };
     let (file, name) = ("db/users.lr", "find");
-    let only = NoteId::BareNames.with(["other"]);
+    let (names, near) = (NoteId::Names.with(["other"]), "fund");
     edited.assert_errors(
-        &[edited.error(F044::OnlyFunction { file, name, only }, name)],
-        &[edited.error(
-            F044::Near {
-                file,
-                name,
-                near: "fund",
-            },
-            name,
-        )],
+        &[edited.error(F028::OtherNames { file, name, names }, name)],
+        &[edited.error_near(F028::Near { file, name, near }, name, near)],
         &[
             ("db/users.lr", REPARSE),
             // What else the file declares, to say so of a name that's no function.
@@ -425,10 +431,10 @@ fn a_resolution_that_comes_out_equal_collects_no_errors_again() {
     let mut db = edited.before();
     db.set_file(fp(users.0), users.1);
     let missing = [edited.error(
-        F044::OnlyFunction {
+        F028::OtherNames {
             file: "db/users.lr",
             name: "nope",
-            only: NoteId::BareNames.with(["find"]),
+            names: NoteId::Names.with(["find"]),
         },
         "nope",
     )];

@@ -6,7 +6,7 @@
 
 use laros_db::{ItemId, LarosDb, body_resolution, file_items, file_scope, front_end_diagnostics};
 use laros_diagnostics::{
-    Message,
+    Message, NoteId,
     messages::{F002, F028},
 };
 
@@ -46,8 +46,9 @@ fn error(written: &str, message: impl Into<Message>) -> Shown {
 }
 
 /// The error at an import's name that `lib/b.lr`, which shares `names`, doesn't declare.
-fn declares_no(name: &str, names: &str) -> Shown {
+fn declares_no(name: &str, names: &[&str]) -> Shown {
     let file = "lib/b.lr";
+    let names = NoteId::Names.with(names.iter().copied());
     error(name, F028::OtherNames { name, file, names })
 }
 
@@ -59,7 +60,7 @@ fn no_file() -> Shown {
 
 /// The errors of the two files as they are at first.
 fn at_first() -> [Shown; 2] {
-    [declares_no("rate", "one and two"), no_file()]
+    [declares_no("rate", &["one", "two"]), no_file()]
 }
 
 fn errors(db: &LarosDb) -> Vec<Shown> {
@@ -91,7 +92,7 @@ fn an_edit_that_changes_an_import_errors_text_alone_resolves_no_body_again() {
         fp(LIB),
         format!("{LIB_TEXT}function number three() {{ return 3 }}\n"),
     );
-    let lists_three = declares_no("rate", "one, two and three");
+    let lists_three = declares_no("rate", &["one", "two", "three"]);
     assert_eq!(errors(&db), [lists_three, no_file()]);
     assert_eq!(
         executed_queries(&db, &keys),
@@ -112,10 +113,13 @@ fn an_edit_that_changes_an_import_errors_text_alone_resolves_no_body_again() {
     db.set_file(fp(NEAR), "function number far() { return 1 }\n");
     let holds_cats = F002::Near {
         found: "./cat",
-        file: NOWHERE,
-        near: "cats.lr",
+        near: "./cats",
     };
-    let holds_cats = error("\"./cat\"", holds_cats);
+    let path = nth_range(READER_TEXT, "\"./cat\"", 0);
+    let holds_cats = Shown {
+        edit: Some((vec![format!("replace {path:?} with \"./cats\"")], false)),
+        ..error("\"./cat\"", holds_cats)
+    };
     let [lists_two, _] = at_first();
     assert_eq!(errors(&db), [lists_two, holds_cats]);
     assert_eq!(
@@ -155,8 +159,8 @@ fn an_edit_that_changes_a_name_a_body_uses_resolves_the_bodies_of_the_file_again
     assert_eq!(
         errors(&db),
         [
-            declares_no("rate", "one and owt"),
-            declares_no("two", "one and owt"),
+            declares_no("rate", &["one", "owt"]),
+            declares_no("two", &["one", "owt"]),
             no_file(),
         ]
     );

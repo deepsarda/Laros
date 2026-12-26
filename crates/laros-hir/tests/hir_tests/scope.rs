@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{FilePath, Name};
 use laros_diagnostics::{
-    Arg, ImportPart, NoteId,
+    ImportPart,
     messages::{F002, F003, F021, F028, F029},
 };
 use laros_hir::{
@@ -308,56 +308,38 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
             (
                 said_at(
                     import_at(&page_tree, &page_path, 1, ImportPart::Path),
-                    F003 {
-                        found: "./Todo-Item.component",
-                        file: "routes/shop/todo-item.component.lr",
+                    F003::Path {
                         right: "./todo-item.component"
                     }
                 ),
                 Some("\"./todo-item.component\"")
             ),
-            // What a module shares: "db/todos.lr declares no Tod." / "It shares Todo and
-            // NewTodo. Did you mean Todo?"
             (
                 said_at(
                     import_at(&page_tree, &page_path, 2, ImportPart::Specifier(0)),
                     F028::Near {
                         name: "Tod",
                         file: "db/todos.lr",
-                        names: NoteId::BareNames.with(["Todo", "Todos"]),
                         near: "Todo"
                     }
                 ),
                 None
             ),
-            // "clean is private to todos.server.lr, so other files can't import it." / "Mark it
-            // export to share it with other server files, or import what the file shares: Todo,
-            // listTodos, countFor.": the shared names in written order (the spec's file declares
-            // Todo, listTodos, countFor, then clean; `scope_shared_names` pins the order alone).
             (
                 said_at(
                     import_at(&page_tree, &page_path, 3, ImportPart::Specifier(0)),
-                    F029 {
-                        name: "secretHelper",
-                        file: "routes/shop/todos.server.lr",
-                        fix: NoteId::OrImportShared.with([
-                            Arg::from(NoteId::MarkExportForServerFiles),
-                            NoteId::NamesAfterColon.with(["Order", "listOrders", "countOrders"])
-                        ])
+                    F029::Server {
+                        name: "secretHelper"
                     }
                 ),
                 None
             ),
-            // Imports: "./todo-itme.component names no file: there's no
-            // routes/(app)/todos/todo-itme.component.lr." / "Check the path. The folder holds
-            // todo-item.component.lr."
             (
                 said_at(
                     import_at(&page_tree, &page_path, 4, ImportPart::Path),
                     F002::Near {
                         found: "./todo-itme.component",
-                        file: "routes/shop/todo-itme.component.lr",
-                        near: "todo-item.component.lr"
+                        near: "./todo-item.component"
                     }
                 ),
                 None
@@ -365,7 +347,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
             (
                 said_at(
                     import_at(&page_tree, &page_path, 7, ImportPart::Path),
-                    F021 { file: "lib/raw.ts" }
+                    F021 {}
                 ),
                 None
             ),

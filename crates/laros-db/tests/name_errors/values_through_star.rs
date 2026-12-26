@@ -2,12 +2,9 @@
 //! as `lib.name`. Another name is an error at the name, as an import of it by name would be
 //! (Language specification → Modules → Imports, rule 7, and What a module shares).
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{F002, F029, F031, F044},
-};
+use laros_diagnostics::messages::{F002, F028, F029, F031};
 
-use crate::{Expected, assert_errors, assert_no_errors, error};
+use crate::{Expected, assert_errors, assert_no_errors, error, near_in_file, not_in_file};
 
 /// A server file: a record, an exposed and an exported function, and a private one.
 const SERVER: (&str, &str) = (
@@ -54,37 +51,21 @@ fn what_a_file_shares_is_reached_through_its_name() {
 fn a_name_the_file_doesnt_declare_offers_the_nearest_or_lists_what_it_shares() {
     assert_errors_of_calls(
         "lib.«listTodo»()",
-        &[error(F044::Near {
-            file: "lib/todos.server.lr",
-            name: "listTodo",
-            near: "listTodos",
-        })],
+        &[near_in_file("lib/todos.server.lr", "listTodo", "listTodos")],
     );
     assert_errors_of_calls(
         "lib.«somethingElse»()",
-        &[error(F044::OtherNames {
-            file: "lib/todos.server.lr",
-            name: "somethingElse",
-            names: NoteId::BareNames.with(["Todo", "listTodos", "countFor"]),
-        })],
+        &[not_in_file(
+            "lib/todos.server.lr",
+            "somethingElse",
+            &["Todo", "listTodos", "countFor"],
+        )],
     );
 }
 
-/// "error: clean is private to todos.server.lr, so other files can't import it. … Mark it export
-/// to share it with other server files, or import what the file shares: …"
 #[test]
 fn a_private_name_is_no_more_reached_through_the_files_name_than_imported() {
-    assert_errors_of_calls(
-        "lib.«clean»()",
-        &[error(F029 {
-            name: "clean",
-            file: "lib/todos.server.lr",
-            fix: NoteId::OrImportShared.with([
-                Arg::from(NoteId::MarkExportForServerFiles),
-                NoteId::NamesAfterColon.with(["Todo", "listTodos", "countFor"]),
-            ]),
-        })],
-    );
+    assert_errors_of_calls("lib.«clean»()", &[error(F029::Export { name: "clean" })]);
 }
 
 #[test]
@@ -97,32 +78,31 @@ fn a_file_that_shares_nothing_says_so() {
                 "import * as lib from \"./empty\"\nfunction void f() { lib.«x»() }\n",
             ),
         ],
-        &[error(F044::OtherNames {
+        &[error(F028::EmptyFile {
             file: "lib/empty.lr",
             name: "x",
-            names: NoteId::BareNames,
         })],
     );
 }
 
 /// A page's file shares "nothing to app code", with one exception: "a `.test.lr` file can import
-/// a page or a layout, to render it".
+/// a page or a layout, to render it". What the import is for says nothing new, so it's the one error.
 #[test]
 fn a_page_is_reached_through_its_files_name_from_a_test_file_alone() {
     let page = ("routes/page.lr", "page Home() { <p>x</p> }\n");
-    let home = error(F031 {
-        name: "Home",
+    let nothing_there = error(F031 {
         file: "routes/page.lr",
+        kind: "page",
     });
     assert_errors(
         &[
             page,
             (
                 "lib/use.lr",
-                "import * as p from \"~/routes/page\"\nfunction void f() { log.info(p.«Home») }\n",
+                "import * as p from «\"~/routes/page\"»\nfunction void f() { log.info(p.Home) }\n",
             ),
         ],
-        &[home],
+        &[nothing_there],
     );
     assert_no_errors(&[
         page,

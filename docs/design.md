@@ -12437,39 +12437,41 @@ import "leaflet/dist/leaflet.css"                            <!-- a package's st
 **Letter case counts, on every machine.** Wherever a file's name is compared with something, it's compared in exact letter case, even where the disk ignores case, as macOS's and Windows's usually do: an import's path, a file's kind (`page.lr`, the endings under **File kinds**), the `.lr` extension, a database file's name in `db.<name>`, and a route's folder against a link's path. A name that matches only when case is ignored is a compile error that names the real spelling, and `laros fix` corrects it. Otherwise a project that builds on a Mac would fail on a Linux server:
 
 ```
-error: ./Todo-Item.component names the file todo-item.component.lr in another letter case.
-       Write "./todo-item.component". laros fix writes it.
+error: The capital letters in this path don't match the name of the file.
+       Write `./todo-item.component` instead. Some computers don't care about them, but most servers do, so Laros always goes by the exact name.
 ```
 
 The same error, where a file's own name is spelled in another case, names the real spelling and renames the file; where `db.<name>` or a link's path is, it rewrites that text. **Until the rename, the compiler checks the file as what its name was meant to say**, so the rename is the file's one error and nothing new appears after it:
 
 ```
-error: routes/about/Page.lr is named like page.lr in another letter case, so it isn't the page of /about.
-       Rename it to page.lr. laros fix renames it.
+error: Laros doesn't see that this is a page, because its name is `Page.lr` and not `page.lr`.
+       Call it `page.lr`. Capital letters matter in the names of files.
 
-error: db.Todos names the database file db/todos.lr in another letter case.
-       Write db.todos. laros fix writes it.
+error: The capital letters don't match the name of the file.
+       Write `db.todos` instead.
 ```
 
 A name that isn't there at all is an error at the name, wherever a module is made of your project's own files: `db`, `content`, `env`, and a Laros file brought in with `import * as`:
 
 ```
-error: db/ has no file nope.lr, so there's no db.nope.
+error: There's no file called `nope.lr` in `db/`.
+       These are the files there: `todos` and `users`.
 
-error: db/todos.lr declares no al.
-       Did you mean all?
+error: There's nothing called `al` in `db/todos.lr`.
+       Did you mean `all`?
 
-error: env has no databaseUlr.
-       Did you mean databaseUrl?
+error: There's no environment variable called `databaseUlr`.
+       Did you mean `databaseUrl`?
 
-error: content has no Post: no .content.lr file declares a collection of that name.
+error: There's no collection called `Post`.
+       Make one in a file that ends in `.content.lr`, for example `recipes.content.lr`.
 ```
 
 A path that names no file, with any letter case, is an error at the import:
 
 ```
-error: ./todo-itme.component names no file: there's no routes/(app)/todos/todo-itme.component.lr.
-       Check the path. The folder holds todo-item.component.lr.
+error: There's no file at `./todo-itme.component`.
+       Did you mean `./todo-item.component`?
 ```
 
 **What the names mean**
@@ -12578,11 +12580,13 @@ Importing a type from a server file or a `db/` file only to name it never closes
 A name a file doesn't declare, and one it declares but doesn't share with the importing file, are each an error at the import, naming what the file does share:
 
 ```
-error: db/todos.lr declares no Tod.
-       It shares Todo and NewTodo. Did you mean Todo?
+error: There's nothing called `Tod` in `db/todos.lr`.
+       Did you mean `Todo`?
 
-error: clean is private to todos.server.lr, so other files can't import it.
-       Mark it export to share it with other server files, or import what the file shares: Todo, listTodos, countFor.
+error: `clean` can only be used in its own file so far.
+       - To call it from a page or a component, write `@public expose` in front of it, for example: `@public expose function void save() { … }`. Then everyone on the internet can call it.
+       - If only some people may call it, write `requires` instead of `@public`, for example: `expose function void save() requires Viewer { … }`. That lets in everyone who's signed in.
+       - To use it only in other server code, write `export` in front of it, for example: `export function void save() { … }`.
 ```
 
 1. **Names are imported.** A tag, a provided type, a record and a function each reach another file by an import, like any name. Only the standard library is in scope with none.
@@ -12706,14 +12710,17 @@ A kind is valid only **in its folder**. Each of these is a compile error:
 4. **A `.lr` file under the root's `static/`.** Every file there is served as it is, so the file's code would reach anyone who asks for its URL, a server file's included.
 
 ```
-error: page.lr is the file of a page, and pages live under routes/.
-       Move lib/page.lr under routes/, or rename it.
+error: A file called `page.lr` only works inside the folder `routes/`.
+       - To make it a page of your site, move it there. The folder it's in becomes its address: `routes/cart/page.lr` is `/cart`.
+       - If it's something else, give the file another name.
 
-error: db/ holds only database files and their tests, and db/todos.server.lr ends like a server file.
-       Rename it to db/todos.lr, or move it out of db/.
+error: A file in `db/` can't be called `todos.server.lr`, because that's the name of another kind of file.
+       - If it's for the database, call it `todos.lr`. Everything in `db/` runs on the server anyway.
+       - If it isn't, move it out of `db/`.
 
-error: static/ serves its files as they are, so static/seed.server.lr would publish its code.
-       Move it out of static/, or give it an ending like .txt if it's meant to be served as text.
+error: Everyone could read the code in this file, because all of `static/` is public.
+       - If it's part of your app, move it to another folder, for example to `lib/`.
+       - If visitors should be able to read it, give it another ending, for example `.txt`.
 ```
 
 - `routes/` and `db/` mean the two folders at the **project root**. A folder with one of those names anywhere else is an ordinary folder, so `routes/db/page.lr` is the page at `/db`.

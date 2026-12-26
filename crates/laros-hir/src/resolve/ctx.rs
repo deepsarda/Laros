@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use laros_base::{Container, ItemName, Name};
-use laros_diagnostics::{Anchor, Arg, BodyRef, Diagnostic, Message, messages::F005};
+use laros_diagnostics::{Anchor, Arg, BodyRef, Diagnostic, Edit, Message, messages::F005};
 
 use crate::body::{Body, ClauseTypes, ExprId, LocalId, LocalOrigin, TypeRefId};
 use crate::declared::{local_declared, right_name};
@@ -450,6 +450,19 @@ impl<'a> ResolveCtx<'a> {
     pub(super) fn report(&mut self, message: impl Into<Message>, node: ResolveAnchor) {
         let diagnostic = Diagnostic::new(message, self.anchor(node));
         self.out.diagnostics.push(diagnostic);
+    }
+
+    /// Reports `message` at the name `node`, with the edit that writes `right`, the name that's meant.
+    pub(super) fn report_name(
+        &mut self,
+        message: impl Into<Message>,
+        node: ResolveAnchor,
+        right: Option<&Name>,
+    ) {
+        let at = self.anchor(node);
+        let mut error = Diagnostic::new(message, at.clone());
+        error.edit = right.map(|right| Edit::unsafe_replace(at, right.as_str()));
+        self.out.diagnostics.push(error);
     }
 
     /// Runs `f` inside a fresh lexical scope.

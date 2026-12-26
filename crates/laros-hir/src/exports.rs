@@ -82,6 +82,37 @@ pub(crate) const fn is_visible_to(visibility: ExportVisibility, importer_kind: F
     }
 }
 
+/// What the one thing is that a file of the kind `file` is there for, "page", when it shares nothing at
+/// all with a file of the kind `importer`. An import of anything from it is one error, whatever it
+/// names: only a test can import from a route's file, to show the page.
+pub(crate) const fn shares_nothing_with(
+    file: FileKind,
+    importer: FileKind,
+) -> Option<&'static str> {
+    let is_test = matches!(importer, FileKind::Test);
+    match file {
+        FileKind::Page | FileKind::NotFound | FileKind::Forbidden if !is_test => Some("page"),
+        FileKind::Layout if !is_test => Some("layout"),
+        FileKind::Test => Some("test"),
+        FileKind::Tokens => Some("`tokens` block"),
+        FileKind::Config => Some("`config` block"),
+        FileKind::Page
+        | FileKind::NotFound
+        | FileKind::Forbidden
+        | FileKind::Layout
+        | FileKind::RouteServer
+        | FileKind::Server
+        | FileKind::Database
+        | FileKind::Client
+        | FileKind::Worker
+        | FileKind::Component
+        | FileKind::Store
+        | FileKind::Content
+        | FileKind::Ordinary
+        | FileKind::Ignored => None,
+    }
+}
+
 /// Which files may import a declaration of the kind `item`, `shared` so, from a file of the kind
 /// `file_kind`, or `None` when no other file may (Language specification → Modules → What a module
 /// shares).

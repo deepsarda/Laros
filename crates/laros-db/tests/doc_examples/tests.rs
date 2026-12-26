@@ -121,7 +121,7 @@ fn a_file_is_looked_up_among_the_files_printed_nearest_to_it() {
         Err(format!(
             "the errors that name lookup gives the whole files of {DOC} differ in 1 \
              places from the ones they're meant to have:\n\n\
-             {DOC}:17: b.lr (under \"B\")\n  F028 at `Long`: a.lr declares no Long"
+             {DOC}:17: b.lr (under \"B\")\n  F028 at `Long`: There's nothing called `Long` in `a.lr`"
         ))
     );
 }

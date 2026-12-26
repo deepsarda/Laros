@@ -114,7 +114,7 @@ fn a_project_reports_only_its_laros_sources_mistakes() {
         [
             error(
                 F020 {
-                    found: "lib/Shout.LR",
+                    found: "Shout.LR",
                     right: "Shout.lr",
                     kind: NoteId::LarosFile
                 },
@@ -143,7 +143,7 @@ fn a_project_reports_only_its_laros_sources_mistakes() {
     }
 }
 
-/// "The folder holds …" names the nearest Laros file of the folder: a `.ts` or a `.css` beside
+/// "Did you mean" names the nearest Laros file of the folder: a `.ts` or a `.css` beside
 /// the missing file is never offered, however close its name. Nor does a `.lr` file in a
 /// folder that holds no code match an import in another letter case.
 #[test]
@@ -198,8 +198,7 @@ fn a_missing_files_suggestion_names_only_laros_files() {
         missing(
             F002::Near {
                 found: "./todo-itme.component",
-                file: "routes/todos/todo-itme.component.lr",
-                near: "todo-item.component.lr",
+                near: "./todo-item.component",
             }
             .into()
         )
@@ -236,9 +235,9 @@ fn a_miscased_page_is_checked_as_a_page_and_its_name_is_its_one_error() {
         printed(&placed_diagnostics(&db, CommandKind::Check)),
         [error(
             F020 {
-                found: "routes/about/Page.lr",
+                found: "Page.lr",
                 right: "page.lr",
-                kind: NoteId::PageOf.with(["/about"])
+                kind: NoteId::PageFile
             },
             "routes/about/Page.lr",
             None
@@ -258,7 +257,7 @@ fn a_miscased_file_with_a_syntax_error_reports_both() {
         [
             error(
                 F020 {
-                    found: "lib/Shout.LR",
+                    found: "Shout.LR",
                     right: "Shout.lr",
                     kind: NoteId::LarosFile
                 },

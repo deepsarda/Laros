@@ -4,7 +4,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{F002, F033, F050, F051, S006},
+    messages::{F002, F050, F051, S006},
 };
 
 use crate::{Expected, assert_errors, error, unknown};
@@ -93,21 +93,5 @@ fn an_empty_name_in_single_quotes_is_the_quotes_error_and_its_own() {
             })
             .rewritten_as("\"\""),
         ],
-    );
-}
-
-/// An asset "is imported with one name", so a list of names is the mistake, whatever is in it: the
-/// fix leaves no quotes to write a name between.
-#[test]
-fn an_empty_name_in_an_assets_list_is_the_lists_error() {
-    assert_errors(
-        &[
-            ("app/hero.png", "png"),
-            (
-                "app/a.lr",
-                "import { \"\" as x } from «\"./hero.png\"»\nfunction void f() { x() }\n",
-            ),
-        ],
-        &[error(F033 { path: "./hero.png" })],
     );
 }

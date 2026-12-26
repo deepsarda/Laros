@@ -3,11 +3,11 @@
 //! looked for among all of them" (Compiler → 12. Diagnostics → A nearest name, rule 5).
 
 use laros_diagnostics::{
-    Arg, Message, NoteId,
-    messages::{F011, F028, F029, F044},
+    Arg, NoteId,
+    messages::{F011, F028},
 };
 
-use crate::{assert_errors, error};
+use crate::{Expected, assert_errors, error, near_in_file};
 
 /// Twenty-four names, none near another, in an order that isn't the alphabet's: the one they're
 /// declared in, which is the usual one.
@@ -17,7 +17,7 @@ const NAMES: [&str; 24] = [
     "juliett", "papa", "kilo", "oscar", "lima",
 ];
 
-/// What a list of the first `count` names says, by hand.
+/// What a list of the first `count` names says, by hand but for the backquotes of each name.
 const LISTS: [(usize, &str); 5] = [
     (1, "zulu"),
     (2, "zulu and alpha"),
@@ -35,6 +35,28 @@ const LISTS: [(usize, &str); 5] = [
     ),
 ];
 
+/// `list` with each of its names in backquotes, as a message shows it.
+fn quoted(list: &str) -> String {
+    let words = list.split(' ').map(|word| {
+        let name = word.trim_end_matches(',');
+        if NAMES.contains(&name) {
+            word.replace(name, &format!("`{name}`"))
+        } else {
+            String::from(word)
+        }
+    });
+    words.collect::<Vec<_>>().join(" ")
+}
+
+/// `F028`, for a name of `file` that's near none of those that `list` says.
+fn nothing_near(file: &str, list: &str) -> Expected {
+    error(F028::OtherNames {
+        file,
+        name: "nothingNear",
+        names: quoted(list),
+    })
+}
+
 /// A function of each of the first `count` names, each after `before`.
 fn functions(before: &str, count: usize) -> String {
     let declare = |name: &&str| format!("{before}function number {name}() {{ return 1 }}\n");
@@ -45,11 +67,7 @@ fn functions(before: &str, count: usize) -> String {
 fn a_wrong_import_lists_ten_names_at_most_and_says_how_many_more_there_are() {
     for (count, list) in LISTS {
         println!("{count}");
-        let wrong = error(F028::OtherNames {
-            name: "nothingNear",
-            file: "lib/b.lr",
-            names: NoteId::BareNames.with([list]),
-        });
+        let wrong = nothing_near("lib/b.lr", list);
         assert_errors(
             &[
                 ("lib/a.lr", "import { «nothingNear» } from \"./b\"\n"),
@@ -63,24 +81,7 @@ fn a_wrong_import_lists_ten_names_at_most_and_says_how_many_more_there_are() {
 /// `lima`, the last of all, isn't one of the ten.
 #[test]
 fn a_wrong_import_is_offered_a_near_name_that_its_list_leaves_out() {
-    let wrong = error(F028::Near {
-        name: "lmia",
-        file: "lib/b.lr",
-        names: NoteId::BareNames.with([
-            Arg::from("zulu"),
-            Arg::from("alpha"),
-            Arg::from("yankee"),
-            Arg::from("bravo"),
-            Arg::from("xray"),
-            Arg::from("charlie"),
-            Arg::from("whiskey"),
-            Arg::from("delta"),
-            Arg::from("victor"),
-            Arg::from("echo"),
-            NoteId::More.with([14]),
-        ]),
-        near: "lima",
-    });
+    let wrong = near_in_file("lib/b.lr", "lmia", "lima");
     assert_errors(
         &[
             ("lib/a.lr", "import { «lmia» } from \"./b\"\n"),
@@ -105,11 +106,7 @@ fn a_name_read_through_a_whole_files_import_lists_ten_at_most_too() {
                 ),
                 ("lib/b.lr", &functions("", count)),
             ],
-            &[error(F044::OtherNames {
-                file: "lib/b.lr",
-                name: "nothingNear",
-                names: list,
-            })],
+            &[nothing_near("lib/b.lr", list)],
         );
     }
 }
@@ -133,21 +130,8 @@ const SORTED: [(usize, &str); 3] = [
 /// `db` lists a file's functions by their names, so the ten are the first of the alphabet.
 #[test]
 fn a_wrong_function_of_a_database_file_lists_ten_functions_at_most() {
-    let (file, name) = ("db/b.lr", "nothingNear");
-    let functions_are = |names: &str| Message::from(F044::OtherFunctions { file, name, names });
-    let few = [
-        (
-            1,
-            Message::from(F044::OnlyFunction {
-                file,
-                name,
-                only: "zulu",
-            }),
-        ),
-        (2, functions_are("alpha and zulu")),
-    ];
-    let many = SORTED.map(|(count, list)| (count, functions_are(list)));
-    for (count, message) in few.iter().chain(&many) {
+    let few = [(1, "zulu"), (2, "alpha and zulu")];
+    for (count, list) in few.iter().chain(&SORTED) {
         println!("{count}");
         assert_errors(
             &[
@@ -157,7 +141,7 @@ fn a_wrong_function_of_a_database_file_lists_ten_functions_at_most() {
                 ),
                 ("db/b.lr", &functions("@reads\n", *count)),
             ],
-            &[error(message.clone())],
+            &[nothing_near("db/b.lr", list)],
         );
     }
 }
@@ -197,13 +181,7 @@ fn alternatives_that_bind_different_names_list_ten_of_each_at_most() {
 /// Where one name is near enough, the message is that name in place of the list.
 #[test]
 fn a_member_of_a_file_is_offered_a_near_name_that_a_list_would_leave_out() {
-    let near = |file| {
-        error(F044::Near {
-            file,
-            name: "lmia",
-            near: "lima",
-        })
-    };
+    let near = |file| near_in_file(file, "lmia", "lima");
     assert_errors(
         &[
             (
@@ -218,71 +196,4 @@ fn a_member_of_a_file_is_offered_a_near_name_that_a_list_would_leave_out() {
         ],
         &[near("lib/b.lr"), near("db/b.lr")],
     );
-}
-
-/// The names after a colon are a list as well, one with no "and" before its last name.
-#[test]
-fn a_private_name_lists_ten_of_those_the_file_shares_at_most() {
-    for (count, list) in [
-        (
-            10,
-            NoteId::NamesAfterColon.with([
-                "zulu", "alpha", "yankee", "bravo", "xray", "charlie", "whiskey", "delta",
-                "victor", "echo",
-            ]),
-        ),
-        (
-            11,
-            NoteId::NamesAfterColon.with([
-                Arg::from("zulu"),
-                Arg::from("alpha"),
-                Arg::from("yankee"),
-                Arg::from("bravo"),
-                Arg::from("xray"),
-                Arg::from("charlie"),
-                Arg::from("whiskey"),
-                Arg::from("delta"),
-                Arg::from("victor"),
-                Arg::from("echo"),
-                NoteId::More.with([1]),
-            ]),
-        ),
-        (
-            24,
-            NoteId::NamesAfterColon.with([
-                Arg::from("zulu"),
-                Arg::from("alpha"),
-                Arg::from("yankee"),
-                Arg::from("bravo"),
-                Arg::from("xray"),
-                Arg::from("charlie"),
-                Arg::from("whiskey"),
-                Arg::from("delta"),
-                Arg::from("victor"),
-                Arg::from("echo"),
-                NoteId::More.with([14]),
-            ]),
-        ),
-    ] {
-        println!("{count}");
-        let shared = functions("export ", count);
-        assert_errors(
-            &[
-                (
-                    "lib/a.server.lr",
-                    "import { «hidden» } from \"./b.server\"\n",
-                ),
-                (
-                    "lib/b.server.lr",
-                    &format!("function number hidden() {{ return 1 }}\n{shared}"),
-                ),
-            ],
-            &[error(F029 {
-                name: "hidden",
-                file: "lib/b.server.lr",
-                fix: NoteId::OrImportShared
-                    .with([Arg::from(NoteId::MarkExportForServerFiles), list]),
-            })],
-        );
-    }
 }

@@ -50,8 +50,6 @@ file_and_name_notes! {
     Names => "",
     /// Names as they are: "a", "a and b", "a, b and c".
     BareNames => "",
-    /// Names as they are, after a colon: "a", "a, b", "a, b, c".
-    NamesAfterColon => "",
     /// The functions a call runs, in the order it calls them: "sum", "sum, which calls rate".
     CallPath => "",
     /// Lines of help, one for each thing that the reader could have meant.
@@ -67,8 +65,6 @@ pub(crate) enum List {
     Quoted,
     /// As they are, the last after "and".
     Bare,
-    /// As they are, after commas.
-    Commas,
     /// As they are, each after "which calls".
     Calls,
     /// As they are, each on a line of its own.
@@ -88,8 +84,6 @@ impl NoteId {
             Some(List::Quoted)
         } else if matches!(self, Self::BareNames) {
             Some(List::Bare)
-        } else if matches!(self, Self::NamesAfterColon) {
-            Some(List::Commas)
         } else if matches!(self, Self::CallPath) {
             Some(List::Calls)
         } else if matches!(self, Self::Lines) {

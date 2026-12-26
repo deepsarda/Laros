@@ -7,7 +7,7 @@
 //! is after that.
 
 use laros_db::{LarosDb, front_end_diagnostics};
-use laros_diagnostics::{NoteId, messages::F028};
+use laros_diagnostics::messages::F028;
 
 use crate::{
     CONFIG, Keys, REPARSE, SCOPE, Shown, executed_queries, forget_executed_queries, fp, nth_range,
@@ -115,11 +115,16 @@ fn a_changed_first_letter_resolves_only_what_uses_that_name_of_the_file_again() 
             Some(nth_range(OLD, "Total", 0)),
         ),
         text: Some(String::from("Total")),
-        edit: None,
+        edit: Some((
+            vec![format!(
+                "replace {:?} with total",
+                nth_range(OLD, "Total", 0)
+            )],
+            false,
+        )),
         ..Shown::saying(F028::Near {
             name: "Total",
             file: "lib/b.lr",
-            names: NoteId::BareNames.with(["total", "count"]),
             near: "total",
         })
     };

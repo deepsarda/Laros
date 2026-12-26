@@ -3,8 +3,8 @@
 //! File kinds; Imports, "Letter case counts, on every machine").
 
 use laros_diagnostics::{
-    Anchor, Arg, Change, Code, Edit, Message, NoteId,
-    messages::{F014, F015, F016, F017, F018, F019, F020},
+    Anchor, Change, Code, Message, NoteId,
+    messages::{F014, F015, F016, F019, F020, F052},
 };
 use laros_hir::{FileKind, classify_file_kind};
 
@@ -24,15 +24,13 @@ fn classify(path: &str) -> (FileKind, Vec<Shown>) {
         .map(|d| {
             assert_eq!(d.anchor, Anchor::File(file.clone()), "{path}");
             assert_eq!(d.chain.as_ref(), &[], "{path}");
-            let rename = d.edit.as_ref().map(|edit| match edit {
-                Edit {
-                    changes,
-                    safe: true,
-                } => match changes.as_ref() {
+            let rename = d.edit.as_ref().map(|edit| {
+                // Only what the letter case is to be is sure to be right.
+                assert_eq!(edit.safe, d.code() == Code::F020, "{path}");
+                match edit.changes.as_ref() {
                     [Change::Rename { file: from, to }] if *from == file => to.to_string(),
                     other => panic!("{path}: a rename of the file itself, not {other:?}"),
-                },
-                Edit { safe: false, .. } => panic!("{path}: a rename is a safe edit"),
+                }
             });
             (
                 d.code(),
@@ -50,16 +48,10 @@ fn shown(message: impl Into<Message>, rename: Option<&str>) -> Shown {
     (code, text, help, rename.map(String::from))
 }
 
-/// `F020` for `path`, named like `real` in another letter case, so it isn't `isnt`.
-fn renamed(path: &str, real: &str, isnt: impl Into<Arg>, to: &str) -> Shown {
-    shown(
-        F020 {
-            found: path,
-            right: real,
-            kind: isnt,
-        },
-        Some(to),
-    )
+/// `F020` for `path`, named like `right` in another letter case, so nothing sees that it's `kind`.
+fn renamed(path: &str, right: &str, kind: NoteId, to: &str) -> Shown {
+    let found = path.rsplit_once('/').map_or(path, |(_, name)| name);
+    shown(F020 { found, right, kind }, Some(to))
 }
 
 #[test]
@@ -116,7 +108,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/about/Page.lr",
                 "page.lr",
-                NoteId::PageOf.with(["/about"]),
+                NoteId::PageFile,
                 "routes/about/page.lr",
             ),
         ),
@@ -126,7 +118,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/Page.lr",
                 "page.lr",
-                NoteId::PageOf.with(["/"]),
+                NoteId::PageFile,
                 "routes/page.lr",
             ),
         ),
@@ -136,7 +128,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/(app)/todos/PAGE.lr",
                 "page.lr",
-                NoteId::PageOf.with(["/todos"]),
+                NoteId::PageFile,
                 "routes/(app)/todos/page.lr",
             ),
         ),
@@ -146,7 +138,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/(marketing)/Layout.lr",
                 "layout.lr",
-                NoteId::LayoutOf.with(["/"]),
+                NoteId::LayoutFile,
                 "routes/(marketing)/layout.lr",
             ),
         ),
@@ -156,7 +148,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/blog/Not-Found.lr",
                 "not-found.lr",
-                NoteId::NotFoundOf.with(["/blog"]),
+                NoteId::NotFoundFile,
                 "routes/blog/not-found.lr",
             ),
         ),
@@ -166,7 +158,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/admin/Forbidden.lr",
                 "forbidden.lr",
-                NoteId::ForbiddenOf.with(["/admin"]),
+                NoteId::ForbiddenFile,
                 "routes/admin/forbidden.lr",
             ),
         ),
@@ -176,7 +168,7 @@ fn a_routes_name_in_another_letter_case_names_the_url_it_isnt_the_file_of() {
             renamed(
                 "routes/api/(v1)/hooks/Route.Server.lr",
                 "route.server.lr",
-                NoteId::RouteOf.with(["/api/hooks"]),
+                NoteId::RouteFile,
                 "routes/api/(v1)/hooks/route.server.lr",
             ),
         ),
@@ -197,7 +189,7 @@ fn a_project_files_name_in_another_letter_case_names_what_it_isnt() {
             vec![renamed(
                 "Tokens.lr",
                 "tokens.lr",
-                NoteId::FileOf.with([NoteId::TokensFile]),
+                NoteId::TokensFile,
                 "tokens.lr"
             )]
         )
@@ -209,7 +201,7 @@ fn a_project_files_name_in_another_letter_case_names_what_it_isnt() {
             vec![renamed(
                 "App.Config.lr",
                 "app.config.lr",
-                NoteId::FileOf.with([NoteId::ConfigFile]),
+                NoteId::ConfigFile,
                 "app.config.lr"
             )]
         )
@@ -262,7 +254,7 @@ fn an_ending_or_the_extension_in_another_letter_case_is_one_rename() {
             renamed(
                 "routes/Page.LR",
                 "page.lr",
-                NoteId::PageOf.with(["/"]),
+                NoteId::PageFile,
                 "routes/page.lr",
             ),
         ),
@@ -272,65 +264,41 @@ fn an_ending_or_the_extension_in_another_letter_case_is_one_rename() {
     }
 }
 
-/// File kinds, the folder rules, 1: "page.lr is the file of a page, and pages live under
-/// routes/." / "Move lib/page.lr under routes/, or rename it." `routes/` is the root's, so a
-/// `routes/` folder anywhere else doesn't count.
+/// File kinds, the folder rules, 1. `routes/` is the root's, so a `routes/` folder anywhere else doesn't
+/// count.
 #[test]
 fn a_routes_file_outside_routes_names_where_its_kind_lives() {
-    let cases = [
+    let not_found = "not-found.lr";
+    let (forbidden, route) = ("forbidden.lr", "route.server.lr");
+    let cases: [(&str, FileKind, Message); 5] = [
         (
             "lib/page.lr",
             FileKind::Page,
-            "page.lr",
-            Arg::from(NoteId::PageFile),
-            Arg::from(NoteId::PageFiles),
+            F014::Page { file: "page.lr" }.into(),
         ),
         (
             "lib/layout.lr",
             FileKind::Layout,
-            "layout.lr",
-            Arg::from(NoteId::LayoutFile),
-            Arg::from(NoteId::LayoutFiles),
+            F014::Layout { file: "layout.lr" }.into(),
         ),
         (
             "lib/not-found.lr",
             FileKind::NotFound,
-            "not-found.lr",
-            Arg::from(NoteId::NotFoundFile),
-            Arg::from(NoteId::NotFoundFiles),
+            F014::NotFound { file: not_found }.into(),
         ),
         (
             "forbidden.lr",
             FileKind::Forbidden,
-            "forbidden.lr",
-            Arg::from(NoteId::ForbiddenFile),
-            Arg::from(NoteId::ForbiddenFiles),
+            F014::Forbidden { file: forbidden }.into(),
         ),
         (
             "lib/routes/route.server.lr",
             FileKind::RouteServer,
-            "route.server.lr",
-            Arg::from(NoteId::RouteFile),
-            Arg::from(NoteId::RouteFiles),
+            F014::Route { file: route }.into(),
         ),
     ];
-    for (path, kind, name, is, plural) in cases {
-        assert_eq!(
-            classify(path),
-            (
-                kind,
-                vec![shown(
-                    F014 {
-                        file: name,
-                        kind: is,
-                        kinds: plural,
-                        name: path
-                    },
-                    None,
-                )]
-            ),
-            "{path}"
-        );
+    for (path, kind, message) in cases {
+        assert_eq!(classify(path), (kind, vec![shown(message, None)]), "{path}");
     }
 }
 
@@ -343,21 +311,8 @@ fn a_misplaced_routes_file_in_another_letter_case_is_both_errors() {
         (
             FileKind::Page,
             vec![
-                renamed(
-                    "lib/Page.lr",
-                    "page.lr",
-                    NoteId::FileOf.with([NoteId::PageFile]),
-                    "lib/page.lr"
-                ),
-                shown(
-                    F014 {
-                        file: "page.lr",
-                        kind: NoteId::PageFile,
-                        kinds: NoteId::PageFiles,
-                        name: "lib/Page.lr"
-                    },
-                    None,
-                ),
+                renamed("lib/Page.lr", "page.lr", NoteId::PageFile, "lib/page.lr"),
+                shown(F014::Page { file: "Page.lr" }, None),
             ]
         )
     );
@@ -367,104 +322,63 @@ fn a_misplaced_routes_file_in_another_letter_case_is_both_errors() {
 /// root.
 #[test]
 fn the_project_files_live_at_the_root() {
-    let cases = [
+    let (tokens, config) = ("tokens.lr", "app.config.lr");
+    let cases: [(&str, FileKind, Message); 3] = [
         (
             "sub/tokens.lr",
             FileKind::Tokens,
-            "tokens.lr",
-            Arg::from(NoteId::TokensFile),
+            F015::Tokens { file: tokens }.into(),
         ),
         (
             "routes/tokens.lr",
             FileKind::Tokens,
-            "tokens.lr",
-            Arg::from(NoteId::TokensFile),
+            F015::Tokens { file: tokens }.into(),
         ),
         (
             "sub/app.config.lr",
             FileKind::Config,
-            "app.config.lr",
-            Arg::from(NoteId::ConfigFile),
+            F015::Config { file: config }.into(),
         ),
     ];
-    for (path, kind, name, is) in cases {
-        assert_eq!(
-            classify(path),
-            (
-                kind,
-                vec![shown(
-                    F015 {
-                        file: name,
-                        kind: is,
-                        name: path
-                    },
-                    None,
-                )]
-            ),
-            "{path}"
-        );
+    for (path, kind, message) in cases {
+        assert_eq!(classify(path), (kind, vec![shown(message, None)]), "{path}");
     }
 }
 
-/// File kinds, the folder rules, 3: "db/ holds only database files and their tests, and
-/// db/todos.server.lr ends like a server file." / "Rename it to db/todos.lr, or move it out of
-/// db/." The same for a whole name, and for a file in a folder inside `db/`.
+/// File kinds, the folder rules, 3: "`db/` holds only database files and their tests". One with a kind's
+/// ending can go by the name without it, and one with a kind's whole name by no name that's sure. A folder
+/// inside `db/` has none either.
 #[test]
 fn db_holds_only_database_files_and_their_tests() {
+    let with_an_ending = |file| F052::Ending {
+        file,
+        right: "todos.lr",
+    };
     let cases = [
         (
             "db/todos.server.lr",
             FileKind::Server,
-            shown(
-                F018 {
-                    file: "db/todos.server.lr",
-                    kind: NoteId::ServerFile,
-                    right: "db/todos.lr",
-                },
-                None,
-            ),
+            shown(with_an_ending("todos.server.lr"), Some("db/todos.lr")),
         ),
         (
             "db/todos.component.lr",
             FileKind::Component,
-            shown(
-                F018 {
-                    file: "db/todos.component.lr",
-                    kind: NoteId::ComponentFile,
-                    right: "db/todos.lr",
-                },
-                None,
-            ),
+            shown(with_an_ending("todos.component.lr"), Some("db/todos.lr")),
         ),
         (
             "db/page.lr",
             FileKind::Page,
-            shown(
-                F017 {
-                    file: "db/page.lr",
-                    kind: NoteId::PageFile,
-                },
-                None,
-            ),
+            shown(F052::WholeName { file: "page.lr" }, None),
         ),
-        (
-            "db/sub/todos.lr",
-            FileKind::Database,
-            shown(
-                F016 {
-                    file: "db/sub/todos.lr",
-                },
-                None,
-            ),
-        ),
+        ("db/sub/todos.lr", FileKind::Database, shown(F016 {}, None)),
     ];
     for (path, kind, error) in cases {
         assert_eq!(classify(path), (kind, vec![error]), "{path}");
     }
 }
 
-/// File kinds, the folder rules, 4: "static/ serves its files as they are, so
-/// static/seed.server.lr would publish its code." Under `static/` that's the one error: no
+/// File kinds, the folder rules, 4: `static/` serves its files as they are, so every visitor could read
+/// the code. Under `static/` that's the one error: no
 /// folder rule of `routes/` or the root applies there, and a dot-folder holds files like any.
 #[test]
 fn a_laros_file_under_static_would_publish_its_code() {
@@ -474,11 +388,7 @@ fn a_laros_file_under_static_would_publish_its_code() {
         ("static/tokens.lr", FileKind::Tokens),
         ("static/.well-known/x.lr", FileKind::Ordinary),
     ] {
-        assert_eq!(
-            classify(path),
-            (kind, vec![shown(F019 { file: path }, None,)]),
-            "{path}"
-        );
+        assert_eq!(classify(path), (kind, vec![shown(F019 {}, None)]), "{path}");
     }
 }
 

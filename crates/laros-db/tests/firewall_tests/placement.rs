@@ -132,9 +132,9 @@ fn placed_diagnostics_are_printed_by_file_then_whole_file_then_line_and_column()
             unknown("zip", lib, A_SRC),
             error(
                 F020 {
-                    found: "routes/b/Page.lr",
+                    found: "Page.lr",
                     right: "page.lr",
-                    kind: NoteId::PageOf.with(["/b"])
+                    kind: NoteId::PageFile
                 },
                 routes,
                 None

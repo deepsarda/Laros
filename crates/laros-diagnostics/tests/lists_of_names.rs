@@ -1,6 +1,6 @@
 //! "A message that lists the names there are … lists ten at most, in its usual order, and then says
 //! how many more there are: 'and 14 more'" (Compiler → 12. Diagnostics → A nearest name, rule 5),
-//! in each of the three ways a message lists names.
+//! in both ways a message lists names.
 
 use laros_base::Name;
 use laros_diagnostics::{Arg, MessageLine, NoSource, NoteId};
@@ -25,18 +25,6 @@ fn a_list_of_names_shows_ten_at_most_and_how_many_more_there_are() {
         ),
         (
             NoteId::BareNames,
-            24,
-            "x, w, v, u, t, s, r, q, p, o and 14 more",
-        ),
-        (NoteId::NamesAfterColon, 1, "x"),
-        (NoteId::NamesAfterColon, 10, "x, w, v, u, t, s, r, q, p, o"),
-        (
-            NoteId::NamesAfterColon,
-            11,
-            "x, w, v, u, t, s, r, q, p, o and 1 more",
-        ),
-        (
-            NoteId::NamesAfterColon,
             24,
             "x, w, v, u, t, s, r, q, p, o and 14 more",
         ),

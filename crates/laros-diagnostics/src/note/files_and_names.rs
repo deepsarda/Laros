@@ -91,28 +91,18 @@ macro_rules! file_and_name_notes {
 
             /// `page.lr`.
             PageFile => "a page",
-            /// `page.lr`, many.
-            PageFiles => "pages",
             /// `layout.lr`.
             LayoutFile => "a layout",
-            /// `layout.lr`, many.
-            LayoutFiles => "layouts",
             /// `not-found.lr`.
             NotFoundFile => "a not-found page",
-            /// `not-found.lr`, many.
-            NotFoundFiles => "not-found pages",
             /// `forbidden.lr`.
             ForbiddenFile => "a forbidden page",
-            /// `forbidden.lr`, many.
-            ForbiddenFiles => "forbidden pages",
             /// `route.server.lr`.
             RouteFile => "a server route",
-            /// `route.server.lr`, many.
-            RouteFiles => "server routes",
             /// `tokens.lr`.
-            TokensFile => "the design tokens",
+            TokensFile => "the file of your tokens",
             /// `app.config.lr`.
-            ConfigFile => "the project's config",
+            ConfigFile => "the file of your settings",
 
             // A kind by its ending, or the extension (Language specification → Modules → File kinds,
             // "db/todos.server.lr ends like a server file.").
@@ -137,46 +127,6 @@ macro_rules! file_and_name_notes {
             OrdinaryFile => "an ordinary file",
             /// `.lr`.
             LarosFile => "a Laros file",
-
-            // What a file named in another letter case isn't (Language specification → Modules →
-            // Imports, "routes/about/Page.lr is named like page.lr in another letter case, so it isn't
-            // the page of /about.").
-
-            /// The page at the URL `«0»`.
-            PageOf => "the page of «0»",
-            /// The layout at the URL `«0»`.
-            LayoutOf => "the layout of «0»",
-            /// The not-found page at the URL `«0»`.
-            NotFoundOf => "the not-found page of «0»",
-            /// The forbidden page at the URL `«0»`.
-            ForbiddenOf => "the forbidden page of «0»",
-            /// The server route at the URL `«0»`.
-            RouteOf => "the server route of «0»",
-            /// The file of a kind named by its whole name, a note above.
-            FileOf => "the file of «0»",
-
-            // What to call a database file whose name isn't one plain name (Language
-            // specification → Modules → File kinds).
-
-            /// The plain name nearest to the file's makes it `«0»`.
-            RenameItTo => "Rename it to «0»",
-            /// A name with a letter no name has, like `größe`.
-            RenameWithNameLetters => "Rename it with the letters a to z and A to Z, digits and _, and no digit first",
-
-            // How a file's private declaration could be shared (Language specification → Modules →
-            // What a module shares, "Mark it export to share it with other server files, …").
-
-            /// In a server file.
-            MarkExportForServerFiles => "Mark it export to share it with other server files",
-            /// In a client or a worker file.
-            MarkExport => "Mark it export to share it",
-            /// A database function, reached as `db.«0».«1»`.
-            CallThroughDb => "Call it from server code as db.«0».«1»",
-            /// A file that shares nothing of its kind.
-            MoveToSharedFile => "Move it to a file that shares it",
-            /// One of the ways above, then what the file does share with the importing file, when it
-            /// shares something.
-            OrImportShared => "«0», or import what the file shares: «1»",
 
             // Whose name a statement at a file's top level starts with, when it's no package's
             // (Language specification → Declarations → The order of parts, "refresh is your own

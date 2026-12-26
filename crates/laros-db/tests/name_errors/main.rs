@@ -109,7 +109,7 @@ use laros_base::FilePath;
 use laros_db::{DbLocate, LarosDb, diagnostics_in_project, shown_diagnostics};
 use laros_diagnostics::{
     Anchor, Arg, Change, Code, Diagnostic, Message, NoSource, NoteId,
-    messages::{F007, F034, F036, S020, S106},
+    messages::{F007, F028, F034, F036, S020, S106},
     words,
 };
 
@@ -259,7 +259,8 @@ impl Expected {
     /// What it says at a file as a whole, where there's nothing to rewrite.
     fn said_of_a_file(&self) -> String {
         assert_eq!(self.rewrite, None);
-        with_rename(self.words(), self.rename.as_deref())
+        let words = with_rename(self.words(), self.rename.as_deref());
+        with_safety(words, self.changes_the_program)
     }
 }
 
@@ -269,6 +270,18 @@ pub fn unknown(name: &str, near: Option<&str>) -> Expected {
         Some(near) => error(F007::Near { name, near }),
         None => error(F007::Unknown { name }),
     }
+}
+
+/// `F028`, for a `name` that `file` doesn't have, where `near` is the one that's meant, which the edit writes.
+pub fn near_in_file(file: &str, name: &str, near: &str) -> Expected {
+    error(F028::Near { file, name, near }).rewritten_to_do(near)
+}
+
+/// `F028`, for a `name` that `file` doesn't have and that's near none of `names`, which can be used from
+/// there.
+pub fn not_in_file(file: &str, name: &str, names: &[&str]) -> Expected {
+    let names = NoteId::Names.with(names.iter().copied());
+    error(F028::OtherNames { file, name, names })
 }
 
 /// The error of the row for `word` at `place` in the table of words, if it has one. The sentences of all
@@ -548,7 +561,6 @@ fn line_of(db: &LarosDb, d: &Diagnostic, says: fn(&Message, &DbLocate<'_>) -> St
     let at = (!matches!(d.anchor, Anchor::File(_))).then(|| bytes(&d.anchor));
     let rename = d.edit.as_ref().and_then(|edit| match &edit.changes[..] {
         [Change::Rename { file, to }] => {
-            assert!(edit.safe, "the edit isn't safe: {edit:?}");
             assert_eq!(Some(file), d.anchor.file());
             Some(to.as_str())
         }
@@ -566,8 +578,9 @@ fn line_of(db: &LarosDb, d: &Diagnostic, says: fn(&Message, &DbLocate<'_>) -> St
     let rewrite = rewrite.as_ref();
     let rewrite = rewrite.map(|(text, over)| (text.as_str(), over.clone()));
     let words = with_rewrite(says(&d.message, &locate), rewrite);
-    let words = with_safety(words, text_edit.is_some_and(|edit| !edit.safe));
-    (file.to_string(), at, with_rename(words, rename))
+    let words = with_rename(words, rename);
+    let words = with_safety(words, d.edit.as_ref().is_some_and(|edit| !edit.safe));
+    (file.to_string(), at, words)
 }
 
 /// What `message` says, with its code.

@@ -136,10 +136,10 @@ fn mistakes_in_the_config_and_in_the_design_tokens_show_their_lines() {
     assert_eq!(
         check(&[("tokens.lr", tokens), ("app.config.lr", config)]),
         concat!(
-            "error[F048]: `publicUrl` is already set, at app.config.lr:2 (app.config.lr:3).\n",
+            "error[F048]: `publicUrl` is set twice (app.config.lr:3).\n",
             "           3 |   publicUrl: \"https://shop.example\"\n",
             "             |   ^^^^^^^^^\n",
-            "             Keep one of them.\n",
+            "             Keep one of them. The first one is on line 2.\n",
             "error[S020]: expected a token entry, found `,` (tokens.lr:3).\n",
             "           3 |     ink: \"#111\",,\n",
             "             |                 ^\n",
@@ -207,8 +207,8 @@ fn mistakes_between_files_show_the_import_and_those_about_a_file_show_no_line() 
             "               at the top folder of your project, and one with `./` in the folder of this file.\n",
             "             - If you haven't made the file yet, make it: `lib/size.lr`.\n",
             "             - To import a package from npm, write only its name, for example: `\"nanoid\"`.\n",
-            "error[F020]: routes/shop/Page.lr is named like page.lr in another letter case, so it isn't the page of /shop (routes/shop/Page.lr).\n",
-            "             Rename it to page.lr. laros fix renames it.\n",
+            "error[F020]: Laros doesn't see that this is a page, because its name is `Page.lr` and not `page.lr` (routes/shop/Page.lr).\n",
+            "             Call it `page.lr`. Capital letters matter in the names of files.\n",
             "4 errors\n",
             "Read more: laros explain F016\n",
         )

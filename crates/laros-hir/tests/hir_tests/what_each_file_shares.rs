@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use laros_base::Name;
 use laros_diagnostics::{
-    Arg, Code, ImportPart, NoteId,
+    Code, ImportPart, Message,
     messages::{F029, F031},
 };
 use laros_hir::{
@@ -45,6 +45,9 @@ fn tree(path: &str, src: &str) -> ItemTree {
 
 /// Each name the file `path` declares, [`EVERY_SORT`] and `more`, with what importing it into
 /// the file `importer` comes to.
+///
+/// A file that shares nothing at all with `importer` has one error for all of them, at the import's path:
+/// it's each name's.
 fn imported(path: &str, more: &str, importer: &str) -> Vec<(String, Outcome)> {
     let declared = tree(path, &[EVERY_SORT, more].concat());
     let exports = compute_file_exports(classify_file_kind(&fp(path)).kind, &declared);
@@ -69,6 +72,9 @@ fn imported(path: &str, more: &str, importer: &str) -> Vec<(String, Outcome)> {
             (d.anchor.clone(), error)
         })
         .collect();
+    let at_path = import_at(&importing, &fp(importer), 0, ImportPart::Path);
+    let of_all = errors.iter().position(|(at, _)| *at == at_path);
+    let of_all = of_all.map(|at| errors.remove(at).1);
     let mut bindings = BTreeMap::new();
     let mut outcomes = Vec::new();
     for (n, (name, item)) in (0..).zip(names.into_iter().zip(&declared.items)) {
@@ -76,6 +82,7 @@ fn imported(path: &str, more: &str, importer: &str) -> Vec<(String, Outcome)> {
         let anchor = import_at(&importing, &fp(importer), 0, part);
         let at_name = errors.iter().position(|(at, _)| *at == anchor);
         let outcome = at_name.map(|at| errors.remove(at).1);
+        let outcome = outcome.or_else(|| of_all.clone());
         let binding = match outcome {
             None => FileBinding::ImportedItem(item.key.clone()),
             Some(_) => FileBinding::ImportError,
@@ -88,41 +95,24 @@ fn imported(path: &str, more: &str, importer: &str) -> Vec<(String, Outcome)> {
     outcomes
 }
 
-/// What to do about a private declaration, by its name: how it could reach other files.
-type Advice = fn(&str) -> Arg;
+/// What the error of a private declaration says, by its name.
+type Private = fn(&str) -> Message;
 
-const MOVE_IT: Advice = |_| NoteId::MoveToSharedFile.into();
+/// Where every name is shared.
+const NONE: Private = |name| panic!("{name} is private");
 
-/// `how` for a function. Only a function can be marked or called through its file, so anything
-/// else has to move.
-fn for_a_function(name: &str, how: impl Into<Arg>) -> Arg {
-    if ["exported", "exposed", "plain"].contains(&name) {
-        return how.into();
-    }
-    MOVE_IT(name)
-}
+/// Where nothing else can be, so it goes to a file of its own.
+const MOVE_IT: Private = |name| F029::NoPlaceToShare { name }.into();
 
-/// The error for `name`, private to the file `path`, which shares `shared`.
-fn private(name: &str, path: &str, shared: &[&str], advice: Advice) -> Outcome {
-    let how = advice(name);
-    let fix = match shared {
-        [] => how,
-        _ => {
-            let names = NoteId::NamesAfterColon.with(shared.iter().copied());
-            NoteId::OrImportShared.with([how, names])
-        }
-    };
-    Some(said(F029 {
-        name,
-        file: path,
-        fix,
-    }))
+/// Only a function can be marked, or called through its file.
+fn is_function(name: &str) -> bool {
+    ["exported", "exposed", "plain"].contains(&name)
 }
 
 /// Importing each name of the file `path` into `importer`: those of `shared` come in, and every
 /// other is private to its file.
 #[track_caller]
-fn assert_shares(path: &str, more: &str, importer: &str, shared: &[&str], advice: Advice) {
+fn assert_shares(path: &str, more: &str, importer: &str, shared: &[&str], private: Private) {
     let found = imported(path, more, importer);
     let missing = shared
         .iter()
@@ -135,8 +125,8 @@ fn assert_shares(path: &str, more: &str, importer: &str, shared: &[&str], advice
         .iter()
         .map(|(name, _)| {
             let is_shared = shared.contains(&name.as_str());
-            let error = || private(name, path, shared, advice);
-            (name.clone(), if is_shared { None } else { error() })
+            let error = || said(private(name));
+            (name.clone(), (!is_shared).then(error))
         })
         .collect();
     assert_eq!(found, expected, "{path} into {importer}");
@@ -147,9 +137,18 @@ const TEST_FILE: &str = "lib/use.test.lr";
 
 /// [`assert_shares`], where a test file and an ordinary file may import the same.
 #[track_caller]
-fn assert_shares_with_all(path: &str, more: &str, shared: &[&str], advice: Advice) {
+fn assert_shares_with_all(path: &str, more: &str, shared: &[&str], private: Private) {
     for importer in [ORDINARY_FILE, TEST_FILE] {
-        assert_shares(path, more, importer, shared, advice);
+        assert_shares(path, more, importer, shared, private);
+    }
+}
+
+/// The import of every name of the file `path` into `importer` is one error, since it's the file of a `kind`.
+#[track_caller]
+fn assert_shares_nothing(path: &str, more: &str, importer: &str, kind: &str) {
+    let error = said(F031 { file: path, kind });
+    for (name, outcome) in imported(path, more, importer) {
+        assert_eq!(outcome, Some(error.clone()), "{name} of {path}");
     }
 }
 
@@ -168,7 +167,7 @@ fn an_ordinary_file_a_component_and_a_store_share_all_they_declare() {
         ("lib/basket.store.lr", "store Basket { }\n", Some("Basket")),
     ] {
         let shared: Vec<&str> = all.iter().copied().chain(own).collect();
-        assert_shares_with_all(path, more, &shared, MOVE_IT);
+        assert_shares_with_all(path, more, &shared, NONE);
     }
 }
 
@@ -177,10 +176,19 @@ fn an_ordinary_file_a_component_and_a_store_share_all_they_declare() {
 #[test]
 fn a_server_file_shares_its_types_its_tags_and_the_functions_it_marks() {
     let shared = [&TYPES[..], &["Notes", "exported", "exposed"]].concat();
-    let advice: Advice = |name| for_a_function(name, NoteId::MarkExportForServerFiles);
+    // An `export` is for the server's own code. For a page there's more to choose from.
+    let from_an_ordinary_file: Private = |name| match is_function(name) {
+        true => F029::Server { name }.into(),
+        false => F029::Value { name }.into(),
+    };
+    let from_a_test: Private = |name| match is_function(name) {
+        true => F029::Export { name }.into(),
+        false => F029::Value { name }.into(),
+    };
     let more = "cookie Note currency\nmetric Counter saves\n";
     for path in ["lib/notes.server.lr", "routes/notes/route.server.lr"] {
-        assert_shares_with_all(path, more, &shared, advice);
+        assert_shares(path, more, ORDINARY_FILE, &shared, from_an_ordinary_file);
+        assert_shares(path, more, TEST_FILE, &shared, from_a_test);
     }
 }
 
@@ -189,17 +197,27 @@ fn a_server_file_shares_its_types_its_tags_and_the_functions_it_marks() {
 #[test]
 fn a_database_file_shares_its_types_and_its_tags() {
     let shared = [&TYPES[..], &["Notes"]].concat();
-    let advice: Advice = |name| for_a_function(name, NoteId::CallThroughDb.with(["notes", name]));
-    assert_shares_with_all("db/notes.lr", "", &shared, advice);
+    let private: Private = |name| match is_function(name) {
+        true => F029::Database {
+            name,
+            right: format!("db.notes.{name}"),
+        }
+        .into(),
+        false => F029::ValueOfTheDatabase { name }.into(),
+    };
+    assert_shares_with_all("db/notes.lr", "", &shared, private);
 }
 
 /// "A `.client.lr` file: its types …. Its `export`ed functions", and a `.worker.lr` file the same.
 #[test]
 fn a_client_file_and_a_worker_file_share_their_types_and_exported_functions() {
     let shared = [&TYPES[..], &["exported"]].concat();
-    let advice: Advice = |name| for_a_function(name, NoteId::MarkExport);
+    let private: Private = |name| match is_function(name) {
+        true => F029::Export { name }.into(),
+        false => F029::Value { name }.into(),
+    };
     for path in ["lib/notes.client.lr", "lib/notes.worker.lr"] {
-        assert_shares_with_all(path, "", &shared, advice);
+        assert_shares_with_all(path, "", &shared, private);
     }
 }
 
@@ -214,7 +232,9 @@ fn a_content_file_shares_its_collection() {
 /// declare no function and no type.
 #[test]
 fn a_test_file_the_tokens_and_the_config_share_nothing() {
-    assert_shares_with_all("lib/notes.test.lr", "", &[], MOVE_IT);
+    for importer in [ORDINARY_FILE, TEST_FILE] {
+        assert_shares_nothing("lib/notes.test.lr", "", importer, "test");
+    }
 
     for (path, kind, all_it_declares) in [
         (
@@ -244,24 +264,7 @@ fn a_routes_file_shares_its_page_or_its_layout_with_test_files_alone() {
         ("routes/forbidden.lr", page),
     ] {
         assert_shares(path, more, TEST_FILE, &[own], MOVE_IT);
-
-        let found = imported(path, more, ORDINARY_FILE);
-        let expected: Vec<(String, Outcome)> = found
-            .iter()
-            .map(|(name, _)| {
-                if name != own {
-                    return (name.clone(), private(name, path, &[], MOVE_IT));
-                }
-                (
-                    name.clone(),
-                    Some(said(F031 {
-                        name: own,
-                        file: path,
-                    })),
-                )
-            })
-            .collect();
-        assert_eq!(found, expected, "{path}");
-        assert_eq!(found.last().map(|(name, _)| name.as_str()), Some(own));
+        let kind = if own == "Shell" { "layout" } else { "page" };
+        assert_shares_nothing(path, more, ORDINARY_FILE, kind);
     }
 }

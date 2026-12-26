@@ -321,11 +321,7 @@ mod tests {
     #[test]
     fn sorts_the_project_then_each_file_whole_then_by_line_and_column() {
         let project = PlacedDiagnostic::from_message(
-            F015 {
-                file: "tokens.lr",
-                kind: "the design tokens",
-                name: "lib/tokens.lr",
-            },
+            F015::Tokens { file: "tokens.lr" },
             CommandKind::Check,
             None,
             None,
@@ -333,9 +329,7 @@ mod tests {
             0,
         );
         let static_whole = PlacedDiagnostic::from_message(
-            F019 {
-                file: "static/a.lr",
-            },
+            F019 {},
             CommandKind::Check,
             Some(FilePath::new("static/a.lr").unwrap()),
             None,
@@ -381,8 +375,9 @@ mod tests {
         assert_eq!(
             rendered,
             concat!(
-                "error[F015]: tokens.lr is the file of the design tokens, and it lives at the project root.\n",
-                "             Move lib/tokens.lr to the project root, or rename it.\n",
+                "error[F015]: Laros only reads `tokens.lr` in the top folder of your project.\n",
+                "             - If it's the one with your colors, sizes and other tokens, move it there.\n",
+                "             - If it's something else, give the file another name.\n",
                 "error[S004]: This comment never ends, so the rest of the file is part of it (b.lr:1).\n",
                 "             Add `-->` where the comment ends. If there's another comment inside it, each of the two\n",
                 "             needs its own `-->`.\n",
@@ -418,10 +413,8 @@ mod tests {
         let mut count_in_text = warning;
         count_in_text.count_in_text = true;
         let e1 = PlacedDiagnostic::from_message(
-            F015 {
+            F015::Config {
                 file: "app.config.lr",
-                kind: "the project's config",
-                name: "lib/app.config.lr",
             },
             CommandKind::Check,
             None,
@@ -432,8 +425,9 @@ mod tests {
         assert_eq!(
             render_terminal(&[e1, count_in_text]),
             concat!(
-                "error[F015]: app.config.lr is the file of the project's config, and it lives at the project root.\n",
-                "             Move lib/app.config.lr to the project root, or rename it.\n",
+                "error[F015]: Laros only reads `app.config.lr` in the top folder of your project.\n",
+                "             - If it's the one with your settings, move it there.\n",
+                "             - If it's something else, give the file another name.\n",
                 "warning[H002]: This picture doesn't have an `alt`, the text for people who can't see it.\n",
                 "               - If the picture shows something, say what, for example: `alt=\"A red bicycle\"`.\n",
                 "               - If it's only decoration, write `alt=\"\"`. Then screen readers skip it.\n",

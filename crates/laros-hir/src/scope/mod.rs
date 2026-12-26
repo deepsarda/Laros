@@ -25,7 +25,7 @@ pub use imports::{resolve_file_scope, resolve_file_scope_in};
 pub(crate) use path::{names_laros_file, path_from_root};
 pub use project::{DbLookup, DbModuleInfo, EnvVarInfo, ProjectModules};
 pub use repeated::collections_named_elsewhere;
-pub(crate) use shared_name::{FoundName, SharedName};
+pub(crate) use shared_name::{FoundName, SharedName, nothing_called};
 
 /// The resolved target of a binding in [`FileScope`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

@@ -1,12 +1,12 @@
 //! Salsa firewall tests for the order of what a file shares. An import's error lists the shared
 //! names in the order the file writes them (Language specification → Modules → What a module
-//! shares: "It shares Todo and NewTodo. Did you mean Todo?"), so `file_exports` holds them in
+//! shares: "These are the names you can use from there: …"), so `file_exports` holds them in
 //! written order: reordering two shared declarations changes it and re-runs every importer's
 //! `file_scope`, while a comment, a body edit, or a move that keeps the shared names' order
 //! still backdates at `file_items` or `file_exports`.
 
 use laros_db::{LarosDb, file_exports};
-use laros_diagnostics::{Arg, NoteId, messages::F028};
+use laros_diagnostics::{NoteId, messages::F028};
 use laros_hir::ExportEntry;
 
 use crate::{
@@ -27,7 +27,7 @@ const DB_SRC: &str = concat!(
 );
 
 const IMPORTER_SRC: &str = concat!(
-    "import { Tod } from \"~/db/todos\"\n\n",
+    "import { Basket } from \"~/db/todos\"\n\n",
     "page Todos() {\n",
     "  <h1>Todos</h1>\n",
     "}\n",
@@ -35,16 +35,18 @@ const IMPORTER_SRC: &str = concat!(
 
 /// The importer's one error: the name it imports isn't declared, and the fix lists what the
 /// file shares, in the order given.
-fn declares_no_tod(shares: impl Into<Arg>) -> Vec<Shown> {
+fn declares_no_basket(shares: [&str; 2]) -> Vec<Shown> {
     vec![Shown {
-        at: (String::from(PAGE), Some(nth_range(IMPORTER_SRC, "Tod", 0))),
-        text: Some(String::from("Tod")),
+        at: (
+            String::from(PAGE),
+            Some(nth_range(IMPORTER_SRC, "Basket", 0)),
+        ),
+        text: Some(String::from("Basket")),
         edit: None,
-        ..Shown::saying(F028::Near {
-            name: "Tod",
+        ..Shown::saying(F028::OtherNames {
+            name: "Basket",
             file: "db/todos.lr",
-            names: shares,
-            near: "Todo",
+            names: NoteId::Names.with(shares),
         })
     }]
 }
@@ -69,7 +71,7 @@ fn reordering_shared_declarations_reruns_importers_while_comments_and_bodies_bac
             &db,
             &scope_errors(&db, page_sf.laros(&db).expect("a Laros file"))
         ),
-        declares_no_tod(NoteId::BareNames.with(["Todo", "NewTodo"]))
+        declares_no_basket(["Todo", "NewTodo"])
     );
     let keys = Keys::files(&db, &[DB, PAGE]);
     forget_executed_queries(&db);
@@ -131,8 +133,5 @@ fn reordering_shared_declarations_reruns_importers_while_comments_and_bodies_bac
         executed_queries(&db, &keys),
         queries(&[(DB, REPARSE), (DB, &["file_exports"]), (PAGE, SCOPE),])
     );
-    assert_eq!(
-        shown(&db, &after),
-        declares_no_tod(NoteId::BareNames.with(["NewTodo", "Todo"]))
-    );
+    assert_eq!(shown(&db, &after), declares_no_basket(["NewTodo", "Todo"]));
 }

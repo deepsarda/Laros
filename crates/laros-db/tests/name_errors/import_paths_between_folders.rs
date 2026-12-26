@@ -7,7 +7,7 @@
 //! whether or not there is a folder `x`. A path never climbs above the project root, not even to
 //! come back down" (under Where a file is found, rule 2). Both forms go by that one rule.
 
-use laros_diagnostics::messages::{F002, F003, F022, F027, F053};
+use laros_diagnostics::messages::{F002, F003, F022, F027};
 
 use crate::{Expected, assert_errors, assert_no_errors, error};
 
@@ -45,12 +45,7 @@ fn a_path_in_another_letter_case_is_rewritten_from_the_importing_files_folder() 
         let import = format!("import {{ f }} from «\"{written}\"»\n{USE}");
         assert_errors(
             &[(importer, &import), (file, SHARED)],
-            &[error(F003 {
-                found: written,
-                file,
-                right,
-            })
-            .rewritten_as(&format!("\"{right}\""))],
+            &[error(F003::Path { right }).rewritten_as(&format!("\"{right}\""))],
         );
         // What it says to write is right.
         let import = format!("import {{ f }} from \"{right}\"\n{USE}");
@@ -163,19 +158,12 @@ fn an_ending_on_a_path_that_goes_up_in_its_middle_is_told_as_on_any_other() {
         let import = format!("import {{ f }} from «\"{folder}b.js\"»\n{USE}");
         assert_errors(
             &[("lib/x/a.lr", &import), ("lib/b.lr", SHARED)],
-            &[error(F053 {
-                path: format!("{folder}b.js"),
-                ending: ".js",
-                file: "lib/b.lr",
-                right,
-            })
-            .rewritten_as(&format!("\"{right}\""))],
+            &[error(F027::LarosFile { right }).rewritten_as(&format!("\"{right}\""))],
         );
         let import = format!("import {{ f }} from «\"{folder}b.lr\"»\n{USE}");
         assert_errors(
             &[("lib/x/a.lr", &import), ("lib/b.lr", SHARED)],
-            &[error(F027 {
-                path: format!("{folder}b.lr"),
+            &[error(F027::LarosFile {
                 right: format!("{folder}b"),
             })
             .rewritten_as(&format!("\"{folder}b\""))],
@@ -183,9 +171,9 @@ fn an_ending_on_a_path_that_goes_up_in_its_middle_is_told_as_on_any_other() {
     }
 }
 
-/// `F022`, at the import of `path`.
-fn outside(path: &str) -> Expected {
-    error(F022 { path })
+/// `F022`, at the import's path.
+fn outside() -> Expected {
+    error(F022 {})
 }
 
 #[test]
@@ -206,7 +194,7 @@ fn a_path_that_climbs_above_the_root_leads_out_of_the_project_wherever_it_ends()
         let import = format!("import {{ f }} from «\"{path}\"»\n{USE}");
         let mut files = vec![(importer, import.as_str())];
         files.extend(FILES);
-        assert_errors(&files, &[outside(path)]);
+        assert_errors(&files, &[outside()]);
     }
     for root in ["~/../", "~/lib/../../", "../../../"] {
         let import = format!(
@@ -219,13 +207,7 @@ fn a_path_that_climbs_above_the_root_leads_out_of_the_project_wherever_it_ends()
         );
         let mut files = vec![("lib/x/a.lr", import.as_str())];
         files.extend(FILES);
-        assert_errors(
-            &files,
-            &[
-                outside(&format!("{root}hero.png")),
-                outside(&format!("{root}bindings/x.ts")),
-            ],
-        );
+        assert_errors(&files, &[outside(), outside()]);
     }
 }
 
@@ -248,11 +230,6 @@ fn a_path_that_leads_out_of_the_project_is_the_imports_one_error() {
             ),
             ("b.lr", SHARED),
         ],
-        &[
-            outside("../../b"),
-            outside("~/../b"),
-            outside("../x/../../b"),
-            outside("../b"),
-        ],
+        &[outside(), outside(), outside(), outside()],
     );
 }

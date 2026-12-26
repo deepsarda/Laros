@@ -7,14 +7,13 @@ use laros_base::Name;
 use laros_db::{
     ItemId, LarosDb, body, body_resolution, file_items, signature_body, signature_resolution,
 };
-use laros_diagnostics::messages::F044;
 use laros_hir::{
     Body, BodyResolution, Expr, FileBinding, ImportTarget, Pat, Path, ProjectMember, Resolution,
     TypeRef,
 };
 
 use crate::types_through_star::{LIB, lib};
-use crate::{Expected, assert_errors, error, fp, unmark};
+use crate::{Expected, assert_errors, fp, near_in_file, unmark};
 
 /// Another file that a name may lead to, a binding file.
 const OWN: (&str, &str) = ("bindings/own.ts", "export class Thing {}\n");
@@ -112,13 +111,9 @@ fn imported(binding: &FileBinding) -> String {
     }
 }
 
-/// `F044` for `Shap`, which [`LIB`] doesn't declare.
+/// `F028` for `Shap`, which [`LIB`] doesn't declare.
 fn no_shap() -> Expected {
-    error(F044::Near {
-        file: "lib/lib.lr",
-        name: "Shap",
-        near: "Shape",
-    })
+    near_in_file("lib/lib.lr", "Shap", "Shape")
 }
 
 #[test]

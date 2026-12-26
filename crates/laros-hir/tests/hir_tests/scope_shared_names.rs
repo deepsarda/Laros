@@ -1,12 +1,11 @@
 //! What a module shares, as an import's error names it (Language specification → Modules → What
-//! a module shares): "It shares Todo and NewTodo. Did you mean Todo?" and "import what the file
-//! shares: Todo, listTodos, countFor." list the shared names in the order the file writes them,
-//! not sorted (sorted, `NewTodo` would come first, and `countFor` before `listTodos`).
+//! a module shares): "These are the names you can use from there" lists them in the order the file writes
+//! them, not sorted (sorted, `NewTodo` would come first).
 
 use std::collections::BTreeMap;
 
 use laros_diagnostics::{
-    Anchor, Arg, Code, ImportPart, NoteId,
+    Anchor, Code, ImportPart, NoteId,
     messages::{F028, F029},
 };
 use laros_hir::{FileKind, classify_file_kind, compute_file_exports, lower_item_tree};
@@ -40,10 +39,11 @@ fn import_errors(
     let all: Vec<_> = trees.keys().cloned().chain([path.clone()]).collect();
     let (_, errors) =
         laros_hir::resolve_file_scope(&path, FileKind::Page, &tree, &all, |p| exports.get(p));
-    let at = import_at(&tree, &path, 0, ImportPart::Specifier(0));
     errors
         .iter()
-        .map(|d| {
+        .zip(0..)
+        .map(|(d, n)| {
+            let at = import_at(&tree, &path, 0, ImportPart::Specifier(n));
             assert_eq!(d.anchor, at, "the error is at the import's name");
             (
                 d.code(),
@@ -56,30 +56,36 @@ fn import_errors(
 }
 
 #[test]
-fn a_name_the_file_doesnt_declare_lists_what_it_shares_in_written_order() {
+fn a_name_near_none_that_the_file_shares_lists_them_in_written_order() {
     let db = concat!(
         "record Todo { string id; string title }\n",
         "record NewTodo { string title }\n",
         "function List<Todo> list() { return [] }\n",
     );
-    let page = "import { Tod } from \"~/db/todos\"\npage P() { <p>a</p> }\n";
+    let page = "import { Tod, Basket } from \"~/db/todos\"\npage P() { <p>a</p> }\n";
     let errors = import_errors(&[("db/todos.lr", db)], "routes/page.lr", page);
     assert_eq!(
         errors
             .iter()
             .map(|(code, _, message, fix)| (*code, message.clone(), fix.clone()))
             .collect::<Vec<_>>(),
-        [said(F028::Near {
-            name: "Tod",
-            file: "db/todos.lr",
-            names: NoteId::BareNames.with(["Todo", "NewTodo"]),
-            near: "Todo"
-        })]
+        [
+            said(F028::Near {
+                name: "Tod",
+                file: "db/todos.lr",
+                near: "Todo"
+            }),
+            said(F028::OtherNames {
+                name: "Basket",
+                file: "db/todos.lr",
+                names: NoteId::Names.with(["Todo", "NewTodo"])
+            })
+        ]
     );
 }
 
 #[test]
-fn a_private_name_lists_what_the_file_shares_in_written_order() {
+fn a_private_function_says_how_other_files_can_have_it() {
     let server = concat!(
         "record Todo { string id; string title; boolean done = false }\n",
         "expose function List<Todo> listTodos() { return [] }\n",
@@ -97,14 +103,7 @@ fn a_private_name_lists_what_the_file_shares_in_written_order() {
             .iter()
             .map(|(code, _, message, fix)| (*code, message.clone(), fix.clone()))
             .collect::<Vec<_>>(),
-        [said(F029 {
-            name: "clean",
-            file: "routes/todos.server.lr",
-            fix: NoteId::OrImportShared.with([
-                Arg::from(NoteId::MarkExportForServerFiles),
-                NoteId::NamesAfterColon.with(["Todo", "listTodos", "countFor"])
-            ])
-        })]
+        [said(F029::Server { name: "clean" })]
     );
 }
 
@@ -123,13 +122,12 @@ fn a_name_close_to_nothing_shared_has_no_nearest_name_line() {
         [said(F028::OtherNames {
             name: "Basket",
             file: "db/todos.lr",
-            names: NoteId::BareNames.with(["Todo"])
+            names: NoteId::Names.with(["Todo"])
         })]
     );
 }
 
-/// A file that shares nothing with the importing file: a private name's fix has no "or import
-/// what the file shares" part, and a name it doesn't declare says it shares nothing.
+/// A file that shares nothing with the importing file: a name it doesn't declare lists no names.
 #[test]
 fn a_file_that_shares_nothing_says_so_in_both_errors() {
     let server = "function number clean() { return 1 }\n";
@@ -141,18 +139,13 @@ fn a_file_that_shares_nothing_says_so_in_both_errors() {
     };
     assert_eq!(
         errors("import { clean } from \"~/lib/todos.server\"\npage P() { <p>a</p> }\n"),
-        [said(F029 {
-            name: "clean",
-            file: "lib/todos.server.lr",
-            fix: NoteId::MarkExportForServerFiles
-        })]
+        [said(F029::Server { name: "clean" })]
     );
     assert_eq!(
         errors("import { Tod } from \"~/lib/todos.server\"\npage P() { <p>a</p> }\n"),
-        [said(F028::OtherNames {
+        [said(F028::EmptyFile {
             name: "Tod",
-            file: "lib/todos.server.lr",
-            names: NoteId::BareNames
+            file: "lib/todos.server.lr"
         })]
     );
 }

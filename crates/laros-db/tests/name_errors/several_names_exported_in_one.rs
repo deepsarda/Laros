@@ -23,15 +23,8 @@ fn no_let(fix: impl Into<Arg>) -> Expected {
     error(S156 { word: "let", fix })
 }
 
-fn private(name: &str, shared: &str) -> Expected {
-    error(F029 {
-        name,
-        file: "lib/a.server.lr",
-        fix: NoteId::OrImportShared.with([
-            Arg::from(NoteId::MarkExportForServerFiles),
-            NoteId::NamesAfterColon.with([shared]),
-        ]),
-    })
+fn private(name: &str) -> Expected {
+    error(F029::Export { name })
 }
 
 #[test]
@@ -132,7 +125,7 @@ fn a_name_with_no_export_beside_several_exported_or_of_several_is_private() {
                 "import { «a», «b», c } from \"./a.server\"\nfunction void f() { log.info(a, b, c) }\n",
             ),
         ],
-        &[no_const(functions), private("a", "c"), private("b", "c")],
+        &[no_const(functions), private("a"), private("b")],
     );
     let numbers = NoteId::WriteEachDeclaration.with(["export number a = 1", "export number b = 2"]);
     assert_errors(
@@ -146,6 +139,6 @@ fn a_name_with_no_export_beside_several_exported_or_of_several_is_private() {
                 "import { a, b, «c» } from \"./a.server\"\nfunction void f() { log.info(a, b, c) }\n",
             ),
         ],
-        &[several(numbers), private("c", "a, b")],
+        &[several(numbers), private("c")],
     );
 }

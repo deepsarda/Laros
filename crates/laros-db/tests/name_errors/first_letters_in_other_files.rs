@@ -6,10 +6,12 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{F028, F049, S106, S177},
+    messages::{F049, S106, S177},
 };
 
-use crate::{Expected, assert_errors, assert_reported, compare, error, uppercase_in_env};
+use crate::{
+    Expected, assert_errors, assert_reported, compare, error, near_in_file, uppercase_in_env,
+};
 
 /// A file that declares a name and another that uses it, with `§` for the name and marks around
 /// the one that declares it.
@@ -155,14 +157,7 @@ fn another_files_use_of_a_name_that_nothing_declares_is_an_error() {
 /// shares, and the unknown name in the code below is no second error.
 #[test]
 fn an_import_with_the_wrong_first_letter_of_a_well_named_declaration_is_the_error() {
-    let declares_no = |name: &str, near: &str| {
-        error(F028::Near {
-            name,
-            file: "lib/b.lr",
-            names: NoteId::BareNames.with(["Todo", "total"]),
-            near,
-        })
-    };
+    let declares_no = |name: &str, near: &str| near_in_file("lib/b.lr", name, near);
     assert_errors(
         &[
             (

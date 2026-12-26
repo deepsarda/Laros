@@ -6,10 +6,12 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{F044, S020, S067, S073, S095, S107, S171, S181},
+    messages::{S020, S067, S073, S095, S107, S171, S181},
 };
 
-use crate::{Expected, assert_errors, error, expected_found, no_type, not_laros, unknown};
+use crate::{
+    Expected, assert_errors, error, expected_found, no_type, not_in_file, not_laros, unknown,
+};
 
 /// The error at a token where a declaration's name goes.
 fn no_name(found: &str) -> Expected {
@@ -407,13 +409,7 @@ fn the_value_of_a_declaration_whose_name_is_no_name_is_looked_up() {
         })
     };
     let digit = Arg::from(NoteId::StartsWithADigit);
-    let no_member = |name: &str| {
-        error(F044::OtherNames {
-            file: "lib/b.lr",
-            name,
-            names: NoteId::BareNames.with(["total"]),
-        })
-    };
+    let no_member = |name: &str| not_in_file("lib/b.lr", name, &["total"]);
     assert_errors(
         &[
             ("lib/b.lr", "number total = 1\n"),

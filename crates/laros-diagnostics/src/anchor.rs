@@ -62,6 +62,8 @@ pub enum ImportPart {
     Whole,
     /// The path it imports, the string after `from`.
     Path,
+    /// All that it names: its one name, its `* as` with the name, or its `{ ... }`.
+    Names,
     /// Its `n`th name in `{ ... }`, from `0`, with its `as`.
     Specifier(u32),
     /// What its `n`th name in `{ ... }` imports, from `0`: the name or the string before `as`.

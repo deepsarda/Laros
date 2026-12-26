@@ -97,18 +97,18 @@ fn a_declaration_in_the_tokens_file_names_its_file_and_any_other_line_the_block(
 /// The name is a mistake of its own, and the file is still read as what it was meant to be.
 #[test]
 fn a_config_and_a_tokens_file_in_another_letter_case_hold_one_block_too() {
-    for (path, right, not_yet, kind, block) in [
+    for (path, right, is, kind, block) in [
         (
             "App.Config.lr",
             CONFIG,
-            NoteId::FileOf.with([NoteId::ConfigFile]),
+            NoteId::ConfigFile,
             FileKind::Config,
             "config { }",
         ),
         (
             "Tokens.lr",
             TOKENS,
-            NoteId::FileOf.with([NoteId::TokensFile]),
+            NoteId::TokensFile,
             FileKind::Tokens,
             "tokens { }",
         ),
@@ -116,7 +116,7 @@ fn a_config_and_a_tokens_file_in_another_letter_case_hold_one_block_too() {
         let name = error(F020 {
             found: path,
             right,
-            kind: not_yet,
+            kind: is,
         })
         .renamed_to(right);
         assert_errors_and_misnamed(&[(path, &format!("{block}\n"))], (path, &name), &[]);

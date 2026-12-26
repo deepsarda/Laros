@@ -3,7 +3,10 @@
 //! specification → Modules → Binding files). So an import of a script of the project's own is
 //! one error, which says where such code goes, and the names it brings in aren't reported again.
 
-use laros_diagnostics::messages::{F024, F053};
+use laros_diagnostics::{
+    Message,
+    messages::{F024, F027},
+};
 
 use crate::{Expected, assert_errors, assert_no_errors, error};
 
@@ -14,15 +17,9 @@ fn script() -> Expected {
     error(F024::Script {})
 }
 
-/// The import of `path`, whose name `file` has: `import` is the path that names that file.
-fn named_like(path: &str, ending: &str, file: &str, import: &str) -> Expected {
-    error(F053 {
-        path,
-        ending,
-        file,
-        right: import,
-    })
-    .rewritten_as(&format!("\"{import}\""))
+/// `message`, whose edit writes the path `right`.
+fn named_like(message: impl Into<Message>, right: &str) -> Expected {
+    error(message).rewritten_as(&format!("\"{right}\""))
 }
 
 /// Whether the file is there or not, wherever it is, and whatever form the import has.
@@ -92,16 +89,11 @@ fn a_scripts_path_with_the_name_of_a_file_an_import_can_name_is_rewritten() {
                 ),
             ],
             &[
+                named_like(F027::LarosFile { right: "./todos" }, "./todos"),
                 named_like(
-                    &format!("./todos{ending}"),
-                    ending,
-                    "lib/todos.lr",
-                    "./todos",
-                ),
-                named_like(
-                    &format!("~/bindings/sums{ending}"),
-                    ending,
-                    "bindings/sums.ts",
+                    F027::WrongEnding {
+                        right: "~/bindings/sums.ts",
+                    },
                     "~/bindings/sums.ts",
                 ),
             ],

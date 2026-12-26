@@ -125,6 +125,10 @@ fn lower_import(decl: &ast::ImportDecl, items_before: u32) -> (Import, ImportSou
         .as_ref()
         .map(|path| SyntaxNodePtr::new(path.syntax()));
     let path = path_node.as_ref().and_then(plain_text);
+    let list = decl
+        .import_list()
+        .map(|list| SyntaxNodePtr::new(list.syntax()));
+    let one = || Some(SyntaxNodePtr::new(decl.import_spec()?.syntax()));
 
     let (kind, specs) = lower_import_names(decl);
     (
@@ -136,6 +140,7 @@ fn lower_import(decl: &ast::ImportDecl, items_before: u32) -> (Import, ImportSou
         ImportSource {
             decl_ptr,
             path_ptr,
+            names_ptr: list.or_else(one),
             specs,
         },
     )

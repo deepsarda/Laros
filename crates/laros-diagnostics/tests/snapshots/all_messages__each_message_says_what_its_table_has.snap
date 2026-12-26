@@ -404,14 +404,19 @@ S200.list-as-a-case: A `match` can't look inside a list
     - To use its first item, write it behind a dot, for example: `names.first`. For an empty list that's `null`.
 S203: A case can't have an `if` in front of its arrow
     - Put the `if` behind the arrow, for example: `number n => if (n > 1) "many" else "one"`. The `else` covers everything else for this case, since no other case gets a turn after it.
-F002.near: «found» names no file: there's no «file»
-    - Check the path. The folder holds «near».
+F002.near: There's no file at `«found»`
+    - Did you mean `«near»`?
+      laros fix writes `«near»`
 F002.unknown: There's no file at `«found»`
     - If the file is somewhere else, change the path. A path that starts with `~/` begins at the top folder of your project, and one with `./` in the folder of this file.
     - If you haven't made the file yet, make it: `«file»`.
     - To import a package from npm, write only its name, for example: `"nanoid"`.
-F003: The capital letters in this path don't match the name of the file
+F003.path: The capital letters in this path don't match the name of the file
     - Write `«right»` instead. Some computers don't care about them, but most servers do, so Laros always goes by the exact name.
+      laros fix writes `«right»`
+F003.database: The capital letters don't match the name of the file
+    - Write `«right»` instead.
+      laros fix writes `«right»`
 F005: `«name»` is already declared: it's «first»
     - Give this one another name.
 F006: `«name»` isn't declared yet: it's declared below, at «line»
@@ -434,22 +439,36 @@ F012: the default of `«name»` reads `«name»` itself, which has no value unti
     - Give `«name»` a default that doesn't read it, like a constant or a parameter or field written before it.
 F013: `«name»` is set by calling «function», which reads `«name»` itself, before it has a value
     - Set `«name»` without calling a function that reads `«name»`.
-F014: «file» is the file of «kind», and «kinds» live under routes/
-    - Move «name» under routes/, or rename it.
-F015: «file» is the file of «kind», and it lives at the project root
-    - Move «name» to the project root, or rename it.
+F014.page: A file called `«file»` only works inside the folder `routes/`
+    - To make it a page of your site, move it there. The folder it's in becomes its address: `routes/cart/page.lr` is `/cart`.
+    - If it's something else, give the file another name.
+F014.layout: A file called `«file»` only works inside the folder `routes/`
+    - To put it around your pages, move it there. It wraps every page in its folder, and in the folders inside that one.
+    - If it's something else, give the file another name.
+F014.route: A file called `«file»` only works inside the folder `routes/`
+    - To answer at an address of its own, move it there. The folder it's in becomes that address: `routes/api/orders/route.server.lr` answers at `/api/orders`.
+    - If it's something else, give the file another name.
+F014.not-found: A file called `«file»` only works inside the folder `routes/`
+    - To show it for an address that doesn't exist, move it there. It's for its folder, and for the folders inside that one.
+    - If it's something else, give the file another name.
+F014.forbidden: A file called `«file»` only works inside the folder `routes/`
+    - To show it to people who may not see a page, move it there. It's for its folder, and for the folders inside that one.
+    - If it's something else, give the file another name.
+F015.tokens: Laros only reads `«file»` in the top folder of your project
+    - If it's the one with your colors, sizes and other tokens, move it there.
+    - If it's something else, give the file another name.
+F015.config: Laros only reads `«file»` in the top folder of your project
+    - If it's the one with your settings, move it there.
+    - If it's something else, give the file another name.
 F016: The folder `db/` can't have folders inside it
     - If it's a file for the database, move it directly into `db/`.
     - If it isn't, move it to another place, for example to `lib/`.
-F017: db/ holds only database files and their tests, and «file» is the file of «kind»
-    - Rename it, or move it out of db/.
-F018: db/ holds only database files and their tests, and «file» ends like «kind»
-    - Rename it to «right», or move it out of db/.
 F019: Everyone could read the code in this file, because all of `static/` is public
     - If it's part of your app, move it to another folder, for example to `lib/`.
     - If visitors should be able to read it, give it another ending, for example `.txt`.
-F020: «found» is named like «right» in another letter case, so it isn't «kind»
-    - Rename it to «right». laros fix renames it.
+F020: Laros doesn't see that this is «kind», because its name is `«found»` and not `«right»`
+    - Call it `«right»`. Capital letters matter in the names of files.
+      laros fix renames the file
 F021: TypeScript files only work from the folder `bindings/`
     - To keep it, move it there, and import it from its new place, for example: `import { slug } from "~/bindings/slug.ts"`. Each function that you import needs its types there.
     - To have it all in Laros, write the code in a file that ends in `.lr`.
@@ -471,18 +490,46 @@ F024.font: You can't import a font
 F024.script: You can't import JavaScript of your own from here
     - To keep the code as it is, put it in a `.ts` file in the folder `bindings/`, and import it with its ending, for example: `import { slug } from "~/bindings/slug.ts"`. Each function that you import needs its types there.
     - To have it all in Laros, write the code in a file that ends in `.lr`.
-F027: You don't need the ending of a file when you import it
+F027.laros-file: You don't need the ending of a file when you import it
     - Write `«right»` instead.
+      laros fix takes the ending off
+F027.missing-ending: A file in `bindings/` needs its ending when you import it
+    - Write `«right»` instead.
+      laros fix writes the ending
+F027.wrong-ending: The file in `bindings/` with this name ends in `.ts`
+    - Write `«right»` instead.
+      laros fix writes the right ending
 F028.near: There's nothing called `«name»` in `«file»`
     - Did you mean `«near»`?
-F028.other-names: «file» declares no «name»
-    - It shares «names».
-F029: «name» is private to «file», so other files can't import it
-    - «fix».
-F031: «name» is declared in «file», a route's file, which only test files can import from
-    - Move «name» to a file that shares it.
-F033: «path» is an asset, which is imported with one name
-    - Import it with one name of your choosing, like import hero from "«path»".
+      laros fix writes `«near»`
+F028.other-names: There's nothing called `«name»` in `«file»`
+    - These are the names you can use from there: «names».
+F028.empty-file: There's nothing called `«name»` in `«file»`
+    - Write it there first. The file has nothing yet that you could import.
+F029.database: You don't import `«name»`, because it's a function of the database
+    - To use it in server code, take the import out, and call it as `«right»()?`. The `?` hands on an error of the database.
+    - To use it on a page, call `«right»()?` in a function of your own, in a file that ends in `.server.lr`, and import that function here. If everyone may call it, write `@public expose` in front of it. If only people who are signed in may, write `expose` there, and `requires Viewer` behind its parentheses.
+F029.server: `«name»` can only be used in its own file so far
+    - To call it from a page or a component, write `@public expose` in front of it, for example: `@public expose function void save() { … }`. Then everyone on the internet can call it.
+    - If only some people may call it, write `requires` instead of `@public`, for example: `expose function void save() requires Viewer { … }`. That lets in everyone who's signed in.
+    - To use it only in other server code, write `export` in front of it, for example: `export function void save() { … }`.
+F029.export: `«name»` can only be used in its own file so far
+    - Write `export` in front of it, for example: `export function void save() { … }`.
+F029.value: `«name»` can't be used in another file, because a file like that one only shares functions and types
+    - Move it to a file of its own, for example `lib/limits.lr`, and import it in both places.
+F029.value-of-the-database: `«name»` can only be used in its own file, because it's a value of a file in `db/`
+    - To use your database somewhere else, leave it there, and write a function beside it that does the work, for example: `@reads() function List<Todo> all() { … }`.
+    - If it has nothing to do with your database, move it to a file of its own, for example `lib/limits.lr`, and import it in both places.
+F029.no-place-to-share: `«name»` can only be used in its own file
+    - Move it to a file of its own, for example `lib/words.lr`, and import it in both places.
+F031: Nothing can be imported from `«file»`, because it's the file of a «kind»
+    - Put what both places need into a file of its own, for example a component in `ui/price.component.lr`, and import it from there.
+F033.one-name: A «what» is imported with a single name, without braces
+    - Write it this way, for example: `import hero from "./hero.png"`. You choose the name yourself.
+      laros fix takes the braces out, where there's one name in them
+F033.drawing: An SVG is imported with a single name, without braces
+    - Write it this way, for example: `import Logo from "./logo.svg"`. The name starts with a capital letter, because it's a component: `<Logo alt="Asha's Shop" />`.
+      laros fix takes the braces out, where there's one name in them that starts with a capital letter
 F034.near: There's no type called `«name»` here
     - Did you mean `«near»`?
 F034.unknown: no type named «name» is declared or imported
@@ -504,44 +551,48 @@ F040: a file's top level runs only setup statements, and «call» is «whose», 
     - «fix».
 F041: «file» takes no setup statements
     - Write it in the function that needs it.
-F042: db.«found» names the database file «file» in another letter case
-    - Write db.«right». laros fix writes it.
 F043.near: There's no file called `«name».lr` in `db/`
     - Did you mean `«near»`?
-F043.unknown: db/ has no file «name».lr, so there's no db.«name»
-    - Check the spelling, or add db/«name».lr.
-F044.near: «file» declares no «name»
-    - Did you mean «near»?
-F044.other-names: «file» declares no «name»
-    - It shares «names».
-F044.other-functions: «file» declares no «name»
-    - Its functions are «names».
-F044.only-function: «file» declares no «name»
-    - Its only function is «only».
-F044.no-functions: «file» declares no «name»
-    - It has no functions.
-F045: db.«found» reaches only the functions of «file», and «name» is «kind»
-    - «fix».
+      laros fix writes `«near»`
+F043.other-names: There's no file called `«name».lr` in `db/`
+    - These are the files there: «names».
+F043.no-files: There's no file called `«name».lr` in `db/`
+    - Make it, and write your function in there, for example: `@reads() function List<Todo> all() { … }`. A function that changes something has `@writes()` in front instead.
+F045.type: `db` only reaches the functions of a file
+    - To use a type from `«file»`, import it, for example: `import { Todo } from "~/db/todos"`.
+F045.value-of-the-database: `«name»` can only be used in its own file, because it's a value of a file in `db/`
+    - To use your database somewhere else, leave it there, and write a function beside it that does the work, for example: `@reads() function List<Todo> all() { … }`.
+    - If it has nothing to do with your database, move it to a file of its own, for example `lib/limits.lr`, and import it in both places.
 F046.near: There's no environment variable called `«name»`
     - Did you mean `«near»`?
-F046.unknown: env has no «name»
-    - Check the spelling, or declare it in the env block of app.config.lr.
+      laros fix writes `«near»`
+F046.unknown: There's no environment variable called `«name»`
+    - List it in the `env` block of `app.config.lr`, with its type, for example: `env { «line» }`.
 F047.near: There's no collection called `«name»`
     - Did you mean `«near»`?
+      laros fix writes `«near»`
 F047.unknown: There's no collection called `«name»`
     - Make one in a file that ends in `.content.lr`, for example `recipes.content.lr`.
-F048: `«name»` is already set, at «line»
-    - Keep one of them.
+F048: `«name»` is set twice
+    - Keep one of them. The first one is on line «line».
 F049: «name» is a type of your own, which is written without a dot
     - «fix».
 F050: this import's path is empty
     - «fix».
 F051: this imported name is empty
     - Write the export's name between the quotes.
-F052: server code reaches «file» as db.<name>, and `«name»` isn't a name
-    - «fix».
-F053: «path» ends with «ending», and the file of that name is «file»
-    - Write "«right»". laros fix writes it.
+F052.name: Server code can't write this file's name after `db.`
+    - Call the file `«right»`. A name in code only has letters, digits and `_`.
+      laros fix renames the file
+F052.other-letters: Server code can't write this file's name after `db.`
+    - Give it a name that only has the letters `a` to `z` and `A` to `Z`, digits and `_`, for example `todos.lr`.
+F052.ending: A file in `db/` can't be called `«file»`, because that's the name of another kind of file
+    - If it's for the database, call it `«right»`. Everything in `db/` runs on the server anyway.
+      laros fix renames the file
+    - If it isn't, move it out of `db/`.
+F052.whole-name: A file in `db/` can't be called `«file»`, because that's the name of another kind of file
+    - If it's for the database, give it another name, for example the name of the table it reads.
+    - If it isn't, move it out of `db/`.
 F055: `«name»` can't use itself in its first value, because it doesn't have one yet
     - Give it something else to start with, for example: `number «name» = 0`.
 F057.ending: A «kind» needs a file that ends in `«ending»`

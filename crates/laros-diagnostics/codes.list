@@ -185,7 +185,7 @@ S203  `if` between a `match` arm's pattern and its `=>`
 # F — Files, routes, imports, and name resolution
 F001  file kind placed in wrong folder or wrong filename casing  retired
 F002  imported file not found
-F003  imported file path differs in letter case from file on disk
+F003  a file's name in an import or after `db.` in another letter case
 F004  imported name not exported or not shared by target module  retired
 F005  name declared more than once in the same or enclosing scope
 F006  name used before its declaration
@@ -199,8 +199,8 @@ F013  initializer calls a body function that, directly or through other calls, r
 F014  a file named like a route's file (page.lr, layout.lr, not-found.lr, forbidden.lr, route.server.lr) outside routes/
 F015  tokens.lr or app.config.lr anywhere but the project root
 F016  a file in a folder inside db/
-F017  a file in db/ with the name of another kind of file
-F018  a file in db/ with the ending of another kind of file
+F017  a file in db/ with the name of another kind of file  retired
+F018  a file in db/ with the ending of another kind of file  retired
 F019  a .lr file under static/
 F020  a file named like a kind's name, a kind's ending or the .lr extension in another letter case
 F021  a TypeScript binding file imported from outside bindings/
@@ -209,11 +209,11 @@ F023  an import with no names of anything but a package's stylesheet  retired
 F024  an import of what an import can't bring in
 F025  an imported font file  retired
 F026  an imported CSS file of the project  retired
-F027  an import path written with the .lr extension
-F028  an imported name that its file doesn't declare
-F029  an imported name that its file declares and doesn't share
+F027  an import path without the ending it needs, or with one it doesn't
+F028  a name that its file doesn't declare, in an import, or after `db.<file>` or the name of an `import * as`
+F029  a name that its file declares and doesn't share
 F030  an imported name that its file shares only with server files  retired
-F031  an imported name from a route's file, which only test files can import from
+F031  an import from the file of a page, a layout or a test, or from another one that shares nothing
 F032  a default import of a Laros file  retired
 F033  an asset imported with names, or with no name
 F034  unknown type name not declared or imported
@@ -224,9 +224,9 @@ F038  a `where` name that is no type parameter of its function
 F039  `self` written outside an `impl`
 F040  a statement at a file's top level that calls or sets a name no package's import brings in
 F041  a setup statement in a file of a kind that takes none
-F042  a name after `db.` that names a database file in another letter case
+F042  a name after `db.` that names a database file in another letter case  retired
 F043  a name after `db.` that names no database file
-F044  a name read through `db.<file>` or an `import * as` that the file doesn't declare
+F044  a name read through `db.<file>` or an `import * as` that the file doesn't declare  retired
 F045  a name read through `db.<file>` that the file declares and that isn't a function
 F046  a name after `env.` that the config declares no entry for
 F047  a name after `content.` that no collection has
@@ -234,8 +234,8 @@ F048  a record literal's field or a config's setting set more than once
 F049  a type of a Laros file written through the name of an `import * as`
 F050  an import with an empty path
 F051  an import of an empty name
-F052  a database file whose name isn't one plain name
-F053  an import path with a script's extension, where only a Laros file or a binding file has the name
+F052  a file in db/ that its name gives another kind, or that server code can't name
+F053  an import path with a script's extension, where only a Laros file or a binding file has the name  retired
 F054  an import of a JavaScript file, or of a TypeScript one that isn't a .ts file  retired
 F055  a variable's first value that reads the variable itself
 F056  a word of Laros's own, called as a function, like `effect(() => { … })`

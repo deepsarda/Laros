@@ -41,10 +41,22 @@ pub(super) fn classify_asset_extension(ext: &str) -> Option<AssetKind> {
     }
 }
 
-/// The extension of the script `raw` names, like `js`, when it isn't a binding file's `.ts`.
+/// What the asset that `raw` names is, as a message says it: "picture", "sound".
+pub(super) fn kind_of_asset(raw: &str) -> &'static str {
+    let ext = extension_of(raw).unwrap_or_default().to_ascii_lowercase();
+    match ext.as_str() {
+        "mp4" | "webm" => "video",
+        "mp3" | "wav" | "ogg" => "sound",
+        "pdf" => "PDF",
+        "wasm" => "file",
+        _ => "picture",
+    }
+}
+
+/// The extension of the script `raw` names, like `js` or `ts`.
 pub(super) fn script_extension(raw: &str) -> Option<&str> {
     extension_of(raw).filter(|ext| {
-        ["js", "jsx", "tsx", "mjs", "cjs", "mts", "cts"]
+        ["ts", "js", "jsx", "tsx", "mjs", "cjs", "mts", "cts"]
             .iter()
             .any(|script| script.eq_ignore_ascii_case(ext))
     })
@@ -235,15 +247,15 @@ pub(crate) fn path_from_root(file: &FilePath) -> String {
     format!("~/{}", path.strip_suffix(".lr").unwrap_or(path))
 }
 
-/// The file `importer` most likely means by `raw_path`, a script's path with the extension
-/// `ext`: the Laros file of that name, or else the binding file. With it, the path that names it.
-/// A script that's in the project, in any letter case, is itself what the path means.
-pub(super) fn file_named_like_script(
+/// What `importer` most likely means by `raw_path`, a script's path with the extension `ext`: the Laros
+/// file of that name, or else the binding file. With it, the path that names it. A script that's in the
+/// project, in any letter case, is itself what the path means.
+pub(super) fn named_like_script(
     importer: &FilePath,
     raw_path: &str,
     ext: &str,
     project: &dyn ProjectView,
-) -> Option<(FilePath, String)> {
+) -> Option<(LocalTarget, String)> {
     let script = resolve_local_candidate(importer, raw_path, LocalTarget::Asset, project);
     if let LocalLookup::Exact(_) | LocalLookup::WrongCase(_) = script {
         return None;
@@ -252,23 +264,51 @@ pub(super) fn file_named_like_script(
     [LocalTarget::LarosFile, LocalTarget::BindingFile]
         .into_iter()
         .find_map(|target| {
-            let candidate = format!("{stem}{}", target.shared_ending());
-            let file = match resolve_local_candidate(importer, &candidate, target, project) {
-                LocalLookup::Exact(file) | LocalLookup::WrongCase(file) => file,
-                LocalLookup::Several | LocalLookup::Missing(..) | LocalLookup::OutsideProject => {
-                    return None;
-                }
-            };
-            let can_import = match target {
-                LocalTarget::LarosFile => &file != importer,
-                LocalTarget::BindingFile | LocalTarget::Asset => is_in_bindings(&file),
-            };
-            can_import.then(|| {
-                let file = target.in_right_case(&file);
-                let path = rewrite_import_path_with_real_case(importer, raw_path, &file, target);
-                (file, path)
-            })
+            let path = path_with_ending(importer, raw_path, stem, target, project)?;
+            Some((target, path))
         })
+}
+
+/// The path of the binding file that `raw_path` names but for its ending: `~/bindings/slug.ts` for
+/// `~/bindings/slug`.
+pub(super) fn binding_file_without_ending(
+    importer: &FilePath,
+    raw_path: &str,
+    project: &dyn ProjectView,
+) -> Option<String> {
+    path_with_ending(
+        importer,
+        raw_path,
+        raw_path,
+        LocalTarget::BindingFile,
+        project,
+    )
+}
+
+/// The path by which `importer`, which wrote `raw_path`, imports the file `stem` with the ending of a
+/// `target`, when there's one that it can import.
+fn path_with_ending(
+    importer: &FilePath,
+    raw_path: &str,
+    stem: &str,
+    target: LocalTarget,
+    project: &dyn ProjectView,
+) -> Option<String> {
+    let candidate = format!("{stem}{}", target.shared_ending());
+    let file = match resolve_local_candidate(importer, &candidate, target, project) {
+        LocalLookup::Exact(file) | LocalLookup::WrongCase(file) => file,
+        LocalLookup::Several | LocalLookup::Missing(..) | LocalLookup::OutsideProject => {
+            return None;
+        }
+    };
+    let can_import = match target {
+        LocalTarget::LarosFile => &file != importer,
+        LocalTarget::BindingFile | LocalTarget::Asset => is_in_bindings(&file),
+    };
+    can_import.then(|| {
+        let file = target.in_right_case(&file);
+        rewrite_import_path_with_real_case(importer, raw_path, &file, target)
+    })
 }
 
 /// Whether `file` is in the project's `bindings/` folder, where binding files live.
@@ -276,8 +316,8 @@ pub(super) fn is_in_bindings(file: &FilePath) -> bool {
     file.segments().next() == Some("bindings")
 }
 
-/// The nearest name, by the nearest-name rule, among the files in the folder `expected` would
-/// be in: the file its path most likely meant. Never `importer`, since no file imports itself.
+/// The file with the nearest name, by the nearest-name rule, in the folder `expected` would
+/// be in: the one its path most likely meant. Never `importer`, since no file imports itself.
 ///
 /// Names are compared without the ending every file `target_kind` can name shares, so a
 /// one-letter `./b` is one letter to the rule, and isn't offered `d.lr`. A file in the wrong letter
@@ -287,7 +327,7 @@ pub(super) fn nearest_sibling(
     target_kind: LocalTarget,
     importer: &FilePath,
     files: &[FilePath],
-) -> Option<String> {
+) -> Option<FilePath> {
     let folder = expected.parent();
     let ending = target_kind.shared_ending();
     let siblings: Vec<FilePath> = files
@@ -303,5 +343,6 @@ pub(super) fn nearest_sibling(
     let written = written
         .get(..written.len().saturating_sub(ending.len()))
         .unwrap_or(written);
-    nearest_name(written, siblings).map(|near| format!("{near}{ending}"))
+    let near = nearest_name(written, siblings)?;
+    expected.resolve_relative(&format!("./{near}{ending}")).ok()
 }

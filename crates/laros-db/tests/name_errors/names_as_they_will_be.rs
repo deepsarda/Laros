@@ -5,10 +5,10 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{F028, F029, F034, F038, F044, F045, F046, F047, S106, S177},
+    messages::{F029, F034, F038, F045, F046, F047, S106, S177},
 };
 
-use crate::{Expected, assert_errors, error, unknown, uppercase_in_env};
+use crate::{Expected, assert_errors, error, near_in_file, not_in_file, unknown, uppercase_in_env};
 
 fn uppercase(kind: impl Into<Arg>, wrong: &str, right: &str) -> Expected {
     error(S177 {
@@ -47,7 +47,8 @@ fn a_misspelled_collection_is_offered_the_name_the_collection_is_to_have() {
             error(F047::Near {
                 name: "Recip",
                 near: "Recipe",
-            }),
+            })
+            .rewritten_to_do("Recipe"),
         ],
     );
 }
@@ -64,7 +65,8 @@ fn a_misspelled_env_entry_is_offered_the_name_the_entry_is_to_have() {
             error(F046::Near {
                 name: "rateUrl",
                 near: "ratesUrl",
-            }),
+            })
+            .rewritten_to_do("ratesUrl"),
         ],
     );
 }
@@ -83,16 +85,8 @@ fn a_database_files_functions_are_offered_and_listed_by_the_names_they_are_to_ha
         ],
         &[
             total(),
-            error(F044::Near {
-                file,
-                name: "totl",
-                near: "total",
-            }),
-            error(F044::OnlyFunction {
-                file,
-                name,
-                only: "total",
-            }),
+            near_in_file(file, "totl", "total"),
+            not_in_file(file, name, &["total"]),
         ],
     );
     assert_errors(
@@ -108,16 +102,8 @@ fn a_database_files_functions_are_offered_and_listed_by_the_names_they_are_to_ha
         ],
         &[
             total(),
-            error(F044::Near {
-                file,
-                name: "totl",
-                near: "total",
-            }),
-            error(F044::OtherFunctions {
-                file,
-                name,
-                names: NoteId::BareNames.with(["total", "count"]),
-            }),
+            near_in_file(file, "totl", "total"),
+            not_in_file(file, name, &["total", "count"]),
         ],
     );
 }
@@ -127,7 +113,7 @@ const ROW_AND_TOTAL: &str = "record «row» { string id }\nfunction number «Tot
 
 #[test]
 fn an_import_lists_what_a_file_shares_by_the_names_they_are_to_have() {
-    let names = NoteId::BareNames.with(["Row", "total"]);
+    let names = ["Row", "total"];
     assert_errors(
         &[
             (B, ROW_AND_TOTAL),
@@ -139,23 +125,9 @@ fn an_import_lists_what_a_file_shares_by_the_names_they_are_to_have() {
         &[
             uppercase(NoteId::RecordNames, "row", "Row"),
             total(),
-            error(F028::Near {
-                name: "totl",
-                file: B,
-                names: names.clone(),
-                near: "total",
-            }),
-            error(F028::Near {
-                name: "Rwo",
-                file: B,
-                names: names.clone(),
-                near: "Row",
-            }),
-            error(F028::OtherNames {
-                name: "somethingElse",
-                file: B,
-                names,
-            }),
+            near_in_file(B, "totl", "total"),
+            near_in_file(B, "Rwo", "Row"),
+            not_in_file(B, "somethingElse", &names),
         ],
     );
 }
@@ -176,16 +148,8 @@ fn a_member_of_a_whole_file_is_offered_the_names_the_file_is_to_share() {
         &[
             uppercase(NoteId::RecordNames, "row", "Row"),
             total(),
-            error(F044::Near {
-                file: B,
-                name: "totl",
-                near: "total",
-            }),
-            error(F044::OtherNames {
-                file: B,
-                name: "somethingElse",
-                names: NoteId::BareNames.with(["Row", "total"]),
-            }),
+            near_in_file(B, "totl", "total"),
+            not_in_file(B, "somethingElse", &["Row", "total"]),
         ],
     );
 }
@@ -193,7 +157,6 @@ fn a_member_of_a_whole_file_is_offered_the_names_the_file_is_to_share() {
 /// What to do about a declaration that can't be imported: call it, or import what can be.
 #[test]
 fn a_private_declaration_is_reached_by_the_name_its_to_have() {
-    let private = |name: &str, file: &str, fix: Arg| error(F029 { name, file, fix });
     assert_errors(
         &[
             (
@@ -208,23 +171,13 @@ fn a_private_declaration_is_reached_by_the_name_its_to_have() {
         &[
             uppercase(NoteId::RecordNames, "row", "Row"),
             total(),
-            private(
-                "Total",
-                "db/b.lr",
-                NoteId::OrImportShared.with([
-                    NoteId::CallThroughDb.with(["b", "total"]),
-                    NoteId::NamesAfterColon.with(["Row"]),
-                ]),
-            ),
+            error(F029::Database {
+                name: "Total",
+                right: "db.b.total",
+            }),
         ],
     );
-    let import_it = error(F045 {
-        found: "b",
-        file: "db/b.lr",
-        name: "row",
-        kind: NoteId::ARecord,
-        fix: NoteId::ImportItFrom.with(["Row", "~/db/b"]),
-    });
+    let import_it = error(F045::Type { file: "db/b.lr" });
     assert_errors(
         &[
             ("db/b.lr", "record «row» { string id }\n"),

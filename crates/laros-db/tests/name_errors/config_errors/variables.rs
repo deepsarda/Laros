@@ -97,8 +97,8 @@ config {
   target: Node(port: env.«serverPrt»)
   env { number serverPort }
 }
-! F046.unknown  name: cacheUrl
-! F046.near  name: serverPrt, near: serverPort
+! F046.unknown  line: string cacheUrl, name: cacheUrl
+! F046.near  name: serverPrt, near: serverPort [writes serverPort] [changes what the code does]
 
 == an address as a `Url`, which is as good as a `string`
 config {
