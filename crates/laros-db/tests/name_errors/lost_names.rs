@@ -188,7 +188,7 @@ fn a_record_without_its_name_silences_unknown_types_in_its_file() {
             "record«» { string id }\n",
             "function Todo f(Todo t) { return Toda { id: \"1\" } }\n",
             "function void g() { «nope» }\n",
-            "component C() { «<Card />» }\n",
+            "component C() { <«Card» /> }\n",
         ),
         &[no_name("{"), unknown("nope", None), unknown("Card", None)],
     );

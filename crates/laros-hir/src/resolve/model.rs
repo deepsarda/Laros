@@ -103,6 +103,8 @@ pub enum ResolveAnchor {
         param: u32,
     },
     Element(ElementId),
+    /// An element's name in its opening tag: `Card` in `<Card title="a">…</Card>`.
+    ElementName(ElementId),
     Stmt(StmtId),
     /// The word that starts a statement, like the `if` of `if (ok) { … }`.
     StmtWord(StmtId),

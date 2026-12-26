@@ -80,7 +80,7 @@ const FORMS: [(&str, &str); 8] = [
 #[test]
 fn a_component_and_its_props_that_nothing_declares_are_unknown() {
     let shown = "<p class=@{«title»} on:click=@{() => log.info(«size»)}>@{«props».title}</p>";
-    let cards = "«<Card title=\"b\" size=@{2} />» «<Row label=\"a\" />» «<Bar label=\"a\" />»";
+    let cards = "<«Card» title=\"b\" size=@{2} /> <«Row» label=\"a\" /> <«Bar» label=\"a\" />";
     let file = format!("component B() {{ <div>{shown} {cards} @{{«label»}}</div> }}\n");
     assert_undeclared(&[(COMPONENT, &file)]);
 }

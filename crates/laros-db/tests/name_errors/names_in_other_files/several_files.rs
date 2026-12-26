@@ -111,7 +111,7 @@ fn only_the_files_whose_name_can_be_used_there_are_told() {
         ("lib/shop.lr", "record Cart { string id }\n"),
         (
             "components/a.component.lr",
-            "component A() { «<Cart />» }\n",
+            "component A() { <«Cart» /> }\n",
         ),
     ];
     assert_told(&files, Name, "Cart", &["app/shop/cart.component.lr"]);

@@ -91,6 +91,9 @@ pub enum BodyNode {
     Expr(u32),
     Pat(u32),
     Element(u32),
+    /// An element's name in its opening tag, like the `Card` of `<Card title="a">…</Card>`. It's placed
+    /// from the element's node.
+    ElementName(u32),
     /// A local's declaration: a parameter's, a value's or a binding's name.
     Local(u32),
     /// A type written in the body.

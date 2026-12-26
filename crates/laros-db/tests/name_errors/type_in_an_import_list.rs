@@ -103,7 +103,7 @@ fn every_name_after_import_type_counts_as_imported_and_no_other_does() {
                 concat!(
                     "«import type» { A, B as Bee } from \"./b\"\n",
                     "function void f(A a, Bee b, «Nope» n, «C» c) { «foo»(a) }\n",
-                    "component P() { «<Card />» }\n",
+                    "component P() { <«Card» /> }\n",
                 ),
             ),
         ],

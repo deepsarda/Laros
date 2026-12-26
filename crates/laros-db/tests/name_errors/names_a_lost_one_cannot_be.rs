@@ -52,7 +52,7 @@ fn a_component_is_none_of_the_type_parameters_that_lost_their_names() {
     assert_errors(
         &[(
             "components/a.component.lr",
-            "component C<«if»>(Item i) { <p>«<Card />»</p> }\n",
+            "component C<«if»>(Item i) { <p><«Card» /></p> }\n",
         )],
         &[keyword("if"), unknown("Card", None)],
     );

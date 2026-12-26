@@ -144,7 +144,7 @@ fn an_error_the_list_leaves_out_and_a_name_with_no_error_are_both_reported() {
         LeftOut::second(
             "a.component.lr",
             "A",
-            &[(Code::F034, "Cart"), (Code::F007, "g <Card")],
+            &[(Code::F034, "Cart"), (Code::F007, "g Card")],
             "why",
         ),
     ];
@@ -170,13 +170,13 @@ fn an_error_at_a_file_as_a_whole_is_listed_by_its_path() {
     let both = [LeftOut::of(
         "routes/page.lr",
         "A",
-        &[(Code::F059, "routes/page.lr"), (Code::F007, "<Card")],
+        &[(Code::F059, "routes/page.lr"), (Code::F007, "Card")],
         "why",
     )];
     let one = [LeftOut::of(
         "routes/page.lr",
         "A",
-        &[(Code::F007, "<Card")],
+        &[(Code::F007, "Card")],
         "why",
     )];
     assert_eq!(

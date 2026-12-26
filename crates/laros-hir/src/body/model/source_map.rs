@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use laros_base::{Idx, TextRange};
 use laros_diagnostics::BodyNode;
-use laros_syntax::ast::{self, AstNode, NameType};
+use laros_syntax::ast::{self, AstNode};
 use laros_syntax::{SyntaxNode, SyntaxNodePtr};
 
 use crate::body::lower_expr::field_name_token;
@@ -34,6 +34,14 @@ pub struct BodySourceMap {
     /// Where an expression stands that's one token of its node and no node of its own, like the
     /// `sql` of `sql"select"`, whose node in [`Self::expr_map`] is the whole tagged string.
     expr_tokens: BTreeMap<ExprId, TextRange>,
+    /// Where each part of a type's name stands: `Stripe`, `Checkout` and `Session` in
+    /// `Stripe.Checkout.Session`.
+    ///
+    /// These and [`Self::element_names`] are written down here, since finding a node takes longer the
+    /// deeper it stands: with an error at each of many types inside each other, that adds up.
+    type_names: BTreeMap<TypeRefId, Vec<TextRange>>,
+    /// Where an element's name stands in its opening tag.
+    element_names: BTreeMap<ElementId, TextRange>,
     /// [`Self::expr_map`] read backwards; a node several expressions share names the first.
     expr_by_ptr: BTreeMap<SyntaxNodePtr, ExprId>,
     /// [`Self::pat_map`] read backwards.
@@ -96,15 +104,26 @@ impl BodySourceMap {
         self.local_by_ptr.entry(ptr).or_insert(id);
     }
 
-    /// Records that `id` was lowered from `ptr`'s node, both ways.
-    pub(in crate::body) fn record_element(&mut self, id: ElementId, ptr: SyntaxNodePtr) {
+    /// Records that `id` was lowered from `ptr`'s node, both ways, with its name at `name`.
+    pub(in crate::body) fn record_element(
+        &mut self,
+        id: ElementId,
+        ptr: SyntaxNodePtr,
+        name: Option<TextRange>,
+    ) {
         self.element_map.insert(id, ptr);
         self.element_by_ptr.entry(ptr).or_insert(id);
+        self.element_names.extend(name.map(|name| (id, name)));
+    }
+
+    /// Records where the `parts` of the name of the type `id` stand, in written order.
+    pub(in crate::body) fn record_type_name(&mut self, id: TypeRefId, parts: Vec<TextRange>) {
+        self.type_names.insert(id, parts);
     }
 
     /// The source range of `node` in the tree under `root`, the one this map was lowered
     /// from, or `None` when lowering recorded no node for it. A name that is part of another
-    /// node, like a part of a dotted type, is read from that node there.
+    /// node, like a call's argument's, is read from that node there, or was recorded by itself.
     #[must_use]
     pub fn node_range(&self, root: &SyntaxNode, node: BodyNode) -> Option<TextRange> {
         let ptr = match node {
@@ -118,12 +137,11 @@ impl BodySourceMap {
             BodyNode::Local(raw) => self.local_map.get(&Idx::from_raw(raw)),
             BodyNode::Type(raw) => self.type_map.get(&Idx::from_raw(raw)),
             BodyNode::TypeSegment { ty, segment } => {
-                let ty = self.type_map.get(&Idx::from_raw(ty))?.try_to_node(root)?;
-                return type_segment_range(&ty, segment);
+                return nth(self.type_names.get(&Idx::from_raw(ty))?, segment).copied();
             }
             BodyNode::TypePath { ty, last } => {
-                let ty = self.type_map.get(&Idx::from_raw(ty))?.try_to_node(root)?;
-                return Some(type_segment_range(&ty, 0)?.cover(type_segment_range(&ty, last)?));
+                let parts = self.type_names.get(&Idx::from_raw(ty))?;
+                return Some(parts.first()?.cover(*nth(parts, last)?));
             }
             BodyNode::ExprName { expr, name } => {
                 let expr = self.expr_map.get(&Idx::from_raw(expr))?.try_to_node(root)?;
@@ -145,6 +163,9 @@ impl BodySourceMap {
                 return type_param_range(&function.try_to_node(root)?, param);
             }
             BodyNode::Element(raw) => self.element_map.get(&Idx::from_raw(raw)),
+            BodyNode::ElementName(raw) => {
+                return self.element_names.get(&Idx::from_raw(raw)).copied();
+            }
             BodyNode::Stmt(raw) => self.stmt_map.get(&Idx::from_raw(raw)),
             BodyNode::StmtWord(raw) => {
                 let stmt = self.stmt_map.get(&Idx::from_raw(raw))?.try_to_node(root)?;
@@ -153,13 +174,6 @@ impl BodySourceMap {
         };
         ptr.map(|p| p.text_range())
     }
-}
-
-/// The range of the `segment`th part of the named type `ty`, read from the same
-/// [`NameType::segments`] its path is lowered from.
-fn type_segment_range(ty: &SyntaxNode, segment: u32) -> Option<TextRange> {
-    let segments = NameType::cast(ty.clone())?.segments();
-    nth(segments, segment).map(|token| token.text_range())
 }
 
 /// The range of the `name`th name the expression `expr` writes: a field expression's one name,

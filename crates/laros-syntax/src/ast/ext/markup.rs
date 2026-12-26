@@ -1,9 +1,9 @@
 //! What a timer's word, an attribute's name and a piece of markup text say, read from their
 //! tokens once here: they are contextual words and escapes, not token kinds of their own.
 
-use crate::ast::{AstNode, TagAttribute, TimerExpr};
+use crate::ast::{AstNode, StartTag, TagAttribute, TimerExpr};
 use crate::lexer::escape_len;
-use crate::{SyntaxElement, SyntaxKind, SyntaxToken};
+use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
 
 /// Which timer a `TIMER_EXPR` is, by the word it starts with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -65,14 +65,19 @@ impl AttrPrefix {
     }
 }
 
+impl StartTag {
+    /// The element's name, as written: `Card` in `<Card title="a">`.
+    #[must_use]
+    pub fn name_token(&self) -> Option<SyntaxToken> {
+        name_of_kind(self.syntax(), SyntaxKind::TAG_NAME)
+    }
+}
+
 impl TagAttribute {
     /// The attribute's name token, `on:click` whole.
     #[must_use]
     pub fn name_token(&self) -> Option<SyntaxToken> {
-        self.syntax()
-            .children_with_tokens()
-            .filter_map(SyntaxElement::into_token)
-            .find(|token| token.kind() == SyntaxKind::ATTR_NAME)
+        name_of_kind(self.syntax(), SyntaxKind::ATTR_NAME)
     }
 
     /// Whether the attribute is written with `=`, a value missing after it included.
@@ -82,6 +87,13 @@ impl TagAttribute {
             .children_with_tokens()
             .any(|element| element.kind() == SyntaxKind::EQ)
     }
+}
+
+/// The name that `node` writes as a token of `kind`.
+fn name_of_kind(node: &SyntaxNode, kind: SyntaxKind) -> Option<SyntaxToken> {
+    node.children_with_tokens()
+        .filter_map(SyntaxElement::into_token)
+        .find(|token| token.kind() == kind)
 }
 
 /// A piece of an element's text or of a quoted attribute value. The lexer gives an [escape](escape_len),

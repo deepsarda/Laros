@@ -75,7 +75,7 @@ fn a_declaration_behind_a_word_of_another_language_is_declared() {
                 Arg::from(NoteId::TheDeclarationWithoutIt),
                 Arg::from("component Card"),
             ]),
-            "component Page() { <div>«<Card />»</div> }",
+            "component Page() { <div><«Card» /></div> }",
         ),
     ] {
         for words in ["private", "public static", "pub", "internal"] {

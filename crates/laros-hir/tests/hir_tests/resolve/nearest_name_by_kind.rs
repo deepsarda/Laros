@@ -92,14 +92,14 @@ fn use_of(body: &Body, name: &str) -> ResolveAnchor {
     ResolveAnchor::Expr(uses(body, name)[0])
 }
 
-fn element(body: &Body, tag: &str) -> ResolveAnchor {
+fn name_of_element(body: &Body, tag: &str) -> ResolveAnchor {
     let found = body
         .elements
         .iter()
         .find(|(_, el)| el.tag == Name::new(tag))
         .map(|(id, _)| id)
         .unwrap_or_else(|| panic!("no element `{tag}`"));
-    ResolveAnchor::Element(found)
+    ResolveAnchor::ElementName(found)
 }
 
 /// A type is offered the file's types, the standard library's and the type parameters in
@@ -265,12 +265,16 @@ fn a_tag_is_offered_components_and_not_values_or_types() {
     assert_eq!(
         full(&res),
         [
-            not_declared(element(&body, "Crad"), "Crad", Some("Card")),
-            not_declared(element(&body, "Imag"), "Imag", Some("Image")),
-            not_declared(element(&body, "SerchIcon"), "SerchIcon", Some("SearchIcon")),
-            not_declared(element(&body, "Hom"), "Hom", Some("Home")),
-            not_declared(element(&body, "Totl"), "Totl", None),
-            not_declared(element(&body, "Ordr"), "Ordr", None),
+            not_declared(name_of_element(&body, "Crad"), "Crad", Some("Card")),
+            not_declared(name_of_element(&body, "Imag"), "Imag", Some("Image")),
+            not_declared(
+                name_of_element(&body, "SerchIcon"),
+                "SerchIcon",
+                Some("SearchIcon")
+            ),
+            not_declared(name_of_element(&body, "Hom"), "Hom", Some("Home")),
+            not_declared(name_of_element(&body, "Totl"), "Totl", None),
+            not_declared(name_of_element(&body, "Ordr"), "Ordr", None),
         ]
     );
 }
@@ -289,6 +293,10 @@ fn a_tag_is_offered_a_store() {
     ));
     assert_eq!(
         full(&res),
-        [not_declared(element(&body, "Them"), "Them", Some("Theme"))]
+        [not_declared(
+            name_of_element(&body, "Them"),
+            "Them",
+            Some("Theme")
+        )]
     );
 }

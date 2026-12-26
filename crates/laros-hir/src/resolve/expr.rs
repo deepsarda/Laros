@@ -299,7 +299,7 @@ impl ResolveCtx<'_> {
                 let res = self.resolve_global(
                     &el.tag,
                     Namespace::Component,
-                    ResolveAnchor::Element(el_id),
+                    ResolveAnchor::ElementName(el_id),
                 );
                 self.out.element_resolutions.insert(el_id, res);
             }

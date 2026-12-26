@@ -93,7 +93,7 @@ fn a_type_and_a_value_that_one_import_mends_are_told_once() {
 #[test]
 fn two_uses_that_mean_different_files_are_told_each() {
     let part = "components/cart.component.lr";
-    let user = "component Basket() { «<Cart />» }\ncomponent Row(«Cart» c) {\n  <Cart />\n}\n";
+    let user = "component Basket() { <«Cart» /> }\ncomponent Row(«Cart» c) {\n  <Cart />\n}\n";
     let files = [
         (SHOP, "record Cart { string id }\n"),
         (part, "component Cart() { <p>a</p> }\n"),

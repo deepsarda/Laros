@@ -354,7 +354,7 @@ fn a_word_behind_is_has_the_error_of_its_row() {
     });
 }
 
-/// `<Fragment>`, wherever a tag stands. The error marks the whole element, as every one about an
+/// `<Fragment>`, wherever a tag stands. The error marks the name in the opening tag, as every one about an
 /// element's name does.
 #[test]
 fn an_element_has_the_error_of_its_row_wherever_a_tag_stands() {
@@ -382,10 +382,10 @@ fn an_element_has_the_error_of_its_row_wherever_a_tag_stands() {
     assert_all(|wrong| {
         for (id, _, word) in words_at(Place::Element) {
             for code in [
-                "«<§><p>a</p></§>»",
-                "«<§ />»",
-                "«<§></§>»",
-                "«<§ title=\"a\">a <b>c</b></§>»",
+                "<«§»><p>a</p></§>",
+                "<«§» />",
+                "<«§»></§>",
+                "<«§» title=\"a\">a <b>c</b></§>",
             ] {
                 check_in(wrong, &tags, code, (id, word), |_, _| None);
             }

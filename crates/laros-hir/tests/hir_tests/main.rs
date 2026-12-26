@@ -157,6 +157,7 @@ pub fn place_name(anchor: &Anchor) -> String {
                 BodyNode::Expr(raw) => format!("expr {raw}"),
                 BodyNode::Pat(raw) => format!("pat {raw}"),
                 BodyNode::Element(raw) => format!("element {raw}"),
+                BodyNode::ElementName(raw) => format!("element {raw} name"),
                 BodyNode::Local(raw) => format!("local {raw}"),
                 BodyNode::Type(raw) => format!("type {raw}"),
                 BodyNode::TypeSegment { ty, segment } => format!("type {ty} part {segment}"),

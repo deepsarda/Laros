@@ -67,6 +67,7 @@ const NESTED: &[Shape] = &[
     nest("calls", 1, ["number a = ", "f(1, ", "1", ")", "\n"]),
     nest("indexes", 1, ["number a = ", "b[", "1", "]", "\n"]),
     nest("type arguments", 1, ["", "List<", "T", ">", " a = 1\n"]),
+    nest("type arguments of another language", 1, ["", "Array<\n", "T", ">", " a = 1\n"]),
     nest("type arguments of a call", 1, ["number a = f<", "List<", "T", ">", ">(1)\n"]),
     nest("calls with type arguments", 1, ["number a = ", "f<T>(", "1", ")", "\n"]),
     nest("function types", 1, ["function void f(", "(", "T", ") => void", " a) {}\n"]),

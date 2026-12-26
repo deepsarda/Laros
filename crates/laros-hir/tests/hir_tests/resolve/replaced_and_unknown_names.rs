@@ -123,8 +123,9 @@ fn a_component_element_named_like_a_javascript_name_is_a_component_that_nobody_d
         element(&body, "Math"),
         element(&body, "Nope"),
     ];
-    let undeclared =
-        |at, name: &str| -> Full { said_at(ResolveAnchor::Element(at), F007::Unknown { name }) };
+    let undeclared = |at, name: &str| -> Full {
+        said_at(ResolveAnchor::ElementName(at), F007::Unknown { name })
+    };
     assert_eq!(
         full(&res),
         [

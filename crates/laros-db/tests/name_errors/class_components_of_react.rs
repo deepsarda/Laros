@@ -24,7 +24,7 @@ fn class_component(name: &str, what: impl Into<Arg>, right: &str, from: &str) ->
 fn a_component_with_no_class_or_other_declaration_is_unknown() {
     assert_undeclared(&[(
         "components/a.component.lr",
-        "component B() { <div>«<Card />» «<Row />» «<Bar />»</div> }\n",
+        "component B() { <div><«Card» /> <«Row» /> <«Bar» /></div> }\n",
     )]);
 }
 

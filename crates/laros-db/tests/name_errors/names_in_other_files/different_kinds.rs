@@ -106,7 +106,7 @@ fn a_name_that_an_ordinary_file_declares_is_told_with_its_import() {
                 "components/cart-row.component.lr",
                 "component CartRow() { <p>a</p> }\n",
             ),
-            (PAGE, "page Home() { «<CartRow />» }\n"),
+            (PAGE, "page Home() { <«CartRow» /> }\n"),
         ),
         (
             Name,
@@ -115,7 +115,7 @@ fn a_name_that_an_ordinary_file_declares_is_told_with_its_import() {
                 "routes/(shop)/products/[id]/gallery.component.lr",
                 "component Gallery() { <p>a</p> }\n",
             ),
-            (PAGE, "page Home() { «<Gallery />» }\n"),
+            (PAGE, "page Home() { <«Gallery» /> }\n"),
         ),
         (
             Name,
@@ -124,7 +124,7 @@ fn a_name_that_an_ordinary_file_declares_is_told_with_its_import() {
                 "lib/selection.store.lr",
                 "store Selection { mut number n = 0 }\n",
             ),
-            (PAGE, "page Home() { «<Selection><p>a</p></Selection>» }\n"),
+            (PAGE, "page Home() { <«Selection»><p>a</p></Selection> }\n"),
         ),
     ];
     for (missing, name, shared, used) in rows {
@@ -230,7 +230,7 @@ fn a_test_is_told_the_page_that_it_renders_and_the_function_that_it_replaces() {
             Name,
             "Home",
             (PAGE, "page Home() { <p>a</p> }\n"),
-            (test, "test \"a\" { Screen s = render(«<Home />») }\n"),
+            (test, "test \"a\" { Screen s = render(<«Home» />) }\n"),
         ),
         (
             Name,
@@ -256,7 +256,7 @@ fn a_component_in_a_file_of_another_name_is_told_with_that_files_path() {
     let rows = "component CartRow() { <p>a</p> }\ncomponent CartHead() { <p>a</p> }\n";
     let file = ("components/shop/all-rows.component.lr", rows);
     for name in ["CartRow", "CartHead"] {
-        let page = format!("page Home() {{ «<{name} />» }}\n");
+        let page = format!("page Home() {{ <«{name}» /> }}\n");
         assert_told(&[file, (PAGE, &page)], Name, name, &[file.0]);
     }
 }

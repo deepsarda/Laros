@@ -213,7 +213,7 @@ fn a_context_is_declared_for_the_components_below_it() {
     );
     assert_undeclared(&[(
         COMPONENT,
-        "component A() { «<ThemeContext><p>@{«ThemeContext».name}</p></ThemeContext>» }\n",
+        "component A() { <«ThemeContext»><p>@{«ThemeContext».name}</p></ThemeContext> }\n",
     )]);
 }
 

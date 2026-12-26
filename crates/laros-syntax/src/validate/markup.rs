@@ -35,7 +35,8 @@ fn validate_attributes(tag: &ast::StartTag, errors: &mut Errors<'_>) {
     if !matches!(end, Some(SyntaxKind::GT | SyntaxKind::SLASH_GT)) {
         return;
     }
-    let on_component = token_of(tag.syntax(), SyntaxKind::TAG_NAME)
+    let on_component = tag
+        .name_token()
         .is_some_and(|name| name.text().starts_with(|c: char| c.is_ascii_uppercase()));
     let mut seen = BTreeSet::new();
     for attribute in tag.tag_attributes() {

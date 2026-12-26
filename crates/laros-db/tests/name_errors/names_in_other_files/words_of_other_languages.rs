@@ -71,7 +71,7 @@ const ROWS: [(Missing, &str, &str, (&str, &str)); 10] = [
         Name,
         "Fragment",
         "component Fragment() { <p>a</p> }\n",
-        (PAGE, "page Home() { «<Fragment />» }\n"),
+        (PAGE, "page Home() { <«Fragment» /> }\n"),
     ),
 ];
 

@@ -190,13 +190,13 @@ fn a_page_or_a_layout_is_told_to_tests_alone() {
             Name,
             "Home",
             (PAGE, "page Home() { <p>a</p> }\n"),
-            (PART, "component Basket() { «<Home />» }\n"),
+            (PART, "component Basket() { <«Home» /> }\n"),
         ),
         (
             Name,
             "Frame",
             layout,
-            (PART, "component Basket() { «<Frame />» }\n"),
+            (PART, "component Basket() { <«Frame» /> }\n"),
         ),
     ]);
 }
@@ -230,7 +230,7 @@ fn a_declaration_that_cannot_stand_there_is_not_told() {
         "component Cart() { <p>a</p> }\n",
     );
     let of_type = ("lib/a.lr", "function void f(«Cart» c) { log.info(c) }\n");
-    let of_tag = (PAGE, "page Home() { «<Cart />» }\n");
+    let of_tag = (PAGE, "page Home() { <«Cart» /> }\n");
     assert_says_nothing_of_the_file(&[
         (Type, "Cart", component, of_type),
         (Name, "Cart", (SHOP, "record Cart { string id }\n"), of_tag),

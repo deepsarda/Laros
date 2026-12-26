@@ -460,10 +460,9 @@ pub fn assert_undeclared(files: &[(&str, &str)]) {
         .enumerate()
         .map(|(n, (path, text, at))| {
             let marked = &text[at.start as usize..at.end as usize];
-            // The error of a tag's name is at the whole element.
-            let name = marked.strip_prefix('<').unwrap_or(marked);
-            let end = name.find(|c: char| !c.is_alphanumeric() && c != '_');
-            let name = &name[..end.unwrap_or(name.len())];
+            // The error of a type that nothing declares is at its type arguments too.
+            let end = marked.find(|c: char| !c.is_alphanumeric() && c != '_');
+            let name = &marked[..end.unwrap_or(marked.len())];
             // A value's or a tag's, a type's, a dotted type's, and the same for a name or a type that
             // React or another language has, and for a word of Laros's own that's called.
             let near = "";

@@ -293,7 +293,7 @@ fn component_element_resolution_covers_imported_std_and_unknown_components() {
     assert_eq!(
         full(&res),
         [full_at(
-            ResolveAnchor::Element(unk_el),
+            ResolveAnchor::ElementName(unk_el),
             F007::Unknown {
                 name: "UnknownComp"
             },
@@ -376,8 +376,12 @@ fn built_in_components_resolve_in_markup_and_other_frameworks_names_do_not() {
             )
         })
         .collect();
-    let not_declared =
-        |name: &str| said_at(ResolveAnchor::Element(el_id(name)), F007::Unknown { name });
+    let not_declared = |name: &str| {
+        said_at(
+            ResolveAnchor::ElementName(el_id(name)),
+            F007::Unknown { name },
+        )
+    };
     assert_eq!(
         shown,
         vec![

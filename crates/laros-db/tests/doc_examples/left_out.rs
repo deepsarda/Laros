@@ -200,7 +200,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "orders/receipt.server.lr",
         "4. Sensitive data: `Pii`, `Password` and masked keys",
-        &[(F034, "Order"), (F007, "<ReceiptEmail")],
+        &[(F034, "Order"), (F007, "ReceiptEmail")],
         ORDINARY_APP,
     ),
     LeftOut::of(
@@ -280,7 +280,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
         "`Upload`",
         &[
             (F034, "Viewer AvatarInput AvatarError"),
-            (F007, "setAvatar <FieldNote"),
+            (F007, "setAvatar FieldNote"),
         ],
         ORDINARY_APP,
     ),
@@ -326,7 +326,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "routes/layout.lr",
         "The example",
-        &[(F034, "Cart"), (F007, "<Header getMyCart")],
+        &[(F034, "Cart"), (F007, "Header getMyCart")],
         "`getMyCart` is its section's product.server.lr's, and the rest is the shop's own",
     ),
     LeftOut::of(
@@ -339,7 +339,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
             ),
             (
                 F007,
-                "getProduct getStock recentlyViewed getReviews <RecentList <ReviewList getMyCart addToCart withItem",
+                "getProduct getStock recentlyViewed getReviews RecentList ReviewList getMyCart addToCart withItem",
             ),
         ],
         "the reads are its section's product.server.lr's, and the rest is the shop's own",
@@ -347,19 +347,19 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "routes/(shop)/search/page.lr",
         "Example: one change moves code to the browser",
-        &[(F034, "Hit"), (F007, "search <HitCard")],
+        &[(F034, "Hit"), (F007, "search HitCard")],
         IN_FIRST_LINE,
     ),
     LeftOut::second(
         "routes/(shop)/search/page.lr",
         "Example: one change moves code to the browser",
-        &[(F034, "Hit"), (F007, "search <HitCard")],
+        &[(F034, "Hit"), (F007, "search HitCard")],
         ORDINARY_APP,
     ),
     LeftOut::of(
         "routes/product/[id]/reviews/page.lr",
         "3. A new route",
-        &[(F034, "ProductId Review"), (F007, "getReviews <ReviewList")],
+        &[(F034, "ProductId Review"), (F007, "getReviews ReviewList")],
         "the shop's own, as in The graph",
     ),
     LeftOut::of(
@@ -389,7 +389,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "routes/inbox/page.lr",
         "One that fails: an `await` from a stand-in, through a prop",
-        &[(F034, "Viewer EmailId"), (F007, "<EmailPreview")],
+        &[(F034, "Viewer EmailId"), (F007, "EmailPreview")],
         "the example above declares `EmailPreview` and says whose `EmailId` is",
     ),
     LeftOut::of(
@@ -404,7 +404,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "components/toolbar.component.lr",
         "A class passed to a child component",
-        &[(F007, "<Button")],
+        &[(F007, "Button")],
         "the next example declares it",
     ),
     LeftOut::of(

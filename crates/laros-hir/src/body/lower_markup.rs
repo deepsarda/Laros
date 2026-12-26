@@ -20,21 +20,17 @@ impl LowerCtx {
             let start_tag = elem.as_ref().and_then(ast::Element::start_tag);
 
             let mut tag = Name::missing();
+            let mut name_at = None;
             let mut self_closing = false;
             let mut attrs = Vec::new();
 
             if let Some(st) = &start_tag {
-                for tok in st
-                    .syntax()
-                    .children_with_tokens()
-                    .filter_map(SyntaxElement::into_token)
-                {
-                    if tok.kind() == SyntaxKind::TAG_NAME {
-                        tag = Name::new(tok.text());
-                    } else if tok.kind() == SyntaxKind::SLASH_GT {
-                        self_closing = true;
-                    }
+                if let Some(name) = st.name_token() {
+                    tag = Name::new(name.text());
+                    name_at = Some(name.text_range());
                 }
+                let mut parts = st.syntax().children_with_tokens();
+                self_closing = parts.any(|part| part.kind() == SyntaxKind::SLASH_GT);
                 // An attribute's value is no content, so an element in it stands in no `<pre>`.
                 self.with_space_kept(false, |ctx| {
                     for attr in st.tag_attributes() {
@@ -62,7 +58,7 @@ impl LowerCtx {
                 children,
             });
             self.source_map
-                .record_element(id, SyntaxNodePtr::new(elem_node));
+                .record_element(id, SyntaxNodePtr::new(elem_node), name_at);
             id
         })
     }

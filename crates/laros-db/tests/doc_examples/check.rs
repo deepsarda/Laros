@@ -11,7 +11,7 @@ use crate::project::{file_path, project_of};
 use crate::whole_files::{Counts, WholeFile, whole_files};
 
 /// Each code an example is meant to have, with the names it stands at, as they're written and
-/// with a space between them: `"Cart CartId"`, and a component by its tag's start, `"<Card"`.
+/// with a space between them: `"Cart CartId"`.
 type Errors = &'static [(Code, &'static str)];
 
 /// The names one example uses and leaves out, so that name lookup reports each one.
@@ -210,24 +210,13 @@ fn look_up(file: &WholeFile<'_>, files: &[WholeFile<'_>]) -> (Vec<NameError>, Ve
             }
             let range = locate.range(&d.anchor).expect("an error of a printed file");
             let start = usize::from(range.start());
-            let error = error(as_written(&code[range]), line_of(code, start));
+            let error = error(String::from(&code[range]), line_of(code, start));
             (u32::from(range.start()), error)
         })
         .collect();
     errors.sort_by_key(|(start, _)| *start);
     let errors = errors.into_iter().map(|(_, error)| error).collect();
     (errors, marked_lines(&parse(&db, source).syntax(), code))
-}
-
-/// `text`, where an error stands, as the list names it: a component's error stands at its whole
-/// element, which its tag's start names.
-fn as_written(text: &str) -> String {
-    let end = text
-        .starts_with('<')
-        .then(|| text[1..].find(|c: char| !c.is_alphanumeric()))
-        .flatten()
-        .map_or(text.len(), |n| n + 1);
-    String::from(&text[..end])
 }
 
 /// The 1-based lines of `code` that a comment marks as a mistake: `<!-- error` or

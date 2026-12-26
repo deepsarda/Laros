@@ -311,15 +311,17 @@ impl LowerCtx {
     /// The name before the `is` of a constraint, a type like any other.
     fn lower_constrained(&mut self, name: Option<ast::NameRef>) -> TypeRefId {
         let node = name.as_ref().map(AstNode::syntax);
-        let ty = if node.is_some() {
-            TypeRef::Named {
-                path: Path::single(name_of(node)),
-                args: Vec::new(),
-            }
-        } else {
-            TypeRef::Missing
+        let Some(name) = node else {
+            return self.alloc_type(TypeRef::Missing, None);
         };
-        self.alloc_type(ty, node)
+        let ty = TypeRef::Named {
+            path: Path::single(name_of(node)),
+            args: Vec::new(),
+        };
+        let id = self.alloc_type(ty, node);
+        self.source_map
+            .record_type_name(id, vec![name.text_range()]);
+        id
     }
 
     /// The attributes of a `tag`'s parameters. Its parameters are lowered.
@@ -376,15 +378,15 @@ impl LowerCtx {
         };
         let lowered = match ty {
             ast::Type::NameType(name_type) => {
-                let segments = name_type
-                    .segments()
-                    .map(|token| Name::new(token.text()))
-                    .collect();
+                let parts = name_type.segments();
+                let (segments, places) = parts
+                    .map(|token| (Name::new(token.text()), token.text_range()))
+                    .unzip();
                 let args = self.lower_type_args(name_type.type_arg_list());
-                TypeRef::Named {
-                    path: Path { segments },
-                    args,
-                }
+                let path = Path { segments };
+                let id = self.alloc_type(TypeRef::Named { path, args }, Some(node));
+                self.source_map.record_type_name(id, places);
+                return id;
             }
             ast::Type::NullableType(nullable) => {
                 TypeRef::Nullable(self.lower_child_type(nullable.ty()))

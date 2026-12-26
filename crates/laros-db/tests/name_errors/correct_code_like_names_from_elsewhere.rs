@@ -350,17 +350,17 @@ fn a_component_or_a_type_with_a_name_like_one_of_reacts_is_right() {
     for (declaration, uses) in [
         (
             "component Fragment(Markup children) { <p>@{children}</p> }",
-            "«<Fragment><p>a</p></Fragment>»",
+            "<«Fragment»><p>a</p></Fragment>",
         ),
         (
             "component Fragments(Markup children) { <p>@{children}</p> }",
-            "«<Fragments><p>a</p></Fragments>»",
+            "<«Fragments»><p>a</p></Fragments>",
         ),
         (
             "component FragmentList() { <p>a</p> }",
-            "«<FragmentList />»",
+            "<«FragmentList» />",
         ),
-        ("component React() { <p>a</p> }", "«<React />»"),
+        ("component React() { <p>a</p> }", "<«React» />"),
     ] {
         assert_declares(
             (COMPONENT, "§\ncomponent C() { <div>¤</div> }\n"),
