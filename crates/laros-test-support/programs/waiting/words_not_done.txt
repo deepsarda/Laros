@@ -5,9 +5,6 @@ attribute: v-for
 attribute: v-if
 attribute: v-model
 attribute: v-show
-before: $derived
-before: $props
-before: $state
 before: move
 behind is: None
 between: ? :

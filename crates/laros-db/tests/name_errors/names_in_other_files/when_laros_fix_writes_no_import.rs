@@ -4,12 +4,14 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S013, S020, S085, S117},
+    messages::{S013, S020, S117},
 };
 
 use super::Missing::Name;
 use super::{SHOP, after_an_edit, assert_shown, with_last};
-use crate::{Expected, error, not_laros, unknown_or_text, unmark, wrong_letter};
+use crate::{
+    Expected, error, no_value_at_the_top, not_laros, unknown_or_text, unmark, wrong_letter,
+};
 
 const CART: (&str, &str) = (
     SHOP,
@@ -34,7 +36,7 @@ fn syntax_errors() -> Vec<(&'static str, Expected, &'static str)> {
         ),
         (
             "record Order { number n }\nOrder «all»\n",
-            error(S085 { name: "all" }),
+            no_value_at_the_top("Order all", None),
             "record Order { number n }\nOrder all = Order { n: 1 }\n",
         ),
         (
@@ -114,7 +116,7 @@ fn a_file_with_a_mistake_of_another_kind_gets_the_import() {
 /// What the other file shares is what its declarations say, and those can be read.
 #[test]
 fn a_syntax_error_in_the_file_that_has_the_name_does_not_keep_the_import_away() {
-    let no_value = error(S085 { name: "all" });
+    let no_value = no_value_at_the_top("Order all", None);
     let shop = format!("{}record Order {{ number n }}\nOrder «all»\n", CART.1);
     let files = [(SHOP, &*shop), ("lib/a.lr", USE)];
     let told = Name.shared_by("cart", &[SHOP]);

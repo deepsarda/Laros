@@ -241,12 +241,12 @@ fn the_type_of_each_declaration_that_stops_before_its_value_says_so_itself() {
         ),
         &[
             Code::S085,
-            Code::S032,
+            Code::S085,
             Code::S085,
             Code::S159,
             Code::S159,
             Code::S085,
-            Code::S032,
+            Code::S085,
             Code::S065,
             Code::S085,
         ],
@@ -358,7 +358,7 @@ fn the_type_of_a_constant_that_stops_before_its_value_says_so_in_its_signature()
 fn a_bodys_dump_shows_its_refused_names_and_each_type_without_a_value() {
     let (parsed, tree, map) = lowered(
         "page Home<T>() {\n  List<Hello> a\n}\n",
-        &[Code::S114, Code::S032],
+        &[Code::S114, Code::S085],
     );
     let (body, _) = bodies(&parsed, &map, &tree.items[0].key);
     assert_eq!(

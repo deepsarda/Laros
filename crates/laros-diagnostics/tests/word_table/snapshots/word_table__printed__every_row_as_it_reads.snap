@@ -492,6 +492,22 @@ the word stands:
     - In an `impl`, write `self` for the value that the function was called on.
     Quick fix: by what stands there (line 1)
 
+  $state (state)
+    `$state` comes from Svelte, and Laros doesn't need it.
+    - Make a normal variable and put `mut` in front, for example: `mut number count = 0`. When you change it, the page updates by itself.
+
+  $derived (state)
+    `$derived` comes from Svelte, and Laros doesn't need it.
+    - Put `derived` in front of the value, for example: `derived number total = price * count`. It's always up to date.
+
+  $effect (effects)
+    `$effect` comes from Svelte, and Laros doesn't need it.
+    - Put the code in an `effect` block, for example: `effect { … }`. It runs again whenever something it uses changes.
+
+  $props (components)
+    `$props` comes from Svelte, and Laros doesn't need it.
+    - Write each one as a parameter of the component, for example: `component Card(string title) { … }`.
+
 === F008, called name
 
   memo (components)
@@ -1149,22 +1165,6 @@ the word stands:
     Laros doesn't have `~`.
     - To flip all the bits of a number, use `math.bitNot`, for example: `math.bitNot(a)`.
     - To drop what's after the decimal point, use `math.trunc`, for example: `math.trunc(3.7)`.
-
-  $state (state)
-    `$state` comes from Svelte, and Laros doesn't need it.
-    - Make a normal variable and put `mut` in front, for example: `mut number count = 0`. When you change it, the page updates by itself.
-
-  $derived (state)
-    `$derived` comes from Svelte, and Laros doesn't need it.
-    - Put `derived` in front of the value, for example: `derived number total = price * count`. It's always up to date.
-
-  $effect (effects)
-    `$effect` comes from Svelte, and Laros doesn't need it.
-    - Put the code in an `effect` block, for example: `effect { … }`. It runs again whenever something it uses changes.
-
-  $props (components)
-    `$props` comes from Svelte, and Laros doesn't need it.
-    - Write each one as a parameter of the component, for example: `component Card(string title) { … }`.
 
 === S159, between
 

@@ -6,16 +6,13 @@ use crate::words::Place::{
     Before, Behind, BehindIs, Between, Call, Comment, Lambda, List, Parameter, Record, Unit,
 };
 use crate::words::Topic::{
-    self, Comments, Components, Conditions, Effects, Functions, Lambdas, Lists, Loops, Maps,
-    Methods, Null, Numbers, Records, State, Types, Values, Waiting,
+    self, Comments, Conditions, Functions, Lambdas, Lists, Loops, Maps, Methods, Null, Numbers,
+    Records, Types, Values, Waiting,
 };
 use crate::words::WordRow;
 
-use super::{
-    ARROW, COPY, DERIVE, IN_BROWSER, IS, ITEMS, LACKS, MUT, NO_VALUE, NOT, NOT_NEEDED, TRUNC, WAITS,
-};
+use super::{ARROW, COPY, IN_BROWSER, IS, ITEMS, LACKS, NO_VALUE, NOT, NOT_NEEDED, TRUNC, WAITS};
 
-const OF_SVELTE: &str = "`«word»` comes from Svelte, and Laros doesn't need it";
 const IS_FOR_TYPES: &str = "`is` checks for a type or for a case of a union";
 const ONLY_A_NAME: &str = "`?.` only works in front of a name";
 const NO_PARAMETER: &str = "You don't write `«word»` as a parameter in Laros";
@@ -91,14 +88,6 @@ pub(super) const ROWS: &[WordRow] = &[
     before(&["~"], LACKS, Numbers, &[
         "To flip all the bits of a number, use `math.bitNot`, for example: `math.bitNot(a)`.",
         TRUNC,
-    ]),
-    before(&["$state"], OF_SVELTE, State, &[MUT]),
-    before(&["$derived"], OF_SVELTE, State, &[DERIVE]),
-    before(&["$effect"], OF_SVELTE, Effects, &[
-        "Put the code in an `effect` block, for example: `effect { … }`. It runs again whenever something it uses changes.",
-    ]),
-    before(&["$props"], OF_SVELTE, Components, &[
-        "Write each one as a parameter of the component, for example: `component Card(string title) { … }`.",
     ]),
     // Between two values: tests.
     between(&["and"], LACKS, Conditions, &["Write `&&` instead."]).swap("&&"),

@@ -184,13 +184,6 @@ macro_rules! syntax_codes_s001_to_s046 {
                 count_in_text: false,
                 explain: "An `@{ }` block shows a value, so it holds only constants and then that value: no state, no assignment, no loop.",
             }
-            S032 {
-                meaning: "value declaration missing initializer",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "Every value declaration except a `url mut` field with a nullable type requires an explicit starting value.",
-            }
             S034 {
                 meaning: "`@if`, `@else`, `@for` or `@match` written with `@` in code",
                 severity: Error,

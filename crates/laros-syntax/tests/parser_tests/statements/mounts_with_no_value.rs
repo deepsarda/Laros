@@ -3,28 +3,9 @@
 //! has an initializer" (Declarations → Values). So it's one error at its name, as after any other
 //! declaration's, and what stands below it is no value.
 
-use laros_diagnostics::{
-    Message,
-    messages::{S032, S085},
-};
-
+use super::no_value;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_errors, at, check, diag};
-
-/// The error for `c` at `start`.
-fn no_value(start: usize, message: impl Into<Message>) -> Diag {
-    diag(message, start..start + 1, "c")
-}
-
-/// What it says of a type that has the empty `value`.
-fn with_a_plain_value(ty: &str, value: &str) -> Message {
-    S032 {
-        declaration: "c",
-        start: format!("mount {ty} c"),
-        value,
-    }
-    .into()
-}
+use crate::{Entry, assert_errors, at, check};
 
 /// Types for which no value is plain.
 const NO_PLAIN_VALUE: [&str; 4] = ["Hello", "charts.Chart", "Box<string>", "dom.Range"];
@@ -63,19 +44,17 @@ const PLACES: [&str; 14] = [
 #[test]
 fn a_mount_with_no_value_is_one_error_at_its_name() {
     let mut wrong = Vec::new();
-    let mut rows = Vec::new();
-    for ty in NO_PLAIN_VALUE {
-        rows.push((ty, Message::from(S085 { name: "c" })));
-    }
-    for (ty, value) in WITH_A_PLAIN_VALUE {
-        rows.push((ty, with_a_plain_value(ty, value)));
-    }
+    let rows: Vec<(&str, Option<&str>)> = NO_PLAIN_VALUE
+        .map(|ty| (ty, None))
+        .into_iter()
+        .chain(WITH_A_PLAIN_VALUE.map(|(ty, value)| (ty, Some(value))))
+        .collect();
     for place in PLACES {
-        for (ty, message) in &rows {
+        for &(ty, value) in &rows {
             let written = format!("mount {ty} c");
             let right = format!("mount {ty} c = f()");
             wrong.extend(differs((Entry::File, place), &written, &right, |start| {
-                no_value(start + written.len() - 1, message.clone())
+                no_value(start + written.len(), &written, value)
             }));
         }
     }
@@ -93,13 +72,13 @@ fn the_errors_of_mounts_with_no_value() {
         "}\n",
         "record Below { string s }\n",
     );
-    let name = |of: &str| at(input, of, 0).end - 1;
+    let without = |declared: &str, value| no_value(at(input, declared, 0).end, declared, value);
     assert_errors(
         Entry::File,
         input,
         &[
-            no_value(name("Hello c"), S085 { name: "c" }),
-            no_value(name("List<User> c"), with_a_plain_value("List<User>", "[]")),
+            without("mount Hello c", None),
+            without("mount List<User> c", Some("[]")),
         ],
     );
 }

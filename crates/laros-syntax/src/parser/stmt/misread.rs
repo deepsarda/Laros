@@ -4,9 +4,6 @@
 //! What such a declaration looks like is told by [`pair_at`], as everywhere. Here a value, a
 //! statement or a line of text could start the same way, so this decides which it is.
 
-use laros_base::Name;
-use laros_diagnostics::{Arg, messages::S085};
-
 use crate::SyntaxKind;
 use crate::parser::foreign::{After, Form, Pair, Place, Word, laros_name_of, pair_at, parse_pair};
 use crate::parser::stmt::junk::ends_line;
@@ -139,10 +136,10 @@ fn is_two_words(p: &mut Parser<'_>, pair: Pair) -> bool {
 /// neither is looked up, and nothing is declared.
 fn parse_two_words(p: &mut Parser<'_>) {
     let err = p.start();
+    let from = p.checkpoint();
     p.bump();
-    let name = p.current_range();
-    let written = Arg::Name(Name::new(p.current_text()));
-    p.error_at(S085 { name: written }, name);
+    p.bump();
+    decl::report_no_value(p, from, true, None, false);
     p.skip_rest_of_line();
     err.complete(p, SyntaxKind::ERROR);
 }

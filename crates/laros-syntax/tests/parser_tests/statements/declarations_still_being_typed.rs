@@ -5,11 +5,12 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S021, S032, S065, S072, S085, S106, S118, S151},
+    messages::{S021, S065, S072, S106, S118, S151},
     words::Place,
 };
 use laros_syntax::SyntaxKind;
 
+use super::no_value;
 use crate::recovery::text_in_code;
 use crate::type_errors::{no_type, no_word_function, type_behind};
 use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag, of_word};
@@ -61,10 +62,10 @@ fn a_word_and_a_name_are_a_declaration_in_a_function_and_text_in_a_component() {
         assert_errors(
             Entry::Body,
             input,
-            &[diag(
-                S085 { name: declared },
-                start..start + declared.len(),
-                declared,
+            &[no_value(
+                start + declared.len(),
+                &input[..start + declared.len()],
+                None,
             )],
         );
     }
@@ -179,15 +180,7 @@ fn a_value_that_stops_after_its_name_takes_no_paren_from_the_line_below() {
     assert_errors(
         Entry::Body,
         input,
-        &[diag(
-            S032 {
-                declaration: "n",
-                start: "number n",
-                value: "0",
-            },
-            at(input, "n", 1),
-            "n",
-        )],
+        &[no_value("number n".len(), "number n", Some("0"))],
     );
 }
 

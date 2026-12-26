@@ -79,8 +79,15 @@ struct Row {
     text: &'static str,
     safe: Option<&'static str>,
     not_safe: Option<&'static str>,
-    /// Whether the replacement takes the space before the error's place too.
-    takes_space: bool,
+    writes: Writes,
+}
+
+/// Where a row's replacement goes.
+#[derive(Clone, Copy)]
+enum Writes {
+    OverThePlace,
+    OverThePlaceAndTheSpaceBefore,
+    BehindThePlace,
 }
 
 fn row(message: impl Into<Message>, entry: Entry, text: &'static str) -> Row {
@@ -90,14 +97,14 @@ fn row(message: impl Into<Message>, entry: Entry, text: &'static str) -> Row {
         text,
         safe: None,
         not_safe: None,
-        takes_space: false,
+        writes: Writes::OverThePlace,
     }
 }
 
 impl Row {
     /// The same row, with a safe replacement that takes the error's place out, and the space before it.
     fn taken_out_with_the_space_before(mut self) -> Self {
-        self.takes_space = true;
+        self.writes = Writes::OverThePlaceAndTheSpaceBefore;
         self.safe("")
     }
 
@@ -111,6 +118,12 @@ impl Row {
     fn not_safe(mut self, replacement: &'static str) -> Self {
         self.not_safe = Some(replacement);
         self
+    }
+
+    /// The same row, with a replacement right behind the error's place that changes what the program does.
+    fn not_safe_behind(mut self, replacement: &'static str) -> Self {
+        self.writes = Writes::BehindThePlace;
+        self.not_safe(replacement)
     }
 
     /// How what the row's text gives differs from the row, if it does.
@@ -128,7 +141,11 @@ impl Row {
         let expected = Diag {
             safe: self.safe.map(written_out),
             not_safe: self.not_safe.map(written_out),
-            over: self.takes_space.then(|| place.start - 1..place.end),
+            over: match self.writes {
+                Writes::OverThePlace => None,
+                Writes::OverThePlaceAndTheSpaceBefore => Some(place.start - 1..place.end),
+                Writes::BehindThePlace => Some(place.end..place.end),
+            },
             ..diag_in_full(
                 self.message.code(),
                 place.clone(),

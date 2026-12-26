@@ -1,6 +1,6 @@
 //! Codes that quote a type, or a declaration for its type.
 
-use laros_diagnostics::messages::{S032, S104, S113, S198};
+use laros_diagnostics::messages::{S085, S104, S113, S198};
 
 use super::super::Entry::{Body, File};
 use super::{Row, assert_rows, row};
@@ -8,14 +8,14 @@ use super::{Row, assert_rows, row};
 pub(super) fn rows() -> Vec<Row> {
     vec![
         row(
-            S032 {
-                declaration: "a",
-                start: "TYPE a",
-                value: "[]",
+            S085::Plain {
+                name: "a",
+                example: "TYPE a = []",
             },
             Body,
             "«TYPE» ⟦a⟧\n",
-        ),
+        )
+        .not_safe_behind(" = []"),
         row(
             S104::Variable {
                 right: "string NAME",

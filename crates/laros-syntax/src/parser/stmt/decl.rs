@@ -1,14 +1,14 @@
 //! Local declarations: values (with their modifiers), `effect`, and a test's `mock`.
 
-use laros_base::{Name, TextRange};
+use laros_base::TextRange;
 use laros_diagnostics::{
-    Arg,
-    messages::{S020, S032, S065, S085},
+    Message,
+    messages::{S020, S065, S085},
 };
 
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
-use crate::parser::foreign::{at_colon_eq, in_laros, type_in_code_at};
+use crate::parser::foreign::{at_colon_eq, type_in_code_at};
 use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::contextual::at_declared_type;
 use crate::parser::stmt::contextual_stmt_at;
@@ -186,7 +186,8 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) {
     // when the URL doesn't hold it (Language specification → Declarations → Values).
     let nullable = has_question || kind == Some(SyntaxKind::NULLABLE_TYPE);
     if !(is_wrong || has_question || (words == URL_MUT && nullable)) {
-        report_no_value(p, decl_start, words, type_span, nullable);
+        let takes_mut = words.is_empty() && site == ValueSite::Body;
+        report_no_value(p, decl_start, takes_mut, type_span, nullable);
     }
     let more_is_part = match site {
         ValueSite::Body => !(words == URL_MUT && nullable),
@@ -199,40 +200,36 @@ fn parse_value_of(p: &mut Parser<'_>, site: ValueSite) {
     }
 }
 
-/// Reports the declaration that starts at `decl` and stops after its name, the token before the
-/// cursor, where its `= value` belongs. `words` stand before its type, `ty`.
+/// Reports the declaration that starts at `decl` and stops after its name, the token before the cursor,
+/// where its `= value` belongs. `takes_mut` where a `mut` can still be added to it. The quick fix writes the
+/// empty value of its type, `ty`, and isn't safe: only the reader knows the value.
 pub(super) fn report_no_value(
     p: &mut Parser<'_>,
     decl: Checkpoint,
-    words: &str,
+    takes_mut: bool,
     ty: Option<TextRange>,
     nullable: bool,
 ) {
     let (Some(decl), Some(at)) = (p.span_since(decl), p.last_token_range()) else {
         return;
     };
-    let laros = ty.map(|ty| in_laros(p, ty));
-    let example = laros
-        .as_ref()
-        .and_then(|ty| starting_value_example(&ty.text, nullable));
-    let written = &p.text()[at];
-    let name = Arg::Name(Name::new(written));
-    match example {
-        Some(value) if !p.text()[decl].contains(['\n', '\r']) => {
-            let decl = match laros {
-                Some(ty) if ty.changed => Arg::Text(format!("{words}{} {written}", ty.text).into()),
-                _ => p.quote(decl),
-            };
-            p.error_at(
-                S032 {
-                    declaration: name,
-                    start: decl,
-                    value,
-                },
-                at,
-            );
+    let value = ty.and_then(|ty| starting_value_example(&p.text()[ty], nullable));
+    let name = &p.text()[at];
+    // On one line, however it's written.
+    let decl: Vec<_> = p.text()[decl].split_whitespace().collect();
+    let example = format!("{} = {}", decl.join(" "), value.unwrap_or("…"));
+    let message: Message = match (takes_mut, nullable) {
+        (true, false) => S085::Plain { name, example }.into(),
+        (false, false) => S085::Mut { name, example }.into(),
+        (true, true) => S085::Nullable { name, example }.into(),
+        (false, true) => S085::MutAndNullable { name, example }.into(),
+    };
+    match value {
+        Some(value) => {
+            let behind = TextRange::empty(at.end());
+            p.error_with_unsafe_fix(message, at, behind, format!(" = {value}"));
         }
-        _ => p.error_at(S085 { name }, at),
+        None => p.error_at(message, at),
     }
 }
 
@@ -340,7 +337,7 @@ fn is_item_assigned(p: &mut Parser<'_>, open: usize) -> bool {
 /// The empty value of the type written `ty`, for the fix of a declaration that has none (Language
 /// specification → Declarations → Values). Only some types have one.
 #[must_use]
-pub(in crate::parser) fn starting_value_example(ty: &str, nullable: bool) -> Option<&'static str> {
+fn starting_value_example(ty: &str, nullable: bool) -> Option<&'static str> {
     if nullable {
         return Some("null");
     }

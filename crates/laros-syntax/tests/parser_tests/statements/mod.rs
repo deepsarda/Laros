@@ -4,7 +4,10 @@
 
 use std::collections::BTreeSet;
 
-use laros_diagnostics::{Message, messages::S194};
+use laros_diagnostics::{
+    Message,
+    messages::{S085, S194},
+};
 
 use crate::{Diag, at, diag};
 
@@ -114,6 +117,29 @@ pub(crate) fn partly_in_parentheses(start: usize, word: &str, header: &str) -> D
         _ => Message::from(S194::PartlyInParentheses { word }),
     };
     diag(message, start..start + header.len(), header).safe(&format!("({header})"))
+}
+
+/// The error at the name of `declared`, a variable of a body as far as that name, which ends at byte `end`.
+/// `value` is the empty one of its type, if it has one: the quick fix writes it, which is a guess.
+///
+/// The advice has a line about `mut` where the variable has no word like it yet, and one about a type with a
+/// `?` where its type has none (Language specification → Declarations → Values).
+pub(crate) fn no_value(end: usize, declared: &str, value: Option<&str>) -> Diag {
+    let (before, name) = declared.rsplit_once(' ').expect("a type and a name");
+    let example = format!("{declared} = {}", value.unwrap_or("…"));
+    let words = ["mut ", "derived ", "source ", "url ", "local ", "mount "];
+    let has_word = words.iter().any(|word| declared.starts_with(word));
+    let message: Message = match (has_word, before.ends_with('?')) {
+        (false, false) => S085::Plain { name, example }.into(),
+        (true, false) => S085::Mut { name, example }.into(),
+        (false, true) => S085::Nullable { name, example }.into(),
+        (true, true) => S085::MutAndNullable { name, example }.into(),
+    };
+    let error = diag(message, end - name.len()..end, name);
+    match value {
+        Some(value) => error.not_safe_over(end..end, &format!(" = {value}")),
+        None => error,
+    }
 }
 
 /// Those of the errors `found` in `input`, in the order of their places, that people see where no error

@@ -1,27 +1,25 @@
 //! Words at a component's, a page's or a layout's top level, declarations that stop after
 //! their name, and the other errors a page body's own rules give.
 
-use laros_diagnostics::messages::{S029, S032, S075, S085};
+use laros_diagnostics::messages::{S029, S075};
 
+use super::no_value;
 use crate::recovery::text_in_code;
-use crate::{Entry, assert_errors, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
+
+/// The error of the variable `declared` of `input`, which stops after its name. `value` is the empty one of its
+/// type.
+fn without(input: &str, declared: &str, value: Option<&str>) -> Diag {
+    no_value(at(input, declared, 0).end, declared, value)
+}
 
 #[test]
 fn a_declaration_that_stops_after_its_name_has_no_starting_value() {
-    // Language specification → Declarations → Values: message and fix as printed there.
     let input = "function void f() {\n  mut number count\n}\n";
     assert_errors(
         Entry::File,
         input,
-        &[diag(
-            S032 {
-                declaration: "count",
-                start: "mut number count",
-                value: "0",
-            },
-            at(input, "count", 0),
-            "count",
-        )],
+        &[without(input, "mut number count", Some("0"))],
     );
 }
 
@@ -35,16 +33,8 @@ fn two_words_in_a_functions_body_are_a_declaration_without_a_starting_value() {
         Entry::File,
         input,
         &[
-            diag(
-                S032 {
-                    declaration: "count",
-                    start: "number count",
-                    value: "0",
-                },
-                at(input, "count", 0),
-                "count",
-            ),
-            diag(S085 { name: "there" }, at(input, "there", 0), "there"),
+            without(input, "number count", Some("0")),
+            without(input, "Hello there", None),
         ],
     );
     assert_eq!(checked.count(laros_syntax::SyntaxKind::VALUE_DECL), 2);
@@ -82,20 +72,12 @@ fn only_a_nullable_url_field_may_stop_after_its_name() {
     assert_errors(
         Entry::File,
         input,
-        &[diag(
-            S032 {
-                declaration: "page",
-                start: "url mut number page",
-                value: "0",
-            },
-            at(input, "page", 1),
-            "page",
-        )],
+        &[without(input, "url mut number page", Some("0"))],
     );
 }
 
-/// Each declaration that stops after its name is one S032 whose fix gives a starting value
-/// that fits its type, and falls back to `= value` where none is plain (Declarations → Values).
+/// Each declaration that stops after its name is one S085. Its quick fix writes the empty value of its type, and
+/// a type that has none gets no quick fix (Declarations → Values).
 /// A `ref` takes none.
 #[test]
 fn a_missing_starting_value_is_suggested_by_its_type() {
@@ -114,43 +96,11 @@ fn a_missing_starting_value_is_suggested_by_its_type() {
         Entry::File,
         input,
         &[
-            diag(
-                S032 {
-                    declaration: "title",
-                    start: "mut string title",
-                    value: "\"\"",
-                },
-                at(input, "title", 0),
-                "title",
-            ),
-            diag(
-                S032 {
-                    declaration: "done",
-                    start: "mut boolean done",
-                    value: "false",
-                },
-                at(input, "done", 0),
-                "done",
-            ),
-            diag(
-                S032 {
-                    declaration: "ids",
-                    start: "mut List<number> ids",
-                    value: "[]",
-                },
-                at(input, "ids", 0),
-                "ids",
-            ),
-            diag(S085 { name: "price" }, at(input, "price", 0), "price"),
-            diag(
-                S032 {
-                    declaration: "note",
-                    start: "mut string? note",
-                    value: "null",
-                },
-                at(input, "note", 0),
-                "note",
-            ),
+            without(input, "mut string title", Some("\"\"")),
+            without(input, "mut boolean done", Some("false")),
+            without(input, "mut List<number> ids", Some("[]")),
+            without(input, "mut Money price", None),
+            without(input, "mut string? note", Some("null")),
         ],
     );
 }
@@ -161,14 +111,6 @@ fn a_url_field_with_a_type_that_isnt_nullable_needs_a_starting_value() {
     assert_errors(
         Entry::File,
         input,
-        &[diag(
-            S032 {
-                declaration: "flag",
-                start: "url mut boolean flag",
-                value: "false",
-            },
-            at(input, "flag", 0),
-            "flag",
-        )],
+        &[without(input, "url mut boolean flag", Some("false"))],
     );
 }

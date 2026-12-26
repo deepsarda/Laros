@@ -113,4 +113,4 @@ S173.setting@33..35 ":="
     safe: ":"
 S173.setting-with-a-block@47..49 ":="
     name: auth
-    safe: ""
+    safe: "" over 46..49

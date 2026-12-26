@@ -159,7 +159,7 @@ const BROKEN: [(Entry, &str); 44] = [
     (Entry::Body, "x = new Set(xs)\ny = 1\n"),
     (Entry::Body, "x = typeof a\ny = 1\n"),
     (Entry::Body, "throw new Error(\"a\")\ny = 1\n"),
-    (Entry::Body, "a b c\ny = 1\n"),
+    (Entry::Body, "f(a) b\ny = 1\n"),
     (Entry::Body, "x = <p a={b}>c</p>\ny = 1\n"),
     (Entry::File, "function number f(a, number b) { return a }\n"),
     (Entry::File, "function f(a: number): number { return a }\n"),

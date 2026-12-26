@@ -347,7 +347,7 @@ fn visible_char_error(src: Src<'_>, ch: char, start: usize, end: usize) -> Diagn
 /// writes one.
 fn dollar_before_name(src: Src<'_>, start: usize, name: &str) -> Diagnostic {
     let end = start + "$".len() + name.len();
-    if let Some(row) = words::row(&src.text[start..end], Place::Before) {
+    if let Some(row) = words::row(&src.text[start..end], Place::Name) {
         return Diagnostic::of_word(row, &src.text[start..end], src.at(start, end));
     }
     let sign = (start, start + "$".len());

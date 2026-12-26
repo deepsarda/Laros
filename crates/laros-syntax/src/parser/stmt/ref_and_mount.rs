@@ -44,7 +44,7 @@ pub(super) fn parse_mount_decl(p: &mut Parser<'_>) {
         if !p.at(SyntaxKind::EQ) && ends_line(p, 0) {
             // One with a mistake of its own has that error alone, as any value's.
             if !p.found_mistake_since(from) {
-                report_no_value(p, from, "mount ", ty.range, ty.nullable);
+                report_no_value(p, from, false, ty.range, ty.nullable);
             }
         } else if p.expect(SyntaxKind::EQ, "=") {
             parse_stmt_value(p, "=");

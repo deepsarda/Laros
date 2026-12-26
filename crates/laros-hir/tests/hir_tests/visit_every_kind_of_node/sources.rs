@@ -325,7 +325,7 @@ const BROKEN: &[Broken] = &[
     ("A a", Code::S085, "stmt Value, type Valueless, type A"),
     (
         "mut A<B>? a",
-        Code::S032,
+        Code::S085,
         "stmt Value, type Valueless, type Nullable, type A, type B",
     ),
     ("A a =", Code::S065, "stmt Value, type A, Missing"),

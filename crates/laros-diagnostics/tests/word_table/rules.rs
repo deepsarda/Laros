@@ -68,7 +68,9 @@ fn a_word_is_what_the_reader_wrote_and_a_name_where_names_stand() {
     assert_of_every_row(|_, row| {
         let is_right = |word: &str| {
             if is_of_names(row.place) {
-                return word.split('.').all(is_name);
+                // Svelte's names, like `$state`, start with a `$`.
+                let name = word.strip_prefix('$').unwrap_or(word);
+                return name.split('.').all(is_name);
             }
             let is_shown = !word.contains(|c: char| c == '`' || c.is_control());
             !word.is_empty() && word.trim() == word && is_shown

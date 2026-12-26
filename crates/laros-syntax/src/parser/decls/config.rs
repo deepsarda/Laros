@@ -1,6 +1,7 @@
 //! `config`: its settings, and the variables of its `env` block (Language specification →
 //! Declarations → Other declarations).
 
+use laros_base::TextRange;
 use laros_diagnostics::{NoteId, messages::S173};
 
 use crate::SyntaxKind;
@@ -82,8 +83,10 @@ fn parse_config_entry(p: &mut Parser<'_>) {
         p.error_with_fix(S173::Setting {}, sign, ":");
         p.bump_remap(Some(SyntaxKind::COLON));
     } else if is_block {
-        let (name, sign) = (&p.text()[name], tokens_range(p, 0, signs));
-        p.error_with_fix(S173::SettingWithABlock { name }, sign, "");
+        let sign = tokens_range(p, 0, signs);
+        let from_name = TextRange::new(name.end(), sign.end());
+        let name = &p.text()[name];
+        p.error_with_wider_fix(S173::SettingWithABlock { name }, sign, from_name, "");
     }
     let left = if is_colon { signs - 1 } else { signs };
     if left > 0 {

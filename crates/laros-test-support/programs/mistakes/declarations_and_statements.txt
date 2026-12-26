@@ -321,7 +321,8 @@ function string label(Order order) {
 
 === `x = 5` with no type
 From: Python.
-A name that's written to is declared for what's below it, so line 4 has no error.
+A name that's written to is declared for what's below it, so line 4 has no error. A quick fix only writes a type
+that the value shows, so the second variable has none.
 --- wrong
 function number area() {
   width = 5
@@ -330,7 +331,13 @@ function number area() {
 !! F007.new-variable  name: height, type: number, value: 0
   return width * height
 }
---- after the quick fix
+--- left by the quick fix
+function number area() {
+  number width = 5
+  height = width * 2
+  return width * height
+}
+--- corrected
 function number area() {
   number width = 5
   number height = width * 2

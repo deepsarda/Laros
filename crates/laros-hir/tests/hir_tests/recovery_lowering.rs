@@ -278,7 +278,7 @@ fn a_value_lost_after_its_equals_is_missing_and_a_declaration_with_no_equals_has
     );
     let (_, body, errors) = lower_first("components/c.component.lr", src);
     let codes: Vec<Code> = errors.iter().map(|(code, _)| *code).collect();
-    assert_eq!(codes, [[Code::S065; 5], [Code::S032; 5]].concat());
+    assert_eq!(codes, [[Code::S065; 5], [Code::S085; 5]].concat());
     let values: Vec<(&str, Option<Expr>)> = body
         .stmts
         .iter()

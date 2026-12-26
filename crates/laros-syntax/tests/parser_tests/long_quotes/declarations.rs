@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S032, S085, S100, S102, S103, S106, S108, S111, S115, S179, S198, S202},
+    messages::{S020, S085, S100, S102, S103, S106, S108, S111, S115, S179, S198, S202},
 };
 
 use super::super::Entry::{Body, File};
@@ -20,15 +20,14 @@ pub(super) fn rows() -> Vec<Row> {
             "export «@NAME» function void f() { }\n",
         ),
         row(
-            S032 {
-                declaration: "QUOTE",
-                start: "number NAME",
-                value: "0",
+            S085::Plain {
+                name: "QUOTE",
+                example: "number NAME = 0",
             },
             Body,
             "number «NAME»\n",
-        ),
-        row(S085 { name: "QUOTE" }, Body, "save «NAME»\n"),
+        )
+        .not_safe_behind(" = 0"),
         row(
             S100 {
                 name: "QUOTE",

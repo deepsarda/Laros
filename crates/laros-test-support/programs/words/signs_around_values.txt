@@ -17,45 +17,6 @@ List<string> xs = names.map((string v) => v)
 function string g() { return "a" }
 log.info(g())
 
-=== before: $state
---- wrong, in a component
-let count = «$state»(0)
-<p>@{count}</p>
---- corrected
-mut number count = 0
-<p>a</p>
---- lookalike
-<p>It costs $5, or $state</p>
-
-=== before: $derived
---- wrong, in a component
-let total = «$derived»(tasks.length)
-<p>@{total}</p>
---- corrected
-derived number total = tasks.length * 2
-<p>@{total}</p>
---- lookalike, in a function
-log.info("$derived")
-
-=== before: $effect
---- wrong, in a component
-«$effect»(() => { log.info("a") })
-<p>a</p>
---- corrected
-effect { log.info("a") }
-<p>a</p>
---- lookalike, in a function
-log.info("$effect")
-
-=== before: $props
---- wrong, in a component
-let { label } = «$props»()
-<p>@{label}</p>
---- corrected, ui/a.component.lr
-component Card(string title) { <p>a</p> }
---- lookalike, in a function
-log.info("$props")
-
 === before: not
 --- wrong, in a function
 if («not» open) { log.info("a") }

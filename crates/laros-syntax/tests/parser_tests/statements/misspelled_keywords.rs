@@ -3,10 +3,11 @@
 //! Statements of other languages). What follows the word reads as it does after the keyword, and
 //! "it's a guess, so `laros fix` leaves it to you".
 
-use laros_diagnostics::messages::{S085, S189};
+use laros_diagnostics::messages::S189;
 use laros_diagnostics::words::Place::Between;
 use laros_syntax::SyntaxKind;
 
+use super::no_value;
 use crate::around::{assert_none, differs};
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
@@ -329,11 +330,8 @@ fn the_errors_of_misspelled_keywords() {
 fn a_word_too_far_from_every_keyword_gets_no_guess() {
     for word in ["retn", "rtrn2", "banana"] {
         let input = format!("{word} a\nz = 1\n");
-        let expected = [diag(
-            S085 { name: "a" },
-            at(&input, " a\n", 0).start + 1..at(&input, " a\n", 0).end - 1,
-            "a",
-        )];
+        let declared = format!("{word} a");
+        let expected = [no_value(declared.len(), &declared, None)];
         assert_eq!(check(Entry::Body, &input).diags, expected, "{input:?}");
     }
 }

@@ -3,17 +3,9 @@
 //! ("One mistake gives one message": Compiler → 16. Diagnostics, hover and the graph dump). One
 //! with a value is a declaration, so its unknown type is reported.
 
-use laros_diagnostics::{
-    messages::{S032, S085},
-    words::Place,
-};
+use laros_diagnostics::words::Place;
 
-use crate::{Expected, assert_errors, error, no_sign, no_type, of_word};
-
-/// The error at the name of a declaration whose type has no value to show, like `Hello`.
-fn no_value(name: &str) -> Expected {
-    error(S085 { name })
-}
+use crate::{Expected, assert_errors, no_sign, no_type, no_value, no_value_at_the_top, of_word};
 
 /// The error of the row that `let`, `const` or `var` has.
 fn not_needed(word: &str) -> Expected {
@@ -45,30 +37,18 @@ fn a_declaration_without_its_value_has_no_error_for_its_unknown_type() {
             ),
         )],
         &[
-            no_value("there"),
-            error(S032 {
-                declaration: "all",
-                start: "List<Hello> all",
-                value: "[]",
-            }),
-            no_value("a"),
-            error(S032 {
-                declaration: "b",
-                start: "List<Hello> b",
-                value: "[]",
-            }),
-            error(S032 {
-                declaration: "c",
-                start: "Hello? c",
-                value: "null",
-            }),
-            no_value("d"),
-            no_value("e"),
-            no_value("g"),
-            no_value("h"),
-            no_value("m"),
-            no_value("n"),
-            no_value("o"),
+            no_value_at_the_top("Hello there", None),
+            no_value_at_the_top("List<Hello> all", Some("[]")),
+            no_value("Hello a", None),
+            no_value("List<Hello> b", Some("[]")),
+            no_value("Hello? c", Some("null")),
+            no_value("Hello<World> d", None),
+            no_value("Hello.World e", None),
+            no_value("(Hello) => World g", None),
+            no_value("mut Hello h", None),
+            no_value("mut Hello m", None),
+            no_value("derived Hello n", None),
+            no_value("Hello o", None),
         ],
     );
 }
@@ -101,7 +81,7 @@ fn a_declaration_with_its_value_reports_its_unknown_type() {
             no_type("Hello"),
             no_type("Hello"),
             no_type("Hello"),
-            no_value("d"),
+            no_value("Hello d", None),
             no_type("Hello"),
             no_type("Hello"),
         ],
@@ -138,23 +118,12 @@ fn a_mount_with_nothing_after_its_name_has_no_error_for_its_unknown_type() {
         " §; <p>a</p> ",
     ] {
         for (declaration, expected) in [
-            ("mount Hello «a»", no_value("a")),
+            ("mount Hello «a»", no_value("mount Hello a", None)),
             (
                 "mount List<Hello> «a»",
-                error(S032 {
-                    declaration: "a",
-                    start: "mount List<Hello> a",
-                    value: "[]",
-                }),
+                no_value("mount List<Hello> a", Some("[]")),
             ),
-            (
-                "mount Hello? «a»",
-                error(S032 {
-                    declaration: "a",
-                    start: "mount Hello? a",
-                    value: "null",
-                }),
-            ),
+            ("mount Hello? «a»", no_value("mount Hello? a", Some("null"))),
         ] {
             let file = format!("component C() {{{}}}\n", body.replace('§', declaration));
             println!("{file}");

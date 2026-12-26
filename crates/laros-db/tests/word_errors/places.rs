@@ -145,6 +145,9 @@ fn check_in(
                 ..e
             });
             wrong.check(&[(path, &text)], &expected.collect::<Vec<_>>());
+        } else if word.starts_with('$') {
+            // The name behind the `$` is looked up too, but people see one error for a line.
+            wrong.check_shown((path, &text), &expected);
         } else {
             wrong.check(&[(path, &text)], &expected);
         }

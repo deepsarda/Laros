@@ -1,20 +1,9 @@
 //! A line of a body that shows markup and is a type and a name is a declaration that "stops after its
 //! name" (Language specification → Declarations → Values), so the name counts as declared: what
-//! reads it below has no error, and the missing value is the one there is. "What the advice already
-//! writes is no error of its own" (Declarations → Scope), like `number` for `int`.
+//! reads it below has no error, and the missing value is the one there is. A type that Laros doesn't have
+//! has no error of its own there, like `int`.
 
-use laros_diagnostics::messages::{S032, S085};
-
-use crate::{Expected, assert_declares, assert_errors, error};
-
-/// The error of `a`, which is told a declaration that begins with `start` and gives it `value`.
-fn no_value_like((start, value): (&str, &str)) -> Expected {
-    error(S032 {
-        declaration: "a",
-        start,
-        value,
-    })
-}
+use crate::{assert_declares, assert_errors, no_value};
 
 /// Bodies with `§` for the declaration of `a`, and `¤` where what's below reads it.
 const BODIES: [&str; 4] = [
@@ -36,27 +25,29 @@ fn file_of(body: &str) -> &'static str {
 #[test]
 fn a_name_after_a_type_alone_is_declared_for_what_reads_it() {
     for body in BODIES {
-        for (written, like) in [
-            ("int «a»", ("number a", "0")),
-            ("bool «a»", ("boolean a", "false")),
-            ("string «a»", ("string a", "\"\"")),
-            ("number? «a»", ("number? a", "null")),
+        for (declared, value) in [
+            ("int a", None),
+            ("string a", Some("\"\"")),
+            ("number? a", Some("null")),
         ] {
-            let expected = [no_value_like(like)];
-            assert_declares((file_of(body), body), (written, ""), "«a»", &expected);
+            let written = declared.replace(" a", " «a»");
+            let expected = [no_value(declared, value)];
+            assert_declares((file_of(body), body), (&written, ""), "«a»", &expected);
         }
     }
 }
 
 #[test]
 fn a_name_after_a_type_of_yours_alone_is_declared_too() {
-    let no_value = || error(S085 { name: "a" });
     for body in BODIES {
         let source = body.replace('§', "Todo «a»").replace('¤', "a");
         println!("{source}");
         let todo = "record Todo { string s }\n";
         let path = file_of(body);
-        assert_errors(&[(path, &format!("{source}{todo}"))], &[no_value()]);
+        assert_errors(
+            &[(path, &format!("{source}{todo}"))],
+            &[no_value("Todo a", None)],
+        );
         assert_errors(
             &[
                 (
@@ -65,7 +56,7 @@ fn a_name_after_a_type_of_yours_alone_is_declared_too() {
                 ),
                 ("ui/b.lr", todo),
             ],
-            &[no_value()],
+            &[no_value("Todo a", None)],
         );
     }
 }

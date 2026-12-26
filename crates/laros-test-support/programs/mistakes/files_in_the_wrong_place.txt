@@ -111,9 +111,9 @@ The page's file has to keep its name, so the advice doesn't offer another one.
 page Home() { <h1>Hello</h1> }
 «store» Cart { mut number count = 0 }
 !! F057.ending-in-a-file-with-a-fixed-name
-!!   kind: A store
+!!   kind: store
 !!   ending: .store.lr
-!!   name: Cart
+!!   what: `Cart`
 !!   file: cart.store.lr
 --- corrected
 page Home() { <h1>Hello</h1> }

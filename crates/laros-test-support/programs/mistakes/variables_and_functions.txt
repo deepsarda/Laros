@@ -96,17 +96,17 @@ mut number y = 2
 From: TS, Java, C.
 --- wrong, in a function
 number «x»
-!! S085  name: x, example: number x = 0
+!! S085.plain  name: x, example: number x = 0
 string «label»
-!! S085  name: label, example: string label = ""
+!! S085.plain  name: label, example: string label = ""
 boolean «shown»
-!! S085  name: shown, example: boolean shown = false
+!! S085.plain  name: shown, example: boolean shown = false
 List<string> «tags»
-!! S085  name: tags, example: List<string> tags = []
+!! S085.plain  name: tags, example: List<string> tags = []
 string? «note»
-!! S085  name: note, example: string? note = null
+!! S085.nullable  name: note, example: string? note = null
 mut number «total»
-!! S085  name: total, example: mut number total = 0
+!! S085.mut  name: total, example: mut number total = 0
 total += x
 log.info(label, shown: shown, tags: tags, note: note)
 --- after the quick fix
@@ -128,9 +128,9 @@ log.info(
 From: TS, Java.
 --- wrong, in a function
 Todo «first»
-!! S085  name: first, example: Todo first = …
+!! S085.plain  name: first, example: Todo first = …
 Duration «wait»
-!! S085  name: wait, example: Duration wait = …
+!! S085.plain  name: wait, example: Duration wait = …
 log.info(first.title, wait: wait)
 --- corrected
 Todo first = Todo { id: "1", title: "Milk", done: false }

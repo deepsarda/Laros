@@ -102,7 +102,7 @@ use laros_base::FilePath;
 use laros_db::{DbLocate, LarosDb, diagnostics_in_project, shown_diagnostics};
 use laros_diagnostics::{
     Anchor, Arg, Change, Code, Diagnostic, Message, NoSource, NoteId,
-    messages::{F005, F007, F028, F034, S020, S065, S106, S189},
+    messages::{F005, F007, F028, F034, S020, S065, S085, S106, S189},
     words,
 };
 
@@ -532,6 +532,36 @@ pub fn no_name_after(sign: &str) -> Expected {
         sign,
         what: NoteId::MissingName,
     })
+}
+
+/// `S085`, at the name of `declared`, a variable as far as that name. `value` is the empty one of its type, if it
+/// has one: the quick fix writes it, which is a guess.
+pub fn no_value(declared: &str, value: Option<&str>) -> Expected {
+    let words = ["mut ", "derived ", "mount "];
+    let takes_mut = !words.iter().any(|word| declared.starts_with(word));
+    no_value_where(takes_mut, declared, value)
+}
+
+/// [`no_value`] for a constant at the top of a file, which can't have a `mut`.
+pub fn no_value_at_the_top(declared: &str, value: Option<&str>) -> Expected {
+    no_value_where(false, declared, value)
+}
+
+fn no_value_where(takes_mut: bool, declared: &str, value: Option<&str>) -> Expected {
+    let (before, name) = declared.rsplit_once(' ').expect("a type and a name");
+    let example = format!("{declared} = {}", value.unwrap_or("…"));
+    let expected = match (takes_mut, before.ends_with('?')) {
+        (true, false) => error(S085::Plain { name, example }),
+        (false, false) => error(S085::Mut { name, example }),
+        (true, true) => error(S085::Nullable { name, example }),
+        (false, true) => error(S085::MutAndNullable { name, example }),
+    };
+    match value {
+        Some(value) => expected
+            .rewritten_behind(&format!(" = {value}"))
+            .that_some_mean(),
+        None => expected,
+    }
 }
 
 /// One error as it's compared: where it is, then what it says, on a line each. An error at a

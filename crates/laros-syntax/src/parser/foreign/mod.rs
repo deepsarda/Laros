@@ -7,7 +7,7 @@
 //!
 //! - [`type_at`] reads a type ahead, however it's written, and [`pair_at`] reads a type and a name
 //!   with what stands around them: words before, a type after.
-//! - [`in_laros`] writes a type as Laros does.
+//! - [`TypeAt::in_laros`] writes a type as Laros does.
 //! - [`parse_pair`] reads them, and says what's wrong once.
 //! - [`types_behind`] reports a type behind its name, or none, and makes one error of several.
 //!
@@ -29,7 +29,7 @@ mod types_behind;
 pub(crate) use self::call::close_of_type_args;
 pub(crate) use self::colon_eq::{at_colon_eq, refuse_colon_of_assignment};
 pub(crate) use self::examples::list_to_write;
-pub(crate) use self::laros_type::{LarosType, in_laros};
+pub(crate) use self::laros_type::LarosType;
 pub use self::names::{TypeInLaros, foreign_type, type_in_laros};
 pub(crate) use self::names::{
     is_foreign_function_word, is_foreign_null, is_word_before_a_types, laros_name_in_type,

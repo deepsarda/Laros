@@ -4,15 +4,17 @@
 
 use crate::words::Place::{CalledName, CalledWord, Line, Name, Tag};
 use crate::words::Topic::{
-    self, Conditions, Effects, Elements, Lambdas, Lists, Logging, Methods, Null, OtherLanguages,
-    Records, Sharing, State, Texts, Timers, Types,
+    self, Components, Conditions, Effects, Elements, Lambdas, Lists, Logging, Methods, Null,
+    OtherLanguages, Records, Sharing, State, Texts, Timers, Types,
 };
 use crate::words::WordRow;
 
 use super::{
-    ARROW, COUNT, EFFECT, ELEMENT, IN_BROWSER, IS, LACKS, MOUNT, NO_VALUE, NOT, NOT_NEEDED, PRINT,
-    REMEMBER,
+    ARROW, COUNT, DERIVE, EFFECT, ELEMENT, IN_BROWSER, IS, LACKS, MOUNT, MUT, NO_VALUE, NOT,
+    NOT_NEEDED, PRINT, REMEMBER,
 };
+
+const OF_SVELTE: &str = "`«word»` comes from Svelte, and Laros doesn't need it";
 
 const NO_FUNCTION: &str = "`«word»` isn't a function";
 
@@ -65,6 +67,15 @@ pub(super) const ROWS: &[WordRow] = &[
         "In a component, use the name of the variable or function itself.",
         "In an `impl`, write `self` for the value that the function was called on.",
     ]).own_fix(),
+    // The runes of Svelte.
+    name(&["$state"], OF_SVELTE, State, &[MUT]),
+    name(&["$derived"], OF_SVELTE, State, &[DERIVE]),
+    name(&["$effect"], OF_SVELTE, Effects, &[
+        "Put the code in an `effect` block, for example: `effect { … }`. It runs again whenever something it uses changes.",
+    ]),
+    name(&["$props"], OF_SVELTE, Components, &[
+        "Write each one as a parameter of the component, for example: `component Card(string title) { … }`.",
+    ]),
     called(&["len"], LACKS, Lists, &[
         "Put `.length` at the end instead, for example: `names.length`.",
     ]),

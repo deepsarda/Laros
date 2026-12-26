@@ -242,7 +242,7 @@ It wins over the row of `let`.
 --- wrong, ui/counter.component.lr
 component Counter() {
   let likes = $state(0)
-!! before: $state
+!! name: $state
   <button on:click=@{() => likes += 1}>@{likes}</button>
 }
 --- corrected

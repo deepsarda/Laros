@@ -115,7 +115,7 @@ macro_rules! syntax_codes_s047_to_s092 {
                 explain: "An element closes inside the element around it, before that element's closing tag.",
             }
             S085 {
-                meaning: "value declaration with no starting value, of a type with no example value",
+                meaning: "value declaration missing initializer",
                 severity: Error,
                 lint: None,
                 count_in_text: false,

@@ -40,6 +40,8 @@ fn the_trees_of_a_colon_equals_that_gives_a_value() {
         "}\n",
         "record R { string s }\n",
     );
+    let before_a_block = at(input, ":=", 2);
+    let space_too = before_a_block.start - 1..before_a_block.end;
     assert_parse(
         "setup_statement_and_setting_with_a_colon_equals",
         Entry::File,
@@ -49,10 +51,10 @@ fn the_trees_of_a_colon_equals_that_gives_a_value() {
             setting_with_equals(at(input, ":=", 1).start),
             diag(
                 S173::SettingWithABlock { name: "auth" },
-                at(input, ":=", 2),
+                before_a_block,
                 ":=",
             )
-            .safe(""),
+            .safe_over(space_too, ""),
         ],
     );
 }

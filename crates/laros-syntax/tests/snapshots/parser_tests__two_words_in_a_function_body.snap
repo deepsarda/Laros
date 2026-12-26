@@ -43,9 +43,10 @@ SOURCE_FILE@0..51
       R_BRACE@49..50 "}"
   NEWLINE@50..51 "\n"
 === DIAGNOSTICS ===
-S032@29..34 "count"
-    declaration: count
-    start: number count
-    value: 0
-S085@43..48 "there"
+S085.plain@29..34 "count"
+    name: count
+    example: number count = 0
+    not safe: " = 0" over 34..34
+S085.plain@43..48 "there"
     name: there
+    example: Hello there = …

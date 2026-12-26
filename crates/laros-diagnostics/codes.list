@@ -34,7 +34,7 @@ S028  `style` block anywhere but last in a component, page or layout body, or a 
 S029  multiple `head` blocks in a single page or layout body
 S030  text on the line of one of the `"""` around it
 S031  `@{ }` block holds anything but constants and then its value
-S032  value declaration missing initializer
+S032  value declaration missing initializer  retired
 S033  `head` block anywhere but directly in a page or layout body  retired
 S034  `@if`, `@else`, `@for` or `@match` written with `@` in code
 S035  a feature that ships later, written in v1
@@ -87,7 +87,7 @@ S081  case pattern's `(` not closed before its arm's `=>`  retired
 S082  element never closed
 S083  element still open where the closing tag of one around it stands
 S084  element left open when an outer element's closing tag closes the outer one  retired
-S085  value declaration with no starting value, of a type with no example value
+S085  value declaration missing initializer
 S086  `&&` or `||` mixed with a `??` after it without parentheses  retired
 S087  value missing in a `match` header  retired
 S088  value missing after an `if` value's condition  retired

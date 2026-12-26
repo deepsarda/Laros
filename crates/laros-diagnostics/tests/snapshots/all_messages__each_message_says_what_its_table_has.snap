@@ -208,8 +208,6 @@ S031.loop: An `@{ }` shows a value, so it can't hold a loop
     - To repeat something for each item, use `@for`, for example: `@for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }`.
 S031.other: An `@{ }` shows a value, so it can't hold this
     - To work something out, do it above the tags, and show only the result here, for example: `@{total}`.
-S032: `«declaration»` has no starting value
-    - Give it one, like «start» = «value».
 S034: You don't need the `@` here, because this is code already
     - Write `«word»` instead. The `@` is only for page text, between the tags.
 S035: `«word»` isn't in this version of Laros yet
@@ -348,8 +346,22 @@ S083.still-open: `<«name»>` is still open here, where `</«outer»>` ends the 
     - If there's nothing inside it, end the tag itself with `/>`: `<«name» />`.
 S083.wrong-way-round: `</«outer»>` comes too early, because the `<«name»>` inside it is still open
     - Swap `</«outer»>` and `</«name»>`. The tag that starts last ends first.
-S085: `«name»` has no starting value
-    - Give it one: write `= value` after `«name»`.
+S085.plain: `«name»` doesn't have a value yet
+    - To make it now, give it a value to start with, for example: `«example»`.
+      laros fix writes the empty value of its type: `0`, `""`, `false`, `[]`, `null` and so on; none for a type that has no empty one
+    - If the value comes later, write `mut` as well, so that it can change, for example: `mut number count = 0`.
+    - If there may be no value at all, put a `?` behind the type, for example: `string? label = null`.
+S085.mut: `«name»` doesn't have a value yet
+    - To make it now, give it a value to start with, for example: `«example»`.
+      laros fix writes the empty value of its type: `0`, `""`, `false`, `[]`, `null` and so on; none for a type that has no empty one
+    - If there may be no value at all, put a `?` behind the type, for example: `string? label = null`.
+S085.nullable: `«name»` doesn't have a value yet
+    - To make it now, give it a value to start with, for example: `«example»`.
+      laros fix writes `null`
+    - If the value comes later, write `mut` as well, so that it can change, for example: `mut number count = 0`.
+S085.mut-and-nullable: `«name»` doesn't have a value yet
+    - To make it now, give it a value to start with, for example: `«example»`.
+      laros fix writes `null`
 S094.if: This `if` gives you a value, so it also has to say what you get otherwise
     - To give a value in both cases, add an `else`, for example: `if (done) "yes" else "no"`.
     - To get nothing otherwise, write `else null`.

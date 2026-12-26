@@ -122,11 +122,6 @@ messages! {
             help: ["«fix»"],
         }
     }
-    S032 {
-        holes: [declaration, start, value],
-        text: "`«declaration»` has no starting value",
-        help: ["Give it one, like «start» = «value»."],
-    }
     S065 {
         Value {
             holes: [sign, what],
@@ -218,10 +213,43 @@ messages! {
             help: ["Write each one on a line of its own, or put a `;` in place of the comma."],
         }
     }
+    // The rows differ in what the line has already: a `mut`, or a type with a `?`.
     S085 {
-        holes: [name],
-        text: "`«name»` has no starting value",
-        help: ["Give it one: write `= value` after `«name»`."],
+        Plain {
+            holes: [name, example],
+            text: "`«name»` doesn't have a value yet",
+            help: [
+                "To make it now, give it a value to start with, for example: `«example»`.",
+                "If the value comes later, write `mut` as well, so that it can change, for example: `mut number count = 0`.",
+                "If there may be no value at all, put a `?` behind the type, for example: `string? label = null`.",
+            ],
+            quick_fix: 0 => "writes the empty value of its type: `0`, `\"\"`, `false`, `[]`, `null` and so on; none for a type that has no empty one",
+        }
+        // Or no `mut` can stand there, as at the top of a file or behind a `mount`.
+        Mut {
+            holes: [name, example],
+            text: "`«name»` doesn't have a value yet",
+            help: [
+                "To make it now, give it a value to start with, for example: `«example»`.",
+                "If there may be no value at all, put a `?` behind the type, for example: `string? label = null`.",
+            ],
+            quick_fix: 0 => "writes the empty value of its type: `0`, `\"\"`, `false`, `[]`, `null` and so on; none for a type that has no empty one",
+        }
+        Nullable {
+            holes: [name, example],
+            text: "`«name»` doesn't have a value yet",
+            help: [
+                "To make it now, give it a value to start with, for example: `«example»`.",
+                "If the value comes later, write `mut` as well, so that it can change, for example: `mut number count = 0`.",
+            ],
+            quick_fix: 0 => "writes `null`",
+        }
+        MutAndNullable {
+            holes: [name, example],
+            text: "`«name»` doesn't have a value yet",
+            help: ["To make it now, give it a value to start with, for example: `«example»`."],
+            quick_fix: 0 => "writes `null`",
+        }
     }
     S194 {
         BracesAroundABlock {

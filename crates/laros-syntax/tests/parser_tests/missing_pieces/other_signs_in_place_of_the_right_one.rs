@@ -3,7 +3,7 @@
 //! itself" (docs/errors.md → What an error looks like), so nothing is missing there, and the quick fix
 //! swaps the two.
 
-use laros_diagnostics::{Message, messages::S032};
+use laros_diagnostics::{Message, messages::S085};
 
 use super::{Fix, assert_all_right, said, wrong_errors};
 use crate::Entry;
@@ -89,26 +89,23 @@ fn a_sign_that_stands_for_the_right_one_is_marked_itself_and_the_fix_swaps_the_t
 /// What a declaration lacks is said as it is without the colon.
 #[test]
 fn a_colon_in_place_of_an_equals_sign_leaves_the_declaration_without_a_value() {
-    let of = |start: &str, value: &str| {
-        Message::from(S032 {
-            declaration: "a",
-            start,
-            value,
-        })
+    let in_a_file = S085::Mut {
+        name: "a",
+        example: "number a = 0",
     };
-    let cases = [
+    let in_a_body = S085::Plain {
+        name: "a",
+        example: "string a = \"\"",
+    };
+    let cases: [(Entry, &str, Message); 2] = [
         (
             Entry::File,
             "number «a» : 1\nnumber b = 2\n",
-            of("number a", "0"),
+            in_a_file.into(),
         ),
-        (
-            Entry::Body,
-            "string «a» : \"b\"\ny = 2\n",
-            of("string a", "\"\""),
-        ),
+        (Entry::Body, "string «a» : \"b\"\ny = 2\n", in_a_body.into()),
     ];
-    assert_all_right(cases.map(|(entry, text, says)| wrong_errors(entry, text, &says, Fix::No)));
+    assert_all_right(cases.map(|(entry, text, says)| wrong_errors(entry, text, &says, Fix::Any)));
 }
 
 #[test]

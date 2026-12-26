@@ -149,7 +149,7 @@ page Home() {
 --- after the quick fix
 page Home() {
   string name = "Asha"
-  <p>Hello, @\{name</p>
+  <p>Hello, \@{name</p>
 }
 --- corrected
 page Home() {

@@ -461,7 +461,7 @@ config {
 config {
   navigation «=» { keptPages: 3 }
 }
-! S173.setting-with-a-block  name: navigation [writes ]
+! S173.setting-with-a-block  name: navigation [writes  over 21..23]
 
 == before the default of a variable, where it's right
 config {

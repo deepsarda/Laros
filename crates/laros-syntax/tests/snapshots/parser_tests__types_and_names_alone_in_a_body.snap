@@ -121,15 +121,15 @@ SOURCE_FILE@0..127
     R_BRACE@125..126 "}"
   NEWLINE@126..127 "\n"
 === DIAGNOSTICS ===
-S032@31..32 "a"
-    declaration: a
-    start: number a
-    value: 0
-S032@41..42 "b"
-    declaration: b
-    start: Todo? b
-    value: null
+S085.plain@31..32 "a"
+    name: a
+    example: int a = …
+S085.nullable@41..42 "b"
+    name: b
+    example: Todo? b = null
+    not safe: " = null" over 42..42
 S024@46..57 "Hello there"
     not safe: "<p>Hello there</p>"
-S085@78..79 "c"
+S085.plain@78..79 "c"
     name: c
+    example: Todo c = …

@@ -5,15 +5,11 @@
 //! layout's body that is a type and a name is one too, while words like `Hello there` are "text in
 //! the wrong place" (Language specification → Markup → Text, rule 2).
 
-use laros_diagnostics::{
-    Message,
-    messages::{S032, S085},
-};
-
 use super::several_declarations_in_one::names_declared;
 use crate::around::{assert_none, differs};
 use crate::recovery::{text_in_code, text_with_no_fix};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::statements::no_value;
+use crate::{Entry, assert_parse, at, check};
 
 /// Bodies that show markup, with `§` for a line of their own, and a function's, which reads the
 /// line the same.
@@ -31,55 +27,32 @@ const BODIES: [&str; 11] = [
     "function void f() {\n  §\n  g()\n}\n",
 ];
 
-/// What's told of `declaration` with no value, in advice that writes `like`.
-fn starts_like(declaration: &str, like: &str) -> Message {
-    let (start, value) = like.split_once(" = ").expect("a value");
-    S032 {
-        declaration,
-        start,
-        value,
-    }
-    .into()
-}
-
-/// The error at `a`, which starts at `at`, in a declaration that `like` writes with a value.
-fn no_value_like(at: usize, like: &str) -> Diag {
-    diag(starts_like("a", like), at..at + 1, "a")
-}
-
-/// The same for a type that has no empty value.
-fn no_value(at: usize) -> Diag {
-    diag(S085 { name: "a" }, at..at + 1, "a")
-}
-
 #[test]
 fn a_type_and_a_name_alone_is_one_error_that_writes_the_types_empty_value() {
     let types = [
-        ("number", "number a = 0"),
-        ("string", "string a = \"\""),
-        ("boolean", "boolean a = false"),
-        ("number?", "number? a = null"),
-        ("string?", "string? a = null"),
-        ("boolean?", "boolean? a = null"),
-        ("List<string>", "List<string> a = []"),
-        ("Set<string>", "Set<string> a = Set()"),
-        ("Map<string, number>", "Map<string, number> a = {}"),
-        // The advice has the type's name in Laros already, so that's no error of its own.
-        ("int", "number a = 0"),
-        ("float", "number a = 0"),
-        ("bool", "boolean a = false"),
-        ("int?", "number? a = null"),
-        ("bool?", "boolean? a = null"),
+        ("number", Some("0")),
+        ("string", Some("\"\"")),
+        ("boolean", Some("false")),
+        ("number?", Some("null")),
+        ("string?", Some("null")),
+        ("boolean?", Some("null")),
+        ("List<string>", Some("[]")),
+        ("Set<string>", Some("Set()")),
+        ("Map<string, number>", Some("{}")),
+        // Another language's words for a type.
+        ("int", None),
+        ("bool", None),
+        ("int?", Some("null")),
     ];
     let mut wrong = Vec::new();
     for body in BODIES {
         for kept in ["", "mut "] {
-            for (ty, like) in types {
+            for (ty, value) in types {
                 let written = format!("{kept}{ty} a");
                 let place = (Entry::File, body);
                 let right = format!("{kept}number a = 1");
                 wrong.extend(differs(place, &written, &right, |start| {
-                    no_value_like(start + written.len() - 1, &format!("{kept}{like}"))
+                    no_value(start + written.len(), &written, value)
                 }));
                 assert_eq!(names_declared(place, &written), ["a"], "{body:?}");
             }
@@ -124,10 +97,10 @@ fn a_type_of_yours_and_a_name_alone_is_the_error_it_is_in_a_function() {
             let file = format!("{above}{body}{below}");
             let place = (Entry::File, file.as_str());
             wrong.extend(differs(place, "Todo a", "Todo a = v()", |start| {
-                no_value(start + "Todo ".len())
+                no_value(start + "Todo a".len(), "Todo a", None)
             }));
             wrong.extend(differs(place, "Todo? a", "Todo? a = v()", |start| {
-                no_value_like(start + "Todo? ".len(), "Todo? a = null")
+                no_value(start + "Todo? a".len(), "Todo? a", Some("null"))
             }));
             assert_eq!(names_declared(place, "Todo a"), ["a"], "{file:?}");
         }
@@ -183,20 +156,17 @@ fn the_tree_of_types_and_names_alone_beside_text_and_markup() {
         "}\n",
         "record Todo { string s }\n",
     );
-    let named = |written: &str, message: Message| {
-        let end = at(input, written, 0).end;
-        let name = &written[written.len() - 1..];
-        diag(message, end - 1..end, name)
-    };
+    let named =
+        |declared: &str, value: Option<&str>| no_value(at(input, declared, 0).end, declared, value);
     assert_parse(
         "types_and_names_alone_in_a_body",
         Entry::File,
         input,
         &[
-            named("int a", starts_like("a", "number a = 0")),
-            named("Todo? b", starts_like("b", "Todo? b = null")),
+            named("int a", None),
+            named("Todo? b", Some("null")),
             text_in_code(input, "Hello there"),
-            named("Todo c", S085 { name: "c" }.into()),
+            named("Todo c", None),
         ],
     );
 }

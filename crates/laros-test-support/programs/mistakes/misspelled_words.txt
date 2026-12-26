@@ -207,7 +207,7 @@ From: JS.
 It's as far from `match` as from any other word of Laros, so its error is the one of `switch`.
 --- wrong, in a function
 «swich» (plan) {
-!! statement: switch
+!! statement: swich
   case Free: log.info("free")
   case Pro: log.info("pro")
 }
