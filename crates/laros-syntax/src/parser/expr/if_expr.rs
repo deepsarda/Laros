@@ -216,7 +216,7 @@ impl Chain {
                 continue;
             }
             p.skip_extra_closes(|p, n| p.nth(n) == SyntaxKind::KW_ELSE);
-            let is_else_said = read_misspelled_else(p, true);
+            read_misspelled_else(p);
             if !at_keyword(p, SyntaxKind::KW_ELSE) {
                 break if_m;
             }
@@ -228,9 +228,7 @@ impl Chain {
                 continue;
             }
             if stmt::at_else_without_if_in_value(p) {
-                if !is_else_said {
-                    stmt::report_missing_if(p);
-                }
+                stmt::report_missing_if(p);
                 open.push((if_m, else_m));
                 continue;
             }

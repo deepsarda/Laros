@@ -68,7 +68,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
             open_markers.push((p.start(), SyntaxKind::ELSE_BRANCH));
             continue;
         }
-        let is_said = misspelled::read_misspelled_else(p, false);
+        misspelled::read_misspelled_else(p);
         if !at_else(p) {
             break;
         }
@@ -80,9 +80,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
         }
         open_markers.push((else_m, SyntaxKind::ELSE_BRANCH));
         if at_else_without_if(p) {
-            if !is_said {
-                report_missing_if(p);
-            }
+            report_missing_if(p);
             continue;
         }
         if !p.at(SyntaxKind::KW_IF) && stray_at_keyword(p) != Some(SyntaxKind::KW_IF) {

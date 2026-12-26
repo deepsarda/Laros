@@ -83,7 +83,6 @@ fn a_misspelled_word_with_its_brace_on_the_next_line_is_the_same_one_error() {
         ("fro", "for", "fro (Task t of l) { g() }"),
         ("mtach", "match", "mtach (n) { 1 => g(); _ => h() }"),
         ("evry", "every", "evry(5s) { g() }"),
-        ("esle", "else", "if (a) { g() }\nesle { h() }"),
         ("esle", "else", "if (a) { g() }\nesle if (b) { h() }"),
     ];
     let mut wrong = Vec::new();

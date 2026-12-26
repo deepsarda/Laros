@@ -9,6 +9,7 @@ use laros_syntax::SyntaxKind;
 
 use super::no_value;
 use crate::around::{assert_none, differs};
+use crate::correct_holes::left_open::assert_an_error;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// The error at `word`, which starts at `start` and is nearest to `keyword`.
@@ -161,22 +162,22 @@ const DECLARATIONS: [Misspelled; 14] = [
     ),
     (
         "component",
-        &["componnet", "compnent", "compoment"],
+        &["componnet", "compnent", "compoment", "Component"],
         &["§ A(number n) {\n  <p>a</p>\n}"],
     ),
     (
         "page",
-        &["pgae", "paeg", "pag"],
+        &["pgae", "paeg", "pag", "Page"],
         &["§ A() {\n  <p>a</p>\n}"],
     ),
     (
         "layout",
-        &["layuot", "layot"],
+        &["layuot", "layot", "Layout"],
         &["§ A(Markup children) {\n  <p>a</p>\n}"],
     ),
     (
         "record",
-        &["recrod", "recod", "rcord", "reocrd"],
+        &["recrod", "recod", "rcord", "reocrd", "Record"],
         &[
             "§ A { string s; number n }",
             "§ A<T> {\n  T t\n  List<T> l = []\n}",
@@ -184,12 +185,12 @@ const DECLARATIONS: [Misspelled; 14] = [
     ),
     (
         "union",
-        &["unoin", "uinon", "unin"],
+        &["unoin", "uinon", "unin", "Union"],
         &["§ A = B | C", "§ A =\n  | B(number n)\n  | C"],
     ),
     (
         "store",
-        &["stroe", "sotre", "stor"],
+        &["stroe", "sotre", "stor", "Store"],
         &["§ A {\n  mut number n = 1\n  function void f() { n += 1 }\n}"],
     ),
     (
@@ -336,6 +337,22 @@ fn a_word_too_far_from_every_keyword_gets_no_guess() {
     }
 }
 
+/// Where a line hasn't the usual shape of a keyword's, its error may be one in general words.
+#[test]
+fn a_misspelled_keyword_that_is_not_looked_up_still_has_an_error() {
+    for input in [
+        "x = iff (a) 1 else 2\n",
+        "x = if (a) 1 else iff (b) 2 else 3\n",
+        "x = if (a) b esle (c)\n",
+        "if (a) { b() } esle (c) { d() }\n",
+        "if (a) { b() }\nesle\n{ c() }\n",
+        "@iff (a) { b() }\n",
+        "@mtach (a) { 1 => b(); _ => c() }\n",
+    ] {
+        assert_an_error(Entry::Body, input);
+    }
+}
+
 /// `**` in what follows is a mistake of its own, here on a line of its own.
 #[test]
 fn a_mistake_in_what_follows_a_misspelled_keyword_is_still_an_error() {
@@ -372,6 +389,17 @@ fn names_like_a_misspelled_keyword_are_no_error_where_a_name_may_stand() {
             "fro = fi + 1\n",
             "Mathc a = f(fro: 1)\n",
             "z = 1\n",
+        ),
+        &[],
+    );
+    // Types that differ from a keyword only in their capital.
+    assert_parse(
+        "types_named_like_a_keyword_with_a_capital",
+        Entry::File,
+        concat!(
+            "record Page { string title }\n",
+            "Page home = Page { title: \"a\" }\n",
+            "function Page load(Page first) { mut Page next = first; return next }\n",
         ),
         &[],
     );

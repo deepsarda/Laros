@@ -13,7 +13,7 @@ use crate::parser::ahead::code_at;
 use crate::parser::expr::start_with_statement;
 use crate::parser::parts::end_of_unit;
 use crate::parser::stmt::misplaced::starts_value;
-use crate::parser::stmt::parens::{TokensAhead, brace_after, close_of, next_after};
+use crate::parser::stmt::parens::{TokensAhead, close_of, next_after};
 
 /// Whether `( … ) {` follows the word at lookahead token `word`: with the `{` on the `)`'s line, or on
 /// one below, where nothing but a block can be meant.
@@ -28,16 +28,6 @@ pub(super) fn has_block(p: &mut Parser<'_>, word: usize) -> bool {
                 && (holds_no_argument(p, word + 1) || is_block(p, after.start))))
 }
 
-/// Whether the word at lookahead token `word` stands alone above a block, as `else` does in C#.
-pub(super) fn is_alone_above_block(p: &mut Parser<'_>, word: usize) -> bool {
-    let next = word + 1;
-    if p.nth(next) != SyntaxKind::L_BRACE || !p.nth_break_before(next) {
-        return false;
-    }
-    let open = usize::from(p.nth_range(next).start());
-    starts_its_line(p, word) && is_block(p, open)
-}
-
 /// Whether the word at lookahead token `word` starts its line, or stands behind the `@` that does.
 fn starts_its_line(p: &mut Parser<'_>, word: usize) -> bool {
     let at = usize::from(p.nth_range(word).start());
@@ -48,7 +38,7 @@ fn starts_its_line(p: &mut Parser<'_>, word: usize) -> bool {
 
 /// Whether what the parentheses at lookahead token `open` hold is no call's: two names stand side by
 /// side in them, as in `(Todo t of todos)` and `(todos as t)`, or a `;` does.
-pub(super) fn holds_no_argument(p: &mut Parser<'_>, open: usize) -> bool {
+fn holds_no_argument(p: &mut Parser<'_>, open: usize) -> bool {
     let Some((close, _)) = close_of(p, open) else {
         return false;
     };
@@ -79,12 +69,6 @@ pub(super) fn holds_no_argument(p: &mut Parser<'_>, open: usize) -> bool {
 /// Whether the braces at byte `open` are a block's: they start with a statement, or with an arm.
 fn is_block(p: &mut Parser<'_>, open: usize) -> bool {
     start_with_case(p, open) || start_with_pattern(p, open) || start_with_statement(p, open)
-}
-
-/// Whether the braces after the word at the cursor and its parentheses start with an arm, Laros's or
-/// another language's.
-pub(super) fn is_before_arms(p: &mut Parser<'_>) -> bool {
-    brace_after(p, 1).is_some_and(|open| start_with_case(p, open) || start_with_pattern(p, open))
 }
 
 /// Whether the braces at byte `open` start with another language's `case 1:`. No key of a map has a name

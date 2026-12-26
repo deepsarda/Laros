@@ -3,8 +3,8 @@
 //! take both": the misspelled word is the one error, which names the keyword, or is the error of the
 //! other language's word (Language specification → Statements → Statements of other languages).
 //!
-//! The last tests are the other way round: a name of yours that's near a keyword, called as any
-//! function is, has no error.
+//! The last tests are the other way round: a name of yours that's near a keyword has no error where
+//! Laros can read its line.
 
 use laros_diagnostics::words::Place;
 
@@ -51,7 +51,6 @@ fn a_misspelled_if_or_match_in_a_value_is_one_error_that_names_the_keyword() {
         &[
             "§ (a) { 1 } else { 2 }",
             "§(a) { 1 } else { 2 }",
-            "§ (a) 1 else 2",
             "§ (a && b(1)) {\n    1\n  } else {\n    2\n  }",
             "§ (a) { 1 } else if (b) { 2 } else { 3 }",
         ],
@@ -158,7 +157,7 @@ fn a_misspelled_if_after_an_else_is_one_error_that_names_it() {
             ),
         ],
     );
-    let value: Misspelled = ("if", &["iff", "fi"], &["§ (c) 2", "§ (c) { 2 }"]);
+    let value: Misspelled = ("if", &["iff", "fi"], &["§ (c) { 2 }"]);
     assert_one_error_each(
         &[value],
         &[(Entry::Body, "x = if (a) 1 else ¶ else 3\ny = 2\n")],
@@ -189,15 +188,18 @@ fn the_errors_of_misspelled_keywords_in_a_value() {
     );
 }
 
-/// Names near to a keyword that takes parentheses and a block.
-const NAMES: [&str; 9] = [
-    "iff", "fi", "evry", "aftr", "swich", "mtach", "whlie", "fro", "untl",
+/// Names near to a keyword: misspellings of one that takes parentheses and a block, and words that a
+/// program may well call something.
+const NAMES: [&str; 16] = [
+    "iff", "fi", "evry", "aftr", "swich", "mtach", "whlie", "fro", "untl", "matches", "form",
+    "imports", "recorded", "pages", "returned", "effects",
 ];
 
-/// "A name with parentheses **and a block** after it" is what's checked: with no block it's a call,
-/// also where the statement around it has a block of its own, or the next one starts below it.
+/// A word is looked up only where Laros can't read its line with a name there. "A name with parentheses
+/// **and a block** after it" is such a place: with no block it's a call, also where the statement around it
+/// has a block of its own, or the next one starts below it.
 #[test]
-fn a_call_of_a_name_like_a_keyword_with_no_block_after_it_has_no_error() {
+fn a_name_like_a_keyword_has_no_error_where_laros_can_read_its_line() {
     let mut wrong = Vec::new();
     let texts = [
         "§(a)\ny = 2\n",
@@ -223,6 +225,14 @@ fn a_call_of_a_name_like_a_keyword_with_no_block_after_it_has_no_error() {
         "f(() => { §(a) })\ny = 2\n",
         "§(a, () => { g() })\ny = 2\n",
         "mount Post b = §(a) cleanup { g() }\ny = 2\n",
+        "§ = b\n",
+        "§ += 1\ny = 2\n",
+        "§.length\ny = 2\n",
+        "§[0] = b\n",
+        "§\n{ \"b\": 1 }\n",
+        "if (§) { g() }\n",
+        "for (Todo t of §) { g(t) }\n",
+        "match (a) { § => §; }\n",
     ];
     for text in texts {
         let plain = check(Entry::Body, &text.replace('§', "name"));

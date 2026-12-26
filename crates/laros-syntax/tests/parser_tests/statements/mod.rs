@@ -49,7 +49,6 @@ mod lines_that_continue;
 mod lines_that_end;
 mod members_missing_at_a_lines_end;
 mod missing_values;
-mod misspelled_at_keywords_in_code;
 mod misspelled_else;
 mod misspelled_keywords;
 mod misspelled_keywords_in_a_value;

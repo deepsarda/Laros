@@ -171,7 +171,7 @@ fn a_catch_is_one_error_whatever_text_its_header_holds() {
 /// Java's `try (…) { … }` has one.
 #[test]
 fn a_call_with_a_block_behind_it_is_one_error_that_passes_the_block_along() {
-    let words = ["retry", "batch", "zz", "loop", "do", "throw"];
+    let words = ["retry", "zz", "loop", "do", "throw"];
     let mut wrong = Vec::new();
     for word in words {
         for value in VALUES {

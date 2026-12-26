@@ -25,11 +25,11 @@ impl MisspelledWord {
 }
 
 impl Parser<'_> {
-    /// Reads the word at lookahead token `n` as `keyword`, which it misspells: every production meets
+    /// Reads the word at the cursor as `keyword`, which it misspells: every production meets
     /// the keyword there, and the tree has a token of the keyword's kind with the text as written.
     /// The caller has reported it, and nothing else is said of the word alone.
-    pub(crate) fn read_word_as(&mut self, n: usize, keyword: &'static str) {
-        let at = self.nth_range(n);
+    pub(crate) fn read_word_as(&mut self, keyword: &'static str) {
+        let at = self.current_range();
         self.misspelled = Some(MisspelledWord { at, keyword });
         self.drop_lookahead();
     }

@@ -344,14 +344,6 @@ fn tag_after_word<'a>(p: &mut Parser<'a>, n: usize) -> Option<(&'a str, SyntaxKi
     (!next.break_before).then_some((name, next.kind))
 }
 
-/// Whether a string stands at lookahead `n`, and a block's `{` after it on its line.
-pub(super) fn string_before_block(p: &mut Parser<'_>, n: usize) -> bool {
-    let start = p.nth_range(n).start().into();
-    let string = code_at(p, start);
-    let next = code_at(p, string.end);
-    next.kind == SyntaxKind::L_BRACE && !next.break_before
-}
-
 /// Whether text stands at the cursor straight after an element, on its line, in a block that
 /// produces markup: `<b>Asha</b> hello`.
 pub(super) fn at_text_after_element(p: &mut Parser<'_>) -> bool {

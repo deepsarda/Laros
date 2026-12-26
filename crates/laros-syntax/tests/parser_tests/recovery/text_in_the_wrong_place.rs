@@ -50,6 +50,7 @@ one_error_over_the_line! {
     text_that_starts_with_record_and_goes_on: "record keeping, always";
     text_that_starts_with_layout: "layout matters!";
     text_that_starts_with_page: "page title here";
+    text_that_starts_with_page_and_another_capital: "Page Two of three";
     text_that_starts_with_mock: "mock data";
     text_that_starts_with_mock_and_goes_on: "mock data here";
     text_that_starts_with_provide: "provide help, always";

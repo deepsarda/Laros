@@ -95,7 +95,6 @@ fn a_misspelled_else_on_the_line_below_the_block_is_one_error_that_names_it() {
 fn a_misspelled_else_of_a_value_is_one_error_that_names_it() {
     assert_one_error(&[
         (Entry::Body, "x = if (a) b § c\nz = 1\n"),
-        (Entry::Body, "x = if (a) b § (c)\nz = 1\n"),
         (Entry::Body, "x = if (a) \"b\" § \"c\"\nz = 1\n"),
         (Entry::Body, "x = if (a) 1 § 2\nz = 1\n"),
         (Entry::Body, "x = if (a) b § !c\nz = 1\n"),

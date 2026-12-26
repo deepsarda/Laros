@@ -332,10 +332,11 @@ pub(crate) fn at_stmt_start(p: &mut Parser<'_>) -> bool {
 
 /// Parses one statement of `list`.
 ///
-/// What isn't Laros is told before what is, wherever it starts like a declaration or an
-/// expression: those would take its first word and leave the rest as another mistake.
+/// A declaration of another language is told before a value, which would take its first word and leave the
+/// rest as another mistake.
 pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
-    read_first_word(p, list);
+    read_misspelled_keyword(p, KeywordPlace::Statement(list));
+    borrowed::skip_at_before_word(p);
     if returns::parse_refused_return(p, list) {
         return;
     }
@@ -385,14 +386,6 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     } else {
         parse_expr_or_assign_stmt(p);
     }
-}
-
-/// Reads the word that starts a statement of `list` as the keyword it's meant to be, and skips an `@`
-/// that stands before one of another language.
-fn read_first_word(p: &mut Parser<'_>, list: StmtList) {
-    read_misspelled_keyword(p, KeywordPlace::Statement(list));
-    misspelled::read_misspelled_at_keyword(p);
-    borrowed::skip_at_before_word(p);
 }
 
 /// A declaration written as in another language, if one stands at the cursor.

@@ -31,7 +31,7 @@ fn example(keyword: &str, shape: Shape) -> (&'static str, &'static str) {
         ("match", _) => (IN_A_FUNCTION, "(a) { 1 => b(); _ => c() }"),
         ("everyFrame", _) => (IN_A_FUNCTION, "(Duration dt) { a(dt) }"),
         ("for", _) => (IN_A_FUNCTION, "(Todo t of todos) { b(t) }"),
-        ("after", Shape::Block) => (IN_A_FUNCTION, "response { a() }"),
+        ("after", Shape::Word) => (IN_A_FUNCTION, "response { a() }"),
         ("else", _) => (AFTER_AN_IF, "{ b() }"),
         ("effect", _) => (IN_A_PAGE, "{ a() }"),
         ("head", _) => (IN_A_PAGE, "{ title: \"a\" }"),
