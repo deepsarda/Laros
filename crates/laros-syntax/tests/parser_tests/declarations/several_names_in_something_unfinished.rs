@@ -17,6 +17,7 @@ use super::several_declarations_in_one::names_declared;
 use super::several_names_after_one_type::one_name_only;
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
+use crate::statements::{no_braces, no_braces_around};
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// A declaration that stands below, whole.
@@ -164,10 +165,11 @@ fn a_list_behind_a_header_with_no_brace_is_one_error_behind_the_headers() {
     let two: &[&str] = &["number h = 0", "number a = 0"];
     let statements = ["if (b)", "for (T b of c)", "while (b)"];
     for header in statements {
+        let word = header.split(' ').next().expect("a word");
         for written in ["number h,\na", "number h, a"] {
             let place = (Entry::Body, &*format!("{header} "), "g(1)\n");
             wrong.extend(wrong_in(place, written, two, |input| {
-                [no_brace(input, "number"), several(input, written, two)]
+                [no_braces(input, header, word), several(input, written, two)]
             }));
         }
     }
@@ -255,13 +257,16 @@ fn a_list_behind_a_function_with_no_return_type_and_no_brace_is_whole() {
 /// when one does.
 #[test]
 fn a_line_below_an_unfinished_declaration_is_its_own_unless_a_comma_joins_them() {
-    for line in ["number h = 1\na = 2", "number h = f(1,\n  2)"] {
-        let input = format!("if (b) {line}\n");
-        assert_eq!(
-            check(Entry::Body, &input).diags,
-            [no_brace(&input, "number")],
-            "{input:?}"
-        );
+    let on_its_line = "if (b) number h = 1\na = 2\n";
+    let over_two = "if (b) number h = f(1,\n  2)\n";
+    for (input, error) in [
+        (
+            on_its_line,
+            no_braces_around(on_its_line, "if (b)", "if", "number h = 1"),
+        ),
+        (over_two, no_braces(over_two, "if (b)", "if")),
+    ] {
+        assert_eq!(check(Entry::Body, input).diags, [error], "{input:?}");
     }
     let below = "function void f() number h,\nrecord R { string s }\n";
     let checked = check(Entry::File, below);

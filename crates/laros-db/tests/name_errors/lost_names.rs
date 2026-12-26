@@ -337,7 +337,7 @@ fn a_value_without_its_name_silences_unknown_values_in_the_head_above_it() {
 #[test]
 fn a_word_left_over_on_a_line_isnt_looked_up() {
     let second = |word: &str| {
-        error(S067 {
+        error(S067::AnotherItem {
             word,
             what: NoteId::AnotherStatement,
         })

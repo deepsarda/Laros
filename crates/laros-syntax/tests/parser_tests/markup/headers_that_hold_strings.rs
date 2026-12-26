@@ -8,8 +8,9 @@ use laros_diagnostics::{Code, words::Place};
 use super::not_complete;
 use crate::around::{assert_none, differs};
 use crate::statements::headers_that_hold_strings::{
-    CONDITIONS, ELEMENTS, PARTS, STRINGS, only_a_part, put_together, strings_and_elements,
+    CONDITIONS, ELEMENTS, PARTS, STRINGS, strings_and_elements,
 };
+use crate::statements::partly_in_parentheses;
 use crate::{Diag, Entry, check, diag, of_word};
 
 /// Texts with `§` for a loop up to its block.
@@ -51,7 +52,7 @@ fn an_if_in_markup_with_a_string_and_no_parentheses_keeps_the_string() {
     let texts = CONDITIONALS.map(|(word, text)| (word == "@if").then_some(text));
     let texts: Vec<&str> = texts.into_iter().flatten().collect();
     for text in &texts {
-        for (written, condition, _) in CONDITIONS {
+        for (written, condition) in CONDITIONS {
             for held in STRINGS {
                 let [written, condition] = [written, condition].map(|code| code.replace('X', held));
                 let input = format!("@if {written}");
@@ -72,20 +73,18 @@ fn an_if_in_markup_with_a_string_and_no_parentheses_keeps_the_string() {
 }
 
 #[test]
-fn an_if_in_markup_with_a_string_and_only_a_part_in_parentheses_keeps_the_string() {
+fn an_if_in_markup_with_a_string_and_only_a_part_in_parentheses_is_one_error_over_it() {
     let mut wrong = Vec::new();
     for (word, text) in CONDITIONALS {
-        // The advice for the `if` of an `else` starts at that `if`.
+        // The error for the `if` of an `else` names that `if`.
         let named = word.strip_prefix("else ").unwrap_or(word);
-        for (part, next, rest, condition) in PARTS {
+        for condition in PARTS {
             for held in strings_and_elements() {
-                let [part, rest, condition] =
-                    [part, rest, condition].map(|text| text.replace('X', held));
-                let (written, at) = put_together(&part, next, &rest);
-                let written = format!("{word} {written}");
-                let right = format!("{word} ({condition})");
+                let condition = condition.replace('X', held);
+                let written = format!("{word} {condition}");
+                let right = format!("{word} (c)");
                 wrong.extend(differs((Entry::Content, text), &written, &right, |start| {
-                    only_a_part(start + word.len() + 1 + at, next, named, &condition)
+                    partly_in_parentheses(start + word.len() + 1, named, &condition)
                 }));
             }
         }

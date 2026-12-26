@@ -17,6 +17,7 @@ use laros_diagnostics::{NoteId, messages::S020};
 
 use super::braces_in_text::{bare, unmark};
 use crate::reads_as::without_trivia;
+use crate::statements::without_parentheses;
 use crate::{Diag, Entry, at, check, diag};
 
 /// The error over `condition`, the one of an `if` behind an `else` that lacks its parentheses. That `if` is
@@ -24,16 +25,7 @@ use crate::{Diag, Entry, at, check, diag};
 pub(super) fn if_without_parentheses(input: &str, condition: &str) -> Diag {
     let behind = at(input, "if ", input.matches("if ").count() - 1).end;
     let start = behind + at(&input[behind..], condition, 0).start;
-    let found = condition.split([' ', '.', '(']).next().unwrap_or_default();
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with(["("]),
-            found: NoteId::Quoted.with([found]),
-            fix: NoteId::WriteInstead.with([format!("if ({condition}) {{ … }}")]),
-        },
-        start..start + condition.len(),
-        condition,
-    )
+    without_parentheses(start, "if", condition)
 }
 
 /// The error of an `else` that ends at `behind` and has `found` where its `{` goes.

@@ -1,52 +1,40 @@
 //! The body of an `if`, a `for` or a `while` is a block in braces (Language specification →
 //! Statements → Grammar, `Block`), which C and JavaScript let a single statement stand in for. A
 //! missing `{` is one error behind the header, where it goes, and the statement there is still the body,
-//! so the lines below it stay.
+//! so the lines below it stay. "The quick fix writes them where the block is the rest of the line"
+//! (Statements of other languages).
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S022},
-};
+use laros_diagnostics::messages::S022;
 
+use super::{no_braces, no_braces_around};
 use crate::{Diag, Entry, assert_parse, at, diag};
-
-/// The error right behind `header`, whose block lacks its `{`, with what comes next there.
-fn no_brace(input: &str, header: &str) -> Diag {
-    let behind = at(input, header, 0).end;
-    let next = input[behind..].trim_start_matches(' ');
-    let found = if next.starts_with('\n') {
-        "a line break".to_owned()
-    } else {
-        let is_word = |c: char| c.is_ascii_alphanumeric();
-        let word = next.split(|c| !is_word(c)).next().unwrap_or_default();
-        format!("`{}`", if word.is_empty() { &next[..1] } else { word })
-    };
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with(["{"]),
-            found,
-            fix: NoteId::AddHere.with([NoteId::Quoted.with(["{"])]),
-        },
-        behind..behind,
-        "",
-    )
-}
 
 #[test]
 fn a_statement_in_the_blocks_place_is_the_body_and_the_next_line_is_not() {
-    for (name, input) in [
-        ("body_on_the_line_below", "if (a)\n  b()\nc()\n"),
-        ("body_on_the_headers_line", "if (a) b()\nc()\n"),
-        ("loops_body_on_the_line_below", "while (a)\n  b()\nc()\n"),
+    for (name, input, word) in [
+        ("body_on_the_line_below", "if (a)\n  b()\nc()\n", "if"),
+        (
+            "loops_body_on_the_line_below",
+            "while (a)\n  b()\nc()\n",
+            "while",
+        ),
     ] {
-        assert_parse(name, Entry::Body, input, &[no_brace(input, "(a)")]);
+        let expected = [no_braces(input, "(a)", word)];
+        assert_parse(name, Entry::Body, input, &expected);
     }
+    let input = "if (a) b()\nc()\n";
+    assert_parse(
+        "body_on_the_headers_line",
+        Entry::Body,
+        input,
+        &[no_braces_around(input, "(a)", "if", "b()")],
+    );
     let input = "component C(boolean x) {\n  if (x) <b>1</b>\n  <p>a</p>\n}\n";
     assert_parse(
         "tag_in_a_components_ifs_place",
         Entry::File,
         input,
-        &[no_brace(input, "if (x)")],
+        &[no_braces_around(input, "if (x)", "if", "<b>1</b>")],
     );
 }
 
@@ -59,7 +47,7 @@ fn a_line_no_deeper_than_its_header_is_not_the_body() {
         "header_with_no_body_above_a_call",
         Entry::Body,
         input,
-        &[no_brace(input, "if (a)")],
+        &[no_braces(input, "if (a)", "if")],
     );
 }
 
@@ -70,7 +58,7 @@ fn an_else_with_no_block_before_it_is_still_its_ifs() {
         "else_with_no_block_before_it",
         Entry::Body,
         input,
-        &[no_brace(input, "if (a)")],
+        &[no_braces(input, "if (a)", "if")],
     );
 }
 
@@ -82,7 +70,7 @@ fn a_statement_in_a_timers_blocks_place_is_its_body() {
         "timers_body_on_its_line",
         Entry::Body,
         input,
-        &[no_brace(input, "after(5s)")],
+        &[no_braces_around(input, "after(5s)", "after", "a()")],
     );
 }
 
@@ -102,18 +90,20 @@ fn closes_nothing(input: &str, nth: usize) -> Diag {
 /// The front end → The parser → Recovery, item 2).
 #[test]
 fn a_block_that_lost_its_opening_brace_leaves_its_closing_one_over() {
-    for (name, entry, input, header, nth) in [
+    for (name, entry, input, header, word, nth) in [
         (
             "block_without_its_opening_brace",
             Entry::Body,
             "if (a)\n  g()\n}\nb()\n",
             "if (a)",
+            "if",
             0,
         ),
         (
             "else_without_its_opening_brace",
             Entry::Body,
             "if (a) { g() } else\n  h()\n}\nb()\n",
+            "else",
             "else",
             1,
         ),
@@ -123,6 +113,7 @@ fn a_block_that_lost_its_opening_brace_leaves_its_closing_one_over() {
             Entry::File,
             "function void f(boolean a) {\n  if (a) { g() } else h() }\n  b()\n}\n",
             "else",
+            "else",
             2,
         ),
     ] {
@@ -130,7 +121,7 @@ fn a_block_that_lost_its_opening_brace_leaves_its_closing_one_over() {
             name,
             entry,
             input,
-            &[no_brace(input, header), closes_nothing(input, nth)],
+            &[no_braces(input, header, word), closes_nothing(input, nth)],
         );
     }
 }
@@ -138,21 +129,23 @@ fn a_block_that_lost_its_opening_brace_leaves_its_closing_one_over() {
 /// On one line, the `{` that's missing is the error that's shown, and the `}` left over is found too.
 #[test]
 fn a_block_that_lost_its_opening_brace_on_one_line_shows_the_brace_that_is_missing() {
-    for (name, input, header, nth) in [
+    for (name, input, header, word, nth) in [
         (
             "block_without_its_opening_brace_on_one_line",
             "if (a) g(); h() }\nb()\n",
             "if (a)",
+            "if",
             0,
         ),
         (
             "else_without_its_opening_brace_on_one_line",
             "if (a) { g() } else h() }\nb()\n",
             "else",
+            "else",
             1,
         ),
     ] {
-        let found = [no_brace(input, header), closes_nothing(input, nth)];
+        let found = [no_braces(input, header, word), closes_nothing(input, nth)];
         let checked = assert_parse(name, Entry::Body, input, &found[..1]);
         assert_eq!(checked.found, found, "{input:?}");
     }
@@ -171,7 +164,7 @@ fn a_return_before_an_else_with_no_braces_is_one_error_and_the_branches_stay() {
             "if (a) return 1 else return 2\nc()\n",
         ),
     ] {
-        let expected = [no_brace(input, "if (a)")];
+        let expected = [no_braces(input, "if (a)", "if")];
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.root().children().count(), 2, "{input}");
     }

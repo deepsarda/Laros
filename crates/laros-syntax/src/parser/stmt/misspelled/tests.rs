@@ -8,9 +8,9 @@
 use std::ops::Range;
 
 use laros_base::FilePath;
-use laros_diagnostics::{Code, Message, NoSource, NoteId, Source, messages::S159};
+use laros_diagnostics::{Code, Message, NoSource, Source, messages::S189};
 
-use super::{Follow, KEYWORDS};
+use super::{KEYWORDS, Shape};
 use crate::{Parse, SyntaxElement, parse_file, validate};
 
 /// Where a keyword starts its statement or its declaration.
@@ -21,55 +21,44 @@ const IN_A_PAGE: &str = "page P() {\n  §\n}\nrecord Below { string s }\n";
 const IN_A_TEST: &str = "test \"a\" {\n  §\n  g()\n}\nrecord Below { string s }\n";
 
 /// A program with `§` for `keyword` and what follows it, and an example of that.
-fn example(keyword: &str, follow: Follow) -> (&'static str, &'static str) {
-    match follow {
-        Follow::Value => match keyword {
-            "assert" => (IN_A_TEST, "a == 1"),
-            "provide" => (IN_A_TEST, "Viewer { userId: me }"),
-            "mock" => (IN_A_TEST, "listTodos => Done([])"),
-            _ => (IN_A_FUNCTION, "a.b(1)"),
-        },
-        Follow::Header => (IN_A_FUNCTION, "(a) { b() }"),
-        Follow::MatchHeader => (IN_A_FUNCTION, "(a) { 1 => b(); _ => c() }"),
-        Follow::FrameHeader => (IN_A_FUNCTION, "(Duration dt) { a(dt) }"),
-        Follow::ForHeader => (IN_A_FUNCTION, "(Todo t of todos) { b(t) }"),
-        Follow::Block => match keyword {
-            "effect" => (IN_A_PAGE, "{ a() }"),
-            "head" => (IN_A_PAGE, "{ title: \"a\" }"),
-            "style" => (IN_A_PAGE, "{ p { color: red } }"),
-            "config" => (IN_A_FILE, "{ name: \"a\" }"),
-            "tokens" => (IN_A_FILE, "{ space { gap: 4px } }"),
-            "messages" => (IN_A_FILE, "{ hi(string name) = \"Hi {name}!\" }"),
-            _ => panic!("`{keyword}` has no example of its block"),
-        },
-        Follow::ResponseBlock => (IN_A_FUNCTION, "response { a() }"),
-        Follow::ElseBranch => (AFTER_AN_IF, "{ b() }"),
-        Follow::Variable => (IN_A_PAGE, "Todo? t = a"),
-        Follow::Mut => (IN_A_PAGE, "mut Todo? t = a"),
-        Follow::TypeAndName => match keyword {
-            "ref" => (IN_A_PAGE, "CanvasElement canvas"),
-            _ => (IN_A_FILE, "Counter<Labels> checkouts"),
-        },
-        Follow::Function => (IN_A_FILE, "void f() { a() }"),
-        Follow::Imported => (IN_A_FILE, "{ a } from \"./a\""),
-        Follow::Exported => (IN_A_FILE, "record A { string s }"),
-        Follow::ExposedFunction => (IN_A_FILE, "function number f() { return 1 }"),
-        Follow::NameAndBlock => match keyword {
-            "record" => (IN_A_FILE, "A { string s }"),
-            "store" => (IN_A_FILE, "A { mut string s = \"\" }"),
-            "interface" => (IN_A_FILE, "A { function void f() }"),
-            "theme" => (IN_A_FILE, "Dark { space { gap: 4px } }"),
-            _ => panic!("`{keyword}` has no example of its block"),
-        },
-        Follow::NameAndParams => match keyword {
-            "newtype" => (IN_A_FILE, "A(string)"),
-            _ => (IN_A_FILE, "A() { <p>a</p> }"),
-        },
-        Follow::NameAndMembers => (IN_A_FILE, "A = B | C"),
-        Follow::Implemented => (IN_A_FILE, "A for B { function void f() { a() } }"),
-        Follow::NameAndSource => (IN_A_FILE, "Post from \"posts/*.md\" { string s }"),
-        Follow::NameAlone => (IN_A_FILE, "Todos"),
-        Follow::TextAndBlock => (IN_A_FILE, "\"a\" { b() }"),
+fn example(keyword: &str, shape: Shape) -> (&'static str, &'static str) {
+    match (keyword, shape) {
+        ("return" | "raise" | "await", _) => (IN_A_FUNCTION, "a.b(1)"),
+        ("assert", _) => (IN_A_TEST, "a == 1"),
+        ("provide", _) => (IN_A_TEST, "Viewer { userId: me }"),
+        ("mock", _) => (IN_A_TEST, "listTodos => Done([])"),
+        ("if" | "while" | "every" | "after", Shape::Header) => (IN_A_FUNCTION, "(a) { b() }"),
+        ("match", _) => (IN_A_FUNCTION, "(a) { 1 => b(); _ => c() }"),
+        ("everyFrame", _) => (IN_A_FUNCTION, "(Duration dt) { a(dt) }"),
+        ("for", _) => (IN_A_FUNCTION, "(Todo t of todos) { b(t) }"),
+        ("after", Shape::Block) => (IN_A_FUNCTION, "response { a() }"),
+        ("else", _) => (AFTER_AN_IF, "{ b() }"),
+        ("effect", _) => (IN_A_PAGE, "{ a() }"),
+        ("head", _) => (IN_A_PAGE, "{ title: \"a\" }"),
+        ("style", _) => (IN_A_PAGE, "{ p { color: red } }"),
+        ("config", _) => (IN_A_FILE, "{ name: \"a\" }"),
+        ("tokens", _) => (IN_A_FILE, "{ space { gap: 4px } }"),
+        ("messages", _) => (IN_A_FILE, "{ hi(string name) = \"Hi {name}!\" }"),
+        ("mut" | "derived" | "source" | "mount", _) => (IN_A_PAGE, "Todo? t = a"),
+        ("url" | "local", _) => (IN_A_PAGE, "mut Todo? t = a"),
+        ("ref", _) => (IN_A_PAGE, "CanvasElement canvas"),
+        ("cookie" | "metric", _) => (IN_A_FILE, "Counter<Labels> checkouts"),
+        ("function", _) => (IN_A_FILE, "void f() { a() }"),
+        ("import", _) => (IN_A_FILE, "{ a } from \"./a\""),
+        ("export", _) => (IN_A_FILE, "record A { string s }"),
+        ("expose", _) => (IN_A_FILE, "function number f() { return 1 }"),
+        ("record", _) => (IN_A_FILE, "A { string s }"),
+        ("store", _) => (IN_A_FILE, "A { mut string s = \"\" }"),
+        ("interface", _) => (IN_A_FILE, "A { function void f() }"),
+        ("theme", _) => (IN_A_FILE, "Dark { space { gap: 4px } }"),
+        ("newtype", _) => (IN_A_FILE, "A(string)"),
+        ("component" | "page" | "layout", _) => (IN_A_FILE, "A() { <p>a</p> }"),
+        ("union", _) => (IN_A_FILE, "A = B | C"),
+        ("impl", _) => (IN_A_FILE, "A for B { function void f() { a() } }"),
+        ("collection", _) => (IN_A_FILE, "Post from \"posts/*.md\" { string s }"),
+        ("session" | "tag", _) => (IN_A_FILE, "Todos"),
+        ("test", _) => (IN_A_FILE, "\"a\" { b() }"),
+        _ => panic!("`{keyword}` has no example"),
     }
 }
 
@@ -123,8 +112,8 @@ fn shape(parse: &Parse, word: usize) -> Vec<String> {
 fn every_keyword_misspelled_before_what_follows_it_is_one_error_that_names_it() {
     let file = FilePath::new("a.lr").expect("a valid path");
     let mut wrong = Vec::new();
-    for (keyword, follow) in KEYWORDS {
-        let (around, after) = example(keyword, follow);
+    for (keyword, has) in KEYWORDS {
+        let (around, after) = example(keyword, has);
         let start = around.find('§').expect("a place for the keyword");
         let program = |word: &str| around.replace('§', &format!("{word} {after}"));
         let right = parse_file(&file, &program(keyword));
@@ -137,11 +126,11 @@ fn every_keyword_misspelled_before_what_follows_it_is_one_error_that_names_it() 
             let input = program(&word);
             let read = parse_file(&file, &input);
             assert_eq!(read.syntax().text().to_string(), input);
-            let says = Message::from(S159 {
-                word: &word,
-                fix: NoteId::DidYouMeanTheKeyword.with([keyword]),
+            let says = Message::from(S189 {
+                found: &word,
+                near: keyword,
             });
-            let expected = told(start..start + word.len(), &says, &NoSource, false);
+            let expected = told(start..start + word.len(), &says, &NoSource, true);
             let found = errors(&read);
             if found != [expected] || shape(&read, start) != shape(&right, start) {
                 wrong.push(format!("{input:?}\n  {found:?}"));

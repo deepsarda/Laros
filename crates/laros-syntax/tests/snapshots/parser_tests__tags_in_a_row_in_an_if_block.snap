@@ -81,6 +81,6 @@ SOURCE_FILE@0..72
       R_BRACE@70..71 "}"
   NEWLINE@71..72 "\n"
 === DIAGNOSTICS ===
-S067@52..62 "<li>2</li>"
+S067.another-item@52..62 "<li>2</li>"
     word: <li>2</li>
     what: AnotherStatement

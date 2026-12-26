@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use crate::reads_as::without_trivia;
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_parse, at, check, diag, minus_below};
 
 /// Statements that end with each token that can end one.
 const COMPLETE: [&str; 39] = [
@@ -135,28 +135,21 @@ fn a_block_inside_brackets_ends_its_statements_at_line_breaks() {
 /// value of its own.
 #[test]
 fn a_line_that_starts_with_a_minus_after_a_complete_one_is_an_error_at_it() {
-    for (above, minus, value) in [
-        ("a", "- ", "b"),
-        ("f(1)", "-", "b"),
-        ("(a)", "- ", "b"),
-        ("l[0]", "-", "b"),
-        ("number x = a", "  - ", "b"),
-        ("x += a", "- ", "b"),
-        ("return a", "- ", "b"),
-        ("{ \"a\": 1 }", "-", "b"),
+    for (above, minus) in [
+        ("a", "- "),
+        ("f(1)", "-"),
+        ("(a)", "- "),
+        ("l[0]", "-"),
+        ("number x = a", "  - "),
+        ("x += a", "- "),
+        ("return a", "- "),
+        ("{ \"a\": 1 }", "-"),
     ] {
-        let input = format!("{above}\n{minus}{value}\nend()\n");
+        let input = format!("{above}\n{minus}b\nend()\n");
         let checked = check(Entry::Body, &input);
         assert_eq!(
             checked.diags,
-            [diag(
-                S017 {
-                    fix: NoteId::PutMinusAboveOrInParentheses.with([value])
-                },
-                at(&input, "\n", 0).end + minus.len() - minus.trim_start().len()
-                    ..at(&input, "\n", 0).end + minus.trim_end().len(),
-                "-"
-            )],
+            [minus_below(&input, 0, S017::BelowAStatement {})],
             "{input:?}"
         );
     }
@@ -171,13 +164,7 @@ fn a_line_that_starts_with_a_minus_is_a_statement_that_negates() {
         "minus_below_a_complete_line",
         Entry::Body,
         input,
-        &[diag(
-            S017 {
-                fix: NoteId::PutMinusAboveOrInParentheses.with(["discount"]),
-            },
-            at(input, "-", 0),
-            "-",
-        )],
+        &[minus_below(input, 0, S017::BelowAStatement {})],
     );
 }
 
@@ -192,13 +179,7 @@ fn a_line_that_starts_with_a_minus_below_a_field_of_a_record_literal_is_the_same
         "minus_below_a_field_of_a_record_literal",
         Entry::Body,
         input,
-        &[diag(
-            S017 {
-                fix: NoteId::PutMinusAbove,
-            },
-            at(input, "-", 0),
-            "-",
-        )],
+        &[minus_below(input, 0, S017::BelowAField {})],
     );
     assert_parse(
         "minus_below_a_value_of_a_map",
@@ -234,20 +215,14 @@ fn a_line_that_starts_with_a_minus_in_a_match_is_an_arm() {
     }
 }
 
-/// The value is whole in the fix, as `-discount` is in the spec's.
+/// The value may be any: the quick fix leaves it where it is.
 #[test]
-fn the_fix_for_a_line_that_starts_with_a_minus_writes_its_whole_value() {
+fn the_fix_for_a_line_that_starts_with_a_minus_moves_it_up_alone() {
     for value in ["1", "b.c", "f(1)", "l[0]", "b.c(1).d"] {
         let input = format!("a\n-{value}\n");
         assert_eq!(
             check(Entry::Body, &input).diags,
-            [diag(
-                S017 {
-                    fix: NoteId::PutMinusAboveOrInParentheses.with([value])
-                },
-                2..3,
-                "-"
-            )],
+            [minus_below(&input, 0, S017::BelowAStatement {})],
             "{input:?}"
         );
     }
@@ -263,7 +238,7 @@ fn a_line_that_starts_with_per_below_a_number_is_a_statement_of_its_own() {
 
     let input = "x = 10\nper 1m\ny = 2\n";
     let expected = [diag(
-        S067 {
+        S067::AnotherItem {
             word: "1m",
             what: NoteId::AnotherStatement,
         },

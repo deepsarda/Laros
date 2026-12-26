@@ -1,22 +1,20 @@
 //! A statement as another language writes it, over a value with an element in it: `switch (a(<p>") \{</p>)) {
-//! … }`. It's the one error that it is over any other value, and "the advice has the statement's own
-//! condition" (Language specification → Statements → Statements of other languages): put in place of what was
-//! written, it has no error. A `)`, a `{` or a quote in the element's text is no part of the header.
+//! … }`. It's the one error that it is over any other value (Language specification → Statements → Statements
+//! of other languages). A `)`, a `{` or a quote in the element's text is no part of the header.
 //!
 //! The same words in a call, with no block behind it, are in `calls_that_hold_text.rs`, and strings in the
 //! headers of conditions in `headers_that_hold_strings.rs`.
 
-use std::ops::Range;
-
 use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S159},
+    messages::{S067, S189},
+    words::Place,
 };
 
 use super::calls_that_hold_text::{TEXTS, places, tree_of, wrong_in};
+use super::{partly_in_parentheses, without_parentheses};
 use crate::around::{assert_none, differs};
 use crate::reads_as::shape;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_misspelled_word, of_word};
 
 /// What the header holds. Where the text of an element looks like code of another language, it's still what the
 /// page says, so the advice repeats it as it's written.
@@ -36,9 +34,6 @@ const VALUES: [&str; 13] = [
     r#"<p title="@{g("a or 'b'")}">@{"c === d"}</p>"#,
 ];
 
-/// What Laros has in place of a `catch`.
-const RESULT: &str = "match (…) { Ok(value) => …; Err(error) => … }";
-
 /// A statement up to its block, with `§` for the value in it.
 struct Header {
     /// The word that's wrong.
@@ -48,37 +43,49 @@ struct Header {
     block: &'static str,
     /// The statement in Laros, up to its block.
     right: &'static str,
-    /// The advice.
-    fix: &'static str,
+    /// The word that it misspells or is, and whether that's Laros's own.
+    near: (&'static str, bool),
 }
 
-const fn header(word: &'static str, [rest, block, right, fix]: [&'static str; 4]) -> Header {
+impl Header {
+    /// The error at its word, which starts at `start`.
+    fn error(&self, start: usize) -> Diag {
+        let found = self.word;
+        let (near, is_laros) = self.near;
+        if is_laros {
+            let at = start..start + found.len();
+            return diag(S189 { found, near }, at, found).not_safe(near);
+        }
+        of_misspelled_word(found, near, Place::Statement, start)
+    }
+}
+
+const fn header(
+    word: &'static str,
+    near: (&'static str, bool),
+    [rest, block, right]: [&'static str; 3],
+) -> Header {
     Header {
         word,
         rest,
         block,
         right,
-        fix,
+        near,
     }
 }
 
 #[rustfmt::skip]
 const HEADERS: [Header; 9] = [
-    header("switch", ["(f(§))", "{ 1 => g() }", "match (f(§))", "Write `match (f(§)) { … }` instead."]),
-    header("swich", ["(f(§))", "{ 1 => g() }", "match (f(§))", "Write `match (f(§)) { … }` instead."]),
-    header("unless", ["(f(§))", "{ g() }", "if (!f(§))", "Write `if (!f(§)) { … }` instead."]),
-    header("unles", ["(f(§))", "{ g() }", "if (!f(§))", "Write `if (!f(§)) { … }` instead."]),
-    header("until", ["(f(§))", "{ g() }", "while (!f(§))", "Write `while (!f(§)) { … }` instead."]),
-    header("whlie", ["(f(§))", "{ g() }", "while (f(§))", "Did you mean `while`?"]),
-    header("iff", ["(f(§))", "{ g() }", "if (f(§))", "Did you mean `if`?"]),
-    header("evry", ["(f(§))", "{ g() }", "every (f(§))", "Did you mean `every`?"]),
-    header("aftr", ["(f(§))", "{ g() }", "after (f(§))", "Did you mean `after`?"]),
+    header("switch", ("switch", false), ["(f(§))", "{ 1 => g() }", "match (f(§))"]),
+    header("swich", ("switch", false), ["(f(§))", "{ 1 => g() }", "match (f(§))"]),
+    header("unless", ("unless", false), ["(f(§))", "{ g() }", "if (!f(§))"]),
+    header("unles", ("unless", false), ["(f(§))", "{ g() }", "if (!f(§))"]),
+    header("until", ("until", false), ["(f(§))", "{ g() }", "while (!f(§))"]),
+    header("whlie", ("while", true), ["(f(§))", "{ g() }", "while (f(§))"]),
+    header("iff", ("if", true), ["(f(§))", "{ g() }", "if (f(§))"]),
+    header("evry", ("every", true), ["(f(§))", "{ g() }", "every (f(§))"]),
+    header("aftr", ("after", true), ["(f(§))", "{ g() }", "after (f(§))"]),
 ];
-
-/// The error at `word`, which starts at `start`.
-fn has_no(start: usize, word: &str, fix: &str) -> Diag {
-    diag(S159 { word, fix }, start..start + word.len(), word)
-}
 
 /// Texts with `§` for a statement. In the last one, it doesn't start its line, so only a `{` that's on the
 /// line of its `)` opens a block.
@@ -105,7 +112,7 @@ fn a_statement_of_another_language_is_one_error_whatever_text_its_header_holds()
                 all += places.len();
                 for &place in places {
                     wrong.extend(differs(place, &written, &right, |start| {
-                        has_no(start, header.word, &of(header.fix))
+                        header.error(start)
                     }));
                 }
             }
@@ -133,7 +140,7 @@ fn an_else_if_of_another_language_is_one_error_whatever_text_its_header_holds() 
             for place in chains {
                 all += 1;
                 wrong.extend(differs(place, &written, &right, |start| {
-                    has_no(start, word, &format!("Write `{right} {{ … }}` instead."))
+                    of_word(word, Place::Statement, start..start + word.len())
                 }));
             }
         }
@@ -141,15 +148,18 @@ fn an_else_if_of_another_language_is_one_error_whatever_text_its_header_holds() 
     assert_none(&wrong, all);
 }
 
-/// A `catch` has no form in Laros, so its advice repeats nothing of it. The statement below it is intact.
+/// The statement below it is intact.
 #[test]
 fn a_catch_is_one_error_whatever_text_its_header_holds() {
-    let fix = format!("Write `{RESULT}` instead.");
     for text in TEXTS {
         for line in [" ", "\n"] {
             let input = format!("catch (f({text})){line}{{ g() }}\ny = 2\n");
             let checked = check(Entry::Body, &input);
-            assert_eq!(checked.found, [has_no(0, "catch", &fix)], "{input:?}");
+            assert_eq!(
+                checked.found,
+                [of_word("catch", Place::Statement, 0..5)],
+                "{input:?}"
+            );
             let read = shape(&checked.root());
             let below = " ASSIGN_STMT[PATH_EXPR[y] = LITERAL_EXPR[2]]]";
             assert!(read.ends_with(below), "{input:?}\n{read}");
@@ -158,9 +168,10 @@ fn a_catch_is_one_error_whatever_text_its_header_holds() {
 }
 
 /// "A name that's near none of them is a call with a block": also a word whose own statement has no header.
+/// Java's `try (…) { … }` has one.
 #[test]
 fn a_call_with_a_block_behind_it_is_one_error_that_passes_the_block_along() {
-    let words = ["retry", "batch", "zz", "try", "loop", "do", "throw"];
+    let words = ["retry", "batch", "zz", "loop", "do", "throw"];
     let mut wrong = Vec::new();
     for word in words {
         for value in VALUES {
@@ -170,14 +181,8 @@ fn a_call_with_a_block_behind_it_is_one_error_that_passes_the_block_along() {
             for (entry, text) in STATEMENTS {
                 let start = text.find('§').expect("a place for the statement");
                 let found = check(entry, &text.replace('§', &written)).found;
-                let expected = diag(
-                    S159 {
-                        word: format!("{word}(…) {{ … }}"),
-                        fix: NoteId::PassTheBlockAsALambda.with([&right]),
-                    },
-                    start..start + header.len(),
-                    &header,
-                );
+                let brace = start + header.len() - 1;
+                let expected = diag(S067::BlockBehindACall {}, brace..brace + 1, "{");
                 if found != [expected] {
                     wrong.push(format!("{written:?} in {text:?}\n  {found:?}"));
                 }
@@ -188,37 +193,23 @@ fn a_call_with_a_block_behind_it_is_one_error_that_passes_the_block_along() {
     assert_none(&wrong, words.len() * VALUES.len() * STATEMENTS.len());
 }
 
-/// "The parentheses go around the whole condition", and its text holds no block.
+/// "The whole header is marked", and its text holds no block.
 #[test]
 fn a_header_without_its_parentheses_is_one_error_whatever_text_it_holds() {
     let place = (Entry::Body, "§ { g() }\ny = 2\n");
-    let expected = |marked: Range<usize>, text: &str, wanted: &str, found: &str, right: &str| {
-        diag(
-            S020 {
-                expected: NoteId::Quoted.with([wanted]),
-                found: NoteId::Quoted.with([found]),
-                fix: NoteId::WriteInstead.with([format!("{right} {{ … }}")]),
-            },
-            marked,
-            text,
-        )
-    };
     let mut wrong = Vec::new();
     for word in ["if", "while"] {
         for value in VALUES {
+            let right = format!("{word} (c)");
             let condition = format!("f({value})");
             let written = format!("{word} {condition}");
-            let right = format!("{word} ({condition})");
             wrong.extend(differs(place, &written, &right, |start| {
-                let start = start + word.len() + 1;
-                let marked = start..start + condition.len();
-                expected(marked, &condition, "(", "f", &right)
+                without_parentheses(start + word.len() + 1, word, &condition)
             }));
-            let written = format!("{word} (a) && {condition}");
-            let right = format!("{word} ((a) && {condition})");
+            let condition = format!("(a) && {condition}");
+            let written = format!("{word} {condition}");
             wrong.extend(differs(place, &written, &right, |start| {
-                let start = start + word.len() + " (a) ".len();
-                expected(start..start + "&&".len(), "&&", "{", "&&", &right)
+                partly_in_parentheses(start + word.len() + 1, word, &condition)
             }));
         }
     }
@@ -263,26 +254,6 @@ fn a_header_of_laros_has_no_error_whatever_text_it_holds() {
     assert_none(&wrong, TEXTS.len() * headers.len());
 }
 
-/// Beside it, the code of the header is written as Laros has it.
-#[test]
-fn the_advice_writes_the_code_beside_an_element_in_laros_and_the_element_as_it_is() {
-    let element = "<p title=\"a and 'b'\">it isn't 'x' or a === b</p>";
-    for (written, right) in [
-        ("a and §", "a && §"),
-        ("§ or b", "§ || b"),
-        ("f('x', §)", "f(\"x\", §)"),
-        ("a === § && f(§, 'x')", "a == § && f(§, \"x\")"),
-    ] {
-        let [written, right] = [written, right].map(|text| text.replace('§', element));
-        let input = format!("switch ({written}) {{ 1 => g() }}\ny = 2\n");
-        let fix = format!("Write `match ({right}) {{ … }}` instead.");
-        let checked = check(Entry::Body, &input);
-        assert_eq!(checked.diags, [has_no(0, "switch", &fix)], "{input:?}");
-        let input = format!("match ({right}) {{ 1 => g() }}\ny = 2\n");
-        assert_eq!(check(Entry::Body, &input).found, [], "{input:?}");
-    }
-}
-
 /// One tree for each way that such a statement is read.
 #[test]
 fn the_trees_of_statements_of_other_languages_over_elements() {
@@ -293,36 +264,17 @@ fn the_trees_of_statements_of_other_languages_over_elements() {
         "retry(<p>\") \\{</p>) { g() }\n",
         "y = 2\n",
     );
-    let retry = "retry(<p>\") \\{</p>) {";
+    let word = |word: &str| of_word(word, Place::Statement, at(input, word, 0));
+    let brace = at(input, "{</p>) {", 1).end - 1;
     assert_parse(
         "statements_of_other_languages_over_elements",
         Entry::Body,
         input,
         &[
-            has_no(
-                0,
-                "switch",
-                "Write `match (f(<p title=\"a) {\">b</p>)) { … }` instead.",
-            ),
-            has_no(
-                at(input, "unless", 0).start,
-                "unless",
-                "Write `if (!<p>\") \\{ \"</p>) { … }` instead.",
-            ),
-            has_no(
-                at(input, "catch", 0).start,
-                "catch",
-                &format!("Write `{RESULT}` instead."),
-            ),
-            diag(
-                S159 {
-                    word: "retry(…) { … }",
-                    fix: NoteId::PassTheBlockAsALambda
-                        .with(["retry(<p>\") \\{</p>, () => { g() })"]),
-                },
-                at(input, retry, 0),
-                retry,
-            ),
+            word("switch"),
+            word("unless"),
+            word("catch"),
+            diag(S067::BlockBehindACall {}, brace..brace + 1, "{"),
         ],
     );
 }

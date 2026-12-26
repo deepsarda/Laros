@@ -103,12 +103,6 @@ SOURCE_FILE@0..69
         R_PAREN@67..68 ")"
   NEWLINE@68..69 "\n"
 === DIAGNOSTICS ===
-S159@0..2 "do"
-    word: do
-    fix: WriteInstead(while (true) { …; if (!a) { break } })
-S159@21..23 "do"
-    word: do
-    fix: WriteInstead(while (true) { … })
-S159@52..56 "loop"
-    word: loop
-    fix: WriteInstead(while (true) { … })
+statement: do@0..2 "do"
+statement: do@21..23 "do"
+statement: loop@52..56 "loop"

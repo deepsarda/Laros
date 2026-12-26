@@ -209,18 +209,23 @@ SOURCE_FILE@0..262
       R_BRACE@260..261 "}"
   NEWLINE@261..262 "\n"
 === DIAGNOSTICS ===
-S159@0..7 "funtion"
-    word: funtion
-    fix: DidYouMeanTheKeyword(function)
-S159@28..36 "fucntion"
-    word: fucntion
-    fix: DidYouMeanTheKeyword(function)
-S159@84..91 "functon"
-    word: functon
-    fix: DidYouMeanTheKeyword(function)
-S159@135..142 "funcion"
-    word: funcion
-    fix: DidYouMeanTheKeyword(function)
-S159@210..217 "funtion"
-    word: funtion
-    fix: DidYouMeanTheKeyword(function)
+S189@0..7 "funtion"
+    found: funtion
+    near: function
+    not safe: "function"
+S189@28..36 "fucntion"
+    found: fucntion
+    near: function
+    not safe: "function"
+S189@84..91 "functon"
+    found: functon
+    near: function
+    not safe: "function"
+S189@135..142 "funcion"
+    found: funcion
+    near: function
+    not safe: "function"
+S189@210..217 "funtion"
+    found: funtion
+    near: function
+    not safe: "function"

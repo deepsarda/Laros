@@ -71,7 +71,6 @@ SOURCE_FILE@0..54
       TAG_NAME@50..53 "div"
       GT@53..54 ">"
 === DIAGNOSTICS ===
-S020@34..35 "y"
-    expected: Quoted(()
-    found: Quoted(y)
-    fix: WriteInstead(if (y) { … })
+S194.parentheses-around-a-test@34..35 "y"
+    word: if
+    safe: "(y)"

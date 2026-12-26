@@ -311,7 +311,7 @@ const WAYS: [Way; 5] = [
 ];
 
 fn with_near_name(mut ways: Vec<Arg>, at: usize) -> Vec<Arg> {
-    ways.insert(at, NoteId::DidYouMeanTheKeyword.with(["totals"]));
+    ways.insert(at, NoteId::DidYouMeanTheName.with(["totals"]));
     ways
 }
 

@@ -35,6 +35,6 @@ SOURCE_FILE@0..31
         R_PAREN@29..30 ")"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S067@6..26 "the row that's there"
+S067.another-item@6..26 "the row that's there"
     word: the row that's there
     what: AnotherStatement

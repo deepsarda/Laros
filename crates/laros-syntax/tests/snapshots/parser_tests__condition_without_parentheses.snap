@@ -45,7 +45,6 @@ SOURCE_FILE@0..22
         R_PAREN@20..21 ")"
   NEWLINE@21..22 "\n"
 === DIAGNOSTICS ===
-S020@7..9 "ok"
-    expected: Quoted(()
-    found: Quoted(ok)
-    fix: WriteInstead(if (ok) { … })
+S194.parentheses-around-a-test@7..9 "ok"
+    word: if
+    safe: "(ok)"

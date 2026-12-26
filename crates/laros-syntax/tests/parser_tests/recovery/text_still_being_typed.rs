@@ -5,10 +5,12 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S021, S046, S103, S159},
+    messages::{S020, S021, S046, S103},
+    words::Place,
 };
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::statements::no_braces;
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 /// The error at the end of `input`, where `expected` is missing.
 fn missing_at_the_end(input: &str, expected: Arg) -> Diag {
@@ -37,14 +39,20 @@ fn never_closed(input: &str, opener: &str, nth: usize, fix: impl Into<Arg>) -> D
 
 #[test]
 fn a_statement_that_ends_with_the_file_is_one_error_or_none() {
-    for (name, input) in [("typed_match", "match (s)"), ("typed_if", "a()\nif (ok)")] {
-        assert_parse(
-            name,
-            Entry::Body,
-            input,
-            &[missing_at_the_end(input, NoteId::Quoted.with(["{"]))],
-        );
-    }
+    let input = "match (s)";
+    assert_parse(
+        "typed_match",
+        Entry::Body,
+        input,
+        &[missing_at_the_end(input, NoteId::Quoted.with(["{"]))],
+    );
+    let input = "a()\nif (ok)";
+    assert_parse(
+        "typed_if",
+        Entry::Body,
+        input,
+        &[no_braces(input, "if (ok)", "if")],
+    );
     assert_parse("typed_return", Entry::Body, "a()\nreturn ", &[]);
     let input = "a()\neveryFrame(number ";
     assert_parse(
@@ -58,14 +66,7 @@ fn a_statement_that_ends_with_the_file_is_one_error_or_none() {
         "typed_catch",
         Entry::Body,
         input,
-        &[diag(
-            S159 {
-                word: "try",
-                fix: NoteId::WriteInstead.with(["match (…) { Ok(value) => …; Err(error) => … }"]),
-            },
-            at(input, "try", 0),
-            "try",
-        )],
+        &[of_word("try", Place::Statement, at(input, "try", 0))],
     );
 }
 

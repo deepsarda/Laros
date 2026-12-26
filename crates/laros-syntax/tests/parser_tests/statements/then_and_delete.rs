@@ -3,19 +3,19 @@
 //! and what the statement holds adds none". Neither word is a keyword, so each is a name of yours
 //! wherever its statement doesn't follow it.
 
-use laros_diagnostics::{Arg, NoteId, messages::S159, words::Place};
+use laros_diagnostics::words::Place::Statement;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag, of_word};
-
-/// The error at `word`, which starts at `start`.
-fn has_no(start: usize, word: &str, fix: impl Into<Arg>) -> Diag {
-    diag(S159 { word, fix }, start..start + word.len(), word)
-}
+use crate::{Diag, Entry, assert_parse, at, of_word};
 
 /// The error at the `then` that starts at `start`.
 fn no_then(start: usize) -> Diag {
-    of_word("then", Place::Statement, start..start + "then".len())
+    of_word("then", Statement, start..start + "then".len())
+}
+
+/// The error at the `delete` that starts at `start`.
+fn no_delete(start: usize) -> Diag {
+    of_word("delete", Statement, start..start + "delete".len())
 }
 
 /// `§` is where the `then` stands, and what's left without it is right.
@@ -130,19 +130,10 @@ fn a_then_in_each_link_of_a_chain_is_an_error_each() {
 }
 
 #[test]
-fn a_delete_is_one_error_whose_advice_fits_what_it_deletes() {
+fn a_delete_is_one_error_at_its_word_whatever_it_deletes() {
     let (mut wrong, mut all) = (Vec::new(), 0);
-    for (deleted, fix) in [
-        ("a.b", NoteId::SetTheFieldToNull.with(["a.b"])),
-        ("a.b.c", NoteId::SetTheFieldToNull.with(["a.b.c"])),
-        ("a[0].b", NoteId::SetTheFieldToNull.with(["a[0].b"])),
-        ("a[k]", NoteId::RemoveTheEntry.with(["a", "k"])),
-        ("a.b[c.d]", NoteId::RemoveTheEntry.with(["a.b", "c.d"])),
-        ("a[\"b\"]", NoteId::RemoveTheEntry.with(["a", "\"b\""])),
-        // A number is an item's place in a list, and a map's key is its own to remove.
-        ("todos[0]", NoteId::RemoveAtThePosition.with(["todos", "0"])),
-        ("a.b[12]", NoteId::RemoveAtThePosition.with(["a.b", "12"])),
-        ("a", Arg::from(NoteId::NoDeleteOfAVariable)),
+    for deleted in [
+        "a.b", "a.b.c", "a[0].b", "a[k]", "a.b[c.d]", "a[\"b\"]", "todos[0]", "a.b[12]", "a",
     ] {
         for (entry, text) in [
             (Entry::Body, "¶\nz = 1\n"),
@@ -165,7 +156,7 @@ fn a_delete_is_one_error_whose_advice_fits_what_it_deletes() {
                 (entry, &text),
                 &format!("delete {deleted}"),
                 "f()",
-                |start| has_no(start, "delete", fix.clone()),
+                no_delete,
             ));
         }
     }
@@ -175,16 +166,12 @@ fn a_delete_is_one_error_whose_advice_fits_what_it_deletes() {
 #[test]
 fn the_trees_of_deletes() {
     let input = "delete a.b\nif (c) { delete a[k] }\ndelete d\nz = 1\n";
-    let error = |nth, fix: Arg| has_no(at(input, "delete", nth).start, "delete", fix);
+    let error = |nth| no_delete(at(input, "delete", nth).start);
     assert_parse(
         "deletes",
         Entry::Body,
         input,
-        &[
-            error(0, NoteId::SetTheFieldToNull.with(["a.b"])),
-            error(1, NoteId::RemoveTheEntry.with(["a", "k"])),
-            error(2, Arg::from(NoteId::NoDeleteOfAVariable)),
-        ],
+        &[error(0), error(1), error(2)],
     );
 }
 

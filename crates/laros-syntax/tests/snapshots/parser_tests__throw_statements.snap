@@ -25,9 +25,10 @@ SOURCE_FILE@0..71
         ERROR@9..14
           NAME@9..14 "throw"
         WHITESPACE@14..15 " "
-        STRING_OPEN@15..16 "\""
-        STRING_TEXT@16..18 "no"
-        STRING_CLOSE@18..19 "\""
+        STRING_EXPR@15..19
+          STRING_OPEN@15..16 "\""
+          STRING_TEXT@16..18 "no"
+          STRING_CLOSE@18..19 "\""
       WHITESPACE@19..20 " "
       R_BRACE@20..21 "}"
   NEWLINE@21..22 "\n"
@@ -35,28 +36,41 @@ SOURCE_FILE@0..71
     ERROR@22..27
       NAME@22..27 "throw"
     WHITESPACE@27..28 " "
-    NAME@28..33 "Error"
-    L_PAREN@33..34 "("
-    STRING_OPEN@34..35 "\""
-    STRING_TEXT@35..37 "no"
-    STRING_CLOSE@37..38 "\""
-    R_PAREN@38..39 ")"
+    CALL_EXPR@28..39
+      PATH_EXPR@28..33
+        NAME@28..33 "Error"
+      ARG_LIST@33..39
+        L_PAREN@33..34 "("
+        ARG@34..38
+          STRING_EXPR@34..38
+            STRING_OPEN@34..35 "\""
+            STRING_TEXT@35..37 "no"
+            STRING_CLOSE@37..38 "\""
+        R_PAREN@38..39 ")"
   NEWLINE@39..40 "\n"
   ERROR@40..66
     ERROR@40..45
       NAME@40..45 "throw"
     WHITESPACE@45..46 " "
-    NAME@46..49 "new"
+    ERROR@46..49
+      NAME@46..49 "new"
     WHITESPACE@49..50 " "
-    NAME@50..55 "Error"
-    L_PAREN@55..56 "("
-    STRING_OPEN@56..57 "\""
-    STRING_TEXT@57..60 "no "
-    AT_BRACE@60..62 "@{"
-    NAME@62..63 "n"
-    R_BRACE@63..64 "}"
-    STRING_CLOSE@64..65 "\""
-    R_PAREN@65..66 ")"
+    CALL_EXPR@50..66
+      PATH_EXPR@50..55
+        NAME@50..55 "Error"
+      ARG_LIST@55..66
+        L_PAREN@55..56 "("
+        ARG@56..65
+          STRING_EXPR@56..65
+            STRING_OPEN@56..57 "\""
+            STRING_TEXT@57..60 "no "
+            STRING_INTERP@60..64
+              AT_BRACE@60..62 "@{"
+              PATH_EXPR@62..63
+                NAME@62..63 "n"
+              R_BRACE@63..64 "}"
+            STRING_CLOSE@64..65 "\""
+        R_PAREN@65..66 ")"
   NEWLINE@66..67 "\n"
   EXPR_STMT@67..70
     CALL_EXPR@67..70
@@ -67,12 +81,6 @@ SOURCE_FILE@0..71
         R_PAREN@69..70 ")"
   NEWLINE@70..71 "\n"
 === DIAGNOSTICS ===
-S159@9..14 "throw"
-    word: throw
-    fix: WriteInstead(return Err("no"))
-S159@22..27 "throw"
-    word: throw
-    fix: WriteInstead(return Err(…))
-S159@40..45 "throw"
-    word: throw
-    fix: WriteInstead(return Err(…))
+statement: throw@9..14 "throw"
+statement: throw@22..27 "throw"
+statement: throw@40..45 "throw"

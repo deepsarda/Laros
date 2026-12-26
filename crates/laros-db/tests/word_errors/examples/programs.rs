@@ -297,8 +297,10 @@ pub(super) const IN_AN_IMPL: Around = (
     "record Todo { string title; boolean done }\nimpl Todo { function Todo finished() { return § } }\n",
 );
 pub(super) const SERVER_FILE: Around = (SERVER, "§\n");
-pub(super) const ONLY_FOR_SOME: Around =
-    (SERVER, "import { Viewer } from \"~/identity.server\"\n§\n");
+pub(super) const ONLY_FOR_SOME: Around = (
+    SERVER,
+    "import { Viewer } from \"~/identity.server\"\nrecord Todo { string title }\n§\n",
+);
 pub(super) const ON_A_SCHEDULE: Around = (SERVER, "§\nfunction void clean() { log.info(\"a\") }\n");
 pub(super) const COMPONENT_FILE: Around = (COMPONENT, "§\n");
 pub(super) const USES_A_STORE: Around = (
@@ -307,6 +309,10 @@ pub(super) const USES_A_STORE: Around = (
 );
 pub(super) const STORE_FILE: Around = ("lib/a.store.lr", "§\n");
 pub(super) const TEST_FILE: Around = ("lib/a.test.lr", "§\n");
+pub(super) const TEST_OF_A_CALL: Around = (
+    "lib/a.test.lr",
+    "import { listTodos } from \"~/lib/calls.server\"\n§\n",
+);
 pub(super) const CONTENT_FILE: Around = ("lib/blog.content.lr", "§\n");
 pub(super) const CONFIG_FILE: Around = ("app.config.lr", "§\n");
 
@@ -330,6 +336,7 @@ pub(super) const BESIDE: [super::File<'_>; 8] = [
 @public expose function string load(string id) { return id }
 @public expose function string loadName() { return \"Ana\" }
 @public expose function void saveAll() { log.info(\"a\") }
+@public expose function List<string> listTodos() { return [\"Buy milk\"] }
 ",
     ),
     (

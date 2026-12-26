@@ -126,18 +126,23 @@ SOURCE_FILE@0..141
     R_BRACE@139..140 "}"
   NEWLINE@140..141 "\n"
 === DIAGNOSTICS ===
-S159@0..6 "improt"
-    word: improt
-    fix: DidYouMeanTheKeyword(import)
-S159@24..30 "recrod"
-    word: recrod
-    fix: DidYouMeanTheKeyword(record)
-S159@53..61 "fucntion"
-    word: fucntion
-    fix: DidYouMeanTheKeyword(function)
-S159@81..86 "whlie"
-    word: whlie
-    fix: DidYouMeanTheKeyword(while)
-S159@104..110 "retrun"
-    word: retrun
-    fix: DidYouMeanTheKeyword(return)
+S189@0..6 "improt"
+    found: improt
+    near: import
+    not safe: "import"
+S189@24..30 "recrod"
+    found: recrod
+    near: record
+    not safe: "record"
+S189@53..61 "fucntion"
+    found: fucntion
+    near: function
+    not safe: "function"
+S189@81..86 "whlie"
+    found: whlie
+    near: while
+    not safe: "while"
+S189@104..110 "retrun"
+    found: retrun
+    near: return
+    not safe: "return"

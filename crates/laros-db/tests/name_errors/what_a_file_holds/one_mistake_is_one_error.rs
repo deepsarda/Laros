@@ -5,13 +5,15 @@
 use laros_base::ItemKind;
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{F002, F020, F060, S159},
+    messages::{F002, F020, F060},
 };
 use laros_hir::FileKind;
 
 use super::errors::{export_that_shares_nothing, missing, not_taken};
 use super::{File, TYPES_FILE};
-use crate::{Expected, assert_errors, assert_errors_and_misnamed, error, expected_found, unknown};
+use crate::{
+    Expected, assert_errors, assert_errors_and_misnamed, error, expected_found, misspelled, unknown,
+};
 
 /// `F057`, at the word of `name`, a declaration of `kind`, in a file of the kind `file`. A file for it alone
 /// could be called `own_file`.
@@ -122,14 +124,6 @@ fn two_pages_in_a_layouts_file_are_each_in_the_wrong_file() {
             misplaced(FileKind::Layout, ItemKind::Page, "About", ""),
         ],
     );
-}
-
-/// `S159`, at a word that's nearly `keyword`.
-fn misspelled(word: &str, keyword: &str) -> Expected {
-    error(S159 {
-        word,
-        fix: NoteId::DidYouMeanTheKeyword.with([keyword]),
-    })
 }
 
 #[test]

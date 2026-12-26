@@ -41,15 +41,16 @@ messages! {
         text: "Laros has no `«word»`",
         help: ["«fix»"],
     }
-    S158 {
-        holes: [word],
-        text: "`«word»` works only in a `test`",
-        help: ["Move it into a `test`, or remove it."],
-    }
     S159 {
         holes: [word, fix],
         text: "Laros has no `«word»`",
         help: ["«fix»"],
+    }
+    S189 {
+        holes: [found, near],
+        text: "Laros doesn't know the word `«found»`",
+        help: ["Did you mean `«near»`?"],
+        quick_fix: 0 => "writes `«near»`",
     }
     S188 {
         holes: [found],

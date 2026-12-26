@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S159},
+    messages::{S020, S189},
 };
 use laros_syntax::SyntaxKind;
 
@@ -15,13 +15,14 @@ use crate::{Diag, Entry, assert_parse, at, check, diag};
 /// The error at `word`, with its `@`, which starts at `start`.
 fn misspelled(start: usize, word: &str, keyword: &str) -> Diag {
     diag(
-        S159 {
-            word,
-            fix: NoteId::DidYouMeanTheKeyword.with([keyword]),
+        S189 {
+            found: word,
+            near: keyword,
         },
         start..start + word.len(),
         word,
     )
+    .not_safe(keyword)
 }
 
 /// A keyword, its misspellings, and what follows it.

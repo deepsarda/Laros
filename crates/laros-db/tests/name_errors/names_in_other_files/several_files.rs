@@ -139,7 +139,7 @@ fn a_near_name_of_this_file_stands_below_the_import() {
     ] {
         let files = [("lib/shop.lr", shared), ("lib/a.lr", used)];
         let import = import_line(name, "lib/shop.lr");
-        let near = NoteId::DidYouMeanTheKeyword.with([near]);
+        let near = NoteId::DidYouMeanTheName.with([near]);
         let written = import_of(name, "lib/shop.lr");
         let told = missing.saying(name, vec![import, near]);
         assert_shown(&files, &[told.importing(&written).that_some_mean()]);

@@ -119,16 +119,11 @@ impl LineItems {
 
 /// Reports that the item with its text at `span`, which starts with the token at `first`, stands on the
 /// line of the one before it, with nothing between them.
-pub(super) fn report_missing_end(
-    p: &mut Parser<'_>,
-    first: TextRange,
-    span: TextRange,
-    another: NoteId,
-) {
+fn report_missing_end(p: &mut Parser<'_>, first: TextRange, span: TextRange, another: NoteId) {
     let first_line = first_line_of(p.text(), span);
     let quoted = p.quote(first_line);
     p.error_said_at(
-        S067 {
+        S067::AnotherItem {
             word: quoted,
             what: another,
         },

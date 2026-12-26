@@ -9,20 +9,15 @@
 
 use crate::SyntaxKind;
 use crate::parser::expr::{is_name_of_file, parse_match_expr, parse_match_with_foreign_arms};
+use crate::parser::stmt::block_below::start_with_pattern;
 use crate::parser::stmt::misspelled::{
-    Follow, follows, is_apart_from_next, is_before_arm, may_misspell, nearest, read_as,
+    Shape, has_behind, is_apart_from_next, may_misspell, nearest, read_as, starts_value_after_word,
 };
-use crate::parser::stmt::{borrowed, misplaced, parens};
+use crate::parser::stmt::{borrowed, parens};
 use crate::parser::{CompletedMarker, Parser};
 
-/// The keywords that a value starts with, and what follows each.
-const KEYWORDS: [(&str, Follow); 5] = [
-    ("if", Follow::Header),
-    ("match", Follow::MatchHeader),
-    ("every", Follow::Header),
-    ("after", Follow::Header),
-    ("everyFrame", Follow::FrameHeader),
-];
+/// The keywords with a header that a value starts with.
+const KEYWORDS: [&str; 5] = ["if", "match", "every", "after", "everyFrame"];
 
 /// Reads the word at the cursor, where a value starts, as the keyword it misspells, with its one
 /// error, if only that keyword has what follows it.
@@ -31,14 +26,14 @@ pub(crate) fn read_misspelled_keyword_of_value(p: &mut Parser<'_>) {
         return;
     };
     // Nearly every other word stops here, before the text after it is read.
-    let all = KEYWORDS.map(|(keyword, _)| keyword);
-    if !may_misspell(written) || nearest(written, all).is_none() {
+    if nearest(written, KEYWORDS).is_none() || !may_misspell(written) {
         return;
     }
-    let has_block = !is_header_before_body(p);
+    let may_have_block = !is_header_before_body(p);
     let mut possible = Vec::new();
-    for (keyword, follow) in KEYWORDS {
-        if (has_block && follows(p, keyword, follow)) || (keyword == "if" && is_before_branches(p))
+    for keyword in KEYWORDS {
+        if (may_have_block && has_behind(p, keyword, Shape::Header))
+            || (keyword == "if" && is_before_branch(p))
         {
             possible.push(keyword);
         }
@@ -64,7 +59,8 @@ pub(crate) fn parse_switch_of_value(p: &mut Parser<'_>) -> Option<CompletedMarke
         return None;
     }
     borrowed::report_switch(p)?;
-    let has_laros_arms = is_before_arm(p);
+    let has_laros_arms =
+        parens::next_after(p, 1).is_some_and(|open| start_with_pattern(p, open.start));
     p.read_word_as(0, "match");
     Some(if has_laros_arms {
         parse_match_expr(p)
@@ -87,48 +83,11 @@ fn is_header_before_body(p: &Parser<'_>) -> bool {
     p.in_bare_header() || p.in_header_brackets()
 }
 
-/// Whether the branches of an `if` stand behind the parentheses after the word at the cursor, without
-/// braces: `iff (a) b else c`. A call may go on with what starts one, so the `else` tells.
-fn is_before_branches(p: &mut Parser<'_>) -> bool {
-    /// In tokens, a string being one.
-    const LONGEST_BRANCH: usize = 32;
-    let Some((_, mut tokens)) = parens::close_of(p, 1) else {
+/// Whether the branch of an `if` stands behind the parentheses after the word at the cursor, without
+/// braces: `iff (a) b else c`. No call has another value straight after it.
+fn is_before_branch(p: &mut Parser<'_>) -> bool {
+    let Some(branch) = parens::close_of_parens(p, 1).map(|close| close + 1) else {
         return false;
     };
-    let mut open = 0_usize;
-    // The `if`s in the branch, each of which has an `else` of its own.
-    let mut inner_ifs = 0_usize;
-    for read in 0..LONGEST_BRANCH {
-        let token = tokens.next(p);
-        let starts_branch = misplaced::starts_value(token.kind)
-            || matches!(
-                token.kind,
-                SyntaxKind::STRING_CLOSE
-                    | SyntaxKind::L_PAREN
-                    | SyntaxKind::L_BRACKET
-                    | SyntaxKind::MINUS
-                    | SyntaxKind::LT
-                    | SyntaxKind::KW_IF
-                    | SyntaxKind::KW_MATCH
-            );
-        if read == 0 && (token.break_before || !starts_branch) {
-            return false;
-        }
-        match token.kind {
-            SyntaxKind::KW_ELSE if open == 0 && inner_ifs == 0 => return true,
-            SyntaxKind::KW_ELSE if open == 0 => inner_ifs -= 1,
-            _ if open == 0 && token.break_before => return false,
-            SyntaxKind::KW_IF if open == 0 => inner_ifs += 1,
-            SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE => open += 1,
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE if open > 0 => {
-                open -= 1;
-            }
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE | SyntaxKind::EOF => {
-                return false;
-            }
-            SyntaxKind::COMMA | SyntaxKind::SEMI if open == 0 => return false,
-            _ => {}
-        }
-    }
-    false
+    !p.nth_break_before(branch) && starts_value_after_word(p, branch)
 }

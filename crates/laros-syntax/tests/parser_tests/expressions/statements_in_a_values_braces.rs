@@ -7,7 +7,8 @@
 use laros_diagnostics::words::Place::Behind;
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S095, S159},
+    messages::{S020, S095},
+    words::Place::Statement,
 };
 use laros_syntax::SyntaxKind;
 
@@ -193,47 +194,33 @@ fn a_count_in_a_values_braces_is_one_error() {
     assert_none(&wrong, every_place().count() * COUNTS.len() * 3);
 }
 
-/// The error at `word`, a statement of JavaScript's that starts at `start`. What Laros has for it is a
-/// statement too, which the same braces couldn't hold either, so the advice has its lambda.
-fn no_such_word(start: usize, word: &str, right: &str) -> Diag {
-    diag(
-        S159 {
-            word,
-            fix: NoteId::WriteInstead.with([format!("() => {{ {right} }}")]),
-        },
-        start..start + word.len(),
-        word,
-    )
+/// The error at `word`, which starts a statement of JavaScript's at `start`.
+fn no_such_word(start: usize, word: &str) -> Diag {
+    of_word(word, Statement, start..start + word.len())
 }
 
-/// An object that another language makes to throw it is a `…`: Laros throws none.
+/// An object that another language makes to throw it is a part of that error.
 #[test]
 fn a_throw_or_a_try_in_a_values_braces_is_one_error_at_the_word() {
     let mut wrong = Vec::new();
-    let by_result = "match (…) { Ok(value) => …; Err(error) => … }";
     let rows = [
-        ("throw", "{ throw e }", "return Err(e)"),
-        ("throw", "{ throw \"a: b\" }", "return Err(\"a: b\")"),
-        ("throw", "{ throw new Error(\"a\") }", "return Err(…)"),
-        ("throw", "{ throw Error(\"a\") }", "return Err(…)"),
-        (
-            "throw",
-            "{ throw new HttpError(404, \"a: b\") }",
-            "return Err(…)",
-        ),
-        ("try", "{ try { a() } catch (e) { b(e) } }", by_result),
-        ("try", "{ try { a() } catch { b() } }", by_result),
+        ("throw", "{ throw e }"),
+        ("throw", "{ throw \"a: b\" }"),
+        ("throw", "{ throw new Error(\"a\") }"),
+        ("throw", "{ throw Error(\"a\") }"),
+        ("throw", "{ throw new HttpError(404, \"a: b\") }"),
+        ("try", "{ try { a() } catch (e) { b(e) } }"),
+        ("try", "{ try { a() } catch { b() } }"),
         (
             "try",
             "{\n    try {\n      a()\n    } catch (e) {\n      b(e)\n    }\n  }",
-            by_result,
         ),
     ];
     for place in every_place() {
-        for (word, written, right) in rows {
+        for (word, written) in rows {
             let at = written.find(word).expect("the word");
             wrong.extend(differs(place, written, "() => { a() }", |start| {
-                no_such_word(start + at, word, right)
+                no_such_word(start + at, word)
             }));
         }
     }

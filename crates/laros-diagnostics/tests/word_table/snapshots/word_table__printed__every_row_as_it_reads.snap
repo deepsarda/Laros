@@ -819,6 +819,11 @@ the word stands:
     `after` isn't a function.
     - Write the time in parentheses and then a block, for example: `after(3s) { … }`.
 
+  cleanup (effects)
+    `cleanup` isn't a function.
+    - For an effect, write it right behind the block, for example: `effect { … } cleanup { … }`. It runs before the effect runs again, and when the component goes away.
+    - For a `mount`, write it behind the value, for example: `mount Chart chart = Chart(canvas, options) cleanup { chart.destroy() }`. It runs when the component goes away.
+
   derived (state)
     `derived` isn't a function.
     - Put it in front of a variable, for example: `derived number total = price * count`. It's always up to date.
@@ -926,6 +931,14 @@ the word stands:
     `assert` only works in a `test`.
     - To stop because something is badly wrong, use `panic`, for example: `if (count < 0) { panic("no count") }`.
     - To check your code, put the `assert` in a test, for example: `test "adds" { assert 1 + 1 == 2 }`.
+
+  mock (tests)
+    `mock` only works in a `test`.
+    - To try your code with made-up data, put it in a test, for example: `test "shows an error" { mock listTodos => Pending(why: Offline) }`.
+
+  provide (tests)
+    `provide` only works in a `test`.
+    - Everywhere else, a function says what it needs with `requires`, for example: `function List<Todo> mine() requires Viewer { … }`.
 
   yield (waiting)
     Laros doesn't have `yield`.

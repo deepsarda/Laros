@@ -7,7 +7,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S156, S159},
+    messages::{S156, S189},
 };
 use laros_syntax::SyntaxKind;
 
@@ -29,17 +29,18 @@ fn typed(input: &str, ty: &str, name: &str, params: &str) -> Diag {
     )
 }
 
-/// `S159` at the `nth` `word`, which is `function` misspelled. It's a guess, so there's no safe
+/// `S189` at the `nth` `word`, which is `function` misspelled. It's a guess, so there's no safe
 /// replacement.
 fn misspelled(input: &str, word: &str, nth: usize) -> Diag {
     diag(
-        S159 {
-            word,
-            fix: NoteId::DidYouMeanTheKeyword.with(["function"]),
+        S189 {
+            found: word,
+            near: "function",
         },
         at(input, word, nth),
         word,
     )
+    .not_safe("function")
 }
 
 #[test]

@@ -87,11 +87,9 @@ SOURCE_FILE@0..63
         R_PAREN@61..62 ")"
   NEWLINE@62..63 "\n"
 === DIAGNOSTICS ===
-S020@6..7 "a"
-    expected: Quoted(()
-    found: Quoted(a)
-    fix: WriteInstead(match (a) { … })
-S020@44..47 "a.b"
-    expected: Quoted(()
-    found: Quoted(a)
-    fix: WriteInstead(match (a.b) { … })
+S194.parentheses-around-a-value@6..7 "a"
+    word: match
+    safe: "(a)"
+S194.parentheses-around-a-value@44..47 "a.b"
+    word: match
+    safe: "(a.b)"

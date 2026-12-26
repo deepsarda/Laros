@@ -1,6 +1,5 @@
-//! An empty condition behind a word of another language, `unless () { … }`, is a mistake of its own: "The
-//! advice … shows `…` for one that has another mistake, which keeps its own error" (Language specification
-//! → Statements → Statements of other languages). So the advice names nothing that the file doesn't have.
+//! An empty condition behind a word of another language, `unless () { … }`, is a mistake of its own beside the
+//! word's (Language specification → Statements → Statements of other languages).
 
 use laros_diagnostics::{
     Message, NoteId,
@@ -15,7 +14,7 @@ use crate::{Diag, Entry, check, diag};
 /// The error right behind the `(` of a header with nothing in it, where Laros has `word`.
 fn nothing_between(behind: usize, word: &str) -> Diag {
     let says = match word {
-        "match" | "@match" => Message::from(S087 { word }),
+        "match" => Message::from(S087 { word }),
         _ => Message::from(S066 { word }),
     };
     diag(says, behind..behind, "")
@@ -24,13 +23,12 @@ fn nothing_between(behind: usize, word: &str) -> Diag {
 /// Its own error is shown where the parentheses stand on another line than the word, as a `do`'s do.
 /// Beside the word it's found, and shows once the word is right.
 #[test]
-fn an_empty_condition_is_dots_in_the_advice_and_keeps_its_own_error() {
+fn an_empty_condition_keeps_its_own_error() {
     let mut wrong = Vec::new();
     for statement in IFS_AND_LOOPS.iter().chain(&OTHERS) {
-        let word = ["while", "match", "@if", "@match"]
+        let word = ["while", "match"]
             .into_iter()
             .find(|word| statement.right.starts_with(word));
-        let dots = if statement.opposite { "!(…)" } else { "…" };
         for empty in ["", " "] {
             let (entry, text) = statement.place;
             let written = statement.written.replace('§', empty);
@@ -38,7 +36,7 @@ fn an_empty_condition_is_dots_in_the_advice_and_keeps_its_own_error() {
             let start = text.find('§').expect("a place for the statement");
             let open = statement.written.find("(§)").expect("its parentheses");
             let mut found = vec![
-                statement.error(start, dots),
+                statement.error(start),
                 nothing_between(start + open + 1, word.unwrap_or("if")),
             ];
             found.extend(statement.errors_of_arms(start, empty));

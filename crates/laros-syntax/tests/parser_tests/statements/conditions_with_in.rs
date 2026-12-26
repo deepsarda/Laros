@@ -1,96 +1,37 @@
-//! `if a in xs { … }` and `if a not in xs { … }`, as Python writes them, get `if (xs.has(a)) { … }`
-//! and `if (!xs.has(a)) { … }`: "in a text it's `includes`, and the advice names both, unless `xs`
-//! is written out: a list's literal gets `has` alone, and a text's gets `includes` alone" (Language
-//! specification → Statements → Statements of other languages). The parentheses that lack are the
-//! one error, as for any condition, and "what the advice already writes is no error of its own". An
-//! `in` whose condition has its parentheses, or that stands in a value, is the one error itself
-//! (Lexical structure → Operators and punctuation).
+//! `if a in xs { … }` and `if a not in xs { … }`, as Python writes them: the parentheses that lack are the
+//! one error, as for any condition (Language specification → Statements → Statements of other languages),
+//! and the operator's own shows once they're there. An `in` whose condition has its parentheses, or that
+//! stands in a value, is the one error itself: "in a text it's `includes`", unless `xs` is written out, a
+//! list's literal with `has` alone, and a text's with `includes` alone (Lexical structure → Operators and
+//! punctuation).
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S020, S149, S159},
-};
+use laros_diagnostics::{Arg, NoteId, messages::S149, words::Place};
 
+use super::{partly_in_parentheses, without_parentheses};
 use crate::around::{assert_none, differs};
 use crate::markup::not_complete;
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_parse, at, diag, of_word};
 
-/// A condition as it's written, what it is in Laros, its first word, and the same test in a text,
-/// where the advice names that too.
-type Condition = (&'static str, &'static str, &'static str, &'static str);
-
-const CONDITIONS: [Condition; 17] = [
-    ("a in xs", "xs.has(a)", "a", "xs.includes(a)"),
-    ("a not in xs", "!xs.has(a)", "a", "!xs.includes(a)"),
-    // Python's `not` takes the whole test after it.
-    ("not a in xs", "!xs.has(a)", "not", "!xs.includes(a)"),
-    ("not (a in xs)", "!xs.has(a)", "not", "!xs.includes(a)"),
-    (
-        "t.id in s.ids",
-        "s.ids.has(t.id)",
-        "t",
-        "s.ids.includes(t.id)",
-    ),
-    (
-        "f(a) in g(b, c)",
-        "g(b, c).has(f(a))",
-        "f",
-        "g(b, c).includes(f(a))",
-    ),
-    (
-        "a in xs + ys",
-        "(xs + ys).has(a)",
-        "a",
-        "(xs + ys).includes(a)",
-    ),
-    ("a in xs and b", "xs.has(a) && b", "a", "xs.includes(a)"),
-    (
-        "n > 3 or a in xs",
-        "n > 3 || xs.has(a)",
-        "n",
-        "xs.includes(a)",
-    ),
-    (
-        "a in xs && b not in ys",
-        "xs.has(a) && !ys.has(b)",
-        "a",
-        "xs.includes(a) and !ys.includes(b)",
-    ),
-    // A list or a text that is written out.
-    ("a in [1, 2]", "[1, 2].has(a)", "a", ""),
-    ("a not in [\"x\"]", "![\"x\"].has(a)", "a", ""),
-    ("c in \"aeiou\"", "\"aeiou\".includes(c)", "c", ""),
-    ("c not in \"aeiou\"", "!\"aeiou\".includes(c)", "c", ""),
-    (
-        "a in [1] or c in \"yz\"",
-        "[1].has(a) || \"yz\".includes(c)",
-        "a",
-        "",
-    ),
-    // Only the third test has a list or a text that isn't.
-    (
-        "a in [1] or b not in \"yz\" and c in xs",
-        "[1].has(a) || !\"yz\".includes(b) && xs.has(c)",
-        "a",
-        "xs.includes(c)",
-    ),
-    // An item of a list that is written out may be either.
-    (
-        "a in [\"x\", y][0]",
-        "[\"x\", y][0].has(a)",
-        "a",
-        "[\"x\", y][0].includes(a)",
-    ),
+/// Conditions with Python's `in`.
+const CONDITIONS: [&str; 17] = [
+    "a in xs",
+    "a not in xs",
+    "not a in xs",
+    "not (a in xs)",
+    "t.id in s.ids",
+    "f(a) in g(b, c)",
+    "a in xs + ys",
+    "a in xs and b",
+    "n > 3 or a in xs",
+    "a in xs && b not in ys",
+    "a in [1, 2]",
+    "a not in [\"x\"]",
+    "c in \"aeiou\"",
+    "c not in \"aeiou\"",
+    "a in [1] or c in \"yz\"",
+    "a in [1] or b not in \"yz\" and c in xs",
+    "a in [\"x\", y][0]",
 ];
-
-/// The second sentence of the advice, where it names the test in a text too.
-fn or_in_a_text(test: &str) -> String {
-    if test.is_empty() {
-        String::new()
-    } else {
-        format!(" In a text, write {test}.")
-    }
-}
 
 /// Texts with `§` for `if a in xs`, or for the same with another word.
 const IN_CODE: [(&str, Entry, &str); 6] = [
@@ -131,78 +72,39 @@ const IN_MARKUP: [(&str, &str); 4] = [
     ),
 ];
 
-/// Asserts that each of `conditions` is one error over it after an `if` or a `while`.
-#[track_caller]
-fn assert_written_in_parentheses(conditions: &[Condition]) {
+#[test]
+fn a_condition_with_in_and_no_parentheses_is_one_error_whose_quick_fix_writes_them() {
+    // The last ones are values called `in`: "None of the words is a keyword, so a value or a function of
+    // yours may have the name."
+    let conditions = CONDITIONS.iter().chain(&["in", "a.in", "in(a)"]);
     let mut wrong = Vec::new();
     for (word, entry, text) in IN_CODE {
-        for (written, laros, first, in_a_text) in conditions {
-            let slip = format!("{word} {written}");
+        for condition in conditions.clone() {
+            let slip = format!("{word} {condition}");
             let right = format!("{word} (c)");
             wrong.extend(differs((entry, text), &slip, &right, |start| {
-                let start = start + word.len() + 1;
-                diag(
-                    S020 {
-                        expected: NoteId::Quoted.with(["("]),
-                        found: NoteId::Quoted.with([*first]),
-                        fix: format!(
-                            "Write `{word} ({laros}) {{ … }}` instead.{}",
-                            or_in_a_text(in_a_text)
-                        ),
-                    },
-                    start..start + written.len(),
-                    written,
-                )
+                without_parentheses(start + word.len() + 1, word, condition)
             }));
         }
     }
-    assert_none(&wrong, IN_CODE.len() * conditions.len());
+    assert_none(&wrong, IN_CODE.len() * (CONDITIONS.len() + 3));
 }
 
+/// The parentheses lack here too, and the word comes first.
 #[test]
-fn a_condition_with_in_and_no_parentheses_is_one_error_that_writes_the_test() {
-    assert_written_in_parentheses(&CONDITIONS);
-}
-
-/// "None of the words is a keyword, so a value or a function of yours may have the name."
-#[test]
-fn a_condition_that_is_a_value_called_in_is_written_as_it_is() {
-    assert_written_in_parentheses(&[
-        ("in", "in", "in", ""),
-        ("a.in", "a.in", "a", ""),
-        ("in(a)", "in(a)", "in", ""),
-    ]);
-}
-
-/// "`elif (a)`" gets "`else if (a)`", and here with the parentheses that lack too.
-#[test]
-fn an_elif_with_in_and_no_parentheses_is_one_error_that_writes_the_else_if() {
+fn an_elif_with_in_and_no_parentheses_is_one_error_at_its_word() {
     let texts = [
         "if (b) { g() } § { h() }\ny = 2\n",
         "if (b) {\n  g()\n} § {\n  h()\n} else {\n  k()\n}\ny = 2\n",
     ];
     let mut wrong = Vec::new();
     for text in texts {
-        for (written, laros, _, in_a_text) in CONDITIONS {
+        for written in CONDITIONS {
             let slip = format!("elif {written}");
-            wrong.extend(differs(
-                (Entry::Body, text),
-                &slip,
-                "else if (c)",
-                |start| {
-                    diag(
-                        S159 {
-                            word: "elif",
-                            fix: format!(
-                                "Write `else if ({laros}) {{ … }}` instead.{}",
-                                or_in_a_text(in_a_text)
-                            ),
-                        },
-                        start..start + "elif".len(),
-                        "elif",
-                    )
-                },
-            ));
+            let place = (Entry::Body, text);
+            wrong.extend(differs(place, &slip, "else if (c)", |start| {
+                of_word("elif", Place::Statement, start..start + "elif".len())
+            }));
         }
     }
     assert_none(&wrong, texts.len() * CONDITIONS.len());
@@ -216,7 +118,7 @@ fn a_condition_with_in_and_no_parentheses_in_markup_is_the_one_error_of_its_if()
     let mut wrong = Vec::new();
     let mut all = 0;
     for (word, text) in IN_MARKUP.into_iter().filter(|(word, _)| *word == "@if") {
-        for (written, ..) in CONDITIONS {
+        for written in CONDITIONS {
             all += 1;
             let slip = format!("{word} {written}");
             wrong.extend(differs((Entry::Content, text), &slip, "@if (c)", |start| {
@@ -227,33 +129,17 @@ fn a_condition_with_in_and_no_parentheses_in_markup_is_the_one_error_of_its_if()
     assert_none(&wrong, all);
 }
 
-/// "The parentheses go around the whole condition", so a part of it that has them is told where they
-/// go, at what follows the part.
+/// "A second pair goes around the whole test."
 #[test]
-fn parentheses_around_a_part_of_a_condition_with_in_are_one_error_that_writes_the_test() {
-    let conditions: [Condition; 7] = [
-        (
-            "(a in xs or b) and c",
-            "(xs.has(a) || b) && c",
-            "and",
-            "xs.includes(a)",
-        ),
-        (
-            "(a) and b in xs",
-            "(a) && xs.has(b)",
-            "and",
-            "xs.includes(b)",
-        ),
-        (
-            "(a or b) and c in \"yz\"",
-            "(a || b) && \"yz\".includes(c)",
-            "and",
-            "",
-        ),
-        ("(a) in xs", "xs.has(a)", "in", "xs.includes(a)"),
-        ("(a) not in xs", "!xs.has(a)", "not in", "!xs.includes(a)"),
-        ("(a) in [1, 2]", "[1, 2].has(a)", "in", ""),
-        ("(a) not in \"yz\"", "!\"yz\".includes(a)", "not in", ""),
+fn parentheses_around_a_part_of_a_condition_with_in_are_one_error() {
+    let conditions = [
+        "(a in xs or b) and c",
+        "(a) and b in xs",
+        "(a or b) and c in \"yz\"",
+        "(a) in xs",
+        "(a) not in xs",
+        "(a) in [1, 2]",
+        "(a) not in \"yz\"",
     ];
     let in_markup = IN_MARKUP.map(|(word, text)| {
         let word = word.strip_prefix("else ").unwrap_or(word);
@@ -266,24 +152,11 @@ fn parentheses_around_a_part_of_a_condition_with_in_are_one_error_that_writes_th
             "if" if entry == Entry::Content => text.replace('§', "else §"),
             _ => text.to_owned(),
         };
-        for (written, laros, next, in_a_text) in conditions {
-            let slip = format!("{word} {written}");
+        for condition in conditions {
+            let slip = format!("{word} {condition}");
             let right = format!("{word} (c)");
             wrong.extend(differs((entry, &text), &slip, &right, |start| {
-                let part = written.find(')').expect("the part's `)`") + ") ".len();
-                let start = start + word.len() + 1 + part;
-                diag(
-                    S020 {
-                        expected: NoteId::Quoted.with(["{"]),
-                        found: NoteId::Quoted.with([next]),
-                        fix: format!(
-                            "Write `{word} ({laros}) {{ … }}` instead.{}",
-                            or_in_a_text(in_a_text)
-                        ),
-                    },
-                    start..start + next.len(),
-                    next,
-                )
+                partly_in_parentheses(start + word.len() + 1, word, condition)
             }));
         }
     }
@@ -385,41 +258,17 @@ fn conditions_with_in_whose_block_is_indented_below_a_colon_are_one_error_each()
         "  g()\n",
         "k()\n",
     );
-    let no_paren = |condition: &str, fix: Arg| {
-        diag(
-            S020 {
-                expected: NoteId::Quoted.with(["("]),
-                found: NoteId::Quoted.with(["a"]),
-                fix,
-            },
-            at(input, condition, 0),
-            condition,
-        )
+    let no_paren = |word: &str, condition: &str| {
+        without_parentheses(at(input, condition, 0).start, word, condition)
     };
     let checked = assert_parse(
         "conditions_with_in_above_an_indented_block",
         Entry::Body,
         input,
         &[
-            no_paren(
-                "a in xs",
-                NoteId::WriteInsteadOrInAText.with([
-                    Arg::from("if (xs.has(a)) { … }"),
-                    NoteId::BareNames.with(["xs.includes(a)"]),
-                ]),
-            ),
-            diag(
-                S159 {
-                    word: "elif",
-                    fix: NoteId::WriteInstead.with(["else if (!\"yz\".includes(b) && c) { … }"]),
-                },
-                at(input, "elif", 0),
-                "elif",
-            ),
-            no_paren(
-                "a in [1, 2]",
-                NoteId::WriteInstead.with(["while ([1, 2].has(a)) { … }"]),
-            ),
+            no_paren("if", "a in xs"),
+            of_word("elif", Place::Statement, at(input, "elif", 0)),
+            no_paren("while", "a in [1, 2]"),
         ],
     );
     assert_eq!(checked.root().children().count(), 3);

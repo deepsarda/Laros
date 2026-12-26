@@ -100,6 +100,10 @@ pub(super) const ROWS: &[WordRow] = &[
     own_word(&["after"], NO_FUNCTION, Timers, &[
         "Write the time in parentheses and then a block, for example: `after(3s) { … }`.",
     ]),
+    own_word(&["cleanup"], NO_FUNCTION, Effects, &[
+        "For an effect, write it right behind the block, for example: `effect { … } cleanup { … }`. It runs before the effect runs again, and when the component goes away.",
+        "For a `mount`, write it behind the value, for example: `mount Chart chart = Chart(canvas, options) cleanup { chart.destroy() }`. It runs when the component goes away.",
+    ]),
     own_word(&["derived"], NO_FUNCTION, State, &[
         "Put it in front of a variable, for example: `derived number total = price * count`. It's always up to date.",
     ]),

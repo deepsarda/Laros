@@ -209,6 +209,8 @@ macro_rules! file_and_name_notes {
             OneMoreFileHasOne => "1 more file has one.",
             /// Below those, how many.
             MoreFilesHaveOne => "«0» more files have one.",
+            /// Below those, a name `«0»` that the file does have, and that's near.
+            DidYouMeanTheName => "Did you mean `«0»`?",
 
             // How a type that's found nowhere is mended (Language specification → Declarations →
             // Scope).

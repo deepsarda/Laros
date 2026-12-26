@@ -132,7 +132,7 @@ fn two_values_on_an_insertions_line_are_only_the_line_error() {
         Entry::Content,
         input,
         &[diag(
-            S067 {
+            S067::AnotherItem {
                 word: "y",
                 what: NoteId::AnotherStatement,
             },

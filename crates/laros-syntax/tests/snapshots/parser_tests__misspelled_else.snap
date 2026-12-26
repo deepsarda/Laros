@@ -115,12 +115,15 @@ SOURCE_FILE@0..79
       NUMBER@77..78 "1"
   NEWLINE@78..79 "\n"
 === DIAGNOSTICS ===
-S159@17..21 "esle"
-    word: esle
-    fix: DidYouMeanTheKeyword(else)
-S159@39..42 "els"
-    word: els
-    fix: DidYouMeanTheKeyword(else)
-S159@66..70 "eles"
-    word: eles
-    fix: DidYouMeanTheKeyword(else)
+S189@17..21 "esle"
+    found: esle
+    near: else
+    not safe: "else"
+S189@39..42 "els"
+    found: els
+    near: else
+    not safe: "else"
+S189@66..70 "eles"
+    found: eles
+    near: else
+    not safe: "else"

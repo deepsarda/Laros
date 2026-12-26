@@ -46,6 +46,4 @@ SOURCE_FILE@0..28
       NUMBER@26..27 "2"
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S159@0..5 "mount"
-    word: mount { … }
-    fix: WriteInstead(effect { … })
+called word: mount@0..5 "mount"

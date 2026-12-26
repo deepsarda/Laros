@@ -1,18 +1,16 @@
-//! A condition with a part in parentheses, or with none, is one error that writes it whole: "the
-//! parentheses go around the whole condition" (Language specification → Statements → Statements of other
-//! languages). A comment behind it, on one line or several, and a string with a brace in it aren't where
+//! A condition with a part in parentheses, or with none, is one error over all of it (Language
+//! specification → Statements → Statements of other languages). A comment behind it, on one line or several, and a string with a brace in it aren't where
 //! its block starts.
 //!
 //! The last two tests are the other way round: a header with its parentheses has no error, whatever its
 //! strings and comments hold, and neither has a call of your own function with another language's word for
 //! its name.
 
-use laros_diagnostics::{NoteId, messages::S020};
-
+use super::{partly_in_parentheses, without_parentheses};
 use crate::around::{assert_none, differs};
 use crate::markup::not_complete;
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, check, diag};
+use crate::{Entry, check, diag};
 
 /// A word whose header has a block after it, and texts with `§` for that header.
 const HEADERS: [(&str, Entry, &str); 7] = [
@@ -49,18 +47,18 @@ const BEHIND: [&str; 4] = [
     " <!-- a\n  b { c } --> ",
 ];
 
-/// A condition with what follows its first part, whose place is counted from the condition's start.
-const CONDITIONS: [(&str, usize, &str); 10] = [
-    ("(a) - 1 > b", 4, "-"),
-    ("(a) - 1 != \"{b}\"", 4, "-"),
-    ("(a || b) && c", 9, "&&"),
-    ("(a) == \"@{b}\"", 4, "=="),
-    ("(a) - f({ \"a\": 1 }) > b", 4, "-"),
-    ("(a) == f(() => { g(b) })", 4, "=="),
-    ("(a) == \";\"", 4, "=="),
-    ("(a) == \"\"\"\n{b}\n\"\"\"", 4, "=="),
-    ("(a) == css\"b { c: d }\"", 4, "=="),
-    ("(a || b) && c == \") {\"", 9, "&&"),
+/// Conditions with a part in parentheses.
+const CONDITIONS: [&str; 10] = [
+    "(a) - 1 > b",
+    "(a) - 1 != \"{b}\"",
+    "(a || b) && c",
+    "(a) == \"@{b}\"",
+    "(a) - f({ \"a\": 1 }) > b",
+    "(a) == f(() => { g(b) })",
+    "(a) == \";\"",
+    "(a) == \"\"\"\n{b}\n\"\"\"",
+    "(a) == css\"b { c: d }\"",
+    "(a || b) && c == \") {\"",
 ];
 
 /// Conditions that start with `a` and have no parentheses.
@@ -78,31 +76,16 @@ const PLAIN: [&str; 11] = [
     "a.b(() => { g(b) })",
 ];
 
-/// The error over `marked`, which starts at `at`: a `wanted` is missing before `found`. Its advice writes
-/// the whole condition, with `…` for the lines of a string: the lines of the help are its own.
-fn error(at: usize, marked: &str, [wanted, found]: [&str; 2], word: &str, condition: &str) -> Diag {
-    let condition = condition.replace("\n{b}\n", "…");
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with([wanted]),
-            found: NoteId::Quoted.with([found]),
-            fix: NoteId::WriteInstead.with([format!("{word} ({condition}) {{ … }}")]),
-        },
-        at..at + marked.len(),
-        marked,
-    )
-}
-
 #[test]
 fn a_condition_partly_in_parentheses_is_one_error_whatever_stands_before_its_block() {
     let mut wrong = Vec::new();
     for (word, entry, text) in HEADERS {
         for behind in BEHIND {
-            for (condition, next, sign) in CONDITIONS {
+            for condition in CONDITIONS {
                 let written = format!("{condition}{behind}");
                 let right = format!("({condition}){behind}");
                 wrong.extend(differs((entry, text), &written, &right, |start| {
-                    error(start + next, sign, ["{", sign], word, condition)
+                    partly_in_parentheses(start, word, condition)
                 }));
             }
         }
@@ -122,7 +105,7 @@ fn a_condition_without_parentheses_is_one_error_whatever_stands_before_its_block
                 let right = format!("({condition}){behind}");
                 all += 1;
                 wrong.extend(differs((entry, text), &written, &right, |start| {
-                    error(start, condition, ["(", "a"], word, condition)
+                    without_parentheses(start, word, condition)
                 }));
             }
         }

@@ -9,6 +9,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use super::behind_the_token_before;
+use crate::statements::no_braces;
 use crate::{Diag, Entry, assert_parse, at, diag};
 
 /// `expected` is missing where the `nth` `found` of `input` stands.
@@ -60,38 +61,34 @@ fn a_paren_never_closed_before_a_block_is_the_one_error_and_the_block_stays() {
 /// many, and no line moves out of the function (item 4).
 #[test]
 fn a_brace_missing_after_a_header_is_one_error_and_its_function_stays_whole() {
-    for (name, body) in [
-        ("if_without_its_brace", "  if (ok)\n    a()\n  }\n"),
+    for (name, word, body) in [
+        ("if_without_its_brace", "if", "  if (ok)\n    a()\n  }\n"),
         (
             "while_without_its_brace",
+            "while",
             "  while (ok)\n    a()\n    a()\n  }\n",
         ),
         (
             "for_without_its_brace",
+            "for",
             "  for (string s of l)\n    a()\n  }\n",
         ),
         (
             "inner_if_without_its_brace",
+            "if",
             "  if (ok) {\n    if (no)\n      a()\n    }\n  }\n",
         ),
         (
             "if_without_its_brace_above_an_else",
+            "if",
             "  if (ok)\n    a()\n  } else {\n    c()\n  }\n",
         ),
-        ("if_with_no_braces", "  if (ok)\n    a()\n"),
+        ("if_with_no_braces", "if", "  if (ok)\n    a()\n"),
     ] {
         let input = format!("function void f() {{\n{body}  b()\n}}\nrecord Below {{ string b }}\n");
-        // Behind the header, on its line.
-        let end = input[..at(&input, "a()", 0).start].trim_end().len();
-        let missing = diag(
-            S020 {
-                expected: NoteId::Quoted.with(["{"]),
-                found: NoteId::ALineBreak,
-                fix: NoteId::AddHere.with([NoteId::Quoted.with(["{"])]),
-            },
-            end..end,
-            "",
-        );
+        let above = input[..at(&input, "a()", 0).start].trim_end();
+        let header = above.lines().last().expect("a line above").trim_start();
+        let missing = no_braces(&input, header, word);
         let checked = assert_parse(name, Entry::File, &input, &[missing]);
         assert_eq!(checked.root().children().count(), 2, "{input}");
         assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1, "{input}");
@@ -119,12 +116,14 @@ fn a_brace_missing_after_a_functions_header_is_one_error_and_its_lines_are_the_b
 /// C's empty statement: the `;` ends the `if`, and the line below is no part of it.
 #[test]
 fn a_semicolon_where_the_block_goes_is_one_error_and_ends_the_statement() {
-    for (name, input) in [
-        ("if_with_no_block", "if (ok);\nb()\n"),
-        ("while_with_no_block", "while (ok);\nb()\n"),
-        ("for_with_no_block", "for (string s of l);\nb()\n"),
+    for (name, word, input) in [
+        ("if_with_no_block", "if", "if (ok);\nb()\n"),
+        ("while_with_no_block", "while", "while (ok);\nb()\n"),
+        ("for_with_no_block", "for", "for (string s of l);\nb()\n"),
     ] {
-        assert_parse(name, Entry::Body, input, &[missing(input, "{", ";", 0)]);
+        let header = input.split(';').next().expect("a header");
+        let expected = [no_braces(input, header, word)];
+        assert_parse(name, Entry::Body, input, &expected);
     }
 }
 

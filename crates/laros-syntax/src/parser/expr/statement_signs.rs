@@ -3,6 +3,7 @@
 //! where the statement ends, so nothing is decided by a fixed number of tokens.
 
 use laros_base::TextRange;
+use laros_diagnostics::words::ReadAs;
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -123,19 +124,17 @@ fn word_of_statement(p: &mut Parser<'_>, first: Ahead) -> Option<Sign> {
 }
 
 /// Whether a statement that Laros has none of starts at the name `word`: a `throw` or a `delete` with its
-/// value on its line, or another [such word](stmt::is_borrowed_word) with its block, after a header or
+/// value on its line, or another [such word](stmt::borrowed_stmt) with its block, after a header or
 /// right away.
 fn starts_borrowed(p: &mut Parser<'_>, word: Ahead) -> bool {
-    let name = &p.text()[word.start..word.end];
-    let takes_value = matches!(name, "throw" | "delete");
-    if !takes_value && !stmt::is_borrowed_word(name) {
+    let Some(read_as) = stmt::borrowed_stmt(&p.text()[word.start..word.end]) else {
         return false;
-    }
+    };
     let next = code_at(p, word.end);
     if next.break_before {
         return false;
     }
-    if takes_value {
+    if read_as == ReadAs::Value {
         return matches!(
             next.kind,
             SyntaxKind::NAME | SyntaxKind::STRING_CLOSE | SyntaxKind::STRING_OPEN

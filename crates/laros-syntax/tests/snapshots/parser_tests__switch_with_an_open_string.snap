@@ -90,6 +90,4 @@ SOURCE_FILE@0..92
       R_BRACE@90..91 "}"
   NEWLINE@91..92 "\n"
 === DIAGNOSTICS ===
-S159@28..34 "switch"
-    word: switch
-    fix: WriteInstead(match (…) { … })
+statement: switch@28..34 "switch"

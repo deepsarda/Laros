@@ -151,12 +151,9 @@ SOURCE_FILE@0..101
         R_PAREN@99..100 ")"
   NEWLINE@100..101 "\n"
 === DIAGNOSTICS ===
-S159@15..19 "elif"
-    word: elif
-    fix: WriteInstead(else if (b) { … })
-S159@60..65 "elsif"
-    word: elsif
-    fix: WriteInstead(else if (b) { … })
-S159@78..84 "elseif"
-    word: elseif
-    fix: WriteInstead(else if (c) { … })
+statement: elif@15..19 "elif"
+    safe: "else if"
+statement: elsif@60..65 "elsif"
+    safe: "else if"
+statement: elseif@78..84 "elseif"
+    safe: "else if"

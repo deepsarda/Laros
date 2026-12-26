@@ -33,7 +33,6 @@ SOURCE_FILE@0..25
         R_PAREN@23..24 ")"
   NEWLINE@24..25 "\n"
 === DIAGNOSTICS ===
-S020@19..19 ""
-    expected: Quoted({)
-    found: Quoted(;)
-    fix: AddHere(Quoted({))
+S194.braces-around-a-block@19..19 ""
+    word: for
+    example: for (Todo todo of todos) { log.info("todo", title: todo.title) }

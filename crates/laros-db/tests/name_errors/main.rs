@@ -106,7 +106,7 @@ use laros_base::FilePath;
 use laros_db::{DbLocate, LarosDb, diagnostics_in_project, shown_diagnostics};
 use laros_diagnostics::{
     Anchor, Arg, Change, Code, Diagnostic, Message, NoSource, NoteId,
-    messages::{F007, F028, F034, F036, S020, S106},
+    messages::{F007, F028, F034, F036, S020, S106, S189},
     words,
 };
 
@@ -304,6 +304,15 @@ pub fn not_laros(name: &str) -> Expected {
     let rows = [Name, CalledName, Element].map(|place| of_row(name, place));
     let row = rows.into_iter().flatten().next();
     row.unwrap_or_else(|| panic!("no row for `{name}`"))
+}
+
+/// `S189`, at a `word` that's nearly `keyword`. The quick fix writes that, which is a guess.
+pub fn misspelled(word: &str, keyword: &str) -> Expected {
+    let message = S189 {
+        found: word,
+        near: keyword,
+    };
+    error(message).rewritten_to_do(keyword)
 }
 
 /// `F056`, for a word of Laros's own that's called as if it were a function.
@@ -565,8 +574,10 @@ fn line_of(db: &LarosDb, d: &Diagnostic, says: fn(&Message, &DbLocate<'_>) -> St
     });
     let text_edit = d.edit.as_ref().filter(|_| rename.is_none());
     let rewrite = text_edit.map(|edit| {
-        let (text, over) = as_one_replacement(&edit.changes, |changed| {
-            assert_eq!(changed.file(), d.anchor.file());
+        let file = d.anchor.file().expect("an error in a file");
+        let source = db.source_file(file).expect("its file").text(db);
+        let (text, over) = as_one_replacement(&source, &edit.changes, |changed| {
+            assert_eq!(changed.file(), Some(file));
             bytes(changed)
         });
         (text, (Some(&over) != at.as_ref()).then_some(over))

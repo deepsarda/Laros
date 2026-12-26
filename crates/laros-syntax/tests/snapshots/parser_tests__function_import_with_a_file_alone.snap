@@ -62,5 +62,4 @@ SOURCE_FILE@0..69
     R_BRACE@67..68 "}"
   NEWLINE@68..69 "\n"
 === DIAGNOSTICS ===
-S157@22..28 "import"
-    word: import
+S157.import@22..28 "import"

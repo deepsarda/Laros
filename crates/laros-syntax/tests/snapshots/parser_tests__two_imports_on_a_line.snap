@@ -45,6 +45,6 @@ SOURCE_FILE@0..48
       STRING_CLOSE@46..47 "\""
   NEWLINE@47..48 "\n"
 === DIAGNOSTICS ===
-S067@24..47 "import { B } from \"./b\""
+S067.another-item@24..47 "import { B } from \"./b\""
     word: import { B } from "./b"
     what: AnotherImport

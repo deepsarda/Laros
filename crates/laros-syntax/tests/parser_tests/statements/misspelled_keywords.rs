@@ -3,11 +3,8 @@
 //! Statements of other languages). What follows the word reads as it does after the keyword, and
 //! "it's a guess, so `laros fix` leaves it to you".
 
+use laros_diagnostics::messages::{S085, S189};
 use laros_diagnostics::words::Place::Between;
-use laros_diagnostics::{
-    NoteId,
-    messages::{S085, S159},
-};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
@@ -16,13 +13,14 @@ use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 /// The error at `word`, which starts at `start` and is nearest to `keyword`.
 pub(super) fn misspelled(start: usize, word: &str, keyword: &str) -> Diag {
     diag(
-        S159 {
-            word,
-            fix: NoteId::DidYouMeanTheKeyword.with([keyword]),
+        S189 {
+            found: word,
+            near: keyword,
         },
         start..start + word.len(),
         word,
     )
+    .not_safe(keyword)
 }
 
 /// A keyword, misspellings within a third of their letters, and what may follow it. A swap of two

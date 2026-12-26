@@ -10,6 +10,7 @@ use crate::words::{ReadAs, WordRow};
 
 use super::{ELSE_IF, HAND_ON, LACKS, NOT_NEEDED, RETURN};
 
+const ONLY_IN_A_TEST: &str = "`«word»` only works in a `test`";
 const PANIC_IF: &str = "To stop because something is badly wrong, use `panic`, for example: `if (count < 0) { panic(\"no count\") }`.";
 
 const fn word(
@@ -71,9 +72,15 @@ pub(super) const ROWS: &[WordRow] = &[
         HAND_ON,
         PANIC_IF,
     ]).reads(ReadAs::Value),
-    word(&["assert"], "`assert` only works in a `test`", Tests, &[
+    word(&["assert"], ONLY_IN_A_TEST, Tests, &[
         PANIC_IF,
         "To check your code, put the `assert` in a test, for example: `test \"adds\" { assert 1 + 1 == 2 }`.",
+    ]).reads(ReadAs::Value),
+    word(&["mock"], ONLY_IN_A_TEST, Tests, &[
+        "To try your code with made-up data, put it in a test, for example: `test \"shows an error\" { mock listTodos => Pending(why: Offline) }`.",
+    ]).reads(ReadAs::Value),
+    word(&["provide"], ONLY_IN_A_TEST, Tests, &[
+        "Everywhere else, a function says what it needs with `requires`, for example: `function List<Todo> mine() requires Viewer { … }`.",
     ]).reads(ReadAs::Value),
     word(&["yield"], LACKS, Waiting, &[
         "To give back a whole list, fill it in a loop and `return` it at the end.",

@@ -304,8 +304,9 @@ The functions for the first three are in [lookahead.rs](../crates/laros-syntax/s
 The second one has a trap that Laros warns about. A line that starts with `-` could go on with the value above, or start a new one:
 
 ```text
-error[S017]: this line starts with `-`, which could subtract from the line above or start a new value (components/lines.lr:5).
-             Put the `-` at the end of the line above, or write `(-b)`.
+error[S017]: This line starts with a `-`, and Laros can't tell what that belongs to (components/lines.lr:5).
+             - To subtract, put the `-` at the end of the line above.
+             - To start with a negative number, put it in parentheses, for example: `(-1)`.
 ```
 
 **Looking ahead stays cheap.** In text like `((((((…`, each `(` could start a lambda, and asking each time could read the rest of the file each time. So long scans remember what they found, in [type_scan.rs](../crates/laros-syntax/src/parser/type_scan.rs) for types. That keeps the parser's time in proportion to the file's size, and tests measure it.

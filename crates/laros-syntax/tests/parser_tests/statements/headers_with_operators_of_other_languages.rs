@@ -1,9 +1,7 @@
-//! `if a === b { … }`: the parentheses that lack are the one error, whose advice is the person's own
-//! condition in them (Language specification → Statements → Statements of other languages). "What the
-//! advice already writes is no error of its own", so it has Laros's operator in place of each that
-//! Laros has another for (Lexical structure → Operators and punctuation, both tables). Where Laros has
-//! none that stands in the same place, the advice shows the form alone, and the operator has its own
-//! error, which shows once the parentheses are there.
+//! `if a === b { … }`: the parentheses that lack are the one error, over the whole condition (Language
+//! specification → Statements → Statements of other languages). An operator that Laros has another for, or
+//! none, has its own error (Lexical structure → Operators and punctuation, both tables), which shows once the
+//! parentheses are there. Between tags the advice writes the condition with Laros's operators.
 
 use laros_diagnostics::words::Place::Between;
 use laros_diagnostics::{
@@ -11,6 +9,7 @@ use laros_diagnostics::{
     messages::{S020, S065, S149},
 };
 
+use super::{partly_in_parentheses, without_parentheses};
 use crate::around::{around, assert_none, differs};
 use crate::markup::not_complete;
 use crate::table_rows::strings_in;
@@ -34,38 +33,18 @@ const HEADERS: [(&str, Entry, &str); 6] = [
     ("match", Entry::Body, "match § { 1 => 2; _ => 3 }\ny = 2\n"),
 ];
 
-/// The error over `written`, a header that starts with the word `first`, whose advice writes `condition`.
-fn no_paren(start: usize, word: &str, written: &str, first: &str, condition: &str) -> Diag {
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with(["("]),
-            found: NoteId::Quoted.with([first]),
-            fix: NoteId::WriteInstead.with([format!("{word} ({condition}) {{ … }}")]),
-        },
-        start..start + written.len(),
-        written,
-    )
-}
-
-/// Asserts that each condition, with its first word, is one error whose advice writes the other one.
+/// Asserts that each condition is one error over all of it.
 #[track_caller]
-fn assert_written(rows: &[(String, String, &str)]) {
-    assert_written_in(&HEADERS, rows);
-}
-
-/// [`assert_written`], in some of the headers.
-#[track_caller]
-fn assert_written_in(headers: &[(&str, Entry, &str)], rows: &[(String, String, &str)]) {
+fn assert_one_error(headers: &[(&str, Entry, &str)], conditions: &[String]) {
     let mut wrong = Vec::new();
     for &(word, entry, text) in headers {
-        for (written, laros, first) in rows {
-            let right = format!("({laros})");
-            wrong.extend(differs((entry, text), written, &right, |start| {
-                no_paren(start, word, written, first, laros)
+        for written in conditions {
+            wrong.extend(differs((entry, text), written, "(c)", |start| {
+                without_parentheses(start, word, written)
             }));
         }
     }
-    assert_none(&wrong, headers.len() * rows.len());
+    assert_none(&wrong, headers.len() * conditions.len());
 }
 
 /// Another language's operators between two values, with Laros's.
@@ -94,180 +73,103 @@ fn right_of(operator: &str) -> &'static str {
 }
 
 #[test]
-fn a_header_with_an_operator_of_another_language_is_one_error_that_writes_laros_own() {
-    let mut rows = Vec::new();
+fn a_header_with_an_operator_of_another_language_is_one_error_about_its_parentheses() {
+    let mut conditions = Vec::new();
     // A `:` ends a header that has no parentheses, as in Python, and so does the one of `?:`.
     for (theirs, laros) in OPERATORS.iter().filter(|(_, laros)| *laros != "??") {
         for operator in *theirs {
-            for (form, first) in [
-                ("a ¤ ¶", "a"),
-                ("a.b[0] ¤ ¶ && z", "a"),
-                ("z || f(1) ¤ ¶", "z"),
-                ("f(a ¤ ¶, z)", "f"),
-            ] {
-                let form = form.replace('¶', right_of(laros));
-                rows.push((form.replace('¤', operator), form.replace('¤', laros), first));
+            for form in ["a ¤ ¶", "a.b[0] ¤ ¶ && z", "z || f(1) ¤ ¶", "f(a ¤ ¶, z)"] {
+                conditions.push(form.replace('¶', right_of(laros)).replace('¤', operator));
             }
         }
     }
-    assert_written(&rows);
+    assert_one_error(&HEADERS, &conditions);
 }
 
-/// "The parentheses go around the whole condition", so one that has them around a part is told so at
-/// what follows the part.
+/// "A second pair goes around the whole test."
 #[test]
-fn a_part_in_parentheses_with_an_operator_of_another_language_is_written_with_laros_own() {
+fn a_part_in_parentheses_with_an_operator_of_another_language_is_one_error() {
     let mut parts = Vec::new();
     for (theirs, laros) in OPERATORS {
-        let part = format!("(a ¤ {})", right_of(laros));
-        for operator in theirs {
-            parts.push((part.replace('¤', operator), part.replace('¤', laros)));
-        }
+        let part = |operator| format!("(a {operator} {})", right_of(laros));
+        parts.extend(theirs.iter().map(part));
     }
-    assert_part_written(&parts);
-}
-
-/// A `{` in the header is no body in a part in parentheses.
-#[test]
-fn a_part_in_parentheses_with_a_not_and_braces_is_written_with_a_bang() {
-    let parts = [
-        ("(not f({ \"a\": 1 }) == b)", "(!(f({ \"a\": 1 }) == b))"),
-        ("(f({ \"a\": not b == c }))", "(f({ \"a\": !(b == c) }))"),
-        ("(not Todo { a: 1 }.b)", "(!Todo { a: 1 }.b)"),
-        (
-            "(f(() => { x = not a == b; g() }))",
-            "(f(() => { x = !(a == b); g() }))",
-        ),
-        (
-            "(f((Todo t) => not t.a == b))",
-            "(f((Todo t) => !(t.a == b)))",
-        ),
-        ("(not a == b ?? c)", "(!(a == b) ?? c)"),
+    // A `{` in the header is no body in a part in parentheses.
+    let with_braces = [
+        "(not f({ \"a\": 1 }) == b)",
+        "(f({ \"a\": not b == c }))",
+        "(not Todo { a: 1 }.b)",
+        "(f(() => { x = not a == b; g() }))",
+        "(f((Todo t) => not t.a == b))",
+        "(not a == b ?? c)",
     ];
-    assert_part_written(&parts.map(|(part, laros)| (part.to_owned(), laros.to_owned())));
-}
-
-/// Asserts that each part with a test after it is one error there, whose advice writes the other part.
-#[track_caller]
-fn assert_part_written(parts: &[(String, String)]) {
+    parts.extend(with_braces.map(str::to_owned));
     let mut wrong = Vec::new();
     for (word, entry, text) in HEADERS {
-        for (part, laros) in parts {
-            let (written, condition) = (format!("{part} && z"), format!("{laros} && z"));
-            let right = format!("({condition})");
-            wrong.extend(differs((entry, text), &written, &right, |start| {
-                let start = start + part.len() + 1;
-                diag(
-                    S020 {
-                        expected: NoteId::Quoted.with(["{"]),
-                        found: NoteId::Quoted.with(["&&"]),
-                        fix: NoteId::WriteInstead.with([format!("{word} ({condition}) {{ … }}")]),
-                    },
-                    start..start + "&&".len(),
-                    "&&",
-                )
+        for part in &parts {
+            let written = format!("{part} && z");
+            wrong.extend(differs((entry, text), &written, "(c)", |start| {
+                partly_in_parentheses(start, word, &written)
             }));
         }
     }
     assert_none(&wrong, HEADERS.len() * parts.len());
 }
 
-/// Python's `not` binds looser than what compares, and a `!` binds tighter, so what a `not` tests is in
-/// parentheses where that's more than one value.
+/// Python's `not`, also inside a value. Some are values named like an operator.
 #[test]
-fn a_header_with_a_not_is_one_error_that_writes_what_it_tests_after_a_bang() {
-    let rows = [
-        ("not a", "!a"),
-        ("not a.b", "!a.b"),
-        ("not a?.b", "!a?.b"),
-        ("not a[0]", "!a[0]"),
-        ("not f(a, b)", "!f(a, b)"),
-        ("not f(a).b", "!f(a).b"),
-        ("not f(a)?", "!f(a)?"),
-        ("not (a)", "!(a)"),
-        ("not (a or b)", "!(a || b)"),
-        ("not a == b", "!(a == b)"),
-        ("not a === b", "!(a == b)"),
-        ("not a < b", "!(a < b)"),
-        ("not a + 1 > b", "!(a + 1 > b)"),
-        ("not a is Todo", "!(a is Todo)"),
-        ("not a instanceof Todo", "!(a is Todo)"),
-        ("not f(a) == b", "!(f(a) == b)"),
-        ("not a[0] == b", "!(a[0] == b)"),
-        // It tests all up to an operator that joins two tests, or to the bracket around it.
-        ("not a == b and c", "!(a == b) && c"),
-        ("not a == b or c", "!(a == b) || c"),
-        ("not a == b && c", "!(a == b) && c"),
-        ("not a == b || c", "!(a == b) || c"),
-        ("not (a or b) and c", "!(a || b) && c"),
-        ("not a and not b", "!a && !b"),
-        ("not not a", "!!a"),
+fn a_header_with_a_not_or_a_name_like_an_operator_is_one_error() {
+    let conditions = [
+        "not a",
+        "not a?.b",
+        "not f(a, b)",
+        "not f(a)?",
+        "not (a or b)",
+        "not a === b",
+        "not a < b",
+        "not a + 1 > b",
+        "not a instanceof Todo",
+        "not a[0] == b",
+        "not a == b and c",
+        "not a and not b",
+        "not not a",
+        "f(not a == b, c)",
+        "f(c, not a)",
+        "[c, not a == b][0]",
+        "a.b((Todo t) => not t.c)",
+        "a == not b",
+        "and",
+        "or && a",
+        "not",
+        "not == a",
+        "a == not",
+        "a.and",
+        "a.in(or)",
+        "instanceof(a)",
+        "as[0]",
     ];
-    let of_nots = rows.map(|(written, laros)| (written.to_owned(), laros.to_owned(), "not"));
-    let rows = [
-        ("f(not a == b, c)", "f(!(a == b), c)", "f"),
-        ("f(c, not a)", "f(c, !a)", "f"),
-        ("f(c, not a == b)", "f(c, !(a == b))", "f"),
-        ("f(not a == b).c", "f(!(a == b)).c", "f"),
-        ("f(not a) == b", "f(!a) == b", "f"),
-        ("[c, not a == b][0]", "[c, !(a == b)][0]", "["),
-        ("[not a, b][0]", "[!a, b][0]", "["),
-        ("a.b((Todo t) => not t.c)", "a.b((Todo t) => !t.c)", "a"),
-        ("a == not b", "a == !b", "a"),
-    ];
-    let in_a_value =
-        rows.map(|(written, laros, first)| (written.to_owned(), laros.to_owned(), first));
-    assert_written(&of_nots);
-    assert_written(&in_a_value);
+    assert_one_error(&HEADERS, &conditions.map(str::to_owned));
 }
 
-/// A name of yours may be one of the words, and stands in the advice as it is.
+/// Python's `is not` (Expressions → is, rule 1). A `match` takes no condition.
 #[test]
-fn a_header_with_a_value_named_like_an_operator_is_written_as_it_is() {
-    let rows = [
-        ("and", "and"),
-        ("or && a", "or"),
-        ("not", "not"),
-        ("not == a", "not"),
-        ("a == not", "a"),
-        ("a.and", "a"),
-        ("a.in(or)", "a"),
-        ("instanceof(a)", "instanceof"),
-        ("as[0]", "as"),
+fn a_header_with_is_not_is_one_error() {
+    let conditions = [
+        "a is not null",
+        "a is not None",
+        "a.b[0] is not undefined",
+        "a is not Todo",
+        "a is not Todo and b",
+        "b or a is not Todo",
+        "a is not null || a is not Todo",
     ];
-    let rows = rows.map(|(written, first)| (written.to_owned(), written.to_owned(), first));
-    assert_written(&rows);
+    assert_one_error(&HEADERS[..5], &conditions.map(str::to_owned));
 }
 
-/// "`x is not null`, and with `None`, `undefined` or `nil`, is `x != null`; and `x is not Admin` is `!(x
-/// is Admin)`" (Expressions → is, rule 1), so the advice writes the whole condition. A `match` takes no
-/// condition.
+/// Laros has a function in `math` for some of these, and for `as` a test that depends on the types. What's
+/// wrong in the condition is found too, and shows once the parentheses are there.
 #[test]
-fn a_header_with_is_not_is_one_error_that_writes_the_test_of_laros() {
-    let rows = [
-        ("a is not null", "a != null", "a"),
-        ("a is not None", "a != null", "a"),
-        ("a is not undefined", "a != null", "a"),
-        ("a is not nil", "a != null", "a"),
-        ("a.b[0] is not null", "a.b[0] != null", "a"),
-        ("a is not Todo", "!(a is Todo)", "a"),
-        ("a is not Todo and b", "!(a is Todo) && b", "a"),
-        ("b or a is not Todo", "b || !(a is Todo)", "b"),
-        (
-            "a is not null || a is not Todo",
-            "a != null || !(a is Todo)",
-            "a",
-        ),
-    ];
-    let rows = rows.map(|(written, laros, first)| (written.to_owned(), laros.to_owned(), first));
-    assert_written_in(&HEADERS[..5], &rows);
-}
-
-/// Laros has a function in `math` for some of these, and for `as` a test that depends on the types, so
-/// the advice can't write the condition. What's wrong in it is found too, and shows once the
-/// parentheses are there.
-#[test]
-fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
+fn a_header_with_an_operator_that_laros_has_none_for_has_its_error_beside_the_one_shown() {
     let sign = |op: &str| vec![of_word(op, Between, 2..2 + op.len())];
     let cast = || {
         diag(
@@ -347,7 +249,7 @@ fn a_header_with_an_operator_that_laros_has_none_for_is_shown_the_form_alone() {
         for (written, inside) in &rows {
             let start = text.find('§').expect("a header");
             let input = text.replace('§', written);
-            let shown = no_paren(start, word, written, &written[..1], "…");
+            let shown = without_parentheses(start, word, written);
             let inside = inside.iter().cloned().map(|error| Diag {
                 at: start + error.at.start..start + error.at.end,
                 ..error
@@ -405,17 +307,16 @@ fn the_trees_of_headers_with_operators_of_other_languages() {
         "}\n",
         "y = 2\n",
     );
-    let error = |word: &str, header: &str, first: &str, laros: &str| {
-        no_paren(at(input, header, 0).start, word, header, first, laros)
-    };
+    let error =
+        |word: &str, header: &str| without_parentheses(at(input, header, 0).start, word, header);
     let checked = assert_parse(
         "headers_with_operators_of_other_languages",
         Entry::Body,
         input,
         &[
-            error("if", "a !== b", "a", "a != b"),
-            error("if", "not a.b instanceof Todo", "not", "!(a.b is Todo)"),
-            error("while", "a <> b or c", "a", "a != b || c"),
+            error("if", "a !== b"),
+            error("if", "not a.b instanceof Todo"),
+            error("while", "a <> b or c"),
         ],
     );
     assert_eq!(checked.root().children().count(), 3);

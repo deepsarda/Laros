@@ -28,6 +28,6 @@ SOURCE_FILE@0..18
     WHITESPACE@14..15 " "
     NAME@15..18 "row"
 === DIAGNOSTICS ===
-S067@11..18 "the row"
+S067.another-item@11..18 "the row"
     word: the row
     what: AnotherStatement

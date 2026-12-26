@@ -43,6 +43,17 @@ pub(crate) fn differs(
     right: &str,
     expected: impl Fn(usize) -> Diag,
 ) -> Option<String> {
+    differs_by((entry, text), wrong, right, |start| vec![expected(start)])
+}
+
+/// [`differs`], where `wrong` has an error on more than one line.
+#[track_caller]
+pub(crate) fn differs_by(
+    (entry, text): (Entry, &str),
+    wrong: &str,
+    right: &str,
+    expected: impl Fn(usize) -> Vec<Diag>,
+) -> Option<String> {
     let start = text.find('§').expect("a place for the mistake");
     let input = text.replace('§', wrong);
     let checked = check(entry, &input);
@@ -50,7 +61,7 @@ pub(crate) fn differs(
     assert_eq!(meant.diags, [], "{right:?} in {text:?}");
     let same = around(&checked.root(), &(start..start + wrong.len()))
         == around(&meant.root(), &(start..start + right.len()));
-    if checked.diags == [expected(start)] && same {
+    if checked.diags == expected(start) && same {
         return None;
     }
     let tree = if same {
@@ -59,29 +70,6 @@ pub(crate) fn differs(
         "\n  another tree around it"
     };
     Some(format!("{input:?}{tree}\n  {:?}", checked.diags))
-}
-
-/// What's wrong with `wrong` in the `§` of `text`, if anything, where an advice is asserted by its code
-/// alone: it isn't one error whose advice writes one of `advices`, or the tree around it isn't the one
-/// around `right`, which is that advice put in place and is valid there.
-#[track_caller]
-pub(crate) fn advises(
-    (entry, text): (Entry, &str),
-    wrong: &str,
-    right: &str,
-    advices: &[&str],
-) -> Option<String> {
-    let input = text.replace('§', wrong);
-    let found = check(entry, &input).diags;
-    let writes = |fix: &str| {
-        advices
-            .iter()
-            .any(|code| fix.contains(&format!("`{code}`")))
-    };
-    match &found[..] {
-        [error] if writes(&error.fix) => differs((entry, text), wrong, right, |_| error.clone()),
-        _ => Some(format!("{input:?}\n  meant {advices:?}\n  {found:?}")),
-    }
 }
 
 /// Whether `code` is one node of the tree `root`, with nothing beside it that takes a part of it.

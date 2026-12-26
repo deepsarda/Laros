@@ -165,7 +165,7 @@ pub(in crate::parser) fn literal_in_laros(p: &Parser<'_>, span: TextRange) -> Op
 }
 
 /// [`on_its_line`] of code that isn't in the file like this.
-pub(in crate::parser) fn shown_on_its_line(code: &str) -> Option<String> {
+pub(super) fn shown_on_its_line(code: &str) -> Option<String> {
     let shown = enough_to_show(code);
     if !shown.contains('\n') {
         return Some(shown.to_owned());

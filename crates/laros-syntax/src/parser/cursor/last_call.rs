@@ -1,26 +1,17 @@
 //! The call read last: what stands straight after one may be meant for it, like the block in
 //! `retry(3) { … }`.
 
-use laros_base::TextRange;
+use laros_base::TextSize;
 
 use crate::SyntaxKind;
 use crate::parser::{Checkpoint, Parser};
 
-/// A call, as it's written.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Call {
-    /// What it calls, with its type arguments.
-    pub(crate) callee: TextRange,
-    /// Its arguments, with their parentheses.
-    pub(crate) args: TextRange,
-}
-
 /// What the nodes completed so far say of the call read last.
 #[derive(Debug, Default)]
 pub(super) struct Calls {
-    /// The arguments read last: a call's own, once the call completes.
-    args: Option<TextRange>,
-    last: Option<Call>,
+    /// Where the arguments read last end: a call's own, once the call completes.
+    args: Option<TextSize>,
+    last: Option<TextSize>,
 }
 
 impl Parser<'_> {
@@ -28,30 +19,24 @@ impl Parser<'_> {
     /// its arguments.
     pub(super) fn note_call(&mut self, kind: SyntaxKind, opened: Checkpoint) {
         match kind {
-            SyntaxKind::ARG_LIST => self.consumed.calls.args = self.span_since(opened),
+            SyntaxKind::ARG_LIST => self.consumed.calls.args = self.end_since(opened),
             SyntaxKind::CALL_EXPR => {
-                let whole = self.span_since(opened);
                 let args = self.consumed.calls.args;
-                self.consumed.calls.last = whole
-                    .zip(args)
-                    .filter(|(whole, args)| {
-                        whole.end() == args.end() && whole.start() < args.start()
-                    })
-                    .map(|(whole, args)| Call {
-                        callee: TextRange::new(whole.start(), args.start()),
-                        args,
-                    });
+                self.consumed.calls.last = args.filter(|_| args == self.end_since(opened));
             }
             _ => {}
         }
     }
 
-    /// The call that the token consumed last closes.
-    pub(crate) fn call_before_cursor(&self) -> Option<Call> {
-        let last = self.last_token_range()?;
-        self.consumed
-            .calls
-            .last
-            .filter(|call| call.args.end() == last.end() && &self.text()[last] == ")")
+    /// Where what was read since `cp` ends.
+    fn end_since(&self, cp: Checkpoint) -> Option<TextSize> {
+        self.span_since(cp).map(|read| read.end())
+    }
+
+    /// Whether the token consumed last closes a call.
+    pub(crate) fn is_after_call(&self) -> bool {
+        self.last_token_range().is_some_and(|last| {
+            self.consumed.calls.last == Some(last.end()) && &self.text()[last] == ")"
+        })
     }
 }

@@ -27,6 +27,4 @@ SOURCE_FILE@0..18
     NAME@12..17 "catch"
   WHITESPACE@17..18 " "
 === DIAGNOSTICS ===
-S159@0..3 "try"
-    word: try
-    fix: WriteInstead(match (…) { Ok(value) => …; Err(error) => … })
+statement: try@0..3 "try"

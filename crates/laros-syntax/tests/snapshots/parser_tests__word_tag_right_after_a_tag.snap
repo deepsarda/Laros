@@ -50,6 +50,6 @@ SOURCE_FILE@0..52
       R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
-S067@29..49 "<is-land>B</is-land>"
+S067.another-item@29..49 "<is-land>B</is-land>"
     word: <is-land>B</is-land>
     what: AnotherStatement

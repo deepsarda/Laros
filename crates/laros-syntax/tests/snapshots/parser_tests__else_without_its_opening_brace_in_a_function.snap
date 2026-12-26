@@ -80,10 +80,9 @@ SOURCE_FILE@0..65
     R_BRACE@63..64 "}"
   NEWLINE@64..65 "\n"
 === DIAGNOSTICS ===
-S020@50..50 ""
-    expected: Quoted({)
-    found: Quoted(h)
-    fix: AddHere(Quoted({))
+S194.braces-around-a-block@50..50 ""
+    word: else
+    example: else { log.info("one") }
 S022@63..64 "}"
     close: }
     open: {

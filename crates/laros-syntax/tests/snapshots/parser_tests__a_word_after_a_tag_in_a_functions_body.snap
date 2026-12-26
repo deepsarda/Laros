@@ -32,6 +32,6 @@ SOURCE_FILE@0..23
         R_PAREN@21..22 ")"
   NEWLINE@22..23 "\n"
 === DIAGNOSTICS ===
-S067@13..18 "price"
+S067.another-item@13..18 "price"
     word: price
     what: AnotherStatement

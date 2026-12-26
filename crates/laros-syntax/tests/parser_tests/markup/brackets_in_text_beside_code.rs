@@ -6,8 +6,8 @@
 use std::ops::Range;
 
 use laros_diagnostics::{
-    Code, NoteId,
-    messages::{S148, S159},
+    Code,
+    messages::{S067, S148},
 };
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
@@ -235,11 +235,10 @@ fn a_brace_too_many_in_each_of_two_matches_is_an_error_at_each() {
     assert_reads_as_beside_text(&broken, &meant, &expected);
 }
 
-/// "A function takes a block as a lambda, between its parentheses" (Language specification →
-/// Statements → Statements of other languages). A `,` or a `:` that the page shows ends no argument
-/// before it, so the advice has the markup whole.
+/// "A function takes a block as a lambda, between its parentheses. The error is at the `{`" (Language
+/// specification → Statements → Statements of other languages), whatever the markup in them shows.
 #[test]
-fn a_comma_and_a_colon_in_text_part_no_arguments_in_the_advice_for_a_block() {
+fn a_block_behind_a_call_with_markup_in_it_is_one_error_at_its_brace() {
     for markup in [
         "<p>Hi, name: Ada</p>",
         "<p>a, b</p>",
@@ -247,16 +246,8 @@ fn a_comma_and_a_colon_in_text_part_no_arguments_in_the_advice_for_a_block() {
         "<p>(</p>",
     ] {
         let input = format!("g({markup}) {{ save() }}\ny = 2\n");
-        let written = format!("g({markup}) {{");
-        let expected = diag(
-            S159 {
-                word: "g(…) { … }",
-                fix: NoteId::PassTheBlockAsALambda
-                    .with([format!("g({markup}, () => {{ save() }})")]),
-            },
-            0..written.len(),
-            &written,
-        );
+        let brace = "g() ".len() + markup.len();
+        let expected = diag(S067::BlockBehindACall {}, brace..brace + 1, "{");
         assert_eq!(check(Entry::Body, &input).diags, [expected], "{input:?}");
     }
 }

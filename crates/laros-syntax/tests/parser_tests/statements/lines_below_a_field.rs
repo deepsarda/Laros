@@ -11,17 +11,11 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::assert_goes_on;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, minus_below};
 
 /// The error at the `-` at its `nth` place in `input`, where the line can't be a value of its own.
 fn starts_with_minus(input: &str, nth: usize) -> Diag {
-    diag(
-        S017 {
-            fix: NoteId::PutMinusAbove,
-        },
-        at(input, "-", nth),
-        "-",
-    )
+    minus_below(input, nth, S017::BelowAField {})
 }
 
 /// The error at `found`, where a field's name goes.
@@ -85,26 +79,34 @@ fn a_question_mark_at_the_end_of_a_field_or_an_entry_is_no_ternary() {
 
 #[test]
 fn each_line_that_starts_with_a_minus_below_a_field_is_one_error_and_the_next_field_stays() {
-    for (name, input, errors) in [
+    for (name, input, errors, quick_fixes) in [
         (
             "two_lines_with_a_minus_below_a_field",
             "x = Todo {\n  a: b\n  - c\n  - d\n  e: 1\n}\ny = 1\n",
             2,
+            1,
         ),
+        // The line above can't end in a `-` that nothing follows.
         (
             "a_minus_alone_below_a_field",
             "x = Todo {\n  a: b\n  -\n  e: 1\n}\ny = 1\n",
             1,
+            0,
         ),
         (
             "a_minus_below_a_fields_lambda",
             "x = Todo {\n  a: () => b\n  - c\n  e: 1\n}\ny = 1\n",
             1,
+            1,
         ),
     ] {
-        let expected: Vec<Diag> = (0..errors)
+        let mut expected: Vec<Diag> = (0..errors)
             .map(|nth| starts_with_minus(input, nth))
             .collect();
+        // Behind the line above, a second `-` would only wait for that line's own to be moved.
+        for below in &mut expected[quick_fixes..] {
+            (below.not_safe, below.over) = (None, None);
+        }
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 2, "{input}");
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input}");

@@ -3,78 +3,62 @@
 //! Statements and line breaks; Compiler → 10. The front end → The parser → Where a statement ends).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, NoteId, messages::S017};
+use laros_diagnostics::{Diagnostic, Edit, messages::S017};
 
 use crate::SyntaxKind;
-use crate::lexer::range_usize;
+use crate::parser::Parser;
 use crate::parser::decls::skip_with_lines_that_go_on;
-use crate::parser::lines::first_line_of;
-use crate::parser::{Checkpoint, Parser};
 
-/// Such a `-`, whose line is still to be read.
-pub(super) struct LeadingMinus {
-    minus: TextRange,
-    before: Checkpoint,
+/// Whether such a `-` stands at the cursor.
+fn at_leading_minus(p: &mut Parser<'_>) -> bool {
+    p.at(SyntaxKind::MINUS) && p.statement_ends_at_line_break(false)
 }
 
-impl LeadingMinus {
-    /// The one at the cursor.
-    pub(super) fn at_cursor(p: &mut Parser<'_>) -> Option<Self> {
-        (p.at(SyntaxKind::MINUS) && p.statement_ends_at_line_break(false)).then(|| Self {
-            minus: p.current_range(),
-            before: p.checkpoint(),
-        })
-    }
-
-    /// Reports it, once `line`, the `-` and its value, is read: its advice writes the value.
-    pub(super) fn report(self, p: &mut Parser<'_>, line: Option<TextRange>) {
-        let read_whole = p.clean_since(self.before);
-        let value = line.map_or(self.minus, |line| after_minus(p, line));
-        let value = if value.is_empty() {
-            Arg::Text("value".into())
-        } else if read_whole && is_short(p, value) {
-            p.quote(value)
-        } else {
-            Arg::Text("…".into())
-        };
-        let fix = Arg::Note(NoteId::PutMinusAboveOrInParentheses, [value].into());
-        p.error_at(S017 { fix }, self.minus);
+/// Reports such a `-` at the cursor. Its line is a statement of its own.
+pub(super) fn report_leading_minus(p: &mut Parser<'_>) {
+    if at_leading_minus(p) {
+        let minus = p.current_range();
+        let error = Diagnostic::new(S017::BelowAStatement {}, p.anchor(minus));
+        let error = moved_up(p, error);
+        p.record(error, minus);
     }
 }
 
-/// Refuses the line below an item that ends in a value, if it starts with a `-`: one error node and
-/// one error. For a list whose items never start with a value, like a record's fields or a file, so
+/// `error`, about the `-` at the cursor, with the quick fix that moves it to the end of the line above, unless
+/// it stands alone. It isn't safe, since the line may start a value of its own.
+fn moved_up(p: &mut Parser<'_>, error: Diagnostic) -> Diagnostic {
+    let Some(above) = p.last_token_range().filter(|_| !p.nth_break_before(1)) else {
+        return error;
+    };
+    let taken_out = TextRange::new(p.current_range().start(), p.nth_range(1).start());
+    let changes = [
+        (TextRange::empty(above.end()), " -".to_owned()),
+        (taken_out, String::new()),
+    ];
+    let edit = Edit {
+        safe: false,
+        ..p.edit_of(changes)
+    };
+    error.with_edit(edit)
+}
+
+/// Refuses the lines below an item that ends in a value, if they start with a `-`: one error node and
+/// one error each. For a list whose items never start with a value, like a record's fields or a file, so
 /// the only advice is where the `-` goes. `skip_rest` skips the rest of one of its items. Returns whether
 /// such a line stood there.
 pub(crate) fn refuse_minus_below<'a>(p: &mut Parser<'a>, skip_rest: fn(&mut Parser<'a>)) -> bool {
-    let Some(LeadingMinus { minus, .. }) = LeadingMinus::at_cursor(p) else {
-        return false;
-    };
-    p.error_at(
-        S017 {
-            fix: NoteId::PutMinusAbove,
-        },
-        minus,
-    );
-    let err = p.start();
-    p.bump_unit();
-    skip_with_lines_that_go_on(p, skip_rest);
-    err.complete(p, SyntaxKind::ERROR);
-    true
-}
-
-/// `line` without the `-` it starts with, and the space after that.
-fn after_minus(p: &Parser<'_>, line: TextRange) -> TextRange {
-    let value = p.text()[line]
-        .strip_prefix('-')
-        .unwrap_or_default()
-        .trim_start();
-    let end = usize::from(line.end());
-    range_usize(end - value.len(), end)
-}
-
-/// Whether a message can write out `value`: it stands on one line, and isn't long.
-fn is_short(p: &Parser<'_>, value: TextRange) -> bool {
-    const MAX_SHOWN_CHARS: usize = 60;
-    first_line_of(p.text(), value) == value && p.text()[value].chars().count() <= MAX_SHOWN_CHARS
+    let mut found_one = false;
+    while at_leading_minus(p) {
+        let minus = p.current_range();
+        let error = Diagnostic::new(S017::BelowAField {}, p.anchor(minus));
+        // The next one's belongs behind this one, whose line isn't right yet.
+        let error = if found_one { error } else { moved_up(p, error) };
+        p.record(error, minus);
+        found_one = true;
+        let err = p.start();
+        p.bump_unit();
+        skip_with_lines_that_go_on(p, skip_rest);
+        err.complete(p, SyntaxKind::ERROR);
+    }
+    found_one
 }

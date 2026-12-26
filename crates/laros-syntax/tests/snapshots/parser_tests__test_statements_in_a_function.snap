@@ -148,15 +148,9 @@ SOURCE_FILE@0..160
       R_BRACE@158..159 "}"
   NEWLINE@159..160 "\n"
 === DIAGNOSTICS ===
-S158@22..28 "assert"
-    word: assert
-S158@38..44 "assert"
-    word: assert
-S158@50..54 "mock"
-    word: mock
-S158@79..83 "mock"
-    word: mock
-S158@113..120 "provide"
-    word: provide
-S158@140..147 "provide"
-    word: provide
+statement: assert@22..28 "assert"
+statement: assert@38..44 "assert"
+statement: mock@50..54 "mock"
+statement: mock@79..83 "mock"
+statement: provide@113..120 "provide"
+statement: provide@140..147 "provide"

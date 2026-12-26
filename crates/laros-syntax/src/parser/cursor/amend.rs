@@ -4,7 +4,7 @@
 //! comments before a token are recorded with the token's own, and before them.
 
 use laros_base::{TextRange, TextSize};
-use laros_diagnostics::{Arg, Code, Diagnostic, Message, words};
+use laros_diagnostics::{Code, Diagnostic, Message, words};
 
 use crate::parser::{Checkpoint, Parser};
 
@@ -71,22 +71,6 @@ impl Parser<'_> {
         let recorded = &mut self.errors.list[error.0];
         recorded.range = range;
         recorded.error = Diagnostic::of_known_word(word, place, anchor);
-    }
-
-    /// Gives `error` another advice: the text in its hole `fix`, which `advice` works out from the error,
-    /// or leaves as it is. For one whose own advice is right only where its text could stand.
-    pub(in crate::parser) fn amend_advice(
-        &mut self,
-        error: ErrorId,
-        advice: impl FnOnce(&Diagnostic) -> Option<Arg>,
-    ) {
-        let error = &mut self.errors.list[error.0].error;
-        if let Some(advice) = advice(error)
-            && let Some(last) = error.message.word_mut("fix")
-        {
-            *last = advice;
-            error.edit = None;
-        }
     }
 
     /// Gives `error` a safe quick fix, which writes each of the `changes`, in text order, in place of its

@@ -116,6 +116,4 @@ SOURCE_FILE@0..103
       R_BRACE@101..102 "}"
   NEWLINE@102..103 "\n"
 === DIAGNOSTICS ===
-S159@28..31 "try"
-    word: try
-    fix: WriteInstead(match (…) { Ok(value) => …; Err(error) => … })
+statement: try@28..31 "try"

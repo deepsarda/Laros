@@ -1,73 +1,44 @@
 //! A `switch`, a `loop`, an `unless` and the other statements of Language specification → Statements →
 //! Statements of other languages in braces where a value goes, as in `g({ switch (a) { … } })`. "Where one
-//! starts a statement in its own language's form, it's one compile error, and what the statement holds
-//! adds none." What Laros has for it is a statement too, which a map's braces couldn't hold either, so
-//! the advice has the lambda around it: "what the advice writes has to compile" (Declarations → The
-//! order of parts). None of these words is a keyword, so each may still name a field.
+//! starts a statement in its own language's form, the word is one compile error", and the braces have none
+//! beside it. None of these words is a keyword, so each may still name a field.
 
-use laros_diagnostics::{
-    Arg, NoteId,
-    messages::{S006, S159},
-};
+use laros_diagnostics::{Arg, NoteId, messages::S006, words::Place::Statement};
 use laros_syntax::SyntaxKind;
 
 use super::names_that_stand_for_their_fields::no_colon;
 use super::statements_in_a_values_braces::{every_place, no_map_entry};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
-/// A statement of another language, and what Laros has for it.
-const STATEMENTS: [(&str, &str, &str); 5] = [
-    (
-        "switch",
-        "switch (a) { case 1: b(); break; default: c() }",
-        "match (a) { … }",
-    ),
-    ("unless", "unless (a) { b() }", "if (!a) { … }"),
-    ("until", "until (a) { b() }", "while (!a) { … }"),
-    ("loop", "loop { b(); break }", "while (true) { … }"),
-    (
-        "try",
-        "try { a() } catch (e) { b(e) }",
-        "match (…) { Ok(value) => …; Err(error) => … }",
-    ),
+/// A statement of another language, by its word.
+const STATEMENTS: [(&str, &str); 6] = [
+    ("switch", "switch (a) { case 1: b(); break; default: c() }"),
+    ("unless", "unless (a) { b() }"),
+    ("until", "until (a) { b() }"),
+    ("loop", "loop { b(); break }"),
+    ("try", "try { a() } catch (e) { b(e) }"),
+    ("throw", "throw e"),
 ];
 
-fn no_such_word(start: usize, word: &str, right: &str) -> Diag {
-    diag(
-        S159 {
-            word,
-            fix: NoteId::WriteInstead.with([right]),
-        },
-        start..start + word.len(),
-        word,
-    )
+fn no_such_word(start: usize, word: &str) -> Diag {
+    of_word(word, Statement, start..start + word.len())
 }
 
-/// With another statement below it, the lambda says that there's more.
 #[test]
-fn a_statement_of_another_language_in_braces_is_one_error_that_writes_a_lambda() {
+fn a_statement_of_another_language_in_braces_is_one_error_at_its_word() {
     let mut wrong = Vec::new();
     for place in every_place() {
-        for (word, statement, right) in STATEMENTS {
-            for (below, more) in [("", ""), ("; save()", "; …")] {
+        for (word, statement) in STATEMENTS {
+            for below in ["", "; save()"] {
                 let written = format!("{{ {statement}{below} }}");
-                let lambda = format!("() => {{ {right}{more} }}");
                 wrong.extend(differs(place, &written, "() => { save() }", |start| {
-                    no_such_word(start + "{ ".len(), word, &lambda)
+                    no_such_word(start + "{ ".len(), word)
                 }));
             }
         }
-        let lambda = "() => { return Err(e); … }";
-        wrong.extend(differs(
-            place,
-            "{ throw e; save() }",
-            "() => { save() }",
-            |start| no_such_word(start + "{ ".len(), "throw", lambda),
-        ));
     }
-    let all = every_place().count() * (STATEMENTS.len() * 2 + 1);
-    assert_none(&wrong, all);
+    assert_none(&wrong, every_place().count() * STATEMENTS.len() * 2);
 }
 
 #[test]
@@ -80,15 +51,12 @@ fn the_tree_of_statements_of_other_languages_in_a_calls_braces() {
         "}\n",
         "record R { string s }\n",
     );
-    let word = |word: &str, right: &str| no_such_word(at(input, word, 0).start, word, right);
+    let word = |word: &str| no_such_word(at(input, word, 0).start, word);
     let checked = assert_parse(
         "statements_of_other_languages_in_a_calls_braces",
         Entry::File,
         input,
-        &[
-            word("switch", "() => { match (a) { … } }"),
-            word("unless", "() => { if (!a) { … }; … }"),
-        ],
+        &[word("switch"), word("unless")],
     );
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 2);
     assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 0);

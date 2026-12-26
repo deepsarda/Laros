@@ -2,18 +2,14 @@
 //! its code. `EffectDecl = "effect" Block [ "cleanup" Block ]`, and "there's no `mount { … }`: code that
 //! runs once in the browser and keeps nothing is an `effect`" (Language specification → Declarations →
 //! Values, and ref, mount and effect, rule 3), so none of the three has parentheses. Each is one error
-//! over the word and them, as in "`effect(…) { … }`" (Statements → Statements of other languages), and
-//! its block is read.
+//! at its word, and its block is read.
 //!
 //! The last test is the other way round: each of the three as Laros has it has no error.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S077, S159},
-};
+use laros_diagnostics::{messages::S077, words::Place::CalledWord};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 /// Texts with `§` for a statement.
 const PLACES: [(Entry, &str); 4] = [
@@ -36,43 +32,27 @@ const BLOCKS: [&str; 4] = [
     "{ }",
 ];
 
-/// The parentheses, and how the message writes them.
-const PARENTHESES: [(&str, &str); 7] = [
-    ("()", "()"),
-    (" ()", "()"),
-    ("(a)", "(…)"),
-    (" (a)", "(…)"),
-    ("(a, b.c)", "(…)"),
-    ("([a, b])", "(…)"),
-    ("(\"a\")", "(…)"),
+const PARENTHESES: [&str; 7] = [
+    "()", " ()", "(a)", " (a)", "(a, b.c)", "([a, b])", "(\"a\")",
 ];
 
-/// The error over `written`, a word and its parentheses, which starts at `start`. `shown` is how its
-/// message writes it.
-fn no_parentheses(start: usize, written: &str, shown: &str, right: &str) -> Diag {
-    diag(
-        S159 {
-            word: format!("{shown} {{ … }}"),
-            fix: NoteId::WriteInstead.with([format!("{right} {{ … }}")]),
-        },
-        start..start + written.len(),
-        written,
-    )
+/// The error at `word`, which starts at `start` and has parentheses behind it.
+fn no_function(start: usize, word: &str) -> Diag {
+    of_word(word, CalledWord, start..start + word.len())
 }
 
 #[test]
-fn an_effect_or_a_mount_with_parentheses_is_one_error_that_writes_an_effect() {
+fn an_effect_or_a_mount_with_parentheses_is_one_error_at_its_word() {
     let words = ["effect", "mount"];
     let mut wrong = Vec::new();
     for place in PLACES {
         for word in words {
-            for (parentheses, shown) in PARENTHESES {
+            for parentheses in PARENTHESES {
                 for block in BLOCKS {
-                    let head = format!("{word}{parentheses}");
-                    let written = format!("{head} {block}");
+                    let written = format!("{word}{parentheses} {block}");
                     let right = format!("effect {block}");
                     wrong.extend(differs(place, &written, &right, |start| {
-                        no_parentheses(start, &head, &format!("{word}{shown}"), "effect")
+                        no_function(start, word)
                     }));
                 }
             }
@@ -82,18 +62,17 @@ fn an_effect_or_a_mount_with_parentheses_is_one_error_that_writes_an_effect() {
     assert_none(&wrong, all);
 }
 
-/// Its `cleanup` belongs to the `effect` that the advice writes, so it's no mistake of its own.
+/// Its `cleanup` belongs to the `effect` that's meant, so it's no mistake of its own.
 #[test]
 fn an_effect_or_a_mount_with_parentheses_keeps_its_cleanup() {
     let mut wrong = Vec::new();
     for place in PLACES {
         for word in ["effect", "mount"] {
             for before in [" ", "\n  "] {
-                let head = format!("{word}(a)");
                 let blocks = format!("{{ g(1) }}{before}cleanup {{ h() }}");
-                let (written, right) = (format!("{head} {blocks}"), format!("effect {blocks}"));
+                let (written, right) = (format!("{word}(a) {blocks}"), format!("effect {blocks}"));
                 wrong.extend(differs(place, &written, &right, |start| {
-                    no_parentheses(start, &head, &format!("{word}(…)"), "effect")
+                    no_function(start, word)
                 }));
             }
         }
@@ -103,21 +82,20 @@ fn an_effect_or_a_mount_with_parentheses_keeps_its_cleanup() {
 
 /// Behind an `effect` or a `mount`, on its line or below it, the `cleanup` belongs to it.
 #[test]
-fn a_cleanup_with_parentheses_is_one_error_that_writes_it_without_them() {
+fn a_cleanup_with_parentheses_is_one_error_at_its_word() {
     let owners = ["effect { a() }", "mount Chart c = Chart(e)"];
     let mut wrong = Vec::new();
     for (entry, text) in PLACES {
         for owner in owners {
             for before in [" ", "\n  "] {
                 let text = text.replace('§', &format!("{owner}{before}§"));
-                for (parentheses, shown) in PARENTHESES {
-                    let head = format!("cleanup{parentheses}");
-                    let written = format!("{head} {{ g(1) }}");
+                for parentheses in PARENTHESES {
+                    let written = format!("cleanup{parentheses} {{ g(1) }}");
                     wrong.extend(differs(
                         (entry, &text),
                         &written,
                         "cleanup { g(1) }",
-                        |start| no_parentheses(start, &head, &format!("cleanup{shown}"), "cleanup"),
+                        |start| no_function(start, "cleanup"),
                     ));
                 }
             }
@@ -133,7 +111,7 @@ fn a_cleanup_with_parentheses_is_one_error_that_writes_it_without_them() {
 fn a_cleanup_with_parentheses_and_nothing_above_it_is_one_error_that_never_writes_its_block() {
     let mut wrong = Vec::new();
     for place in PLACES {
-        for (parentheses, _) in PARENTHESES {
+        for parentheses in PARENTHESES {
             let written = format!("cleanup{parentheses} {{ g(1) }}");
             wrong.extend(differs(place, &written, "effect { g(1) }", |start| {
                 diag(
@@ -165,9 +143,9 @@ fn the_trees_of_blocks_with_parentheses() {
         Entry::File,
         input,
         &[
-            no_parentheses(start("effect(a)"), "effect(a)", "effect(…)", "effect"),
-            no_parentheses(start("mount ()"), "mount ()", "mount()", "effect"),
-            no_parentheses(start("cleanup()"), "cleanup()", "cleanup()", "cleanup"),
+            no_function(start("effect(a)"), "effect"),
+            no_function(start("mount ()"), "mount"),
+            no_function(start("cleanup()"), "cleanup"),
         ],
     );
 }

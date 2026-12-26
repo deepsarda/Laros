@@ -34,6 +34,6 @@ SOURCE_FILE@0..20
       NUMBER@18..19 "2"
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S067@11..13 "1m"
+S067.another-item@11..13 "1m"
     word: 1m
     what: AnotherStatement

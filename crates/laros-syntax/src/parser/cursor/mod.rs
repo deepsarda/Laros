@@ -58,7 +58,6 @@ use errors::Errors;
 use hole::OpenHole;
 pub(crate) use hole::{HoleEnd, OuterEnd};
 use hole_quote::LeftOpenHoles;
-pub(crate) use last_call::Call;
 use late_hole::LateHoles;
 pub(crate) use marker::{CompletedMarker, Marker};
 use misspelled::MisspelledWord;

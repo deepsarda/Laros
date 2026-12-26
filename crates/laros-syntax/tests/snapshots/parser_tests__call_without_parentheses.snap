@@ -52,7 +52,6 @@ SOURCE_FILE@0..24
         R_PAREN@22..23 ")"
   NEWLINE@23..24 "\n"
 === DIAGNOSTICS ===
-S020@7..11 "f(1)"
-    expected: Quoted(()
-    found: Quoted(f)
-    fix: WriteInstead(if (f(1)) { … })
+S194.parentheses-around-a-test@7..11 "f(1)"
+    word: if
+    safe: "(f(1))"

@@ -1,11 +1,13 @@
-//! A keyword misspelled where it stands alone, like `braek`. It reads as a value's name, so only
-//! name lookup can tell, and it offers the keyword as the parser does for one with something
-//! after it (Language specification → Statements → Statements of other languages).
+//! A keyword misspelled where it stands alone, like `braek`, or before parentheses, like `retrun (a)`.
+//! It reads as a value's name, so only name lookup can tell, and it offers the keyword as the parser does
+//! for one with something else after it (Language specification → Statements → Statements of other languages).
 
 use laros_base::Name;
 use laros_diagnostics::nearest_name;
 
-use crate::body::{BlockId, Body, Expr, ExprId, InnerBodyId, InnerBodyOrigin, Pat, PatId, Stmt};
+use crate::body::{
+    BlockId, Body, CallArg, Expr, ExprId, InnerBodyId, InnerBodyOrigin, Pat, PatId, Stmt,
+};
 
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
@@ -82,13 +84,20 @@ impl ResolveCtx<'_> {
     }
 
     /// The keyword nearest to `name`, a name at `at` that nothing declares, when it stands where
-    /// that keyword could.
+    /// that keyword could. `retrun (a)` reads as a call, and could only be one that takes a value.
     pub(super) fn nearest_keyword(&self, name: &Name, at: ResolveAnchor) -> Option<Name> {
         let (expr, alone) = self.standing_alone?;
-        if at != ResolveAnchor::Expr(expr) {
+        let is_called = if let Expr::Call { callee, args, .. } = &self.body.exprs[expr] {
+            let has_one_value = matches!(args[..], [CallArg { name: None, .. }]);
+            has_one_value && at == ResolveAnchor::Expr(*callee)
+        } else {
+            false
+        };
+        if !is_called && at != ResolveAnchor::Expr(expr) {
             return None;
         }
         let keywords = self.enclosing.leaves.keywords(alone);
+        let keywords = keywords.filter(|&word| !is_called || matches!(word, "return" | "raise"));
         nearest_name(name.as_str(), keywords).map(Name::new)
     }
 

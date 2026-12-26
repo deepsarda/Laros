@@ -36,6 +36,13 @@ macro_rules! syntax_codes_s190_to_s199 {
                 count_in_text: false,
                 explain: "There's one sign for a value in a text: `@{…}`. It's the same in a string, `\"Hello @{name}\"`, in page text, `<p>Hello @{name}</p>`, and between the quotes of an attribute, `href=\"/blog/@{slug}\"`. JavaScript's `${…}` would be read as plain text there, and your visitors would see the code. So it's an error. A `$` in front of a value is no part of the sign, so a price is `$@{price}`. The text `${name}` itself is written `$\\{name\\}`.",
             }
+            S194 {
+                meaning: "`if`, `for`, `while` or `match` without its parentheses or its braces",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                explain: "The test of an `if` or a `while` and the value of a `match` stand in parentheses, and the parentheses go around all of it: `if ((open || ready) && count > 1) { … }`. What an `if`, an `else`, a `for` or a `while` runs stands in braces, also when it's a single line: `if (count > 1) { save() }`. So a second line that's added later is never left out by accident. Only an `if` that gives a value needs no braces: `string label = if (count == 1) \"item\" else \"items\"`.",
+            }
             S195 {
                 meaning: "loop written as in another language, like `for (let i = 0; i < 3; i++)` or `for x in xs`",
                 severity: Error,

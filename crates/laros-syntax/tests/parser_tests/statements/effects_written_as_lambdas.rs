@@ -4,13 +4,10 @@
 //! (the same, under ref, mount and effect, rule 3), so the same lambda after `mount` gets an `effect`
 //! too. Each is one error, and its block is read.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S077, S159},
-};
+use laros_diagnostics::{messages::S077, words::Place::CalledWord};
 
-use crate::around::{advises, assert_none, differs};
-use crate::{Entry, diag};
+use crate::around::{assert_none, differs};
+use crate::{Diag, Entry, diag, of_word};
 
 /// Bodies with `§` for a statement.
 const PLACES: [(Entry, &str); 4] = [
@@ -33,11 +30,16 @@ const BLOCKS: [&str; 4] = [
     "{ }",
 ];
 
+/// The error at `word`, which starts at `start`.
+fn no_function(start: usize, word: &str) -> Diag {
+    of_word(word, CalledWord, start..start + word.len())
+}
+
 /// What stands between the word and the block.
 const LAMBDAS: [&str; 3] = [" () => ", " ()=>", " () =>\n    "];
 
 #[test]
-fn a_lambda_after_effect_or_mount_is_one_error_that_writes_an_effect() {
+fn a_lambda_after_effect_or_mount_is_one_error_at_the_word() {
     let words = ["effect", "mount"];
     let mut wrong = Vec::new();
     for place in PLACES {
@@ -46,7 +48,9 @@ fn a_lambda_after_effect_or_mount_is_one_error_that_writes_an_effect() {
                 for block in BLOCKS {
                     let written = format!("{word}{lambda}{block}");
                     let right = format!("effect {block}");
-                    wrong.extend(advises(place, &written, &right, &["effect { … }"]));
+                    wrong.extend(differs(place, &written, &right, |start| {
+                        no_function(start, word)
+                    }));
                 }
             }
         }
@@ -58,7 +62,7 @@ fn a_lambda_after_effect_or_mount_is_one_error_that_writes_an_effect() {
 /// Behind an `effect` or a `mount`, on its line or below it, the `cleanup` belongs to it. An `effect`
 /// in its place would be a second statement on the line, or run what cleans up straight away.
 #[test]
-fn a_lambda_after_the_cleanup_of_an_effect_or_a_mount_is_one_error_that_writes_its_block() {
+fn a_lambda_after_the_cleanup_of_an_effect_or_a_mount_is_one_error_at_the_word() {
     let owners = ["effect { a() }", "mount Chart c = Chart(e)"];
     let mut wrong = Vec::new();
     for (entry, text) in PLACES {
@@ -68,8 +72,9 @@ fn a_lambda_after_the_cleanup_of_an_effect_or_a_mount_is_one_error_that_writes_i
                 for block in BLOCKS {
                     let written = format!("cleanup () => {block}");
                     let right = format!("cleanup {block}");
-                    let advices = ["cleanup { … }"];
-                    wrong.extend(advises((entry, &text), &written, &right, &advices));
+                    wrong.extend(differs((entry, &text), &written, &right, |start| {
+                        no_function(start, "cleanup")
+                    }));
                 }
             }
         }
@@ -102,10 +107,9 @@ fn a_lambda_after_a_cleanup_with_nothing_above_it_is_one_error_that_never_writes
     assert_none(&wrong, PLACES.len() * LAMBDAS.len() * BLOCKS.len());
 }
 
-/// The `cleanup` of a `mount { … }` is the one of the `effect` that the advice writes, so it's no
-/// mistake of its own.
+/// The `cleanup` of a `mount { … }` is the one of the `effect` that's meant, so it's no mistake of its own.
 #[test]
-fn a_mount_with_a_block_and_a_cleanup_is_one_error_that_writes_an_effect() {
+fn a_mount_with_a_block_and_a_cleanup_is_one_error_at_the_mount() {
     let mut wrong = Vec::new();
     for place in PLACES {
         for before in [" ", "\n  "] {
@@ -113,14 +117,7 @@ fn a_mount_with_a_block_and_a_cleanup_is_one_error_that_writes_an_effect() {
                 let parts = format!("{block}{before}cleanup {{ c() }}");
                 let (written, right) = (format!("mount {parts}"), format!("effect {parts}"));
                 wrong.extend(differs(place, &written, &right, |start| {
-                    diag(
-                        S159 {
-                            word: "mount { … }",
-                            fix: NoteId::WriteInstead.with(["effect { … }"]),
-                        },
-                        start..start + "mount".len(),
-                        "mount",
-                    )
+                    no_function(start, "mount")
                 }));
             }
         }

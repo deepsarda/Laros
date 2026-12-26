@@ -174,11 +174,11 @@ fn after_an_edit(files: &[(&str, &str)]) -> Option<String> {
         .into_iter()
         .find_map(|error| error.edit.filter(|edit| edit.safe))?;
     let locate = DbLocate::new(&db);
-    let (written, over) = as_one_replacement(&edit.changes, |at| {
+    let mut text = unmark(marked).0;
+    let (written, over) = as_one_replacement(&text, &edit.changes, |at| {
         assert_eq!(at.file(), Some(&fp(path)));
         bytes_of(&locate, at)
     });
-    let mut text = unmark(marked).0;
     text.replace_range(over.start as usize..over.end as usize, &written);
     Some(text)
 }

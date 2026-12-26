@@ -33,6 +33,6 @@ SOURCE_FILE@0..20
         GT@18..19 ">"
   NEWLINE@19..20 "\n"
 === DIAGNOSTICS ===
-S067@11..19 "<p>B</p>"
+S067.another-item@11..19 "<p>B</p>"
     word: <p>B</p>
     what: AnotherStatement

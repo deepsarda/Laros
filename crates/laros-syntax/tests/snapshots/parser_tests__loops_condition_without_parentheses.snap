@@ -51,7 +51,6 @@ SOURCE_FILE@0..28
         R_PAREN@26..27 ")"
   NEWLINE@27..28 "\n"
 === DIAGNOSTICS ===
-S020@10..15 "n < 3"
-    expected: Quoted(()
-    found: Quoted(n)
-    fix: WriteInstead(while (n < 3) { … })
+S194.parentheses-around-a-test@10..15 "n < 3"
+    word: while
+    safe: "(n < 3)"

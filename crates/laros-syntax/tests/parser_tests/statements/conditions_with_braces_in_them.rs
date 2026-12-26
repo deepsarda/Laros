@@ -1,15 +1,14 @@
 //! A condition with a map or a function's body in it, `unless (f({ a: 1 })) { … }`, has braces of its own,
-//! and the block starts only behind its `)`. "The advice has the statement's own condition" (Language
-//! specification → Statements → Statements of other languages), so such a statement is the same one error
-//! as with any other condition, and the condition is there whole. So is `else (…) { … }`, "which lacks its
-//! `if`", and a parameter's value in a function without its `function`.
+//! and the block starts only behind its `)` (Language specification → Statements → Statements of other
+//! languages), so such a statement is the same one error as with any other condition. So is
+//! `else (…) { … }`, "which lacks its `if`", and a parameter's value in a function without its `function`.
 //!
 //! The last tests are the other way round: "A function of yours may have one as its name", so a call with
 //! such arguments is one, also above a map or a block, and Laros's own statements have no error.
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S156, S159},
+    messages::{S020, S156, S189},
 };
 
 use super::conditions_in_the_advice::{BODY, IFS_AND_LOOPS, OTHERS};
@@ -46,17 +45,13 @@ const WITH_BRACES: [(&str, &str, &str); 8] = [
 ];
 
 #[test]
-fn a_condition_with_braces_in_it_stands_whole_in_the_advice() {
+fn a_statement_whose_condition_has_braces_in_it_is_the_same_one_error() {
     let mut wrong = Vec::new();
     for statement in IFS_AND_LOOPS.iter().chain(&OTHERS) {
         for (condition, right, turned) in WITH_BRACES {
             let meant = if statement.opposite { turned } else { right };
-            wrong.extend(differs(
-                statement.place,
-                &statement.written.replace('§', condition),
-                &statement.advice_filled_in(meant),
-                |start| statement.error(start, meant),
-            ));
+            let written = statement.written.replace('§', condition);
+            wrong.extend(statement.differs(&written, condition, meant));
         }
     }
     let all = (IFS_AND_LOOPS.len() + OTHERS.len()) * WITH_BRACES.len();
@@ -65,26 +60,21 @@ fn a_condition_with_braces_in_it_stands_whole_in_the_advice() {
 
 /// "The block's `{` may stand on the next line, as in C# and PHP, with the same one error."
 #[test]
-fn a_condition_with_braces_above_the_statements_block_stands_whole_in_the_advice_too() {
+fn a_condition_with_braces_above_the_statements_block_is_the_same_one_error() {
     let mut wrong = Vec::new();
     let mut all = 0;
     for statement in IFS_AND_LOOPS.iter().chain(&OTHERS) {
-        // In markup the `{` stands on the word's line, and as a value a `switch (a)` above braces may be a
-        // call above a map: the rule is for "where one starts a statement".
-        let (entry, text) = statement.place;
-        let starts_one = entry == Entry::Body && !text.starts_with("x = ");
+        // As a value, a `switch (a)` above braces may be a call above a map: the rule is for "where one starts
+        // a statement".
+        let starts_one = !statement.place.1.starts_with("x = ");
         if !starts_one || !statement.written.contains("(§) {") {
             continue;
         }
         let written = statement.written.replace("(§) {", "(§)\n{");
         for (condition, right, turned) in WITH_BRACES {
             let meant = if statement.opposite { turned } else { right };
-            wrong.extend(differs(
-                statement.place,
-                &written.replace('§', condition),
-                &statement.advice_filled_in(meant),
-                |start| statement.error(start, meant),
-            ));
+            let written = written.replace('§', condition);
+            wrong.extend(statement.differs(&written, condition, meant));
             all += 1;
         }
     }
@@ -133,13 +123,14 @@ fn a_misspelled_word_before_a_condition_with_braces_is_one_error() {
                 &format!("{meant} ({condition}) {{ g() }}"),
                 |start| {
                     diag(
-                        S159 {
-                            word,
-                            fix: NoteId::DidYouMeanTheKeyword.with([meant]),
+                        S189 {
+                            found: word,
+                            near: meant,
                         },
                         start..start + word.len(),
                         word,
                     )
+                    .not_safe(meant)
                 },
             ));
         }

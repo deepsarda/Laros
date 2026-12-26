@@ -38,6 +38,5 @@ SOURCE_FILE@0..22
           PATH_EXPR@21..22
             NAME@21..22 "b"
 === DIAGNOSTICS ===
-S159@15..19 "elif"
-    word: elif
-    fix: WriteInstead(else if (…) { … })
+statement: elif@15..19 "elif"
+    safe: "else if"

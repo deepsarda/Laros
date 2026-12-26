@@ -263,7 +263,7 @@ fn a_tag_named_after_a_word_right_after_another_tag_is_a_second_statement() {
         Entry::File,
         input,
         &[diag(
-            S067 {
+            S067::AnotherItem {
                 word: "<is-land>B</is-land>",
                 what: NoteId::AnotherStatement,
             },

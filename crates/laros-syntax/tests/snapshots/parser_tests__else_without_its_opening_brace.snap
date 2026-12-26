@@ -56,10 +56,9 @@ SOURCE_FILE@0..32
         R_PAREN@30..31 ")"
   NEWLINE@31..32 "\n"
 === DIAGNOSTICS ===
-S020@19..19 ""
-    expected: Quoted({)
-    found: ALineBreak
-    fix: AddHere(Quoted({))
+S194.braces-around-a-block@19..19 ""
+    word: else
+    example: else { log.info("one") }
 S022@26..27 "}"
     close: }
     open: {

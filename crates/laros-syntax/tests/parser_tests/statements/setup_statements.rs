@@ -6,7 +6,7 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S020, S021, S067, S072, S159},
+    messages::{S020, S021, S067, S072, S189},
 };
 use laros_syntax::SyntaxKind;
 
@@ -105,13 +105,14 @@ fn a_misspelled_declaration_word_at_the_top_level() {
         Entry::File,
         input,
         &[diag(
-            S159 {
-                word: "componnt",
-                fix: NoteId::DidYouMeanTheKeyword.with(["component"]),
+            S189 {
+                found: "componnt",
+                near: "component",
             },
             at(input, "componnt", 0),
             "componnt",
-        )],
+        )
+        .not_safe("component")],
     );
 }
 
@@ -340,7 +341,7 @@ fn a_second_statement_on_a_chains_line_is_one_error_at_the_second() {
             &format!("{first}\n{second}\n{BELOW}\n"),
             &[],
             &[diag(
-                S067 { word: second, what },
+                S067::AnotherItem { word: second, what },
                 start..start + second.len(),
                 second,
             )],

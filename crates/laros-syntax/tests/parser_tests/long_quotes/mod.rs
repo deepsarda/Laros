@@ -61,7 +61,7 @@ const QUOTES_A_WORD: &[Code] = &[
     Code::S144,
     Code::S148,
     Code::S157,
-    Code::S158,
+    Code::S189,
 ];
 
 /// One error whose message or fix line has a very long piece of code in it.

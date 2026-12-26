@@ -1,21 +1,25 @@
-//! "The advice has the statement's own condition, `match (a) { … }` for `switch (a)`, with Laros's
-//! operators in it, and shows `…` for one that has another mistake, which keeps its own error"
-//! (Language specification → Statements → Statements of other languages). Each word is tried with a
-//! plain condition, with `and`, `or` and `not`, and with a mistake in it, in code and in markup, and
-//! the advice, put in the statement's place, has no error.
+//! A statement of another language "is one compile error", at its word, and "the text is fixed for each
+//! word" (Language specification → Statements → Statements of other languages), so it's the same one whatever
+//! the condition is. What's wrong in the condition is an error of its own, which shows where it stands on
+//! another line.
+//!
+//! Each word is tried with a plain condition, with `and`, `or` and `not`, and with a mistake in it, and what
+//! Laros has instead, put in the statement's place, has no error.
 //!
 //! The last test is the other way round: the statements that the advice writes, functions of your own
 //! with these names, and page text that starts with one of them have no error.
 
-use laros_diagnostics::words::Place::{Arm, Between};
+use std::ops::Range;
+
+use laros_diagnostics::words::Place::{self, Arm, Between};
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S159, S173},
+    messages::{S020, S173},
 };
 
 use super::first_of_each_line;
-use crate::around::{around, assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::around::{around, assert_none, differs_by};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_misspelled_word, of_word};
 
 /// A statement of another language: its word, and where it stands (`§`).
 pub(super) struct Statement {
@@ -184,17 +188,46 @@ const CONDITIONS: [(&str, &str, &str); 39] = [
 ];
 
 impl Statement {
-    /// The error at its word, which starts at `start`, where `condition` stands in the advice.
-    pub(super) fn error(&self, start: usize, condition: &str) -> Diag {
-        let advice = self.right.replace('¤', "…").replace('§', condition);
-        diag(
-            S159 {
-                word: self.word,
-                fix: NoteId::WriteInstead.with([&advice]),
-            },
-            start..start + self.word.len(),
-            self.word,
-        )
+    /// The error at its word, which starts at `start`.
+    pub(super) fn error(&self, start: usize) -> Diag {
+        let word = match self.word {
+            "swich" => "switch",
+            word => word,
+        };
+        of_misspelled_word(self.word, word, Place::Statement, start)
+    }
+
+    /// What's wrong with `written`, which is this statement with `condition`, if anything, where Laros has
+    /// `meant`: its word has the one error, and only what's wrong in the condition on another line shows too.
+    pub(super) fn differs(&self, written: &str, condition: &str, meant: &str) -> Option<String> {
+        let right = self.advice_filled_in(meant);
+        differs_by(self.place, written, &right, |start| {
+            let input = self.place.1.replace('§', written);
+            let open = written.find(&format!("({condition})"));
+            let behind = open.expect("the condition's parentheses") + 1;
+            let mut found = vec![self.error(start)];
+            found.extend(self.errors_of(condition, start + behind));
+            first_of_each_line(&input, &found)
+        })
+    }
+
+    /// The errors about `condition`, which starts at `start`, as a statement of Laros's has them.
+    fn errors_of(&self, condition: &str, start: usize) -> impl Iterator<Item = Diag> {
+        let (before, behind) = if self.right.starts_with("match") {
+            ("match (", ") { _ => g() }")
+        } else {
+            ("while (", ") { g() }")
+        };
+        let here = move |at: Range<usize>| {
+            let moved = |at: usize| start + at - before.len();
+            moved(at.start)..moved(at.end)
+        };
+        let own = check(Entry::Body, &format!("{before}{condition}{behind}"));
+        own.found.into_iter().map(move |error| Diag {
+            at: here(error.at.clone()),
+            over: error.over.clone().map(here),
+            ..error
+        })
     }
 
     /// The errors in its block where it stands at `start` with `condition`.
@@ -217,19 +250,15 @@ impl Statement {
 }
 
 #[test]
-fn the_advice_has_the_statements_own_condition_with_laros_operators_and_can_be_written() {
+fn a_statement_with_any_condition_is_one_error_at_its_word_and_has_the_tree_of_laros_own() {
     let mut wrong = Vec::new();
     let mut all = 0;
     for statement in IFS_AND_LOOPS.iter().chain(&OTHERS) {
         for (condition, right, turned) in CONDITIONS {
             all += 1;
             let meant = if statement.opposite { turned } else { right };
-            wrong.extend(differs(
-                statement.place,
-                &statement.written.replace('§', condition),
-                &statement.advice_filled_in(meant),
-                |start| statement.error(start, meant),
-            ));
+            let written = statement.written.replace('§', condition);
+            wrong.extend(statement.differs(&written, condition, meant));
         }
     }
     assert_none(&wrong, all);
@@ -265,7 +294,7 @@ const ANYWHERE: [Mistake; 2] = [
 /// On the statement's line the error at its word is the one that's shown, and the mistake is found beside
 /// it. On a line of its own the condition shows it too.
 #[test]
-fn a_mistake_in_the_condition_is_dots_in_the_advice_and_keeps_its_own_error() {
+fn a_mistake_in_the_condition_keeps_its_own_error() {
     let mut wrong = Vec::new();
     let mut all = 0;
     let statements = IFS_AND_LOOPS.iter().chain(&OTHERS);
@@ -282,8 +311,7 @@ fn a_mistake_in_the_condition_is_dots_in_the_advice_and_keeps_its_own_error() {
             let start = text.find('§').expect("a place for the statement");
             let own = statement.written.find('§').expect("its condition");
             let own = start + own + before.len() + in_front.len();
-            let dots = if statement.opposite { "!(…)" } else { "…" };
-            let mut found = vec![statement.error(start, dots), no_such(own)];
+            let mut found = vec![statement.error(start), no_such(own)];
             found.extend(statement.errors_of_arms(start, &condition));
             let shown = first_of_each_line(&input, &found);
             let checked = check(entry, &input);
@@ -310,33 +338,16 @@ fn the_trees_of_borrowed_statements_with_words_for_their_operators() {
         "unless (\n  a = b\n) { g() }\n",
         "h()\n",
     );
-    let error = |word: &str, instead: &str| {
-        diag(
-            S159 {
-                word,
-                fix: NoteId::WriteInstead.with([instead]),
-            },
-            at(input, word, 0),
-            word,
-        )
-    };
-    let second = at(input, "unless", 1);
+    let error = |word: &str, nth: usize| of_word(word, Place::Statement, at(input, word, nth));
     assert_parse(
         "borrowed_statements_with_words_for_operators",
         Entry::Body,
         input,
         &[
-            error("elif", "else if (b && !c) { … }"),
-            error("unless", "if (!(a || b)) { … }"),
-            error("until", "while (a) { … }"),
-            diag(
-                S159 {
-                    word: "unless",
-                    fix: NoteId::WriteInstead.with(["if (!(…)) { … }"]),
-                },
-                second,
-                "unless",
-            ),
+            error("elif", 0),
+            error("unless", 0),
+            error("until", 0),
+            error("unless", 1),
             diag(
                 S173::Test {
                     fix: NoteId::WriteAComparison.with(["a", "b"]),

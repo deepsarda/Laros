@@ -8,7 +8,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::{ast, ast::AstNode};
 
-use crate::{Entry, assert_parse, at, diag, of_word};
+use crate::{Entry, assert_parse, at, diag, minus_below, of_word};
 
 #[test]
 fn design_doc_shop_page_parses_cleanly() {
@@ -119,13 +119,7 @@ fn a_leading_operator_continues_the_line_above_except_minus() {
         "line_breaks_and_minus",
         Entry::Body,
         input,
-        &[diag(
-            S017 {
-                fix: NoteId::PutMinusAboveOrInParentheses.with(["discount"]),
-            },
-            at(input, "-", 0),
-            "-",
-        )],
+        &[minus_below(input, 0, S017::BelowAStatement {})],
     );
 }
 

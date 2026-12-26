@@ -151,7 +151,7 @@ fn braces_beside_a_mistake_in_code_have_their_own_error() {
     let two_values = |nth: usize, value: &str| {
         let start = at(input, "@{", nth).end + "a ".len();
         diag(
-            S067 {
+            S067::AnotherItem {
                 word: value,
                 what: NoteId::AnotherStatement,
             },

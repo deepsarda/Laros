@@ -15,7 +15,7 @@ pub(super) fn rows() -> Vec<Row> {
     vec![
     row(S020 { expected: NoteId::ADeclaration, found: NoteId::Quoted.with(["QUOTE"]), fix: NoteId::WriteItBefore.with(["@NAME", "export"]) }, File, "export «@NAME» function void f() { }\n"),
     row(S032 { declaration: "QUOTE", start: "number NAME", value: "0" }, Body, "number «NAME»\n"),
-    row(S067 { word: "QUOTE", what: NoteId::AnotherDeclaration }, File, "number a = 1 «number NAME = 2»\n"),
+    row(S067::AnotherItem { word: "QUOTE", what: NoteId::AnotherDeclaration }, File, "number a = 1 «number NAME = 2»\n"),
     row(S085 { name: "QUOTE" }, Body, "save «NAME»\n"),
     row(S100 { name: "QUOTE" }, File, "function void «NAME»()\n"),
     row(S102 { name: "QUOTE" }, File, "⟦void⟧ «NAME»\n"),

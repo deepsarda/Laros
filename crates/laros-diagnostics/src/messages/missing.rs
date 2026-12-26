@@ -32,9 +32,19 @@ messages! {
         help: ["Write the condition between the parentheses, like `«word» (done)`."],
     }
     S067 {
-        holes: [word, what],
-        text: "`«word»` starts «what» on this line, and nothing ends the one before it: a line break or a `;` does",
-        help: ["Put `«word»` on a line of its own, or write `;` before it."],
+        AnotherItem {
+            holes: [word, what],
+            text: "`«word»` starts «what» on this line, and nothing ends the one before it: a line break or a `;` does",
+            help: ["Put `«word»` on a line of its own, or write `;` before it."],
+        }
+        BlockBehindACall {
+            holes: [],
+            text: "A function can't take a block like this",
+            help: [
+                "Give it the block as a lambda, as the last thing between its parentheses, for example: `retry(3, () => { save() })`.",
+                "If you meant a word of Laros that takes a block, like `if` or `every`, check its spelling.",
+            ],
+        }
     }
     S074 {
         holes: [word],
@@ -95,5 +105,31 @@ messages! {
         holes: [],
         text: "this @{ } is empty, and it inserts the value written in it",
         help: ["Write a value between its braces, or remove it."],
+    }
+    S194 {
+        BracesAroundABlock {
+            holes: [word, example],
+            text: "`«word»` always needs braces, even around a single line",
+            help: ["Put them around what it runs, for example: `«example»`."],
+            quick_fix: 0 => "writes both braces, where the block is the rest of the line",
+        }
+        ParenthesesAroundATest {
+            holes: [word],
+            text: "`«word»` needs parentheses around its test",
+            help: ["Put them around the test, for example: `«word» (count > 1) { … }`."],
+            quick_fix: 0 => "writes both parentheses",
+        }
+        ParenthesesAroundAValue {
+            holes: [word],
+            text: "`«word»` needs parentheses around its value",
+            help: ["Put them there, for example: `«word» (count) { … }`."],
+            quick_fix: 0 => "writes both parentheses",
+        }
+        PartlyInParentheses {
+            holes: [word],
+            text: "`«word»` needs parentheses around its whole test, not only around a part of it",
+            help: ["Put a second pair around all of it, for example: `«word» ((open || ready) && count > 1) { … }`."],
+            quick_fix: 0 => "writes the second pair",
+        }
     }
 }

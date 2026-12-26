@@ -12,7 +12,7 @@ use laros_diagnostics::{
 use super::no_ternary;
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, check, diag};
+use crate::{Diag, Entry, assert_parse, check, check_as_written, diag};
 
 /// The error of the function that's written as `function` and starts at `start`: at the word `function`
 /// and the ones before it.
@@ -203,7 +203,7 @@ fn a_declaration_right_after_a_value_is_never_without_an_error() {
                     let is_statement = place.starts_with('§') && value.is_empty();
                     all += 1;
                     let input = place.replace('§', &format!("{value}{word} {declaration}"));
-                    if check(entry, &input).diags.is_empty() && !is_statement {
+                    if check_as_written(entry, &input).diags.is_empty() && !is_statement {
                         silent.push(input);
                     }
                 }

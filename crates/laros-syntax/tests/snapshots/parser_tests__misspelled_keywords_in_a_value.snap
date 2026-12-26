@@ -226,18 +226,20 @@ SOURCE_FILE@0..176
         R_PAREN@174..175 ")"
   NEWLINE@175..176 "\n"
 === DIAGNOSTICS ===
-S159@4..7 "iff"
-    word: iff
-    fix: DidYouMeanTheKeyword(if)
-S159@31..36 "mtach"
-    word: mtach
-    fix: DidYouMeanTheKeyword(match)
-S159@65..69 "evry"
-    word: evry
-    fix: DidYouMeanTheKeyword(every)
-S159@86..92 "switch"
-    word: switch
-    fix: WriteInstead(match (a) { … })
-S159@143..146 "iff"
-    word: iff
-    fix: DidYouMeanTheKeyword(if)
+S189@4..7 "iff"
+    found: iff
+    near: if
+    not safe: "if"
+S189@31..36 "mtach"
+    found: mtach
+    near: match
+    not safe: "match"
+S189@65..69 "evry"
+    found: evry
+    near: every
+    not safe: "every"
+statement: switch@86..92 "switch"
+S189@143..146 "iff"
+    found: iff
+    near: if
+    not safe: "if"

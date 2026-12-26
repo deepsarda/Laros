@@ -45,10 +45,12 @@ pub(crate) fn bytes_of(locate: &DbLocate<'_>, anchor: &Anchor) -> Range<u32> {
     u32::from(range.start())..u32::from(range.end())
 }
 
-/// What `changes` write, and over what: each replaces what stands right behind the one before it, like the
-/// `f` and the string of `f"hi {name}"`. One that inserts replaces nothing, so its place has no length.
+/// What `changes` of `source` write, and over what: from the first to the last, with what stands between them,
+/// like the `ready` that a `(` and a `)` go around. One that inserts replaces nothing, so its place has no
+/// length.
 #[track_caller]
 pub(crate) fn as_one_replacement(
+    source: &str,
     changes: &[Change],
     bytes: impl Fn(&Anchor) -> Range<u32>,
 ) -> (String, Range<u32>) {
@@ -65,7 +67,7 @@ pub(crate) fn as_one_replacement(
             Place::Replace => at,
         };
         let start = over.map_or(at.start, |before| {
-            assert_eq!(before.end, at.start, "{changes:?}");
+            written += &source[before.end as usize..at.start as usize];
             before.start
         });
         over = Some(start..at.end);

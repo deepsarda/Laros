@@ -296,11 +296,13 @@ fn report_prefix_alone(p: &mut Parser<'_>, prefix: TextRange, said: bool) {
 }
 
 /// What no item of a file starts with, as one error node up to a word that starts a declaration,
-/// or the next line that can start an item (Recovery, rules 1 and 3). A string left open, as after
-/// a declaration that ended, has its own error.
+/// or the next line that can start an item (Recovery, rules 1 and 3). A line indented further is
+/// still the item's own, like the body of an `if` whose `{` is missing. A string left open, as
+/// after a declaration that ended, has its own error.
 fn skip_unknown_item(p: &mut Parser<'_>, m: Marker, said: bool) {
     if !p.at(SyntaxKind::EOF) && !skip_string_left_open(p) {
         let range = p.current_range();
+        let indent = p.line_indent_width(range.start().into());
         if !said {
             let fix = setup::what_to_do_instead(p);
             p.error_at(
@@ -314,12 +316,18 @@ fn skip_unknown_item(p: &mut Parser<'_>, m: Marker, said: bool) {
         p.bump_unit();
         while !p.at(SyntaxKind::EOF)
             && !dispatch::at_top_level_recovery(p)
-            && !at_line_of_another_item(p)
+            && !(at_line_of_another_item(p) && line_indent(p) <= indent)
         {
             p.bump_unit();
         }
     }
     m.complete(p, SyntaxKind::ERROR);
+}
+
+/// The width of the indentation of the cursor's line.
+fn line_indent(p: &mut Parser<'_>) -> usize {
+    let here = p.current_range();
+    p.line_indent_width(here.start().into())
 }
 
 /// Whether the cursor starts a line with a name or a type and a name, or, in an example, with

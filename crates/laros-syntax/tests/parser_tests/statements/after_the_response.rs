@@ -2,13 +2,10 @@
 //! response { … }`): two words and a block, with no parentheses. Where it may stand is a question of
 //! the body around it, so the parser takes it in any.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S020, S159},
-};
+use laros_diagnostics::{NoteId, messages::S020, words::Place::CalledWord};
 use laros_syntax::SyntaxKind;
 
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_parse, at, diag, of_word};
 
 #[test]
 fn a_block_after_the_response_is_one_statement_on_one_line_or_several() {
@@ -81,14 +78,7 @@ fn a_mount_with_a_block_alone_is_one_error_that_writes_an_effect() {
             "mount {\n  a()\n  b()\n}\ny = 2\n",
         ),
     ] {
-        let expected = [diag(
-            S159 {
-                word: "mount { … }",
-                fix: NoteId::WriteInstead.with(["effect { … }"]),
-            },
-            at(input, "mount", 0),
-            "mount",
-        )];
+        let expected = [of_word("mount", CalledWord, at(input, "mount", 0))];
         assert_parse(name, Entry::Body, input, &expected);
     }
 }

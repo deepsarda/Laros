@@ -33,11 +33,7 @@ fn in_a_function_it_is_one_error_and_the_lines_after_it_stay() {
             &input,
             &around(""),
             &[import],
-            &[diag(
-                S157 { word: "import" },
-                at(&input, "import", 0),
-                "import",
-            )],
+            &[diag(S157::Import {}, at(&input, "import", 0), "import")],
         );
     }
 }

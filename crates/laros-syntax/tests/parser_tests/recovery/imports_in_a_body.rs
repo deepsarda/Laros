@@ -61,11 +61,7 @@ fn an_import_in_a_function_is_one_error_at_its_word() {
             &format!("function_import_with_{name}"),
             Entry::File,
             &input,
-            &[diag(
-                S157 { word: "import" },
-                at(&input, "import", 0),
-                "import",
-            )],
+            &[diag(S157::Import {}, at(&input, "import", 0), "import")],
         );
         assert_eq!(checked.count(SyntaxKind::CALL_EXPR), 1, "{input}");
         assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1, "{input}");

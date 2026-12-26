@@ -18,12 +18,12 @@ use laros_diagnostics::{
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
-use crate::parser::ahead::{Ahead, code_at};
+use crate::parser::ahead::code_at;
 use crate::parser::expr::code_to_write::{code_of, is_over_lines, shown_on_its_line};
 use crate::parser::expr::foreign_infix::write_instead;
 use crate::parser::expr::statement_signs::{Runs, Sign, runs_at, sign_of_statements};
 use crate::parser::parts::{end_of_unit, type_to_write};
-use crate::parser::words::{is_of_step, row_of};
+use crate::parser::words::{is_of_statement, is_of_step};
 use crate::parser::{Checkpoint, CompletedMarker, Parser, note, quoted, stmt, token};
 
 /// Reads the braces at the cursor, if they hold statements: as a block, with one error. In the tree
@@ -48,7 +48,7 @@ pub(super) fn parse_statements_in_braces(p: &mut Parser<'_>) -> Option<Completed
     if let Some(lost) = lost {
         report_without_its_loop(p, lost, from);
     } else if let Some(braces) = braces
-        && (runs == Runs::InPlace || !amend_own_error(p, sign, first, from))
+        && (runs == Runs::InPlace || !has_own_error(p, sign, from))
     {
         report(p, sign, runs, braces, from);
     }
@@ -123,10 +123,9 @@ fn report_without_its_loop(p: &mut Parser<'_>, lost: TextRange, from: Checkpoint
 }
 
 /// Whether the statements in braces, read since `from`, need no other error than the first they have
-/// already: that of a `++`, or of another language's statement at the `sign` of them, whose own advice is
-/// right only in a lambda, so that the lambda is written in it. `first` is the first token in the braces. In
-/// `{ n = i++ }` they need another: the `++` stands in a value, which no lambda makes right.
-fn amend_own_error(p: &mut Parser<'_>, sign: Sign, first: Ahead, from: Checkpoint) -> bool {
+/// already: that of a `++`, or of another language's statement at the `sign` of them. In `{ n = i++ }`
+/// they need another: the `++` stands in a value, which no lambda makes right.
+fn has_own_error(p: &Parser<'_>, sign: Sign, from: Checkpoint) -> bool {
     let assigns = matches!(sign, Sign::Assignment { .. } | Sign::ColonEq { .. });
     let Some(error) = p.mistakes_since(from).next() else {
         return false;
@@ -136,32 +135,7 @@ fn amend_own_error(p: &mut Parser<'_>, sign: Sign, first: Ahead, from: Checkpoin
         let is_statement = |error: &Diagnostic| is_of_step(error) && error.edit.is_some();
         return !assigns || p.mistakes_since(from).all(is_statement);
     }
-    if error.code() != Code::S159 || row_of(error).is_some() {
-        return false;
-    }
-    if let Sign::Word(word) = sign
-        && let Some(own) = p.error_since(from, Code::S159, word)
-    {
-        let before = usize::from(word.start()) != first.start;
-        let after = has_another_after(p, word);
-        p.amend_advice(own, |error| {
-            let Arg::Note(note @ (NoteId::WriteInstead | NoteId::WriteInsteadOrInAText), args) =
-                error.message.word("fix")?
-            else {
-                return None;
-            };
-            let [Arg::Text(statement), in_a_text @ ..] = &args[..] else {
-                return None;
-            };
-            let before = if before { "…; " } else { "" };
-            let after = if after { "; …" } else { "" };
-            let block = format!("{{ {before}{statement}{after} }}");
-            let mut args = vec![Arg::Text(lambda(Some(&block)).into())];
-            args.extend_from_slice(in_a_text);
-            Some(Arg::Note(*note, args.into()))
-        });
-    }
-    !assigns
+    !assigns && is_of_statement(error)
 }
 
 /// Whether what was read since `from` has mistakes, and each `is` one that's asked for.

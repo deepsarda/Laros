@@ -7,15 +7,18 @@
 //! what follows the keyword. It's one error at the word, which is then read as the keyword, so
 //! what the statement holds has only the mistakes of its own.
 
-use laros_diagnostics::{Arg, NoteId, messages::S159, nearest_name};
+use laros_diagnostics::words::{self, Place, ReadAs};
+use laros_diagnostics::{messages::S189, nearest_name};
 
 use crate::SyntaxKind;
 use crate::lexer::ELSE_IFS;
 use crate::parser::closes::continues_value;
 use crate::parser::foreign::{laros_name_of, type_in_code_at};
-use crate::parser::stmt::block_below::{has_block, is_alone_above_block};
-use crate::parser::stmt::parens::{self, TokensAhead};
-use crate::parser::stmt::word_advice::{else_if_instead, parens_before_block};
+use crate::parser::stmt::block_below::{
+    has_block, holds_no_argument, is_alone_above_block, is_before_arms,
+};
+use crate::parser::stmt::parens;
+use crate::parser::stmt::word_advice::parens_before_block;
 use crate::parser::stmt::{StmtList, borrowed, ends_line, junk, return_in_code};
 use crate::parser::{Parser, expr};
 
@@ -30,110 +33,74 @@ pub(crate) enum KeywordPlace {
     Function,
 }
 
-/// What follows a keyword where it starts its statement or its declaration, by which it's told from
-/// a name.
+/// What stands behind a keyword where it starts its statement or its declaration. No name has any of it
+/// there, so Laros's own grammar has failed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Follow {
-    /// A value.
+pub(super) enum Shape {
+    /// A value on its line: `return a`.
     Value,
-    /// `( value ) {`
+    /// Parentheses and a block: `while (a) { … }`.
     Header,
-    /// `( value ) {`, and an arm's `=>` in the block.
-    MatchHeader,
-    /// `(Duration dt) {`
-    FrameHeader,
-    /// `(Todo t of todos) {`
-    ForHeader,
-    /// `{`
+    /// A block: `effect { … }`, and `after response { … }`. For an `else`, an `if` too.
     Block,
-    /// `response {`
-    ResponseBlock,
-    /// `{` or `if`
-    ElseBranch,
-    /// `Todo t = …`
-    Variable,
-    /// `mut`
-    Mut,
-    /// `CanvasElement canvas`, or a `cookie`'s `string theme`.
-    TypeAndName,
-    /// `void f(`. With no type, the function is told by [`foreign_function_at`], whose one error says
-    /// both.
+    /// What a declaration names: `record Todo { … }`, `mut Todo t = …`, `import { a } from "…"`. A
+    /// `function` with no type is told by [`foreign_function_at`], whose one error says both.
     ///
     /// [`foreign_function_at`]: crate::parser::stmt::foreign_function_at
-    Function,
-    /// `{ a } from "…"`, `* as a from "…"`, `a from "…"` or `"…"`
-    Imported,
-    /// Another declaration.
-    Exported,
-    /// `function`
-    ExposedFunction,
-    /// `Todo {`
-    NameAndBlock,
-    /// `Card(`
-    NameAndParams,
-    /// `State = …`
-    NameAndMembers,
-    /// `Show for Todo {`
-    Implemented,
-    /// `todos from "…"`
-    NameAndSource,
-    /// `User`, or a `tag`'s `Todo(string id)`.
-    NameAlone,
-    /// `"…" {`
-    TextAndBlock,
+    Declaration,
 }
 
 /// The keywords that something follows, and what. One that stands alone, like `break`, reads as a
 /// name, so only name lookup can tell a misspelling of it.
-const KEYWORDS: [(&str, Follow); 48] = [
-    ("return", Follow::Value),
-    ("raise", Follow::Value),
-    ("await", Follow::Value),
-    ("assert", Follow::Value),
-    ("provide", Follow::Value),
-    ("mock", Follow::Value),
-    ("if", Follow::Header),
-    ("while", Follow::Header),
-    ("match", Follow::MatchHeader),
-    ("for", Follow::ForHeader),
-    ("every", Follow::Header),
-    ("after", Follow::Header),
-    ("after", Follow::ResponseBlock),
-    ("everyFrame", Follow::FrameHeader),
-    ("else", Follow::ElseBranch),
-    ("effect", Follow::Block),
-    ("head", Follow::Block),
-    ("style", Follow::Block),
-    ("config", Follow::Block),
-    ("tokens", Follow::Block),
-    ("messages", Follow::Block),
-    ("mut", Follow::Variable),
-    ("derived", Follow::Variable),
-    ("source", Follow::Variable),
-    ("mount", Follow::Variable),
-    ("url", Follow::Mut),
-    ("local", Follow::Mut),
-    ("ref", Follow::TypeAndName),
-    ("function", Follow::Function),
-    ("import", Follow::Imported),
-    ("export", Follow::Exported),
-    ("expose", Follow::ExposedFunction),
-    ("component", Follow::NameAndParams),
-    ("page", Follow::NameAndParams),
-    ("layout", Follow::NameAndParams),
-    ("newtype", Follow::NameAndParams),
-    ("record", Follow::NameAndBlock),
-    ("interface", Follow::NameAndBlock),
-    ("store", Follow::NameAndBlock),
-    ("theme", Follow::NameAndBlock),
-    ("union", Follow::NameAndMembers),
-    ("impl", Follow::Implemented),
-    ("collection", Follow::NameAndSource),
-    ("session", Follow::NameAlone),
-    ("tag", Follow::NameAlone),
-    ("cookie", Follow::TypeAndName),
-    ("metric", Follow::TypeAndName),
-    ("test", Follow::TextAndBlock),
+const KEYWORDS: [(&str, Shape); 48] = [
+    ("return", Shape::Value),
+    ("raise", Shape::Value),
+    ("await", Shape::Value),
+    ("assert", Shape::Value),
+    ("provide", Shape::Value),
+    ("mock", Shape::Value),
+    ("if", Shape::Header),
+    ("while", Shape::Header),
+    ("match", Shape::Header),
+    ("for", Shape::Header),
+    ("every", Shape::Header),
+    ("after", Shape::Header),
+    ("everyFrame", Shape::Header),
+    ("after", Shape::Block),
+    ("else", Shape::Block),
+    ("effect", Shape::Block),
+    ("head", Shape::Block),
+    ("style", Shape::Block),
+    ("config", Shape::Block),
+    ("tokens", Shape::Block),
+    ("messages", Shape::Block),
+    ("mut", Shape::Declaration),
+    ("derived", Shape::Declaration),
+    ("source", Shape::Declaration),
+    ("mount", Shape::Declaration),
+    ("url", Shape::Declaration),
+    ("local", Shape::Declaration),
+    ("ref", Shape::Declaration),
+    ("function", Shape::Declaration),
+    ("import", Shape::Declaration),
+    ("export", Shape::Declaration),
+    ("expose", Shape::Declaration),
+    ("component", Shape::Declaration),
+    ("page", Shape::Declaration),
+    ("layout", Shape::Declaration),
+    ("newtype", Shape::Declaration),
+    ("record", Shape::Declaration),
+    ("interface", Shape::Declaration),
+    ("store", Shape::Declaration),
+    ("theme", Shape::Declaration),
+    ("union", Shape::Declaration),
+    ("impl", Shape::Declaration),
+    ("collection", Shape::Declaration),
+    ("session", Shape::Declaration),
+    ("tag", Shape::Declaration),
+    ("cookie", Shape::Declaration),
+    ("metric", Shape::Declaration),
+    ("test", Shape::Declaration),
 ];
 
 /// Reads the word at the cursor as the keyword it misspells, with its one error, if it stands at
@@ -156,20 +123,21 @@ pub(crate) fn read_misspelled_keyword(p: &mut Parser<'_>, place: KeywordPlace) {
         return;
     }
     let written = p.current_text();
-    if !may_misspell(written) || laros_name_of(written).is_some() {
-        return;
-    }
     // Nearly every other word stops here, before the text after it is read for each keyword.
-    if nearest(written, KEYWORDS.iter().map(|&(keyword, _)| keyword)).is_none() {
+    if nearest(written, KEYWORDS.iter().map(|&(keyword, _)| keyword)).is_none()
+        || !may_misspell(written)
+        || laros_name_of(written).is_some()
+    {
         return;
     }
     let may_be_text = place == KeywordPlace::Statement(StmtList::UiBody) && junk::at_text_line(p);
     let mut possible = Vec::new();
-    for (keyword, follow) in KEYWORDS {
+    for (keyword, shape) in KEYWORDS {
         if stands_at(p, keyword, place)
             && nearest(written, [keyword]).is_some()
-            && follows(p, keyword, follow)
-            && !(may_be_text && matches!(follow, Follow::Value | Follow::NameAlone))
+            && has_behind(p, keyword, shape)
+            && !(may_be_text
+                && (shape == Shape::Value || (shape == Shape::Declaration && ends_line(p, 2))))
         {
             possible.push(keyword);
         }
@@ -214,9 +182,9 @@ pub(crate) fn read_misspelled_else(p: &mut Parser<'_>, after_value: bool) -> boo
         let condition = parens_before_block(p, after.into());
         // On a line of its own, `esle(b)` may be a call above a map.
         let is_header = !p.current_break_before() || has_block(p, n);
-        if let Some(condition) = condition.filter(|_| is_header) {
-            let advice = else_if_instead(p, Some(condition));
-            read_with_advice(p, has_at, "else", advice);
+        if condition.is_some() && is_header {
+            report_misspelled(p, has_at, "else if");
+            p.read_word_as(n, "else");
             return true;
         }
     }
@@ -276,29 +244,19 @@ pub(super) fn read_as(p: &mut Parser<'_>, keyword: &'static str) {
 /// Reads the word at the cursor as `keyword`, or, where it `has_at`, the word after the `@` there.
 /// The keyword takes no `@`, so the one error is about both.
 fn read_as_keyword(p: &mut Parser<'_>, has_at: bool, keyword: &'static str) {
-    read_with_advice(p, has_at, keyword, did_you_mean(keyword));
+    report_misspelled(p, has_at, keyword);
+    p.read_word_as(usize::from(has_at), keyword);
 }
 
-/// [`read_as_keyword`], with the error's `advice`.
-fn read_with_advice(p: &mut Parser<'_>, has_at: bool, keyword: &'static str, advice: Arg) {
-    let n = usize::from(has_at);
-    let whole = p.current_range().cover(p.nth_range(n));
-    let written = Arg::Text(p.text()[whole].into());
-    p.error_at(
-        S159 {
-            word: written,
-            fix: advice,
-        },
-        whole,
-    );
-    p.read_word_as(n, keyword);
-}
-
-fn did_you_mean(keyword: &str) -> Arg {
-    Arg::Note(
-        NoteId::DidYouMeanTheKeyword,
-        [Arg::Text(keyword.into())].into(),
-    )
+/// Reports the word at the cursor, or the one after the `@` there with that, as a misspelling of `near`. It
+/// may be the name of something that's missing, so the quick fix that writes `near` isn't safe.
+fn report_misspelled(p: &mut Parser<'_>, has_at: bool, near: &str) {
+    let whole = p.current_range().cover(p.nth_range(usize::from(has_at)));
+    let message = S189 {
+        found: p.quote(whole),
+        near,
+    };
+    p.error_with_unsafe_fix(message, whole, whole, near);
 }
 
 /// Whether `written` can be a misspelling at all: not a keyword itself, nor a word of another
@@ -306,7 +264,7 @@ fn did_you_mean(keyword: &str) -> Arg {
 pub(super) fn may_misspell(written: &str) -> bool {
     written.len() > 1
         && written != "def"
-        && !borrowed::is_borrowed_word(written)
+        && borrowed::borrowed_stmt(written).is_none()
         && !is_keyword(written)
 }
 
@@ -353,58 +311,77 @@ pub(super) fn is_apart_from_next(p: &mut Parser<'_>, n: usize) -> bool {
     between.is_empty() || between.contains([' ', '\t', '<'])
 }
 
-/// Whether what stands after the word at the cursor is what `keyword` has there, as `follow` says,
-/// and goes on from no name.
-pub(super) fn follows(p: &mut Parser<'_>, keyword: &str, follow: Follow) -> bool {
-    let next = p.nth(1);
+/// Whether what stands behind the word at the cursor is what `keyword` has there, as its `shape` says.
+pub(super) fn has_behind(p: &mut Parser<'_>, keyword: &str, shape: Shape) -> bool {
+    // `Todo { … }` makes a record, and `List<Todo>` is a type.
     let is_type = p
         .current_text()
         .starts_with(|c: char| c.is_ascii_uppercase());
-    match follow {
-        Follow::Value => match next {
-            // `Todo { … }` makes a record, and `List<Todo>` is a type.
-            SyntaxKind::L_BRACE => keyword == "return" && !is_type,
-            SyntaxKind::LT if is_type => false,
-            _ => starts_value_after_word(p, 1),
-        },
-        Follow::Header => has_block(p, 0) && !holds_parameter(p),
-        Follow::MatchHeader => has_block(p, 0) && is_before_arm(p),
-        Follow::FrameHeader => has_block(p, 0),
-        Follow::ForHeader => has_block(p, 0) && holds_item_of_list(p),
-        Follow::Block => next == SyntaxKind::L_BRACE && !is_type,
-        Follow::ResponseBlock => {
-            p.nth_is_contextual_kw(1, "response") && p.nth(2) == SyntaxKind::L_BRACE
-        }
-        Follow::ElseBranch => {
-            next == SyntaxKind::KW_IF || (next == SyntaxKind::L_BRACE && !is_type)
-        }
-        Follow::Variable => name_after_type(p).is_some_and(|end| p.nth(end) == SyntaxKind::EQ),
-        Follow::Mut => next == SyntaxKind::KW_MUT,
-        Follow::TypeAndName => name_after_type(p).is_some_and(|end| ends_line(p, end)),
-        Follow::Function => name_after_type(p).is_some_and(|end| p.nth(end) == SyntaxKind::L_PAREN),
-        Follow::Imported => match next {
-            SyntaxKind::L_BRACE => !is_type,
-            SyntaxKind::STAR => p.nth_is_contextual_kw(2, "as") && p.nth(3) == SyntaxKind::NAME,
-            SyntaxKind::NAME => p.nth_is_contextual_kw(2, "from"),
-            SyntaxKind::STRING_OPEN => true,
-            _ => false,
-        },
-        Follow::Exported => starts_declaration_after_word(p),
-        Follow::ExposedFunction => next == SyntaxKind::KW_FUNCTION,
-        Follow::NameAndBlock => after_type_name(p) == Some(SyntaxKind::L_BRACE),
-        Follow::NameAndParams => after_type_name(p) == Some(SyntaxKind::L_PAREN),
-        Follow::NameAndMembers => after_type_name(p) == Some(SyntaxKind::EQ),
-        Follow::Implemented => matches!(
-            after_type_name(p),
-            Some(SyntaxKind::KW_FOR | SyntaxKind::L_BRACE)
-        ),
-        Follow::NameAndSource => next == SyntaxKind::NAME && p.nth_is_contextual_kw(2, "from"),
-        Follow::NameAlone => {
-            next == SyntaxKind::NAME
-                && (ends_line(p, 2) || (keyword == "tag" && p.nth(2) == SyntaxKind::L_PAREN))
-        }
-        Follow::TextAndBlock => next == SyntaxKind::STRING_OPEN && junk::string_before_block(p, 1),
+    if is_type && matches!(p.nth(1), SyntaxKind::L_BRACE | SyntaxKind::LT) {
+        return false;
     }
+    match shape {
+        Shape::Value => {
+            starts_value_after_word(p, 1)
+                || (keyword == "return" && p.nth(1) == SyntaxKind::L_BRACE)
+        }
+        Shape::Header => {
+            has_block(p, 0)
+                && match keyword {
+                    "everyFrame" => true,
+                    // `foo (a) { … }` and `watch (a) { … }` are calls with a block.
+                    "for" => holds_no_argument(p, 1) && !holds_parameter(p),
+                    "match" => is_before_arms(p),
+                    _ => !holds_parameter(p),
+                }
+        }
+        Shape::Block => {
+            let block =
+                1 + usize::from(keyword == "after" && p.nth_is_contextual_kw(1, "response"));
+            p.nth(block) == SyntaxKind::L_BRACE
+                || (keyword == "else" && p.nth(1) == SyntaxKind::KW_IF)
+        }
+        Shape::Declaration => starts_declaration(p, keyword),
+    }
+}
+
+/// Whether what the declaration of a `keyword` names stands behind the word at the cursor.
+fn starts_declaration(p: &mut Parser<'_>, keyword: &str) -> bool {
+    match p.nth(1) {
+        SyntaxKind::KW_FUNCTION | SyntaxKind::KW_MUT | SyntaxKind::L_BRACE => return true,
+        SyntaxKind::STRING_OPEN => return keyword == "import" || junk::string_before_block(p, 1),
+        // `a * as` alone multiplies.
+        SyntaxKind::STAR => {
+            return p.nth(3) == SyntaxKind::STRING_OPEN
+                || (p.nth_is_contextual_kw(2, "as") && p.nth(3) == SyntaxKind::NAME);
+        }
+        SyntaxKind::NAME => {
+            let next = p.nth_text(1);
+            if p.nth_is_contextual_kw(2, "from")
+                || (keyword == "export" && (is_keyword(next) || declares_elsewhere(next)))
+            {
+                return true;
+            }
+        }
+        _ => {}
+    }
+    let Some(ty) = type_in_code_at(p, 1) else {
+        return false;
+    };
+    let has_name = p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end);
+    let behind = ty.end + usize::from(has_name);
+    ends_line(p, behind)
+        || matches!(
+            p.nth(behind),
+            SyntaxKind::EQ | SyntaxKind::L_BRACE | SyntaxKind::L_PAREN | SyntaxKind::KW_FOR
+        )
+}
+
+/// Whether `word` starts a declaration in another language: `const`, `async`.
+fn declares_elsewhere(word: &str) -> bool {
+    words::row(word, Place::Declaration).is_some()
+        || words::row(word, Place::Statement)
+            .is_some_and(|row| row.row().read_as == ReadAs::Declaration)
 }
 
 /// Whether lookahead token `n`, straight after a word on its line, starts a value, and goes on from
@@ -442,93 +419,6 @@ pub(super) fn holds_parameter(p: &mut Parser<'_>) -> bool {
         p.nth(ty.end) == SyntaxKind::NAME
             && matches!(p.nth(ty.end + 1), SyntaxKind::COMMA | SyntaxKind::R_PAREN)
     })
-}
-
-/// Whether the parentheses after the word at the cursor hold an `of`, or what other languages have
-/// there: an `in`, or a `;`.
-fn holds_item_of_list(p: &mut Parser<'_>) -> bool {
-    let Some((close, _)) = parens::close_of(p, 1) else {
-        return false;
-    };
-    let mut tokens = TokensAhead::from(2);
-    loop {
-        let token = tokens.next(p);
-        if token.start >= close.start {
-            return false;
-        }
-        let is_found = token.kind == SyntaxKind::SEMI
-            || parens::is_word(p, token, "of")
-            || parens::is_word(p, token, "in");
-        if is_found {
-            return true;
-        }
-    }
-}
-
-/// Whether the block after the word at the cursor and its parentheses starts with an arm of a
-/// `match`: a pattern on one line, then `=>`.
-pub(super) fn is_before_arm(p: &mut Parser<'_>) -> bool {
-    const LONGEST_PATTERN: usize = 32;
-    let Some((_, mut tokens)) = parens::close_of(p, 1) else {
-        return false;
-    };
-    tokens.next(p); // `{`
-    let mut open = 0usize;
-    for read in 0..LONGEST_PATTERN {
-        let token = tokens.next(p);
-        match token.kind {
-            SyntaxKind::FAT_ARROW if open == 0 => return read > 0,
-            SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET | SyntaxKind::L_BRACE => open += 1,
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE if open > 0 => {
-                open -= 1;
-            }
-            SyntaxKind::R_PAREN
-            | SyntaxKind::R_BRACKET
-            | SyntaxKind::R_BRACE
-            | SyntaxKind::SEMI
-            | SyntaxKind::EOF => return false,
-            _ if read > 0 && token.break_before => return false,
-            _ => {}
-        }
-    }
-    false
-}
-
-/// The lookahead token after a type and a name on the line of the word at the cursor.
-fn name_after_type(p: &mut Parser<'_>) -> Option<usize> {
-    let ty = type_in_code_at(p, 1)?;
-    (p.nth(ty.end) == SyntaxKind::NAME && !p.nth_break_before(ty.end)).then_some(ty.end + 1)
-}
-
-/// What stands after the name of a type, with its type parameters if it has some, that follows the
-/// word at the cursor.
-fn after_type_name(p: &mut Parser<'_>) -> Option<SyntaxKind> {
-    let is_type =
-        p.nth(1) == SyntaxKind::NAME && p.nth_text(1).starts_with(|c: char| c.is_ascii_uppercase());
-    let end = p.scan_type_lookahead(1).filter(|_| is_type)?;
-    Some(p.nth(end))
-}
-
-/// Whether what an `export` stands before follows the word at the cursor.
-fn starts_declaration_after_word(p: &mut Parser<'_>) -> bool {
-    match p.nth(1) {
-        SyntaxKind::KW_FUNCTION | SyntaxKind::L_BRACE => true,
-        // `a * as` alone multiplies.
-        SyntaxKind::STAR => {
-            (p.nth_is_contextual_kw(2, "from") && p.nth(3) == SyntaxKind::STRING_OPEN)
-                || (p.nth_is_contextual_kw(2, "as") && p.nth(3) == SyntaxKind::NAME)
-        }
-        SyntaxKind::NAME => {
-            let word = p.nth_text(1);
-            let declares = matches!(
-                word,
-                "default" | "async" | "const" | "let" | "var" | "type" | "enum" | "class"
-            ) || is_keyword(word);
-            (declares && !p.nth_break_before(2) && !p.continues_value_at(2))
-                || name_after_type(p).is_some_and(|end| p.nth(end) == SyntaxKind::EQ)
-        }
-        _ => name_after_type(p).is_some_and(|end| p.nth(end) == SyntaxKind::EQ),
-    }
 }
 
 #[cfg(test)]

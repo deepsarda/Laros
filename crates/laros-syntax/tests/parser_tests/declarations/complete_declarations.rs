@@ -10,7 +10,7 @@ use laros_diagnostics::{
 };
 
 use crate::reads_as::{assert_reads_as, without_trivia};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, minus_below};
 
 /// Every kind of declaration that's complete on one line, with each token that can end it.
 const COMPLETE: [&str; 40] = [
@@ -186,19 +186,13 @@ fn a_line_that_starts_with_a_tag_isnt_joined_to_the_declaration_above() {
 #[track_caller]
 fn assert_could_subtract(above: &str, line: &str, below: &str) {
     let input = format!("{above}\n{line}\n{below}\n");
-    let minus = above.len() + 1 + at(line, "-", 0).start;
+    let minus = above.matches('-').count();
     assert_reads_as(
         Entry::File,
         &input,
         &format!("{above}\n{below}\n"),
         &[line.trim_start()],
-        &[diag(
-            S017 {
-                fix: NoteId::PutMinusAbove,
-            },
-            minus..minus + 1,
-            "-",
-        )],
+        &[minus_below(&input, minus, S017::BelowAField {})],
     );
 }
 

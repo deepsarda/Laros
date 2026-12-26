@@ -10334,41 +10334,44 @@ TimerExpr  = ( "after" | "every" ) "(" Expression ")" Block
            | "everyFrame" "(" Type identifier ")" Block .
 ```
 
-`TestStmt` is defined under **Statements in a test** below. **A statement of another language gets one error too**: see **Statements of other languages** below. **In a body, a `Declaration` is a value, a `ref`, a `mount`, an `effect` or a function.** Every other one, like a `record` or a `page`, stands only at a file's top level, and one inside a body is a single error at its first word. A `match` statement and a timer are `Expression`s: a `MatchExpr` whose value nothing uses, and a `TimerExpr`, whose value is a `Timer`. **At the start of a statement, an `if` is an `IfStmt`**, also when it has an `else`. Its value is the same: a block that ends in one has the value of its branches. **In code, `@if`, `@else`, `@for` and `@match` are an error at the `@`**, with a safe fix that drops it, and are read as `if`, `else`, `for` and `match`: see **Markup**, under **Back to code with @**, rule 6.
+`TestStmt` is defined under **Statements in a test** below. **A statement of another language gets one error too**: see **Statements of other languages** below. **In a body, a `Declaration` is a value, a `ref`, a `mount`, an `effect` or a function.** Every other one, like a `record` or a `page`, stands only at a file's top level, and one inside a body is a single error at the word that declares it, also behind an `export`. An `export` or an `expose` before what a body may hold is the error itself, and the quick fix takes it out. A `match` statement and a timer are `Expression`s: a `MatchExpr` whose value nothing uses, and a `TimerExpr`, whose value is a `Timer`. **At the start of a statement, an `if` is an `IfStmt`**, also when it has an `else`. Its value is the same: a block that ends in one has the value of its branches. **In code, `@if`, `@else`, `@for` and `@match` are an error at the `@`**, with a safe fix that drops it, and are read as `if`, `else`, `for` and `match`: see **Markup**, under **Back to code with @**, rule 6.
 
 ### Statements of other languages
 
-These words aren't keywords, so a function of yours may have one as its name. Where one starts a statement in its own language's form, it's one compile error, and what the statement holds adds none. The advice has the statement's own condition, `match (a) { … }` for `switch (a)`, with Laros's operators in it, and shows `…` for one that has another mistake, which keeps its own error. The block's `{` may stand on the next line, as in C# and PHP, with the same one error:
+These words aren't keywords, so a function of yours may have one as its name. Where one starts a statement in its own language's form, the word is one compile error. **The text is fixed for each word**: it says what Laros has instead, with an example that isn't your code. The blocks behind the word are still read, and a mistake in one of them is an error of its own. Only the error of a loop has your own header in it. The block's `{` may stand on the next line, as in C# and PHP:
 
 | You write | Write |
 | --- | --- |
 | `switch (x) { … }` | `match (x) { … }` |
-| `throw e` | `return Err(e)` |
+| `throw e` | `return Err(e)`, so that whoever calls the function decides what to do, `load()?` to pass an error on, or `panic("…")` to stop |
 | `try { … } catch (e) { … }` | `match (…) { Ok(value) => …; Err(error) => … }` |
 | `for (let i = 0; i < 3; i++)`, `for (;;)`, `for a < 3 { … }`: any loop that counts or tests | `for (number i of List.range(0, 10)) { … }` to count, `for (string name of names) { … }` for a list, and a `while` for anything else |
 | `for x in xs { … }`, `for (x in xs)`, `for (Todo todo in todos)`, `for (x : xs)`, `for _, x := range xs` | The same loop over a list, one over the keys of a map, and one that counts |
 | `for (todo of todos)`, `for (const todo of todos)` | The item's type in front of its name, in place of a `const` |
 | `for (const { id, title } of rows)`, `for (const [name, age] of ages)`, `for ((todo, i) of todos)` | One name for each item, and its fields after a dot. For brackets, also a map's `entries` and a list's positions |
 | `foreach (…)` | `for (Task task of tasks) { … }` |
-| `do { … } while (a)`, `do { … } until (a)`, `loop { … }` | `while (true) { …; if (!a) { break } }`, the same with `if (a)`, and `while (true) { … }`, left with `break` |
+| `do { … } while (a)`, `do { … } until (a)`, `loop { … }` | `while (true) { … }`, which `break` leaves: `if (!a) { break }` as the block's last line |
 | `until (a)`, `unless (a)` | `while (!a)`, `if (!a)` |
-| `if a { … }`, `while a { … }`, `if (a || b) && c { … }` | `if (a) { … }`, `while (a) { … }`, `if ((a || b) && c) { … }`: the parentheses go around the whole condition. Python's `if a:` and `if (a or b) and c:` above an indented block are the same one error, and the block is read |
+| `if a { … }`, `while a { … }`, `match a { … }` | `if (a) { … }`, `while (a) { … }`, `match (a) { … }`: the parentheses are always needed. The whole header is marked, and the quick fix writes them. Python's `if a:` above an indented block is the same one error, and the block is read |
+| `if (a || b) && c { … }`, and Python's `if (a or b) and c:` | `if ((a || b) && c) { … }`: a second pair goes around the whole test |
+| `if (a) save()`, `else save()`, `for (…) save()`, `while (a) save()`, and a timer without its braces | `if (a) { save() }`: a block always has its braces, even around a single line. The quick fix writes them where the block is the rest of the line |
 | `if a in xs { … }`, `if a not in xs { … }`, as in Python | `if (xs.has(a)) { … }`, `if (!xs.has(a)) { … }`. In a text it's `includes`, and the advice names both, unless `xs` is written out: a list's literal gets `has` alone, and a text's gets `includes` alone |
 | `elif (a) { … }`, `elseif (a) { … }`, and `else (a) { … }`, which lacks its `if` | `else if (a) { … }`, and the block is that one's. As a value, `else (a)` with no block on its line is right: `if (b) 1 else (a)` |
 | `if (a) then b else c` | `if (a) b else c`, for a value; `if (a) { … }` for a statement |
-| `delete a.b` | `a.b = null` for a field that can be `null`, and `prices.remove(key)` for a map's entry |
-| `delete a?.b` | `if (a != null) { a.b = null }` |
-| `delete todos[0]` | `todos.removeAt(0)` |
+| `delete a.b`, `delete prices[key]`, `delete todos[0]`, and Python's `del` | `a.b = null` for a field that can be `null`, `prices.remove(key)` for a map's entry, and `todos.removeAt(0)` for a list's |
+| `yield todo` | A list that a loop fills, and `return todos` at the end. To give back one piece after the other, a `Stream`, and `send` for each piece |
+| `goto end` | `while (true) { … }` to run something again, `break` and `continue` in a loop, or `return` |
+| `with load() as todo:`, as in Python | `Todo todo = load()`, and `todo` in the lines below |
 | `effect(() => { … })`, `effect(…) { … }`, and `mount`, `after`, `every` and `everyFrame` called like it | `effect { … }`: its code stands in a block, and `after` and `every` take their time in parentheses, `after(500ms) { … }`, and `everyFrame` a name for the time since the last frame, `everyFrame (Duration step) { … }` |
-| `retry(3) { save() }`, a call with a block after it | `retry(3, () => { save() })`: a function takes a block as a lambda, between its parentheses |
+| `retry(3) { save() }`, a call with a block after it | `retry(3, () => { save() })`: a function takes a block as a lambda, between its parentheses. The error is at the `{` |
 
 **A `for` is read as Laros's own first.** Where its header isn't that, the header is one error, with examples of Laros's loops in place of the reader's own code. The name that it declares counts as declared, and its block is read. In a loop that shows markup, the examples have a `key`, and a header with something else in the place of the `key`, like Angular's `track todo.id`, is the same one error. Only an `in` or a `:` where the `of` goes has a quick fix, which writes `of`.
 
-**A misspelled keyword that starts a statement or a declaration**, like `retrun a` or `whlie (a)`, is one compile error too, which names the keyword: "Did you mean `return`?" It's a guess, so `laros fix` leaves it to you. **A name with parentheses and a block after it** is checked the same way, against the words that take both, in Laros and in this table: `evry(5s) { … }` gets "Did you mean `every`?", and `swich (a) { … }` gets the error of `switch`, with the word as it's written. A name that's near none of them is a call with a block, as in the table.
+**A misspelled keyword that starts a statement or a declaration**, like `retrun a` or `whlie (a)`, is one compile error too, which names the keyword that's near: "Did you mean `return`?" It's a guess, so `laros fix` leaves it to you. **A name with parentheses and a block after it** is checked the same way, against the words that take both, in Laros and in this table: `evry(5s) { … }` gets "Did you mean `every`?", and `swich (a) { … }` gets the error of `switch`. A name that's near none of them is a call with a block, as in the table.
 
 ```
-error: Laros has no `switch`.
-       Write `match (x) { … }` instead.
+error: Laros calls this a `match`, not a `switch`.
+       Write each case with an arrow after it, for example: `match (plan) { Free => "free"; Pro => "pro" }`. You don't need `break`, because only one case ever runs.
 ```
 
 ### Blocks and their values

@@ -51,7 +51,6 @@ SOURCE_FILE@0..26
         R_PAREN@24..25 ")"
   NEWLINE@25..26 "\n"
 === DIAGNOSTICS ===
-S020@7..13 "n == 1"
-    expected: Quoted(()
-    found: Quoted(n)
-    fix: WriteInstead(if (n == 1) { … })
+S194.parentheses-around-a-test@7..13 "n == 1"
+    word: if
+    safe: "(n == 1)"

@@ -11,11 +11,22 @@ use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
-/// The error at the word `start` starts with.
-fn not_in_a_body(input: &str, start: &str) -> Diag {
-    let word = start.split(' ').next().unwrap_or(start);
-    let at = at(input, start, 0).start;
-    diag(S157 { word }, at..at + word.len(), word)
+/// The error at the word that `declaration` starts with, behind the `export` or the `expose` that it may have.
+fn not_in_a_body(input: &str, declaration: &str) -> Diag {
+    let exported = ["export ", "expose "].map(|word| declaration.strip_prefix(word));
+    let own = exported.into_iter().flatten().next().unwrap_or(declaration);
+    let word = own.split(' ').next().unwrap_or(own);
+    let at = at(input, declaration, 0).start + declaration.len() - own.len();
+    diag(S157::Declaration { word }, at..at + word.len(), word)
+}
+
+/// The error at the `export` that `item`, something that a body may hold, starts with. The quick fix takes it
+/// out.
+fn no_export(input: &str, item: &str) -> Diag {
+    let word = item.split(' ').next().unwrap_or(item);
+    let at = at(input, item, 0).start;
+    let at = at..at + word.len();
+    diag(S157::Export { word }, at.clone(), word).safe_over(at.start..at.end + 1, "")
 }
 
 /// Every declaration of a file's top level alone, on a line each, with the name it declares.
@@ -93,9 +104,9 @@ fn an_import_or_an_export_in_a_body_is_one_error() {
         Entry::File,
         input,
         &[
-            not_in_a_body(input, "import {"),
-            not_in_a_body(input, "export function"),
-            not_in_a_body(input, "export number"),
+            diag(S157::Import {}, at(input, "import", 0), "import"),
+            no_export(input, "export function"),
+            no_export(input, "export number"),
         ],
     );
 }
@@ -243,7 +254,7 @@ fn an_export_before_another_languages_declaration_is_that_words_one_error() {
 }
 
 #[test]
-fn an_export_before_a_declaration_of_the_top_level_in_a_body_is_one_error_over_both() {
+fn an_export_before_a_declaration_of_the_top_level_in_a_body_is_one_error_at_what_declares_it() {
     for (name, input, word) in [
         (
             "exposed_record_in_a_body",

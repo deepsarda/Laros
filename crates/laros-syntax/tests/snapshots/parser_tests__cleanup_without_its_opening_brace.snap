@@ -55,7 +55,7 @@ SOURCE_FILE@0..51
         R_PAREN@49..50 ")"
   NEWLINE@50..51 "\n"
 === DIAGNOSTICS ===
-S067@25..32 "cleanup"
+S067.another-item@25..32 "cleanup"
     word: cleanup
     what: AnotherStatement
 S022@45..46 "}"

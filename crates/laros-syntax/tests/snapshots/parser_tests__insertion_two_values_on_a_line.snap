@@ -29,6 +29,6 @@ SOURCE_FILE@0..16
       GT@14..15 ">"
   MARKUP_TEXT@15..16 "\n"
 === DIAGNOSTICS ===
-S067@8..9 "y"
+S067.another-item@8..9 "y"
     word: y
     what: AnotherStatement

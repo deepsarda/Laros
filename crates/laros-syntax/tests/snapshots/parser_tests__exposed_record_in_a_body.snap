@@ -33,5 +33,5 @@ SOURCE_FILE@0..35
       NUMBER@33..34 "2"
   NEWLINE@34..35 "\n"
 === DIAGNOSTICS ===
-S157@0..6 "expose"
-    word: expose
+S157.declaration@7..13 "record"
+    word: record

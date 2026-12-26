@@ -106,5 +106,5 @@ SOURCE_FILE@0..121
         NAME@112..120 "discount"
   NEWLINE@120..121 "\n"
 === DIAGNOSTICS ===
-S017@110..111 "-"
-    fix: PutMinusAboveOrInParentheses(discount)
+S017.below-a-statement@110..111 "-"
+    not safe: " -\n  " over 107..112

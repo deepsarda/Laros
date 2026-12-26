@@ -5,13 +5,14 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S043, S094, S159},
+    messages::{S043, S094},
+    words::Place,
 };
 use laros_syntax::SyntaxKind;
 
 use super::assert_the_first_is_shown;
 use super::open_strings_in_brackets::{assert_one_open, left_open};
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_parse, at, check, of_word};
 
 #[test]
 fn the_block_of_a_statement_stays_its_own() {
@@ -240,34 +241,19 @@ fn an_else_that_no_string_swallowed_is_still_missing() {
 }
 
 /// The string swallows the block's `{`, and the lines below are the block all the same. The string is a
-/// mistake of its own, and its line shows the word's, which comes first. A `try` has no condition, and
-/// for a `switch`'s the advice "shows `…` for one that has another mistake, which keeps its own error"
-/// (Statements → Statements of other languages).
+/// mistake of its own, and its line shows the word's, which comes first.
 #[test]
 fn in_a_switch_or_a_catch_the_word_is_shown_before_the_string_and_the_function_below_stays() {
-    for (name, word, statement, instead) in [
+    for (name, word, statement) in [
         (
             "catch_with_an_open_string",
             "try",
             "try { g() } catch (\"x) {",
-            "match (…) { Ok(value) => …; Err(error) => … }",
         ),
-        (
-            "switch_with_an_open_string",
-            "switch",
-            "switch (\"x) {",
-            "match (…) { … }",
-        ),
+        ("switch_with_an_open_string", "switch", "switch (\"x) {"),
     ] {
         let input = in_a_function(statement);
-        let refused = diag(
-            S159 {
-                word,
-                fix: NoteId::WriteInstead.with([instead]),
-            },
-            at(&input, word, 0),
-            word,
-        );
+        let refused = of_word(word, Place::Statement, at(&input, word, 0));
         let errors = [refused, left_open(&input, 0)];
         let checked = assert_the_first_is_shown(name, Entry::File, &input, &errors);
         assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2, "{input}");

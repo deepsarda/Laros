@@ -169,6 +169,36 @@ pub(crate) fn of_word(word: &str, place: words::Place, at: Range<usize>) -> Diag
     }
 }
 
+/// [`of_word`] where the text at `start` has `written` for `word`: the row is the word's, and what it says has
+/// the reader's spelling.
+pub(crate) fn of_misspelled_word(
+    written: &str,
+    word: &str,
+    place: words::Place,
+    start: usize,
+) -> Diag {
+    let row = words::row(word, place).expect("a word of the table");
+    let says = Message::of_word(row, written);
+    let says = diag(says, start..start + written.len(), written);
+    Diag {
+        message: says.message,
+        fix: says.fix,
+        text: says.text,
+        ..of_word(word, place, says.at)
+    }
+}
+
+/// The error at the `nth` `-` of `input`, which starts the line below a complete one, and says `message`. Its
+/// quick fix moves the `-` to the end of the line above.
+pub(crate) fn minus_below(input: &str, nth: usize, message: impl Into<Message>) -> Diag {
+    let minus = at(input, "-", nth);
+    let above = input[..minus.start].trim_end().len();
+    let behind = &input[minus.end..];
+    let value = minus.end + (behind.len() - behind.trim_start().len());
+    let moved = format!(" -{}", &input[above..minus.start]);
+    diag(message, minus, "-").not_safe_over(above..value, &moved)
+}
+
 impl Diag {
     /// The same diagnostic, with the safe replacement `laros fix` writes over its anchor.
     pub(crate) fn safe(mut self, replacement: &str) -> Self {

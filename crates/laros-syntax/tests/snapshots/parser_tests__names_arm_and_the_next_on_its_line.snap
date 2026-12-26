@@ -70,6 +70,6 @@ SOURCE_FILE@0..69
       R_BRACE@67..68 "}"
   NEWLINE@68..69 "\n"
 === DIAGNOSTICS ===
-S067@51..64 "B => <p>b</p>"
+S067.another-item@51..64 "B => <p>b</p>"
     word: B => <p>b</p>
     what: AnotherArm

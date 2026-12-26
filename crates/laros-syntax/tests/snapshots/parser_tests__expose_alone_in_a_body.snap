@@ -30,5 +30,5 @@ SOURCE_FILE@0..31
       R_BRACE@29..30 "}"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S157@22..28 "expose"
+S157.export@22..28 "expose"
     word: expose

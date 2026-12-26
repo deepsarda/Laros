@@ -101,12 +101,12 @@ SOURCE_FILE@0..116
   PLACEHOLDER@112..115 "..."
   NEWLINE@115..116 "\n"
 === DIAGNOSTICS ===
-S067@35..38 "..."
+S067.another-item@35..38 "..."
     word: ...
     what: AnotherStatement
-S067@79..82 "..."
+S067.another-item@79..82 "..."
     word: ...
     what: AnotherArm
-S067@112..115 "..."
+S067.another-item@112..115 "..."
     word: ...
     what: AnotherDeclaration

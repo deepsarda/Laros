@@ -175,7 +175,7 @@ SOURCE_FILE@0..227
       NUMBER@225..226 "1"
   NEWLINE@226..227 "\n"
 === DIAGNOSTICS ===
-S157@30..39 "component"
+S157.declaration@30..39 "component"
     word: component
 S118@83..119 "public static tag InAStore(string a)"
     found: public static tag InAStore(string a)

@@ -120,15 +120,12 @@ SOURCE_FILE@0..97
       NUMBER@95..96 "2"
   NEWLINE@96..97 "\n"
 === DIAGNOSTICS ===
-S020@3..10 "a !== b"
-    expected: Quoted(()
-    found: Quoted(a)
-    fix: WriteInstead(if (a != b) { … })
-S020@29..52 "not a.b instanceof Todo"
-    expected: Quoted(()
-    found: Quoted(not)
-    fix: WriteInstead(if (!(a.b is Todo)) { … })
-S020@69..80 "a <> b or c"
-    expected: Quoted(()
-    found: Quoted(a)
-    fix: WriteInstead(while (a != b || c) { … })
+S194.parentheses-around-a-test@3..10 "a !== b"
+    word: if
+    safe: "(a !== b)"
+S194.parentheses-around-a-test@29..52 "not a.b instanceof Todo"
+    word: if
+    safe: "(not a.b instanceof Todo)"
+S194.parentheses-around-a-test@69..80 "a <> b or c"
+    word: while
+    safe: "(a <> b or c)"

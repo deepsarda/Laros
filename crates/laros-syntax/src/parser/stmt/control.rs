@@ -8,13 +8,12 @@ use laros_diagnostics::messages::{S034, S066, S075};
 use crate::SyntaxKind;
 use crate::parser::ahead::code_at;
 use crate::parser::cursor::SwallowedElse;
-use crate::parser::stmt::bodies::Bodies;
+use crate::parser::stmt::bodies::{Bodies, BodyOf};
 use crate::parser::stmt::missing_if::WithoutIf;
-use crate::parser::stmt::past_parens::are_around_a_part;
 use crate::parser::stmt::{
     StmtList, arent_last, borrowed, in_while, misspelled, parens, parse_block_inner,
 };
-use crate::parser::{HeaderEnd, Parser, WithoutParens, expr};
+use crate::parser::{HeaderEnd, Parser, expr};
 
 /// The keyword after an `@` at the cursor, when that `@` is the one rule 6 of **Back to
 /// code with @** refuses in code: `@if`, `@else`, `@for` or `@match`.
@@ -67,7 +66,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
     loop {
         let if_m = p.start();
         if std::mem::take(&mut header_swallowed) {
-            bodies.parse(p);
+            bodies.parse(p, BodyOf::If);
         } else {
             let is_said = eat_stray_at_before_header(p);
             let from = p.checkpoint();
@@ -76,14 +75,14 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
                 p.repeat_errors_since(from);
             }
             let header = bodies.eat_then(p, header);
-            bodies.parse_after(p, header);
+            bodies.parse_after(p, header, BodyOf::If);
         }
         open_markers.push((if_m, SyntaxKind::IF_STMT));
 
         if let Some(next) = p.at_swallowed_else() {
             open_markers.push((p.start(), SyntaxKind::ELSE_BRANCH));
             if next == SwallowedElse::Block {
-                bodies.parse(p);
+                bodies.parse(p, BodyOf::Else);
                 break;
             }
             header_swallowed = true;
@@ -112,7 +111,7 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
             continue;
         }
         if !p.at(SyntaxKind::KW_IF) && stray_at_keyword(p) != Some(SyntaxKind::KW_IF) {
-            bodies.parse(p);
+            bodies.parse(p, BodyOf::Else);
             p.last_else = p.last_token_range();
             break;
         }
@@ -126,38 +125,10 @@ pub(super) fn parse_if_stmt(p: &mut Parser<'_>, list: StmtList) {
 /// The `if` at the cursor, or another language's word for it, which is one error, and its condition. An
 /// `if` that's [missing](WithoutIf) after an `else` has its error already.
 pub(crate) fn parse_if_header(p: &mut Parser<'_>) -> HeaderEnd {
-    let is_own = p.eat(SyntaxKind::KW_IF);
-    if !is_own {
+    if !p.eat(SyntaxKind::KW_IF) {
         borrowed::refuse_word(p);
     }
-    parse_condition_of(p, is_own, "if")
-}
-
-/// [`parse_condition`] after `keyword`, or, unless the word `is_own`, after another language's for it.
-pub(super) fn parse_condition_of(p: &mut Parser<'_>, is_own: bool, keyword: &str) -> HeaderEnd {
-    if is_own {
-        return parse_condition(p, keyword);
-    }
-    let m = p.start();
-    let header = parse_header_of_word(p, keyword, |p| read_condition(p, keyword));
-    m.complete_unless_empty(p, SyntaxKind::CONDITION);
-    header
-}
-
-/// The header after another language's word, which `read` reads as that of Laros's own `keyword`. The
-/// word's error writes the statement anew, so it stands for the parentheses too where none are around
-/// the whole header. It stands for what's wrong inside only [where it shows
-/// that](Parser::leave_header_to_word).
-pub(super) fn parse_header_of_word(
-    p: &mut Parser<'_>,
-    keyword: &str,
-    read: impl FnOnce(&mut Parser<'_>),
-) -> HeaderEnd {
-    if p.at(SyntaxKind::L_PAREN) && !are_around_a_part(p, 0) {
-        p.keyword_paren_header(keyword, read)
-    } else {
-        p.header_without_parens(WithoutParens::IsSaid(keyword), read)
-    }
+    parse_condition(p, "if")
 }
 
 /// Eats the `@` that code refuses before a keyword, and returns whether its error stands for what the
@@ -265,12 +236,11 @@ pub(crate) fn at_unclosed_header_end(p: &mut Parser<'_>) -> bool {
 pub(super) fn parse_while_stmt(p: &mut Parser<'_>) {
     let m = p.start();
     let mut bodies = Bodies::of_statement_here(p, StmtList::Code);
-    let is_own = p.eat(SyntaxKind::KW_WHILE);
-    if !is_own {
+    if !p.eat(SyntaxKind::KW_WHILE) {
         borrowed::refuse_word(p);
     }
-    let header = parse_condition_of(p, is_own, "while");
-    in_while(p, |p| bodies.parse_after(p, header));
+    let header = parse_condition(p, "while");
+    in_while(p, |p| bodies.parse_after(p, header, BodyOf::While));
     m.complete(p, SyntaxKind::WHILE_STMT);
 }
 

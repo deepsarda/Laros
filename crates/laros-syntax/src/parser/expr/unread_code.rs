@@ -1,6 +1,6 @@
-//! Code that no value was read from, as advice writes it: what's skipped behind a `delete` or in an arm's
-//! condition, and what's quoted once the file is read. It's read here for its [form](super::code_to_write), so no
-//! advice shows it as it's written.
+//! Code that no value was read from, as advice writes it: what's skipped in an arm's condition,
+//! and what's quoted once the file is read. It's read here for its [form](super::code_to_write), so no advice
+//! shows it as it's written.
 
 use laros_base::{FilePath, TextRange};
 use laros_diagnostics::enough_to_show;
@@ -55,23 +55,7 @@ fn read(file: &FilePath, written: &str) -> Option<UnreadValue> {
     })
 }
 
-/// The value in `span`, which the parser hasn't read yet, as [`value_in_laros`] writes it. `None` in place of
-/// its `…`.
-pub(in crate::parser) fn code_ahead(p: &Parser<'_>, span: TextRange) -> Option<String> {
-    // No one sees the advice of code that's read for its form. Reading what it holds once more would
-    // double the work with each value inside a value.
-    if p.reads_back {
-        return None;
-    }
-    without_mistake(p.file(), p.text()[span].trim())
-}
-
 impl Parser<'_> {
-    /// [`value_in_laros`] for the code in `span`, which was skipped, or isn't read yet.
-    pub(in crate::parser) fn value_in_laros(&self, span: TextRange) -> String {
-        code_ahead(self, span).unwrap_or_else(|| LEFT_OUT.to_owned())
-    }
-
     /// The value in `span`, which isn't read yet. `None` for one with [no form](read) to show.
     pub(in crate::parser) fn unread_value(&self, span: TextRange) -> Option<UnreadValue> {
         self.unread_code(&self.text()[span])
@@ -79,7 +63,8 @@ impl Parser<'_> {
 
     /// [`Self::unread_value`] for `written`, code that stands nowhere.
     pub(in crate::parser) fn unread_code(&self, written: &str) -> Option<UnreadValue> {
-        // As for code_ahead.
+        // No one sees the advice of code that's read for its form. Reading what it holds once more would
+        // double the work with each value inside a value.
         if self.reads_back {
             return None;
         }

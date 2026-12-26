@@ -20,25 +20,7 @@ pub(super) fn rows() -> Vec<Row> {
             "f(a⟦⟧ «NAME»)\n",
         ),
         row(
-            S020 {
-                expected: NoteId::Quoted.with(["("]),
-                found: NoteId::Quoted.with(["f"]),
-                fix: NoteId::WriteInstead.with(["if (f(NAME)) { … }"]),
-            },
-            Body,
-            "if «f(NAME)» { b() }\n",
-        ),
-        row(
-            S020 {
-                expected: NoteId::Quoted.with(["("]),
-                found: NoteId::Quoted.with(["QUOTE"]),
-                fix: NoteId::WriteInstead.with(["while (NAME) { … }"]),
-            },
-            Body,
-            "while «NAME» { b() }\n",
-        ),
-        row(
-            S067 {
+            S067::AnotherItem {
                 word: "QUOTE",
                 what: NoteId::AnotherStatement,
             },

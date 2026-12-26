@@ -39,5 +39,5 @@ SOURCE_FILE@0..40
       NUMBER@38..39 "2"
   NEWLINE@39..40 "\n"
 === DIAGNOSTICS ===
-S157@0..6 "export"
-    word: export
+S157.declaration@7..16 "component"
+    word: component

@@ -28,6 +28,6 @@ SOURCE_FILE@0..19
       NUMBER@17..18 "2"
   NEWLINE@18..19 "\n"
 === DIAGNOSTICS ===
-S067@13..18 "b = 2"
+S067.another-item@13..18 "b = 2"
     word: b = 2
     what: AnotherStatement

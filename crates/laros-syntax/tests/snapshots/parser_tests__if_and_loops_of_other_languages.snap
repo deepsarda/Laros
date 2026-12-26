@@ -79,9 +79,5 @@ SOURCE_FILE@0..54
         R_PAREN@52..53 ")"
   NEWLINE@53..54 "\n"
 === DIAGNOSTICS ===
-S159@0..6 "unless"
-    word: unless
-    fix: WriteInstead(if (!a) { … })
-S159@32..37 "until"
-    word: until
-    fix: WriteInstead(while (!a) { … })
+statement: unless@0..6 "unless"
+statement: until@32..37 "until"

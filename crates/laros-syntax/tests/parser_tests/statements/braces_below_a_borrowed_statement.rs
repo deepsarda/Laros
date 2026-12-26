@@ -1,23 +1,27 @@
 //! "The block's `{` may stand on the next line, as in C# and PHP, with the same one error" (Language
-//! specification → Statements → Statements of other languages): the advice is the one for a `{` on the
-//! statement's own line, and the block is read.
+//! specification → Statements → Statements of other languages) as a `{` on the statement's own line, and the
+//! block is read.
 //!
 //! The last two tests are the other way round. Laros's own statements may have their `{` there too, since
 //! "a break ends a statement only where the statement could be complete" (Lexical structure → Statements
 //! and line breaks), and a function of your own with such a name is called above a line that starts with
 //! the `{` of a map.
 
-use laros_diagnostics::{NoteId, messages::S159};
+use std::iter;
+
+use laros_diagnostics::{
+    NoteId,
+    messages::{S149, S189},
+    words::Place,
+};
 
 use super::conditions_in_the_advice::{BODY, IFS_AND_LOOPS, OTHERS, Statement, same};
-use crate::around::{assert_none, differs};
+use crate::around::{assert_none, differs, differs_by};
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
 
 /// What stands between a statement's head and its `{`.
 const BREAKS: [&str; 3] = ["\n", "\n  ", " <!-- why -->\n"];
-
-const TRY: &str = "match (…) { Ok(value) => …; Err(error) => … }";
 
 /// The statements that have no condition, or one of their own form.
 const WITH_A_HEAD_OF_THEIR_OWN: [Statement; 2] = [
@@ -31,10 +35,19 @@ const WITH_A_HEAD_OF_THEIR_OWN: [Statement; 2] = [
     ),
 ];
 
+/// The error of the `and` that starts at `start`.
+fn no_and(start: usize) -> Diag {
+    let message = S149 {
+        word: "and",
+        fix: NoteId::WriteInstead.with(["&&"]),
+    };
+    diag(message, start..start + "and".len(), "and").safe("&&")
+}
+
 #[test]
 fn a_brace_on_the_next_line_is_the_same_one_error_as_on_the_statements_own() {
     // Only where one starts a statement: behind a `=`, the line above is whole.
-    let starts_one = |statement: &&Statement| matches!(statement.place, (Entry::Body, text) if !text.contains("= §"));
+    let starts_one = |statement: &&Statement| !statement.place.1.contains("= §");
     let mut wrong = Vec::new();
     let mut all = 0;
     for statement in IFS_AND_LOOPS
@@ -52,12 +65,15 @@ fn a_brace_on_the_next_line_is_the_same_one_error_as_on_the_statements_own() {
             for line_break in BREAKS {
                 let written = statement.written.replace('§', condition);
                 let written = written.replacen(" {", &format!("{line_break}{{"), 1);
-                wrong.extend(differs(
-                    statement.place,
-                    &written,
-                    &statement.advice_filled_in(meant),
-                    |start| statement.error(start, meant),
-                ));
+                let right = statement.advice_filled_in(meant);
+                // Behind the block of a `do`, the test stands on a line of its own.
+                let and_below = written
+                    .find(" and ")
+                    .filter(|&and| written[..and].contains("g()"));
+                wrong.extend(differs_by(statement.place, &written, &right, |start| {
+                    let and = and_below.map(|and| no_and(start + and + 1));
+                    iter::once(statement.error(start)).chain(and).collect()
+                }));
                 all += 1;
             }
         }
@@ -88,13 +104,14 @@ fn a_misspelled_word_with_its_brace_on_the_next_line_is_the_same_one_error() {
             let right = written.replacen(word, meant, 1);
             wrong.extend(differs(BODY, &written, &right, |start| {
                 diag(
-                    S159 {
-                        word,
-                        fix: NoteId::DidYouMeanTheKeyword.with([meant]),
+                    S189 {
+                        found: word,
+                        near: meant,
                     },
                     start + at..start + at + word.len(),
                     word,
                 )
+                .not_safe(meant)
             }));
         }
     }
@@ -112,27 +129,12 @@ fn the_tree_of_borrowed_statements_with_each_brace_on_a_line_of_its_own() {
         "try\n{\n  g()\n}\ncatch (e)\n{\n  h(e)\n}\nfinally\n{\n  i()\n}\n",
         "j()\n",
     );
-    let error = |word: &str, instead: &str| -> Diag {
-        diag(
-            S159 {
-                word,
-                fix: NoteId::WriteInstead.with([instead]),
-            },
-            at(input, word, 0),
-            word,
-        )
-    };
     assert_parse(
         "borrowed_statements_with_each_brace_on_its_own_line",
         Entry::Body,
         input,
-        &[
-            error("elseif", "else if (b) { … }"),
-            error("switch", "match (n) { … }"),
-            error("unless", "if (!a) { … }"),
-            error("do", "while (true) { …; if (!a) { break } }"),
-            error("try", TRY),
-        ],
+        &["elseif", "switch", "unless", "do", "try"]
+            .map(|word| of_word(word, Place::Statement, at(input, word, 0))),
     );
 }
 

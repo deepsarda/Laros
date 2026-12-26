@@ -2,16 +2,17 @@
 //! a test outside one, and a block with its header missing or wrong.
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::{S077, S157, S158, S159};
+use laros_diagnostics::messages::{S077, S157};
+use laros_diagnostics::words;
 
 use crate::SyntaxKind;
-use crate::parser::expr::write_instead;
 use crate::parser::foreign::{After, Place, pair_at};
-use crate::parser::stmt::bodies::Bodies;
+use crate::parser::stmt::bodies::{Bodies, BodyOf};
+use crate::parser::stmt::borrowed::at_bare_header;
 use crate::parser::stmt::junk::ends_line;
 use crate::parser::stmt::{
-    StmtList, borrowed, decl, foreign_decl, in_function, parens, parse_block,
-    parse_block_after_response, parse_expr_or_assign_stmt, parse_keyword_value_stmt,
+    StmtList, decl, foreign_decl, in_function, parens, parse_block, parse_block_after_response,
+    parse_expr_or_assign_stmt, parse_keyword_value_stmt,
 };
 use crate::parser::{Nest, Parser, decls, expected_found, expr, quoted, token};
 
@@ -62,9 +63,9 @@ fn ends_words(p: &mut Parser<'_>, n: usize) -> bool {
         )
 }
 
-/// A file's item in a body: one error at its first word (Language specification → Statements), and
-/// one error node through its end. After an `export` or an `expose`, a value or a function is a
-/// body's own, and is read as one.
+/// A file's item in a body: one error at the word that declares it (Language specification → Statements),
+/// and one error node through its end. After an `export` or an `expose`, a value or a function is a
+/// body's own, and is read as one, so the error is at that word, whose quick fix takes it out.
 pub(super) fn parse_top_level_item(p: &mut Parser<'_>) {
     let err = p.start();
     // Its place is the mistake, so nothing is said of the words before it.
@@ -78,40 +79,51 @@ pub(super) fn parse_top_level_item(p: &mut Parser<'_>) {
             // That word has the one error, on the line below too, so the list always reads it.
             p.last_token_can_end_stmt = false;
         } else {
-            p.error_at(
-                S157 {
-                    word: p.quote(word),
-                },
-                word,
-            );
-            skip_unless_a_bodys(p);
+            read_after_export(p, word);
         }
     } else {
-        p.error_at(
-            S157 {
-                word: p.quote(word),
-            },
-            word,
-        );
+        if p.at(SyntaxKind::KW_IMPORT) {
+            p.error_here(S157::Import {});
+        } else {
+            report_declaration(p);
+        }
         bump_through_name(p);
         skip_declaration(p);
     }
     err.complete(p, SyntaxKind::ERROR);
 }
 
-/// Skips the declaration after a refused `export`, unless it's a value or a function on its line,
-/// which the list reads as its next item.
-fn skip_unless_a_bodys(p: &mut Parser<'_>) {
+/// Reports the declaration at the cursor, which only a file's top level holds.
+fn report_declaration(p: &mut Parser<'_>) {
+    let word = p.current_range();
+    let message = S157::Declaration {
+        word: p.quote(word),
+    };
+    p.error_at(message, word);
+}
+
+/// Reads what stands after the refused `export` at `word`, just consumed: nothing, where that's a value or a
+/// function on its line, which the list reads as its next item, or a declaration, which is skipped.
+fn read_after_export(p: &mut Parser<'_>, word: TextRange) {
+    let message = S157::Export {
+        word: p.quote(word),
+    };
     let is_a_bodys = !p.current_break_before()
         && (p.at(SyntaxKind::KW_FUNCTION)
             || p.is_type_then_value_ident()
             || super::is_upper_type_args_stmt_start(p));
     if is_a_bodys {
+        let taken_out = TextRange::new(word.start(), p.current_range().start());
+        p.error_with_wider_fix(message, word, taken_out, "");
         p.last_token_can_end_stmt = false;
         return;
     }
     if decls::at_declaration(p) {
+        // Without the `export`, it would be the next error.
+        report_declaration(p);
         bump_through_name(p);
+    } else {
+        p.error_at(message, word);
     }
     skip_declaration(p);
 }
@@ -184,13 +196,9 @@ fn parse_test_stmt_outside(p: &mut Parser<'_>, list: StmtList) -> bool {
     }
     let err = p.start();
     let word = p.current_range();
-    p.error_at(
-        S158 {
-            word: p.quote(word),
-        },
-        word,
-    );
-    match p.current_text() {
+    let written = p.current_text();
+    p.error_of_word(written, words::Place::Statement, word);
+    match written {
         "assert" => parse_keyword_value_stmt(p, SyntaxKind::ASSERT_STMT),
         "provide" => parse_keyword_value_stmt(p, SyntaxKind::PROVIDE_STMT),
         _ => decl::parse_mock_stmt(p),
@@ -247,14 +255,15 @@ fn parse_block_with_wrong_header(p: &mut Parser<'_>) -> bool {
             let m = p.start();
             let word = p.current_range();
             p.bump();
-            refuse_foreign_head(p, word, "effect");
+            refuse_foreign_head(p, "mount", word);
             parse_body_of_callback(p);
             decl::parse_cleanup_clause(p);
             m.complete(p, SyntaxKind::ERROR);
         }
         "mount" if p.nth(1) == SyntaxKind::L_BRACE => {
             let m = p.start();
-            borrowed::report_word(p, "mount { … }", "effect { … }");
+            let word = p.current_range();
+            p.error_of_word("mount", words::Place::CalledWord, word);
             p.bump();
             parse_block(p);
             decl::parse_cleanup_clause(p);
@@ -287,9 +296,6 @@ fn parse_block_with_wrong_header(p: &mut Parser<'_>) -> bool {
     true
 }
 
-/// How many tokens a timer's value has at most when it stands without its parentheses.
-const LONGEST_BARE_VALUE: usize = 6;
-
 /// Whether `after`, `every` or `everyFrame` has its block on its line and no `(` before it, or its
 /// parentheses and then a statement where its `{` goes.
 fn at_broken_timer(p: &mut Parser<'_>) -> bool {
@@ -299,19 +305,7 @@ fn at_broken_timer(p: &mut Parser<'_>) -> bool {
     if p.nth_is_contextual_kw(1, "response") {
         return false;
     }
-    // Any other token goes on with a value of that name: `after = Todo { … }`, `after.x(…)`.
-    let next = p.nth(1);
-    if next != SyntaxKind::L_BRACE && !starts_value(next) {
-        return false;
-    }
-    let mut n = 1;
-    while n <= LONGEST_BARE_VALUE && !ends_line(p, n) {
-        if p.nth(n) == SyntaxKind::L_BRACE {
-            return true;
-        }
-        n += 1;
-    }
-    false
+    p.nth(1) == SyntaxKind::L_BRACE || at_bare_header(p) == Some(SyntaxKind::L_BRACE)
 }
 
 /// A timer that lacks its parentheses or its braces.
@@ -319,17 +313,21 @@ fn parse_broken_timer(p: &mut Parser<'_>) {
     let stmt = p.start();
     let timer = p.start();
     let mut bodies = Bodies::of_statement_here(p, StmtList::Code);
-    let every_frame = p.current_text() == "everyFrame";
+    let of = match p.current_text() {
+        "after" => BodyOf::After,
+        "every" => BodyOf::Every,
+        _ => BodyOf::EveryFrame,
+    };
     p.bump();
     let header = p.paren_header(|p| {
-        if every_frame {
+        if of == BodyOf::EveryFrame {
             decls::parse_type(p);
             decls::parse_name_def(p);
         } else {
             expr::parse_expr(p);
         }
     });
-    in_function(p, |p| bodies.parse_after(p, header));
+    in_function(p, |p| bodies.parse_after(p, header, of));
     timer.complete(p, SyntaxKind::TIMER_EXPR);
     stmt.complete(p, SyntaxKind::EXPR_STMT);
 }
@@ -386,30 +384,16 @@ fn read_head_with_open_string(p: &mut Parser<'_>) {
     let _ = p.at_swallowed_brace();
 }
 
-/// [Takes](skip_foreign_head) what stands between `word`, just consumed, and its block, with one error,
-/// which writes Laros's `instead` of the word with that block.
-pub(super) fn refuse_foreign_head(p: &mut Parser<'_>, word: TextRange, instead: &str) {
+/// [Takes](skip_foreign_head) what stands between the `keyword` at `word`, just consumed, and its block, with
+/// one error at the word.
+pub(super) fn refuse_foreign_head(p: &mut Parser<'_>, keyword: &str, word: TextRange) {
     if holds_open_string(p, 0) {
         read_head_with_open_string(p);
         return;
     }
-    let shown = if at_callback(p, 0) {
-        " () =>"
-    } else if p.nth(1) == SyntaxKind::R_PAREN {
-        "()"
-    } else {
-        "(…)"
-    };
     if let Some(head) = skip_foreign_head(p) {
-        let written = format!("{}{shown} {{ … }}", &p.text()[word]);
-        let advice = write_instead(&format!("{instead} {{ … }}"));
-        p.error_over(
-            S159 {
-                word: written,
-                fix: advice,
-            },
-            word.cover(head),
-        );
+        p.error_of_word(keyword, words::Place::CalledWord, word);
+        p.cover(head);
     }
 }
 

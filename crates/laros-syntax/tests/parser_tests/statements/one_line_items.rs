@@ -13,7 +13,7 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn another(input: &str, item: &str, what: &str) -> Diag {
     diag(
-        S067 {
+        S067::AnotherItem {
             word: item,
             what: format!("another {what}"),
         },

@@ -99,7 +99,10 @@ fn words_before_a_declaration_out_of_its_place_leave_that_the_one_error() {
     for words in WORDS {
         let line = format!("{words} {COMPONENT}");
         let first = words.split(' ').next().unwrap_or(words);
-        let in_a_body = (Message::from(S157 { word: "component" }), "component");
+        let in_a_body = (
+            Message::from(S157::Declaration { word: "component" }),
+            "component",
+        );
         let in_a_store = (
             Message::from(S118 {
                 found: &line,
@@ -174,7 +177,7 @@ fn the_trees_around_words_before_a_declaration_out_of_its_place() {
         Entry::File,
         input,
         &[
-            error(S157 { word: "component" }, input, "component"),
+            error(S157::Declaration { word: "component" }, input, "component"),
             error(
                 S118 {
                     found: "public static tag InAStore(string a)",

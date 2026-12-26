@@ -405,26 +405,3 @@ fn a_rest_parameter() {
     ];
     assert_advice_works(&all.concat());
 }
-
-/// Advice that's one line to write has no quotes around it.
-#[test]
-fn an_item_deleted_as_in_javascript() {
-    let place = (
-        LR,
-        concat!(
-            "function void f() {\n",
-            "  mut List<number> l = [1, 2]\n",
-            "  mut Map<string, number> m = { \"a\": 1 }\n",
-            "  §\n",
-            "  log.info(l, m)\n",
-            "}\n",
-        ),
-    );
-    assert_advice_works(&rows(
-        place,
-        &[
-            ["delete l[0]", "l.removeAt(0)", "l.removeAt(0)"],
-            ["delete m[\"a\"]", "m.remove(\"a\")", "m.remove(\"a\")"],
-        ],
-    ));
-}

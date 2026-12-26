@@ -2,7 +2,7 @@
 //! closed is reported at that bracket", and the condition that isn't there is that same one mistake
 //! (Compiler → 10. The front end → The parser → Recovery).
 
-use laros_diagnostics::{NoteId, messages::S020};
+use laros_diagnostics::{NoteId, messages::S194};
 
 use super::super::left_open;
 use crate::recovery::behind_the_token_before;
@@ -36,18 +36,11 @@ one_paren_left_open! {
 #[test]
 fn an_if_alone_in_an_insertion_is_one_error_after_it() {
     let input = "<p>@{if}</p>\n";
-    assert_parse(
-        "if_alone_in_an_insertion",
-        Entry::Content,
-        input,
-        &[diag(
-            S020 {
-                expected: NoteId::Quoted.with(["("]),
-                found: NoteId::Quoted.with(["}"]),
-                fix: NoteId::AddHere.with([NoteId::Quoted.with(["("])]),
-            },
-            behind_the_token_before(input, "}", 0),
-            "",
-        )],
-    );
+    let behind = behind_the_token_before(input, "}", 0);
+    let expected = [diag(
+        S194::ParenthesesAroundATest { word: "if" },
+        behind,
+        "",
+    )];
+    assert_parse("if_alone_in_an_insertion", Entry::Content, input, &expected);
 }

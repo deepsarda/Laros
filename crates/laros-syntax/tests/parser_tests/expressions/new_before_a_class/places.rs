@@ -3,7 +3,8 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{S149, S156, S159},
+    messages::{S149, S156},
+    words::Place::Statement,
 };
 
 use super::{
@@ -13,7 +14,7 @@ use super::{
 use crate::around::{assert_none, differs};
 use crate::expressions::no_ternary;
 use crate::expressions::operators_of_other_languages_in_every_place::PLACES;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
 /// An object of each kind of advice, with commas in every pair of brackets it may have, alone and
 /// with a member after it.
@@ -212,8 +213,8 @@ fn a_new_after_a_declaring_word_is_an_error_beside_the_words() {
     );
 }
 
-/// "`throw`, `try`, `catch`, `Error` | `Result`, `?`, `panic`": the error at the `throw` says what to
-/// write for the whole line, the object it throws included.
+/// "`throw`, `try`, `catch`, `Error` | `Result`, `?`, `panic`": the error at the `throw` stands
+/// for the whole line, the object it throws included.
 #[test]
 fn a_new_that_is_thrown_is_part_of_the_throws_one_error() {
     let input = concat!(
@@ -225,16 +226,7 @@ fn a_new_that_is_thrown_is_part_of_the_throws_one_error() {
         "g()\n",
     );
     let expected: Vec<Diag> = (0..5)
-        .map(|nth| {
-            diag(
-                S159 {
-                    word: "throw",
-                    fix: NoteId::WriteInstead.with(["return Err(…)"]),
-                },
-                at(input, "throw", nth),
-                "throw",
-            )
-        })
+        .map(|nth| of_word("throw", Statement, at(input, "throw", nth)))
         .collect();
     assert_parse("new_that_is_thrown", Entry::Body, input, &expected);
 }

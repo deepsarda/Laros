@@ -1,19 +1,20 @@
-//! A condition that goes on after the `)` of its header, as in `if (a || b) && c {`: Go and Rust need
-//! no parentheses around it, so those are part of the value. In Laros the header's go around the
-//! whole condition (Language specification → Statements → Statements of other languages), and the one
-//! error says so. Python needs none either, and its body starts with a `:`.
+//! A header without its parentheses, as in `if a > b {`, or with some around a part of it alone, as in
+//! `if (a || b) && c {` (`S194`). Go and Rust need none around it, so what stands there is part of the
+//! value. In Laros they go around the whole test (Language specification → Statements → Statements of other
+//! languages), and the one error says so. Python needs none either, and its body starts with a `:`.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Code, messages::S020};
+use laros_diagnostics::{Code, Message, messages::S194};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::ahead::{Ahead, CodeTokens, code_at, end_on_line};
+use crate::parser::closes::is_close;
 use crate::parser::expr;
-use crate::parser::loop_text::{InLaros, holds_condition};
+use crate::parser::loop_text::holds_condition;
 use crate::parser::stmt::{at_stmt_start, parens};
 use crate::parser::tag_starts::TagStarts;
-use crate::parser::{Checkpoint, HeaderEnd, Parser, decls, quoted, token};
+use crate::parser::{Checkpoint, HeaderEnd, Parser, decls};
 
 /// Whether `next`, the token after the `)` of `keyword`'s header, is an operator with which the header
 /// goes on.
@@ -155,34 +156,109 @@ pub(super) fn are_around_a_part(p: &mut Parser<'_>, open: usize) -> bool {
     !next.break_before && goes_on_with(p, next, "if") && has_value_and_body(p, next.end, "if")
 }
 
+/// Reads the header of `keyword` at the cursor, which has no parentheses, with `inner`: one error over all
+/// of it, which stands for what the header lacks too.
+pub(in crate::parser) fn read_without_parens<'a>(
+    p: &mut Parser<'a>,
+    keyword: &str,
+    inner: impl FnOnce(&mut Parser<'a>),
+) -> HeaderEnd {
+    let header = p.checkpoint();
+    let at = p.current_range();
+    let on_line = p.header_on_line();
+    if !p.report_stray_close() {
+        p.error_missing_here(needs_parens(keyword));
+    }
+    if p.at(SyntaxKind::L_BRACE) || p.at(SyntaxKind::EOF) || p.current_break_before() {
+        return HeaderEnd::Broken;
+    }
+    let mut lacks_only_open = is_close(p.current());
+    let error = p.error_since(header, Code::S194, at);
+    p.bare_header(|p| {
+        inner(p);
+        lacks_only_open |= p.at(SyntaxKind::R_PAREN);
+    });
+    let read = p.span_since(header);
+    let whole = p.header_before_word(at).or(on_line);
+    let whole = whole.map(|whole| range_usize(whole.start, whole.end));
+    // The `{ a, b }` of `names as { a, b }` is the header's too, though it ends what's seen ahead.
+    let marked = whole.into_iter().chain(read).reduce(TextRange::cover);
+    // Where nothing stands there, as in `if ;`, or a `)` does, as in `if ok) {`, the error stays at the
+    // empty place behind the word.
+    if let Some((error, marked)) = error.zip(marked).filter(|_| !lacks_only_open) {
+        p.replace_error(error, needs_parens(keyword), marked);
+        if let Some(whole) = whole {
+            p.give_edit(error, in_parens(whole));
+        }
+    }
+    HeaderEnd::Broken
+}
+
+/// What the error of a header of `keyword` without its parentheses says.
+fn needs_parens(keyword: &str) -> Message {
+    if holds_condition(keyword) {
+        S194::ParenthesesAroundATest { word: keyword }.into()
+    } else {
+        S194::ParenthesesAroundAValue { word: keyword }.into()
+    }
+}
+
+/// What the error of a header of `keyword` says that has parentheses around a part of it alone.
+fn needs_parens_around_all(keyword: &str) -> Message {
+    if holds_condition(keyword) {
+        S194::PartlyInParentheses { word: keyword }.into()
+    } else {
+        needs_parens(keyword)
+    }
+}
+
+/// The changes that write parentheses around the text at `range`.
+fn in_parens(range: TextRange) -> [(TextRange, String); 2] {
+    let [open, close] = [(range.start(), "("), (range.end(), ")")];
+    [open, close].map(|(at, sign)| (TextRange::empty(at), sign.to_owned()))
+}
+
 /// Reads what the condition of `keyword`'s header goes on with at the cursor, after its `)`: one
-/// error, which says where the parentheses go. `open` is from before its `(`. Returns how the
-/// header ends, which it does at its `)` where nothing of the kind follows.
+/// error over the whole header. `open` is from before its `(`. Returns how the header ends, which it does at
+/// its `)` where nothing of the kind follows.
 pub(in crate::parser) fn read_past_parens(
     p: &mut Parser<'_>,
     open: Checkpoint,
     keyword: &str,
 ) -> HeaderEnd {
+    let Some(rest) = read_rest_of_header(p, open, keyword) else {
+        return HeaderEnd::Closed;
+    };
+    let (message, header) = (needs_parens_around_all(keyword), rest.header);
+    if rest.is_before_block {
+        p.error_with_changes(message, header, in_parens(header));
+    } else {
+        p.error_at(message, header);
+    }
+    HeaderEnd::Broken
+}
+
+/// A header that went on after its `)`.
+pub(super) struct RestOfHeader {
+    /// All of it, from its `(` on.
+    pub(super) header: TextRange,
+    /// Whether nothing but its block follows it.
+    is_before_block: bool,
+}
+
+/// [`read_past_parens`] without its error. `None` where nothing goes on there.
+pub(super) fn read_rest_of_header(
+    p: &mut Parser<'_>,
+    open: Checkpoint,
+    keyword: &str,
+) -> Option<RestOfHeader> {
     let at = p.current_token_start();
     let next = code_at(p, at);
     if !goes_on_with(p, next, keyword) {
-        return HeaderEnd::Closed;
+        return None;
     }
-    let has_mistake_inside = p.found_mistake_since(open);
-    let mut operator = p.current_range();
-    if at_two_tokens(p) {
-        operator = operator.cover(p.nth_range(1));
-    }
-    let (at_operator, before) = (p.checkpoint(), p.recorded_errors());
-    let found = quoted(p.quote(operator));
-    let message = |header: &InLaros| S020 {
-        expected: token("{"),
-        found: found.clone(),
-        fix: header.write_instead(keyword),
-    };
+    let operator = p.current_range();
     let rest = p.start();
-    p.error_at(message(&InLaros::unknown()), operator);
-    let recorded = p.error_since(at_operator, Code::S020, operator);
     let mut is_whole = true;
     let ctx = if holds_condition(keyword) {
         p.ctx().condition(p.nest.len())
@@ -193,23 +269,14 @@ pub(in crate::parser) fn read_past_parens(
         p.bare_header(|p| is_whole = read_operands(p, keyword));
     });
     skip_lines_of_condition(p);
-    let is_right = is_whole && p.recorded_errors() == before + 1;
-    let own = p.span_since(open).unwrap_or(operator);
-    let own = p
-        .header_before_word(TextRange::empty(own.start()))
-        .unwrap_or(own.into());
-    if let Some(recorded) = recorded {
-        let shown = p.header_to_show(keyword, own.clone(), is_right && !has_mistake_inside);
-        p.replace_error(recorded, message(&shown.laros), operator);
-        if shown.is_rewritten {
-            p.make_part_of_error([
-                range_usize(own.start, operator.start().into()),
-                range_usize(operator.end().into(), own.end),
-            ]);
-        }
-    }
+    let header = p.span_since(open).unwrap_or(operator);
+    let word = p.header_before_word(TextRange::empty(header.start()));
+    let is_before_block = is_whole && word.is_none() && p.at(SyntaxKind::L_BRACE);
     rest.complete(p, SyntaxKind::ERROR);
-    HeaderEnd::Broken
+    Some(RestOfHeader {
+        header,
+        is_before_block,
+    })
 }
 
 /// Whether the operator at the cursor is one of two tokens: a `<>`, or Python's `not in`.

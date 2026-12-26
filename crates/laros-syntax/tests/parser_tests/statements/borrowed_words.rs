@@ -1,29 +1,18 @@
 //! Statements that other languages have and Laros writes another way: `elif`, `switch`, `try`,
 //! `throw` and the like. "There's no `try` and no `catch`" (Language specification → Errors), and
 //! Language specification → Statements lists every statement there is. Each of the others is one
-//! error at its word, which says what to write, and its blocks are read as statements, so nothing
+//! error at its word, which says what Laros has, and its blocks are read as statements, so nothing
 //! in them is a second error.
 
-use laros_diagnostics::{
-    NoteId,
-    messages::{S021, S159},
-};
+use laros_diagnostics::{NoteId, messages::S021, words::Place::Statement};
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_parse, at, diag, of_word};
 
-fn has_no(input: &str, word: &str, nth: usize, instead: &str) -> Diag {
-    diag(
-        S159 {
-            word,
-            fix: NoteId::WriteInstead.with([instead]),
-        },
-        at(input, word, nth),
-        word,
-    )
+/// The error at the `nth` `word`, whose text its row of the table has.
+fn has_no(input: &str, word: &str, nth: usize) -> Diag {
+    of_word(word, Statement, at(input, word, nth))
 }
-
-const TRY: &str = "match (…) { Ok(value) => …; Err(error) => … }";
 
 #[test]
 fn another_languages_else_if_goes_on_with_its_chain() {
@@ -37,9 +26,9 @@ fn another_languages_else_if_goes_on_with_its_chain() {
         Entry::Body,
         input,
         &[
-            has_no(input, "elif", 0, "else if (b) { … }"),
-            has_no(input, "elsif", 0, "else if (b) { … }"),
-            has_no(input, "elseif", 0, "else if (c) { … }"),
+            has_no(input, "elif", 0),
+            has_no(input, "elsif", 0),
+            has_no(input, "elseif", 0),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::ELSE_BRANCH), 4);
@@ -56,10 +45,7 @@ fn another_languages_word_for_an_if_or_a_loop_reads_as_one() {
         "if_and_loops_of_other_languages",
         Entry::Body,
         input,
-        &[
-            has_no(input, "unless", 0, "if (!a) { … }"),
-            has_no(input, "until", 0, "while (!a) { … }"),
-        ],
+        &[has_no(input, "unless", 0), has_no(input, "until", 0)],
     );
 }
 
@@ -77,9 +63,9 @@ fn a_loop_with_no_header_is_one_error_and_its_block_is_read() {
         Entry::Body,
         input,
         &[
-            has_no(input, "do", 0, "while (true) { …; if (!a) { break } }"),
-            has_no(input, "do", 1, "while (true) { … }"),
-            has_no(input, "loop", 0, "while (true) { … }"),
+            has_no(input, "do", 0),
+            has_no(input, "do", 1),
+            has_no(input, "loop", 0),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::WHILE_STMT), 1);
@@ -95,7 +81,7 @@ fn a_switch_is_one_error_whatever_its_cases_hold() {
         "switch_statement",
         Entry::Body,
         input,
-        &[has_no(input, "switch", 0, "match (a) { … }")],
+        &[has_no(input, "switch", 0)],
     );
 }
 
@@ -110,12 +96,11 @@ fn a_try_is_one_error_and_all_of_its_blocks_are_read() {
         "try_statements",
         Entry::Body,
         input,
-        &[has_no(input, "try", 0, TRY), has_no(input, "try", 1, TRY)],
+        &[has_no(input, "try", 0), has_no(input, "try", 1)],
     );
 }
 
-/// "`throw e`: `return Err(e)`" (Statements of other languages). What another language makes to throw it,
-/// `new Error("no")`, is a part of the one mistake, and stands as a `…`.
+/// What another language makes to throw it, `new Error("no")`, is a part of the one mistake.
 #[test]
 fn a_throw_is_one_error_over_its_line() {
     let input = concat!(
@@ -129,9 +114,9 @@ fn a_throw_is_one_error_over_its_line() {
         Entry::Body,
         input,
         &[
-            has_no(input, "throw", 0, "return Err(\"no\")"),
-            has_no(input, "throw", 1, "return Err(…)"),
-            has_no(input, "throw", 2, "return Err(…)"),
+            has_no(input, "throw", 0),
+            has_no(input, "throw", 1),
+            has_no(input, "throw", 2),
         ],
     );
 }
@@ -144,10 +129,7 @@ fn a_throw_of_a_name_is_the_same_error() {
         "throw_of_a_name",
         Entry::Body,
         input,
-        &[
-            has_no(input, "throw", 0, "return Err(e)"),
-            has_no(input, "throw", 1, "return Err(err)"),
-        ],
+        &[has_no(input, "throw", 0), has_no(input, "throw", 1)],
     );
 }
 
@@ -194,7 +176,7 @@ fn a_call_of_a_function_named_elif_below_an_if_is_no_branch() {
 fn another_languages_else_if_still_being_typed_is_one_error_at_its_word() {
     let input = "if (a) { g() } elif (b";
     let found = [
-        has_no(input, "elif", 0, "else if (…) { … }"),
+        has_no(input, "elif", 0),
         diag(
             S021 {
                 open: "(",
@@ -216,6 +198,6 @@ fn a_try_whose_catch_lost_its_paren_is_one_error() {
         "catch_without_its_paren",
         Entry::Body,
         input,
-        &[has_no(input, "try", 0, TRY)],
+        &[has_no(input, "try", 0)],
     );
 }

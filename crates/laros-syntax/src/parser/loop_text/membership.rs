@@ -40,12 +40,6 @@ impl InLaros {
         self.code == UNKNOWN
     }
 
-    /// The advice to write the header of `keyword` with this in its parentheses.
-    pub(crate) fn write_instead(&self, keyword: &str) -> Arg {
-        let line = format!("{keyword} ({}) {{ … }}", self.code);
-        self.with_texts(&line, NoteId::WriteInstead, NoteId::WriteInsteadOrInAText)
-    }
-
     /// `line`, which holds this, in the note `alone`, or in `or_in_a_text` with the calls for a text.
     pub(crate) fn with_texts(&self, line: &str, alone: NoteId, or_in_a_text: NoteId) -> Arg {
         let line = Arg::Text(line.into());

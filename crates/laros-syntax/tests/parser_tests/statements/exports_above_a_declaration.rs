@@ -6,16 +6,20 @@
 //! that error is the one for both.
 
 use laros_diagnostics::{
-    Arg, NoteId,
+    Arg, Message, NoteId,
     messages::{S156, S157},
 };
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_parse, at, diag};
 
-/// The error at `word`, which only a file's top level holds.
+/// The error at the `import` or at the `expose` in `input`, which only a file's top level holds.
 fn not_in_a_body(input: &str, word: &str) -> Diag {
-    diag(S157 { word }, at(input, word, 0), word)
+    let message = match word {
+        "import" => Message::from(S157::Import {}),
+        _ => Message::from(S157::Export { word }),
+    };
+    diag(message, at(input, word, 0), word)
 }
 
 /// The error at `word`, another language's.

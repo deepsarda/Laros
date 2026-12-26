@@ -60,7 +60,5 @@ SOURCE_FILE@0..31
         R_PAREN@29..30 ")"
   NEWLINE@30..31 "\n"
 === DIAGNOSTICS ===
-S020@6..6 ""
-    expected: Quoted(()
-    found: Quoted(ok)
-    fix: AddHere(Quoted(())
+S194.parentheses-around-a-test@6..6 ""
+    word: if

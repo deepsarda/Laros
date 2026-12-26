@@ -115,9 +115,9 @@ SOURCE_FILE@0..155
       R_BRACE@153..154 "}"
   NEWLINE@154..155 "\n"
 === DIAGNOSTICS ===
-S157@18..24 "record"
+S157.declaration@18..24 "record"
     word: record
-S157@50..56 "cookie"
+S157.declaration@50..56 "cookie"
     word: cookie
-S157@101..106 "union"
+S157.declaration@101..106 "union"
     word: union

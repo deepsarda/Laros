@@ -130,7 +130,7 @@ fn at_name_and_parameter(p: &mut Parser<'_>) -> bool {
     }
     let name = p.current_text();
     !misspelled::is_keyword(name)
-        && !borrowed::is_borrowed_word(name)
+        && borrowed::borrowed_stmt(name).is_none()
         && parens::parens_then_brace(p, 1)
         && misspelled::holds_parameter(p)
 }

@@ -135,14 +135,11 @@ SOURCE_FILE@0..91
         R_PAREN@89..90 ")"
   NEWLINE@90..91 "\n"
 === DIAGNOSTICS ===
-S020@3..10 "a in xs"
-    expected: Quoted(()
-    found: Quoted(a)
-    fix: WriteInsteadOrInAText(if (xs.has(a)) { … }, BareNames(xs.includes(a)))
-S159@18..22 "elif"
-    word: elif
-    fix: WriteInstead(else if (!"yz".includes(b) && c) { … })
-S020@68..79 "a in [1, 2]"
-    expected: Quoted(()
-    found: Quoted(a)
-    fix: WriteInstead(while ([1, 2].has(a)) { … })
+S194.parentheses-around-a-test@3..10 "a in xs"
+    word: if
+    safe: "(a in xs)"
+statement: elif@18..22 "elif"
+    safe: "else if"
+S194.parentheses-around-a-test@68..79 "a in [1, 2]"
+    word: while
+    safe: "(a in [1, 2])"

@@ -27,6 +27,6 @@ SOURCE_FILE@0..13
         R_PAREN@11..12 ")"
   NEWLINE@12..13 "\n"
 === DIAGNOSTICS ===
-S067@6..8 "é"
+S067.another-item@6..8 "é"
     word: é
     what: AnotherStatement

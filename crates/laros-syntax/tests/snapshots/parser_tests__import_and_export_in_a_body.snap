@@ -104,9 +104,10 @@ SOURCE_FILE@0..124
       R_BRACE@122..123 "}"
   NEWLINE@123..124 "\n"
 === DIAGNOSTICS ===
-S157@22..28 "import"
-    word: import
-S157@56..62 "export"
+S157.import@22..28 "import"
+S157.export@56..62 "export"
     word: export
-S157@87..93 "export"
+    safe: "" over 56..63
+S157.export@87..93 "export"
     word: export
+    safe: "" over 87..94

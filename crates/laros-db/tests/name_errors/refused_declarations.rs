@@ -5,11 +5,12 @@
 
 use laros_diagnostics::{
     Arg, NoteId,
-    messages::{F034, S118, S156, S157, S159},
+    messages::{F034, S118, S156, S157},
 };
 
 use crate::{
-    Expected, assert_errors, assert_undeclared, error, near_in_file, not_in_file, unknown,
+    Expected, assert_errors, assert_undeclared, error, misspelled, near_in_file, not_in_file,
+    unknown,
 };
 
 /// The one error of a declaration that starts with `word`, with what to write for it.
@@ -372,7 +373,7 @@ fn a_destructuring_declares_each_of_its_parts_and_not_what_they_are_read_from() 
 
 #[test]
 fn a_type_declared_in_a_body_is_declared_in_that_body_alone() {
-    let refused = |word: &str| error(S157 { word });
+    let refused = |word: &str| error(S157::Declaration { word });
     assert_errors(
         &[(
             "lib/a.lr",
@@ -434,12 +435,6 @@ fn a_function_without_its_word_still_declares_its_name() {
             ]),
         )
     };
-    let misspelled = |word: &str| {
-        error(S159 {
-            word,
-            fix: NoteId::DidYouMeanTheKeyword.with(["function"]),
-        })
-    };
     assert_errors(
         &[(
             "components/c.test.lr",
@@ -463,10 +458,10 @@ fn a_function_without_its_word_still_declares_its_name() {
         )],
         &[
             no_function("number size(…)", "number size(string s)"),
-            misspelled("funtion"),
+            misspelled("funtion", "function"),
             no_function("number total(…)", "number total()"),
             no_function("boolean isOpen(…)", "boolean isOpen()"),
-            misspelled("fucntion"),
+            misspelled("fucntion", "function"),
             no_function("number inner(…)", "number inner(number a)"),
             unknown("totl", None),
         ],
@@ -477,7 +472,6 @@ fn a_function_without_its_word_still_declares_its_name() {
 /// An `async` on a line of its own is a name like any other.
 #[test]
 fn a_function_without_its_word_below_a_refused_word_declares_its_name() {
-    let not_in_a_body = |word: &str| error(S157 { word });
     let no_function = |name: &str| {
         has_no(
             &format!("void {name}(…)"),
@@ -507,12 +501,12 @@ fn a_function_without_its_word_below_a_refused_word_declares_its_name() {
             ),
         )],
         &[
-            not_in_a_body("import"),
+            error(S157::Import {}),
             no_function("g"),
             no_function("h"),
             unknown("async", None),
             no_function("i"),
-            not_in_a_body("expose"),
+            error(S157::Export { word: "expose" }),
         ],
     );
 }

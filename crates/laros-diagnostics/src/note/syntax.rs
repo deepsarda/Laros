@@ -32,13 +32,6 @@ macro_rules! syntax_notes {
             /// One whose end is a guess.
             PutInCommentMarksWhereItEnds => "Put the text between <!-- and -->, and close it with --> where the comment ends.",
 
-            // The fix for a line that starts with `-` below a value.
-
-            /// Among fields and other items that never start with a value.
-            PutMinusAbove => "Put the `-` at the end of the line above.",
-            /// Among statements, where a value stands on a line of its own: `«0»` is that value.
-            PutMinusAboveOrInParentheses => "Put the `-` at the end of the line above, or write `(-«0»)`.",
-
             // What the parser expected, after "expected".
 
             /// An attribute's name, after `@`.
@@ -316,24 +309,6 @@ macro_rules! syntax_notes {
             /// a text.
             WriteTheIfOrInAText => "Write «0». In a text, write «1».",
 
-            // What stands in place of another language's statement, or of a word spelled wrong
-            // (`S159`).
-
-            /// `retrun a`, whose keyword is `«0»`.
-            DidYouMeanTheKeyword => "Did you mean `«0»`?",
-            /// `delete`, before the field `«0»`.
-            SetTheFieldToNull => "Write «0» = null, if the field can be null.",
-            /// `delete`, before the entry of the map `«0»` at the key `«1»`.
-            RemoveTheEntry => "Write «0».remove(«1»).",
-            /// `delete`, before the item of the list `«0»` at the position `«1»`.
-            RemoveAtThePosition => "Write «0».removeAt(«1»).",
-            /// `delete`, before a field or an item of `«0»`, which may be `null`: `«1»` removes it.
-            TestForNullFirst => "Write if («0» != null) { «1» }.",
-            /// `delete`, before a variable.
-            NoDeleteOfAVariable => "Remove the line: a variable lasts as long as its block.",
-            /// `retry(3) { save() }`, a call with a block after it, which `«0»` passes to it.
-            PassTheBlockAsALambda => "Pass the block as a lambda: `«0»`.",
-
             // What stands in place of another language's word or operator (`S149`), and `«0»` in
             // place of its statement (`S159`).
 
@@ -355,9 +330,6 @@ macro_rules! syntax_notes {
             RemoveItOrPutAllInBraces => "Remove it, or put all the arm holds in braces, each statement on a line of its own.",
             /// `new`, before the class `«0»`, which Laros needs nothing in place of.
             WriteItWithout => "Write this code without `«0»`: Laros has none, and needs nothing in its place.",
-            /// The same, where `«0»` holds a call for another language's `in`: `«1»` is that call for
-            /// a text.
-            WriteInsteadOrInAText => "Write `«0»` instead. In a text, write «1».",
             /// Code to write where it lacks its parentheses or its braces.
             WriteIt => "Write `«0»`.",
             /// The same, where `«0»` holds a call for another language's `in`: `«1»` is that call for

@@ -129,7 +129,7 @@ pub fn told_of_other_files(
     }
     let near = error.message.word("near");
     if let Some(near) = near {
-        let near = NoteId::DidYouMeanTheKeyword.with([near.clone()]);
+        let near = NoteId::DidYouMeanTheName.with([near.clone()]);
         let at = if way.is_likely_meant() { ways.len() } else { 0 };
         ways.insert(at, near);
     }

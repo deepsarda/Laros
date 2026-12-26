@@ -147,9 +147,5 @@ SOURCE_FILE@0..126
     R_BRACE@124..125 "}"
   NEWLINE@125..126 "\n"
 === DIAGNOSTICS ===
-S159@26..32 "switch"
-    word: switch
-    fix: WriteInstead(() => { match (a) { … } })
-S159@65..71 "unless"
-    word: unless
-    fix: WriteInstead(() => { if (!a) { … }; … })
+statement: switch@26..32 "switch"
+statement: unless@65..71 "unless"

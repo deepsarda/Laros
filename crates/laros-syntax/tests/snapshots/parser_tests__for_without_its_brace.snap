@@ -86,7 +86,6 @@ SOURCE_FILE@0..88
     R_BRACE@86..87 "}"
   NEWLINE@87..88 "\n"
 === DIAGNOSTICS ===
-S020@41..41 ""
-    expected: Quoted({)
-    found: ALineBreak
-    fix: AddHere(Quoted({))
+S194.braces-around-a-block@41..41 ""
+    word: for
+    example: for (Todo todo of todos) { log.info("todo", title: todo.title) }

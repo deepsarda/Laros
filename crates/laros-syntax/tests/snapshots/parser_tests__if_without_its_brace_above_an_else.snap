@@ -99,7 +99,6 @@ SOURCE_FILE@0..95
     R_BRACE@93..94 "}"
   NEWLINE@94..95 "\n"
 === DIAGNOSTICS ===
-S020@29..29 ""
-    expected: Quoted({)
-    found: ALineBreak
-    fix: AddHere(Quoted({))
+S194.braces-around-a-block@29..29 ""
+    word: if
+    example: if (count > 1) { log.info("many") }

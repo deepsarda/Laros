@@ -46,9 +46,13 @@ S015.space: A `<` starts a tag on a page, and this one doesn't
     - To start a tag, leave out the space after the `<`, for example: `<div>`.
 S016: this url( is never closed, so it ends at the end of its line
     - Close it with ) on the same line: «example».
-S017: This line starts with a `-`, and Laros can't tell what that belongs to
+S017.below-a-statement: This line starts with a `-`, and Laros can't tell what that belongs to
     - To subtract, put the `-` at the end of the line above.
+      laros fix moves the `-` up
     - To start with a negative number, put it in parentheses, for example: `(-1)`.
+S017.below-a-field: This line starts with a `-`, and Laros can't tell what that belongs to
+    - To subtract, put the `-` at the end of the line above.
+      laros fix moves the `-` up
 S018: `??` and `«sign»` can't stand next to each other without parentheses
     - Put them around the part that comes first, for example: `(a ?? b) «sign» c` or `a ?? (b «sign» c)`.
 S019: This goes more than 1,000 levels deep, and that's as far as Laros can follow
@@ -143,8 +147,11 @@ S065: a «what» is missing after `«sign»`
     - Write the «what», or remove the `«sign»`.
 S066: a value is missing: `«word»` tests a condition, and there's none here
     - Write the condition between the parentheses, like `«word» (done)`.
-S067: `«word»` starts «what» on this line, and nothing ends the one before it: a line break or a `;` does
+S067.another-item: `«word»` starts «what» on this line, and nothing ends the one before it: a line break or a `;` does
     - Put `«word»` on a line of its own, or write `;` before it.
+S067.block-behind-a-call: A function can't take a block like this
+    - Give it the block as a lambda, as the last thing between its parentheses, for example: `retry(3, () => { save() })`.
+    - If you meant a word of Laros that takes a block, like `if` or `every`, check its spelling.
 S068: `...` isn't valid Laros code
     - «fix»
 S071.between-cases: The cases of a `match` don't have commas between them
@@ -360,10 +367,13 @@ S155: You can't change something behind a `?.`, because there may be nothing the
     - For one of a component or a store, copy it first, and then set a changed copy, for example: `User? current = user`, and then `if (current != null) { user = current.with(name: "Asha") }`.
 S156: Laros has no `«word»`
     - «fix»
-S157: `«word»` can't stand in a body: only a file's top level holds it
-    - Move it out of the body, to the file's top level.
-S158: `«word»` works only in a `test`
-    - Move it into a `test`, or remove it.
+S157.declaration: `«word»` only works at the top level of a file, not inside something else
+    - Move it out, above or below what it's in now.
+S157.import: `import` only works at the top level of a file, not inside something else
+    - Move it to the top of the file.
+S157.export: `«word»` only works at the top level of a file, not inside something else
+    - Take it out.
+      laros fix takes it out
 S159: Laros has no `«word»`
     - «fix»
 S160.path: You can't insert a value into the path of an import, because Laros reads it before any of your code runs
@@ -422,6 +432,9 @@ S187: strings use double quotes, and «found» uses backticks
     - Write a call, «right»: only a single name tags a string.
 S188: `«found»` isn't written as a parameter
     - Leave it out: a method in an `impl` has `self` already. Anywhere else, write a type and a name, like `Todo todo`.
+S189: Laros doesn't know the word `«found»`
+    - Did you mean `«near»`?
+      laros fix writes `«near»`
 S190: «what» stand in one `«word» { … }` block
     - «fix»
 S191.name: Without an `@` in front, these braces would just be text
@@ -457,6 +470,18 @@ S193.behind-a-backslash: In Laros, a value goes in `@{ }`, not in `${ }`
     - To write the text `${` itself, put a `\` in front of each brace: `$\{` and `\}`.
     - To insert a value, write `@{ }` instead, for example: `@{name}`.
     - To write a `\` and then a value, double the `\`, for example: `\\@{name}`.
+S194.braces-around-a-block: `«word»` always needs braces, even around a single line
+    - Put them around what it runs, for example: `«example»`.
+      laros fix writes both braces, where the block is the rest of the line
+S194.parentheses-around-a-test: `«word»` needs parentheses around its test
+    - Put them around the test, for example: `«word» (count > 1) { … }`.
+      laros fix writes both parentheses
+S194.parentheses-around-a-value: `«word»` needs parentheses around its value
+    - Put them there, for example: `«word» (count) { … }`.
+      laros fix writes both parentheses
+S194.partly-in-parentheses: `«word»` needs parentheses around its whole test, not only around a part of it
+    - Put a second pair around all of it, for example: `«word» ((open || ready) && count > 1) { … }`.
+      laros fix writes the second pair
 S195.counter: Laros doesn't have this kind of loop
     - To go through a list, take one item at a time, for example: `for (string name of names) { … }`.
     - To count, go through the numbers, for example: `for (number i of List.range(0, 10)) { … }`. That gives you 0 to 9. For 9 to 0, write `List.range(0, 10).reversed()`.

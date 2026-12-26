@@ -37,5 +37,5 @@ SOURCE_FILE@0..40
         R_PAREN@38..39 ")"
   NEWLINE@39..40 "\n"
 === DIAGNOSTICS ===
-S017@23..24 "-"
-    fix: PutMinusAboveOrInParentheses(discount)
+S017.below-a-statement@23..24 "-"
+    not safe: " -\n  " over 20..25

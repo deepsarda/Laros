@@ -12,31 +12,18 @@ A `\` in the middle of a line
 A `\u` with no number behind it
 A `_` at the end of a number
 A `_` behind the start of a hex number
-A `break` and a `continue` without braces
-A `component` inside a component
-A `delete` of a map's entry, a list's item and a field
 A `derived` at the top of a component's file
-A `do` with its `while` behind it
-A `loop` that ends with a `break`
-A `match` without its parentheses
-A `mock` and a `provide` outside a `test`
 A `mut` at the top of a file
 A `mut` at the top of a server file
-A `record` and a `union` inside a function
 A `ref` at the top of a component's file
 A `return` around the markup
 A `return` in front of one tag
-A `switch` whose cases end in `break`
 A `throw` behind an `if`, without braces
-A `throw` of a text, and one in a lambda
-A `try` with a `finally`
 A `}` too many
 A backtick with a `\` in front
 A binary number that starts with a capital letter
 A binary number with a 2 in it
 A block and a map of the config behind a `=`
-A block behind a call
-A block without braces that goes on below
 A byte-order mark in the middle of a file
 A call at the top of a file
 A call at the top of a server file
@@ -63,7 +50,6 @@ A component whose tags stand behind an arrow
 A component whose types stand behind the names of its parameters
 A component with nothing after its first line
 A component without its `()`
-A condition partly in parentheses
 A constant beside the settings
 A constant of JavaScript beside the settings
 A declaration in a condition
@@ -106,7 +92,6 @@ A handler in two pairs of braces, over several lines
 A handler kept in a variable
 A hex number that starts with a capital letter
 A hex number with a letter behind `F`
-A keyword spelled wrong
 A lambda whose types stand behind its two names
 A lambda with a type behind its parentheses
 A lambda with no types
@@ -205,9 +190,6 @@ A store beside a page
 A string left open
 A tag in a store
 A template string
-A test that's only partly in parentheses, without braces
-A test without its parentheses that ends in a type's name
-A test without its parentheses, and the `{` below it
 A text that ends in a quoted word, without its own `"`
 A text with a quoted word in it, without its own `"`
 A text without its quotes
@@ -243,18 +225,9 @@ A variable with a `-` in its name
 A variable with two `-` in its name
 A variable without a value, whose type has no empty one
 A whole file whose lines end in a carriage return alone
-An `assert` outside a `test`
-An `elif` below the `}`
-An `elif` without parentheses
-An `if` and its `else` on one line, without braces
 An `if` and its `else` on two lines, without braces
 An `if` in a `for`, both without braces
 An `if` with neither parentheses nor braces
-An `if` without braces
-An `if` without parentheses
-An `import` inside a function
-An `unless` with an `else`
-An `until` with a `break` in it
 An address with a space in it, in a style
 An address without its quotes
 An arrow function in a constant
@@ -283,8 +256,6 @@ Backticks behind a call
 Backticks behind a member
 Backticks behind a member, with a value in them
 Blocks without braces between tags
-Blocks without braces, on one line
-Blocks without braces, on the line below
 Code at the top of a file
 Colors with no `tokens` around them
 Components kept in a constant
@@ -315,7 +286,6 @@ Parameters of a lambda taken apart
 Parameters with no types, in a function that has its own
 Props taken apart in the header
 Props with a type, taken apart in the header
-Python's `if` with a `:`
 React and its hooks in one import
 Settings with no block around them
 Several early `return`s
@@ -331,9 +301,6 @@ Single quotes that are never closed
 Single quotes with an escape that no string in Laros has
 Single quotes with an escape that only JavaScript has
 Something to do in a store
-Tests between tags that are only partly in parentheses
-Tests that are only partly in parentheses
-Tests without their parentheses
 Text in front of the last `"""`
 Text in single quotes
 Text that touches a tag in a body
@@ -356,7 +323,6 @@ The word `config` with a `=` behind it
 The word `config` with a `=`, and a call behind it
 The word `config`, called
 The wrong kind of value
-Timers without braces
 Two `_` side by side in a number
 Two cases behind one `is`
 Two new variables with no type, one made from the other
@@ -374,9 +340,6 @@ What `T` can be, behind the name of a component
 What `T` can be, behind the name of a type
 What `T` can be, inside the `< >` of a function
 What a function gives back stands behind its parentheses
-Words that start a declaration, spelled wrong
-Words that start a statement of a component, spelled wrong
-Words that start a statement, spelled wrong
 `"a" | "b"` as a type
 `"radius" in shape`
 `"use client"`
@@ -414,20 +377,15 @@ Words that start a statement, spelled wrong
 `children` taken apart in a layout
 `class … extends`
 `class`
-`component`, spelled wrong
 `const`
 `const`, `let` and `var` with the type behind the name
 `count += 1` in a component's function, with no `count`
 `count += 1` with no `count`
-`elif`
 `export default async` in a server file
 `export default async` in front of a function
 `export default { … }`
 `export default` before a component
 `export default` with only a name behind it
-`export` and `expose` inside a function
-`export` in front of a `record`, inside a function
-`export`, spelled wrong
 `fn add(a: i32) -> i32`
 `for (…) { … }` in a tag, with no `@`
 `if (let …)` and `if (const …)`
@@ -438,7 +396,6 @@ Words that start a statement, spelled wrong
 `interface User { id: string }`
 `let mut x = 0;`
 `let` for a value that changes
-`match p { … }`, with commas
 `mut` in front of `url` and `local`
 `mut` together with `derived`, `ref` or `source`
 `new Set()`
@@ -468,9 +425,7 @@ Words that start a statement, spelled wrong
 `self` outside an `impl`
 `string | null`
 `string[]`
-`switch`
 `switch`, spelled wrong
-`try` and `catch`
 `type User = { … }`
 `type X { … }`
 `typeof window` in a component

@@ -24,7 +24,5 @@ SOURCE_FILE@0..13
       GT@11..12 ">"
   MARKUP_TEXT@12..13 "\n"
 === DIAGNOSTICS ===
-S020@7..7 ""
-    expected: Quoted(()
-    found: Quoted(})
-    fix: AddHere(Quoted(())
+S194.parentheses-around-a-test@7..7 ""
+    word: if

@@ -13,7 +13,7 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 /// `cleanup` on the line of what it follows, with no `{` that would make it a part of it.
 fn another(input: &str) -> Diag {
     diag(
-        S067 {
+        S067::AnotherItem {
             word: "cleanup",
             what: NoteId::AnotherStatement,
         },

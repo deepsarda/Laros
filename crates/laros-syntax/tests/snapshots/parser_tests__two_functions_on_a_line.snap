@@ -39,6 +39,6 @@ SOURCE_FILE@0..42
       R_BRACE@40..41 "}"
   NEWLINE@41..42 "\n"
 === DIAGNOSTICS ===
-S067@21..41 "function void b() {}"
+S067.another-item@21..41 "function void b() {}"
     word: function void b() {}
     what: AnotherDeclaration

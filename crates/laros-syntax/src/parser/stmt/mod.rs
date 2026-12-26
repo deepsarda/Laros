@@ -9,7 +9,6 @@ mod choice_in_words;
 mod contextual;
 mod control;
 mod decl;
-mod delete;
 mod foreign_call;
 mod foreign_decl;
 mod foreign_function;
@@ -30,7 +29,6 @@ mod returned_choice;
 mod returns;
 mod several;
 mod then;
-mod thrown;
 mod trailing_block;
 mod type_args_decl;
 mod type_args_start;
@@ -41,7 +39,6 @@ use laros_base::TextRange;
 use laros_diagnostics::{NoteId, messages::S021};
 
 use self::contextual::parse_contextual_stmt;
-use self::leading_minus::LeadingMinus;
 use self::type_args_start::declares_with_type_args;
 use crate::SyntaxKind;
 use crate::parser::cursor::MarkupBody;
@@ -51,7 +48,7 @@ use crate::parser::{Nest, Parser, decls, expr, markup, note, token};
 
 pub(crate) use bodies::Bodies;
 pub(crate) use borrowed::at_else_if_of_value;
-pub(super) use borrowed::is_borrowed_word;
+pub(super) use borrowed::borrowed_stmt;
 pub(super) use contextual::{
     ContextualStmt, at_word_before_type, contextual_stmt_at, contextual_stmt_from,
 };
@@ -286,7 +283,7 @@ pub(super) fn parse_stmts_after(
         }
 
         // It's still a statement of its own, so its names resolve.
-        let leading_minus = LeadingMinus::at_cursor(p);
+        leading_minus::report_leading_minus(p);
 
         if !at_stmt_start(p) {
             junk::skip_junk_run(p, end_tok, lines.after_clean_item());
@@ -311,9 +308,6 @@ pub(super) fn parse_stmts_after(
         }
         let read = p.span_since(before);
         lines.finish(p, item, NoteId::AnotherStatement);
-        if let Some(leading_minus) = leading_minus {
-            leading_minus.report(p, read);
-        }
         semi_ends_item = false;
 
         if list == StmtList::UiBody
@@ -379,8 +373,7 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
         misplaced::parse_top_level_item(p);
         return;
     }
-    if delete::parse_delete(p, list)
-        || parse_foreign_stmt(p, list)
+    if parse_foreign_stmt(p, list)
         || parse_contextual_stmt(p)
         || misplaced::parse_misplaced(p, list)
         || borrowed::parse_borrowed_stmt(p, list)

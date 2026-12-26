@@ -66,5 +66,5 @@ SOURCE_FILE@0..45
       NUMBER@43..44 "1"
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
-S017@26..27 "-"
-    fix: PutMinusAbove
+S017.below-a-field@26..27 "-"
+    not safe: " -\n  " over 23..28

@@ -50,6 +50,6 @@ SOURCE_FILE@0..40
       R_BRACE@38..39 "}"
   NEWLINE@39..40 "\n"
 === DIAGNOSTICS ===
-S067@29..37 "<p>B</p>"
+S067.another-item@29..37 "<p>B</p>"
     word: <p>B</p>
     what: AnotherStatement

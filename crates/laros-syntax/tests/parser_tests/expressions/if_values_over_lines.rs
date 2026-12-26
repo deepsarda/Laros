@@ -11,7 +11,7 @@ use laros_diagnostics::{
 
 use super::missing;
 use crate::reads_as::{assert_goes_on, without_trivia};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, diag, minus_below};
 
 /// What the line below a value may start with, and go on with it: each makes it a call, an index
 /// or a subtraction.
@@ -189,18 +189,8 @@ fn braces_inside_an_ifs_value_end_what_they_hold_at_line_breaks() {
     let input = "x = if (a) () => {\n  b\n  - c\n} else d\nend()\n";
     assert_eq!(
         check(Entry::Body, input).diags,
-        [minus_below(at(input, "-", 0), "c")]
+        [minus_below(input, 0, S017::BelowAStatement {})]
     );
-}
-
-fn minus_below(at: std::ops::Range<usize>, value: &str) -> Diag {
-    diag(
-        S017 {
-            fix: NoteId::PutMinusAboveOrInParentheses.with([value]),
-        },
-        at,
-        "-",
-    )
 }
 
 /// "Type arguments and type parameters open on the line of the name they belong to, in a header
@@ -350,7 +340,11 @@ fn below_the_value_after_the_else_a_line_is_a_statement_of_its_own() {
         let checked = check(Entry::Body, &input);
         assert_eq!(
             checked.diags,
-            [minus_below(first.len() + 1..first.len() + 2, "c")],
+            [minus_below(
+                &input,
+                first.matches('-').count(),
+                S017::BelowAStatement {}
+            )],
             "{input:?}"
         );
         assert_eq!(

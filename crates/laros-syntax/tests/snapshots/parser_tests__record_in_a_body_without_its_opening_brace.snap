@@ -60,7 +60,7 @@ SOURCE_FILE@0..58
     R_BRACE@56..57 "}"
   NEWLINE@57..58 "\n"
 === DIAGNOSTICS ===
-S157@28..34 "record"
+S157.declaration@28..34 "record"
     word: record
 S022@56..57 "}"
     close: }

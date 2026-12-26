@@ -64,15 +64,8 @@ macro_rules! syntax_codes_s150_to_s159 {
                 count_in_text: false,
                 explain: "A body declares values, a `ref`, a `mount`, an `effect` and functions. A record, a union, a component, a page and every other declaration belong to the file, as `import`, `export` and `expose` do, so they stand at its top level.",
             }
-            S158 {
-                meaning: "`assert`, `mock` or `provide` outside a `test`",
-                severity: Error,
-                lint: None,
-                count_in_text: false,
-                explain: "`assert` checks something in a test, `mock` replaces a function for a test, and `provide` hands a test a value its components require. Anywhere else the three are ordinary names. For a state that can't happen, `panic(\"…\")` stops with a message.",
-            }
             S159 {
-                meaning: "word or sign of another language, like `switch`, `typeof` or `===`, or a keyword spelled wrong",
+                meaning: "word or sign of another language, like `switch`, `typeof` or `===`",
                 severity: Error,
                 lint: None,
                 count_in_text: false,

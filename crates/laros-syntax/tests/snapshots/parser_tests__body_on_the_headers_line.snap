@@ -34,7 +34,7 @@ SOURCE_FILE@0..15
         R_PAREN@13..14 ")"
   NEWLINE@14..15 "\n"
 === DIAGNOSTICS ===
-S020@6..6 ""
-    expected: Quoted({)
-    found: Quoted(b)
-    fix: AddHere(Quoted({))
+S194.braces-around-a-block@6..6 ""
+    word: if
+    example: if (count > 1) { log.info("many") }
+    safe: "{ b() }" over 7..10

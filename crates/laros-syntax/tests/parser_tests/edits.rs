@@ -24,7 +24,9 @@ const MOST_READ: usize = 16 * 1024;
 /// are right. The `/` at the end of `<b id=a/>` may be the value's or the tag's, so whether something closes the
 /// element is asked once the value has quotes. What a comment that's never closed swallows may hold the closing
 /// tag of an element too, `<p>a <!-- b</p>`, and braces in an element that's never closed are told of once it is.
-const HIDDEN: [(Code, Code); 12] = [
+/// In `if (a) and b {` the `and` stands behind the header, where no operator can, until the parentheses go around
+/// both. And an `elif` that goes on with nothing still does once it's an `else if`.
+const HIDDEN: [(Code, Code); 16] = [
     (Code::S006, Code::S143),
     (Code::S006, Code::S160),
     (Code::S015, Code::S061),
@@ -35,8 +37,12 @@ const HIDDEN: [(Code, Code); 12] = [
     (Code::S120, Code::S083),
     (Code::S149, Code::S067),
     (Code::S149, Code::S159),
+    (Code::S157, Code::S067),
+    (Code::S159, Code::S075),
     (Code::S191, Code::S191),
     (Code::S191, Code::S192),
+    (Code::S194, Code::S067),
+    (Code::S194, Code::S149),
 ];
 
 /// Asserts that each edit in `found`, every error of `input`, mends its own error and brings no other: all
@@ -49,7 +55,7 @@ pub(crate) fn assert_edits_mend(entry: Entry, input: &str, shown: &[Diag], found
     let edited = found.iter().filter(|diag| diag.written().is_some());
     let tried = MOST_READ / input.len().max(1);
     for mended in edited.take(tried.max(1)) {
-        let edit = Edit::of(mended);
+        let edit = Edit::of(mended, input);
         let mut text = input.to_owned();
         text.replace_range(edit.replaced.clone(), edit.written);
         let mut left: Vec<&Diag> = found.iter().filter(|diag| *diag != mended).collect();
@@ -81,13 +87,20 @@ pub(crate) fn assert_edits_mend(entry: Entry, input: &str, shown: &[Diag], found
 struct Edit<'a> {
     replaced: &'a Range<usize>,
     written: &'a str,
+    /// How far on the code that stood there stands in what it writes, where it only writes around that.
+    shift: Option<usize>,
 }
 
 impl<'a> Edit<'a> {
-    fn of(diag: &'a Diag) -> Self {
+    fn of(diag: &'a Diag, input: &str) -> Self {
+        let replaced = diag.over.as_ref().unwrap_or(&diag.at);
+        let written = diag.written().expect("an edit");
+        let before = &input[replaced.clone()];
+        let shift = written.find(before).filter(|_| !before.is_empty());
         Self {
-            replaced: diag.over.as_ref().unwrap_or(&diag.at),
-            written: diag.written().expect("an edit"),
+            replaced,
+            written,
+            shift,
         }
     }
 
@@ -95,6 +108,12 @@ impl<'a> Edit<'a> {
     /// be anywhere in what it writes.
     fn moves(&self, before: usize, after: usize) -> bool {
         let Range { start, end } = *self.replaced;
+        if let Some(shift) = self.shift
+            && (start..=end).contains(&before)
+            && after == before + shift
+        {
+            return true;
+        }
         let written = start..=start + self.written.len();
         if before <= start {
             after == before

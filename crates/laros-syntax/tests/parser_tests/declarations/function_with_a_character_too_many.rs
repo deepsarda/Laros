@@ -7,7 +7,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S038, S159},
+    messages::{S038, S189},
 };
 
 use crate::{Diag, Entry, assert_parse, at, check, diag};
@@ -40,13 +40,14 @@ const TYPES: [&str; 5] = ["void", "string", "number?", "List<string>", "Todo"];
 /// The error at `word`, written for `function`. "It's a guess, so `laros fix` leaves it to you."
 fn misspelled(input: &str, word: &str) -> Diag {
     diag(
-        S159 {
-            word,
-            fix: NoteId::DidYouMeanTheKeyword.with(["function"]),
+        S189 {
+            found: word,
+            near: "function",
         },
         at(input, word, 0),
         word,
     )
+    .not_safe("function")
 }
 
 /// The error at the `nth` zero-width space of `input`.

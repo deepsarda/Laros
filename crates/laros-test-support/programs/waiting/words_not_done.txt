@@ -42,7 +42,6 @@ between: not in
 between: or
 between: satisfies
 call: ...
-called word: cleanup
 comment: #
 comment: /*
 comment: //
@@ -115,31 +114,14 @@ parameter: ...
 parameter: self
 record: ...
 statement: auto
-statement: catch
 statement: const
-statement: del
-statement: delete
-statement: do
-statement: elif
-statement: elseif
-statement: elsif
 statement: end
 statement: final
-statement: goto
 statement: let
 statement: let … else
-statement: loop
-statement: mock
 statement: provide
-statement: switch
-statement: throw
-statement: try
-statement: unless
-statement: until
 statement: val
 statement: var
-statement: with
-statement: yield
 top: "use client"
 top: "use server"
 top: "use strict"

@@ -7,7 +7,7 @@ use std::ops::Range;
 use laros_base::TextRange;
 use laros_diagnostics::{
     Code,
-    messages::{S019, S020, S021, S022, S148},
+    messages::{S019, S021, S022, S148},
 };
 
 use crate::SyntaxKind;
@@ -15,7 +15,7 @@ use crate::lexer::range_usize;
 use crate::parser::ahead::{code_at, end_on_line, ends_with_value};
 use crate::parser::closes::{is_close, opener_text};
 use crate::parser::indent::OpenEnd;
-use crate::parser::stmt::past_parens::read_past_parens;
+use crate::parser::stmt::past_parens::{read_past_parens, read_without_parens};
 use crate::parser::{CompletedMarker, MAX_NESTING_DEPTH, Parser, stmt, token};
 
 /// One kind of counted opening.
@@ -73,27 +73,6 @@ impl Nest {
         match self {
             Self::TypeArgs => Some(SyntaxKind::GT),
             _ => self.close(),
-        }
-    }
-}
-
-/// What the error of a header without its parentheses says to write.
-#[derive(Debug)]
-pub(crate) enum WithoutParens<'a> {
-    /// Nothing: the own error of this keyword has said it.
-    IsSaid(&'a str),
-    /// The `(` alone.
-    Add,
-    /// The whole line, which starts with this keyword and has the header's own text.
-    Around(&'a str),
-}
-
-impl<'a> WithoutParens<'a> {
-    /// The keyword of the header, where what it holds is shown as it's written.
-    const fn keyword(&self) -> Option<&'a str> {
-        match *self {
-            Self::IsSaid(keyword) | Self::Around(keyword) => Some(keyword),
-            Self::Add => None,
         }
     }
 }
@@ -267,7 +246,7 @@ impl Parser<'_> {
     /// `inner` still reads what stands there on the same line.
     pub(crate) fn paren_header(&mut self, inner: impl FnOnce(&mut Self)) -> HeaderEnd {
         if !self.at(SyntaxKind::L_PAREN) {
-            return self.header_without_parens(WithoutParens::Add, inner);
+            return self.header_without_parens(None, inner);
         }
         let closed = self.nested(Nest::Header, |p| {
             p.bump(); // `(`
@@ -322,68 +301,42 @@ impl Parser<'_> {
                 end
             };
         }
-        let without = if keyword.starts_with('@') {
-            WithoutParens::IsSaid(keyword)
+        if keyword.starts_with('@') {
+            self.header_without_parens(Some(keyword), inner)
         } else {
-            WithoutParens::Around(keyword)
-        };
-        self.header_without_parens(without, inner)
+            read_without_parens(self, keyword, inner)
+        }
     }
 
-    /// The header at the cursor, whose `(` is missing: one error, as `without` says, and `inner`
-    /// still reads what stands there on the same line. Where its parentheses would end is a guess,
-    /// so what the header lacks is the same slip as they are: their one error stands for it.
-    pub(crate) fn header_without_parens(
+    /// The header at the cursor, whose `(` is missing: one error, unless the own error of the keyword `said`
+    /// has said it. `inner` still reads what stands there on the same line. Where its parentheses would end
+    /// is a guess, so what the header lacks is the same slip as they are: their one error stands for it.
+    fn header_without_parens(
         &mut self,
-        without: WithoutParens<'_>,
+        said: Option<&str>,
         inner: impl FnOnce(&mut Self),
     ) -> HeaderEnd {
-        let header = self.checkpoint();
-        let (at, found) = (self.current_range(), self.found());
+        let (header, at) = (self.checkpoint(), self.current_range());
         let before = self.recorded_errors();
         let own = self.header_on_line();
-        let is_said = matches!(without, WithoutParens::IsSaid(_));
-        if !is_said {
+        if said.is_none() {
             self.error_expected(token("("));
         }
         let at_close = is_close(self.current());
-        let recorded = self.error_since(header, Code::S020, at);
-        let recorded = recorded.filter(|_| !at_close);
+        let is_recorded = self.error_since(header, Code::S020, at).is_some() && !at_close;
         if self.at(SyntaxKind::L_BRACE) || self.at(SyntaxKind::EOF) || self.current_break_before() {
             return HeaderEnd::Broken;
         }
         self.bare_header(inner);
-        let read = self.span_since(header);
         let is_right = self.recorded_errors() == before + 1;
         let own = self.header_before_word(at).or(own);
-        let keyword = without.keyword().unwrap_or_default();
-        let shown = own.clone();
-        let shown = shown.map(|own| self.header_to_show(keyword, own, is_right));
-        let is_rewritten = shown.as_ref().is_some_and(|shown| shown.is_rewritten);
-        let said = is_rewritten && (recorded.is_some() || is_said);
-        if let Some(own) = own.as_ref().filter(|_| said) {
+        if let Some(own) = own.filter(|_| is_recorded || said.is_some())
+            && self
+                .header_to_show(said.unwrap_or_default(), own.clone(), is_right)
+                .is_rewritten
+        {
             let from = usize::from(at.end()).min(own.end);
             self.make_part_of_error([range_usize(from, own.end)]);
-        }
-        let advice = match without {
-            WithoutParens::Around(keyword) => shown.map(|shown| shown.laros.write_instead(keyword)),
-            WithoutParens::Add | WithoutParens::IsSaid(_) => None,
-        };
-        if let Some((advice, recorded)) = advice.zip(recorded) {
-            // The `{ a, b }` of `names as { a, b }` is the header's too, though it ends what's seen ahead.
-            let whole = own.map_or(at, |own| {
-                let seen = range_usize(own.start, own.end);
-                read.map_or(seen, |read| seen.cover(read))
-            });
-            self.replace_error(
-                recorded,
-                S020 {
-                    expected: token("("),
-                    found,
-                    fix: advice,
-                },
-                whole,
-            );
         }
         HeaderEnd::Broken
     }
@@ -422,7 +375,7 @@ impl Parser<'_> {
 
     /// The header at the cursor that lacks its parentheses, when a value stands there with the `{`
     /// of its block after it on its line, or the `:` that Python writes for one.
-    fn header_on_line(&mut self) -> Option<Range<usize>> {
+    pub(in crate::parser) fn header_on_line(&mut self) -> Option<Range<usize>> {
         let start = self.current_token_start();
         let end = end_on_line(self, start);
         let next = code_at(self, end);

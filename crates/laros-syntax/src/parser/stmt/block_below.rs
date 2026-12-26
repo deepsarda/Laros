@@ -49,8 +49,8 @@ fn is_no_name_on_its_line(p: &mut Parser<'_>, word: usize) -> bool {
 }
 
 /// Whether what the parentheses at lookahead token `open` hold is no call's: two names stand side by
-/// side in them, as in `(Todo t of todos)` and `(todos as t)`.
-fn holds_no_argument(p: &mut Parser<'_>, open: usize) -> bool {
+/// side in them, as in `(Todo t of todos)` and `(todos as t)`, or a `;` does.
+pub(super) fn holds_no_argument(p: &mut Parser<'_>, open: usize) -> bool {
     let Some((close, _)) = close_of(p, open) else {
         return false;
     };
@@ -63,7 +63,8 @@ fn holds_no_argument(p: &mut Parser<'_>, open: usize) -> bool {
             return false;
         }
         let is_name = token.kind == SyntaxKind::NAME && depth == 0;
-        if is_name && after_name {
+        let is_separator = token.kind == SyntaxKind::SEMI && depth == 0;
+        if (is_name && after_name) || is_separator {
             return true;
         }
         after_name = is_name;
@@ -79,23 +80,31 @@ fn holds_no_argument(p: &mut Parser<'_>, open: usize) -> bool {
 
 /// Whether the braces at byte `open` are a block's: they start with a statement, or with an arm.
 fn is_block(p: &mut Parser<'_>, open: usize) -> bool {
-    start_with_arm(p, open) || start_with_statement(p, open)
+    start_with_case(p, open) || start_with_pattern(p, open) || start_with_statement(p, open)
 }
 
-/// Whether the braces at byte `open` start with an arm: with another language's `case 1:`, or with a
-/// pattern and its `=>`. No key of a map has a name and a value side by side, or a `=>` behind it.
-fn start_with_arm(p: &mut Parser<'_>, open: usize) -> bool {
-    /// In tokens, or pairs of brackets.
-    const LONGEST_PATTERN: usize = 32;
+/// Whether the braces after the word at the cursor and its parentheses start with an arm, Laros's or
+/// another language's.
+pub(super) fn is_before_arms(p: &mut Parser<'_>) -> bool {
+    next_after(p, 1)
+        .is_some_and(|open| start_with_case(p, open.start) || start_with_pattern(p, open.start))
+}
+
+/// Whether the braces at byte `open` start with another language's `case 1:`. No key of a map has a name
+/// and a value side by side.
+fn start_with_case(p: &mut Parser<'_>, open: usize) -> bool {
     let first = code_at(p, open + 1);
     let second = code_at(p, first.end);
-    let is_case = first.kind == SyntaxKind::NAME
+    first.kind == SyntaxKind::NAME
         && !second.break_before
-        && (second.kind == SyntaxKind::STRING_CLOSE || starts_value(second.kind));
-    if is_case {
-        return true;
-    }
-    let mut token = first;
+        && (second.kind == SyntaxKind::STRING_CLOSE || starts_value(second.kind))
+}
+
+/// Whether the braces at byte `open` start with a pattern and its `=>`, which no map has.
+pub(super) fn start_with_pattern(p: &mut Parser<'_>, open: usize) -> bool {
+    /// In tokens, or pairs of brackets.
+    const LONGEST_PATTERN: usize = 32;
+    let mut token = code_at(p, open + 1);
     for read in 0..LONGEST_PATTERN {
         let ends = matches!(
             token.kind,

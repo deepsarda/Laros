@@ -7,9 +7,9 @@ use super::programs::{
     HANDLER, IMPL, IN_A_COMPONENT, IN_A_HANDLER, IN_A_PAGE, IN_A_TAG, IN_AN_IMPL, LAST_CASE,
     LOADING, LOADING_AGAIN_AND_AGAIN, MATCH_OF_A_TEXT, ON_A_SCHEDULE, ONLY_FOR_SOME, PARAMETER,
     RETURN, SERVER_FILE, SEVERAL_CASES, STATEMENT, STATEMENT_ABOUT_NULL, STORE_FILE, TAG,
-    TEST_FILE, TOTAL, TYPE, USES_A_STORE, VALUE, VALUE_OF_A_CALL_THAT_CAN_FAIL, VALUE_OF_NUMBERS,
-    VALUE_OF_SEVERAL_CALLS, VALUE_THAT_MAY_BE_NULL, VALUE_WITH_THE_MODULE_TEXT, VARIABLE,
-    VARIABLE_OF_A_CALL_THAT_CAN_FAIL,
+    TEST_FILE, TEST_OF_A_CALL, TOTAL, TYPE, USES_A_STORE, VALUE, VALUE_OF_A_CALL_THAT_CAN_FAIL,
+    VALUE_OF_NUMBERS, VALUE_OF_SEVERAL_CALLS, VALUE_THAT_MAY_BE_NULL, VALUE_WITH_THE_MODULE_TEXT,
+    VARIABLE, VARIABLE_OF_A_CALL_THAT_CAN_FAIL,
 };
 
 pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
@@ -227,7 +227,13 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
         ],
     ),
     (TOTAL, &["derived number total = price * count"]),
-    (CHART, &["mount Chart chart = Chart(canvas, options)"]),
+    (
+        CHART,
+        &[
+            "mount Chart chart = Chart(canvas, options)",
+            "mount Chart chart = Chart(canvas, options) cleanup { chart.destroy() }",
+        ],
+    ),
     (ACTION, &["Action<void, void> save = action(saveAll)"]),
     (LOADING, &["Async<string> name = loadName()"]),
     (LOADING_AGAIN_AND_AGAIN, &["load(id).poll(5s)"]),
@@ -341,7 +347,10 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
     ),
     (
         ONLY_FOR_SOME,
-        &["expose function void save() requires Viewer { … }"],
+        &[
+            "expose function void save() requires Viewer { … }",
+            "function List<Todo> mine() requires Viewer { … }",
+        ],
     ),
     (ON_A_SCHEDULE, &["@schedule(\"0 9 * * *\")"]),
     (
@@ -362,6 +371,10 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
             "test \"adds\" { assert 1 + 1 == 2 }",
             "test \"adds two numbers\" { … }",
         ],
+    ),
+    (
+        TEST_OF_A_CALL,
+        &["test \"shows an error\" { mock listTodos => Pending(why: Offline) }"],
     ),
     (
         CONTENT_FILE,

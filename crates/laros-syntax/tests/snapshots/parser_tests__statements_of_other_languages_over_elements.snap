@@ -185,15 +185,7 @@ SOURCE_FILE@0..170
       NUMBER@168..169 "2"
   NEWLINE@169..170 "\n"
 === DIAGNOSTICS ===
-S159@0..6 "switch"
-    word: switch
-    fix: WriteInstead(match (f(<p title="a) {">b</p>)) { … })
-S159@47..53 "unless"
-    word: unless
-    fix: WriteInstead(if (!<p>") \{ "</p>) { … })
-S159@79..84 "catch"
-    word: catch
-    fix: WriteInstead(match (…) { Ok(value) => …; Err(error) => … })
-S159@136..157 "retry(<p>\") \\{</p>) {"
-    word: retry(…) { … }
-    fix: PassTheBlockAsALambda(retry(<p>") \{</p>, () => { g() }))
+statement: switch@0..6 "switch"
+statement: unless@47..53 "unless"
+statement: catch@79..84 "catch"
+S067.block-behind-a-call@156..157 "{"

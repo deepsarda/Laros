@@ -127,7 +127,7 @@ fn a_name_for_an_arms_value_in_a_component_is_no_text_before_the_next_arm() {
         (
             "names_arm_and_the_next_on_its_line",
             " A => loading B => <p>b</p> ",
-            Message::from(S067 {
+            Message::from(S067::AnotherItem {
                 word: "B => <p>b</p>",
                 what: NoteId::AnotherArm,
             }),

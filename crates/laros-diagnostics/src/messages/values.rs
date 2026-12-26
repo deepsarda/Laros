@@ -38,13 +38,22 @@ messages! {
         help: ["Give it something else to start with, for example: `number «name» = 0`."],
     }
     S017 {
-        holes: [fix],
-        unsaid: "«fix»",
-        text: "This line starts with a `-`, and Laros can't tell what that belongs to",
-        help: [
-            "To subtract, put the `-` at the end of the line above.",
-            "To start with a negative number, put it in parentheses, for example: `(-1)`.",
-        ],
+        BelowAStatement {
+            holes: [],
+            text: "This line starts with a `-`, and Laros can't tell what that belongs to",
+            help: [
+                "To subtract, put the `-` at the end of the line above.",
+                "To start with a negative number, put it in parentheses, for example: `(-1)`.",
+            ],
+            quick_fix: 0 => "moves the `-` up",
+        }
+        // No value starts there, so it can only subtract.
+        BelowAField {
+            holes: [],
+            text: "This line starts with a `-`, and Laros can't tell what that belongs to",
+            help: ["To subtract, put the `-` at the end of the line above."],
+            quick_fix: 0 => "moves the `-` up",
+        }
     }
     S018 {
         holes: [sign, code, left, right],

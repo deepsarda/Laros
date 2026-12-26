@@ -43,8 +43,7 @@ SOURCE_FILE@0..45
       R_BRACE@43..44 "}"
   NEWLINE@44..45 "\n"
 === DIAGNOSTICS ===
-S157@22..28 "import"
-    word: import
+S157.import@22..28 "import"
 S156@31..37 "void g"
     word: void g(…)
     fix: WriteOneLike(AFunction, function void g() { … })

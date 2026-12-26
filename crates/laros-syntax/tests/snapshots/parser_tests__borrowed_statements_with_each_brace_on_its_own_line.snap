@@ -268,18 +268,9 @@ SOURCE_FILE@0..216
         R_PAREN@214..215 ")"
   NEWLINE@215..216 "\n"
 === DIAGNOSTICS ===
-S159@17..23 "elseif"
-    word: elseif
-    fix: WriteInstead(else if (b) { … })
-S159@53..59 "switch"
-    word: switch
-    fix: WriteInstead(match (n) { … })
-S159@115..121 "unless"
-    word: unless
-    fix: WriteInstead(if (!a) { … })
-S159@136..138 "do"
-    word: do
-    fix: WriteInstead(while (true) { …; if (!a) { break } })
-S159@159..162 "try"
-    word: try
-    fix: WriteInstead(match (…) { Ok(value) => …; Err(error) => … })
+statement: elseif@17..23 "elseif"
+    safe: "else if"
+statement: switch@53..59 "switch"
+statement: unless@115..121 "unless"
+statement: do@136..138 "do"
+statement: try@159..162 "try"

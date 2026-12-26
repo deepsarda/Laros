@@ -128,7 +128,7 @@ pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
 ///   followed by its construct, or by white space and a `{` further on its line (`@if x {`), which the
 ///   parser reports. With no `{`, it's a word of a sentence, and stays `MARKUP_TEXT`, with `S025`.
 ///   A misspelled keyword, or a word of another template language, is read as the one that's
-///   meant, with `S159`, where parentheses and a `{` follow it on its line (`@foreach (…) {`).
+///   meant, with `S189`, where parentheses and a `{` follow it on its line (`@foreach (…) {`).
 ///   Otherwise treats `@` as ordinary `MARKUP_TEXT` (e.g. `bob@match.com`).
 /// - At an `@else`, emits its `@` alone, as `AT`: it's an error wherever it stands, and the
 ///   parser reads the rest of it as code. An `else` that continues an `@if` never gets here:

@@ -226,7 +226,7 @@ fn a_name_spelled_like_a_unit_and_a_text_with_one_are_no_error() {
 fn a_word_that_names_no_unit_after_a_number_is_a_second_statement() {
     let input = "number x = 30 items\ny = 2\n";
     let expected = [diag(
-        S067 {
+        S067::AnotherItem {
             word: "items",
             what: NoteId::AnotherStatement,
         },

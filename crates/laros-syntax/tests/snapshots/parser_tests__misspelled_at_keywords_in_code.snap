@@ -132,12 +132,15 @@ SOURCE_FILE@0..98
       NUMBER@96..97 "1"
   NEWLINE@97..98 "\n"
 === DIAGNOSTICS ===
-S159@0..4 "@iff"
-    word: @iff
-    fix: DidYouMeanTheKeyword(if)
-S159@30..34 "@fro"
-    word: @fro
-    fix: DidYouMeanTheKeyword(for)
-S159@58..64 "@mtach"
-    word: @mtach
-    fix: DidYouMeanTheKeyword(match)
+S189@0..4 "@iff"
+    found: @iff
+    near: if
+    not safe: "if"
+S189@30..34 "@fro"
+    found: @fro
+    near: for
+    not safe: "for"
+S189@58..64 "@mtach"
+    found: @mtach
+    near: match
+    not safe: "match"

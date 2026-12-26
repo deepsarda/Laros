@@ -1,15 +1,15 @@
 //! `elif (a)` is `else if (a)`, and in Python only a part of its condition may have parentheses, as
 //! in `elif (a) in xs`. It's "one compile error, and what the statement holds adds none" (Language
-//! specification → Statements → Statements of other languages), so the advice has the condition whole
-//! and in Laros. With no block behind it the same text is a call: "these words aren't keywords, so a
+//! specification → Statements → Statements of other languages), so the parentheses have no error beside
+//! the word's. With no block behind it the same text is a call: "these words aren't keywords, so a
 //! function of yours may have one as its name".
 
-use laros_diagnostics::messages::S159;
+use laros_diagnostics::words::Place::Statement;
 
 use super::parts_in_parentheses_above_an_indented_block::CONDITIONS;
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
-use crate::{Entry, check, diag};
+use crate::{Entry, check, of_word};
 
 /// Texts with `§` for `else if (c)`.
 const CHAINS: [(Entry, &str); 7] = [
@@ -38,22 +38,15 @@ const CHAINS: [(Entry, &str); 7] = [
 ];
 
 #[test]
-fn an_elif_whose_condition_has_a_part_in_parentheses_is_one_error_that_writes_it_whole() {
+fn an_elif_whose_condition_has_a_part_in_parentheses_is_one_error_at_its_word() {
     let (mut wrong, mut all) = (Vec::new(), 0);
     for place in CHAINS {
         for word in ["elif", "elsif", "elseif"] {
-            for condition in &CONDITIONS {
+            for condition in CONDITIONS {
                 all += 1;
-                let written = format!("{word} {}", condition.written);
+                let written = format!("{word} {condition}");
                 wrong.extend(differs(place, &written, "else if (c)", |start| {
-                    diag(
-                        S159 {
-                            word,
-                            fix: condition.advice("else if"),
-                        },
-                        start..start + word.len(),
-                        word,
-                    )
+                    of_word(word, Statement, start..start + word.len())
                 }));
             }
         }

@@ -91,7 +91,7 @@ fn an_item_on_another_items_line() {
     );
     let not_ended = |nth: usize, item: Arg| {
         diag(
-            S067 {
+            S067::AnotherItem {
                 word: "...",
                 what: item,
             },

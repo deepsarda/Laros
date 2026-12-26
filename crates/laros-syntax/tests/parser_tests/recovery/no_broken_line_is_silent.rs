@@ -20,7 +20,7 @@ fn a_word_outside_ascii_after_a_value_starts_another_statement() {
         Entry::File,
         input,
         &[diag(
-            S067 {
+            S067::AnotherItem {
                 word: "名s",
                 what: NoteId::AnotherStatement,
             },
@@ -54,7 +54,7 @@ fn words_left_over_with_a_mistake_of_their_own_are_the_lines_one_error() {
             Entry::Body,
             &input,
             &[diag(
-                S067 {
+                S067::AnotherItem {
                     word: rest,
                     what: NoteId::AnotherStatement,
                 },

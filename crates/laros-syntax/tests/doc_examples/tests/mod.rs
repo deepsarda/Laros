@@ -90,7 +90,7 @@ fn single_quotes(text: &str, written: &str) -> SyntaxFinding {
 
 /// `S017` at the `-` of `- discount`, which starts a line of `text`. The fix isn't part of what it says.
 pub(crate) fn starts_with_a_minus(text: &str) -> SyntaxFinding {
-    let mut finding = finding(text, "- discount", 0, S017 { fix: "" });
+    let mut finding = finding(text, "- discount", 0, S017::BelowAStatement {});
     finding.range = finding.range.map(|(start, _)| (start, start + 1));
     finding
 }

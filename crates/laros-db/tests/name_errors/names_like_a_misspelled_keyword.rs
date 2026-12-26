@@ -6,9 +6,9 @@
 //! The other tests are the other way round: a function, a parameter or a variable of your own with such
 //! a name has no error, called or read as any other.
 
-use laros_diagnostics::{NoteId, messages::S159};
+use laros_diagnostics::words::Place;
 
-use crate::{Expected, assert_errors, assert_no_errors, assert_undeclared, error};
+use crate::{Expected, assert_errors, assert_no_errors, assert_undeclared, misspelled, of_word};
 
 /// The functions that the bodies below call.
 const FUNCTIONS: &str = concat!(
@@ -16,43 +16,28 @@ const FUNCTIONS: &str = concat!(
     "function void show(number n) { }\n",
 );
 
-/// The one error of a word that's near to `keyword`.
-fn near(word: &str, keyword: &str) -> Expected {
-    error(S159 {
-        word,
-        fix: NoteId::DidYouMeanTheKeyword.with([keyword]),
-    })
-}
-
-/// The one error of another language's `switch`, with the word as it's written.
-fn no_switch(word: &str) -> Expected {
-    error(S159 {
-        word,
-        fix: NoteId::WriteInstead.with(["match (s) { … }"]),
-    })
+/// The one error of another language's `switch`, misspelled or not.
+fn no_switch() -> Expected {
+    of_word("switch", Place::Statement)
 }
 
 #[test]
 fn a_misspelled_keyword_with_a_block_is_one_error_and_is_not_undeclared() {
     let forms = [
-        ("iff", " (a) { 1 } else { 2 }", near("iff", "if")),
+        ("iff", " (a) { 1 } else { 2 }", misspelled("iff", "if")),
         (
             "mtach",
             " (s) { \"a\" => 1; _ => 2 }",
-            near("mtach", "match"),
+            misspelled("mtach", "match"),
         ),
-        ("evry", "(5s) { save() }", near("evry", "every")),
-        ("aftr", "(5s) { save() }", near("aftr", "after")),
-        ("swich", " (s) { \"a\" => 1; _ => 2 }", no_switch("swich")),
-        (
-            "swich",
-            " (s) { case \"a\": 1; default: 2 }",
-            no_switch("swich"),
-        ),
+        ("evry", "(5s) { save() }", misspelled("evry", "every")),
+        ("aftr", "(5s) { save() }", misspelled("aftr", "after")),
+        ("swich", " (s) { \"a\" => 1; _ => 2 }", no_switch()),
+        ("swich", " (s) { case \"a\": 1; default: 2 }", no_switch()),
         (
             "switch",
             " (s) {\n    case \"a\": return 1;\n    default: return 2;\n  }",
-            no_switch("switch"),
+            no_switch(),
         ),
     ];
     let places = [
@@ -82,7 +67,7 @@ fn a_misspelled_if_after_an_else_is_one_error_and_is_not_undeclared() {
         "if (a) {\n    save()\n  }\n  else «iff» (b) {\n    save()\n  }",
     ] {
         let text = format!("function void f(boolean a, boolean b) {{\n  {code}\n}}\n{FUNCTIONS}");
-        assert_errors(&[("lib/a.lr", &text)], &[near("iff", "if")]);
+        assert_errors(&[("lib/a.lr", &text)], &[misspelled("iff", "if")]);
     }
 }
 

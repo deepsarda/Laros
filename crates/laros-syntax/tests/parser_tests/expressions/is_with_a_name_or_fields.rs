@@ -4,12 +4,13 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S149, S170},
+    messages::{S149, S170},
 };
 use laros_syntax::SyntaxKind;
 
 use super::{missing, no_ternary};
 use crate::around::{assert_none, differs};
+use crate::statements::without_parentheses;
 use crate::{Diag, Entry, assert_parse, at, check, diag};
 
 /// The error over `pattern`, which starts at byte `start`.
@@ -234,20 +235,11 @@ fn a_word_of_another_language_after_the_type_is_no_name() {
         assert_eq!(check(Entry::Body, input).diags, [and(input)], "{input:?}");
     }
     let input = "if s is Circle then\n  g()\nend\n";
-    let then = diag(
-        S020 {
-            expected: NoteId::Quoted.with(["("]),
-            found: NoteId::Quoted.with(["s"]),
-            fix: NoteId::WriteInstead.with(["if (s is Circle) { … }"]),
-        },
-        3..14,
-        "s is Circle",
-    );
+    let then = without_parentheses(3, "if", "s is Circle");
     assert_eq!(check(Entry::Body, input).diags, [then]);
 }
 
-/// The parentheses that lack are the one error, over the condition, whose advice leaves out what's no
-/// condition of Laros's.
+/// The parentheses that lack are the one error, over the condition.
 #[test]
 fn a_header_without_parentheses_that_names_the_tested_value_is_one_error() {
     let mut wrong = Vec::new();
@@ -263,15 +255,7 @@ fn a_header_without_parentheses_that_names_the_tested_value_is_one_error() {
     for (word, text) in texts {
         for condition in conditions {
             wrong.extend(differs((Entry::Body, text), condition, "(b)", |start| {
-                diag(
-                    S020 {
-                        expected: NoteId::Quoted.with(["("]),
-                        found: NoteId::Quoted.with(["s"]),
-                        fix: NoteId::WriteInstead.with([format!("{word} (…) {{ … }}")]),
-                    },
-                    start..start + condition.len(),
-                    condition,
-                )
+                without_parentheses(start, word, condition)
             }));
         }
     }

@@ -6,15 +6,47 @@
 //! names of a `for` are known in it.
 
 use laros_base::TextRange;
-use laros_diagnostics::NoteId;
+use laros_diagnostics::{Code, NoteId, messages::S194};
 
 use crate::SyntaxKind;
+use crate::parser::cursor::ErrorId;
 use crate::parser::lines::LineItems;
 use crate::parser::stmt::control::at_else;
 use crate::parser::stmt::return_in_code::at_refused_return;
 use crate::parser::stmt::returns::ReturnsAbove;
 use crate::parser::stmt::{Branch, StmtList, at_stmt_start, eat_then, parse_block_inner};
-use crate::parser::{HeaderEnd, Nest, Parser, expected_found, quoted, token};
+use crate::parser::{Checkpoint, HeaderEnd, Nest, Parser, expected_found, quoted, token};
+
+/// What a body belongs to, which the error about its missing braces names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BodyOf {
+    If,
+    Else,
+    For,
+    While,
+    After,
+    Every,
+    EveryFrame,
+}
+
+impl BodyOf {
+    /// What the error of such a body without its braces says.
+    const fn needs_braces(self) -> S194::BracesAroundABlock<&'static str, &'static str> {
+        let (word, example) = match self {
+            Self::If => ("if", "if (count > 1) { log.info(\"many\") }"),
+            Self::Else => ("else", "else { log.info(\"one\") }"),
+            Self::For => (
+                "for",
+                "for (Todo todo of todos) { log.info(\"todo\", title: todo.title) }",
+            ),
+            Self::While => ("while", "while (count > 1) { count -= 1 }"),
+            Self::After => ("after", "after(3s) { count = 0 }"),
+            Self::Every => ("every", "every(5s) { count += 1 }"),
+            Self::EveryFrame => ("everyFrame", "everyFrame (Duration step) { time += step }"),
+        };
+        S194::BracesAroundABlock { word, example }
+    }
+}
 
 /// A statement whose bodies follow headers: `if … else if … else …`, a `for` or a `while`. Or an `if`
 /// that is a value, for the branches that [Python's `:`](Self::parse_after_colon) starts.
@@ -50,14 +82,12 @@ impl Bodies {
         HeaderEnd::Closed
     }
 
-    /// Reads the body after a header. After one that broke, a `{` missing is part of its one
-    /// mistake ([`HeaderEnd::Broken`]), so nothing more of the statement is read, unless a `:`
-    /// stands in its place, as in Python: the body follows it.
-    pub(super) fn parse_after(&mut self, p: &mut Parser<'_>, header: HeaderEnd) {
-        let is_python = header == HeaderEnd::Broken && at_colon_for_brace(p);
-        self.said |= is_python;
-        if header == HeaderEnd::Closed || is_python || p.at(SyntaxKind::L_BRACE) {
-            self.parse(p);
+    /// Reads the body `of` a statement after its header. After one that broke, a `{` missing is part of its
+    /// one mistake ([`HeaderEnd::Broken`]), so nothing more of the statement is read, unless a `:`
+    /// stands in its place, as in Python: the body follows it, and the `:` is a mistake of its own.
+    pub(super) fn parse_after(&mut self, p: &mut Parser<'_>, header: HeaderEnd, of: BodyOf) {
+        if header == HeaderEnd::Closed || at_colon_for_brace(p) || p.at(SyntaxKind::L_BRACE) {
+            self.parse(p, of);
         }
     }
 
@@ -68,13 +98,13 @@ impl Bodies {
         let is_pythons = (is_said || self.said) && at_colon_for_brace(p) && !p.in_map_key();
         if is_pythons {
             self.said = true;
-            self.parse(p);
+            self.parse(p, BodyOf::If); // nothing is said of its braces
         }
         is_pythons
     }
 
-    /// Reads the body at the cursor.
-    pub(super) fn parse(&mut self, p: &mut Parser<'_>) {
+    /// Reads the body at the cursor, `of` a statement.
+    pub(super) fn parse(&mut self, p: &mut Parser<'_>, of: BodyOf) {
         if p.at(SyntaxKind::L_BRACE) {
             parse_block_inner(p, self.list);
             return;
@@ -84,23 +114,33 @@ impl Bodies {
             parse_block_inner(p, self.list);
             return;
         }
+        let mut error = None;
         if at_colon_for_brace(p) {
-            self.skip_colon(p);
+            self.skip_colon(p, of);
         } else if !self.said && !self.is_refused_return(p) {
-            p.error_expected(token("{"));
+            error = report_missing_braces(p, of);
         }
         self.said = true;
         if self.starts_here(p) {
+            let from = p.checkpoint();
+            let is_on_line = !p.current_break_before();
             let _ = p.nested(Nest::Block, |p| self.parse_without_braces(p));
+            if let Some(error) = error
+                && is_on_line
+                && let Some(body) = rest_of_line(p, from)
+            {
+                let braces = [(body.start(), "{ "), (body.end(), " }")];
+                let braces = braces.map(|(at, sign)| (TextRange::empty(at), sign.to_owned()));
+                p.give_edit(error, braces);
+            }
         }
     }
 
     /// Skips the `:` that Python and PHP write in place of the `{`, with one error unless it's said.
-    fn skip_colon(&self, p: &mut Parser<'_>) {
+    fn skip_colon(&self, p: &mut Parser<'_>, of: BodyOf) {
         let err = p.start();
         if !self.said {
-            let found = p.found();
-            p.error_here(expected_found(token("{"), found, true));
+            p.error_here(of.needs_braces());
         }
         p.bump();
         err.complete(p, SyntaxKind::ERROR);
@@ -177,6 +217,30 @@ impl Bodies {
         let here = p.current_range();
         around.is_some_and(|around| indent_of(p, here) > indent_of(p, around))
     }
+}
+
+/// Reports that the body `of` a statement, which starts at the cursor, lacks its braces.
+fn report_missing_braces(p: &mut Parser<'_>, of: BodyOf) -> Option<ErrorId> {
+    if p.report_stray_close() {
+        return None;
+    }
+    let (from, first) = (p.checkpoint(), p.current_range());
+    p.error_missing_here(of.needs_braces());
+    p.error_since(from, Code::S194, first)
+}
+
+/// What was read since `from`, if it's right, stands on one line, and is the last thing there. A `}` behind it
+/// closes braces from the same line. One that closes others, or none, may be its own, as in `if (a) b() }`.
+fn rest_of_line(p: &mut Parser<'_>, from: Checkpoint) -> Option<TextRange> {
+    let read = p.span_since(from).filter(|_| p.clean_since(from))?;
+    let line = if p.current_break_before() || p.at(SyntaxKind::EOF) {
+        read
+    } else if p.at(SyntaxKind::R_BRACE) && p.at_stray_close().is_none() {
+        p.nest.last()?.at.cover(read)
+    } else {
+        return None;
+    };
+    (!p.text()[line].contains('\n')).then_some(read)
 }
 
 /// Whether a `:` stands at the cursor where a body's `{` goes, on the line of what's before it.

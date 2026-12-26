@@ -89,7 +89,6 @@ SOURCE_FILE@0..87
     R_BRACE@85..86 "}"
   NEWLINE@86..87 "\n"
 === DIAGNOSTICS ===
-S020@32..32 ""
-    expected: Quoted({)
-    found: ALineBreak
-    fix: AddHere(Quoted({))
+S194.braces-around-a-block@32..32 ""
+    word: while
+    example: while (count > 1) { count -= 1 }

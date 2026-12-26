@@ -1,14 +1,11 @@
-//! `if a { … }` and `while a { … }`, as Go, Rust and Swift write them, get `if (a) { … }` and `while
-//! (a) { … }` (Language specification → Statements → Statements of other languages), and `match a {
-//! … }` the same. The missing `(` is the one error, at the condition's first word, and the advice is
-//! the person's own condition in parentheses. Python's `if a:` is the same mistake, whose `:` stands
-//! for the `{`. In `if (a || b) && c { … }` only a part has them, and "the parentheses go around the
-//! whole condition".
+//! `if a { … }` and `while a { … }`, as Go, Rust and Swift write them, and `match a { … }`: "the parentheses
+//! are always needed. The whole header is marked, and the quick fix writes them" (Language specification →
+//! Statements → Statements of other languages). Python's `if a:` is the same mistake, whose `:` stands for the
+//! `{`. In `if (a || b) && c { … }` only a part has them, and "a second pair goes around the whole test".
 
-use laros_diagnostics::{NoteId, messages::S020};
-
+use super::{partly_in_parentheses, without_parentheses};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Entry, assert_parse, at};
 
 /// The word whose header lacks its parentheses, and texts with `§` for that header.
 const HEADERS: [(&str, Entry, &str); 10] = [
@@ -48,128 +45,70 @@ const HEADERS: [(&str, Entry, &str); 10] = [
     ),
 ];
 
-/// A condition, and its first word.
-const CONDITIONS: [(&str, &str); 8] = [
-    ("a", "a"),
-    ("a < 3", "a"),
-    ("a.b(1).c", "a"),
-    ("!a", "!"),
-    ("a && (b || c)", "a"),
-    ("a == \"x\"", "a"),
-    ("f(1)", "f"),
-    ("l[0] >= n - 1", "l"),
+const CONDITIONS: [&str; 12] = [
+    "a",
+    "a < 3",
+    "a.b(1).c",
+    "!a",
+    "a && (b || c)",
+    "a == \"x\"",
+    "f(1)",
+    "l[0] >= n - 1",
+    // The words for operators are one more mistake, which shows once the parentheses are there.
+    "a and b",
+    "not a",
+    "a or not b",
+    "a and b == 1",
 ];
 
-/// The error over `written`, which starts at `start` with the word `first`, and is `condition` in Laros.
-fn no_paren(start: usize, word: &str, written: &str, first: &str, condition: &str) -> Diag {
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with(["("]),
-            found: NoteId::Quoted.with([first]),
-            fix: NoteId::WriteInstead.with([format!("{word} ({condition}) {{ … }}")]),
-        },
-        start..start + written.len(),
-        written,
-    )
-}
-
 #[test]
-fn a_header_without_its_parentheses_is_one_error_that_writes_it_in_them() {
+fn a_header_without_its_parentheses_is_one_error_whose_quick_fix_writes_them() {
     let mut wrong = Vec::new();
     for (word, entry, text) in HEADERS {
-        for (condition, first) in CONDITIONS {
-            let right = format!("({condition})");
-            wrong.extend(differs((entry, text), condition, &right, |start| {
-                no_paren(start, word, condition, first, condition)
+        for condition in CONDITIONS {
+            wrong.extend(differs((entry, text), condition, "(c)", |start| {
+                without_parentheses(start, word, condition)
             }));
         }
     }
     assert_none(&wrong, HEADERS.len() * CONDITIONS.len());
 }
 
-/// "What the advice already writes is no error of its own": `&&`, `||` and `!` for the words.
-#[test]
-fn a_condition_with_the_words_for_operators_is_one_error_that_writes_the_operators() {
-    let mut wrong = Vec::new();
-    let rows = [
-        ("a and b", "a && b", "a"),
-        ("not a", "!a", "not"),
-        ("a or not b", "a || !b", "a"),
-        ("a and b == 1", "a && b == 1", "a"),
-    ];
-    for (word, entry, text) in HEADERS {
-        for (written, condition, first) in rows {
-            let right = format!("({condition})");
-            wrong.extend(differs((entry, text), written, &right, |start| {
-                no_paren(start, word, written, first, condition)
-            }));
-        }
-    }
-    assert_none(&wrong, HEADERS.len() * rows.len());
-}
-
-/// A condition that starts with parentheses around a part of it, that condition on one line, and
-/// what stands after the part.
-const PARTS_IN_PARENTHESES: [(&str, &str, &str); 17] = [
-    ("(a || b) && c", "(a || b) && c", "&&"),
-    ("(a) && b", "(a) && b", "&&"),
-    ("(n < 3) || ready", "(n < 3) || ready", "||"),
-    ("(f(1)) && (g(2))", "(f(1)) && (g(2))", "&&"),
-    ("(a) && (b || c) && !d", "(a) && (b || c) && !d", "&&"),
-    ("(a + b) * 2 > c", "(a + b) * 2 > c", "*"),
-    ("(a) - 1 > b", "(a) - 1 > b", "-"),
-    ("(a) == b", "(a) == b", "=="),
-    ("(a).b", "(a).b", "."),
-    ("(a) is Admin", "(a) is Admin", "is"),
-    // The advice writes the operators of Laros, so the words are no errors of their own.
-    ("(a) and b", "(a) && b", "and"),
-    ("(a) or b", "(a) || b", "or"),
-    ("(a) and (b)", "(a) && (b)", "and"),
-    ("(a || b) and not c", "(a || b) && !c", "and"),
-    ("(a and b) or c", "(a && b) || c", "or"),
-    // An advice is one line, however many the condition is on.
-    ("(a\n    || b) && c", "(a || b) && c", "&&"),
-    ("(a)\n    && b", "(a) && b", "&&"),
+/// Conditions that start with parentheses around a part of them.
+const PARTS_IN_PARENTHESES: [&str; 17] = [
+    "(a || b) && c",
+    "(a) && b",
+    "(n < 3) || ready",
+    "(f(1)) && (g(2))",
+    "(a) && (b || c) && !d",
+    "(a + b) * 2 > c",
+    "(a) - 1 > b",
+    "(a) == b",
+    "(a).b",
+    "(a) is Admin",
+    "(a) and b",
+    "(a) or b",
+    "(a) and (b)",
+    "(a || b) and not c",
+    "(a and b) or c",
+    "(a\n    || b) && c",
+    "(a)\n    && b",
 ];
 
-/// The error at `next`, which stands at `start`, right after a part of the condition of `word`.
-fn only_a_part(start: usize, word: &str, condition: &str, next: &str) -> Diag {
-    diag(
-        S020 {
-            expected: NoteId::Quoted.with(["{"]),
-            found: NoteId::Quoted.with([next]),
-            fix: NoteId::WriteInstead.with([format!("{word} ({condition}) {{ … }}")]),
-        },
-        start..start + next.len(),
-        next,
-    )
-}
-
-/// Where what follows the parentheses of `written` starts.
-fn after_the_part(written: &str, next: &str) -> usize {
-    let mut depths = written.char_indices().scan(0, |depth, (at, c)| {
-        *depth += i32::from(c == '(') - i32::from(c == ')');
-        Some((at, *depth))
-    });
-    let (close, _) = depths.find(|&(_, depth)| depth == 0).expect("a `)`");
-    close + written[close..].find(next).expect("what follows")
-}
-
 #[test]
-fn parentheses_around_a_part_of_a_condition_are_one_error_that_writes_them_around_it_all() {
+fn parentheses_around_a_part_of_a_condition_are_one_error_whose_quick_fix_writes_a_second_pair() {
     let mut wrong = Vec::new();
     for (word, entry, text) in HEADERS {
-        for (written, condition, next) in PARTS_IN_PARENTHESES {
-            let right = format!("({condition})");
-            wrong.extend(differs((entry, text), written, &right, |start| {
-                only_a_part(start + after_the_part(written, next), word, condition, next)
+        for condition in PARTS_IN_PARENTHESES {
+            wrong.extend(differs((entry, text), condition, "(c)", |start| {
+                partly_in_parentheses(start, word, condition)
             }));
         }
     }
     assert_none(&wrong, HEADERS.len() * PARTS_IN_PARENTHESES.len());
 }
 
-/// In markup the word has its `@`, and the advice too.
+/// In markup the word has its `@`, and the message too.
 #[test]
 fn a_condition_in_markup_partly_in_parentheses_is_told_the_same_with_its_at() {
     let texts = [
@@ -185,10 +124,9 @@ fn a_condition_in_markup_partly_in_parentheses_is_told_the_same_with_its_at() {
     ];
     let mut wrong = Vec::new();
     for (word, text) in texts {
-        for (written, condition, next) in PARTS_IN_PARENTHESES {
-            let right = format!("({condition})");
-            wrong.extend(differs((Entry::Content, text), written, &right, |start| {
-                only_a_part(start + after_the_part(written, next), word, condition, next)
+        for condition in PARTS_IN_PARENTHESES {
+            wrong.extend(differs((Entry::Content, text), condition, "(c)", |start| {
+                partly_in_parentheses(start, word, condition)
             }));
         }
     }
@@ -231,9 +169,9 @@ fn a_condition_whose_block_is_indented_below_a_colon_is_one_error() {
         Entry::Body,
         input,
         &[
-            no_paren(start("if a:"), "if", "a", "a", "a"),
-            no_paren(start("if a < 3"), "if", "a < 3", "a", "a < 3"),
-            no_paren(start("while b"), "while", "b", "b", "b"),
+            without_parentheses(start("if a:"), "if", "a"),
+            without_parentheses(start("if a < 3"), "if", "a < 3"),
+            without_parentheses(start("while b"), "while", "b"),
         ],
     );
     assert_eq!(checked.root().children().count(), 4);
@@ -248,8 +186,8 @@ fn the_trees_of_a_match_without_its_parentheses() {
         Entry::Body,
         input,
         &[
-            no_paren(start("match a {"), "match", "a", "a", "a"),
-            no_paren(start("match a.b"), "match", "a.b", "a", "a.b"),
+            without_parentheses(start("match a {"), "match", "a"),
+            without_parentheses(start("match a.b"), "match", "a.b"),
         ],
     );
     assert_eq!(checked.root().children().count(), 3);

@@ -46,5 +46,5 @@ SOURCE_FILE@0..40
       NUMBER@38..39 "2"
   NEWLINE@39..40 "\n"
 === DIAGNOSTICS ===
-S157@12..18 "record"
+S157.declaration@12..18 "record"
     word: record

@@ -177,7 +177,7 @@ fn a_name_like_else_that_goes_on_as_one_after_a_block_is_told_the_line_it_lacks(
     for (rest, shown) in [("els()", "els()"), ("els.push(1)", "els.push(1)")] {
         let input = format!("if (a) {{ b() }} {rest}\nz = 1\n");
         let expected = [diag(
-            S067 {
+            S067::AnotherItem {
                 word: shown,
                 what: NoteId::AnotherStatement,
             },

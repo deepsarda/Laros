@@ -46,7 +46,7 @@ SOURCE_FILE@0..52
       R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
-S157@22..28 "expose"
+S157.export@22..28 "expose"
     word: expose
 S156@38..44 "void g"
     word: void g(…)

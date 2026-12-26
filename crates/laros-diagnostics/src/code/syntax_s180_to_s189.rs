@@ -73,6 +73,13 @@ macro_rules! syntax_codes_s180_to_s189 {
                 count_in_text: false,
                 explain: "Inside an `impl`, `self` is the value the method was called on, as in `function string label() { return self.name }`. It's in no list of parameters, as it is in Python and Rust, and a call gives none. A function outside an `impl` is called on no value: what it works on is a parameter with a type and a name, like `Todo todo`.",
             }
+            S189 {
+                meaning: "word of Laros spelled wrong, like `retrun price`",
+                severity: Error,
+                lint: None,
+                count_in_text: false,
+                explain: "One of Laros's own words, like `return` or `while`, with a letter too many, one missing, or two that changed places. Laros only says so where the line makes no sense otherwise: `retrun(price)` may call a function of yours that's named `retrun`. Which word you meant is a guess, so `laros fix` leaves it to you.",
+            }
         }
     };
 }

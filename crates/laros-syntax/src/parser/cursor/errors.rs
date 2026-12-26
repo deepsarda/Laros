@@ -154,6 +154,7 @@ pub(super) const fn said_at_a_token(code: Code) -> bool {
             | Code::S095
             | Code::S144
             | Code::S148
+            | Code::S194
     )
 }
 

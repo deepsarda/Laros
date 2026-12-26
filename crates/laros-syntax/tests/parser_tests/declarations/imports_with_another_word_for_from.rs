@@ -4,7 +4,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S159},
+    messages::{S020, S189},
 };
 
 use crate::around::{assert_none, differs};
@@ -52,13 +52,14 @@ fn another_word_for_from_is_one_error_and_the_names_and_the_path_stay() {
 fn a_misspelled_from_is_one_error_that_names_it() {
     let misspelled = |start: usize, word: &str| {
         diag(
-            S159 {
-                word,
-                fix: NoteId::DidYouMeanTheKeyword.with(["from"]),
+            S189 {
+                found: word,
+                near: "from",
             },
             start..start + word.len(),
             word,
         )
+        .not_safe("from")
     };
     let words = [
         "form", "fro", "frm", "fom", "rom", "frmo", "rfom", "fromm", "From", "FROM",

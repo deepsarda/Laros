@@ -1,17 +1,17 @@
 //! `x = iff (a) { 1 } else { 2 }`, `x = mtach (a) { … }`, `x = evry(5s) { … }` and `x = swich (a) {
 //! … }`: "a name with parentheses and a block after it is checked the same way, against the words that
-//! take both": the misspelled word is the one error, which names the keyword, or has the advice of the
+//! take both": the misspelled word is the one error, which names the keyword, or is the error of the
 //! other language's word (Language specification → Statements → Statements of other languages).
 //!
 //! The last tests are the other way round: a name of yours that's near a keyword, called as any
 //! function is, has no error.
 
-use laros_diagnostics::{NoteId, messages::S159};
+use laros_diagnostics::words::Place;
 
 use super::misspelled_keywords::{Misspelled, assert_one_error_each, misspelled};
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_parse, at, check, of_misspelled_word};
 
 /// Texts with `¶` for a value.
 const VALUES: [(Entry, &str); 12] = [
@@ -38,17 +38,9 @@ const VALUES: [(Entry, &str); 12] = [
 /// The value of an arm, which may be a statement too.
 const IN_AN_ARM: (Entry, &str) = (Entry::Body, "match (z) {\n  1 => ¶\n  _ => 2\n}\ny = 2\n");
 
-/// The error at `word`, which starts at `start`: another language's `switch`, "with the word as it's
-/// written".
+/// The error at `word`, which starts at `start`: another language's `switch`, misspelled or not.
 fn no_switch(start: usize, word: &str) -> Diag {
-    diag(
-        S159 {
-            word,
-            fix: NoteId::WriteInstead.with(["match (a) { … }"]),
-        },
-        start..start + word.len(),
-        word,
-    )
+    of_misspelled_word(word, "switch", Place::Statement, start)
 }
 
 #[test]

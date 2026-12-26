@@ -68,7 +68,7 @@ SOURCE_FILE@0..56
       R_BRACE@54..55 "}"
   NEWLINE@55..56 "\n"
 === DIAGNOSTICS ===
-S020@33..33 ""
-    expected: Quoted({)
-    found: Quoted(<)
-    fix: AddHere(Quoted({))
+S194.braces-around-a-block@33..33 ""
+    word: if
+    example: if (count > 1) { log.info("many") }
+    safe: "{ <b>1</b> }" over 34..42

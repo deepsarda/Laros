@@ -408,7 +408,7 @@ pub(super) fn parse_effect_decl(p: &mut Parser<'_>) {
     let m = p.start();
     let word = p.current_range();
     p.bump(); // `effect`
-    refuse_foreign_head(p, word, "effect");
+    refuse_foreign_head(p, "effect", word);
     let has_block = parse_body_of_callback(p);
     parse_cleanup_clause(p);
     let kind = if has_block {
@@ -428,7 +428,7 @@ pub(super) fn parse_cleanup_clause(p: &mut Parser<'_>) {
         let cm = p.start();
         let word = p.current_range();
         p.bump();
-        refuse_foreign_head(p, word, "cleanup");
+        refuse_foreign_head(p, "cleanup", word);
         parse_body_of_callback(p);
         cm.complete(p, SyntaxKind::CLEANUP_CLAUSE);
     }

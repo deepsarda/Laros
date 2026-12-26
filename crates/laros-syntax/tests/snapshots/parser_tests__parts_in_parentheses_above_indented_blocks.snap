@@ -95,15 +95,13 @@ SOURCE_FILE@0..142
           NAME@69..73 "elif"
         WHITESPACE@73..74 " "
         CONDITION@74..83
-          BIN_EXPR@74..83
-            PAREN_EXPR@74..77
-              L_PAREN@74..75 "("
-              PATH_EXPR@75..76
-                NAME@75..76 "a"
-              R_PAREN@76..77 ")"
-            WHITESPACE@77..78 " "
-            ERROR@78..80
-              NAME@78..80 "in"
+          L_PAREN@74..75 "("
+          PATH_EXPR@75..76
+            NAME@75..76 "a"
+          R_PAREN@76..77 ")"
+          WHITESPACE@77..78 " "
+          ERROR@78..83
+            NAME@78..80 "in"
             WHITESPACE@80..81 " "
             PATH_EXPR@81..83
               NAME@81..83 "xs"
@@ -126,20 +124,19 @@ SOURCE_FILE@0..142
               NAME@93..97 "elif"
             WHITESPACE@97..98 " "
             CONDITION@98..112
-              BIN_EXPR@98..112
-                PAREN_EXPR@98..106
-                  L_PAREN@98..99 "("
-                  BIN_EXPR@99..105
-                    PATH_EXPR@99..100
-                      NAME@99..100 "a"
-                    WHITESPACE@100..101 " "
-                    PIPE_PIPE@101..103 "or"
-                    WHITESPACE@103..104 " "
-                    PATH_EXPR@104..105
-                      NAME@104..105 "b"
-                  R_PAREN@105..106 ")"
-                WHITESPACE@106..107 " "
-                AMP_AMP@107..110 "and"
+              L_PAREN@98..99 "("
+              BIN_EXPR@99..105
+                PATH_EXPR@99..100
+                  NAME@99..100 "a"
+                WHITESPACE@100..101 " "
+                PIPE_PIPE@101..103 "or"
+                WHITESPACE@103..104 " "
+                PATH_EXPR@104..105
+                  NAME@104..105 "b"
+              R_PAREN@105..106 ")"
+              WHITESPACE@106..107 " "
+              ERROR@107..112
+                NAME@107..110 "and"
                 WHITESPACE@110..111 " "
                 PATH_EXPR@111..112
                   NAME@111..112 "c"
@@ -181,17 +178,11 @@ SOURCE_FILE@0..142
       NUMBER@140..141 "2"
   NEWLINE@141..142 "\n"
 === DIAGNOSTICS ===
-S020@12..15 "and"
-    expected: Quoted({)
-    found: Quoted(and)
-    fix: WriteInstead(if ((a || b) && c) { … })
-S020@41..44 "and"
-    expected: Quoted({)
-    found: Quoted(and)
-    fix: WriteInstead(while ((d) && e) { … })
-S159@69..73 "elif"
-    word: elif
-    fix: WriteInsteadOrInAText(else if (xs.has(a)) { … }, BareNames(xs.includes(a)))
-S159@93..97 "elif"
-    word: elif
-    fix: WriteInstead(else if ((a || b) && c) { … })
+S194.partly-in-parentheses@3..17 "(a or b) and c"
+    word: if
+S194.partly-in-parentheses@37..46 "(d) and e"
+    word: while
+statement: elif@69..73 "elif"
+    safe: "else if"
+statement: elif@93..97 "elif"
+    safe: "else if"

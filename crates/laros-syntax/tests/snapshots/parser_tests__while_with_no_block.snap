@@ -26,7 +26,6 @@ SOURCE_FILE@0..16
         R_PAREN@14..15 ")"
   NEWLINE@15..16 "\n"
 === DIAGNOSTICS ===
-S020@10..10 ""
-    expected: Quoted({)
-    found: Quoted(;)
-    fix: AddHere(Quoted({))
+S194.braces-around-a-block@10..10 ""
+    word: while
+    example: while (count > 1) { count -= 1 }

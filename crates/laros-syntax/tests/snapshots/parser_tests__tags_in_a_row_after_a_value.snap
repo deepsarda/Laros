@@ -29,6 +29,6 @@ SOURCE_FILE@0..21
         SLASH_GT@18..20 "/>"
   NEWLINE@20..21 "\n"
 === DIAGNOSTICS ===
-S067@16..20 "<b/>"
+S067.another-item@16..20 "<b/>"
     word: <b/>
     what: AnotherStatement

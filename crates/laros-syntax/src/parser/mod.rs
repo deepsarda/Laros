@@ -55,7 +55,7 @@ pub(crate) use cursor::{
 pub(crate) use expr::{LEFT_OUT, value_in_laros};
 pub use foreign::{TypeInLaros, foreign_type, type_in_laros};
 pub(crate) use markup::{CATCH_NAMES, is_boundary};
-pub(crate) use nesting::{HeaderEnd, Nest, WithoutParens};
+pub(crate) use nesting::{HeaderEnd, Nest};
 pub(crate) use recovery::ListItemEnd;
 pub use sharing::file_takes_export;
 

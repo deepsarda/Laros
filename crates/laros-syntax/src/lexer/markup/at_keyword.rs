@@ -4,8 +4,8 @@
 use std::ops::Range;
 
 use laros_diagnostics::{
-    Arg, Diagnostic, Message, NoteId,
-    messages::{S025, S159},
+    Diagnostic, Edit, Message,
+    messages::{S025, S189},
     nearest_name,
 };
 
@@ -144,12 +144,14 @@ fn check_misspelled(
         AT_KEYWORDS.iter().find(|kw| kw.word == meant)
     })?;
     let end = offset + 1 + len;
-    let meant = Arg::Text(format!("@{}", kw.word).into());
-    let message = S159 {
-        word: src.quote(offset, end),
-        fix: NoteId::DidYouMeanTheKeyword.with([meant]),
+    let near = format!("@{}", kw.word);
+    let message = S189 {
+        found: src.quote(offset, end),
+        near: near.as_str(),
     };
     let error = src.error(message, offset, end);
+    let edit = Edit::unsafe_replace(error.anchor.clone(), near);
+    let error = error.with_edit(edit);
     Some((kw.kind, 1 + len, Some(error)))
 }
 

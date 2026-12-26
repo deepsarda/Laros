@@ -92,7 +92,7 @@ fn a_blank_before_a_unit_on_a_statements_line_is_one_error_whose_fix_joins_them(
 fn a_unit_after_a_blank_and_a_number_in_another_base_is_a_second_statement() {
     let input = "a()\nx = 0x5 s\nz()\n";
     let expected = [diag(
-        S067 {
+        S067::AnotherItem {
             word: "s",
             what: NoteId::AnotherStatement,
         },

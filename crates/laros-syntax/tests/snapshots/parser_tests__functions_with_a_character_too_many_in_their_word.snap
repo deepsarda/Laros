@@ -109,12 +109,14 @@ SOURCE_FILE@0..125
       R_BRACE@123..124 "}"
   NEWLINE@124..125 "\n"
 === DIAGNOSTICS ===
-S159@0..9 "functi_on"
-    word: functi_on
-    fix: DidYouMeanTheKeyword(function)
+S189@0..9 "functi_on"
+    found: functi_on
+    near: function
+    not safe: "function"
 S038@31..34 "\u{200b}"
     code: 200B
     what: InvisibleCharacter
-S159@68..77 "function_"
-    word: function_
-    fix: DidYouMeanTheKeyword(function)
+S189@68..77 "function_"
+    found: function_
+    near: function
+    not safe: "function"

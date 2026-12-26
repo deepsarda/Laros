@@ -24,7 +24,8 @@ SOURCE_FILE@0..33
         ERROR@9..14
           NAME@9..14 "throw"
         WHITESPACE@14..15 " "
-        NAME@15..16 "e"
+        PATH_EXPR@15..16
+          NAME@15..16 "e"
       WHITESPACE@16..17 " "
       R_BRACE@17..18 "}"
   NEWLINE@18..19 "\n"
@@ -32,7 +33,8 @@ SOURCE_FILE@0..33
     ERROR@19..24
       NAME@19..24 "throw"
     WHITESPACE@24..25 " "
-    NAME@25..28 "err"
+    PATH_EXPR@25..28
+      NAME@25..28 "err"
   NEWLINE@28..29 "\n"
   EXPR_STMT@29..32
     CALL_EXPR@29..32
@@ -43,9 +45,5 @@ SOURCE_FILE@0..33
         R_PAREN@31..32 ")"
   NEWLINE@32..33 "\n"
 === DIAGNOSTICS ===
-S159@9..14 "throw"
-    word: throw
-    fix: WriteInstead(return Err(e))
-S159@19..24 "throw"
-    word: throw
-    fix: WriteInstead(return Err(err))
+statement: throw@9..14 "throw"
+statement: throw@19..24 "throw"

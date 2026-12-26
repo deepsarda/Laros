@@ -89,6 +89,7 @@ SpelledOtherwise: The one in `«0»` is called `«1»`. Write it the same way, a
 MoveTheImplTo: Move the `impl` to `«0»`.
 OneMoreFileHasOne: 1 more file has one.
 MoreFilesHaveOne: «0» more files have one.
+DidYouMeanTheName: Did you mean `«0»`?
 WriteType: Write `«0»`.
 WriteTypeAsIn: Write the type it holds, as in `«0»`.
 DeclareRecordWithItsFields: Declare a record with the fields it has.
@@ -156,8 +157,6 @@ AddHere: Add «0» here.
 RemoveOrWriteInItsPlace: Remove «0», or write «1» in its place.
 PutInCommentMarks: Put the text between <!-- and -->. `laros fix` does this.
 PutInCommentMarksWhereItEnds: Put the text between <!-- and -->, and close it with --> where the comment ends.
-PutMinusAbove: Put the `-` at the end of the line above.
-PutMinusAboveOrInParentheses: Put the `-` at the end of the line above, or write `(-«0»)`.
 AnAttributeName: an attribute name
 AField: a field
 AUnionMember: a union member
@@ -266,13 +265,6 @@ PutTheLinesBelowInAnElse: «0», and put the lines below in an else.
 PutTheLinesBelowInTheirBranch: «0», and put the lines below into the branch they belong to.
 WriteTheIf: Write «0».
 WriteTheIfOrInAText: Write «0». In a text, write «1».
-DidYouMeanTheKeyword: Did you mean `«0»`?
-SetTheFieldToNull: Write «0» = null, if the field can be null.
-RemoveTheEntry: Write «0».remove(«1»).
-RemoveAtThePosition: Write «0».removeAt(«1»).
-TestForNullFirst: Write if («0» != null) { «1» }.
-NoDeleteOfAVariable: Remove the line: a variable lasts as long as its block.
-PassTheBlockAsALambda: Pass the block as a lambda: `«0»`.
 CallTheClassName: Call the class's name: «0»«1».
 TestTheTypeWithIs: To test the type of a value, use `is`, like: «0» is string
 NoCast: Remove `«0»` where the value has that type. To test whether it does, use `is` or `match`.
@@ -281,7 +273,6 @@ WriteItWithTheFieldsFor: Write `«0»` instead, with the fields for `«1»` in i
 NameAndWrite: Give it a name first, like `value`, and write `«0»`.
 RemoveItOrPutAllInBraces: Remove it, or put all the arm holds in braces, each statement on a line of its own.
 WriteItWithout: Write this code without `«0»`: Laros has none, and needs nothing in its place.
-WriteInsteadOrInAText: Write `«0»` instead. In a text, write «1».
 WriteIt: Write `«0»`.
 WriteItOrInAText: Write `«0»`. In a text, write «1».
 PutInBraces: Put it in braces, like: => { «0» }

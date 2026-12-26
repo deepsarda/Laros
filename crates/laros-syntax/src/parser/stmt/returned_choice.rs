@@ -10,7 +10,7 @@ use crate::parser::ahead::code_at;
 use crate::parser::cursor::ErrorId;
 use crate::parser::expr::needs_parens_behind_not;
 use crate::parser::loop_text::{InLaros, test_at, test_both_ways_at};
-use crate::parser::words::row_of;
+use crate::parser::words::{is_of_statement, row_of};
 use crate::parser::{CompletedMarker, Parser};
 use crate::{SyntaxKind, SyntaxNode};
 
@@ -82,8 +82,9 @@ fn may_choose(p: &Parser<'_>, value: CompletedMarker, error: ErrorId) -> bool {
             Code::S180 => return false,
             Code::S149 => has_mark = true,
             // Another sign, as in `a === b`, chooses nothing.
-            Code::S159 => {
-                has_mark |= row_of(later).is_none_or(|row| row.words.contains(&"? :"));
+            Code::S159 | Code::S189 => {
+                let is_choice = row_of(later).is_some_and(|row| row.words.contains(&"? :"));
+                has_mark |= is_choice || is_of_statement(later);
             }
             _ => {}
         }

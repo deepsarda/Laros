@@ -81,9 +81,22 @@ messages! {
         }
     }
     S157 {
-        holes: [word],
-        text: "`«word»` can't stand in a body: only a file's top level holds it",
-        help: ["Move it out of the body, to the file's top level."],
+        Declaration {
+            holes: [word],
+            text: "`«word»` only works at the top level of a file, not inside something else",
+            help: ["Move it out, above or below what it's in now."],
+        }
+        Import {
+            holes: [],
+            text: "`import` only works at the top level of a file, not inside something else",
+            help: ["Move it to the top of the file."],
+        }
+        Export {
+            holes: [word],
+            text: "`«word»` only works at the top level of a file, not inside something else",
+            help: ["Take it out."],
+            quick_fix: 0 => "takes it out",
+        }
     }
     S180 {
         holes: [whose, fix],

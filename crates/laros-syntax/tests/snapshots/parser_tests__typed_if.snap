@@ -24,7 +24,6 @@ SOURCE_FILE@0..11
         NAME@8..10 "ok"
       R_PAREN@10..11 ")"
 === DIAGNOSTICS ===
-S020@11..11 ""
-    expected: Quoted({)
-    found: EndOfFile
-    fix: AddHere(Quoted({))
+S194.braces-around-a-block@11..11 ""
+    word: if
+    example: if (count > 1) { log.info("many") }

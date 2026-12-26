@@ -9,7 +9,7 @@ use crate::{Diag, Entry, assert_parse, at, diag};
 
 fn another_tag(input: &str, tag: &str) -> Diag {
     diag(
-        S067 {
+        S067::AnotherItem {
             word: tag,
             what: NoteId::AnotherStatement,
         },
