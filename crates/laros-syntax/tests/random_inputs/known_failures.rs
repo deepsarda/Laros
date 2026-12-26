@@ -317,3 +317,18 @@ fn a_character_of_several_bytes_behind_a_headers_parentheses_parses_without_pani
         }
     }
 }
+
+/// Svelte's `{#each names as name}` with a string in the name's place, whose `t` is no name. The error node for
+/// the name once stood there with nothing in it.
+#[test]
+fn an_each_block_with_a_string_where_its_name_goes_leaves_no_empty_node() {
+    for (entry, text) in [
+        ("body", "<>{#each as t\"\"}"),
+        ("body", "<>{#each xs as t\"\"}</>"),
+        ("file", "component C() {\n  <p>{#each as t\"\"}</p>\n}\n"),
+    ] {
+        assert_passes(&Input::one(entry, text), check_input);
+        let (_, errors) = errors_of(entry, text);
+        assert!(!errors.is_empty(), "{text:?} has no error");
+    }
+}

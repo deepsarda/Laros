@@ -15,6 +15,7 @@ use laros_diagnostics::words::Place;
 
 use crate::SyntaxKind;
 use crate::lexer::{AtKeyword, Mode, escape_len, range_usize};
+use crate::parser::ahead::token_at;
 use crate::parser::{Parser, decls};
 
 use super::forms_in_braces::{Form, comment_in, name_of_each};
@@ -171,10 +172,16 @@ impl TextBraces {
     /// Reads the text at `range`, the cursor's token, up to the name in an `{#each names as name}`, and
     /// declares it: a use of it is no mistake. Returns whether there's one.
     pub(super) fn read_to_name_of_each(&mut self, p: &mut Parser<'_>, range: TextRange) -> bool {
-        let Some(name) = name_of_each(&p.text()[range]).filter(|_| !self.is_code) else {
+        let name = name_of_each(&p.text()[range]).map(|at| usize::from(range.start()) + at);
+        // The `t` of `t"…"` starts with a letter too, and is no name.
+        let is_name = |&at: &usize| {
+            let token = token_at(p, Mode::Code, at);
+            token.kind == SyntaxKind::NAME && token.start == at
+        };
+        let Some(name) = name.filter(|_| !self.is_code).filter(is_name) else {
             return false;
         };
-        self.read_to(p, range, usize::from(range.start()) + name);
+        self.read_to(p, range, name);
         let err = p.start();
         p.switch_mode(Mode::Code);
         decls::parse_name_def(p);
