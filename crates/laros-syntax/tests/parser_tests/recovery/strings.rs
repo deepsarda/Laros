@@ -6,13 +6,12 @@ use laros_diagnostics::{
     messages::{S006, S020, S072},
 };
 
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_errors, at, diag};
 
 #[test]
 fn a_url_in_a_string_in_a_stray_top_level_block_is_not_a_comment() {
     let input = "{ \"see http://example.com\" }\n";
-    assert_parse(
-        "stray_block_with_url_string",
+    assert_errors(
         Entry::File,
         input,
         &[diag(S072::ToDo {}, 0..input.len() - 1, input.trim_end())],
@@ -22,8 +21,7 @@ fn a_url_in_a_string_in_a_stray_top_level_block_is_not_a_comment() {
 #[test]
 fn an_apostrophe_in_a_string_in_a_stray_top_level_block_is_not_a_quote() {
     let input = "{ \"it's\" }\n";
-    assert_parse(
-        "stray_block_with_apostrophe_string",
+    assert_errors(
         Entry::File,
         input,
         &[diag(S072::ToDo {}, 0..input.len() - 1, input.trim_end())],
@@ -33,8 +31,7 @@ fn an_apostrophe_in_a_string_in_a_stray_top_level_block_is_not_a_quote() {
 #[test]
 fn a_string_where_a_field_belongs_is_one_error_and_its_slashes_are_text() {
     let input = "record R {\n  number a\n  \"oops // here\"\n}\n";
-    assert_parse(
-        "string_in_record_fields",
+    assert_errors(
         Entry::File,
         input,
         &[diag(
@@ -52,8 +49,7 @@ fn a_string_where_a_field_belongs_is_one_error_and_its_slashes_are_text() {
 #[test]
 fn closed_single_quoted_and_backtick_strings_get_a_safe_double_quoted_rewrite() {
     let input = "function void f() {\n  x = 'a'\n  y = `b`\n}\n";
-    assert_parse(
-        "single_quote_and_backtick_strings",
+    assert_errors(
         Entry::File,
         input,
         &[

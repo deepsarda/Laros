@@ -8,7 +8,7 @@ use laros_diagnostics::{
 };
 
 use super::{assert_the_first_is_shown, behind_the_token_before, mistakes};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at the `nth` `@{` of `input`, a hole with no `}` on its line.
 fn not_closed(input: &str, nth: usize) -> Diag {
@@ -20,7 +20,7 @@ macro_rules! one_error_at_the_hole {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(stringify!($name), Entry::Body, input, &[not_closed(input, $nth)]);
+            assert_errors(Entry::Body, input, &[not_closed(input, $nth)]);
         }
     )*};
 }
@@ -67,8 +67,7 @@ mod closed_on_a_later_line {
             "s = \"sum @{a + <!-- one -->\n  b}\"\n",
             "t = 2\n",
         );
-        let checked = assert_parse(
-            "holes_closed_on_a_later_line",
+        let checked = assert_errors(
             Entry::Body,
             input,
             &[0, 1, 2, 4, 5, 6, 7].map(|nth| not_closed(input, nth)),
@@ -88,8 +87,7 @@ mod closed_on_a_later_line {
             "  <b>x</b>\n",
             "}\n",
         );
-        assert_parse(
-            "text_around_holes_closed_on_a_later_line",
+        assert_errors(
             Entry::File,
             input,
             // The third is the insertion around the last string.
@@ -146,8 +144,7 @@ fn a_hole_that_no_later_line_closes_ends_with_its_line() {
         "  g()\n",
         "}\n",
     );
-    assert_parse(
-        "holes_no_later_line_closes",
+    assert_errors(
         Entry::File,
         input,
         &[not_closed(input, 0), not_closed(input, 1)],
@@ -158,8 +155,7 @@ fn a_hole_that_no_later_line_closes_ends_with_its_line() {
 #[test]
 fn an_if_with_no_else_in_a_closed_hole_is_the_ifs_error() {
     let input = "s = \"@{if (c) \"x\"}\"\nt = 2\n";
-    assert_parse(
-        "an_if_with_no_else_in_a_hole",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(S094::If {}, at(input, "if", 0), "if")],

@@ -5,7 +5,7 @@
 use laros_diagnostics::messages::S181;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// The names as they're written, the text after them, and the two imports.
 const TWO_FORMS: [(&str, &str, [&str; 2]); 8] = [
@@ -189,15 +189,14 @@ fn a_type_word_before_two_forms_is_part_of_the_one_error() {
 }
 
 #[test]
-fn the_trees_of_imports_with_two_forms_at_once() {
+fn the_errors_of_imports_with_two_forms_at_once() {
     let input = concat!(
         "import dayjs, { isDayjs, extend as addPlugin } from \"dayjs\"\n",
         "import chart, * as charts from 'chart.js'\n",
         "number n = 1\n",
     );
     let error = |names, from, imports| two_imports(at(input, names, 0).start, names, from, imports);
-    assert_parse(
-        "imports_with_two_forms_at_once",
+    assert_errors(
         Entry::File,
         input,
         &[

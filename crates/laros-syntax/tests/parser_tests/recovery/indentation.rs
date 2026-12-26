@@ -7,7 +7,7 @@ use laros_diagnostics::{
     messages::{S021, S082},
 };
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 fn div_never_closed(input: &str, nth: usize) -> Diag {
     diag(S082 { name: "div" }, at(input, "<div", nth), "<div")
@@ -24,20 +24,14 @@ fn an_inner_element_left_open_closes_where_its_sibling_dedents() {
         "  </div>\n",
         "}\n",
     );
-    assert_parse(
-        "indent_inner_div_left_open",
-        Entry::File,
-        input,
-        &[div_never_closed(input, 1)],
-    );
+    assert_errors(Entry::File, input, &[div_never_closed(input, 1)]);
 }
 
 #[test]
 fn an_element_left_open_before_a_crlf_dedent_closes_at_its_line_end() {
     let input = "component C() {\r\n  <div>hi\r\n}\r\n";
     let end = at(input, "hi", 0).end;
-    assert_parse(
-        "indent_left_open_crlf",
+    assert_errors(
         Entry::File,
         input,
         &[div_never_closed(input, 0).not_safe_over(end..end, "</div>")],
@@ -47,12 +41,7 @@ fn an_element_left_open_before_a_crlf_dedent_closes_at_its_line_end() {
 #[test]
 fn an_element_left_open_with_nothing_after_its_tag_closes_at_its_line_end() {
     let input = "component C() {\n  <div>\n}\n";
-    assert_parse(
-        "indent_left_open_empty",
-        Entry::File,
-        input,
-        &[div_never_closed(input, 0)],
-    );
+    assert_errors(Entry::File, input, &[div_never_closed(input, 0)]);
 }
 
 #[test]
@@ -64,12 +53,7 @@ fn a_matching_close_tag_at_the_same_indent_needs_no_second_parse() {
 #[test]
 fn an_element_left_open_before_a_blank_line_closes_before_it() {
     let input = "component C() {\n  <div>\n    hi\n\n}\n";
-    assert_parse(
-        "indent_left_open_blank_line",
-        Entry::File,
-        input,
-        &[div_never_closed(input, 0)],
-    );
+    assert_errors(Entry::File, input, &[div_never_closed(input, 0)]);
 }
 
 #[test]
@@ -101,8 +85,7 @@ fn brace_never_closed(input: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
 fn an_if_left_open_closes_where_a_tab_indented_sibling_dedents() {
     let input =
         "component C(boolean open) {\n\tif (open) {\n\t\t<p>a</p>\n\t<button>Buy</button>\n}\n";
-    let checked = assert_parse(
-        "indent_if_left_open_tabs",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[brace_never_closed(input, 1, NoteId::CloseBlock)],
@@ -120,8 +103,7 @@ fn an_if_left_open_closes_where_a_four_space_indented_sibling_dedents() {
         "    <button>Buy</button>\n",
         "}\n",
     );
-    assert_parse(
-        "indent_if_left_open_four_spaces",
+    assert_errors(
         Entry::File,
         input,
         &[brace_never_closed(input, 1, NoteId::CloseBlock)],
@@ -142,8 +124,7 @@ fn a_match_left_open_closes_where_the_next_statement_dedents() {
         "  return y\n",
         "}\n",
     );
-    assert_parse(
-        "indent_match_left_open",
+    assert_errors(
         Entry::File,
         input,
         &[brace_never_closed(input, 1, NoteId::Quoted.with(["}"]))],
@@ -155,8 +136,7 @@ fn a_match_left_open_closes_where_the_next_statement_dedents() {
 #[test]
 fn a_record_left_open_closes_before_the_next_declaration_at_its_column() {
     let input = "record User {\n  string name\nrecord Post {\n  string title\n}\n";
-    let checked = assert_parse(
-        "indent_record_left_open",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[brace_never_closed(input, 0, NoteId::Quoted.with(["}"]))],
@@ -177,8 +157,7 @@ fn a_markup_for_left_open_closes_before_the_closing_tag_of_its_element() {
         "  </ul>\n",
         "}\n",
     );
-    assert_parse(
-        "indent_markup_for_left_open",
+    assert_errors(
         Entry::File,
         input,
         &[brace_never_closed(input, 1, NoteId::CloseBlock)],
@@ -191,8 +170,7 @@ fn a_markup_for_left_open_closes_before_the_closing_tag_of_its_element() {
 #[test]
 fn a_brace_left_of_an_inner_block_closes_the_outer_one() {
     let input = "function void f() {\n  if (a) {\n    g()\n}\n";
-    let checked = assert_parse(
-        "indent_brace_left_of_an_inner_block",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[brace_never_closed(input, 1, NoteId::CloseBlock)],
@@ -205,8 +183,7 @@ fn a_brace_left_of_an_inner_block_closes_the_outer_one() {
 #[test]
 fn a_brace_left_of_an_if_with_markup_closes_the_component() {
     let input = "component C(boolean open) {\n  if (open) {\n    <p>a</p>\n}\n";
-    assert_parse(
-        "indent_brace_left_of_an_if_with_markup",
+    assert_errors(
         Entry::File,
         input,
         &[brace_never_closed(input, 1, NoteId::CloseBlock)],
@@ -253,8 +230,7 @@ fn the_price_case_after_an_import_indented_deeper_than_its_body() {
         "  <button>Buy</button>\n",
         "}\n",
     );
-    let checked = assert_parse(
-        "indent_price_case_after_a_deep_import",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[brace_never_closed(input, 2, NoteId::CloseBlock)],
@@ -282,8 +258,7 @@ fn the_price_case_after_an_aligned_continuation_line() {
         "  <button>Buy</button>\n",
         "}\n",
     );
-    let checked = assert_parse(
-        "indent_price_case_after_an_aligned_line",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[brace_never_closed(input, 2, NoteId::CloseBlock)],

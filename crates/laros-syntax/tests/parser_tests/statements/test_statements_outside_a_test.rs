@@ -6,7 +6,7 @@
 use laros_diagnostics::words::Place::Statement;
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, of_word};
 
 fn only_in_a_test(input: &str, word: &str, nth: usize) -> Diag {
     of_word(word, Statement, at(input, word, nth))
@@ -25,8 +25,7 @@ fn a_tests_statement_in_a_function_is_one_error_at_its_word() {
         "  c()\n",
         "}\n",
     );
-    let checked = assert_parse(
-        "test_statements_in_a_function",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

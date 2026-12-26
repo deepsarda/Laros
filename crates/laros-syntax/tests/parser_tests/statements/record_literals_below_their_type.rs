@@ -8,7 +8,7 @@ use laros_diagnostics::{NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::assert_goes_on;
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, at, diag};
 
 #[test]
 fn fields_below_their_type_before_an_else_are_the_types() {
@@ -76,19 +76,10 @@ fn braces_below_a_complete_if_value_are_a_map_of_their_own() {
 /// `)` is what's missing.
 #[test]
 fn a_body_below_a_header_with_no_closing_paren_stays_the_body() {
-    for (name, input) in [
-        (
-            "a_body_below_an_unclosed_condition",
-            "if (a == P\n  { g() }\nh()\n",
-        ),
-        (
-            "an_empty_body_and_an_else_below_an_unclosed_condition",
-            "if (a == P\n  { } else { g() }\nh()\n",
-        ),
-        (
-            "a_body_and_an_else_below_an_unclosed_condition",
-            "if (P\n  { g() } else { g() }\nh()\n",
-        ),
+    for input in [
+        "if (a == P\n  { g() }\nh()\n",
+        "if (a == P\n  { } else { g() }\nh()\n",
+        "if (P\n  { g() } else { g() }\nh()\n",
     ] {
         let end = at(input, "\n", 0).start;
         let expected = [diag(
@@ -100,7 +91,7 @@ fn a_body_below_a_header_with_no_closing_paren_stays_the_body() {
             end..end,
             "",
         )];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::IF_STMT), 1, "{input}");
         assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 0, "{input}");
         assert_eq!(checked.root().children().count(), 2, "{input}");

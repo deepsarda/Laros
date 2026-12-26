@@ -9,7 +9,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use super::behind_the_token_before;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 fn cant_start_a_statement(input: &str, run: &str) -> Diag {
     diag(S077 { found: run }, at(input, run, 0), run)
@@ -29,8 +29,7 @@ fn value_missing_after(input: &str, found: &str, nth: usize, operator: &str) -> 
 #[test]
 fn a_run_of_stars_in_a_body_is_one_error_over_the_run() {
     let input = "* * *\ng()\n";
-    let checked = assert_parse(
-        "junk_stars_in_a_body",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[cant_start_a_statement(input, "* * *")],
@@ -68,8 +67,7 @@ fn a_run_of_stars_in_a_function_stops_at_the_line_end() {
 #[test]
 fn two_commas_with_no_argument_are_one_error() {
     let input = "f(,,)\n";
-    let checked = assert_parse(
-        "junk_commas_in_a_call",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[diag(
@@ -90,8 +88,7 @@ fn two_commas_with_no_argument_are_one_error() {
 #[test]
 fn a_run_of_operators_after_an_operator_is_one_missing_value() {
     let input = "x = a * * * b\ny = 2\n";
-    let checked = assert_parse(
-        "junk_stars_after_an_operator",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[value_missing_after(input, "*", 1, "*")],
@@ -107,8 +104,7 @@ fn a_run_of_operators_after_an_operator_is_one_missing_value() {
 #[test]
 fn the_specs_operator_run_case_is_one_error_and_the_next_line_parses() {
     let input = "number total = price +* 2\nstring label = \"ok\"\n";
-    let checked = assert_parse(
-        "junk_spec_price_plus_star",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[value_missing_after(input, "*", 0, "+")],
@@ -128,12 +124,7 @@ fn javascript_function(input: &str, nth: usize) -> Diag {
 #[test]
 fn a_javascript_function_expression_in_a_body_is_one_error_naming_the_lambda() {
     let input = "x = function() {}\ny = 2\n";
-    let checked = assert_parse(
-        "junk_function_expression_in_a_body",
-        Entry::Body,
-        input,
-        &[javascript_function(input, 0)],
-    );
+    let checked = assert_errors(Entry::Body, input, &[javascript_function(input, 0)]);
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
     assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2);
 }
@@ -163,12 +154,7 @@ fn a_javascript_function_expression_still_being_typed_is_one_error() {
 #[test]
 fn a_javascript_function_expression_leaves_its_functions_brace_alone() {
     let input = "function void g() {\n  x = function() {}\n  y = 2\n}\n";
-    let checked = assert_parse(
-        "junk_function_expression_in_a_function",
-        Entry::File,
-        input,
-        &[javascript_function(input, 1)],
-    );
+    let checked = assert_errors(Entry::File, input, &[javascript_function(input, 1)]);
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1);
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
     assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2);

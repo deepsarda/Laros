@@ -10,7 +10,7 @@ use super::{
 use crate::around::{assert_none, differs};
 use crate::expressions::no_ternary;
 use crate::expressions::operators_of_other_languages_in_every_place::PLACES;
-use crate::{Diag, Entry, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
 /// An object of each kind of advice, with commas in every pair of brackets it may have, alone and
 /// with a member after it.
@@ -205,15 +205,14 @@ fn a_new_that_is_thrown_is_part_of_the_throws_one_error() {
     let expected: Vec<Diag> = (0..5)
         .map(|nth| of_word("throw", Statement, at(input, "throw", nth)))
         .collect();
-    assert_parse("new_that_is_thrown", Entry::Body, input, &expected);
+    assert_errors(Entry::Body, input, &expected);
 }
 
 /// Anywhere else an `Error` is a value.
 #[test]
 fn a_new_error_that_is_not_thrown_is_an_error_at_its_new() {
     let input = "return new Error(\"a\")\nreject(new Error(\"b\"))\n";
-    assert_parse(
-        "new_error_not_thrown",
+    assert_errors(
         Entry::Body,
         input,
         &[no_new(input, 0, ERROR), no_new(input, 1, ERROR)],

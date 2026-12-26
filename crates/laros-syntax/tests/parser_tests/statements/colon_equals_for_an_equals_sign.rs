@@ -6,7 +6,7 @@
 
 use laros_diagnostics::{messages::S173, words::Place::Between};
 
-use crate::{Diag, Entry, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
 /// The error at a `:=` that starts at `start`, where Laros writes a `=`.
 fn no_colon_equals(start: usize) -> Diag {
@@ -27,12 +27,7 @@ fn the_trees_of_a_colon_equals_that_gives_a_value() {
         "d = 3\n",
     );
     let expected = [0, 1, 2].map(|nth| no_colon_equals(at(input, ":=", nth).start));
-    assert_parse(
-        "assignments_with_a_colon_equals",
-        Entry::Body,
-        input,
-        &expected,
-    );
+    assert_errors(Entry::Body, input, &expected);
 
     let input = concat!(
         "app.title := \"x\"\n",

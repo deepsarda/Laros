@@ -9,7 +9,7 @@ use laros_diagnostics::{Arg, Message, NoteId, messages::S108};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// Texts with `§` for one of the parameters.
 const PARAMETERS: [(Entry, &str); 17] = [
@@ -152,8 +152,7 @@ fn two_parameters_taken_apart_are_an_error_each() {
         "record R { string s }\n",
     );
     let over = |written: &str| apart(at(input, written, 0).start, written);
-    assert_parse(
-        "two_parameters_taken_apart",
+    assert_errors(
         Entry::File,
         input,
         &[

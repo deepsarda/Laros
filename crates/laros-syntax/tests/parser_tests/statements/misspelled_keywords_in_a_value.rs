@@ -11,7 +11,7 @@ use laros_diagnostics::words::Place;
 use super::misspelled_keywords::{Misspelled, assert_one_error_each, misspelled};
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_parse, at, check, of_misspelled_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, of_misspelled_word};
 
 /// Texts with `¶` for a value.
 const VALUES: [(Entry, &str); 12] = [
@@ -166,7 +166,7 @@ fn a_misspelled_if_after_an_else_is_one_error_that_names_it() {
 }
 
 #[test]
-fn the_trees_of_misspelled_keywords_in_a_value() {
+fn the_errors_of_misspelled_keywords_in_a_value() {
     let input = concat!(
         "x = iff (a) { 1 } else { 2 }\n",
         "f(mtach (a) { 1 => 2; _ => 3 })\n",
@@ -176,8 +176,7 @@ fn the_trees_of_misspelled_keywords_in_a_value() {
         "h()\n",
     );
     let start = |word: &str, nth: usize| at(input, word, nth).start;
-    assert_parse(
-        "misspelled_keywords_in_a_value",
+    assert_errors(
         Entry::Body,
         input,
         &[

@@ -10,7 +10,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// The error at the word that `declaration` starts with, behind the `export` or the `expose` that it may have.
 fn not_in_a_body(input: &str, declaration: &str) -> Diag {
@@ -126,8 +126,7 @@ fn a_component_and_a_lambda_hold_no_declaration_of_the_top_level_either() {
         "  }}>a</p>\n",
         "}\n",
     );
-    assert_parse(
-        "top_level_declarations_in_a_component",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -160,8 +159,7 @@ fn the_words_of_those_declarations_are_names_in_a_body() {
 #[test]
 fn a_declaration_after_a_tag_and_a_semicolon_is_the_same_one_error() {
     let input = "page P() { <p>a</p>; record Q { string s } }\nrecord R { string s }\n";
-    assert_parse(
-        "record_after_a_tag_and_a_semicolon",
+    assert_errors(
         Entry::File,
         input,
         &[not_in_a_body(input, "record Q { string s }")],
@@ -174,8 +172,7 @@ fn a_declaration_after_a_tag_and_a_semicolon_is_the_same_one_error() {
 #[test]
 fn a_record_in_a_body_that_lost_its_opening_brace_leaves_its_closing_one_over() {
     let input = "function void f() {\n  a()\n  record Row string a }\n  b()\n}\n";
-    assert_parse(
-        "record_in_a_body_without_its_opening_brace",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -198,20 +195,15 @@ fn a_record_in_a_body_that_lost_its_opening_brace_leaves_its_closing_one_over() 
 fn an_export_before_another_languages_declaration_is_that_words_one_error() {
     let has_no =
         |input: &str, word: &str, fix: Arg| diag(S156 { word, fix }, at(input, word, 0), word);
-    for (name, input, word) in [
-        (
-            "exported_const_in_a_body",
-            "export const x = 1\ny = 2\n",
-            "const",
-        ),
-        ("exposed_let_in_a_body", "expose let x = 1\ny = 2\n", "let"),
+    for (input, word) in [
+        ("export const x = 1\ny = 2\n", "const"),
+        ("expose let x = 1\ny = 2\n", "let"),
     ] {
         let expected = [of_word(word, Place::Statement, at(input, word, 0))];
-        assert_parse(name, Entry::Body, input, &expected);
+        assert_errors(Entry::Body, input, &expected);
     }
-    for (name, input, word, fix) in [
+    for (input, word, fix) in [
         (
-            "exported_class_in_a_body",
             "export class X { }\ny = 2\n",
             "class",
             NoteId::WriteOneLike.with([
@@ -220,13 +212,11 @@ fn an_export_before_another_languages_declaration_is_that_words_one_error() {
             ]),
         ),
         (
-            "exported_enum_in_a_body",
             "export enum X { A, B }\ny = 2\n",
             "enum",
             NoteId::WriteOneLike.with([Arg::from(NoteId::AUnion), Arg::from("union X = A | B")]),
         ),
         (
-            "exposed_async_function_in_a_body",
             "expose async function void f() { a() }\ny = 2\n",
             "async",
             NoteId::WriteOneLike.with([
@@ -235,7 +225,7 @@ fn an_export_before_another_languages_declaration_is_that_words_one_error() {
             ]),
         ),
     ] {
-        assert_parse(name, Entry::Body, input, &[has_no(input, word, fix)]);
+        assert_errors(Entry::Body, input, &[has_no(input, word, fix)]);
     }
     let input = "expose number f() { a() }\ny = 2\n";
     let expected = [diag(
@@ -255,20 +245,15 @@ fn an_export_before_another_languages_declaration_is_that_words_one_error() {
 
 #[test]
 fn an_export_before_a_declaration_of_the_top_level_in_a_body_is_one_error_at_what_declares_it() {
-    for (name, input, word) in [
+    for (input, word) in [
+        ("expose record R { string s }\ny = 2\n", "expose record"),
         (
-            "exposed_record_in_a_body",
-            "expose record R { string s }\ny = 2\n",
-            "expose record",
-        ),
-        (
-            "exported_component_in_a_body",
             "export component C() { <p>a</p> }\ny = 2\n",
             "export component",
         ),
     ] {
         let expected = [not_in_a_body(input, word)];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.root().children().count(), 2, "{input}");
     }
 }

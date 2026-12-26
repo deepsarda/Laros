@@ -6,7 +6,7 @@
 use laros_diagnostics::messages::S156;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// What stands in Laros for a class.
 #[derive(Clone, Copy)]
@@ -164,7 +164,7 @@ fn the_words_before_a_class_are_names_of_your_own() {
 }
 
 #[test]
-fn the_trees_of_classes_with_words_before_them() {
+fn the_errors_of_classes_with_words_before_them() {
     let input = concat!(
         "data class Point(val x: Int, val y: Int)\n",
         "abstract class Shape {\n",
@@ -178,8 +178,7 @@ fn the_trees_of_classes_with_words_before_them() {
     let error = |words: &str, name: &str, instead: Instead| {
         no_class(at(input, words, 0).start, words, name, instead)
     };
-    assert_parse(
-        "classes_with_words_before_them",
+    assert_errors(
         Entry::File,
         input,
         &[

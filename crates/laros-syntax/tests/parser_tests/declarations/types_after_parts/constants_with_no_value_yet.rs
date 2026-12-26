@@ -6,7 +6,7 @@ use laros_diagnostics::{Message, messages::S108};
 
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 use super::declared_in;
 
@@ -129,7 +129,7 @@ fn a_type_with_a_bracket_left_open_before_the_value_is_part_of_the_one_error() {
 }
 
 #[test]
-fn the_trees_of_values_taken_apart_with_no_equals_sign_yet() {
+fn the_errors_of_values_taken_apart_with_no_equals_sign_yet() {
     let input = concat!(
         "const { id, title: heading }: Todo\n",
         "let [a, b]: Map<string, { c: string\n",
@@ -137,8 +137,7 @@ fn the_trees_of_values_taken_apart_with_no_equals_sign_yet() {
         "var { d }\n",
     );
     let error = |parts: &str| taken_apart(at(input, parts, 0).start, parts);
-    assert_parse(
-        "constants_taken_apart_with_no_value_yet",
+    assert_errors(
         Entry::File,
         input,
         &[

@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use super::missing;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at `name`, written `like` this where the union declares it.
 fn not_a_case(input: &str, name: &str, nth: usize, like: &str) -> Diag {
@@ -134,8 +134,7 @@ fn a_hole_in_a_patterns_string_is_one_error_at_the_first() {
         "  \"$\\{b\\}\" => 7\n",
         "}\n",
     );
-    assert_parse(
-        "holes_in_patterns",
+    assert_errors(
         Entry::Body,
         input,
         &[

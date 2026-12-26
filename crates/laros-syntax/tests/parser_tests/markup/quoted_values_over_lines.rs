@@ -11,7 +11,7 @@ use super::braces_in_text::{bare, unmark};
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
 use crate::recovery::{mistakes, one_for_each_line};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// What a value holds, with `¶` for each line break.
 const VALUES: [&str; 42] = [
@@ -260,8 +260,7 @@ fn the_text_of_an_element_in_an_insertion_ends_nothing_of_the_value_over_lines()
 #[test]
 fn a_value_over_lines_closed_at_the_end_of_the_file_leaves_only_its_tag_open() {
     let input = "<p class=\"a\n  b\"";
-    assert_parse(
-        "a_value_over_lines_at_the_end_of_the_file",
+    assert_errors(
         Entry::Content,
         input,
         &[diag(

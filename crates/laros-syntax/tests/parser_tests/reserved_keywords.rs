@@ -9,7 +9,7 @@ use laros_diagnostics::{
 
 use crate::declarations::missing_before;
 use crate::reads_as::without_trivia;
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_errors, assert_parse, assert_tree, at, check, diag};
 
 /// A keyword as a declared name, at the `nth` time `keyword` is written.
 fn keyword_as_name(input: &str, keyword: &str, nth: usize) -> crate::Diag {
@@ -19,23 +19,13 @@ fn keyword_as_name(input: &str, keyword: &str, nth: usize) -> crate::Diag {
 #[test]
 fn a_keyword_as_a_function_name_is_one_error() {
     let input = "function number if(string s) { return 1 }\n";
-    assert_parse(
-        "keyword_as_function_name",
-        Entry::File,
-        input,
-        &[keyword_as_name(input, "if", 0)],
-    );
+    assert_errors(Entry::File, input, &[keyword_as_name(input, "if", 0)]);
 }
 
 #[test]
 fn a_keyword_as_a_parameter_name_is_one_error() {
     let input = "function number f(string return) { return 1 }\n";
-    assert_parse(
-        "keyword_as_parameter_name",
-        Entry::File,
-        input,
-        &[keyword_as_name(input, "return", 0)],
-    );
+    assert_errors(Entry::File, input, &[keyword_as_name(input, "return", 0)]);
 }
 
 /// Three mistakes are three errors: the function's name, its parameter's, and a `return` whose
@@ -81,43 +71,27 @@ fn a_keyword_as_a_record_name_and_one_as_a_field_name_are_an_error_each() {
 #[test]
 fn a_keyword_as_an_imported_name_is_one_error() {
     let input = "import { if } from \"./a\"\n";
-    assert_parse(
-        "keyword_as_imported_name",
-        Entry::File,
-        input,
-        &[keyword_as_name(input, "if", 0)],
-    );
+    assert_errors(Entry::File, input, &[keyword_as_name(input, "if", 0)]);
 }
 
 /// The same in a list written one name to a line: the names around it read as they are.
 #[test]
 fn a_keyword_among_imported_names_on_their_own_lines_is_one_error() {
     let input = "import {\n  Todo,\n  if,\n  Item\n} from \"./a\"\n";
-    assert_parse(
-        "keyword_among_imported_names",
-        Entry::File,
-        input,
-        &[keyword_as_name(input, "if", 0)],
-    );
+    assert_errors(Entry::File, input, &[keyword_as_name(input, "if", 0)]);
 }
 
 /// `ImportNames = identifier | "*" "as" identifier | …`: the name of a default or a whole-module
 /// import, and the local name after `as`, are names too.
 #[test]
 fn a_keyword_as_a_default_module_or_local_import_name_is_one_error() {
-    for (name, input) in [
-        ("keyword_as_default_import", "import if from \"m\"\n"),
-        ("keyword_as_module_import", "import * as if from \"m\"\n"),
-        (
-            "keyword_as_local_import_name",
-            "import { x as if } from \"./a\"\n",
-        ),
-        (
-            "keyword_renamed_on_import",
-            "import { if as x } from \"./a\"\n",
-        ),
+    for input in [
+        "import if from \"m\"\n",
+        "import * as if from \"m\"\n",
+        "import { x as if } from \"./a\"\n",
+        "import { if as x } from \"./a\"\n",
     ] {
-        assert_parse(name, Entry::File, input, &[keyword_as_name(input, "if", 0)]);
+        assert_errors(Entry::File, input, &[keyword_as_name(input, "if", 0)]);
     }
 }
 
@@ -188,4 +162,14 @@ fn is_below_a_settings_value_belongs_to_that_value() {
         "",
     );
     assert_eq!(check(Entry::File, input).diags, [missing]);
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_reserved_keywords() {
+    assert_tree(
+        "keyword_as_module_import",
+        Entry::File,
+        "import * as if from \"m\"\n",
+    );
 }

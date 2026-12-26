@@ -6,7 +6,7 @@
 use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag};
 
 const WORDS: [&str; 3] = ["fn", "func", "def"];
 
@@ -107,7 +107,7 @@ fn a_result_type_that_is_written_stands_in_the_advice() {
 }
 
 #[test]
-fn the_trees_of_functions_of_other_languages_with_no_result_type() {
+fn the_errors_of_functions_of_other_languages_with_no_result_type() {
     let input = concat!(
         "fn save(x) { g(x) }\n",
         "func total(x) { return 1 }\n",
@@ -118,8 +118,7 @@ fn the_trees_of_functions_of_other_languages_with_no_result_type() {
         let start = at(input, &format!("{word} {name}"), 0).start;
         no_such(start, word, ty, &format!("{name}(… x)"))
     };
-    assert_parse(
-        "functions_of_other_languages_with_no_result_type",
+    assert_errors(
         Entry::File,
         input,
         &[

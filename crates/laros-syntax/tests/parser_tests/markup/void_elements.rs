@@ -6,7 +6,7 @@
 //! uppercase tag is a component, so `<BR>` is no void element and needs its closing tag.
 
 use super::{closed_line_break, still_open};
-use crate::{Entry, assert_parse};
+use crate::{Entry, assert_errors, assert_parse};
 
 /// `<br>` and `<img …>` end at their `>`: the text after each is the `<p>`'s, and neither has
 /// content or a closing tag.
@@ -50,12 +50,7 @@ fn a_void_tag_needs_no_slash_and_may_have_one() {
 #[test]
 fn a_closing_tag_of_a_void_element_closes_nothing() {
     let input = "<p>a</br>b</p>\n";
-    assert_parse(
-        "void_element_stray_close",
-        Entry::Content,
-        input,
-        &[closed_line_break(input)],
-    );
+    assert_errors(Entry::Content, input, &[closed_line_break(input)]);
 }
 
 /// `<BR>` is uppercase, so it's a component (rule 2), never the void `br`: it opens an element
@@ -64,10 +59,5 @@ fn a_closing_tag_of_a_void_element_closes_nothing() {
 #[test]
 fn an_uppercase_br_is_a_component_and_needs_its_closing_tag() {
     let input = "<p>a<BR>b</p>\n";
-    assert_parse(
-        "void_name_in_uppercase_is_a_component",
-        Entry::Content,
-        input,
-        &[still_open(input, "BR", "</p>")],
-    );
+    assert_errors(Entry::Content, input, &[still_open(input, "BR", "</p>")]);
 }

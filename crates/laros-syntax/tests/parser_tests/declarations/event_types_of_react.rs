@@ -6,7 +6,7 @@
 use laros_diagnostics::{NoteId, messages::S104};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag};
 
 /// Each of React's types, by its name after `React.`, and what Laros calls the event.
 const EVENTS: [(&str, &str); 15] = [
@@ -126,7 +126,7 @@ fn an_event_type_of_react_as_a_type_argument_keeps_the_brackets_around_it() {
 }
 
 #[test]
-fn the_trees_of_parameters_with_an_event_type_of_react() {
+fn the_errors_of_parameters_with_an_event_type_of_react() {
     let input = concat!(
         "function void onClick(e: React.MouseEvent<HTMLButtonElement>) { g(e) }\n",
         "function void onSubmit(e: React.FormEvent) { g(e) }\n",
@@ -135,8 +135,7 @@ fn the_trees_of_parameters_with_an_event_type_of_react() {
     let error = |written: &str, right: &str| {
         in_typescripts_order(at(input, written, 0).start, written, right)
     };
-    assert_parse(
-        "parameters_with_an_event_type_of_react",
+    assert_errors(
         Entry::File,
         input,
         &[

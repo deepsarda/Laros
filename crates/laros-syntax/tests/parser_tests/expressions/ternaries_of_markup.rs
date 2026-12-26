@@ -5,7 +5,7 @@
 use super::no_ternary;
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
-use crate::{Entry, assert_parse, at, check};
+use crate::{Entry, assert_errors, at, check};
 
 /// How many of the places are for a statement.
 const STATEMENTS: usize = 6;
@@ -326,10 +326,5 @@ fn a_ternary_in_an_element_of_a_chain_is_an_error_beside_the_chains() {
         "}\n",
     );
     let error = |nth| no_ternary(at(input, "?", nth).start);
-    assert_parse(
-        "ternaries_of_markup_in_a_chain",
-        Entry::File,
-        input,
-        &[error(0), error(2)],
-    );
+    assert_errors(Entry::File, input, &[error(0), error(2)]);
 }

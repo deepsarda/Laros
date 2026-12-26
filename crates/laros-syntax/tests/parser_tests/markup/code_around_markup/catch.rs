@@ -5,7 +5,7 @@
 
 use laros_diagnostics::messages::S128;
 
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 macro_rules! one_catch_in_code {
     ($($(#[$note:meta])* $name:ident: $input:literal;)*) => {$(
@@ -13,8 +13,7 @@ macro_rules! one_catch_in_code {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::File,
                 input,
                 &[diag(S128 {}, at(input, "@catch", 0), "@catch")],
@@ -45,5 +44,15 @@ fn an_attribute_in_a_components_body_is_clean() {
         Entry::File,
         "component C() {\n  @allow(\"x\") number a = 1\n  <p>@{a}</p>\n}\n",
         &[],
+    );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_catch() {
+    assert_tree(
+        "a_catch_with_no_parentheses_in_a_components_body",
+        Entry::File,
+        "component C() {\n  @catch {\n    <p>x</p>\n  }\n}\n",
     );
 }

@@ -12,7 +12,7 @@ use laros_syntax::SyntaxKind;
 use super::SKIPPED_TAGS;
 use crate::reads_as::without_trivia;
 use crate::recovery::behind_the_token_before;
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_errors, assert_parse, at, check, diag};
 
 /// The reserved keywords (Language specification → Lexical structure → Keywords).
 const RESERVED: [&str; 28] = [
@@ -258,8 +258,7 @@ fn every_reserved_keyword_names_the_tag_of_a_place() {
 #[test]
 fn a_tag_named_after_a_word_right_after_another_tag_is_a_second_statement() {
     let input = "component C() {\n  <h1>A</h1> <is-land>B</is-land>\n}\n";
-    let checked = assert_parse(
-        "word_tag_right_after_a_tag",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[diag(
@@ -279,8 +278,7 @@ fn a_tag_named_after_a_word_right_after_another_tag_is_a_second_statement() {
 fn a_tag_named_after_a_word_and_never_closed_is_one_error_with_its_whole_name() {
     let input = "component C() {\n  <self-check>x\n}\nrecord Below { string s }\n";
     let end = at(input, ">x", 0).end;
-    let checked = assert_parse(
-        "word_tag_never_closed",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[diag(
@@ -298,8 +296,7 @@ fn a_tag_named_after_a_word_and_never_closed_is_one_error_with_its_whole_name() 
 #[test]
 fn a_tag_named_after_a_word_and_still_being_typed_leaves_the_line_below_whole() {
     let input = "component C() {\n  <for-each a=\"b\"\n  <p>x</p>\n}\n";
-    let checked = assert_parse(
-        "word_tag_being_typed",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[diag(
@@ -318,10 +315,7 @@ fn a_tag_named_after_a_word_and_still_being_typed_leaves_the_line_below_whole() 
 /// error is where the value goes.
 #[test]
 fn a_cast_to_a_types_word_is_no_tag_and_stays_one_error() {
-    for (name, input) in [
-        ("a_cast_as_a_value", "x = <string>(b)\ny = 1\n"),
-        ("a_cast_with_no_parentheses", "x = <number>b\ny = 1\n"),
-    ] {
+    for input in ["x = <string>(b)\ny = 1\n", "x = <number>b\ny = 1\n"] {
         let expected = diag(
             S065 {
                 sign: "=",
@@ -330,7 +324,7 @@ fn a_cast_to_a_types_word_is_no_tag_and_stays_one_error() {
             behind_the_token_before(input, "<", 0),
             "",
         );
-        let checked = assert_parse(name, Entry::Body, input, &[expected]);
+        let checked = assert_errors(Entry::Body, input, &[expected]);
         assert_eq!(checked.count(SyntaxKind::ELEMENT), 0, "{input}");
     }
     let input = "f(<number>(b), 1)\ny = 1\n";
@@ -343,7 +337,7 @@ fn a_cast_to_a_types_word_is_no_tag_and_stays_one_error() {
         at(input, "<", 0),
         "<",
     );
-    let checked = assert_parse("a_cast_as_an_argument", Entry::Body, input, &[expected]);
+    let checked = assert_errors(Entry::Body, input, &[expected]);
     assert_eq!(checked.count(SyntaxKind::ELEMENT), 0);
     assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 1);
 }

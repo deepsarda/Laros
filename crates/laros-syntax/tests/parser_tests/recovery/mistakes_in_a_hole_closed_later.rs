@@ -12,7 +12,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxNode;
 
 use crate::around::assert_none;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// Strings with a mistake below the line of their `@{`.
 const STRINGS: &[&str] = &[
@@ -135,14 +135,8 @@ fn stands_at_the_top_level(input: &str) -> Diag {
 
 #[test]
 fn a_mistake_below_an_open_hole_in_code_with_no_place_in_a_file_is_part_of_its_one_error() {
-    for (name, input) in [
-        ("mistake_in_a_hole_closed_later", "x \"@{\n\"\\q\"}\"\n"),
-        (
-            "mistake_after_an_operator_in_a_hole_closed_later",
-            "x \"total @{price +\n\"\\d\"}\"\n",
-        ),
-    ] {
-        assert_parse(name, Entry::File, input, &[stands_at_the_top_level(input)]);
+    for input in ["x \"@{\n\"\\q\"}\"\n", "x \"total @{price +\n\"\\d\"}\"\n"] {
+        assert_errors(Entry::File, input, &[stands_at_the_top_level(input)]);
     }
 }
 

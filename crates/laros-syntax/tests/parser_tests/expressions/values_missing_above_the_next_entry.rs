@@ -11,7 +11,7 @@ use laros_diagnostics::{
 
 use super::{missing, no_ternary};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// Texts with `§` for a value at the end of its line, and the next field, entry or argument below.
 const PLACES: [(Entry, &str); 24] = [
@@ -311,12 +311,7 @@ fn a_variable_called_not_ends_its_arm() {
         at(input, "!", 0),
         "!",
     );
-    assert_parse(
-        "a_variable_called_not_in_an_arm",
-        Entry::Body,
-        input,
-        &[no_pattern],
-    );
+    assert_errors(Entry::Body, input, &[no_pattern]);
 }
 
 /// "A map's key is any expression", and an operator at the end of its line goes on below it.

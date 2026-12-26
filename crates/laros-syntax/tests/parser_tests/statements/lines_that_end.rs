@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use crate::reads_as::without_trivia;
-use crate::{Entry, assert_parse, at, check, diag, minus_below};
+use crate::{Entry, assert_errors, assert_parse, at, check, diag, minus_below};
 
 /// Statements that end with each token that can end one.
 const COMPLETE: [&str; 39] = [
@@ -175,8 +175,7 @@ fn a_line_that_starts_with_a_minus_is_a_statement_that_negates() {
 #[test]
 fn a_line_that_starts_with_a_minus_below_a_field_of_a_record_literal_is_the_same_error() {
     let input = "x = Todo {\n  a: b\n  - c\n  d: 1\n}\ny = 2\n";
-    assert_parse(
-        "minus_below_a_field_of_a_record_literal",
+    assert_errors(
         Entry::Body,
         input,
         &[minus_below(input, 0, S017::BelowAField {})],
@@ -245,5 +244,5 @@ fn a_line_that_starts_with_per_below_a_number_is_a_statement_of_its_own() {
         at(input, "1m", 0),
         "1m",
     )];
-    assert_parse("rate_broken_before_its_per", Entry::Body, input, &expected);
+    assert_errors(Entry::Body, input, &expected);
 }

@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag};
 
 /// The error at the `nth` `"` of `input`, whose string its line ends.
 pub(super) fn left_open(input: &str, nth: usize) -> Diag {
@@ -259,23 +259,17 @@ fn a_single_quoted_string_left_open_ends_its_brackets_the_same_way() {
 /// for it stands on a later line").
 #[test]
 fn a_map_entry_or_an_element_it_swallowed_the_rest_of_ends_with_it() {
-    for (name, entry, input) in [
+    for (entry, input) in [
+        (Entry::Body, "m = {\n  \"abc: 1,\n  \"d\": 2\n}\nc()\n"),
         (
-            "string_left_open_as_a_maps_key",
-            Entry::Body,
-            "m = {\n  \"abc: 1,\n  \"d\": 2\n}\nc()\n",
-        ),
-        (
-            "string_left_open_in_an_insertion",
             Entry::File,
             "component A() {\n  <p>@{f(\"abc)}</p>\n  <p>x</p>\n}\n",
         ),
         (
-            "string_left_open_in_an_attributes_code",
             Entry::File,
             "component A() {\n  <p on:click=@{() => f(\"abc)}>a</p>\n  <p>x</p>\n}\n",
         ),
     ] {
-        assert_parse(name, entry, input, &[left_open(input, 0)]);
+        assert_errors(entry, input, &[left_open(input, 0)]);
     }
 }

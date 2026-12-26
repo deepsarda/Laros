@@ -11,7 +11,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 /// The error of the `nth` `if` of `input`. Its quick fix, if it has one, writes the second of `braces`
 /// over the first.
@@ -33,8 +33,7 @@ macro_rules! value_if_without_else {
         #[test]
         fn $name() {
             let input: &str = $input;
-            let checked = assert_parse(
-                stringify!($name),
+            let checked = assert_errors(
                 Entry::$entry,
                 input,
                 &[needs_an_else(input, $nth, $says, $braces)],
@@ -105,8 +104,7 @@ fn an_if_arm_with_no_else_is_no_syntax_error() {
 #[test]
 fn an_else_with_nothing_after_it_is_only_a_missing_value() {
     let input = "x = if (a) 1 else";
-    assert_parse(
-        "if_value_else_with_no_value",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(
@@ -118,4 +116,23 @@ fn an_else_with_nothing_after_it_is_only_a_missing_value() {
             "",
         )],
     );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_if_value_needs_else() {
+    for (name, entry, input) in [
+        (
+            "an_if_value_whose_branch_is_a_block",
+            Entry::Body,
+            "x = if (a) { 1 }\n",
+        ),
+        (
+            "a_lambdas_else_if_chain_with_values_and_no_last_else",
+            Entry::Body,
+            "f = () => if (a) 1 else if (b) 2\n",
+        ),
+    ] {
+        assert_tree(name, entry, input);
+    }
 }

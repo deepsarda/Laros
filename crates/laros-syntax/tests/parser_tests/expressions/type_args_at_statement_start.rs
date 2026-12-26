@@ -5,7 +5,7 @@
 use laros_diagnostics::messages::{S073, S113};
 use laros_syntax::SyntaxKind;
 
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, at, diag};
 
 /// They're type arguments before a call's `(` and before a record's `{` alike. A record takes none
 /// there: its literal is a `TypeName` and its fields (Language specification → Expressions →
@@ -45,8 +45,7 @@ fn type_arguments_at_a_statement_start_are_a_calls_and_an_error_in_a_record_lite
 #[test]
 fn a_comparison_at_a_statement_start_is_one_error_at_what_isnt_a_type() {
     let input = "function void f() {\n  High < task.priority\n}\n";
-    assert_parse(
-        "uppercase_less_than_at_statement_start",
+    assert_errors(
         Entry::File,
         input,
         &[diag(
@@ -82,8 +81,7 @@ fn a_type_argument_in_lowercase_is_a_type_in_a_declaration_with_a_value() {
 #[test]
 fn a_tag_right_after_a_word_with_a_capital_is_one_error_at_its_name() {
     let input = "component C() {\n  Hello<b>x</b>\n  <p>y</p>\n}\n";
-    let checked = assert_parse(
-        "tag_right_after_a_word_with_a_capital",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[diag(

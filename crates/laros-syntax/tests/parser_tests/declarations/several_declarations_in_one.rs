@@ -7,7 +7,7 @@ use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
 use crate::recovery::text_in_code;
-use crate::{Diag, EXPORTS, Entry, assert_parse, at, check, diag};
+use crate::{Diag, EXPORTS, Entry, assert_errors, at, check, diag};
 
 /// A line with two names or three, as many as its number says.
 const SEVERAL: [(&str, usize); 19] = [
@@ -203,7 +203,7 @@ fn a_comma_that_stands_between_no_two_names_is_no_error() {
 }
 
 #[test]
-fn the_trees_of_several_declarations_in_one() {
+fn the_errors_of_several_declarations_in_one() {
     let input = concat!(
         "const a = 1, b = 'x'\n",
         "component A() {\n",
@@ -216,8 +216,7 @@ fn the_trees_of_several_declarations_in_one() {
         "number n = 1\n",
     );
     let error = |written: &str| one_at_a_time(at(input, written, 0).start, written);
-    assert_parse(
-        "several_declarations_in_one",
+    assert_errors(
         Entry::File,
         input,
         &[

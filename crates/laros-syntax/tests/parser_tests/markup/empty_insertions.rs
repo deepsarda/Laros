@@ -6,7 +6,7 @@
 
 use laros_diagnostics::messages::{S062, S125};
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 fn empty(input: &str, written: &str) -> Diag {
     diag(S125 {}, at(input, written, 0), written)
@@ -17,8 +17,7 @@ macro_rules! one_empty_insertion {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::Content,
                 input,
                 &[empty(input, $written)],
@@ -39,24 +38,14 @@ one_empty_insertion! {
 /// An arm takes the value itself, and the quick fix has none to leave there.
 #[test]
 fn an_empty_insertion_as_an_arms_value_is_one_error_with_no_quick_fix() {
-    for (name, entry, input) in [
+    for (entry, input) in [
+        (Entry::MatchArms, "1 => @{}\n_ => \"b\"\n"),
         (
-            "empty_insertion_as_an_arms_value",
-            Entry::MatchArms,
-            "1 => @{}\n_ => \"b\"\n",
-        ),
-        (
-            "empty_insertion_as_an_arms_value_in_markup",
             Entry::Content,
             "<p>@match (a) {\n  1 => @{}\n  _ => \"b\"\n}</p>\n",
         ),
     ] {
-        assert_parse(
-            name,
-            entry,
-            input,
-            &[diag(S062 {}, at(input, "@{", 0), "@{")],
-        );
+        assert_errors(entry, input, &[diag(S062 {}, at(input, "@{", 0), "@{")]);
     }
 }
 
@@ -68,4 +57,23 @@ fn an_insertion_with_a_value_and_real_braces_beside_it_are_clean() {
         "<p class=\"a {} @{b}\" id=@{c}>@{\"\"} \\@{} \\{\\} @{ <!-- d --> e }</p>\n",
         &[],
     );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_empty_insertions() {
+    for (name, entry, input) in [
+        (
+            "an_insertion_holding_a_space",
+            Entry::Content,
+            "<p>@{ }</p>\n",
+        ),
+        (
+            "empty_insertion_as_an_arms_value",
+            Entry::MatchArms,
+            "1 => @{}\n_ => \"b\"\n",
+        ),
+    ] {
+        assert_tree(name, entry, input);
+    }
 }

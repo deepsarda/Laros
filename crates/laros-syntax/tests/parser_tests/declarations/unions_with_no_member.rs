@@ -10,7 +10,7 @@
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use super::{missing_before, missing_behind};
-use crate::{Diag, Entry, assert_parse, check};
+use crate::{Diag, Entry, assert_errors, assert_parse, check};
 
 /// Declarations with attributes, on their own line and on one above.
 const WITH_ATTRIBUTES: [&str; 5] = [
@@ -168,7 +168,7 @@ fn a_member_on_the_line_below_is_the_unions() {
 }
 
 #[test]
-fn the_tree_of_unions_with_no_member_keeps_every_part_they_have() {
+fn unions_with_no_member_keep_every_part_they_have() {
     let input = concat!(
         "union Z =\n",
         "record R { string s }\n",
@@ -177,8 +177,7 @@ fn the_tree_of_unions_with_no_member_keeps_every_part_they_have() {
         "union X = |\n",
         "number n = 1\n",
     );
-    let checked = assert_parse(
-        "unions_with_no_member",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

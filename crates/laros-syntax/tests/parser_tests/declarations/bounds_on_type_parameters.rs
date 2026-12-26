@@ -11,7 +11,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag};
 
 /// The error over `bound`, the first one of a declaration that starts at `start`.
 fn no_bound(start: usize, written: &str, bound: &str, fix: &str) -> Diag {
@@ -302,7 +302,7 @@ fn the_bound_of_a_record_a_union_or_a_component_is_one_error_that_leaves_it_out(
 }
 
 #[test]
-fn the_trees_of_declarations_with_a_bound() {
+fn the_errors_of_declarations_with_a_bound() {
     let input = concat!(
         "function T first<T extends Comparable>(List<T> l) { return l[0] }\n",
         "function last<T extends Comparable & Named>(l: T[]): T { return l[0] }\n",
@@ -315,8 +315,7 @@ fn the_trees_of_declarations_with_a_bound() {
         let start = at(input, bound, nth).start;
         no_bound(start, bound, bound, fix)
     };
-    let checked = assert_parse(
-        "declarations_with_a_bound",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

@@ -5,9 +5,9 @@
 //! or ending with trivia, no non-root node of zero width but an empty element's `CONTENT`, no
 //! error node without an error,
 //! every diagnostic span in bounds) and returns the complete diagnostic
-//! list with each error's rendered message, fix line and safe replacement. Trees are asserted
-//! whole, through a snapshot of the complete CST, or, for inputs too large to print, through
-//! exact node counts.
+//! list with each error's rendered message, fix line and safe replacement. The trees of correct
+//! code, and one for each way the parser recovers, are asserted whole, through a snapshot of the
+//! complete CST, or, for inputs too large to print, through exact node counts.
 
 mod advice;
 mod around;
@@ -527,10 +527,24 @@ pub(crate) fn assert_snapshot(name: &str, input: &str, checked: &Checked) {
     });
 }
 
-/// Checks `input`, asserts its diagnostics are exactly `expected`, and snapshots its tree.
-pub(crate) fn assert_parse(name: &str, entry: Entry, input: &str, expected: &[Diag]) -> Checked {
+/// Checks `input`, and snapshots its tree with its diagnostics.
+pub(crate) fn assert_tree(name: &str, entry: Entry, input: &str) -> Checked {
+    let checked = check(entry, input);
+    assert_snapshot(name, input, &checked);
+    checked
+}
+
+/// Checks `input`, and asserts its diagnostics are exactly `expected`.
+pub(crate) fn assert_errors(entry: Entry, input: &str, expected: &[Diag]) -> Checked {
     let checked = check(entry, input);
     assert_eq!(checked.diags, expected, "diagnostics for {input:?}");
+    checked
+}
+
+/// Checks `input`, asserts its diagnostics are exactly `expected`, and snapshots its tree.
+/// That's for correct code, and once for each way the parser recovers. Other wrong code has [`assert_errors`].
+pub(crate) fn assert_parse(name: &str, entry: Entry, input: &str, expected: &[Diag]) -> Checked {
+    let checked = assert_errors(entry, input, expected);
     assert_snapshot(name, input, &checked);
     checked
 }

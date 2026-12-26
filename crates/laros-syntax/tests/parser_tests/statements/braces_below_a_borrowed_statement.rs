@@ -18,7 +18,7 @@ use laros_diagnostics::{
 use super::conditions_in_the_advice::{BODY, IFS_AND_LOOPS, OTHERS, Statement, same};
 use crate::around::{assert_none, differs, differs_by};
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// What stands between a statement's head and its `{`.
 const BREAKS: [&str; 3] = ["\n", "\n  ", " <!-- why -->\n"];
@@ -120,7 +120,7 @@ fn a_misspelled_word_with_its_brace_on_the_next_line_is_the_same_one_error() {
 
 /// As C# and PHP write a whole function, with each `{` on a line of its own.
 #[test]
-fn the_tree_of_borrowed_statements_with_each_brace_on_a_line_of_its_own() {
+fn the_errors_of_borrowed_statements_with_each_brace_on_a_line_of_its_own() {
     let input = concat!(
         "if (a)\n{\n  f()\n}\nelseif (b)\n{\n  g()\n}\nelse\n{\n  h()\n}\n",
         "switch (n)\n{\n  case 1:\n    g()\n    break\n  default:\n    h()\n}\n",
@@ -129,8 +129,7 @@ fn the_tree_of_borrowed_statements_with_each_brace_on_a_line_of_its_own() {
         "try\n{\n  g()\n}\ncatch (e)\n{\n  h(e)\n}\nfinally\n{\n  i()\n}\n",
         "j()\n",
     );
-    assert_parse(
-        "borrowed_statements_with_each_brace_on_its_own_line",
+    assert_errors(
         Entry::Body,
         input,
         &["elseif", "switch", "unless", "do", "try"]

@@ -7,7 +7,7 @@
 use laros_diagnostics::messages::{S017, S072};
 
 use crate::reads_as::{assert_reads_as, without_trivia};
-use crate::{Diag, Entry, assert_parse, at, check, diag, minus_below};
+use crate::{Diag, Entry, assert_errors, at, check, diag, minus_below};
 
 /// Every kind of declaration that's complete on one line, with each token that can end it.
 const COMPLETE: [&str; 40] = [
@@ -253,8 +253,7 @@ fn an_exported_constant_above_lines_that_could_go_on_with_it() {
         "(string id)\n",
         "record Below { string s }\n",
     );
-    assert_parse(
-        "complete_declarations_above_lines_that_could_go_on",
+    assert_errors(
         Entry::File,
         input,
         &[

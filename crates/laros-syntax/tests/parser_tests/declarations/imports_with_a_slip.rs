@@ -10,7 +10,7 @@ use laros_diagnostics::{
 
 use super::{missing, missing_at_the_end, missing_before};
 use crate::reads_as::{assert_goes_on, assert_reads_as};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 const BELOW: &str = "record R { string s }\n";
 
@@ -177,8 +177,7 @@ fn a_whole_module_imported_with_no_as_is_one_error_and_the_line_ends_the_import(
 #[test]
 fn two_imports_with_no_from_and_no_line_break_between_them_are_one_error_each() {
     let input = "import { a } \"./a\" import {\n  b\n} \"./b\"\nrecord R { string s }\n";
-    assert_parse(
-        "two_imports_on_a_line_with_no_from",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -193,8 +192,7 @@ fn two_imports_with_no_from_and_no_line_break_between_them_are_one_error_each() 
 #[test]
 fn a_declarations_word_below_import_is_its_name_only_where_no_declaration_starts() {
     let input = "import\ntest \"adds\" { assert a }\nrecord R { string s }\n";
-    assert_parse(
-        "import_above_a_test",
+    assert_errors(
         Entry::File,
         input,
         &[missing_before(input, "an imported name", "test", 0)],
@@ -202,10 +200,5 @@ fn a_declarations_word_below_import_is_its_name_only_where_no_declaration_starts
     assert_goes_on(Entry::File, "import", "page from \"./a\"");
 
     let input = "import\npage";
-    assert_parse(
-        "file_ends_in_an_imports_name",
-        Entry::File,
-        input,
-        &[missing_at_the_end(input, "`from`")],
-    );
+    assert_errors(Entry::File, input, &[missing_at_the_end(input, "`from`")]);
 }

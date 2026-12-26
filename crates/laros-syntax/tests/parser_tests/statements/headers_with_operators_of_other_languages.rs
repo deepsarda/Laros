@@ -13,7 +13,7 @@ use super::{partly_in_parentheses, without_parentheses};
 use crate::around::{around, assert_none, differs};
 use crate::markup::not_complete;
 use crate::table_rows::strings_in;
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, at, check, diag, of_word};
 
 /// The word whose header lacks its parentheses, and texts with `§` for that header.
 const HEADERS: [(&str, Entry, &str); 6] = [
@@ -295,7 +295,7 @@ fn an_if_in_markup_with_operators_of_other_languages_and_no_parentheses_is_one_e
 }
 
 #[test]
-fn the_trees_of_headers_with_operators_of_other_languages() {
+fn the_errors_of_headers_with_operators_of_other_languages() {
     let input = concat!(
         "if a !== b {\n",
         "  g()\n",
@@ -309,8 +309,7 @@ fn the_trees_of_headers_with_operators_of_other_languages() {
     );
     let error =
         |word: &str, header: &str| without_parentheses(at(input, header, 0).start, word, header);
-    let checked = assert_parse(
-        "headers_with_operators_of_other_languages",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[

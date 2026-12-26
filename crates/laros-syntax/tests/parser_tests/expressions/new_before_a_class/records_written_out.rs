@@ -15,7 +15,7 @@ use laros_syntax::SyntaxKind;
 use super::{Call, DATE, Write, assert_the_first_new_on_one_line, no_new, no_new_at};
 use crate::around::{around, assert_none, differs};
 use crate::expressions::no_ternary;
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_errors, assert_parse, at, check, diag};
 
 /// A record written out, with what goes on after it.
 const RECORDS: [&str; 23] = [
@@ -99,8 +99,7 @@ fn a_new_before_a_question_mark_leaves_it_and_what_follows_out_of_the_advice() {
         Call("Foo<string?>(1)"),
     ];
     let ternary = |nth| no_ternary(at(input, "  ? ", nth).start + 2);
-    assert_parse(
-        "new_before_a_question_mark",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -141,8 +140,7 @@ fn a_new_inside_another_ones_record_is_left_out_of_the_outer_advice() {
         Write("Todo { title: \"b\" }.f( … )"),
         Write("Todo { owner: User { name: \"a\" } }.owner"),
     ];
-    assert_parse(
-        "new_in_the_record_of_another",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -291,8 +289,7 @@ fn a_record_with_type_arguments_is_written_without_them() {
         "x = new Pair<number> { left: 1 }.left\n",
         "x = new a.Pair<number, string> { left: 1 }.f()[0]\n",
     );
-    assert_parse(
-        "new_before_a_record_with_type_arguments",
+    assert_errors(
         Entry::Body,
         input,
         &[

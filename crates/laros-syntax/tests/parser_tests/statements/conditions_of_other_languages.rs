@@ -5,7 +5,7 @@
 
 use super::{partly_in_parentheses, without_parentheses};
 use crate::around::{assert_none, differs};
-use crate::{Entry, assert_parse, at};
+use crate::{Entry, assert_errors, assert_parse, at};
 
 /// The word whose header lacks its parentheses, and texts with `§` for that header.
 const HEADERS: [(&str, Entry, &str); 10] = [
@@ -164,8 +164,7 @@ fn a_condition_whose_block_is_indented_below_a_colon_is_one_error() {
         "k()\n",
     );
     let start = |text: &str| at(input, text, 0).start + text.find(' ').expect("a word") + 1;
-    let checked = assert_parse(
-        "conditions_whose_block_is_indented_below_a_colon",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[

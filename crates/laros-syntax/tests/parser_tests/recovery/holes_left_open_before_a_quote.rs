@@ -7,7 +7,7 @@
 use laros_diagnostics::{NoteId, messages::S021};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// The error at the `opener` at byte `start`, which no `}` closes.
 fn left_open(start: usize, opener: &str) -> Diag {
@@ -135,10 +135,9 @@ fn a_hole_left_open_in_a_string_within_another_ones_hole_ends_with_the_inner_str
 }
 
 #[test]
-fn the_tree_of_strings_with_a_hole_left_open_in_a_call_and_in_a_list() {
+fn the_errors_of_strings_with_a_hole_left_open_in_a_call_and_in_a_list() {
     let input = "f(\"hi @{x.y\", 1)\nx = [\"@{a} b @{c\", \"d\"]\n";
-    assert_parse(
-        "holes_left_open_in_strings_of_a_call_and_a_list",
+    assert_errors(
         Entry::Body,
         input,
         &[

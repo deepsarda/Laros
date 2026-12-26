@@ -11,7 +11,7 @@ use super::missing;
 use super::names_that_stand_for_their_fields::{PLACES, no_colon, unmarked};
 use crate::advice::{Slip, misleads};
 use crate::around::assert_none;
-use crate::{Entry, assert_parse, at};
+use crate::{Entry, assert_errors, assert_parse, at};
 
 /// The braces with `¶` for the end of a line, and with `¦` before the first name that has no `:` and
 /// before the token after it, and what Laros has for them.
@@ -152,7 +152,7 @@ fn a_name_alone_beside_a_quoted_key_is_one_error_that_quotes_it() {
 
 /// Each name is a field of its own, and none is another one's value.
 #[test]
-fn the_tree_of_names_alone_on_lines_has_a_field_for_each() {
+fn names_alone_on_lines_have_a_field_for_each() {
     let input = concat!(
         "function void f(string id, string title) {\n",
         "  Todo t = Todo {\n",
@@ -171,8 +171,7 @@ fn the_tree_of_names_alone_on_lines_has_a_field_for_each() {
     let error = |before: &str, found: &str, right: &str| {
         no_colon(at(input, before, 0).end, "id", found, right)
     };
-    let checked = assert_parse(
-        "names_alone_on_lines",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

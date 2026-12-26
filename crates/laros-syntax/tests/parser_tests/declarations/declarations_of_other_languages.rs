@@ -10,7 +10,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
 /// `S156` at the first word of `declaration`, with what to write for it.
 fn has_no(input: &str, declaration: &str, write: impl Into<Arg>) -> Diag {
@@ -90,8 +90,7 @@ fn each_declaration_of_typescript_is_one_error_that_writes_it_as_laros_does() {
         "number ok = 1\n",
         "function void fine() { }\n",
     );
-    let checked = assert_parse(
-        "declarations_of_typescript",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[
@@ -141,8 +140,7 @@ fn the_declaration_words_of_other_languages_are_one_error_each() {
         "def width(x) { return x }\n",
         "function void ok() { }\n",
     );
-    let checked = assert_parse(
-        "declaration_words_of_other_languages",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[
@@ -186,8 +184,7 @@ fn export_and_attributes_before_a_foreign_declaration_add_no_error() {
         "export class Cart { }\n",
         "export number ok = 1\n",
     );
-    assert_parse(
-        "foreign_declarations_after_export",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -229,8 +226,7 @@ fn a_foreign_declaration_in_a_body_or_a_store_is_one_error() {
         "  mut number ok = 1\n",
         "}\n",
     );
-    assert_parse(
-        "foreign_declarations_in_bodies",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -350,8 +346,7 @@ fn a_type_of_another_language_before_a_value_is_one_error() {
         "List<string> ok = []\n",
         "string? fine = null\n",
     );
-    assert_parse(
-        "types_of_other_languages",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -402,10 +397,5 @@ fn the_words_of_other_languages_are_names_anywhere_else() {
 fn one_of_the_words_alone_on_its_line_is_no_declaration() {
     let input = "type\nlet\nenum\nnumber ok = 1\n";
     let alone = |word: &str| diag(S072::Unfinished {}, at(input, word, 0), word);
-    assert_parse(
-        "declaration_words_alone",
-        Entry::File,
-        input,
-        &["type", "let", "enum"].map(alone),
-    );
+    assert_errors(Entry::File, input, &["type", "let", "enum"].map(alone));
 }

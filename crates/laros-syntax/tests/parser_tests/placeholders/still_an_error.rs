@@ -8,12 +8,11 @@ use laros_diagnostics::{
 };
 
 use super::InAFile::{Expected, Value};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, check, diag};
 
-/// Asserts that `input`'s complete diagnostics are `expected` as an example and as a file, and
-/// snapshots its tree.
-fn assert_an_error_everywhere(name: &str, input: &str, expected: &[Diag]) {
-    assert_parse(name, Entry::Example, input, expected);
+/// Asserts that `input`'s complete diagnostics are `expected` as an example and as a file.
+fn assert_an_error_everywhere(input: &str, expected: &[Diag]) {
+    assert_errors(Entry::Example, input, expected);
     assert_eq!(
         check(Entry::File, input).diags,
         expected,
@@ -31,7 +30,6 @@ fn a_value_inside_a_case_pattern() {
         "}\n",
     );
     assert_an_error_everywhere(
-        "placeholder_in_a_case_pattern",
         input,
         &[Expected("a pattern").diag(at(input, "...", 0), "...")],
     );
@@ -44,7 +42,6 @@ fn an_imported_name() {
         "import { a, ... } from \"./y\"\n",
     );
     assert_an_error_everywhere(
-        "placeholder_in_an_import_list",
         input,
         &[
             Expected("an imported name").diag(at(input, "...", 0), "..."),
@@ -61,7 +58,6 @@ fn a_type_argument() {
         "}\n",
     );
     assert_an_error_everywhere(
-        "placeholder_in_type_arguments",
         input,
         &[
             Expected("a type").diag(at(input, "...", 0), "..."),
@@ -99,8 +95,7 @@ fn an_item_on_another_items_line() {
             "...",
         )
     };
-    assert_parse(
-        "placeholders_on_another_items_line",
+    assert_errors(
         Entry::Example,
         input,
         &[
@@ -166,4 +161,18 @@ fn a_value_in_braces_left_out_is_one_error_in_a_file() {
 #[test]
 fn a_lambdas_parameters_left_out_are_one_error_in_a_file() {
     assert_one_error_in_a_file("placeholder_lambda_parameters", "g((...) => 1, 2)");
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_still_an_error() {
+    assert_tree(
+        "placeholder_in_type_arguments",
+        Entry::Example,
+        concat!(
+            "function void f(List<...> xs) {\n",
+            "  Map<string, ...> m = {}\n",
+            "}\n"
+        ),
+    );
 }

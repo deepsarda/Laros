@@ -5,7 +5,7 @@
 use laros_diagnostics::{NoteId, messages::S149};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// The one error of the path `written` from byte `start`, at its first `::`. The names between the first
 /// joint and the last are part of what the edit covers.
@@ -223,8 +223,7 @@ fn each_path_of_a_text_is_an_error_of_its_own() {
         "List<std::string> l = []\n",
     );
     let path = |path: &str, nth: usize| no_colons(at(input, path, nth).start, path);
-    assert_parse(
-        "names_joined_by_two_colons",
+    assert_errors(
         Entry::Body,
         input,
         &[

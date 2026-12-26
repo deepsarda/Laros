@@ -11,15 +11,14 @@ use laros_diagnostics::{
 };
 
 use super::{left_open, quoted_value_left_open, refused_value};
-use crate::{Diag, Entry, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, at, diag, of_word};
 
 macro_rules! jsx_value {
     ($($name:ident: $input:literal, $value:literal $(, safe $safe:literal)?;)*) => {$(
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::Content,
                 input,
                 &[refused_value(input, $value, S120::Braces {})$(.safe($safe))?],
@@ -45,8 +44,7 @@ jsx_value! {
 #[test]
 fn a_jsx_value_left_open_is_the_one_error_and_its_element_ends_at_its_line() {
     let input = "<a href={x>hi</a>\n";
-    assert_parse(
-        "jsx_value_left_open",
+    assert_errors(
         Entry::Content,
         input,
         &[refused_value(input, "{x>hi</a>", S120::Braces {})],
@@ -56,8 +54,7 @@ fn a_jsx_value_left_open_is_the_one_error_and_its_element_ends_at_its_line() {
 #[test]
 fn a_jsx_spread_in_a_tag_is_one_error() {
     let input = "<a {...props}>hi</a>\n";
-    assert_parse(
-        "jsx_spread_in_a_tag",
+    assert_errors(
         Entry::Content,
         input,
         &[of_word(
@@ -75,8 +72,7 @@ fn a_jsx_spread_in_a_tag_is_one_error() {
 #[test]
 fn a_hole_left_open_in_a_quoted_value_is_one_error_and_ends_before_its_quote() {
     let input = "component C(string b) {\n  <p class=\"a @{b\">Hi</p>\n}\n";
-    assert_parse(
-        "attribute_hole_left_open",
+    assert_errors(
         Entry::File,
         input,
         &[left_open(input, "@{", 0, NoteId::CloseHole)],
@@ -86,19 +82,13 @@ fn a_hole_left_open_in_a_quoted_value_is_one_error_and_ends_before_its_quote() {
 #[test]
 fn a_quoted_value_left_open_ends_at_its_line() {
     let input = "<a href=\"x>hi</a>\n";
-    assert_parse(
-        "attribute_value_left_open",
-        Entry::Content,
-        input,
-        &[quoted_value_left_open(input, 0)],
-    );
+    assert_errors(Entry::Content, input, &[quoted_value_left_open(input, 0)]);
 }
 
 #[test]
 fn a_hole_in_a_quoted_value_ends_at_its_line() {
     let input = "<a href=\"/b/@{x\n \">hi</a>\n";
-    assert_parse(
-        "attribute_hole_ends_at_its_line",
+    assert_errors(
         Entry::Content,
         input,
         &[diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{")],
@@ -112,30 +102,19 @@ fn insertion_never_closed(input: &str) -> Diag {
 #[test]
 fn a_closing_tag_ends_an_insertion_left_open() {
     let input = "<p>@{ x </p>\n";
-    assert_parse(
-        "insertion_ended_by_closing_tag",
-        Entry::Content,
-        input,
-        &[insertion_never_closed(input)],
-    );
+    assert_errors(Entry::Content, input, &[insertion_never_closed(input)]);
 }
 
 #[test]
 fn a_closing_tag_ends_an_attribute_insertion_left_open() {
     let input = "<a href=@{x>hi</a>\n";
-    assert_parse(
-        "attribute_insertion_ended_by_closing_tag",
-        Entry::Content,
-        input,
-        &[insertion_never_closed(input)],
-    );
+    assert_errors(Entry::Content, input, &[insertion_never_closed(input)]);
 }
 
 #[test]
 fn a_closing_tag_ends_a_block_and_an_insertion_left_open_with_one_error_each() {
     let input = "<p>@{\n  if (c) { x </p>\n";
-    assert_parse(
-        "insertion_and_block_ended_by_closing_tag",
+    assert_errors(
         Entry::Content,
         input,
         &[

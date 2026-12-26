@@ -8,7 +8,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 /// `S100` at the name of the function declared by `header`, as in `function void save`.
 fn no_body(input: &str, header: &str) -> Diag {
@@ -32,8 +32,7 @@ fn a_function_with_no_body_is_one_error_at_its_name() {
         "}\n",
         "function void e()\n",
     );
-    let checked = assert_parse(
-        "functions_with_no_body",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[
@@ -68,8 +67,7 @@ fn several_methods_in_a_row_with_no_body_are_one_error_each() {
         "  save()\n",
         "}\n",
     );
-    let checked = assert_parse(
-        "methods_with_no_body",
+    let checked = assert_errors(
         Entry::File,
         input,
         &["a", "b", "c", "d", "e", "g"]
@@ -82,26 +80,12 @@ fn several_methods_in_a_row_with_no_body_are_one_error_each() {
 /// one message".
 #[test]
 fn a_lone_brace_after_a_function_with_no_body_is_part_of_the_one_error() {
-    for (name, input) in [
-        (
-            "function_with_only_a_closing_brace",
-            "function void f()\n}\nfunction void g() { }\n",
-        ),
-        (
-            "function_with_a_body_and_only_a_closing_brace",
-            "function void f()\n  log.info(\"a\")\n}\nfunction void g() { }\n",
-        ),
-        (
-            "method_with_only_a_closing_brace",
-            "store S {\n  function void f()\n  }\n  function void g() { }\n}\nnumber n = 1\n",
-        ),
+    for input in [
+        "function void f()\n}\nfunction void g() { }\n",
+        "function void f()\n  log.info(\"a\")\n}\nfunction void g() { }\n",
+        "store S {\n  function void f()\n  }\n  function void g() { }\n}\nnumber n = 1\n",
     ] {
-        let checked = assert_parse(
-            name,
-            Entry::File,
-            input,
-            &[no_body(input, "function void f")],
-        );
+        let checked = assert_errors(Entry::File, input, &[no_body(input, "function void f")]);
         assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2, "{input}");
     }
 }
@@ -224,8 +208,7 @@ fn attributes_on_a_parameter_that_takes_none_are_one_error() {
             written,
         )
     };
-    assert_parse(
-        "attributes_on_parameters",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -386,8 +369,7 @@ fn what_a_store_cant_hold_is_one_error_that_says_where_it_goes() {
         "}\n",
         "function void below() { }\n",
     );
-    let checked = assert_parse(
-        "store_with_lines_it_cant_hold",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[
@@ -412,8 +394,7 @@ fn what_a_store_cant_hold_is_one_error_that_says_where_it_goes() {
 #[test]
 fn an_import_in_a_store_is_sent_to_the_top_of_the_file() {
     let input = "store S {\n  import { b } from \"y\"\n  number n = 1\n}\n";
-    assert_parse(
-        "store_with_an_import",
+    assert_errors(
         Entry::File,
         input,
         &[not_in_a_store(
@@ -431,8 +412,7 @@ fn several_refused_members_of_a_store_are_one_error_each() {
         "  if (n == 1) { }; mut number m = 1 }\n",
         "number b = 1\n",
     );
-    assert_parse(
-        "store_with_refused_members",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -453,4 +433,23 @@ fn blocks_of_the_config_with_nothing_in_them_are_valid() {
         input,
         &[],
     );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_members() {
+    for (name, entry, input) in [
+        (
+            "function_with_only_a_closing_brace",
+            Entry::File,
+            "function void f()\n}\nfunction void g() { }\n",
+        ),
+        (
+            "function_with_a_body_and_only_a_closing_brace",
+            Entry::File,
+            "function void f()\n  log.info(\"a\")\n}\nfunction void g() { }\n",
+        ),
+    ] {
+        assert_tree(name, entry, input);
+    }
 }

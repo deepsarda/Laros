@@ -6,7 +6,7 @@
 use laros_diagnostics::messages::{S004, S005};
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 fn comment_never_closed(input: &str, nth: usize) -> Diag {
     diag(S004 {}, at(input, "<!--", nth), "<!--")
@@ -17,8 +17,7 @@ macro_rules! only_the_comments_error {
         #[test]
         fn $name() {
             let input: &str = $input;
-            let checked = assert_parse(
-                stringify!($name),
+            let checked = assert_errors(
                 Entry::$entry,
                 input,
                 &[comment_never_closed(input, $nth)],
@@ -60,4 +59,14 @@ fn a_comments_end_between_two_values_is_one_error_and_its_header_closes() {
         let checked = assert_parse(name, Entry::Body, input, &expected);
         assert_eq!(checked.root().children().count(), 2, "{input}");
     }
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_unclosed_comments() {
+    assert_tree(
+        "an_open_comment_on_a_files_first_line",
+        Entry::File,
+        "<!-- note\nnumber b = 2\n",
+    );
 }

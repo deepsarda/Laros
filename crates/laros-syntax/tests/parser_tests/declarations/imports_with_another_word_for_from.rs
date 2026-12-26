@@ -9,7 +9,7 @@ use laros_diagnostics::{
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::{assert_reads_as_without, lose};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 const BELOW: &str = "record R { string s }\n";
 
@@ -94,14 +94,13 @@ fn a_name_like_a_misspelled_from_is_no_error_where_the_name_of_an_import_stands(
 }
 
 #[test]
-fn the_trees_of_imports_with_another_word_for_from() {
+fn the_errors_of_imports_with_another_word_for_from() {
     let input = concat!(
         "import x of \"pkg\"\n",
         "import { y } in \"./y\"\n",
         "record R { string s }\n",
     );
-    assert_parse(
-        "imports_with_another_word_for_from",
+    assert_errors(
         Entry::File,
         input,
         &[no_from(input, "of"), no_from(input, "in")],

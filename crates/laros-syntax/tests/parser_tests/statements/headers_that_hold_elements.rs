@@ -14,7 +14,7 @@ use super::calls_that_hold_text::{TEXTS, places, tree_of, wrong_in};
 use super::{partly_in_parentheses, without_parentheses};
 use crate::around::{assert_none, differs};
 use crate::reads_as::shape;
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_misspelled_word, of_word};
+use crate::{Diag, Entry, assert_errors, at, check, diag, of_misspelled_word, of_word};
 
 /// What the header holds. Where the text of an element looks like code of another language, it's still what the
 /// page says, so the advice repeats it as it's written.
@@ -254,9 +254,9 @@ fn a_header_of_laros_has_no_error_whatever_text_it_holds() {
     assert_none(&wrong, TEXTS.len() * headers.len());
 }
 
-/// One tree for each way that such a statement is read.
+/// One error for each, whatever the text of its element looks like.
 #[test]
-fn the_trees_of_statements_of_other_languages_over_elements() {
+fn the_errors_of_statements_of_other_languages_over_elements() {
     let input = concat!(
         "switch (f(<p title=\"a) {\">b</p>)) { 1 => g() }\n",
         "unless (<p>\") \\{ \"</p>) { g() }\n",
@@ -266,8 +266,7 @@ fn the_trees_of_statements_of_other_languages_over_elements() {
     );
     let word = |word: &str| of_word(word, Place::Statement, at(input, word, 0));
     let brace = at(input, "{</p>) {", 1).end - 1;
-    assert_parse(
-        "statements_of_other_languages_over_elements",
+    assert_errors(
         Entry::Body,
         input,
         &[

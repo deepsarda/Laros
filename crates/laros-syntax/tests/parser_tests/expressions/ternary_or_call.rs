@@ -10,7 +10,7 @@ use laros_syntax::SyntaxKind;
 use super::no_ternary;
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_errors, assert_parse, at, check, diag};
 
 #[test]
 fn a_call_after_a_question_mark_is_a_call_whatever_colons_its_arguments_hold() {
@@ -147,7 +147,7 @@ fn a_ternary_is_one_error_whatever_its_values_look_like() {
         "g()\n",
     );
     let expected = [0, 1, 2, 3, 4].map(|nth| no_ternary(at(input, "?", nth).start));
-    assert_parse("ternaries", Entry::Body, input, &expected);
+    assert_errors(Entry::Body, input, &expected);
 }
 
 /// The `:` after the parentheses is the ternary's when a plain name follows it, and the type of a
@@ -190,30 +190,15 @@ fn a_ternary_whose_second_value_is_a_lambda_keeps_its_first_in_parentheses() {
 /// start a line.
 #[test]
 fn a_ternary_with_colons_in_its_strings_or_over_lines_is_one_error() {
-    for (name, input) in [
-        (
-            "ternary_with_a_hole_in_its_string",
-            "x = c ? \"a @{b} : e\" : d\ny = 2\n",
-        ),
-        (
-            "ternary_with_a_map_in_its_strings_hole",
-            "x = c ? \"a @{f({ \"k\": 1 })}\" : d\ny = 2\n",
-        ),
-        (
-            "ternary_with_a_string_over_lines",
-            "x = c ? \"\"\"\n  a : @{b}\n  \"\"\" : d\ny = 2\n",
-        ),
-        (
-            "ternary_with_its_parts_on_lines_of_their_own",
-            "x = c\n  ? a\n  : b\ny = 2\n",
-        ),
-        (
-            "ternary_with_its_colon_on_the_next_line",
-            "x = c ? a\n  : b\ny = 2\n",
-        ),
+    for input in [
+        "x = c ? \"a @{b} : e\" : d\ny = 2\n",
+        "x = c ? \"a @{f({ \"k\": 1 })}\" : d\ny = 2\n",
+        "x = c ? \"\"\"\n  a : @{b}\n  \"\"\" : d\ny = 2\n",
+        "x = c\n  ? a\n  : b\ny = 2\n",
+        "x = c ? a\n  : b\ny = 2\n",
     ] {
         let expected = [no_ternary(at(input, "?", 0).start)];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input}");
     }
 }
@@ -222,12 +207,7 @@ fn a_ternary_with_colons_in_its_strings_or_over_lines_is_one_error() {
 #[test]
 fn a_ternary_below_a_line_that_ends_with_a_question_mark_is_one_error() {
     let input = "x = c?\ny = c ? -a : b\n";
-    assert_parse(
-        "ternary_below_a_question_mark",
-        Entry::Body,
-        input,
-        &[no_ternary(at(input, "?", 1).start)],
-    );
+    assert_errors(Entry::Body, input, &[no_ternary(at(input, "?", 1).start)]);
 }
 
 /// A tag's `<` right after the `?` starts a value too, so the end tag is that element's and the
@@ -242,11 +222,6 @@ fn a_ternary_between_elements_is_one_error_in_an_insertion_and_in_code() {
         "}\n",
     );
     let ternary = |nth| no_ternary(at(input, "?", nth).start);
-    let checked = assert_parse(
-        "ternaries_between_elements",
-        Entry::File,
-        input,
-        &[ternary(0), ternary(1)],
-    );
+    let checked = assert_errors(Entry::File, input, &[ternary(0), ternary(1)]);
     assert_eq!(checked.count(SyntaxKind::ELEMENT), 8);
 }

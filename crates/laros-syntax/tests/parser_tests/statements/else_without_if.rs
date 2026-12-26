@@ -5,7 +5,7 @@
 
 use laros_diagnostics::messages::{S034, S075};
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 fn else_without_if(input: &str) -> Diag {
     diag(S075::Alone {}, at(input, "else", 0), "else")
@@ -29,12 +29,7 @@ fn an_else_after_a_call_in_a_body() {
 #[test]
 fn an_else_with_a_condition_of_its_own_after_a_call() {
     let input = "f()\nelse if (c) { g() }\nend()\n";
-    assert_parse(
-        "else_if_after_a_call",
-        Entry::Body,
-        input,
-        &[else_without_if(input)],
-    );
+    assert_errors(Entry::Body, input, &[else_without_if(input)]);
 }
 
 #[test]

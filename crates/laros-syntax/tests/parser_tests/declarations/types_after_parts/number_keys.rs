@@ -2,7 +2,7 @@
 //! by their places. After the `:` stands the name it declares, as after any other field's.
 
 use crate::around::assert_none;
-use crate::{Entry, assert_parse, at};
+use crate::{Entry, assert_errors, at};
 
 use super::super::a_parameter_for_each;
 use super::{apart, misread, stands_for_a_parameter};
@@ -106,15 +106,14 @@ fn a_prop_whose_key_is_a_number_or_a_text_is_written_by_the_name_it_declares() {
 }
 
 #[test]
-fn the_trees_of_parts_whose_first_key_is_a_number_or_a_text() {
+fn the_errors_of_parts_whose_first_key_is_a_number_or_a_text() {
     let input = concat!(
         "component Card({ 0: first }: Props) { <p>@{first}</p> }\n",
         "function void f({ \"a-b\": c, 1: { d } }) { g(c, d) }\n",
         "record R { string s }\n",
     );
     let (props, fields) = ("{ 0: first }: Props", "{ \"a-b\": c, 1: { d } }");
-    assert_parse(
-        "parts_with_a_number_or_a_text_for_a_key",
+    assert_errors(
         Entry::File,
         input,
         &[

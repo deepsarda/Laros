@@ -10,7 +10,7 @@ use laros_diagnostics::{
 
 use super::missing_before;
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// `S102`: the `void` that ends `before` is the type of `name`.
 fn void_type(input: &str, before: &str, name: &str) -> Diag {
@@ -96,8 +96,7 @@ fn a_value_of_type_void_is_one_error() {
         "function void f() {\n  void l = g()\n  mut void m = 1\n  l()\n}\n",
         "function void g() { }\n",
     );
-    assert_parse(
-        "void_as_the_type_of_a_value",
+    assert_errors(
         Entry::File,
         input,
         &["h", "i", "j", "k", "l", "m"].map(|name| void_type(input, "void", name)),
@@ -109,12 +108,7 @@ fn a_value_of_type_void_is_one_error() {
 #[test]
 fn a_lambdas_parameter_of_type_void_is_one_error() {
     let input = "function void f() {\n  xs.map((void a) => 1)\n  xs.map((number b) => 1)\n}\n";
-    assert_parse(
-        "void_as_the_type_of_a_lambdas_parameter",
-        Entry::File,
-        input,
-        &[void_type(input, "map((void", "a")],
-    );
+    assert_errors(Entry::File, input, &[void_type(input, "map((void", "a")]);
 }
 
 #[test]
@@ -148,8 +142,7 @@ fn a_parameter_a_field_or_a_function_with_no_type_is_one_error_at_its_name() {
         let example = format!("function void {name}()");
         no_type(input, after(before, name), NoteId::ReturnType, &example)
     };
-    assert_parse(
-        "names_with_no_type",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -172,8 +165,7 @@ fn a_parameter_a_field_or_a_function_with_no_type_is_one_error_at_its_name() {
 #[test]
 fn a_stores_value_with_no_type_is_one_error_at_its_name() {
     let input = "store S {\n  mut a = 3\n  derived b = a\n  number ok = 1\n}\n";
-    assert_parse(
-        "store_values_with_no_type",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -200,8 +192,7 @@ fn a_type_after_its_name_is_one_error_over_both() {
         "store S { total: number = 3 }\n",
         "function void ok(string title, string? note, List<string> tags, (number) => void on) { }\n",
     );
-    assert_parse(
-        "types_after_their_names",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -230,8 +221,7 @@ fn an_optional_function_after_its_name_is_written_in_parentheses() {
         "record R { done?: () => void; string id }\n",
         "function void h(((number) => void)? fine = null) { }\n",
     );
-    assert_parse(
-        "optional_functions_after_their_names",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -256,8 +246,7 @@ fn a_return_type_after_the_parameters_is_one_error() {
         "function g(string a): List<number> { return [1] }\n",
         "function List<number> ok(string a) { return [1] }\n",
     );
-    assert_parse(
-        "return_types_after_the_parameters",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -316,8 +305,7 @@ fn more_than_one_question_mark_after_a_type_is_one_error_at_the_marks() {
         let marks = written.trim_start_matches(|c| c != '?');
         diag(message, range.end - marks.len()..range.end, marks)
     };
-    assert_parse(
-        "too_many_question_marks",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -391,8 +379,7 @@ fn a_constant_with_an_uppercase_name_is_one_error_that_writes_it_in_lowercase() 
             name,
         )
     };
-    assert_parse(
-        "constants_with_uppercase_names",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -455,8 +442,7 @@ fn a_parameter_taken_apart_in_braces_is_one_error_over_what_stands_for_it() {
             written,
         )
     };
-    assert_parse(
-        "parameters_taken_apart",
+    assert_errors(
         Entry::File,
         input,
         &[

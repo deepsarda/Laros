@@ -11,7 +11,7 @@ use laros_diagnostics::{
 
 use super::left_open;
 use crate::recovery::assert_the_first_is_shown;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 /// The error of a string that no quote closes on its line.
 fn open_string(input: &str) -> Diag {
@@ -45,7 +45,7 @@ macro_rules! one_open_string {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(stringify!($name), Entry::File, input, &[open_string(input)]);
+            assert_errors(Entry::File, input, &[open_string(input)]);
         }
     )*};
 }
@@ -137,21 +137,10 @@ fn a_string_with_a_hole_left_open_in_a_catch_is_one_error_at_the_string() {
 #[test]
 fn a_backtick_or_a_single_quote_in_a_catch_is_one_error() {
     let or_lines = ", or between `\"\"\"` if its text has several lines";
-    for (name, written, uses, or_lines) in [
+    for (written, uses, or_lines) in [
+        ("`", Arg::from(NoteId::Backticks), or_lines),
+        ("'", Arg::from(NoteId::SingleQuotes), ""),
         (
-            "a_backtick_after_a_catchs_parenthesis",
-            "`",
-            Arg::from(NoteId::Backticks),
-            or_lines,
-        ),
-        (
-            "a_single_quote_after_a_catchs_parenthesis",
-            "'",
-            Arg::from(NoteId::SingleQuotes),
-            "",
-        ),
-        (
-            "a_backtick_for_a_catchs_names_with_its_block_on_the_line",
             "`) { <p>b</p> }</Boundary>",
             Arg::from(NoteId::Backticks),
             or_lines,
@@ -167,7 +156,7 @@ fn a_backtick_or_a_single_quote_in_a_catch_is_one_error() {
             at(&input, written, 0),
             written,
         );
-        assert_parse(name, Entry::File, &input, &[error]);
+        assert_errors(Entry::File, &input, &[error]);
     }
 }
 
@@ -251,5 +240,20 @@ fn a_quote_in_a_misplaced_catch_is_the_misplaced_catchs_one_error() {
         Entry::File,
         input,
         &[diag(S128 {}, at(input, "@catch", 0), "@catch")],
+    );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_strings_left_open_in_a_catch() {
+    assert_tree(
+        "a_backtick_after_a_catchs_parenthesis",
+        Entry::File,
+        concat!(
+            "component A() {\n",
+            "  <Boundary>@catch(`\n",
+            "}\n",
+            "record R { string s }\n"
+        ),
     );
 }

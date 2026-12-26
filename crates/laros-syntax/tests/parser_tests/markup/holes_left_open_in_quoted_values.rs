@@ -11,7 +11,7 @@ use laros_diagnostics::{
 use super::left_open;
 use crate::around::{assert_none, differs};
 use crate::recovery::assert_the_first_is_shown;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// The error at the first `@{` of `input`, which no `}` closes.
 fn hole_left_open(input: &str) -> Diag {
@@ -21,23 +21,13 @@ fn hole_left_open(input: &str) -> Diag {
 #[test]
 fn the_closing_tag_on_its_line_closes_the_element() {
     let input = "<div>\n  <a href=\"/@{x\">y</a>\n  <b>z</b>\n</div>\n";
-    assert_parse(
-        "hole_in_a_value_before_its_closing_tag",
-        Entry::Content,
-        input,
-        &[hole_left_open(input)],
-    );
+    assert_errors(Entry::Content, input, &[hole_left_open(input)]);
 }
 
 #[test]
 fn the_closing_tag_on_a_later_line_closes_the_element() {
     let input = "<div>\n  <a href=\"/@{x\">y\n    <b>z</b>\n  </a>\n  <i>w</i>\n</div>\n";
-    assert_parse(
-        "hole_in_a_value_closed_on_a_later_line",
-        Entry::Content,
-        input,
-        &[hole_left_open(input)],
-    );
+    assert_errors(Entry::Content, input, &[hole_left_open(input)]);
 }
 
 /// Two mistakes in one tag: with the hole closed, the `<a>` still has no `</a>`. Its line shows that

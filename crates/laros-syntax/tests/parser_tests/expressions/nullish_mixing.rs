@@ -4,13 +4,12 @@
 
 use laros_diagnostics::messages::{S018, S086};
 
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, at, diag};
 
 #[test]
 fn nullish_then_or_is_one_error_at_the_or() {
     let input = "a = x ?? y || z\n";
-    assert_parse(
-        "nullish_then_or",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(
@@ -29,8 +28,7 @@ fn nullish_then_or_is_one_error_at_the_or() {
 #[test]
 fn or_then_nullish_is_one_error_at_the_or() {
     let input = "b = x || y ?? z\n";
-    assert_parse(
-        "or_then_nullish",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(

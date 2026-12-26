@@ -10,7 +10,7 @@ use laros_diagnostics::{
 
 use super::{missing, missing_before};
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The declaration below each slip.
 const BELOW: &str = "record R { string s }\n";
@@ -313,8 +313,7 @@ fn a_name_before_the_brace_of_tokens_is_one_error_there() {
         "}\n",
         "record R { string s }\n",
     );
-    assert_parse(
-        "tokens_with_a_name",
+    assert_errors(
         Entry::File,
         input,
         &[missing_before(input, "`{`", "dark", 0)],
@@ -326,8 +325,7 @@ fn a_name_before_the_brace_of_tokens_is_one_error_there() {
 fn tokens_with_parentheses_is_one_error_over_all_of_it() {
     let block = "tokens() {\n  color { ink: \"#111\" }\n}";
     let input = format!("{block}\n{BELOW}");
-    assert_parse(
-        "tokens_with_parentheses",
+    assert_errors(
         Entry::File,
         &input,
         &[diag(S072::ToDo {}, 0..block.len(), block)],

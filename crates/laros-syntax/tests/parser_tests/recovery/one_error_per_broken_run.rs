@@ -13,7 +13,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use super::behind_the_token_before;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, check, diag};
 
 fn expected_found(input: &str, found: &str, nth: usize, expected: Arg) -> Diag {
     diag(
@@ -84,20 +84,12 @@ fn a_second_value_inside_brackets_over_lines_is_one_error_up_to_their_close() {
 /// With nothing on its left, an operator and all after it on its line are one run.
 #[test]
 fn an_operator_where_a_value_starts_is_one_error_over_its_line() {
-    for (name, input, operator) in [
-        (
-            "and_with_nothing_on_its_left",
-            "x = && b || c\ny = 2\n",
-            "&&",
-        ),
-        (
-            "times_with_nothing_on_its_left",
-            "x = * 2 + 1\ny = 2\n",
-            "*",
-        ),
+    for (input, operator) in [
+        ("x = && b || c\ny = 2\n", "&&"),
+        ("x = * 2 + 1\ny = 2\n", "*"),
     ] {
         let expected = [value_missing_after(input, operator, 0, "=")];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input:?}");
     }
 }
@@ -122,12 +114,9 @@ fn a_run_of_operators_after_an_operator_is_one_error_behind_it() {
 /// between them.
 #[test]
 fn two_comparisons_in_a_row_are_one_error_behind_the_first() {
-    for (name, input, operator) in [
-        ("two_greater_thans_apart", "x = a > > b\ny = 2\n", ">"),
-        ("two_less_thans_apart", "x = a < < b\ny = 2\n", "<"),
-    ] {
+    for (input, operator) in [("x = a > > b\ny = 2\n", ">"), ("x = a < < b\ny = 2\n", "<")] {
         let expected = [value_missing_after(input, operator, 1, operator)];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input:?}");
     }
 }
@@ -136,17 +125,14 @@ fn two_comparisons_in_a_row_are_one_error_behind_the_first() {
 /// name after them are one run.
 #[test]
 fn a_run_of_dots_after_a_member_dot_is_one_error() {
-    for (name, input) in [
-        ("two_dots_before_a_members_name", "x = a..b\ny = 2\n"),
-        ("dots_and_blanks_before_a_members_name", "x.. .. ..z\n"),
-    ] {
+    for input in ["x = a..b\ny = 2\n", "x.. .. ..z\n"] {
         let expected = [expected_found(
             input,
             ".",
             1,
             Arg::from(NoteId::AMemberName),
         )];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ERROR), 1, "{input:?}");
     }
 }
@@ -156,17 +142,12 @@ fn a_run_of_dots_after_a_member_dot_is_one_error() {
 /// statement.
 #[test]
 fn a_dot_too_many_at_a_lines_end_is_one_error_and_the_lines_below_stay() {
-    for (name, input, found) in [
+    for (input, found) in [
         (
-            "dot_at_the_end_and_at_the_start_of_a_chains_lines",
             "x = a.b.\n  .c()\n  .d()\ny = 2\n",
             Arg::from(NoteId::ALineBreak),
         ),
-        (
-            "two_dots_at_a_lines_end",
-            "x = a.b..\ny = 2\n",
-            NoteId::Quoted.with(["."]),
-        ),
+        ("x = a.b..\ny = 2\n", NoteId::Quoted.with(["."])),
     ] {
         let end = "x = a.b.".len();
         let expected = [diag(
@@ -178,7 +159,7 @@ fn a_dot_too_many_at_a_lines_end_is_one_error_and_the_lines_below_stay() {
             end..end,
             "",
         )];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input:?}");
     }
 }
@@ -224,4 +205,14 @@ fn values_separated_by_commas_where_one_goes_are_one_error_at_the_first_comma() 
         assert_eq!(checked.count(SyntaxKind::ERROR), 1, "{line:?}");
         assert_eq!(checked.count(SyntaxKind::CALL_EXPR), 1, "{line:?}");
     }
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_one_error_per_broken_run() {
+    assert_tree(
+        "dots_and_blanks_before_a_members_name",
+        Entry::Body,
+        "x.. .. ..z\n",
+    );
 }

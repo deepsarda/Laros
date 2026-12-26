@@ -12,7 +12,7 @@ use laros_syntax::SyntaxKind;
 
 use super::assert_the_first_is_shown;
 use super::open_strings_in_brackets::{assert_one_open, left_open};
-use crate::{Entry, assert_parse, at, check, of_word};
+use crate::{Entry, assert_errors, assert_parse, at, check, of_word};
 
 #[test]
 fn the_block_of_a_statement_stays_its_own() {
@@ -84,12 +84,7 @@ fn a_header_whose_list_goes_on_keeps_its_block() {
 #[test]
 fn a_block_on_the_strings_own_line_ends_with_it() {
     let input = "if (a == \"abc) { b() }\nc()\n";
-    assert_parse(
-        "string_left_open_before_a_block_on_its_line",
-        Entry::Body,
-        input,
-        &[left_open(input, 0)],
-    );
+    assert_errors(Entry::Body, input, &[left_open(input, 0)]);
 }
 
 #[test]

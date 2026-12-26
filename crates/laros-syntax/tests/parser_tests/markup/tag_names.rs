@@ -10,7 +10,7 @@ use laros_diagnostics::{
     words::Place,
 };
 
-use crate::{Diag, Entry, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag, of_word};
 
 /// The error over the name `written` of a tag, for the first sign in it that no name has.
 fn no_tag_name(input: &str, written: &str) -> Diag {
@@ -27,8 +27,7 @@ macro_rules! no_name {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::Content,
                 input,
                 &[no_tag_name(input, $written)],
@@ -76,7 +75,7 @@ macro_rules! one_fragment {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(stringify!($name), Entry::$entry, input, &[no_name_at_all(input, 0, 0)]);
+            assert_errors(Entry::$entry, input, &[no_name_at_all(input, 0, 0)]);
         }
     )*};
 }
@@ -101,20 +100,16 @@ one_fragment! {
 fn a_fragment_as_a_value_is_one_error_with_no_quick_fix() {
     let returned = "function Markup f() {\n  return <>a</>\n}\nnumber b = 1\n";
     let of_an_arm = "1 => <>a</>\n_ => <b>c</b>\n";
-    for (name, entry, input) in [
-        ("a_fragment_a_function_returns", Entry::File, returned),
-        ("a_fragment_as_an_arms_value", Entry::MatchArms, of_an_arm),
-    ] {
+    for (entry, input) in [(Entry::File, returned), (Entry::MatchArms, of_an_arm)] {
         let error = of_word("<>", Place::MarkupWord, at(input, "<>", 0));
-        assert_parse(name, entry, input, &[error]);
+        assert_errors(entry, input, &[error]);
     }
 }
 
 #[test]
 fn a_fragment_in_a_fragment_is_an_error_of_its_own() {
     let input = "<>\n  <>a</> b</>\n";
-    assert_parse(
-        "fragment_in_a_fragment",
+    assert_errors(
         Entry::Content,
         input,
         &[no_name_at_all(input, 0, 1), no_name_at_all(input, 1, 0)],
@@ -124,19 +119,13 @@ fn a_fragment_in_a_fragment_is_an_error_of_its_own() {
 #[test]
 fn a_fragment_is_one_error_at_its_opening_tag() {
     let input = "<div><><b>a</b> c</></div>\n";
-    assert_parse(
-        "fragment_in_an_element",
-        Entry::Content,
-        input,
-        &[no_name_at_all(input, 0, 0)],
-    );
+    assert_errors(Entry::Content, input, &[no_name_at_all(input, 0, 0)]);
 }
 
 #[test]
 fn two_fragments_are_one_error_each() {
     let input = "<div>\n  <>a</>\n  <>b</>\n</div>\n";
-    assert_parse(
-        "two_fragments_in_an_element",
+    assert_errors(
         Entry::Content,
         input,
         &[no_name_at_all(input, 0, 0), no_name_at_all(input, 1, 1)],
@@ -166,4 +155,33 @@ fn names_the_grammar_allows_are_clean() {
         ),
         &[],
     );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_tag_names() {
+    for (name, entry, input) in [
+        (
+            "a_tag_with_a_colon",
+            Entry::Content,
+            "<svg:rect id=\"a\">x</svg:rect>\n",
+        ),
+        (
+            "a_tag_with_two_dots",
+            Entry::Content,
+            "<Ui.Card.Header>x</Ui.Card.Header>\n",
+        ),
+        (
+            "a_fragment_at_the_top_of_some_markup",
+            Entry::Content,
+            "<>a</>\n",
+        ),
+        (
+            "a_fragment_as_an_arms_value",
+            Entry::MatchArms,
+            "1 => <>a</>\n_ => <b>c</b>\n",
+        ),
+    ] {
+        assert_tree(name, entry, input);
+    }
 }

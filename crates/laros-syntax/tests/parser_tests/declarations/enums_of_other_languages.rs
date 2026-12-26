@@ -8,7 +8,7 @@ use laros_diagnostics::{Arg, NoteId, messages::S156};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// The first words of an `enum`, what follows them, with a `¶` where a line may end, and the union.
 type Written<'a> = (&'a str, &'a str, &'a str);
@@ -280,7 +280,7 @@ fn an_enum_with_no_braces_takes_no_case_from_the_declaration_below_it() {
 
 /// An `enum` that is whole is told its cases, however many stand below it, and each its own.
 #[test]
-fn the_trees_of_enums_between_declarations() {
+fn the_errors_of_enums_between_declarations() {
     let input = concat!(
         "record Above { A a }\n",
         "enum Color: String {\n",
@@ -295,8 +295,7 @@ fn the_trees_of_enums_between_declarations() {
     let error = |name: &str, union: &str| {
         no_enum(at(input, &format!("enum {name}"), 0).start, "enum", union)
     };
-    let checked = assert_parse(
-        "enums_between_declarations",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

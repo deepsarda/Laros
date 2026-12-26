@@ -8,7 +8,7 @@ use laros_diagnostics::words::Place::Between;
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// The error at `word`, which starts at `start` and is nearest to `keyword`.
 pub(super) fn misspelled(start: usize, word: &str, keyword: &str) -> Diag {
@@ -298,7 +298,7 @@ fn a_misspelled_keyword_after_an_export_or_an_attribute_is_the_same_error() {
 }
 
 #[test]
-fn the_trees_of_misspelled_keywords() {
+fn the_errors_of_misspelled_keywords() {
     let input = concat!(
         "improt { a } from \"./a\"\n",
         "recrod Todo { string title }\n",
@@ -309,8 +309,7 @@ fn the_trees_of_misspelled_keywords() {
         "record Below { string s }\n",
     );
     let error = |word: &str, keyword| misspelled(at(input, word, 0).start, word, keyword);
-    let checked = assert_parse(
-        "misspelled_keywords",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

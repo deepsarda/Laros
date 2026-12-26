@@ -13,7 +13,7 @@ use super::{Advice, Call, Write, assert_the_first_new_on_one_line, no_new, no_ne
 use crate::around::{assert_none, differs};
 use crate::expressions::missing;
 use crate::expressions::names_that_stand_for_their_fields::no_colon;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// An object as C# writes it behind its `new`, and as Laros writes it.
 const OBJECTS: [(&str, &str); 13] = [
@@ -109,8 +109,7 @@ fn each_equals_sign_in_the_fields_is_an_error_whose_edit_is_a_colon() {
         Write("Todo { … }.n"),
         Write("ui.Todo { … }"),
     ];
-    let checked = assert_parse(
-        "new_with_fields_as_in_csharp",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[

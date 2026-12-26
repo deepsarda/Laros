@@ -17,7 +17,7 @@ use laros_syntax::SyntaxKind;
 
 use super::refused_value;
 use crate::recovery::assert_the_first_is_shown;
-use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
+use crate::{Checked, Diag, Entry, assert_errors, assert_parse, assert_tree, at, check, diag};
 
 /// A value, what it says, and what its quick fix writes over it, if it has one: `safe` where that's what was
 /// meant for certain, and `not_safe` where it's the first of several meanings.
@@ -31,8 +31,7 @@ macro_rules! one_refused_value {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::Content,
                 input,
                 &[refused_value(input, $value, $says)$(.safe($safe))?$(.not_safe($not_safe))?],
@@ -254,8 +253,7 @@ fn a_bracket_left_open_in_a_tag_inside_a_quoted_value_is_one_error() {
 #[test]
 fn two_attributes_with_bad_values_are_one_error_each() {
     let input = "<img src=a.png\n  alt='A cat'>\n";
-    assert_parse(
-        "two_attributes_with_bad_values",
+    assert_errors(
         Entry::Content,
         input,
         &[
@@ -311,12 +309,12 @@ fn value_missing(input: &str) -> Diag {
 
 #[test]
 fn a_value_left_out_is_missing_behind_the_equals_sign() {
-    for (name, input) in [
-        ("value_left_out_before_the_slash", "<input type= />\n"),
-        ("value_left_out_right_before_the_slash", "<Card count=/>x\n"),
-        ("value_left_out_before_the_gt", "<p class=>x</p>\n"),
+    for input in [
+        "<input type= />\n",
+        "<Card count=/>x\n",
+        "<p class=>x</p>\n",
     ] {
-        assert_parse(name, Entry::Content, input, &[value_missing(input)]);
+        assert_errors(Entry::Content, input, &[value_missing(input)]);
     }
 }
 
@@ -325,12 +323,7 @@ fn a_value_left_out_is_missing_behind_the_equals_sign() {
 #[test]
 fn a_value_left_out_at_a_lines_end_is_missing_there() {
     let input = "<input type=\n  disabled>\n";
-    assert_parse(
-        "value_left_out_at_a_lines_end",
-        Entry::Content,
-        input,
-        &[value_missing(input)],
-    );
+    assert_errors(Entry::Content, input, &[value_missing(input)]);
 }
 
 /// The name behind the space has an `=` of its own, so it's the next attribute, and no value: `title="class="` is
@@ -401,4 +394,23 @@ fn a_well_written_value_right_before_the_slash_is_clean() {
         "<Card count=@{5}/><Card label=\"a\"/><Card open/><br/>x\n",
         &[],
     );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_attribute_values() {
+    for (name, entry, input) in [
+        (
+            "a_value_in_backticks_with_a_hole",
+            Entry::Content,
+            "<p class=`a ${x} b`>x</p>\n",
+        ),
+        (
+            "a_value_in_braces_before_the_slash",
+            Entry::Content,
+            "<Card a={b}/>x\n",
+        ),
+    ] {
+        assert_tree(name, entry, input);
+    }
 }

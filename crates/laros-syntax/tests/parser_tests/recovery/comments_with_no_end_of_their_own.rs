@@ -13,7 +13,7 @@ use laros_diagnostics::{
 use super::mistakes;
 use crate::around::{around, assert_none, differs};
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// The error `message` over `written`, a comment that starts at byte `start`.
 fn refused(message: impl Into<Message>, start: usize, written: &str) -> Diag {
@@ -228,7 +228,7 @@ fn a_line_comment_that_takes_the_quote_around_its_hole_is_one_error_with_no_edit
 }
 
 #[test]
-fn the_trees_of_line_comments_that_take_the_quote_around_their_hole() {
+fn the_errors_of_line_comments_that_take_the_quote_around_their_hole() {
     let input = concat!(
         "string s = <p title=\"@{<p // b\">text</p>\n",
         "string t = \"a @{<p // c}\"\n",
@@ -236,8 +236,7 @@ fn the_trees_of_line_comments_that_take_the_quote_around_their_hole() {
         "y = 1\n",
     );
     let error = |written: &str| left_alone(at(input, written, 0).start, written);
-    assert_parse(
-        "line_comments_that_take_the_quote_around_their_hole",
+    assert_errors(
         Entry::Body,
         input,
         &[error("// b\""), error("// c}\""), error("// d\")")],

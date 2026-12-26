@@ -10,7 +10,7 @@ use laros_diagnostics::{
 
 use super::case_patterns::takes_no_value;
 use crate::around::assert_none;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// Such a string, in code with `§` for what's between its quotes.
 struct Place {
@@ -305,12 +305,7 @@ fn signs_that_insert_nothing_are_text() {
 #[test]
 fn a_pattern_and_the_strings_of_a_file_with_javascripts_sign() {
     let input = "x = match (a) {\n  \"a${b}c${d}\" => 1\n  _ => 2\n}\n";
-    assert_parse(
-        "a_pattern_with_javascripts_sign",
-        Entry::Body,
-        input,
-        &[PATTERNS[0].takes_none(1, "${b}")],
-    );
+    assert_errors(Entry::Body, input, &[PATTERNS[0].takes_none(1, "${b}")]);
     let input = concat!(
         "import { a } from \"./${b}/${c}\"\n",
         "import { \"d${e}\" as d } from \"d\"\n",
@@ -321,8 +316,7 @@ fn a_pattern_and_the_strings_of_a_file_with_javascripts_sign() {
         error.at = at(input, hole, 0);
         error
     };
-    assert_parse(
-        "strings_of_a_file_with_javascripts_sign",
+    assert_errors(
         Entry::File,
         input,
         &[error(0, "${b}"), error(4, "${e}"), error(5, "${g}")],

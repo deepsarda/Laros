@@ -8,7 +8,7 @@ use laros_diagnostics::{NoteId, messages::S061};
 
 use super::super::{closes_nothing, left_open, still_open};
 use crate::recovery::assert_the_first_is_shown;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 macro_rules! closes_nothing_in_code {
     ($($(#[$note:meta])* $name:ident: $input:expr, $tag:literal, $nth:literal;)*) => {$(
@@ -16,8 +16,7 @@ macro_rules! closes_nothing_in_code {
         #[test]
         fn $name() {
             let input: &str = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::File,
                 input,
                 &[closes_nothing(input, $tag, $nth)],
@@ -69,7 +68,7 @@ macro_rules! closing_tag_cut_short_in_an_insertion {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(stringify!($name), Entry::File, input, &[cut_short(input, $written)]);
+            assert_errors(Entry::File, input, &[cut_short(input, $written)]);
         }
     )*};
 }
@@ -89,26 +88,16 @@ closing_tag_cut_short_in_an_insertion! {
 
 #[test]
 fn a_closing_tag_of_an_element_around_a_block_ends_the_block() {
-    for (name, input) in [
-        (
-            "block_left_open_on_the_line_of_a_closing_tag",
-            "component C(boolean x) {\n  <div>@if (x) { <b>y</b> </div>\n  <p>z</p>\n}\n",
-        ),
-        (
-            "block_left_open_above_a_closing_tag",
-            "component C(boolean x) {\n  <div>\n    @if (x) {\n      <b>y</b>\n  </div>\n  <p>z</p>\n}\n",
-        ),
-        (
-            "last_elses_block_left_open_before_a_closing_tag",
-            "component C(boolean x) {\n  <div>@if (x) { y } else { <b>z</b> </div>\n}\n",
-        ),
+    for input in [
+        "component C(boolean x) {\n  <div>@if (x) { <b>y</b> </div>\n  <p>z</p>\n}\n",
+        "component C(boolean x) {\n  <div>\n    @if (x) {\n      <b>y</b>\n  </div>\n  <p>z</p>\n}\n",
+        "component C(boolean x) {\n  <div>@if (x) { y } else { <b>z</b> </div>\n}\n",
     ] {
         let last_brace = input[..input.find("<b>").expect("a <b>")]
             .matches('{')
             .count()
             - 1;
-        assert_parse(
-            name,
+        assert_errors(
             Entry::File,
             input,
             &[left_open(input, "{", last_brace, NoteId::CloseBlock)],
@@ -140,4 +129,23 @@ fn a_less_than_in_code_still_compares() {
         "component C(number a) {\n  boolean b = a < 3\n  if (a < 4) { <p>x</p> }\n}\n",
         &[],
     );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_closing_tags() {
+    for (name, entry, input) in [
+        (
+            "a_closing_tag_with_no_name_after_a_capital_in_an_insertion",
+            Entry::File,
+            "component C(){<p>@{C</}</p>}\n",
+        ),
+        (
+            "a_closing_tag_with_no_gt_after_a_types_name_in_an_insertion",
+            Entry::File,
+            "component C(){<p>@{List</b}</p>}\n",
+        ),
+    ] {
+        assert_tree(name, entry, input);
+    }
 }

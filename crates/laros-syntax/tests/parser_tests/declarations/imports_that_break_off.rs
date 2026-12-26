@@ -10,7 +10,7 @@ use laros_diagnostics::{
 
 use super::{missing, missing_at_the_end, missing_before};
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// What a part that's missing is told: the text, the part, and what stands there.
 type Missing = fn(&str, Arg, &str, usize) -> Diag;
@@ -123,14 +123,14 @@ fn an_import_with_nothing_after_it_is_one_error_and_the_declaration_below_stays(
 
 #[test]
 fn an_import_the_file_ends_in_is_one_error_there() {
-    for (name, input, item) in [
-        ("import_at_the_end", "import ", NAME),
-        ("import_names_at_the_end", "import { a } ", "`from`"),
-        ("import_from_at_the_end", "import { a } from ", PATH),
-        ("import_star_at_the_end", "import * ", "`as`"),
-        ("import_as_at_the_end", "import * as ", "a name"),
+    for (input, item) in [
+        ("import ", NAME),
+        ("import { a } ", "`from`"),
+        ("import { a } from ", PATH),
+        ("import * ", "`as`"),
+        ("import * as ", "a name"),
     ] {
-        assert_parse(name, Entry::File, input, &[missing_at_the_end(input, item)]);
+        assert_errors(Entry::File, input, &[missing_at_the_end(input, item)]);
     }
 }
 
@@ -147,12 +147,8 @@ fn brace_left_open(input: &str) -> Diag {
 
 #[test]
 fn a_brace_the_file_ends_in_is_the_imports_one_error() {
-    for (name, input) in [
-        ("import_brace_at_the_end", "import { "),
-        ("import_brace_and_a_name_at_the_end", "import { a"),
-        ("import_brace_and_a_comma_at_the_end", "import {\n  a,\n"),
-    ] {
-        assert_parse(name, Entry::File, input, &[brace_left_open(input)]);
+    for input in ["import { ", "import { a", "import {\n  a,\n"] {
+        assert_errors(Entry::File, input, &[brace_left_open(input)]);
     }
 }
 
@@ -217,9 +213,9 @@ fn a_closing_brace_after_the_path_is_one_error_and_the_import_is_whole() {
 /// import's own `from`, and the name after `as` is missing.
 #[test]
 fn an_as_with_no_name_before_the_from_is_one_error() {
-    for (name, import) in [
-        ("import_star_as_no_name", "import * as from \"./b\""),
-        ("import_as_no_name", "import { a, b as } from \"./b\""),
+    for import in [
+        "import * as from \"./b\"",
+        "import { a, b as } from \"./b\"",
     ] {
         let input = format!("{import}\nrecord R {{ string s }}\n");
         // The `from` stands where the name goes.
@@ -228,7 +224,7 @@ fn an_as_with_no_name_before_the_from_is_one_error() {
         } else {
             missing(&input, Arg::from(NoteId::AName), "from", 0)
         };
-        assert_parse(name, Entry::File, &input, &[error]);
+        assert_errors(Entry::File, &input, &[error]);
     }
 }
 
@@ -236,8 +232,7 @@ fn an_as_with_no_name_before_the_from_is_one_error() {
 #[test]
 fn a_brace_left_open_above_an_as_with_no_name_is_two_errors() {
     let input = "import {\n  a, b as from \"./b\"\nrecord R { string s }\n";
-    assert_parse(
-        "import_brace_and_as_with_no_name",
+    assert_errors(
         Entry::File,
         input,
         &[

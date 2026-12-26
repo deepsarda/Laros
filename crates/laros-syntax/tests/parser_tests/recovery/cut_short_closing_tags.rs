@@ -10,7 +10,7 @@ use laros_diagnostics::{
 };
 
 use super::{assert_the_first_is_shown, behind_the_token_before};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at the first `found` of `input`, which stands where the closing tag's `>` goes.
 fn expected_close(input: &str, found: &str) -> Diag {
@@ -55,8 +55,7 @@ macro_rules! in_a_value {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::Body,
                 input,
                 &[expected_close(input, $found)],

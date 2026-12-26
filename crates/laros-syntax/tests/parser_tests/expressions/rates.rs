@@ -8,7 +8,7 @@ use laros_diagnostics::{
 };
 
 use super::rates_in_words::no_rate;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at `number`, which is `decimal` in decimal.
 fn not_decimal(input: &str, number: &str, decimal: &str) -> Diag {
@@ -31,8 +31,7 @@ fn a_rate_in_another_base_is_one_error_that_writes_it_in_decimal() {
         "f(limit: 0xff_ff per 1m, 2)\n",
         "g()\n",
     );
-    assert_parse(
-        "rates_in_another_base",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -125,8 +124,7 @@ fn a_rate_whose_duration_lacks_its_number_or_its_unit_is_one_error() {
         &[no_rate(4, "10 per m", "10 per 1m")],
     );
     let input = "f(10 per 1)\nf(10 per m)\ny = 2\n";
-    assert_parse(
-        "rates_with_no_duration_in_a_call",
+    assert_errors(
         Entry::Body,
         input,
         &[

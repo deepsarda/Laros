@@ -10,7 +10,7 @@ use laros_syntax::SyntaxKind;
 
 use super::missing;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// What stands before an arm's value, with `case` or `default`, and what Laros has there.
 const WITH_A_WORD: [(&str, &str); 14] = [
@@ -211,8 +211,7 @@ fn a_whole_match_of_another_languages_arms_has_an_error_for_each() {
         let arm = format!("    {pattern}{sign} {value}");
         no_arrow(at(input, &arm, 0).start + 4 + pattern.len(), sign.trim())
     };
-    let checked = assert_parse(
-        "matches_of_other_languages_arms",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

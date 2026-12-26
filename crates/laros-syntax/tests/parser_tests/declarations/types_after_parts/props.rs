@@ -6,7 +6,7 @@
 use laros_diagnostics::{NoteId, messages::S179};
 
 use crate::around::assert_none;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag};
 
 use super::super::a_parameter_for_each;
 use super::{misread, stands_for_a_parameter, types};
@@ -169,7 +169,7 @@ fn a_type_after_the_props_of_a_component_as_in_react_is_part_of_its_header() {
 }
 
 #[test]
-fn the_trees_of_props_with_a_type_after_them() {
+fn the_errors_of_props_with_a_type_after_them() {
     let input = concat!(
         "component Card({ title }: PropsWithChildren<{ title: string }>) { <p>@{title}</p> }\n",
         "page Home({ id }: Props & { id: string }) { <p>@{id}</p> }\n",
@@ -179,8 +179,7 @@ fn the_trees_of_props_with_a_type_after_them() {
     let over = |header: &str, written: &str, params: &str| {
         props_apart(at(input, written, 0).start, header, written, params, None)
     };
-    assert_parse(
-        "props_with_types_after_them",
+    assert_errors(
         Entry::File,
         input,
         &[

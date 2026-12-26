@@ -10,7 +10,7 @@ use laros_diagnostics::{
 };
 
 use super::quoted_value_left_open;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag};
 
 /// The error at the first `tag` of `input`, a start tag with no `>`.
 fn tag_left_open(input: &str, tag: &str) -> Diag {
@@ -32,37 +32,29 @@ pub(super) fn no_attribute(input: &str, written: &str) -> Diag {
 
 /// Asserts that `line` above an element is the one error `expected`.
 #[track_caller]
-fn assert_one_error_on_its_line(name: &str, line: &str, expected: impl Fn(&str) -> Diag) {
+fn assert_one_error_on_its_line(line: &str, expected: impl Fn(&str) -> Diag) {
     let input = format!("{line}\n<i>below</i>\n");
-    assert_parse(name, Entry::Content, &input, &[expected(&input)]);
+    assert_errors(Entry::Content, &input, &[expected(&input)]);
 }
 
 /// A condition around an attribute, as other templates have it.
 #[test]
 fn an_if_among_the_attributes_is_one_error_with_its_else_and_the_element_stays() {
-    assert_one_error_on_its_line(
-        "an_if_among_the_attributes",
-        "<div @if (a) { x } else { y }>c</div>",
-        |input| no_attribute(input, "@if (a) { x } else { y }"),
-    );
+    assert_one_error_on_its_line("<div @if (a) { x } else { y }>c</div>", |input| {
+        no_attribute(input, "@if (a) { x } else { y }")
+    });
 }
 
 /// The `>` was left out before the `@if`, so the closing tag is the first thing that ends the tag.
 #[test]
 fn an_if_right_after_a_tags_name_is_the_one_error_of_the_tag() {
-    assert_one_error_on_its_line(
-        "an_if_right_after_a_tags_name",
-        "<p@if (a) { x }</p>",
-        |input| tag_left_open(input, "<p"),
-    );
+    assert_one_error_on_its_line("<p@if (a) { x }</p>", |input| tag_left_open(input, "<p"));
 }
 
 #[test]
 fn a_brace_or_a_lt_among_the_attributes_is_one_error_and_the_element_stays() {
-    assert_one_error_on_its_line("a_brace_among_the_attributes", "<p }>a</p>", |input| {
-        no_attribute(input, "}")
-    });
-    assert_one_error_on_its_line("a_lt_among_the_attributes", "<div<>a</div>", |input| {
+    assert_one_error_on_its_line("<p }>a</p>", |input| no_attribute(input, "}"));
+    assert_one_error_on_its_line("<div<>a</div>", |input| {
         let lt = at(input, "<>", 0).start;
         let error = no_attribute(input, "<");
         Diag {
@@ -76,12 +68,7 @@ fn a_brace_or_a_lt_among_the_attributes_is_one_error_and_the_element_stays() {
 #[test]
 fn a_tag_being_typed_before_the_brace_of_its_component_is_one_error() {
     let input = "component C() { <p }\nrecord R { string s }\n";
-    assert_parse(
-        "a_tag_being_typed_before_the_brace_of_its_component",
-        Entry::File,
-        input,
-        &[tag_left_open(input, "<p")],
-    );
+    assert_errors(Entry::File, input, &[tag_left_open(input, "<p")]);
 }
 
 /// A comment of another language below it is a mistake of its own, and hides neither the element on
@@ -105,39 +92,23 @@ fn a_javascript_comment_below_a_tag_being_typed_is_an_error_beside_the_tags() {
         "/* note */",
     )
     .safe("<!-- note -->");
-    assert_parse(
-        "a_javascript_comment_below_a_tag_being_typed",
-        Entry::File,
-        input,
-        &[tag_left_open(input, "<p"), comment],
-    );
+    assert_errors(Entry::File, input, &[tag_left_open(input, "<p"), comment]);
 }
 
 /// Code below a tag with no `>`, up to the next line that starts with a `<`.
 #[test]
 fn code_below_a_tag_with_no_gt_is_part_of_the_tags_one_error() {
     let input = "<p class=\"a\"\n  if (a) { b() }\n  <i>c</i>\ny = 2\n";
-    assert_parse(
-        "code_below_a_tag_with_no_gt",
-        Entry::Body,
-        input,
-        &[tag_left_open(input, "<p")],
-    );
+    assert_errors(Entry::Body, input, &[tag_left_open(input, "<p")]);
 }
 
 /// A quote typed after a tag's name takes the rest of its line, with every closing tag on it.
 #[test]
 fn a_quote_after_a_tags_name_is_one_error_over_the_rest_of_its_line() {
-    assert_one_error_on_its_line("a_quote_after_a_tags_name", "<p>a<BR\">b</p>", |input| {
-        no_attribute(input, "\">b</p>")
-    });
+    assert_one_error_on_its_line("<p>a<BR\">b</p>", |input| no_attribute(input, "\">b</p>"));
 }
 
 #[test]
 fn a_quoted_value_left_open_ends_the_elements_of_its_line_with_it() {
-    assert_one_error_on_its_line(
-        "a_quoted_value_left_open_in_a_paragraph",
-        "<p><a id=\"x</p>",
-        |input| quoted_value_left_open(input, 0),
-    );
+    assert_one_error_on_its_line("<p><a id=\"x</p>", |input| quoted_value_left_open(input, 0));
 }

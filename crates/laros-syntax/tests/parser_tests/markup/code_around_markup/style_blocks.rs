@@ -12,13 +12,12 @@ use laros_diagnostics::{
 };
 
 use super::super::left_open;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 #[test]
 fn a_style_block_with_no_closing_brace_is_one_error_at_its_brace() {
     let input = "component C() {\n  <p>x</p>\n  style {\n    p { color: red }\n}\n";
-    assert_parse(
-        "style_block_left_open_in_a_component",
+    assert_errors(
         Entry::File,
         input,
         &[left_open(input, "{", 1, NoteId::CloseCss)],
@@ -52,8 +51,7 @@ fn a_style_block_left_open_leaves_the_components_around_its_own_whole() {
 #[test]
 fn a_rule_with_no_closing_brace_is_one_error_at_its_brace() {
     let input = "component C() {\n  <p>x</p>\n  style {\n    p { color: red\n  }\n}\n";
-    assert_parse(
-        "css_rule_left_open",
+    assert_errors(
         Entry::File,
         input,
         &[left_open(input, "{", 2, NoteId::CloseBlock)],
@@ -89,21 +87,12 @@ fn comment_left_open(input: &str) -> Diag {
 
 #[test]
 fn a_comment_left_open_is_the_one_error_and_what_it_hides_is_none() {
-    for (name, input) in [
-        (
-            "slash_star_left_open_after_a_rule",
-            "component C() {\n  <p>x</p>\n  style {\n    p { color: red }\n    /* hi\n  }\n}\n",
-        ),
-        (
-            "slash_star_left_open_in_a_rule",
-            "component C() {\n  <p>x</p>\n  style {\n    p { color: red; /* hi\n    }\n  }\n}\n",
-        ),
-        (
-            "slash_star_left_open_in_a_component",
-            "component C() {\n  <p>x</p>\n  /* hi\n}\ncomponent D() { <p>1</p> }\n",
-        ),
+    for input in [
+        "component C() {\n  <p>x</p>\n  style {\n    p { color: red }\n    /* hi\n  }\n}\n",
+        "component C() {\n  <p>x</p>\n  style {\n    p { color: red; /* hi\n    }\n  }\n}\n",
+        "component C() {\n  <p>x</p>\n  /* hi\n}\ncomponent D() { <p>1</p> }\n",
     ] {
-        assert_parse(name, Entry::File, input, &[comment_left_open(input)]);
+        assert_errors(Entry::File, input, &[comment_left_open(input)]);
     }
 }
 
@@ -121,8 +110,7 @@ fn every_style_block_but_the_last_is_an_error() {
         "  style { i { margin: 0 } }\n",
         "}\n",
     );
-    assert_parse(
-        "three_style_blocks",
+    assert_errors(
         Entry::File,
         input,
         &[not_last(input, 0), not_last(input, 1)],
@@ -138,12 +126,7 @@ fn a_style_block_above_markup_and_one_at_the_end_is_one_error_at_the_first() {
         "  style { b { margin: 0 } }\n",
         "}\n",
     );
-    assert_parse(
-        "style_blocks_around_markup",
-        Entry::File,
-        input,
-        &[not_last(input, 0)],
-    );
+    assert_errors(Entry::File, input, &[not_last(input, 0)]);
 }
 
 /// Braces that match, wherever they stand on their lines, and a `}` in a string.
@@ -164,5 +147,21 @@ fn a_style_block_whose_braces_match_is_clean() {
             "}\n",
         ),
         &[],
+    );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_style_blocks() {
+    assert_tree(
+        "slash_star_left_open_in_a_component",
+        Entry::File,
+        concat!(
+            "component C() {\n",
+            "  <p>x</p>\n",
+            "  /* hi\n",
+            "}\n",
+            "component D() { <p>1</p> }\n"
+        ),
     );
 }

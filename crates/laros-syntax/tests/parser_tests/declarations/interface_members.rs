@@ -14,7 +14,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::assert_reads_as;
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, at, diag};
 
 #[test]
 fn self_in_an_interfaces_signatures_parses_as_a_type() {
@@ -48,8 +48,7 @@ fn an_impl_of_an_interface_parses_its_functions_types() {
 #[test]
 fn a_signature_without_function_is_one_error_over_its_line() {
     let input = "interface Shape {\n  number area()\n  function number size()\n}\n";
-    let checked = assert_parse(
-        "interface_signature_without_function",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[diag(

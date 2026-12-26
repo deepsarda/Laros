@@ -10,7 +10,7 @@
 use laros_diagnostics::messages::{S082, S120};
 
 use super::{quoted_value_left_open, refused_value};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 fn jsx_brace(input: &str, value: &str) -> Diag {
     refused_value(input, value, S120::Braces {})
@@ -21,19 +21,9 @@ fn jsx_brace(input: &str, value: &str) -> Diag {
 #[test]
 fn a_swallowed_closing_tag_ends_only_its_own_element() {
     let quoted = "<div>\n  <a href=\"x>y</a>\n  <b>z</b>\n</div>\n";
-    assert_parse(
-        "quoted_value_swallows_its_closing_tag",
-        Entry::Content,
-        quoted,
-        &[quoted_value_left_open(quoted, 0)],
-    );
+    assert_errors(Entry::Content, quoted, &[quoted_value_left_open(quoted, 0)]);
     let jsx = "<div>\n  <a href={x>y</a>\n  <b>z</b>\n</div>\n";
-    assert_parse(
-        "jsx_brace_swallows_its_closing_tag",
-        Entry::Content,
-        jsx,
-        &[jsx_brace(jsx, "{x>y</a>")],
-    );
+    assert_errors(Entry::Content, jsx, &[jsx_brace(jsx, "{x>y</a>")]);
 }
 
 // The closing tag was never written.
@@ -41,38 +31,16 @@ fn a_swallowed_closing_tag_ends_only_its_own_element() {
 #[test]
 fn a_closing_tag_never_written_is_no_second_error() {
     let quoted = "<div>\n  <a href=\"x>y\n  <b>z</b>\n</div>\n";
-    assert_parse(
-        "quoted_value_with_no_closing_tag",
-        Entry::Content,
-        quoted,
-        &[quoted_value_left_open(quoted, 0)],
-    );
+    assert_errors(Entry::Content, quoted, &[quoted_value_left_open(quoted, 0)]);
     let jsx = "<div>\n  <a href={x>y\n  <b>z</b>\n</div>\n";
-    assert_parse(
-        "jsx_brace_with_no_closing_tag",
-        Entry::Content,
-        jsx,
-        &[jsx_brace(jsx, "{x>y")],
-    );
+    assert_errors(Entry::Content, jsx, &[jsx_brace(jsx, "{x>y")]);
 }
 
 /// With nothing around it either, and at the very end of the file.
 #[test]
 fn a_string_left_open_on_a_files_last_line_is_one_error() {
-    for (name, input) in [
-        ("quoted_value_alone_with_no_closing_tag", "<a href=\"x>y\n"),
-        (
-            "quoted_value_left_open_at_the_end_of_the_file",
-            "<a href=\"x",
-        ),
-        ("quote_alone_at_the_end_of_the_file", "<a href=\""),
-    ] {
-        assert_parse(
-            name,
-            Entry::Content,
-            input,
-            &[quoted_value_left_open(input, 0)],
-        );
+    for input in ["<a href=\"x>y\n", "<a href=\"x", "<a href=\""] {
+        assert_errors(Entry::Content, input, &[quoted_value_left_open(input, 0)]);
     }
 }
 
@@ -82,19 +50,9 @@ fn a_string_left_open_on_a_files_last_line_is_one_error() {
 #[test]
 fn a_closing_tag_on_a_later_line_still_closes_the_element() {
     let quoted = "<div>\n  <a href=\"x>y\n    <b>z</b>\n  </a>\n  <i>w</i>\n</div>\n";
-    assert_parse(
-        "quoted_value_closed_on_a_later_line",
-        Entry::Content,
-        quoted,
-        &[quoted_value_left_open(quoted, 0)],
-    );
+    assert_errors(Entry::Content, quoted, &[quoted_value_left_open(quoted, 0)]);
     let jsx = "<div>\n  <a href={x>y\n    <b>z</b>\n  </a>\n  <i>w</i>\n</div>\n";
-    assert_parse(
-        "jsx_brace_closed_on_a_later_line",
-        Entry::Content,
-        jsx,
-        &[jsx_brace(jsx, "{x>y")],
-    );
+    assert_errors(Entry::Content, jsx, &[jsx_brace(jsx, "{x>y")]);
 }
 
 /// The later `</a>` belongs to the `<a>` that opens after the broken line, so the broken one still
@@ -102,12 +60,7 @@ fn a_closing_tag_on_a_later_line_still_closes_the_element() {
 #[test]
 fn a_later_elements_closing_tag_is_not_the_broken_ones() {
     let input = "<div>\n  <a href=\"x>y</a>\n  <a href=\"/z\">w</a>\n</div>\n";
-    assert_parse(
-        "quoted_value_before_an_element_of_its_name",
-        Entry::Content,
-        input,
-        &[quoted_value_left_open(input, 0)],
-    );
+    assert_errors(Entry::Content, input, &[quoted_value_left_open(input, 0)]);
 }
 
 // Around it.
@@ -138,21 +91,11 @@ fn the_code_around_it_goes_on_after_its_line() {
         "  <i>d</i>\n",
         "}\n",
     );
-    assert_parse(
-        "quoted_value_left_open_in_an_ifs_block",
-        Entry::File,
-        input,
-        &[quoted_value_left_open(input, 0)],
-    );
+    assert_errors(Entry::File, input, &[quoted_value_left_open(input, 0)]);
 }
 
 #[test]
 fn a_line_that_ends_in_two_characters_ends_the_string_too() {
     let input = "<div>\r\n  <a href=\"x>y</a>\r\n  <b>z</b>\r\n</div>\r\n";
-    assert_parse(
-        "quoted_value_left_open_before_crlf",
-        Entry::Content,
-        input,
-        &[quoted_value_left_open(input, 0)],
-    );
+    assert_errors(Entry::Content, input, &[quoted_value_left_open(input, 0)]);
 }

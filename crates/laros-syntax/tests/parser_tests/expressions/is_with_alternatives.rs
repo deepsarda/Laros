@@ -11,7 +11,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs, holds_whole};
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, at, check, diag, of_word};
 
 /// The error of `test`, which starts with its `is` at byte `start`, with `fix`.
 fn no_alternatives(start: usize, test: &str, fix: impl Into<Arg>) -> Diag {
@@ -289,7 +289,7 @@ fn a_declaration_below_a_bar_is_no_second_type() {
 }
 
 #[test]
-fn the_trees_of_tests_for_several_types() {
+fn the_errors_of_tests_for_several_types() {
     let input = concat!(
         "if (s is Circle | ui.Square && b) { g() }\n",
         "x = s is not Circle or null\n",
@@ -297,8 +297,7 @@ fn the_trees_of_tests_for_several_types() {
         "z = 1\n",
     );
     let error = |test: &str, fix: Arg| no_alternatives(at(input, test, 0).start, test, fix);
-    let checked = assert_parse(
-        "tests_for_several_types",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[

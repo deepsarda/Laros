@@ -12,7 +12,7 @@ use laros_syntax::SyntaxKind;
 
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// The one error of a fragment, at the name in its start tag that starts at `start`.
 fn no_fragment(start: usize) -> Diag {
@@ -102,8 +102,7 @@ fn a_fragment_by_its_name_is_one_error_and_what_it_holds_is_read() {
 #[test]
 fn each_fragment_is_an_error_of_its_own() {
     let input = "<React.Fragment key=\"a\">\n  <React.Fragment>b</React.Fragment>\n  <p>c</p>\n</React.Fragment>\n";
-    let checked = assert_parse(
-        "react_fragments",
+    let checked = assert_errors(
         Entry::Content,
         input,
         &[

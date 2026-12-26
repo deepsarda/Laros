@@ -6,7 +6,7 @@ use super::{Sentence, assert_read_as_with_the_right_signs};
 use crate::around::assert_none;
 use crate::markup::braces_in_text::PLACES;
 use crate::recovery::mistakes;
-use crate::{Entry, assert_parse, at, check};
+use crate::{Entry, assert_errors, assert_parse, at, check};
 
 /// Texts of a page with `§{` for the wrong sign.
 const CLOSED: [&str; 34] = [
@@ -62,19 +62,14 @@ fn a_dollar_sign_before_a_hole_is_one_error_and_the_hole_is_read_as_with_an_at_s
 }
 
 #[test]
-fn the_tree_of_a_page_with_the_wrong_sign() {
+fn the_errors_of_a_page_with_the_wrong_sign() {
     let input = concat!(
         "<p>Hello ${user.name}, $5</p>\n",
         "<p>costs $${price} $\\{a\\} @{b}</p>\n",
         "<ul>${xs.map((string x) => <li>@{x}</li>)}</ul>\n",
     );
     let sign = |nth| Sentence::DollarSign.at(at(input, "${", nth).start);
-    assert_parse(
-        "page_text_with_the_wrong_sign",
-        Entry::Content,
-        input,
-        &[sign(0), sign(1), sign(2)],
-    );
+    assert_errors(Entry::Content, input, &[sign(0), sign(1), sign(2)]);
 }
 
 /// Pages with `§{` for a wrong sign whose hole is never closed.

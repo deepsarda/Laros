@@ -5,7 +5,7 @@
 use laros_diagnostics::{NoteId, messages::S020, words::Place::CalledWord};
 use laros_syntax::SyntaxKind;
 
-use crate::{Entry, assert_parse, at, diag, of_word};
+use crate::{Entry, assert_errors, assert_parse, assert_tree, at, diag, of_word};
 
 #[test]
 fn a_block_after_the_response_is_one_statement_on_one_line_or_several() {
@@ -40,17 +40,9 @@ fn a_block_after_the_response_in_a_function_and_in_a_component_reads_the_same() 
 /// Parentheses, as a timer's `after(5s)` has them, are one error, and the block is read.
 #[test]
 fn parentheses_before_its_block_are_one_error_and_the_block_stays() {
-    for (name, input, parens) in [
-        (
-            "after_response_with_empty_parentheses",
-            "after response() { a() }\ny = 2\n",
-            "()",
-        ),
-        (
-            "after_response_with_a_name_in_parentheses",
-            "after response (order) {\n  a()\n}\ny = 2\n",
-            "(order)",
-        ),
+    for (input, parens) in [
+        ("after response() { a() }\ny = 2\n", "()"),
+        ("after response (order) {\n  a()\n}\ny = 2\n", "(order)"),
     ] {
         let expected = [diag(
             S020 {
@@ -62,7 +54,7 @@ fn parentheses_before_its_block_are_one_error_and_the_block_stays() {
             at(input, parens, 0),
             parens,
         )];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::AFTER_RESPONSE_STMT), 1, "{input}");
     }
 }
@@ -71,14 +63,21 @@ fn parentheses_before_its_block_are_one_error_and_the_block_stays() {
 /// (Language specification → Declarations → Values).
 #[test]
 fn a_mount_with_a_block_alone_is_one_error_that_writes_an_effect() {
-    for (name, input) in [
-        ("mount_with_a_block", "mount { a() }\ny = 2\n"),
-        (
-            "mount_with_a_block_over_lines",
-            "mount {\n  a()\n  b()\n}\ny = 2\n",
-        ),
+    for input in [
+        "mount { a() }\ny = 2\n",
+        "mount {\n  a()\n  b()\n}\ny = 2\n",
     ] {
         let expected = [of_word("mount", CalledWord, at(input, "mount", 0))];
-        assert_parse(name, Entry::Body, input, &expected);
+        assert_errors(Entry::Body, input, &expected);
     }
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_after_the_response() {
+    assert_tree(
+        "after_response_with_empty_parentheses",
+        Entry::Body,
+        "after response() { a() }\ny = 2\n",
+    );
 }

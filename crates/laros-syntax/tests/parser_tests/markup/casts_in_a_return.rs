@@ -6,13 +6,12 @@ use laros_diagnostics::{NoteId, messages::S065};
 use laros_syntax::SyntaxKind;
 
 use crate::recovery::behind_the_token_before;
-use crate::{Entry, assert_parse, diag};
+use crate::{Entry, assert_errors, diag};
 
 #[test]
 fn a_returned_cast_to_a_types_word_is_one_error_where_the_value_goes() {
     let input = "return <boolean>(b)\n";
-    let checked = assert_parse(
-        "a_cast_as_a_returned_value",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[diag(

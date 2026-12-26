@@ -7,7 +7,7 @@
 use crate::Entry::{Body, Content, File};
 use crate::reads_as::{assert_reads_as_without, lose};
 use crate::recovery::open_strings_in_brackets::left_open;
-use crate::{Entry, assert_parse, check};
+use crate::{Entry, assert_errors, check};
 
 /// Each text with a string left open at the `§` has that one error, and the tree of the text with
 /// its quote there, but for the words that the string swallowed: the `else`, and its `if`.
@@ -101,7 +101,7 @@ fn the_block_below_belongs_to_the_else_of_markup() {
 }
 
 #[test]
-fn the_trees_of_an_else_on_the_line_of_a_string_left_open() {
+fn the_errors_of_an_else_on_the_line_of_a_string_left_open() {
     let input = concat!(
         "component A(boolean a) {\n",
         "  function void f() {\n",
@@ -121,12 +121,7 @@ fn the_trees_of_an_else_on_the_line_of_a_string_left_open() {
         "}\n",
         "record Below { string s }\n",
     );
-    assert_parse(
-        "strings_left_open_before_an_else",
-        File,
-        input,
-        &[0, 1, 4].map(|nth| left_open(input, nth)),
-    );
+    assert_errors(File, input, &[0, 1, 4].map(|nth| left_open(input, nth)));
 }
 
 /// With its block whole on the string's line, the `else` is swallowed with it.

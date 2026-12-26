@@ -5,7 +5,7 @@
 
 use laros_diagnostics::messages::{S086, S149};
 
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// What `word`, at its `nth` place in `input`, is reported as.
 fn refused(input: &str, word: &str, nth: usize, fix: &str) -> Diag {
@@ -27,8 +27,7 @@ fn a_negation_as_a_word_beside_another_is_one_error_each() {
         "x = d == not e\n",
         "y = 2\n",
     );
-    assert_parse(
-        "negations_as_words",
+    assert_errors(
         Entry::Body,
         input,
         // The second one shares its line with the first.
@@ -46,8 +45,7 @@ fn words_between_the_same_values_group_as_the_operators_do() {
         "x = c or\n  d and e\n",
         "y = 2\n",
     );
-    assert_parse(
-        "words_that_bind_as_operators",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -66,12 +64,7 @@ fn words_between_the_same_values_group_as_the_operators_do() {
 #[test]
 fn and_as_a_word_beside_a_nullish_operator_is_the_error_before_the_missing_parentheses() {
     let input = "x = a and b ?? c\ny = 2\n";
-    assert_parse(
-        "and_as_a_word_beside_a_nullish_operator",
-        Entry::Body,
-        input,
-        &[written(input, "and", 0, "&&")],
-    );
+    assert_errors(Entry::Body, input, &[written(input, "and", 0, "&&")]);
     let mended = input.replace("and", "&&");
     let mixed = diag(
         S086 {
@@ -126,8 +119,7 @@ fn each_word_at_a_statements_start_is_one_error_and_the_lines_around_stay() {
         "typeof d\n",
         "y = 2\n",
     );
-    let checked = assert_parse(
-        "words_at_a_statements_start",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[
@@ -160,8 +152,7 @@ fn each_word_in_an_item_of_brackets_a_branch_and_an_arm_is_one_error() {
         "number z = a and b\n",
         "return not a\n",
     );
-    assert_parse(
-        "words_in_items_branches_and_arms",
+    assert_errors(
         Entry::Body,
         input,
         &[

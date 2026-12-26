@@ -8,7 +8,7 @@ use laros_diagnostics::{
 };
 
 use crate::recovery::open_strings_in_brackets::left_open;
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 /// "One word left over on a line is part of that line's one error, and isn't looked up as a name"
 /// (Recovery, rule 3), a word that starts with a letter outside ASCII too.
@@ -34,23 +34,17 @@ fn a_word_outside_ascii_after_a_value_starts_another_statement() {
 /// ASCII, or a quote that opens a string.
 #[test]
 fn words_left_over_with_a_mistake_of_their_own_are_the_lines_one_error() {
-    for (name, line, rest) in [
-        ("letter_after_a_number", "x += 1é", "é"),
-        ("letter_after_a_call", "a.trim()é", "é"),
+    for (line, rest) in [
+        ("x += 1é", "é"),
+        ("a.trim()é", "é"),
+        ("a.b() the row that's there", "the row that's there"),
         (
-            "prose_after_a_call",
-            "a.b() the row that's there",
-            "the row that's there",
-        ),
-        (
-            "typescript_type_with_a_bracket",
             "type Status] = \"open\" | 'closed'",
             "Status] = \"open\" | 'closed'",
         ),
     ] {
         let input = format!("{line}\ng()\n");
-        assert_parse(
-            name,
+        assert_errors(
             Entry::Body,
             &input,
             &[diag(
@@ -75,8 +69,7 @@ fn a_string_left_open_where_a_type_goes_is_the_lines_one_error() {
         "y = Box<\"x> { a: 1 }\n",
         "g()\n",
     );
-    assert_parse(
-        "strings_left_open_where_types_go",
+    assert_errors(
         Entry::Body,
         input,
         &[0, 1, 2, 3, 4].map(|nth| left_open(input, nth)),
@@ -86,16 +79,18 @@ fn a_string_left_open_where_a_type_goes_is_the_lines_one_error() {
 /// The whole entry is what can't stand there, so what's wrong inside it is no error of its own.
 #[test]
 fn a_head_entry_that_is_none_is_one_error_whatever_it_holds() {
-    for (name, entry) in [
-        ("head_name_and_a_backtick_string", "x `2`"),
-        ("head_name_and_broken_literals", "x 012 2..3 \"\\q\""),
-    ] {
+    for entry in ["x `2`", "x 012 2..3 \"\\q\""] {
         let input = format!("page P() {{\n  head {{ {entry} }}\n  <p>a</p>\n}}\n");
-        assert_parse(
-            name,
+        assert_errors(
             Entry::File,
             &input,
             &[diag(S097::AnythingElse {}, at(&input, entry, 0), entry)],
         );
     }
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_no_broken_line_is_silent() {
+    assert_tree("letter_after_a_number", Entry::Body, "x += 1é\ng()\n");
 }

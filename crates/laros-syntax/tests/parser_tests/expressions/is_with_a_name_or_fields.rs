@@ -11,7 +11,7 @@ use laros_syntax::SyntaxKind;
 use super::{missing, no_ternary};
 use crate::around::{assert_none, differs};
 use crate::statements::without_parentheses;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// The error over `pattern`, which starts at byte `start`.
 fn no_pattern(start: usize, pattern: &str) -> Diag {
@@ -347,7 +347,7 @@ fn a_name_after_an_is_not_is_part_of_its_one_error() {
 }
 
 #[test]
-fn the_trees_of_tests_with_a_name_or_fields() {
+fn the_errors_of_tests_with_a_name_or_fields() {
     let input = concat!(
         "if (s is Circle c && c.r > 1) { g(c) }\n",
         "if (s is Circle(r) c) { g(r) }\n",
@@ -356,8 +356,7 @@ fn the_trees_of_tests_with_a_name_or_fields() {
         "z = 1\n",
     );
     let at_first = |text: &str| no_pattern(at(input, text, 0).start, text);
-    assert_parse(
-        "tests_with_a_name_or_fields",
+    assert_errors(
         Entry::Body,
         input,
         &[

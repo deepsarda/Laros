@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_tree, at, diag};
 
 /// The error at the `@{` of `input`, whose `}` the comment holds.
 fn hole_left_open(input: &str) -> Diag {
@@ -31,14 +31,10 @@ fn no_value(input: &str) -> Diag {
 
 #[test]
 fn a_value_missing_below_a_comment_opened_in_a_strings_hole_is_an_error_beside_the_holes() {
-    for (name, comment) in [
-        ("a_missing_value_below_a_block_comment_in_a_hole", "/*"),
-        ("a_missing_value_below_a_markup_comment_in_a_hole", "<!--"),
-        ("a_missing_value_below_a_line_comment_in_a_hole", "//"),
-    ] {
+    for comment in ["/*", "<!--", "//"] {
         let input = format!("string s = \"@{{{comment} }}\"\nnumber x =\ny = 1\n");
         let expected = [hole_left_open(&input), no_value(&input)];
-        let checked = assert_parse(name, Entry::Body, &input, &expected);
+        let checked = assert_errors(Entry::Body, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 2, "{input:?}");
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 1, "{input:?}");
     }
@@ -55,8 +51,7 @@ fn a_comments_end_many_lines_below_a_strings_hole_does_not_hide_the_lines_betwee
         "z = 1 /* i */\n",
         "j()\n",
     );
-    let checked = assert_parse(
-        "a_comments_end_many_lines_below_a_strings_hole",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[
@@ -74,4 +69,14 @@ fn a_comments_end_many_lines_below_a_strings_hole_does_not_hide_the_lines_betwee
         ],
     );
     assert_eq!(checked.count(SyntaxKind::EXPR_STMT), 9);
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_comments_opened_in_a_strings_hole() {
+    assert_tree(
+        "a_missing_value_below_a_block_comment_in_a_hole",
+        Entry::Body,
+        "string s = \"@{/* }\"\nnumber x =\ny = 1\n",
+    );
 }

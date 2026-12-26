@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
 /// `text`, found where `needs` was expected.
 fn remove(input: &str, text: &str, needs: Arg) -> Diag {
@@ -107,8 +107,7 @@ fn no_name(input: &str, nth: usize) -> Diag {
 #[test]
 fn a_type_with_no_name_before_its_value_lacks_the_name() {
     let input = "string = \"a\"\nmut number = 1\nList<string> = []\nsave()\n";
-    assert_parse(
-        "values_without_a_name_in_a_body",
+    assert_errors(
         Entry::Body,
         input,
         &[no_name(input, 0), no_name(input, 1), no_name(input, 2)],
@@ -119,12 +118,7 @@ fn a_type_with_no_name_before_its_value_lacks_the_name() {
 #[test]
 fn a_type_with_no_name_at_the_top_level_lacks_the_name_too() {
     let input = "string = \"a\"\nList<string> = []\nfunction void f() { }\n";
-    assert_parse(
-        "values_without_a_name_at_the_top_level",
-        Entry::File,
-        input,
-        &[no_name(input, 0), no_name(input, 1)],
-    );
+    assert_errors(Entry::File, input, &[no_name(input, 0), no_name(input, 1)]);
 }
 
 /// "`number total() { … }`, with no `function`", is one error at its first word (Language
@@ -133,8 +127,7 @@ fn a_type_with_no_name_at_the_top_level_lacks_the_name_too() {
 fn a_function_without_its_word_is_one_error_and_all_of_its_body_is_part_of_it() {
     let input =
         "void save() {\n  if (ok) {\n    g()\n  }\n  config { a: 1 }\n}\nrecord R { string s }\n";
-    assert_parse(
-        "function_of_c_with_blocks_in_its_body",
+    assert_errors(
         Entry::File,
         input,
         &[diag(

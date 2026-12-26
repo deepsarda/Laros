@@ -9,7 +9,7 @@ use laros_syntax::SyntaxKind;
 use super::missing_before;
 use crate::around::{assert_none, differs};
 use crate::table_rows::strings_in;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag};
 
 /// `S119` over `written`, with `right` to write in its place. A message shows a tab by its number.
 fn no_value(input: &str, written: &str, nth: usize, right: &str) -> Diag {
@@ -45,8 +45,7 @@ fn css_that_is_no_string_and_no_number_is_one_error_that_writes_it_as_a_string()
         "}\n",
         "theme Dark { color { ink: #fff; paper: \"x\" } }\n",
     );
-    let checked = assert_parse(
-        "token_values_that_are_css",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[
@@ -69,8 +68,7 @@ fn css_with_quotes_in_it_is_one_error_that_escapes_them() {
         "  line: 1px solid \"red\"; ok: 4px } }\n",
         "record R { string s }\n",
     );
-    let checked = assert_parse(
-        "token_values_that_are_css_with_quotes",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[
@@ -85,12 +83,7 @@ fn css_with_quotes_in_it_is_one_error_that_escapes_them() {
 #[test]
 fn a_unit_apart_from_its_number_is_one_error_that_joins_them() {
     let input = "tokens { space { gap: 4 px; ok: 4px } }\n";
-    assert_parse(
-        "token_value_with_its_unit_apart",
-        Entry::File,
-        input,
-        &[no_value(input, "4 px", 0, "4px")],
-    );
+    assert_errors(Entry::File, input, &[no_value(input, "4 px", 0, "4px")]);
 }
 
 /// CSS's units: of a length by a font, by the window and by a container, of a length on paper, of a
@@ -181,9 +174,8 @@ fn a_word_that_is_no_unit_after_a_number_is_css_that_is_written_as_a_string() {
 /// `}` after it, and the entries after it are read as usual.
 #[test]
 fn css_with_its_parenthesis_left_open_is_one_error_that_ends_with_its_entry() {
-    for (name, input, written, right) in [
+    for (input, written, right) in [
         (
-            "token_value_left_open_at_its_line",
             concat!(
                 "tokens {\n",
                 "  color {\n",
@@ -197,20 +189,18 @@ fn css_with_its_parenthesis_left_open_is_one_error_that_ends_with_its_entry() {
             "\"rgb(0, 0, 0)\"",
         ),
         (
-            "token_value_left_open_before_a_semicolon",
             "tokens { color { a: rgb(0, 0, 0; b: \"y\" }; space { c: 4px } }\n",
             "rgb(0, 0, 0",
             "\"rgb(0, 0, 0)\"",
         ),
         (
-            "token_value_left_open_before_the_brace",
             "theme Dark { color { a: rgb(1, 2, 3 }; space { b: \"y\"; c: 4px } }\n",
             "rgb(1, 2, 3",
             "\"rgb(1, 2, 3)\"",
         ),
     ] {
         let expected = no_value(input, written, 0, right);
-        let checked = assert_parse(name, Entry::File, input, &[expected]);
+        let checked = assert_errors(Entry::File, input, &[expected]);
         assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 3, "{input}");
         assert_eq!(checked.count(SyntaxKind::TOKEN_GROUP), 2, "{input}");
     }
@@ -226,11 +216,6 @@ fn a_token_with_no_value_is_one_error_behind_its_colon() {
         "} }\n",
     );
     let missing = |next: &str| missing_before(input, "a design token value", next, 0);
-    let checked = assert_parse(
-        "tokens_with_no_value",
-        Entry::File,
-        input,
-        &[missing(";"), missing("d:")],
-    );
+    let checked = assert_errors(Entry::File, input, &[missing(";"), missing("d:")]);
     assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 4);
 }

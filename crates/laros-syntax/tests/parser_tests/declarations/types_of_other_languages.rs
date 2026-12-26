@@ -10,7 +10,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// The error over the `nth` `written` of the input, with the type to write.
 fn typescript(input: &str, written: &str, nth: usize, right: &str) -> Diag {
@@ -51,8 +51,7 @@ fn a_parameters_type_is_one_error() {
         "function void e(Id[] a = [], number? b = null) { }\n",
         "component C(Post[] a) { <p>a</p> }\n",
     );
-    assert_parse(
-        "typescript_types_of_parameters",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -90,8 +89,7 @@ fn a_fields_type_is_one_error() {
         "collection P from \"x/*.md\" { Post[] a; number b }\n",
         "config { env { Id[] a; string b } }\n",
     );
-    assert_parse(
-        "typescript_types_of_fields",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -143,8 +141,7 @@ fn a_type_after_its_name_is_one_error_whatever_its_form() {
         "function void a(b: string[],\n  c: string | null,\n  d?: number) { }\n",
         "record R { e: User[];\n  g: number | null; string ok }\n",
     );
-    assert_parse(
-        "typescript_types_after_their_names",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -160,8 +157,7 @@ fn a_type_after_its_name_is_one_error_whatever_its_form() {
 #[test]
 fn the_type_of_a_loops_variable_is_one_error() {
     let input = "for (string[] row of rows) {\n  save(row)\n}\n";
-    assert_parse(
-        "typescript_type_of_a_loops_variable",
+    assert_errors(
         Entry::Body,
         input,
         &[typescript(input, "string[]", 0, "List<string>")],
@@ -175,8 +171,7 @@ fn a_lambda_parameters_type_is_one_error() {
         "rows.map((User | null b, number c) => b)\n",
         "rows.map((List<string> a) => a)\n",
     );
-    assert_parse(
-        "typescript_types_of_lambda_parameters",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -238,8 +233,7 @@ fn a_const_before_the_type_of_a_parameter_or_a_field_is_one_error_at_the_word() 
         "union U = One(const string[] a)\n",
         "record R { string s }\n",
     );
-    assert_parse(
-        "const_before_parameters_and_fields",
+    assert_errors(
         Entry::File,
         input,
         &[0, 1, 2, 3, 4].map(|nth| no_const(input, nth)),

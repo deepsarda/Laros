@@ -8,7 +8,7 @@ use laros_diagnostics::messages::S007;
 use laros_syntax::SyntaxKind;
 
 use super::missing_before;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// The string's own error, at the `nth` `"` of the input.
 fn left_open(input: &str, nth: usize) -> Diag {
@@ -39,8 +39,7 @@ fn a_tests_name_or_a_collections_path_left_open_is_one_error_and_keeps_the_body(
         "test \"adds { assert 1 == 1 }\n",
         "function void ok() { }\n",
     );
-    let checked = assert_parse(
-        "names_and_paths_left_open",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[0, 1, 2, 3, 4, 5].map(|nth| left_open(input, nth)),
@@ -71,8 +70,7 @@ fn a_default_value_left_open_is_one_error_and_keeps_the_body() {
         "} }\n",
         "function void ok() { }\n",
     );
-    let checked = assert_parse(
-        "default_values_left_open",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[0, 1, 2, 3, 4].map(|nth| left_open(input, nth)),
@@ -83,12 +81,7 @@ fn a_default_value_left_open_is_one_error_and_keeps_the_body() {
 #[test]
 fn an_import_path_left_open_is_one_error_and_the_next_line_is_read_as_usual() {
     let input = "import { a } from \"./b\nimport { c } from \"./d\"\nfunction void ok() { }\n";
-    let checked = assert_parse(
-        "import_path_left_open",
-        Entry::File,
-        input,
-        &[left_open(input, 0)],
-    );
+    let checked = assert_errors(Entry::File, input, &[left_open(input, 0)]);
     assert_eq!(checked.count(SyntaxKind::IMPORT_DECL), 2);
 }
 
@@ -96,8 +89,7 @@ fn an_import_path_left_open_is_one_error_and_the_next_line_is_read_as_usual() {
 #[test]
 fn a_missing_name_and_a_default_value_left_open_on_the_line_below_are_two_errors() {
     let input = "component (\n  string a = \"x) {\n  <p>@{a}</p>\n}\nfunction void ok() { }\n";
-    assert_parse(
-        "nameless_component_with_a_default_value_left_open",
+    assert_errors(
         Entry::File,
         input,
         &[missing_before(input, "a name", "(", 0), left_open(input, 0)],
@@ -295,12 +287,7 @@ fn a_field_left_open_before_a_lambdas_body_is_one_error_and_the_next_field_stays
         "}\n",
         "record R { string s }\n",
     );
-    let checked = assert_parse(
-        "field_left_open_before_a_lambdas_body",
-        Entry::File,
-        input,
-        &[left_open(input, 0)],
-    );
+    let checked = assert_errors(Entry::File, input, &[left_open(input, 0)]);
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 2);
     assert_eq!(checked.count(SyntaxKind::FIELD_DECL), 3);
 }

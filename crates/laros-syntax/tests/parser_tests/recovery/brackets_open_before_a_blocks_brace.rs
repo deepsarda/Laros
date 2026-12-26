@@ -6,7 +6,7 @@
 use laros_diagnostics::{NoteId, messages::S021};
 
 use crate::reads_as::assert_reads_as;
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_errors, at, diag};
 
 /// The error at the last `open` of `block`, which starts the input and never has its `close`.
 fn never_closed(block: &str, open: &str, close: &str) -> crate::Diag {
@@ -49,13 +49,8 @@ fn the_brace_closes_the_block_and_the_bracket_is_the_one_error() {
 }
 
 #[test]
-fn the_tree_of_a_call_open_before_its_blocks_brace_and_a_semicolon() {
+fn the_errors_of_a_call_open_before_its_blocks_brace_and_a_semicolon() {
     let input = "if (a) { b( };\nc()\n";
     let expected = [never_closed("if (a) { b( }", "(", ")")];
-    assert_parse(
-        "call_open_before_a_brace_and_a_semicolon",
-        Entry::Body,
-        input,
-        &expected,
-    );
+    assert_errors(Entry::Body, input, &expected);
 }

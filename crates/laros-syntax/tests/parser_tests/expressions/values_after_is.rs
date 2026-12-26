@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// A comparison with a value: what's written after the tested value, and Laros's form.
 const VALUES: [(&str, &str); 19] = [
@@ -143,7 +143,7 @@ fn a_value_on_the_line_below_an_is_is_not_compared() {
 }
 
 #[test]
-fn the_trees_of_values_and_types_after_is() {
+fn the_errors_of_values_and_types_after_is() {
     let input = concat!(
         "a = x is null\n",
         "b = x is not None && c\n",
@@ -153,8 +153,7 @@ fn the_trees_of_values_and_types_after_is() {
         "f = x is Admin\n",
     );
     let no = |written: &str, fix: &str| no(at(input, written, 0).start, written, fix);
-    assert_parse(
-        "values_after_is",
+    assert_errors(
         Entry::Body,
         input,
         &[

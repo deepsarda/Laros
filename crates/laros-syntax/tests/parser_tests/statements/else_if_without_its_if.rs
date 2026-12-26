@@ -9,7 +9,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// The one error of `else (…) {`, at the `(` that starts at `start`. `condition` is what the advice
 /// writes between the parentheses, and `more` what it says behind that.
@@ -199,8 +199,7 @@ fn each_else_of_a_chain_without_its_if_is_an_error_of_its_own() {
     );
     let first = at(input, "(b", 0).start;
     let second = at(input, "(d", 0).start;
-    let checked = assert_parse(
-        "elses_without_their_if",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[no_if(first, "b && c", ""), no_if(second, "d", "")],

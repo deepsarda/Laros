@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{NoteId, messages::S067};
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 fn another_tag(input: &str, tag: &str) -> Diag {
     diag(
@@ -21,36 +21,21 @@ fn another_tag(input: &str, tag: &str) -> Diag {
 #[test]
 fn two_tags_on_a_line_of_a_component_body_are_one_error_at_the_second() {
     let input = "component C() {\n  <h1>A</h1> <p>B</p>\n}\n";
-    let checked = assert_parse(
-        "tags_in_a_row_in_a_component",
-        Entry::File,
-        input,
-        &[another_tag(input, "<p>B</p>")],
-    );
+    let checked = assert_errors(Entry::File, input, &[another_tag(input, "<p>B</p>")]);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::ELEMENT), 2);
 }
 
 #[test]
 fn two_tags_on_a_line_of_a_markup_block_are_one_error_at_the_second() {
     let input = "component C(boolean a) {\n  <ul>@if (a) { <li>1</li> <li>2</li> }</ul>\n}\n";
-    let checked = assert_parse(
-        "tags_in_a_row_in_an_if_block",
-        Entry::File,
-        input,
-        &[another_tag(input, "<li>2</li>")],
-    );
+    let checked = assert_errors(Entry::File, input, &[another_tag(input, "<li>2</li>")]);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::ELEMENT), 3);
 }
 
 #[test]
 fn a_tag_after_a_tag_value_starts_another_statement() {
     let input = "Markup m = <a/> <b/>\n";
-    let checked = assert_parse(
-        "tags_in_a_row_after_a_value",
-        Entry::Body,
-        input,
-        &[another_tag(input, "<b/>")],
-    );
+    let checked = assert_errors(Entry::Body, input, &[another_tag(input, "<b/>")]);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::ELEMENT), 2);
 }
 

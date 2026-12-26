@@ -8,7 +8,7 @@ use laros_syntax::SyntaxKind;
 use super::if_without_parentheses;
 use crate::markup::no_braces_around;
 use crate::recovery::assert_the_first_is_shown;
-use crate::{Checked, Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Checked, Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// The error at the first `written` of `input`, an `@else` or `@else if` straight after an `@if`'s block.
 fn at_else_after_the_block(input: &str, written: &str) -> Diag {
@@ -34,8 +34,7 @@ fn outline_without_ats(checked: &Checked) -> Vec<(usize, SyntaxKind, String)> {
 #[test]
 fn an_at_else_after_the_block_is_one_error_and_continues_the_if() {
     let input = "<div>@if (a) { <b>1</b> } @else { <b>2</b> }</div>";
-    assert_parse(
-        "markup_at_else_after_an_if",
+    assert_errors(
         Entry::Content,
         input,
         &[at_else_after_the_block(input, "@else")],
@@ -52,8 +51,7 @@ fn each_at_else_of_a_chain_is_one_error_and_the_chain_is_the_one_else_gives() {
         "  @else { <b>3</b> }\n",
         "</div>\n",
     );
-    let checked = assert_parse(
-        "markup_at_else_if_chain",
+    let checked = assert_errors(
         Entry::Content,
         input,
         &[
@@ -105,25 +103,14 @@ fn stray_at_else(input: &str, nth: usize) -> Diag {
 #[test]
 fn an_at_else_with_no_if_before_it_is_one_error_with_its_block() {
     let input = "<p>@else { x }</p>";
-    assert_parse(
-        "markup_at_else_with_no_if_before_it",
-        Entry::Content,
-        input,
-        &[stray_at_else(input, 0)],
-    );
+    assert_errors(Entry::Content, input, &[stray_at_else(input, 0)]);
 }
 
 /// Without a block of its own there's nothing to read as code, so what follows is content.
 #[test]
 fn a_stray_at_else_with_no_block_is_one_error_and_what_follows_is_content() {
-    for (name, input) in [
-        ("markup_stray_at_else_if", "<p>hi @else if (b) { y }</p>"),
-        (
-            "markup_stray_at_else_then_an_element",
-            "<p>hi @else <b>x</b></p>",
-        ),
-    ] {
-        assert_parse(name, Entry::Content, input, &[stray_at_else(input, 0)]);
+    for input in ["<p>hi @else if (b) { y }</p>", "<p>hi @else <b>x</b></p>"] {
+        assert_errors(Entry::Content, input, &[stray_at_else(input, 0)]);
     }
 }
 

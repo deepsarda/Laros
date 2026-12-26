@@ -8,7 +8,7 @@ use laros_syntax::SyntaxKind;
 
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_errors, at, check, diag};
 
 /// Code with one mistake before the element at `§`, which stands where a value can.
 const SKIPPED: [&str; 11] = [
@@ -62,21 +62,15 @@ fn an_elements_text_in_skipped_code_is_skipped_as_plain_words_are() {
 /// don't close: the function around them ends at its `}`, and what's below it stays.
 #[test]
 fn a_tag_with_no_end_in_a_skipped_function_ends_with_the_function() {
-    for (name, line) in [
-        (
-            "cast_in_a_skipped_function_expression",
-            "x = function(e) { g(<any>e.x) }",
-        ),
-        (
-            "open_element_in_a_skipped_function_expression",
-            "x = function(e) { return h(<p>a }",
-        ),
+    for line in [
+        "x = function(e) { g(<any>e.x) }",
+        "x = function(e) { return h(<p>a }",
     ] {
         let input = format!(
             "function void f() {{\n  {line}\n  h()\n}}\nrecord Below {{ string s }}\nnumber n = 1\n"
         );
         let expected = diag(S096 {}, at(&input, "function", 1), "function");
-        let checked = assert_parse(name, Entry::File, &input, &[expected]);
+        let checked = assert_errors(Entry::File, &input, &[expected]);
         let below: Vec<SyntaxKind> = checked.root().children().map(|node| node.kind()).collect();
         assert_eq!(
             below,

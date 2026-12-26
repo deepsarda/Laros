@@ -11,7 +11,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::{assert_reads_as, without_trivia};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, check, diag};
 
 #[test]
 fn calls_and_field_settings_are_setup_statements() {
@@ -49,7 +49,7 @@ macro_rules! not_a_setup_statement {
         #[test]
         fn $name() {
             let input = concat!($text, "\n");
-            assert_parse(stringify!($name), Entry::File, input, &[$error(input, $text)]);
+            assert_errors(Entry::File, input, &[$error(input, $text)]);
         }
     )*};
 }
@@ -358,4 +358,14 @@ fn a_second_statement_on_a_chains_line_is_one_error_at_the_second() {
             )],
         );
     }
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_setup_statements() {
+    assert_tree(
+        "a_compound_assignment_at_the_top_level",
+        Entry::File,
+        "count += 1\n",
+    );
 }

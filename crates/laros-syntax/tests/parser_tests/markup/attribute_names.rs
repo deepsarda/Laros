@@ -6,19 +6,14 @@ use laros_diagnostics::messages::S078;
 use laros_diagnostics::words::Place;
 use laros_syntax::SyntaxKind;
 
-use crate::{Entry, assert_parse, at, diag, of_word};
+use crate::{Entry, assert_errors, assert_parse, at, diag, of_word};
 
 #[test]
 fn an_attribute_whose_name_starts_with_no_letter_is_one_error_over_all_of_it() {
-    for (name, attribute) in [
-        ("an_attribute_that_starts_with_a_digit", "1a=\"x\""),
-        ("an_attribute_that_is_a_number", "2=\"x\""),
-        ("an_attribute_that_starts_with_a_hyphen", "-b=\"x\""),
-        ("an_attribute_that_starts_with_two_hyphens", "--h=@{1}"),
-    ] {
+    for attribute in ["1a=\"x\"", "2=\"x\"", "-b=\"x\"", "--h=@{1}"] {
         let input = format!("<p {attribute} id=\"d\">y</p>\n<i>z</i>\n");
         let expected = [diag(S078 {}, at(&input, attribute, 0), attribute)];
-        let checked = assert_parse(name, Entry::Content, &input, &expected);
+        let checked = assert_errors(Entry::Content, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::TAG_ATTRIBUTE), 1, "{input}");
         assert_eq!(checked.count(SyntaxKind::ELEMENT), 2, "{input}");
     }
@@ -28,8 +23,7 @@ fn an_attribute_whose_name_starts_with_no_letter_is_one_error_over_all_of_it() {
 #[test]
 fn an_attribute_that_starts_with_vues_colon_is_one_error_at_its_name() {
     let input = "<p :class=\"x\" id=\"d\">y</p>\n<i>z</i>\n";
-    assert_parse(
-        "an_attribute_that_starts_with_a_colon",
+    assert_errors(
         Entry::Content,
         input,
         &[of_word(":class", Place::Attribute, at(input, ":class", 0))],

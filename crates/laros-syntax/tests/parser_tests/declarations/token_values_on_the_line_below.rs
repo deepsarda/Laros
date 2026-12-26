@@ -14,7 +14,7 @@ use laros_syntax::SyntaxKind;
 use super::missing_before;
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// Every form a token's value has.
 const VALUES: [&str; 10] = [
@@ -167,7 +167,7 @@ fn a_declaration_below_a_tokens_colon_is_no_value_and_stays_a_declaration() {
 }
 
 #[test]
-fn the_tree_of_tokens_with_their_values_below_them_and_of_one_with_none() {
+fn the_errors_of_tokens_with_their_values_below_them_and_of_one_with_none() {
     let input = concat!(
         "tokens {\n",
         "  space {\n",
@@ -180,11 +180,6 @@ fn the_tree_of_tokens_with_their_values_below_them_and_of_one_with_none() {
         "  }\n",
         "}\n",
     );
-    let checked = assert_parse(
-        "token_values_on_the_line_below",
-        Entry::File,
-        input,
-        &[no_value(input, "next")],
-    );
+    let checked = assert_errors(Entry::File, input, &[no_value(input, "next")]);
     assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 4);
 }

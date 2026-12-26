@@ -8,7 +8,7 @@ use laros_diagnostics::{
 };
 
 use super::assert_the_first_is_shown;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 fn never_closed(input: &str, opener: &str, nth: usize, fix: impl Into<Arg>) -> Diag {
     diag(
@@ -36,12 +36,7 @@ fn closes_nothing(input: &str, closer: &str, nth: usize) -> Diag {
 #[test]
 fn a_paren_too_many_in_a_blocks_last_call_leaves_the_block_its_brace() {
     let input = "if (a) { f(b))\n}\nd()\n";
-    assert_parse(
-        "paren_too_many_above_the_blocks_brace",
-        Entry::Body,
-        input,
-        &[closes_nothing(input, ")", 2)],
-    );
+    assert_errors(Entry::Body, input, &[closes_nothing(input, ")", 2)]);
 }
 
 /// The hole's own `{ }` is between the extra `)` and the `(` that's open around the element, so
@@ -67,8 +62,7 @@ fn a_lambda_or_a_map_that_lost_its_opening_brace_is_one_error() {
         &[closes_nothing(input, "}", 0)],
     );
     let input = "f(\"a\": \"abc\" })\nc()\n";
-    assert_parse(
-        "map_without_its_opening_brace",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(
@@ -99,8 +93,7 @@ fn a_paren_too_many_in_a_strings_hole_leaves_the_list_and_the_text_after_it() {
 #[test]
 fn a_list_that_lost_its_bracket_in_a_call_over_lines_is_one_error_at_its_opening() {
     let input = "f(g(\"abc\",\n  b), [1, 2)\nc()\n";
-    assert_parse(
-        "list_without_its_bracket_in_a_call_over_lines",
+    assert_errors(
         Entry::Body,
         input,
         &[never_closed(input, "[", 0, NoteId::Quoted.with(["]"]))],
@@ -110,8 +103,7 @@ fn a_list_that_lost_its_bracket_in_a_call_over_lines_is_one_error_at_its_opening
 #[test]
 fn a_call_that_lost_its_paren_in_a_strings_hole_is_one_error_and_the_text_goes_on() {
     let input = "s = \"a @{f(b} c\"\nd()\n";
-    assert_parse(
-        "call_without_its_paren_in_a_strings_hole",
+    assert_errors(
         Entry::Body,
         input,
         &[never_closed(input, "(", 0, NoteId::Quoted.with([")"]))],
@@ -133,8 +125,7 @@ fn a_hole_that_lost_its_brace_is_one_error_and_its_element_closes() {
 #[test]
 fn an_if_without_its_paren_in_a_hole_is_one_error_and_the_hole_closes() {
     let input = "<p>@{if(}</p>\n<p>b</p>\n";
-    assert_parse(
-        "typed_if_in_a_hole",
+    assert_errors(
         Entry::Content,
         input,
         &[never_closed(input, "(", 0, NoteId::Quoted.with([")"]))],
@@ -146,8 +137,7 @@ fn an_if_without_its_paren_in_a_hole_is_one_error_and_the_hole_closes() {
 #[test]
 fn a_block_that_lost_its_closing_brace_ends_where_the_indentation_says() {
     let input = "x = match (k) {\n  1 => if (b) { 2\n  _ => 1\n}\nc()\n";
-    assert_parse(
-        "block_of_an_arm_without_its_brace",
+    assert_errors(
         Entry::Body,
         input,
         &[never_closed(input, "{", 1, NoteId::CloseBlock)],

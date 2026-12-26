@@ -6,7 +6,7 @@ use laros_diagnostics::messages::S176;
 use laros_diagnostics::words::Place::Between;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
 /// The error over the declaration `text`, which starts at `start`.
 fn no_declaration(start: usize, text: &str) -> Diag {
@@ -77,7 +77,7 @@ fn a_declaration_in_a_condition_is_one_error_over_it_and_the_rest_reads_as_with_
 }
 
 #[test]
-fn the_trees_of_declarations_in_conditions() {
+fn the_errors_of_declarations_in_conditions() {
     let input = concat!(
         "if (let user = find(1)) { greet(user) } else { b() }\n",
         "while (string line = next()) {\n  log(line)\n}\n",
@@ -85,8 +85,7 @@ fn the_trees_of_declarations_in_conditions() {
         "z = 1\n",
     );
     let error = |text: &str| no_declaration(at(input, text, 0).start, text);
-    assert_parse(
-        "declarations_in_conditions",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -101,8 +100,7 @@ fn the_trees_of_declarations_in_conditions() {
         "<i>z</i>\n",
     );
     let text = "let user = find(1)";
-    assert_parse(
-        "a_declaration_in_a_condition_of_markup",
+    assert_errors(
         Entry::Content,
         input,
         &[no_declaration(at(input, text, 0).start, text)],

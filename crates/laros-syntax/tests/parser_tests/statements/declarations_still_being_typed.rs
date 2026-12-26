@@ -11,7 +11,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::recovery::text_in_code;
-use crate::{Diag, Entry, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag, of_word};
 
 fn cannot_declare(input: &str, words: &str, fix: impl Into<Arg>) -> Diag {
     diag(
@@ -38,30 +38,27 @@ fn has_no(input: &str, word: &str, fix: impl Into<Arg>) -> Diag {
 /// Declarations → Values): the error over the words writes a starting value too.
 #[test]
 fn a_value_with_its_words_out_of_order_and_no_value_is_one_error_that_writes_both() {
-    for (name, entry, input, words, fix) in [
+    for (entry, input, words, fix) in [
         (
-            "typed_mut_after_the_type",
             Entry::Body,
             "a()\nnumber mut count",
             "number mut",
             Arg::from("mut number count = 0"),
         ),
         (
-            "typed_nullable_url",
             Entry::Body,
             "url string? q\nb()\n",
             "url",
             Arg::from("url mut string? q = null"),
         ),
         (
-            "typed_url_in_a_component",
             Entry::File,
             "component C() {\n  url string q\n  <p>a</p>\n}\n",
             "url",
             Arg::from("url mut string q = \"\""),
         ),
     ] {
-        assert_parse(name, entry, input, &[cannot_declare(input, words, fix)]);
+        assert_errors(entry, input, &[cannot_declare(input, words, fix)]);
     }
 }
 
@@ -89,14 +86,13 @@ fn a_value_with_no_type_after_its_words_is_one_error() {
 /// top level they're text.
 #[test]
 fn a_word_and_a_name_are_a_declaration_in_a_function_and_text_in_a_component() {
-    for (name, input, declared) in [
-        ("word_and_a_name_in_a_function", "save a\nb()\n", "a"),
-        ("word_and_a_name_above_a_semicolon", "save a;\nb()\n", "a"),
-        ("cookie_and_a_name", "cookie currency\nb()\n", "currency"),
+    for (input, declared) in [
+        ("save a\nb()\n", "a"),
+        ("save a;\nb()\n", "a"),
+        ("cookie currency\nb()\n", "currency"),
     ] {
         let start = input.find(' ').expect("two words") + 1;
-        assert_parse(
-            name,
+        assert_errors(
             Entry::Body,
             input,
             &[diag(
@@ -107,12 +103,7 @@ fn a_word_and_a_name_are_a_declaration_in_a_function_and_text_in_a_component() {
         );
     }
     let input = "component C() {\n  see below\n  <p>a</p>\n}\n";
-    assert_parse(
-        "word_and_a_name_in_a_component",
-        Entry::File,
-        input,
-        &[text_in_code(input, "see below")],
-    );
+    assert_errors(Entry::File, input, &[text_in_code(input, "see below")]);
 }
 
 /// The word is JavaScript's, and comes first on its line, so what else the line lacks is found but not
@@ -120,8 +111,7 @@ fn a_word_and_a_name_are_a_declaration_in_a_function_and_text_in_a_component() {
 #[test]
 fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
     let input = "const a \"x\"\nlet b \"y\"\nsave()\n";
-    assert_parse(
-        "const_and_let_without_an_equals_sign",
+    assert_errors(
         Entry::Body,
         input,
         &[not_needed(input, "const"), not_needed(input, "let")],
@@ -139,7 +129,7 @@ fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
             "",
         ),
     ];
-    let checked = assert_parse("let_without_its_value", Entry::File, input, &found[..1]);
+    let checked = assert_errors(Entry::File, input, &found[..1]);
     assert_eq!(checked.found, found);
     let input = "const Total\nfunction void f() { }\n";
     let found = [
@@ -161,8 +151,7 @@ fn a_const_or_a_let_is_one_error_for_the_word_whatever_else_its_line_lacks() {
 #[test]
 fn a_field_of_typescript_above_a_function_is_one_error_that_turns_it_round() {
     let input = "count: number\nfunction void f() { }\n";
-    assert_parse(
-        "typescript_order_with_no_value",
+    assert_errors(
         Entry::File,
         input,
         &[diag(
@@ -191,15 +180,9 @@ fn a_word_alone_in_a_store_is_one_error_at_the_word() {
         )
     };
     let input = "store S {\n  derived\n  number ok = 1\n}\n";
-    assert_parse(
-        "word_alone_above_a_stores_value",
-        Entry::File,
-        input,
-        &[refused(input)],
-    );
+    assert_errors(Entry::File, input, &[refused(input)]);
     let input = "store S {\n  mut number n = 0\n  derived";
-    assert_parse(
-        "word_alone_at_the_end_of_a_store",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -220,12 +203,8 @@ fn a_word_alone_in_a_store_is_one_error_at_the_word() {
 /// one thing never closed.
 #[test]
 fn a_word_that_ends_with_the_file_in_a_page_adds_no_error_of_its_own() {
-    for (name, input) in [
-        ("typed_effect", "page P() {\n  effect"),
-        ("typed_head", "page P() {\n  <p>x</p>\n  head"),
-    ] {
-        assert_parse(
-            name,
+    for input in ["page P() {\n  effect", "page P() {\n  <p>x</p>\n  head"] {
+        assert_errors(
             Entry::File,
             input,
             &[diag(
@@ -292,8 +271,7 @@ fn an_async_function_with_a_list_of_typescript_is_one_error_and_keeps_its_body()
 #[test]
 fn a_value_that_stops_after_its_name_takes_no_paren_from_the_line_below() {
     let input = "number n\n(b).c()\n";
-    assert_parse(
-        "value_without_its_value_above_a_paren",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(
@@ -334,8 +312,7 @@ fn a_function_of_an_interface_that_stops_at_its_paren_leaves_the_one_below() {
 fn an_impl_that_lost_its_word_is_one_error_over_all_of_it() {
     let input = "Shape for Circle { }\nrecord R { string s }\n";
     let line = "Shape for Circle { }";
-    assert_parse(
-        "impl_without_its_word",
+    assert_errors(
         Entry::File,
         input,
         &[diag(S072::Unfinished {}, at(input, line, 0), line)],
@@ -346,15 +323,30 @@ fn an_impl_that_lost_its_word_is_one_error_over_all_of_it() {
 /// for a declaration: then that word is the error.
 #[test]
 fn a_let_or_a_const_and_a_name_in_a_component_is_one_error_for_the_word() {
-    for (name, line, word) in [
-        ("let_and_a_name_in_a_component", "let title", "let"),
-        ("let_mut_and_a_name_in_a_component", "let mut title", "let"),
-        ("const_and_a_name_in_a_component", "const title", "const"),
+    for (line, word) in [
+        ("let title", "let"),
+        ("let mut title", "let"),
+        ("const title", "const"),
     ] {
         let input = format!("component C() {{\n  {line}\n  <p>a</p>\n}}\n");
         let expected = [not_needed(&input, word)];
-        let checked = assert_parse(name, Entry::File, &input, &expected);
+        let checked = assert_errors(Entry::File, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1, "{input}");
         assert_eq!(checked.count(SyntaxKind::ELEMENT), 1, "{input}");
+    }
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_declarations_still_being_typed() {
+    for (name, entry, input) in [
+        (
+            "typed_mut_after_the_type",
+            Entry::Body,
+            "a()\nnumber mut count",
+        ),
+        ("cookie_and_a_name", Entry::Body, "cookie currency\nb()\n"),
+    ] {
+        assert_tree(name, entry, input);
     }
 }

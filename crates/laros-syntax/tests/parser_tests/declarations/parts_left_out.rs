@@ -6,31 +6,19 @@ use laros_diagnostics::{Arg, NoteId};
 use laros_syntax::SyntaxKind;
 
 use super::{missing, missing_at_the_end, missing_before};
-use crate::{Diag, Entry, assert_parse, check};
+use crate::{Diag, Entry, assert_errors, assert_parse, check};
 
 /// `CasePattern`, `Binding` and the other patterns all have a token, and an arm starts with one
 /// (Patterns → Grammar).
 #[test]
 fn an_arm_with_no_pattern_is_one_error_at_its_arrow_and_keeps_its_value() {
-    for (name, entry, input) in [
-        (
-            "arm_with_no_pattern",
-            Entry::Body,
-            "match (a) { => 1 }\nb()\n",
-        ),
-        (
-            "arm_with_no_pattern_above_another",
-            Entry::Body,
-            "x = match (a) {\n  => 1\n  _ => 2\n}\nb()\n",
-        ),
-        (
-            "arm_with_no_pattern_in_markup",
-            Entry::Content,
-            "<p>@match (a) { => \"b\" }</p>\n",
-        ),
+    for (entry, input) in [
+        (Entry::Body, "match (a) { => 1 }\nb()\n"),
+        (Entry::Body, "x = match (a) {\n  => 1\n  _ => 2\n}\nb()\n"),
+        (Entry::Content, "<p>@match (a) { => \"b\" }</p>\n"),
     ] {
         let expected = [missing(input, Arg::from(NoteId::APattern), "=>", 0)];
-        let checked = assert_parse(name, entry, input, &expected);
+        let checked = assert_errors(entry, input, &expected);
         let arms = input.matches("=>").count();
         assert_eq!(checked.count(SyntaxKind::MATCH_ARM), arms, "{input:?}");
         assert_eq!(checked.count(SyntaxKind::ERROR), 0, "{input:?}");
@@ -90,33 +78,13 @@ fn a_clause_that_ends_with_a_comma_is_one_error_and_the_function_keeps_its_body(
 /// Text that breaks off at the end of the file, and what goes there.
 #[test]
 fn what_breaks_off_at_the_end_of_a_file_is_one_error_there() {
-    for (name, entry, input, item) in [
-        (
-            "member_missing_at_the_end",
-            Entry::Body,
-            "x = a.",
-            "a member name",
-        ),
-        (
-            "nullable_member_missing_at_the_end",
-            Entry::Body,
-            "x = a?.",
-            "a member name",
-        ),
-        (
-            "union_member_missing_after_a_bar_at_the_end",
-            Entry::File,
-            "union A = B |",
-            "a union member",
-        ),
-        (
-            "union_member_missing_after_the_equals_sign_at_the_end",
-            Entry::File,
-            "union A =",
-            "a union member",
-        ),
+    for (entry, input, item) in [
+        (Entry::Body, "x = a.", "a member name"),
+        (Entry::Body, "x = a?.", "a member name"),
+        (Entry::File, "union A = B |", "a union member"),
+        (Entry::File, "union A =", "a union member"),
     ] {
         let expected: [Diag; 1] = [missing_at_the_end(input, item)];
-        assert_parse(name, entry, input, &expected);
+        assert_errors(entry, input, &expected);
     }
 }

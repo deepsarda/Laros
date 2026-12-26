@@ -8,7 +8,7 @@ use laros_syntax::SyntaxKind;
 use super::missing;
 use crate::advice::shows;
 use crate::reads_as::assert_reads_as;
-use crate::{Entry, assert_parse, at, check};
+use crate::{Entry, assert_errors, at, check};
 
 /// Arms of code, each with its first token.
 const CODE: [(&str, &str); 11] = [
@@ -98,7 +98,7 @@ fn a_match_without_its_brace_is_one_error_whatever_pattern_comes_first() {
 
 /// The function's own `}` is still its own, and so is the component's.
 #[test]
-fn the_tree_of_matches_without_their_brace_keeps_every_arm_and_the_declarations() {
+fn matches_without_their_brace_keep_every_arm_and_the_declarations() {
     let input = concat!(
         "function string f(Status s) {\n",
         "  match (s)\n",
@@ -116,12 +116,7 @@ fn the_tree_of_matches_without_their_brace_keeps_every_arm_and_the_declarations(
     // The first `(s)` of `match (s)`, not of a parameter.
     let expected =
         [0, 1].map(|nth| missing(at(input, "match (s)", nth).end, "`{`", "a line break"));
-    let checked = assert_parse(
-        "matches_without_their_opening_brace",
-        Entry::File,
-        input,
-        &expected,
-    );
+    let checked = assert_errors(Entry::File, input, &expected);
     assert_eq!(checked.count(SyntaxKind::MATCH_EXPR), 2);
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 5);
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);

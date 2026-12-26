@@ -8,7 +8,7 @@ use laros_diagnostics::{
 };
 
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// The error at the `nth` `found` of `input`, typed to close an `open`.
 fn wrong_kind(input: &str, open: char, found: &str, nth: usize) -> Diag {
@@ -314,8 +314,7 @@ fn it_never_closes_a_block_over_lines() {
 #[test]
 fn it_leaves_a_block_over_lines_with_no_closer_never_closed() {
     let input = "if (a) {\n  g()\n)\nh()\n";
-    assert_parse(
-        "wrong_closer_in_a_block_never_closed",
+    assert_errors(
         Entry::Body,
         input,
         &[

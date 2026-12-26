@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use super::missing;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// What `apart`, a number and its unit in `input`, is reported as.
 fn apart_from_its_unit(input: &str, apart: &str) -> Diag {
@@ -55,8 +55,7 @@ fn a_blank_before_a_unit_in_brackets_is_one_error_whose_fix_joins_them() {
 #[test]
 fn a_number_and_the_unit_after_a_blank_are_one_error_node() {
     let input = "after(5 s) { b() }\nx = [50 pct, 2]\n";
-    assert_parse(
-        "numbers_apart_from_their_unit",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -123,8 +122,7 @@ fn a_word_that_is_no_unit_after_a_number_in_a_list_is_one_error_before_it() {
         let end = at(input, item, nth).start + number.len();
         missing(end, "`,` or `]`", &format!("`{unit}`"))
     };
-    assert_parse(
-        "units_of_styles_after_a_number",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -140,8 +138,7 @@ fn a_word_that_is_no_unit_after_a_number_in_a_list_is_one_error_before_it() {
 fn a_percent_sign_after_a_number_is_a_remainder_with_a_missing_value() {
     let input = "x = 50 %\nnumber y = 2\n";
     let end = at(input, "%", 0).end;
-    assert_parse(
-        "a_percent_sign_after_a_number",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(

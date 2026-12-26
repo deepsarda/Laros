@@ -8,7 +8,7 @@ use laros_diagnostics::messages::S094;
 use laros_syntax::SyntaxKind;
 
 use super::missing;
-use crate::{Checked, Entry, assert_parse, at, check, diag};
+use crate::{Checked, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// How many `if` statements, `if` values and blocks `checked` holds.
 fn statements_values_blocks(checked: &Checked) -> (usize, usize, usize) {
@@ -86,8 +86,7 @@ fn an_if_with_a_block_and_a_value_is_a_value_whichever_comes_first() {
 #[test]
 fn an_if_with_no_else_whose_branch_has_no_braces_is_one_error() {
     let input = "x = match (k) {\n  0 => if (a) 1\n  _ => 2\n}\n";
-    let checked = assert_parse(
-        "if_of_a_value_with_no_else_after_an_arms_arrow",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[missing(at(input, "(a)", 0).end, "`{`", "`1`")],
@@ -102,29 +101,13 @@ fn an_if_with_no_else_whose_branch_has_no_braces_is_one_error() {
 #[test]
 fn an_if_with_a_branch_that_is_no_block_and_no_else_is_one_error() {
     let arms = |arm: &str| format!("x = match (k) {{\n  1 => {arm}\n  _ => 1\n}}\n");
-    for (name, arm, condition, found) in [
-        (
-            "if_arm_of_a_call_with_no_else",
-            "if (b) log.info(\"y\")",
-            "(b)",
-            "`log`",
-        ),
-        (
-            "if_arm_of_a_tag_with_no_else",
-            "if (b) <p>a</p>",
-            "(b)",
-            "`<`",
-        ),
-        (
-            "else_if_arm_of_a_call_with_no_else",
-            "if (b) { g() } else if (c) h()",
-            "(c)",
-            "`h`",
-        ),
+    for (arm, condition, found) in [
+        ("if (b) log.info(\"y\")", "(b)", "`log`"),
+        ("if (b) <p>a</p>", "(b)", "`<`"),
+        ("if (b) { g() } else if (c) h()", "(c)", "`h`"),
     ] {
         let input = arms(arm);
-        let checked = assert_parse(
-            name,
+        let checked = assert_errors(
             Entry::Body,
             &input,
             &[missing(at(&input, condition, 0).end, "`{`", found)],
@@ -134,8 +117,7 @@ fn an_if_with_a_branch_that_is_no_block_and_no_else_is_one_error() {
     }
     let map = "{ \"a\": 1 }";
     let input = arms(&format!("if (b) {map}"));
-    let checked = assert_parse(
-        "if_arm_of_a_map_with_no_else",
+    let checked = assert_errors(
         Entry::Body,
         &input,
         &[diag(S094::If {}, at(&input, "if", 0), "if")],

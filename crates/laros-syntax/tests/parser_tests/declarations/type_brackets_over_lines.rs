@@ -5,7 +5,7 @@
 
 use super::missing_before;
 use crate::reads_as::assert_goes_on;
-use crate::{Entry, assert_parse};
+use crate::{Entry, assert_errors};
 
 #[test]
 fn type_parameters_and_type_arguments_may_break_anywhere_inside_their_brackets() {
@@ -80,8 +80,7 @@ fn type_arguments_on_the_line_below_their_name_are_one_error_each() {
         "record Below { string s }\n",
     );
     let no_name = |nth| missing_before(input, "a name", "<string>", nth);
-    assert_parse(
-        "type_arguments_on_the_line_below_their_name",
+    assert_errors(
         Entry::File,
         input,
         &[no_name(0), no_name(1), no_name(2), no_name(3)],

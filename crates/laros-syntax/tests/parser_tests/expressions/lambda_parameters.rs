@@ -9,7 +9,7 @@ use laros_syntax::SyntaxKind;
 
 use super::missing;
 use crate::statements::at_keywords_in_code::no_switch;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error over `written`, the attributes before one parameter.
 fn takes_none(input: &str, written: &str, nth: usize) -> Diag {
@@ -83,8 +83,7 @@ fn the_at_of_markup_in_parentheses_has_its_own_error() {
 #[test]
 fn parentheses_that_break_off_with_no_arrow_after_them_are_one_error() {
     let input = "f((number x y))\nf((number x, 3) + 1)\ng()\n";
-    assert_parse(
-        "broken_parentheses_without_an_arrow",
+    assert_errors(
         Entry::Body,
         input,
         &[

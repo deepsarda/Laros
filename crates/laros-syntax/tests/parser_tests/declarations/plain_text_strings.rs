@@ -7,7 +7,7 @@ use laros_diagnostics::{
     messages::{S007, S046, S160},
 };
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The one error of a string, at its first `@{…}`, the `nth` `hole` of the input.
 fn plain_text(input: &str, hole: &str, nth: usize, says: impl Into<Message>) -> Diag {
@@ -25,8 +25,7 @@ fn an_import_path_with_a_hole_is_one_error() {
         "function void f() { }\n",
     );
     let path = |hole| plain_text(input, hole, 0, S160::Path {});
-    assert_parse(
-        "import_paths_with_holes",
+    assert_errors(
         Entry::File,
         input,
         &[path("@{x}"), path("@{\"b\"}"), path("@{e}"), path("@{h}")],
@@ -41,12 +40,7 @@ fn an_exported_name_with_a_hole_is_one_error() {
         "function void f() { }\n",
     );
     let name = |hole| plain_text(input, hole, 0, S160::ExportedName {});
-    assert_parse(
-        "exported_names_with_holes",
-        Entry::File,
-        input,
-        &[name("@{b}"), name("@{1}")],
-    );
+    assert_errors(Entry::File, input, &[name("@{b}"), name("@{1}")]);
 }
 
 #[test]
@@ -57,12 +51,7 @@ fn a_tests_name_with_a_hole_is_one_error() {
         "test \"adds one\" { assert 1 == 1 }\n",
     );
     let name = |hole| plain_text(input, hole, 0, S160::TestName {});
-    assert_parse(
-        "test_names_with_holes",
-        Entry::File,
-        input,
-        &[name("@{n}"), name("@{\"b\"}")],
-    );
+    assert_errors(Entry::File, input, &[name("@{n}"), name("@{\"b\"}")]);
 }
 
 /// A `$` or a brace that opens no hole is text like any other.
@@ -93,8 +82,7 @@ fn one_left_open_is_one_error_and_what_stands_below_it_stays() {
         "function void f() { }\n",
     );
     let open_string = |nth| diag(S007 {}, at(input, "\"", nth), "\"");
-    let checked = assert_parse(
-        "plain_text_strings_left_open",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

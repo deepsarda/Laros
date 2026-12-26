@@ -15,7 +15,7 @@ use super::braces_in_text::{bare, unmark};
 use crate::around::assert_none;
 use crate::reads_as::{outline, without_trivia};
 use crate::recovery::{mistakes, one_for_each_line};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// What a page may show, each with a bracket that has no other, or one of the wrong kind. A brace that
 /// has an error where it's bare stands between `«` and `»`.
@@ -115,7 +115,7 @@ fn around_text(root: &SyntaxNode) -> Vec<String> {
 }
 
 #[test]
-fn the_tree_of_braces_in_text_below_and_after_a_match() {
+fn the_errors_of_braces_in_text_below_and_after_a_match() {
     let input = concat!(
         "component C() {\n",
         "  match (s) {\n",
@@ -130,8 +130,7 @@ fn the_tree_of_braces_in_text_below_and_after_a_match() {
     );
     let below = at(input, "<p>}", 0).end;
     let after = at(input, "c => }}</p>", 0).start + "c => ".len();
-    let checked = assert_parse(
-        "braces_in_text_below_and_after_a_match",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[below - 1..below, after..after + 1].map(|brace| bare(input, brace)),

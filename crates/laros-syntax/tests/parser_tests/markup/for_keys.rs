@@ -11,7 +11,7 @@ use laros_syntax::SyntaxKind;
 use super::{no_braces, no_braces_around};
 use crate::reads_as::without_trivia;
 use crate::recovery::{assert_the_first_is_shown, behind_the_token_before};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 fn no_key(input: &str, nth: usize) -> Diag {
     diag(S126 {}, at(input, "@for", nth), "@for")
@@ -23,8 +23,7 @@ macro_rules! one_for_with_no_key {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::Content,
                 input,
                 &[no_key(input, 0)],
@@ -44,18 +43,12 @@ one_for_with_no_key! {
 /// apart.
 #[test]
 fn a_for_with_neither_a_key_nor_a_block_is_only_the_missing_block() {
-    for (name, input) in [
-        (
-            "for_with_no_key_and_no_block_before_a_closing_tag",
-            "<ul>@for (Todo t of todos)</ul>\n<p>a</p>\n",
-        ),
-        (
-            "for_with_no_key_and_no_block_before_text",
-            "<ul>@for (Todo t of todos) x</ul>\n",
-        ),
+    for input in [
+        "<ul>@for (Todo t of todos)</ul>\n<p>a</p>\n",
+        "<ul>@for (Todo t of todos) x</ul>\n",
     ] {
         let expected = [no_braces(input, "@for (Todo t of todos)", "@for")];
-        assert_parse(name, Entry::Content, input, &expected);
+        assert_errors(Entry::Content, input, &expected);
     }
 }
 
@@ -80,19 +73,13 @@ fn two_fors_with_no_key_are_one_error_each() {
         "<ul>@for (Row r of rows) { <li>a</li> }</ul>\n",
         "<ol>@for (string s of names) { <li>b</li> }</ol>\n",
     );
-    assert_parse(
-        "two_fors_with_no_key",
-        Entry::Content,
-        input,
-        &[no_key(input, 0), no_key(input, 1)],
-    );
+    assert_errors(Entry::Content, input, &[no_key(input, 0), no_key(input, 1)]);
 }
 
 #[test]
 fn a_key_with_no_value_is_one_error_behind_the_word_key() {
     let input = "<ul>@for (Row r of rows; key) { <li>a</li> }</ul>\n";
-    assert_parse(
-        "for_with_a_key_and_no_value",
+    assert_errors(
         Entry::Content,
         input,
         &[diag(
@@ -110,8 +97,7 @@ fn a_key_with_no_value_is_one_error_behind_the_word_key() {
 #[test]
 fn a_for_whose_list_is_missing_is_only_that_error() {
     let input = "<ul>@for (Row r of) { <li>a</li> }</ul>\n";
-    assert_parse(
-        "for_with_no_list_and_no_key",
+    assert_errors(
         Entry::Content,
         input,
         &[diag(

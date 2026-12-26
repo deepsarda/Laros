@@ -11,7 +11,7 @@ use laros_diagnostics::{
 
 use super::missing;
 use crate::reads_as::{assert_goes_on, without_trivia};
-use crate::{Diag, Entry, assert_parse, at, check, diag, minus_below};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, minus_below};
 
 /// What the line below a value may start with, and go on with it: each makes it a call, an index
 /// or a subtraction.
@@ -198,8 +198,7 @@ fn braces_inside_an_ifs_value_end_what_they_hold_at_line_breaks() {
 #[test]
 fn type_arguments_below_an_ifs_value_are_one_error() {
     let input = "x = if (a) b\n  <Todo>(c) else d\nend()\n";
-    assert_parse(
-        "type_arguments_below_an_if_value",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(
@@ -224,8 +223,7 @@ fn a_minus_below_the_value_of_an_if_in_an_arm_starts_the_next_arm() {
         at(input, "-", 0),
         "-",
     );
-    assert_parse(
-        "minus_below_the_value_of_an_if_in_an_arm",
+    assert_errors(
         Entry::Body,
         input,
         &[missing(at(input, "(a)", 0).end, "`{`", "`b`"), no_pattern],

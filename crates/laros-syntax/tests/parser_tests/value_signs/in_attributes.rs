@@ -4,7 +4,7 @@
 use super::{Sentence, differs};
 use crate::around::assert_none;
 use crate::recovery::assert_the_first_is_shown;
-use crate::{Entry, assert_parse, at, check};
+use crate::{Entry, assert_errors, at, check};
 
 /// Quoted values with `§{` for the wrong sign.
 const CLOSED: [&str; 30] = [
@@ -135,10 +135,9 @@ fn a_hole_with_the_wrong_sign_that_is_left_open_shows_the_error_of_its_sign_alon
 }
 
 #[test]
-fn the_tree_of_values_with_the_wrong_sign_that_are_left_open() {
+fn the_errors_of_values_with_the_wrong_sign_that_are_left_open() {
     let input = "<a href=\"/${b\" id=\"c\">x</a>\n<a title=\"d ${e\n  f\" id=\"g\">x</a>\n";
-    assert_parse(
-        "values_with_a_strings_sign_left_open",
+    assert_errors(
         Entry::Content,
         input,
         &[

@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, at, diag, of_word};
 
 /// Texts with `§` for the code of an `@{ }`.
 const INSERTIONS: [(Entry, &str); 5] = [
@@ -112,10 +112,9 @@ fn an_assignment_with_a_colon_equals_in_an_insertion_is_the_error_of_an_assignme
 }
 
 #[test]
-fn the_trees_of_declarations_of_other_languages_in_insertions() {
+fn the_errors_of_declarations_of_other_languages_in_insertions() {
     let input = "<p>@{a := 1}</p>\n<p>@{const b = 1}</p>\n<p>@{const c = 1; c}</p>\n";
-    assert_parse(
-        "declarations_of_other_languages_in_insertions",
+    assert_errors(
         Entry::Content,
         input,
         &[

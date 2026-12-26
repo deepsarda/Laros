@@ -11,7 +11,7 @@ use laros_syntax::SyntaxKind;
 
 use super::missing;
 use super::names_that_stand_for_their_fields::no_colon;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 fn never_closed(input: &str, opener: &str, close: &str) -> Diag {
     diag(
@@ -43,17 +43,14 @@ fn in_place_of(input: &str, expected: Arg, found: &str) -> Diag {
 
 #[test]
 fn a_record_literal_left_open_after_a_field_is_one_error_at_its_brace() {
-    for (name, input) in [
-        ("record_open_after_a_value", "x = Todo { a: 1"),
-        ("record_open_after_a_comma", "x = Todo { a: 1,"),
-        ("record_open_after_a_semicolon", "x = Todo { a: 1;"),
-        (
-            "record_open_above_a_statement",
-            "x = Todo { a: 1; b: 2\ny = 2\n",
-        ),
+    for input in [
+        "x = Todo { a: 1",
+        "x = Todo { a: 1,",
+        "x = Todo { a: 1;",
+        "x = Todo { a: 1; b: 2\ny = 2\n",
     ] {
         let expected = [never_closed(input, "{", "}")];
-        assert_parse(name, Entry::Body, input, &expected);
+        assert_errors(Entry::Body, input, &expected);
     }
 }
 
@@ -61,15 +58,12 @@ fn a_record_literal_left_open_after_a_field_is_one_error_at_its_brace() {
 /// 3). A map opened above goes on.
 #[test]
 fn a_string_left_open_in_a_field_or_a_key_is_the_one_error() {
-    for (name, input) in [
-        ("record_open_in_a_string", "x = Todo { a: \""),
-        ("map_open_in_its_first_key", "x = { \" : 1 }\ny = 2\n"),
-        (
-            "key_left_open_above_another_entry",
-            "x = {\n  \": 1,\n  \"b\": 2\n}\ny = 2\n",
-        ),
+    for input in [
+        "x = Todo { a: \"",
+        "x = { \" : 1 }\ny = 2\n",
+        "x = {\n  \": 1,\n  \"b\": 2\n}\ny = 2\n",
     ] {
-        assert_parse(name, Entry::Body, input, &[string_never_closed(input)]);
+        assert_errors(Entry::Body, input, &[string_never_closed(input)]);
     }
 }
 
@@ -84,21 +78,13 @@ fn a_field_as_javascript_writes_it_is_one_error_and_the_fields_around_it_stay() 
         "}",
         "{ a: 1; b: b }",
     )];
-    assert_parse("field_with_no_value", Entry::Body, input, &expected);
-    for (name, input, found) in [
-        (
-            "field_with_a_quoted_name",
-            "x = Todo { a: 1; \"b\": 2, c: 3 }\ny = 2\n",
-            "\"",
-        ),
-        (
-            "field_with_a_computed_name",
-            "x = Todo { a: 1; [b]: 2, c: 3 }\ny = 2\n",
-            "[",
-        ),
+    assert_errors(Entry::Body, input, &expected);
+    for (input, found) in [
+        ("x = Todo { a: 1; \"b\": 2, c: 3 }\ny = 2\n", "\""),
+        ("x = Todo { a: 1; [b]: 2, c: 3 }\ny = 2\n", "["),
     ] {
         let expected = [in_place_of(input, Arg::from(NoteId::AName), found)];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 2, "{input:?}");
     }
 }
@@ -108,7 +94,7 @@ fn a_field_as_javascript_writes_it_is_one_error_and_the_fields_around_it_stay() 
 fn fields_with_no_comma_between_them_are_one_error_behind_the_first() {
     let input = "x = Todo { a: 1 b: 2, c: 3 }\ny = 2\n";
     let expected = [missing(at(input, "a: 1", 0).end, "`,` or `}`", "`b`")];
-    assert_parse("fields_with_no_comma", Entry::Body, input, &expected);
+    assert_errors(Entry::Body, input, &expected);
 }
 
 /// A comma separates the entries of a map (Lexical structure → Statements and line breaks, rule
@@ -117,31 +103,18 @@ fn fields_with_no_comma_between_them_are_one_error_behind_the_first() {
 fn a_semicolon_between_a_maps_entries_is_one_error_and_the_map_closes() {
     let input = "x = { \"a\": 1; \"b\": () => 1 }\ny = 2\n";
     let expected = [missing(at(input, "1", 0).end, "`,` or `}`", "`;`")];
-    assert_parse(
-        "semicolon_between_a_maps_entries",
-        Entry::Body,
-        input,
-        &expected,
-    );
+    assert_errors(Entry::Body, input, &expected);
 }
 
 /// A map's key is a value of any kind, so an entry with no `:` is a key with nothing after it.
 #[test]
 fn a_maps_entry_with_no_value_is_one_error_where_its_colon_goes() {
-    for (name, input, key) in [
-        (
-            "entry_of_a_field_alone",
-            "x = { a: 1, b.c }\ny = 2\n",
-            "b.c",
-        ),
-        (
-            "entry_of_a_sum_alone",
-            "x = { a: 1, b + 1 }\ny = 2\n",
-            "b + 1",
-        ),
+    for (input, key) in [
+        ("x = { a: 1, b.c }\ny = 2\n", "b.c"),
+        ("x = { a: 1, b + 1 }\ny = 2\n", "b + 1"),
     ] {
         let expected = [missing(at(input, key, 0).end, "`:`", "`}`")];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 2, "{input:?}");
     }
 }
@@ -159,23 +132,17 @@ fn a_maps_entry_with_no_key_in_a_call_is_one_error_at_its_colon() {
 
 #[test]
 fn a_list_or_a_record_left_open_in_a_call_ends_at_the_calls_paren() {
-    for (name, input) in [
-        ("list_open_after_a_comma_in_a_call", "x = f([1, )\ny = 2\n"),
-        ("empty_list_open_in_a_call", "x = f([)\ny = 2\n"),
-    ] {
+    for input in ["x = f([1, )\ny = 2\n", "x = f([)\ny = 2\n"] {
         let expected = [never_closed(input, "[", "]")];
-        assert_parse(name, Entry::Body, input, &expected);
+        assert_errors(Entry::Body, input, &expected);
     }
-    for (name, input) in [
-        ("record_open_in_a_call", "f(Todo { a: 1)\ny = 2\n"),
-        (
-            "record_open_after_a_comma_in_a_call",
-            "f(Todo { a: 1, )\ny = 2\n",
-        ),
-        ("empty_record_open_in_a_call", "f(Todo { )\ny = 2\n"),
+    for input in [
+        "f(Todo { a: 1)\ny = 2\n",
+        "f(Todo { a: 1, )\ny = 2\n",
+        "f(Todo { )\ny = 2\n",
     ] {
         let expected = [never_closed(input, "{", "}")];
-        assert_parse(name, Entry::Body, input, &expected);
+        assert_errors(Entry::Body, input, &expected);
     }
 }
 
@@ -215,12 +182,7 @@ fn a_closing_tag_cut_short_in_a_list_ends_at_the_lists_bracket() {
         end..end,
         "",
     )];
-    assert_parse(
-        "closing_tag_cut_short_in_a_list",
-        Entry::Body,
-        input,
-        &expected,
-    );
+    assert_errors(Entry::Body, input, &expected);
 }
 
 /// An operator that takes a value on its left can't start an argument.
@@ -241,29 +203,18 @@ fn an_operator_alone_where_an_argument_goes_is_one_error() {
             operator,
         )
     });
-    assert_parse(
-        "operators_alone_as_arguments",
-        Entry::Body,
-        input,
-        &expected,
-    );
+    assert_errors(Entry::Body, input, &expected);
 }
 
 /// The declaration is the file's, not an argument.
 #[test]
 fn a_setup_call_left_open_above_a_declaration_is_one_error_at_its_paren() {
-    for (name, input) in [
-        (
-            "setup_call_with_no_argument_above_a_function",
-            "log.info(\nfunction void g() { }\n",
-        ),
-        (
-            "setup_call_open_after_a_comma_above_a_function",
-            "log.info(\"a\",\nfunction void g() { }\n",
-        ),
+    for input in [
+        "log.info(\nfunction void g() { }\n",
+        "log.info(\"a\",\nfunction void g() { }\n",
     ] {
         let expected = [never_closed(input, "(", ")")];
-        let checked = assert_parse(name, Entry::File, input, &expected);
+        let checked = assert_errors(Entry::File, input, &expected);
         assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1, "{input:?}");
     }
 }

@@ -10,7 +10,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::{assert_goes_on, without_trivia};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// The error for a `,` that's missing before the `[` at its `nth` place in `input`, in brackets
 /// that `close` closes.
@@ -79,15 +79,13 @@ fn an_item_that_could_go_on_from_the_one_above_does() {
 /// second value there needs a `,` or the close behind the first.
 #[test]
 fn a_tag_below_a_value_in_brackets_is_one_error_behind_the_value() {
-    for (name, input, expected, fix) in [
+    for (input, expected, fix) in [
         (
-            "a_tag_below_a_value_in_a_call",
             "f(a\n  <b>c</b>, 1)\ny = 1\n",
             NoteId::EitherQuoted.with([",", ")"]),
             NoteId::AddHere.with([NoteId::EitherQuoted.with([",", ")"])]),
         ),
         (
-            "a_tag_below_a_value_in_parentheses",
             "x = (a\n  <b>c</b>)\ny = 1\n",
             NoteId::Quoted.with([")"]),
             NoteId::AddHere.with([NoteId::Quoted.with([")"])]),
@@ -102,7 +100,7 @@ fn a_tag_below_a_value_in_brackets_is_one_error_behind_the_value() {
             at(input, "\n", 0).start..at(input, "\n", 0).start,
             "",
         );
-        let checked = assert_parse(name, Entry::Body, input, &[error]);
+        let checked = assert_errors(Entry::Body, input, &[error]);
         assert_eq!(checked.root().children().count(), 2);
     }
 }
@@ -146,7 +144,7 @@ fn a_second_value_in_an_index_is_one_error_behind_the_first() {
         at(input, ",", 0).start..at(input, ",", 0).start,
         "",
     );
-    let checked = assert_parse("two_values_in_an_index", Entry::Body, input, &[expected]);
+    let checked = assert_errors(Entry::Body, input, &[expected]);
     assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2);
 }
 

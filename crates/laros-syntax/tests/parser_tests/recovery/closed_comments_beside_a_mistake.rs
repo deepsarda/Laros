@@ -17,7 +17,7 @@ use super::open_strings_in_brackets::left_open;
 use super::{mistakes, one_for_each_line};
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_parse, at, check, check_as_written, diag};
+use crate::{Diag, Entry, assert_errors, at, check, check_as_written, diag};
 
 const RIGHT: &str = "<!-- c -->";
 
@@ -234,7 +234,7 @@ fn a_closed_comment_at_any_space_of_a_broken_text_leaves_its_errors_as_they_are(
 /// The hole's own error stays beside the comment's, whether another comment left it open or its `}` is
 /// missing. Each line shows the hole's, which comes first.
 #[test]
-fn the_trees_of_closed_comments_in_holes_left_open() {
+fn the_errors_of_closed_comments_in_holes_left_open() {
     let input = concat!(
         "string s = \"a @{<p /* c */ /* b\"\n",
         "string t = \"a @{<p /* d */>x</p>\"\n",
@@ -252,12 +252,7 @@ fn the_trees_of_closed_comments_in_holes_left_open() {
     );
     // The hole isn't closed before it, so it may start a string.
     let quote = left_open(input, 3);
-    let checked = assert_parse(
-        "closed_comments_in_holes_left_open",
-        Entry::Body,
-        input,
-        &[hole(0), hole(1)],
-    );
+    let checked = assert_errors(Entry::Body, input, &[hole(0), hole(1)]);
     let all = [
         hole(0),
         tag,

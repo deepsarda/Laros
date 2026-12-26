@@ -13,7 +13,7 @@ use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use super::misspelled_keywords::misspelled;
 use crate::around::{assert_none, differs};
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_errors, assert_parse, at, check, diag};
 
 /// One edit from `else` each, and in other letter cases, which no name of one word has there.
 const WORDS: [&str; 9] = [
@@ -199,12 +199,7 @@ fn a_misspelled_else_after_no_if_is_one_error_that_names_it() {
         "z = 1\n",
     );
     let error = |word: &str| misspelled(at(input, word, 0).start, word, "else");
-    assert_parse(
-        "misspelled_else_after_no_if",
-        Entry::Body,
-        input,
-        &[error("esle"), error("eles")],
-    );
+    assert_errors(Entry::Body, input, &[error("esle"), error("eles")]);
 }
 
 /// A call on the line below a value is one of the person's own functions, so the `if` lacks its `else`,
@@ -228,7 +223,7 @@ fn a_call_like_a_misspelled_else_below_an_if_that_is_a_value_is_a_call() {
 }
 
 #[test]
-fn the_trees_of_a_misspelled_else() {
+fn the_errors_of_a_misspelled_else() {
     let input = concat!(
         "if (a) {\n",
         "  b()\n",
@@ -242,8 +237,7 @@ fn the_trees_of_a_misspelled_else() {
         "z = 1\n",
     );
     let error = |word: &str| misspelled(at(input, word, 0).start, word, "else");
-    let checked = assert_parse(
-        "misspelled_else",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[error("esle"), error("els"), error("eles")],

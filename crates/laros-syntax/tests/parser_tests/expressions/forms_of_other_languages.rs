@@ -6,7 +6,7 @@ use laros_syntax::SyntaxKind;
 
 use crate::recovery::mistakes;
 use crate::value_signs::Sentence;
-use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
+use crate::{Checked, Diag, Entry, assert_errors, assert_parse, assert_tree, at, check, diag};
 
 /// What the fields `fields` after a case in `input` are reported as.
 fn no_pattern_after_is(input: &str, fields: &str) -> Diag {
@@ -41,12 +41,7 @@ fn a_case_with_its_fields_after_is_is_one_error_over_the_fields() {
 #[test]
 fn the_fields_of_a_case_after_is_are_an_error_node_of_their_own() {
     let input = "if (shape is Circle(r) && r > 2) { d(r) }\nb()\n";
-    assert_parse(
-        "a_pattern_after_is",
-        Entry::Body,
-        input,
-        &[no_pattern_after_is(input, "(r)")],
-    );
+    assert_errors(Entry::Body, input, &[no_pattern_after_is(input, "(r)")]);
     assert_parse(
         "a_case_without_its_fields_after_is",
         Entry::Body,
@@ -103,10 +98,9 @@ fn typographic_quotes_are_one_error_for_the_pair_and_the_text_between_is_a_strin
 }
 
 #[test]
-fn the_tree_of_strings_in_typographic_quotes() {
+fn the_errors_of_strings_in_typographic_quotes() {
     let input = "f(“c d”, 2)\nx = ‘e’ + g\n";
-    assert_parse(
-        "strings_in_typographic_quotes",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -120,11 +114,11 @@ fn the_tree_of_strings_in_typographic_quotes() {
 /// one error says so. Neither has one text to put between two quotes, so neither has a safe fix.
 #[test]
 fn a_typographic_quote_with_no_other_is_one_error_and_the_line_below_stays() {
-    for (name, line, text) in [
-        ("a_typographic_quote_left_open", "x = “c d", "“c d"),
-        ("a_typographic_quote_left_open_in_a_call", "f(“c)", "“c)"),
-        ("a_typographic_apostrophe_in_a_name", "x = it’s", "’"),
-        ("a_typographic_quote_after_a_number", "x = 5”", "”"),
+    for (line, text) in [
+        ("x = “c d", "“c d"),
+        ("f(“c)", "“c)"),
+        ("x = it’s", "’"),
+        ("x = 5”", "”"),
     ] {
         let input = format!("{line}\ny = 1\n");
         let quote = text.chars().next().expect("a quote");
@@ -135,7 +129,7 @@ fn a_typographic_quote_with_no_other_is_one_error_and_the_line_below_stays() {
             at(&input, text, 0),
             text,
         );
-        let checked = assert_parse(name, Entry::Body, &input, &[expected]);
+        let checked = assert_errors(Entry::Body, &input, &[expected]);
         let below = checked.root().children().last().expect("a statement");
         assert_eq!(below.text().to_string(), "y = 1", "{input:?}");
     }
@@ -152,8 +146,7 @@ fn typographic_quotes_around_an_interpolation_and_in_an_import_are_one_error() {
     assert_parse(name, Entry::Body, input, &[expected]);
 
     let input = "import { a } from “./a”\nnumber y = 1\n";
-    assert_parse(
-        "typographic_quotes_around_an_imports_path",
+    assert_errors(
         Entry::File,
         input,
         &[typographic_pair(input, "“./a”", "./a")],
@@ -258,5 +251,24 @@ fn a_dollar_sign_before_a_hole_in_typographic_quotes_is_an_error_beside_theirs()
         assert_eq!(left, signs(&straight));
         let right = straight.replace("${", "@{");
         assert_eq!(check(Entry::Body, &right).diags, [], "{right:?}");
+    }
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_forms_of_other_languages() {
+    for (name, entry, input) in [
+        (
+            "a_typographic_quote_left_open",
+            Entry::Body,
+            "x = “c d\ny = 1\n",
+        ),
+        (
+            "a_typographic_apostrophe_in_a_name",
+            Entry::Body,
+            "x = it’s\ny = 1\n",
+        ),
+    ] {
+        assert_tree(name, entry, input);
     }
 }

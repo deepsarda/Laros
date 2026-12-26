@@ -8,7 +8,7 @@ use laros_diagnostics::{
 };
 
 use super::behind_the_token_before;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The hole's one error, at the `end` of its value: `found` stands where its `}` should be.
 fn expected_close(end: usize, found: &str) -> Diag {
@@ -48,12 +48,7 @@ fn a_stray_paren_in_a_hole_closes_nothing() {
 #[test]
 fn a_stray_paren_after_a_holes_value_closes_nothing() {
     let input = "x = \"@{a )}\"\n";
-    assert_parse(
-        "hole_value_then_stray_paren",
-        Entry::Body,
-        input,
-        &[closes_nothing(input)],
-    );
+    assert_errors(Entry::Body, input, &[closes_nothing(input)]);
 }
 
 #[test]
@@ -70,34 +65,19 @@ fn a_second_value_in_a_hole_is_one_error_before_it() {
 #[test]
 fn a_brace_after_a_holes_value_is_one_error_and_the_hole_ends_at_its_own_brace() {
     let input = "x = \"@{a {b} c}\"\n";
-    assert_parse(
-        "hole_value_then_braces",
-        Entry::Body,
-        input,
-        &[expected_close(8, "{")],
-    );
+    assert_errors(Entry::Body, input, &[expected_close(8, "{")]);
 }
 
 #[test]
 fn a_string_after_a_holes_value_is_one_error() {
     let input = "x = \"@{a \"q\" }\"\n";
-    assert_parse(
-        "hole_value_then_string",
-        Entry::Body,
-        input,
-        &[expected_close(8, "\"")],
-    );
+    assert_errors(Entry::Body, input, &[expected_close(8, "\"")]);
 }
 
 #[test]
 fn a_second_value_in_a_multi_line_strings_hole_is_one_error() {
     let input = "x = \"\"\"\n  a @{b c}\n  \"\"\"\n";
-    assert_parse(
-        "multiline_hole_two_values",
-        Entry::Body,
-        input,
-        &[expected_close(15, "c")],
-    );
+    assert_errors(Entry::Body, input, &[expected_close(15, "c")]);
 }
 
 /// "A hole left open ends before the quote of the text around it" (Language specification → Lexical
@@ -105,8 +85,7 @@ fn a_second_value_in_a_multi_line_strings_hole_is_one_error() {
 #[test]
 fn a_hole_left_open_before_its_strings_quote_is_one_error() {
     let input = "x = \"@{a\"\n";
-    assert_parse(
-        "hole_left_open_before_its_strings_quote",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(

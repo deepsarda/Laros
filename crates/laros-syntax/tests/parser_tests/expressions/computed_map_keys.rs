@@ -10,7 +10,7 @@ use laros_syntax::SyntaxKind;
 
 use super::missing;
 use super::names_that_stand_for_their_fields::no_colon;
-use crate::{Checked, Diag, Entry, assert_parse, at, diag};
+use crate::{Checked, Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// How many maps, map entries and blocks `checked` holds.
 fn maps_entries_blocks(checked: &Checked) -> (usize, usize, usize) {
@@ -161,18 +161,13 @@ fn a_question_mark_before_an_entrys_colon_belongs_to_its_key() {
 
     let input = "x = { \"c\": 1, a?: }\nz = 1\n";
     let expected = no_value(at(input, "a?:", 0).end);
-    let checked = assert_parse(
-        "key_that_passes_a_failure_up_with_no_value",
-        Entry::Body,
-        input,
-        &[expected],
-    );
+    let checked = assert_errors(Entry::Body, input, &[expected]);
     assert_eq!(maps_entries_blocks(&checked), (1, 2, 0));
 }
 
 /// The braces of an argument hold entries or fields by name, never statements, so an item with no
 /// `:` lacks it. A name alone stands for a field and its value in JavaScript, and a call is a
-/// statement that a lambda's block would hold, and the tree is the one of what was meant.
+/// statement that a lambda's block would hold, and it's read as what was meant.
 #[test]
 fn an_arguments_braces_without_a_colon_are_one_error_and_read_as_what_was_meant() {
     let input = "f({ a })\nf({ a, b })\nf({ save() })\ng()\n";
@@ -181,8 +176,7 @@ fn an_arguments_braces_without_a_colon_are_one_error_and_read_as_what_was_meant(
     let brace = braces.start..braces.start + 1;
     let a_call =
         diag(S197::StatementsInBraces {}, braces, "{ save() }").safe_over(brace, "() => {");
-    let checked = assert_parse(
-        "maps_without_a_colon",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[
@@ -211,8 +205,7 @@ fn an_entry_in_a_block_is_one_error_at_its_colon() {
         "f(() => { a = b: 3 })\n",
         "g()\n",
     );
-    let checked = assert_parse(
-        "entries_in_a_block",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[
@@ -231,8 +224,7 @@ fn a_map_and_a_call_that_the_lines_below_never_close_are_an_error_each() {
     let never_closed = |start: usize, open: &str, fix: Arg| {
         diag(S021 { open, close: fix }, start..start + 1, open)
     };
-    assert_parse(
-        "map_with_a_computed_key_left_open",
+    assert_errors(
         Entry::File,
         input,
         &[

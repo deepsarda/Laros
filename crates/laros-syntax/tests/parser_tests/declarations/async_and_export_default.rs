@@ -7,7 +7,7 @@ use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use super::lists_after_export::{EXPORT_WHERE_DECLARED, REMOVE_IT};
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, EXPORTS, Entry, assert_parse, at, diag};
+use crate::{Diag, EXPORTS, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at the `nth` `async` of the input, before the function written `like`.
 fn no_async(input: &str, nth: usize, like: &str) -> Diag {
@@ -82,8 +82,7 @@ fn async_before_a_function_in_a_body_is_the_same_error() {
         "  <p>a</p>\n",
         "}\n",
     );
-    assert_parse(
-        "async_before_a_function_in_a_body",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -98,8 +97,7 @@ fn async_before_a_function_in_a_body_is_the_same_error() {
 #[test]
 fn async_before_a_function_with_a_typescript_type_is_one_error_that_writes_the_type_of_laros() {
     let input = "async function int[] f() { return [] }\nrecord R { string s }\n";
-    assert_parse(
-        "async_before_a_function_with_a_typescript_type",
+    assert_errors(
         Entry::File,
         input,
         &[no_async(input, 0, "function List<number> f()")],
@@ -238,15 +236,9 @@ fn export_default_of_a_name_like_a_declaration_word_is_one_error_and_what_stands
 #[test]
 fn export_default_before_an_async_function_is_the_error_of_export_default() {
     let input = "export default async function void a() { }\nrecord R { string s }\n";
-    for (name, (entry, export)) in [
-        ("export_default_before_an_async_function", EXPORTS[0]),
-        (
-            "export_default_before_an_async_function_in_a_server_file",
-            EXPORTS[1],
-        ),
-    ] {
+    for (entry, export) in [EXPORTS[0], EXPORTS[1]] {
         let default = no_default(input, 0, &format!("{export}function void a()"));
-        let checked = assert_parse(name, entry, input, std::slice::from_ref(&default));
+        let checked = assert_errors(entry, input, std::slice::from_ref(&default));
         assert_eq!(
             checked.found,
             [default, no_async(input, 0, "function void a()")]

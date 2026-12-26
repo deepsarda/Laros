@@ -6,10 +6,10 @@
 use laros_diagnostics::messages::{S095, S197};
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 #[test]
-fn the_tree_of_statements_in_a_values_braces_has_them_in_a_lambda() {
+fn statements_in_a_values_braces_are_in_a_lambda() {
     let input = concat!(
         "component C() {\n",
         "  mut number count = 0\n",
@@ -27,8 +27,7 @@ fn the_tree_of_statements_in_a_values_braces_has_them_in_a_lambda() {
         let brace = whole.start..whole.start + 1;
         diag(S197::StatementsInBraces {}, whole, braces).safe_over(brace, "() => {")
     };
-    let checked = assert_parse(
-        "statements_that_start_with_a_word_in_a_values_braces",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

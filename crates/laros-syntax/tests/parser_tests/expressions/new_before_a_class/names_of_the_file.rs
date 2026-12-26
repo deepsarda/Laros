@@ -9,7 +9,7 @@ use laros_diagnostics::{NoteId, messages::S106};
 
 use super::{Advice, Call, DATE, ERROR, PATTERN, Without, Write, no_new, no_new_at};
 use crate::around::assert_none;
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_errors, at, check, diag};
 
 /// Classes that Laros has something else for, and what the error at `new Name(n)` says where the
 /// name isn't the file's own.
@@ -198,8 +198,7 @@ fn a_new_before_any_record_of_the_file_writes_the_record() {
         "}\n",
     );
     let todo = Write("Todo { … }");
-    assert_parse(
-        "new_before_a_record_of_the_file",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -334,7 +333,7 @@ fn a_class_is_the_files_own_with_a_byte_order_mark_and_with_windows_line_breaks(
     );
 }
 
-/// With its members, with no call, and with the tree of the whole file.
+/// With its members and with no call.
 #[test]
 fn objects_of_the_files_own_classes_and_of_javascripts_in_one_file() {
     let input = concat!(
@@ -355,8 +354,7 @@ fn objects_of_the_files_own_classes_and_of_javascripts_in_one_file() {
         "newtype Proxy(number)\n",
         "record WeakRef { number n }\n",
     );
-    assert_parse(
-        "new_before_the_files_own_classes",
+    assert_errors(
         Entry::File,
         input,
         &[

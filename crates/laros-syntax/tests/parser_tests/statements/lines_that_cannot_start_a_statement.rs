@@ -4,7 +4,7 @@
 
 use laros_diagnostics::messages::S077;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag};
 
 /// The error over `text`, whose first line is `shown`.
 fn cannot_start(input: &str, text: &str, shown: &str) -> Diag {
@@ -13,49 +13,32 @@ fn cannot_start(input: &str, text: &str, shown: &str) -> Diag {
 
 #[test]
 fn a_chain_goes_on_from_nothing_below_a_semicolon() {
-    for (name, input, text) in [
+    for (input, text) in [
+        ("users;\n.map(f);\nc()\n", ".map(f)"),
         (
-            "link_below_a_semicolon",
-            "users;\n.map(f);\nc()\n",
-            ".map(f)",
-        ),
-        (
-            "links_below_a_semicolon",
             "x = users;\n  .map(f)\n  .first()\nc()\n",
             ".map(f)\n  .first()",
         ),
     ] {
-        assert_parse(
-            name,
-            Entry::Body,
-            input,
-            &[cannot_start(input, text, ".map(f)")],
-        );
+        assert_errors(Entry::Body, input, &[cannot_start(input, text, ".map(f)")]);
     }
 }
 
 #[test]
 fn a_value_whose_left_side_was_deleted_is_one_error_over_all_of_it() {
-    for (name, input, text, shown) in [
+    for (input, text, shown) in [
         (
-            "assignment_without_its_target",
             "= load()\n  .first()\nsave()\n",
             "= load()\n  .first()",
             "= load()",
         ),
         (
-            "lambda_without_its_target",
             "= (number n) => n\nsave()\n",
             "= (number n) => n",
             "= (number n) => n",
         ),
     ] {
-        assert_parse(
-            name,
-            Entry::Body,
-            input,
-            &[cannot_start(input, text, shown)],
-        );
+        assert_errors(Entry::Body, input, &[cannot_start(input, text, shown)]);
     }
 }
 
@@ -63,10 +46,5 @@ fn a_value_whose_left_side_was_deleted_is_one_error_over_all_of_it() {
 #[test]
 fn an_argument_below_a_call_that_is_closed_is_one_error() {
     let input = "f(a)\n  , b)\nc()\n";
-    assert_parse(
-        "argument_below_a_closed_call",
-        Entry::Body,
-        input,
-        &[cannot_start(input, ", b)", ", b)")],
-    );
+    assert_errors(Entry::Body, input, &[cannot_start(input, ", b)", ", b)")]);
 }

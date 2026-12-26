@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use crate::statements::at_keywords_in_code::no_switch;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error of a `statement` of `input` that no `@{ }` holds, which says `message`.
 fn not_a_constant(input: &str, statement: &str, message: impl Into<Message>) -> Diag {
@@ -21,8 +21,7 @@ macro_rules! rejected_declaration {
         #[test]
         fn $name() {
             let input = format!("<h1>@{{ {}; {} }}</h1>", $decl, $value);
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::Content,
                 &input,
                 &[not_a_constant(&input, $decl, S031::$says {})],
@@ -56,8 +55,7 @@ fn constants_named_with_contextual_words_are_accepted() {
 #[test]
 fn an_assignment_in_an_insertion_is_one_error_spanning_it() {
     let input = "<h1>About @{count += 1}</h1>";
-    assert_parse(
-        "insertion_assignment",
+    assert_errors(
         Entry::Content,
         input,
         &[not_a_constant(input, "count += 1", S031::Change {})],
@@ -101,8 +99,7 @@ fn a_constant_then_an_if_on_the_next_line_is_an_insertion() {
 #[test]
 fn an_insertion_where_code_is_already_written_is_one_error() {
     let input = "x = @{ if (c) 1 else 2 }\n";
-    assert_parse(
-        "insertion_in_code_with_if",
+    assert_errors(
         Entry::Body,
         input,
         &[no_switch(
@@ -116,8 +113,7 @@ fn an_insertion_where_code_is_already_written_is_one_error() {
 #[test]
 fn style_in_an_insertion_is_one_error() {
     let input = "page P() {\n  <div>@{ style { .a { color: red; } } }</div>\n}\n";
-    assert_parse(
-        "style_in_an_insertion_block",
+    assert_errors(
         Entry::File,
         input,
         &[diag(S028 {}, at(input, "style", 0), "style")],

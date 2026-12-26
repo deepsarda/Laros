@@ -16,7 +16,7 @@ use laros_diagnostics::{
 
 use crate::around::assert_none;
 use crate::reads_as::shape;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// Texts with `§` for a value, and whether it stands in brackets, where a line break ends nothing.
 const VALUES: [(Entry, &str, bool); 14] = [
@@ -305,12 +305,7 @@ fn nothing_goes_on_from_the_block_of_a_lambda() {
 fn the_trees_of_what_stands_behind_a_brace() {
     let input = "match (s) { 1=>if(a){\"\"}else if(b){\"\"}.b() }";
     let last_if = at(input, "if", 1).start;
-    assert_parse(
-        "call_behind_an_else_if_of_an_arm_with_no_else",
-        Entry::Body,
-        input,
-        &[needs_an_else(last_if)],
-    );
+    assert_errors(Entry::Body, input, &[needs_an_else(last_if)]);
     let input = "x = match (s) {\n  1 => if (a) { b } else if (c) { d } else { e }\n    .trim()\n  _ => 2\n}\n";
     assert_parse(
         "call_below_a_whole_else_if_of_an_arm",

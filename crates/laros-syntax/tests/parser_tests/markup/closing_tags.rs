@@ -9,7 +9,7 @@
 use laros_diagnostics::messages::{S061, S082, S122, S123};
 
 use super::{closes_nothing, still_open};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 /// The error at `written`, which closes the innermost element, `<name>`.
 fn misspelled(input: &str, written: &str, name: &str) -> Diag {
@@ -26,8 +26,7 @@ macro_rules! closes_the_innermost {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::Content,
                 input,
                 &[misspelled(input, $written, $tag)],
@@ -59,30 +58,20 @@ fn nameless(input: &str, nth: usize) -> Diag {
 /// that does: the `</>` is the one that's too many, and the `</div>` keeps its element.
 #[test]
 fn an_empty_closing_tag_with_nothing_left_to_close_is_only_to_be_removed() {
-    for (name, entry, input) in [
+    for (entry, input) in [
+        (Entry::Content, "<div>a</></div>\n"),
         (
-            "nameless_closing_tag_before_the_elements_own",
-            Entry::Content,
-            "<div>a</></div>\n",
-        ),
-        (
-            "nameless_closing_tag_on_a_line_before_the_elements_own",
             Entry::Content,
             "<div>\n  <b>a</b>\n  </>\n</div>\n<p>c</p>\n",
         ),
+        (Entry::Content, "<p>a</p></>\nb\n"),
+        (Entry::Content, "a</>b\n"),
         (
-            "nameless_closing_tag_after_an_element",
-            Entry::Content,
-            "<p>a</p></>\nb\n",
-        ),
-        ("nameless_closing_tag_in_text", Entry::Content, "a</>b\n"),
-        (
-            "nameless_closing_tag_in_a_component",
             Entry::File,
             "component C() {\n  <p>a</p></>\n  <b>c</b>\n}\n",
         ),
     ] {
-        assert_parse(name, entry, input, &[nameless(input, 0)]);
+        assert_errors(entry, input, &[nameless(input, 0)]);
     }
 }
 
@@ -123,12 +112,7 @@ fn a_closing_tag_with_neither_name_nor_gt_closes_the_innermost() {
 #[test]
 fn a_closing_tag_too_far_from_the_open_ones_closes_nothing() {
     let input = "<li>x</ul></li>\n";
-    assert_parse(
-        "closing_tag_of_no_open_element",
-        Entry::Content,
-        input,
-        &[closes_nothing(input, "ul", 0)],
-    );
+    assert_errors(Entry::Content, input, &[closes_nothing(input, "ul", 0)]);
 }
 
 /// A name further out is that element's, however close it is to the innermost one's: `</h1>` closes
@@ -153,39 +137,21 @@ fn never_closed(input: &str) -> Diag {
 /// The block's `}` ends the `<b>` with it, and what's after the block is no part of either.
 #[test]
 fn an_element_left_open_in_a_block_is_one_error_at_its_tag() {
-    for (name, input) in [
-        ("element_left_open_in_a_block", "<p>@if (a) { <b>3 }</p>\n"),
-        (
-            "element_left_open_in_a_block_before_text",
-            "<p>@if (a) { <b>3 } c</p>\n",
-        ),
-    ] {
-        assert_parse(name, Entry::Content, input, &[never_closed(input)]);
+    for input in ["<p>@if (a) { <b>3 }</p>\n", "<p>@if (a) { <b>3 } c</p>\n"] {
+        assert_errors(Entry::Content, input, &[never_closed(input)]);
     }
 }
 
 /// The `else` still continues its `@if`: it's no text of the `<b>`, which ends with the block.
 #[test]
 fn an_else_after_a_block_whose_element_is_left_open_continues_its_if() {
-    for (name, input) in [
-        (
-            "element_left_open_in_an_ifs_block_before_its_else",
-            "<p>@if (a) { <b>3 } else { c }</p>\n",
-        ),
-        (
-            "element_left_open_in_an_ifs_block_before_an_else_if",
-            "<p>@if (a) { <b>3 } else if (d) { c }</p>\n",
-        ),
-        (
-            "element_left_open_in_an_ifs_block_before_an_else_if_and_an_else",
-            "<p>@if (a) { <b>3 } else if (d) { c } else { e }</p>\n",
-        ),
-        (
-            "element_left_open_in_an_ifs_block_before_an_else_that_holds_an_element",
-            "<p>@if (a) { <b>3 } else { <i>c</i> } d</p>\n",
-        ),
+    for input in [
+        "<p>@if (a) { <b>3 } else { c }</p>\n",
+        "<p>@if (a) { <b>3 } else if (d) { c }</p>\n",
+        "<p>@if (a) { <b>3 } else if (d) { c } else { e }</p>\n",
+        "<p>@if (a) { <b>3 } else { <i>c</i> } d</p>\n",
     ] {
-        assert_parse(name, Entry::Content, input, &[never_closed(input)]);
+        assert_errors(Entry::Content, input, &[never_closed(input)]);
     }
 }
 
@@ -204,12 +170,7 @@ fn a_closing_tag_with_nothing_open_closes_nothing() {
 #[test]
 fn a_second_closing_tag_closes_nothing() {
     let input = "<div><p>a</p></p></div>\n";
-    assert_parse(
-        "second_closing_tag",
-        Entry::Content,
-        input,
-        &[closes_nothing(input, "p", 1)],
-    );
+    assert_errors(Entry::Content, input, &[closes_nothing(input, "p", 1)]);
 }
 
 fn of_a_void_element(input: &str, name: &str) -> Diag {
@@ -260,4 +221,24 @@ fn closing_tags_that_match_are_clean() {
         "<h1>a</h1\n><h2>b</h2 ><div><div>c</div></div><Div>d</Div><b>e<br></b>\n",
         &[],
     );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_closing_tags() {
+    for (name, entry, input) in [
+        (
+            "a_closing_tag_with_a_prefix",
+            Entry::Content,
+            "<svg><g>x</svg:g></svg>\n",
+        ),
+        ("nameless_closing_tag_in_text", Entry::Content, "a</>b\n"),
+        (
+            "nameless_closing_tag_in_a_component",
+            Entry::File,
+            "component C() {\n  <p>a</p></>\n  <b>c</b>\n}\n",
+        ),
+    ] {
+        assert_tree(name, entry, input);
+    }
 }

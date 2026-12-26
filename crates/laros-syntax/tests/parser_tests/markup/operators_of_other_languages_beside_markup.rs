@@ -12,7 +12,7 @@ use laros_diagnostics::{
 
 use super::tag_names::no_name_at_all;
 use crate::recovery::{text_behind_an_element, text_in_code, text_with_no_fix};
-use crate::{Entry, assert_parse, at, check, diag, of_word};
+use crate::{Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 const TEXTS: [&str; 7] = [
     "and welcome",
@@ -111,8 +111,7 @@ fn an_empty_tag_below_an_insertion_left_open_is_an_error_of_its_own() {
         )
     };
     let never_closed = of_word("<>", Place::MarkupWord, at(input, "<>", 1)).safe("");
-    assert_parse(
-        "empty_tags_below_insertions_left_open",
+    assert_errors(
         Entry::File,
         input,
         &[

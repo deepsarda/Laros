@@ -9,7 +9,7 @@ use laros_syntax::SyntaxKind;
 use super::{Call, Use, Write, no_new, no_new_at};
 use crate::around::{assert_none, differs};
 use crate::expressions::missing;
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_errors, at, check, diag};
 
 /// What stands behind the `new`, and the same in Laros.
 const LISTS: [(&str, &str); 24] = [
@@ -183,7 +183,7 @@ fn an_array_of_a_size_gets_the_words_for_an_array() {
 
 /// An item with a mistake of its own is a `…` in the advice, and has its error where it stands.
 #[test]
-fn the_trees_of_lists_and_sets_with_their_items() {
+fn the_errors_of_lists_and_sets_with_their_items() {
     let input = concat!(
         "List<string> l = new List<string>\n",
         "{\n",
@@ -208,8 +208,7 @@ fn the_trees_of_lists_and_sets_with_their_items() {
         "'b'",
     )
     .safe("\"b\"");
-    let checked = assert_parse(
-        "new_lists_and_sets_with_their_items",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[

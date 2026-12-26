@@ -7,7 +7,7 @@ use laros_diagnostics::{NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// The error of the parameter `written`, which starts at byte `start`, whose fix writes `lambda`.
 fn no_parentheses(start: usize, written: &str, lambda: &str) -> Diag {
@@ -100,7 +100,7 @@ fn a_typed_parameter_without_parentheses_before_a_thin_arrow_is_one_error_too() 
 }
 
 #[test]
-fn the_trees_of_lambdas_whose_typed_parameter_has_no_parentheses() {
+fn the_errors_of_lambdas_whose_typed_parameter_has_no_parentheses() {
     let input = concat!(
         "x = l.map(number a => a * 2)\n",
         "x = l.map(int[] b -> { g(b) })\n",
@@ -109,8 +109,7 @@ fn the_trees_of_lambdas_whose_typed_parameter_has_no_parentheses() {
     );
     let error =
         |written: &str, lambda: &str| no_parentheses(at(input, written, 0).start, written, lambda);
-    assert_parse(
-        "typed_names_before_an_arrow",
+    assert_errors(
         Entry::Body,
         input,
         &[

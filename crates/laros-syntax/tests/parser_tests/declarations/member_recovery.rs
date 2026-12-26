@@ -12,7 +12,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use super::{missing, missing_before};
-use crate::{Checked, Diag, Entry, assert_parse, assert_snapshot, at, check, diag};
+use crate::{Checked, Diag, Entry, assert_errors, assert_parse, assert_snapshot, at, check, diag};
 
 macro_rules! bad_member {
     ($($name:ident: $input:literal, at $needle:literal, no $item:ident;)*) => {$(
@@ -104,9 +104,8 @@ fn a_cookie_in_an_impl_or_a_store_is_one_error_and_the_function_below_parses() {
     let below = "\n  function void f() { log.info(seen) }\n}\nrecord R { string s }\n";
     let in_impl = format!("impl R {{\n  {cookie}{below}");
     let in_store = format!("store S {{\n  {cookie}{below}");
-    for (name, input, expected) in [
+    for (input, expected) in [
         (
-            "impl_with_a_cookie",
             &in_impl,
             diag(
                 S020 {
@@ -119,7 +118,6 @@ fn a_cookie_in_an_impl_or_a_store_is_one_error_and_the_function_below_parses() {
             ),
         ),
         (
-            "store_with_a_cookie",
             &in_store,
             diag(
                 S118 {
@@ -131,7 +129,7 @@ fn a_cookie_in_an_impl_or_a_store_is_one_error_and_the_function_below_parses() {
             ),
         ),
     ] {
-        let checked = assert_parse(name, Entry::File, input, &[expected]);
+        let checked = assert_errors(Entry::File, input, &[expected]);
         assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1, "{input}");
         assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1, "{input}");
     }
@@ -141,8 +139,7 @@ fn a_cookie_in_an_impl_or_a_store_is_one_error_and_the_function_below_parses() {
 #[test]
 fn a_value_with_no_name_in_a_record_literal_is_one_error_and_the_line_below_is_whole() {
     let input = "x = Todo { a: 1; 2 }\ny = 2\n";
-    let checked = assert_parse(
-        "a_value_with_no_name_in_a_record_literal",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[missing(input, Arg::from(NoteId::AName), "2", 0)],
@@ -164,15 +161,9 @@ fn a_word_alone_in_a_store_is_one_error_with_the_stores_brace_or_without_it() {
         )
     };
     let closed = "store S {\n  mut number n = 0\n  head\n}\n";
-    assert_parse(
-        "a_word_alone_in_a_store",
-        Entry::File,
-        closed,
-        &[word(closed)],
-    );
+    assert_errors(Entry::File, closed, &[word(closed)]);
     let open = "store S {\n  mut number n = 0\n  head";
-    assert_parse(
-        "a_word_alone_in_a_store_that_ends_with_the_file",
+    assert_errors(
         Entry::File,
         open,
         &[
@@ -218,8 +209,7 @@ fn an_at_sign_alone_in_a_store_is_one_error_behind_it() {
         "}\n",
         "record R { string s }\n",
     );
-    assert_parse(
-        "store_with_an_at_sign_alone",
+    assert_errors(
         Entry::File,
         input,
         &[missing_before(input, "an attribute name", "}", 0)],
@@ -237,8 +227,7 @@ fn a_word_that_starts_with_function_in_an_interface_is_one_error_and_the_next_fu
         "}\n",
         "record R { string s }\n",
     );
-    let checked = assert_parse(
-        "interface_function_with_its_space_left_out",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[diag(

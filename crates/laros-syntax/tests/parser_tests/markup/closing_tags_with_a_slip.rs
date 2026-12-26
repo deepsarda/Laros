@@ -12,7 +12,7 @@ use laros_diagnostics::{
 
 use super::closed_line_break;
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at `written`, which closes the innermost element, `<name>`.
 fn doesnt_match(closing: S122<&str, &str>, written: std::ops::Range<usize>, input: &str) -> Diag {
@@ -62,8 +62,7 @@ fn a_closing_tag_with_no_gt_is_one_error_behind_its_name() {
         "<p>e</p\n",
         "<i>f</i>\n",
     );
-    assert_parse(
-        "closing_tags_with_no_gt",
+    assert_errors(
         Entry::Content,
         input,
         &[
@@ -88,8 +87,7 @@ fn a_closing_tag_with_no_gt_in_a_component_is_one_error_and_the_line_below_is_wh
 #[test]
 fn a_closing_tag_with_no_gt_at_the_files_end_is_one_error_there() {
     let input = "<p>a</p";
-    assert_parse(
-        "a_closing_tag_with_no_gt_at_the_files_end",
+    assert_errors(
         Entry::Content,
         input,
         &[diag(
@@ -116,8 +114,7 @@ fn a_closing_tag_over_two_lines_or_with_no_name_closes_the_innermost() {
         "<div>d</Div\n",
         "<i>c</i>\n",
     );
-    assert_parse(
-        "closing_tags_over_two_lines_or_with_no_name",
+    assert_errors(
         Entry::Content,
         input,
         &[

@@ -10,7 +10,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::outline;
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// The error right after `written`, which ends the first line of `input`.
 fn missing_after(input: &str, written: &str) -> Diag {
@@ -69,19 +69,9 @@ fn a_value_missing_above_a_statement_is_one_error_and_the_statement_stays() {
 /// A test's `assert` and `provide` are words that take a value too.
 #[test]
 fn an_assert_or_a_provide_with_no_value_is_one_error_and_the_statement_below_stays() {
-    for (name, first, second, statement) in [
-        (
-            "provide_with_no_value",
-            "provide",
-            "assert a() == 2",
-            SyntaxKind::ASSERT_STMT,
-        ),
-        (
-            "assert_with_no_value",
-            "assert",
-            "provide viewer()",
-            SyntaxKind::PROVIDE_STMT,
-        ),
+    for (first, second, statement) in [
+        ("provide", "assert a() == 2", SyntaxKind::ASSERT_STMT),
+        ("assert", "provide viewer()", SyntaxKind::PROVIDE_STMT),
     ] {
         let input = format!("test \"t\" {{\n  {first}\n  {second}\n}}\n");
         let end = at(&input, first, 0).end;
@@ -93,7 +83,7 @@ fn an_assert_or_a_provide_with_no_value_is_one_error_and_the_statement_below_sta
             end..end,
             "",
         )];
-        let checked = assert_parse(name, Entry::File, &input, &expected);
+        let checked = assert_errors(Entry::File, &input, &expected);
         assert_eq!(checked.count(statement), 1, "{input:?}");
     }
 }
@@ -291,13 +281,10 @@ fn a_value_missing_above_a_const_is_one_error_beside_the_consts() {
 /// isn't it.
 #[test]
 fn a_members_name_missing_above_a_statement_is_one_error_and_the_statement_stays() {
-    for (name, input) in [
-        ("dot_above_a_declaration", "x = a.\nnumber y = 2\nz()\n"),
-        ("dot_above_an_if", "x = a.b.\nif (b) { c() }\nz()\n"),
-        (
-            "question_mark_and_dot_above_a_return",
-            "x = a?.\nreturn b\nz()\n",
-        ),
+    for input in [
+        "x = a.\nnumber y = 2\nz()\n",
+        "x = a.b.\nif (b) { c() }\nz()\n",
+        "x = a?.\nreturn b\nz()\n",
     ] {
         let end = at(input, "\n", 0).start;
         let expected = [diag(
@@ -309,7 +296,7 @@ fn a_members_name_missing_above_a_statement_is_one_error_and_the_statement_stays
             end..end,
             "",
         )];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::ERROR), 0, "{input:?}");
         assert_eq!(checked.root().children().count(), 3, "{input:?}");
     }

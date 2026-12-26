@@ -6,7 +6,7 @@
 use laros_syntax::SyntaxKind;
 
 use crate::recovery::open_strings_in_brackets::{assert_one_open, left_open};
-use crate::{Entry, assert_parse};
+use crate::{Entry, assert_errors};
 
 #[test]
 fn the_body_of_a_declaration_whose_parameters_it_closes_is_the_lines_below() {
@@ -16,8 +16,7 @@ fn the_body_of_a_declaration_whose_parameters_it_closes_is_the_lines_below() {
         "function void k(\n  string a,\n  \"x) {\n  g()\n}\n",
         "number last = 1\n",
     );
-    let checked = assert_parse(
-        "string_that_closes_the_parameters_above",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[
@@ -37,8 +36,7 @@ fn a_clause_between_the_parameters_and_the_body_is_swallowed_with_them() {
         "component C(\n  \"x) uses Theme, Cart {\n  number n = 1\n  <p>@{n}</p>\n}\n",
         "number last = 1\n",
     );
-    let checked = assert_parse(
-        "string_that_closes_the_parameters_above_a_clause",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[left_open(input, 0), left_open(input, 1)],

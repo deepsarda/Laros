@@ -4,7 +4,7 @@
 
 use laros_diagnostics::messages::{S027, S028, S029};
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 /// The error of the first `head` of `input`, which goes at the top.
 fn misplaced_head(input: &str) -> Diag {
@@ -16,7 +16,7 @@ macro_rules! misplaced_head {
         #[test]
         fn $name() {
             let input: &str = $input;
-            assert_parse(stringify!($name), Entry::File, input, &[misplaced_head(input)]);
+            assert_errors(Entry::File, input, &[misplaced_head(input)]);
         }
     )*};
 }
@@ -62,18 +62,12 @@ misplaced_head! {
 /// A component is shown in more than one page, so what it's for goes into theirs.
 #[test]
 fn head_in_a_component_is_the_pages() {
-    for (name, input) in [
-        (
-            "head_in_a_component",
-            "component Card() {\n  head { title: \"Oops\" }\n  <p>hi</p>\n}\n",
-        ),
-        (
-            "head_in_an_if_of_a_component",
-            "component Card(boolean a) {\n  if (a) {\n    head { title: \"Oops\" }\n  }\n  <p>hi</p>\n}\n",
-        ),
+    for input in [
+        "component Card() {\n  head { title: \"Oops\" }\n  <p>hi</p>\n}\n",
+        "component Card(boolean a) {\n  if (a) {\n    head { title: \"Oops\" }\n  }\n  <p>hi</p>\n}\n",
     ] {
         let expected = diag(S027::InAComponent {}, at(input, "head", 0), "head");
-        assert_parse(name, Entry::File, input, &[expected]);
+        assert_errors(Entry::File, input, &[expected]);
     }
 }
 
@@ -82,12 +76,7 @@ fn head_in_an_insertion_block_is_one_error() {
     // One mistake, one message: the head is misplaced (The body, rule 2's errors). That an `@{ }` can't
     // hold it either would be a second message for it.
     let input = "page P() {\n  <div>@{ head { title: \"No\" } }</div>\n}\n";
-    assert_parse(
-        "head_in_an_insertion_block",
-        Entry::File,
-        input,
-        &[misplaced_head(input)],
-    );
+    assert_errors(Entry::File, input, &[misplaced_head(input)]);
 }
 
 #[test]
@@ -131,8 +120,7 @@ fn of_two_style_blocks_only_the_first_is_an_error() {
         "  style { p { color: blue } }\n",
         "}\n",
     );
-    assert_parse(
-        "two_style_blocks",
+    assert_errors(
         Entry::File,
         input,
         &[diag(S028 {}, at(input, "style", 0), "style")],
@@ -146,8 +134,7 @@ macro_rules! style_inside {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::File,
                 input,
                 &[diag(S028 {}, at(input, "style", 0), "style")],
@@ -207,8 +194,7 @@ fn in_a_layout_a_late_head_a_second_head_and_an_early_style_are_one_error_each()
         "  head { title: \"B\" }\n",
         "}\n",
     );
-    assert_parse(
-        "layout_late_head_second_head_early_style",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -217,4 +203,42 @@ fn in_a_layout_a_late_head_a_second_head_and_an_early_style_are_one_error_each()
             diag(S029 {}, at(input, "head", 1), "head"),
         ],
     );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_head_style_placement() {
+    for (name, entry, input) in [
+        (
+            "head_in_a_function",
+            Entry::File,
+            "function void g() {\n  head { title: \"No\" }\n}\n",
+        ),
+        (
+            "head_in_a_markup_for",
+            Entry::File,
+            concat!(
+                "page P(List<number> xs) {\n",
+                "  <ul>@for (number x of xs; key x) { head { title: \"No\" } }</ul>\n",
+                "}\n"
+            ),
+        ),
+        (
+            "style_in_a_function",
+            Entry::File,
+            "function void f() {\n  style { .a { color: red; } }\n}\n",
+        ),
+        (
+            "style_in_a_store",
+            Entry::File,
+            concat!(
+                "store S {\n",
+                "  mut number n = 0\n",
+                "  style { .a { color: red; } }\n",
+                "}\n"
+            ),
+        ),
+    ] {
+        assert_tree(name, entry, input);
+    }
 }

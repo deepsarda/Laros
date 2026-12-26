@@ -6,7 +6,7 @@
 use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// What's written, and the record.
 #[rustfmt::skip]
@@ -76,14 +76,13 @@ fn a_tuple_with_a_name_after_export_is_the_same_error() {
 }
 
 #[test]
-fn the_trees_of_tuples_with_a_name() {
+fn the_errors_of_tuples_with_a_name() {
     let input = concat!(
         "type Pair = [string, number]\n",
         "export type Row<T> = [T, string | null]\n",
         "record R { string s }\n",
     );
-    assert_parse(
-        "tuples_with_a_name",
+    assert_errors(
         Entry::File,
         input,
         &[

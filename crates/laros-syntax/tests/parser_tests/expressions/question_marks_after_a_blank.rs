@@ -9,7 +9,7 @@ use laros_syntax::SyntaxKind;
 use super::no_ternary;
 use crate::around::assert_none;
 use crate::reads_as::without_trivia;
-use crate::{Entry, assert_parse, at, check};
+use crate::{Entry, assert_errors, assert_parse, at, check};
 
 /// What may stand between a value and its `?`.
 const BLANKS: [&str; 4] = [" ", "   ", "\t", " <!-- a: b --> "];
@@ -229,11 +229,6 @@ fn a_ternary_below_a_line_that_ends_with_a_blank_and_a_question_mark_is_one_erro
         "Todo u = load() ?\n",
         "Markup n = <p>a</p>\n",
     );
-    let checked = assert_parse(
-        "ternary_of_markup_below_a_blank_and_a_question_mark",
-        Entry::Body,
-        input,
-        &[no_ternary(at(input, "?", 1).start)],
-    );
+    let checked = assert_errors(Entry::Body, input, &[no_ternary(at(input, "?", 1).start)]);
     assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 4);
 }

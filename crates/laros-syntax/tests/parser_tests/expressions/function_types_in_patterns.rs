@@ -6,7 +6,7 @@
 use laros_diagnostics::{NoteId, messages::S020};
 use laros_syntax::SyntaxKind;
 
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, at, diag};
 
 #[test]
 fn a_function_type_and_a_name_are_a_pattern() {
@@ -31,13 +31,7 @@ fn a_function_type_and_a_name_are_a_pattern() {
 /// arms around it stay.
 #[test]
 fn a_pattern_in_parentheses_is_one_error_and_every_arm_stays() {
-    for (name, pattern) in [
-        ("a_number_in_parentheses_as_a_pattern", "(1)"),
-        ("a_name_in_parentheses_as_a_pattern", "(c)"),
-        ("cases_in_parentheses_as_a_pattern", "(A | B)"),
-        ("empty_parentheses_as_a_pattern", "()"),
-        ("a_typed_binding_in_parentheses_as_a_pattern", "(User u)"),
-    ] {
+    for pattern in ["(1)", "(c)", "(A | B)", "()", "(User u)"] {
         let input = format!("x = match (h) {{\n  0 => 1\n  {pattern} => 2\n  _ => 3\n}}\ny = 2\n");
         let expected = [diag(
             S020 {
@@ -48,7 +42,7 @@ fn a_pattern_in_parentheses_is_one_error_and_every_arm_stays() {
             at(&input, "(", 1),
             "(",
         )];
-        let checked = assert_parse(name, Entry::Body, &input, &expected);
+        let checked = assert_errors(Entry::Body, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 3, "{input}");
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input}");
     }

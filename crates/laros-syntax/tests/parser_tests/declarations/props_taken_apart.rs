@@ -8,7 +8,7 @@ use laros_diagnostics::{NoteId, messages::S108};
 
 use super::missing_before;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag};
 
 /// Files with `§` for a component's first parameter, or its only one.
 const COMPONENTS: [&str; 5] = [
@@ -198,8 +198,7 @@ fn a_component_with_no_name_whose_props_are_taken_apart_is_two_errors() {
     let start = |text: &str| at(input, text, 0).start;
     let default = "{ title = \"x\" }";
     let rest = "{ title, ...rest }";
-    assert_parse(
-        "nameless_components_whose_props_are_taken_apart",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -219,7 +218,7 @@ fn a_component_with_no_name_whose_props_are_taken_apart_is_two_errors() {
 }
 
 #[test]
-fn the_trees_of_props_taken_apart() {
+fn the_errors_of_props_taken_apart() {
     let input = concat!(
         "component Card({ title = \"x\", count }, number n) {\n",
         "  <p>@{title}</p>\n",
@@ -229,8 +228,7 @@ fn the_trees_of_props_taken_apart() {
     );
     let props = "{ title = \"x\", count }";
     let open = "{ label";
-    assert_parse(
-        "props_taken_apart",
+    assert_errors(
         Entry::File,
         input,
         &[

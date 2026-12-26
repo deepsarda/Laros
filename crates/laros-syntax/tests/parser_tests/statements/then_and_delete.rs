@@ -6,7 +6,7 @@
 use laros_diagnostics::words::Place::Statement;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, of_word};
 
 /// The error at the `then` that starts at `start`.
 fn no_then(start: usize) -> Diag {
@@ -164,15 +164,10 @@ fn a_delete_is_one_error_at_its_word_whatever_it_deletes() {
 }
 
 #[test]
-fn the_trees_of_deletes() {
+fn the_errors_of_deletes() {
     let input = "delete a.b\nif (c) { delete a[k] }\ndelete d\nz = 1\n";
     let error = |nth| no_delete(at(input, "delete", nth).start);
-    assert_parse(
-        "deletes",
-        Entry::Body,
-        input,
-        &[error(0), error(1), error(2)],
-    );
+    assert_errors(Entry::Body, input, &[error(0), error(1), error(2)]);
 }
 
 #[test]

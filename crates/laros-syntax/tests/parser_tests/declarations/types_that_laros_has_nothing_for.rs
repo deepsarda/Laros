@@ -7,7 +7,7 @@
 use laros_diagnostics::messages::S104;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 const OF_REACT: &str = ", with the type it holds: Laros has none of React's types.";
 const DATE: &str = ", and for `Date` use `time.now()` and the date types.";
@@ -110,7 +110,7 @@ fn a_type_that_laros_has_nothing_for_is_left_open_in_the_advice() {
 }
 
 #[test]
-fn the_tree_of_types_that_laros_has_nothing_for() {
+fn the_errors_of_types_that_laros_has_nothing_for() {
     let input = concat!(
         "function void f(a: React.FC<Props>,\n  b: Array<Date>) { g(a, b) }\n",
         "record R { string s }\n",
@@ -118,8 +118,7 @@ fn the_tree_of_types_that_laros_has_nothing_for() {
     let error = |written: &str, right: &str, more: &str| {
         no_type(at(input, written, 0).start, written, right, more)
     };
-    assert_parse(
-        "types_with_nothing_in_laros",
+    assert_errors(
         Entry::File,
         input,
         &[

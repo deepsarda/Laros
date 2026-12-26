@@ -7,7 +7,7 @@ use laros_diagnostics::{Code, messages::S031};
 
 use crate::around::{around, assert_none};
 use crate::reads_as::without_trivia;
-use crate::{Checked, Entry, assert_parse, at, check, diag};
+use crate::{Checked, Entry, assert_errors, at, check, diag};
 
 /// Code with no space around its `=` or before its tag, and the same code with one.
 type Written = (&'static str, &'static str);
@@ -194,18 +194,12 @@ fn a_closed_hole_with_refused_code_that_looks_like_an_attribute_is_still_closed(
 /// specification → Markup → Inserting values).
 #[test]
 fn an_assignment_alone_in_a_closed_hole_of_a_tag_is_the_assignments_one_error() {
-    for (name, input) in [
-        (
-            "assignment_alone_in_an_attributes_hole",
-            "<Card title=@{body=\"b\"} id=\"c\" />\n<i>z</i>\n",
-        ),
-        (
-            "assignment_alone_in_a_hole_before_the_slash_of_its_tag",
-            "<Card title=@{body=\"b\"} />\n<i>z</i>\n",
-        ),
+    for input in [
+        "<Card title=@{body=\"b\"} id=\"c\" />\n<i>z</i>\n",
+        "<Card title=@{body=\"b\"} />\n<i>z</i>\n",
     ] {
         let assignment = "body=\"b\"";
         let expected = diag(S031::Change {}, at(input, assignment, 0), assignment);
-        assert_parse(name, Entry::Content, input, &[expected]);
+        assert_errors(Entry::Content, input, &[expected]);
     }
 }

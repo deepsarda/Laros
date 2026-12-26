@@ -7,7 +7,7 @@
 use laros_diagnostics::{NoteId, messages::S021, words::Place::Statement};
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
 /// The error at the `nth` `word`, whose text its row of the table has.
 fn has_no(input: &str, word: &str, nth: usize) -> Diag {
@@ -21,8 +21,7 @@ fn another_languages_else_if_goes_on_with_its_chain() {
         "if (a) { g() }\nelsif (b) { h() }\nelseif (c) { i() }\n",
         "j()\n",
     );
-    let checked = assert_parse(
-        "else_if_of_other_languages",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[
@@ -58,8 +57,7 @@ fn a_loop_with_no_header_is_one_error_and_its_block_is_read() {
         "j()\n",
     );
     // The `while` below a `do`'s `}`, with a block of its own, is a statement.
-    let checked = assert_parse(
-        "loops_with_no_header",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[
@@ -77,12 +75,7 @@ fn a_switch_is_one_error_whatever_its_cases_hold() {
         "switch (a) {\n  case 1:\n    g()\n    break\n  case \"b\": { h() }\n  default: i()\n}\n",
         "j()\n",
     );
-    assert_parse(
-        "switch_statement",
-        Entry::Body,
-        input,
-        &[has_no(input, "switch", 0)],
-    );
+    assert_errors(Entry::Body, input, &[has_no(input, "switch", 0)]);
 }
 
 #[test]
@@ -109,8 +102,7 @@ fn a_throw_is_one_error_over_its_line() {
         "throw new Error(\"no @{n}\")\n",
         "j()\n",
     );
-    assert_parse(
-        "throw_statements",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -186,7 +178,7 @@ fn another_languages_else_if_still_being_typed_is_one_error_at_its_word() {
             "(",
         ),
     ];
-    let checked = assert_parse("typed_elif", Entry::Body, input, &found[..1]);
+    let checked = assert_errors(Entry::Body, input, &found[..1]);
     assert_eq!(checked.found, found);
 }
 
@@ -194,10 +186,5 @@ fn another_languages_else_if_still_being_typed_is_one_error_at_its_word() {
 #[test]
 fn a_try_whose_catch_lost_its_paren_is_one_error() {
     let input = "try { g() } catch (e { h(e) } finally { i() }\nj()\n";
-    assert_parse(
-        "catch_without_its_paren",
-        Entry::Body,
-        input,
-        &[has_no(input, "try", 0)],
-    );
+    assert_errors(Entry::Body, input, &[has_no(input, "try", 0)]);
 }

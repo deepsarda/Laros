@@ -6,7 +6,7 @@
 use laros_diagnostics::{Arg, NoteId, messages::S020};
 
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at the extra comma of the `nth` `,,` of the input, where an `item` was expected.
 fn extra(input: &str, nth: usize, item: Arg) -> Diag {
@@ -93,8 +93,7 @@ fn a_second_comma_among_values_is_one_error() {
         "x = [,]\n",
     );
     let alone = |text: &str| at(input, text, 0).start + text.len() - 1;
-    assert_parse(
-        "second_comma_among_values",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -132,8 +131,7 @@ fn a_run_of_commas_is_one_error() {
         )
     };
     let start = |text: &str| at(input, text, 0).start;
-    assert_parse(
-        "runs_of_commas",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -198,8 +196,7 @@ fn a_second_comma_between_patterns_is_one_error() {
 #[test]
 fn a_second_comma_between_the_entries_of_a_map_is_one_error() {
     let input = "x = { \"a\": 1,, \"b\": 2 }\nx = { \"c\": 3,, }\nx = { \"a\": 1, }\n";
-    assert_parse(
-        "second_comma_in_a_map",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -212,8 +209,7 @@ fn a_second_comma_between_the_entries_of_a_map_is_one_error() {
 #[test]
 fn a_second_comma_between_the_fields_of_a_record_literal_is_one_error() {
     let input = "x = U { a: 1,, b: 2 }\nx = U { a: 1,, }\nx = U { a: 1, }\n";
-    assert_parse(
-        "second_comma_in_a_record_literal",
+    assert_errors(
         Entry::Body,
         input,
         &[

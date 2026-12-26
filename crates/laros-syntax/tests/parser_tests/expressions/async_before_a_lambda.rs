@@ -1,7 +1,7 @@
 //! `async (number a) => …`: "The lambda without the word: one that waits needs none" (Language
 //! specification → Lexical structure → Operators and punctuation). It's one error at the word, and
 //! what follows reads as the lambda without it does. `async` is no keyword, so anywhere else it's a
-//! name. The trees of two are among `words_of_other_languages`.
+//! name. Two are among the lines of `words_of_other_languages`.
 
 use laros_diagnostics::{
     NoteId,
@@ -10,7 +10,7 @@ use laros_diagnostics::{
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 fn no_async(input: &str) -> Diag {
     diag(
@@ -115,8 +115,7 @@ fn async_before_a_lambda_with_no_types_is_an_error_beside_the_ones_of_its_parame
 #[test]
 fn async_before_a_function_expression_is_one_error_with_it() {
     let input = "x = async function () { g() }\ny = 1\n";
-    assert_parse(
-        "async_before_a_function_expression",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(

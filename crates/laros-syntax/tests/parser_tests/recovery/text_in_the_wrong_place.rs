@@ -8,7 +8,7 @@ use laros_diagnostics::messages::S072;
 use laros_syntax::SyntaxKind;
 
 use super::{text_behind_an_element, text_in_code};
-use crate::{Checked, Entry, assert_parse, at, check, diag};
+use crate::{Checked, Entry, assert_errors, assert_tree, at, check, diag};
 
 /// The text of every element, outermost first.
 fn element_texts(checked: &Checked) -> Vec<String> {
@@ -29,8 +29,7 @@ macro_rules! one_error_over_the_line {
         #[test]
         fn $name() {
             let input = in_a_component($line);
-            let checked = assert_parse(
-                stringify!($name),
+            let checked = assert_errors(
                 Entry::File,
                 &input,
                 &[text_in_code(&input, $line)],
@@ -62,8 +61,7 @@ one_error_over_the_line! {
 fn a_pasted_address_with_nothing_below_it_is_one_error() {
     // Where code has a value, this address would be a text that lacks its quotes.
     let input = "component C() {\n  see http://example.com/a\n}\n";
-    let checked = assert_parse(
-        "text_with_an_address_alone_in_a_component",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[text_in_code(input, "see http://example.com/a")],
@@ -80,8 +78,7 @@ fn a_pasted_address_above_markup_is_one_error_and_the_markup_parses() {
         ["<p>hi</p>"],
         "the `<p>hi</p>` below the address is the component's one element"
     );
-    assert_parse(
-        "text_with_an_address_above_markup_in_a_component",
+    assert_errors(
         Entry::File,
         &input,
         &[text_in_code(&input, "see http://example.com/a")],
@@ -97,8 +94,7 @@ fn a_pasted_host_name_above_markup_is_one_error_and_the_markup_parses() {
         ["<p>hi</p>"],
         "the `<p>hi</p>` below the address is the component's one element"
     );
-    assert_parse(
-        "text_with_a_host_name_above_markup_in_a_component",
+    assert_errors(
         Entry::File,
         &input,
         &[text_in_code(&input, "see http://example.com")],
@@ -118,8 +114,7 @@ fn markup_at_a_files_top_level_is_one_error_and_the_next_line_parses() {
         1,
         "`number b = 2` on the line below the markup is a declaration of its own"
     );
-    assert_parse(
-        "markup_at_a_files_top_level",
+    assert_errors(
         Entry::File,
         input,
         &[diag(
@@ -134,23 +129,15 @@ fn markup_at_a_files_top_level_is_one_error_and_the_next_line_parses() {
 /// tag, as one line of text on the page.
 #[test]
 fn text_after_an_element_on_its_line_is_one_error_over_the_text() {
-    for (name, line, phrase) in [
-        ("word_after_an_element", "<b>x</b> hello", "hello"),
-        (
-            "words_after_an_element_and_a_comma",
-            "<b>x</b>, hello there",
-            ", hello there",
-        ),
-        ("words_after_an_element_and_a_mark", "<b>x</b>! Hi", "! Hi"),
-        (
-            "text_with_a_tag_after_an_element",
-            "<b>x</b> hello <i>there</i>",
-            "hello <i>there</i>",
-        ),
+    for (line, phrase) in [
+        ("<b>x</b> hello", "hello"),
+        ("<b>x</b>, hello there", ", hello there"),
+        ("<b>x</b>! Hi", "! Hi"),
+        ("<b>x</b> hello <i>there</i>", "hello <i>there</i>"),
     ] {
         let input = in_a_component(line);
         let expected = [text_behind_an_element(&input, line, phrase)];
-        let checked = assert_parse(name, Entry::File, &input, &expected);
+        let checked = assert_errors(Entry::File, &input, &expected);
         assert_eq!(element_texts(&checked), ["<b>x</b>", "<p>hi</p>"], "{line}");
     }
 }
@@ -159,16 +146,12 @@ fn text_after_an_element_on_its_line_is_one_error_over_the_text() {
 /// Markup → Text, rule 2), and so is an arm of a component's `match`.
 #[test]
 fn text_in_an_arms_place_is_one_error_over_the_text() {
-    for (name, text) in [
-        ("two_words_in_an_arm", "Loading more"),
-        ("two_words_and_a_comma_in_an_arm", "Loading, please"),
-        ("number_and_words_in_an_arm", "5 per person"),
-    ] {
+    for text in ["Loading more", "Loading, please", "5 per person"] {
         let input = format!(
             "component C(Status s) {{\n  match (s) {{\n    A => {text}\n    _ => <p>hi</p>\n  }}\n}}\n"
         );
         let expected = [text_in_code(&input, text)];
-        let checked = assert_parse(name, Entry::File, &input, &expected);
+        let checked = assert_errors(Entry::File, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2, "{text}");
     }
 }
@@ -178,5 +161,22 @@ fn text_in_an_arms_place_is_one_error_over_the_text() {
 fn text_with_a_comment_after_it_is_one_error_over_the_words() {
     let input = in_a_component("Hello there <!-- for now -->");
     let expected = [text_in_code(&input, "Hello there")];
-    assert_parse("text_before_a_comment", Entry::File, &input, &expected);
+    assert_errors(Entry::File, &input, &expected);
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_text_in_the_wrong_place() {
+    assert_tree(
+        "two_words_in_an_arm",
+        Entry::File,
+        concat!(
+            "component C(Status s) {\n",
+            "  match (s) {\n",
+            "    A => Loading more\n",
+            "    _ => <p>hi</p>\n",
+            "  }\n",
+            "}\n"
+        ),
+    );
 }

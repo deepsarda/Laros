@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use super::{missing, missing_before};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// The error at the opener that ends `before`, which nothing closes.
 fn left_open(input: &str, before: &str) -> Diag {
@@ -97,8 +97,7 @@ fn a_parameter_that_isnt_a_type_and_a_name_is_one_error_and_the_body_stays() {
 #[test]
 fn each_parenthesis_open_at_the_files_end_is_an_error_of_its_line() {
     let input = "function void f(\n  void done(";
-    assert_parse(
-        "parameters_the_file_ends_in",
+    assert_errors(
         Entry::File,
         input,
         &[left_open(input, "f("), left_open(input, "done(")],

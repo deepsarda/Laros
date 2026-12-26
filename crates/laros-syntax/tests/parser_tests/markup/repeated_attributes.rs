@@ -12,7 +12,7 @@ use laros_diagnostics::{
 
 use super::refused_value;
 use crate::recovery::assert_the_first_is_shown;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 fn repeated(input: &str, name: &str, nth: usize) -> Diag {
     let message = if name.eq_ignore_ascii_case("class") {
@@ -28,8 +28,7 @@ macro_rules! repeated_once {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::Content,
                 input,
                 &[repeated(input, $attr, 1)],
@@ -55,8 +54,7 @@ macro_rules! repeated_in_another_case {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::Content,
                 input,
                 &[repeated(input, $second, 0)],
@@ -97,12 +95,7 @@ fn names_after_a_colon_that_differ_in_case_are_two_and_clean() {
 #[test]
 fn a_class_binding_repeated_after_one_in_another_case_is_one_error() {
     let input = "<p class:done=@{a} class:Done=@{b} class:done=@{c}>x</p>\n";
-    assert_parse(
-        "class_binding_repeated_after_one_in_another_case",
-        Entry::Content,
-        input,
-        &[repeated(input, "class:done", 1)],
-    );
+    assert_errors(Entry::Content, input, &[repeated(input, "class:done", 1)]);
 }
 
 #[test]
@@ -119,19 +112,13 @@ fn props_whose_names_differ_in_case_are_two_names_and_clean() {
 #[test]
 fn a_prop_repeated_after_one_in_another_case_is_one_error() {
     let input = "<Card title=\"a\" Title=\"b\" title=\"c\" />\n";
-    assert_parse(
-        "prop_repeated_after_one_in_another_case",
-        Entry::Content,
-        input,
-        &[repeated(input, "title", 1)],
-    );
+    assert_errors(Entry::Content, input, &[repeated(input, "title", 1)]);
 }
 
 #[test]
 fn an_attribute_written_three_times_is_an_error_at_the_second_and_the_third() {
     let input = "<p id=\"a\" id=\"b\"\n  id=\"c\">x</p>\n";
-    assert_parse(
-        "attribute_written_three_times",
+    assert_errors(
         Entry::Content,
         input,
         &[repeated(input, "id", 1), repeated(input, "id", 2)],
@@ -172,5 +159,15 @@ fn attributes_whose_names_only_look_alike_are_clean() {
             "<p class=\"a\"><b class=\"a\">x</b></p>\n",
         ),
         &[],
+    );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_repeated_attributes() {
+    assert_tree(
+        "a_boolean_attribute_in_two_cases",
+        Entry::Content,
+        "<input disabled DISABLED>\n",
     );
 }

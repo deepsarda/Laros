@@ -5,7 +5,7 @@
 
 use laros_diagnostics::messages::S149;
 
-use crate::{Diag, Entry, assert_parse, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, check, diag};
 
 /// What `word`, at its first place in `input` as a word of its own, is reported as.
 fn refused(input: &str, word: &str, fix: &str) -> Diag {
@@ -23,14 +23,14 @@ fn refused(input: &str, word: &str, fix: &str) -> Diag {
 }
 
 /// One test for each line: one error at the word, with `$fix`, which `laros fix` applies where it
-/// has a replacement, and the whole tree.
+/// has a replacement.
 macro_rules! word {
     ($($name:ident: $line:literal, $word:literal, $fix:literal $(, safe $safe:literal)?;)*) => {$(
         #[test]
         fn $name() {
             let input = concat!("a()\n", $line, "\nb()\n");
             let expected = refused(input, $word, $fix)$(.safe($safe))?;
-            assert_parse(stringify!($name), Entry::Body, input, &[expected]);
+            assert_errors(Entry::Body, input, &[expected]);
         }
     )*};
 }
@@ -85,8 +85,7 @@ word! {
 #[test]
 fn three_words_in_one_condition_are_three_errors() {
     let input = "if (not c\n  and d\n  or e) { f() }\nb()\n";
-    assert_parse(
-        "three_words_in_one_condition",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -106,8 +105,7 @@ fn a_word_in_markup_is_an_error_only_where_an_expression_goes() {
         "  <p hidden=@{c and d}>this and that, not new</p>\n",
         "}\n",
     );
-    assert_parse(
-        "a_word_in_an_attributes_value",
+    assert_errors(
         Entry::File,
         input,
         &[refused(input, "and", "Write `&&` instead.").safe("&&")],
@@ -174,5 +172,20 @@ fn the_same_words_alone_on_a_line_take_nothing_from_the_next() {
             .map(|statement| statement.text().to_string())
             .collect();
         assert_eq!(lines, ["a", word, "b"], "{input:?}");
+    }
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_words_of_other_languages() {
+    for (name, entry, input) in [
+        (
+            "as_in_parentheses_before_a_member",
+            Entry::Body,
+            "a()\nx = (c as Foo).bar\nb()\n",
+        ),
+        ("not_before_a_name", Entry::Body, "a()\nx = not c\nb()\n"),
+    ] {
+        assert_tree(name, entry, input);
     }
 }

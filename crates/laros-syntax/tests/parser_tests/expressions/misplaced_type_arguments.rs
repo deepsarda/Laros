@@ -6,7 +6,7 @@ use laros_diagnostics::messages::{S077, S140};
 use laros_syntax::SyntaxKind;
 
 use super::missing;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at the `nth` `<number>` of `input`.
 fn misplaced(input: &str, nth: usize) -> Diag {
@@ -27,8 +27,7 @@ fn type_arguments_after_a_value_that_isnt_a_name_are_one_error() {
         "f?<number>(2)\n",
         "a = f(1)<number>(2) + 1\n",
     );
-    let checked = assert_parse(
-        "type_arguments_after_a_value",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &(0..6).map(|nth| misplaced(input, nth)).collect::<Vec<_>>(),
@@ -77,26 +76,14 @@ fn a_comparison_after_a_value_is_no_type_argument() {
 /// rule 2).
 #[test]
 fn type_arguments_on_the_line_below_a_functions_name_are_one_error_inside_brackets() {
-    for (name, input) in [
-        (
-            "type_arguments_below_a_name_in_a_call",
-            "x = f(a\n  <number>(b), 1)\ny = 2\n",
-        ),
-        (
-            "type_arguments_below_a_name_in_a_condition",
-            "if (a\n    <number>(b)) { c() }\ny = 2\n",
-        ),
-        (
-            "type_arguments_below_a_name_in_a_list",
-            "x = [a\n  <number>(b), 1]\ny = 2\n",
-        ),
-        (
-            "type_arguments_below_a_name_in_a_map",
-            "x = { \"k\": a\n  <number>(b), \"l\": 1 }\ny = 2\n",
-        ),
+    for input in [
+        "x = f(a\n  <number>(b), 1)\ny = 2\n",
+        "if (a\n    <number>(b)) { c() }\ny = 2\n",
+        "x = [a\n  <number>(b), 1]\ny = 2\n",
+        "x = { \"k\": a\n  <number>(b), \"l\": 1 }\ny = 2\n",
     ] {
         let expected = [misplaced(input, 0)];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::TYPE_ARG_LIST), 1, "{input}");
         assert_eq!(checked.root().children().count(), 2, "{input}");
     }

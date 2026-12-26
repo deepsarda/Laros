@@ -10,7 +10,7 @@ use laros_diagnostics::messages::S046;
 use super::left_open::{never_closed, wrong_with};
 use super::{PLAIN, in_quoted_values, in_strings, inside};
 use crate::around::{around, assert_none};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// The error at the `opener` that starts at `start`.
 fn over_lines(start: usize, opener: &str) -> Diag {
@@ -330,14 +330,13 @@ fn a_hole_over_several_lines_beside_another_is_an_error_of_its_own() {
 }
 
 #[test]
-fn the_tree_of_holes_over_several_lines() {
+fn the_errors_of_holes_over_several_lines() {
     let input = concat!(
         "x = \"j @{b ?? \"\"\"\n  k @{c}\n  \"\"\"} l\"\n",
         "<p title=\"@{f([\"\"\"\n  k\n  \"\"\"])}\">w</p>\n",
         "y = \"a\"\n",
     );
-    assert_parse(
-        "holes_over_several_lines",
+    assert_errors(
         Entry::Body,
         input,
         &[

@@ -11,7 +11,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::assert_goes_on;
-use crate::{Diag, Entry, assert_parse, at, diag, minus_below};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag, minus_below};
 
 /// The error at the `-` at its `nth` place in `input`, where the line can't be a value of its own.
 fn starts_with_minus(input: &str, nth: usize) -> Diag {
@@ -79,26 +79,11 @@ fn a_question_mark_at_the_end_of_a_field_or_an_entry_is_no_ternary() {
 
 #[test]
 fn each_line_that_starts_with_a_minus_below_a_field_is_one_error_and_the_next_field_stays() {
-    for (name, input, errors, quick_fixes) in [
-        (
-            "two_lines_with_a_minus_below_a_field",
-            "x = Todo {\n  a: b\n  - c\n  - d\n  e: 1\n}\ny = 1\n",
-            2,
-            1,
-        ),
+    for (input, errors, quick_fixes) in [
+        ("x = Todo {\n  a: b\n  - c\n  - d\n  e: 1\n}\ny = 1\n", 2, 1),
         // The line above can't end in a `-` that nothing follows.
-        (
-            "a_minus_alone_below_a_field",
-            "x = Todo {\n  a: b\n  -\n  e: 1\n}\ny = 1\n",
-            1,
-            0,
-        ),
-        (
-            "a_minus_below_a_fields_lambda",
-            "x = Todo {\n  a: () => b\n  - c\n  e: 1\n}\ny = 1\n",
-            1,
-            1,
-        ),
+        ("x = Todo {\n  a: b\n  -\n  e: 1\n}\ny = 1\n", 1, 0),
+        ("x = Todo {\n  a: () => b\n  - c\n  e: 1\n}\ny = 1\n", 1, 1),
     ] {
         let mut expected: Vec<Diag> = (0..errors)
             .map(|nth| starts_with_minus(input, nth))
@@ -107,7 +92,7 @@ fn each_line_that_starts_with_a_minus_below_a_field_is_one_error_and_the_next_fi
         for below in &mut expected[quick_fixes..] {
             (below.not_safe, below.over) = (None, None);
         }
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 2, "{input}");
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input}");
     }
@@ -116,17 +101,11 @@ fn each_line_that_starts_with_a_minus_below_a_field_is_one_error_and_the_next_fi
 /// After a `,` or a `;` the field above has ended, so nothing could subtract from it.
 #[test]
 fn a_line_that_starts_with_a_minus_below_a_separator_is_no_field() {
-    for (name, input) in [
-        (
-            "a_minus_below_a_fields_comma",
-            "x = Todo {\n  a: b,\n  - c\n}\ny = 1\n",
-        ),
-        (
-            "a_minus_below_a_fields_semicolon",
-            "x = Todo {\n  a: b;\n  - c\n}\ny = 1\n",
-        ),
+    for input in [
+        "x = Todo {\n  a: b,\n  - c\n}\ny = 1\n",
+        "x = Todo {\n  a: b;\n  - c\n}\ny = 1\n",
     ] {
-        let checked = assert_parse(name, Entry::Body, input, &[no_field(input, "-", 0)]);
+        let checked = assert_errors(Entry::Body, input, &[no_field(input, "-", 0)]);
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input}");
     }
 }
@@ -134,18 +113,20 @@ fn a_line_that_starts_with_a_minus_below_a_separator_is_no_field() {
 /// Neither a `(` nor a `[` goes on from a complete line.
 #[test]
 fn a_value_on_the_line_below_a_field_is_one_error_and_the_next_field_stays() {
-    for (name, line, found) in [
-        ("parentheses_below_a_field", "(c)", "("),
-        ("a_list_below_a_field", "[c]", "["),
-        (
-            "a_types_word_in_angle_brackets_below_a_field",
-            "<string>",
-            "<",
-        ),
-    ] {
+    for (line, found) in [("(c)", "("), ("[c]", "["), ("<string>", "<")] {
         let input = format!("x = Todo {{\n  a: b\n  {line}\n  d: 1\n}}\ny = 1\n");
-        let checked = assert_parse(name, Entry::Body, &input, &[no_field(&input, found, 0)]);
+        let checked = assert_errors(Entry::Body, &input, &[no_field(&input, found, 0)]);
         assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 2, "{input}");
         assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input}");
     }
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_lines_below_a_field() {
+    assert_tree(
+        "a_minus_alone_below_a_field",
+        Entry::Body,
+        "x = Todo {\n  a: b\n  -\n  e: 1\n}\ny = 1\n",
+    );
 }

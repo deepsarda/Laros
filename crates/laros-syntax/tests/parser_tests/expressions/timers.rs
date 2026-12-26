@@ -9,7 +9,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use super::missing;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// A timer is an expression, whose value is a `Timer`, or a statement of its own. The block is
 /// the timer's on the next line too: a line that starts with `{` continues the line above.
@@ -202,8 +202,7 @@ fn a_timers_parentheses_that_end_wrong_are_one_error_and_the_block_stays() {
 #[test]
 fn a_timer_word_whose_parenthesis_its_line_ends_is_a_call_left_open() {
     let input = "after(5s\nb()\n";
-    assert_parse(
-        "timer_word_left_open",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(
@@ -220,8 +219,7 @@ fn a_timer_word_whose_parenthesis_its_line_ends_is_a_call_left_open() {
 #[test]
 fn every_frame_with_its_type_alone_lacks_the_name() {
     let input = "everyFrame(Duration) { a() }\nf()\n";
-    let checked = assert_parse(
-        "every_frame_with_its_type_alone",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[missing(at(input, "Duration", 0).end, "a name", "`)`")],

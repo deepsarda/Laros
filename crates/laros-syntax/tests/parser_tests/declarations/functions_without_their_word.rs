@@ -11,7 +11,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// `S156` at the type and the name of a function that starts with them. The fix keeps its `params`.
 fn typed(input: &str, ty: &str, name: &str, params: &str) -> Diag {
@@ -65,8 +65,7 @@ fn a_function_that_starts_with_its_type_is_one_error() {
         "}\n",
         "record R { string s }\n",
     );
-    let checked = assert_parse(
-        "functions_that_start_with_their_type",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[
@@ -99,8 +98,7 @@ fn a_misspelled_function_is_one_error_at_the_word() {
         "  number ok = f()\n",
         "}\n",
     );
-    let checked = assert_parse(
-        "misspelled_functions",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

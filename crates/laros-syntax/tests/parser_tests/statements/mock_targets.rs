@@ -10,7 +10,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, at, diag};
 
 fn in_a_test(line: &str) -> String {
     format!("test \"t\" {{\n  {line}\n}}\n")
@@ -54,8 +54,7 @@ fn a_mock_right_below_a_match_leaves_the_match_whole() {
 #[test]
 fn a_mock_target_ending_in_a_dot_is_one_error_behind_the_dot() {
     let input = in_a_test("mock db. => false");
-    assert_parse(
-        "mock_target_ending_in_a_dot",
+    assert_errors(
         Entry::File,
         &input,
         &[diag(

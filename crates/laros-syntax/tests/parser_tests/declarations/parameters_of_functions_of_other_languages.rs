@@ -7,7 +7,7 @@
 use laros_diagnostics::{Arg, NoteId, messages::S156};
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag};
 
 const WORDS: [&str; 3] = ["fn", "func", "def"];
 
@@ -156,7 +156,7 @@ fn the_advice_keeps_the_parameters_of_a_header_with_its_result_type() {
 }
 
 #[test]
-fn the_trees_of_functions_of_other_languages_with_parameters() {
+fn the_errors_of_functions_of_other_languages_with_parameters() {
     let input = concat!(
         "fn add(a: number, b: number) -> number { return a + b }\n",
         "def show(a, b) { g(a, b) }\n",
@@ -167,8 +167,7 @@ fn the_trees_of_functions_of_other_languages_with_parameters() {
         let start = at(input, &format!("{word} "), 0).start;
         no_such(start, word, like)
     };
-    assert_parse(
-        "functions_of_other_languages_with_parameters",
+    assert_errors(
         Entry::File,
         input,
         &[

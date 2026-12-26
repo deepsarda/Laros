@@ -11,7 +11,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at the `{` at `start`.
 fn never_closed(start: usize, fix: impl Into<Arg>) -> Diag {
@@ -136,7 +136,7 @@ fn a_match_that_lacks_its_brace_inside_other_brackets_ends_with_its_lines() {
 }
 
 #[test]
-fn the_tree_of_a_match_that_lacks_its_brace_keeps_the_statements_and_the_function_below() {
+fn a_match_that_lacks_its_brace_keeps_the_statements_and_the_function_below() {
     let input = concat!(
         "function void f(Status s) {\n",
         "  match (s) {\n",
@@ -153,7 +153,7 @@ fn the_tree_of_a_match_that_lacks_its_brace_keeps_the_statements_and_the_functio
         at(input, "match (s) {", 0).end - 1,
         NoteId::Quoted.with(["}"]),
     );
-    let checked = assert_parse("match_left_open", Entry::File, input, &[error]);
+    let checked = assert_errors(Entry::File, input, &[error]);
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2);
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);
 }

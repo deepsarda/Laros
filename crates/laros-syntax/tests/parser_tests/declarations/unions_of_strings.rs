@@ -9,7 +9,7 @@ use laros_syntax::SyntaxKind;
 
 use crate::advice::{Slip, misleads, shows};
 use crate::around::assert_none;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// Texts with `§` for the declaration.
 const PLACES: [&str; 5] = [
@@ -100,7 +100,7 @@ fn a_union_of_strings_has_the_advice_of_the_same_type_in_typescript() {
 }
 
 #[test]
-fn the_tree_of_a_union_of_strings_keeps_its_other_members_and_the_declarations_around_it() {
+fn a_union_of_strings_keeps_its_other_members_and_the_declarations_around_it() {
     let input = concat!(
         "union Status = \"open\" | \"closed\"\n",
         "union Level =\n",
@@ -111,8 +111,7 @@ fn the_tree_of_a_union_of_strings_keeps_its_other_members_and_the_declarations_a
         "union Fine = Open | Closed(string by)\n",
     );
     let error = |member: &str, right| no_member(at(input, member, 0).start, member, right);
-    let checked = assert_parse(
-        "unions_of_strings",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

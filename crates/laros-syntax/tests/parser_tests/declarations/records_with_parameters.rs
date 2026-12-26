@@ -9,7 +9,7 @@ use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use crate::advice::{Slip, misleads};
 use crate::around::assert_none;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// Texts with `§` for the declaration.
 const PLACES: [&str; 6] = [
@@ -163,7 +163,7 @@ fn a_type_that_nothing_tells_and_a_value_that_stays_are_all_that_the_advice_leav
 }
 
 #[test]
-fn the_tree_of_records_with_parameters_keeps_the_declarations_around_them() {
+fn records_with_parameters_keep_the_declarations_around_them() {
     let input = concat!(
         "record Point(number x, number y)\n",
         "record Size(width: number) : Base(width)\n",
@@ -172,8 +172,7 @@ fn the_tree_of_records_with_parameters_keeps_the_declarations_around_them() {
         "function void f() { g() }\n",
     );
     let error = |fields: &str, right| no_parameters(at(input, fields, 0).start, fields, right);
-    let checked = assert_parse(
-        "records_with_parameters",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

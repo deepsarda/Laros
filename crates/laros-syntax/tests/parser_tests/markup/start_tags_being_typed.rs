@@ -10,7 +10,7 @@ use laros_diagnostics::{
 };
 
 use super::quoted_value_left_open;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 /// The error at the `<` of the `nth` `tag` of `input`, whose `>` isn't written yet.
 fn still_open(input: &str, tag: &str, nth: usize) -> Diag {
@@ -31,7 +31,7 @@ macro_rules! typed_above {
         #[test]
         fn $name() {
             let input: &str = $input;
-            assert_parse(stringify!($name), Entry::$entry, input, &[still_open(input, $tag, 0)]);
+            assert_errors(Entry::$entry, input, &[still_open(input, $tag, 0)]);
         }
     )*};
 }
@@ -111,8 +111,7 @@ typed_above! {
 #[test]
 fn a_tag_typed_at_the_end_of_the_file_inside_an_element_leaves_both_open() {
     let input = "component C() {\n  <div>\n    <sp";
-    assert_parse(
-        "tag_typed_at_the_end_of_the_file_in_an_element",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -127,8 +126,7 @@ fn a_tag_typed_at_the_end_of_the_file_inside_an_element_leaves_both_open() {
 #[test]
 fn two_tags_typed_on_lines_of_their_own_are_one_error_each() {
     let input = "<div>\n  <sp\n  <em\n</div>\n";
-    assert_parse(
-        "two_tags_being_typed",
+    assert_errors(
         Entry::Content,
         input,
         &[still_open(input, "<sp", 0), still_open(input, "<em", 0)],
@@ -139,23 +137,13 @@ fn two_tags_typed_on_lines_of_their_own_are_one_error_each() {
 /// tag that isn't closed after it is the same slip.
 #[test]
 fn a_tag_typed_up_to_an_equals_sign_is_only_the_missing_value() {
-    for (name, input) in [
-        (
-            "attributes_equals_sign_typed_above_an_element",
-            "<div>\n  <p class=\n  <b>x</b>\n</div>\n",
-        ),
-        (
-            "attributes_equals_sign_typed_above_an_element_after_crlf",
-            "<div>\r\n  <p class=\r\n  <b>x</b>\r\n</div>\r\n",
-        ),
-        (
-            "attributes_equals_sign_typed_at_the_end_of_the_file",
-            "<p class=",
-        ),
+    for input in [
+        "<div>\n  <p class=\n  <b>x</b>\n</div>\n",
+        "<div>\r\n  <p class=\r\n  <b>x</b>\r\n</div>\r\n",
+        "<p class=",
     ] {
         let end = at(input, "=", 0).end;
-        assert_parse(
-            name,
+        assert_errors(
             Entry::Content,
             input,
             &[diag(
@@ -174,12 +162,7 @@ fn a_tag_typed_up_to_an_equals_sign_is_only_the_missing_value() {
 #[test]
 fn a_tag_typed_up_to_a_quote_is_only_the_open_string() {
     let input = "<div>\n  <p class=\"\n  <b>x</b>\n</div>\n";
-    assert_parse(
-        "attributes_quote_typed_above_an_element",
-        Entry::Content,
-        input,
-        &[quoted_value_left_open(input, 0)],
-    );
+    assert_errors(Entry::Content, input, &[quoted_value_left_open(input, 0)]);
 }
 
 /// A tag whose attributes, or whose `>`, stand on the next lines isn't still being typed.
@@ -195,5 +178,15 @@ fn a_tag_that_goes_on_on_the_next_line_is_clean() {
             "<p\r\n  hidden\r\n>z</p>\n",
         ),
         &[],
+    );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_start_tags_being_typed() {
+    assert_tree(
+        "a_tag_typed_above_a_declaration",
+        Entry::File,
+        "component C() {\n  <sp\n  number a = 1\n}\n",
     );
 }

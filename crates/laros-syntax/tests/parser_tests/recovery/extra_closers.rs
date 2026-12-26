@@ -5,7 +5,7 @@
 use laros_diagnostics::messages::{S022, S148};
 
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag};
 
 /// The error at a closer that no bracket is open for.
 fn closes_nothing(input: &str, closer: &str, nth: usize) -> Diag {
@@ -66,13 +66,9 @@ fn after_a_statements_header_it_leaves_the_header_its_body() {
 /// second one", so the missing block isn't another.
 #[test]
 fn after_a_header_with_no_block_it_is_the_one_error() {
-    for (name, input) in [
-        ("extra_paren_after_an_if_alone", "if (a))\ny = 2\n"),
-        ("extra_paren_after_a_while_alone", "while (a))\ny = 2\n"),
-        ("extra_paren_after_an_if_at_the_end", "if (a))"),
-    ] {
+    for input in ["if (a))\ny = 2\n", "while (a))\ny = 2\n", "if (a))"] {
         let expected = [closes_nothing(input, ")", 1)];
-        assert_parse(name, Entry::Body, input, &expected);
+        assert_errors(Entry::Body, input, &expected);
     }
 }
 
@@ -260,8 +256,7 @@ fn between_statements_it_is_the_one_error_of_its_line() {
         "a ) b\n",
         "c()\n"
     );
-    assert_parse(
-        "extra_closers_between_statements",
+    assert_errors(
         Entry::Body,
         input,
         &[

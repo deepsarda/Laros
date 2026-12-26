@@ -3,7 +3,7 @@
 use laros_diagnostics::{Message, messages::S108};
 
 use crate::around::assert_none;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, at, diag};
 
 use super::{TYPE_AS_A_PARAMETER, misread, types};
 
@@ -94,14 +94,13 @@ fn an_unfinished_type_ends_at_the_equals_sign_of_the_constant() {
 }
 
 #[test]
-fn the_trees_of_constants_with_a_type_after_their_parts() {
+fn the_errors_of_constants_with_a_type_after_their_parts() {
     let input = concat!(
         "const { data }: Result<{ id: string }> = load()\n",
         "let [a, b]: ({ c }: { c: string }) => void = t\n",
         "record R { string s }\n",
     );
-    assert_parse(
-        "constants_with_types_after_their_parts",
+    assert_errors(
         Entry::File,
         input,
         &[

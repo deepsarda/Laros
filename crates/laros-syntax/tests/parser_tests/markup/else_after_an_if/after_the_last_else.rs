@@ -10,7 +10,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::recovery::behind_the_token_before;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 /// The error at `written`, the `nth` of `input`: the `else` or `@else` that has nothing to
 /// continue.
@@ -29,34 +29,26 @@ fn kept_as_text(input: &str, written: &str, nth: usize, block: &str) -> Diag {
 
 #[test]
 fn a_second_else_is_one_error_at_it() {
-    for (name, input, nth, block) in [
+    for (input, nth, block) in [
         (
-            "second_else_on_the_line",
             "<div>@if (a) { <b>1</b> } else { <b>2</b> } else { <b>3</b> }</div>\n",
             1,
             "{ <b>3</b> }",
         ),
+        ("<div>@if (a) {}else {}else {}</div>\n", 1, "{}"),
         (
-            "second_else_with_no_space",
-            "<div>@if (a) {}else {}else {}</div>\n",
-            1,
-            "{}",
-        ),
-        (
-            "second_else_after_a_comment_on_another_line",
             "<div>\n  @if (a) { x }\n  else { y }\n  <!-- c -->\n  else { z }\n</div>\n",
             1,
             "{ z }",
         ),
         (
-            "second_else_after_an_else_if",
             "<div>@if (a) { x } else if (b) { y } else { z } else { w }</div>\n",
             2,
             "{ w }",
         ),
     ] {
         let error = kept_as_text(input, "else", nth, block);
-        assert_parse(name, Entry::Content, input, &[error]);
+        assert_errors(Entry::Content, input, &[error]);
     }
 }
 
@@ -64,8 +56,7 @@ fn a_second_else_is_one_error_at_it() {
 #[test]
 fn an_else_if_after_the_last_else_is_one_error_with_no_quick_fix() {
     let input = "<div>@if (a) { x } else { y } else if (b) { z }</div>\n";
-    assert_parse(
-        "second_else_before_an_if",
+    assert_errors(
         Entry::Content,
         input,
         &[nothing_to_continue(input, "else", 1)],
@@ -76,8 +67,7 @@ fn an_else_if_after_the_last_else_is_one_error_with_no_quick_fix() {
 #[test]
 fn an_at_else_after_the_last_else_is_one_error_over_it() {
     let input = "<div>@if (a) { x } else { y } @else { z }</div>\n";
-    assert_parse(
-        "at_else_after_the_last_else",
+    assert_errors(
         Entry::Content,
         input,
         &[kept_as_text(input, "@else", 0, "{ z }")],
@@ -88,18 +78,11 @@ fn an_at_else_after_the_last_else_is_one_error_over_it() {
 /// continue either, which is the one mistake reported.
 #[test]
 fn an_else_with_no_braces_after_the_last_one_is_one_error() {
-    for (name, input) in [
-        (
-            "second_else_with_nothing_after_it",
-            "<div>@if (a) { x } else { y } else</div>\n",
-        ),
-        (
-            "second_else_before_an_element",
-            "<div>@if (a) { x } else { y } else <b>z</b></div>\n",
-        ),
+    for input in [
+        "<div>@if (a) { x } else { y } else</div>\n",
+        "<div>@if (a) { x } else { y } else <b>z</b></div>\n",
     ] {
-        assert_parse(
-            name,
+        assert_errors(
             Entry::Content,
             input,
             &[nothing_to_continue(input, "else", 1)],
@@ -111,8 +94,7 @@ fn an_else_with_no_braces_after_the_last_one_is_one_error() {
 #[test]
 fn the_block_of_an_else_after_the_last_one_is_checked() {
     let input = "<div>@if (a) { x } else { y } else {\n  f(1 +)\n}</div>\n";
-    assert_parse(
-        "mistake_in_the_block_of_a_second_else",
+    assert_errors(
         Entry::Content,
         input,
         &[
@@ -158,4 +140,14 @@ fn an_else_with_anything_between_it_and_the_last_ones_block_is_clean() {
         let checked = assert_parse(name, Entry::Content, input, &[]);
         assert_eq!(checked.count(SyntaxKind::ELSE_BRANCH), elses);
     }
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_after_the_last_else() {
+    assert_tree(
+        "second_else_with_no_space",
+        Entry::Content,
+        "<div>@if (a) {}else {}else {}</div>\n",
+    );
 }

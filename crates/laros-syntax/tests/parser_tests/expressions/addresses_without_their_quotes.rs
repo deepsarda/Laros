@@ -11,7 +11,7 @@ use laros_syntax::SyntaxKind;
 use super::first_of_each_line;
 use super::operators_of_other_languages_in_every_place::PLACES;
 use crate::around::{around, assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// The error over `address`, which starts at `start`. "`laros fix` leaves it alone."
 fn no_quotes(start: usize, address: &str) -> Diag {
@@ -328,7 +328,7 @@ fn an_address_in_a_string_or_in_page_text_is_no_error() {
 }
 
 #[test]
-fn the_tree_of_a_file_with_addresses_in_its_code() {
+fn the_errors_of_a_file_with_addresses_in_its_code() {
     let input = concat!(
         "string home = https://example.com/a\n",
         "\n",
@@ -358,12 +358,7 @@ fn the_tree_of_a_file_with_addresses_in_its_code() {
         "https://example.com/h",
     ]
     .map(|address| no_quotes(at(input, address, 0).start, address));
-    assert_parse(
-        "addresses_without_their_quotes",
-        Entry::File,
-        input,
-        &expected,
-    );
+    assert_errors(Entry::File, input, &expected);
 }
 
 #[test]

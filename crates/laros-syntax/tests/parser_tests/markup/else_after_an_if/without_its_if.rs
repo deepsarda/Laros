@@ -7,7 +7,7 @@ use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
 use crate::statements::else_if_without_its_if::no_if;
-use crate::{Entry, assert_parse, at};
+use crate::{Entry, assert_errors, at};
 
 /// Where an `@if` with such an `else` stands.
 const PLACES: [&str; 4] = [
@@ -104,8 +104,7 @@ fn each_else_of_a_chain_without_its_if_is_an_error_of_its_own() {
     );
     let first = at(input, "(b and c)", 0).start;
     let second = at(input, "(d)", 0).start;
-    let checked = assert_parse(
-        "elses_of_markup_without_their_if",
+    let checked = assert_errors(
         Entry::Content,
         input,
         &[no_if(first, "b && c", ""), no_if(second, "d", "")],

@@ -9,7 +9,7 @@ use laros_syntax::SyntaxKind;
 
 use crate::advice::{Slip, misleads};
 use crate::around::assert_none;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// Texts with `§` for braces that hold fields or entries.
 pub(super) const PLACES: [(Entry, &str); 14] = [
@@ -92,7 +92,7 @@ fn names_alone_in_braces_are_one_error_that_writes_each_with_its_value() {
 
 /// Each pair of braces is a mistake of its own, and the fields written out in them stay.
 #[test]
-fn the_tree_of_names_alone_in_a_calls_and_a_records_braces() {
+fn the_errors_of_names_alone_in_a_calls_and_a_records_braces() {
     let input = concat!(
         "function void f(string id, string title) {\n",
         "  save({ id, title })\n",
@@ -108,8 +108,7 @@ fn the_tree_of_names_alone_in_a_calls_and_a_records_braces() {
         let (braces, start, name, found) = unmarked(marked);
         no_colon(at(input, &braces, 0).start + start, name, found, right)
     };
-    let checked = assert_parse(
-        "names_that_stand_for_their_fields",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use super::{assert_the_first_is_shown, behind_the_token_before};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 fn closes_nothing(input: &str, nth: usize) -> Diag {
     diag(
@@ -27,7 +27,7 @@ macro_rules! stray_paren {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(stringify!($name), Entry::$entry, input, &[closes_nothing(input, $nth)]);
+            assert_errors(Entry::$entry, input, &[closes_nothing(input, $nth)]);
         }
     )*};
 }
@@ -57,26 +57,13 @@ fn wrong_kind(input: &str, open: &str, close: &str, found: &str, its_open: &str)
 /// open: `[1, 2)` is one error at the `)`, which closes the list." The next line reads on.
 #[test]
 fn a_closer_of_the_wrong_kind_is_one_error_and_closes_the_bracket() {
-    for (name, input, expected) in [
-        (
-            "a_paren_closing_a_list",
-            "x = [1, 2)\ny = 3\n",
-            ("[", "]", ")", "("),
-        ),
-        (
-            "brace_in_a_call_in_a_body",
-            "f(1 }\ny = 3\n",
-            ("(", ")", "}", "{"),
-        ),
-        (
-            "a_bracket_closing_a_map",
-            "x = { \"a\": 1 ]\ny = 3\n",
-            ("{", "}", "]", "["),
-        ),
+    for (input, expected) in [
+        ("x = [1, 2)\ny = 3\n", ("[", "]", ")", "(")),
+        ("f(1 }\ny = 3\n", ("(", ")", "}", "{")),
+        ("x = { \"a\": 1 ]\ny = 3\n", ("{", "}", "]", "[")),
     ] {
         let (open, close, found, its_open) = expected;
-        assert_parse(
-            name,
+        assert_errors(
             Entry::Body,
             input,
             &[wrong_kind(input, open, close, found, its_open)],
@@ -89,8 +76,7 @@ fn a_closer_of_the_wrong_kind_is_one_error_and_closes_the_bracket() {
 #[test]
 fn a_closer_of_a_bracket_further_out_closes_that_one() {
     let input = "f([1, 2)\ny = 3\n";
-    assert_parse(
-        "a_paren_of_a_call_after_an_open_list",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(
@@ -127,8 +113,7 @@ fn an_empty_condition_is_shown_before_a_stray_paren_and_the_if_keeps_its_body() 
 #[test]
 fn a_default_with_no_value_before_its_lists_paren_is_a_missing_value() {
     let input = "function void f(number a = ) {}\n";
-    assert_parse(
-        "default_missing_before_paren",
+    assert_errors(
         Entry::File,
         input,
         &[diag(
@@ -158,8 +143,7 @@ macro_rules! stray_brace {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::$entry,
                 input,
                 &[brace_closes_nothing(input, $nth)],
@@ -180,8 +164,7 @@ fn a_brace_where_a_value_goes_closes_its_function_and_the_last_brace_is_stray() 
     // The `}` closes the function, as a block's own `}` is never swallowed, so the value is
     // missing before it; the function's real `}` then closes nothing.
     let input = "function void f() {\n  x = }\n}\n";
-    assert_parse(
-        "brace_as_a_value_in_a_function",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -218,4 +201,10 @@ fn a_brace_in_a_call_closes_its_function_and_leaves_the_paren_open() {
             brace_closes_nothing(input, 1),
         ],
     );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_stray_closers() {
+    assert_tree("brace_in_a_call_in_a_body", Entry::Body, "f(1 }\ny = 3\n");
 }

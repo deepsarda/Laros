@@ -296,8 +296,7 @@ fn the_tree_of_a_record_with_no_name_whose_fields_type_is_left_open() {
         &[missing_before(input, "a name", "{", 0)],
     );
     let input = "record\n{\n  str<p l\n  (";
-    assert_parse(
-        "record_with_no_name_and_a_type_left_open_over_lines",
+    crate::assert_errors(
         Entry::File,
         input,
         &[

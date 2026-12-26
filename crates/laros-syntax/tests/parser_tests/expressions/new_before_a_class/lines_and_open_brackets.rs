@@ -6,7 +6,7 @@ use laros_syntax::SyntaxKind;
 
 use super::{Advice, Call, DATE, PATTERN, Without, Write, no_new, no_new_at};
 use crate::around::{around, assert_none};
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_errors, at, check, diag};
 
 #[test]
 fn a_new_over_lines_is_one_error_with_its_advice_on_one_line() {
@@ -35,8 +35,7 @@ fn a_new_over_lines_is_one_error_with_its_advice_on_one_line() {
         "  users.map((User u) => [u.id, u]),\n",
         ")\n",
     );
-    let checked = assert_parse(
-        "new_over_lines",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[
@@ -65,8 +64,7 @@ fn brackets_on_the_line_below_are_no_part_of_the_object() {
         "a = new Foo\n",
         "(b).c()\n",
     );
-    let checked = assert_parse(
-        "new_above_brackets",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[
@@ -83,8 +81,7 @@ fn brackets_on_the_line_below_are_no_part_of_the_object() {
 #[test]
 fn a_new_left_open_is_its_error_and_the_brackets() {
     let input = "a = new Set(xs\ny = 2\n";
-    let checked = assert_parse(
-        "new_left_open",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[no_new(input, 0, Write("Set.from(…)"))],

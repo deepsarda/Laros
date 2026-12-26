@@ -12,7 +12,7 @@ use laros_diagnostics::{
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
 use crate::reads_as::{assert_goes_on, outline};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// The error right behind `line`, which ends in a `.`.
 fn no_member(input: &str, line: &str) -> Diag {
@@ -103,8 +103,7 @@ fn a_member_below_a_dot_at_a_lines_end_stays_in_its_store_record_and_literal() {
         "  Todo e = f()\n",
         "}\n",
     );
-    let checked = assert_parse(
-        "dots_above_members_and_fields",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[
@@ -120,8 +119,7 @@ fn a_member_below_a_dot_at_a_lines_end_stays_in_its_store_record_and_literal() {
     // A union's member is a type, which a `.` goes on in too.
     let input = "union A = page.\nunion B = C | lib.\nrecord Below { string s }\n";
     let no_type = |line| nothing_behind(input, line, Arg::from(NoteId::ATypeName));
-    let checked = assert_parse(
-        "dots_above_declarations_after_a_unions_members",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[no_type("union A = page."), no_type("union B = C | lib.")],
@@ -129,12 +127,7 @@ fn a_member_below_a_dot_at_a_lines_end_stays_in_its_store_record_and_literal() {
     assert_eq!(checked.count(SyntaxKind::UNION_DECL), 2);
 
     let input = "x = Todo {\n  p: a.\n  q: 1\n}\ny = 2\n";
-    let checked = assert_parse(
-        "a_dot_above_a_field_of_a_record_literal",
-        Entry::Body,
-        input,
-        &[no_member(input, "p: a.")],
-    );
+    let checked = assert_errors(Entry::Body, input, &[no_member(input, "p: a.")]);
     assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 2);
 }
 
@@ -177,8 +170,7 @@ fn a_word_of_another_language_after_the_member_below_a_dot_is_the_one_error() {
     let refused =
         |input: &str, word: &str, fix: Arg| diag(S149 { word, fix }, at(input, word, 0), word);
     let input = "x = a.\n  b as Foo\nx = a.\n  b and c\n";
-    assert_parse(
-        "words_after_a_member_below_its_dot",
+    assert_errors(
         Entry::Body,
         input,
         &[

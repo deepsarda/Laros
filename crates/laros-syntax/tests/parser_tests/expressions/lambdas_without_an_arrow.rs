@@ -11,7 +11,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use super::missing;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 /// The error at `first`, the first token of the body of the lambda with `params`; `body` is how
 /// the fix writes that body.
@@ -51,8 +51,7 @@ fn a_body_right_after_the_parameters_is_one_error_at_its_first_token() {
         "f((number i) => i * 2)\n",
         "g()\n",
     );
-    let checked = assert_parse(
-        "lambdas_without_an_arrow",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[
@@ -89,8 +88,7 @@ fn a_body_right_after_empty_parentheses_is_the_same_error() {
             first,
         )
     };
-    let checked = assert_parse(
-        "lambdas_without_parameters_or_an_arrow",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[nth(0, "1", "1"), nth(1, "g", "g()"), nth(3, "{", "{ g() }")],
@@ -102,40 +100,15 @@ fn a_body_right_after_empty_parentheses_is_the_same_error() {
 /// missing.
 #[test]
 fn parameters_with_nothing_after_them_are_one_error_where_the_arrow_goes() {
-    for (name, input, end, found) in [
-        (
-            "parameters_above_a_statement",
-            "x = (number n)\ny = 2\n",
-            14,
-            "a line break",
-        ),
-        (
-            "parameters_at_the_end_of_the_file",
-            "x = (number n)",
-            14,
-            "end of file",
-        ),
-        (
-            "parameters_alone_in_a_call",
-            "f((number n))\ny = 2\n",
-            12,
-            "`)`",
-        ),
-        (
-            "parameters_before_parentheses",
-            "x = (number m) (m)\ny = 2\n",
-            14,
-            "`(`",
-        ),
-        (
-            "parameters_before_a_list",
-            "x = (number m) [m]\ny = 2\n",
-            14,
-            "`[`",
-        ),
+    for (input, end, found) in [
+        ("x = (number n)\ny = 2\n", 14, "a line break"),
+        ("x = (number n)", 14, "end of file"),
+        ("f((number n))\ny = 2\n", 12, "`)`"),
+        ("x = (number m) (m)\ny = 2\n", 14, "`(`"),
+        ("x = (number m) [m]\ny = 2\n", 14, "`[`"),
     ] {
         let expected = [missing(end, "`=>`", found)];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1, "{input:?}");
     }
 }
@@ -173,12 +146,7 @@ fn empty_parentheses_before_a_less_than_sign_are_a_missing_value() {
         5..5,
         "",
     )];
-    assert_parse(
-        "empty_parentheses_before_a_less_than_sign",
-        Entry::Body,
-        input,
-        &expected,
-    );
+    assert_errors(Entry::Body, input, &expected);
 }
 
 #[test]
@@ -191,8 +159,7 @@ fn a_parameter_with_no_type_is_one_error_and_the_lambda_stays() {
         "f((number k) => 1)\n",
         "g()\n",
     );
-    let checked = assert_parse(
-        "lambda_parameters_with_no_type",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[
@@ -240,14 +207,9 @@ fn a_parameter_named_with_a_capital_letter_after_its_type_is_one_error_and_still
 /// out.
 #[test]
 fn a_return_type_before_the_arrow_is_one_error_and_the_lambda_stays() {
-    for (name, input, ty) in [
+    for (input, ty) in [
+        ("x = (number a): number => a\ny = 2\n", ": number"),
         (
-            "lambda_with_a_return_type",
-            "x = (number a): number => a\ny = 2\n",
-            ": number",
-        ),
-        (
-            "lambda_with_a_list_for_its_return_type",
             "f((number a): List<number> => [a], 1)\ny = 2\n",
             ": List<number>",
         ),
@@ -262,7 +224,7 @@ fn a_return_type_before_the_arrow_is_one_error_and_the_lambda_stays() {
             colon..colon + 1,
             ":",
         )];
-        let checked = assert_parse(name, Entry::Body, input, &expected);
+        let checked = assert_errors(Entry::Body, input, &expected);
         assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1, "{input}");
     }
 }
@@ -288,4 +250,14 @@ fn a_body_that_starts_with_a_bang_after_empty_parentheses_is_one_error_at_it() {
     let input = "x = () !a\ny = 2\n";
     let expected = [no_arrow(input, "()", "!", "!a")];
     assert_parse("lambda_body_with_a_bang", Entry::Body, input, &expected);
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_lambdas_without_an_arrow() {
+    assert_tree(
+        "lambda_with_a_return_type",
+        Entry::Body,
+        "x = (number a): number => a\ny = 2\n",
+    );
 }

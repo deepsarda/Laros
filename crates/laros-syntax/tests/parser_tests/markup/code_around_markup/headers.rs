@@ -6,15 +6,14 @@ use laros_diagnostics::{NoteId, messages::S194};
 
 use super::super::left_open;
 use crate::recovery::behind_the_token_before;
-use crate::{Entry, assert_parse, diag};
+use crate::{Entry, assert_errors, assert_parse, diag};
 
 macro_rules! one_paren_left_open {
     ($($name:ident: $entry:ident, $input:literal, $nth:literal;)*) => {$(
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::$entry,
                 input,
                 &[left_open(input, "(", $nth, NoteId::Quoted.with([")"]))],

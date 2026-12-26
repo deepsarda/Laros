@@ -6,7 +6,7 @@
 use laros_diagnostics::messages::S180;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// Whose body it is, and files with `§` for a statement in a `while` of it.
 const LOOPS: [(&str, &str); 17] = [
@@ -242,7 +242,7 @@ fn a_return_in_a_function_or_a_lambda_in_a_while_is_no_error() {
 }
 
 #[test]
-fn the_trees_of_returns_in_a_while_of_a_body() {
+fn the_errors_of_returns_in_a_while_of_a_body() {
     let input = concat!(
         "component Card(boolean b, List<string> l) {\n",
         "  while (b) {\n",
@@ -267,8 +267,7 @@ fn the_trees_of_returns_in_a_while_of_a_body() {
     );
     let error =
         |nth: usize, whose: &str, fix: &str| no_return(at(input, "return", nth).start, whose, fix);
-    let checked = assert_parse(
-        "returns_in_a_while_of_a_body",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[

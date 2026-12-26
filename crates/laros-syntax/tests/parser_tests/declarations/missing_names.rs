@@ -14,7 +14,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use super::{missing, missing_before};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The one error of a missing name, whose message tells the bracket or the sign right after the `nth`
 /// `before`.
@@ -35,8 +35,7 @@ fn a_component_page_layout_or_function_with_no_name_keeps_its_parameters_and_its
         "function List<string> () { return [] }\n",
         "component Ok(string title) { <p>@{title}</p> }\n",
     );
-    let checked = assert_parse(
-        "nameless_declarations_with_parameters",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[
@@ -110,8 +109,7 @@ fn a_missing_name_is_one_error_after_export_or_an_attribute_and_before_a_clause(
         "component <!-- no name --> (string a) { <p>a</p> }\n",
         "export component Ok() uses Theme { <p>a</p> }\n",
     );
-    assert_parse(
-        "nameless_declarations_with_other_parts",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -135,8 +133,7 @@ fn a_component_with_no_name_and_its_clause_over_lines_is_one_error() {
         "  requires Viewer { <p>b</p> }\n",
         "record R { string s }\n",
     );
-    assert_parse(
-        "nameless_components_with_a_clause_over_lines",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -178,8 +175,7 @@ fn a_function_with_no_name_in_a_body_an_interface_or_an_impl_is_one_error() {
         "  function void ok() { }\n",
         "}\n",
     );
-    assert_parse(
-        "nameless_functions_inside_declarations",
+    assert_errors(
         Entry::File,
         input,
         &[

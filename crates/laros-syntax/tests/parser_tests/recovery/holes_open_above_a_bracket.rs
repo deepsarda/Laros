@@ -14,7 +14,7 @@ use laros_diagnostics::{
 
 use super::{behind_the_token_before, mistakes};
 use crate::around::assert_none;
-use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
+use crate::{Checked, Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// Code left open in a hole. The parser looks ahead from each: for a value's end, a type's, a list's.
 pub(super) const CODE: &[&str] = &[
@@ -246,8 +246,7 @@ fn left_open(input: &str, opener: &str, nth: usize) -> Diag {
 #[test]
 fn a_brace_far_into_the_line_below_an_open_hole_is_that_lines_own() {
     let input = "number x = <a href=@{f b=\"\">c</a>\nstring s = \"\"{";
-    assert_parse(
-        "hole_open_above_a_string_and_a_brace",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -261,12 +260,7 @@ fn a_brace_far_into_the_line_below_an_open_hole_is_that_lines_own() {
 #[test]
 fn a_call_below_three_names_in_an_open_hole_is_that_lines_own() {
     let input = "component C() {\n  <p>@{todo Todo x</p>\n  (b)\n}\n";
-    assert_parse(
-        "hole_open_after_three_names_above_parentheses",
-        Entry::File,
-        input,
-        &[never_closed(input, 0)],
-    );
+    assert_errors(Entry::File, input, &[never_closed(input, 0)]);
 }
 
 /// The first line shows the hole, and hides what's wrong with its code.
@@ -326,12 +320,7 @@ string e = <p>@{a ? b : </p>
 [below]
 ";
     let expected: Vec<Diag> = (0..5).map(|nth| never_closed(input, nth)).collect();
-    assert_parse(
-        "holes_open_in_texts_above_brackets",
-        Entry::Body,
-        input,
-        &expected,
-    );
+    assert_errors(Entry::Body, input, &expected);
 }
 
 #[test]
@@ -373,12 +362,7 @@ string e = <p title=\"@{a ? b : \">text</p>
 [below]
 ";
     let expected: Vec<Diag> = (0..5).map(|nth| never_closed(input, nth)).collect();
-    assert_parse(
-        "holes_open_in_quoted_values_above_brackets",
-        Entry::Body,
-        input,
-        &expected,
-    );
+    assert_errors(Entry::Body, input, &expected);
 }
 
 #[test]
@@ -398,12 +382,7 @@ string g = \"@{(a): \"
 (below)
 ";
     let expected: Vec<Diag> = (0..6).map(|nth| left_open(input, "@{", nth)).collect();
-    assert_parse(
-        "holes_open_in_strings_above_brackets",
-        Entry::Body,
-        input,
-        &expected,
-    );
+    assert_errors(Entry::Body, input, &expected);
 }
 
 /// The text of a `"""` string goes on below a hole that's left open, so the bracket there is text.
@@ -431,12 +410,7 @@ string b = \"after\"
             &input[place],
         )
     };
-    let checked = assert_parse(
-        "holes_open_in_a_multiline_string_above_brackets",
-        Entry::Body,
-        input,
-        &[hole(0), hole(1)],
-    );
+    let checked = assert_errors(Entry::Body, input, &[hole(0), hole(1)]);
     let all = [
         hole(0),
         close(at(input, ":", 0), ":"),

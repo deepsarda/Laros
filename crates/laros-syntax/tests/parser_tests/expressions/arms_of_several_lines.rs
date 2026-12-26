@@ -14,7 +14,7 @@ use laros_syntax::SyntaxKind;
 
 use super::missing;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// Texts with `§` for an arm in code: a value's and a statement's `match`, with the arm as the first
 /// one, the last one, between two and alone.
@@ -97,7 +97,7 @@ fn an_arm_of_several_lines_without_braces_is_one_error_and_reads_as_the_one_with
 }
 
 #[test]
-fn the_tree_of_arms_of_several_lines_keeps_the_arms_and_the_declarations_around_them() {
+fn arms_of_several_lines_keep_the_arms_and_the_declarations_around_them() {
     let input = concat!(
         "function void f(Status s) {\n",
         "  match (s) {\n",
@@ -117,12 +117,7 @@ fn the_tree_of_arms_of_several_lines_keeps_the_arms_and_the_declarations_around_
         let line = at(input, &format!("      {second}\n"), 0);
         too_many(line.start + 6, second)
     };
-    let checked = assert_parse(
-        "arms_of_several_lines",
-        Entry::File,
-        input,
-        &[error("close()"), error("count = 1")],
-    );
+    let checked = assert_errors(Entry::File, input, &[error("close()"), error("count = 1")]);
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 3);
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1);
     assert_eq!(checked.count(SyntaxKind::RECORD_DECL), 1);

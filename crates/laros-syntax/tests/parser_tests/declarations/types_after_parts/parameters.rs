@@ -1,7 +1,7 @@
 //! A parameter of a function or a lambda.
 
 use crate::around::assert_none;
-use crate::{Entry, assert_parse, at};
+use crate::{Entry, assert_errors, at};
 
 use super::{PARTS, TYPE_AS_A_PARAMETER, apart, misread, types};
 
@@ -163,7 +163,7 @@ fn an_unfinished_type_ends_at_the_lists_close() {
 }
 
 #[test]
-fn the_trees_of_parameters_with_a_function_type_and_type_arguments_after_their_parts() {
+fn the_errors_of_parameters_with_a_function_type_and_type_arguments_after_their_parts() {
     let input = concat!(
         "function void f({ a }: () => void) { }\n",
         "function void g([b]: ({ c }: { c: string }) => { d: string }, number n) { h(n) }\n",
@@ -171,8 +171,7 @@ fn the_trees_of_parameters_with_a_function_type_and_type_arguments_after_their_p
         "record R { string s }\n",
     );
     let over = |written: &str| apart(at(input, written, 0).start, written);
-    assert_parse(
-        "parameters_with_types_after_their_parts",
+    assert_errors(
         Entry::File,
         input,
         &[

@@ -6,9 +6,9 @@ use laros_diagnostics::{
     NoteId,
     messages::{S017, S018, S021, S022, S027, S028, S031, S061, S065, S083},
 };
-use laros_syntax::{ast, ast::AstNode};
+use laros_syntax::ast::{self, AstNode};
 
-use crate::{Entry, assert_parse, at, diag, minus_below, of_word};
+use crate::{Entry, assert_errors, assert_parse, at, diag, minus_below, of_word};
 
 #[test]
 fn design_doc_shop_page_parses_cleanly() {
@@ -115,8 +115,7 @@ fn a_leading_operator_continues_the_line_above_except_minus() {
         "number change = paid\n",
         "  - discount\n",
     );
-    assert_parse(
-        "line_breaks_and_minus",
+    assert_errors(
         Entry::Body,
         input,
         &[minus_below(input, 0, S017::BelowAStatement {})],
@@ -131,8 +130,7 @@ fn operator_precedence_and_an_unparenthesised_nullish_mix() {
         "number ge = x >= 10\n",
         "boolean check = v is List<Task>\n",
     );
-    assert_parse(
-        "precedence_and_nullish",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(

@@ -5,7 +5,7 @@ use laros_diagnostics::{Code, NoteId, messages::S021};
 
 use super::{Sentence, assert_read_as_with_the_right_signs};
 use crate::recovery::mistakes;
-use crate::{Entry, assert_parse, at, check, diag};
+use crate::{Entry, assert_errors, at, check, diag};
 
 /// Strings with `§{` for the wrong sign.
 const CLOSED: [&str; 44] = [
@@ -119,7 +119,7 @@ fn a_dollar_sign_before_a_hole_is_one_error_and_the_hole_is_read_as_with_an_at_s
 }
 
 #[test]
-fn the_tree_of_strings_with_the_wrong_sign() {
+fn the_errors_of_strings_with_the_wrong_sign() {
     let input = concat!(
         "x = \"Hi ${f(\"a}\")}, $\\{b\\} @{c} $5\"\n",
         "y = \"\"\"\n",
@@ -128,12 +128,7 @@ fn the_tree_of_strings_with_the_wrong_sign() {
         "z = sql\"a = ${g}\"\n",
     );
     let sign = |nth| Sentence::DollarSign.at(at(input, "${", nth).start);
-    assert_parse(
-        "strings_with_the_wrong_sign",
-        Entry::Body,
-        input,
-        &[sign(0), sign(1), sign(2)],
-    );
+    assert_errors(Entry::Body, input, &[sign(0), sign(1), sign(2)]);
 }
 
 /// Strings with `§{` for a wrong sign whose hole is never closed on its line.
@@ -161,15 +156,10 @@ fn a_hole_with_the_wrong_sign_that_is_left_open_shows_the_error_of_its_sign_alon
 }
 
 #[test]
-fn the_tree_of_holes_with_the_wrong_sign_that_are_left_open() {
+fn the_errors_of_holes_with_the_wrong_sign_that_are_left_open() {
     let input = "f(\"a ${b.c\", \"d\")\nx = \"\"\"\n  ${e\n  f\n  \"\"\"\ny = \"${g\nz = 1\n";
     let sign = |nth| Sentence::DollarSign.at(at(input, "${", nth).start);
-    assert_parse(
-        "strings_with_the_wrong_sign_left_open",
-        Entry::Body,
-        input,
-        &[sign(0), sign(1), sign(2)],
-    );
+    assert_errors(Entry::Body, input, &[sign(0), sign(1), sign(2)]);
 }
 
 /// The text `@{` written without its `\` opens a hole with nothing in it, and one that ends behind an

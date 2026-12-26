@@ -9,7 +9,7 @@ use laros_syntax::SyntaxKind;
 use super::{Write, assert_the_first_new_on_one_line, no_new, no_new_at};
 use crate::around::{assert_none, differs};
 use crate::expressions::names_that_stand_for_their_fields::no_colon;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// What stands behind the `new`, and the advice for it behind the record's name, which has a `…` for
 /// fields on several lines.
@@ -83,7 +83,7 @@ fn an_object_without_its_class_where_no_type_stands_before_it_leaves_the_class_o
 
 /// "Each `=` in it is an error of its own, whose fix is a `:`", and the field's name starts lowercase.
 #[test]
-fn the_trees_of_objects_without_their_class() {
+fn the_errors_of_objects_without_their_class() {
     let input = concat!(
         "Todo t = new() { Title = \"b\" }\n",
         "Todo t = new() {\n",
@@ -98,8 +98,7 @@ fn the_trees_of_objects_without_their_class() {
         let equals = at(input, &format!("\n  {field} ="), 0).end - 1;
         diag(S173::Field { kind: "field" }, equals..equals + 1, "=").safe(":")
     };
-    let checked = assert_parse(
-        "new_with_no_class",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[

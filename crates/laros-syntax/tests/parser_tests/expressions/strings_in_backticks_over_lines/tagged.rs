@@ -6,7 +6,7 @@ use laros_diagnostics::{NoteId, messages::S020};
 
 use super::{about_code, on_one_line, over_lines, starts_with};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// Places with `§` right after the name that tags a string.
 const PLACES: [(Entry, &str); 6] = [
@@ -90,7 +90,7 @@ fn the_tree_of_strings_over_several_lines_tagged_by_a_name_and_by_a_member() {
 /// `from` can't tag the file it names. That's the first of two mistakes, so the backticks are told once
 /// there's a space.
 #[test]
-fn the_tree_of_an_import_whose_from_touches_a_string_in_backticks() {
+fn the_errors_of_an_import_whose_from_touches_a_string_in_backticks() {
     let input = "import b from`./b`\nimport c from `./c`\nstring a = \"x\"\n";
     let expected = [
         diag(
@@ -104,10 +104,5 @@ fn the_tree_of_an_import_whose_from_touches_a_string_in_backticks() {
         ),
         on_one_line(at(input, "`./c`", 0).start, "`./c`"),
     ];
-    assert_parse(
-        "from_touches_a_string_in_backticks",
-        Entry::File,
-        input,
-        &expected,
-    );
+    assert_errors(Entry::File, input, &expected);
 }

@@ -10,7 +10,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// The error at `word`, with its `@`, which starts at `start`.
 fn misspelled(start: usize, word: &str, keyword: &str) -> Diag {
@@ -105,7 +105,7 @@ fn a_word_with_an_at_that_is_as_near_to_catch_is_told_no_match() {
 }
 
 #[test]
-fn the_trees_of_misspelled_keywords_with_an_at_in_code() {
+fn the_errors_of_misspelled_keywords_with_an_at_in_code() {
     let input = concat!(
         "@iff (a) { b() } else { c() }\n",
         "@fro (Todo t of l) { b(t) }\n",
@@ -113,8 +113,7 @@ fn the_trees_of_misspelled_keywords_with_an_at_in_code() {
         "z = 1\n",
     );
     let error = |word: &str, keyword| misspelled(at(input, word, 0).start, word, keyword);
-    let checked = assert_parse(
-        "misspelled_at_keywords_in_code",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[

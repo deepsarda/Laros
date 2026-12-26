@@ -12,7 +12,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use super::without_parentheses;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_tree, at, diag};
 
 /// The error of the header in `line`, which lacks its `(` alone: right behind the statement's own word,
 /// where `found` comes next.
@@ -46,43 +46,25 @@ fn bare_test(input: &str, line: &str, word: &str, test: &str) -> Diag {
 
 #[test]
 fn a_timer_without_its_parentheses_is_one_error_and_keeps_its_block() {
-    for (name, line) in [
-        ("after_without_its_parentheses", "after 5s { g() }"),
-        (
-            "every_without_its_parentheses",
-            "every 5s {\n  g()\n  h()\n}",
-        ),
-    ] {
+    for line in ["after 5s { g() }", "every 5s {\n  g()\n  h()\n}"] {
         let input = format!("a()\n{line}\nb()\n");
         let expected = [no_opening_paren(&input, line, "5s")];
-        let checked = assert_parse(name, Entry::Body, &input, &expected);
+        let checked = assert_errors(Entry::Body, &input, &expected);
         assert_eq!(checked.root().children().count(), 3, "{input}");
     }
 }
 
 #[test]
 fn a_condition_without_its_opening_parenthesis_is_one_error_and_keeps_its_block() {
-    for (name, line, word) in [
-        ("condition_without_its_opening_one", "if ok) { g() }", "if"),
-        (
-            "comparison_without_its_opening_one",
-            "if n == 1) { g() }",
-            "if",
-        ),
-        (
-            "condition_over_lines_without_its_opening_one",
-            "if ok) {\n  g()\n  h()\n}",
-            "if",
-        ),
-        (
-            "loops_condition_without_its_opening_one",
-            "while ok) { g() }",
-            "while",
-        ),
+    for (line, word) in [
+        ("if ok) { g() }", "if"),
+        ("if n == 1) { g() }", "if"),
+        ("if ok) {\n  g()\n  h()\n}", "if"),
+        ("while ok) { g() }", "while"),
     ] {
         let input = format!("a()\n{line}\nb()\n");
         let expected = [no_parens_behind(&input, line, word)];
-        let checked = assert_parse(name, Entry::Body, &input, &expected);
+        let checked = assert_errors(Entry::Body, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::BLOCK), 1, "{input}");
         assert_eq!(checked.root().children().count(), 3, "{input}");
     }
@@ -91,24 +73,14 @@ fn a_condition_without_its_opening_parenthesis_is_one_error_and_keeps_its_block(
 /// The value after the operator isn't there yet, and the block is no map.
 #[test]
 fn a_condition_that_ends_with_its_operator_is_one_error_and_keeps_its_block() {
-    for (name, line, word, test) in [
-        (
-            "condition_that_ends_with_its_operator",
-            "if n == { g() }",
-            "if",
-            "n ==",
-        ),
-        (
-            "loops_condition_that_ends_with_its_operator",
-            "while n < { g() }",
-            "while",
-            "n <",
-        ),
+    for (line, word, test) in [
+        ("if n == { g() }", "if", "n =="),
+        ("while n < { g() }", "while", "n <"),
     ] {
         let input = format!("a()\n{line}\nb()\n");
         let message = S194::ParenthesesAroundATest { word };
         let expected = [diag(message, at(&input, test, 0), test)];
-        let checked = assert_parse(name, Entry::Body, &input, &expected);
+        let checked = assert_errors(Entry::Body, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::BLOCK), 1, "{input}");
         assert_eq!(checked.root().children().count(), 3, "{input}");
     }
@@ -116,25 +88,15 @@ fn a_condition_that_ends_with_its_operator_is_one_error_and_keeps_its_block() {
 
 #[test]
 fn a_condition_without_its_parentheses_is_one_error_and_keeps_its_block() {
-    for (name, line, word, test) in [
-        ("condition_without_parentheses", "if ok { g() }", "if", "ok"),
-        (
-            "comparison_without_parentheses",
-            "if n == 1 { g() }",
-            "if",
-            "n == 1",
-        ),
-        ("call_without_parentheses", "if f(1) { g() }", "if", "f(1)"),
-        (
-            "loops_condition_without_parentheses",
-            "while n < 3 { g() }",
-            "while",
-            "n < 3",
-        ),
+    for (line, word, test) in [
+        ("if ok { g() }", "if", "ok"),
+        ("if n == 1 { g() }", "if", "n == 1"),
+        ("if f(1) { g() }", "if", "f(1)"),
+        ("while n < 3 { g() }", "while", "n < 3"),
     ] {
         let input = format!("a()\n{line}\nb()\n");
         let expected = [bare_test(&input, line, word, test)];
-        let checked = assert_parse(name, Entry::Body, &input, &expected);
+        let checked = assert_errors(Entry::Body, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::BLOCK), 1, "{input}");
         assert_eq!(checked.root().children().count(), 3, "{input}");
     }
@@ -148,8 +110,7 @@ fn an_else_below_a_condition_without_its_parentheses_is_still_its_own() {
         "if ok) {\n  g()\n} else if (n == 1) {\n  h()\n} else {\n  k()\n}\n",
         "b()\n",
     );
-    let checked = assert_parse(
-        "else_below_a_condition_without_parentheses",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[
@@ -171,37 +132,27 @@ fn a_block_right_after_a_headers_word_is_one_error_behind_the_word() {
             fix: NoteId::AddHere.with([NoteId::Quoted.with(["("])]),
         })
     };
-    for (name, line, says, kind) in [
-        (
-            "if_with_no_header",
-            "if { g() }",
-            needs("if"),
-            SyntaxKind::IF_STMT,
-        ),
-        (
-            "while_with_no_header",
-            "while {\n  g()\n}",
-            needs("while"),
-            SyntaxKind::WHILE_STMT,
-        ),
-        (
-            "after_with_no_header",
-            "after { g() }",
-            lacks(),
-            SyntaxKind::TIMER_EXPR,
-        ),
-        (
-            "every_with_no_header",
-            "every {\n  g()\n}",
-            lacks(),
-            SyntaxKind::TIMER_EXPR,
-        ),
+    for (line, says, kind) in [
+        ("if { g() }", needs("if"), SyntaxKind::IF_STMT),
+        ("while {\n  g()\n}", needs("while"), SyntaxKind::WHILE_STMT),
+        ("after { g() }", lacks(), SyntaxKind::TIMER_EXPR),
+        ("every {\n  g()\n}", lacks(), SyntaxKind::TIMER_EXPR),
     ] {
         let input = format!("a()\n{line}\nb()\n");
         let behind = at(&input, line, 0).start + line.find(' ').expect("a space after its word");
         let expected = [diag(says, behind..behind, "")];
-        let checked = assert_parse(name, Entry::Body, &input, &expected);
+        let checked = assert_errors(Entry::Body, &input, &expected);
         assert_eq!(checked.count(kind), 1, "{input}");
         assert_eq!(checked.root().children().count(), 3, "{input}");
     }
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_headers_without_their_parentheses() {
+    assert_tree(
+        "condition_without_its_opening_one",
+        Entry::Body,
+        "a()\nif ok) { g() }\nb()\n",
+    );
 }

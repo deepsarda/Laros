@@ -8,7 +8,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error over `extra`, a run of `;` that starts at `start`.
 fn extra(start: usize, extra: &str) -> Diag {
@@ -53,8 +53,7 @@ fn a_run_of_extra_semicolons_is_one_error_and_every_arm_stays() {
         "  ; 2 => 3\n",
         "}\n",
     );
-    let checked = assert_parse(
-        "extra_semicolons_between_arms",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[
@@ -72,8 +71,7 @@ fn a_run_of_extra_semicolons_is_one_error_and_every_arm_stays() {
 #[test]
 fn an_extra_semicolon_after_a_broken_arm_is_still_an_error() {
     let input = "number a = match (s) { + => 2;\n  ; 2 => 3 }\n";
-    assert_parse(
-        "extra_semicolon_after_a_broken_arm",
+    assert_errors(
         Entry::Body,
         input,
         &[
@@ -109,23 +107,20 @@ fn a_comma_before_a_semicolon_between_arms_is_one_error_fixed_by_dropping_it() {
 /// isn't: it's that arm's value, so what's wrong is what stands between the arms.
 #[test]
 fn a_name_for_an_arms_value_in_a_component_is_no_text_before_the_next_arm() {
-    for (name, arms, message, wrong, safe) in [
+    for (arms, message, wrong, safe) in [
         (
-            "names_arm_and_a_comma_at_its_lines_end",
             "\n    A => loading,\n    B => <p>b</p>\n  ",
             Message::from(S071::BetweenCases {}),
             ",",
             Some(""),
         ),
         (
-            "names_arm_and_a_comma_before_the_next_on_its_line",
             " A => loading, B => <p>b</p> ",
             Message::from(S071::BetweenCases {}),
             ",",
             Some(";"),
         ),
         (
-            "names_arm_and_the_next_on_its_line",
             " A => loading B => <p>b</p> ",
             Message::from(S067::AnotherItem {
                 word: "B => <p>b</p>",
@@ -141,7 +136,7 @@ fn a_name_for_an_arms_value_in_a_component_is_no_text_before_the_next_arm() {
             Some(edit) => error.safe(edit),
             None => error,
         }];
-        let checked = assert_parse(name, Entry::File, &input, &expected);
+        let checked = assert_errors(Entry::File, &input, &expected);
         assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2, "{input}");
     }
 }

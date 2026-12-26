@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 /// The error for `c` at `start`.
 fn no_value(start: usize, message: impl Into<Message>) -> Diag {
@@ -83,7 +83,7 @@ fn a_mount_with_no_value_is_one_error_at_its_name() {
 }
 
 #[test]
-fn the_trees_of_mounts_with_no_value() {
+fn the_errors_of_mounts_with_no_value() {
     let input = concat!(
         "component A() {\n",
         "  mount Hello c\n",
@@ -94,8 +94,7 @@ fn the_trees_of_mounts_with_no_value() {
         "record Below { string s }\n",
     );
     let name = |of: &str| at(input, of, 0).end - 1;
-    assert_parse(
-        "mounts_with_no_value",
+    assert_errors(
         Entry::File,
         input,
         &[

@@ -7,13 +7,12 @@
 use laros_diagnostics::{Arg, NoteId, messages::S020};
 
 use crate::declarations::missing_before;
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, at, diag};
 
 #[test]
 fn a_star_with_no_as_is_one_error_behind_the_star() {
     let input = "import * from \"pkg\"\n";
-    assert_parse(
-        "import_star_with_no_as",
+    assert_errors(
         Entry::File,
         input,
         &[missing_before(input, "`as`", "from", 0)],
@@ -23,8 +22,7 @@ fn a_star_with_no_as_is_one_error_behind_the_star() {
 #[test]
 fn an_as_with_no_name_after_it_is_one_error_behind_it() {
     let input = "import { a as } from \"./a\"\n";
-    assert_parse(
-        "import_as_with_no_name",
+    assert_errors(
         Entry::File,
         input,
         &[missing_before(input, "a name", "}", 0)],

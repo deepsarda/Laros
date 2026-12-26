@@ -1,11 +1,15 @@
 //! Real Laros text to mutate: every Laros example of `docs/design.md`, as `laros-docs` reads
-//! them, and the source of every compiler snapshot in the workspace.
+//! them, the source of every compiler snapshot in the workspace, and the code of the crate's
+//! [programs](crate::programs): correct ones and ordinary mistakes.
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use laros_docs::{DocLine, design_doc_examples};
+
+use crate::programs::code_of_programs;
 
 /// Where a text is from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,6 +18,8 @@ pub enum Origin {
     Spec(DocLine),
     /// A snapshot, by its `/`-separated path under `crates/`.
     Snapshot(String),
+    /// A program, or a mistake in one.
+    Program,
 }
 
 /// One real text.
@@ -27,14 +33,15 @@ pub struct Example {
     pub path: Option<String>,
 }
 
-/// The spec's examples in the document's order, then the snapshots' sources in path order, read
-/// once. The order depends on nothing else, so a seed draws the same texts on every run until
-/// the document or a snapshot changes.
+/// The spec's examples in the document's order, then the snapshots' sources in path order, then the
+/// code of the programs in the order of their files, read once. The order depends on nothing else, so
+/// a seed draws the same texts on every run until the document, a snapshot or a program changes.
 pub fn corpus() -> &'static [Example] {
     static CORPUS: OnceLock<Vec<Example>> = OnceLock::new();
     CORPUS.get_or_init(|| {
         let mut all = spec_examples();
         all.extend(snapshot_sources());
+        all.extend(program_texts());
         all
     })
 }
@@ -100,6 +107,20 @@ pub fn snapshot_sources() -> Vec<Example> {
                 text,
                 path: None,
             })
+        })
+        .collect()
+}
+
+/// The code of the programs, each text once: a right program often stands beside several wrong ones.
+fn program_texts() -> Vec<Example> {
+    let mut seen = HashSet::new();
+    code_of_programs()
+        .into_iter()
+        .filter(|text| !text.trim().is_empty() && seen.insert(text.clone()))
+        .map(|text| Example {
+            origin: Origin::Program,
+            text,
+            path: None,
         })
         .collect()
 }
@@ -213,23 +234,22 @@ mod tests {
 
     #[test]
     fn the_corpus_is_read_in_the_same_order_every_time() {
-        let read = || (spec_examples(), snapshot_sources());
+        let read = || (spec_examples(), snapshot_sources(), program_texts());
         assert_eq!(read(), read());
     }
 
     #[test]
-    fn the_corpus_holds_the_spec_examples_and_the_snapshot_sources() {
-        let corpus = corpus();
-        let spec = corpus
-            .iter()
-            .filter(|e| matches!(e.origin, Origin::Spec(_)))
-            .count();
+    fn the_corpus_holds_the_spec_examples_the_snapshot_sources_and_the_programs() {
+        let count = |is_from: fn(&Origin) -> bool| {
+            let origins = corpus().iter().map(|example| &example.origin);
+            origins.filter(|origin| is_from(origin)).count()
+        };
+        let spec = count(|origin| matches!(origin, Origin::Spec(_)));
         assert!(spec > 500, "only {spec} spec examples");
-        assert!(
-            corpus.len() - spec > 200,
-            "only {} snapshot sources",
-            corpus.len() - spec
-        );
-        assert!(corpus.iter().filter(|e| e.path.is_some()).count() > 100);
+        let snapshots = count(|origin| matches!(origin, Origin::Snapshot(_)));
+        assert!(snapshots > 200, "only {snapshots} snapshot sources");
+        let programs = count(|origin| matches!(origin, Origin::Program));
+        assert!(programs > 1000, "only {programs} programs");
+        assert!(corpus().iter().filter(|e| e.path.is_some()).count() > 100);
     }
 }

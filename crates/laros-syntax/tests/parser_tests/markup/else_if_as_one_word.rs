@@ -7,7 +7,7 @@ use laros_diagnostics::{messages::S075, words::Place};
 
 use super::else_after_an_if::not_text;
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, at, check, diag, of_word};
 
 const WORDS: [&str; 3] = ["elseif", "elsif", "elif"];
 
@@ -76,8 +76,7 @@ fn each_of_several_in_a_chain_is_an_error() {
         "}\n",
         "<p>y</p>\n",
     );
-    assert_parse(
-        "else_if_as_one_word",
+    assert_errors(
         Entry::Content,
         input,
         &[

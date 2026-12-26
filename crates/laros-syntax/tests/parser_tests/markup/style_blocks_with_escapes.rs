@@ -4,7 +4,7 @@
 //! no string, which would take the rules after it with it.
 
 use super::left_open;
-use crate::{Entry, assert_parse};
+use crate::{Entry, assert_errors, assert_parse};
 use laros_diagnostics::NoteId;
 
 #[test]
@@ -78,8 +78,7 @@ fn a_rule_whose_only_brace_is_escaped_is_never_closed() {
         "}\n",
         "record Below { string s }\n",
     );
-    assert_parse(
-        "a_rule_closed_by_an_escaped_brace",
+    assert_errors(
         Entry::File,
         input,
         &[left_open(input, "{", 2, NoteId::CloseBlock)],

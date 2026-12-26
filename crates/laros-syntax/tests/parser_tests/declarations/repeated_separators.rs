@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{Arg, NoteId, messages::S020};
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
 /// The error at the extra `;` of the `nth` `;;` of the input, where `item` was expected.
 fn extra(input: &str, nth: usize, item: Arg) -> Diag {
@@ -76,8 +76,7 @@ fn a_second_semicolon_between_two_statements_or_arms_is_one_error() {
         "function void g() { match (a) { A => 1;; B => 2; } }\n",
         "component C() { number a = 1;; <p>a</p> }\n",
     );
-    assert_parse(
-        "second_semicolon_between_statements",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -93,8 +92,7 @@ fn a_second_semicolon_between_two_statements_or_arms_is_one_error() {
 #[test]
 fn a_second_semicolon_between_two_head_entries_is_one_error() {
     let input = "page P() { head { title: \"a\";; description: \"b\"; }\n  <p>a</p>\n}\n";
-    assert_parse(
-        "second_semicolon_between_head_entries",
+    assert_errors(
         Entry::File,
         input,
         &[extra(input, 0, Arg::from(NoteId::AHeadEntry))],
@@ -127,8 +125,7 @@ fn several_extra_semicolons_are_one_error_and_one_first_in_the_braces_is_too() {
     let run = at(input, ";;;;", 0);
     let first = at(input, "{ ;", 0);
     let last = at(input, ";;\n", 0);
-    assert_parse(
-        "several_extra_semicolons",
+    assert_errors(
         Entry::File,
         input,
         &[

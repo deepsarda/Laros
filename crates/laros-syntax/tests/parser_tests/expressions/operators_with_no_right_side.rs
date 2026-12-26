@@ -6,7 +6,7 @@
 use laros_diagnostics::{NoteId, messages::S065};
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, check, diag};
+use crate::{Diag, Entry, assert_errors, check, diag};
 
 /// Every operator between two values (Language specification → Expressions → Precedence, levels 3
 /// to 9). `is` has a type on its right.
@@ -61,7 +61,7 @@ fn every_operator_with_no_value_after_it_is_one_error_that_names_it() {
 }
 
 #[test]
-fn the_tree_of_every_operator_with_no_value_after_it() {
+fn the_errors_of_every_operator_with_no_value_after_it() {
     let input: String = OPERATORS
         .iter()
         .map(|operator| format!("x = f(a {operator})\n"))
@@ -72,10 +72,5 @@ fn the_tree_of_every_operator_with_no_value_after_it() {
         line = end + ")\n".len();
         no_value(end, operator)
     });
-    assert_parse(
-        "every_operator_with_no_right_side",
-        Entry::Body,
-        &input,
-        &expected,
-    );
+    assert_errors(Entry::Body, &input, &expected);
 }

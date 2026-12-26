@@ -11,14 +11,13 @@ use laros_syntax::SyntaxKind;
 use super::if_without_parentheses;
 use crate::markup::{no_braces, no_braces_around, without_parentheses};
 use crate::recovery::behind_the_token_before;
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_errors, at, diag};
 
 /// The spec's own case: `@if (a) { … } else <p>No</p>`.
 #[test]
 fn an_element_after_an_else_with_no_braces_is_its_block() {
     let input = "<div>@if (a) { <b>1</b> } else <p>No</p></div>";
-    assert_parse(
-        "markup_else_then_an_element",
+    assert_errors(
         Entry::Content,
         input,
         &[no_braces_around(input, "else", "else", "<p>No</p>")],
@@ -28,46 +27,26 @@ fn an_element_after_an_else_with_no_braces_is_its_block() {
 #[test]
 fn words_after_an_else_with_no_braces_are_text() {
     let input = "<p>@if (a) { <b>1</b> } else you can</p>";
-    assert_parse(
-        "markup_else_then_words",
-        Entry::Content,
-        input,
-        &[no_braces(input, "else", "else")],
-    );
+    assert_errors(Entry::Content, input, &[no_braces(input, "else", "else")]);
 }
 
 #[test]
 fn an_else_with_nothing_after_it_is_one_error() {
     let input = "<p>@if (a) { <b>1</b> } else</p>";
-    assert_parse(
-        "markup_else_then_the_end_tag",
-        Entry::Content,
-        input,
-        &[no_braces(input, "else", "else")],
-    );
+    assert_errors(Entry::Content, input, &[no_braces(input, "else", "else")]);
 }
 
 /// The apostrophe and the quote would each be an error in code, and here they're text.
 #[test]
 fn words_after_an_else_that_would_be_no_code_are_no_second_error() {
     let input = "<p>@if (a) { <b>1</b> } else don't say \"no</p>";
-    assert_parse(
-        "markup_else_then_words_that_are_no_code",
-        Entry::Content,
-        input,
-        &[no_braces(input, "else", "else")],
-    );
+    assert_errors(Entry::Content, input, &[no_braces(input, "else", "else")]);
 }
 
 #[test]
 fn an_else_if_without_parentheses_is_one_error_and_the_chain_goes_on() {
     let input = "<div>@if (a) { <b>1</b> } else if b { <b>2</b> } else { <b>3</b> }</div>";
-    let checked = assert_parse(
-        "markup_else_if_without_parentheses_then_else",
-        Entry::Content,
-        input,
-        &[if_without_parentheses(input, "b")],
-    );
+    let checked = assert_errors(Entry::Content, input, &[if_without_parentheses(input, "b")]);
     assert_eq!(checked.count(SyntaxKind::MARKUP_IF), 2);
     assert_eq!(checked.count(SyntaxKind::ELSE_BRANCH), 2);
 }
@@ -85,8 +64,7 @@ fn an_else_after_a_block_with_no_closing_brace_still_continues_the_if() {
         "  }\n",
         "</div>\n",
     );
-    assert_parse(
-        "markup_else_after_a_block_with_no_closing_brace",
+    assert_errors(
         Entry::Content,
         input,
         &[diag(
@@ -103,8 +81,7 @@ fn an_else_after_a_block_with_no_closing_brace_still_continues_the_if() {
 #[test]
 fn an_else_after_a_header_with_no_closing_parenthesis_continues_the_if() {
     let input = "<div>@if (a { <b>1</b> } else { <b>2</b> }</div>";
-    assert_parse(
-        "markup_else_after_a_header_with_no_closing_parenthesis",
+    assert_errors(
         Entry::Content,
         input,
         &[diag(
@@ -122,8 +99,7 @@ fn an_else_after_a_header_with_no_closing_parenthesis_continues_the_if() {
 #[test]
 fn an_else_after_a_header_with_no_parentheses_continues_the_if() {
     let input = "<div>@if x { <b>1</b> } else { <b>2</b> }</div>";
-    assert_parse(
-        "markup_else_after_a_header_with_no_parentheses",
+    assert_errors(
         Entry::Content,
         input,
         &[without_parentheses(input, "@if", "x")],
@@ -133,8 +109,7 @@ fn an_else_after_a_header_with_no_parentheses_continues_the_if() {
 #[test]
 fn an_else_after_a_header_with_no_condition_continues_the_if() {
     let input = "<div>@if () { <b>1</b> } else { <b>2</b> }</div>";
-    assert_parse(
-        "markup_else_after_a_header_with_no_condition",
+    assert_errors(
         Entry::Content,
         input,
         &[diag(

@@ -5,7 +5,7 @@
 use laros_diagnostics::messages::{S034, S062};
 
 use super::first_of_each_line;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// The error at the first `written` of `input`, an `@{ }` around a `value`, with the safe fix "that leaves
 /// only what's inside it".
@@ -21,8 +21,7 @@ fn at_in_code(input: &str, nth: usize, keyword: &str) -> Diag {
 #[test]
 fn at_if_and_at_else_in_a_function_are_one_if_statement_and_two_errors() {
     let input = "function void f(boolean a) {\n  @if (a) { log.info(\"x\") }\n  @else { log.info(\"y\") }\n}\n";
-    let checked = assert_parse(
-        "at_if_else_in_a_function",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[at_in_code(input, 0, "if"), at_in_code(input, 1, "else")],
@@ -34,23 +33,13 @@ fn at_if_and_at_else_in_a_function_are_one_if_statement_and_two_errors() {
 fn at_for_in_a_function_is_one_error_and_a_for_statement() {
     let input =
         "function void f(List<number> xs) {\n  @for (number x of xs) { log.info(\"x\") }\n}\n";
-    assert_parse(
-        "at_for_in_a_function",
-        Entry::File,
-        input,
-        &[at_in_code(input, 0, "for")],
-    );
+    assert_errors(Entry::File, input, &[at_in_code(input, 0, "for")]);
 }
 
 #[test]
 fn at_match_in_a_function_is_one_error_and_a_match() {
     let input = "function void f(number s) {\n  @match (s) {\n    _ => log.info(\"x\")\n  }\n}\n";
-    assert_parse(
-        "at_match_in_a_function",
-        Entry::File,
-        input,
-        &[at_in_code(input, 0, "match")],
-    );
+    assert_errors(Entry::File, input, &[at_in_code(input, 0, "match")]);
 }
 
 #[test]
@@ -74,8 +63,7 @@ fn an_at_brace_as_an_arms_value_is_the_same_error() {
         "  }\n",
         "}\n",
     );
-    assert_parse(
-        "at_brace_as_an_arm_value",
+    assert_errors(
         Entry::File,
         input,
         &[no_switch(
@@ -91,8 +79,7 @@ fn an_at_brace_as_an_arms_value_is_the_same_error() {
 #[test]
 fn at_if_and_at_else_as_an_assignments_value() {
     let input = "x = @if (a) 1\n  @else 2\n";
-    let checked = assert_parse(
-        "at_if_else_as_a_value",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[at_in_code(input, 0, "if"), at_in_code(input, 1, "else")],
@@ -105,8 +92,7 @@ fn at_if_and_at_else_as_an_assignments_value() {
 #[test]
 fn at_if_and_at_else_on_the_line_below_the_equals_sign() {
     let input = "number x =\n  @if (a) 1\n  @else 2\nx = \n  @if (a) 1\n  @else 2\nb()\n";
-    let checked = assert_parse(
-        "at_if_else_below_an_equals_sign",
+    let checked = assert_errors(
         Entry::Body,
         input,
         &[
@@ -129,12 +115,7 @@ fn at_if_after_a_match_arms_arrow() {
         "  }\n",
         "}\n",
     );
-    let checked = assert_parse(
-        "at_if_as_an_arms_value",
-        Entry::File,
-        input,
-        &[at_in_code(input, 0, "if")],
-    );
+    let checked = assert_errors(Entry::File, input, &[at_in_code(input, 0, "if")]);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::IF_EXPR), 1);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::MATCH_ARM), 2);
 }
@@ -143,12 +124,7 @@ fn at_if_after_a_match_arms_arrow() {
 fn at_if_inside_an_insertion() {
     // Inside `@{ }` you're in code already, so the `@` of `@if` is rule 6's error there too.
     let input = "<p>@{ @if (a) 1 else 2 }</p>\n";
-    let checked = assert_parse(
-        "at_if_inside_an_insertion",
-        Entry::Content,
-        input,
-        &[at_in_code(input, 1, "if")],
-    );
+    let checked = assert_errors(Entry::Content, input, &[at_in_code(input, 1, "if")]);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::IF_EXPR), 1);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::INSERTION_EXPR), 1);
 }

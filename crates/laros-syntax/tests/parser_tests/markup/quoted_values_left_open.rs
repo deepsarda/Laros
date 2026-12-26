@@ -8,7 +8,7 @@ use laros_syntax::SyntaxKind;
 
 use super::quoted_value_left_open;
 use crate::reads_as::without_trivia;
-use crate::{Diag, Entry, assert_parse, check};
+use crate::{Diag, Entry, assert_errors, check};
 
 /// Lines whose last value is left open, and which `"` of the line opens it.
 const BROKEN: [(&str, usize); 13] = [
@@ -80,15 +80,14 @@ fn a_value_left_open_is_one_error_and_every_line_below_reads_as_it_does_alone() 
 }
 
 /// The one error of `input`, whose first `"` opens the value.
-fn assert_left_open(name: &str, entry: Entry, input: &str) -> crate::Checked {
+fn assert_left_open(entry: Entry, input: &str) -> crate::Checked {
     let expected: [Diag; 1] = [quoted_value_left_open(input, 0)];
-    assert_parse(name, entry, input, &expected)
+    assert_errors(entry, input, &expected)
 }
 
 #[test]
 fn a_value_left_open_above_a_later_attribute_ends_at_its_line() {
     let checked = assert_left_open(
-        "a_value_left_open_above_a_later_attribute",
         Entry::File,
         concat!(
             "component C() {\n",
@@ -106,12 +105,10 @@ fn a_value_left_open_above_a_later_attribute_ends_at_its_line() {
 #[test]
 fn a_value_left_open_before_a_links_path_is_one_error_at_its_own_quote() {
     assert_left_open(
-        "a_value_left_open_above_a_links_path",
         Entry::Content,
         "<p class=\"a>x</p>\n<a href=\"/about\">y</a>\n<i>z</i>\n",
     );
     assert_left_open(
-        "a_value_left_open_before_a_links_path",
         Entry::Content,
         "<a class=\"a href=\"/about\">y</a>\n<i>z</i>\n",
     );
@@ -120,7 +117,6 @@ fn a_value_left_open_before_a_links_path_is_one_error_at_its_own_quote() {
 #[test]
 fn a_value_left_open_above_a_string_in_code_ends_at_its_line() {
     let checked = assert_left_open(
-        "a_value_left_open_above_strings_in_code",
         Entry::File,
         concat!(
             "component C() {\n",
@@ -139,7 +135,6 @@ fn a_value_left_open_above_a_string_in_code_ends_at_its_line() {
 #[test]
 fn a_value_left_open_above_the_strings_of_a_style_block_ends_at_its_line() {
     let checked = assert_left_open(
-        "a_value_left_open_above_a_style_block",
         Entry::File,
         concat!(
             "component C() {\n",
@@ -158,7 +153,6 @@ fn a_value_left_open_above_the_strings_of_a_style_block_ends_at_its_line() {
 #[test]
 fn a_value_left_open_with_no_quote_after_it_ends_at_its_line() {
     assert_left_open(
-        "a_value_left_open_with_no_quote_after_it",
         Entry::File,
         concat!(
             "component C() {\n",
@@ -173,15 +167,7 @@ fn a_value_left_open_with_no_quote_after_it_ends_at_its_line() {
 /// The first value's `"` is the one to close, and the line below keeps its own.
 #[test]
 fn a_value_left_open_before_another_attribute_of_its_tag_is_one_error_at_its_quote() {
-    assert_left_open(
-        "a_value_left_open_before_another_attribute",
-        Entry::Content,
-        "<p class=\"a id=\"b\">y</p>\n<i>z</i>\n",
-    );
+    assert_left_open(Entry::Content, "<p class=\"a id=\"b\">y</p>\n<i>z</i>\n");
     // On the line below it, the tag's own second attribute.
-    assert_left_open(
-        "a_value_left_open_above_another_attribute_of_its_tag",
-        Entry::Content,
-        "<p class=\"a\n  id=\"b\">y</p>\n<i>z</i>\n",
-    );
+    assert_left_open(Entry::Content, "<p class=\"a\n  id=\"b\">y</p>\n<i>z</i>\n");
 }

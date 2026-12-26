@@ -7,7 +7,7 @@
 use laros_diagnostics::messages::{S127, S128};
 
 use super::{incomplete, without_parentheses};
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 /// The error over `written`, a `@catch`'s parentheses that don't hold its two names. The quick fix writes
 /// the `names` there.
@@ -20,8 +20,7 @@ macro_rules! names {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::Content,
                 input,
                 &[not_two_names(input, $written, $fix)],
@@ -53,8 +52,7 @@ names! {
 #[test]
 fn a_catch_with_no_parentheses_is_one_error() {
     let two_names = "<Boundary>@catch e, c { x }</Boundary>\n";
-    assert_parse(
-        "catch_with_no_parentheses_and_two_names",
+    assert_errors(
         Entry::Content,
         two_names,
         &[without_parentheses(two_names, "@catch", "e, c")],
@@ -78,7 +76,7 @@ macro_rules! misplaced {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(stringify!($name), Entry::Content, input, &[misplaced(input, 0)]);
+            assert_errors(Entry::Content, input, &[misplaced(input, 0)]);
         }
     )*};
 }
@@ -114,12 +112,7 @@ fn a_misplaced_catch_with_no_names_is_one_error() {
 #[test]
 fn a_catch_with_no_braces_is_one_error_at_it() {
     let input = "<Boundary>@catch (err, ctx) x</Boundary>\n";
-    assert_parse(
-        "catch_with_no_braces",
-        Entry::Content,
-        input,
-        &[incomplete(input, "@catch")],
-    );
+    assert_errors(Entry::Content, input, &[incomplete(input, "@catch")]);
 }
 
 /// Last with only white space and comments after it, alone in its boundary, after every kind of
@@ -155,4 +148,23 @@ fn a_catchs_names_on_lines_of_their_own_are_clean() {
         "<Boundary>@catch (\n  e,\n  c\n) { x }</Boundary>\n",
         &[],
     );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_catch() {
+    for (name, entry, input) in [
+        (
+            "a_catch_with_no_names",
+            Entry::Content,
+            "<Boundary>@catch () { x }</Boundary>\n",
+        ),
+        (
+            "a_catch_with_a_type",
+            Entry::Content,
+            "<Boundary>@catch (AppError e) { x }</Boundary>\n",
+        ),
+    ] {
+        assert_tree(name, entry, input);
+    }
 }

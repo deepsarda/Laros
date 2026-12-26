@@ -8,7 +8,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 /// `S115` over `written`, a prefix with nothing to stand before.
 fn nothing_after(input: &str, written: &str, nth: usize) -> Diag {
@@ -22,15 +22,10 @@ fn below_a_declaration(input: &str, nth: usize) -> Diag {
 
 #[test]
 fn an_attribute_export_or_expose_at_the_files_end_is_one_error() {
-    for (name, prefix) in [
-        ("attribute_at_the_end", "@public"),
-        ("attributes_at_the_end", "@public @fresh(10m)"),
-        ("export_at_the_end", "export"),
-        ("expose_at_the_end", "expose"),
-    ] {
+    for prefix in ["@public", "@public @fresh(10m)", "export", "expose"] {
         let input = format!("function void f() {{ }}\n{prefix}\n");
         let expected = nothing_after(&input, prefix, 0);
-        let checked = assert_parse(name, Entry::File, &input, &[expected]);
+        let checked = assert_errors(Entry::File, &input, &[expected]);
         assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 1, "{input}");
     }
 }
@@ -49,8 +44,7 @@ fn an_attribute_or_export_before_an_import_or_a_setup_statement_is_one_error() {
         "@public\n",
         "expose function void ok() { }\n",
     );
-    let checked = assert_parse(
-        "prefixes_before_what_takes_none",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[
@@ -85,8 +79,7 @@ fn an_attribute_after_export_or_expose_is_one_error_that_says_to_write_it_before
             written,
         )
     };
-    let checked = assert_parse(
-        "attributes_after_export_or_expose",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[
@@ -143,8 +136,7 @@ fn an_import_below_a_declaration_is_one_error_and_still_imports() {
         "import * as c from \"z\"\n",
         "import \"leaflet/dist/leaflet.css\"\n",
     );
-    let checked = assert_parse(
-        "imports_below_declarations",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[below_a_declaration(input, 1), below_a_declaration(input, 2)],
@@ -168,4 +160,14 @@ fn an_import_below_a_setup_statement_is_one_error_and_still_imports() {
         &[below_a_declaration(input, 2)],
     );
     assert_eq!(checked.count(SyntaxKind::IMPORT_DECL), 3);
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_misplaced_prefixes() {
+    assert_tree(
+        "export_at_the_end",
+        Entry::File,
+        "function void f() { }\nexport\n",
+    );
 }

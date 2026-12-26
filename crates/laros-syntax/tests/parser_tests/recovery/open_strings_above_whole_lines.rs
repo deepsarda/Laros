@@ -4,7 +4,7 @@
 use laros_diagnostics::{NoteId, messages::S021, words::Place};
 
 use crate::recovery::open_strings_in_brackets::left_open;
-use crate::{Entry, assert_parse, at, diag, of_word};
+use crate::{Entry, assert_errors, assert_parse, at, diag, of_word};
 
 #[test]
 fn a_call_in_a_hole_swallows_the_closing_tag_of_its_line_and_the_component_stays_whole() {
@@ -20,20 +20,14 @@ fn a_call_in_a_hole_swallows_the_closing_tag_of_its_line_and_the_component_stays
 #[test]
 fn a_pages_title_still_being_typed_leaves_the_page_its_brace() {
     let input = "page P() {\n  head { title: \"\n}\nrecord R { string s }\n";
-    assert_parse(
-        "typed_title_of_a_page",
-        Entry::File,
-        input,
-        &[left_open(input, 0)],
-    );
+    assert_errors(Entry::File, input, &[left_open(input, 0)]);
 }
 
 /// The `(` of the first line is the string's; the second line's is its own mistake.
 #[test]
 fn a_call_left_open_on_the_line_below_is_a_mistake_of_its_own() {
     let input = "f(\"abc\nx = g(b, c\nd()\n";
-    assert_parse(
-        "open_call_below_an_open_string",
+    assert_errors(
         Entry::Body,
         input,
         &[

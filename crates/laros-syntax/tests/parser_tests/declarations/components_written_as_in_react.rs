@@ -12,7 +12,7 @@ use laros_syntax::SyntaxKind;
 
 use super::lists_after_export::{EXPORT_WHERE_DECLARED, REMOVE_IT};
 use crate::around::{assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 /// The one error over `header`, which starts at `start`. `right` is the header in Laros.
 fn as_in_react(start: usize, header: &str, right: &str) -> Diag {
@@ -164,7 +164,7 @@ fn an_export_default_of_a_name_alone_is_one_error_that_says_to_remove_it() {
 
 /// Each is a component of the file, with its name and its markup, so what's below reads as usual.
 #[test]
-fn the_trees_of_components_written_as_in_react() {
+fn the_errors_of_components_written_as_in_react() {
     let input = concat!(
         "export default function Card({ title }) {\n",
         "  return (\n",
@@ -178,8 +178,7 @@ fn the_trees_of_components_written_as_in_react() {
         "component Page2() { <Card title=\"a\" /> }\n",
     );
     let error = |header: &str, right: &str| as_in_react(at(input, header, 0).start, header, right);
-    let checked = assert_parse(
-        "components_written_as_in_react",
+    let checked = assert_errors(
         Entry::File,
         input,
         &[
@@ -235,8 +234,7 @@ fn an_uppercase_function_that_gives_no_markup_is_no_component() {
         "function void Show() { log.info(\"<p>a</p>\") }\n",
         "component A() { <p>a</p> }\n",
     );
-    assert_parse(
-        "uppercase_functions_that_give_no_markup",
+    assert_errors(
         Entry::File,
         input,
         &[

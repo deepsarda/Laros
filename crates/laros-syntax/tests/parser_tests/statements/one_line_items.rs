@@ -9,7 +9,7 @@ use laros_diagnostics::{
     messages::{S020, S021, S065, S067, S071, S074},
 };
 
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 fn another(input: &str, item: &str, what: &str) -> Diag {
     diag(
@@ -27,8 +27,7 @@ macro_rules! same_line {
         #[test]
         fn $name() {
             let input = $input;
-            assert_parse(
-                stringify!($name),
+            assert_errors(
                 Entry::$entry,
                 input,
                 &[another(input, $item, $what)],
@@ -62,12 +61,7 @@ same_line! {
 #[test]
 fn three_items_on_a_line_are_one_error_at_the_second() {
     let input = "f() g() h()\n";
-    assert_parse(
-        "three_calls_on_a_line",
-        Entry::Body,
-        input,
-        &[another(input, "g()", "statement")],
-    );
+    assert_errors(Entry::Body, input, &[another(input, "g()", "statement")]);
 }
 
 #[test]
@@ -95,19 +89,10 @@ fn an_item_beside_a_broken_one_on_its_line_adds_no_second_error() {
             ",",
         )
     };
-    for (name, input, expected) in [
+    for (input, expected) in [
+        ("f(,) g()\n", missing_arg("f(,) g()\n")),
+        ("f() g(,)\n", missing_arg("f() g(,)\n")),
         (
-            "broken_item_then_clean_item",
-            "f(,) g()\n",
-            missing_arg("f(,) g()\n"),
-        ),
-        (
-            "clean_item_then_broken_item",
-            "f() g(,)\n",
-            missing_arg("f() g(,)\n"),
-        ),
-        (
-            "item_missing_a_value_then_clean_item",
             "f(1 +) g()\n",
             diag(
                 S065 {
@@ -119,7 +104,7 @@ fn an_item_beside_a_broken_one_on_its_line_adds_no_second_error() {
             ),
         ),
     ] {
-        assert_parse(name, Entry::Body, input, &[expected]);
+        assert_errors(Entry::Body, input, &[expected]);
     }
 }
 
@@ -130,32 +115,21 @@ fn comma_between_arms(input: &str, safe: &str) -> Diag {
 #[test]
 fn a_comma_between_arms_on_one_line_is_one_error_fixed_by_a_semicolon() {
     let input = "string s = match (x) { 1 => \"a\", 2 => \"b\" }\n";
-    let checked = assert_parse(
-        "comma_between_arms_on_a_line",
-        Entry::Body,
-        input,
-        &[comma_between_arms(input, ";")],
-    );
+    let checked = assert_errors(Entry::Body, input, &[comma_between_arms(input, ";")]);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::MATCH_ARM), 2);
 }
 
 #[test]
 fn a_comma_at_the_end_of_an_arms_line_is_one_error_fixed_by_removing_it() {
     let input = "string s = match (x) {\n  1 => \"a\",\n  2 => \"b\"\n}\n";
-    let checked = assert_parse(
-        "comma_at_an_arms_line_end",
-        Entry::Body,
-        input,
-        &[comma_between_arms(input, "")],
-    );
+    let checked = assert_errors(Entry::Body, input, &[comma_between_arms(input, "")]);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::MATCH_ARM), 2);
 }
 
 #[test]
 fn type_arguments_left_open_at_a_line_end_are_one_error_at_the_angle() {
     let input = "List<Task\nnumber n = 1\n";
-    assert_parse(
-        "type_args_open_at_line_end",
+    assert_errors(
         Entry::Body,
         input,
         &[diag(
@@ -173,8 +147,7 @@ fn type_arguments_left_open_at_a_line_end_are_one_error_at_the_angle() {
 fn type_arguments_left_open_at_a_files_top_level_are_the_same_one_error() {
     // At a file's top level the line is no setup statement: it's the same unclosed `<`.
     let input = "List<Task\nnumber n = 1\n";
-    assert_parse(
-        "type_args_open_at_line_end_in_a_file",
+    assert_errors(
         Entry::File,
         input,
         &[diag(
@@ -201,4 +174,10 @@ fn a_declaration_whose_line_ends_before_its_name_declares_nothing() {
             "number",
         )],
     );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_one_line_items() {
+    assert_tree("two_calls_on_a_line", Entry::Body, "f() g()\n");
 }

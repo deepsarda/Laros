@@ -13,7 +13,7 @@ use laros_diagnostics::{
 use laros_syntax::SyntaxKind;
 
 use crate::around::assert_none;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, at, check, diag};
 
 use super::holes_open_above_a_bracket::{BELOW, CODE, assert_each_apart};
 use super::{assert_the_first_is_shown, behind_the_token_before, mistakes};
@@ -225,8 +225,7 @@ fn a_comment_open_in_an_element_cut_short_in_a_one_line_hole_is_no_error_of_its_
         "x = \"\"\"a @{<p>a</p /* b\"\"\"\n",
         "y = 1\n",
     );
-    assert_parse(
-        "comments_open_in_elements_cut_short_in_holes",
+    assert_errors(
         Entry::Body,
         input,
         &[0, 1, 2, 3].map(|nth| hole_cut(input, nth)),

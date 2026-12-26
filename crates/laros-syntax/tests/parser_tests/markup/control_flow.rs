@@ -11,7 +11,7 @@ use laros_diagnostics::{
 use super::else_after_an_if::if_without_parentheses;
 use super::{no_braces, no_braces_around, without_parentheses};
 use crate::recovery::behind_the_token_before;
-use crate::{Diag, Entry, assert_parse, at, check, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
 
 #[test]
 fn a_comment_between_if_and_else_keeps_them_one_markup_if() {
@@ -64,8 +64,7 @@ fn an_at_else_after_text_has_no_if_to_continue() {
         "  </div>\n",
         "}\n",
     );
-    assert_parse(
-        "markup_else_after_text",
+    assert_errors(
         Entry::File,
         input,
         &[diag(S075::WithAnAtSign {}, at(input, "@else", 0), "@else")],
@@ -75,8 +74,7 @@ fn an_at_else_after_text_has_no_if_to_continue() {
 #[test]
 fn an_if_with_no_condition_is_one_missing_value() {
     let input = "<div>@if () { <p>a</p> }</div>";
-    assert_parse(
-        "markup_if_without_condition",
+    assert_errors(
         Entry::Content,
         input,
         &[diag(
@@ -91,8 +89,7 @@ fn an_if_with_no_condition_is_one_missing_value() {
 fn an_else_if_with_no_condition_is_one_missing_value() {
     // The `if` after `else` takes no `@`, so neither does the fix.
     let input = "<div>@if (a) { <p>a</p> } else if () { <p>b</p> }</div>";
-    assert_parse(
-        "markup_else_if_without_condition",
+    assert_errors(
         Entry::Content,
         input,
         &[diag(
@@ -108,8 +105,7 @@ fn an_if_without_parentheses_is_one_error_that_adds_them() {
     // Compiler → 10. The front end → The parser → Where the grammar alone can't choose: `@if x {` is one
     // error, parsed as an @if missing its parentheses.
     let input = "<p>@if x { a }</p>";
-    assert_parse(
-        "markup_if_without_parentheses",
+    assert_errors(
         Entry::Content,
         input,
         &[without_parentheses(input, "@if", "x")],
@@ -126,19 +122,13 @@ fn at_signs_that_start_no_construct_are_text() {
 #[test]
 fn an_else_if_without_parentheses_is_one_error_over_its_condition() {
     let input = "<div>@if (a) { <p>a</p> } else if y { <p>b</p> }</div>";
-    assert_parse(
-        "markup_else_if_without_parentheses",
-        Entry::Content,
-        input,
-        &[if_without_parentheses(input, "y")],
-    );
+    assert_errors(Entry::Content, input, &[if_without_parentheses(input, "y")]);
 }
 
 #[test]
 fn a_match_without_parentheses_is_one_error() {
     let input = "<div>@match x { _ => <p>a</p> }</div>";
-    assert_parse(
-        "markup_match_without_parentheses",
+    assert_errors(
         Entry::Content,
         input,
         &[without_parentheses(input, "@match", "x")],
@@ -149,12 +139,7 @@ fn a_match_without_parentheses_is_one_error() {
 #[test]
 fn an_else_if_with_no_block_before_a_javascript_comment_is_one_error_at_the_comment() {
     let input = "component C(boolean a) {\n  <p>@if (a) { x } else if (a) /* b</p>\n}\n";
-    assert_parse(
-        "markup_else_if_without_block_before_a_slash_star",
-        Entry::File,
-        input,
-        &[block_missing(input, "/*")],
-    );
+    assert_errors(Entry::File, input, &[block_missing(input, "/*")]);
 }
 
 /// The error at the first `found` of `input`, which stands where a block's `{` should.

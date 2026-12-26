@@ -10,7 +10,7 @@ use laros_diagnostics::{
 };
 
 use crate::statements::no_braces;
-use crate::{Diag, Entry, assert_parse, at, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
 /// The error at the end of `input`, where `expected` is missing.
 fn missing_at_the_end(input: &str, expected: Arg) -> Diag {
@@ -40,8 +40,7 @@ fn never_closed(input: &str, opener: &str, nth: usize, fix: impl Into<Arg>) -> D
 #[test]
 fn a_statement_that_ends_with_the_file_is_one_error_or_none() {
     let input = "match (s)";
-    assert_parse(
-        "typed_match",
+    assert_errors(
         Entry::Body,
         input,
         &[missing_at_the_end(input, NoteId::Quoted.with(["{"]))],
@@ -55,15 +54,13 @@ fn a_statement_that_ends_with_the_file_is_one_error_or_none() {
     );
     assert_parse("typed_return", Entry::Body, "a()\nreturn ", &[]);
     let input = "a()\neveryFrame(number ";
-    assert_parse(
-        "typed_every_frame",
+    assert_errors(
         Entry::Body,
         input,
         &[never_closed(input, "(", 1, NoteId::Quoted.with([")"]))],
     );
     let input = "try { g() } catch ";
-    assert_parse(
-        "typed_catch",
+    assert_errors(
         Entry::Body,
         input,
         &[of_word("try", Place::Statement, at(input, "try", 0))],
@@ -72,13 +69,8 @@ fn a_statement_that_ends_with_the_file_is_one_error_or_none() {
 
 #[test]
 fn a_pattern_that_ends_with_the_file_is_one_error_at_its_paren() {
-    for (name, input) in [
-        ("typed_case", "Done("),
-        ("typed_case_below_an_arm", "Open => 1\nDone("),
-        ("typed_cases_field", "Open => 1\nDone(string s"),
-    ] {
-        assert_parse(
-            name,
+    for input in ["Done(", "Open => 1\nDone(", "Open => 1\nDone(string s"] {
+        assert_errors(
             Entry::MatchArms,
             input,
             &[never_closed(input, "(", 0, NoteId::CloseCaseFields)],
@@ -89,8 +81,7 @@ fn a_pattern_that_ends_with_the_file_is_one_error_at_its_paren() {
 #[test]
 fn a_setting_that_ends_with_the_file_lacks_its_value() {
     let input = "name: \"a\"\ntarget";
-    assert_parse(
-        "typed_setting",
+    assert_errors(
         Entry::Config,
         input,
         &[missing_at_the_end(
@@ -104,8 +95,7 @@ fn a_setting_that_ends_with_the_file_lacks_its_value() {
 #[test]
 fn every_bracket_open_at_the_end_is_an_error_at_it() {
     let input = "function void f() {\n  g(1,";
-    assert_parse(
-        "typed_argument",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -114,8 +104,7 @@ fn every_bracket_open_at_the_end_is_an_error_at_it() {
         ],
     );
     let input = "function void f() {\n  g(\n    {\n      a: 1,\n      b";
-    assert_parse(
-        "typed_key",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -126,8 +115,7 @@ fn every_bracket_open_at_the_end_is_an_error_at_it() {
         ],
     );
     let input = "function void f(\n  List<";
-    assert_parse(
-        "typed_type_argument",
+    assert_errors(
         Entry::File,
         input,
         &[
@@ -151,8 +139,7 @@ fn every_bracket_open_at_the_end_is_an_error_at_it() {
 #[test]
 fn a_hole_that_ends_with_the_file_is_one_error_at_its_opening() {
     let input = "string a = \"x\"\nstring b = \"a @{b ";
-    assert_parse(
-        "typed_hole",
+    assert_errors(
         Entry::File,
         input,
         &[diag(S046 { sign: "@{" }, at(input, "@{", 0), "@{")],
@@ -162,8 +149,7 @@ fn a_hole_that_ends_with_the_file_is_one_error_at_its_opening() {
 #[test]
 fn a_tag_typed_inside_another_on_its_line_is_one_error_and_the_outer_one_closes() {
     let input = "<div><sp\n</div>\n";
-    assert_parse(
-        "typed_tag_on_its_parents_line",
+    assert_errors(
         Entry::Content,
         input,
         &[diag(

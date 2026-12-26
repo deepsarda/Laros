@@ -12,7 +12,7 @@ use super::{left_open, quoted_value_left_open};
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
 use crate::recovery::assert_the_first_is_shown;
-use crate::{Checked, Diag, Entry, assert_parse, at, check, diag};
+use crate::{Checked, Diag, Entry, assert_errors, assert_parse, assert_tree, at, check, diag};
 
 const BELOW: &str = "<i>below</i>\n";
 
@@ -28,9 +28,9 @@ fn cut_off(input: &str) -> Diag {
 
 /// Asserts that `line` above an element is the one error of its hole.
 #[track_caller]
-fn assert_only_the_hole(name: &str, line: &str) {
+fn assert_only_the_hole(line: &str) {
     let input = format!("{line}\n{BELOW}");
-    assert_parse(name, Entry::Content, &input, &[hole_left_open(&input)]);
+    assert_errors(Entry::Content, &input, &[hole_left_open(&input)]);
 }
 
 /// The brace was typed after the closing tag. In code it's skipped with no error of its own, since
@@ -38,12 +38,7 @@ fn assert_only_the_hole(name: &str, line: &str) {
 #[test]
 fn a_brace_after_the_closing_tag_in_a_component_is_part_of_the_holes_error() {
     let input = "component C() { <p>@{a</p>} }\nrecord R { string s }\n";
-    assert_parse(
-        "a_holes_brace_after_the_closing_tag_in_a_component",
-        Entry::File,
-        input,
-        &[hole_left_open(input)],
-    );
+    assert_errors(Entry::File, input, &[hole_left_open(input)]);
 }
 
 /// So it is when the closing tag stands on the line below the hole's, whatever the code lacks.
@@ -104,35 +99,26 @@ fn a_brace_after_the_closing_tag_on_the_line_below_is_part_of_the_holes_error() 
 /// The one brace after the closing tag is the component's: the hole has none.
 #[test]
 fn a_hole_left_open_before_the_brace_of_its_component_is_one_error() {
-    for (name, code) in [
-        ("a_hole_left_open_before_the_brace_of_its_component", "x "),
-        (
-            "a_call_in_a_hole_left_open_before_the_brace_of_its_component",
-            "save(",
-        ),
-    ] {
+    for code in ["x ", "save("] {
         let input = format!("component C() {{ <p>@{{{code}</p>}}\nrecord R {{ string s }}\n");
-        assert_parse(name, Entry::File, &input, &[hole_left_open(&input)]);
+        assert_errors(Entry::File, &input, &[hole_left_open(&input)]);
     }
 }
 
 /// In content a `}` is text.
 #[test]
 fn a_brace_after_the_closing_tag_in_content_is_text() {
-    assert_only_the_hole("a_holes_brace_after_the_closing_tag", "<p>@{x </p>}");
+    assert_only_the_hole("<p>@{x </p>}");
 }
 
 #[test]
 fn a_call_left_open_in_the_hole_is_part_of_its_error() {
-    assert_only_the_hole("a_call_left_open_in_a_hole_left_open", "<p>@{save(</p>}");
+    assert_only_the_hole("<p>@{save(</p>}");
 }
 
 #[test]
 fn a_hole_ends_with_its_line_and_the_text_below_it_is_text() {
-    assert_only_the_hole(
-        "text_below_a_hole_left_open",
-        "<p>Hello @{name\n  and more</p>",
-    );
+    assert_only_the_hole("<p>Hello @{name\n  and more</p>");
 }
 
 /// The `}` of a string's own hole there closes nothing, nor does one in that hole's string.
@@ -167,19 +153,13 @@ fn words_below_a_hole_left_open_are_text_whatever_strings_they_hold() {
 /// Its code may stand on lines of its own, so there the closing tag ends it.
 #[test]
 fn a_hole_with_its_code_on_the_next_line_ends_at_the_closing_tag() {
-    assert_only_the_hole(
-        "a_hole_left_open_with_its_code_on_the_next_line",
-        "<p>@{\n    x\n  </p>",
-    );
+    assert_only_the_hole("<p>@{\n    x\n  </p>");
 }
 
 /// The `/>` is the tag's own, and no division and comparison in the hole.
 #[test]
 fn a_hole_left_open_before_the_slash_of_a_tag_is_the_tags_one_error() {
-    assert_only_the_hole(
-        "a_hole_left_open_before_the_slash_of_a_tag",
-        "<img src=@{url/>",
-    );
+    assert_only_the_hole("<img src=@{url/>");
 }
 
 /// The hole takes the rest of the line, the value's quote with it, so the quote and the tags
@@ -187,33 +167,15 @@ fn a_hole_left_open_before_the_slash_of_a_tag_is_the_tags_one_error() {
 #[test]
 fn a_hole_left_open_in_a_quoted_value_with_no_quote_after_it_is_one_error() {
     let input = format!("<a href=\"/@{{id>home</a>\n{BELOW}");
-    assert_parse(
-        "a_hole_left_open_in_a_quoted_value_with_no_quote_after_it",
-        Entry::Content,
-        &input,
-        &[cut_off(&input)],
-    );
+    assert_errors(Entry::Content, &input, &[cut_off(&input)]);
 }
 
 /// Markup in the hole, whole or itself cut off, is part of what the line cuts off.
 #[test]
 fn a_hole_left_open_in_a_quoted_value_with_a_tag_in_it_is_one_error() {
-    for (name, code) in [
-        (
-            "an_element_in_a_hole_left_open_in_a_quoted_value",
-            "<b>a</b>",
-        ),
-        (
-            "a_tag_being_typed_in_a_hole_left_open_in_a_quoted_value",
-            "<b",
-        ),
-        (
-            "a_tag_and_an_if_in_a_hole_left_open_in_a_quoted_value",
-            "<p@if { b }",
-        ),
-    ] {
+    for code in ["<b>a</b>", "<b", "<p@if { b }"] {
         let input = format!("<p title=\"@{{{code}\n{BELOW}");
-        assert_parse(name, Entry::Content, &input, &[cut_off(&input)]);
+        assert_errors(Entry::Content, &input, &[cut_off(&input)]);
     }
 }
 
@@ -293,4 +255,14 @@ fn a_string_left_open_in_a_quoted_values_hole_is_one_error_with_the_brace_below_
     ] {
         assert_parse(name, Entry::File, input, &[error]);
     }
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_insertions_left_open() {
+    assert_tree(
+        "a_tag_and_an_if_in_a_hole_left_open_in_a_quoted_value",
+        Entry::Content,
+        "<p title=\"@{<p@if { b }\n<i>below</i>\n",
+    );
 }

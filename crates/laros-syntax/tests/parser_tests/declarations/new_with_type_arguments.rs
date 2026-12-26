@@ -10,7 +10,7 @@ use laros_diagnostics::{
 };
 
 use crate::around::{around, assert_none, differs};
-use crate::{Diag, Entry, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, at, check, diag, of_word};
 
 /// A value, the type that it tells, and the call that it's in Laros.
 const VALUES: [(&str, &str, &str); 5] = [
@@ -153,7 +153,7 @@ fn a_new_with_type_arguments_is_no_comparison_as_a_default() {
 }
 
 #[test]
-fn the_trees_of_values_with_type_arguments() {
+fn the_errors_of_values_with_type_arguments() {
     let input = concat!(
         "const a =\n  new Cache<string, number>()\n",
         "const b = make<string, number>(1)\n",
@@ -163,8 +163,7 @@ fn the_trees_of_values_with_type_arguments() {
         "number n = 1\n",
     );
     let word = |nth| of_word("const", Statement, at(input, "const", nth));
-    assert_parse(
-        "values_with_type_arguments",
+    assert_errors(
         Entry::File,
         input,
         &[

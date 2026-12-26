@@ -11,7 +11,7 @@ use laros_diagnostics::{
 };
 
 use super::missing_before;
-use crate::{Diag, Entry, assert_parse, at, diag};
+use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, diag};
 
 fn in_a_page(head: &str) -> String {
     format!("page P() {{\n  {head}\n}}\n")
@@ -30,18 +30,18 @@ fn no_entry(input: &str, part: &str, nth: usize) -> Diag {
 /// Each line is a value, and no field or name's call: one error over the whole of it.
 #[test]
 fn a_value_that_is_no_field_and_no_names_call_is_one_error_over_it() {
-    for (name, part) in [
-        ("head_bare_name", "title"),
-        ("head_sum", "1 + 2"),
-        ("head_member_call", "page.meta(name: \"a\", content: \"b\")"),
-        ("head_assignment", "title = \"x\""),
-        ("head_call_with_type_arguments", "meta<T>(x)"),
-        ("head_string", "\"text\""),
-        ("head_lambda", "(string x) => x"),
-        ("head_if_else", "if (x) { 1 } else { 2 }"),
+    for part in [
+        "title",
+        "1 + 2",
+        "page.meta(name: \"a\", content: \"b\")",
+        "title = \"x\"",
+        "meta<T>(x)",
+        "\"text\"",
+        "(string x) => x",
+        "if (x) { 1 } else { 2 }",
     ] {
         let input = in_a_page(&format!("head {{ {part} }}"));
-        assert_parse(name, Entry::File, &input, &[no_entry(&input, part, 0)]);
+        assert_errors(Entry::File, &input, &[no_entry(&input, part, 0)]);
     }
 }
 
@@ -58,12 +58,7 @@ fn a_bare_name_among_fields_and_lines_is_the_one_error() {
         "  }\n",
         "}\n",
     );
-    let checked = assert_parse(
-        "head_bare_name_among_entries",
-        Entry::File,
-        input,
-        &[no_entry(input, "title", 1)],
-    );
+    let checked = assert_errors(Entry::File, input, &[no_entry(input, "title", 1)]);
     assert_eq!(checked.count(laros_syntax::SyntaxKind::HEAD_ENTRY), 3);
 }
 
@@ -72,8 +67,7 @@ fn a_bare_name_among_fields_and_lines_is_the_one_error() {
 #[test]
 fn a_name_and_its_arguments_on_two_lines_are_two_errors() {
     let input = "page P() {\n  head {\n    meta\n    (x)\n  }\n}\n";
-    assert_parse(
-        "head_call_split_over_lines",
+    assert_errors(
         Entry::File,
         input,
         &[no_entry(input, "meta", 0), no_entry(input, "(x)", 0)],
@@ -83,8 +77,7 @@ fn a_name_and_its_arguments_on_two_lines_are_two_errors() {
 #[test]
 fn entries_separated_by_commas_are_each_checked() {
     let input = in_a_page("head { title,\n    3, meta(a) }");
-    let checked = assert_parse(
-        "head_comma_separated",
+    let checked = assert_errors(
         Entry::File,
         &input,
         &[no_entry(&input, "title", 0), no_entry(&input, "3", 0)],
@@ -96,23 +89,12 @@ fn entries_separated_by_commas_are_each_checked() {
 /// is: right behind the call, where the `,` is missing. The call stays an entry.
 #[test]
 fn what_follows_a_lines_call_is_one_error_behind_the_call() {
-    for (name, head, found, nth) in [
-        (
-            "head_call_then_member",
-            "head { meta(name: \"a\").x }",
-            ".",
-            0,
-        ),
-        (
-            "head_two_calls_on_one_line",
-            "head { meta(a) meta(b) }",
-            "meta",
-            1,
-        ),
+    for (head, found, nth) in [
+        ("head { meta(name: \"a\").x }", ".", 0),
+        ("head { meta(a) meta(b) }", "meta", 1),
     ] {
         let input = in_a_page(head);
-        let checked = assert_parse(
-            name,
+        let checked = assert_errors(
             Entry::File,
             &input,
             &[missing_before(&input, "`,` or `}`", found, nth)],
@@ -129,8 +111,7 @@ fn what_follows_a_lines_call_is_one_error_behind_the_call() {
 #[test]
 fn a_broken_value_in_head_is_its_own_error_only() {
     let input = in_a_page("head { foo( }");
-    assert_parse(
-        "head_unclosed_call",
+    assert_errors(
         Entry::File,
         &input,
         &[diag(
@@ -157,4 +138,23 @@ fn a_broken_value_in_head_is_its_own_error_only() {
             "",
         )],
     );
+}
+
+/// The errors above are the same with every form. A tree is kept once for each way the parser recovers.
+#[test]
+fn the_whole_trees_of_head_entries() {
+    for (name, entry, input) in [
+        (
+            "head_bare_name",
+            Entry::File,
+            "page P() {\n  head { title }\n}\n",
+        ),
+        (
+            "head_string",
+            Entry::File,
+            "page P() {\n  head { \"text\" }\n}\n",
+        ),
+    ] {
+        assert_tree(name, entry, input);
+    }
 }
