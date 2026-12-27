@@ -12,7 +12,7 @@ use crate::lexer::{Mode, range_usize};
 use crate::parser::Parser;
 use crate::parser::ahead::{code_at, token_at};
 use crate::parser::cursor::hole::find_unescaped;
-use crate::parser::parts::end_nearby;
+use crate::parser::parts::{end_nearby, read_near};
 
 /// What was found of the holes cut at their lines.
 #[derive(Debug, Default)]
@@ -28,8 +28,8 @@ impl Parser<'_> {
     /// line, before the cursor, whose code starts at byte `code`.
     ///
     /// Nothing is found where the quote stands on the hole's own line, nor past a string left open:
-    /// a line below that breaks the same way ends the search, so many of them cost one reading of
-    /// the text.
+    /// a line below that breaks the same way ends the search. And no code is read unless a line below has
+    /// a `}` with a quote behind it. So many lines that break the same way cost one reading of the text.
     pub(crate) fn late_hole_close(&mut self, code: usize) -> Option<usize> {
         if self.in_one_line_hole() {
             return None;
@@ -53,7 +53,15 @@ impl Parser<'_> {
         if find_unescaped(&self.text()[self.offset..line_end], "\"").is_some() {
             return None;
         }
-        let close = end_nearby(self, code - "{".len())? - "}".len();
+        let open = code - "{".len();
+        let is_closed_below = read_near(self, open, |p| {
+            let mut after_braces = p.rest_in_reach(line_end).split('}').skip(1);
+            after_braces.any(|text| text.lines().next().is_some_and(|line| line.contains('"')))
+        });
+        if !is_closed_below {
+            return None;
+        }
+        let close = end_nearby(self, open)? - "}".len();
         if close < line_end {
             return None;
         }

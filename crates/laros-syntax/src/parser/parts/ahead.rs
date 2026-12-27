@@ -41,7 +41,7 @@ pub(in crate::parser) fn at_param(p: &mut Parser<'_>) -> bool {
     starts_as_one && {
         let open = p.nth_offset(0);
         // Brackets left open end with the list around them, as in `({ title ) {`.
-        let (Ok(end) | Err(end)) = end_or_stop(p, open);
+        let (Ok(end) | Err(end)) = end_or_stop(p, open, true);
         matches!(
             code_at(p, end).kind,
             SyntaxKind::R_PAREN
@@ -125,7 +125,7 @@ fn after_brackets(p: &mut Parser<'_>, open: usize) -> Option<Ahead> {
 /// Where the brackets that open at byte `open` end, if they close: before the end of the line in a
 /// hole that ends with it.
 pub(in crate::parser) fn end_of_brackets(p: &mut Parser<'_>, open: usize) -> Option<usize> {
-    end_or_stop(p, open).ok()
+    end_or_stop(p, open, true).ok()
 }
 
 /// Asks `ask` with the text to read only to 1,000 bytes behind byte `at`, which is enough for a header, and for
@@ -148,14 +148,16 @@ pub(in crate::parser) fn end_of_short_element(p: &mut Parser<'_>, start: usize) 
 }
 
 /// Where the brackets that open at byte `open` end, if that's [near](read_near): a header's parentheses, or a map
-/// or a lambda in `unless (f({ a: 1 })) {`.
+/// or a lambda in `unless (f({ a: 1 })) {`. `None` where a string is left open before that: many lines that each
+/// leave one open aren't read on for each.
 pub(in crate::parser) fn end_nearby(p: &mut Parser<'_>, open: usize) -> Option<usize> {
-    read_near(p, open, |p| end_of_brackets(p, open))
+    read_near(p, open, |p| end_or_stop(p, open, false).ok())
 }
 
 /// [`end_of_brackets`], or, for those that never close, where the close of another bracket or the end
-/// of the code stops them.
-fn end_or_stop(p: &mut Parser<'_>, open: usize) -> Result<usize, usize> {
+/// of the code stops them. So does a string left open, unless they're read `past_open_strings`: the string's
+/// `@{` may be closed on a line below.
+fn end_or_stop(p: &mut Parser<'_>, open: usize, past_open_strings: bool) -> Result<usize, usize> {
     if let Some(&end) = p.bracket_scans.ends.get(&p.code_from(open)) {
         return end;
     }
@@ -172,6 +174,17 @@ fn end_or_stop(p: &mut Parser<'_>, open: usize) -> Result<usize, usize> {
             continue;
         }
         tags.pass(CodeTokens::last_kind(token.kind));
+        let stops = match token.kind {
+            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE | SyntaxKind::EOF => {
+                true
+            }
+            SyntaxKind::STRING_OPEN
+            | SyntaxKind::MULTILINE_STRING_OPEN
+            | SyntaxKind::BAD_STRING => {
+                !past_open_strings && code_at(p, token.start).kind == SyntaxKind::STRING_OPEN
+            }
+            _ => false,
+        };
         if let Some(close) = token.kind.closing_bracket() {
             around.push((token.start, close));
         } else if let Some((opened, _)) = around.pop_if(|(_, close)| *close == token.kind) {
@@ -180,11 +193,8 @@ fn end_or_stop(p: &mut Parser<'_>, open: usize) -> Result<usize, usize> {
             if around.is_empty() {
                 return Ok(token.end);
             }
-        } else if matches!(
-            token.kind,
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE | SyntaxKind::EOF
-        ) {
-            // Another bracket's close, or the end: none of those open here has its own.
+        } else if stops {
+            // None of those open here has its own close before that.
             for (opened, _) in around {
                 let opened = p.code_from(opened);
                 p.bracket_scans.ends.insert(opened, Err(token.start));

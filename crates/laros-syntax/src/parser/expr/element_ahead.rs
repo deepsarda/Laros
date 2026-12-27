@@ -29,8 +29,9 @@ pub(in crate::parser) struct ElementEnds(BTreeMap<CodeFrom, Option<usize>>);
 enum Part<'a> {
     /// The start tag of the element `name`, whose `<` is at byte `start`.
     StartTag { start: usize, name: &'a str },
-    /// What stands in quotes, by its lexer mode: a value in a start tag, or a string of code.
-    Quoted(Mode),
+    /// What stands in quotes, by its lexer mode: a value in a start tag, or a string of code. A one-line
+    /// string has its line and no more, so where the text ends around it is kept.
+    Quoted { mode: Mode, end_around: usize },
     /// The content of the element `name`, whose `<` is at byte `start`.
     Content { start: usize, name: &'a str },
     /// Code up to its `}`, where `tags` tells whether a tag can start. What stands before the block of an
@@ -157,7 +158,7 @@ impl<'a> Reading<'_, 'a> {
                 let token = token_in(Mode::Tag);
                 match token.kind {
                     SyntaxKind::EOF | SyntaxKind::LT | SyntaxKind::LT_SLASH => return None,
-                    SyntaxKind::STRING_OPEN => self.open.push(Part::Quoted(Mode::AttrText)),
+                    SyntaxKind::STRING_OPEN => self.open_quoted(Mode::AttrText, end),
                     SyntaxKind::AT_BRACE | SyntaxKind::L_BRACE => self.open.push(Part::IN_BRACES),
                     SyntaxKind::GT if !is_void_element(name) => {
                         self.open.pop();
@@ -168,7 +169,7 @@ impl<'a> Reading<'_, 'a> {
                 }
                 Some(token.end)
             }
-            &mut Part::Quoted(mode) => {
+            &mut Part::Quoted { mode, end_around } => {
                 let token = token_in(mode);
                 match token.kind {
                     // A line break, which a value may go on after.
@@ -178,6 +179,7 @@ impl<'a> Reading<'_, 'a> {
                     SyntaxKind::EOF => return None,
                     SyntaxKind::STRING_CLOSE | SyntaxKind::MULTILINE_STRING_CLOSE => {
                         self.open.pop();
+                        self.end = end_around;
                     }
                     SyntaxKind::AT_BRACE => self.open.push(Part::IN_BRACES),
                     _ => {}
@@ -208,10 +210,11 @@ impl<'a> Reading<'_, 'a> {
                 tags.pass(CodeTokens::last_kind(token.kind));
                 match token.kind {
                     SyntaxKind::EOF => return None,
-                    SyntaxKind::STRING_OPEN => self.open.push(Part::Quoted(Mode::StringSingle)),
-                    SyntaxKind::MULTILINE_STRING_OPEN => {
-                        self.open.push(Part::Quoted(Mode::StringMulti));
+                    SyntaxKind::STRING_OPEN => {
+                        let line_end = p.end_of_line_at(token.end);
+                        self.open_quoted(Mode::StringSingle, line_end.min(end));
                     }
+                    SyntaxKind::MULTILINE_STRING_OPEN => self.open_quoted(Mode::StringMulti, end),
                     // The rest of the line is no string's, which has its error.
                     SyntaxKind::BAD_STRING if is_left_open(&p.text()[token.start..token.end]) => {
                         let quote = p.text()[token.start..].chars().next();
@@ -287,6 +290,12 @@ impl<'a> Reading<'_, 'a> {
         let name = self.p.tag_name_at(from);
         self.open.push(Part::StartTag { start, name });
         from + name.len()
+    }
+
+    /// Goes into what stands in quotes, which is read in `mode` to byte `end` at the latest.
+    fn open_quoted(&mut self, mode: Mode, end: usize) {
+        let end_around = std::mem::replace(&mut self.end, end);
+        self.open.push(Part::Quoted { mode, end_around });
     }
 
     /// Leaves the open parts from the one numbered `first` on. The elements among them have no end.
