@@ -24,85 +24,34 @@ pub(crate) use self::tag::{lex_tag, quoted_word_end, tag_name_len};
 /// `parser/markup/quoted_value.rs`).
 pub(crate) fn lex_attr_text(src: Src<'_>, offset: usize) -> Lexed {
     let text = src.text;
-    let trivia: SmallVec<[Piece; 2]> = SmallVec::new();
-    let mut errors: SmallVec<[Diagnostic; 1]> = SmallVec::new();
-
-    if offset >= text.len() {
-        return Lexed {
-            trivia,
-            token: Token {
-                kind: SyntaxKind::EOF,
-                len: ts(0),
-                break_before: false,
-            },
-            errors,
-        };
-    }
-
     let bytes = text.as_bytes();
-    if bytes[offset] == b'"' {
-        return Lexed {
-            trivia,
-            token: Token {
-                kind: SyntaxKind::STRING_CLOSE,
-                len: ts(1),
-                break_before: false,
-            },
-            errors,
-        };
-    }
-    if let Some(len) = escape_len(text, offset) {
-        return Lexed {
-            trivia,
-            token: Token {
-                kind: SyntaxKind::ATTR_TEXT,
-                len: ts(len),
-                break_before: false,
-            },
-            errors,
-        };
-    }
-    if starts_hole(&bytes[offset..]) {
+    let rest = &bytes[offset..];
+    let mut errors: SmallVec<[Diagnostic; 1]> = SmallVec::new();
+    let (kind, len) = if rest.is_empty() || line_break_at(bytes, offset) {
+        (SyntaxKind::EOF, 0)
+    } else if rest[0] == b'"' {
+        (SyntaxKind::STRING_CLOSE, 1)
+    } else if let Some(len) = escape_len(text, offset) {
+        (SyntaxKind::ATTR_TEXT, len)
+    } else if starts_hole(rest) {
         errors.extend(wrong_sign(src, offset, Around::Markup));
-        return Lexed {
-            trivia,
-            token: Token {
-                kind: SyntaxKind::AT_BRACE,
-                len: ts(2),
-                break_before: false,
-            },
-            errors,
+        (SyntaxKind::AT_BRACE, 2)
+    } else {
+        let is_end = |&at: &usize| {
+            bytes[at] == b'"'
+                || line_break_at(bytes, at)
+                || escape_len(text, at).is_some()
+                || starts_hole(&bytes[at..])
         };
-    }
-    if line_break_at(bytes, offset) {
-        return Lexed {
-            trivia,
-            token: Token {
-                kind: SyntaxKind::EOF,
-                len: ts(0),
-                break_before: false,
-            },
-            errors,
-        };
-    }
-
-    let mut i = offset;
-    while i < bytes.len() {
-        if bytes[i] == b'"'
-            || line_break_at(bytes, i)
-            || escape_len(text, i).is_some()
-            || starts_hole(&bytes[i..])
-        {
-            break;
-        }
-        i += 1;
-    }
-
+        let end = (offset..bytes.len()).find(is_end);
+        let len = end.unwrap_or(bytes.len()) - offset;
+        (SyntaxKind::ATTR_TEXT, len)
+    };
     Lexed {
-        trivia,
+        trivia: SmallVec::new(),
         token: Token {
-            kind: SyntaxKind::ATTR_TEXT,
-            len: ts(i - offset),
+            kind,
+            len: ts(len),
             break_before: false,
         },
         errors,
@@ -136,125 +85,77 @@ pub(crate) fn lex_content(src: Src<'_>, mut offset: usize) -> Lexed {
     let mut errors: SmallVec<[Diagnostic; 1]> = SmallVec::new();
     let mut break_before = false;
 
-    let bytes = text.as_bytes();
-
     // Only comments are trivia in Content mode.
-    while offset < bytes.len() && bytes[offset..].starts_with(b"<!--") {
-        let (len, has_nl, err) = scan_nested_comment(src, offset);
+    while text[offset..].starts_with("<!--") {
+        let (len, has_newline, error) = scan_nested_comment(src, offset);
         trivia.push(Piece {
             kind: SyntaxKind::COMMENT,
             len: ts(len),
         });
-        if has_nl {
-            break_before = true;
-        }
-        if let Some(e) = err {
-            errors.push(e);
-        }
+        break_before |= has_newline;
+        errors.extend(error);
         offset += len;
     }
-
-    if offset >= bytes.len() {
-        return Lexed {
-            trivia,
-            token: Token {
-                kind: SyntaxKind::EOF,
-                len: ts(0),
-                break_before,
-            },
-            errors,
-        };
-    }
-
-    // Stop at `<` starting an opening or closing tag so the parser switches to `Mode::Tag`.
-    if bytes[offset] == b'<' {
-        if starts_tag(text, offset) {
-            return Lexed {
-                trivia,
-                token: Token {
-                    kind: SyntaxKind::EOF,
-                    len: ts(0),
-                    break_before,
-                },
-                errors,
-            };
-        }
-        errors.push(stray_sign(src, offset));
-        return Lexed {
-            trivia,
-            token: Token {
-                kind: SyntaxKind::MARKUP_TEXT,
-                len: ts(1),
-                break_before,
-            },
-            errors,
-        };
-    }
-
-    if let Some(len) = escape_len(text, offset) {
-        return Lexed {
-            trivia,
-            token: Token {
-                kind: SyntaxKind::MARKUP_TEXT,
-                len: ts(len),
-                break_before,
-            },
-            errors,
-        };
-    }
-
-    if starts_hole(&bytes[offset..]) {
-        errors.extend(wrong_sign(src, offset, Around::Markup));
-        return Lexed {
-            trivia,
-            token: Token {
-                kind: SyntaxKind::AT_BRACE,
-                len: ts(2),
-                break_before,
-            },
-            errors,
-        };
-    }
-    if bytes[offset] == b'@'
-        && let Some((kind, kw_len, err)) = check_at_keyword(src, offset)
-    {
-        errors.extend(err);
-        return Lexed {
-            trivia,
-            token: Token {
-                kind,
-                len: ts(kw_len),
-                break_before,
-            },
-            errors,
-        };
-    }
-
-    // Consume plain markup text up to the next `<` or special `@`.
-    let start = offset;
-    // Always consume at least 1 character if we started on a plain `@` (like `@example.com`).
-    if bytes[offset] == b'@' {
-        offset += 1;
-    }
-    while offset < bytes.len() {
-        match bytes[offset] {
-            b'<' => break,
-            b'\\' if escape_len(text, offset).is_some() => break,
-            b'@' if check_at_keyword(src, offset).is_some() => break,
-            _ if starts_hole(&bytes[offset..]) => break,
-            _ => offset += 1,
-        }
-    }
+    let (kind, len) = scan_content(src, offset, &mut errors);
 
     Lexed {
         trivia,
         token: Token {
-            kind: SyntaxKind::MARKUP_TEXT,
-            len: ts(offset - start),
+            kind,
+            len: ts(len),
             break_before,
         },
         errors,
     }
+}
+
+/// Scans the token of an element's content at byte `start`, where no comment stands: its kind and its length. Its
+/// error goes into `errors`.
+fn scan_content(
+    src: Src<'_>,
+    start: usize,
+    errors: &mut SmallVec<[Diagnostic; 1]>,
+) -> (SyntaxKind, usize) {
+    let text = src.text;
+    let bytes = text.as_bytes();
+    let Some(&first) = bytes.get(start) else {
+        return (SyntaxKind::EOF, 0);
+    };
+    if first == b'<' {
+        // The parser switches to `Mode::Tag` before a tag.
+        if starts_tag(text, start) {
+            return (SyntaxKind::EOF, 0);
+        }
+        errors.push(stray_sign(src, start));
+        return (SyntaxKind::MARKUP_TEXT, 1);
+    }
+    if let Some(len) = escape_len(text, start) {
+        return (SyntaxKind::MARKUP_TEXT, len);
+    }
+    if starts_hole(&bytes[start..]) {
+        errors.extend(wrong_sign(src, start, Around::Markup));
+        return (SyntaxKind::AT_BRACE, 2);
+    }
+    if first == b'@'
+        && let Some((kind, len, error)) = check_at_keyword(src, start)
+    {
+        errors.extend(error);
+        return (kind, len);
+    }
+
+    // Plain text goes up to the next `<` or special `@`. An `@` that it starts with is text, as in
+    // `@example.com`.
+    let mut end = start + usize::from(first == b'@');
+    while end < bytes.len() {
+        match bytes[end] {
+            b'<' => break,
+            b'\\' if escape_len(text, end).is_some() => break,
+            b'@' if check_at_keyword(src, end).is_some() => break,
+            _ if starts_hole(&bytes[end..]) => break,
+            _ => end += 1,
+        }
+    }
+    (SyntaxKind::MARKUP_TEXT, end - start)
 }
 
 /// The error of the `<` at `offset` in text, which starts no tag (Markup → Text, rule 1). With a space

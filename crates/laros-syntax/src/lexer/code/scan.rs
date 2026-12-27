@@ -35,283 +35,135 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
         offset = 3;
     }
 
-    loop {
-        if offset >= text.len() {
-            return Lexed {
-                trivia,
-                token: Token {
-                    kind: SyntaxKind::EOF,
-                    len: ts(0),
-                    break_before,
-                },
-                errors,
-            };
-        }
-
+    let (kind, len) = loop {
         let slice = &text[offset..];
         let mut lexer = CodeToken::lexer(slice);
         let Some(next) = lexer.next() else {
-            return Lexed {
-                trivia,
-                token: Token {
-                    kind: SyntaxKind::EOF,
-                    len: ts(0),
-                    break_before,
-                },
-                errors,
-            };
+            break (SyntaxKind::EOF, 0);
         };
-
         let raw_len = lexer.span().end;
-        let raw_str = &slice[..raw_len];
 
-        match next {
-            Ok(CodeToken::Whitespace) => {
-                trivia.push(Piece {
-                    kind: SyntaxKind::WHITESPACE,
-                    len: ts(raw_len),
-                });
-                offset += raw_len;
-            }
+        let (piece, piece_len) = match next {
+            Ok(CodeToken::Whitespace) => (SyntaxKind::WHITESPACE, raw_len),
             Ok(CodeToken::Newline) => {
-                trivia.push(Piece {
-                    kind: SyntaxKind::NEWLINE,
-                    len: ts(raw_len),
-                });
                 break_before = true;
-                offset += raw_len;
+                (SyntaxKind::NEWLINE, raw_len)
             }
             Ok(CodeToken::CommentStart) => {
-                let (len, has_nl, err) = scan_nested_comment(src, offset);
-                trivia.push(Piece {
-                    kind: SyntaxKind::COMMENT,
-                    len: ts(len),
-                });
-                if has_nl {
-                    break_before = true;
-                }
-                if let Some(e) = err {
-                    errors.push(e);
-                }
-                offset += len;
+                let (len, has_newline, error) = scan_nested_comment(src, offset);
+                break_before |= has_newline;
+                errors.extend(error);
+                (SyntaxKind::COMMENT, len)
             }
             Ok(CodeToken::StrayCommentEnd) => {
-                trivia.push(Piece {
-                    kind: SyntaxKind::COMMENT,
-                    len: ts(raw_len),
-                });
                 errors.push(src.stray_comment_end(offset));
-                offset += raw_len;
+                (SyntaxKind::COMMENT, raw_len)
             }
             _ if starts_refused_comment(text, offset) => {
-                let (len, has_nl, err) = scan_refused_comment(src, offset);
-                trivia.push(Piece {
-                    kind: SyntaxKind::COMMENT,
-                    len: ts(len),
-                });
-                if has_nl {
-                    break_before = true;
-                }
-                errors.push(err);
-                offset += len;
+                let (len, has_newline, error) = scan_refused_comment(src, offset);
+                break_before |= has_newline;
+                errors.push(error);
+                (SyntaxKind::COMMENT, len)
             }
-
-            // --- Non-trivia tokens ---
-            Ok(CodeToken::Name) => {
-                // Non-ASCII letters right after an ASCII start (`gr` + `öße`) are the name's.
-                if let Some((full_len, Some(error))) =
-                    scan_name(src, offset, raw_len, NameChars::Code)
-                {
-                    errors.push(error);
-                    return Lexed {
-                        trivia,
-                        token: Token {
-                            kind: SyntaxKind::NAME,
-                            len: ts(full_len),
-                            break_before,
-                        },
-                        errors,
-                    };
-                }
-
-                if raw_str == "_" {
-                    return Lexed {
-                        trivia,
-                        token: Token {
-                            kind: SyntaxKind::UNDERSCORE,
-                            len: ts(1),
-                            break_before,
-                        },
-                        errors,
-                    };
-                }
-
-                let kw = SyntaxKind::from_keyword(raw_str);
-                if kw == SyntaxKind::NAME
-                    && let Some(end) = address_end(text, offset + raw_len, Place::Code)
-                {
-                    errors.push(address_in_code(src, (offset, end)));
-                    return Lexed {
-                        trivia,
-                        token: Token {
-                            kind: SyntaxKind::BAD_STRING,
-                            len: ts(end - offset),
-                            break_before,
-                        },
-                        errors,
-                    };
-                }
-                // Tagged string: identifier directly followed by `"` or `"""` with no whitespace, or by
-                // JavaScript's string in backticks, whose one error is then the string's.
-                if kw == SyntaxKind::NAME && starts_tagged_string(text, offset + raw_len) {
-                    return Lexed {
-                        trivia,
-                        token: Token {
-                            kind: SyntaxKind::TAGGED_STRING_NAME,
-                            len: ts(raw_len),
-                            break_before,
-                        },
-                        errors,
-                    };
-                }
-
-                return Lexed {
-                    trivia,
-                    token: Token {
-                        kind: kw,
-                        len: ts(raw_len),
-                        break_before,
-                    },
-                    errors,
-                };
-            }
+            Ok(CodeToken::Name) => break scan_word(src, offset, raw_len, &mut errors),
             Ok(CodeToken::NumberLike) => {
-                let res = number::classify_number(src, raw_str, offset);
-                if let Some(e) = res.error {
-                    errors.push(e);
-                }
-                return Lexed {
-                    trivia,
-                    token: Token {
-                        kind: res.kind,
-                        len: ts(res.len),
-                        break_before,
-                    },
-                    errors,
-                };
+                let number = number::classify_number(src, &slice[..raw_len], offset);
+                errors.extend(number.error);
+                break (number.kind, number.len);
             }
             Ok(CodeToken::DotDigit) => {
-                let res = number::classify_dot_digit(src, raw_str, offset);
-                if let Some(e) = res.error {
-                    errors.push(e);
-                }
-                return Lexed {
-                    trivia,
-                    token: Token {
-                        kind: res.kind,
-                        len: ts(res.len),
-                        break_before,
-                    },
-                    errors,
-                };
+                let number = number::classify_dot_digit(src, &slice[..raw_len], offset);
+                errors.extend(number.error);
+                break (number.kind, number.len);
             }
             Ok(CodeToken::Colon) if joins_names(text, offset) => {
                 errors.push(joined_names::error_of(src, offset));
-                return Lexed {
-                    trivia,
-                    token: Token {
-                        kind: SyntaxKind::DOT,
-                        len: ts(JOINT.len()),
-                        break_before,
-                    },
-                    errors,
-                };
+                break (SyntaxKind::DOT, JOINT.len());
             }
             Ok(CodeToken::SingleQuote | CodeToken::Backtick) => {
                 let (len, error) = scan_refused_string(src, offset);
                 errors.push(error);
-                return Lexed {
-                    trivia,
-                    token: Token {
-                        kind: SyntaxKind::BAD_STRING,
-                        len: ts(len),
-                        break_before,
-                    },
-                    errors,
-                };
+                break (SyntaxKind::BAD_STRING, len);
             }
-            Ok(tok) => {
-                let Some((kind, maybe_err)) = map_simple_code_token(src, tok, offset, raw_len)
-                else {
-                    // Each token `map_simple_code_token` leaves to the scanner has its own arm
-                    // above; should one ever reach here, it stays in the tree as an error.
-                    let first_ch = slice.chars().next().unwrap_or(char::REPLACEMENT_CHARACTER);
-                    trivia.push(Piece {
-                        kind: SyntaxKind::ERROR_CHAR,
-                        len: ts(raw_len),
-                    });
-                    errors.push(unexpected_char_error(
-                        src,
-                        first_ch,
-                        offset,
-                        offset + raw_len,
-                    ));
-                    offset += raw_len;
-                    continue;
-                };
-                if let Some(e) = maybe_err {
-                    errors.push(e);
+            Ok(token) => {
+                if let Some((kind, error)) = map_simple_code_token(src, token, offset, raw_len) {
+                    if let Some(error) = error {
+                        errors.push(error);
+                    }
+                    break (kind, raw_len);
                 }
-                return Lexed {
-                    trivia,
-                    token: Token {
-                        kind,
-                        len: ts(raw_len),
-                        break_before,
-                    },
-                    errors,
-                };
+                // Each token `map_simple_code_token` leaves to the scanner has its own arm
+                // above; should one ever reach here, it stays in the tree as an error.
+                let ch = slice.chars().next().unwrap_or(char::REPLACEMENT_CHARACTER);
+                errors.push(unexpected_char_error(src, ch, offset, offset + raw_len));
+                (SyntaxKind::ERROR_CHAR, raw_len)
             }
             Err(()) => {
                 // A non-ASCII letter starting a name (`über`): the whole word is the name.
-                let first_ch = slice.chars().next().expect("non-empty slice");
-                if let Some((full_len, error)) = scan_name(src, offset, 0, NameChars::Code) {
+                if let Some((len, error)) = scan_name(src, offset, 0, NameChars::Code) {
                     errors.extend(error);
-                    return Lexed {
-                        trivia,
-                        token: Token {
-                            kind: SyntaxKind::NAME,
-                            len: ts(full_len),
-                            break_before,
-                        },
-                        errors,
-                    };
+                    break (SyntaxKind::NAME, len);
                 }
-
                 if let Some((len, error)) = scan_typographic_string(src, offset) {
                     errors.push(error);
-                    return Lexed {
-                        trivia,
-                        token: Token {
-                            kind: SyntaxKind::BAD_STRING,
-                            len: ts(len),
-                            break_before,
-                        },
-                        errors,
-                    };
+                    break (SyntaxKind::BAD_STRING, len);
                 }
-
-                // Unexpected characters skipped as `ERROR_CHAR` trivia.
-                let len = run_of(slice, first_ch);
-                trivia.push(Piece {
-                    kind: SyntaxKind::ERROR_CHAR,
-                    len: ts(len),
-                });
-                errors.push(unexpected_char_error(src, first_ch, offset, offset + len));
-                offset += len;
+                let ch = slice.chars().next().expect("non-empty slice");
+                let len = run_of(slice, ch);
+                errors.push(unexpected_char_error(src, ch, offset, offset + len));
+                (SyntaxKind::ERROR_CHAR, len)
             }
-        }
+        };
+        trivia.push(Piece {
+            kind: piece,
+            len: ts(piece_len),
+        });
+        offset += piece_len;
+    };
+
+    Lexed {
+        trivia,
+        token: Token {
+            kind,
+            len: ts(len),
+            break_before,
+        },
+        errors,
     }
+}
+
+/// Scans the word of `len` bytes at byte `start`, ASCII letters, digits and `_`: its kind, and its length, which
+/// is more for a name with other letters in it and for an address. Its error goes into `errors`.
+fn scan_word(
+    src: Src<'_>,
+    start: usize,
+    len: usize,
+    errors: &mut SmallVec<[Diagnostic; 1]>,
+) -> (SyntaxKind, usize) {
+    // Non-ASCII letters right after an ASCII start (`gr` + `öße`) are the name's.
+    if let Some((len, Some(error))) = scan_name(src, start, len, NameChars::Code) {
+        errors.push(error);
+        return (SyntaxKind::NAME, len);
+    }
+    let end = start + len;
+    let word = &src.text[start..end];
+    if word == "_" {
+        return (SyntaxKind::UNDERSCORE, len);
+    }
+    let kind = SyntaxKind::from_keyword(word);
+    if kind != SyntaxKind::NAME {
+        return (kind, len);
+    }
+    if let Some(end) = address_end(src.text, end, Place::Code) {
+        errors.push(address_in_code(src, (start, end)));
+        return (SyntaxKind::BAD_STRING, end - start);
+    }
+    // Tagged string: a name directly followed by `"` or `"""` with no whitespace, or by JavaScript's string in
+    // backticks, whose one error is then the string's.
+    if starts_tagged_string(src.text, end) {
+        return (SyntaxKind::TAGGED_STRING_NAME, len);
+    }
+    (kind, len)
 }
 
 /// Whether a comment as another language writes one starts at byte `at`: a `//`, a `/*`, or Python's `#`, which
