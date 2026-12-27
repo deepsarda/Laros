@@ -5,7 +5,7 @@
 use laros_diagnostics::Message;
 
 use crate::SyntaxKind;
-use crate::parser::{Checkpoint, Missing, Parser, stmt};
+use crate::parser::{Checkpoint, Missing, Parser};
 
 /// Where [`Parser::finish_list_item`] left a list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -171,66 +171,6 @@ impl Parser<'_> {
             self.error_leftover_to_remove(commas);
         }
         m.complete(self, SyntaxKind::ERROR);
-    }
-
-    /// Reads a `Fields(X)` list, from after its `{` through its `}`: each item with `read`, which
-    /// is given where the item began, or, in an example, the placeholder for one left out.
-    pub(crate) fn field_list(&mut self, mut read: impl FnMut(&mut Self, Checkpoint)) {
-        while !self.at(SyntaxKind::R_BRACE)
-            && !self.at(SyntaxKind::EOF)
-            && !self.at_enclosing_close_bracket()
-        {
-            if self.take_closing_tags() {
-                continue;
-            }
-            if self.at(SyntaxKind::COMMA) {
-                self.skip_extra_commas();
-                continue;
-            }
-            let item = self.checkpoint();
-            // Below a complete field, a line that starts with `-` could subtract from its value.
-            if !stmt::refuse_minus_below(self, Self::skip_rest_of_field_item)
-                && !self.eat_placeholder_item()
-            {
-                read(self, item);
-            }
-            if !self.finish_field_item(item) {
-                break;
-            }
-        }
-        self.expect_close();
-    }
-
-    /// Ends one item of a `Fields(X)` list in `{ }` (a record's fields, a record
-    /// literal's, a `head`'s entries): `,`, `;` or a line break ends the item
-    /// (Language specification → How to read this specification → Grammar notation). Anything else
-    /// on the item's line before the next `,`, `;` or `}` is one error node, which reports an error
-    /// only if the item, begun at `item`, found no mistake of its own. An item that took no
-    /// token is junk itself. Returns `false` where the list breaks off.
-    pub(crate) fn finish_field_item(&mut self, item: Checkpoint) -> bool {
-        let moved = self.consumed_since(item);
-        self.eat_swallowed_block();
-        self.take_closing_tags();
-        if self.eat(SyntaxKind::COMMA)
-            || self.eat(SyntaxKind::SEMI)
-            || (moved && (self.at(SyntaxKind::R_BRACE) || self.current_break_before()))
-        {
-            return true;
-        }
-        if self.at(SyntaxKind::EOF) || self.at_enclosing_close_bracket() {
-            return false;
-        }
-        if !self.found_mistake_since(item) {
-            self.error_expected(Missing::CommaOrNewLine);
-        }
-        let m = self.start();
-        self.skip_construct();
-        self.skip_rest_of_field_item();
-        m.complete(self, SyntaxKind::ERROR);
-        if !self.eat(SyntaxKind::COMMA) {
-            self.eat(SyntaxKind::SEMI);
-        }
-        true
     }
 
     /// Skips what's left of a `Fields(X)` item, brackets whole, up to the `,`, `;`, `}` or line

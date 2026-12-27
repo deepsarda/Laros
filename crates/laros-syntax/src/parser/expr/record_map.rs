@@ -3,7 +3,6 @@
 use laros_diagnostics::messages::S020;
 
 use crate::SyntaxKind;
-use crate::name_case::starts_uppercase;
 use crate::parser::expr::brace_scan::start_with_key;
 use crate::parser::expr::misplaced_assign::{Named, parse_named_value};
 use crate::parser::expr::pratt::parse_rest_of_expr;
@@ -13,7 +12,7 @@ use crate::parser::expr::shorthand::{
 use crate::parser::expr::{
     at_assign_op, at_expr_start, is_primary_start, parse_expr, parse_value_or_target,
 };
-use crate::parser::foreign::{at_colon_eq, last_of_name};
+use crate::parser::foreign::at_colon_eq;
 use crate::parser::lines::LineItems;
 use crate::parser::stmt::StmtList;
 use crate::parser::{
@@ -91,20 +90,18 @@ fn fields_go_on_below(p: &mut Parser<'_>, n: usize) -> bool {
     if p.in_list_or_parens() && !in_header {
         return true;
     }
-    let name = last_of_name(p, 0);
-    starts_uppercase(p.nth_text(name))
-        && match (p.nth(n + 1), p.nth(n + 2)) {
-            (SyntaxKind::NAME, SyntaxKind::COLON) => true,
-            // C#'s `Id = 1` has its error as a field. A body may start so.
-            (SyntaxKind::NAME, SyntaxKind::EQ) | (SyntaxKind::R_BRACE, _) if !in_header => true,
-            (
-                SyntaxKind::R_BRACE,
-                SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::COMMA | SyntaxKind::SEMI,
-            ) => true,
-            (SyntaxKind::R_BRACE, SyntaxKind::KW_ELSE) => p.in_value_before_else(),
-            (SyntaxKind::R_BRACE, _) => p.continues_value_at(n + 2),
-            _ => false,
-        }
+    match (p.nth(n + 1), p.nth(n + 2)) {
+        (SyntaxKind::NAME, SyntaxKind::COLON) => true,
+        // C#'s `Id = 1` has its error as a field. A body may start so.
+        (SyntaxKind::NAME, SyntaxKind::EQ) | (SyntaxKind::R_BRACE, _) if !in_header => true,
+        (
+            SyntaxKind::R_BRACE,
+            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::COMMA | SyntaxKind::SEMI,
+        ) => true,
+        (SyntaxKind::R_BRACE, SyntaxKind::KW_ELSE) => p.in_value_before_else(),
+        (SyntaxKind::R_BRACE, _) => p.continues_value_at(n + 2),
+        _ => false,
+    }
 }
 
 /// Whether the `{` at the cursor is the body of a header whose parentheses are missing, so no value
@@ -382,7 +379,11 @@ pub(super) fn parse_record_fields(p: &mut Parser<'_>, record: Marker) -> Complet
     let mut names = Vec::new();
     let _ = p.nested(Nest::Fields, |p| {
         p.bump(); // `{`
-        p.field_list(|p, _| {
+        decls::parse_fields(p, SyntaxKind::R_BRACE, |p| {
+            // Below a complete field, a line that starts with `-` could subtract from its value.
+            if stmt::refuse_minus_below(p, Parser::skip_rest_of_field_item) {
+                return;
+            }
             if at_name_alone(p) {
                 names.push(p.current_range());
                 let field = p.start();
@@ -394,6 +395,7 @@ pub(super) fn parse_record_fields(p: &mut Parser<'_>, record: Marker) -> Complet
                 parse_record_field(p, Named::Field);
             }
         });
+        p.expect_close();
     });
     report_names_in_a_record(p, &names);
     record.complete(p, SyntaxKind::RECORD_EXPR)

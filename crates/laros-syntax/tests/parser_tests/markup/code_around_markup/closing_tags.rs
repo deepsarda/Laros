@@ -48,6 +48,14 @@ closes_nothing_in_code! {
         "component C(number a) {\n  number c = g(a </p>)\n}\nnumber b = 1\n", "p", 0;
     a_closing_tag_in_an_insertion_after_a_value:
         "component C(number a) {\n  <p>@{a </b>} c</p>\n}\n", "b", 0;
+    a_closing_tag_among_the_fields_of_a_record: "record Todo { string a </p>, number b }\n", "p", 0;
+    a_closing_tag_among_the_fields_of_a_record_literal:
+        "Todo t = Todo { a: 1 </p>, b: 2 }\n", "p", 0;
+    a_closing_tag_among_the_settings_of_a_config:
+        "config { server { port: 1 </p>, host: \"a\" } }\n", "p", 0;
+    a_closing_tag_among_the_entries_of_a_head:
+        "page P() {\n  head { title: \"a\" </p>, description: \"b\" }\n  <p>a</p>\n}\n", "p", 0;
+    a_closing_tag_among_tokens: "tokens { color { a: \"x\" </p>, b: \"y\" } }\n", "p", 0;
 }
 
 /// The error at `written`, a closing tag cut short by the `}` of the insertion it stands in.
@@ -153,6 +161,11 @@ fn the_whole_trees_of_closing_tags() {
             "a_closing_tag_with_no_gt_after_a_types_name_in_an_insertion",
             Entry::File,
             "component C(){<p>@{List</b}</p>}\n",
+        ),
+        (
+            "a_closing_tag_among_the_fields_of_a_record",
+            Entry::File,
+            "record Todo { string a </p>, number b }\n",
         ),
     ] {
         assert_tree(name, entry, input);

@@ -59,12 +59,15 @@ impl Lines {
 
 /// Reads the items of a `Fields(X)` list up to `close`, which it leaves: each with `read`, or, in
 /// an example, the placeholder for one left out.
-pub(crate) fn parse_fields(
-    p: &mut Parser<'_>,
+pub(crate) fn parse_fields<'t>(
+    p: &mut Parser<'t>,
     close: SyntaxKind,
-    mut read: impl FnMut(&mut Parser<'_>),
+    mut read: impl FnMut(&mut Parser<'t>),
 ) {
     while !p.at(close) && !p.at(SyntaxKind::EOF) && !p.at_enclosing_close_bracket() {
+        if p.take_closing_tags() {
+            continue;
+        }
         // An item's own `;` or `,` was read with it.
         if p.at(SyntaxKind::SEMI) {
             LineItems::default().skip_extra_semis(p);
@@ -91,6 +94,7 @@ pub(crate) fn parse_fields(
 fn finish_field(p: &mut Parser<'_>, item: Checkpoint) -> bool {
     let read = p.consumed_since(item);
     p.eat_swallowed_block();
+    p.take_closing_tags();
     if p.eat(SyntaxKind::COMMA)
         || p.eat(SyntaxKind::SEMI)
         || (read && (p.at(SyntaxKind::R_BRACE) || p.current_break_before()))

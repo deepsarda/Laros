@@ -4,6 +4,7 @@
 //! stay. One `;` between two items, and one after the last, are both allowed.
 
 use laros_diagnostics::{NoteId, messages::S020};
+use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag};
 
@@ -88,6 +89,29 @@ fn a_second_semicolon_between_two_statements_or_arms_is_one_error() {
 fn a_second_semicolon_between_two_head_entries_is_one_error() {
     let input = "page P() { head { title: \"a\";; description: \"b\"; }\n  <p>a</p>\n}\n";
     assert_errors(Entry::File, input, &[extra(input, 0)]);
+}
+
+/// A record literal's fields are such a list too.
+#[test]
+fn a_semicolon_too_many_in_a_record_literal_is_one_error() {
+    let input = concat!(
+        "Todo a = Todo { a: \"x\";; b: \"y\" }\n",
+        "Todo b = Todo { ; a: \"x\", b: \"y\" }\n",
+    );
+    let first = at(input, "{ ;", 0);
+    let expected = [
+        extra(input, 0),
+        diag(
+            S020::Leftover {
+                found: NoteId::Quoted.with([";"]),
+            },
+            first.end - 1..first.end,
+            ";",
+        )
+        .not_safe_over(first.start + 1..first.end, ""),
+    ];
+    let checked = assert_errors(Entry::File, input, &expected);
+    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 4);
 }
 
 #[test]
