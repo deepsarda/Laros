@@ -14,8 +14,9 @@ This plan turns [the design document](./design.md) into a repository layout, rul
 - **Reading saved package files (`PackageFile`, `package_exports`)** moved from phase 1 to phase 2, because it needs the types.
 - **`miette` isn't used.** Diagnostics are printed by `laros-diagnostics` itself.
 - **From phase 2 on, a review covers what changed and the code around it,** not the whole project. Each phase then ends with one full review of everything, repeated until it finds nothing blocking or important.
-- **`laros-docs`** was added: it reads the design document for `xtask` and the tests.
-- **A few agreed mistakes don't have their message yet:** `v-for`, `v-if`, `v-model`, `v-show`, `before move`, `None` as a name or behind `is`, `? :` between values, `end`, `let … else`, `provide` and the unit `%`. Nor does an event as a text, `onClick="save()"`, which needs type checking.
+- **Two crates were added:** `laros-docs` reads the design document for `xtask` and the tests, and `laros-test-support` has the random tests and the example programs with their mistakes. The tests are in each crate, not in a folder `tests/` of their own.
+- **`xtask` makes no table of names.** The standard library's table is written by hand, and a test compares it with the spec.
+- **A few agreed mistakes don't have their message yet**, and some of them no error at all: `v-for`, `v-if`, `v-model`, `v-show`, `before move`, `None` as a name or behind `is`, `? :` between values, `end`, `let … else`, `provide` and the unit `%`. Nor does an event as a text, `onClick="save()"`, which needs type checking.
 
 ---
 
@@ -198,6 +199,7 @@ flowchart LR
 - **Members with another name in JavaScript, Java or Rust**: `push`, `concat`, `slice`, `forEach`, `toUpperCase()`, `substring`, `size()`, `length()`, `toString()`, `unwrap()`, `clone()`, `iter()`, `collect()`, `len()`. One table: the word, the type it belongs to, the message. The "Replaces" column in the spec's API tables has most of them.
 - **A record called like a function**: `Point(1, 2)` or `Point(x: 1)`. Write `Point { x: 1, y: 2 }`. A union's case without fields that's called, `Free()`: write `Free`.
 - **Attributes and events from elsewhere, with a value that's right for Laros**: `onClick=@{…}` above all (write `on:click=@{…}`), then `onChange`, `onclick="…"`, `className`, `htmlFor`, `dangerouslySetInnerHTML`, `bind:value` (write `field=@{name}`). Written with a value of another language, as in `onClick={…}`, they have their error today. `defaultValue`, `key=` on an element, `use:…`, `transition:…`. An event that doesn't exist, like `on:clik`, gets the nearest name.
+- **A list or a map as a `class`**, as in Svelte and React: `class=@{["card", size]}` and `class=@{{ open: open }}`. Write `class="card @{size}"` and `class:open=@{open}`.
 - **Markup behind `&&`**: `@{open && <p>…</p>}`. Write `@if (open) { … }`.
 - **`<script>`, `<style>`** or a stylesheet's `<link>` in markup.
 - **An element spelled wrong**, like `<buton>` or `<dvi>`. A lowercase tag has to be one of HTML's or SVG's, or have a hyphen, and nothing checks it today. Suggest the nearest name.
@@ -209,6 +211,7 @@ flowchart LR
 - **An attribute where it doesn't belong**: `@get` on a component, `@sameSite` on a session. The spec's attribute tables say where each one goes. Nothing checks it today.
 - **Values given to `log.info` without a name**: `log.info("total", total)`. Write `log.info("total", total: total)`.
 - **`await` in server code**, where it does nothing.
+- **Two values compared with `is`**, as in Python: `a is b`. It's an error already, but about a type that isn't there. Write `a == b`.
 - **Text keys without quotes** in a map, like `{ self: 1 }` or `{ notFound: 1 }`.
 - **A method named like a field** of its type.
 - **A variable named like a module**, such as `format`.
@@ -218,6 +221,7 @@ flowchart LR
 *Checks of whole declarations and files:*
 - What a setup call at the top of a file may return.
 - A function used as a type, like `lib.twice`.
+- An interface that a type implements twice (Types, under Where an impl block goes, rule 3).
 - A constant at the top of a file whose value needs itself, directly or through the functions it calls: `number rate = base() * 2`, where `base` reads `rate` (Constants, rule 6).
 - A case without fields that's called, like `Static()` in `app.config.lr`.
 - A task function called or named where it may not be (Calls, rule 7).

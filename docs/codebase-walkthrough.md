@@ -1,6 +1,6 @@
 # A walk through the Laros codebase
 
-This is meant to be read once, from top to bottom, in about half an hour. It describes the code at commit `68d5e3ec` (27 December 2026). All output shown is real. `…` marks what was cut.
+This is meant to be read once, from top to bottom, in about half an hour. It describes the code at commit `8720f4f5` (27 December 2026). All output shown is real. `…` marks what was cut.
 
 **Errors are short, fixed messages**, as described in [errors.md](./errors.md). Section 5 is about code from other languages.
 
@@ -157,14 +157,14 @@ type_resolutions:
 
 The program has no mistakes, so its list of errors is empty. What's worth seeing is what runs again after an edit. Every stage is a **query**: a function whose result is remembered. This was measured for the file above:
 
-| Edit | Parse and lower again | Names resolved again |
-|---|---|---|
-| A comment and a blank line above everything | yes | none |
-| `left` → `to do` in the `<p>` | yes | the component's block |
-| A field added to `Todo` | yes | the record's signature |
-| The component renamed | yes | all four bodies |
+| Edit | Parse and lower again | Names resolved again | Errors collected again |
+|---|---|---|---|
+| A comment and a blank line above everything | yes | none | no |
+| `left` → `to do` in the `<p>` | yes | the component's block | yes |
+| A field added to `Todo` | yes | the record's signature | yes |
+| The component renamed | yes | all four bodies | yes |
 
-> **Idea: stop as soon as a result comes out the same.** A library called Salsa remembers each query's result, and which other queries it read. After an edit it runs the affected queries again, but if one gives the same result as before, whatever depends on it isn't run. The comment changes the tree, so the file is parsed and lowered again. The item tree and the bodies come out equal, so no name is looked up again. The file's list of errors is put together again, because the parser may have found new ones. The code calls such a stopping point a *firewall*, and the early stop *backdating*.
+> **Idea: stop as soon as a result comes out the same.** A library called Salsa remembers each query's result, and which other queries it read. After an edit it runs the affected queries again, but if one gives the same result as before, whatever depends on it isn't run. The comment changes the tree, so the file is parsed and lowered again. The item tree, the bodies and the parser's errors come out equal, and everything stops there. The code calls such a stopping point a *firewall*, and the early stop *backdating*.
 
 An edit always costs one full parse of its file, and lowering of all its bodies. What it costs *other* files is in section 4, under laros-db.
 
@@ -275,15 +275,7 @@ Two details matter later:
 
 ### laros-syntax: how the parser reads Laros
 
-The parser is ordinary recursive descent: one function per construct. Its struct, `Parser` in [cursor/mod.rs](../crates/laros-syntax/src/parser/cursor/mod.rs), holds the position, the tokens looked at ahead, the open brackets, and the errors so far. All other files are written with a few verbs. This is how `break` is read:
-
-```rust
-let m = p.start();                        // open a node
-p.bump();                                 // take one token
-m.complete(p, SyntaxKind::BREAK_STMT);    // close it, and say what it was
-```
-
-`p.at(kind)` asks about the current token, and `p.nth(n)` about the one `n` further on.
+The parser is ordinary recursive descent: one function per construct. Its struct, `Parser` in [cursor/mod.rs](../crates/laros-syntax/src/parser/cursor/mod.rs), holds the position, the tokens looked at ahead, the open brackets, and the errors so far. All other files are written with a few verbs: `p.start()` opens a node, `p.bump()` takes a token, `m.complete(p, kind)` closes the node and says what it was, and `p.at(kind)` and `p.nth(n)` look ahead.
 
 **The parser doesn't build the tree directly.** It writes a flat list of events ("open a node", "token", "close a node"), and `replay` in [event.rs](../crates/laros-syntax/src/parser/event.rs) builds the tree from them. This way a node can be wrapped after it was read: the parser has already read `todos` when the `.` tells it that `todos` is only the start of a longer expression.
 
@@ -301,15 +293,7 @@ m.complete(p, SyntaxKind::BREAK_STMT);    // close it, and say what it was
 
 The functions for the first three are in [lookahead.rs](../crates/laros-syntax/src/parser/lookahead.rs) and [cursor/context.rs](../crates/laros-syntax/src/parser/cursor/context.rs).
 
-The second one has a trap that Laros warns about. A line that starts with `-` could go on with the value above, or start a new one:
-
-```text
-error[S017]: This line starts with a `-`, and Laros can't tell what that belongs to (components/lines.component.lr:5).
-           5 |   -1
-             |   ^
-             - To subtract, put the `-` at the end of the line above.
-             - To start with a negative number, put it in parentheses, for example: `(-1)`.
-```
+The second one has a trap. A line that starts with `-` could go on with the value above, or start a new one, so Laros asks which is meant (`S017`).
 
 **Looking ahead stays cheap.** In text like `((((((…`, each `(` could start a lambda, and asking each time could read the rest of the file each time. So long scans remember what they found, in [type_scan.rs](../crates/laros-syntax/src/parser/type_scan.rs) for types. That keeps the parser's time in proportion to the file's size, and tests measure it.
 
@@ -349,7 +333,7 @@ Every loop of the parser has to take a token or stop. Two safety nets back that 
 
 ### laros-syntax: the tree, and typed access to it
 
-[tree/](../crates/laros-syntax/src/tree/mod.rs) wraps rowan, the library that stores the tree. Its nodes are untyped: a node has a kind and children, and nothing says what belongs in it. So [ast/](../crates/laros-syntax/src/ast/mod.rs) puts types on top, like `RecordDecl` with a method `field_decls()`. Most of it is generated from [laros.ungram](../crates/laros-syntax/laros.ungram), a file of under 500 lines with the shape of every node. **It's the quickest overview of the language as the code sees it.** Any part of a node can be missing in broken code, so most accessors return an `Option` or a list.
+[tree/](../crates/laros-syntax/src/tree/mod.rs) wraps rowan, the library that stores the tree. Its nodes are untyped: a node has a kind and children, and nothing says what belongs in it. So [ast/](../crates/laros-syntax/src/ast/mod.rs) puts types on top, like `RecordDecl` with a method `field_decls()`. Most of it is generated from [laros.ungram](../crates/laros-syntax/laros.ungram), one file with the shape of every node. **It's the quickest overview of the language as the code sees it.** Any part of a node can be missing in broken code, so most accessors return an `Option` or a list.
 
 `validate` in [validate.rs](../crates/laros-syntax/src/validate.rs) walks the finished tree and checks rules that are easier to see there, for example that `style { }` comes last in a component.
 
@@ -362,6 +346,7 @@ Everything about errors that doesn't depend on how they were found.
 - [code/](../crates/laros-diagnostics/src/code/mod.rs) is the table of codes. `S` is syntax, `F` is files and names, `G` is the config file, and `H` is markup and accessibility.
 - [messages/](../crates/laros-diagnostics/src/messages/mod.rs) has the sentences, one file for each area. [words/rows/](../crates/laros-diagnostics/src/words/mod.rs) has the table of words from other languages. [note/](../crates/laros-diagnostics/src/note/mod.rs) has the phrases that fill a hole of a message, like "after this text".
 - [codes.list](../crates/laros-diagnostics/codes.list) lists every code ever used, retired ones included. A test keeps it in step with the table, so that a code is never reused.
+- [one_per_line.rs](../crates/laros-diagnostics/src/one_per_line.rs) chooses the errors that are shown, one for a line. Every stage hands over all it finds.
 - [nearest.rs](../crates/laros-diagnostics/src/nearest.rs) finds the "Did you mean …?" name. [render.rs](../crates/laros-diagnostics/src/render.rs) prints to the terminal and as JSON.
 
 `place_all` in [locate.rs](../crates/laros-diagnostics/src/locate.rs) turns a list of diagnostics into lines and columns. It asks for positions through a trait, `Locate`, which `laros-db` implements. That's how this crate can sit below the crates that know the positions.
@@ -375,6 +360,7 @@ Tree in, meaning out. HIR stands for "high-level intermediate representation": t
 - **[body/](../crates/laros-hir/src/body/mod.rs)** is stage 4. [body/model/mod.rs](../crates/laros-hir/src/body/model/mod.rs) defines `Expr`, `Stmt` and the rest. It's worth reading in full, since type checking will be written against it. The `lower_*.rs` files next to it produce them.
 - **[scope/](../crates/laros-hir/src/scope/mod.rs)** works out which names a file has at its top level: its own declarations, then its imports. It also builds `db`, `content` and `env`, whose members come from the project's files: `db.orders` is the file `db/orders.lr`.
 - **[resolve/](../crates/laros-hir/src/resolve/mod.rs)** is stage 5, names inside bodies.
+- **[settings/](../crates/laros-hir/src/settings/mod.rs)** has the table of `app.config.lr`'s settings, and checks the file against it.
 - **[std_lib/](../crates/laros-hir/src/std_lib/mod.rs)** has the table of the standard library's names. When a name is found nowhere, resolve also asks the table of words from other languages. It's never asked before that, so it can't affect correct code.
 
 **How a value's name is looked up** (`lookup_value` in [resolve/lookup.rs](../crates/laros-hir/src/resolve/lookup.rs)):
@@ -403,7 +389,7 @@ Decides what runs, and remembers the results. It's small because the work is don
 
 - [inputs.rs](../crates/laros-db/src/inputs.rs): what comes from outside, which is each file's path and text, and the list of files.
 - [queries/hir.rs](../crates/laros-db/src/queries/hir.rs), with [syntax.rs](../crates/laros-db/src/queries/syntax.rs), [files.rs](../crates/laros-db/src/queries/files.rs) and [project.rs](../crates/laros-db/src/queries/project.rs) beside it: the stages. Reading `hir.rs` from top to bottom is the best way to see how they connect.
-- [queries/diagnostics.rs](../crates/laros-db/src/queries/diagnostics.rs): `front_end_diagnostics` collects a file's errors, stage by stage. `placed_diagnostics` does it for the whole project, keeps one error for a line, and adds the line numbers.
+- [queries/diagnostics.rs](../crates/laros-db/src/queries/diagnostics.rs): `front_end_diagnostics` collects a file's errors, stage by stage. `placed_diagnostics` does it for the whole project, keeps one error for a line, and adds the line numbers. On the way, [names_elsewhere.rs](../crates/laros-db/src/queries/names_elsewhere.rs) adds to an unknown name the files that have it.
 
 **How a firewall looks in code.** Lowering gives a body *and* its positions. Two tiny queries each hand out one half:
 
@@ -498,6 +484,20 @@ CI runs formatting, Clippy, all tests and the `xtask` checks on Linux and Window
 - **[xtask](../crates/xtask/src/main.rs)** has four commands. `cargo xtask codegen` makes the typed tree access from `laros.ungram`. `doc-examples` counts the spec's examples. `toc` refreshes a table of contents that agents use. `citations` checks that every section of the spec that a comment names exists.
 
 ## 7. How would I…?
+
+### Start on type checking
+
+The plan is in Compiler → 11. Type checking of the spec. This is what the front end hands you:
+
+- **Per declaration**, from `laros-db`: `body` and `signature_body`, their `body_resolution` and `signature_resolution`, and `body_kinds`. `ItemId::new(db, key)` gives the id of any `ItemKey`, so these work for a declaration of another file, too.
+- **Written types** are `TypeRef`s in a body, and `type_resolutions` says what their names mean. The signature body's [SignatureTypes](../crates/laros-hir/src/body/model/signature.rs) lists parameter types in the order of `Body::params`, and field types in that of `Body::fields`.
+- **What's left to you:** every member (`todos.filter`, a record's field), and the names marked `CaseWaiting` or `FieldWaiting`. `member_resolutions` has only the members that names alone settle, like `db.todos`. The list is in Compiler → 10. The front end → Name resolution → What waits for type checking.
+- **What to stay silent about:** `Missing` and `Refused` nodes, and names that resolve to `Unknown`. Each has its error already.
+- **Walking a body:** `laros_hir::visit` has a visitor that misses nothing.
+- **Reporting:** make a `Diagnostic` with an anchor that names a node of the body, never a position. Add your query's list to `front_end_diagnostics`.
+- **The firewall:** of another declaration, read its signature and not its block. Then an edit inside a function stays in that function.
+
+The standard library's table has only names so far. Their members and types aren't written down anywhere in the code.
 
 ### See the tree, or the errors, of a file
 
@@ -650,7 +650,7 @@ Say, a new statement:
 3. If it replaces something people know from elsewhere, a row in [words/rows](../crates/laros-diagnostics/src/words/mod.rs), as above.
 4. `cargo test -p laros-hir --test hir_tests std_names_table`. It compares the table with the spec, in both directions.
 
-This only makes the name *known*. Its members and types have nowhere to go until type checking exists.
+This only makes the name *known*.
 
 ## 8. An honest assessment
 
@@ -664,7 +664,7 @@ This only makes the name *known*. Its members and types have nowhere to go until
 
 - **The parser's state.** The `Parser` struct has about 45 fields. Many are caches, or notes that one check leaves for another. So what a function does can depend on something that was read much earlier.
 - **Order matters, and the order is only code.** `parse_stmt` and `parse_file_item` try about a dozen things in turn. Moving one can change what some other mistake says.
-- **The comments point into a document of over 40,000 lines.** The references are checked, but you often need the spec open to understand a rule.
+- **The comments point into a very long document.** The references are checked, but you often need the spec open to understand a rule.
 
 **Surprising:**
 
@@ -680,16 +680,13 @@ This only makes the name *known*. Its members and types have nowhere to go until
 | **Backdating** | A query ran again, gave the same result, and so nothing that depends on it runs |
 | **Contextual keyword** | A word that's a keyword in some places and an ordinary name elsewhere |
 | **CST** | Concrete syntax tree: the tree of stage 2, with every byte |
-| **`Ctx`** | What the parser is inside of, like a condition, a loop or a test. It's changed only for the length of one call, through `with_ctx` |
 | **Firewall** | A query that exists so that changes stop at it |
 | **Foreign** | Written as in another language |
 | **HIR** | The item tree and the bodies, as opposed to the syntax tree |
 | **Hole** | An `@{…}` in a string or in quoted text. Also a named gap in an error's text, like `«close»` |
 | **Lost** | A declaration or an import whose name an error swallowed |
 | **Lowering** | Turning one form into a simpler one; here, tree to body |
-| **Marker** | An opened node that isn't finished yet. It has to be completed or abandoned |
 | **Refused** | Understood, but not Laros. It has its error, and later stages skip it |
-| **Smooth, rough** | Random text that is correct, and random text that is damaged |
 | **Suspect** | An opening bracket or tag that the first parse found unclosed |
 | **Trivia** | Spaces, line breaks and comments: kept in the tree, ignored by the grammar |
 | **Waiting** | A name that can't be judged before types exist, like a union's case |

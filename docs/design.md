@@ -9733,7 +9733,7 @@ The error keeps to the first of these that some file has. From the fourth on, th
 - **One change elsewhere mends every use in the file**, like an import or an `export`, so only the first use shows it.
 - **`laros fix` writes the import when only one file has the name**: into the braces of an import from that file, in front of the other names, or else on a line above the first import, or at the very top of a file with none. A file with a syntax error doesn't get one until that's mended, since what it imports isn't sure before.
 
-**A type's name from another language gets an error that says what Laros has for it**, since importing it would never help: `int`, `float`, `Number` and their like are `number`, `bool` and `Boolean` are `boolean`, `str`, `char` and `String` are `string`, `Array<T>`, `ArrayList<T>` and `Vec<T>` are `List<T>`, `Record<K, V>`, `Dict<K, V>`, `Dictionary<K, V>` and `HashMap<K, V>` are `Map<K, V>`, and `HashSet<T>` is `Set<T>`. TypeScript's `Readonly<T>` is `T`, and `Partial<T>`, `Pick<T, …>` and `Omit<T, …>` make a type out of another, which Laros doesn't do: "Make a record with just the fields you need." That's the one error for `Pick<User, "id">` and `Omit<User, "id" | "name">` too, whose field names are no types. **The error marks the name alone**, and `laros fix` swaps it where one type is meant: `Vec<User>` becomes `List<User>`. **A program may well have a type of its own called** `Record`, `Dict`, `Dictionary`, `Vec`, `Option`, `Optional`, `Readonly`, `Partial`, `Pick`, `Omit` or `Dispatch`, or one whose name ends in `EventHandler`. So with no type arguments behind it, such a name is an unknown type like any other, and the error says to import it. **The browser's types are in `dom`**: `HTMLDivElement` gets `dom.HTMLDivElement`, and `MouseEvent` gets `dom.MouseEvent`. **React's types**, with `React.` or without it, get `Markup` for `ReactNode`, `ReactElement` and `JSX.Element`, `dom.Event` for `ChangeEvent`, `dom.SubmitEvent` for `FormEvent`, and the event of the same name in `dom` for the others, each without its type argument. For the rest of them, like `React.FC` and `CSSProperties`, the error is "You don't need React's types in Laros", and says what to write for each. For `any`, `unknown` and `object` there's no such name, and the message says so. A type of yours with such a name is found first, as ever:
+**A type's name from another language gets an error that says what Laros has for it**, since importing it would never help: `int`, `float`, `Number` and their like are `number`, `bool` and `Boolean` are `boolean`, `str`, `char` and `String` are `string`, `Array<T>`, `ArrayList<T>` and `Vec<T>` are `List<T>`, `Record<K, V>`, `Dict<K, V>`, `Dictionary<K, V>` and `HashMap<K, V>` are `Map<K, V>`, and `HashSet<T>` is `Set<T>`. TypeScript's `Readonly<T>` is `T`, and `Partial<T>`, `Pick<T, …>` and `Omit<T, …>` make a type out of another, which Laros doesn't do: "Make a record with just the fields you need." That's the one error for `Pick<User, "id">` and `Omit<User, "id" | "name">` too, whose field names are no types. **The error marks the name alone**, and `laros fix` swaps it where one type is meant: `Vec<User>` becomes `List<User>`. **A program may well have a type of its own called** `Record`, `Dict`, `Dictionary`, `Vec`, `Option`, `Optional`, `Readonly`, `Partial`, `Pick`, `Omit` or `Dispatch`, or one whose name ends in `EventHandler`. So with no type arguments behind it, such a name is an unknown type like any other, and the error says to import it. **The browser's types are in `dom`**: `HTMLDivElement` gets `dom.HTMLDivElement`, and `MouseEvent` gets `dom.MouseEvent`. **React's types**, with `React.` or without it, get `Markup` for `ReactNode`, `ReactElement` and `JSX.Element`, `dom.Event` for `ChangeEvent`, `dom.SubmitEvent` or `dom.InputEvent` for `FormEvent`, and the event of the same name in `dom` for the others, each without its type argument. For the rest of them, like `React.FC` and `CSSProperties`, the error is "You don't need React's types in Laros", and says what to write for each. For `any`, `unknown` and `object` there's no such name, and the message says so. A type of yours with such a name is found first, as ever:
 
 ```
 error: Laros has just one type for numbers, so there's no `int`.
@@ -9743,7 +9743,7 @@ error: `Self` only works inside an `interface`.
        Write the name of the type itself.
 ```
 
-**A type and a name written as in another language are one error, the same one wherever a type and a name can stand**: a constant, a local, `mut` and its kin, a loop's item, a parameter, a prop, a field, a case's payload, a lambda's parameter. A variable of `env` is the exception for a type that's more than a name, like `string[]`: its error says that an environment variable can't have it, since it's one piece of text. **Several in the same parentheses are one error too**, and so is a function's whole header, like `function add(a: number, b: number): number`. The sentence is always the same, and the quick fix only swaps each type with its name:
+**A type and a name written as in another language are one error, the same one wherever a type and a name can stand**: a constant, a local, `mut` and its kin, a parameter, a prop, a field, a case's payload, a lambda's parameter. In a loop's header, as in `for (name: string of names)`, it's the loop's own error. A variable of `env` is the exception for a type that's more than a name, like `string[]`: its error says that an environment variable can't have it, since it's one piece of text. **Several in the same parentheses are one error too**, and so is a function's whole header, like `function add(a: number, b: number): number`. The sentence is always the same, and the quick fix only swaps each type with its name:
 
 | Written | The error says | The advice |
 | --- | --- | --- |
@@ -9751,16 +9751,16 @@ error: `Self` only works inside an `interface`.
 | `a` alone, where a type has to stand | `a` doesn't have a type | `string a` |
 | `string[] a` | Laros doesn't write a list's type with `[]` | `List<string> a` |
 | `string \| null a`, `string \| undefined a` | You don't need `\| null` in Laros | `string? a` |
-| `const string a`, `let a: string` | Laros has no `const` or `let` | `string a`; for `let`, `mut string a` |
+| `const string a`, `let a: string` | You don't need `const` in Laros, or the same for `let` | `string a`; for `let`, `mut string a` |
 | `int a`, `Array<string> a` | Laros doesn't have that type | `number a`, `List<string> a` |
 | `any a`, `a: any` | Laros doesn't have a type for just anything; for the second, the type comes first | Write the type it holds, like `string a` |
-| `a: string \| number`, `string \| number a` | It isn't a type: a union is declared, and has a name | `union Value = string \| number` at the file's top level, and `Value a` here |
+| `a: string \| number`, `string \| number a` | You can't join types with a `\|` here | `union Value = string \| number` at the file's top level, and `Value a` here |
 | `a: "x" \| "y"` | The same | `union Value = X \| Y`, and `Value a` |
-| `{ name: string } a`, `a: { name: string }` | A group of fields is a `record`, and it needs a name | `record Value { string name }` at the file's top level and `Value a` here, or a map |
-| `a: void` | `a` can't have the type `void` | Write the type of the value it holds |
+| `{ name: string } a`, `a: { name: string }` | A group of fields is a `record`, and it needs a name | `record User { string name }` at the file's top level and `User a` here, or a map |
+| `a: void` | `void` means that there's nothing, so `a` can't have it as its type | Write the type of the value it holds |
 | `number a: number` | The type is written twice here, in front of the name and after it | `number a` |
-| `number a := 1`, `a := 1` | Laros has no `:=` | `number a = 1` for a new variable, `a = 1` for one that's there |
-| `newtype Email = string` | A newtype's base type goes in parentheses | `newtype Email(string)` |
+| `number a := 1`, `a := 1` | Laros doesn't have `:=` | `number a = 1` for a new variable, `a = 1` for one that's there |
+| `newtype Email = string` | The type that a `newtype` is made of goes in parentheses | `newtype Email(string)` |
 
 **`interface User { name: string }` is a record in Laros**: an interface holds only functions. So a field in one is one error over the declaration, whose advice is `record User { string name }`.
 
@@ -10370,8 +10370,9 @@ A type name can stand where a value is expected. What follows it decides what it
 The class rule in full (overloaded constructors, abstract classes, subclasses, a method passed as a value) is in API reference → **7.3 npm packages and JavaScript**. JavaScript's `new` isn't Laros:
 
 ```
-error: Laros has no `new`. Call the class's name: OpenAI({ apiKey: env.openaiKey }).
-       `laros fix` makes this change.
+error: You don't need `new` in Laros.
+       - For a class from a package, take it out.
+       - For a record, write its name and its fields, for example: `Todo { title: "Buy milk" }`.
 ```
 
 The provided value is the one a clause names:
@@ -10421,7 +10422,7 @@ TimerExpr  = ( "after" | "every" ) "(" Expression ")" Block
 
 ### Statements of other languages
 
-These words aren't keywords, so a function of yours may have one as its name. Where one starts a statement in its own language's form, the word is one compile error. **The text is fixed for each word**: it says what Laros has instead, with an example that isn't your code. The blocks behind the word are still read, and a mistake in one of them is an error of its own. Only the error of a loop has your own header in it. The block's `{` may stand on the next line, as in C# and PHP:
+These words aren't keywords, so a function of yours may have one as its name. Where one starts a statement in its own language's form, the word is one compile error. **The text is fixed for each word**: it says what Laros has instead, with an example that isn't your code. The blocks behind the word are still read, and a mistake in one of them is an error of its own. The block's `{` may stand on the next line, as in C# and PHP:
 
 | You write | Write |
 | --- | --- |
@@ -10438,7 +10439,7 @@ These words aren't keywords, so a function of yours may have one as its name. Wh
 | `if a { … }`, `while a { … }`, `match a { … }` | `if (a) { … }`, `while (a) { … }`, `match (a) { … }`: the parentheses are always needed. The whole header is marked, and the quick fix writes them. Python's `if a:` above an indented block is the same one error, and the block is read |
 | `if (a || b) && c { … }`, and Python's `if (a or b) and c:` | `if ((a || b) && c) { … }`: a second pair goes around the whole test |
 | `if (a) save()`, `else save()`, `for (…) save()`, `while (a) save()`, a timer without its braces, and `@if (a) <li>x</li>` in page text | `if (a) { save() }`: a block always has its braces, even around a single line. The quick fix writes them where the block is the rest of the line |
-| `if a in xs { … }`, `if a not in xs { … }`, as in Python | `if (xs.has(a)) { … }`, `if (!xs.has(a)) { … }`. In a text it's `includes`, and the advice names both, unless `xs` is written out: a list's literal gets `has` alone, and a text's gets `includes` alone |
+| `if a in xs { … }`, `if a not in xs { … }`, as in Python | `if (xs.has(a)) { … }`, `if (!xs.has(a)) { … }`. In a text it's `includes`. The advice names both, and `is` for the case of a union |
 | `elif (a) { … }`, `elseif (a) { … }`, and `else (a) { … }`, which lacks its `if` | `else if (a) { … }`, and the block is that one's. As a value, `else (a)` with no block on its line is right: `if (b) 1 else (a)` |
 | `if (a) then b else c` | `if (a) b else c`, for a value; `if (a) { … }` for a statement |
 | `delete a.b`, `delete prices[key]`, `delete todos[0]`, and Python's `del` | `a.b = null` for a field that can be `null`, `prices.remove(key)` for a map's entry, and `todos.removeAt(0)` for a list's |
@@ -11661,6 +11662,16 @@ error: This `"` is never closed.
 error: The value of an attribute needs double quotes or `@{ }`.
        - To write a text, put it in double quotes, for example: `title="News"`.
        - To use a variable or a number, put it in `@{ }`, for example: `title=@{name}`.
+```
+
+In single quotes or backticks, and in braces without the `@`, the error says only that, since it's clear then what's meant:
+
+```
+error: The value of an attribute goes in double quotes in Laros, not in single quotes.
+       Write a `"` at both ends instead, for example: `title="News"`.
+
+error: The value of an attribute needs an `@` in front of its braces.
+       Write it there, for example: `title=@{name}`.
 ```
 
 Its fix writes the value as Laros has it, where that's clear: `{name}` as `@{name}`, `'Logo'` as `"Logo"`. **No HTML attribute takes a list or a map**, so on an element, the forms other frameworks have for them are written another way:
@@ -20921,7 +20932,7 @@ What hover and `laros inspect` say about placement, case by case, is in The grap
 | **Codes** | Every diagnostic has a code: one capital letter for the area and three digits. **A code never changes its meaning and is never reused**, so a code in an old build log, or after `--acknowledge` in a script, always means the same thing. A code doesn't say how serious the problem is: `V003` is a warning, `V004` an error. **A new diagnostic takes the next free code of its area**; this document prints a code only where you type one (`--acknowledge`, a search of a log). A lint has a code too: `laros explain` takes the code, `@allow` the lint's name. `S` syntax · `T` types · `R` results, `?` and `match` · `A` access · `L` labels and sensitive data · `D` data · `P` the plan and page sizes · `H` markup and accessibility · `C` styles · `F` files, routes, imports · `N` npm and JavaScript · `G` configuration · `V` deploys and the manifest · `X` tests and tooling | v1 |
 | **One message shape** | `error[CODE]: what's wrong (path:line).`, then the source line with marks under the part that's wrong (`docs/errors.md`, **What an error looks like**), then the fix, indented: one line, or one for each thing the reader could have meant, each behind `- `. No line of the fix is wider than 100 columns, the indent included: a longer one goes on below. `warning[CODE]:` the same. The path is from the project root. **About a whole file**, the first line ends `(path)`, with no line and no source line; **about the whole project**, with no place. **An error with a chain** (a fact refused by the graph; a generic union whose members clash only after the calls a type came through: Language specification → **Types**, under **Generic unions**, rule 4; and a top-level constant whose value needs itself: Language specification → **Declarations**, under **Constants**, rule 6) has one line per link between the two, each ending with its own `(path:line)`. **The chain sits between the source line and the fix**: its first link two spaces in from the fix, each later link behind `→ `, two spaces further in, and each link's note three spaces past the end of the longest link, so the notes line up. **When the same error was found on other routes too**, the chain shown is the first route's, by path, and a last line counts the others: `and 149 more`. **The same error** means copies of one mistake: the same code, the same end that refused it, and the same start, as one component's error has on each route that shows it. Two different values sent into one call, like `o.email` and `o.phone`, are two errors, each with its own message. A lint's message ends with the `@allow` that silences it. **Most examples in this document leave the code and the paths out**, to keep them short | v1 |
 | **What's printed** | **Every diagnostic**, never a first few, and **one count line at the end**, like `3 errors, 1 warning`, then one line on how to read more, with the first diagnostic's code: `Read more: laros explain S159`. **The order:** the diagnostics about the whole project first; then each file's, by path, with its diagnostics about the whole file first, then the rest by line, then column. **A clean run prints nothing**, and exits `0`. The same in `laros check`, `laros build` and `laros dev` | v1 |
-| **`--json`** | `{ "diagnostics": [ { "severity": "error" \| "warning", "code": "H002", "lint": "useAltText" \| null, "message": "…", "fix": "…", "file": "routes/page.lr", "line": 12, "column": 5, "endLine": 12, "endColumn": 30, "chain": [], "more": 0 } ] }`. **A column counts characters (code points), from 1**, as Laros's own strings do, and **`endColumn` is the column just after the range**; the editor, whose protocol counts UTF-16 units, gets its own. **About a whole file**, `line`, `column`, `endLine` and `endColumn` are `null`; **about the project**, `file` is too. **`chain`** lists an error's links, each `{ "text": "o.email", "note": "Pii<string>", "file": "orders/receipt.server.lr", "line": 20, "column": 9 }`, and is empty for most. **`more`** is the count of the other ways the same error was found, the terminal's `and 149 more`: `"more": 149`, and `0` for most. **`fix`** holds each of its lines whole, with a line break between two | v1 |
+| **`--json`** | `{ "diagnostics": [ { "severity": "error" \| "warning", "code": "H002", "lint": "useAltText" \| null, "message": "…", "fix": "…", "file": "routes/page.lr", "line": 12, "column": 3, "endLine": 12, "endColumn": 24, "chain": [], "more": 0 } ] }`. **A column counts characters (code points), from 1**, as Laros's own strings do, and **`endColumn` is the column just after the range**; the editor, whose protocol counts UTF-16 units, gets its own. **About a whole file**, `line`, `column`, `endLine` and `endColumn` are `null`; **about the project**, `file` is too. **`chain`** lists an error's links, each `{ "text": "o.email", "note": "Pii<string>", "file": "orders/receipt.server.lr", "line": 20, "column": 9 }`, and is empty for most. **`more`** is the count of the other ways the same error was found, the terminal's `and 149 more`: `"more": 149`, and `0` for most. **`fix`** holds each of its lines whole, with a line break between two | v1 |
 | `@allow(lint, string reason)` | On a declaration or a field: silences that lint there. The reason is non-empty; `laros inspect` lists each | v1 |
 | `@deprecated(reason, replacedBy:)` | Warns wherever it's used; with `replacedBy:`, `laros fix` swaps the name | later |
 
@@ -28130,7 +28141,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 65 | `entry_checks` | collection and path | `entry_tree`'s links and images, `route_table`, `FileList` for an image's letter-case test (**Styles and content**) | Every link and image resolves as before | **Styles and content** |
 | 66 | `collection_data`, `collection_diagnostics`; `content_browser_fields` | collection; collection and route | Every entry's value; for `content_browser_fields`, the route's graph (the bodies with a browser form placed on the route) and their `field_uses` | What the output step renders is the same; for `content_browser_fields`, the same fields are read on that route | **Styles and content** |
 | | **Diagnostics** | | | | |
-| 67 | `item_source_map`, `file_diagnostics` | file | `parse`; every per-file and per-body check of the file's items | The same diagnostics, by value | **Diagnostics** |
+| 67 | `file_item_source_map`, `file_diagnostics` | file | `parse`; every per-file and per-body check of the file's items | The same diagnostics, by value | **Diagnostics** |
 | 68 | `graph_errors`, `error_chain`, `graph_diagnostics_for` | scope; scope and error; file | `body_facts`'s refusals; the route steps' checks and `plan_checks`; `layout_fit` of the routes the file's bodies are on; `overlapping_selectors` of each layout the file declares; for a test file, the errors of its render routes, from `render_routes`, and `render_texts` (**The tools built on the compiler**, under **Render routes**); the chain search | The same graph errors | **Diagnostics** |
 | 69 | `validate_hash`, `default_hash`, `manifest_entry`, `manifest_rows`, `manifest_check` | item; field; item and host; host; host | Signatures, summaries, `browser_fields`, the `type_decl` of each record a database call returns, `action_plan`, `package_places`, the config's settings; `ManifestFile` | The manifest's rows are the same. Only `laros check` and `laros build` ask | **here** |
 | | **The gate and lowering** | | | | |
@@ -28253,7 +28264,7 @@ fn manifest_check(host: HostId) -> Arc<[Diagnostic]>;       // compares manifest
 
 - **Enters at** the file's `SourceFile`. `parse` runs (it always does), and `file_items` runs and comes out equal.
 - **The firewall: `body`** of every item in the file comes out equal, since a comment is trivia and a body holds no position (**The front end**, its side-by-side example "Why a comment leaves every body equal").
-- **What runs again:** the source maps (`body_source_map`, `item_source_map`), and in `laros dev`, `module_map` of the file's modules once a browser asks for a map, since every range below the comment moved.
+- **What runs again:** the source maps (`body_source_map`, `file_item_source_map`), and in `laros dev`, `module_map` of the file's modules once a browser asks for a map, since every range below the comment moved.
 - **What `laros dev` sends:** nothing. Every module's text comes out equal (**Lowering and the emitters: the two output forms**, its first edit row).
 - **The editor:** every diagnostic of the file comes out equal; the language server places each again with the new source map and pushes the moved list at once (**Diagnostics**, under **What the language server pushes, and when**).
 - **The one exception: a comment inside a `style` block.** `style_css` holds the block's map, so it changes; `style_model` comes out equal, so no style check runs again; `css_module` runs again for its source map, and its CSS text comes out equal, so nothing is sent.
@@ -28791,7 +28802,7 @@ Code and markup nest in it: code, then markup, then a quoted attribute value, th
 
 ```rust
 #[salsa::input]    struct SourceFile { path: FilePath, text: Arc<str> }  // set by the language server or the file watcher
-#[salsa::interned] struct ItemId { file: FilePath, kind: ItemKind, name: Name, nth: u32 /* … */ }  // one id per declaration
+#[salsa::interned] struct ItemId { key: ItemKey }  // one id per declaration: its file, kind, name …
 #[salsa::tracked]  fn parse(db: &dyn Db, file: SourceFile) -> Parse { /* … */ }        // a query
 ```
 
@@ -28813,7 +28824,7 @@ Code and markup nest in it: code, then markup, then a quoted attribute value, th
 | **Token** and **trivia** | A token is text the parser reads; trivia is text it skips. Both are below, under **Tokens and trivia** |
 | **Mode** | Which lexer reads the next token: code, markup, CSS and five more. Below, under **Eight modes** |
 | **Lookahead** | Tokens the parser reads before it decides what they are, without consuming them |
-| **Recursive descent** | A parser written as one Rust function per production of the grammar, each calling the others: `parse_if` calls `parse_expr` for its condition and `parse_block` for its body |
+| **Recursive descent** | A parser written as one Rust function per production of the grammar, each calling the others: `parse_if_stmt` reads its condition with `parse_if_header`, then its body as a block |
 | **Resilient** | A parser that, on text that fits no production, records an error and goes on, so the rest of the file still gets its tree |
 | **Event** and **marker** | How the parser describes the tree before rowan builds it. Below, under **Its method** |
 
@@ -28899,14 +28910,14 @@ enum CodeToken {
     #[token("<=")]    LtEq,
     #[token(">")]     Gt,
     #[token("==")]    EqEq,
-    #[token("===")]   RefusedEqEqEq,              // JavaScript's operator: an error, read as ==
+    #[regex("===+")]  RefusedEqEqEq,              // JavaScript's operator: an error, read as ==
     #[token("\"")]    Quote,                      // the parser switches to String mode after it
     #[token("@{")]    AtBrace,
     #[regex("[a-zA-Z_][a-zA-Z0-9_]*")]           Name,
     #[regex("…")]                                NumberLike,   // a digit and what runs on from it, checked by hand, below
     #[regex("\\.[0-9][0-9a-zA-Z_]*")]            DotDigit,     // .5: an error, read as 0.5
-    #[regex("[ \t]+")]                            Space,
-    #[regex("\r?\n")]                             LineBreak,
+    #[regex("[ \t]+")]                            Whitespace,
+    #[regex("\r?\n")]                             Newline,
     // … one variant per operator and punctuation mark of Lexical structure → Operators and punctuation
 }
 ```
@@ -28983,7 +28994,7 @@ Each gives the token the person most likely meant, so the parse goes on as if it
 | `.5` (a `.` directly followed by a digit), and `5.` followed by anything but a digit or a name | **Numbers**, rule 2 | One number, whose value is read as if the missing `0` were there |
 | A letter outside `a` to `z` and `A` to `Z` in a name, like `größe` | **Names**, rule 1 | One name, with the error, so it still resolves |
 | `===` and `!==` | **Operators and punctuation**, its table | `==` and `!=` |
-| `**`, `++`, `--`, and `&`, `^` and `~` alone | **Operators and punctuation**, its table | The operator Laros has where there is one (`*` for `**`; for `++` and `--`, a `+` or a `-` whose right side is `Missing`); otherwise an error token |
+| `**`, `++`, `--`, and `&`, `^` and `~` alone | **Operators and punctuation**, its table | For `x++` and `x--`, a `+` or a `-` whose right side is `Missing`. In front of a value, `++` and `--` stay as they are, as do `**`, `&`, `^` and `~`: operators that no type has |
 | A character no token of the mode takes: `$` outside a string, `\` in code, a typographic quote like `“` pasted from a document, a non-breaking space, a lone carriage return, a NUL | **Source text** | An error token, `ERROR_CHAR`, that the parser skips as trivia. A run of the same character is one token. **A typographic quote where a string can start opens one**, which ends at the next quote on its line, typographic or `"`: one error for the pair, whose fix writes both as `"` where the text between them fits |
 | A `<` in markup text that isn't followed by a name, `/` or `!--`, like `a < b` | Language specification → **Markup**, under **Text**, rule 1 | Text, with the `<` in it |
 
@@ -28994,7 +29005,7 @@ Each gives the token the person most likely meant, so the parse goes on as if it
 
 **Comments nest to any depth**: the lexer counts `<!--` and `-->`.
 
-**A file that isn't valid UTF-8** (Language specification → **Lexical structure**, under **Source text**) never reaches the lexer as it is: the file watcher replaces each broken sequence of bytes with one U+FFFD when it reads the file (the WHATWG decoder's rule, as **Source text** says), and records one error anchored at the whole file, naming the first bad byte and its line. The rest of the file is lexed and parsed as usual, so one bad byte in a comment costs one error, not a broken file.
+**A file that isn't valid UTF-8** (Language specification → **Lexical structure**, under **Source text**) never reaches the lexer as it is: the file watcher replaces each broken sequence of bytes with one U+FFFD when it reads the file (the WHATWG decoder's rule, as **Source text** says), and records one error anchored at the whole file, naming the line of the first bad byte. The rest of the file is lexed and parsed as usual, so one bad byte in a comment costs one error, not a broken file.
 
 **A byte-order mark at the start of a file is trivia** (Language specification → **Lexical structure**, under **Source text**). The lexer gives the three bytes `EF BB BF`, when they're the file's first, a trivia token of their own, `BOM`, so the tree still holds every byte of the file, and nothing after the lexer sees it. `laros fmt` prints the tree without it. **Columns on the first line are counted after it**, since it isn't text anyone wrote (**Diagnostics**, under **From one diagnostic to the terminal, the editor and --json**). The same character anywhere else is no mark: in a string or a comment it's a character like any other, and in code it's a character no token takes.
 
@@ -29006,10 +29017,10 @@ Code   if  (  a  ===  b  )  {  x  ++  }          === and ++ are each one refused
        error 2, at ++:   Laros doesn't have `++`.
 tree   IF_STMT
          CONDITION  BIN_EXPR (PATH_EXPR a)  EQ_EQ "==="  (PATH_EXPR b)
-         BLOCK      EXPR_STMT  BIN_EXPR (PATH_EXPR x)  PLUS "+"  (MISSING)
+         BLOCK      EXPR_STMT  BIN_EXPR (PATH_EXPR x)  PLUS "++"
 ```
 
-Two errors, one per mistake. The condition is an ordinary comparison, so type checking reads it as `a == b` and reports nothing more; the `x +` with its operand missing is `Missing` in the body, whose type is `Unknown`, so the statement gives no second error (**Type checking**, under **Types, as data**).
+Two errors, one per mistake. A line shows one, so `++`'s shows once `===` is fixed (`docs/errors.md`, **One error for a line**). The condition is an ordinary comparison, so type checking reads it as `a == b` and reports nothing more; the `x +` with its operand missing is `Missing` in the body, whose type is `Unknown`, so the statement gives no second error (**Type checking**, under **Types, as data**).
 
 #### Strings, and CSS
 
@@ -29034,7 +29045,7 @@ Lightning CSS reads the same text later and would report the broken url again. `
 
 #### Its method
 
-**A hand-written recursive-descent parser that never fails**, following rust-analyzer's resilient design. Laros's lexers and its line-break rules are its own. The parser never builds the tree itself. It writes **events**, a flat list that a second step turns into the tree:
+**A hand-written recursive-descent parser that never fails**, following rust-analyzer's resilient design. Laros's lexers and its line-break rules are its own. The parser never builds the tree itself. It writes **events**, a flat list that a second step turns into the tree, and keeps its errors in a list beside them:
 
 ```rust
 enum Event {
@@ -29042,7 +29053,7 @@ enum Event {
     Token { kind: SyntaxKind, len: TextSize },                 // one token, consumed
     Trivia { kind: SyntaxKind, len: TextSize },                // one piece of trivia, written just before the token it came with
     Finish,                                                    // closes the innermost open node
-    Error(SyntaxError),                                        // a message, at the current offset
+    Tombstone,                                                 // an event taken back, which replay skips
 }
 ```
 
@@ -29083,18 +29094,18 @@ BIN_EXPR
   PATH_EXPR  NAME "x"
 ```
 
-**Expressions use precedence climbing.** Each binary operator gets a **binding power**, one number from its level in Language specification → **Expressions**, under **Precedence**: the tighter it binds, the higher the number. `parse_expr(min)` reads one operand, then, while the next operator's power is above `min`, wraps what it has with `precede` and calls `parse_expr` with that operator's power for the right side. Every level groups left to right, so an operator of equal power ends the inner call and joins the outer one.
+**Expressions use precedence climbing.** Each binary operator gets a **binding power**, one number from its level in Language specification → **Expressions**, under **Precedence**: the tighter it binds, the higher the number. `parse_operators(min)` reads one operand, then, while the next operator's power is above `min`, wraps what it has with `precede` and calls itself with that operator's power for the right side. Every level groups left to right, so an operator of equal power ends the inner call and joins the outer one.
 
-*A worked case*, `a + b * c == d && e`, with `*` at 8, `+` at 7, `==` at 5 and `&&` at 4:
+*A worked case*, `a + b * c == d && e`, with `*` at 15, `+` at 13, `==` at 9 and `&&` at 5:
 
 ```text
-parse_expr(0)  reads a;  sees + (7 > 0): wraps, right side = parse_expr(7)
-  parse_expr(7)  reads b;  sees * (8 > 7): wraps, right side = parse_expr(8)
-    parse_expr(8)  reads c;  sees == (5, not > 8): gives c
-  parse_expr(7)  has b * c;  sees == (5, not > 7): gives b * c
-parse_expr(0)  has a + (b * c);  sees == (5 > 0): wraps, right side = parse_expr(5) gives d
-parse_expr(0)  has (a + b * c) == d;  sees && (4 > 0): wraps, right side = parse_expr(4) gives e
-result         ((a + (b * c)) == d) && e
+parse_operators(0)  reads a;  sees + (13 > 0): wraps, right side = parse_operators(13)
+  parse_operators(13)  reads b;  sees * (15 > 13): wraps, right side = parse_operators(15)
+    parse_operators(15)  reads c;  sees == (9, not > 15): gives c
+  parse_operators(13)  has b * c;  sees == (9, not > 13): gives b * c
+parse_operators(0)  has a + (b * c);  sees == (9 > 0): wraps, right side = parse_operators(9) gives d
+parse_operators(0)  has (a + b * c) == d;  sees && (5 > 0): wraps, right side = parse_operators(5) gives e
+result              ((a + (b * c)) == d) && e
 ```
 
 Two failing cases:
@@ -29138,7 +29149,7 @@ These are the spots where the productions alone can't choose. For each, what the
 | **`if` at a statement's start** | An `IfStmt`, always (Language specification → **Statements**, under **Grammar**) | `if (a) { 1 } else { 2 }` as a block's last line: `IF_STMT`, whose value is its branches' |
 | **`if` after an arm's `=>`** | An `IfStmt`, the arm's `ArmStatement`, when every branch is a block, an empty `{}` included; an `IfExpr` when any branch is a value, a map's entries in braces included, so `if (b) { "x" } else ""` is one. With no `else`, it's an `IfStmt`, so its branch needs its braces. The choice never depends on how long the condition is. Either way the arm's value is the same (Language specification → **Patterns**, under **Grammar**; **Statements**, under **Grammar**) | `Done(p) => if (p.ok) { "yes" } else { "no" }`: `IF_STMT`. `Done(p) => if (p.ok) "yes" else "no"`: `IF_EXPR` |
 | **`after(`, `every(`, `everyFrame(`** | A timer when a `{` follows the matching `)`, and a call otherwise (Language specification → **Statements**, under **Grammar**) | `after(5s) { shown = false }`: `TIMER_EXPR`. `after(5s)`, a function of yours called `after`: `CALL_EXPR` |
-| **A pattern that starts with a name** | The parser reads a type as far as it goes, without events. A lowercase name after it makes a typed binding (`User u`, `Stripe.Checkout.Session s`). Otherwise an uppercase name, dotted or not, is a case (`Circle(r)`, `Shape.Circle(2)`, `Pending`), and a lowercase one binds (Language specification → **Patterns**, under **Pattern forms**, rules 1 and 4) | `User u`: `TYPED_PAT`. `Circle(r)`: `CASE_PAT`. `x`: `BIND_PAT`. Fails: `User u v`: a typed binding, then one error at `v` |
+| **A pattern that starts with a name** | The parser reads a type as far as it goes, without events. A lowercase name after it makes a typed binding (`User u`, `Stripe.Checkout.Session s`). Otherwise an uppercase name, dotted or not, is a case (`Circle(r)`, `Shape.Circle(2)`, `Pending`), and a lowercase one binds (Language specification → **Patterns**, under **Pattern forms**, rules 1 and 4) | `User u`: `TYPED_PAT`. `Circle(r)`: `CASE_PAT`. `x`: `BIND_PAT`. Fails: `User u v`: a typed binding, then one error behind `u`, where the `=>` goes |
 | **`@if`, `@else`, `@for`, `@match` in code** | One error at the `@`, the error of Language specification → **Markup**, under **Back to code with @**, rule 6, with a safe fix that drops it. Then read as `if`, `else`, `for`, `match`, with the `@` left in the tree, so nothing after it breaks. `@{` in code is that rule's other error, read as the value it holds | `@if (a) { … } @else { … }` in a function: one `IF_STMT` holding both `@`s, and two errors, one at each `@` |
 | **`else` in content** | After the `}` of an `@if`'s block the parser is still in code mode: an `else` as the next token continues the `@if`. With no block or `if (` after it, that's the one error of **Back to code with @**, rule 2, at the `else`, and what follows is content again. Any other token means content, read again from the `}` by the content lexer. An `@else` there, with its construct, gives the error of **Back to code with @**, rule 2, and is read as `else` | `@if (a) { … } else { … }`: one `MARKUP_IF` with its `ELSE_BRANCH`. `@if (a) { … } or else`: a `MARKUP_IF`, then text. `@if (a) { … } else <p>No</p>`: one error at the `else`, then the element |
 | **`@` in content, and `@catch`** | The content lexer gives a keyword only when its construct follows (Language specification → **Markup**, under **Back to code with @**, rule 3): `@if x {` is rule 3's error, parsed as an `@if` missing its parentheses. **An escape is one text token**, wherever it stands: `\@`, `\{`, `\}`, or a row of `\` in front of one of these signs. It stands for its second half. The code lexer never reads `if`, `else`, `for`, `match` or `catch` as an attribute (rule 7), so `@catch (err, ctx)` is always the fallback | `\@if (a)` in content: text `@if (a)` |
@@ -29268,7 +29279,7 @@ MatchArm =
   Pat? '=>' Expr? Block? Stmt?
 ```
 
-The generator, a test-time tool of the compiler's own, turns each into a type with one accessor per child. Its types live in a module `ast`, and body data in a module `hir`, as rust-analyzer names them, so `ast::Expr`, a view of the tree, and `hir::Expr`, a body's data, never mix:
+The generator, a test-time tool of the compiler's own, turns each into a type with one accessor per child. Its types live in a module `ast`, and body data in a crate of its own, `laros-hir`, so `ast::Expr`, a view of the tree, and `laros_hir::Expr`, a body's data, never mix:
 
 ```rust
 // mod ast, generated
@@ -29288,7 +29299,7 @@ impl MatchArm {
     pub fn block(&self) -> Option<Block>;
     pub fn stmt(&self) -> Option<Stmt>;
 }
-pub enum Expr { Path(PathExpr), Call(CallExpr), Field(FieldExpr), Element(Element), If(IfExpr), Match(MatchExpr), /* one per expression kind */ }
+pub enum Expr { PathExpr(PathExpr), CallExpr(CallExpr), FieldExpr(FieldExpr), Element(Element), IfExpr(IfExpr), MatchExpr(MatchExpr), /* one per expression kind */ }
 ```
 
 1. **Every accessor returns an `Option`** or an iterator: any child may be missing in a broken file.
@@ -29309,7 +29320,7 @@ page About() {
 
 The productions accept both blocks anywhere in the body, so the tree holds them as written. `validate(file)` walks the body's children once, in order, and gives **two** errors, each anchored at the block's keyword: `head` isn't first (Language specification → **Declarations**, under **Components, pages and layouts**, the body's rule 2), and `style` isn't last. Each is a `Syntax` anchor (**Diagnostics**, under **Anchors: where a diagnostic points**). The body is still made from the tree as written, so everything inside both blocks is checked as usual.
 
-*In the example*, the `li` above is read as `Element`: `start_tag()?.attributes()` gives one `TagAttribute`, whose `name()` is `class:done` and whose `value()` is a hole holding an `ast::Expr::Field`.
+*In the example*, the `li` above is read as `Element`: `start_tag()?.tag_attributes()` gives one `TagAttribute`, whose `name_token()` is `class:done` and whose `attr_value_hole()` holds an `ast::Expr::FieldExpr`.
 
 ### Name resolution
 
@@ -29320,7 +29331,7 @@ The productions accept both blocks anywhere in the body, so the tree holds them 
 | `file_kind(file)` | The kind, from the path alone (Language specification → **Modules**, under **File kinds**), with the errors for a kind in the wrong folder | Yes |
 | `file_items(file)` | Each top-level declaration: kind, name, `export` or `expose`, attribute names, signature as written. The imports, as written. **No bodies, positions or comments** | **Yes** |
 | `file_exports(file)` | Each name the file's kind shares (Language specification → **Modules**, under **What a module shares**), with its kind | Yes, and after a signature's edit too |
-| `misplaced_items(file)` | The declarations its kind doesn't take, a second one where one is allowed, one it must have and lacks, and an `export` or `expose` where none stands (Language specification → **Modules**, under **File kinds**) | Yes |
+| `misplaced_items(file)` | The declarations its kind doesn't take, a second one where one is allowed, one it must have and lacks, and an `export` or `expose` where none stands (Language specification → **Modules**, under **File kinds**). No query of its own: `front_end_diagnostics` calls it | Yes |
 | `docs(item)` | The documentation comment above a declaration | Kept apart, so editing one rebuilds only hover |
 
 `file_items` gives an **item tree**:
@@ -29329,6 +29340,7 @@ The productions accept both blocks anywhere in the body, so the tree holds them 
 pub struct ItemTree {
     imports: Vec<Import>,       // each as written: the names, the `as` names, the path, and how many items stand above it
     items: Vec<Item>,           // in written order
+    refused_names: BTreeSet<Name>, // declared in a way the grammar refuses, like `Color` in `enum Color { … }`: a use is no second error
     assigned_names: BTreeMap<Name, u32>, // what a line at the top gives a value to, like `retries = 4`: with no declaration, a variable whose type is missing
     setup_count: u32,           // how many setup statements it has: each is an item id of kind Setup, and its code a body
 }
@@ -29342,11 +29354,12 @@ pub struct Item {
 }
 #[salsa::interned]
 pub struct ItemId { key: ItemKey }
-pub struct ItemKey { file: FilePath, kind: ItemKind, name: Name, nth: u32, container: Option<Container> }
+pub struct ItemKey { file: FilePath, kind: ItemKind, name: ItemName, nth: u32, container: Option<Container> }
+pub enum ItemName { Ident(Name), Sole, Impl(ImplKey), Session(Box<str>), Test(Box<str>), Setup(u32), Missing }
 pub enum Container { Impl(ImplKey), Interface(Name) }   // an impl's function, or an interface's signature
 ```
 
-Each declaration has an **item id**: its file, kind, name, and order among declarations of that kind and name (`nth`). That's the graph's way of naming (The graph → **Nodes and bodies**, under **Node ids**), so an edit elsewhere leaves every id as it was. A function inside an `impl` is an item of its own, named by the `impl`'s type, its interface and its name (`container` is `Impl`). So is a function signature inside an `interface`, named by the interface and its name (`container` is `Interface`), so `impl T for T` and an interface's own signature can never share an id. **In a file with no error, `nth` is always 0**: two top-level declarations of one kind and one name are the redeclaration error (Language specification → **Declarations**, under **Scope**, rule 3), and two functions of one name in two `impl`s differ by `container`. `nth` is there so a file **with** that error still gives each declaration an id of its own, and both are still checked. *For example*, a second `function Total total()` typed above the first makes the new one `nth: 0` and the old one `nth: 1`, with the redeclaration error at the lower one, the second in written order. The old one's id changed, so what was keyed on it runs again: a cost paid only while the file has that error.
+Each declaration has an **item id**: its file, kind, name, and order among declarations of that kind and name (`nth`). That's the graph's way of naming (The graph → **Nodes and bodies**, under **Node ids**), so an edit elsewhere leaves every id as it was. A function inside an `impl` is an item of its own, named by the `impl`'s type, its interface and its name (`container` is `Impl`). So is a function signature inside an `interface`, named by the interface and its name (`container` is `Interface`), so `impl T for T` and an interface's own signature can never share an id. **In a file with no error, `nth` is 0, except for a second `impl` block of a type with no interface, which a type may have** (Language specification → **Types**, under **Where an impl block goes**, rule 2): two top-level declarations of one kind and one name are the redeclaration error (Language specification → **Declarations**, under **Scope**, rule 3), and two functions of one name in two `impl`s differ by `container`. `nth` is there so a file **with** that error still gives each declaration an id of its own, and both are still checked. *For example*, a second `function Total total()` typed above the first makes the new one `nth: 0` and the old one `nth: 1`, with the redeclaration error at the lower one, the second in written order. The old one's id changed, so what was keyed on it runs again: a cost paid only while the file has that error.
 
 #### Imports
 
@@ -29449,7 +29462,7 @@ A dotted package type, like `Stripe.Checkout.Session`, doesn't wait: name resolu
 | `Resolution` | Given to | Example |
 | --- | --- | --- |
 | `Local(LocalId)` | A parameter, a local, a loop variable, a name a pattern binds | `todo` in `todo.done` |
-| `Item(ItemId)` | A declaration of this file, or one imported | `Todo`; `label` called from `labels` |
+| `Item(ItemKey)` | A declaration of this file, or one imported | `Todo`; `label` called from `labels` |
 | `Std(StdId)` | A name of the standard library, from the names data | `format` in `format.date(d)` |
 | `TypeParam(Name)` | A type parameter of the declaration, or of a function around the use | `T` in `List<T> items` |
 | `SelfType` | `Self`, in a function an interface lists | `Self` in `function boolean same(Self other)` |
@@ -29468,7 +29481,7 @@ A dotted package type, like `Stripe.Checkout.Session`, doesn't wait: name resolu
 A **body** here is one top-level declaration's code, as plain data: numbered lists, called **arenas**, of its expressions, patterns and statements, each pointing to others by number. Its functions and lambdas are **inner bodies** in it, and each inner body is one body of The graph (The graph → **Nodes and bodies**, under **Bodies**), which reads them from here.
 
 ```rust
-// mod hir
+// crate laros-hir
 pub struct Body {
     exprs: Arena<Expr>, pats: Arena<Pat>, stmts: Arena<Stmt>, types: Arena<TypeRef>,
     blocks: Arena<Block>, elements: Arena<Element>, locals: Arena<Local>,
@@ -29494,7 +29507,7 @@ pub enum Stmt {
     Function(InnerBodyId),                       // a function declared in the body
     Assign { target: ExprId, op: AssignOp, value: ExprId },   // =, +=, -=, *=, /=, %=
     Expr(ExprId),                                // a value or a call standing alone; a match or a timer
-    If { cond: ExprId, then: BlockId, else_: Option<ElseBranch> },
+    If { cond: ExprId, then_block: BlockId, else_branch: Option<ElseBranch> },
     For { local: LocalId, ty: TypeRefId, items: ExprId, key: Option<ExprId>, body: BlockId },
     While { cond: ExprId, body: BlockId },
     Return(Option<ExprId>),
@@ -29504,6 +29517,9 @@ pub enum Stmt {
     Head(Vec<HeadEntry>), Style(StyleId),        // a page's or layout's head; a style block, read by style_css
     Assert(ExprId), Mock { target: ExprId, value: ExprId }, Provide(ExprId),  // in a test only
     Catch { error_local: Option<LocalId>, retry_local: Option<LocalId>, block: BlockId },   // a <Boundary>'s @catch
+    Setting { key: SettingKey, value: Option<ExprId>, nested: Vec<StmtId> },   // a config's setting, or a block of them
+    EnvDefault { name: Name, value: ExprId },    // the default of a config's env entry
+    Refused(Vec<Name>),                          // a declaration the grammar refuses here: the names it would have declared
     Missing,                                     // a statement whose text broke off
 }
 
@@ -29512,7 +29528,7 @@ pub enum Expr {
     Refused { names: Vec<Name>, value: ExprId },  // a declaration where only a value can stand, `if (let a = b)`: its names are known, its type is Unknown
     Path(Path),                                  // a name, resolved in body_resolution
     Lit(Literal),                                // its value worked out: below
-    Call { callee: ExprId, type_args: Vec<TypeRefId>, args: Vec<Arg> },
+    Call { callee: ExprId, type_args: Vec<TypeRefId>, args: Vec<CallArg> },
     Field { base: ExprId, name: Name, optional: bool },       // a.b, and a?.b
     Index { base: ExprId, index: ExprId },
     ChainEnd(ExprId),                            // the parentheses in (a?.b).c, which end the ?. chain in them: kept only where a member, a call, an index or a postfix ? follows
@@ -29520,7 +29536,7 @@ pub enum Expr {
     Binary { op: BinaryOp, lhs: ExprId, rhs: ExprId },
     Is { value: ExprId, target: TypeRefId },
     Try(ExprId),                                 // a postfix ?
-    If { cond: ExprId, then: ExprId, else_: ExprId },
+    If { cond: ExprId, then_expr: ExprId, else_expr: ExprId },
     Match { value: ExprId, arms: Vec<MatchArm>, role: BlockRole },   // whether anything uses its value
     Lambda(InnerBodyId),
     Block(BlockId),
@@ -29589,7 +29605,7 @@ pub enum Pat {
 | `@catch (err, ctx) { … }` | `Stmt::Catch` | Its two names as locals of its block |
 | `head { … }`, `style { … }` | `Stmt::Head`, `Stmt::Style` | The head's entries as expressions; the style block for `style_css` |
 | `assert`, `mock`, `provide` in a test | `Stmt::Assert`, `Stmt::Mock`, `Stmt::Provide` | The mocked function, an expression resolved like any other |
-| An error node where a statement was expected | `Stmt::Missing`, plus a body for each part it holds | Nothing more |
+| An error node where a statement was expected | `Stmt::Refused` when it holds names it would have declared, and `Stmt::Missing` otherwise, plus a body for each part it holds | Nothing more |
 
 *A failing case.* An arm whose pattern broke off, as you type:
 
@@ -29633,7 +29649,7 @@ The parser closes `Failed(` at the `=>`, with one error at the `(`. The walk mak
 *In the example*, `TodoItem`'s body:
 
 ```text
-block 0, Markup (the component's body)
+block 2, Markup (the component's body)
   element li   attrs: class:done = value(todo.done)
     element label
       element input  attrs: type = text "checkbox", checked = value(todo.done),
@@ -29681,7 +29697,7 @@ fn signature_resolution(item: ItemId) -> Arc<BodyResolution>;
 fn body_source_map(item: ItemId) -> Arc<BodySourceMap>;
 fn body_resolution(item: ItemId) -> Arc<BodyResolution>;       // a Resolution per name, by its node, and the name errors
 fn body_kinds(item: ItemId) -> Arc<BodyKinds>;
-fn style_css(item: ItemId) -> Arc<StyleCss>;
+fn style_css(item: ItemId) -> Option<Arc<StyleCss>>;
 fn front_end_diagnostics(file: SourceFile) -> Arc<[Diagnostic]>; // this chapter's part of file_diagnostics
 fn line_map(file: SourceFile) -> LineMap;                       // read only to place a diagnostic
 fn token_list(file: SourceFile) -> TokenList;                   // read only to quote code in one
@@ -29695,12 +29711,12 @@ fn token_list(file: SourceFile) -> TokenList;                   // read only to 
 
 ```text
                   before                                        after
-body(TodoItem)    element 9: button, text "Not saved. Try again"   element 9: button, text "Not saved. Try again"   equal
+body(TodoItem)    element 2: button, text "Not saved. Try again"   element 2: button, text "Not saved. Try again"   equal
                   …every arena entry the same                   …the comment is trivia: no entry
-source map        element 9 → range 612..688                    element 9 → range 654..730                       changed
+source map        element 2 → range 612..688                    element 2 → range 654..730                       changed
 ```
 
-Element 9 is the `<button>`, and its text is markup text, a child of the element in the body's `elements` arena, not a string literal. The comment and its line are 42 bytes, so every range after it moves by 42.
+Element 2 is the `<button>`, and its text is markup text, a child of the element in the body's `elements` arena, not a string literal. The comment and its line are 42 bytes, so every range after it moves by 42.
 
 The body holds numbers and values, never a position, so it comes out equal, and nothing that reads it runs again. Only the source map, which holds the ranges, changes, and only hover and printing read it.
 
@@ -30553,15 +30569,17 @@ The doc prints every message without its code and its path (Language specificati
 
 ```rust
 pub struct Diagnostic {
-    code: Code,                // its row of the code table (below)
+    message: Message,          // its code, the sentences it says, and what they name
     anchor: Anchor,            // where it points: an id, never a line number
-    args: Box<[Arg]>,          // what its text names
     chain: Box<[Link]>,        // the links between two ends: empty for most
     edit: Option<Edit>,        // what `laros fix` can write, when it can
     allow_on: Option<Anchor>,  // a lint's: the declaration whose @allow silences it
     more: u32,                 // other copies of the same mistake, set when the list is collected (Chains, step 4); 0 for most
+    repeats: bool,             // only says again what another one says (`docs/errors.md`, One error for a line)
+    yields: bool,              // gives way to an error about a name on its line
 }
-pub enum Arg { Name(Name), Ty(Ty), Count(u32), Duration(Duration), Text(Box<str>), Quote(Anchor), At(Anchor), Note(NoteId, Box<[Arg]>) }
+pub struct Message { sentences: Sentences, args: Box<[Arg]> }   // sentences: one of the messages, or a word's row
+pub enum Arg { Name(Name), Ty(Ty), Count(u32), Duration(Duration), Text(Box<str>), Quote(Anchor), At(Anchor), Line(Anchor), Note(NoteId, Box<[Arg]>) }
 pub struct Link { at: Anchor, note: Arg }
 pub struct Edit { changes: Box<[Change]>, safe: bool }
 pub enum Change {
@@ -30582,6 +30600,7 @@ An **`Arg`** is one thing the text names. A **`Link`** is one line of a chain. A
 | `Arg::Text` | Plain text that isn't code: a package's name, a route's path | "the npm package "resend"" |
 | `Arg::Quote` | Code to quote, by its anchor: printed from the tree | "resend.emails.send can't take `o.email`": the expression is quoted, never retyped |
 | `Arg::At` | Another place, by its anchor: printed `path:line` when the message is printed, the path from the project root, as at the end of the first line | "`toggle` isn't declared yet: it's declared below, at basket.component.lr:5" |
+| `Arg::Line` | Another line of the same file, by its anchor: printed as its number | "you only make it on line 6" |
 | `Arg::Note` | A fixed note with holes of its own | A chain line's note, "its field to:", with the field's name in its hole |
 | `Place::Before` | Text written before the anchored node | `@allow(keyInSource, "reason")` above a declaration |
 | `Place::After` | Text written after it | `.reveal("…")` after `o.email` |
@@ -30601,7 +30620,7 @@ An **`Arg`** is one thing the text names. A **`Link`** is one line of a chain. A
 
 **Four invariants:**
 
-1. **A diagnostic holds no words, and no position except a `Syntax` or `Text` anchor's range** (below). Its place is an anchor; its words come from the code table when it's printed. So an answer that holds it still comes out equal and stops a rebuild (**Incremental builds and the 50 ms target**).
+1. **A diagnostic holds no words, and no position except a `Syntax` or `Text` anchor's range** (below). Its place is an anchor; its words are the fixed sentences of its `message`, filled in when it's printed. So an answer that holds it still comes out equal and stops a rebuild (**Incremental builds and the 50 ms target**).
 2. **Each check returns its diagnostics in its own answer**, as the table below lists. There's no side channel, so a diagnostic is cached, and thrown away, with the answer it came in.
 3. **Severity isn't stored.** The code's row says error, warning, or **an error only in `laros build`**: a `todo()`, and what the target can't provide (**Five details**, its table of every check). It's settled by the command that prints the list. A lint is a warning with a name.
 4. **One diagnostic, one message**, printed from the same data in the terminal, the editor, `--json` and `laros dev`'s page.
@@ -30653,17 +30672,18 @@ API reference → **20.3 Diagnostics** prints one real message with its code: `H
 
 ```rust
 Diagnostic {
-    code: Code::H002,
-    anchor: Anchor::Body { body: BodyRef { item: ItemId(ProductPage), part: Block }, node: BodyNode::Element(4) },  // the <img> element of the page's body
-    args: Box::new([]),          // the message names nothing that varies
+    message: Message::from(H002 {}),   // the message names nothing that varies
+    anchor: Anchor::Body { body: BodyRef { item: product_page, part: BodyPart::Block }, node: BodyNode::Element(4) },  // the <img> element of the page's body
     chain: Box::new([]),
     edit: None,                  // laros fix can't know what the image shows
     allow_on: None,              // an error: nothing silences it
     more: 0,                     // not found anywhere else
+    repeats: false,
+    yields: false,
 }
 ```
 
-**2. Its row of the code table** gives the words and the severity:
+**2. Its row of the code table** gives the severity, and its message gives the words:
 
 ```rust
 CodeRow {
@@ -30671,18 +30691,28 @@ CodeRow {
     severity: Severity::Error,
     lint: Some("useAltText"),    // it has a name, and is still an error
     case: None,
-    text: H002_TEXT,             // the first line 20.3 prints for it
-    fix: H002_FIX,               // and its fix line
-    explain: H002_EXPLAIN,       // the page laros explain prints: below, under Codes
+    count_in_text: false,
+    explain: "…",                // what laros explain prints: below, under Codes
+}
+
+H002 {                           // the message
+    holes: [],
+    text: "This picture doesn't have an `alt`, the text for people who can't see it",
+    help: [
+        "If the picture shows something, say what, for example: `alt=\"A red bicycle\"`.",
+        "If it's only decoration, write `alt=\"\"`. Then screen readers skip it.",
+    ],
 }
 ```
 
-**3. Collecting places it.** `body_source_map(ProductPage)` turns `ElementId(4)` into the element's node, and line-index turns its range into line 12, from column 5 to column 30. The command settles the severity: `Error` in every command.
+**3. Collecting places it.** `body_source_map(ProductPage)` turns `ElementId(4)` into the element's node, and line-index turns its range into line 12, from column 3 to column 24. The command settles the severity: `Error` in every command.
 
 **4. The terminal** prints the one message shape, with the path from the project root, as 20.3 prints it:
 
 ```text
 error[H002]: This picture doesn't have an `alt`, the text for people who can't see it (product/page.lr:12).
+          12 |   <img src="/shoe.jpg">
+             |   ^^^^^^^^^^^^^^^^^^^^^
              - If the picture shows something, say what, for example: `alt="A red bicycle"`.
              - If it's only decoration, write `alt=""`. Then screen readers skip it.
 ```
@@ -30692,15 +30722,15 @@ error[H002]: This picture doesn't have an `alt`, the text for people who can't s
 ```json
 { "severity": "error", "code": "H002", "lint": "useAltText",
   "message": "This picture doesn't have an `alt`, …", "fix": "If the picture shows something, …",
-  "file": "product/page.lr", "line": 12, "column": 5, "endLine": 12, "endColumn": 30, "chain": [], "more": 0 }
+  "file": "product/page.lr", "line": 12, "column": 3, "endLine": 12, "endColumn": 24, "chain": [], "more": 0 }
 ```
 
-`message` is the row's first line and `fix` its help, each filled from `args` (cut short here).
+`message` is the message's first line and `fix` its help, each with its holes filled (cut short here).
 
 **6. The editor** gets one entry of `textDocument/publishDiagnostics` for `product/page.lr`. The protocol counts lines and columns from 0, and columns in UTF-16 units:
 
 ```json
-{ "range": { "start": { "line": 11, "character": 4 }, "end": { "line": 11, "character": 29 } },
+{ "range": { "start": { "line": 11, "character": 2 }, "end": { "line": 11, "character": 23 } },
   "severity": 1, "code": "H002", "source": "laros",
   "message": "This picture doesn't have an `alt`, ….\nIf the picture shows something, …" }
 ```
@@ -30714,7 +30744,7 @@ error[H002]: This picture doesn't have an `alt`, the text for people who can't s
 
 ### Codes, and the code table
 
-The compiler carries out the rules for codes with **the code table**: one Rust file, with one row per code.
+The compiler carries out the rules for codes with **the code table** in `laros-diagnostics`, with one row per code. The words stand apart from it, in **messages**: one for each thing a code can say.
 
 ```rust
 pub struct CodeRow {
@@ -30722,11 +30752,15 @@ pub struct CodeRow {
     severity: Severity,          // Error, Warning, or ErrorInBuild
     lint: Option<&'static str>,  // "keyInSource": the name @allow and laros explain take; useAltText has one too
     case: Option<GraphCase>,     // a graph error's case: which fact its chain follows (added with the graph)
-    near: Option<&'static str>,  // the end of the fix line when a nearest name was found: "Did you mean …?"
     count_in_text: bool,         // the text names the merged count itself, so no "and N more" line (Chains)
-    text: &'static str,          // the first line, with a hole for each arg
-    fix: &'static str,           // the indented fix line
     explain: &'static str,       // the page laros explain prints
+}
+pub struct MessageRow {
+    code: Code,
+    text: &'static str,                 // the first line, with a hole for each word it fills in
+    help: &'static [&'static str],      // the lines below, one for each thing the reader could have meant
+    quick_fix: Option<QuickFixOf>,      // which of those lines `laros fix` can write
+    /* … */
 }
 ```
 
@@ -30736,32 +30770,32 @@ pub struct CodeRow {
 | `Warning` | A warning in every command; a lint is one | `keyInSource`; `V003`, a warning of the manifest (20.3) |
 | `ErrorInBuild` | A warning in the editor, `laros check` and `laros dev`; an error in `laros build` | A `todo()` left in the code: `laros check` prints it as a warning and exits 0, `laros build` as an error and stops |
 
-Three rows, one of each kind. Their codes are given when the row is added, as the next free code of their area, so the doc writes the letter only. Each row's text is the message the doc prints for it, kept in one place: the row.
+Three rows, one of each kind. Their codes are given when the row is added, as the next free code of their area, so the doc writes the letter only. The message the doc prints for each is kept in one place, the compiler's messages.
 
 ```rust
 CodeRow { code: "T…", severity: Error, lint: None, case: None,      // a type error: the List<User> message of
-          text: /* … */, fix: /* … */, explain: /* … */ },           // Language specification → Types, under What the compiler checks
+          explain: /* … */ },                                        // Language specification → Types, under What the compiler checks
 CodeRow { code: "L…", severity: Warning, lint: Some("keyInSource"), // a lint: its message is 20.3's
-          case: None, text: /* … */, fix: /* … */, explain: /* … */ },
+          case: None, explain: /* … */ },
 CodeRow { code: "L…", severity: Error, lint: None,                  // a graph error: the example's Pii sent to a package,
           case: Some(GraphCase::IntoPackage),                        // its case the column that says which fact the chain follows
-          text: /* … */, fix: /* … */, explain: /* … */ },
+          explain: /* … */ },
 ```
 
-**A hole** is written `{0}`, `{1}` and so on in a row's text and fix, and filled from `args` in order: the row of "`count` isn't declared yet" holds `{0} isn't declared yet`, and its diagnostic one `Arg::Name`.
+**A hole** is written `«name»` in a message's text and help, under a name the message lists, and filled from `args` in that order: the message "There's nothing called `count` here" holds `` There's nothing called `«name»` here ``, and its diagnostic one `Arg::Name`.
 
 **The names and words of other languages have a table of their own**, with one row for a word in a place: what's wrong, what to write, whether `laros fix` can swap it, and its topic (`docs/errors.md`). The diagnostic holds the row, and the place gives the code: `F008` for a name, `F034` for a type, `F056` for a word of Laros's own that's called.
 
 - **A code never changes and is never reused.** Beside the table sits a committed list of every code ever given, `codes.list` in the compiler's source: one line per code, with the code, a line saying what it means, and `retired` when it's no longer made. A test fails when a code leaves the table without being marked retired on that list, when its meaning line changes, or when a number comes back. A code no longer made stays listed, marked retired. Three lines of it:
 
   ```text
-  H002  an <img> with no alt (useAltText)
+  H002  an <img> has no alt (useAltText)
   V003  …                                      (the manifest's warning of 20.3)
   V004  …                                      (the manifest's error of 20.3)
   ```
 
 - **The next free code** is one past its area's highest on that list, retired codes included.
-- **Each `explain` page holds an example that breaks the rule, one that follows it, and the fix** (`laros explain`: API reference → **20.1 Commands**). The compiler's tests compile both: the first must give exactly that code, the second nothing. `H002`'s page holds `<img src=@{p.image} />` as the example that breaks it, `<img src=@{p.image} alt=@{p.name} />` as the one that follows it, and the row's `fix` line.
+- **Each `explain` page holds an example that breaks the rule, one that follows it, and the fix** (`laros explain`: API reference → **20.1 Commands**). The compiler's tests compile both: the first must give exactly that code, the second nothing. `H002`'s page holds `<img src=@{p.image} />` as the example that breaks it, `<img src=@{p.image} alt=@{p.name} />` as the one that follows it, and the message's help.
 
 ### Anchors: where a diagnostic points
 
@@ -30779,7 +30813,7 @@ An **anchor** names the spot by id; it becomes a file, line and column only when
 
 - **The graph's anchors are expressions.** Every node is made from an expression, an element or a statement of a body (The graph → **Nodes and bodies**), and that's its anchor. A part on a route anchors at the last step of its path.
 - **A graph error is anchored at the end where the fact is refused**: the sink, or the call, as case 3 has it (The graph → **Errors: one rule**), and where its fix line points. The other end is the chain's first line. So only the declaration that holds the refusing end has the error at the gate; `laros dev` still holds an open page's update while any error is there (The graph → **Lifecycles**, under **Hot reload**, rule 5).
-- **Turning an anchor into a place** reads the **source maps**: `body_source_map` for a body's ids (**The front end**, under **Bodies**), and `item_source_map(file)` for a declaration's parts. Each gives a pointer into the current tree, and line-index turns its offset into a line and a column (below, under **Two counts of a column**).
+- **Turning an anchor into a place** reads the **source maps**: `body_source_map` for a body's ids (**The front end**, under **Bodies**), and `file_item_source_map(file)` for a declaration's parts. Each gives a pointer into the current tree, and line-index turns its offset into a line and a column (below, under **Two counts of a column**).
 
 **How an anchor survives an edit.** Add a blank line above `sendReceipt`. `parse` and the source maps run again; the body, its typed form and its graph come out equal, so the Pii error is the same value and nothing that holds it runs again. Printing reads the new source map, so the message moves down a line with its code. An edit inside the body makes new diagnostics, with new ids. **The editor never gets a place in text that's gone**: the language server sends each list with the version of the text it checked, and an edit cancels work begun before it (**The language server**, under **How it's built**).
 
@@ -30823,10 +30857,10 @@ The chain has one line per step, each with its own `(path:line)` in the terminal
 
 ### How a message's text is put together
 
-1. **The first line is the row's `text`, with each hole filled from `args`.** A type is printed the way it's written in Laros, by one type printer, `print_ty`, which this section owns and hover uses too (below). Quoted code is printed from the tree with its trivia left out, so a comment or a line break inside the quoted code never reaches the message: `resend.emails.send(<!-- one call -->{…})` is quoted `resend.emails.send({…})`. For one in a text over several lines, a `…` stands, as in rule 4. A call's arguments become `(...)` when the quote would run past the line's width, which is measured while building on the reference app's messages: `resend.emails.send(...)`. **Any other quote stops after 100 characters and ends with `…`.** Code can nest as deep as you like, and an error at each level would otherwise repeat all of it.
+1. **The first line is the message's `text`, with each hole filled from `args`.** A type is printed the way it's written in Laros, by one type printer, `print_ty`, which this section owns and hover uses too (below). Quoted code is printed from the tree with its trivia left out, so a comment or a line break inside the quoted code never reaches the message: `resend.emails.send(<!-- one call -->{…})` is quoted `resend.emails.send({…})`. For one in a text over several lines, a `…` stands, as in rule 4. A call's arguments become `(...)` when the quote would run past the line's width, which is measured while building on the reference app's messages: `resend.emails.send(...)`. **Any other quote stops after 100 characters and ends with `…`.** Code can nest as deep as you like, and an error at each level would otherwise repeat all of it.
 2. **A graph error's row is its message's**: its case and the sink or fact that refused it, each pair with its own code in its area, as every other diagnostic has (API reference → **20.3 Diagnostics**). The row names both ends in the words of The graph → **Words**. Its case is a column of the row: it says which fact the chain follows.
 3. **Then the chain lines**, one per link, in order.
-4. **The fix line is the row's `fix`**, saying what `laros fix` writes, or why it can't (API reference → **20.3 Diagnostics**). **Where the reader could have meant several things, it's several lines**, one for each, the likeliest first. **Code it tells you to write stands there whole, up to 300 characters**, since people copy it; longer code is cut there with `…`. **A whole part that stays as it was written may stand as `…`**, like the value in "Write `string a = …`"; a part is never broken off in the middle before that limit. **Code over several lines goes on one**: a `…` stands for all from its first line break to its last, like the text in `if (a == """…""") { … }`, so nothing in it looks like a line of the fix. An `Edit` is never cut. The `Edit`, safe or not, is what `laros fix` applies and the editor offers as a quick fix. The example's fix has none: a `reveal` needs a reason, which only a person can give.
+4. **The fix line is the message's `help`**, saying what `laros fix` writes, or why it can't (API reference → **20.3 Diagnostics**). **Where the reader could have meant several things, it's several lines**, one for each, the likeliest first. **Code it tells you to write stands there whole, up to 300 characters**, since people copy it; longer code is cut there with `…`. **A whole part that stays as it was written may stand as `…`**, like the value in "Write `string a = …`"; a part is never broken off in the middle before that limit. **Code over several lines goes on one**: a `…` stands for all from its first line break to its last, like the text in `if (a == """…""") { … }`, so nothing in it looks like a line of the fix. An `Edit` is never cut. The `Edit`, safe or not, is what `laros fix` applies and the editor offers as a quick fix. The example's fix has none: a `reveal` needs a reason, which only a person can give.
 5. **A lint's message ends with the `@allow` that silences it**, on its `allow_on` declaration. Before a list is printed, a diagnostic whose declaration carries that `@allow` is dropped, **only when its settled severity is a warning**: `useAltText` has a name and is an error, and an error can't be silenced.
 
 **`print_ty`'s rules.** It writes a type as you'd write it in Laros, so a message never shows a type you couldn't type:
@@ -30903,7 +30937,7 @@ Pii<string> to = if (cc) again.email else o.email
 | --- | --- |
 | **The terminal**: `laros check`, `laros build`, `laros dev` | 20.3's order, count line and message shape, from the sorted list (above). Each place is the anchor's, through line-index; a chain line's is its link's. Later lines line up under the message's first word, chain lines two spaces further in, as 20.3's examples print. **Printed by Laros's own renderer**, with no report library: one source line with its marks takes little code of Laros's own. `LineMap` cuts it from the file's text when the diagnostic is placed, and reads no more of a long line than it shows. The editor and `--json` get the range alone |
 | **The editor** | One diagnostic of the Language Server Protocol, sent per file in `textDocument/publishDiagnostics`: `range` in UTF-16 columns, `severity`, `code`, `source` `laros`, and as `message` the same text without the code and path, which the editor shows itself. **Each chain line is one entry of `relatedInformation`**, with its place, so the editor shows it as a link to that line; the count of other routes, `and 149 more`, is the last line of `message`. A fix of several lines has each on a line of its own there, behind `- `. The `Edit` is a quick fix (`textDocument/codeAction`). **Severity is settled as `laros check` settles it**, since the editor shows what `laros check` prints (**The language server**, under **What it gives an editor**): a `todo()` is a warning there |
-| **`laros check --json`** | 20.3's `--json` shape, filled: `lint` from the code's row, `message` and `fix` from the row's two lines with the holes filled, the place from the anchor through line-index, in code points from 1 (below, under **Two counts of a column**), **`chain`** from the diagnostic's links, one object each, and **`more`** from the merge (**Chains**, step 4). A place that's missing is written `null`, as 20.3 says |
+| **`laros check --json`** | 20.3's `--json` shape, filled: `lint` from the code's row, `message` and `fix` from the message's text and help with the holes filled, the place from the anchor through line-index, in code points from 1 (below, under **Two counts of a column**), **`chain`** from the diagnostic's links, one object each, and **`more`** from the merge (**Chains**, step 4). A place that's missing is written `null`, as 20.3 says |
 | **`laros dev`'s page** | The current errors over the page (The graph → **Lifecycles**, under **Hot reload**, rule 5), in the terminal's words, sent on the development server's update channel |
 
 The versions of line-index and the protocol are in Technology we reuse → **Rules for reused tools**, under **The versions this document is written against**.
@@ -30943,7 +30977,7 @@ Both come from one place, the query `line_map(file)`. line-index's `LineIndex` t
 ### Queries, and what an edit rebuilds
 
 ```rust
-fn item_source_map(file: SourceFile) -> Arc<ItemSourceMap>;    // each declaration's parts, to their nodes
+fn file_item_source_map(file: SourceFile) -> Arc<ItemSourceMap>; // each declaration and its parts, to their places
 fn file_diagnostics(file: SourceFile) -> Arc<[Diagnostic]>;    // what the per-file and per-body checks found
 fn graph_errors(at: GraphScope) -> Arc<[GraphError]>;          // a body's or a route's: case, two ends, fact
 fn error_chain(at: GraphScope, error: GraphError) -> Arc<[Link]>;  // two keys: salsa interns the pair
@@ -30954,7 +30988,7 @@ pub struct GraphScope { kind: GraphScopeKind }                   // graph_errors
 pub enum GraphScopeKind { Body(ItemId, InnerBodyId), Route(RouteId) }
 #[salsa::interned]
 pub struct GraphError { case: GraphCase, refused_at: NodeId, from: NodeId, fact: FactKind }
-pub struct ItemSourceMap { parts: FxHashMap<(ItemId, ItemPart), SyntaxNodePtr> }
+pub struct ItemSourceMap { item_ptrs: BTreeMap<ItemKey, SyntaxNodePtr>, item_parts: BTreeMap<ItemKey, PartRanges>, /* … */ }
 ```
 
 | `GraphScopeKind` | Holds the errors of | Example |
@@ -37906,7 +37940,7 @@ Every other file is written whole, through a new file renamed over the old one, 
 
 #### Its queries, and what an edit invalidates
 
-`laros fix` adds no query. **It's a driver of its own**: it sets `SourceFile` once per round, asks for the diagnostics and the action plans of its scope, and reads `body_source_map` and `item_source_map` to place each change. Each round's revision costs what that edit would cost the editor (**Incremental builds and the 50 ms target**, under **Every kind of edit, and where it stops**): a string's quotes turned double changes the tree and its syntax error, and every body comes out equal, since the literal's value didn't change; a letter case fixed in an import runs `file_scope` again, which loses its error, and the bodies that name what the import brings are checked again only if what it brings changed.
+`laros fix` adds no query. **It's a driver of its own**: it sets `SourceFile` once per round, asks for the diagnostics and the action plans of its scope, and reads `body_source_map` and `file_item_source_map` to place each change. Each round's revision costs what that edit would cost the editor (**Incremental builds and the 50 ms target**, under **Every kind of edit, and where it stops**): a string's quotes turned double changes the tree and its syntax error, and every body comes out equal, since the literal's value didn't change; a letter case fixed in an import runs `file_scope` again, which loses its error, and the bodies that name what the import brings are checked again only if what it brings changed.
 
 ### The test runner: `laros test`
 
