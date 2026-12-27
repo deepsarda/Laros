@@ -13,9 +13,33 @@ pub mod fuzz;
 mod processors;
 pub mod programs;
 
-use std::path::Path;
+use std::fs;
+use std::path::{Path, PathBuf};
 
 pub use processors::threads_to_start;
+
+/// Every file below `folder`, in the order of their names: its path from there, with `/` between the
+/// folders, and where it is. A folder that isn't there has none.
+#[must_use]
+pub fn files_below(folder: &Path) -> Vec<(String, PathBuf)> {
+    let entries = fs::read_dir(folder).into_iter().flatten();
+    let mut entries: Vec<PathBuf> = entries.filter_map(|e| Some(e.ok()?.path())).collect();
+    entries.sort();
+    let mut files = Vec::new();
+    for entry in entries {
+        let name = entry
+            .file_name()
+            .expect("an entry's name")
+            .to_string_lossy();
+        if entry.is_dir() {
+            let below = files_below(&entry).into_iter();
+            files.extend(below.map(|(path, file)| (format!("{name}/{path}"), file)));
+        } else {
+            files.push((name.into_owned(), entry));
+        }
+    }
+    files
+}
 
 /// Asserts that a reconstructed lossless tree string matches the original source
 /// text byte for byte, pinpointing the exact byte offset, line:column, and

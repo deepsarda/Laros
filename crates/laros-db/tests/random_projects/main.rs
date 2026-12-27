@@ -33,6 +33,7 @@
 //!     (the runner's check). Time is linear in the text over each construct nested and repeated
 //!     (`growth`).
 //! 11. An import that's written for a missing name brings it in, and makes no error (`written_imports`).
+//! 12. A program with one token less, or with another in its place, has another HIR (`one_token_changed`).
 //!
 //! Each case runs on a thread with a 1 MiB stack; a failure prints its seed, its case index
 //! and its files, minimized and whole, and the command that runs it alone (see
@@ -48,6 +49,7 @@ mod linked;
 mod mutated;
 mod names_of_other_files;
 mod neutral_edits;
+mod one_token_changed;
 mod pipeline;
 mod places;
 mod projects;

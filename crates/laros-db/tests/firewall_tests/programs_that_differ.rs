@@ -6,6 +6,9 @@
 //! Each pair is two texts of one file, with what tells them apart, and in which part of the
 //! HIR. The parts are compared, and then the file is edited from each text to the other: what
 //! reads a part that differs runs again, and what reads the others doesn't.
+//!
+//! That a program with one token less or another one differs is tried on the example apps, in
+//! `random_projects/one_token_changed.rs`. Here are the pairs that differ in more than one token.
 
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -128,15 +131,6 @@ const DIFFERENT: &[Pair] = &[
         &[Items, Block],
     ),
     pair(
-        "an attribute with no arguments on a field of a store",
-        STORE,
-        [
-            "store P {\n  @keepAtSignOut local mut string? theme = null\n}\n",
-            "store P {\n  local mut string? theme = null\n}\n",
-        ],
-        &[Block],
-    ),
-    pair(
         "which field has the attribute",
         STORE,
         [
@@ -182,15 +176,6 @@ const DIFFERENT: &[Pair] = &[
         &[Block],
     ),
     pair(
-        "an attribute with no arguments on a function",
-        PLAIN,
-        [
-            "@trace function void f() { log.info(\"a\") }\n",
-            "function void f() { log.info(\"a\") }\n",
-        ],
-        &[Items, Signature],
-    ),
-    pair(
         "the parentheses of a function's attribute",
         SERVER,
         [
@@ -211,7 +196,8 @@ const DIFFERENT: &[Pair] = &[
 ];
 
 /// The same program written another way, so a part that differs for any two texts, as one that
-/// held a position would, shows.
+/// held a position would, shows. The last three are what `random_projects/one_token_changed.rs` leaves
+/// out.
 const SAME: &[Pair] = &[
     pair(
         "a comment before each value",
@@ -237,6 +223,33 @@ const SAME: &[Pair] = &[
         [
             "@reads() function number all() { return 1 }\n",
             "@reads( <!-- none --> )\nfunction number all() { return 1 }\n",
+        ],
+        &[],
+    ),
+    pair(
+        "a `|` before a union's first member",
+        PLAIN,
+        [
+            "union Shape = Circle | Square\n",
+            "union Shape = | Circle | Square\n",
+        ],
+        &[],
+    ),
+    pair(
+        "the name and the default of a parameter's own parameter, in a nested function",
+        PLAIN,
+        [
+            "function void f() {\n  function void g(void save(string title = \"x\")) { save(\"a\") }\n}\n",
+            "function void f() {\n  function void g(void save(string text)) { save(\"a\") }\n}\n",
+        ],
+        &[],
+    ),
+    pair(
+        "the space beside a comment between two tags",
+        COMPONENT,
+        [
+            "component A() {\n  <b>a</b> <!-- a note -->\n  <b>b</b>\n}\n",
+            "component A() {\n  <b>a</b><!-- a note -->\n  <b>b</b>\n}\n",
         ],
         &[],
     ),

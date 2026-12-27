@@ -7,10 +7,10 @@ mod rust_strings;
 
 use std::collections::HashSet;
 use std::fs;
-use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use super::corpus::{sorted_dir, workspace_root};
+use super::corpus::workspace_root;
+use crate::files_below;
 use crate::programs::{code_of_programs, kept_strings};
 use rust_strings::strings;
 
@@ -42,33 +42,21 @@ pub fn test_texts() -> &'static TestTexts {
 }
 
 fn read_tests() -> TestTexts {
-    let mut files = Vec::new();
-    for name in CRATES {
-        let tests = workspace_root().join("crates").join(name).join("tests");
-        collect_rust_files(&tests, &mut files);
-    }
+    let crates = workspace_root().join("crates");
+    let of_a_random_test =
+        |path: &str| path.split('/').any(|folder| RANDOM_TESTS.contains(&folder));
     let mut seen = HashSet::new();
-    let (places, texts) = files
+    let (places, texts) = CRATES
         .iter()
-        .flat_map(|path| strings(&fs::read_to_string(path).expect("a test's code is read")))
+        .flat_map(|name| files_below(&crates.join(name).join("tests")))
+        .filter(|(path, _)| path.ends_with(".rs") && !of_a_random_test(path))
+        .flat_map(|(_, file)| strings(&fs::read_to_string(file).expect("a test's code is read")))
         .chain(kept_strings())
         .chain(code_of_programs())
         .filter(|text| !text.trim().is_empty() && !is_sentence(text))
         .filter(|text| seen.insert(text.clone()))
         .partition(|text| text.contains(PLACE));
     TestTexts { texts, places }
-}
-
-fn collect_rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    for path in sorted_dir(dir) {
-        if path.is_dir() {
-            if !RANDOM_TESTS.iter().any(|name| path.ends_with(name)) {
-                collect_rust_files(&path, out);
-            }
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            out.push(path);
-        }
-    }
 }
 
 /// Whether `text` is what a test says, or what it expects a message to say, and no Laros code: a

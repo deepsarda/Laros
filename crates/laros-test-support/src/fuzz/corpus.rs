@@ -9,6 +9,7 @@ use std::sync::OnceLock;
 
 use laros_docs::{DocLine, design_doc_examples};
 
+use crate::files_below;
 use crate::programs::code_of_programs;
 
 /// Where a text is from.
@@ -87,23 +88,15 @@ fn named_path(text: &str) -> Option<String> {
 /// The source of every snapshot made by `format_compiler_snapshot`, under each crate's
 /// `tests/`, in path order.
 pub fn snapshot_sources() -> Vec<Example> {
-    let mut files = Vec::new();
-    let crates = workspace_root().join("crates");
-    for entry in sorted_dir(&crates) {
-        collect_snapshots(&entry.join("tests"), &mut files);
-    }
-    files
+    let is_snapshot =
+        |path: &str| path.split('/').nth(1) == Some("tests") && path.ends_with(".snap");
+    files_below(&workspace_root().join("crates"))
         .into_iter()
-        .filter_map(|path| {
-            let snap = fs::read_to_string(&path).ok()?;
-            let text = snapshot_source(&snap)?;
-            let origin = path
-                .strip_prefix(&crates)
-                .unwrap_or(&path)
-                .to_string_lossy()
-                .replace('\\', "/");
+        .filter(|(path, _)| is_snapshot(path))
+        .filter_map(|(path, file)| {
+            let text = snapshot_source(&fs::read_to_string(file).ok()?)?;
             Some(Example {
-                origin: Origin::Snapshot(origin),
+                origin: Origin::Snapshot(path),
                 text,
                 path: None,
             })
@@ -123,24 +116,6 @@ fn program_texts() -> Vec<Example> {
             path: None,
         })
         .collect()
-}
-
-pub(super) fn sorted_dir(dir: &Path) -> Vec<PathBuf> {
-    let mut entries: Vec<PathBuf> = fs::read_dir(dir)
-        .map(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect())
-        .unwrap_or_default();
-    entries.sort();
-    entries
-}
-
-fn collect_snapshots(dir: &Path, out: &mut Vec<PathBuf>) {
-    for path in sorted_dir(dir) {
-        if path.is_dir() {
-            collect_snapshots(&path, out);
-        } else if path.extension().is_some_and(|ext| ext == "snap") {
-            out.push(path);
-        }
-    }
 }
 
 /// The source a snapshot shows, read back: its byte count is in the header, and a shown

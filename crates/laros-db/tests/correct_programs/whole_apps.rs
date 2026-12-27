@@ -6,25 +6,9 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
-use crate::{ENDS, errors_of};
+use laros_test_support::files_below;
 
-/// Adds every file below `folder`, by its path from the project's root: `before`, and the rest.
-fn add_files(folder: &Path, before: &str, files: &mut Vec<(String, String)>) {
-    for entry in fs::read_dir(folder).expect("a folder") {
-        let entry = entry.expect("a file or a folder");
-        let name = entry.file_name().into_string().expect("a name in UTF-8");
-        if entry.path().is_dir() {
-            add_files(&entry.path(), &format!("{before}{name}/"), files);
-        } else {
-            // An image is a file an import can name, and nobody reads its bytes.
-            let bytes = fs::read(entry.path()).expect("a file");
-            files.push((
-                format!("{before}{name}"),
-                String::from_utf8_lossy(&bytes).into_owned(),
-            ));
-        }
-    }
-}
+use crate::{ENDS, errors_of};
 
 /// `text` with `end` after each line. A `"""` string has no comments, so one there would be its text.
 fn with_line_ends(text: &str, end: &str) -> String {
@@ -42,9 +26,10 @@ fn no_app_has_an_error() {
     apps.sort();
     let mut found = String::new();
     for app in apps {
-        let mut files = Vec::new();
-        add_files(&app, "", &mut files);
-        files.sort();
+        // An image is a file an import can name, and nobody reads its bytes.
+        let text = |file| String::from_utf8_lossy(&fs::read(file).expect("a file")).into_owned();
+        let files = files_below(&app).into_iter();
+        let files: Vec<(String, String)> = files.map(|(path, file)| (path, text(file))).collect();
         for end in ENDS {
             let written: Vec<(&str, String)> = files
                 .iter()
