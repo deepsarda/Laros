@@ -64,12 +64,6 @@ impl SyntaxNode {
         self.raw.text_range()
     }
 
-    /// Its position among its parent's children, tokens counted.
-    #[must_use]
-    pub fn index(&self) -> usize {
-        self.raw.index()
-    }
-
     #[must_use]
     pub fn text(&self) -> SyntaxText {
         SyntaxText::new(self.raw.text(), &self.keep)
@@ -103,11 +97,6 @@ impl SyntaxNode {
     #[must_use]
     pub fn last_child(&self) -> Option<Self> {
         self.raw.last_child().map(|raw| self.wrap(raw))
-    }
-
-    #[must_use]
-    pub fn first_child_or_token(&self) -> Option<SyntaxElement> {
-        self.raw.first_child_or_token().map(|raw| self.wrap(raw))
     }
 
     #[must_use]
@@ -192,12 +181,6 @@ impl SyntaxToken {
         self.raw.text_range()
     }
 
-    /// Its position among its parent's children, nodes counted.
-    #[must_use]
-    pub fn index(&self) -> usize {
-        self.raw.index()
-    }
-
     #[must_use]
     pub fn text(&self) -> &str {
         self.raw.text()
@@ -250,14 +233,6 @@ impl SyntaxElement {
         match self {
             Self::Node(node) => node.text_range(),
             Self::Token(token) => token.text_range(),
-        }
-    }
-
-    #[must_use]
-    pub fn index(&self) -> usize {
-        match self {
-            Self::Node(node) => node.index(),
-            Self::Token(token) => token.index(),
         }
     }
 

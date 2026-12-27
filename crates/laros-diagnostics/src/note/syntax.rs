@@ -57,13 +57,6 @@ macro_rules! syntax_notes {
             /// `` `…` ``.
             Backticks => "backticks",
 
-            // What else to change in a string in backticks over several lines (`S186`), after the
-            // sentence about its quotes.
-
-            // What makes a `\u{…}` escape name no character, after "is".
-
-            // What a `\` stands before that starts no escape (`S009`).
-
             // A prefixed number's base (Language specification → Lexical structure → Literals →
             // Numbers).
 

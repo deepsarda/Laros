@@ -29,8 +29,8 @@ use super::syntax::{file_kind, validate};
 
 /// Collects every front-end diagnostic of `file`, unplaced, in stage order: how its bytes read
 /// (`S001`), `file_kind`, `validate` (lexer, parser and structural checks),
-/// `file_scope_errors`, `misplaced_items`, then each declaration's `body` (`S094`),
-/// `body_resolution` and `signature_resolution`.
+/// `file_scope_errors`, `collections_named_elsewhere`, `misplaced_items`, then each declaration's
+/// `body` (`S094`), `body_resolution` and `signature_resolution`, and `check_config`.
 ///
 /// Each stage's anchors name their nodes by id, so this list backdates across edits that move
 /// code without changing it; [`crate::DbLocate`] places them when they're printed.
