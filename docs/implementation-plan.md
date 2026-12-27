@@ -227,6 +227,7 @@ flowchart LR
 - **Every signature is stored twice**: as text in the list of a file's declarations (`item_tree/signature/`), and as types (`body/lower_signature.rs`). Keep the types, and only names in the list.
 - **A file's errors come from two places then**, the front end and type checking. Both go through the same choice of one error for a line.
 - An error can't point at the name of a markup attribute yet. At a named argument's name it can.
+- **Whether a lambda is an event handler depends on how it's written** (`body/lower_expr.rs` in `laros-hir`). In a function that returns markup, the one in `on:click=@{() => save()}` counts as code that runs later, as Calls, rule 6 says. In parentheses, or picked by an `if` or a `match`, it counts as code whose calls are waited for. Nothing shows today, but type checking and the graph read this, so decide it from the lowered expression.
 - The spec names no kind for constants, config, setup and `impl` methods in the table of Calls, rule 6, and no stage for rule 7.
 
 ### Phase 3 — The Graph, Fact Engine & Page Plan (`laros-graph`)

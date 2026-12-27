@@ -1,8 +1,8 @@
 # A walk through the Laros codebase
 
-This is meant to be read once, from top to bottom, in about half an hour. It describes the code at commit `633e42c` (25 December 2026). All output shown is real: the messages are from 27 December, the rest from that commit. `…` marks what was cut.
+This is meant to be read once, from top to bottom, in about half an hour. It describes the code at commit `68d5e3ec` (27 December 2026). All output shown is real. `…` marks what was cut.
 
-**Errors are short, fixed messages**, as described in [errors.md](./errors.md). The parser still contains a lot of code that recognizes other languages, and more of it may go. This document goes into depth on what stays. Section 5 is about code from other languages.
+**Errors are short, fixed messages**, as described in [errors.md](./errors.md). Section 5 is about code from other languages.
 
 Where the code and the spec ([design.md](./design.md)) differ, this describes the code and mentions the difference.
 
@@ -16,7 +16,7 @@ Where the code and the spec ([design.md](./design.md)) differ, this describes th
 - **Everything after it:** code generation, the server and browser runtimes, the formatter and the language server.
 - **The `laros` command.** The front end is a library. Its last function, `placed_diagnostics`, is called only by tests, so nothing in the repo runs it on a file for you. Section 7 has a short program that does.
 
-The [implementation plan](./implementation-plan.md) has eight phases. Phase 0 is done, phase 1 (this front end) is built and being reworked, and phases 2 to 7 haven't started. The README's list of crates is a plan too: 12 of the crates it names don't exist.
+The [implementation plan](./implementation-plan.md) has eight phases. Phase 0 is done, phase 1 (this front end) is built and being finished, and phases 2 to 7 haven't started. The README's list of crates is a plan too: 12 of the crates it names don't exist.
 
 An arrow below means "uses":
 
@@ -33,9 +33,9 @@ flowchart TD
   xtask["xtask<br/>maintenance commands"] --> docs
 ```
 
-`laros-syntax`, `laros-hir` and `laros-db` also use `laros-base` directly. The tests of `laros-syntax` and `laros-db` use `laros-test-support` and `laros-docs`.
+`laros-syntax`, `laros-hir` and `laros-db` also use `laros-base` directly. The tests of `laros-syntax` and `laros-db` use `laros-test-support` and `laros-docs`, and those of `laros-diagnostics` use `laros-test-support`.
 
-By size, `laros-syntax` is about two thirds of all source code, and `laros-hir` comes second. `laros-db` is tiny, though it ties everything together. There's more test code than source code.
+By size, `laros-syntax` is about half of all source code, and `laros-hir` comes second. `laros-db` is tiny, though it ties everything together. There's more test code than source code.
 
 ## 2. One program, through every stage
 
@@ -157,14 +157,14 @@ type_resolutions:
 
 The program has no mistakes, so its list of errors is empty. What's worth seeing is what runs again after an edit. Every stage is a **query**: a function whose result is remembered. This was measured for the file above:
 
-| Edit | Parse and lower again | Names resolved again | Errors collected again |
-|---|---|---|---|
-| A comment and a blank line above everything | yes | none | no |
-| `left` → `to do` in the `<p>` | yes | the component's block | yes |
-| A field added to `Todo` | yes | the record's signature | yes |
-| The component renamed | yes | all four bodies | yes |
+| Edit | Parse and lower again | Names resolved again |
+|---|---|---|
+| A comment and a blank line above everything | yes | none |
+| `left` → `to do` in the `<p>` | yes | the component's block |
+| A field added to `Todo` | yes | the record's signature |
+| The component renamed | yes | all four bodies |
 
-> **Idea: stop as soon as a result comes out the same.** A library called Salsa remembers each query's result, and which other queries it read. After an edit it runs the affected queries again, but if one gives the same result as before, whatever depends on it isn't run. The comment changes the tree, so the file is parsed and lowered again. The item tree and the bodies come out equal, and everything stops there. The code calls such a stopping point a *firewall*, and the early stop *backdating*.
+> **Idea: stop as soon as a result comes out the same.** A library called Salsa remembers each query's result, and which other queries it read. After an edit it runs the affected queries again, but if one gives the same result as before, whatever depends on it isn't run. The comment changes the tree, so the file is parsed and lowered again. The item tree and the bodies come out equal, so no name is looked up again. The file's list of errors is put together again, because the parser may have found new ones. The code calls such a stopping point a *firewall*, and the early stop *backdating*.
 
 An edit always costs one full parse of its file, and lowering of all its bodies. What it costs *other* files is in section 4, under laros-db.
 
@@ -178,7 +178,7 @@ Now the `)` after `!t.done` is missing on line 7:
   for (Todo t of todos) {
 ```
 
-**Found.** Inside `( )` a line break ends nothing, so the parser reads past the end of the line. After the lambda it expects `,` or `)`, and finds the `<` of `<p>`. This first attempt goes badly. Its one error is at the wrong place, and it skips everything up to the loop's `{`:
+**Found.** Inside `( )` a line break ends nothing, so the parser reads past the end of the line. After the lambda it expects `,` or `)`, and finds the `<` of `<p>`. This first attempt goes badly. It does say that the `(` is never closed, but it skips everything up to the loop's `{`:
 
 ```text
 ERROR@144..187
@@ -212,9 +212,9 @@ In the second parse, a suspicious opening ends at the first line below it that i
 
 ```text
 Diagnostic {
-    message: S021.bracket, args: [ "(", ")" ],
+    message: S021.bracket { open: Quote(… 114..115), close: Text(")") },
     anchor: Syntax { file: "components/todo-list.component.lr", range: 114..115 },
-    edit: None,
+    edit: Some(…),   // write a `)` at 141
     …
 }
 ```
@@ -320,7 +320,7 @@ error[S017]: This line starts with a `-`, and Laros can't tell what that belongs
 3. A type and a name: a declaration.
 4. Anything else: a value, or an assignment to one.
 
-The checks for other languages stand between these today.
+The checks for other languages stand between these.
 
 Contextual keywords show the looking ahead well. This is from `contextual_stmt_from` in [stmt/contextual.rs](../crates/laros-syntax/src/parser/stmt/contextual.rs):
 
@@ -359,7 +359,8 @@ Everything about errors that doesn't depend on how they were found.
 
 - [model.rs](../crates/laros-diagnostics/src/model.rs) has `Diagnostic`, `Arg` and `Edit`. An `Edit` is a suggested change to the text, marked as safe or not.
 - [anchor.rs](../crates/laros-diagnostics/src/anchor.rs) has `Anchor`, the ways to say where an error is. Only errors about the text itself hold byte ranges. The others name a declaration, or a node in a body.
-- [code/](../crates/laros-diagnostics/src/code/mod.rs) is the table of codes. `S` is syntax, `F` is files and names, and `H` is markup and accessibility. [note/](../crates/laros-diagnostics/src/note/mod.rs) is the table of phrases. Much of it serves the rewritten lines, and will shrink.
+- [code/](../crates/laros-diagnostics/src/code/mod.rs) is the table of codes. `S` is syntax, `F` is files and names, `G` is the config file, and `H` is markup and accessibility.
+- [messages/](../crates/laros-diagnostics/src/messages/mod.rs) has the sentences, one file for each area. [words/rows/](../crates/laros-diagnostics/src/words/mod.rs) has the table of words from other languages. [note/](../crates/laros-diagnostics/src/note/mod.rs) has the phrases that fill a hole of a message, like "after this text".
 - [codes.list](../crates/laros-diagnostics/codes.list) lists every code ever used, retired ones included. A test keeps it in step with the table, so that a code is never reused.
 - [nearest.rs](../crates/laros-diagnostics/src/nearest.rs) finds the "Did you mean …?" name. [render.rs](../crates/laros-diagnostics/src/render.rs) prints to the terminal and as JSON.
 
@@ -374,7 +375,7 @@ Tree in, meaning out. HIR stands for "high-level intermediate representation": t
 - **[body/](../crates/laros-hir/src/body/mod.rs)** is stage 4. [body/model/mod.rs](../crates/laros-hir/src/body/model/mod.rs) defines `Expr`, `Stmt` and the rest. It's worth reading in full, since type checking will be written against it. The `lower_*.rs` files next to it produce them.
 - **[scope/](../crates/laros-hir/src/scope/mod.rs)** works out which names a file has at its top level: its own declarations, then its imports. It also builds `db`, `content` and `env`, whose members come from the project's files: `db.orders` is the file `db/orders.lr`.
 - **[resolve/](../crates/laros-hir/src/resolve/mod.rs)** is stage 5, names inside bodies.
-- **[std_lib/](../crates/laros-hir/src/std_lib/mod.rs)** has the table of the standard library's names, and a table of names from other languages with what Laros has instead. The second is asked only when a name is found nowhere, so it can't affect correct code.
+- **[std_lib/](../crates/laros-hir/src/std_lib/mod.rs)** has the table of the standard library's names. When a name is found nowhere, resolve also asks the table of words from other languages. It's never asked before that, so it can't affect correct code.
 
 **How a value's name is looked up** (`lookup_value` in [resolve/lookup.rs](../crates/laros-hir/src/resolve/lookup.rs)):
 
@@ -402,7 +403,7 @@ Decides what runs, and remembers the results. It's small because the work is don
 
 - [inputs.rs](../crates/laros-db/src/inputs.rs): what comes from outside, which is each file's path and text, and the list of files.
 - [queries/hir.rs](../crates/laros-db/src/queries/hir.rs), with [syntax.rs](../crates/laros-db/src/queries/syntax.rs), [files.rs](../crates/laros-db/src/queries/files.rs) and [project.rs](../crates/laros-db/src/queries/project.rs) beside it: the stages. Reading `hir.rs` from top to bottom is the best way to see how they connect.
-- [queries/diagnostics.rs](../crates/laros-db/src/queries/diagnostics.rs): `front_end_diagnostics` collects a file's errors, stage by stage. `placed_diagnostics` does it for the whole project and adds the line numbers.
+- [queries/diagnostics.rs](../crates/laros-db/src/queries/diagnostics.rs): `front_end_diagnostics` collects a file's errors, stage by stage. `placed_diagnostics` does it for the whole project, keeps one error for a line, and adds the line numbers.
 
 **How a firewall looks in code.** Lowering gives a body *and* its positions. Two tiny queries each hand out one half:
 
@@ -440,19 +441,31 @@ error[S159]: Laros doesn't have `? :` (components/tern.component.lr:2).
              `if (open) "yes" else "no"`.
 ```
 
-The few forms that need code to recognize are read in `crates/laros-syntax/src/parser`, much of it in `foreign` and `parts`. More code of this kind stands in single files between the normal ones, especially in `expr` and `stmt`. The comment at the top of a file says whether it's about another language. See [errors.md](./errors.md) for which mistakes get a message of their own.
+Some forms need code to be recognized. Their modules in `crates/laros-syntax/src/parser` have names alike:
+
+- `foreign`: a type and a name written as in another language, like `string[] names`, wherever the two can stand.
+- `foreign_…` in the other folders: one more form of another language, like a declaration or an operator.
+- `parts`: a value taken apart, like `{ id, title }`, and where a type of TypeScript's ends.
+- `borrowed`: a statement that only other languages have, like `try`.
+- `misread`: a variable declared as in another language, like `let x = 3`.
+- `misplaced`: what Laros has, where it can't stand.
+- `misspelled`: a keyword of Laros, spelled wrong.
+
+See [errors.md](./errors.md) for which mistakes get a message of their own.
 
 ## 6. The tests and tools
 
-A **snapshot** is a file with the expected output, which a test compares against. Most parser tests have one, with the source, the whole tree and every error.
+A **snapshot** is a file with the expected output, which a test compares against. A parser test of correct code has one, with the source, the whole tree and every error. So does one test for each way the parser recovers.
 
 | Kind | Where | What it protects |
 |---|---|---|
-| Parser | [parser_tests/](../crates/laros-syntax/tests/parser_tests/main.rs) | The whole tree and every error for one input. By far the largest suite. Many of these tests are about other languages, and go with that code |
+| Parser | [parser_tests/](../crates/laros-syntax/tests/parser_tests/main.rs) | The whole tree and every error for one input. By far the largest suite |
 | Lexer and typed access | [lexer_tests/](../crates/laros-syntax/tests/lexer_tests/main.rs), [ast_views/](../crates/laros-syntax/tests/ast_views/main.rs) | Token lists, and the typed access to the tree |
 | Bodies and names | [hir_tests/](../crates/laros-hir/tests/hir_tests/main.rs) | Item trees, bodies, resolutions, and the standard library's table against the spec's |
 | Name errors | [name_errors/](../crates/laros-db/tests/name_errors/main.rs) | The exact message and fix, in whole projects |
 | Firewall | [firewall_tests/](../crates/laros-db/tests/firewall_tests/main.rs) | Exactly which queries run after an edit, like the tables above |
+| Sentences | [all_messages.rs](../crates/laros-diagnostics/tests/all_messages.rs), [word_table/](../crates/laros-diagnostics/tests/word_table/main.rs) | Every sentence, written out once |
+| Mistakes and words | [wrong_programs/](../crates/laros-db/tests/wrong_programs/main.rs), [word_errors/](../crates/laros-db/tests/word_errors/main.rs) | The programs in [laros-test-support/programs/](../crates/laros-test-support/programs) get the errors they name, and each word of the table works in every place |
 | Correct programs | [correct_programs/](../crates/laros-db/tests/correct_programs/main.rs) | Correct Laros that *looks* foreign gets no error |
 | The spec's examples | [doc_examples/](../crates/laros-syntax/tests/doc_examples/main.rs), [and with names](../crates/laros-db/tests/doc_examples/main.rs) | The Laros examples in `design.md` behave as the document says |
 | Random inputs | [random_inputs/](../crates/laros-syntax/tests/random_inputs/main.rs), [random_projects/](../crates/laros-db/tests/random_projects/main.rs) | What must hold for *any* input |
@@ -514,16 +527,88 @@ Then run `cargo run -p laros-db --example show -- components/todo-list.component
 ### Find out why a program gets an error
 
 1. Take the code from the message, like `S021`, and find its row in [code/](../crates/laros-diagnostics/src/code/mod.rs). `meaning` and `explain` say what it's for.
-2. Search `crates/*/src` for `Code::S021`. Nearly all `S` codes are in `laros-syntax`, and `F` codes in `laros-hir`.
-3. If there are many places, search the tests for the code and find an input like yours. The test's name says what was intended.
-4. Look at the tree, as above. An `ERROR` node, or a node you didn't expect, shows where the parser went another way.
+2. Search `crates/*/src` for `S021::`. A code with only one sentence is written `F006 {` instead. Nearly all `S` codes are in `laros-syntax`, and `F` codes in `laros-hir`.
+3. If the message is about a word of another language, like `S159`, search `words/rows/` in `laros-diagnostics` for the word. The row's place gives the code.
+4. If there are many places, search the tests for the code and find an input like yours. The test's name says what was intended.
+5. Look at the tree, as above. An `ERROR` node, or a node you didn't expect, shows where the parser went another way.
 
 ### Change an error's text
 
-1. Edit `text` or `fix` in the code's row. If the words come from an argument, edit the phrase in [note/](../crates/laros-diagnostics/src/note/mod.rs).
-2. Keep the number of holes. If you change it, every place that reports the code has to pass different arguments.
-3. If `design.md` prints the message, change it there too, or the `doc_examples` test fails.
-4. Run the tests. They compare full messages, so expect many to fail for a common code. Update the expected text and the snapshots, and read each change.
+1. Edit the sentence in `messages/*.rs` or `words/rows/` of `laros-diagnostics`. A phrase that fills a hole is in `note/`.
+2. Holes have names, like `«close»`. If you add or rename one, the compiler points to every place that reports the message.
+3. If `design.md` prints the message, change it there too, or a `doc_examples` test fails.
+4. Run `cargo test --workspace --test all_messages --test word_table`, and read each change to the snapshots. The programs in `laros-test-support` name a message and don't repeat its text, so they stay as they are.
+
+### Add a message
+
+A message stands under a code. Here's `S178`, the code for a `newtype` written wrong. It has a sentence for each mistake.
+
+1. **The sentence**, in [messages/declarations.rs](../crates/laros-diagnostics/src/messages/declarations.rs):
+
+   ```rust
+   S178 {
+       Parentheses {
+           holes: [],
+           text: "The type that a `newtype` is made of goes in parentheses",
+           help: ["Write it this way, for example: `newtype Email(string)`."],
+           quick_fix: 0 => "writes the parentheses instead of the `=`, where nothing else stands there",
+       }
+       …
+   ```
+
+   A new one goes beside it, with a name of its own. A quick fix is optional.
+2. **The place that reports it**, in [decls/newtype.rs](../crates/laros-syntax/src/parser/decls/newtype.rs): `p.error_with_changes(S178::Parentheses {}, whole, changes)`, or `p.error_at(…)` with no quick fix.
+3. **A program**, in [programs/mistakes/type_declarations.txt](../crates/laros-test-support/programs/mistakes/type_declarations.txt):
+
+   ```text
+   === A newtype with a colon, or with nothing in front of its type
+   From: slips.
+   --- wrong
+   «newtype Email: string»
+   !! S178.parentheses
+   «newtype Price number»
+   !! S178.parentheses
+   --- after the quick fix
+   newtype Email(string)
+   newtype Price(number)
+   ```
+
+   `«…»` is what the error marks, and `!!` names it. Add code that's correct and looks like the mistake, under `--- lookalike`. A new mistake must have one.
+4. **Run** `cargo test --workspace --test all_messages --test wrong_programs --test parser_tests`. The snapshot of all sentences has the new one. Read the change, and then take it with `cargo insta review`. A parser test that expected the old message fails, so give it the new one.
+
+A new **code** needs two things more: its row in [code/](../crates/laros-diagnostics/src/code/mod.rs), and its line in [codes.list](../crates/laros-diagnostics/codes.list). Take the next free number. A code is never used twice.
+
+### Add a word of another language
+
+This is the easiest thing to add. There's no parser code. Here's `unless`:
+
+1. **A row**, in [words/rows/statements.rs](../crates/laros-diagnostics/src/words/rows/statements.rs):
+
+   ```rust
+   word(&["unless"], LACKS, Conditions, &[
+       "Use `if`, put a `!` in front and the whole test in parentheses, for example: `if (!(a == b)) { … }`.",
+   ]).reads(ReadAs::If),
+   ```
+
+   It has the words, what's wrong, the topic for `laros explain`, and a line for each thing to do. `.reads(…)` says how the parser goes on behind the word: here, as behind an `if`. `.swap("else if")` would add a quick fix that writes that instead of the word.
+2. **A program**, in [programs/words/statements.txt](../crates/laros-test-support/programs/words/statements.txt):
+
+   ```text
+   === statement: unless
+   --- wrong, in a function
+   «unless» (a == b) {
+     log.info("a")
+   }
+   --- corrected
+   if (!(a == b)) { log.info("a") }
+   --- lookalike, lib/a.lr
+   function number f(number unless) { return unless + 1 }
+   ```
+
+   The title is the place and the words. The lookalike shows that your own names may still be called so.
+3. **Run** `cargo test --workspace --test word_table --test word_errors --test wrong_programs`. The snapshot of all rows has the new one, so take it as above. `word_errors` tries the word in every place where such a word can stand.
+
+A row is only asked for where Laros's own grammar has failed, so it can't change what correct code means.
 
 ### Add a keyword
 
@@ -535,7 +620,16 @@ First decide which kind. A **reserved** word can never be a name again. A **cont
 3. `parse_keyword_stmt` and `at_stmt_start` in [stmt/mod.rs](../crates/laros-syntax/src/parser/stmt/mod.rs), or [decls/dispatch.rs](../crates/laros-syntax/src/parser/decls/dispatch.rs) for a declaration.
 4. Any place that uses the word as a name today: the spec's examples, the standard library's table, and the word lists of the random tests ([words.rs](../crates/laros-test-support/src/fuzz/words.rs), [smooth_words.rs](../crates/laros-test-support/src/fuzz/smooth_words.rs)).
 
-**Contextual:** `DeclWord` in [decls/dispatch.rs](../crates/laros-syntax/src/parser/decls/dispatch.rs) if it starts a declaration, or `contextual_stmt_from` in [stmt/contextual.rs](../crates/laros-syntax/src/parser/stmt/contextual.rs) if it starts a statement. Then add it to the list in `smooth_words.rs`, so that the random tests also use it as a plain name.
+**Contextual, for a statement:** `contextual_stmt_from` in [stmt/contextual.rs](../crates/laros-syntax/src/parser/stmt/contextual.rs).
+
+**Contextual, for a declaration:** it goes into four lists. The compiler doesn't tell you when you forget one.
+
+1. `DeclWord` in [decls/dispatch.rs](../crates/laros-syntax/src/parser/decls/dispatch.rs), so that the parser reads it.
+2. `KEYWORDS` in [stmt/misspelled.rs](../crates/laros-syntax/src/parser/stmt/misspelled.rs), so that a typo in the word is found.
+3. `DECLARED` in [cursor/missing.rs](../crates/laros-syntax/src/parser/cursor/missing.rs), if a name follows the word, so that a missing name is said well.
+4. `FILE_WORDS` in [laros-docs/src/entry.rs](../crates/laros-docs/src/entry.rs), so that the tests read the spec's examples of it.
+
+A contextual word goes into the list in `smooth_words.rs` too, so that the random tests also use it as a plain name.
 
 ### Add a syntax form
 
@@ -553,7 +647,7 @@ Say, a new statement:
 
 1. A row in the spec's names table (API reference → The names table).
 2. An `entry(…)` in [std_lib/table.rs](../crates/laros-hir/src/std_lib/table.rs), in alphabetical order with capitals first.
-3. If it replaces something people know from elsewhere, a row in [words/rows](../crates/laros-diagnostics/src/words/mod.rs).
+3. If it replaces something people know from elsewhere, a row in [words/rows](../crates/laros-diagnostics/src/words/mod.rs), as above.
 4. `cargo test -p laros-hir --test hir_tests std_names_table`. It compares the table with the spec, in both directions.
 
 This only makes the name *known*. Its members and types have nowhere to go until type checking exists.
@@ -564,11 +658,11 @@ This only makes the name *known*. Its members and types have nowhere to go until
 
 - **The layering.** Dependencies go one way, and each stage has one job. Type checking has a clear place to go: after `body_resolution`.
 - **The incremental part.** The no-positions rule is followed, and the firewall tests check it by listing exactly what ran.
-- **The random tests.** They check strong properties, and each failure can be repeated. They're the best protection while the parser is being cut.
+- **The random tests.** They check strong properties, and each failure can be repeated.
 
 **Hard to follow:**
 
-- **The parser's state.** The `Parser` struct has about 50 fields. Many are caches, or notes that one check leaves for another, and many serve the code that's going. Until then, what a function does can depend on something that was read much earlier.
+- **The parser's state.** The `Parser` struct has about 45 fields. Many are caches, or notes that one check leaves for another. So what a function does can depend on something that was read much earlier.
 - **Order matters, and the order is only code.** `parse_stmt` and `parse_file_item` try about a dozen things in turn. Moving one can change what some other mistake says.
 - **The comments point into a document of over 40,000 lines.** The references are checked, but you often need the spec open to understand a rule.
 
@@ -590,7 +684,7 @@ This only makes the name *known*. Its members and types have nowhere to go until
 | **Firewall** | A query that exists so that changes stop at it |
 | **Foreign** | Written as in another language |
 | **HIR** | The item tree and the bodies, as opposed to the syntax tree |
-| **Hole** | An `@{…}` in a string or in quoted text. Also a `{0}` in an error's text |
+| **Hole** | An `@{…}` in a string or in quoted text. Also a named gap in an error's text, like `«close»` |
 | **Lost** | A declaration or an import whose name an error swallowed |
 | **Lowering** | Turning one form into a simpler one; here, tree to body |
 | **Marker** | An opened node that isn't finished yet. It has to be completed or abandoned |
