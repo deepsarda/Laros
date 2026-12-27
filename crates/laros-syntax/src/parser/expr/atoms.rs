@@ -167,13 +167,7 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
         SyntaxKind::KW_RAISE => {
             let m = p.start();
             p.bump();
-            if !p.at(SyntaxKind::EOF)
-                && !p.at(SyntaxKind::R_BRACE)
-                && !p.at(SyntaxKind::SEMI)
-                && !p.at(SyntaxKind::R_PAREN)
-                && !p.at(SyntaxKind::COMMA)
-                && !p.current_break_before()
-            {
+            if !p.current().ends_value() && !p.current_break_before() {
                 parse_expr(p);
             }
             Some(m.complete(p, SyntaxKind::RAISE_EXPR))
