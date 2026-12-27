@@ -81,8 +81,9 @@ pub(super) struct CodeTokens {
     before: usize,
     /// Where it ends at the latest, when that's before the text does.
     end: Option<usize>,
-    /// The strings and the holes open there, innermost last.
-    open: Vec<StringPart>,
+    /// The strings and the holes open there, innermost last, each with where the hole ends that's left open:
+    /// itself, or one around it. **Nothing in a hole is read further**, so no text is read twice.
+    open: Vec<(StringPart, Option<usize>)>,
 }
 
 /// What a reading of a string is inside.
@@ -90,18 +91,8 @@ pub(super) struct CodeTokens {
 enum StringPart {
     /// Its text, by its lexer mode.
     Text(Mode),
-    /// A hole's code, that many `braces` deep, and where one left open ends.
-    Hole { braces: usize, end: Option<usize> },
-}
-
-impl StringPart {
-    /// The hole whose code starts at byte `code`.
-    fn hole(p: &Parser<'_>, code: usize) -> Self {
-        Self::Hole {
-            braces: 0,
-            end: p.end_of_hole_left_open(code),
-        }
-    }
+    /// A hole's code, that many `braces` deep.
+    Hole { braces: usize },
 }
 
 impl CodeTokens {
@@ -129,14 +120,15 @@ impl CodeTokens {
     pub(super) fn next(&mut self, p: &Parser<'_>) -> Ahead {
         loop {
             let (mode, hole_end) = match self.open.last() {
-                Some(StringPart::Text(mode)) => (*mode, None),
-                Some(StringPart::Hole { end, .. }) => (Mode::Code, *end),
+                Some((StringPart::Text(mode), end)) => (*mode, *end),
+                Some((StringPart::Hole { .. }, end)) => (Mode::Code, *end),
                 None => (Mode::Code, None),
             };
             let hole_end = hole_end.filter(|&at| self.end.is_none_or(|end| at < end));
             let token = token_before(p, mode, self.at, hole_end.or(self.end));
             self.before = self.at;
-            if let Some(at) = hole_end.filter(|_| token.kind == SyntaxKind::EOF) {
+            let is_code_end = mode == Mode::Code && token.kind == SyntaxKind::EOF;
+            if let Some(at) = hole_end.filter(|_| is_code_end) {
                 self.open.pop();
                 self.at = at;
                 return Ahead {
@@ -147,9 +139,11 @@ impl CodeTokens {
                 };
             }
             self.at = token.end;
-            match (self.open.last_mut(), token.kind) {
+            match (self.open.last_mut().map(|(part, _)| part), token.kind) {
                 (Some(StringPart::Text(_)), SyntaxKind::AT_BRACE) => {
-                    self.open.push(StringPart::hole(p, token.end));
+                    let own = p.end_of_hole_left_open(token.end);
+                    let end = own.into_iter().chain(hole_end).min();
+                    self.open.push((StringPart::Hole { braces: 0 }, end));
                 }
                 (Some(StringPart::Text(_)), kind) => {
                     // Its quote, or the end of its line for a string left open.
@@ -164,19 +158,20 @@ impl CodeTokens {
                     continue;
                 }
                 (_, SyntaxKind::STRING_OPEN) => {
-                    self.open.push(StringPart::Text(Mode::StringSingle));
+                    self.open
+                        .push((StringPart::Text(Mode::StringSingle), hole_end));
                 }
                 (_, SyntaxKind::MULTILINE_STRING_OPEN) => {
-                    self.open.push(StringPart::Text(Mode::StringMulti));
+                    self.open
+                        .push((StringPart::Text(Mode::StringMulti), hole_end));
                 }
-                (Some(StringPart::Hole { braces: 0, .. }), SyntaxKind::R_BRACE) => {
+                (Some(StringPart::Hole { braces: 0 }), SyntaxKind::R_BRACE) => {
                     self.open.pop();
                 }
-                (Some(StringPart::Hole { braces, .. }), SyntaxKind::R_BRACE) => *braces -= 1,
-                (
-                    Some(StringPart::Hole { braces, .. }),
-                    SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE,
-                ) => *braces += 1,
+                (Some(StringPart::Hole { braces }), SyntaxKind::R_BRACE) => *braces -= 1,
+                (Some(StringPart::Hole { braces }), SyntaxKind::L_BRACE | SyntaxKind::AT_BRACE) => {
+                    *braces += 1;
+                }
                 _ => {}
             }
             return token;
@@ -196,7 +191,7 @@ impl CodeTokens {
     ) -> Option<usize> {
         let ask = |p: &mut Parser<'_>| p.end_of_element_in_code(token, tags);
         let limit = match self.open.last() {
-            Some(StringPart::Hole { end, .. }) => {
+            Some((StringPart::Hole { .. }, end)) => {
                 let end = end.unwrap_or_else(|| p.end_of_line_at(self.at));
                 Some(self.end.map_or(end, |limit| limit.min(end)))
             }
@@ -405,10 +400,7 @@ fn read_string(p: &Parser<'_>, mode: Mode, at: usize, open: &mut Vec<usize>) -> 
                             at = end;
                             continue;
                         }
-                        None => parts.push(StringPart::Hole {
-                            braces: 0,
-                            end: None,
-                        }),
+                        None => parts.push(StringPart::Hole { braces: 0 }),
                     },
                     SyntaxKind::STRING_CLOSE | SyntaxKind::MULTILINE_STRING_CLOSE => {
                         parts.pop();
@@ -422,7 +414,7 @@ fn read_string(p: &Parser<'_>, mode: Mode, at: usize, open: &mut Vec<usize>) -> 
                 }
                 at = token.end;
             }
-            StringPart::Hole { braces: depth, .. } => {
+            StringPart::Hole { braces: depth } => {
                 // Read to its line's end, as the parser reads it: a comment left open in it would
                 // be read to the end of the file otherwise.
                 let line_end = p.end_of_line_at(at);
