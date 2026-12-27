@@ -193,11 +193,13 @@ impl LarosDb {
         bad_utf8: Option<BadUtf8>,
     ) -> SourceFile {
         if let Some(&existing) = self.files_by_path.get(&path) {
-            existing
-                .set_text(self)
-                .with_durability(Durability::LOW)
-                .to(text);
-            // Set only when it moves, so an edit that leaves it alone leaves its readers alone.
+            // Each is set only when it changes, so its readers are left alone by an edit that keeps it.
+            if existing.text(self) != text {
+                existing
+                    .set_text(self)
+                    .with_durability(Durability::LOW)
+                    .to(text);
+            }
             if existing.stored_bad_utf8(self) != bad_utf8 {
                 existing
                     .set_bad_utf8(self)

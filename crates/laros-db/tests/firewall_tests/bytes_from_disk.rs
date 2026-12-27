@@ -73,19 +73,18 @@ fn an_images_bytes_are_no_error() {
     assert_eq!(placed_diagnostics(&db, CommandKind::Check), []);
 }
 
-/// One save of a file, the errors it has then, and the file's queries that run beside its
-/// parse.
+/// One save of a file, the errors it has then, and the file's queries that run.
 struct Save {
     what: &'static str,
     bytes: Vec<u8>,
     errors: Vec<Shown>,
-    reported: &'static [&'static str],
+    run: &'static [&'static str],
 }
 
 /// Four saves of a file whose bytes differ and whose text is the same, `<!-- caf\u{FFFD} -->`
-/// and a function. Each parses again, and everything made from the tree comes out equal, places
-/// too, so no body, scope or resolution runs. `front_end_diagnostics` runs when the error
-/// changes, and only then: the file's error is never the one of an older save.
+/// and a function. "A text equal to the one already set sets nothing" (Compiler → Incremental builds and the
+/// 50 ms target → Applying changes, rule 2), so nothing made from it runs again. `front_end_diagnostics` runs
+/// when the error changes, and only then: the file's error is never the one of an older save.
 #[test]
 fn a_bytes_edit_with_the_same_text_changes_only_the_files_one_error() {
     let rest = b" -->\nfunction number half(number n) { return n / 2 }\n";
@@ -108,25 +107,25 @@ fn a_bytes_edit_with_the_same_text_changes_only_the_files_one_error() {
             what: "another first byte",
             bytes: saved(b"\xE8"),
             errors: vec![not_utf8(1)],
-            reported: &[],
+            run: &[],
         },
         Save {
             what: "the same first byte, of a longer sequence",
             bytes: saved(b"\xE8\x80"),
             errors: vec![not_utf8(1)],
-            reported: &[],
+            run: &[],
         },
         Save {
             what: "a U+FFFD the file holds itself",
             bytes: saved("\u{FFFD}".as_bytes()),
             errors: vec![],
-            reported: &["front_end_diagnostics"],
+            run: &["front_end_diagnostics"],
         },
         Save {
             what: "the same bytes",
             bytes: saved("\u{FFFD}".as_bytes()),
             errors: vec![],
-            reported: &[],
+            run: &[],
         },
     ];
     for save in saves {
@@ -134,7 +133,7 @@ fn a_bytes_edit_with_the_same_text_changes_only_the_files_one_error() {
             what,
             bytes,
             errors,
-            reported,
+            run,
         } = save;
         forget_executed_queries(&db);
         assert_eq!(db.set_file_bytes(fp(PATH), &bytes), file, "{what}");
@@ -143,14 +142,7 @@ fn a_bytes_edit_with_the_same_text_changes_only_the_files_one_error() {
         assert_eq!(resolve(&db), resolved, "{what}");
         assert_eq!(
             executed_queries(&db, &keys),
-            queries(&[
-                (PATH, &["parse", "validate", "file_items_with_map"]),
-                (PATH, reported),
-                (
-                    "half",
-                    &["lowered_body_pair", "lowered_signature_body_pair"]
-                ),
-            ]),
+            queries(&[(PATH, run)]),
             "{what}"
         );
     }

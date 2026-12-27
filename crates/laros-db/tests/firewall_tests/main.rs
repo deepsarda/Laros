@@ -16,6 +16,7 @@ mod edits;
 mod edits_of_a_written_type;
 mod errors_of_imports;
 mod export_order;
+mod files_saved_without_a_change;
 mod first_letter_of_a_declaration;
 mod impl_methods;
 mod isolation;
