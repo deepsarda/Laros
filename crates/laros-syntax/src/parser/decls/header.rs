@@ -133,9 +133,7 @@ impl Header {
             self.open_body(p, body, starts_on_line);
         } else if self.at_lone_close(p) {
             // The close of the body that isn't there.
-            let err = p.start();
-            p.bump();
-            err.complete(p, SyntaxKind::ERROR);
+            p.bump_as_error();
         }
     }
 

@@ -60,9 +60,7 @@ fn parse_in_parens(p: &mut Parser<'_>, from: Checkpoint) {
 fn refuse_name(p: &mut Parser<'_>) {
     let name = p.current_range();
     let start = p.last_token_range().map_or(name.start(), TextRange::end);
-    let err = p.start();
-    p.bump();
-    err.complete(p, SyntaxKind::ERROR);
+    p.bump_as_error();
     p.error_with_wider_fix(S178::Name {}, name, TextRange::new(start, name.end()), "");
 }
 
@@ -79,9 +77,7 @@ fn report_several(p: &mut Parser<'_>, from: Checkpoint) {
 fn parse_without_parens(p: &mut Parser<'_>, from: Checkpoint, name: Option<TextRange>) {
     let has_sign = matches!(p.current(), SyntaxKind::EQ | SyntaxKind::COLON);
     if has_sign {
-        let err = p.start();
-        p.bump();
-        err.complete(p, SyntaxKind::ERROR);
+        p.bump_as_error();
     }
     let is_below = p.current_break_before() && !(has_sign && !dispatch::at_top_level_recovery(p));
     let has_type = !(is_below || p.at_line_item_end());

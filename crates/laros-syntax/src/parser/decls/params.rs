@@ -333,9 +333,7 @@ fn refuse_mut(p: &mut Parser<'_>) {
     let word = p.current_range();
     let with_blanks = TextRange::new(word.start(), p.nth_range(1).start());
     p.error_with_unsafe_fix(S020::MutInFrontOfAParameter {}, word, with_blanks, "");
-    let err = p.start();
-    p.bump();
-    err.complete(p, SyntaxKind::ERROR);
+    p.bump_as_error();
 }
 
 /// What may follow a parameter's name: its own parameters, or its value.

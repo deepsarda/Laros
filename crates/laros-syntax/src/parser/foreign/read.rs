@@ -55,9 +55,7 @@ pub(crate) fn refuse_declaring_word(p: &mut Parser<'_>) -> bool {
     }
     let (word, at) = (p.current_text(), p.current_range());
     p.error_of_word(word, words::Place::Statement, at);
-    let err = p.start();
-    p.bump();
-    err.complete(p, SyntaxKind::ERROR);
+    p.bump_as_error();
     true
 }
 
@@ -106,9 +104,7 @@ impl WordReader {
         {
             p.bump();
         } else {
-            let err = p.start();
-            p.bump();
-            err.complete(p, SyntaxKind::ERROR);
+            p.bump_as_error();
         }
     }
 }

@@ -56,9 +56,7 @@ pub(crate) fn eat_then(p: &mut Parser<'_>, branch: Branch) -> Option<Then> {
         return None;
     }
     let at = p.current_range();
-    let err = p.start();
-    p.bump();
-    err.complete(p, SyntaxKind::ERROR);
+    p.bump_as_error();
     Some(Then { at, before_block })
 }
 

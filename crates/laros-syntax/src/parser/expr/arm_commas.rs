@@ -7,7 +7,6 @@ use laros_diagnostics::messages::S071;
 
 use crate::SyntaxKind;
 use crate::parser::Parser;
-use crate::parser::expr::arm_patterns::skip_token;
 
 /// The commas read between the arms of one `match`, and what to write in place of each.
 #[derive(Debug, Default)]
@@ -24,7 +23,7 @@ impl ArmCommas {
             );
         let written = if ends_already { "" } else { ";" };
         self.0.push((p.current_range(), written));
-        skip_token(p);
+        p.bump_as_error();
     }
 
     /// Reports them, at the end of the arms.

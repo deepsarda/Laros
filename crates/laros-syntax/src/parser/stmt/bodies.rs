@@ -119,7 +119,7 @@ impl Bodies {
             if !self.said {
                 p.error_here(of.needs_braces());
             }
-            p.skip_colon_for_brace();
+            p.bump_as_error();
             self.said = true;
         } else if !self.said && !(at_refused_return(p, self.list) && self.starts_here(p)) {
             // The error of a `return` where none can stand writes the braces too.

@@ -148,9 +148,7 @@ fn parse_import_names(p: &mut Parser<'_>) {
             }
             parse_default_import(p);
             if is_list {
-                let err = p.start();
-                p.bump();
-                err.complete(p, SyntaxKind::ERROR);
+                p.bump_as_error();
             }
         }
         _ if p.at_keyword_as_name() => parse_default_import(p),

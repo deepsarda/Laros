@@ -329,9 +329,7 @@ impl Parser<'_> {
         (header.start < header.end).then(|| {
             self.make_part_of_error([word]);
             if is_do {
-                let err = self.start();
-                self.bump();
-                err.complete(self, SyntaxKind::ERROR);
+                self.bump_as_error();
             }
             header
         })

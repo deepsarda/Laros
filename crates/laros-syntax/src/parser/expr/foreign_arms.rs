@@ -59,9 +59,7 @@ fn read_body(p: &mut Parser<'_>, list: StmtList) {
         let before = p.checkpoint();
         if p.at(SyntaxKind::KW_BREAK) {
             // A `switch` goes on with the next arm without it, and a `match` never does.
-            let word = p.start();
-            p.bump();
-            word.complete(p, SyntaxKind::ERROR);
+            p.bump_as_error();
         } else if !p.eat(SyntaxKind::SEMI) {
             stmt::parse_stmt(p, list);
         }

@@ -22,9 +22,7 @@ pub(super) fn parse_ref_decl(p: &mut Parser<'_>) {
     let m = p.start();
     if p.at(SyntaxKind::KW_MUT) {
         let (changes, word) = (p.current_range(), p.nth_range(1));
-        let err = p.start();
-        p.bump();
-        err.complete(p, SyntaxKind::ERROR);
+        p.bump_as_error();
         let message = S151::Ref {
             word: p.quote(word),
         };

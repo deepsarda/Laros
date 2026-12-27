@@ -131,9 +131,7 @@ pub(crate) fn refuse_question_behind_name(
         // A `?` behind a function's type would be its return type's.
         _ => None,
     };
-    let err = p.start();
-    p.bump();
-    err.complete(p, SyntaxKind::ERROR);
+    p.bump_as_error();
     match changes {
         Some(changes) => p.error_with_changes(S199::QuestionMark {}, sign, changes),
         None => p.error_at(S199::QuestionMark {}, sign),

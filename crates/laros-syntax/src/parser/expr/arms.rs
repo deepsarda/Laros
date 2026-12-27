@@ -71,7 +71,7 @@ fn parse_match_as(p: &mut Parser<'_>, list: StmtList, said: bool) -> CompletedMa
     if header == HeaderEnd::Broken && !p.at(SyntaxKind::L_BRACE) {
         // The `{` missing here is part of the header's one mistake, and its arms aren't.
         if p.at_colon_for_brace() {
-            p.skip_colon_for_brace();
+            p.bump_as_error();
         }
         parse_unopened_arms(p, list);
     } else {
@@ -115,7 +115,7 @@ fn parse_arm_block(p: &mut Parser<'_>, list: StmtList) {
         if p.at_colon_for_brace() {
             let colon = p.current_range();
             p.error_instead("{", colon);
-            p.skip_colon_for_brace();
+            p.bump_as_error();
         } else {
             p.error_expected(Missing::Sign("{"));
         }

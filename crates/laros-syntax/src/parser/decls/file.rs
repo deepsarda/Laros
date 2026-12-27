@@ -41,10 +41,8 @@ pub(crate) fn parse_source_file(p: &mut Parser<'_>) {
         // to read this specification → Grammar notation): like a `;`, it ends the line's item, as
         // in a body.
         if p.at_stray_close().is_some() {
-            let err = p.start();
             p.report_stray_close();
-            p.bump();
-            err.complete(p, SyntaxKind::ERROR);
+            p.bump_as_error();
             lines.skipped();
             continue;
         }
@@ -228,9 +226,7 @@ fn refuse_more_of_prefix(p: &mut Parser<'_>) {
         match p.current() {
             SyntaxKind::AT => parse_attribute(p),
             SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE => {
-                let err = p.start();
-                p.bump();
-                err.complete(p, SyntaxKind::ERROR);
+                p.bump_as_error();
             }
             _ => break,
         }

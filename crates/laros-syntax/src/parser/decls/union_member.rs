@@ -97,9 +97,7 @@ pub(super) fn parse_union_member(p: &mut Parser<'_>) -> bool {
 fn eat_question(p: &mut Parser<'_>) -> bool {
     let is_there = at_question(p);
     if is_there {
-        let err = p.start();
-        p.bump();
-        err.complete(p, SyntaxKind::ERROR);
+        p.bump_as_error();
     }
     is_there
 }

@@ -23,10 +23,8 @@ pub(super) fn parse_members(p: &mut Parser<'_>) {
             continue;
         }
         if p.at_stray_close().is_some() {
-            let err = p.start();
             p.report_stray_close();
-            p.bump();
-            err.complete(p, SyntaxKind::ERROR);
+            p.bump_as_error();
             lines.skipped();
             continue;
         }

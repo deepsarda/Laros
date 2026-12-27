@@ -59,6 +59,13 @@ impl Parser<'_> {
         self.bump_remap(None);
     }
 
+    /// Consumes the current token as an error node of its own. What's wrong with it is the caller's to say.
+    pub(crate) fn bump_as_error(&mut self) {
+        let err = self.start();
+        self.bump();
+        err.complete(self, SyntaxKind::ERROR);
+    }
+
     /// Emits the current token and the `count - 1` tokens after it, which touch it with no
     /// trivia between, as one token of `kind`: in an expression, `>` `=` is one `>=` and
     /// `<` `<` one refused `<<` (the lexer can't join them, since a `>` may close type
@@ -121,9 +128,7 @@ impl Parser<'_> {
                     self.bump();
                     break;
                 }
-                let m = self.start();
-                self.bump();
-                m.complete(self, SyntaxKind::ERROR);
+                self.bump_as_error();
             }
         }
     }

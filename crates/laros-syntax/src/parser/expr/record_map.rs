@@ -257,9 +257,7 @@ fn parse_record_field(p: &mut Parser<'_>, named: Named) -> Option<Field> {
                 keyword,
                 right.as_str(),
             );
-            let err = p.start();
-            p.bump();
-            err.complete(p, SyntaxKind::ERROR);
+            p.bump_as_error();
         } else {
             decls::bump_keyword_as_name(p);
         }

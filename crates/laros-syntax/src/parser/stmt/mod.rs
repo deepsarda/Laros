@@ -239,10 +239,8 @@ pub(super) fn parse_stmts_after(
         if p.at_stray_close().is_some() {
             // What follows is read as if it weren't there (rule 2).
             let line_can_end = p.last_token_can_end_stmt;
-            let err_m = p.start();
             p.report_stray_close();
-            p.bump();
-            err_m.complete(p, SyntaxKind::ERROR);
+            p.bump_as_error();
             p.last_token_can_end_stmt = line_can_end;
             lines.separated();
             semi_ends_item = true;
@@ -376,7 +374,8 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
     } else if junk::at_apostrophe(p) {
         junk::skip_words_with_apostrophe(p);
     } else if junk::at_word_before_value(p, list) {
-        junk::skip_word(p);
+        // As an error node it isn't looked up, and the value after it has the line's one error.
+        p.bump_as_error();
     } else {
         parse_expr_or_assign_stmt(p);
     }

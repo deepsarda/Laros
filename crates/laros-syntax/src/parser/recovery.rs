@@ -63,11 +63,9 @@ impl Parser<'_> {
 
     /// [`Self::bump_leftover`] for one token that the line is right without: the quick fix takes it out.
     pub(crate) fn bump_leftover_to_remove(&mut self) {
-        let m = self.start();
         let token = self.current_range();
         self.error_leftover_to_remove(token);
-        self.bump();
-        m.complete(self, SyntaxKind::ERROR);
+        self.bump_as_error();
     }
 
     /// Reads one item of a list closed by `close` with `read`, or, in an example, the

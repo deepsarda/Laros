@@ -201,9 +201,7 @@ fn parse_own_header(p: &mut Parser<'_>, word: LoopWord, item: Item) -> HeaderEnd
             }
             let gap = if p.blank_before_current() { "" } else { " " };
             wrong_of = Some((p.current_range(), format!("{gap}of")));
-            let err = p.start();
-            p.bump();
-            err.complete(p, SyntaxKind::ERROR);
+            p.bump_as_error();
         }
         expr::expect_expr_after(p, "of");
         // `key: x` and `key=x` aren't Laros's own.

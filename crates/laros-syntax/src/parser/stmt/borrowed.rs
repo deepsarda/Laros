@@ -157,9 +157,7 @@ pub(super) fn skip_at_before_word(p: &mut Parser<'_>) {
         let (at, keyword) = (p.current_range(), p.nth_range(1));
         control::report_stray_at(p, at, keyword);
     }
-    let err = p.start();
-    p.bump(); // `@`
-    err.complete(p, SyntaxKind::ERROR);
+    p.bump_as_error(); // `@`
 }
 
 /// The word at the cursor, in an error node with its one error.
@@ -167,10 +165,8 @@ pub(super) fn refuse_word(p: &mut Parser<'_>) {
     let Some((word, _)) = word_at(p) else {
         return;
     };
-    let err = p.start();
     report(p, word);
-    p.bump();
-    err.complete(p, SyntaxKind::ERROR);
+    p.bump_as_error();
 }
 
 /// Reports the word at the cursor, which is `word` or misspells it.

@@ -195,9 +195,7 @@ pub(super) fn parse_named_value(p: &mut Parser<'_>, named: Named) {
     let before = p.checkpoint();
     let written = if colon_and_eq {
         p.bump(); // `:`
-        let wrong = p.start();
-        p.bump(); // `=`
-        wrong.complete(p, SyntaxKind::ERROR);
+        p.bump_as_error(); // `=`
         ":="
     } else {
         p.bump_remap(Some(SyntaxKind::COLON));

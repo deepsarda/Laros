@@ -266,9 +266,7 @@ pub(super) fn skip_async(p: &mut Parser<'_>) {
     let word = p.current_range();
     let change = (p.with_blanks_behind(word), String::new());
     p.error_of_word_with_changes("async", words::Place::Before, word, [change]);
-    let err = p.start();
-    p.bump();
-    err.complete(p, SyntaxKind::ERROR);
+    p.bump_as_error();
 }
 
 /// The lambda at the cursor, whose parameters are written as `head` says.
@@ -336,9 +334,7 @@ fn parse_bare_param(p: &mut Parser<'_>) {
     decls::parse_name_def(p);
     if p.at(SyntaxKind::UNDERSCORE) {
         // At the start of a line its error leaves it, as if it might be another line's.
-        let err = p.start();
-        p.bump();
-        err.complete(p, SyntaxKind::ERROR);
+        p.bump_as_error();
     }
     param.complete(p, SyntaxKind::PARAM);
     list.complete(p, SyntaxKind::PARAM_LIST);

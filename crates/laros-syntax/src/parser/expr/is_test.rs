@@ -30,11 +30,9 @@ pub(super) fn parse_is_test(p: &mut Parser<'_>, tested: ReadExpr) -> ReadExpr {
     let word = p.current_range();
     bump_infix_op(p, SyntaxKind::KW_IS);
     if negated {
-        let not = p.start();
         let both = word.cover(p.current_range());
         p.error_of_word("is not", Place::Between, both);
-        p.bump();
-        not.complete(p, SyntaxKind::ERROR);
+        p.bump_as_error();
     }
     if at_literal(p) {
         bump_literal(p, negated);

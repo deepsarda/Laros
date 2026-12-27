@@ -37,9 +37,7 @@ pub(crate) fn refuse_colon_of_assignment(p: &mut Parser<'_>) {
     }
     let sign = tokens_range(p, 0, 2);
     report(p, sign, true);
-    let colon = p.start();
-    p.bump();
-    colon.complete(p, SyntaxKind::ERROR);
+    p.bump_as_error();
 }
 
 /// Reports the `:=` of `pair`.

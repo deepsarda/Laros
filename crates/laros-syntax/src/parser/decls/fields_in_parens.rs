@@ -16,9 +16,7 @@ pub(super) fn parse_fields_in_parens(p: &mut Parser<'_>) -> bool {
     }
     let from = p.checkpoint();
     let _ = p.nested(Nest::Paren, |p| {
-        let open = p.start();
-        p.bump(); // `(`
-        open.complete(p, SyntaxKind::ERROR);
+        p.bump_as_error(); // `(`
         parse_fields(p, SyntaxKind::R_PAREN, parse_field);
         let close = p.start();
         p.expect_close();

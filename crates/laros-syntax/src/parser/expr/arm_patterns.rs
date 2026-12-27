@@ -32,7 +32,7 @@ pub(super) fn parse_patterns(p: &mut Parser<'_>) -> bool {
     while has_pattern && at_another_pattern(p) {
         let comma = p.current_range();
         commas.push(p.with_blanks_behind(comma));
-        skip_token(p);
+        p.bump_as_error();
         parse_pattern(p);
     }
     complete_several(p, several, commas.is_empty());
@@ -50,7 +50,7 @@ pub(super) fn read_labels(p: &mut Parser<'_>) {
     let mut is_one = true;
     read_label(p);
     while at_another_pattern(p) || (p.at(SyntaxKind::COLON) && word_at(p, 1)) {
-        skip_token(p);
+        p.bump_as_error();
         read_label(p);
         is_one = false;
     }
@@ -66,7 +66,7 @@ fn read_label(p: &mut Parser<'_>) {
             any.complete(p, SyntaxKind::WILDCARD_PAT);
             return;
         }
-        skip_token(p);
+        p.bump_as_error();
     }
     parse_pattern(p);
 }
@@ -84,11 +84,4 @@ fn complete_several(p: &mut Parser<'_>, several: Marker, is_one: bool) {
     } else {
         several.complete(p, SyntaxKind::OR_PAT);
     }
-}
-
-/// Takes the token at the cursor as an error node.
-pub(super) fn skip_token(p: &mut Parser<'_>) {
-    let skipped = p.start();
-    p.bump();
-    skipped.complete(p, SyntaxKind::ERROR);
 }

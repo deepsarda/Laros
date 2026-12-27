@@ -68,9 +68,7 @@ pub(super) fn parse_claim(p: &mut Parser<'_>, value: CompletedMarker) {
 /// brackets after it.
 pub(super) fn parse_chained(p: &mut Parser<'_>, value: CompletedMarker) -> CompletedMarker {
     let at = p.current_range();
-    let sign = p.start();
-    p.bump();
-    sign.complete(p, SyntaxKind::ERROR);
+    p.bump_as_error();
     if p.at(SyntaxKind::L_PAREN) {
         p.error_of_word("?.(", Place::Behind, at);
         let call = value.precede(p);

@@ -63,7 +63,7 @@ impl Signs {
         }
         if p.at(SyntaxKind::COLON) {
             self.wrong(p.current_range(), " =");
-            bump_as_error(p);
+            p.bump_as_error();
             return true;
         }
         if p.at(SyntaxKind::L_BRACE) {
@@ -104,7 +104,7 @@ impl Signs {
             } else {
                 " |"
             };
-            bump_as_error(p);
+            p.bump_as_error();
             self.wrong(sign, if p.at(SyntaxKind::R_BRACE) { "" } else { right });
             return true;
         }
@@ -118,7 +118,7 @@ impl Signs {
 /// Reads the cases in the braces at the cursor.
 fn parse_members_in_braces(p: &mut Parser<'_>, signs: &mut Signs) {
     let open = p.current_range();
-    bump_as_error(p); // `{`
+    p.bump_as_error(); // `{`
     if signs.first.is_none() {
         signs.wrong(TextRange::new(open.start(), p.current_range().start()), "");
         signs.first = Some(open);
@@ -206,7 +206,7 @@ impl Refused {
     fn null(&mut self, p: &mut Parser<'_>, before: Option<TextSize>) {
         let null = p.current_range();
         let sign = p.last_token_range().filter(|_| before.is_some());
-        bump_as_error(p);
+        p.bump_as_error();
         let (found, out) = if let (Some(before), Some(sign)) = (before, sign) {
             let start = self
                 .out
@@ -272,10 +272,4 @@ fn at_value(p: &mut Parser<'_>) -> bool {
         SyntaxKind::NUMBER => !p.current_text().contains(|c: char| c.is_ascii_alphabetic()),
         _ => at_string(p, 0) && !string_left_open_at(p, 0),
     }
-}
-
-fn bump_as_error(p: &mut Parser<'_>) {
-    let err = p.start();
-    p.bump();
-    err.complete(p, SyntaxKind::ERROR);
 }

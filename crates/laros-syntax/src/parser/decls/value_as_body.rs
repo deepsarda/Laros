@@ -21,9 +21,7 @@ pub(super) fn at_arrow(p: &mut Parser<'_>) -> bool {
 /// `=>` is extra.
 pub(super) fn parse_value_as_body(p: &mut Parser<'_>, kind: TextRange, body: Body, returns: bool) {
     let sign = p.current_range();
-    let err = p.start();
-    p.bump();
-    err.complete(p, SyntaxKind::ERROR);
+    p.bump_as_error();
     if p.at(SyntaxKind::L_BRACE) {
         p.error_leftover_to_remove(sign);
         body.in_braces(p);

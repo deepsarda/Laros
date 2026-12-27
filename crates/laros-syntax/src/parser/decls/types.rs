@@ -404,9 +404,7 @@ fn skip_name_behind_type(p: &mut Parser<'_>) -> Option<(TextRange, TextRange)> {
     }
     let name = p.current_range();
     let before = p.last_token_range()?;
-    let err = p.start();
-    p.bump();
-    err.complete(p, SyntaxKind::ERROR);
+    p.bump_as_error();
     Some((name, TextRange::new(before.end(), name.end())))
 }
 

@@ -13,13 +13,6 @@ impl Parser<'_> {
         self.at(SyntaxKind::COLON) && !self.current_break_before()
     }
 
-    /// Skips that `:`.
-    pub(super) fn skip_colon_for_brace(&mut self) {
-        let err = self.start();
-        self.bump();
-        err.complete(self, SyntaxKind::ERROR);
-    }
-
     /// The [width of the indentation](Self::line_indent_width) of the cursor's line.
     pub(super) fn indent_here(&mut self) -> usize {
         let here = self.current_token_start();

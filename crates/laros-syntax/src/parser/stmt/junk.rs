@@ -195,14 +195,6 @@ pub(super) fn skip_words_with_apostrophe(p: &mut Parser<'_>) {
     m.complete(p, SyntaxKind::ERROR);
 }
 
-/// The word at the cursor as an error node with no error of its own, so it isn't looked up: the
-/// value after it, which starts another statement on its line, has the line's one error.
-pub(super) fn skip_word(p: &mut Parser<'_>) {
-    let m = p.start();
-    p.bump();
-    m.complete(p, SyntaxKind::ERROR);
-}
-
 /// Whether the line of lookahead token `n - 1` ends before token `n`, or its statement does.
 pub(crate) fn ends_line(p: &mut Parser<'_>, n: usize) -> bool {
     matches!(
