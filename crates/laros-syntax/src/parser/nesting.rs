@@ -53,6 +53,9 @@ pub(crate) struct Open {
     /// The largest such indentation of the suspects around it and itself: a line further right
     /// ends none of them.
     pub(super) deepest_suspect: Option<usize>,
+    /// Where the next line starts that is indented no further than its own, and whether that's with its
+    /// close, once it was asked for.
+    pub(super) next_line_out: Option<(usize, bool)>,
 }
 
 impl Nest {

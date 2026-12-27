@@ -82,6 +82,33 @@ function number half(number a) {
   return a / 2
 }
 
+=== A `)` too many in a callback
+From: all.
+--- wrong
+function void f(List<number> items) {
+  items.forEach((number item) => {
+    log.info("a")«)»
+!! S148  close: )
+  })
+  log.info("b")
+}
+--- after the quick fix
+function void f(List<number> items) {
+  items.forEach((number item) => {
+    log.info("a")
+  })
+  log.info("b")
+}
+--- lookalike
+function void f(List<number> items) {
+  items.forEach((number item) => {
+    log.info("a".trim())
+    log.info(
+      "a".trim())
+  })
+  log.info("b")
+}
+
 === A string left open
 From: all.
 --- wrong

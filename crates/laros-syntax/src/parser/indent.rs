@@ -115,6 +115,7 @@ impl Parser<'_> {
             candidates_from: self.suspect_log.candidates.len(),
             suspect_indent,
             deepest_suspect: around.max(suspect_indent),
+            next_line_out: None,
         }
     }
 

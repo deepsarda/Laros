@@ -36,6 +36,7 @@ pub fn shapes() -> Vec<Shape> {
         .chain(COMBINED)
         .chain(OPEN_IN_A_HOLE)
         .chain(BEHIND_A_STATEMENTS_WORD)
+        .chain(TOO_MANY_IN_A_CALLBACK)
         .chain(REPEATED)
         .copied()
         .collect()
@@ -366,6 +367,14 @@ const BEHIND_A_STATEMENTS_WORD: &[Shape] = &[
     nest("calls named catch in strings", 2, [BODY, "catch(\"@{", "1", "}\")", "\n}\n"]),
     nest("calls named catch in elements", 3, [BODY, "catch(<p>text of a page that makes this level a long one @{", "1", "}</p>)", "\n}\n"]),
     nest("unclosed calls named catch in elements", 3, [BODY, "catch(<p>text of a page that makes this level a long one @{", "", "", ""]),
+];
+
+/// A `)` too many in a callback over several lines. What tells is the line where the callback closes, which
+/// is looked for below the `)`, past every line and every blank one between them.
+#[rustfmt::skip]
+const TOO_MANY_IN_A_CALLBACK: &[Shape] = &[
+    row("parentheses too many in a callback", ["function void f() {\ng(() => {\n", "  h(1))\n\n", "})\n}\n"]),
+    nest("callbacks in each other with a parenthesis too many", 2, [BODY, "g(() => {\n", "h(1)", "\nh(1))\n})", "\n}\n"]),
 ];
 
 /// The same name again and again in one declaration. Each but the first has an error, whose place was

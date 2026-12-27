@@ -2,10 +2,10 @@
 //! keeps its body" (Compiler → 10. The front end → The parser → Recovery, rule 2). So the tree is
 //! the one of the text with no extra closer, but for the error node that holds it.
 
-use laros_diagnostics::messages::{S022, S148};
+use laros_diagnostics::messages::{S021, S022, S148};
 
 use crate::reads_as::assert_reads_as;
-use crate::{Diag, Entry, assert_errors, at, diag};
+use crate::{Diag, Entry, assert_errors, at, behind, diag};
 
 /// The error at a closer that no bracket is open for.
 fn closes_nothing(entry: Entry, input: &str, closer: &str, nth: usize) -> Diag {
@@ -93,6 +93,49 @@ fn in_a_record_a_map_or_a_list_in_a_call_it_leaves_the_call_its_own_paren() {
         let expected = diag(S148 { close: ")" }, at(broken, ")", 1), ")").safe("");
         assert_reads_as(Entry::Body, broken, meant, &[")"], &[expected]);
     }
+}
+
+/// "And so is one behind other code on its line, when the bracket around it was opened on a line
+/// above and still closes below." Each text has the one that's too many in `«…»`.
+#[test]
+fn in_a_bracket_that_closes_some_lines_below_it_leaves_every_line_in_its_place() {
+    for marked in [
+        "l.forEach((number n) => {\n  a(\"x\")«)»\n  b()\n})\nc()\n",
+        "l.forEach((number n) => {\n  if (n > 1) {\n    a(n)«)»\n  }\n})\nc()\n",
+        "l.forEach((number n) => {\n  m.forEach((number o) => {\n    a(o)\n  })\n  b(n)«)»\n})\nc()\n",
+        "f({\n  \"a\": g(1, 2)«)»,\n  \"b\": 2,\n})\nc()\n",
+        "f(Todo {\n  a: g(1, 2)«)»\n  b: 2\n})\nc()\n",
+        "f([\n  1,\n  g(1, 2)«)»\n])\nc()\n",
+        "x = [() => {\n  a(b[0]«]»)\n}]\nc()\n",
+        "x = [{\n  \"a\": b[0]«]»,\n  \"b\": 2,\n}]\nc()\n",
+    ] {
+        let (before, rest) = marked.split_once('«').expect("a mark");
+        let (close, after) = rest.split_once('»').expect("the mark's end");
+        let place = before.len()..before.len() + close.len();
+        assert_reads_as(
+            Entry::Body,
+            &format!("{before}{close}{after}"),
+            &format!("{before}{after}"),
+            &[close],
+            &[diag(S148 { close }, place, close).safe("")],
+        );
+    }
+}
+
+/// The next line that stands as far left as the bracket's own isn't its close, so what's missing is the `}`.
+#[test]
+fn in_a_bracket_that_is_never_closed_it_closes_the_one_further_out() {
+    let callback = "l.forEach((number n) => {\n  a(n))\nb()\n";
+    let brace = diag(S021::Brace {}, at(callback, "{", 0), "{");
+    assert_errors(Entry::Body, callback, &[brace]);
+
+    let map = "f({\n  \"a\": 1,\n  \"b\": 2)\nb()\n";
+    let bracket = S021::Bracket {
+        open: "{",
+        close: "}",
+    };
+    let brace = diag(bracket, at(map, "{", 0), "{").safe_over(behind(map, "2", 0), "}");
+    assert_errors(Entry::Body, map, &[brace]);
 }
 
 /// Each closes nothing, and the first is the one shown on their line.

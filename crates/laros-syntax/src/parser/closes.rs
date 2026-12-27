@@ -13,6 +13,10 @@
 //! further out, as in `f([g(a))])`. **But not if the closes after it all fit the brackets further out**:
 //! in `f(() => { g(1 })`, the `)` is the one of `f(`. Then it closes the one that waits, and what's open
 //! inside lacks its close, as the `(` of `g(` there, or the `[` of `f([1, 2)`.
+//!
+//! **Behind other code on its line, it's also one too many if the innermost bracket was opened on a line
+//! above and its own close stands below, indented as that line is**: like the second `)` of `log(a))` in a
+//! callback of several lines, whose `})` still follows.
 
 use laros_diagnostics::messages::S144;
 
@@ -119,7 +123,12 @@ impl Parser<'_> {
         let is_waited_for = self.closes_enclosing_bracket(kind);
         let on_its_line = self.next_line(open.at.start().into()) == self.next_line(at);
         let closes = if is_waited_for { kind } else { own };
-        if on_its_line && self.is_one_too_many(own, closes) {
+        let is_extra = if on_its_line {
+            self.is_one_too_many(own, closes)
+        } else {
+            is_waited_for && !self.nth_break_before(0) && self.closes_below(open, at)
+        };
+        if is_extra {
             reading.extra = is_waited_for;
         } else if !is_waited_for && open.nest != Nest::Block {
             // After a statement in a block, one too many is much the likelier slip.
@@ -165,6 +174,37 @@ impl Parser<'_> {
                 .next()
                 .is_some_and(|open| open.nest.close() == Some(close) && Some(line_of(open)) == line)
         })
+    }
+
+    /// Whether the close of `open`, the innermost bracket, starts the first line below byte `at` that is
+    /// indented no further than the bracket's own line, and is indented as that one is.
+    fn closes_below(&mut self, open: Open, at: usize) -> bool {
+        if let Some((line, closes)) = open.next_line_out
+            && at < line
+        {
+            return closes;
+        }
+        let own_indent = self.line_indent_width(open.at.start().into());
+        let mut line = self.next_line(at);
+        let found = loop {
+            let further_in = self.line_indents[line..].iter();
+            line += further_in
+                .take_while(|&&indent| indent > own_indent)
+                .count();
+            let start = self.line_starts.get(line).copied();
+            // An empty line's is the one of a line below.
+            let first = code_at(self, start.unwrap_or(self.text().len()));
+            let indent = self.line_indent_width(first.start);
+            if first.kind == SyntaxKind::EOF || indent <= own_indent {
+                let closes = Some(first.kind) == open.nest.close() && indent == own_indent;
+                break (first.start, closes);
+            }
+            line = self.next_line(first.start);
+        };
+        if let Some(open) = self.nest.last_mut() {
+            open.next_line_out = Some(found);
+        }
+        found.1
     }
 
     /// The closes on the line of the one at the cursor, after it, whose bracket isn't opened after it.
