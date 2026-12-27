@@ -7,6 +7,7 @@ use laros_hir::{BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
 
 use crate::alone::{lower_body_alone, lower_signature_alone};
+use crate::same_lines::assert_same_lines;
 use crate::{fp, shown_codes};
 
 /// The dumps of the block body and the signature body of the declaration `src`, whose syntax
@@ -57,7 +58,9 @@ fn an_address_has_the_value_of_its_text() {
             let text = format!("\"{}\"", address.replace("${", "$\\{"));
             let meant = dumps(path, &place.replace('§', &text), &[]);
             assert!(meant.concat().contains(address), "{meant:?}");
-            assert_eq!(dumps(path, &src, &codes), meant, "{src}");
+            for (found, meant) in dumps(path, &src, &codes).iter().zip(&meant) {
+                assert_same_lines!(found, meant, "{src}");
+            }
         }
     }
 }

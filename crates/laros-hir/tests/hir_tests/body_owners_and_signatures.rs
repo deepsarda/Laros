@@ -9,6 +9,7 @@ use laros_syntax::parse_file;
 
 use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::fp;
+use crate::same_lines::assert_same_lines;
 
 /// The owners of `src`'s top-level declarations, in order.
 fn owners(path: &str, src: &str) -> Vec<BodyOwner> {
@@ -72,7 +73,9 @@ fn a_setup_statements_body_is_its_one_statement() {
         "  e2: Field { base: Idx(1), name: Name(\"color\"), optional: false }\n",
         "  e3: Lit(String(\"red\"))\n",
     );
-    assert_eq!(bodies, [call, value_set]);
+    assert_eq!(bodies.len(), 2);
+    assert_same_lines!(bodies[0], call);
+    assert_same_lines!(bodies[1], value_set);
 }
 
 /// Each kind of top-level declaration owns a body of its own kind; a declaration with no code

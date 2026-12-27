@@ -8,6 +8,7 @@ use laros_syntax::parse_file;
 
 use crate::alone::lower_body_alone;
 use crate::fp;
+use crate::same_lines::assert_same_lines;
 
 /// The body of a function whose one statement is `value`, printed whole.
 #[track_caller]
@@ -47,7 +48,7 @@ exprs:
   e4: Field { base: Idx(3), name: Name("c"), optional: false }
   e5: Call { callee: Idx(0), type_args: [], args: [CallArg { name: None, value: Idx(4) }] }
 "#;
-    assert_eq!(body_of("(a?.b).c"), body);
+    assert_same_lines!(body_of("(a?.b).c"), body);
 }
 
 /// What may follow the parentheses and what may stand in them: a field, a call, an index and a
@@ -76,16 +77,16 @@ fn a_chain_that_goes_on_after_parentheses_is_other_code_than_one_without_them() 
 
 #[test]
 fn a_second_pair_of_parentheses_ends_the_same_chain() {
-    assert_eq!(body_of("((a?.b)).c"), body_of("(a?.b).c"));
-    assert_eq!(body_of("(((a?.b.c))).d"), body_of("(a?.b.c).d"));
+    assert_same_lines!(body_of("((a?.b)).c"), body_of("(a?.b).c"));
+    assert_same_lines!(body_of("(((a?.b.c))).d"), body_of("(a?.b.c).d"));
 }
 
 /// In `((a?.b).c).d` the chain ended at the inner pair, and the outer pair holds no `?.` of its
 /// own.
 #[test]
 fn a_chain_that_ended_further_inside_is_not_ended_again() {
-    assert_eq!(body_of("((a?.b).c).d"), body_of("(a?.b).c.d"));
-    assert_eq!(body_of("((a?.b)[0])()"), body_of("(a?.b)[0]()"));
+    assert_same_lines!(body_of("((a?.b).c).d"), body_of("(a?.b).c.d"));
+    assert_same_lines!(body_of("((a?.b)[0])()"), body_of("(a?.b)[0]()"));
 }
 
 /// With no `?.` in them, or with nothing of a chain after them, parentheses only group.
@@ -112,6 +113,6 @@ fn parentheses_that_end_no_chain_leave_no_trace() {
         ("a?.b((n))", "a?.b(n)"),
         ("a?.b[(n)]", "a?.b[n]"),
     ] {
-        assert_eq!(body_of(grouped), body_of(plain), "{grouped} and {plain}");
+        assert_same_lines!(body_of(grouped), body_of(plain), "{grouped} and {plain}");
     }
 }

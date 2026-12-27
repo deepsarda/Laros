@@ -8,6 +8,7 @@ use laros_syntax::parse_file;
 
 use crate::alone::lower_body_alone;
 use crate::fp;
+use crate::same_lines::assert_same_lines;
 
 /// The block body of the one declaration of `src`, printed whole.
 #[track_caller]
@@ -128,7 +129,7 @@ exprs:
 types:
   t0: Named { path: Path { segments: [Name("Row")] }, args: [] }
 "#;
-    assert_eq!(body_of("lib/a.lr", src), body);
+    assert_same_lines!(body_of("lib/a.lr", src), body);
 }
 
 /// Each kind of value a component declares, then a function of it with each assignment and each
@@ -236,5 +237,5 @@ types:
 inner:
   in0: InnerBody { name: Some(Name("change")), local: Some(Idx(7)), origin: NestedFunction { is_void: true }, type_params: [], params: [], return_type: Some(Idx(9)), clauses: [], attr_args: [], param_defaults: [], block: Idx(3) }
 "#;
-    assert_eq!(body_of("lib/c.component.lr", src), body);
+    assert_same_lines!(body_of("lib/c.component.lr", src), body);
 }

@@ -12,6 +12,7 @@ use laros_syntax::parse_file;
 
 use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::fp;
+use crate::same_lines::assert_same_lines;
 
 /// The signature body and the block body of `src`'s first declaration, which has no error.
 fn bodies(path: &str, src: &str) -> (Body, Body) {
@@ -43,7 +44,7 @@ fn a_block_body_keeps_every_attribute_of_its_locals_and_functions() {
             "}\n",
         ),
     );
-    assert_eq!(
+    assert_same_lines!(
         block.dump(),
         concat!(
             "root: b3\n",

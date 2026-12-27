@@ -9,6 +9,7 @@ use laros_syntax::parse_file;
 
 use crate::alone::lower_body_alone;
 use crate::fp;
+use crate::same_lines::assert_same_lines;
 
 pub(super) const KEEPING: [&str; 2] = ["pre", "textarea"];
 
@@ -65,7 +66,7 @@ pub(super) fn assert_texts(marked: &str) {
     }
     let written = component(&written);
     for src in [written.clone(), with_crlf(&written)] {
-        assert_eq!(dump(&src), expected, "{src:?}");
+        assert_same_lines!(dump(&src), expected, "{src:?}");
     }
 }
 
@@ -119,7 +120,7 @@ elements:
   el2: Element { tag: Name("pre"), is_component: false, has_closing_tag: true, attrs: [], children: [Text(" a"), Stmt(Idx(2)), Text("  c")] }
   el3: Element { tag: Name("p"), is_component: false, has_closing_tag: true, attrs: [], children: [Text(" d ")] }
 "#;
-    assert_eq!(dump(src), body);
+    assert_same_lines!(dump(src), body);
 }
 
 #[test]

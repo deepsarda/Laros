@@ -17,6 +17,7 @@ use crate::alone::{
     resolve_signature_alone,
 };
 use crate::resolve::{full, resolve_first_signature};
+use crate::same_lines::assert_same_lines;
 use crate::{fp, said, shown_errors, syntax_range};
 
 /// An error as a reader sees it: its code, the bytes it's at, its message and its fix.
@@ -269,7 +270,7 @@ fn an_impls_signature_body_holds_the_interface_and_the_type_of_its_head() {
             "record Version { number major }\n",
         ),
     );
-    assert_eq!(
+    assert_same_lines!(
         body.dump(),
         concat!(
             "root: b0\n",
@@ -295,7 +296,7 @@ fn a_function_type_inside_a_parameters_function_type_is_one_inside_the_other() {
         "function void f(void each(void visit(number o))) { }\n",
     );
     assert_eq!(full(&res), []);
-    assert_eq!(
+    assert_same_lines!(
         body.dump(),
         concat!(
             "root: b0\n",

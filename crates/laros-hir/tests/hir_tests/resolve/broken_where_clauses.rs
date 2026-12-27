@@ -18,6 +18,7 @@ use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::fp;
 use crate::resolve::where_names::not_its_type_parameter;
 use crate::resolve::whole_file::{Found, no_type_named, resolve_whole_file};
+use crate::same_lines::assert_same_lines;
 
 /// A file, and what stands around the `where` of a function there with the type parameters `A`, `B`
 /// and `C`. The last one is written inside another's body.
@@ -148,7 +149,7 @@ types:
         "function void f<A, B>(A a, B b) where A is , B is Comparable { }\n",
     );
     assert_eq!(kept, signature);
-    assert_eq!(signature_body.dump(), body);
+    assert_same_lines!(signature_body.dump(), body);
 }
 
 /// Each is what the clause beside it gives, with nothing where `Lost` stands there.
@@ -219,7 +220,9 @@ fn a_where_that_lacks_a_type_or_has_a_comma_too_many_keeps_each_constraint_as_wr
 
             let (kept, bodies) = lower(path, &src);
             assert_eq!(kept, signature, "{src}");
-            assert_eq!(bodies.map(|body| body.dump()), expected, "{src}");
+            for (body, expected) in bodies.iter().zip(&expected) {
+                assert_same_lines!(body.dump(), expected, "{src}");
+            }
         }
     }
 }
@@ -256,7 +259,9 @@ fn a_constraint_that_lacks_its_name_keeps_its_interface_and_every_other_constrai
             });
             let (kept, bodies) = lower(path, &src);
             assert_eq!(kept, signature, "{src}");
-            assert_eq!(bodies.map(|body| body.dump()), expected, "{src}");
+            for (body, expected) in bodies.iter().zip(&expected) {
+                assert_same_lines!(body.dump(), expected, "{src}");
+            }
         }
     }
 }

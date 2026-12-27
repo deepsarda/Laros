@@ -10,6 +10,7 @@ use laros_hir::{Body, BodyOwner, Expr, Literal, NumberBits, Stmt, lower_item_tre
 use laros_syntax::parse_file;
 
 use crate::alone::lower_body_alone;
+use crate::same_lines::assert_same_lines;
 use crate::{fp, shown_errors, syntax_range, unmarked};
 
 /// The block body of the config `src`, and the syntax errors that people see, by code and place.
@@ -44,7 +45,7 @@ fn each_value_is_kept_in_its_setting_and_each_default_in_its_entry() {
         "}\n",
     ));
     assert_eq!(errors, []);
-    assert_eq!(
+    assert_same_lines!(
         block.dump(),
         concat!(
             "root: b0\n",
@@ -88,7 +89,7 @@ fn a_missing_value_is_its_own_settings() {
     let (block, errors) = block_of(&src);
     let missing: Vec<_> = places.into_iter().map(|at| (Code::S065, at)).collect();
     assert_eq!(errors, missing);
-    assert_eq!(
+    assert_same_lines!(
         block.dump(),
         concat!(
             "root: b0\n",

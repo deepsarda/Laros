@@ -8,6 +8,7 @@ use laros_syntax::parse_file;
 
 use super::whole_file::{Found, resolve_whole_file};
 use super::{full, named_resolutions, resolve_first_item};
+use crate::same_lines::assert_same_lines;
 use crate::{fp, of_word, shown_codes};
 
 const NAMES: [&str; 2] = ["undefined", "nil"];
@@ -116,7 +117,9 @@ fn any_other_undefined_keeps_its_error() {
                 names: vec![(String::from(name), String::from("Unknown"))],
                 errors: no(name, &declaration),
             };
-            assert_eq!(resolved(&src), expected, "{src}");
+            let found = resolved(&src);
+            assert_same_lines!(found.dump, expected.dump, "{src}");
+            assert_eq!(found, expected, "{src}");
         }
     }
 }

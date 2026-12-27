@@ -14,6 +14,7 @@ use laros_hir::{
 use laros_syntax::{Parse, parse_file};
 
 use crate::alone::lower_body_alone;
+use crate::same_lines::assert_same_lines;
 use crate::{fp, shown_codes};
 
 const PATH: &str = "lib/a.lr";
@@ -205,7 +206,7 @@ fn a_bodys_dump_shows_its_refused_names() {
         &[Code::S114, Code::S085],
     );
     let (body, _) = bodies(&parsed, &map, &tree.items[0].key);
-    assert_eq!(
+    assert_same_lines!(
         body.dump(),
         concat!(
             "root: b0\n",

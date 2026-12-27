@@ -12,6 +12,7 @@ use laros_syntax::parse_file;
 
 use crate::alone::lower_signature_alone;
 use crate::fp;
+use crate::same_lines::assert_same_lines;
 
 /// Each declaration of `src`, as the item tree keeps its signature and as its signature body
 /// prints.
@@ -114,10 +115,11 @@ types:
 signature_entries:
   param_defaults: (Idx(1), Idx(0))
 "#;
-    assert_eq!(
-        signatures("lib/a.server.lr", src),
-        [(signature, body.to_owned())]
-    );
+    let [(kept, found)] = &signatures("lib/a.server.lr", src)[..] else {
+        panic!("one declaration: {src}");
+    };
+    assert_eq!(*kept, signature);
+    assert_same_lines!(found, body);
 }
 
 /// The declarations beside a function that take a clause.

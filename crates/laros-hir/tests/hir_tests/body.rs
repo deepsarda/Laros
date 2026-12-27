@@ -10,6 +10,7 @@ use laros_hir::{
 use laros_syntax::parse_file;
 
 use crate::alone::lower_body_alone;
+use crate::same_lines::assert_same_lines;
 use crate::{fp, of_word, says, shown_errors, syntax_range};
 
 /// A syntax error: its code, the bytes it points at, its message and its help.
@@ -189,7 +190,7 @@ fn negative_literal_pattern_invalid_binary_op_and_string_keyed_config() {
         .to_node(&p.syntax());
     let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
     assert_eq!(body.diagnostics, vec![]);
-    assert_eq!(
+    assert_same_lines!(
         body.dump(),
         concat!(
             "root: b0\n",
@@ -234,7 +235,7 @@ fn negative_literal_pattern_invalid_binary_op_and_string_keyed_config() {
     let (cfg_body, _) =
         lower_body_alone(&BodyOwner::cast(cfg_decl.clone()).expect("a declaration"));
     assert_eq!(cfg_body.diagnostics, vec![]);
-    assert_eq!(
+    assert_same_lines!(
         cfg_body.dump(),
         concat!(
             "root: b0\n",
@@ -273,7 +274,7 @@ fn refused_unary_operators_lower_to_unary_op_invalid() {
         .to_node(&p.syntax());
     let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
     assert_eq!(body.diagnostics, vec![]);
-    assert_eq!(
+    assert_same_lines!(
         body.dump(),
         concat!(
             "root: b0\n",

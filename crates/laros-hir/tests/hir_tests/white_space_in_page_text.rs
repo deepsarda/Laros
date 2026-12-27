@@ -5,6 +5,7 @@
 //!
 //! [`assert_texts`] reads each source here with both line endings.
 
+use crate::same_lines::assert_same_lines;
 use crate::text_in_pre_and_textarea::{
     KEEPING, assert_texts, assert_texts_inside, dump, with_crlf,
 };
@@ -173,5 +174,5 @@ fn a_component_is_the_same_body_with_either_line_ending() {
         "  </pre>\n",
         "}\n",
     );
-    assert_eq!(dump(&with_crlf(src)), dump(src));
+    assert_same_lines!(dump(&with_crlf(src)), dump(src));
 }

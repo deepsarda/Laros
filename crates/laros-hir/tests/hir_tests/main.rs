@@ -33,6 +33,7 @@ mod recovery_lowering;
 mod refused_names;
 mod resolve;
 mod roles_of_an_ifs_branches;
+mod same_lines;
 mod scope;
 mod scope_asset_imports;
 mod scope_imports;

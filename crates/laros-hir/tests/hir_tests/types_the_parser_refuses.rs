@@ -9,6 +9,7 @@ use laros_hir::{BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
 
 use crate::alone::{lower_body_alone, lower_signature_alone};
+use crate::same_lines::assert_same_lines;
 use crate::{fp, shown_codes};
 
 /// The types a body holds for one that's written, each after the ones inside it. `#n` is the place
@@ -73,7 +74,7 @@ fn assert_types_of_a_parameter(written: &str, codes: &[Code], types: Types) {
         last = types.len(),
         types = listed(types, 1),
     );
-    assert_eq!(found, signature);
+    assert_same_lines!(found, signature);
 }
 
 /// Asserts the whole block body of a function with a local of the type `written`, which has the
@@ -98,7 +99,7 @@ fn assert_types_of_a_local(written: &str, codes: &[Code], types: Types) {
         last = types.len() - 1,
         types = listed(types, 0),
     );
-    assert_eq!(found, block);
+    assert_same_lines!(found, block);
 }
 
 #[track_caller]

@@ -8,6 +8,7 @@ use laros_hir::FileKind;
 
 use crate::resolve::resolve_first_item;
 use crate::resolve::whole_file::{Found, not_declared, resolve_whole_file};
+use crate::same_lines::assert_same_lines;
 
 /// `S075` at the `@else` at `at`.
 fn no_if_to_continue(at: &str) -> Found {
@@ -90,7 +91,7 @@ fn the_block_after_a_stray_at_else_is_a_child_of_the_element_around_it() {
         "component C() {\n  <div>@else { <p>@{nope}</p> }</div>\n}\n",
         true,
     );
-    assert_eq!(
+    assert_same_lines!(
         body.dump(),
         concat!(
             "root: b1\n",

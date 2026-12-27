@@ -6,6 +6,7 @@ use laros_hir::{FunctionSig, Signature, WrittenType};
 
 use super::Place::{Kept, Lost};
 use super::{Lowered, in_the_item_tree, lowered};
+use crate::same_lines::assert_same_lines;
 
 /// The first, the middle and the last parameter of a function, of a function and a lambda in it, and
 /// of a lambda in one of its defaults.
@@ -108,7 +109,7 @@ inner:
   in0: InnerBody { name: Some(Name("g")), local: Some(Idx(5)), origin: NestedFunction { is_void: false }, type_params: [], params: [(Idx(6), Idx(1)), (Idx(7), Idx(2)), (Idx(8), Idx(3)), (Idx(9), Idx(4)), (Idx(10), Idx(5))], return_type: Some(Idx(0)), clauses: [], attr_args: [], param_defaults: [(Idx(9), Idx(0))], block: Idx(0) }
   in1: InnerBody { name: None, local: None, origin: Lambda, type_params: [], params: [(Idx(11), Idx(6)), (Idx(12), Idx(7)), (Idx(13), Idx(8))], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(1) }
 "#;
-    assert_eq!(block.dump(), expected);
+    assert_same_lines!(block.dump(), expected);
     let expected = r#"root: b1
 params:
   l0 (<missing>): t1
@@ -147,7 +148,7 @@ inner:
 signature_entries:
   param_defaults: (Idx(3), Idx(1))
 "#;
-    assert_eq!(signature.dump(), expected);
+    assert_same_lines!(signature.dump(), expected);
 }
 
 #[test]
@@ -178,7 +179,7 @@ exprs:
   e2: Path(Path { segments: [Name("n")] })
   e3: Call { callee: Idx(1), type_args: [], args: [CallArg { name: None, value: Idx(2) }] }
 "#;
-    assert_eq!(method.block.dump(), expected);
+    assert_same_lines!(method.block.dump(), expected);
     let expected = r#"root: b0
 params:
   l0 (<missing>): t1
@@ -201,7 +202,7 @@ types:
 signature_entries:
   param_defaults: (Idx(1), Idx(0))
 "#;
-    assert_eq!(method.signature.dump(), expected);
+    assert_same_lines!(method.signature.dump(), expected);
 }
 
 #[test]
@@ -221,7 +222,7 @@ locals:
 blocks:
   b0: Block { stmts: [], role: Unused }
 "#;
-    assert_eq!(tag.block.dump(), expected);
+    assert_same_lines!(tag.block.dump(), expected);
     let expected = r#"root: b0
 params:
   l0 (<missing>): t0
@@ -244,7 +245,7 @@ types:
 signature_entries:
   param_attr_args: MemberAttrArgs { member: Idx(1), attr: Name("check"), args: Some([CallArg { name: None, value: Idx(2) }]) }
 "#;
-    assert_eq!(tag.signature.dump(), expected);
+    assert_same_lines!(tag.signature.dump(), expected);
 }
 
 #[test]
@@ -268,7 +269,7 @@ types:
 signature_entries:
   union_attr_args: UnionAttrArgs { member: 1, field: Some(1), attr: Name("named"), args: Some([CallArg { name: None, value: Idx(0) }]) }
 "#;
-    assert_eq!(union.signature.dump(), expected);
+    assert_same_lines!(union.signature.dump(), expected);
 }
 
 /// A parameter written as a function, `void each({ x }, number n)`, is one parameter with a
@@ -304,5 +305,5 @@ types:
   t9: Function { params: [Idx(8)], ret: Idx(7) }
   t10: Function { params: [Idx(6), Idx(9)], ret: Idx(5) }
 "#;
-    assert_eq!(function.signature.dump(), expected);
+    assert_same_lines!(function.signature.dump(), expected);
 }

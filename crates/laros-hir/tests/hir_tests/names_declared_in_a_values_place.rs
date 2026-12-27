@@ -8,6 +8,7 @@ use laros_hir::{BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
 
 use crate::alone::lower_body_alone;
+use crate::same_lines::assert_same_lines;
 use crate::{fp, shown_codes};
 
 /// The body of the function `src`, which has the errors `codes`.
@@ -59,7 +60,7 @@ fn a_member_or_an_item_before_a_colon_equals_declares_nothing() {
             "{target_exprs}  e{value}: Lit(Number(1))\n  e{whole}: Binary {{ op: Invalid, lhs: Idx({last}), rhs: Idx({value}) }}\n"
         );
         let statement = format!("Return(Some(Idx({whole})))");
-        assert_eq!(body, one_statement("Value", &statement, &exprs), "{src}");
+        assert_same_lines!(body, one_statement("Value", &statement, &exprs), "{src}");
     }
 }
 
@@ -84,6 +85,6 @@ exprs:
     for condition in ["let user = find()", "const user = find()", "user := find()"] {
         let src = format!("function void go() {{ if ({condition}) {{ user() }} }}\n");
         let body = dump(&src, &[Code::S176]);
-        assert_eq!(body, expected, "{src}");
+        assert_same_lines!(body, expected, "{src}");
     }
 }

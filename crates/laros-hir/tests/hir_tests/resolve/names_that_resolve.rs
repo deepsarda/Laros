@@ -17,6 +17,7 @@ use crate::resolve::whole_file::resolve_whole_file;
 use crate::resolve::{
     Full, full, full_at, named_resolutions, resolve_first_item, resolve_first_signature, type_names,
 };
+use crate::same_lines::assert_same_lines;
 
 fn pairs(items: &[(&str, &str)]) -> Vec<(String, String)> {
     items
@@ -361,7 +362,7 @@ pat_resolutions:
     for (function, body, resolution) in [returned, tested, matched] {
         let src = format!("{function}\nunion PostState = Draft | Published\n");
         let (lowered, res) = resolve_first_item("lib/a.lr", FileKind::Ordinary, &src, false);
-        assert_eq!(lowered.dump(), body, "{src}");
-        assert_eq!(res.dump(), resolution, "{src}");
+        assert_same_lines!(lowered.dump(), body, "{src}");
+        assert_same_lines!(res.dump(), resolution, "{src}");
     }
 }

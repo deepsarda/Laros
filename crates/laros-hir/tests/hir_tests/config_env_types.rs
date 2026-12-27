@@ -11,6 +11,7 @@ use laros_hir::{Body, BodyOwner, EnvEntry, ItemTree, TypeRef, TypeRefId, lower_i
 use laros_syntax::parse_file;
 
 use crate::alone::{lower_body_alone, lower_signature_alone};
+use crate::same_lines::assert_same_lines;
 use crate::{fp, shown_errors, syntax_range, unmarked};
 
 /// What `src`, whose first declaration is a `config`, lowers to: its item tree, the config's
@@ -68,7 +69,7 @@ fn a_configs_signature_body_holds_its_env_types_and_its_block_body_its_values() 
     );
     let (_, signature, block, errors) = lower_config(src);
     assert_eq!(errors, []);
-    assert_eq!(
+    assert_same_lines!(
         signature.dump(),
         concat!(
             "root: b0\n",
@@ -86,7 +87,7 @@ fn a_configs_signature_body_holds_its_env_types_and_its_block_body_its_values() 
             "  env_attr_args: EnvAttrArgs { entry: 3, attr: Name(\"masked\"), args: None }\n",
         )
     );
-    assert_eq!(
+    assert_same_lines!(
         block.dump(),
         concat!(
             "root: b0\n",
@@ -123,7 +124,7 @@ fn an_env_entry_missing_its_type_keeps_the_types_after_it_at_their_entries() {
     ));
     let (tree, signature, _, errors) = lower_config(&src);
     assert_eq!(errors, [(Code::S065, places[0].clone())]);
-    assert_eq!(
+    assert_same_lines!(
         signature.dump(),
         concat!(
             "root: b0\n",

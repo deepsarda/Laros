@@ -12,6 +12,7 @@ use laros_syntax::parse_file;
 use crate::alone::{lower_signature_alone, resolve_scope_among, resolve_signature_alone};
 use crate::fp;
 use crate::resolve::{full, full_at, resolve_first_item};
+use crate::same_lines::assert_same_lines;
 
 #[test]
 fn generic_nested_function_binds_type_params_in_body_and_resolution() {
@@ -30,7 +31,7 @@ fn generic_nested_function_binds_type_params_in_body_and_resolution() {
         body.inner[Idx::from_raw(0)].type_params,
         vec![Name::new("T")]
     );
-    assert_eq!(
+    assert_same_lines!(
         body.dump(),
         concat!(
             "root: b1\n",
