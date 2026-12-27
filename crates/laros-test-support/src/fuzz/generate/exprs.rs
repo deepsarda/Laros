@@ -4,7 +4,6 @@
 
 use super::Writer;
 use super::statements::{Arms, Ctx};
-use super::type_lists::{ends_in_misplaced_types, starts_with_a_parenthesis, types_before_a_name};
 use crate::fuzz::smooth_words::RESERVED_WORDS;
 use crate::fuzz::words::REFUSED_OPS;
 
@@ -98,19 +97,8 @@ impl Writer<'_> {
 
     fn paren(&mut self, depth: u32) {
         self.text("(");
-        self.with_no_declaration(|this| this.expr(depth));
+        self.expr(depth);
         self.close(")");
-    }
-
-    /// A value straight after a `(` or an insertion's `@{`, where `High < Low > b` is a type and a
-    /// name and no comparison: they would be a lambda's parameter or a constant (Expressions →
-    /// Lambdas, rule 1; Markup → Where a tag can start, rule 2).
-    pub(super) fn with_no_declaration(&mut self, write: impl FnOnce(&mut Self)) {
-        let start = self.out.len();
-        write(self);
-        if let Some(end) = types_before_a_name(&self.out[start..]) {
-            self.out.insert(start + end, '=');
-        }
     }
 
     /// Two to four operands. A chain mixes `??` with neither `&&` nor `||`, which would need
@@ -126,6 +114,8 @@ impl Writer<'_> {
         ];
         const NULLISH: &[&str] = &["??", "??", "+", "-", "*", "==", "<"];
         let ops = if self.rng.one_in(4) { NULLISH } else { LOGIC };
+        // Whether what stands on the left of the next operator is a comparison already.
+        let mut is_compared = false;
         for _ in 0..self.rng.between(1, 3) {
             if self.rng.one_in(8) {
                 self.text(" is ");
@@ -136,31 +126,41 @@ impl Writer<'_> {
                 self.text(" &&");
                 self.space_or_break();
                 self.operand(depth);
+                is_compared = false;
             } else {
                 let op = if self.rough(8) {
                     self.pick(REFUSED_OPS)
                 } else {
-                    self.pick(ops)
+                    self.operator(ops, is_compared)
+                };
+                is_compared = match op {
+                    "<" | "<=" | ">" | ">=" => true,
+                    "+" | "-" | "*" | "/" | "%" => is_compared,
+                    _ => false,
                 };
                 // A line may start with any operator but `-`, which also starts a value.
                 let starts_a_line = op != "-" && !self.is_on_one_line() && self.rng.one_in(12);
-                let closes_types = op == ">" && ends_in_misplaced_types(&self.out);
                 if starts_a_line {
                     self.newline();
-                } else {
-                    self.text(" ");
-                }
-                let after_op = self.out.len() + op.len();
-                self.text(op);
-                if starts_a_line {
+                    self.text(op);
                     self.text(" ");
                 } else {
+                    self.text(" ");
+                    self.text(op);
                     self.space_or_break();
                 }
                 self.operand(depth);
-                if closes_types && starts_with_a_parenthesis(&self.out[after_op..]) {
-                    self.out.insert(after_op, '=');
-                }
+            }
+        }
+    }
+
+    /// One of `ops`. A comparison gives a `boolean`, which has no order, so no `<`, `<=`, `>` or `>=`
+    /// stands behind what `is_compared` (Operators → Comparison and equality, rule 1).
+    fn operator(&mut self, ops: &'static [&'static str], is_compared: bool) -> &'static str {
+        loop {
+            let op = self.pick(ops);
+            if !(is_compared && op.starts_with(['<', '>'])) {
+                return op;
             }
         }
     }

@@ -22,7 +22,6 @@ mod markup;
 mod sheets;
 mod statements;
 mod strings;
-mod type_lists;
 mod ui_decls;
 mod words_after;
 mod writer;
