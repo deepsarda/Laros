@@ -259,3 +259,6 @@ pub(super) fn parse_declaration_after_prefix(p: &mut Parser<'_>) -> Option<Synta
         DeclWord::Messages => items::parse_later_messages(p),
     })
 }
+
+#[cfg(test)]
+mod tests;

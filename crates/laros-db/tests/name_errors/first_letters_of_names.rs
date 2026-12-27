@@ -94,6 +94,9 @@ const LOWERCASE: &[Declared] = &[
     declared("a variable", COMPONENT, "component A() {\n  mount number «§» = 1\n  <button on:click=@{() => log.info(§.toString())}>a</button>\n}\n", ["Chart", "chart"]),
     declared("a variable", STORE, "store Cart {\n  mut number «§» = 0\n  function void add() { § = § + 1 }\n}\n", ["Date", "date"]),
     declared("a variable", "app.config.lr", "config {\n  env { @masked string «§» }\n  storage: Redis(env.§)\n}\n", ["CacheUrl", "cacheUrl"]),
+    declared("a variable", LR, "record User { string name }\nfunction string f(User? user) {\n  return match (user) {\n    null => \"none\"\n    User «§» => §.name\n  }\n}\n", ["Name", "name"]),
+    declared("a variable", COMPONENT, "component A() {\n  <Boundary><p>a</p>@catch («§», ctx) { match (§) { App(NotFound) => <p>b</p>; _ => <p>c</p> } }</Boundary>\n}\n", ["Err", "err"]),
+    declared("a variable", COMPONENT, "component A() {\n  <Boundary><p>a</p>@catch (err, «§») { <button on:click=@{() => §.retry()}>@{§.errorId}</button> }</Boundary>\n}\n", ["Ctx", "ctx"]),
     declared("a field", LR, "record R { string «§» }\nfunction R f(R r) { return R { §: r.§ } }\n", ["Title", "title"]),
     declared("a field", "recipes.content.lr", "collection Recipe from \"recipes/*.md\" { string «§» }\nfunction string f(Recipe r) { return r.§ }\n", ["Title", "title"]),
     declared("a field", LR, "union Shape = Circle(number «§») | Square\nfunction Shape f() { return Circle(§: 1) }\n", ["Radius", "radius"]),
@@ -175,6 +178,8 @@ fn is_silent(before: &str, name: &str, after: &str) -> bool {
         || after.starts_with(": ")
         // `Email("a")` may be a case.
         || name == "Email" && after.starts_with('(')
+        // `match (Err)` may be a case too.
+        || name == "Err" && before.ends_with("match (")
         // The error where `date` gets a value says how to make it. `Date` is JavaScript's.
         || name == "date" && before.contains(" § = ")
         // `<card />` is an element of the page.

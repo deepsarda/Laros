@@ -178,6 +178,25 @@ function void f(List<number> xs, number a, number b, (number) => number g, List<
     )]);
 }
 
+/// `Set<string,>()` is a call with one type, and no comparison with a comma behind it.
+#[test]
+fn a_comma_behind_the_last_type_has_no_error() {
+    assert_correct(&[(
+        "lib/a.lr",
+        r#"function Set<string> none() {
+  return Set<string,>()
+}
+function Map<string, number,> counts(
+  List<
+    string,
+  > words,
+) {
+  return {}
+}
+"#,
+    )]);
+}
+
 #[test]
 fn lambdas_and_braces_as_arguments_have_no_error() {
     assert_correct(&[(

@@ -44,6 +44,34 @@ component B(Todo todo, (() => void) on, number max) {
     ]);
 }
 
+/// "Elements that HTML never closes, the `void_name`s like `<br>`, `<img>` and `<input>`, count as closed
+/// straight away" (Language specification → Markup → Tags, rule 3). This page has all 13 of them.
+#[test]
+fn elements_that_html_never_closes_have_no_error() {
+    assert_correct(&[(
+        "routes/page.lr",
+        r##"page Museum() {
+  <base href="/museum/">
+  <article itemscope>
+    <meta itemprop="name" content="The museum">
+    <link itemprop="url" href="/museum">
+    <p>First line<br>and a very<wbr>long<wbr>word</p>
+    <hr>
+    <img src="/plan.png" alt="The rooms" usemap="#rooms">
+    <map name="rooms"><area shape="rect" coords="0,0,9,9" href="/museum/hall" alt="The hall"></map>
+    <video controls>
+      <source src="/tour.mp4" type="video/mp4">
+      <track src="/tour.vtt" kind="captions" label="English">
+    </video>
+    <embed src="/plan.pdf" type="application/pdf">
+    <table><colgroup><col span="2"><col></colgroup><tbody><tr><td>Hall</td><td>1</td></tr></tbody></table>
+    <label>Name <input name="visitor"></label>
+  </article>
+}
+"##,
+    )]);
+}
+
 #[test]
 fn records_maps_and_methods_at_a_files_top_level_have_no_error() {
     assert_correct(&[(

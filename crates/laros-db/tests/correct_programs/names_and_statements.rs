@@ -262,6 +262,24 @@ function Result<number, string> g(List<Todo> todos, number a, number b, string? 
     )]);
 }
 
+#[test]
+fn numbers_with_a_unit_as_a_matchs_patterns_have_no_error() {
+    assert_correct(&[(
+        "lib/a.lr",
+        r#"function string share(Percent part) {
+  return match (part) {
+    0pct => "nothing"
+    50pct => "half"
+    12.5pct | 25pct => "a bit"
+    _ => "some"
+  }
+}
+function string wait(Duration time) { return match (time) { 1s => "short"; _ => "long" } }
+function string file(Size size) { return match (size) { 5MB => "big"; _ => "small" } }
+"#,
+    )]);
+}
+
 /// In a case's parentheses, the cases it may hold stand below each other, each with its `|` behind it.
 #[test]
 fn cases_below_each_other_in_a_cases_parentheses_have_no_error() {
