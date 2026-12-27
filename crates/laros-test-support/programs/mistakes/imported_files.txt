@@ -16,6 +16,41 @@ number total = sum(1, 2)
 --- with lib/helpers.lr
 function number sum(number a, number b) { return a + b }
 
+=== An import of a component's file without its `.component`
+--- wrong, ui/list.component.lr
+import { TodoItem } from «"./todo-item"»
+!! F002.near  found: ./todo-item, near: ./todo-item.component
+component TodoList() { <TodoItem /> }
+--- with ui/todo-item.component.lr
+component TodoItem() { <p>Tea</p> }
+--- after the quick fix
+import { TodoItem } from "./todo-item.component"
+component TodoList() { <TodoItem /> }
+--- lookalike
+import { label } from "./todo-item"
+component TodoList() { <p>@{label}</p> }
+--- with ui/todo-item.lr
+string label = "Tea"
+
+=== An import of a component that isn't there, beside others
+Every one of them ends in `.component`, which makes none of them nearer.
+--- wrong, ui/todos.component.lr
+import { TodoList } from «"./list.component"»
+!! F002.unknown  found: ./list.component, file: ui/list.component.lr
+component Todos() { <TodoList /> }
+--- with ui/card.component.lr
+component Card() { <p>Tea</p> }
+--- with ui/item.component.lr
+component Item() { <p>Milk</p> }
+--- corrected
+import { TodoList } from "./list.component"
+component Todos() { <TodoList /> }
+--- with ui/list.component.lr
+component TodoList() { <p>Tea</p> }
+--- lookalike
+import { Item as TodoList } from "./item.component"
+component Todos() { <TodoList /> }
+
 === An import whose capital letters differ from the file's
 --- wrong
 import { greeting } from «"~/lib/Words"»

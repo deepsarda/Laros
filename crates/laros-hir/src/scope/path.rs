@@ -316,8 +316,9 @@ pub(super) fn is_in_bindings(file: &FilePath) -> bool {
     file.segments().next() == Some("bindings")
 }
 
-/// The file with the nearest name, by the nearest-name rule, in the folder `expected` would
-/// be in: the one its path most likely meant. Never `importer`, since no file imports itself.
+/// The file in the folder `expected` would be in that its path most likely meant: one of the same name
+/// and another kind, like `todo-item.component.lr` for `./todo-item`, or else, among those of its kind,
+/// the one with the nearest name, by the nearest-name rule. Never `importer`, since no file imports itself.
 ///
 /// Names are compared without the ending every file `target_kind` can name shares, so a
 /// one-letter `./b` is one letter to the rule, and isn't offered `d.lr`. A file in the wrong letter
@@ -338,11 +339,30 @@ pub(super) fn nearest_sibling(
     let siblings = siblings
         .iter()
         .filter_map(|p| p.file_name().strip_suffix(ending));
+    let siblings = siblings.map(split_kind);
     // The path may spell its ending in other letters, like the `.TS` of `./todos.TS`.
     let written = expected.file_name();
     let written = written
         .get(..written.len().saturating_sub(ending.len()))
         .unwrap_or(written);
-    let near = nearest_name(written, siblings)?;
-    expected.resolve_relative(&format!("./{near}{ending}")).ok()
+    let (name, kind) = split_kind(written);
+    let same_name = siblings
+        .clone()
+        .find(|(sibling, _)| sibling.eq_ignore_ascii_case(name));
+    let (near, kind) = same_name.or_else(|| {
+        let of_kind = siblings.filter(|(_, sibling)| *sibling == kind);
+        Some((nearest_name(name, of_kind.map(|(name, _)| name))?, kind))
+    })?;
+    expected
+        .resolve_relative(&format!("./{near}{kind}{ending}"))
+        .ok()
+}
+
+/// A file's name without its `.lr`, parted before the ending of its kind: `card` and `.component`. The
+/// second part is empty when it has none.
+fn split_kind(name: &str) -> (&str, &str) {
+    let dot = name
+        .rfind('.')
+        .filter(|&dot| is_kind_ending(&name[dot + 1..]));
+    name.split_at(dot.unwrap_or(name.len()))
 }

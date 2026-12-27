@@ -85,6 +85,62 @@ fn a_one_letter_path_is_offered_a_longer_name_and_no_file_of_another_letter() {
     );
 }
 
+/// `.component`, `.store` and `.server` say what kind of file it is, and are no letters of its name. A file of
+/// the same name and another kind is the one that's meant. Otherwise only one of the same kind is offered, and
+/// only when its name is near.
+#[test]
+fn a_file_of_another_kind_is_offered_for_its_name_and_never_for_its_ending() {
+    const CARD: (&str, &str) = ("ui/card.component.lr", "component Card() { <p>x</p> }\n");
+    const ITEM: (&str, &str) = ("ui/item.component.lr", "component Item() { <p>x</p> }\n");
+    const TODOS: (&str, &str) = (
+        "lib/todos.server.lr",
+        "export function number f() { return 1 }\n",
+    );
+    const MONEY: (&str, &str) = ("lib/money.lr", "function number f() { return 1 }\n");
+    for (path, beside, expected) in [
+        (
+            "./menu.component",
+            [CARD, ITEM],
+            no_file("./menu.component", "ui/menu.component.lr"),
+        ),
+        (
+            "./card",
+            [CARD, ITEM],
+            nearest("./card", "./card.component"),
+        ),
+        (
+            "./card.store",
+            [CARD, ITEM],
+            nearest("./card.store", "./card.component"),
+        ),
+        (
+            "./crad.component",
+            [CARD, ITEM],
+            nearest("./crad.component", "./card.component"),
+        ),
+        (
+            "../lib/users.server",
+            [CARD, TODOS],
+            no_file("../lib/users.server", "lib/users.server.lr"),
+        ),
+        (
+            "../lib/todos",
+            [CARD, TODOS],
+            nearest("../lib/todos", "../lib/todos.server"),
+        ),
+        (
+            "../lib/money.server",
+            [CARD, MONEY],
+            nearest("../lib/money.server", "../lib/money"),
+        ),
+    ] {
+        println!("{path}");
+        let import = format!("import {{ f }} from «\"{path}\"»\n");
+        let [first, second] = beside;
+        assert_errors(&[("ui/use.lr", &import), first, second], &[expected]);
+    }
+}
+
 /// Itself in the other letter case isn't a file to offer: it's the one the path means.
 #[test]
 fn a_one_letter_path_in_the_other_letter_case_names_its_file() {
