@@ -198,7 +198,7 @@ impl ResolveCtx<'_> {
                     Some(Resolution::Unknown)
                 }
             }
-            Namespace::Type if self.is_only_a_value(name, anchor) => None,
+            Namespace::Type | Namespace::IsTarget if self.is_only_a_value(name, anchor) => None,
             Namespace::Type | Namespace::IsTarget => self.find_type(name),
             // `T.parse(text)`: a type parameter is declared, and what's wrong with a member of one
             // is for type checking to say.

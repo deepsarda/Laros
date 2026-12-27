@@ -198,7 +198,8 @@ impl ResolveCtx<'_> {
     }
 
     /// Whether the type `name` at `anchor` is none, though a value or a module has that name: `todo t = load()`
-    /// means `Todo`, and `todo` is a function. Of a capitalized name, or one before a `.`, type checking tells.
+    /// means `Todo`, and `todo` is a function. `a is owner` compares with no value either. Of a capitalized name, or
+    /// one before a `.`, type checking tells.
     pub(super) fn is_only_a_value(&self, name: &Name, anchor: ResolveAnchor) -> bool {
         let wanted = Wanted::of(self, Namespace::Type, anchor);
         if name.is_capitalized() || wanted == Wanted::TypeHead || self.is_type_param(name) {
