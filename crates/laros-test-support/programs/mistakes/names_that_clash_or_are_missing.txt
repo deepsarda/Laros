@@ -296,6 +296,50 @@ function void f(Cart mine) { }
 --- lookalike
 function void f(string cart) { }
 
+=== A variable with its type in lowercase
+`todo` is a function of Laros, and still no type.
+--- wrong
+record Todo { string title }
+function Todo load() { return Todo { title: "Buy milk" } }
+
+function void start() {
+  «duration» timeout = 5s
+!! F034.near  name: duration, near: Duration
+  «todo» t = load()
+!! F034.near  name: todo, near: Todo
+  log.info(t.title, timeout: timeout)
+}
+--- after the quick fix
+record Todo { string title }
+function Todo load() { return Todo { title: "Buy milk" } }
+
+function void start() {
+  Duration timeout = 5s
+  Todo t = load()
+  log.info(t.title, timeout: timeout)
+}
+--- lookalike, ui/first.component.lr
+component First<T>(T first, Duration duration) {
+  mut number count = 1
+  derived number twice = count * 2
+  ref dom.HTMLInputElement? box
+  T todo = first
+  mut T shown = todo
+  <input ref=@{box}>
+  <button on:click=@{() => { shown = first }}>@{twice}@{duration}@{shown}</button>
+}
+--- lookalike
+function number wait(number todo) {
+  Duration duration = 5s
+  mut Duration timeout = 1s
+  duration
+  timeout = 5s
+  todo
+  timeout = duration
+  log.info("waiting", timeout: timeout)
+  return todo
+}
+
 === A function for every type, without its `<T>`
 It's one mistake, so it's one error, at the first `T`.
 --- wrong

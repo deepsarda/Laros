@@ -57,16 +57,19 @@ pub(super) fn report_pair(p: &mut Parser<'_>, pair: Pair) {
     }
 }
 
+/// Where the table of words has a row for `word`, of the places before a declaration.
+pub(super) fn place_of_row(word: &str) -> Option<words::Place> {
+    [words::Place::Statement, words::Place::Declaration]
+        .into_iter()
+        .find(|&place| words::row(word, place).is_some())
+}
+
 /// Reports the word at lookahead token `n`, which stands before the type or the name of `pair` and is none
 /// of Laros's: `let`, `auto`, `readonly`. One that no language is known to have there is left over, or a type
 /// is missing.
 fn report_word_before(p: &mut Parser<'_>, pair: Pair, n: usize) {
     let (word, at) = (p.nth_text(n), p.nth_range(n));
-    let places = [words::Place::Statement, words::Place::Declaration];
-    let known = places
-        .into_iter()
-        .find(|&place| words::row(word, place).is_some());
-    if let Some(place) = known {
+    if let Some(place) = place_of_row(word) {
         p.error_of_word(word, place, at);
     } else if pair.ty.is_some() {
         p.error_leftover_to_remove(at);

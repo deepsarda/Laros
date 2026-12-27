@@ -23,7 +23,7 @@ SOURCE_FILE@0..17
             INSERTION_EXPR@7..13
               AT_BRACE@7..9 "@{"
               VALUE_DECL@9..13
-                ERROR@9..10
+                NAME_TYPE@9..10
                   NAME@9..10 "r"
                 WHITESPACE@10..11 " "
                 NAME_DEF@11..12

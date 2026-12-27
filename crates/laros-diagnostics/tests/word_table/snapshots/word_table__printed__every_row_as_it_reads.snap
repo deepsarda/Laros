@@ -967,8 +967,9 @@ the word stands:
     - To empty a field or a variable that can be `null`, set it to `null`, for example: `name = null`.
 
   with (values)
-    A line can't start with `with` in Laros.
-    - Put the value in a variable first, for example: `Todo todo = load()`. Then use it in the lines below.
+    You can't use `with` like this in Laros.
+    - To copy a record and change some of its fields, use `with`, for example: `todo.with(done: true)`.
+    - To use a value in the lines below, put it in a variable first, for example: `Todo todo = load()`.
 
   let, var (values)
     You don't need `let` in Laros.

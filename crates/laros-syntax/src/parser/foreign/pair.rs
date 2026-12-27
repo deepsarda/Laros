@@ -6,8 +6,11 @@ use crate::SyntaxKind;
 use crate::name_case::starts_uppercase;
 use crate::parser::Parser;
 use crate::parser::foreign::names::{is_foreign_type_name, laros_name_of};
-use crate::parser::foreign::type_at::{TypeAt, TypeNames, type_behind_at, type_in_code_at};
-use crate::parser::stmt::{ValueSite, ends_line};
+use crate::parser::foreign::report::place_of_row;
+use crate::parser::foreign::type_at::{
+    TypeAt, TypeNames, type_at, type_behind_at, type_in_code_at,
+};
+use crate::parser::stmt::{ValueSite, ends_line, is_keyword};
 
 /// How many words before a type or a name are read with them.
 const MOST_WORDS: usize = 4;
@@ -147,8 +150,8 @@ pub(super) const fn go_together(modifiers: &[Word]) -> bool {
 /// The type and the name at lookahead token `start`, in either order and with words before them,
 /// if they stand there. A name alone is one where a word before it says so, like `let`.
 ///
-/// A type whose name is a lowercase word that no language has for one is none here: `foo a` may be
-/// anything where a statement starts, and elsewhere it's in Laros's order.
+/// A type whose name is a lowercase word that no language has for one is only one before a name with a value:
+/// `foo a` may be anything where a statement starts, and elsewhere it's in Laros's order.
 pub(crate) fn pair_at(p: &mut Parser<'_>, start: usize, place: Place) -> Option<Pair> {
     let mut words = 0;
     loop {
@@ -206,7 +209,7 @@ fn typed_at(p: &mut Parser<'_>, start: usize, words: usize, place: Place) -> Opt
             return Some(pair);
         }
     }
-    let ty = type_in_code_at(p, at)?;
+    let ty = type_in_code_at(p, at).or_else(|| unknown_type_at(p, at, place))?;
     let is_value = matches!(place, Place::Value(_));
     // `any word` may be a line's first two, and `short ? a : b` a value.
     let word = p.nth_text(at);
@@ -224,6 +227,21 @@ fn typed_at(p: &mut Parser<'_>, start: usize, words: usize, place: Place) -> Opt
     let is_named =
         p.nth(ty.end) == SyntaxKind::NAME && (!p.nth_break_before(ty.end) || p.in_list_or_parens());
     is_named.then_some(pair)
+}
+
+/// The type at lookahead token `n` whose first word nothing knows, where only a type can stand: before a name
+/// and its value, like the `duration` of `duration timeout = 5s`. Name lookup tells which one was meant.
+fn unknown_type_at(p: &mut Parser<'_>, n: usize, place: Place) -> Option<TypeAt> {
+    let word = p.nth_text(n);
+    let is_known = word == "key" || is_keyword(word) || place_of_row(word).is_some();
+    if is_known || word_at(p, n, place) != Some(Word::Unknown) {
+        return None;
+    }
+    let ty = type_at(p, n, TypeNames::Any)?;
+    let is_before_value = p.nth(ty.end) == SyntaxKind::NAME
+        && !p.nth_break_before(ty.end)
+        && p.nth(ty.end + 1) == SyntaxKind::EQ;
+    is_before_value.then_some(ty)
 }
 
 /// What follows a name, from lookahead token `n` on.

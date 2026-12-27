@@ -22,7 +22,8 @@ use laros_diagnostics::{
 use laros_syntax::{SyntaxKind, parse_file};
 
 use crate::{
-    Expected, Line, compare, error, fp, joined_types, no_foreign_type, of_word, sign_behind,
+    Expected, Line, compare, error, fp, joined_types, no_foreign_type, no_type_near, of_word,
+    sign_behind,
 };
 
 use self::forms::{Form, OTHERS, Slip, TYPE_FIRST};
@@ -64,6 +65,10 @@ const LEFT_OUT: &[Different] = &[
     ("a setting's variable", "Map<string, int> a", NO_TEXT),
 ];
 
+/// The places where a type in lowercase that nobody has "reads as something else", as rule 7 lists them: "a type
+/// in a body before a name without a value" and "a case in a pattern" (Lexical structure → Names).
+const ONLY_KNOWN_TYPES: [&str; 3] = ["a `ref`", "a timer's variable", "a pattern"];
+
 /// Each form in each place.
 fn all_cells() -> impl Iterator<Item = (&'static Place, &'static Form)> {
     PLACES.iter().flat_map(|place| {
@@ -77,7 +82,11 @@ fn all_cells() -> impl Iterator<Item = (&'static Place, &'static Form)> {
 
 /// Each cell of the table.
 fn cells() -> impl Iterator<Item = (&'static Place, &'static Form)> {
-    all_cells().filter(|(place, form)| !is_one_of(LEFT_OUT, place, form))
+    all_cells().filter(|(place, form)| {
+        let reads_as_another =
+            matches!(form.slip, Slip::Near(..)) && ONLY_KNOWN_TYPES.contains(&place.name);
+        !reads_as_another && !is_one_of(LEFT_OUT, place, form)
+    })
 }
 
 fn is_one_of(different: &[Different], place: &Place, form: &Form) -> bool {
@@ -221,6 +230,7 @@ fn expected(place: &Place, form: &Form) -> (String, Vec<Expected>) {
         Slip::Type(..) | Slip::Joined(..) | Slip::Named(_) | Slip::OrderAlone(_) => {
             unreachable!("these have their errors already")
         }
+        Slip::Near(name, near) => (name, no_type_near(name, near)),
         Slip::Void => ("void", error(S102 { name: "a" })),
     };
     let marked = form.written.replacen(at, &format!("«{at}»"), 1);
@@ -309,6 +319,7 @@ fn what_the_advice_writes_has_no_error_in_any_place() {
             | Slip::Type(..)
             | Slip::Word(_)
             | Slip::Named(_)
+            | Slip::Near(..)
             | Slip::Void => {}
         }
         let (found, _) = compared(&project(place, &types, &right(place, form)), &[]);

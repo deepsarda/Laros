@@ -1,6 +1,6 @@
 //! Every way of another language to write a type and a name, one line each, with the one error it
 //! is and what to write instead (Declarations → Scope, the table of a type and a name written as in
-//! another language). The name is always `a`.
+//! another language). The name is always `a`. A type that's only misspelled, like `duration`, is a form too.
 
 /// A form, and what the error says about it.
 #[derive(Debug, Clone, Copy)]
@@ -34,6 +34,8 @@ pub(super) enum Slip {
     Word(&'static str),
     /// Another language's names for types, in order, each with the error of its row in the table of words.
     Named(&'static [&'static str]),
+    /// A type that isn't there, and the one that's nearest to it.
+    Near(&'static str, &'static str),
     /// `void`, which no variable has.
     Void,
 }
@@ -58,7 +60,7 @@ const fn form(written: &'static str, slip: Slip, right: &'static str) -> Form {
     }
 }
 
-use Slip::{Joined, Named, Order, OrderAlone, Twice, Type, Void, Word};
+use Slip::{Joined, Named, Near, Order, OrderAlone, Twice, Type, Void, Word};
 
 const TWO_RECORDS: &str = "record User { string s }\nrecord Admin { string s }\n";
 
@@ -109,6 +111,11 @@ pub(super) const TYPE_FIRST: &[Form] = &[
     form("unknown a", Named(&["unknown"]), "string a"),
     form("object a", Named(&["object"]), "string a"),
     form("void a", Void, "string a"),
+    form("duration a", Near("duration", "Duration"), "Duration a"),
+    form("duration? a", Near("duration", "Duration"), "Duration? a"),
+    form("stirng a", Near("stirng", "string"), "string a"),
+    // Laros has a function called `todo`.
+    form("todo a", Near("todo", "Todo"), "Todo a").beside("record Todo { string s }\n"),
 ];
 
 /// The forms that write the type after the name, or a word before both. The types here are a few of each

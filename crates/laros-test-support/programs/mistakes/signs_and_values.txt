@@ -188,6 +188,29 @@ function Task close(Task task) {
   return task.with(open: false)
 }
 
+=== A copy with `with` and braces
+From: C#.
+--- wrong
+record Todo { string title; boolean done }
+
+function Todo finish(Todo todo) {
+  return todo «with» { done = true }
+!! statement: with
+}
+--- corrected
+record Todo { string title; boolean done }
+
+function Todo finish(Todo todo) {
+  return todo.with(done: true)
+}
+--- lookalike
+record Todo { string title; boolean done }
+
+function Todo rename(Todo todo, string with) {
+  log.info("a new title", title: with)
+  return todo.with(title: with)
+}
+
 === `new Set()`
 From: JS.
 --- wrong

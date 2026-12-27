@@ -8,7 +8,7 @@ use crate::words::Topic::{
 };
 use crate::words::{ReadAs, WordRow};
 
-use super::{ELSE_IF, HAND_ON, LACKS, NOT_NEEDED, RETURN};
+use super::{COPY, ELSE_IF, HAND_ON, LACKS, NOT_NEEDED, RETURN};
 
 const ONLY_IN_A_TEST: &str = "`«word»` only works in a `test`";
 const PANIC_IF: &str = "To stop because something is badly wrong, use `panic`, for example: `if (count < 0) { panic(\"no count\") }`.";
@@ -91,9 +91,10 @@ pub(super) const ROWS: &[WordRow] = &[
         "To take something out of a list, use `removeAt` and its position, for example: `names.removeAt(0)`.",
         "To empty a field or a variable that can be `null`, set it to `null`, for example: `name = null`.",
     ]).reads(ReadAs::Value),
-    // Python's `with open(…) as f`.
-    word(&["with"], "A line can't start with `with` in Laros", Values, &[
-        "Put the value in a variable first, for example: `Todo todo = load()`. Then use it in the lines below.",
+    // C#'s `todo with { … }`, and Python's `with open(…) as f`.
+    word(&["with"], "You can't use `with` like this in Laros", Values, &[
+        COPY,
+        "To use a value in the lines below, put it in a variable first, for example: `Todo todo = load()`.",
     ]).reads(ReadAs::Value),
     // The type isn't guessed.
     word(&["let", "var"], NOT_NEEDED, Values, &[

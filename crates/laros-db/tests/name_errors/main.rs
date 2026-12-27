@@ -79,6 +79,7 @@ mod type_in_an_import_list;
 mod type_parameters_declared_around;
 mod types_and_names_alone_in_a_body;
 mod types_and_names_in_every_place;
+mod types_in_lowercase;
 mod types_of_other_languages;
 mod types_of_other_languages_before_a_value;
 mod types_of_react_and_the_browser;

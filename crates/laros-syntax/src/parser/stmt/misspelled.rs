@@ -203,7 +203,7 @@ fn misspelled(
 }
 
 /// Whether `word` is a keyword that something follows.
-pub(super) fn is_keyword(word: &str) -> bool {
+pub(crate) fn is_keyword(word: &str) -> bool {
     KEYWORDS.iter().any(|&(keyword, _)| keyword == word)
 }
 

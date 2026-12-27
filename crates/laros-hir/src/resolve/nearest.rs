@@ -17,7 +17,7 @@ use laros_diagnostics::{NearestName, SortedNames};
 use crate::body::{LocalOrigin, TypeRef};
 use crate::item_tree::ItemKind;
 use crate::scope::{AssetKind, FileBinding, FileScope};
-use crate::std_lib::{StdKind, std_names};
+use crate::std_lib::{StdKind, lookup_std, std_names};
 
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
@@ -195,6 +195,20 @@ impl ResolveCtx<'_> {
         };
         self.names_compared += of_body.len();
         found
+    }
+
+    /// Whether the type `name` at `anchor` is none, though a value or a module has that name: `todo t = load()`
+    /// means `Todo`, and `todo` is a function. Of a capitalized name, or one before a `.`, type checking tells.
+    pub(super) fn is_only_a_value(&self, name: &Name, anchor: ResolveAnchor) -> bool {
+        let wanted = Wanted::of(self, Namespace::Type, anchor);
+        if name.is_capitalized() || wanted == Wanted::TypeHead || self.is_type_param(name) {
+            return false;
+        }
+        let sort = match self.file_scope.bindings.get(name) {
+            Some(binding) => binding_sort(binding),
+            None => lookup_std(name.as_str(), self.std_scope).map(|id| std_sort(id.kind())),
+        };
+        sort.is_some_and(|sort| !wanted.takes(sort))
     }
 
     /// The names of the kind `wanted` takes that are the body's own.

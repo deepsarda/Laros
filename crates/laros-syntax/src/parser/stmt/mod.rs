@@ -61,7 +61,7 @@ pub(crate) use misplaced::{
 };
 pub(crate) use missing_if::{at_else_without_if, at_else_without_if_in_value, report_missing_if};
 pub(crate) use misspelled::{
-    KeywordPlace, read_misspelled_else, read_misspelled_keyword, read_misspelled_word,
+    KeywordPlace, is_keyword, read_misspelled_else, read_misspelled_keyword, read_misspelled_word,
 };
 pub(crate) use parens::{close_of_parens, parens_before_block};
 pub(super) use returns::{EarlyReturn, ReturnsAbove, in_value, skip_return_before_value};

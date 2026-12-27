@@ -12,7 +12,6 @@ use laros_diagnostics::{
 };
 
 use crate::around::assert_none;
-use crate::type_errors::no_type;
 use crate::{
     Checked, Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, check, diag,
 };
@@ -274,7 +273,6 @@ fn a_brace_below_an_open_hole_with_a_closing_tag_cut_short_is_that_lines_own() {
     let all = [
         diag(S021::Value {}, at(input, "@{", 0), "@{"),
         diag(S031::Other {}, at(input, "r e=", 0), "r e="),
-        no_type(input, "e", 0),
         diag(
             S122 {
                 name: "",
