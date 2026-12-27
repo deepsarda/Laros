@@ -200,6 +200,8 @@ flowchart LR
 - **Attributes and events from elsewhere, with a value that's right for Laros**: `onClick=@{…}` above all (write `on:click=@{…}`), then `onChange`, `onclick="…"`, `className`, `htmlFor`, `dangerouslySetInnerHTML`, `bind:value` (write `field=@{name}`). Written with a value of another language, as in `onClick={…}`, they have their error today. `defaultValue`, `key=` on an element, `use:…`, `transition:…`. An event that doesn't exist, like `on:clik`, gets the nearest name.
 - **Markup behind `&&`**: `@{open && <p>…</p>}`. Write `@if (open) { … }`.
 - **`<script>`, `<style>`** or a stylesheet's `<link>` in markup.
+- **An element spelled wrong**, like `<buton>` or `<dvi>`. A lowercase tag has to be one of HTML's or SVG's, or have a hyphen, and nothing checks it today. Suggest the nearest name.
+- **A path that's meant for a file and taken for a package**: `"/vite.svg"`, `"@/lib/b"` or `"~lib/b"`, as with Vite and Next. When packages are checked, "isn't installed" would point away from the mistake: say to write `"~/lib/b"`.
 - **`Some(x)`, `None` and `True`** where the type has no such case. `x is not None` may only suggest `!= null` when the union has no `None` of its own.
 - **`Map()`** called to make an empty map: write `{}`.
 - **A value that nothing uses**: `a == b`, `number` or a call without effect, alone on a line. As the last line of a function it's a habit from Rust: write `return a + 1`.
