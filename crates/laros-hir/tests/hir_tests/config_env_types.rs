@@ -7,12 +7,10 @@ use std::ops::Range;
 
 use laros_base::Name;
 use laros_diagnostics::Code;
-use laros_hir::{
-    Body, BodyOwner, EnvEntry, ItemTree, TypeRef, TypeRefId, lower_body, lower_item_tree,
-    lower_signature_body,
-};
+use laros_hir::{Body, BodyOwner, EnvEntry, ItemTree, TypeRef, TypeRefId, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::{fp, shown_errors, syntax_range, unmarked};
 
 /// What `src`, whose first declaration is a `config`, lowers to: its item tree, the config's
@@ -30,8 +28,8 @@ fn lower_config(src: &str) -> (ItemTree, Body, Body, Vec<(Code, Range<usize>)>) 
         .unwrap()
         .to_node(&parsed.syntax());
     let owner = BodyOwner::cast(decl).expect("a declaration");
-    let (signature, _) = lower_signature_body(&owner);
-    let (block, _) = lower_body(&owner);
+    let (signature, _) = lower_signature_alone(&owner);
+    let (block, _) = lower_body_alone(&owner);
     (tree, signature, block, errors)
 }
 

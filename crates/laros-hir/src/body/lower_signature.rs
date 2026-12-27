@@ -31,17 +31,10 @@ use crate::item_tree::{constraints, env_decls, param_places};
 /// [`Body::signature_types`]: each type the signature writes is lowered here once, and the
 /// block body's parameters refer to theirs. The root block is empty; a walk of the body
 /// reaches both through `visit::walk_body`.
+///
+/// `refused_around` is as in [`lower_body`](super::lower_body).
 #[must_use]
-pub fn lower_signature_body(owner: &BodyOwner) -> (Body, BodySourceMap) {
-    lower_signature_body_in(owner, &[])
-}
-
-/// [`lower_signature_body`], with `refused_around` as in [`lower_body_in`](super::lower_body_in).
-#[must_use]
-pub fn lower_signature_body_in(
-    owner: &BodyOwner,
-    refused_around: &[Name],
-) -> (Body, BodySourceMap) {
+pub fn lower_signature_body(owner: &BodyOwner, refused_around: &[Name]) -> (Body, BodySourceMap) {
     let decl_node = owner.syntax();
     let mut ctx = LowerCtx::new();
 

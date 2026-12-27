@@ -21,39 +21,17 @@ use super::ctx::ResolveCtx;
 use super::elsewhere::takes_an_impl;
 use super::{BodyResolution, Resolution, ResolveAnchor};
 
-/// Resolves a signature [`Body`] like [`resolve_signature_body_in_project`], leaving what the
-/// rest of the project settles unresolved.
+/// Resolves a signature [`Body`]: every type the signature writes, once (Compiler → 10. The
+/// front end → Bodies), with `F005` for a field declared twice and `F034` for a `where` name
+/// that is no type parameter; then the arguments of every attribute in it, and its parameters'
+/// and fields' defaults, with the order rules for defaults (Scope, rules 6 and 7).
 #[must_use]
 pub fn resolve_signature_body(
     item: &ItemKey,
     file_kind: FileKind,
     body: &Body,
     file_scope: &FileScope,
-) -> BodyResolution {
-    resolve(item, file_kind, body, file_scope, None)
-}
-
-/// Resolves a signature [`Body`]: every type the signature writes, once (Compiler → 10. The
-/// front end → Bodies), with `F005` for a field declared twice and `F034` for a `where` name
-/// that is no type parameter; then the arguments of every attribute in it, and its parameters'
-/// and fields' defaults, with the order rules for defaults (Scope, rules 6 and 7).
-#[must_use]
-pub fn resolve_signature_body_in_project(
-    item: &ItemKey,
-    file_kind: FileKind,
-    body: &Body,
-    file_scope: &FileScope,
     project: &dyn ProjectNames,
-) -> BodyResolution {
-    resolve(item, file_kind, body, file_scope, Some(project))
-}
-
-fn resolve(
-    item: &ItemKey,
-    file_kind: FileKind,
-    body: &Body,
-    file_scope: &FileScope,
-    project: Option<&dyn ProjectNames>,
 ) -> BodyResolution {
     let at = BodyRef {
         item: item.clone(),

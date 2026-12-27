@@ -10,7 +10,6 @@
 //! by hand comes near ([`MOST_COMPARED`]).
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use laros_base::Name;
 use laros_diagnostics::{NearestName, SortedNames};
@@ -161,10 +160,8 @@ const MOST_COMPARED: usize = 1_000_000;
 impl ResolveCtx<'_> {
     /// The file's names, sorted for a search. Its other bodies share them.
     fn names_of_file(&self) -> &NamesToOffer {
-        self.names_of_file.get_or_init(|| match self.project {
-            Some(project) => project.names_to_offer(self.file_scope),
-            None => Arc::new(NamesToOffer::of(self.file_scope)),
-        })
+        self.names_of_file
+            .get_or_init(|| self.project.names_to_offer(self.file_scope))
     }
 
     /// Whether the file declares or imports a union.

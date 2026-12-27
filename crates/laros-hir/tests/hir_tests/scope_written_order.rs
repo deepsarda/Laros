@@ -15,10 +15,10 @@ use laros_diagnostics::{
 };
 use laros_hir::{
     FileBinding, FileKind, FileScope, ItemTree, compute_file_exports, lower_item_tree,
-    resolve_file_scope,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::resolve_scope_among;
 use crate::{
     fp, import_at, render_diag_fix, render_diag_message, said_at, shown_errors, syntax_range,
 };
@@ -55,7 +55,7 @@ fn scope_of(src: &str, late: &[TextRange]) -> (ItemTree, (FileScope, Vec<Diagnos
     let expected: Vec<_> = late.iter().map(|&at| said_at(at, S117 {})).collect();
     assert_eq!(errors, expected, "{src}");
     let (tree, _) = lower_item_tree(&path, &parsed.syntax());
-    let scope = resolve_file_scope(
+    let scope = resolve_scope_among(
         &path,
         FileKind::Ordinary,
         &tree,

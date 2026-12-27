@@ -44,7 +44,7 @@ pub use elsewhere::{FileOfUse, MissingName, UsedAs, told_of_other_files};
 pub(crate) use kept::kept_bodies;
 pub use model::{BodyResolution, ProjectMember, Resolution, ResolveAnchor};
 pub use nearest::NamesToOffer;
-pub use signature::{resolve_signature_body, resolve_signature_body_in_project};
+pub use signature::resolve_signature_body;
 
 /// What a declaration's body is, as far as resolving and classifying it goes: decided once,
 /// here, for every query that needs it.
@@ -78,38 +78,15 @@ impl BodyContext {
     }
 }
 
-/// Resolves every name inside `body` against `file_scope` and the standard library. What the
-/// rest of the project settles, like the members of `db`, stays unresolved:
-/// [`resolve_body_in_project`] resolves that too.
+/// Resolves every name inside `body` against `file_scope` and the standard library, and through
+/// `project` the members of `db`, `content`, `env` and a Laros file imported whole, segment by segment.
 #[must_use]
 pub fn resolve_body(
     item: &ItemKey,
     file_kind: FileKind,
     body: &Body,
     file_scope: &FileScope,
-) -> BodyResolution {
-    resolve(item, file_kind, body, file_scope, None)
-}
-
-/// Resolves every name inside `body` like [`resolve_body`], and through `project` the members of
-/// `db`, `content`, `env` and a Laros file imported whole, segment by segment.
-#[must_use]
-pub fn resolve_body_in_project(
-    item: &ItemKey,
-    file_kind: FileKind,
-    body: &Body,
-    file_scope: &FileScope,
     project: &dyn ProjectNames,
-) -> BodyResolution {
-    resolve(item, file_kind, body, file_scope, Some(project))
-}
-
-fn resolve(
-    item: &ItemKey,
-    file_kind: FileKind,
-    body: &Body,
-    file_scope: &FileScope,
-    project: Option<&dyn ProjectNames>,
 ) -> BodyResolution {
     let context = BodyContext::new(item.kind, file_kind);
     let at = BodyRef {

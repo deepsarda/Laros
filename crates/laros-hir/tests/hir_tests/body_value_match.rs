@@ -11,9 +11,10 @@ use laros_diagnostics::{
     Code, Message, NoteId,
     messages::{S020, S065, S094},
 };
-use laros_hir::{BlockRole, Body, BodyOwner, lower_body, lower_item_tree};
+use laros_hir::{BlockRole, Body, BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::lower_body_alone;
 use crate::{
     fp, marked_in_its_line, render_diag_fix, render_diag_message, said_at, shown_errors,
     syntax_range, unmarked,
@@ -30,7 +31,7 @@ pub(crate) fn lowered(path: &str, src: &str) -> (Body, Vec<(Code, String, String
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&parsed.syntax());
-    let (body, map) = lower_body(&BodyOwner::cast(decl).expect("a declaration"));
+    let (body, map) = lower_body_alone(&BodyOwner::cast(decl).expect("a declaration"));
     let shown = body
         .diagnostics
         .iter()
@@ -294,7 +295,7 @@ fn an_arms_if_that_a_syntax_error_broke_off_isnt_told_it_has_no_else() {
             .item_ptr(&tree.items[0].key)
             .unwrap()
             .to_node(&parsed.syntax());
-        let (body, _) = lower_body(&BodyOwner::cast(decl).expect("a declaration"));
+        let (body, _) = lower_body_alone(&BodyOwner::cast(decl).expect("a declaration"));
         assert_eq!(body.diagnostics, [], "{marked}");
     }
 }

@@ -10,10 +10,11 @@ use laros_diagnostics::{
 };
 use laros_hir::{
     Body, BodyOwner, Clause, ClauseTypes, Constraint, FunctionSig, Param, Signature, TypeRef,
-    TypeRefId, WrittenType, lower_body, lower_item_tree, lower_signature_body,
+    TypeRefId, WrittenType, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::fp;
 use crate::resolve::where_names::not_its_type_parameter;
 use crate::resolve::whole_file::{Found, no_type_named, resolve_whole_file};
@@ -44,7 +45,7 @@ fn lower(path: &str, src: &str) -> (Signature, [Body; 2]) {
     let item = &tree.items[0];
     let decl = map.item_ptr(&item.key).expect("a declaration");
     let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
-    let bodies = [lower_signature_body(&owner).0, lower_body(&owner).0];
+    let bodies = [lower_signature_alone(&owner).0, lower_body_alone(&owner).0];
     (item.signature.clone(), bodies)
 }
 

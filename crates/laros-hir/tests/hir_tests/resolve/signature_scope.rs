@@ -9,11 +9,11 @@ use laros_base::Name;
 use laros_diagnostics::messages::{F007, F009, F055};
 use laros_hir::{
     Body, BodyOwner, BodyResolution, ExprId, FileKind, ItemTree, LocalId, Resolution,
-    ResolveAnchor, lower_item_tree, lower_signature_body, resolve_file_scope,
-    resolve_signature_body,
+    ResolveAnchor, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::{lower_signature_alone, resolve_scope_among, resolve_signature_alone};
 use crate::fp;
 use crate::resolve::{Full, full, full_at, uses};
 
@@ -34,12 +34,12 @@ fn signature_in(
     assert_eq!(parsed.errors(), &[]);
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
     let (scope, scope_errors) =
-        resolve_file_scope(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
+        resolve_scope_among(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
     assert_eq!(scope_errors, vec![]);
     let item = &tree.items[nth];
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
-    let (body, _) = lower_signature_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
-    let res = resolve_signature_body(&item.key, kind, &body, &scope);
+    let (body, _) = lower_signature_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let res = resolve_signature_alone(&item.key, kind, &body, &scope);
     (tree, body, res)
 }
 

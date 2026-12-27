@@ -9,11 +9,11 @@
 use laros_base::{Idx, Name};
 use laros_diagnostics::messages::{F007, F034};
 use laros_hir::{
-    Body, BodyOwner, BodyResolution, FileKind, ResolveAnchor, TypeRef, lower_body, lower_item_tree,
-    resolve_body, resolve_file_scope,
+    Body, BodyOwner, BodyResolution, FileKind, ResolveAnchor, TypeRef, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::{lower_body_alone, resolve_body_alone, resolve_scope_among};
 use crate::fp;
 use crate::resolve::{Full, fixed, full, full_at, resolve_first_signature, uses};
 
@@ -24,12 +24,12 @@ fn resolve(path: &str, kind: FileKind, src: &str, others: &[&str]) -> (Body, Bod
     assert_eq!(parsed.errors(), &[], "{src}");
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
     let files: Vec<_> = others.iter().map(|p| fp(p)).chain([path.clone()]).collect();
-    let (scope, scope_errors) = resolve_file_scope(&path, kind, &tree, &files, |_| None);
+    let (scope, scope_errors) = resolve_scope_among(&path, kind, &tree, &files, |_| None);
     assert_eq!(scope_errors, [], "{src}");
     let item = &tree.items[0];
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
-    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
-    let res = resolve_body(&item.key, kind, &body, &scope);
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let res = resolve_body_alone(&item.key, kind, &body, &scope);
     (body, res)
 }
 

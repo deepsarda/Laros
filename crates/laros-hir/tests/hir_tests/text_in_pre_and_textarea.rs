@@ -4,9 +4,10 @@
 //! an `@if`, in a value inserted with `@{ }`. White space between the statements in such braces is
 //! code all the same, "never text" (rule 3), and past the element's end the usual rules hold.
 
-use laros_hir::{BodyOwner, lower_body, lower_item_tree};
+use laros_hir::{BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::lower_body_alone;
 use crate::fp;
 
 pub(super) const KEEPING: [&str; 2] = ["pre", "textarea"];
@@ -21,7 +22,7 @@ pub(super) fn dump(src: &str) -> String {
     let (tree, map) = lower_item_tree(&file, &parsed.syntax());
     let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
     let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
-    lower_body(&owner).0.dump()
+    lower_body_alone(&owner).0.dump()
 }
 
 /// A component with the body `body`, in whose markup `lines` is a list of strings and `x` a

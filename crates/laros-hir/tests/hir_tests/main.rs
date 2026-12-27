@@ -3,6 +3,7 @@
 //! `BodyKinds`, `StyleCss`, literal decoding, multi-line dedent, and markup whitespace.
 
 mod addresses_without_their_quotes;
+mod alone;
 mod attributes_as_written;
 mod body;
 mod body_block_roles;
@@ -59,10 +60,14 @@ use laros_diagnostics::{
 };
 use laros_hir::{
     BodyKind, BodyOwner, FileKind, ItemName, ItemTree, LocalId, MarkupChild, Resolution,
-    ResolveAnchor, compute_body_kinds, compute_file_exports, lower_body, lower_item_tree,
-    lower_signature_body, resolve_body, resolve_file_scope, resolve_signature_body,
+    ResolveAnchor, compute_body_kinds, compute_file_exports, lower_item_tree,
 };
 use laros_syntax::{Parse, parse_file};
+
+use alone::{
+    lower_body_alone, lower_signature_alone, resolve_body_alone, resolve_scope_among,
+    resolve_signature_alone,
+};
 
 pub fn fp(s: &str) -> FilePath {
     FilePath::new(s).expect("valid test path")
@@ -415,8 +420,10 @@ fn todo_item_body_resolution_body_kinds_and_comment_backdating() {
         .unwrap()
         .to_node(&p_after.syntax());
 
-    let (body_b, bmap_b) = lower_body(&BodyOwner::cast(decl_b.clone()).expect("a declaration"));
-    let (body_a, bmap_a) = lower_body(&BodyOwner::cast(decl_a.clone()).expect("a declaration"));
+    let (body_b, bmap_b) =
+        lower_body_alone(&BodyOwner::cast(decl_b.clone()).expect("a declaration"));
+    let (body_a, bmap_a) =
+        lower_body_alone(&BodyOwner::cast(decl_a.clone()).expect("a declaration"));
 
     // Core Salsa backdating invariant: comment edit leaves Body 100% EQUAL, while BodySourceMap changes!
     assert_eq!(body_b, body_a);
@@ -425,9 +432,9 @@ fn todo_item_body_resolution_body_kinds_and_comment_backdating() {
     // The signature body, which holds the props' types, is equal too. Its map is as well: the
     // comment is below the signature, so nothing in it moved.
     let (sig_b, sigmap_b) =
-        lower_signature_body(&BodyOwner::cast(decl_b.clone()).expect("a declaration"));
+        lower_signature_alone(&BodyOwner::cast(decl_b.clone()).expect("a declaration"));
     let (sig_a, sigmap_a) =
-        lower_signature_body(&BodyOwner::cast(decl_a.clone()).expect("a declaration"));
+        lower_signature_alone(&BodyOwner::cast(decl_a.clone()).expect("a declaration"));
     assert_eq!(sig_b, sig_a);
     assert_eq!(sigmap_b, sigmap_a);
 
@@ -445,7 +452,7 @@ fn todo_item_body_resolution_body_kinds_and_comment_backdating() {
     assert!(matches!(label_el.children[2], MarkupChild::Insertion(_)));
 
     // Resolve names in `TodoItem`: ZERO diagnostics; Pending/Done/Failed/GaveUp are CaseWaiting!
-    let (scope, scope_errors) = resolve_file_scope(
+    let (scope, scope_errors) = resolve_scope_among(
         &path,
         FileKind::Component,
         &tree_b,
@@ -454,7 +461,7 @@ fn todo_item_body_resolution_body_kinds_and_comment_backdating() {
     );
     assert_eq!(scope_errors, vec![]);
 
-    let res = resolve_body(&item.key, FileKind::Component, &body_b, &scope);
+    let res = resolve_body_alone(&item.key, FileKind::Component, &body_b, &scope);
     assert_eq!(
         res.diagnostics,
         vec![],
@@ -476,7 +483,7 @@ fn todo_item_body_resolution_body_kinds_and_comment_backdating() {
         assert_eq!(*k, BodyKind::Lifetime);
     }
 
-    let sig_res = resolve_signature_body(&item.key, FileKind::Component, &sig_b, &scope);
+    let sig_res = resolve_signature_alone(&item.key, FileKind::Component, &sig_b, &scope);
     let full_dump = format!(
         "=== BODY ===\n{}=== RESOLUTION ===\n{}=== BODY KINDS ===\n{:?}\n=== SIGNATURE BODY ===\n{}=== SIGNATURE RESOLUTION ===\n{}",
         body_b.dump(),

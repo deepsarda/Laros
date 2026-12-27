@@ -3,11 +3,11 @@
 use laros_base::{Idx, Name};
 use laros_hir::{
     AttrArgs, Block, BlockRole, Body, BodyOwner, CallArg, Expr, Literal, Local, LocalOrigin,
-    MemberAttrArgs, NumberBits, Path, SignatureEntries, SignatureTypes, TypeRef, lower_body,
-    lower_item_tree, lower_signature_body,
+    MemberAttrArgs, NumberBits, Path, SignatureEntries, SignatureTypes, TypeRef, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::fp;
 
 /// The owners of `src`'s top-level declarations, in order.
@@ -46,7 +46,7 @@ fn a_setup_statements_body_is_its_one_statement() {
     let src = "Chart.register(Tooltip)\nChart.defaults.color = \"red\"\n";
     let bodies: Vec<String> = owners("components/c.component.lr", src)
         .iter()
-        .map(|owner| lower_body(owner).0.dump())
+        .map(|owner| lower_body_alone(owner).0.dump())
         .collect();
     let call = concat!(
         "root: b0\n",
@@ -160,7 +160,7 @@ pub(crate) fn signature_body(path: &str, src: &str) -> Body {
     let [owner] = &owners(path, src)[..] else {
         panic!("one declaration in {src}");
     };
-    let (body, _) = lower_signature_body(owner);
+    let (body, _) = lower_signature_alone(owner);
     assert_eq!(body.diagnostics, vec![]);
     body
 }

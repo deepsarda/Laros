@@ -8,11 +8,12 @@ use laros_diagnostics::{
     messages::{S006, S021},
 };
 use laros_hir::{
-    Attr, AttrPrefix, AttrValue, BodyOwner, Expr, Literal, MarkupChild, Stmt, StrPart, lower_body,
+    Attr, AttrPrefix, AttrValue, BodyOwner, Expr, Literal, MarkupChild, Stmt, StrPart,
     lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::lower_body_alone;
 use crate::{fp, shown_errors, syntax_range};
 
 #[test]
@@ -40,7 +41,7 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_left_op
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
     assert_eq!(body.diagnostics, vec![]);
 
     let stmts = &body.blocks[body.root].stmts;
@@ -89,7 +90,7 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_left_op
         .item_ptr(&t_crlf.items[0].key)
         .unwrap()
         .to_node(&p_crlf.syntax());
-    let (body_crlf, _) = lower_body(&BodyOwner::cast(d_crlf.clone()).expect("a declaration"));
+    let (body_crlf, _) = lower_body_alone(&BodyOwner::cast(d_crlf.clone()).expect("a declaration"));
     assert_eq!(body, body_crlf);
 
     // A string unclosed at the end of the file has one error, and none for how its lines are laid out.
@@ -107,7 +108,7 @@ fn multiline_strings_escapes_blank_lines_trailing_spaces_crlf_interp_and_left_op
         vec![(Message::from(S021::LongString {}), opening)]
     );
     let (t_eof, sm_eof) = lower_item_tree(&fp("lib/eof.lr"), &p_eof.syntax());
-    let (b_eof, _) = lower_body(
+    let (b_eof, _) = lower_body_alone(
         &BodyOwner::cast(
             sm_eof
                 .item_ptr(&t_eof.items[0].key)
@@ -138,7 +139,7 @@ fn an_escaped_at_sign_in_markup_and_the_whitespace_of_code_in_a_nested_pre() {
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
     assert_eq!(body.diagnostics, vec![]);
 
     let p_el = body
@@ -190,7 +191,7 @@ fn bad_single_and_backtick_strings_preserve_decoded_text_with_s006() {
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
     assert_eq!(body.diagnostics, vec![]);
     assert_eq!(
         body.exprs.iter().map(|(_, e)| e).collect::<Vec<_>>(),

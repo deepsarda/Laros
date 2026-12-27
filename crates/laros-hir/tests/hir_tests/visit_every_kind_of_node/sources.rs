@@ -3,11 +3,10 @@
 mod place_of_each_node;
 
 use laros_diagnostics::Code;
-use laros_hir::{
-    Body, BodyOwner, BodySourceMap, lower_body, lower_item_tree, lower_signature_body,
-};
+use laros_hir::{Body, BodyOwner, BodySourceMap, lower_item_tree};
 use laros_syntax::{SyntaxNode, parse_file};
 
+use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::{fp, shown_codes};
 
 /// A piece of source, and what's visited there.
@@ -511,7 +510,7 @@ impl Source {
         let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
         let decl = decl.to_node(&parsed.syntax());
         let owner = BodyOwner::cast(decl).expect("a declaration");
-        let (block, signature) = (lower_body(&owner), lower_signature_body(&owner));
+        let (block, signature) = (lower_body_alone(&owner), lower_signature_alone(&owner));
         assert_eq!(block.0.diagnostics, vec![], "{src}");
         assert_eq!(signature.0.diagnostics, vec![], "{src}");
         (parsed.syntax(), block, signature)

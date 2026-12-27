@@ -12,10 +12,11 @@ use laros_diagnostics::{
 use laros_hir::{
     DbModuleInfo, ExportEntry, ExportVisibility, FileBinding, FileExports, FileKind, ImportKind,
     ImportTarget, ItemKey, ItemKind, ItemName, ItemTree, ProjectModules, Shared,
-    compute_file_exports, lower_item_tree, resolve_file_scope,
+    compute_file_exports, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::resolve_scope_among;
 use crate::{fp, import_at, quick_fix, render_diag_fix, render_diag_message, said_at};
 
 #[test]
@@ -35,7 +36,7 @@ fn session_and_record_with_same_name_do_not_emit_duplicate_f005() {
     assert_eq!(tree.items[0].kind(), ItemKind::Record);
     assert_eq!(tree.items[1].kind(), ItemKind::Session);
 
-    let (scope, scope_errors) = resolve_file_scope(
+    let (scope, scope_errors) = resolve_scope_among(
         &path,
         FileKind::Server,
         &tree,
@@ -159,7 +160,7 @@ fn namespace_imports_bind_laros_package_and_ts_binding_targets_without_diagnosti
 
     let file_list = vec![srv_path.clone(), binding_path.clone(), page_path.clone()];
     let (scope, scope_errors) =
-        resolve_file_scope(&page_path, FileKind::Page, &page_tree, &file_list, |p| {
+        resolve_scope_among(&page_path, FileKind::Page, &page_tree, &file_list, |p| {
             if p == &srv_path {
                 Some(&srv_exports)
             } else {
@@ -266,7 +267,7 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
     let comp_parse = parse_file(&comp_path, comp_src);
     assert_eq!(comp_parse.errors(), &[]);
     let (comp_tree, _) = lower_item_tree(&comp_path, &comp_parse.syntax());
-    let (comp_scope, comp_errors) = resolve_file_scope(
+    let (comp_scope, comp_errors) = resolve_scope_among(
         &comp_path,
         FileKind::Component,
         &comp_tree,
@@ -369,7 +370,7 @@ fn file_scope_enforces_visibility_rejects_local_extensions_and_disallows_default
     assert_eq!(ord_parse.errors(), &[]);
     let (ord_tree, _) = lower_item_tree(&ord_path, &ord_parse.syntax());
     let (ord_scope, ord_errors) =
-        resolve_file_scope(&ord_path, FileKind::Ordinary, &ord_tree, &file_list, |p| {
+        resolve_scope_among(&ord_path, FileKind::Ordinary, &ord_tree, &file_list, |p| {
             exports.get(p)
         });
     assert_eq!(

@@ -9,8 +9,8 @@ use laros_hir::{
     Body, BodyKinds, BodyOwner, BodyResolution, BodySourceMap, FileExports, FileScope, ItemKey,
     ItemSourceMap, ItemTree, NamesToOffer, ProjectModules, ProjectNames, ProjectView, Signature,
     StyleCss, classify_file_kind, compute_body_kinds, compute_file_exports, docs_for_item,
-    lower_body_in, lower_item_tree, lower_signature_body_in, resolve_body_in_project,
-    resolve_file_scope_in, resolve_signature_body_in_project,
+    lower_body, lower_item_tree, lower_signature_body, resolve_body, resolve_file_scope,
+    resolve_signature_body,
 };
 
 use crate::Db;
@@ -81,7 +81,7 @@ fn file_scope_with_errors(db: &dyn Db, file: SourceFile) -> (Arc<FileScope>, Arc
     let path = file.path(db);
     let fk = file_kind(db, file);
     let tree = file_items(db, file);
-    let (scope, errors) = resolve_file_scope_in(path, fk.kind, &tree, &DbProject { db });
+    let (scope, errors) = resolve_file_scope(path, fk.kind, &tree, &DbProject { db });
     (Arc::new(scope), errors.into())
 }
 
@@ -221,7 +221,7 @@ fn lower_item_body(
 
 #[salsa::tracked(returns(clone))]
 fn lowered_body_pair<'db>(db: &'db dyn Db, item: ItemId<'db>) -> (Arc<Body>, Arc<BodySourceMap>) {
-    lower_item_body(db, item.key(db), lower_body_in)
+    lower_item_body(db, item.key(db), lower_body)
 }
 
 /// Position-free HIR [`Body`] for `item` (Compiler → 10. The front end → Bodies).
@@ -244,7 +244,7 @@ fn lowered_signature_body_pair<'db>(
     db: &'db dyn Db,
     item: ItemId<'db>,
 ) -> (Arc<Body>, Arc<BodySourceMap>) {
-    lower_item_body(db, item.key(db), lower_signature_body_in)
+    lower_item_body(db, item.key(db), lower_signature_body)
 }
 
 /// Position-free signature [`Body`]: attribute arguments, parameters' and fields' defaults, and
@@ -275,7 +275,7 @@ pub fn body_resolution<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<BodyResol
     let scope = laros::file_scope(db, file);
     let b = body(db, item);
     let project = ProjectOf { db, file, item };
-    Arc::new(resolve_body_in_project(key, fk.kind, &b, &scope, &project))
+    Arc::new(resolve_body(key, fk.kind, &b, &scope, &project))
 }
 
 /// Position-free name resolution for `item`'s signature body: its attribute arguments, defaults
@@ -290,9 +290,7 @@ pub fn signature_resolution<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<Body
     let scope = laros::file_scope(db, file);
     let sb = signature_body(db, item);
     let project = ProjectOf { db, file, item };
-    Arc::new(resolve_signature_body_in_project(
-        key, fk.kind, &sb, &scope, &project,
-    ))
+    Arc::new(resolve_signature_body(key, fk.kind, &sb, &scope, &project))
 }
 
 /// Execution kind (`WaitedCalls`, `Lifetime`, `Test`) for `item`'s root and inner bodies

@@ -11,10 +11,11 @@ use laros_diagnostics::{
 };
 use laros_hir::{
     FileBinding, FileExports, FileKind, ItemTree, classify_file_kind, compute_file_exports,
-    lower_item_tree, resolve_file_scope,
+    lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::resolve_scope_among;
 use crate::{fp, import_at, render_diag_fix, render_diag_message, said};
 
 /// What every file here declares: a type of each sort, a tag, a function shared each way and in
@@ -56,7 +57,7 @@ fn imported(path: &str, more: &str, importer: &str) -> Vec<(String, Outcome)> {
     let from = path.strip_suffix(".lr").expect("a Laros file");
     let import = format!("import {{ {} }} from \"~/{from}\"\n", names.join(", "));
     let importing = tree(importer, &import);
-    let (scope, scope_errors) = resolve_file_scope(
+    let (scope, scope_errors) = resolve_scope_among(
         &fp(importer),
         classify_file_kind(&fp(importer)).kind,
         &importing,

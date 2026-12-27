@@ -12,10 +12,11 @@ use laros_base::Name;
 use laros_diagnostics::Code;
 use laros_hir::{
     FileBinding, FileKind, Import, ImportKind, ImportSpec, ItemKey, ItemKind, ItemName,
-    classify_file_kind, compute_file_exports, lower_item_tree, resolve_file_scope,
+    classify_file_kind, compute_file_exports, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::resolve_scope_among;
 use crate::{fp, shown_errors, syntax_range};
 
 const HELPERS: &str = "function string helper() { return \"\" }\n";
@@ -50,7 +51,7 @@ fn import_and_scope(import_line: &str) -> Imported {
         .collect();
     let (tree, _) = lower_item_tree(&path, &parsed.syntax());
     let files = [helpers_path.clone(), path.clone()];
-    let (scope, scope_errors) = resolve_file_scope(&path, FileKind::Page, &tree, &files, |p| {
+    let (scope, scope_errors) = resolve_scope_among(&path, FileKind::Page, &tree, &files, |p| {
         (p == &helpers_path).then_some(&helpers_exports)
     });
     Imported {

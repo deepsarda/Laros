@@ -3,9 +3,10 @@
 //! holds for that text in quotes.
 
 use laros_diagnostics::Code;
-use laros_hir::{BodyOwner, lower_body, lower_item_tree, lower_signature_body};
+use laros_hir::{BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::{fp, shown_codes};
 
 /// The dumps of the block body and the signature body of the declaration `src`, whose syntax
@@ -19,7 +20,7 @@ fn dumps(path: &str, src: &str, codes: &[Code]) -> [String; 2] {
     let (tree, map) = lower_item_tree(&fp(path), &parsed.syntax());
     let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
     let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
-    [lower_body(&owner).0, lower_signature_body(&owner).0].map(|body| {
+    [lower_body_alone(&owner).0, lower_signature_alone(&owner).0].map(|body| {
         assert_eq!(body.diagnostics, [], "{src}");
         body.dump()
     })

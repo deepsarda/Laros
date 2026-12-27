@@ -7,10 +7,11 @@ use laros_base::Name;
 use laros_hir::visit::{BodyVisitor, walk_block, walk_body, walk_expr, walk_stmt};
 use laros_hir::{
     BlockId, Body, BodyOwner, ElementId, Expr, ExprId, InnerBodyId, InnerBodyOrigin, Pat, PatId,
-    StmtId, TypeRef, TypeRefId, lower_body, lower_item_tree, lower_signature_body,
+    StmtId, TypeRef, TypeRefId, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::fp;
 
 /// The block body and the signature body of the first declaration of `src`.
@@ -21,7 +22,7 @@ fn lower_both(path: &str, src: &str) -> (Body, Body) {
     let item = &tree.items[0];
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
     let owner = BodyOwner::cast(decl).expect("a declaration");
-    let (block, signature) = (lower_body(&owner).0, lower_signature_body(&owner).0);
+    let (block, signature) = (lower_body_alone(&owner).0, lower_signature_alone(&owner).0);
     assert_eq!(block.diagnostics, vec![]);
     assert_eq!(signature.diagnostics, vec![]);
     (block, signature)

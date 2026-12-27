@@ -8,11 +8,14 @@
 use laros_diagnostics::{Code, messages::F034};
 use laros_hir::{
     BodyOwner, ClauseTypes, ConstraintTypes, MemberTypes, SignatureTypes, TypeRefId,
-    classify_file_kind, lower_body, lower_item_tree, lower_signature_body, resolve_body,
-    resolve_file_scope, resolve_signature_body,
+    classify_file_kind, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::{
+    lower_body_alone, lower_signature_alone, resolve_body_alone, resolve_scope_among,
+    resolve_signature_alone,
+};
 use crate::resolve::{full, resolve_first_signature, type_names};
 use crate::{body_anchor, fp, said};
 
@@ -29,16 +32,16 @@ fn reported(path: &str, src: &str) -> (Vec<Reported>, Vec<Reported>) {
     let kind = classify_file_kind(&path).kind;
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
     let (scope, scope_errors) =
-        resolve_file_scope(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
+        resolve_scope_among(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
     assert_eq!(scope_errors, vec![], "{src}");
     let item = &tree.items[0];
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
     let owner = BodyOwner::cast(decl).expect("a declaration");
 
-    let (signature, signature_map) = lower_signature_body(&owner);
-    let signature_res = resolve_signature_body(&item.key, kind, &signature, &scope);
-    let (block, block_map) = lower_body(&owner);
-    let block_res = resolve_body(&item.key, kind, &block, &scope);
+    let (signature, signature_map) = lower_signature_alone(&owner);
+    let signature_res = resolve_signature_alone(&item.key, kind, &signature, &scope);
+    let (block, block_map) = lower_body_alone(&owner);
+    let block_res = resolve_body_alone(&item.key, kind, &block, &scope);
     let in_text = |res, map: &laros_hir::BodySourceMap| {
         full(res)
             .into_iter()

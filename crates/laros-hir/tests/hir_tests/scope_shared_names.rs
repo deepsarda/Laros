@@ -38,7 +38,7 @@ fn import_errors(
     let (tree, _) = lower_item_tree(&path, &parsed.syntax());
     let all: Vec<_> = trees.keys().cloned().chain([path.clone()]).collect();
     let (_, errors) =
-        laros_hir::resolve_file_scope(&path, FileKind::Page, &tree, &all, |p| exports.get(p));
+        crate::alone::resolve_scope_among(&path, FileKind::Page, &tree, &all, |p| exports.get(p));
     errors
         .iter()
         .zip(0..)

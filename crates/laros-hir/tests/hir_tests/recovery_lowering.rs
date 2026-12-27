@@ -11,11 +11,11 @@ use laros_base::{Idx, Name};
 use laros_diagnostics::Code;
 use laros_hir::{
     BlockRole, Body, BodyOwner, CallArg, EnvEntry, Expr, HeadEntry, Item, Literal, MatchArm,
-    MatchArmBody, NumberBits, Pat, Path, Signature, Stmt, lower_body, lower_item_tree,
-    lower_signature_body,
+    MatchArmBody, NumberBits, Pat, Path, Signature, Stmt, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::{fp, shown_codes, shown_errors, syntax_range};
 
 /// The first item of `src` and its body, with the syntax errors by code and range.
@@ -33,7 +33,7 @@ fn lower_first(path: &str, src: &str) -> (Item, Body, Vec<(Code, Range<usize>)>)
     let (tree, smap) = lower_item_tree(&fp(path), &parsed.syntax());
     let item = tree.items[0].clone();
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
-    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
     (item, body, errors)
 }
 
@@ -362,7 +362,7 @@ fn a_default_lost_after_its_equals_is_missing_and_is_still_its_parameters_or_fie
             panic!("neither a function nor a record: {signature:?}")
         };
         assert_eq!(written, [true, false, true, true], "{src}");
-        let (signature, _) = lower_signature_body(&owner);
+        let (signature, _) = lower_signature_alone(&owner);
         let entries = &signature.signature_entries;
         let defaults: Vec<(&str, Expr)> = entries
             .param_defaults

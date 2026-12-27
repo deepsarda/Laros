@@ -322,10 +322,7 @@ impl ResolveCtx<'_> {
     /// it's asked only where the answer decides between that case and an error, and there's a
     /// union to read.
     pub(super) fn names_own_case(&self, name: &Name) -> bool {
-        self.knows_a_union()
-            && self
-                .project
-                .is_some_and(|project| project.own_cases().contains(name))
+        self.knows_a_union() && self.project.own_cases().contains(name)
     }
 }
 

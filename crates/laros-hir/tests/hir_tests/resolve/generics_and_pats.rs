@@ -5,11 +5,11 @@ use laros_base::{ArenaMap, Idx, Name};
 use laros_diagnostics::messages::{F007, F034};
 use laros_hir::{
     Body, BodyOwner, CallArg, ExprId, FileKind, MemberAttrArgs, Pat, Path, Resolution,
-    ResolveAnchor, lower_item_tree, lower_signature_body, resolve_file_scope,
-    resolve_signature_body,
+    ResolveAnchor, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::{lower_signature_alone, resolve_scope_among, resolve_signature_alone};
 use crate::fp;
 use crate::resolve::{full, full_at, resolve_first_item};
 
@@ -158,7 +158,7 @@ fn a_tags_signature_body_lowers_and_resolves_its_parameters_attribute_arguments(
     let parsed = parse_file(&path, src);
     assert_eq!(parsed.errors(), &[]);
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
-    let (scope, scope_errors) = resolve_file_scope(
+    let (scope, scope_errors) = resolve_scope_among(
         &path,
         FileKind::Database,
         &tree,
@@ -173,9 +173,10 @@ fn a_tags_signature_body_lowers_and_resolves_its_parameters_attribute_arguments(
         .unwrap()
         .to_node(&parsed.syntax());
     let (greet_sig, _) =
-        lower_signature_body(&BodyOwner::cast(greet_decl.clone()).expect("a declaration"));
+        lower_signature_alone(&BodyOwner::cast(greet_decl.clone()).expect("a declaration"));
     let bogus_expr = first_argument(&greet_sig);
-    let greet_res = resolve_signature_body(&greet_item.key, FileKind::Database, &greet_sig, &scope);
+    let greet_res =
+        resolve_signature_alone(&greet_item.key, FileKind::Database, &greet_sig, &scope);
     assert_eq!(
         full(&greet_res),
         [full_at(
@@ -193,9 +194,9 @@ fn a_tags_signature_body_lowers_and_resolves_its_parameters_attribute_arguments(
         .unwrap()
         .to_node(&parsed.syntax());
     let (ok_sig, _) =
-        lower_signature_body(&BodyOwner::cast(ok_decl.clone()).expect("a declaration"));
+        lower_signature_alone(&BodyOwner::cast(ok_decl.clone()).expect("a declaration"));
     let limit_expr = first_argument(&ok_sig);
-    let ok_res = resolve_signature_body(&ok_item.key, FileKind::Database, &ok_sig, &scope);
+    let ok_res = resolve_signature_alone(&ok_item.key, FileKind::Database, &ok_sig, &scope);
     assert_eq!(ok_res.diagnostics, vec![], "got: {}", ok_res.dump());
     assert_eq!(
         ok_res.expr_resolutions,

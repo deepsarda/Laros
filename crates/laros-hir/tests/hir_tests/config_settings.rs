@@ -6,9 +6,10 @@
 use std::ops::Range;
 
 use laros_diagnostics::Code;
-use laros_hir::{Body, BodyOwner, Expr, Literal, NumberBits, Stmt, lower_body, lower_item_tree};
+use laros_hir::{Body, BodyOwner, Expr, Literal, NumberBits, Stmt, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::lower_body_alone;
 use crate::{fp, shown_errors, syntax_range, unmarked};
 
 /// The block body of the config `src`, and the syntax errors that people see, by code and place.
@@ -24,7 +25,7 @@ fn block_of(src: &str) -> (Body, Vec<(Code, Range<usize>)>) {
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&parsed.syntax());
-    let (block, _) = lower_body(&BodyOwner::cast(decl).expect("a declaration"));
+    let (block, _) = lower_body_alone(&BodyOwner::cast(decl).expect("a declaration"));
     (block, errors)
 }
 

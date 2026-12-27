@@ -10,10 +10,11 @@ use laros_diagnostics::{
 use laros_hir::{
     AssetKind, DbLookup, DbModuleInfo, EnvVarInfo, ExportEntry, ExportVisibility, FileBinding,
     FileExports, FileKind, ImportKind, ItemKey, ItemKind, ItemName, ItemTree, ProjectModules,
-    Shared, classify_file_kind, compute_file_exports, lower_item_tree, resolve_file_scope,
+    Shared, classify_file_kind, compute_file_exports, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::resolve_scope_among;
 use crate::{fp, import_at, quick_fix, render_diag_fix, render_diag_message, said_at};
 
 #[test]
@@ -246,7 +247,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
     assert_eq!(page_tree.imports[8].kind, ImportKind::SideEffect);
 
     let (scope, scope_errors) =
-        resolve_file_scope(&page_path, FileKind::Page, &page_tree, &file_list, |p| {
+        resolve_scope_among(&page_path, FileKind::Page, &page_tree, &file_list, |p| {
             exports.get(p)
         });
 

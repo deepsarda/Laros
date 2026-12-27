@@ -4,9 +4,10 @@
 //! still show.
 
 use laros_diagnostics::Code;
-use laros_hir::{BodyOwner, lower_body, lower_item_tree};
+use laros_hir::{BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::lower_body_alone;
 use crate::{fp, shown_codes};
 
 /// The body of the function `src`, which has the errors `codes`.
@@ -20,7 +21,7 @@ fn dump(src: &str, codes: &[Code]) -> String {
     let (tree, map) = lower_item_tree(&file, &parsed.syntax());
     let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
     let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
-    lower_body(&owner).0.dump()
+    lower_body_alone(&owner).0.dump()
 }
 
 /// A function's body whose one statement is `s0`, with these expressions.

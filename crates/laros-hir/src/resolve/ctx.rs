@@ -125,8 +125,8 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) names_of_file: OnceCell<Arc<NamesToOffer>>,
     /// How many of the body's own names were compared with such names so far.
     pub(super) names_compared: usize,
-    /// The rest of the project, when the caller has one.
-    pub(super) project: Option<&'a dyn ProjectNames>,
+    /// The rest of the project.
+    pub(super) project: &'a dyn ProjectNames,
     pub(super) out: BodyResolution,
 }
 
@@ -136,7 +136,7 @@ impl<'a> ResolveCtx<'a> {
         body: &'a Body,
         file_scope: &'a FileScope,
         file_kind: FileKind,
-        project: Option<&'a dyn ProjectNames>,
+        project: &'a dyn ProjectNames,
     ) -> Self {
         let params = body.params.iter();
         let taken_apart = params.flat_map(|&param| body.locals[param].names_taken_apart());

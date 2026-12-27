@@ -8,10 +8,11 @@
 
 use laros_diagnostics::Code;
 use laros_hir::{
-    BodyOwner, DurationUnit, Expr, Literal, NumberBits, Pat, UnaryOp, lower_body, lower_item_tree,
+    BodyOwner, DurationUnit, Expr, Literal, NumberBits, Pat, UnaryOp, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::lower_body_alone;
 use crate::{fp, shown_codes};
 
 /// Which of the five places of [`lowered`] is the rate's, in written order.
@@ -42,7 +43,7 @@ fn lowered(literal: &str) -> (Vec<Code>, Vec<Expr>, Vec<Pat>) {
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&parsed.syntax());
-    let (body, _) = lower_body(&BodyOwner::cast(decl).expect("a declaration"));
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl).expect("a declaration"));
     assert_eq!(body.diagnostics, [], "{literal}");
     let exprs = body.exprs.iter().map(|(_, e)| e.clone());
     let numbers = exprs.filter(|e| matches!(e, Expr::Lit(_) | Expr::Unary { .. }));

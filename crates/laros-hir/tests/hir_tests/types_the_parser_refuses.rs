@@ -5,9 +5,10 @@
 //! theirs: `Map<int[], number>` has two type arguments, and its values are numbers.
 
 use laros_diagnostics::Code;
-use laros_hir::{BodyOwner, lower_body, lower_item_tree, lower_signature_body};
+use laros_hir::{BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::{fp, shown_codes};
 
 /// The types a body holds for one that's written, each after the ones inside it. `#n` is the place
@@ -47,7 +48,7 @@ fn dumps(src: &str, codes: &[Code]) -> [String; 2] {
     let (tree, map) = lower_item_tree(&fp("lib/a.lr"), &parsed.syntax());
     let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
     let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
-    [lower_signature_body(&owner).0, lower_body(&owner).0].map(|body| body.dump())
+    [lower_signature_alone(&owner).0, lower_body_alone(&owner).0].map(|body| body.dump())
 }
 
 /// Asserts the whole signature body of a function with a parameter of the type `written`, which has

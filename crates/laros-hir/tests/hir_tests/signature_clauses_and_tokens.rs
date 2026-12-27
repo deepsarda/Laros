@@ -6,10 +6,11 @@
 use laros_base::Name;
 use laros_hir::{
     BodyOwner, CallableSig, Clause, Constraint, FunctionSig, Param, Signature, TokenEntry,
-    TokenGroup, WrittenType, lower_item_tree, lower_signature_body,
+    TokenGroup, WrittenType, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::lower_signature_alone;
 use crate::fp;
 
 /// Each declaration of `src`, as the item tree keeps its signature and as its signature body
@@ -26,7 +27,7 @@ fn signatures(path: &str, src: &str) -> Vec<(Signature, String)> {
         .map(|item| {
             let decl = map.item_ptr(&item.key).expect("a declaration");
             let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
-            let (body, _) = lower_signature_body(&owner);
+            let (body, _) = lower_signature_alone(&owner);
             (item.signature.clone(), body.dump())
         })
         .collect()

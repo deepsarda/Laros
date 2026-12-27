@@ -4,11 +4,12 @@
 use laros_base::Name;
 use laros_diagnostics::{Code, words::Place};
 use laros_hir::{
-    BodyOwner, ElseBranch, Expr, Literal, MarkupChild, NumberBits, Pat, Path, Stmt, lower_body,
+    BodyOwner, ElseBranch, Expr, Literal, MarkupChild, NumberBits, Pat, Path, Stmt,
     lower_item_tree, normalize_markup_text,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::lower_body_alone;
 use crate::{fp, of_word, says, shown_errors, syntax_range};
 
 /// A syntax error: its code, the bytes it points at, its message and its help.
@@ -68,7 +69,8 @@ fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (list_body, _) = lower_body(&BodyOwner::cast(list_decl.clone()).expect("a declaration"));
+    let (list_body, _) =
+        lower_body_alone(&BodyOwner::cast(list_decl.clone()).expect("a declaration"));
     assert_eq!(list_body.diagnostics, vec![]);
     assert_eq!(
         list_body.exprs.iter().map(|(_, e)| e).collect::<Vec<_>>(),
@@ -83,7 +85,8 @@ fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
         .item_ptr(&tree.items[1].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (bad_body, _) = lower_body(&BodyOwner::cast(bad_decl.clone()).expect("a declaration"));
+    let (bad_body, _) =
+        lower_body_alone(&BodyOwner::cast(bad_decl.clone()).expect("a declaration"));
     assert_eq!(bad_body.diagnostics, vec![]);
     assert_eq!(
         bad_body.exprs.iter().map(|(_, e)| e).collect::<Vec<_>>(),
@@ -97,7 +100,7 @@ fn multiline_string_dedent_markup_whitespace_and_broken_match_pat() {
         .item_ptr(&tree.items[2].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (fn_body, _) = lower_body(&BodyOwner::cast(fn_decl.clone()).expect("a declaration"));
+    let (fn_body, _) = lower_body_alone(&BodyOwner::cast(fn_decl.clone()).expect("a declaration"));
     let pats: Vec<&Pat> = fn_body.pats.iter().map(|(_, pat)| pat).collect();
     assert_eq!(
         pats,
@@ -152,7 +155,7 @@ fn percent_literals_decode_to_exact_numeric_values() {
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
     assert_eq!(body.diagnostics, vec![]);
     assert_eq!(
         body.exprs.iter().map(|(_, e)| e).collect::<Vec<_>>(),
@@ -184,7 +187,7 @@ fn negative_literal_pattern_invalid_binary_op_and_string_keyed_config() {
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
     assert_eq!(body.diagnostics, vec![]);
     assert_eq!(
         body.dump(),
@@ -228,7 +231,8 @@ fn negative_literal_pattern_invalid_binary_op_and_string_keyed_config() {
         .item_ptr(&ct.items[0].key)
         .unwrap()
         .to_node(&pc.syntax());
-    let (cfg_body, _) = lower_body(&BodyOwner::cast(cfg_decl.clone()).expect("a declaration"));
+    let (cfg_body, _) =
+        lower_body_alone(&BodyOwner::cast(cfg_decl.clone()).expect("a declaration"));
     assert_eq!(cfg_body.diagnostics, vec![]);
     assert_eq!(
         cfg_body.dump(),
@@ -267,7 +271,7 @@ fn refused_unary_operators_lower_to_unary_op_invalid() {
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&p.syntax());
-    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
     assert_eq!(body.diagnostics, vec![]);
     assert_eq!(
         body.dump(),
@@ -314,7 +318,7 @@ fn markup_else_if_blocks_pair_into_one_if_chain() {
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
     let item = &tree.items[0];
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
-    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
     assert_eq!(body.diagnostics, vec![]);
 
     // The tag a markup block shows, by its block.

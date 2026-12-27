@@ -8,11 +8,12 @@ use laros_diagnostics::{
     Code,
     messages::{F007, S108},
 };
-use laros_hir::{BodyOwner, lower_body, lower_item_tree};
+use laros_hir::{BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
 
 use super::marked::{Shown, errors, unmarked};
 use super::whole_file::{Found, maybe_a_text, not_declared, resolve_whole_file};
+use crate::alone::lower_body_alone;
 use crate::{fp, said_at, shown_codes};
 
 /// The errors of `src` are those of `marked`: at each place that opens with a `{` or a `[`, the one
@@ -95,7 +96,7 @@ inner:
     let (tree, map) = lower_item_tree(&file, &parsed.syntax());
     let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
     let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
-    assert_eq!(lower_body(&owner).0.dump(), body);
+    assert_eq!(lower_body_alone(&owner).0.dump(), body);
 }
 
 #[test]

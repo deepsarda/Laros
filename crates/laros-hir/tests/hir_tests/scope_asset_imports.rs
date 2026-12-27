@@ -9,11 +9,10 @@ use laros_diagnostics::{
     Diagnostic, ImportPart,
     messages::{F024, F033},
 };
-use laros_hir::{
-    AssetKind, FileBinding, FileKind, FileScope, ItemTree, lower_item_tree, resolve_file_scope,
-};
+use laros_hir::{AssetKind, FileBinding, FileKind, FileScope, ItemTree, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::resolve_scope_among;
 use crate::{fp, import_at, render_diag_fix, render_diag_message, said_at};
 
 const IMPORTER: &str = "ui/card.component.lr";
@@ -28,7 +27,7 @@ fn scope_of(imports: &str, others: &[&str]) -> (ItemTree, FileScope, Vec<Diagnos
     let mut files: Vec<_> = others.iter().copied().map(fp).collect();
     files.push(importer.clone());
     let (scope, errors) =
-        resolve_file_scope(&importer, FileKind::Component, &tree, &files, |_| None);
+        resolve_scope_among(&importer, FileKind::Component, &tree, &files, |_| None);
     (tree, scope, errors)
 }
 

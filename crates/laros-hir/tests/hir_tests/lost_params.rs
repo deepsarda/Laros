@@ -11,11 +11,11 @@ use laros_base::Name;
 use laros_diagnostics::Code;
 use laros_hir::{
     Body, BodyOwner, InnerBodyId, Item, Local, LocalId, LocalOrigin, Member, Param, Path,
-    Signature, TypeRef, TypeRefId, UnionSig, WrittenType, lower_body, lower_item_tree,
-    lower_signature_body,
+    Signature, TypeRef, TypeRefId, UnionSig, WrittenType, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::{fp, shown_codes};
 use Place::{Kept, Lost, NoType};
 
@@ -43,8 +43,8 @@ fn lowered(path: &str, src: &str, inside: bool, codes: &[Code]) -> Lowered {
     let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
     Lowered {
         item: item.clone(),
-        block: lower_body(&owner).0,
-        signature: lower_signature_body(&owner).0,
+        block: lower_body_alone(&owner).0,
+        signature: lower_signature_alone(&owner).0,
     }
 }
 

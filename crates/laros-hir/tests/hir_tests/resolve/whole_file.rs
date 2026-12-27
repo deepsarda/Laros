@@ -12,11 +12,14 @@ use laros_diagnostics::{
 };
 use laros_hir::{
     BodyOwner, BodySourceMap, Expr, ItemKind, Pat, Resolution, TypeRef, classify_file_kind,
-    lower_body, lower_item_tree, lower_signature_body, resolve_body, resolve_file_scope,
-    resolve_signature_body,
+    lower_item_tree,
 };
 use laros_syntax::{SyntaxNode, parse_file};
 
+use crate::alone::{
+    lower_body_alone, lower_signature_alone, resolve_body_alone, resolve_scope_among,
+    resolve_signature_alone,
+};
 use crate::{NamedPlaces, fp, said, shown_errors, syntax_range};
 
 /// One error: its code, its place as `line:column`, the text it's at, its message and its fix.
@@ -97,7 +100,7 @@ pub(crate) fn resolve_whole_file(path: &str, src: &str) -> WholeFile {
     let kind = classify_file_kind(&path).kind;
     let (tree, map) = lower_item_tree(&path, &parsed.syntax());
     let (scope, scope_errors) =
-        resolve_file_scope(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
+        resolve_scope_among(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
     assert_eq!(scope_errors, [], "{src}");
 
     let mut maps = Maps {
@@ -111,13 +114,13 @@ pub(crate) fn resolve_whole_file(path: &str, src: &str) -> WholeFile {
         let owner = BodyOwner::cast(decl).expect("a declaration");
         for part in [BodyPart::Signature, BodyPart::Block] {
             let (body, body_map) = match part {
-                BodyPart::Signature => lower_signature_body(&owner),
-                BodyPart::Block => lower_body(&owner),
+                BodyPart::Signature => lower_signature_alone(&owner),
+                BodyPart::Block => lower_body_alone(&owner),
             };
             assert_eq!(body.diagnostics, [], "{src}");
             let resolution = match part {
-                BodyPart::Signature => resolve_signature_body(&item.key, kind, &body, &scope),
-                BodyPart::Block => resolve_body(&item.key, kind, &body, &scope),
+                BodyPart::Signature => resolve_signature_alone(&item.key, kind, &body, &scope),
+                BodyPart::Block => resolve_body_alone(&item.key, kind, &body, &scope),
             };
             assert!(resolution.shadowed_std_modules.is_empty(), "{src}");
             assert!(resolution.member_resolutions.is_empty(), "{src}");

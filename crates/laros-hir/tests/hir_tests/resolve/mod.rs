@@ -50,11 +50,14 @@ use laros_diagnostics::{
 };
 use laros_hir::{
     Body, BodyKind, BodyOwner, BodyResolution, Expr, ExprId, FileKind, ItemKind, LocalId, Path,
-    Resolution, ResolveAnchor, TypeRef, compute_body_kinds, lower_body, lower_item_tree,
-    lower_signature_body, resolve_body, resolve_file_scope, resolve_signature_body,
+    Resolution, ResolveAnchor, TypeRef, compute_body_kinds, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::{
+    lower_body_alone, lower_signature_alone, resolve_body_alone, resolve_scope_among,
+    resolve_signature_alone,
+};
 use crate::{
     RelatedLocal, RelatedLocalKind, body_anchor, fp, quick_fix, related_local, render_diag_fix,
     render_diag_message, said,
@@ -73,14 +76,14 @@ pub(crate) fn resolve_first_item(
     }
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
     let (scope, scope_errors) =
-        resolve_file_scope(&path, file_kind, &tree, std::slice::from_ref(&path), |_| {
+        resolve_scope_among(&path, file_kind, &tree, std::slice::from_ref(&path), |_| {
             None
         });
     assert_eq!(scope_errors, vec![], "scope errors in `{path_str}`");
     let item = &tree.items[0];
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
-    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
-    let res = resolve_body(&item.key, file_kind, &body, &scope);
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let res = resolve_body_alone(&item.key, file_kind, &body, &scope);
     (body, res)
 }
 
@@ -97,14 +100,14 @@ pub(crate) fn resolve_first_signature(
     assert_eq!(parsed.errors(), &[], "syntax errors in `{path_str}`");
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
     let (scope, scope_errors) =
-        resolve_file_scope(&path, file_kind, &tree, std::slice::from_ref(&path), |_| {
+        resolve_scope_among(&path, file_kind, &tree, std::slice::from_ref(&path), |_| {
             None
         });
     assert_eq!(scope_errors, vec![], "scope errors in `{path_str}`");
     let item = &tree.items[0];
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
-    let (body, _) = lower_signature_body(&BodyOwner::cast(decl).expect("a declaration"));
-    let res = resolve_signature_body(&item.key, file_kind, &body, &scope);
+    let (body, _) = lower_signature_alone(&BodyOwner::cast(decl).expect("a declaration"));
+    let res = resolve_signature_alone(&item.key, file_kind, &body, &scope);
     (body, res)
 }
 
@@ -311,7 +314,7 @@ fn signature_body_resolves_record_fields_and_decl_vs_field_attribute_scopes() {
     let parsed = parse_file(&path, src);
     assert_eq!(parsed.errors(), &[]);
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
-    let (scope, scope_errors) = resolve_file_scope(
+    let (scope, scope_errors) = resolve_scope_among(
         &path,
         FileKind::Database,
         &tree,
@@ -327,8 +330,8 @@ fn signature_body_resolves_record_fields_and_decl_vs_field_attribute_scopes() {
         .unwrap()
         .to_node(&parsed.syntax());
     let (fn_sig, _) =
-        lower_signature_body(&BodyOwner::cast(fn_decl.clone()).expect("a declaration"));
-    let fn_sig_res = resolve_signature_body(&fn_item.key, FileKind::Database, &fn_sig, &scope);
+        lower_signature_alone(&BodyOwner::cast(fn_decl.clone()).expect("a declaration"));
+    let fn_sig_res = resolve_signature_alone(&fn_item.key, FileKind::Database, &fn_sig, &scope);
     assert_eq!(fn_sig_res.diagnostics, vec![], "got: {}", fn_sig_res.dump());
     assert_eq!(
         fn_sig_res.expr_resolutions,
@@ -347,8 +350,8 @@ fn signature_body_resolves_record_fields_and_decl_vs_field_attribute_scopes() {
         .unwrap()
         .to_node(&parsed.syntax());
     let (bad_sig, _) =
-        lower_signature_body(&BodyOwner::cast(bad_decl.clone()).expect("a declaration"));
-    let bad_sig_res = resolve_signature_body(&bad_item.key, FileKind::Database, &bad_sig, &scope);
+        lower_signature_alone(&BodyOwner::cast(bad_decl.clone()).expect("a declaration"));
+    let bad_sig_res = resolve_signature_alone(&bad_item.key, FileKind::Database, &bad_sig, &scope);
     assert_eq!(
         full(&bad_sig_res),
         vec![
@@ -383,9 +386,9 @@ fn signature_body_resolves_record_fields_and_decl_vs_field_attribute_scopes() {
         .unwrap()
         .to_node(&parsed.syntax());
     let (checked_sig, _) =
-        lower_signature_body(&BodyOwner::cast(checked_decl.clone()).expect("a declaration"));
+        lower_signature_alone(&BodyOwner::cast(checked_decl.clone()).expect("a declaration"));
     let checked_res =
-        resolve_signature_body(&checked_item.key, FileKind::Database, &checked_sig, &scope);
+        resolve_signature_alone(&checked_item.key, FileKind::Database, &checked_sig, &scope);
     assert_eq!(
         full(&checked_res),
         vec![full_at(

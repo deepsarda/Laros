@@ -11,10 +11,11 @@ use laros_base::{Idx, Name};
 use laros_diagnostics::Code;
 use laros_hir::{
     Attr, AttrPart, AttrPrefix, AttrValue, BinaryOp, Body, BodyOwner, Element, Expr, Item,
-    MarkupChild, Path, Stmt, UnaryOp, lower_body, lower_item_tree,
+    MarkupChild, Path, Stmt, UnaryOp, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::lower_body_alone;
 use crate::{fp, shown_errors, syntax_range};
 
 /// The first item of `src` and its body, with the syntax errors by code and range.
@@ -32,7 +33,7 @@ fn lower_first(path: &str, src: &str) -> (Item, Body, Vec<(Code, Range<usize>)>)
     let (tree, smap) = lower_item_tree(&fp(path), &parsed.syntax());
     let item = tree.items[0].clone();
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
-    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
     (item, body, errors)
 }
 

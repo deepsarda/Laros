@@ -6,10 +6,11 @@
 use laros_base::{Idx, Name};
 use laros_hir::{
     AttrArgs, Body, BodyOwner, CallArg, EnvAttrArgs, MemberAttrArgs, SignatureEntries,
-    UnionAttrArgs, lower_body, lower_item_tree, lower_signature_body,
+    UnionAttrArgs, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::fp;
 
 /// The signature body and the block body of `src`'s first declaration, which has no error.
@@ -23,7 +24,7 @@ fn bodies(path: &str, src: &str) -> (Body, Body) {
         .unwrap()
         .to_node(&parsed.syntax());
     let owner = BodyOwner::cast(decl).expect("a declaration");
-    (lower_signature_body(&owner).0, lower_body(&owner).0)
+    (lower_signature_alone(&owner).0, lower_body_alone(&owner).0)
 }
 
 /// In a body: each attribute of a local and of a nested function, in written order. `@reads()`

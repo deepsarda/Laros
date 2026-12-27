@@ -208,8 +208,8 @@ impl ResolveCtx<'_> {
             },
             dotted: ResolveAnchor::Expr(field),
         };
-        if let (Holder::Database, Some(project)) = (holder, self.project) {
-            self.begin_db_file_name(&project.modules(), field, name);
+        if let Holder::Database = holder {
+            self.begin_db_file_name(&self.project.modules(), field, name);
         }
         let member = self.member_of(holder, name, at);
         let then = member.holder();
@@ -251,20 +251,13 @@ impl ResolveCtx<'_> {
             return Member::WaitsForTypes;
         }
         let project = self.project;
-        match (holder, project) {
-            (Holder::Dom | Holder::DomWindow, _) => self.member_of_dom(name, at.name),
-            (_, None) => Member::WaitsForTypes,
-            (Holder::Database, Some(project)) => {
-                self.member_of_db(&project.modules(), name, at.name)
-            }
-            (Holder::DatabaseFile(file), Some(project)) => {
-                self.member_of_db_file(project, file, name, at.name)
-            }
-            (Holder::Content, Some(project)) => {
-                self.member_of_content(&project.modules(), name, at.name)
-            }
-            (Holder::Env, Some(project)) => self.member_of_env(&project.modules(), name, at.name),
-            (Holder::LarosFile { module, file, path }, Some(project)) => {
+        match holder {
+            Holder::Dom | Holder::DomWindow => self.member_of_dom(name, at.name),
+            Holder::Database => self.member_of_db(&project.modules(), name, at.name),
+            Holder::DatabaseFile(file) => self.member_of_db_file(project, file, name, at.name),
+            Holder::Content => self.member_of_content(&project.modules(), name, at.name),
+            Holder::Env => self.member_of_env(&project.modules(), name, at.name),
+            Holder::LarosFile { module, file, path } => {
                 let member = self.member_of_file(project, file, name, at.name);
                 if let Member::Project(ProjectMember::Shared(item)) = &member
                     && is_a_type(item.kind)

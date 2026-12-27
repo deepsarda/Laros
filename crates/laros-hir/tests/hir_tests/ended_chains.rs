@@ -3,9 +3,10 @@
 //! 2), while in `a?.b.c` nothing after the `?.` runs when `a` is `null`. The two are different
 //! code, so their bodies differ. Parentheses that end no chain change nothing.
 
-use laros_hir::{BodyOwner, lower_body, lower_item_tree};
+use laros_hir::{BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::lower_body_alone;
 use crate::fp;
 
 /// The body of a function whose one statement is `value`, printed whole.
@@ -18,7 +19,7 @@ fn body_of(value: &str) -> String {
     let (tree, map) = lower_item_tree(&file, &parsed.syntax());
     let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
     let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
-    let (body, _) = lower_body(&owner);
+    let (body, _) = lower_body_alone(&owner);
     assert_eq!(body.diagnostics, [], "{src}");
     body.dump()
 }

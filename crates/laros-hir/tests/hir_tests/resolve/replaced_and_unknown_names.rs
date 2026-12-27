@@ -272,7 +272,7 @@ fn a_javascript_name_the_file_declares_is_an_ordinary_name() {
     let parsed = laros_syntax::parse_file(&path, src);
     assert_eq!(parsed.errors(), &[]);
     let (tree, smap) = laros_hir::lower_item_tree(&path, &parsed.syntax());
-    let (scope, _) = laros_hir::resolve_file_scope(
+    let (scope, _) = crate::alone::resolve_scope_among(
         &path,
         FileKind::Ordinary,
         &tree,
@@ -281,9 +281,10 @@ fn a_javascript_name_the_file_declares_is_an_ordinary_name() {
     );
     let item = &tree.items[1];
     let decl = smap.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
-    let (body, _) =
-        laros_hir::lower_body(&laros_hir::BodyOwner::cast(decl.clone()).expect("a declaration"));
-    let res = laros_hir::resolve_body(&item.key, FileKind::Ordinary, &body, &scope);
+    let (body, _) = crate::alone::lower_body_alone(
+        &laros_hir::BodyOwner::cast(decl.clone()).expect("a declaration"),
+    );
+    let res = crate::alone::resolve_body_alone(&item.key, FileKind::Ordinary, &body, &scope);
     assert_eq!(full(&res), []);
     assert_eq!(
         crate::resolve::named_resolutions(&body, &res),

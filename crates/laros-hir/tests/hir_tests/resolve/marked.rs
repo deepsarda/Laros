@@ -5,11 +5,10 @@
 use std::ops::Range;
 
 use laros_diagnostics::{Anchor, Code};
-use laros_hir::{
-    BodyOwner, classify_file_kind, lower_body, lower_item_tree, resolve_body, resolve_file_scope,
-};
+use laros_hir::{BodyOwner, classify_file_kind, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::{lower_body_alone, resolve_body_alone, resolve_scope_among};
 pub(super) use crate::unmarked;
 use crate::{fp, render_diag_fix, render_diag_message, shown_errors, syntax_range};
 
@@ -33,14 +32,14 @@ pub(super) fn errors(path: &str, src: &str) -> Vec<Shown> {
     let (tree, map) = lower_item_tree(&file, &root);
     let kind = classify_file_kind(&file).kind;
     let (scope, scope_errors) =
-        resolve_file_scope(&file, kind, &tree, std::slice::from_ref(&file), |_| None);
+        resolve_scope_among(&file, kind, &tree, std::slice::from_ref(&file), |_| None);
     assert_eq!(scope_errors, [], "{src}");
     let item = tree.items.last().expect("a declaration");
     let decl = map.item_ptr(&item.key).expect("a declaration");
     let owner = BodyOwner::cast(decl.to_node(&root)).expect("a declaration");
-    let (body, source_map) = lower_body(&owner);
+    let (body, source_map) = lower_body_alone(&owner);
     assert_eq!(body.diagnostics, [], "{src}");
-    let resolved = resolve_body(&item.key, kind, &body, &scope);
+    let resolved = resolve_body_alone(&item.key, kind, &body, &scope);
     let found = resolved.diagnostics.iter().map(|d| {
         let Anchor::Body { node, .. } = d.anchor else {
             panic!("an error in the body, not at {:?}", d.anchor);

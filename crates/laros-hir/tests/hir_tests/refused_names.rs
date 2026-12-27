@@ -9,11 +9,11 @@ use laros_base::Name;
 use laros_diagnostics::Code;
 use laros_hir::{
     Body, BodyOwner, Container, FileKind, ImplKey, ItemKey, ItemKind, ItemName, ItemSourceMap,
-    ItemTree, compute_file_exports, lower_body, lower_body_in, lower_item_tree,
-    lower_signature_body_in,
+    ItemTree, compute_file_exports, lower_body, lower_item_tree, lower_signature_body,
 };
 use laros_syntax::{Parse, parse_file};
 
+use crate::alone::lower_body_alone;
 use crate::{fp, shown_codes};
 
 const PATH: &str = "lib/a.lr";
@@ -152,13 +152,13 @@ fn bodies(parsed: &Parse, map: &ItemSourceMap, key: &ItemKey) -> (Body, Body) {
     let owner = BodyOwner::cast(node).expect("a declaration");
     let around = map.refused_around(key);
     (
-        lower_body_in(&owner, around).0,
-        lower_signature_body_in(&owner, around).0,
+        lower_body(&owner, around).0,
+        lower_signature_body(&owner, around).0,
     )
 }
 
 /// Both bodies of a declaration hold its head's refused names, and a function's hold the ones
-/// around it first. [`lower_body`] alone knows only the declaration it's given.
+/// around it first. [`lower_body_alone`] knows only the declaration it's given.
 #[test]
 fn both_bodies_hold_the_refused_names_of_the_head_and_of_what_is_around_it() {
     let (parsed, tree, map) = lowered(
@@ -189,7 +189,7 @@ fn both_bodies_hold_the_refused_names_of_the_head_and_of_what_is_around_it() {
         .item_ptr(&first.key)
         .expect("the method")
         .to_node(&parsed.syntax());
-    let (alone, _) = lower_body(&BodyOwner::cast(node).expect("a function"));
+    let (alone, _) = lower_body_alone(&BodyOwner::cast(node).expect("a function"));
     assert_eq!(alone.refused_names, []);
     // Nothing else tells the two apart.
     let (mut around, _) = bodies(&parsed, &map, &first.key);

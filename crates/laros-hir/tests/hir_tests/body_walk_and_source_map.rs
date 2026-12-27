@@ -7,10 +7,11 @@ use laros_base::{Idx, Name};
 use laros_hir::visit::{BodyVisitor, walk_expr, walk_signature_entries};
 use laros_hir::{
     Body, BodyOwner, CallArg, Expr, ExprId, Literal, MemberAttrArgs, Path, SignatureEntries,
-    lower_body, lower_item_tree,
+    lower_item_tree,
 };
 use laros_syntax::{SyntaxNodePtr, parse_file};
 
+use crate::alone::lower_body_alone;
 use crate::body_owners_and_signatures::{lit_number, signature_body};
 use crate::fp;
 
@@ -134,7 +135,7 @@ fn each_expression_and_element_is_found_from_its_node() {
         .item_ptr(&tree.items[0].key)
         .unwrap()
         .to_node(&parsed.syntax());
-    let (body, map) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let (body, map) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
     assert_eq!(map.expr_map.len(), body.exprs.len());
     assert_eq!(map.element_map.len(), body.elements.len());
 

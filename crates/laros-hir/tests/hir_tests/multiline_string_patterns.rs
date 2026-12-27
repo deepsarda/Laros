@@ -1,9 +1,10 @@
 //! A `"""` string that is a pattern is the text its lines hold, as any `"""` string is (Language specification →
 //! Lexical structure → Literals → Strings → Multi-line strings).
 
-use laros_hir::{BodyOwner, Literal, Pat, lower_body, lower_item_tree};
+use laros_hir::{BodyOwner, Literal, Pat, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::lower_body_alone;
 use crate::fp;
 
 /// The pattern arena of a function whose one statement is a `match` with `arms`. It has no error.
@@ -15,7 +16,7 @@ fn lowered(arms: &str) -> Vec<Pat> {
     let root = parsed.syntax();
     let (tree, map) = lower_item_tree(&path, &root);
     let decl = map.item_ptr(&tree.items[0].key).unwrap().to_node(&root);
-    let (body, _) = lower_body(&BodyOwner::cast(decl).expect("a declaration"));
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl).expect("a declaration"));
     assert_eq!(body.diagnostics, [], "{src}");
     body.pats.iter().map(|(_, pat)| pat.clone()).collect()
 }

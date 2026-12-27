@@ -2,8 +2,6 @@
 //! (Language specification → Modules → Imports; Compiler → 10. The front end → Name
 //! resolution → Imports).
 
-use std::sync::Arc;
-
 use laros_base::FilePath;
 use laros_diagnostics::words::{self, Place};
 use laros_diagnostics::{
@@ -11,7 +9,7 @@ use laros_diagnostics::{
     messages::{F024, F027, F031, S020},
 };
 
-use crate::exports::{FileExports, shares_nothing_with};
+use crate::exports::shares_nothing_with;
 use crate::file_kind::{FileKind, classify_file_kind};
 use crate::item_tree::{Import, ImportKind, ItemTree};
 
@@ -23,52 +21,11 @@ use super::resolver::ScopeResolver;
 use super::shared_name::{FoundName, SharedName};
 use super::{FileBinding, FileScope, ImportTarget, ProjectView};
 
-/// Resolves a file's imports and top-level declarations into a position-free [`FileScope`] and
-/// its errors, against a project of the files in `file_list` whose exports `exports_of` gives.
-pub fn resolve_file_scope<'a>(
-    file: &FilePath,
-    file_kind: FileKind,
-    tree: &ItemTree,
-    file_list: &[FilePath],
-    exports_of: impl Fn(&FilePath) -> Option<&'a FileExports>,
-) -> (FileScope, Vec<Diagnostic>) {
-    let project = ListedProject {
-        files: file_list,
-        exports_of,
-    };
-    resolve_file_scope_in(file, file_kind, tree, &project)
-}
-
-/// A project of listed files, for [`resolve_file_scope`].
-struct ListedProject<'f, F> {
-    files: &'f [FilePath],
-    exports_of: F,
-}
-
-impl<'a, F> ProjectView for ListedProject<'_, F>
-where
-    F: Fn(&FilePath) -> Option<&'a FileExports>,
-{
-    fn has_file(&self, path: &FilePath) -> bool {
-        self.files.contains(path)
-    }
-
-    fn all_files(&self) -> Vec<FilePath> {
-        let mut files = self.files.to_vec();
-        files.sort();
-        files
-    }
-
-    fn exports_of(&self, path: &FilePath) -> Option<Arc<FileExports>> {
-        (self.exports_of)(path).map(|exports| Arc::new(exports.clone()))
-    }
-}
-
 /// Resolves a file's imports and top-level declarations into a position-free [`FileScope`],
 /// reading the rest of the project through `project`. Beside it are the errors, at their imports
 /// and declarations: those of the imports, of a name declared twice, and of one written twice in
 /// a list of a declaration or taken by a type parameter of one.
-pub fn resolve_file_scope_in(
+pub fn resolve_file_scope(
     file: &FilePath,
     file_kind: FileKind,
     tree: &ItemTree,

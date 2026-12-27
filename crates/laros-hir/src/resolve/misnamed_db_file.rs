@@ -48,11 +48,10 @@ impl ResolveCtx<'_> {
             && let Some(so_far) = &self.db_file_name
             && self.ends_with(lhs, so_far.end)
             && let Some((head, name)) = self.starts_with_name(rhs)
-            && let Some(project) = self.project
         {
             let name = format!("{}-{name}", so_far.name);
             self.db_file_name = None;
-            if project.modules().starts_a_misnamed_file(&name) {
+            if self.project.modules().starts_a_misnamed_file(&name) {
                 self.db_file_name_part = Some(head);
                 if head == rhs {
                     self.db_file_name = Some(WrittenSoFar { end: binary, name });

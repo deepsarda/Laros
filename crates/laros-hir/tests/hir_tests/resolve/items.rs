@@ -9,11 +9,14 @@ use laros_diagnostics::{
 };
 use laros_hir::{
     BodyOwner, Expr, FileKind, ItemKey, ItemKind, ItemName, Path, Resolution, ResolveAnchor, StdId,
-    StdKind, compute_file_exports, lower_body, lower_item_tree, lower_signature_body, resolve_body,
-    resolve_file_scope, resolve_signature_body,
+    StdKind, compute_file_exports, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::{
+    lower_body_alone, lower_signature_alone, resolve_body_alone, resolve_scope_among,
+    resolve_signature_alone,
+};
 use crate::resolve::{Full, fixed, full, full_at, resolve_first_item, resolve_first_signature};
 use crate::{RelatedLocal, RelatedLocalKind, fp, of_word};
 
@@ -112,7 +115,7 @@ fn self_is_a_type_in_an_interfaces_function_and_an_error_in_an_impls() {
     let parsed = parse_file(&path, src);
     assert_eq!(parsed.errors(), &[]);
     let (tree, smap) = lower_item_tree(&path, &parsed.syntax());
-    let (scope, _) = resolve_file_scope(
+    let (scope, _) = resolve_scope_among(
         &path,
         FileKind::Ordinary,
         &tree,
@@ -128,11 +131,11 @@ fn self_is_a_type_in_an_interfaces_function_and_an_error_in_an_impls() {
         .to_node(&parsed.syntax());
     let signature_of = |decl| {
         let owner = BodyOwner::cast(decl).expect("a declaration");
-        lower_signature_body(&owner).0
+        lower_signature_alone(&owner).0
     };
     let iface_sig = signature_of(iface_decl);
     let iface_res =
-        resolve_signature_body(&iface_method.key, FileKind::Ordinary, &iface_sig, &scope);
+        resolve_signature_alone(&iface_method.key, FileKind::Ordinary, &iface_sig, &scope);
     assert_eq!(iface_res.diagnostics, vec![], "got: {}", iface_res.dump());
     assert_eq!(iface_res.expr_resolutions, ArenaMap::default());
     assert_eq!(
@@ -151,7 +154,7 @@ fn self_is_a_type_in_an_interfaces_function_and_an_error_in_an_impls() {
         .to_node(&parsed.syntax());
     let impl_sig = signature_of(impl_decl.clone());
     let impl_sig_res =
-        resolve_signature_body(&impl_method.key, FileKind::Ordinary, &impl_sig, &scope);
+        resolve_signature_alone(&impl_method.key, FileKind::Ordinary, &impl_sig, &scope);
     assert_eq!(
         full(&impl_sig_res),
         [self_outside_an_interface(0), self_outside_an_interface(1)]
@@ -163,8 +166,9 @@ fn self_is_a_type_in_an_interfaces_function_and_an_error_in_an_impls() {
             (Idx::from_raw(1), Resolution::Unknown),
         ])
     );
-    let (impl_body, _) = lower_body(&BodyOwner::cast(impl_decl.clone()).expect("a declaration"));
-    let impl_res = resolve_body(&impl_method.key, FileKind::Ordinary, &impl_body, &scope);
+    let (impl_body, _) =
+        lower_body_alone(&BodyOwner::cast(impl_decl.clone()).expect("a declaration"));
+    let impl_res = resolve_body_alone(&impl_method.key, FileKind::Ordinary, &impl_body, &scope);
     assert_eq!(full(&impl_res), [self_outside_an_interface(0)]);
 
     let counter_key = tree.items[1].key.clone();
@@ -232,7 +236,7 @@ fn component_element_resolution_covers_imported_std_and_unknown_components() {
     let page_parse = parse_file(&page_path, page_src);
     assert_eq!(page_parse.errors(), &[]);
     let (page_tree, smap) = lower_item_tree(&page_path, &page_parse.syntax());
-    let (scope, scope_errors) = resolve_file_scope(
+    let (scope, scope_errors) = resolve_scope_among(
         &page_path,
         FileKind::Page,
         &page_tree,
@@ -252,8 +256,8 @@ fn component_element_resolution_covers_imported_std_and_unknown_components() {
         .item_ptr(&item.key)
         .unwrap()
         .to_node(&page_parse.syntax());
-    let (body, _) = lower_body(&BodyOwner::cast(decl.clone()).expect("a declaration"));
-    let res = resolve_body(&item.key, FileKind::Page, &body, &scope);
+    let (body, _) = lower_body_alone(&BodyOwner::cast(decl.clone()).expect("a declaration"));
+    let res = resolve_body_alone(&item.key, FileKind::Page, &body, &scope);
 
     let el_id = |name: &str| {
         body.elements

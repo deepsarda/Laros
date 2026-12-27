@@ -4,11 +4,11 @@
 //! rule 8).
 
 use laros_hir::{
-    Body, BodyOwner, Expr, ExprId, ImportKind, Literal, Pat, Stmt, StrPart, lower_body,
-    lower_item_tree,
+    Body, BodyOwner, Expr, ExprId, ImportKind, Literal, Pat, Stmt, StrPart, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::lower_body_alone;
 use crate::fp;
 
 /// The one function of `source`, which has no error.
@@ -20,7 +20,7 @@ fn body_of(source: &str) -> Body {
     let (tree, map) = lower_item_tree(&file, &parsed.syntax());
     let function = map.item_ptr(&tree.items[0].key).expect("the function");
     let owner = BodyOwner::cast(function.to_node(&parsed.syntax())).expect("a declaration");
-    let (body, _) = lower_body(&owner);
+    let (body, _) = lower_body_alone(&owner);
     assert_eq!(body.diagnostics, vec![], "{source}");
     body
 }

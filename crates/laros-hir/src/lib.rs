@@ -38,7 +38,7 @@ pub use body::{
     InnerBodyOrigin, Local, LocalId, LocalOrigin, MarkupChild, MatchArm, MatchArmBody,
     MemberAttrArgs, MemberTypes, Pat, PatId, Path, SignatureEntries, SignatureTypes, Stmt, StmtId,
     StrPart, StyleId, StyleRef, TimerKind, TypeRef, TypeRefId, UnaryOp, UnionAttrArgs, ValueKind,
-    lower_body, lower_body_in, lower_signature_body, lower_signature_body_in,
+    lower_body, lower_signature_body,
 };
 pub use body_kinds::{BodyKind, BodyKinds, compute_body_kinds};
 pub use declared_names::{DeclaredName, DeclaredNames, Sharing};
@@ -56,13 +56,11 @@ pub use misplaced::misplaced_items;
 pub use new_import::ImportingFile;
 pub use resolve::{
     BodyResolution, FileOfUse, MissingName, NamesToOffer, ProjectMember, Resolution, ResolveAnchor,
-    UsedAs, resolve_body, resolve_body_in_project, resolve_signature_body,
-    resolve_signature_body_in_project, told_of_other_files,
+    UsedAs, resolve_body, resolve_signature_body, told_of_other_files,
 };
 pub use scope::{
     AssetKind, DbLookup, DbModuleInfo, EnvVarInfo, FileBinding, FileScope, ImportTarget, LostNames,
     ProjectModules, ProjectNames, ProjectView, collections_named_elsewhere, resolve_file_scope,
-    resolve_file_scope_in,
 };
 pub use settings::{
     ConfigCheck, Default as SettingDefault, SETTINGS, SettingRow, Status as SettingStatus, Takes,

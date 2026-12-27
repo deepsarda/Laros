@@ -9,11 +9,11 @@ use laros_diagnostics::{
     messages::{S065, S094},
 };
 use laros_hir::{
-    BlockId, BlockRole, Body, BodyOwner, BodySourceMap, Expr, MatchArmBody, Stmt, lower_body,
-    lower_item_tree, lower_signature_body,
+    BlockId, BlockRole, Body, BodyOwner, BodySourceMap, Expr, MatchArmBody, Stmt, lower_item_tree,
 };
 use laros_syntax::{SyntaxNode, parse_file};
 
+use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::{
     fp, marked_in_its_line, render_diag_fix, render_diag_message, said_at, shown_errors,
     syntax_range,
@@ -117,8 +117,8 @@ fn assert_role(path: &str, row: &str, part: Part, role: BlockRole, others: &[Blo
     let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
     let owner = BodyOwner::cast(decl.to_node(&root)).expect("a declaration");
     let lowered = match part {
-        Part::Block => lower_body(&owner),
-        Part::Signature => lower_signature_body(&owner),
+        Part::Block => lower_body_alone(&owner),
+        Part::Signature => lower_signature_alone(&owner),
     };
 
     let expected = Roles {
@@ -529,7 +529,7 @@ fn a_block_that_isnt_written_is_empty_and_has_the_role_of_its_place() {
                 d.message.help(&parsed),
             )
         });
-        let (body, _) = lower_body(&owner);
+        let (body, _) = lower_body_alone(&owner);
         assert_eq!(body.diagnostics, []);
         let blocks = body.blocks.iter().map(|(_, b)| (b.stmts.len(), b.role));
         (errors.collect::<Vec<_>>(), blocks.collect::<Vec<_>>())

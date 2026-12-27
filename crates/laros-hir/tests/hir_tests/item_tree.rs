@@ -6,10 +6,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use laros_base::Name;
 use laros_hir::{
     BodyOwner, Container, Field, FunctionSig, ImplKey, Item, ItemKey, ItemKind, ItemName, ItemTree,
-    Param, RecordSig, Shared, Signature, WrittenType, docs_for_item, lower_body, lower_item_tree,
+    Param, RecordSig, Shared, Signature, WrittenType, docs_for_item, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
+use crate::alone::lower_body_alone;
 use crate::fp;
 
 #[test]
@@ -444,9 +445,10 @@ fn bom_and_crlf_produce_identical_item_tree_and_body_as_lf_without_bom() {
         .unwrap()
         .to_node(&p_crlf.syntax());
 
-    let (body_lf, bmap_lf) = lower_body(&BodyOwner::cast(decl_lf.clone()).expect("a declaration"));
+    let (body_lf, bmap_lf) =
+        lower_body_alone(&BodyOwner::cast(decl_lf.clone()).expect("a declaration"));
     let (body_crlf, bmap_crlf) =
-        lower_body(&BodyOwner::cast(decl_crlf.clone()).expect("a declaration"));
+        lower_body_alone(&BodyOwner::cast(decl_crlf.clone()).expect("a declaration"));
     assert_eq!(body_lf, body_crlf);
     assert_eq!(body_lf.diagnostics, vec![]);
     assert_ne!(bmap_lf, bmap_crlf);

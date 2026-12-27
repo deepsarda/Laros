@@ -9,12 +9,13 @@ use laros_diagnostics::{
     Code, Message, NoteId,
     messages::{F034, S065},
 };
-use laros_hir::{
-    BodyOwner, BodySourceMap, FileKind, classify_file_kind, lower_body, lower_item_tree,
-    lower_signature_body, resolve_body, resolve_file_scope, resolve_signature_body,
-};
+use laros_hir::{BodyOwner, BodySourceMap, FileKind, classify_file_kind, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::{
+    lower_body_alone, lower_signature_alone, resolve_body_alone, resolve_scope_among,
+    resolve_signature_alone,
+};
 use crate::resolve::{full, resolve_first_signature};
 use crate::{fp, said, shown_errors, syntax_range};
 
@@ -63,13 +64,13 @@ fn reported(path: &str, src: &str) -> Vec<Reported> {
     let kind = classify_file_kind(&path).kind;
     let (tree, map) = lower_item_tree(&path, &parsed.syntax());
     let (scope, scope_errors) =
-        resolve_file_scope(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
+        resolve_scope_among(&path, kind, &tree, std::slice::from_ref(&path), |_| None);
     assert_eq!(scope_errors, [], "{src}");
     for item in tree.all_items() {
         let decl = map.item_ptr(&item.key).unwrap().to_node(&parsed.syntax());
         let owner = BodyOwner::cast(decl).expect("a declaration");
-        let (signature, signature_map) = lower_signature_body(&owner);
-        let (block, block_map) = lower_body(&owner);
+        let (signature, signature_map) = lower_signature_alone(&owner);
+        let (block, block_map) = lower_body_alone(&owner);
         assert_eq!(signature.diagnostics, [], "{src}");
         assert_eq!(block.diagnostics, [], "{src}");
         let mut add = |res, map: &BodySourceMap| {
@@ -85,9 +86,12 @@ fn reported(path: &str, src: &str) -> Vec<Reported> {
                 });
             }
         };
-        let resolved = resolve_signature_body(&item.key, kind, &signature, &scope);
+        let resolved = resolve_signature_alone(&item.key, kind, &signature, &scope);
         add(&resolved, &signature_map);
-        add(&resolve_body(&item.key, kind, &block, &scope), &block_map);
+        add(
+            &resolve_body_alone(&item.key, kind, &block, &scope),
+            &block_map,
+        );
     }
     found
 }

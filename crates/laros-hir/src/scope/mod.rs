@@ -22,7 +22,7 @@ use crate::exports::FileExports;
 use crate::item_tree::{ItemKey, ItemKind};
 use crate::resolve::NamesToOffer;
 
-pub use imports::{resolve_file_scope, resolve_file_scope_in};
+pub use imports::resolve_file_scope;
 pub(crate) use path::{names_laros_file, path_from_root};
 pub use project::{DbLookup, DbModuleInfo, EnvVarInfo, ProjectModules};
 pub use repeated::collections_named_elsewhere;

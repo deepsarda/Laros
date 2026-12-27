@@ -29,7 +29,7 @@ use laros_syntax::{
 use crate::item_tree::param_places;
 
 pub(crate) use lower_shared::names_refused_in;
-pub use lower_signature::{lower_signature_body, lower_signature_body_in};
+pub use lower_signature::lower_signature_body;
 pub use model::{
     AssignOp, Attr, AttrArgs, AttrPart, AttrPrefix, AttrValue, BinaryOp, Block, BlockId, BlockRole,
     Body, BodyDiagnostic, BodySourceMap, CallArg, ClauseTypes, ConstraintTypes, Element, ElementId,
@@ -44,15 +44,11 @@ pub use owner::BodyOwner;
 /// parameters, its parameters, and the code its kind holds. A parameter is a local here; its
 /// type is written in the signature, so it's lowered only into the signature body
 /// ([`lower_signature_body`]).
+///
+/// `refused_around` holds the names that an `impl` or an `interface` around it refuses:
+/// [`ItemSourceMap::refused_around`](crate::ItemSourceMap::refused_around).
 #[must_use]
-pub fn lower_body(owner: &BodyOwner) -> (Body, BodySourceMap) {
-    lower_body_in(owner, &[])
-}
-
-/// [`lower_body`], for a function of an `impl` or an `interface` that itself refuses names:
-/// `refused_around` is [`ItemSourceMap::refused_around`](crate::ItemSourceMap::refused_around).
-#[must_use]
-pub fn lower_body_in(owner: &BodyOwner, refused_around: &[Name]) -> (Body, BodySourceMap) {
+pub fn lower_body(owner: &BodyOwner, refused_around: &[Name]) -> (Body, BodySourceMap) {
     let decl_node = owner.syntax();
     let mut ctx = LowerCtx::new();
     ctx.body.type_params = lower_shared::type_param_names(decl_node);

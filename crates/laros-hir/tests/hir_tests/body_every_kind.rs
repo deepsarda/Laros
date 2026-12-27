@@ -3,9 +3,10 @@
 //! read an operator or a kind from here and from nowhere else, so one lowered as another would
 //! compile to code that does something else.
 
-use laros_hir::{BodyOwner, lower_body, lower_item_tree};
+use laros_hir::{BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::lower_body_alone;
 use crate::fp;
 
 /// The block body of the one declaration of `src`, printed whole.
@@ -18,7 +19,7 @@ fn body_of(path: &str, src: &str) -> String {
     let (tree, map) = lower_item_tree(&file, &parsed.syntax());
     let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
     let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
-    lower_body(&owner).0.dump()
+    lower_body_alone(&owner).0.dump()
 }
 
 /// Every operator of Expressions, an operand of each side by its own name, so two swapped
