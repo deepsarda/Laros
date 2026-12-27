@@ -137,7 +137,7 @@ impl ResolveCtx<'_> {
                 return None;
             };
             if let Expr::SelfValue = self.body.exprs[*base]
-                && self.is_kept_in_a_component()
+                && self.at.item.kind.has_component_body()
             {
                 let field = ResolveAnchor::Expr(field);
                 let edit = Edit::safe_replace(self.anchor(field), name.as_str());
@@ -172,14 +172,6 @@ impl ResolveCtx<'_> {
             };
             self.resolve_field_member(field, &holder?, name)
         })
-    }
-
-    /// Whether the code is in a component, a page, a layout or a store, whose own variables need no `self`.
-    fn is_kept_in_a_component(&self) -> bool {
-        matches!(
-            self.at.item.kind,
-            ItemKind::Component | ItemKind::Page | ItemKind::Layout | ItemKind::Store
-        )
     }
 
     /// The field expression that `base` is, in parentheses or not.

@@ -56,10 +56,7 @@ impl UsedAs {
                     )
             }
             Self::Type => kind.is_type() || kind == ItemKind::Store,
-            Self::Element => matches!(
-                kind,
-                ItemKind::Component | ItemKind::Store | ItemKind::Page | ItemKind::Layout
-            ),
+            Self::Element => kind.has_component_body(),
             Self::Implemented => takes_an_impl(kind),
         }
     }

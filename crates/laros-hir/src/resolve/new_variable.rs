@@ -91,30 +91,9 @@ impl ResolveCtx<'_> {
     ) {
         let told = told_by(self.body, assigned.value);
         let Example { ty, value } = told.unwrap_or(NUMBER);
-        let holder = match self.at.item.kind {
-            ItemKind::Component => Some("component"),
-            ItemKind::Page => Some("page"),
-            ItemKind::Layout => Some("layout"),
-            ItemKind::Store => Some("store"),
-            ItemKind::Function
-            | ItemKind::Record
-            | ItemKind::Union
-            | ItemKind::Newtype
-            | ItemKind::Interface
-            | ItemKind::Impl
-            | ItemKind::Collection
-            | ItemKind::Tag
-            | ItemKind::Session
-            | ItemKind::Cookie
-            | ItemKind::Metric
-            | ItemKind::Config
-            | ItemKind::Tokens
-            | ItemKind::Theme
-            | ItemKind::Test
-            | ItemKind::Constant
-            | ItemKind::Setup => None,
-        };
-        let is_of_the_file = self.at.item.kind == ItemKind::Setup;
+        let item = self.at.item.kind;
+        let holder = item.word().filter(|_| item.has_component_body());
+        let is_of_the_file = item == ItemKind::Setup;
         let anchor = self.anchor(at);
         let shown = name.clone();
         let message: Message = if !assigned.can_make_one {
