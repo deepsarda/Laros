@@ -240,9 +240,7 @@ impl Writer<'_> {
         self.text(name);
         for _ in 0..self.rng.below(3) {
             if self.rng.one_in(3) {
-                self.text("[");
-                self.expr(depth.min(1));
-                self.close("]");
+                self.index(depth.min(1));
             } else {
                 self.text(".");
                 let field = self.value_name();

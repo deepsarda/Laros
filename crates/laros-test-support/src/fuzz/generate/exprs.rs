@@ -278,7 +278,9 @@ impl Writer<'_> {
 
     pub(super) fn index(&mut self, depth: u32) {
         self.text("[");
+        let around = std::mem::replace(&mut self.in_index, self.roughness.is_smooth());
         self.expr(depth);
+        self.in_index = around;
         self.close("]");
     }
 

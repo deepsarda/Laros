@@ -7,8 +7,12 @@ use crate::fuzz::words::{ATTRS, TAGS, TEXT_WORDS, VOID_TAGS};
 
 impl Writer<'_> {
     /// An element: a void one, a self-closing component, or a tag with content and its closing
-    /// tag, now and then the wrong one in a rough text.
+    /// tag, now and then the wrong one in a rough text. In an index it's a name.
     pub(super) fn element(&mut self, depth: u32) {
+        if self.in_index {
+            let name = self.value_name();
+            return self.text(name);
+        }
         if depth == 0 || self.overfull() || self.rng.one_in(5) {
             let void = self.rng.one_in(2);
             let tag = if void {

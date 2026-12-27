@@ -43,6 +43,10 @@ pub(super) struct Writer<'r> {
     /// Whether what's being written stands in a `test`, where `assert`, `mock` and `provide` are
     /// no names.
     pub(super) in_test: bool,
+    /// Whether what's being written stands in an index of a smooth text. That's a number or a map's
+    /// key, and `Markup` is neither (Types → Collections), so no element is written there, nor in a
+    /// call inside it.
+    pub(super) in_index: bool,
     /// Whether the block being written holds a list of lines (`Lines(X)`), so a `;` may end it.
     holds_lines: bool,
 }
@@ -69,6 +73,7 @@ impl<'r> Writer<'r> {
             in_loop: false,
             in_after_response: false,
             in_test: false,
+            in_index: false,
             holds_lines: false,
         }
     }
