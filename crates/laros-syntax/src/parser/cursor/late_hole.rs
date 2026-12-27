@@ -12,7 +12,7 @@ use crate::lexer::{Mode, range_usize};
 use crate::parser::Parser;
 use crate::parser::ahead::{code_at, token_at};
 use crate::parser::cursor::hole::find_unescaped;
-use crate::parser::parts::close_nearby;
+use crate::parser::parts::end_nearby;
 
 /// What was found of the holes cut at their lines.
 #[derive(Debug, Default)]
@@ -53,7 +53,7 @@ impl Parser<'_> {
         if find_unescaped(&self.text()[self.offset..line_end], "\"").is_some() {
             return None;
         }
-        let close = close_nearby(self, code - "{".len())?.start;
+        let close = end_nearby(self, code - "{".len())? - "}".len();
         if close < line_end {
             return None;
         }

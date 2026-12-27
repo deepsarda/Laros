@@ -28,7 +28,6 @@ use crate::name_case::starts_uppercase;
 use crate::parser::{CompletedMarker, Nest, Parser};
 
 pub(super) use self::bare_value::BareValue;
-pub(crate) use self::bare_value::ClosedBrackets;
 use self::braces::TextBraces;
 use self::closing::{
     Closes, parse_end_tag, parse_stray_closing_tag_in_content, report_unclosed_element, what_closes,

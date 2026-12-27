@@ -22,8 +22,6 @@ pub(in crate::parser) struct BracketScans {
     /// Where the brackets read so far end, by where each opens: after its close, or, for one that
     /// none closes, where the reading of it stopped.
     ends: BTreeMap<CodeFrom, Result<usize, usize>>,
-    /// What [`close_nearby`] found so far, by where each bracket opens.
-    closes_nearby: BTreeMap<CodeFrom, Option<Ahead>>,
 }
 
 /// Whether a `{` or a `[` stands at lookahead token `n`.
@@ -149,43 +147,10 @@ pub(in crate::parser) fn end_of_short_element(p: &mut Parser<'_>, start: usize) 
     read_near(p, start, |p| p.end_of_element(start))
 }
 
-/// The close of the bracket at byte `open`, if it's [near](read_near): of a header's parentheses, or of a map
-/// or a lambda in `unless (f({ a: 1 })) {`. It closes all that's left open in them too. `None` behind a string
-/// left open or an element with no end so near, since their text can't be told from code, and where another
-/// bracket's close comes first.
-pub(in crate::parser) fn close_nearby(p: &mut Parser<'_>, open: usize) -> Option<Ahead> {
-    let from = p.code_from(open);
-    if let Some(&close) = p.bracket_scans.closes_nearby.get(&from) {
-        return close;
-    }
-    let close = read_near(p, open, |p| {
-        let mut tags = TagStarts::after(SyntaxKind::COMMA);
-        // The closes of the brackets open there, innermost last.
-        let mut around = Vec::new();
-        let mut at = open;
-        loop {
-            let token = code_at(p, at);
-            if tags.starts_with(p, token) {
-                at = p.end_of_element(token.start)?;
-                tags.pass(SyntaxKind::SLASH_GT);
-                continue;
-            }
-            tags.pass(CodeTokens::last_kind(token.kind));
-            at = token.end;
-            match token.kind {
-                SyntaxKind::EOF | SyntaxKind::STRING_OPEN => return None,
-                SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::R_BRACE => {
-                    around.truncate(around.iter().rposition(|close| *close == token.kind)?);
-                    if around.is_empty() {
-                        return Some(token);
-                    }
-                }
-                kind => around.extend(kind.closing_bracket()),
-            }
-        }
-    });
-    p.bracket_scans.closes_nearby.insert(from, close);
-    close
+/// Where the brackets that open at byte `open` end, if that's [near](read_near): a header's parentheses, or a map
+/// or a lambda in `unless (f({ a: 1 })) {`.
+pub(in crate::parser) fn end_nearby(p: &mut Parser<'_>, open: usize) -> Option<usize> {
+    read_near(p, open, |p| end_of_brackets(p, open))
 }
 
 /// [`end_of_brackets`], or, for those that never close, where the close of another bracket or the end

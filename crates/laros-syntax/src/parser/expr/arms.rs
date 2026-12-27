@@ -26,7 +26,7 @@ use crate::parser::expr::{
     missing_value_at_line_end,
 };
 use crate::parser::lines::{LineItems, first_line_of};
-use crate::parser::parts::{close_nearby, read_near};
+use crate::parser::parts::{end_nearby, read_near};
 use crate::parser::stmt::{StmtList, eat_stray_at, stray_at_keyword};
 use crate::parser::{Checkpoint, CompletedMarker, HeaderEnd, Missing, Nest, Parser, stmt};
 
@@ -432,7 +432,7 @@ fn arrow_ahead(p: &mut Parser<'_>, start: usize, allowed: fn(SyntaxKind) -> bool
                 | SyntaxKind::R_BRACKET
                 | SyntaxKind::R_BRACE => return None,
                 kind if !allowed(kind) => return None,
-                kind if kind.closing_bracket().is_some() => close_nearby(p, token.start)?.end,
+                kind if kind.closing_bracket().is_some() => end_nearby(p, token.start)?,
                 _ => token.end,
             };
             token = Some(code_at(p, end)).filter(|next| !next.break_before)?;

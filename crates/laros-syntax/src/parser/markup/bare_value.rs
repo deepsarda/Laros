@@ -2,9 +2,8 @@
 //! to the next white space, `>` or `/>`, and none of those ends it inside brackets that close on
 //! the same line" (Language specification → Markup → Attributes).
 
-use std::collections::BTreeMap;
-
 use crate::parser::Parser;
+use crate::parser::parts::end_of_brackets;
 
 /// How far a value with no quotes was read.
 #[derive(Debug, Default)]
@@ -40,76 +39,12 @@ impl BareValue {
     }
 }
 
-/// The brackets of a line that close on it, read once for all the values on the line.
-#[derive(Debug, Default)]
-pub(crate) struct ClosedBrackets {
-    /// The text read: from a value's bracket to the line's end.
-    from: usize,
-    to: usize,
-    /// Where each opens and closes, sorted.
-    pairs: Vec<(usize, usize)>,
-}
-
-impl ClosedBrackets {
-    /// Reads the line from byte `from`. A bracket in a string is text, and so is a close that no
-    /// bracket waits for.
-    fn read(text: &str, from: usize) -> Self {
-        let line = text[from..].split('\n').next().unwrap_or_default();
-        let bytes = line.as_bytes();
-        let last_quote = line.rfind('"').unwrap_or(0);
-        // The brackets open so far, by what closes each, and how many wait for each close.
-        let mut open: Vec<(u8, usize)> = Vec::new();
-        let mut waiting: BTreeMap<u8, usize> = BTreeMap::new();
-        let mut pairs = Vec::new();
-        let mut in_string = false;
-        for (at, &byte) in bytes.iter().enumerate() {
-            let close = match byte {
-                b'"' => {
-                    in_string = !in_string && at < last_quote;
-                    continue;
-                }
-                _ if in_string => continue,
-                b'(' => b')',
-                b'[' => b']',
-                b'{' => b'}',
-                b')' | b']' | b'}' => {
-                    // One left open inside it closes nowhere.
-                    while waiting.get(&byte).is_some_and(|&count| count > 0) {
-                        let Some((close, opened)) = open.pop() else {
-                            break;
-                        };
-                        *waiting.entry(close).or_default() -= 1;
-                        if close == byte {
-                            pairs.push((from + opened, from + at));
-                            break;
-                        }
-                    }
-                    continue;
-                }
-                _ => continue,
-            };
-            open.push((close, at));
-            *waiting.entry(close).or_default() += 1;
-        }
-        pairs.sort_unstable();
-        Self {
-            from,
-            to: from + line.len(),
-            pairs,
-        }
-    }
-}
-
 impl Parser<'_> {
     /// Where the bracket that opens at byte `open`, in an attribute's value or a header without its
     /// parentheses, closes, if it does on its line.
     pub(in crate::parser) fn closes_on_line(&mut self, open: usize) -> Option<usize> {
-        let read = &self.closed_brackets;
-        if open < read.from || open >= read.to {
-            self.closed_brackets = ClosedBrackets::read(self.text(), open);
-        }
-        let pairs = &self.closed_brackets.pairs;
-        let found = pairs.binary_search_by_key(&open, |&(opened, _)| opened);
-        found.ok().map(|at| pairs[at].1)
+        let line_end = self.end_of_line_at(open);
+        let end = self.with_text_to(line_end, |p| end_of_brackets(p, open))?;
+        Some(end - 1)
     }
 }

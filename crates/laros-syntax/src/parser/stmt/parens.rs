@@ -6,7 +6,7 @@ use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize};
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, CodeTokens, code_at, token_at};
-use crate::parser::parts::{close_nearby, end_of_short_element, read_near};
+use crate::parser::parts::{end_nearby, end_of_short_element, read_near};
 use crate::parser::tag_starts::TagStarts;
 
 /// How many tokens are read ahead for a `)`, a `{ … }` being one of them: past that, the parentheses
@@ -106,7 +106,7 @@ pub(super) fn is_word(p: &Parser<'_>, token: Ahead, word: &str) -> bool {
 }
 
 /// The token that closes the parentheses around lookahead token `first`, and those after it. The braces
-/// of a map or a lambda in them are stepped over, where they're [short](close_nearby), and no
+/// of a map or a lambda in them are stepped over, where they're [short](end_nearby), and no
 /// block's stand there.
 ///
 /// Past the quote of a string left open, a `)` may still be the one, as in `switch ("x) {`. A `{` there
@@ -125,7 +125,7 @@ pub(super) fn close_around(p: &mut Parser<'_>, first: usize) -> Option<(Ahead, T
             // A closed one is a `STRING_CLOSE`.
             SyntaxKind::STRING_OPEN | SyntaxKind::MULTILINE_STRING_OPEN => in_open_string = true,
             SyntaxKind::L_BRACE if !in_open_string => {
-                tokens.pass_braces(close_nearby(p, token.start)?.end);
+                tokens.pass_braces(end_nearby(p, token.start)?);
             }
             SyntaxKind::EOF | SyntaxKind::L_BRACE | SyntaxKind::R_BRACE => return None,
             _ => {}
@@ -180,10 +180,10 @@ pub(crate) fn parens_before_block(p: &mut Parser<'_>, at: usize) -> Option<TextR
         if open.kind != SyntaxKind::L_PAREN {
             return None;
         }
-        let close = close_nearby(p, open.start)?;
-        (code_at(p, close.end).kind == SyntaxKind::L_BRACE).then_some((open, close))
+        let end = end_nearby(p, open.start)?;
+        (code_at(p, end).kind == SyntaxKind::L_BRACE).then_some((open, end - ")".len()))
     })?;
-    let inside = &p.text()[open.end..close.start];
+    let inside = &p.text()[open.end..close];
     let start = open.end + (inside.len() - inside.trim_start().len());
     Some(range_usize(start, start + inside.trim().len()))
 }
