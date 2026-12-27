@@ -1,7 +1,8 @@
 //! The two lists a declaration's braces hold (Language specification → How to read this
 //! specification → Grammar notation): `Lines(X)`, whose items end at a line break or a `;`, and
 //! `Fields(X)`, whose items end at a `,` too. In both, a separator with no item before it, like
-//! the second `;` of `;;`, is one error. So is a `,` in a `List(X)`, whose items end at a `,` alone.
+//! the second `;` of `;;`, is one error. So is a `,` in a `List(X)`, whose items end at a `,` alone, and
+//! any `,` between the items of a `Lines(X)`.
 
 use crate::SyntaxKind;
 use crate::parser::decls::strings::skip_string_left_open;
@@ -23,6 +24,12 @@ impl Lines {
     pub(super) fn between_items(&mut self, p: &mut Parser<'_>) -> bool {
         if p.at(SyntaxKind::SEMI) && !self.semi_ends_item {
             self.items.skip_extra_semis(p);
+            return true;
+        }
+        // A `,`, as an object has between its fields.
+        if p.at(SyntaxKind::COMMA) {
+            p.skip_extra_commas();
+            self.skipped();
             return true;
         }
         let read = self.items.eat_end_or_placeholder(p);

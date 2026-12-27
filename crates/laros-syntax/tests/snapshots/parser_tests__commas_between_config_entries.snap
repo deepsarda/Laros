@@ -1,0 +1,71 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (72 bytes, trailing-lf) ===
+config {
+  locales { default: "en", },
+  env { string a },
+  port: 1,
+}
+=== OUTPUT ===
+SOURCE_FILE@0..72
+  CONFIG_DECL@0..71
+    NAME@0..6 "config"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    NEWLINE@8..9 "\n"
+    WHITESPACE@9..11 "  "
+    CONFIG_ENTRY@11..37
+      CONFIG_KEY@11..18
+        NAME_REF@11..18
+          NAME@11..18 "locales"
+      WHITESPACE@18..19 " "
+      L_BRACE@19..20 "{"
+      WHITESPACE@20..21 " "
+      CONFIG_ENTRY@21..34
+        CONFIG_KEY@21..28
+          NAME_REF@21..28
+            NAME@21..28 "default"
+        COLON@28..29 ":"
+        WHITESPACE@29..30 " "
+        STRING_EXPR@30..34
+          STRING_OPEN@30..31 "\""
+          STRING_TEXT@31..33 "en"
+          STRING_CLOSE@33..34 "\""
+      COMMA@34..35 ","
+      WHITESPACE@35..36 " "
+      R_BRACE@36..37 "}"
+    COMMA@37..38 ","
+    NEWLINE@38..39 "\n"
+    WHITESPACE@39..41 "  "
+    ENV_BLOCK@41..57
+      NAME@41..44 "env"
+      WHITESPACE@44..45 " "
+      L_BRACE@45..46 "{"
+      WHITESPACE@46..47 " "
+      ENV_DECL@47..55
+        NAME_TYPE@47..53
+          KW_STRING@47..53 "string"
+        WHITESPACE@53..54 " "
+        NAME_DEF@54..55
+          NAME@54..55 "a"
+      WHITESPACE@55..56 " "
+      R_BRACE@56..57 "}"
+    COMMA@57..58 ","
+    NEWLINE@58..59 "\n"
+    WHITESPACE@59..61 "  "
+    CONFIG_ENTRY@61..68
+      CONFIG_KEY@61..65
+        NAME_REF@61..65
+          NAME@61..65 "port"
+      COLON@65..66 ":"
+      WHITESPACE@66..67 " "
+      LITERAL_EXPR@67..68
+        NUMBER@67..68 "1"
+    COMMA@68..69 ","
+    NEWLINE@69..70 "\n"
+    R_BRACE@70..71 "}"
+  NEWLINE@71..72 "\n"
+=== DIAGNOSTICS ===
+(none)

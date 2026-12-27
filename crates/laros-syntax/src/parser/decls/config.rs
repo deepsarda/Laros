@@ -193,6 +193,8 @@ fn parse_env_var(p: &mut Parser<'_>, from: Checkpoint) {
     let has_value = !(is_untyped && p.nth(1) == SyntaxKind::NAME) && p.eat(SyntaxKind::EQ);
     if has_value {
         expr::expect_expr_after(p, "=");
+    } else if p.at(SyntaxKind::COLON) && !p.found_mistake_since(from) {
+        p.error_leftover_here(); // the `:` of `string host: "a"`
     }
     var.complete_unless_empty(p, SyntaxKind::ENV_DECL);
     if has_value {

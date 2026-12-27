@@ -8,6 +8,7 @@ mod bounds_on_a_line_of_their_own;
 mod bounds_on_type_parameters;
 mod calls_of_ref_and_derived;
 mod classes_with_words_before_them;
+mod commas_between_lines;
 mod complete_declarations;
 mod components_with_an_arrow_body;
 mod components_written_as_in_react;

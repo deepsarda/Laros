@@ -130,3 +130,28 @@ config {
     string databaseUrl
   }
 }
+
+=== A comma behind each variable in `env`
+From: JS, TS.
+--- wrong, app.config.lr
+config {
+  env {
+    string databaseUrl«,»
+!! S020.leftover  found: `,`
+    @masked string stripeKey«,»
+!! S020.leftover  found: `,`
+  }
+}
+--- after the quick fix
+config {
+  env {
+    string databaseUrl
+    @masked string stripeKey
+  }
+}
+--- lookalike
+config {
+  locales { default: "en" },
+  env { string databaseUrl },
+  publicUrl: "https://todos.example",
+}

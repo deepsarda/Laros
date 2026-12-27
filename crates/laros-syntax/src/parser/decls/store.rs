@@ -19,13 +19,7 @@ pub(super) fn parse_members(p: &mut Parser<'_>) {
     let mut lines = Lines::default();
     while !p.at(SyntaxKind::R_BRACE) && !p.at(SyntaxKind::EOF) {
         // A placeholder stands for a statement here, as in a block.
-        if p.at(SyntaxKind::SEMI) && lines.between_items(p) {
-            continue;
-        }
-        // A `,` at a line's end, as between the fields of an object.
-        if p.at(SyntaxKind::COMMA) && p.nth_break_before(1) {
-            p.skip_extra_commas();
-            lines.skipped();
+        if !p.placeholder_at(0) && lines.between_items(p) {
             continue;
         }
         if p.at_stray_close().is_some() {

@@ -63,11 +63,11 @@ not_a_setup_statement! {
     a_record_literal_at_the_top_level: "User { name: \"x\" }", to_do;
 }
 
-/// Only a statement or a value can move into a component or a function. Words alone, a type or a sign
-/// that joins two values are none there either: most likely a declaration starts with them.
+/// Only a statement or a value can move into a component or a function. Words alone or a type are none
+/// there either: most likely a declaration starts with them.
 #[test]
 fn what_no_component_could_hold_either_is_to_be_removed_or_declared() {
-    for line in ["foo bar baz", "foo: bar", "number", ", foo"] {
+    for line in ["foo bar baz", "foo: bar", "number"] {
         assert_one_error_above_a_record(line, |input| unfinished(input, line));
     }
 }
