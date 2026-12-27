@@ -17,7 +17,7 @@ pub(super) fn at_path_on_line(p: &mut Parser<'_>) -> bool {
 }
 
 /// Whether a string starts at lookahead token `n`, a tagged one too, that isn't closed on its line.
-pub(in crate::parser) fn string_left_open_at(p: &mut Parser<'_>, n: usize) -> bool {
+pub(super) fn string_left_open_at(p: &mut Parser<'_>, n: usize) -> bool {
     let quote = n + usize::from(p.nth(n) == SyntaxKind::TAGGED_STRING_NAME);
     at_string(p, quote) && {
         let quote = usize::from(p.nth_range(quote).start());
@@ -29,13 +29,20 @@ pub(in crate::parser) fn string_left_open_at(p: &mut Parser<'_>, n: usize) -> bo
 /// error node with the string's own error, and returns whether there was. What was to stand there
 /// may be in its text, as the rest of the line is, so its error is the one (Compiler → 10. The
 /// front end → The parser → Recovery, rule 3).
-pub(super) fn skip_string_left_open(p: &mut Parser<'_>) -> bool {
+pub(in crate::parser) fn skip_string_left_open(p: &mut Parser<'_>) -> bool {
     let left_open = string_left_open_at(p, 0);
     if left_open {
+        let from = p.checkpoint();
         let err = p.start();
         p.eat(SyntaxKind::TAGGED_STRING_NAME);
         expr::parse_string_expr(p);
         err.complete(p, SyntaxKind::ERROR);
+        // The look ahead reads an element in a hole as code, where a `/*` hides the quote.
+        if !p.found_mistake_since(from)
+            && let Some(string) = p.span_since(from)
+        {
+            p.error_leftover(string);
+        }
     }
     left_open
 }

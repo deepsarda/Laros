@@ -199,8 +199,10 @@ pub(super) fn parse_member_name(p: &mut Parser<'_>) {
 /// misses its `}` (Compiler → 10. The front end → The lexers → How one mode is built).
 fn take_member_touching_string(p: &mut Parser<'_>) {
     p.bump_remap(Some(SyntaxKind::NAME));
-    if p.at(SyntaxKind::BAD_STRING) || decls::string_left_open_at(p, 0) {
+    if p.at(SyntaxKind::BAD_STRING) {
         take_refused_string(p);
+    } else {
+        decls::skip_string_left_open(p);
     }
     p.last_token_can_end_stmt = true;
 }

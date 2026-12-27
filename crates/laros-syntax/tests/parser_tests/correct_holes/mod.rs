@@ -64,8 +64,9 @@ const VALUES: [&str; 38] = [
 ];
 
 /// The same, with an element in it.
-const VALUES_WITH_AN_ELEMENT: [&str; 22] = [
+const VALUES_WITH_AN_ELEMENT: [&str; 23] = [
     "<b>k</b>",
+    "<b>/*</b>",
     "<b name=\"n\">k</b>",
     "<b name=\"\">k</b>",
     "<b id=\"m\" name=\"n\">k</b>",

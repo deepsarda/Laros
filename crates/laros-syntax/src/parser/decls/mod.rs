@@ -55,7 +55,7 @@ pub(crate) use self::script_function::{
     constant_function_at, declared_at, params_after, parse_constant_function, skip_to,
 };
 pub(crate) use self::setup::skip_with_lines_that_go_on;
-pub(in crate::parser) use self::strings::string_left_open_at;
+pub(in crate::parser) use self::strings::skip_string_left_open;
 pub(crate) use self::typed_name::refuse_question_behind_name;
 pub(crate) use self::types::{
     at_type_start, parse_return_type, parse_tested_type, parse_type, parse_type_arg_list,
