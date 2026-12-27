@@ -180,7 +180,7 @@ fn parse_infix_chain(p: &mut Parser<'_>, first: ReadExpr, min_bp: u8) -> ReadExp
             break;
         }
 
-        // `is Type` sits at level 5 (bp 9) and takes a Type on its right.
+        // What stands on the right of an `is` is a type, and no value.
         if op_kind == SyntaxKind::KW_IS {
             lhs = parse_is_test(p, lhs);
             continue;

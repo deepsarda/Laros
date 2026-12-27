@@ -218,11 +218,8 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
 
             Some(parse_path_expr(p))
         }
-        kind if kind.is_builtin_type() => {
-            // Type constructors / built-in type values (e.g. `string` in expressions if ever
-            // written).
-            Some(parse_path_expr(p))
-        }
+        // The `number` of `number.parse(text)`.
+        kind if kind.is_builtin_type() => Some(parse_path_expr(p)),
         _ => None,
     }
 }
