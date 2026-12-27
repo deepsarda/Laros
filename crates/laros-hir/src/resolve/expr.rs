@@ -353,7 +353,11 @@ impl ResolveCtx<'_> {
             self.resolve_type_ref(ty_id);
             return;
         };
-        let res = self.resolve_global(name, Namespace::IsTarget, ResolveAnchor::TypeRef(ty_id));
+        let at = ResolveAnchor::TypeSegment {
+            ty: ty_id,
+            segment: 0,
+        };
+        let res = self.resolve_global(name, Namespace::IsTarget, at);
         self.out.type_resolutions.insert(ty_id, res);
     }
 
@@ -362,8 +366,12 @@ impl ResolveCtx<'_> {
             TypeRef::Named { path, args } => {
                 let mut head = None;
                 if let Some(first) = path.segments.first() {
-                    let res =
-                        self.resolve_global(first, Namespace::Type, ResolveAnchor::TypeRef(ty_id));
+                    // An error about the name, and its quick fix, leave what stands in the type's `< >`.
+                    let at = ResolveAnchor::TypeSegment {
+                        ty: ty_id,
+                        segment: 0,
+                    };
+                    let res = self.resolve_global(first, Namespace::Type, at);
                     let res = self.check_path_members(res, &path.segments, |segment| MemberAt {
                         name: ResolveAnchor::TypeSegment { ty: ty_id, segment },
                         dotted: ResolveAnchor::TypePath {

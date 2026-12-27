@@ -356,7 +356,10 @@ fn signature_body_resolves_record_fields_and_decl_vs_field_attribute_scopes() {
         full(&bad_sig_res),
         vec![
             full_at(
-                ResolveAnchor::TypeRef(Idx::from_raw(0)),
+                ResolveAnchor::TypeSegment {
+                    ty: Idx::from_raw(0),
+                    segment: 0,
+                },
                 F034::Unknown { name: "Bogus" },
                 None
             ),

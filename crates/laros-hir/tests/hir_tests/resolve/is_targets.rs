@@ -74,10 +74,9 @@ fn a_name_that_can_be_no_case_and_no_type_is_an_unknown_type() {
             _ => &[],
         };
         let unknown = format!("4:18 {name} = unknown");
-        let text = target.trim_end_matches('?');
         assert_target(
             target,
-            &[no_type_named("4:18", text, name, None)],
+            &[no_type_named("4:18", name, name, None)],
             &[&[unknown.as_str()], after].concat(),
         );
     }

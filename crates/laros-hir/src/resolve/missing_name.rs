@@ -15,7 +15,7 @@ use crate::scope::FileBinding;
 
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
-use super::lookup::{Namespace, Next, Place, first_segment};
+use super::lookup::{Namespace, Next, Place};
 use super::nearest::Wanted;
 
 /// The tags of HTML that people write with a capital letter, as a component of theirs: `<Button>`.
@@ -26,21 +26,14 @@ const HTML_TAGS: [&str; 36] = [
 ];
 
 impl ResolveCtx<'_> {
-    /// Reports `name` at `anchor`, looked up in `namespace` and written as `wanted`, which nothing
+    /// Reports `name` at `at`, looked up in `namespace` and written as `wanted`, which nothing
     /// declares and which the table of words has no row for.
     pub(super) fn report_missing(
         &mut self,
         name: &Name,
         (namespace, wanted): (Namespace<'_>, Wanted),
-        anchor: ResolveAnchor,
+        at: ResolveAnchor,
     ) {
-        // The first part of a dotted type is a module, never a type (Types → Writing types, rule 6:
-        // `Stripe.Checkout.Session`, `dom.HTMLCanvasElement`), and the error points at that part alone.
-        let at = if wanted == Wanted::TypeHead {
-            first_segment(anchor)
-        } else {
-            anchor
-        };
         // The nearest name that may stand here, or with none near, the keyword that this one misspells.
         let near = self
             .nearest_name_of_kind(name, wanted)
@@ -56,7 +49,9 @@ impl ResolveCtx<'_> {
             };
             self.report_with(message, at, Some(edit));
         } else if wanted == Wanted::TypeHead {
-            let edit = self.without_what_is_in_front(anchor);
+            // The first part of a dotted type is a module, never a type (Types → Writing types, rule 6:
+            // `Stripe.Checkout.Session`, `dom.HTMLCanvasElement`).
+            let edit = self.without_what_is_in_front(at);
             self.report_with(F034::NothingImported { name: name.clone() }, at, edit);
         } else if is_type {
             self.report_missing_type(name, at);
@@ -157,7 +152,7 @@ impl ResolveCtx<'_> {
     /// The edit that writes the dotted type at `at` as its last name alone, when the file has a type
     /// called that: `Todo` for `foo.Todo`.
     fn without_what_is_in_front(&self, at: ResolveAnchor) -> Option<Edit> {
-        let ResolveAnchor::TypeRef(ty) = at else {
+        let ResolveAnchor::TypeSegment { ty, .. } = at else {
             return None;
         };
         let TypeRef::Named { path, .. } = &self.body.types[ty] else {

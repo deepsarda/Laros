@@ -68,7 +68,8 @@ pub enum ResolveAnchor {
     Expr(ExprId),
     Local(LocalId),
     TypeRef(TypeRefId),
-    /// One part of a dotted type, counted from `0`: `Strpe` in `Strpe.Checkout.Session`.
+    /// One part of a type's name, counted from `0`: `Strpe` in `Strpe.Checkout.Session`, or `list` in
+    /// `list<string>`.
     TypeSegment {
         ty: TypeRefId,
         segment: u32,

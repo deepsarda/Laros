@@ -42,15 +42,18 @@ fn lib_signature(src: &str) -> (Body, BodyResolution) {
     resolve_first_signature("lib/near.lr", FileKind::Ordinary, src)
 }
 
-/// The type the body writes as `written`, its first segment's text.
-fn type_ref(body: &Body, written: &str) -> ResolveAnchor {
+/// The name of the type the body writes as `written`, its first segment's text.
+fn type_name(body: &Body, written: &str) -> ResolveAnchor {
     let found = body
         .types
         .iter()
         .find(|(_, t)| matches!(t, TypeRef::Named { path, .. } if path.segments[0] == Name::new(written)))
         .map(|(id, _)| id)
         .unwrap_or_else(|| panic!("no type `{written}`"));
-    ResolveAnchor::TypeRef(found)
+    ResolveAnchor::TypeSegment {
+        ty: found,
+        segment: 0,
+    }
 }
 
 /// `error` with the quick fix that writes `near`. It may be the wrong name, so it isn't safe.
@@ -60,7 +63,7 @@ fn offered(error: Full, near: &str) -> Full {
 
 /// The unknown type error at the type `written`.
 fn no_type(body: &Body, written: &str, near: Option<&str>) -> Full {
-    let at = type_ref(body, written);
+    let at = type_name(body, written);
     let name = written;
     match near {
         Some(near) => offered(full_at(at, F034::Near { name, near }, None), near),
@@ -76,9 +79,8 @@ fn no_type(body: &Body, written: &str, near: Option<&str>) -> Full {
 /// and the part's index from 0").
 fn no_module(body: &Body, ty: u32, written: &str, near: Option<&str>) -> Full {
     let ty = Idx::from_raw(ty);
-    let head = ResolveAnchor::TypeRef(ty);
-    assert_eq!(type_ref(body, written), head, "`{written}`");
     let at = ResolveAnchor::TypeSegment { ty, segment: 0 };
+    assert_eq!(type_name(body, written), at, "`{written}`");
     let name = written;
     match near {
         Some(near) => offered(full_at(at, F007::Near { name, near }, None), near),

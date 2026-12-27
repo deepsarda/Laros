@@ -111,7 +111,7 @@ impl ResolveCtx<'_> {
     /// The error for the type at `at`, whose first name is found nowhere. The longest name says most, so
     /// `JSX.Element` comes before `JSX`. The error marks the name, without its type arguments.
     fn word_for_a_type(&self, at: ResolveAnchor) -> Option<Diagnostic> {
-        let ResolveAnchor::TypeRef(ty) = at else {
+        let ResolveAnchor::TypeSegment { ty, .. } = at else {
             return None;
         };
         let TypeRef::Named { path, args } = &self.body.types[ty] else {
@@ -143,7 +143,7 @@ impl ResolveCtx<'_> {
             && !args.is_empty()
             && let (Some(edit), Some(instead)) = (&mut error.edit, row.row().swapped(word))
         {
-            edit.changes = self.replace(at, &instead).changes;
+            edit.changes = self.replace(ResolveAnchor::TypeRef(ty), &instead).changes;
         }
         Some(error)
     }

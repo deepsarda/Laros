@@ -137,7 +137,7 @@ fn node_label(node: BodyNode) -> String {
         BodyNode::ElementEndName(raw) => format!("el{raw}.end_name"),
         BodyNode::Local(raw) => format!("l{raw}"),
         BodyNode::Type(raw) => format!("t{raw}"),
-        // A part of a dotted type, after its type's label: `t3.0` is the first part of `t3`.
+        // A part of a type's name, after its type's label: `t3.0` is the first part of `t3`.
         BodyNode::TypeSegment { ty, segment } => format!("t{ty}.{segment}"),
         // A dotted name up to a part: `t3.0-1` is `lib.Box` of `lib.Box<string>`, and `p2.0-1`
         // is `lib.Shape` of `lib.Shape.Circle(r)`.

@@ -113,7 +113,7 @@ impl Wanted {
 }
 
 fn is_dotted(ctx: &ResolveCtx<'_>, anchor: ResolveAnchor) -> bool {
-    let ResolveAnchor::TypeRef(id) = anchor else {
+    let ResolveAnchor::TypeSegment { ty: id, .. } = anchor else {
         return false;
     };
     matches!(&ctx.body.types[id], TypeRef::Named { path, .. } if path.segments.len() > 1)

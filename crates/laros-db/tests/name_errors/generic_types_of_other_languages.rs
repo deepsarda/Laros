@@ -159,7 +159,7 @@ fn a_lowercase_name_that_ends_like_reacts_handlers_is_none_of_reacts_types() {
     );
     for (file, expected) in [
         (
-            "function void f(«saveEventHandler<string>» a) { }\n",
+            "function void f(«saveEventHandler»<string> a) { }\n",
             no_type("saveEventHandler"),
         ),
         ("«saveEventHandler save()»\n", error(S072::Unfinished {})),
@@ -202,7 +202,7 @@ fn a_part_that_the_parser_refuses_is_told_once_the_name_before_it_is_right() {
 #[test]
 fn a_mistake_inside_the_arguments_of_an_unknown_type_is_an_error_too() {
     assert_errors(
-        &[(PATH, "function void f(«Shelf<«int», «Ordr»>» a) { }\n")],
+        &[(PATH, "function void f(«Shelf»<«int», «Ordr»> a) { }\n")],
         &[no_type("Shelf"), no_foreign_type("int"), no_type("Ordr")],
     );
 }

@@ -333,28 +333,6 @@ fn may_be_a_case(name: &Name, next: Next<'_>, place: Place) -> bool {
     name.is_capitalized() && next.may_follow_a_case() && place == Place::Any
 }
 
-/// The first part of the type `anchor` names, which a dotted type's head is looked up as.
-pub(super) const fn first_segment(anchor: ResolveAnchor) -> ResolveAnchor {
-    match anchor {
-        ResolveAnchor::TypeRef(ty) => ResolveAnchor::TypeSegment { ty, segment: 0 },
-        ResolveAnchor::Expr(_)
-        | ResolveAnchor::Local(_)
-        | ResolveAnchor::TypeSegment { .. }
-        | ResolveAnchor::TypePath { .. }
-        | ResolveAnchor::ExprName { .. }
-        | ResolveAnchor::Pat(_)
-        | ResolveAnchor::PatSegment { .. }
-        | ResolveAnchor::PatPath { .. }
-        | ResolveAnchor::TypeParam { .. }
-        | ResolveAnchor::Element(_)
-        | ResolveAnchor::ElementName(_)
-        | ResolveAnchor::ElementEndName(_)
-        | ResolveAnchor::Stmt(_)
-        | ResolveAnchor::StmtHead(_)
-        | ResolveAnchor::StmtWord(_) => anchor,
-    }
-}
-
 pub(super) fn binding_to_resolution(binding: &FileBinding) -> Resolution {
     match binding {
         FileBinding::LocalItem(key) | FileBinding::ImportedItem(key) => {

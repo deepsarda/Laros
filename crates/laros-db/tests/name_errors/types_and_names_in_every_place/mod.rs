@@ -63,6 +63,11 @@ const LEFT_OUT: &[Different] = &[
     ("a setting's variable", "a: List<string>", NO_TEXT),
     ("a setting's variable", "a?: List<string>", NO_TEXT),
     ("a setting's variable", "Map<string, int> a", NO_TEXT),
+    (
+        "a function's return type",
+        "list<string> a",
+        "`function list<` starts a function called `list`, with its type parameters",
+    ),
 ];
 
 /// The places where a type in lowercase that nobody has "reads as something else", as rule 7 lists them: "a type

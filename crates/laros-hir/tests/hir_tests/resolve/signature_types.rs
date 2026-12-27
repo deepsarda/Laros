@@ -284,7 +284,7 @@ fn an_unknown_type_of_a_nested_functions_signature_is_reported_once_by_the_block
     );
 }
 
-/// The anchor of an unknown type in a signature is the type's own id in the signature body.
+/// The anchor of an unknown type in a signature is the type's name, by the type's own id in the signature body.
 #[test]
 fn an_unknown_signature_types_anchor_is_its_id_in_the_signature_body() {
     let (_, res) = resolve_first_signature(
@@ -294,6 +294,9 @@ fn an_unknown_signature_types_anchor_is_its_id_in_the_signature_body() {
     );
     assert_eq!(
         res.diagnostics.iter().map(body_anchor).collect::<Vec<_>>(),
-        [laros_hir::ResolveAnchor::TypeRef(TypeRefId::from_raw(2))]
+        [laros_hir::ResolveAnchor::TypeSegment {
+            ty: TypeRefId::from_raw(2),
+            segment: 0
+        }]
     );
 }

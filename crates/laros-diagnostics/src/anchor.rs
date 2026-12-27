@@ -104,8 +104,8 @@ pub enum BodyNode {
     Local(u32),
     /// A type written in the body.
     Type(u32),
-    /// One part of a dotted type written in the body, counted from `0`: `Stripe` is part `0`
-    /// of `Stripe.Checkout.Session`. A part is a name, not a node of its own, so it's placed
+    /// One part of the name of a type written in the body, counted from `0`: `Stripe` is part `0`
+    /// of `Stripe.Checkout.Session`, and `list` of `list<string>`. A part is a name, not a node of its own, so it's placed
     /// from its type's node when the list is printed.
     TypeSegment {
         ty: u32,

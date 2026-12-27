@@ -188,7 +188,10 @@ fn an_unknown_type_is_offered_only_type_names() {
     assert_eq!(
         full(&res),
         vec![full_at(
-            ResolveAnchor::TypeRef(sum_type),
+            ResolveAnchor::TypeSegment {
+                ty: sum_type,
+                segment: 0,
+            },
             F034::Unknown { name: "Sum" },
             None
         )]
@@ -208,7 +211,10 @@ fn an_unknown_type_one_edit_from_a_declared_type_is_offered_it() {
         shown,
         [fixed(
             full_at(
-                ResolveAnchor::TypeRef(laros_base::Idx::from_raw(1)),
+                ResolveAnchor::TypeSegment {
+                    ty: laros_base::Idx::from_raw(1),
+                    segment: 0,
+                },
                 F034::Near {
                     name: "Ordr",
                     near: "Order"

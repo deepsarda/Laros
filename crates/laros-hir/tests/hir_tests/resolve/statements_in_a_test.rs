@@ -308,7 +308,10 @@ fn outside_a_test_the_test_helpers_are_unknown_names() {
         full(&res),
         [
             full_at(
-                ResolveAnchor::TypeRef(Idx::from_raw(0)),
+                ResolveAnchor::TypeSegment {
+                    ty: Idx::from_raw(0),
+                    segment: 0,
+                },
                 F034::Unknown { name: "Screen" },
                 None
             ),

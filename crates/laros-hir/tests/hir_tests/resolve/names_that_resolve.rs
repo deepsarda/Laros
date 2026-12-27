@@ -28,7 +28,10 @@ fn pairs(items: &[(&str, &str)]) -> Vec<(String, String)> {
 
 fn no_type(at: u32, name: &str) -> Full {
     full_at(
-        ResolveAnchor::TypeRef(Idx::from_raw(at)),
+        ResolveAnchor::TypeSegment {
+            ty: Idx::from_raw(at),
+            segment: 0,
+        },
         F034::Unknown { name },
         None,
     )

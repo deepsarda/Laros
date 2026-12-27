@@ -114,6 +114,8 @@ pub(super) const TYPE_FIRST: &[Form] = &[
     form("duration a", Near("duration", "Duration"), "Duration a"),
     form("duration? a", Near("duration", "Duration"), "Duration? a"),
     form("stirng a", Near("stirng", "string"), "string a"),
+    // Only the name is swapped, and not what stands between the `<` and the `>`.
+    form("list<string> a", Near("list", "List"), "List<string> a"),
     // Laros has a function called `todo`.
     form("todo a", Near("todo", "Todo"), "Todo a").beside("record Todo { string s }\n"),
 ];
