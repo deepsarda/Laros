@@ -9,8 +9,8 @@ use laros_diagnostics::{
 };
 
 use crate::body::{
-    AttrPart, AttrPrefix, AttrValue, Body, CallArg, ElementId, Expr, ExprId, InnerBodyId,
-    InnerBodyOrigin, MarkupChild, MatchArmBody, Stmt, StrPart, TypeRef, TypeRefId,
+    AttrPrefix, AttrValue, Body, CallArg, ElementId, Expr, ExprId, InnerBodyId, InnerBodyOrigin,
+    MarkupChild, MatchArmBody, Stmt, StrPart, TypeRef, TypeRefId,
 };
 use crate::literal::Literal;
 use crate::std_lib::{CurrencyId, StdId};
@@ -314,7 +314,7 @@ impl ResolveCtx<'_> {
                     AttrValue::Value(e) => ctx.resolve_expr(*e),
                     AttrValue::TextWithHoles(parts) => {
                         for p in parts {
-                            if let AttrPart::Hole(e) = p {
+                            if let StrPart::Interp(e) = p {
                                 ctx.resolve_expr(*e);
                             }
                         }

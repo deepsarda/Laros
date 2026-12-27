@@ -2,7 +2,7 @@
 
 use laros_base::Name;
 
-use super::{ElementId, ExprId, StmtId};
+use super::{ElementId, ExprId, StmtId, StrPart};
 
 /// Prefix category of a markup attribute (Compiler → 10. The front end → Bodies).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -13,19 +13,12 @@ pub enum AttrPrefix {
     Style,
 }
 
-/// One piece of an attribute string value with `@{ }` holes.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum AttrPart {
-    Text(String),
-    Hole(ExprId),
-}
-
 /// Value form of a markup attribute.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum AttrValue {
     Bare,
     Text(String),
-    TextWithHoles(Vec<AttrPart>),
+    TextWithHoles(Vec<StrPart>),
     Value(ExprId),
     Missing,
 }

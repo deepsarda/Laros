@@ -11,7 +11,7 @@ use crate::literal::{normalize_markup_text, with_line_feeds};
 
 use super::LowerCtx;
 use super::model::{
-    Attr, AttrPart, AttrPrefix, AttrValue, BlockRole, Element, ElementId, MarkupChild,
+    Attr, AttrPrefix, AttrValue, BlockRole, Element, ElementId, MarkupChild, StrPart,
 };
 
 impl LowerCtx {
@@ -94,7 +94,7 @@ impl LowerCtx {
         } else if let Some(val_str) = attr.attr_value_str() {
             // Lower the string value, which may contain holes (insertion expressions) and escapes, like
             // `\@`.
-            let mut parts: Vec<AttrPart> = Vec::new();
+            let mut parts: Vec<StrPart> = Vec::new();
             let mut has_holes = false;
 
             for el in val_str.syntax().children_with_tokens() {
@@ -104,24 +104,24 @@ impl LowerCtx {
                             continue;
                         };
                         let text = with_line_feeds(piece.value()).into_owned();
-                        if let Some(AttrPart::Text(last)) = parts.last_mut() {
+                        if let Some(StrPart::Text(last)) = parts.last_mut() {
                             last.push_str(&text);
                         } else {
-                            parts.push(AttrPart::Text(text));
+                            parts.push(StrPart::Text(text));
                         }
                     }
                     SyntaxElement::Node(n) if n.kind() == SyntaxKind::INSERTION_EXPR => {
                         has_holes = true;
                         let e = self.lower_insertion_expr(&n, false);
-                        parts.push(AttrPart::Hole(e));
+                        parts.push(StrPart::Interp(e));
                     }
                     SyntaxElement::Node(_) => {}
                 }
             }
             if !has_holes {
                 let text = match parts.into_iter().next() {
-                    Some(AttrPart::Text(s)) => s,
-                    Some(AttrPart::Hole(_)) | None => String::new(),
+                    Some(StrPart::Text(s)) => s,
+                    Some(StrPart::Interp(_)) | None => String::new(),
                 };
                 AttrValue::Text(text)
             } else {

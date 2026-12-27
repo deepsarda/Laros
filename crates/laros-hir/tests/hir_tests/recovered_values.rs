@@ -10,8 +10,8 @@ use std::ops::Range;
 use laros_base::{Idx, Name};
 use laros_diagnostics::Code;
 use laros_hir::{
-    Attr, AttrPart, AttrPrefix, AttrValue, BinaryOp, Body, BodyOwner, Element, Expr, Item,
-    MarkupChild, Path, Stmt, UnaryOp, lower_item_tree,
+    Attr, AttrPrefix, AttrValue, BinaryOp, Body, BodyOwner, Element, Expr, Item, MarkupChild, Path,
+    Stmt, StrPart, UnaryOp, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
@@ -244,8 +244,8 @@ fn a_hole_left_open_in_a_quoted_value_holds_its_code_and_the_text_goes_on() {
                 prefix: AttrPrefix::Plain,
                 name: Name::new("class"),
                 value: AttrValue::TextWithHoles(vec![
-                    AttrPart::Text("a ".into()),
-                    AttrPart::Hole(e(0)),
+                    StrPart::Text("a ".into()),
+                    StrPart::Interp(e(0)),
                 ]),
             }],
             children: vec![MarkupChild::Text("Hi".into())],

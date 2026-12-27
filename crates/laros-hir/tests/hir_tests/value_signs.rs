@@ -5,7 +5,7 @@
 
 use laros_base::Name;
 use laros_diagnostics::Code;
-use laros_hir::{Attr, AttrPart, AttrPrefix, AttrValue, Expr, FileKind, Path};
+use laros_hir::{Attr, AttrPrefix, AttrValue, Expr, FileKind, Path, StrPart};
 use laros_syntax::parse_file;
 
 use crate::resolve::{full, resolve_first_item};
@@ -161,7 +161,7 @@ fn the_parts_of_an_attributes_value_with_the_wrong_sign() {
     else {
         panic!("one attribute with a value in its text: {element:?}")
     };
-    let [AttrPart::Text(before), AttrPart::Hole(value)] = &parts[..] else {
+    let [StrPart::Text(before), StrPart::Interp(value)] = &parts[..] else {
         panic!("a value behind a text: {parts:?}")
     };
     assert_eq!(before, "/@");

@@ -8,7 +8,7 @@
 //! still wants the default recursion calls the matching `walk_*` function.
 
 use super::model::{
-    AttrPart, AttrValue, BlockId, Body, CallArg, ClauseTypes, ElementId, ElseBranch, Expr, ExprId,
+    AttrValue, BlockId, Body, CallArg, ClauseTypes, ElementId, ElseBranch, Expr, ExprId,
     InnerBodyId, LocalId, MarkupChild, MatchArmBody, MemberAttrArgs, Pat, PatId, Stmt, StmtId,
     StrPart, TypeRef, TypeRefId,
 };
@@ -344,8 +344,8 @@ pub fn walk_element<V: BodyVisitor>(visitor: &mut V, body: &Body, el_id: Element
                 AttrValue::TextWithHoles(parts) => {
                     for p in parts {
                         match p {
-                            AttrPart::Hole(e) => visitor.visit_expr(body, *e),
-                            AttrPart::Text(_) => {}
+                            StrPart::Interp(e) => visitor.visit_expr(body, *e),
+                            StrPart::Text(_) => {}
                         }
                     }
                 }

@@ -11,7 +11,7 @@ mod markup;
 mod signature;
 mod source_map;
 
-pub use markup::{Attr, AttrPart, AttrPrefix, AttrValue, Element, MarkupChild};
+pub use markup::{Attr, AttrPrefix, AttrValue, Element, MarkupChild};
 pub use signature::{
     AttrArgs, ClauseTypes, ConstraintTypes, EnvAttrArgs, MemberAttrArgs, MemberTypes,
     SignatureEntries, SignatureTypes, UnionAttrArgs,
@@ -322,7 +322,7 @@ pub struct CallArg {
     pub value: ExprId,
 }
 
-/// One part of a string literal (plain text or `@{expr}` interpolation).
+/// One part of a string or of an attribute's text (plain text or `@{expr}` interpolation).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum StrPart {
     Text(String),
