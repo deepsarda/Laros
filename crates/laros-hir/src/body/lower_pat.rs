@@ -6,10 +6,10 @@ use laros_syntax::{
     ast::{self, AstNode},
 };
 
-use crate::item_tree::{first_identifier_text, is_type_node};
+use crate::item_tree::{first_identifier_text, has_token};
 use crate::literal::Literal;
 
-use super::model::{Local, LocalOrigin, Pat, PatId, Path, TypeRef};
+use super::model::{Local, LocalOrigin, Pat, PatId, Path};
 use super::ops::lower_literal;
 use super::{LowerCtx, is_pat_node};
 
@@ -56,24 +56,9 @@ impl LowerCtx {
                 );
                 self.alloc_pat(Pat::Bind(local), Some(node))
             }
-            ast::Pat::TypedPat(_) => {
-                let ty = node
-                    .children()
-                    .find(|c| is_type_node(c.kind()))
-                    .map(|t| self.lower_type(&t))
-                    .unwrap_or_else(|| self.alloc_type(TypeRef::Missing, None));
-                let name_node = node.children().find(|c| c.kind() == SyntaxKind::NAME_DEF);
-                let name = name_node
-                    .as_ref()
-                    .map(|n| Name::from(first_identifier_text(n)))
-                    .unwrap_or_else(Name::missing);
-                let local = self.alloc_local(
-                    Local {
-                        name,
-                        origin: LocalOrigin::PatternBind,
-                    },
-                    name_node.as_ref(),
-                );
+            ast::Pat::TypedPat(typed) => {
+                let (ty, local) =
+                    self.lower_typed_local(typed.ty(), typed.name_def(), LocalOrigin::PatternBind);
                 self.alloc_pat(Pat::Typed { ty, local }, Some(node))
             }
             ast::Pat::CasePat(_) => {
@@ -86,15 +71,9 @@ impl LowerCtx {
                 // Design doc (Compiler → 10. The front end → Bodies): `Failed( => raise` has
                 // `L_PAREN` with no parsed arg pattern -> synthesize `Pat::Missing` so match
                 // coverage knows an arg broke off!
-                let has_open_paren = node
-                    .children_with_tokens()
-                    .filter_map(SyntaxElement::into_token)
-                    .any(|t| t.kind() == SyntaxKind::L_PAREN);
-                let has_close_paren = node
-                    .children_with_tokens()
-                    .filter_map(SyntaxElement::into_token)
-                    .any(|t| t.kind() == SyntaxKind::R_PAREN);
-                if has_open_paren && !has_close_paren && args.is_empty() {
+                let is_left_open =
+                    has_token(node, SyntaxKind::L_PAREN) && !has_token(node, SyntaxKind::R_PAREN);
+                if is_left_open && args.is_empty() {
                     args.push(self.alloc_pat(Pat::Missing, Some(node)));
                 }
                 self.alloc_pat(

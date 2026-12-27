@@ -230,7 +230,7 @@ fn validate_insertion_block(node: &SyntaxNode, errors: &mut Errors<'_>) {
             // The parser's error says where the declaration goes.
             SyntaxKind::VALUE_DECL if is_told_where_it_goes(stmt) => None,
             // Constants, then the value.
-            SyntaxKind::VALUE_DECL => (is_last || has_state_modifier(stmt)).then(other),
+            SyntaxKind::VALUE_DECL => (is_last || declares_state(stmt)).then(other),
             SyntaxKind::ASSIGN_STMT => Some(match &event {
                 Some(event) => Message::from(S031::ChangeInAnEvent { event: &**event }),
                 None => Message::from(S031::Change {}),
@@ -294,22 +294,9 @@ fn runs_into_next_on_its_line(stmt: &SyntaxNode) -> bool {
     false
 }
 
-/// Returns `true` if `value_decl` declares state: it carries `mut`, `derived`, `source`,
-/// `url mut` or `local mut`.
-fn has_state_modifier(value_decl: &SyntaxNode) -> bool {
-    value_decl
-        .children_with_tokens()
-        .filter_map(SyntaxElement::into_token)
-        .any(|tok| {
-            matches!(
-                tok.kind(),
-                SyntaxKind::KW_MUT
-                    | SyntaxKind::DERIVED_KW
-                    | SyntaxKind::SOURCE_KW
-                    | SyntaxKind::URL_KW
-                    | SyntaxKind::LOCAL_KW
-            )
-        })
+/// Whether `stmt` declares state: it has `mut`, `derived`, `source`, `url mut` or `local mut`.
+fn declares_state(stmt: &SyntaxNode) -> bool {
+    ast::ValueDecl::cast(stmt.clone()).is_some_and(|decl| decl.modifier().is_some())
 }
 
 /// Whether `decl` is written as in another language, with a word like `const` or with a `:` after

@@ -34,10 +34,6 @@ pub use signature::{
 pub(crate) use signature::{constraints, has_token, setting_key};
 pub use source_map::{ImportSource, ItemSourceMap, SpecSource};
 
-pub(crate) fn is_type_node(kind: SyntaxKind) -> bool {
-    laros_syntax::ast::Type::can_cast(kind)
-}
-
 pub(crate) fn first_identifier_text(node: &SyntaxNode) -> String {
     for tok in node
         .descendants_with_tokens()
