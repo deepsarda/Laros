@@ -51,13 +51,19 @@ fn goes_on_with_a_key(after: &SyntaxToken) -> bool {
 
 fn check(input: &Input) -> Result<Exercised, Failure> {
     let mut exercised = Vec::new();
-    for (entry, text) in &input.files {
+    for (label, text) in &input.files {
+        // In a file, a config's entries stand in its braces. There, a `?` alone on its line is no `? :`.
+        let in_braces = format!("config {{\n{text}\n}}\n");
+        let (entry, text) = match label.as_str() {
+            "config" => ("file", &in_braces),
+            entry => (entry, text),
+        };
         let parsed = parse(entry, &file(), text);
         // An error here is `well_formed`'s to report.
         let Ok(before) = shape_if_clean(&parsed) else {
             continue;
         };
-        exercised.push(entry_named(entry));
+        exercised.push(entry_named(label));
         let places = places(&parsed.syntax(), entry != "content");
         if !places.is_empty() {
             exercised.push("a line break that continues");
