@@ -7,6 +7,7 @@ use rowan::Language;
 /// conversion (no `unsafe` transmute needed).
 macro_rules! define_syntax_kind {
     (
+        keywords: [ $($word:literal => $keyword:ident),* $(,)? ],
         tokens: [ $($tok:ident),* $(,)? ],
         nodes: [ $($node:ident),* $(,)? ]
     ) => {
@@ -14,6 +15,7 @@ macro_rules! define_syntax_kind {
         #[allow(non_camel_case_types)]
         #[repr(u16)]
         pub enum SyntaxKind {
+            $($keyword,)*
             $($tok,)*
             $($node,)*
         }
@@ -27,6 +29,7 @@ macro_rules! define_syntax_kind {
 
             /// Every kind, in declaration order: a kind's discriminant is its index.
             const ALL: &'static [Self] = &[
+                $(Self::$keyword,)*
                 $(Self::$tok,)*
                 $(Self::$node,)*
             ];
@@ -49,6 +52,21 @@ macro_rules! define_syntax_kind {
             pub const fn is_node(self) -> bool {
                 matches!(self, $(Self::$node)|*)
             }
+
+            /// Returns `true` if this token is one of Laros's 30 reserved keywords.
+            #[must_use]
+            pub const fn is_reserved_keyword(self) -> bool {
+                matches!(self, $(Self::$keyword)|*)
+            }
+
+            /// Maps an identifier slice to its reserved keyword [`SyntaxKind`], or [`SyntaxKind::NAME`].
+            #[must_use]
+            pub fn from_keyword(text: &str) -> Self {
+                match text {
+                    $($word => Self::$keyword,)*
+                    _ => Self::NAME,
+                }
+            }
         }
 
         // `from_u16` indexes `ALL` by discriminant, so each kind must sit at its own.
@@ -63,6 +81,39 @@ macro_rules! define_syntax_kind {
 }
 
 define_syntax_kind! {
+    // Exactly 30 (Language specification → Lexical structure → Keywords → Reserved keywords).
+    keywords: [
+        "async" => KW_ASYNC,
+        "await" => KW_AWAIT,
+        "boolean" => KW_BOOLEAN,
+        "break" => KW_BREAK,
+        "continue" => KW_CONTINUE,
+        "else" => KW_ELSE,
+        "export" => KW_EXPORT,
+        "expose" => KW_EXPOSE,
+        "false" => KW_FALSE,
+        "for" => KW_FOR,
+        "function" => KW_FUNCTION,
+        "if" => KW_IF,
+        "import" => KW_IMPORT,
+        "is" => KW_IS,
+        "match" => KW_MATCH,
+        "mut" => KW_MUT,
+        "never" => KW_NEVER,
+        "notFound" => KW_NOT_FOUND,
+        "nothing" => KW_NOTHING,
+        "null" => KW_NULL,
+        "number" => KW_NUMBER,
+        "raise" => KW_RAISE,
+        "return" => KW_RETURN,
+        "Self" => KW_SELF_TYPE,
+        "self" => KW_SELF,
+        "string" => KW_STRING,
+        "switch" => KW_SWITCH,
+        "true" => KW_TRUE,
+        "void" => KW_VOID,
+        "while" => KW_WHILE,
+    ],
     tokens: [
         // --- Trivia ---
         WHITESPACE,
@@ -70,39 +121,6 @@ define_syntax_kind! {
         COMMENT,
         BOM,
         ERROR_CHAR,
-
-        // --- Reserved keywords (exact 30 from Language specification → Lexical structure →
-        // Keywords → Reserved keywords) ---
-        KW_ASYNC,
-        KW_AWAIT,
-        KW_BOOLEAN,
-        KW_BREAK,
-        KW_CONTINUE,
-        KW_ELSE,
-        KW_EXPORT,
-        KW_EXPOSE,
-        KW_FALSE,
-        KW_FOR,
-        KW_FUNCTION,
-        KW_IF,
-        KW_IMPORT,
-        KW_IS,
-        KW_MATCH,
-        KW_MUT,
-        KW_NEVER,
-        KW_NOT_FOUND,
-        KW_NOTHING,
-        KW_NULL,
-        KW_NUMBER,
-        KW_RAISE,
-        KW_RETURN,
-        KW_SELF_TYPE,
-        KW_SELF,
-        KW_STRING,
-        KW_SWITCH,
-        KW_TRUE,
-        KW_VOID,
-        KW_WHILE,
 
         // --- Identifiers & literals ---
         NAME,
@@ -370,44 +388,6 @@ impl SyntaxKind {
         )
     }
 
-    /// Returns `true` if this token is one of Laros's 30 reserved keywords.
-    #[must_use]
-    pub const fn is_reserved_keyword(self) -> bool {
-        matches!(
-            self,
-            Self::KW_ASYNC
-                | Self::KW_AWAIT
-                | Self::KW_BOOLEAN
-                | Self::KW_BREAK
-                | Self::KW_CONTINUE
-                | Self::KW_ELSE
-                | Self::KW_EXPORT
-                | Self::KW_EXPOSE
-                | Self::KW_FALSE
-                | Self::KW_FOR
-                | Self::KW_FUNCTION
-                | Self::KW_IF
-                | Self::KW_IMPORT
-                | Self::KW_IS
-                | Self::KW_MATCH
-                | Self::KW_MUT
-                | Self::KW_NEVER
-                | Self::KW_NOT_FOUND
-                | Self::KW_NOTHING
-                | Self::KW_NULL
-                | Self::KW_NUMBER
-                | Self::KW_RAISE
-                | Self::KW_RETURN
-                | Self::KW_SELF_TYPE
-                | Self::KW_SELF
-                | Self::KW_STRING
-                | Self::KW_SWITCH
-                | Self::KW_TRUE
-                | Self::KW_VOID
-                | Self::KW_WHILE
-        )
-    }
-
     /// Whether a token of this kind assigns: `=`, `+=` and the like, or one that Laros has none of, as
     /// `??=`.
     pub(crate) const fn is_assign_op(self) -> bool {
@@ -466,44 +446,6 @@ impl SyntaxKind {
             Self::L_BRACKET => Some(Self::R_BRACKET),
             Self::L_BRACE | Self::AT_BRACE => Some(Self::R_BRACE),
             _ => None,
-        }
-    }
-
-    /// Maps an identifier slice to its reserved keyword [`SyntaxKind`], or [`SyntaxKind::NAME`].
-    #[must_use]
-    pub fn from_keyword(text: &str) -> Self {
-        match text {
-            "async" => Self::KW_ASYNC,
-            "await" => Self::KW_AWAIT,
-            "boolean" => Self::KW_BOOLEAN,
-            "break" => Self::KW_BREAK,
-            "continue" => Self::KW_CONTINUE,
-            "else" => Self::KW_ELSE,
-            "export" => Self::KW_EXPORT,
-            "expose" => Self::KW_EXPOSE,
-            "false" => Self::KW_FALSE,
-            "for" => Self::KW_FOR,
-            "function" => Self::KW_FUNCTION,
-            "if" => Self::KW_IF,
-            "import" => Self::KW_IMPORT,
-            "is" => Self::KW_IS,
-            "match" => Self::KW_MATCH,
-            "mut" => Self::KW_MUT,
-            "never" => Self::KW_NEVER,
-            "notFound" => Self::KW_NOT_FOUND,
-            "nothing" => Self::KW_NOTHING,
-            "null" => Self::KW_NULL,
-            "number" => Self::KW_NUMBER,
-            "raise" => Self::KW_RAISE,
-            "return" => Self::KW_RETURN,
-            "Self" => Self::KW_SELF_TYPE,
-            "self" => Self::KW_SELF,
-            "string" => Self::KW_STRING,
-            "switch" => Self::KW_SWITCH,
-            "true" => Self::KW_TRUE,
-            "void" => Self::KW_VOID,
-            "while" => Self::KW_WHILE,
-            _ => Self::NAME,
         }
     }
 

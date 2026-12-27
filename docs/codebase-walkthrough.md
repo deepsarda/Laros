@@ -616,7 +616,7 @@ First decide which kind. A **reserved** word can never be a name again. A **cont
 
 **Reserved:**
 1. The spec's Keywords section.
-2. [syntax_kind.rs](../crates/laros-syntax/src/syntax_kind.rs): the token, `from_keyword`, `is_reserved_keyword`, and `can_end_statement` if a statement can end with it. A test there says "exactly 30".
+2. [syntax_kind.rs](../crates/laros-syntax/src/syntax_kind.rs): a line in the list of keywords, and `can_end_statement` if a statement can end with it. A test there says "exactly 30".
 3. `parse_keyword_stmt` and `at_stmt_start` in [stmt/mod.rs](../crates/laros-syntax/src/parser/stmt/mod.rs), or [decls/dispatch.rs](../crates/laros-syntax/src/parser/decls/dispatch.rs) for a declaration.
 4. Any place that uses the word as a name today: the spec's examples, the standard library's table, and the word lists of the random tests ([words.rs](../crates/laros-test-support/src/fuzz/words.rs), [smooth_words.rs](../crates/laros-test-support/src/fuzz/smooth_words.rs)).
 
