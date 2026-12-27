@@ -208,6 +208,55 @@ record Point { number x; number y }
 
 Point start = Point { x: 1, y: 2 }
 
+=== `new` with the fields in braces below, and `=` between their names and values
+From: C#.
+--- wrong
+record Todo { string id }
+
+function Todo make(string id)
+{
+  Todo t = «new» Todo
+!! before: new
+  {
+    id «=» id
+!! S173.field  kind: field
+  }
+  return t
+}
+--- left by the quick fix
+record Todo { string id }
+
+function Todo make(string id)
+{
+  Todo t = new Todo
+  {
+    id : id
+  }
+  return t
+}
+--- corrected
+record Todo { string id }
+
+function Todo make(string id)
+{
+  Todo t = Todo
+  {
+    id: id
+  }
+  return t
+}
+--- lookalike
+record Todo { string id }
+
+function Todo copy(Todo new)
+{
+  Todo t = Todo
+  {
+    id: new.id
+  }
+  return t
+}
+
 === `console.log`
 From: JS.
 --- wrong

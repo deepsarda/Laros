@@ -3,6 +3,7 @@
 use laros_diagnostics::messages::S020;
 
 use crate::SyntaxKind;
+use crate::name_case::starts_uppercase;
 use crate::parser::expr::brace_scan::start_with_key;
 use crate::parser::expr::misplaced_assign::{Named, parse_named_value};
 use crate::parser::expr::pratt::parse_rest_of_expr;
@@ -12,7 +13,7 @@ use crate::parser::expr::shorthand::{
 use crate::parser::expr::{
     at_assign_op, at_expr_start, is_primary_start, parse_expr, parse_value_or_target,
 };
-use crate::parser::foreign::at_colon_eq;
+use crate::parser::foreign::{at_colon_eq, last_of_name};
 use crate::parser::lines::LineItems;
 use crate::parser::stmt::StmtList;
 use crate::parser::{
@@ -80,27 +81,30 @@ fn at_entries(p: &mut Parser<'_>) -> bool {
         }
 }
 
-/// Whether the `{` at lookahead token `n`, on the line below a type, holds a record literal's
-/// fields. It does in brackets, where no line break ends anything, but in a header's, under a `(`
-/// left open, it may be the body; and before an `else`, where the statement can't end yet (Language
-/// specification → Lexical structure → Statements and line breaks). There, what it holds tells: a
-/// field's name and a `:`, or nothing, with what ends a value or goes on with it after the `}`.
-pub(super) fn fields_go_on_below(p: &mut Parser<'_>, n: usize) -> bool {
-    let before_else = p.in_value_before_else();
-    if !before_else && !p.in_header_brackets() {
-        return p.in_list_or_parens();
+/// Whether the `{` at lookahead token `n`, on the line below the type at the cursor, holds a record
+/// literal's fields. In brackets no line break ends anything, so it does. Elsewhere a type's name alone is
+/// no complete value where a field's name and a `:` follow, or a `}` (Language specification → Lexical
+/// structure → Statements and line breaks). Under a header's `(` left open, a `{ }` may be the body: what
+/// ends a value or goes on with it tells.
+fn fields_go_on_below(p: &mut Parser<'_>, n: usize) -> bool {
+    let in_header = p.in_header_brackets();
+    if p.in_list_or_parens() && !in_header {
+        return true;
     }
-    match p.nth(n + 1) {
-        SyntaxKind::NAME => p.nth(n + 2) == SyntaxKind::COLON,
-        SyntaxKind::R_BRACE => match p.nth(n + 2) {
-            SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::COMMA | SyntaxKind::SEMI => {
-                true
-            }
-            SyntaxKind::KW_ELSE => before_else,
-            _ => p.continues_value_at(n + 2),
-        },
-        _ => false,
-    }
+    let name = last_of_name(p, 0);
+    starts_uppercase(p.nth_text(name))
+        && match (p.nth(n + 1), p.nth(n + 2)) {
+            (SyntaxKind::NAME, SyntaxKind::COLON) => true,
+            // C#'s `Id = 1` has its error as a field. A body may start so.
+            (SyntaxKind::NAME, SyntaxKind::EQ) | (SyntaxKind::R_BRACE, _) if !in_header => true,
+            (
+                SyntaxKind::R_BRACE,
+                SyntaxKind::R_PAREN | SyntaxKind::R_BRACKET | SyntaxKind::COMMA | SyntaxKind::SEMI,
+            ) => true,
+            (SyntaxKind::R_BRACE, SyntaxKind::KW_ELSE) => p.in_value_before_else(),
+            (SyntaxKind::R_BRACE, _) => p.continues_value_at(n + 2),
+            _ => false,
+        }
 }
 
 /// Whether the `{` at the cursor is the body of a header whose parentheses are missing, so no value

@@ -75,6 +75,109 @@ function void f(Todo todo, List<Todo> todos, List<number> xs, number a, number b
     )]);
 }
 
+/// C#'s layout: "where a `{` on the next line holds a field's `name:` first, or nothing, it goes on with
+/// the type above it" (Language specification → Lexical structure → Statements and line breaks).
+#[test]
+fn a_records_braces_on_the_line_below_its_type_have_no_error_in_any_place() {
+    assert_correct(&[
+        (
+            "lib/todos.lr",
+            r#"record Todo {
+  string id
+  string title = ""
+}
+record Box<T> { T value }
+record Blank { }
+record Outer {
+  Todo inner = Todo
+  {
+    id: "o"
+  }
+  number other = 1
+}
+Todo first = Todo
+{
+  id: "a",
+  title: "First"
+}
+function Todo make(string id, string title)
+{
+  Todo t = Todo
+  {
+    id: id,
+    title: title
+  }
+  return t
+}
+function Todo returned(string id)
+{
+  return Todo
+  {
+    id: id
+    title: "x"
+  }
+}
+function List<Todo> places(string id, boolean isNew)
+{
+  mut Todo t = first
+  t = Todo
+  {
+    id: id
+  }
+  (Todo) => Todo copy = (Todo old) => Todo
+  {
+    id: old.id
+  }
+  Box<number> box = Box
+  {
+    value: 1
+  }
+  Blank blank = Blank
+  {
+  }
+  Outer outer = Outer
+  {
+    inner: Todo
+    {
+      id: "i"
+    }
+    other: box.value
+  }
+  Todo either = if (isNew) Todo
+  {
+    id: "n"
+  }
+  else Todo
+  {
+    id: "e"
+  }
+  log.info("made", blank: blank, outer: outer)
+  return [copy(t), either, returned(id: id), Todo
+  {
+    id: "l"
+  }]
+}
+"#,
+        ),
+        (
+            "ui/card.component.lr",
+            r#"import { Todo } from "~/lib/todos"
+component Card(Todo todo = Todo
+{
+  id: "c"
+})
+{
+  mut Todo mine = Todo
+  {
+    id: todo.id
+  }
+  <p>@{mine.title}</p>
+}
+"#,
+        ),
+    ]);
+}
+
 /// `g(a < b, c > (d))` compares twice: `a` isn't a generic function.
 #[test]
 fn comparisons_beside_brackets_and_commas_have_no_error() {

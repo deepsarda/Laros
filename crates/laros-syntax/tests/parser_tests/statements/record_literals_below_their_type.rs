@@ -1,14 +1,70 @@
-//! A record literal's `{` on the line below its type. "A break ends a statement only where the
-//! statement could be complete", and "inside `( )`, `[ ]` and the braces of a map literal, a line
-//! break never ends a statement" (Language specification → Lexical structure → Statements and line
-//! breaks). An `if` used as a value isn't complete before its `else`, so a `{` below the type its
-//! branch starts with opens that type's fields. After a complete statement, it starts a map.
+//! A record literal's `{` on the line below its type. "A type's name isn't complete before the `{` of
+//! its record": "where a `{` on the next line holds a field's `name:` first, or nothing, it goes on with
+//! the type above it", and "any other `{` on a line of its own after a complete statement starts a map
+//! literal" (Language specification → Lexical structure → Statements and line breaks). In brackets, and
+//! before the `else` of an `if` used as a value, nothing is complete either.
 
 use laros_diagnostics::messages::S021;
 use laros_syntax::SyntaxKind;
 
 use crate::reads_as::assert_goes_on;
 use crate::{Entry, assert_errors, assert_parse, at, diag};
+
+#[test]
+fn fields_below_their_type_are_the_types_in_every_place_of_a_value() {
+    for (first, second) in [
+        ("Todo t = Todo", "{ id: a }"),
+        ("Todo t = Todo", "{\n  id: a,\n  title: b\n}"),
+        ("Blank b = Blank", "{ }"),
+        ("t = Todo", "{ id: a }"),
+        ("t = pkg.User", "{ name: a }"),
+        ("return Todo", "{ id: a }"),
+        ("(Todo) => Todo copy = (Todo old) => Todo", "{ id: old.id }"),
+        ("Outer o = Outer { inner: Todo", "{ id: a } }"),
+        ("List<Todo> all = [a, Todo", "{ id: b }]"),
+        ("Todo t = if (a) Todo { id: b } else Todo", "{ id: c }"),
+        ("Todo t = if (a) b else Blank", "{ }"),
+    ] {
+        assert_goes_on(Entry::Body, first, second);
+    }
+    for (first, second) in [
+        ("Todo first = Todo", "{ id: a }"),
+        (
+            "record Outer {\n  Todo inner = Todo",
+            "{ id: a }\n  number other = 1\n}",
+        ),
+        ("function void f(Todo t = Todo", "{ id: a }) { g(t) }"),
+    ] {
+        assert_goes_on(Entry::File, first, second);
+    }
+}
+
+#[test]
+fn the_whole_tree_of_records_below_their_types() {
+    let input = concat!(
+        "Todo t = Todo\n{\n  id: a,\n  title: b\n}\n",
+        "t = pkg.User\n{\n}\n",
+    );
+    assert_parse("records_below_their_types", Entry::Body, input, &[]);
+}
+
+/// Nothing goes on where a variable stands above the `{`, or a header that waits for its body.
+#[test]
+fn braces_below_anything_but_a_types_name_are_a_map_or_a_body() {
+    for (map, braces) in [
+        ("x = todo\n{ a: 1 }\n", SyntaxKind::BRACES_EXPR),
+        ("x = Todo\n{ \"a\": 1 }\n", SyntaxKind::MAP_EXPR),
+    ] {
+        let checked = assert_errors(Entry::Body, map, &[]);
+        assert_eq!(checked.count(braces), 1, "{map:?}");
+        assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 0, "{map:?}");
+        assert_eq!(checked.root().children().count(), 2, "{map:?}");
+    }
+    for body in ["{ g() }", "{ }"] {
+        assert_goes_on(Entry::Body, "if (x is Todo)", body);
+        assert_goes_on(Entry::File, "function Todo f()", body);
+    }
+}
 
 #[test]
 fn fields_below_their_type_before_an_else_are_the_types() {
@@ -63,13 +119,13 @@ fn the_trees_of_fields_below_their_type() {
     );
 }
 
-/// "After a complete statement, a line that starts with `{` starts a new statement, a map literal"
-/// (Compiler → 10. The front end → The parser → Where a statement ends).
+/// Empty braces are the record of the type above them. With a text as its first key, a `{` "starts a new
+/// statement, a map literal" (Compiler → 10. The front end → The parser → Where a statement ends).
 #[test]
-fn braces_below_a_complete_if_value_are_a_map_of_their_own() {
+fn braces_below_an_if_value_that_ends_in_a_type_are_its_record_or_a_map_of_their_own() {
     let input = "x = if (a) b else P\n{ }\ny = if (a) b else P\n{ \"a\": 1 }\n";
     let checked = assert_parse("braces_below_a_whole_if_value", Entry::Body, input, &[]);
-    assert_eq!(checked.root().children().count(), 4);
+    assert_eq!(checked.root().children().count(), 3);
 }
 
 /// The body is what a `{` after a header is, so a type before it takes no fields where the header's

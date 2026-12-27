@@ -2,7 +2,10 @@
 //! specification → Lexical structure → Statements and line breaks). A break after a complete statement
 //! ends it when the last token can end one, unless the next line starts with a token that only
 //! continues, or the innermost brackets are `( )`, `[ ]` or a map's braces. An `if` that gives a value
-//! isn't complete before its `else`, so nothing in between ends there either.
+//! isn't complete before its `else`, so nothing in between ends there either. And a type's name isn't
+//! complete before the `{` of its record.
+
+use std::iter::successors;
 
 use laros_syntax::{SyntaxKind as K, SyntaxNode, SyntaxToken};
 use laros_test_support::fuzz::generate::CONTEXTUAL_WORDS;
@@ -53,6 +56,9 @@ pub(crate) fn only_continues(before: &SyntaxToken, after: &SyntaxToken, in_code:
         return false;
     }
     if after.kind() == K::L_BRACE {
+        if is_child_of(after, K::RECORD_EXPR) {
+            return is_a_records(before, after);
+        }
         // A body's `{` goes on with its header on any line. Another `{` starts a map there.
         let with_a_body = [
             K::BLOCK,
@@ -65,6 +71,21 @@ pub(crate) fn only_continues(before: &SyntaxToken, after: &SyntaxToken, in_code:
         return with_a_body.iter().any(|kind| is_child_of(after, *kind));
     }
     !ends_a_header(before) && continues_a_statement(after)
+}
+
+/// Whether the `{` of a record goes on with its type on the line above: "below a type's name, one that
+/// starts with a capital letter, where a field's name and a `:` follow it, or a `}`" (Compiler → 10. The
+/// front end → The parser → Where a statement ends).
+fn is_a_records(before: &SyntaxToken, open: &SyntaxToken) -> bool {
+    let mut inside = successors(open.next_token(), SyntaxToken::next_token)
+        .map(|token| token.kind())
+        .filter(|kind| !kind.is_trivia());
+    let is_a_types_name = before.kind() == K::NAME && before.text().starts_with(char::is_uppercase);
+    let holds_a_record = match inside.next() {
+        Some(K::NAME) => inside.next() == Some(K::COLON),
+        first => first == Some(K::R_BRACE),
+    };
+    is_a_types_name && holds_a_record
 }
 
 fn is_child_of(token: &SyntaxToken, kind: K) -> bool {
