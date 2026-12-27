@@ -38,9 +38,9 @@ fn are_attributes(word: &str) -> bool {
     word.ends_with("HTMLAttributes")
 }
 
-/// `MouseEventHandler`, `ChangeEventHandler`.
+/// `MouseEventHandler`, `ChangeEventHandler`. A `saveEventHandler` is a function of the program's own.
 fn is_handler(word: &str) -> bool {
-    word.ends_with("EventHandler")
+    word.starts_with(|c: char| c.is_ascii_uppercase()) && word.ends_with("EventHandler")
 }
 
 const fn ty(
@@ -133,7 +133,7 @@ pub(super) const ROWS: &[WordRow] = &[
     ty(&["URLSearchParams"], NO_TYPE, Addresses, &[
         "Use the whole address, for example: `Url url`. You can ask it for `url.query`.",
     ]),
-    ty(&["BigInt"], NO_TYPE, Numbers, &[
+    ty(&["BigInt", "bigint"], NO_TYPE, Numbers, &[
         "For money, use `Money`. It's always exact, for example: `Money<Inr> price`.",
         WHOLE,
         LONG_ID,

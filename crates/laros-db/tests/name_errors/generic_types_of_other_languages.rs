@@ -5,11 +5,11 @@
 //! name is an unknown type like any other", and "a type of yours with such a name is found first, as ever"
 //! (Language specification → Declarations → Scope).
 
-use laros_diagnostics::words::Place;
+use laros_diagnostics::{messages::S072, words::Place};
 
 use crate::{
-    Expected, assert_errors, assert_no_errors, joined_types, no_foreign_type, no_type, of_word,
-    sign_behind,
+    Expected, assert_errors, assert_no_errors, error, joined_types, no_foreign_type, no_type,
+    of_word, sign_behind,
 };
 
 const PATH: &str = "lib/a.lr";
@@ -146,6 +146,25 @@ fn a_map_with_values_of_two_types_is_told_of_the_union_once_its_name_is_right() 
 fn such_a_name_without_type_arguments_may_be_a_type_to_import() {
     for name in MAYBE_YOURS {
         assert_in_every_place(&format!("«{name}»"), &[no_type(name)]);
+    }
+}
+
+/// React's `ChangeEventHandler` is a type. A `saveEventHandler` may be a function of the program's own, so it's
+/// none of React's, and has the error of any other name there.
+#[test]
+fn a_lowercase_name_that_ends_like_reacts_handlers_is_none_of_reacts_types() {
+    assert_in_every_place(
+        "«ChangeEventHandler»<string>",
+        &[no_foreign_type("ChangeEventHandler")],
+    );
+    for (file, expected) in [
+        (
+            "function void f(«saveEventHandler<string>» a) { }\n",
+            no_type("saveEventHandler"),
+        ),
+        ("«saveEventHandler save()»\n", error(S072::Unfinished {})),
+    ] {
+        assert_errors(&[(PATH, file)], &[expected]);
     }
 }
 

@@ -5,7 +5,7 @@
 use crate::SyntaxKind;
 use crate::name_case::starts_uppercase;
 use crate::parser::Parser;
-use crate::parser::foreign::names::{holds_anything, laros_name_of};
+use crate::parser::foreign::names::{is_foreign_type_name, laros_name_of};
 use crate::parser::foreign::type_at::{TypeAt, TypeNames, type_behind_at, type_in_code_at};
 use crate::parser::stmt::{ValueSite, ends_line};
 
@@ -209,7 +209,8 @@ fn typed_at(p: &mut Parser<'_>, start: usize, words: usize, place: Place) -> Opt
     let ty = type_in_code_at(p, at)?;
     let is_value = matches!(place, Place::Value(_));
     // `any word` may be a line's first two, and `short ? a : b` a value.
-    let may_be_text = words == 0 && holds_anything(p.nth_text(at));
+    let word = p.nth_text(at);
+    let may_be_text = words == 0 && is_foreign_type_name(word) && laros_name_of(word).is_none();
     if is_value && (may_be_text || ty.may_start_a_value(p)) {
         let after = ty.end + 1;
         let ends = p.nth(ty.end - 1) == SyntaxKind::QUESTION && ends_line(p, after);

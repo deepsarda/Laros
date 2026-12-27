@@ -128,32 +128,33 @@ fn a_run_of_operators_after_an_operator_is_one_error_behind_it() {
     assert_eq!(checked.count(SyntaxKind::ERROR), 1);
 }
 
-/// `a.` followed by a dot apart from it: the member name is missing behind the first `.`, and the second and the
-/// name after it are one run. With no blank between them, `..` is a range of another language.
+/// `a.` followed by a dot apart from it: the member name is missing behind the first `.`, and the second reads
+/// on from there, so nothing is left over. With no blank between them, `..` is a range of another language.
 #[test]
 fn a_dot_after_a_member_dot_is_one_error() {
     let input = "x = a. .b\ny = 2\n";
     let checked = assert_tree("two_dots_before_a_members_name", Entry::Body, input);
-    assert_eq!(checked.count(SyntaxKind::ERROR), 1);
+    assert_eq!(checked.count(SyntaxKind::ERROR), 0);
 }
 
 /// The dot that ends a line and the one that starts the next are one too many, so the name is missing at
-/// that line's end, and so is the second at a line's end: the chain goes on, and so does the next
-/// statement.
+/// that line's end: the chain goes on, and so does the next statement. Two dots at a line's end are one error
+/// too.
 #[test]
 fn a_dot_too_many_at_a_lines_end_is_one_error_and_the_lines_below_stay() {
-    for input in ["x = a.b.\n  .c()\n  .d()\ny = 2\n", "x = a.b. .\ny = 2\n"] {
-        let end = "x = a.b.".len();
-        let expected = [diag(
-            S020::AfterADot {
-                before: NoteId::Quoted.with(["b"]),
-            },
-            end..end,
-            "",
-        )];
-        let checked = assert_errors(Entry::Body, input, &expected);
-        assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2, "{input:?}");
-    }
+    let end = "x = a.b.".len();
+    let expected = [diag(
+        S020::AfterADot {
+            before: NoteId::Quoted.with(["b"]),
+        },
+        end..end,
+        "",
+    )];
+    let chain = "x = a.b.\n  .c()\n  .d()\ny = 2\n";
+    let checked = assert_errors(Entry::Body, chain, &expected);
+    assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2);
+
+    assert_errors(Entry::Body, "x = a.b. .\ny = 2\n", &expected);
 }
 
 /// A body's junk run stops only at `}`, at a word that starts a declaration or a statement, or

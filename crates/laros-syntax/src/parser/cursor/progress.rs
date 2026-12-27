@@ -1,8 +1,7 @@
 //! What a stretch of parsing consumed and found, measured from a [`Checkpoint`].
 //!
-//! A production decides by these facts, never by the error list: the list drops an error
-//! said twice (at one token, or at the end of a file that ended inside an opening), so
-//! its length says nothing of what the stretch took or found wrong. Every range a message
+//! A production decides by these facts, never by the error list: the errors of skipped tokens
+//! are in it too, so its length says nothing of what the stretch took or found wrong. Every range a message
 //! quotes for a stretch is built here, from the tokens the stretch consumed, never from
 //! the cursor's lookahead, which stands past the trivia after them.
 

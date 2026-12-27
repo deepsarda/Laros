@@ -1,5 +1,5 @@
-//! A call of a function by its name, read ahead of the cursor: `useState<number>(0)`,
-//! `React.useRef(null)` or `require("fs")`.
+//! Type arguments read ahead of the cursor, as far as the `>` that closes them: the `<number>` of
+//! `useState<number>(0)`.
 
 use crate::SyntaxKind;
 use crate::parser::Parser;

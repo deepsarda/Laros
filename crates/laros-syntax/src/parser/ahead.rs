@@ -1,7 +1,7 @@
-//! Code read ahead of the cursor, or behind it, to tell what text that's already broken was meant
-//! to be. Nothing here writes an event or moves the cursor. Code that is right is read only where an
-//! `@{ }` starts with a type's name and `<`, and in a quoted value of several lines: the grammar's
-//! own lookahead is [`Parser::nth`].
+//! Code read ahead of the cursor, or behind it: mostly to tell what text that's already broken was meant
+//! to be. Nothing here writes an event or moves the cursor. Code that is right is read this way too where
+//! what it is stands far behind its start, like the block behind a header's parentheses. For the few
+//! tokens that the grammar itself looks ahead, there's [`Parser::nth`].
 //!
 //! **It ends where the cursor's own text does**: in a one-line hole, with the hole's line
 //! ([`Parser::lex_text`]).

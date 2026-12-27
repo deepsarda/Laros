@@ -114,5 +114,5 @@ pub(in crate::parser) fn arrow_after_type(p: &mut Parser<'_>, at: usize) -> Opti
 fn is_types_name(word: &str) -> bool {
     starts_uppercase(word)
         || is_foreign_type_name(word)
-        || matches!(word, "bigint" | "symbol" | "this" | "undefined")
+        || matches!(word, "symbol" | "this" | "undefined")
 }

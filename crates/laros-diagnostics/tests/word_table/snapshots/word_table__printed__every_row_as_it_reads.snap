@@ -752,7 +752,7 @@ the word stands:
     Laros doesn't have a type `URLSearchParams`.
     - Use the whole address, for example: `Url url`. You can ask it for `url.query`.
 
-  BigInt (numbers)
+  BigInt, bigint (numbers)
     Laros doesn't have a type `BigInt`.
     - For money, use `Money`. It's always exact, for example: `Money<Inr> price`.
     - For other whole numbers, use `number`. It's exact for up to 15 digits.

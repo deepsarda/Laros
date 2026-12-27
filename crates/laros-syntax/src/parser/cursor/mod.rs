@@ -264,10 +264,6 @@ impl<'a> Parser<'a> {
     /// Switches the active lexer mode, dropping any lookahead cached for the old mode
     /// (zero trivia lost or double-lexed since `self.offset` points right after the last
     /// consumed token).
-    ///
-    /// A `/*` left open that a mistake was left to is read first. In `<p>@if (a /* b</p>` the
-    /// missing `)` is that comment's, and to markup, which goes on after the `@if`, a `/*` is text,
-    /// so nothing would be an error.
     pub(crate) fn switch_mode(&mut self, mode: Mode) {
         if self.mode != mode {
             self.drop_lookahead();

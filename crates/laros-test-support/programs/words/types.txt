@@ -490,6 +490,14 @@ function Bytes g(string a) { return Bytes.from(a) }
 record § { number a }
 function § f(§ b) { return b }
 
+=== type: bigint
+--- wrong
+function void f(«bigint» a) { }
+--- wrong, in a function
+«bigint» total = 1
+--- lookalike
+function number f(number bigint) { return bigint + 1 }
+
 === type: BigInt, Proxy, Reflect, Symbol, WeakMap, WeakRef
 --- wrong
 function void f(«§» a) { }

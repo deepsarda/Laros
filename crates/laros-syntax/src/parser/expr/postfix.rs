@@ -189,7 +189,6 @@ pub(super) fn parse_member_name(p: &mut Parser<'_>) {
         take_member_touching_string(p);
     } else {
         p.error_nothing_after_dot();
-        wrap_stray_member_dots(p);
     }
 }
 
@@ -212,28 +211,6 @@ fn take_refused_string(p: &mut Parser<'_>) {
     let string = p.start();
     parse_string_expr(p);
     string.complete(p, SyntaxKind::ERROR);
-}
-
-/// Where a member's name is missing at a `.` or `?.`: the run of them standing there on the
-/// same line, with the member name after the last, is one error node with no error of its
-/// own (Recovery, rule 1: a run of broken text is one error).
-fn wrap_stray_member_dots(p: &mut Parser<'_>) {
-    let at_dot = |p: &mut Parser<'_>| {
-        matches!(p.current(), SyntaxKind::DOT | SyntaxKind::QUESTION_DOT)
-            && !p.current_break_before()
-    };
-    if !at_dot(p) {
-        return;
-    }
-    let m = p.start();
-    while at_dot(p) {
-        p.bump();
-    }
-    if p.at_member_name() && !p.current_break_before() {
-        p.bump();
-        p.last_token_can_end_stmt = true;
-    }
-    m.complete(p, SyntaxKind::ERROR);
 }
 
 /// `lhs[index]`, at the `[`: an `INDEX_EXPR`.

@@ -123,7 +123,7 @@ const FOUND_BY_SPELLING: [(Place, &str, &[&str]); 7] = [
 ];
 
 /// Words that look like those, or like ones that stand in the table, and that no row is about.
-const FOUND_NOWHERE: [&str; 30] = [
+const FOUND_NOWHERE: [&str; 31] = [
     "",
     " ",
     "date",
@@ -145,6 +145,7 @@ const FOUND_NOWHERE: [&str; 30] = [
     "HTML<b>Element",
     "Handler",
     "MouseEventHandlers",
+    "saveEventHandler",
     "HTMLAttribute",
     "on",
     "once",

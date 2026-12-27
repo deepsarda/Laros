@@ -1,30 +1,33 @@
-//! The names other languages have for types that Laros calls something else.
+//! The names other languages have for types that Laros calls something else. Each is in a row of the table of
+//! words, which has what its error says too.
+
+use laros_diagnostics::words::{self, Place, QuickFix, Topic, WordRow};
+
+use crate::name_case::starts_uppercase;
+
+/// The row of the type that another language calls `word`, where it starts lowercase: `int`, `any`. A name that
+/// starts uppercase is a type's in any case. `undefined` and `nil` are values too, and are read as those.
+fn type_row(word: &str) -> Option<&'static WordRow> {
+    if starts_uppercase(word) {
+        return None;
+    }
+    let row = words::row(word, Place::Type)?.row();
+    (row.topic != Topic::Null).then_some(row)
+}
 
 /// What Laros calls the type another language calls `word`.
 pub(crate) fn laros_name_of(word: &str) -> Option<&'static str> {
-    match word {
-        "int" | "integer" | "float" | "double" | "long" | "short" | "decimal" | "num" => {
-            Some("number")
-        }
-        "str" | "char" => Some("string"),
-        "bool" => Some("boolean"),
-        _ if is_sized_number(word) => Some("number"),
-        _ => None,
+    match type_row(word)?.quick_fix {
+        QuickFix::Swap(name) => Some(name),
+        // Its row has no quick fix, since it may be raw data too.
+        QuickFix::No if word == "byte" => Some("number"),
+        QuickFix::No | QuickFix::Own => None,
     }
 }
 
-/// Whether `word` is a number's type by its size, as Rust, Go and C# have them: `i32`, `uint`,
-/// `float64`.
-fn is_sized_number(word: &str) -> bool {
-    let letters = word.trim_end_matches(|c: char| c.is_ascii_digit());
-    let size = &word[letters.len()..];
-    match size {
-        "" => matches!(letters, "byte" | "isize" | "uint" | "usize"),
-        "8" | "16" | "32" | "64" | "128" => {
-            matches!(letters, "f" | "float" | "i" | "int" | "u" | "uint")
-        }
-        _ => false,
-    }
+/// Whether another language has a type called `word`, which starts lowercase: `int`, `any`.
+pub(crate) fn is_foreign_type_name(word: &str) -> bool {
+    type_row(word).is_some()
 }
 
 /// Whether `word` is what another language has for `function`: Rust, Go and Swift, Kotlin, or Python.
@@ -56,14 +59,4 @@ pub(crate) fn is_word_before_a_types(word: &str) -> bool {
             | "static"
             | "value"
     )
-}
-
-/// Whether `word` is a type of any value elsewhere, which Laros has none of.
-pub(super) fn holds_anything(word: &str) -> bool {
-    matches!(word, "any" | "unknown" | "object")
-}
-
-/// Whether another language has a type called `word`, which starts lowercase: `int`, `any`.
-pub(crate) fn is_foreign_type_name(word: &str) -> bool {
-    laros_name_of(word).is_some() || holds_anything(word)
 }
