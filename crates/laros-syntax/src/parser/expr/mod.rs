@@ -252,8 +252,7 @@ fn at_line_of_its_own(p: &mut Parser<'_>) -> bool {
     if !p.current_break_before() || !matches!(around, None | Some(Nest::Block)) {
         return false;
     }
-    let is_own = (arms::directly_in_arms(p)
-        && (arms::arm_starts_at(p, 0) || foreign_arms::word_at(p, 0)))
+    let is_own = (arms::directly_in_arms(p) && arms::arm_starts_at(p, 0))
         || ((at_statement_only(p) || decls::at_declaration(p)) && !at_value_that_goes_on(p));
     if is_own {
         p.note_own_line();

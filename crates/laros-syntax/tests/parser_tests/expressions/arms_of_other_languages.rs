@@ -9,10 +9,11 @@ use laros_diagnostics::{messages::S020, words::Place};
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
+use crate::reads_as::without_trivia;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// What stands before an arm's value, with `case` or `default`, and what Laros has there.
-const WITH_A_WORD: [(&str, &str); 14] = [
+const WITH_A_WORD: [(&str, &str); 15] = [
     ("case 1 =>", "1 =>"),
     ("case Paid(by) =>", "Paid(by) =>"),
     ("case _ =>", "_ =>"),
@@ -23,6 +24,7 @@ const WITH_A_WORD: [(&str, &str); 14] = [
     ("case Paid(by):", "Paid(by) =>"),
     ("case \"a: b\":", "\"a: b\" =>"),
     ("case 1:", "1 =>"),
+    ("case -1:", "-1 =>"),
     ("default:", "_ =>"),
     // The rest of the line is skipped.
     ("case Paid ->", "Paid =>"),
@@ -255,4 +257,52 @@ fn the_words_and_signs_of_those_arms_are_fine_where_they_belong() {
     );
     let checked = assert_parse("arms_named_after_foreign_words", Entry::Body, input, &[]);
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 4);
+}
+
+/// "A line break after any other token, like `+`, `,`, `=` or `(`, continues the statement" (Lexical
+/// structure → Statements and line breaks, rule 1), whatever word the next line starts with.
+#[test]
+fn a_value_on_the_line_below_its_sign_may_start_with_default() {
+    let input = concat!(
+        "function number f(number? a, number default, number b) {\n",
+        "  return match (b) {\n",
+        "    1 => a ??\n",
+        "      default - 1\n",
+        "    _ => 2\n",
+        "  }\n",
+        "}\n",
+    );
+    assert_parse("arm_that_goes_on_with_default", Entry::File, input, &[]);
+}
+
+#[test]
+fn a_value_that_starts_with_default_or_case_reads_the_same_on_the_line_below() {
+    let arms = [
+        "x = match (n) {\n  1 => §\n  _ => 2\n}\ny = 3\n",
+        "x = match (n) {\n  1 => 2\n  _ => §\n}\ny = 3\n",
+    ];
+    // The first one has nothing but the arm's own `=>` in front.
+    let before = [
+        "",
+        "a ??",
+        "a ||",
+        "a +",
+        "a ==",
+        "!",
+        "(number b) =>",
+        "if (a) 1 else",
+    ];
+    for arm in arms {
+        for before in before {
+            for value in ["default - 1", "case - 1"] {
+                let [on_its_line, below] = [" ", "\n    "].map(|between| {
+                    let input = arm.replace('§', &format!("{before}{between}{value}"));
+                    let checked = check(Entry::Body, &input);
+                    assert_eq!(checked.diags, [], "{input:?}");
+                    without_trivia(&checked.root())
+                });
+                assert_eq!(below, on_its_line, "{value:?} below {before:?} in {arm:?}");
+            }
+        }
+    }
 }

@@ -1,0 +1,107 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (127 bytes, trailing-lf) ===
+function number f(number? a, number default, number b) {
+  return match (b) {
+    1 => a ??
+      default - 1
+    _ => 2
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..127
+  FUNCTION_DECL@0..126
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..15
+      KW_NUMBER@9..15 "number"
+    WHITESPACE@15..16 " "
+    NAME_DEF@16..17
+      NAME@16..17 "f"
+    PARAM_LIST@17..54
+      L_PAREN@17..18 "("
+      PARAM@18..27
+        NULLABLE_TYPE@18..25
+          NAME_TYPE@18..24
+            KW_NUMBER@18..24 "number"
+          QUESTION@24..25 "?"
+        WHITESPACE@25..26 " "
+        NAME_DEF@26..27
+          NAME@26..27 "a"
+      COMMA@27..28 ","
+      WHITESPACE@28..29 " "
+      PARAM@29..43
+        NAME_TYPE@29..35
+          KW_NUMBER@29..35 "number"
+        WHITESPACE@35..36 " "
+        NAME_DEF@36..43
+          NAME@36..43 "default"
+      COMMA@43..44 ","
+      WHITESPACE@44..45 " "
+      PARAM@45..53
+        NAME_TYPE@45..51
+          KW_NUMBER@45..51 "number"
+        WHITESPACE@51..52 " "
+        NAME_DEF@52..53
+          NAME@52..53 "b"
+      R_PAREN@53..54 ")"
+    WHITESPACE@54..55 " "
+    BLOCK@55..126
+      L_BRACE@55..56 "{"
+      NEWLINE@56..57 "\n"
+      WHITESPACE@57..59 "  "
+      RETURN_STMT@59..124
+        KW_RETURN@59..65 "return"
+        WHITESPACE@65..66 " "
+        MATCH_EXPR@66..124
+          KW_MATCH@66..71 "match"
+          WHITESPACE@71..72 " "
+          L_PAREN@72..73 "("
+          PATH_EXPR@73..74
+            NAME@73..74 "b"
+          R_PAREN@74..75 ")"
+          WHITESPACE@75..76 " "
+          L_BRACE@76..77 "{"
+          NEWLINE@77..78 "\n"
+          WHITESPACE@78..82 "    "
+          MATCH_ARM@82..109
+            LITERAL_PAT@82..83
+              NUMBER@82..83 "1"
+            WHITESPACE@83..84 " "
+            FAT_ARROW@84..86 "=>"
+            WHITESPACE@86..87 " "
+            BIN_EXPR@87..109
+              PATH_EXPR@87..88
+                NAME@87..88 "a"
+              WHITESPACE@88..89 " "
+              QUESTION_QUESTION@89..91 "??"
+              NEWLINE@91..92 "\n"
+              WHITESPACE@92..98 "      "
+              BIN_EXPR@98..109
+                PATH_EXPR@98..105
+                  NAME@98..105 "default"
+                WHITESPACE@105..106 " "
+                MINUS@106..107 "-"
+                WHITESPACE@107..108 " "
+                LITERAL_EXPR@108..109
+                  NUMBER@108..109 "1"
+          NEWLINE@109..110 "\n"
+          WHITESPACE@110..114 "    "
+          MATCH_ARM@114..120
+            WILDCARD_PAT@114..115
+              UNDERSCORE@114..115 "_"
+            WHITESPACE@115..116 " "
+            FAT_ARROW@116..118 "=>"
+            WHITESPACE@118..119 " "
+            LITERAL_EXPR@119..120
+              NUMBER@119..120 "2"
+          NEWLINE@120..121 "\n"
+          WHITESPACE@121..123 "  "
+          R_BRACE@123..124 "}"
+      NEWLINE@124..125 "\n"
+      R_BRACE@125..126 "}"
+  NEWLINE@126..127 "\n"
+=== DIAGNOSTICS ===
+(none)
