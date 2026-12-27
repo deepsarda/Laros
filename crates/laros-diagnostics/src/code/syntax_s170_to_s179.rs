@@ -12,57 +12,41 @@ macro_rules! syntax_codes_s170_to_s179 {
             S170 {
                 meaning: "pattern after `is`, like `shape is Circle(r)`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "On the right of `is` goes a type, or a union's case without its fields: `plan is Free`. It answers yes or no, and names nothing inside the value. An arm of a `match` does both: `Circle(r) => r * 2`.",
             }
             S171 {
                 meaning: "blank between a number and its unit (`5 s`, `5 seconds`)",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A duration, a size and a percentage are one word each: `300ms`, `1kB`, `50pct`. After a blank, a unit's letters are an ordinary name, and so is `seconds`. The units are `ms`, `s`, `m`, `h` and `d`, then `B`, `kB`, `MB` and `GB`, and `pct`. A week is `7d`.",
             }
             S172 {
                 meaning: "record or tuple written where one type goes, like `{ name: string }`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A type is a name, so what a value holds is written once, where its record is declared, and every message, page and file calls it by that name. Two values that go together are a record too: each has a name of its own, which says more than its place in a list.",
             }
             S173 {
                 meaning: "`=` or `+=` after a value, where no assignment can stand, like `if (a = b)`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "An assignment is a statement. It gives a variable its value and has none itself, so nothing can use one as a value. A comparison is written `==`. A `:` stands between a name and its value in a call, a record and a map: `save(title: \"Tea\")`. Where the assignment is meant, it goes on a line of its own above, and its variable is used here.",
             }
             S175 {
                 meaning: "field in an `interface`, like `name: string`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "In TypeScript an `interface` lists what a value holds. In Laros a `record` does that: `record User { string name; number age }`. An `interface` lists the functions a type has, each by its first line, and an `impl` writes them for one type.",
             }
             S176 {
                 meaning: "variable declared in a condition, like `if (let user = find())`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A condition is a value that's true or false, and a declaration is a statement. With the variable on a line of its own above, the condition says what it tests about it: `User? user = find()`, then `if (user != null)`.",
             }
             S178 {
                 meaning: "newtype with its base type after an `=`, like `newtype Email = string`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A newtype is a type of its own with the same value as its base type, and it's written as the call that makes one: `newtype Email(string)`, and then `Email(\"ana@example.com\")`. It isn't another name for the base type, as `type Email = string` is in TypeScript.",
             }
             S179 {
                 meaning: "component, page or layout written as in React, like `function Card({ title }) { return <p>…</p> }`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A component is no function and no class: it starts with its own word, and each of its props is a parameter with a type and a name, as in `component Card(string title) { <p>@{title}</p> }`. Its body shows its markup where it stands, and shows it again when a value in it changes, so there's nothing to return. A page and a layout are written the same way, with `page` and `layout`.",
             }
         }

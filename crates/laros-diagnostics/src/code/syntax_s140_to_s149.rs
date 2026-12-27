@@ -11,50 +11,36 @@ macro_rules! syntax_codes_s140_to_s149 {
             S140 {
                 meaning: "type arguments after a value that isn't a name",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Type arguments say what a generic function's type parameters are, and only a function's own name can be generic: `firstN<number>(scores, count: 3)`. A function that a value holds, or that a call gives back, has no type parameters left to fill.",
             }
             S141 {
                 meaning: "rate that isn't a number, `per` and a duration",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A rate is a decimal number, the word `per` and a duration: `10 per 1m`. A duration has a number and a unit, so ten in a minute are `10 per 1m`, and ten in a week are `10 per 7d`. Hex, binary and octal numbers stand anywhere else a `number` does.",
             }
             S143 {
                 meaning: "`@{ }` in a pattern's string",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "The patterns of a `match` are compared with its value as they're written, so the compiler can tell which arms can match. A string worked out as the page runs is compared with `==`, in the arm of a name: `other => if (other == \"@{a}-@{b}\") … else …`.",
             }
             S144 {
                 meaning: "`)`, `]` or `}` where a bracket of another kind closes",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Each bracket closes with its own kind: `(` with `)`, `[` with `]` and `{` with `}`. Where one of another kind stands and no bracket of that kind is open, it closes the innermost bracket, so the code after it is still read.",
             }
             S145 {
                 meaning: "lambda with no `=>` after its parameters",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A lambda is its parameters, a `=>` and what it gives, which is a value, an assignment or a block: `(number n) => n * 2`, `() => { save() }`.",
             }
             S147 {
                 meaning: "more than one thing after a `match` arm's `=>`, or a statement that needs braces, with none around it",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Without braces, a case holds one value, or one `if` or `for` where nothing uses the value of the `match`, and it ends at its line's end. Anything else goes in braces, which hold any number of statements: `Free => { log.info(\"free\"); 0 }`.",
             }
             S148 {
                 meaning: "`)`, `]` or `}` that's one too many",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Each `)`, `]` and `}` closes one bracket. The brackets open here have their own closes after this one, so it closes nothing.",
             }
         }

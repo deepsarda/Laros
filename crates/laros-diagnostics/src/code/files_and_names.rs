@@ -11,225 +11,161 @@ macro_rules! file_and_name_codes {
             F002 {
                 meaning: "imported file not found",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Every local import path must name a file of the project, in exact letter case.",
             }
             F003 {
                 meaning: "a file's name in an import or after `db.` in another letter case",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A file's name is compared in exact letter case on every OS: an import's path, and the name after `db.`, which is the name of a file in db/.",
             }
             F005 {
                 meaning: "name that something in the same or an enclosing scope has already",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A name means one thing wherever it can be seen, so nothing in the same or an enclosing scope can have it too: not a variable in a block, and not an import.",
             }
             F006 {
                 meaning: "name used before its declaration",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Values and locals must be declared before they are referenced.",
             }
             F007 {
                 meaning: "unknown name not declared in scope",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Every identifier must refer to a parameter, local, declaration, import, or standard library item in scope.",
             }
             F008 {
                 meaning: "a name of JavaScript's, React's or another language's that Laros doesn't have",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Laros replaces the JavaScript globals that are easy to misuse (such as `Math`, `Date`, `JSON`, `console`) with its own modules and types, and has its own way to write what names like `useState`, `undefined` and `print` do elsewhere. A few, like `eval`, `Symbol` and `WeakMap`, have nothing in their place. One that the file declares or imports is the file's own.",
             }
             F009 {
                 meaning: "parameter or record field default references a later parameter or field",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A parameter or record field default can only reference parameters or fields written before it.",
             }
             F010 {
                 meaning: "initializer calls a body function that, directly or through other calls, reads a value declared below it",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A body's functions see each other in any order, but an initializer that calls one runs it then: every value the function reads, itself or through the functions it calls, must be declared above that initializer.",
             }
             F011 {
                 meaning: "or-pattern alternative binds different names than the first alternative",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Every alternative of an or-pattern must bind the same names, with the same types.",
             }
             F014 {
                 meaning: "a file named like a route's file (page.lr, layout.lr, not-found.lr, forbidden.lr, route.server.lr) outside routes/",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "page.lr, layout.lr, not-found.lr, forbidden.lr and route.server.lr are the files of routes, and live under routes/.",
             }
             F015 {
                 meaning: "tokens.lr or app.config.lr anywhere but the project root",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "tokens.lr and app.config.lr configure the whole project, and live at its root.",
             }
             F016 {
                 meaning: "a file in a folder inside db/",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Server code names a database function as db.<file>.<function>, so a database file sits directly in db/.",
             }
             F019 {
                 meaning: "a .lr file under static/",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Every file under static/ is served as it is, so a .lr file there would hand its code to anyone who asks for its URL.",
             }
             F020 {
                 meaning: "a file named like a kind's name, a kind's ending or the .lr extension in another letter case",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A file's name is compared in exact letter case on every OS, so on another machine this file would have no kind. Until it's renamed, the compiler checks it as the kind its name was meant to have.",
             }
             F021 {
                 meaning: "a TypeScript binding file imported from outside bindings/",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A binding file is a TypeScript file in the project's bindings/ folder.",
             }
             F022 {
                 meaning: "an import path that leads out of the project",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A local import names a file of the project, relative to the importing file or to the project root.",
             }
             F024 {
                 meaning: "an import of what an import can't bring in",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "An import brings in names from a Laros file, a binding file or a package, an asset like a picture, or a package's stylesheet. Data, fonts, styles of your own and JavaScript of your own each have another place.",
             }
             F027 {
                 meaning: "an import path without the ending it needs, or with one it doesn't",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "An import names a Laros file without its .lr extension, and a binding file with its .ts.",
             }
             F028 {
                 meaning: "a name that its file doesn't declare, in an import, or after `db.<file>` or the name of an `import * as`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "An import names a declaration that its file shares. So does the name after an import * as, and the one after db.<file> is a function of that file, as in db.todos.all.",
             }
             F029 {
                 meaning: "a name that its file declares and doesn't share",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A declaration is private to its file until export or expose shares it.",
             }
             F031 {
                 meaning: "an import from the file of a page, a layout or a test, or from another one that shares nothing",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "The files of pages, layouts and tests, tokens.lr and app.config.lr share nothing. Only a test can import from a page's or a layout's file.",
             }
             F033 {
                 meaning: "an asset imported with names, or with no name",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "An image, an SVG, a video, an audio file, a PDF or a WebAssembly file is imported with one name.",
             }
             F034 {
                 meaning: "name of a type that nothing in its place declares or imports",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Every type a declaration names must be declared in its file, imported, a type parameter in scope, or one of the standard library's. A name behind `where` is one of the function's own type parameters. A type with a dot is a package's or dom's, read through the name its import brought in, like Stripe.Checkout.Session, and a type of your own never has a dot.",
             }
             F039 {
                 meaning: "`self` written outside an `impl`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "An impl's functions are methods, and `self` is the value one was called on. A function anywhere else is called on no value, so what it works on is a parameter.",
             }
             F043 {
                 meaning: "a name after `db.` that names no database file",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "The db module is made from the files directly in db/: db.todos is the file db/todos.lr, and its functions are db.todos.all and so on.",
             }
             F045 {
                 meaning: "a name read through `db.<file>` that the file declares and that isn't a function",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Server code calls a database file's functions as db.<file>.<function>. Its types and tags are imported by name, like any file's, and its constants are its own.",
             }
             F046 {
                 meaning: "a name after `env.` that the config declares no entry for",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "The env module is made from the env block of app.config.lr: env.databaseUrl is the entry named databaseUrl there.",
             }
             F047 {
                 meaning: "a name after `content.` that no collection has",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "The content module is made from the project's collections: content.Recipe is the collection Recipe that a .content.lr file declares.",
             }
             F048 {
                 meaning: "a record literal's field or a config's setting set more than once",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A record literal sets each field once, and a config block each setting once, so there's never a question which value counts.",
             }
             F052 {
                 meaning: "a file in db/ that its name gives another kind, or that server code can't name",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "db/ holds only database files and their tests. Server code names a database function as db.<file>.<function>, so a database file's name, without .lr, is one plain name: letters a to z and A to Z, digits and _, with no digit first. A name like page.lr, or an ending like .server.lr, belongs to another kind of file.",
             }
             F055 {
                 meaning: "first value or default that needs the variable, the parameter or the field that it's for",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A variable is declared once its first value is worked out, so that value can't read it, itself or through a function it calls. The same goes for the default of a parameter or a field.",
             }
             F056 {
                 meaning: "a word of Laros's own, called as a function, like `effect(() => { … })`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "`effect`, `mount`, `after`, `every`, `everyFrame`, `derived` and `ref` are words of the language, and none is a function. An `effect` and a timer have their code in a block: `effect { … }`, `after(500ms) { … }`, `every(5s) { … }`, `everyFrame (Duration step) { … }`. A `mount` declares a value that's made once in the browser, like `mount Chart chart = newChart(canvas)`, and code that runs once and keeps nothing is an `effect` that reads no state. A `derived` value is declared with what it's worked out from, like `derived number total = a + b`, and a `ref` with the type of its element, like `ref dom.HTMLDivElement box`. A function of one of these names that the file declares or imports is the file's own.",
             }
         }

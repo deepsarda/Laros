@@ -87,8 +87,20 @@ pub struct CodeRow {
     pub explain: &'static str,
 }
 
+/// What a row says, or else what it means when it leaves that out.
+macro_rules! given_or {
+    ($left_out:expr) => {
+        $left_out
+    };
+    ($left_out:expr, $given:expr) => {
+        $given
+    };
+}
+
 /// Declares the code table: the [`Code`] enum, [`Code::ALL`] in table order, each code's
 /// [`CodeRow`] and its `codes.list` meaning, all from one row per code.
+///
+/// A row names its `lint` and its `count_in_text` only where it has one.
 ///
 /// It's the last link of a chain: each area's file defines a macro that appends its rows to
 /// the ones it's given and calls the next macro named, so the rows reach this one in table
@@ -99,8 +111,8 @@ macro_rules! define_codes {
         $code:ident {
             meaning: $meaning:literal,
             severity: $severity:ident,
-            lint: $lint:expr,
-            count_in_text: $count_in_text:literal,
+            $(lint: $lint:literal,)?
+            $(count_in_text: $count_in_text:literal,)?
             explain: $explain:literal $(,)?
         }
     )*) => {
@@ -122,8 +134,8 @@ macro_rules! define_codes {
                     $(Self::$code => $crate::CodeRow {
                         code: stringify!($code),
                         severity: $crate::Severity::$severity,
-                        lint: $lint,
-                        count_in_text: $count_in_text,
+                        lint: given_or!(None $(, Some($lint))?),
+                        count_in_text: given_or!(false $(, $count_in_text)?),
                         explain: $explain,
                     },)*
                 }

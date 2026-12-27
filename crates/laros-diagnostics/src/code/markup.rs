@@ -11,8 +11,7 @@ macro_rules! markup_codes {
             H002 {
                 meaning: "an <img> has no alt (useAltText)",
                 severity: Error,
-                lint: Some("useAltText"),
-                count_in_text: false,
+                lint: "useAltText",
                 explain: "Every `<img>`, `<Image>`, and imported SVG must carry an `alt` attribute (`alt=\"\"` for decorative images).",
             }
         }

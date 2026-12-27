@@ -11,211 +11,151 @@ macro_rules! syntax_codes_s001_to_s046 {
             S001 {
                 meaning: "invalid UTF-8 byte sequence in source file",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A source file is read as UTF-8. Each broken byte sequence reads as one U+FFFD, the replacement character, as browsers and editors read it, and the rest of the file is read as usual, so one bad byte costs this one error.",
             }
             S002 {
                 meaning: "character in code that means nothing there, like `$`, `#` or a `\\`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Outside strings, comments and the text of a page, only the characters that Laros uses may appear. A `$` has no meaning in code: a name is written without one, and in a text `@{name}` inserts a value. A `\\` has one only in a string. A line goes on below by itself where a sign like `+` ends it.",
             }
             S003 {
                 meaning: "comment as another language writes one: `//`, `/* */` or `#`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Laros uses HTML-style `<!-- -->` comments everywhere: in code, markup, and style blocks.",
             }
             S004 {
                 meaning: "unclosed `<!--` comment running to end of file",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Comments nest in Laros and every `<!--` must be matched by a closing `-->`.",
             }
             S006 {
                 meaning: "string in single quotes or in backticks",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Text in Laros always stands in double quotes: `\"…\"` on one line, and `\"\"\"…\"\"\"` over several lines. `laros fix` writes them where the text stays the same. It leaves a string alone that never closes, one with an escape that Laros doesn't have, and one with code in it that may not be Laros's, as in `${open ? \"a\" : \"b\"}`.",
             }
             S007 {
                 meaning: "string with no closing `\"` on its line",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A single-line string must close before the end of its line: a `\"\"\"` string is the one that spans lines.",
             }
             S008 {
                 meaning: "`\\u{…}` with a number that no character has",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Between the braces stand 1 to 6 digits, from 0 to 9 and from a to f: the number of a character in Unicode. The highest one is `10FFFF`. The numbers from `D800` to `DFFF` belong to no character. JavaScript writes an emoji as two of them.",
             }
             S009 {
                 meaning: "`\\` in a text in front of a character where it means nothing",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "These are all: `\\\\`, `\\\"`, `\\@`, `\\{`, `\\}`, `\\n`, `\\r`, `\\t`, `\\0` and `\\u{…}`. Any other `\\` is an error, so that a slip like `\\d` for `\\\\d` in a pattern shows.",
             }
             S010 {
                 meaning: "number that isn't written right: letters or a unit of CSS behind it, a `_` that isn't between two digits, or a wrong digit or a capital letter in `0x`, `0b` or `0o`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A number ends at its last digit or its unit. A `_` may stand between two digits, one at a time: `1_000`. A number in hex, binary or octal starts with `0x`, `0b` or `0o`, in lowercase, and takes only its own digits and no unit.",
             }
             S012 {
                 meaning: "decimal number with no digit in front of its point (`.5`), or none behind it (`5.`)",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A decimal number has a digit on both sides of its point: `0.5` and `5.0`, never `.5` or `5.`.",
             }
             S013 {
                 meaning: "a name that can't be one, like `größe`, `2nd`, `my-name` or `_`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A name in code holds the letters a to z and A to Z, digits and `_`, and doesn't start with a digit. A `_` on its own isn't one: it stands for something that you don't need, as in a pattern. Nor does it hold a `-`, because `first-name` is `first` minus `name`. A tag's name also holds `-`, like `my-widget`, and an attribute's name `-` and `:`, like `aria-label` and `on:click`. No name holds any other letter: `café` isn't one. Text for people goes in strings and in markup, which hold all of Unicode.",
             }
             S015 {
                 meaning: "unescaped `<` in markup text that starts neither a tag nor a comment",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A literal `<` inside markup text must be written as `&lt;`.",
             }
             S017 {
                 meaning: "leading `-` on a new line after a complete statement",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Because line breaks terminate statements, a leading `-` after a complete statement is ambiguous.",
             }
             S018 {
                 meaning: "`??` mixed with `&&` or `||` without parentheses",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Laros requires explicit parentheses when combining `??` with `&&` or `||`.",
             }
             S019 {
                 meaning: "nesting exceeds 1,000 levels deep",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Nesting of brackets, blocks, type arguments, elements, and holes is bounded at 1,000 levels.",
             }
             S020 {
                 meaning: "something missing that has to come next, or something that can't stand at its place",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Laros reads code from left to right. Where one thing alone can come next, like the name of a function or the `{` of a block, that's what the error asks for. Where many things could, it says what doesn't fit.",
             }
             S021 {
                 meaning: "bracket, quote, tag, `@{` or a style's `url(` that's never closed",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Each `(`, `[`, `{`, `<` and `@{`, each quote and each tag has an end of its own. Without one, Laros can't tell where it stops.",
             }
             S022 {
                 meaning: "`)`, `]`, `}` or `-->` that closes nothing",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Each `)`, `]` and `}` closes a bracket that was opened before it, and a `-->` closes a comment.",
             }
             S024 {
                 meaning: "bare text at top level of a component, page, or layout body",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Top-level bodies of components, pages, and layouts are code mode; raw text must be inside an element or string.",
             }
             S025 {
                 meaning: "`@if`, `@for`, `@match` or `@catch` in page text without its parentheses or its braces",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "In a tag's content, `@if`, `@for`, `@match` and `@catch` are followed by their parentheses and block. To show the word as text, write `\\@if`.",
             }
             S027 {
                 meaning: "`head` block anywhere but first in a page or layout body",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A page or layout body may contain at most one `head` block, and it must come first.",
             }
             S028 {
                 meaning: "`style` block anywhere but last in a component, page or layout body, or a second one",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A component, page, or layout body may have at most one `style` block, and it must appear last.",
             }
             S029 {
                 meaning: "multiple `head` blocks in a single page or layout body",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Only one `head` block is allowed per page or layout body.",
             }
             S030 {
                 meaning: "text on the line of one of the `\"\"\"` around it",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "The text of a `\"\"\"` string starts on the line below the first `\"\"\"`, and the last one stands on a line of its own. The indentation that all lines and the last `\"\"\"` share is no part of the text.",
             }
             S031 {
                 meaning: "`@{ }` block holds anything but constants and then its value",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "An `@{ }` block shows a value, so it holds only constants and then that value: no state, no assignment, no loop.",
             }
             S034 {
                 meaning: "`@if`, `@else`, `@for` or `@match` written with `@` in code",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Outside a tag's content, `if`, `else`, `for` and `match` take no `@`.",
             }
             S035 {
                 meaning: "a feature that ships later, written in v1",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A `messages` block, for an app in more than one language, is designed in full and reserved in v1: writing one is an error until it ships.",
             }
             S037 {
                 meaning: "typographic quote in code, where strings use `\"`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A quote pasted from a document, like `“`, starts no string: Laros strings use the straight `\"`.",
             }
             S038 {
                 meaning: "character in code that nobody can see, or that looks like a space or a line break",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Code is separated by ordinary spaces, tabs and line breaks: a line ends with `\\n` or `\\r\\n`. A character that shows nothing, a space of another kind, like one that keeps two words together, a carriage return alone, and a byte-order mark past a file's start belong to no word of code. They often come along with code from a website or a document. In a string, a comment or the text of a page, each of them is text.",
             }
             S046 {
                 meaning: "`@{` hole not closed on its line",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A hole in a string or a one-line `@{` ends at its line: its `}` stands on the line it opens.",
             }
         }

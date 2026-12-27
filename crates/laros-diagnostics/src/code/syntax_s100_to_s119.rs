@@ -12,113 +12,81 @@ macro_rules! syntax_codes_s100_to_s119 {
             S100 {
                 meaning: "function, component, page or layout with no braces after its first line",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "What a function does stands in braces after its first line, and so does what a component, a page or a layout shows: `function void f() { … }`. Only a function an `interface` lists has none, since it says what the types that implement it must have.",
             }
             S101 {
                 meaning: "function in an `interface` with more than its signature",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "An `interface` lists the functions a type must have, each by its first line alone: `function number area()`. It has no body, no attributes, no type parameters and no clauses. Each `impl` of the interface writes the body, and its attributes.",
             }
             S102 {
                 meaning: "`void` written as the type of a variable, a parameter or a field",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "`void` is the return type of a function that gives nothing back. A variable, a field or a parameter holds a value, so it can't have it.",
             }
             S103 {
                 meaning: "declared name with no type before it",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A parameter, a field and a constant are a type and then a name, `string title`, and a function's return type stands before its name: `function void save()`. Nothing guesses a type that isn't written.",
             }
             S104 {
                 meaning: "type written after the name it's for, as in TypeScript",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Laros writes a type before the name it's for, with no `:` between them: `string title`, and `function void save()`. A value that may be missing has a `?` after its type: `string? note`.",
             }
             S106 {
                 meaning: "name that starts with the wrong letter for what it names",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "The first letter of a name says what it is wherever it's used: `<Card>` is a component and `<div>` an element, and a bare `Pro` is a case of a union. So the names of types, cases, components, pages, layouts, stores, tags and themes start with a capital letter, and all others with a lowercase one.",
             }
             S108 {
                 meaning: "parameter or loop's item taken apart in braces or brackets, as JavaScript does",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "JavaScript takes an argument apart in the parameter list, `function f({ a }) { … }`. In Laros a parameter is a type and a name, and the body reads the fields it needs, `point.x`, or the items of a list, `items[0]`. A loop's item is a type and a name too: `for (User user of users) { … }`.",
             }
             S109 {
                 meaning: "field, parameter of a `tag` or a lambda, cookie or metric with a default value or parameters it can't have",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A field, a parameter of a `tag` or a lambda, a cookie and a metric are a type and a name: `Circle(number radius)`, `(number n) => n * 2`. Of these, only a field of a record or a `collection` may have a default value, and none is written as a function's signature: a function held in one has a function type, `(number) => void changed`.",
             }
             S111 {
                 meaning: "empty parentheses after the name of a union's case or a `tag`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A union's case with no fields, and a `tag` with no parameters, are written with no parentheses: `union Size = Small | Large`, `tag Catalog`.",
             }
             S112 {
                 meaning: "type arguments where only a type's name goes",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "`session`, and the `requires` and `uses` clauses, name a type and nothing more, and a `where` clause names a type parameter before its `is`, so no type arguments follow the name.",
             }
             S113 {
                 meaning: "type arguments in a record literal",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A record literal is the record's name and its fields: `Page { items: [] }`. What its type parameters stand for comes from the fields' values, or from the type the value is declared with: `Page<Todo> page = Page { items: [] }`.",
             }
             S114 {
                 meaning: "type parameters on a declaration that takes none",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A record, a union, a function and a component you declare can have type parameters. No other declaration can, like a page, a store, an `interface` or a `theme`, and neither can an `impl` or the type in one. A generic function does what a method on every `Paged<T>` would: `function boolean isEmpty<T>(Paged<T> page)`.",
             }
             S115 {
                 meaning: "attribute, `export` or `expose` with no declaration after it",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "An attribute, `export` and `expose` are parts of the declaration that follows them. An import and a setup statement are no declarations, so nothing stands before them.",
             }
             S117 {
                 meaning: "`import` below a declaration or a setup statement",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A file starts with its imports, and its declarations and setup statements follow, so what a file uses is read in one place.",
             }
             S118 {
                 meaning: "line of a `store` that's neither a value nor a function",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A `store` declares values, `mut number count = 0`, and functions that change them. A `ref` names an element, and `mount` and `effect` run after their component's markup first appears, so all three need markup of their own, and a store has none. A statement runs only when a function that holds it is called.",
             }
             S119 {
                 meaning: "design token's value that's neither a string nor a number with a CSS unit",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "In `tokens` and `theme`, a value is a string whose text is the CSS value, `\"#1a1a1a\"` or `\"0 1px 2px black\"`, or a number with or without a CSS unit, touching it: `4px`, `1.5rem`, `700`.",
             }
         }

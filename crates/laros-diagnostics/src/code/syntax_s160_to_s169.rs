@@ -11,8 +11,6 @@ macro_rules! syntax_codes_s160_to_s169 {
             S160 {
                 meaning: "`@{ }` in an import's path, an exported name or a test's name",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "The compiler reads an import's path to find the file, an exported name to find what's imported, and a test's name to list the tests and pick some. It does so before any code runs, so none of the three can hold a value that code works out. An `@{` that belongs to the text is written `\\@{`.",
             }
         }

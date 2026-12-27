@@ -11,57 +11,41 @@ macro_rules! syntax_codes_s120_to_s139 {
             S120 {
                 meaning: "attribute's value written neither in double quotes nor in `@{ }`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "An attribute is `name=\"text\"`, `name=@{value}` or a bare `name`. HTML's unquoted and single-quoted values, and the `{…}`, `${…}` and `#{…}` of other languages, aren't Laros's.",
             }
             S121 {
                 meaning: "tag's name with a `:` or a `.` in it",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A tag names an element or a component with one name: `<rect>`, `<my-widget>`, `<CardHeader>`. It has no namespace before a `:`, and no part after a `.`.",
             }
             S122 {
                 meaning: "closing tag that misspells or leaves out the name of the element it closes",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "An element closes with its own name, in the same letter case: `<div>` with `</div>`.",
             }
             S123 {
                 meaning: "closing tag of an element that never has one, like `br`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "HTML's void elements, like `<br>`, `<img>` and `<input>`, hold nothing and count as closed straight away, so they have no closing tag.",
             }
             S126 {
                 meaning: "`@for` with no `key`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A row's `key` tells its item from every other, so a row keeps its element and its state when the list changes.",
             }
             S127 {
                 meaning: "`@catch` whose parentheses hold anything but two names",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "`@catch (err, ctx) { … }` names the failure that reached the `<Boundary>` and what's known about it. Their types are always the same, so neither is written.",
             }
             S128 {
                 meaning: "`@catch` anywhere but as a `<Boundary>`'s last child",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A `<Boundary>` shows its `@catch` in place of its other children when one of them fails, so it has one, after them all.",
             }
             S129 {
                 meaning: "attribute written more than once on one tag",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A tag sets each attribute once, so there's never a question which value counts.",
             }
         }

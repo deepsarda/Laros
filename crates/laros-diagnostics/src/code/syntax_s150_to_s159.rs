@@ -11,43 +11,31 @@ macro_rules! syntax_codes_s150_to_s159 {
             S151 {
                 meaning: "value's modifiers in the wrong order, or `url` or `local` with no `mut`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "What stands before a value's type says how it's kept: nothing for a constant, `mut` for a value that changes, `url mut` for one kept in the page's address, `local mut` for one the browser remembers, `derived` for one computed from others, and `source` for one read from outside. They're written in that order, and never combined in another way.",
             }
             S152 {
                 meaning: "type written as TypeScript writes it: `T[]`, `T | null` or `(name: T) => R`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A list's type is `List`, with the type of its items between `<` and `>`: `List<string>`. A type whose value may be missing ends in a `?`: `string?` holds a string or `null`. A value that may be one of several types has the type of a union, which is declared and has a name: `union Id = string | number`. The type of a function lists only types: `(string) => void`.",
             }
             S154 {
                 meaning: "assignment to something other than a variable, or a field or an item of one",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "An assignment's target starts with a name, and goes on with fields and items: `count`, `profile.address.city`, `todos[i].done`. A call's result, a literal, an operator's value and a list are values, and so is a name in parentheses: nothing keeps what would be assigned to one.",
             }
             S155 {
                 meaning: "`?.` in what an assignment changes",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "`user?.name` reads a field or gives `null`. An assignment has to have a field to change, so its target can't step through a value that may be missing. Inside `if (user != null) { … }`, the value isn't nullable, and `user.name = \"Asha\"` assigns.",
             }
             S157 {
                 meaning: "`import`, `export` or a top-level declaration in a body",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "A body declares values, a `ref`, a `mount`, an `effect` and functions. A record, a union, a component, a page and every other declaration belong to the file, as `import`, `export` and `expose` do, so they stand at its top level.",
             }
             S159 {
                 meaning: "word or sign of another language, like `switch`, `typeof` or `===`",
                 severity: Error,
-                lint: None,
-                count_in_text: false,
                 explain: "Laros's statements are `if` and `else`, `for`, which goes over a list, `while`, `match`, `return`, `break` and `continue`. Every branch and every body stands in braces. Errors are values: a function that can fail returns a `Result`, its caller decides with a `match` or a `?`, and nothing is thrown or caught. Its operators are `+`, `-`, `*`, `/` and `%`, the comparisons `==`, `!=`, `<`, `<=`, `>` and `>=`, and `&&`, `||`, `!` and `??`. `==` and `!=` never convert a value first, so there's no `===`. `is` tests a value's type, and nothing else, so there's no `typeof` and no `as`. A type's name is called as it is, with no `new`. Powers and bits are functions of `math`. An assignment is `=`, `+=`, `-=`, `*=`, `/=` or `%=`, and always a statement of its own: `count += 1`, never `count++`.",
             }
         }
