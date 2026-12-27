@@ -147,6 +147,7 @@ fn such_a_name_without_type_arguments_may_be_a_type_to_import() {
     for name in MAYBE_YOURS {
         assert_in_every_place(&format!("«{name}»"), &[no_type(name)]);
     }
+    assert_in_every_place("«option»", &[no_type("option")]);
 }
 
 /// React's `ChangeEventHandler` is a type. A `saveEventHandler` may be a function of the program's own, so it's

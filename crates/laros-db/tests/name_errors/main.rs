@@ -108,10 +108,10 @@ pub(crate) use assertions::{
 };
 pub(crate) use common_errors::{
     declared, imported, joined_types, leftover, misspelled, near_in_file, no_foreign_type,
-    no_function, no_function_name, no_name_after, no_sign, no_type, no_type_near,
-    no_type_parameter, no_value, no_value_at_the_top, not_in_file, not_laros, of_word, on_line,
-    only_a_type, sign_behind, unknown, unknown_component, unknown_function, unknown_or_text,
-    unknown_tag, wrong_letter,
+    no_foreign_type_like, no_function, no_function_name, no_name_after, no_sign, no_type,
+    no_type_near, no_type_parameter, no_value, no_value_at_the_top, not_in_file, not_laros,
+    of_word, on_line, only_a_type, sign_behind, unknown, unknown_component, unknown_function,
+    unknown_or_text, unknown_tag, wrong_letter,
 };
 pub(crate) use expected::{Expected, Over, error, error_in_full};
 pub(crate) use projects::{Line, errors_as, fp, line_of, project, sentences, unmark};

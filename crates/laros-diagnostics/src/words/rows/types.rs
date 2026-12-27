@@ -104,7 +104,7 @@ pub(super) const ROWS: &[WordRow] = &[
         "Write the name of the type itself.",
     ]),
     // JavaScript's globals. Their rows for a value say what to call, which is no type.
-    ty(&["Date"], NO_TYPE, Dates, &[
+    ty(&["Date", "DateTime"], NO_TYPE, Dates, &[
         "For a moment, use `Instant`, for example: `Instant createdAt`.",
         "For a day, use `PlainDate`, for example: `PlainDate birthday`.",
         "For a time on the clock, use `PlainTime`, for example: `PlainTime opensAt`.",

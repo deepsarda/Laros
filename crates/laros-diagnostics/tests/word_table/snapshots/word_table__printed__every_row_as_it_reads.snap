@@ -704,7 +704,7 @@ the word stands:
     `Self` only works inside an `interface`.
     - Write the name of the type itself.
 
-  Date (dates)
+  Date, DateTime (dates)
     Laros doesn't have a type `Date`.
     - For a moment, use `Instant`, for example: `Instant createdAt`.
     - For a day, use `PlainDate`, for example: `PlainDate birthday`.

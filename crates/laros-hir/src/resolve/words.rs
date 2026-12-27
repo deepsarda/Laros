@@ -11,6 +11,7 @@ use laros_diagnostics::words::{Place, RowId, Topic, row};
 use laros_diagnostics::{Diagnostic, Edit};
 
 use crate::body::{Expr, ExprId, TypeRef};
+use crate::declared::right_name;
 use crate::item_tree::ItemKind;
 use crate::literal::Literal;
 
@@ -109,7 +110,8 @@ impl ResolveCtx<'_> {
     }
 
     /// The error for the type at `at`, whose first name is found nowhere. The longest name says most, so
-    /// `JSX.Element` comes before `JSX`. The error marks the name, without its type arguments.
+    /// `JSX.Element` comes before `JSX`. The error marks the name, without its type arguments. A `date` gets
+    /// the row of `Date`, unless that's a type here or [may well be one](may_be_the_readers).
     fn word_for_a_type(&self, at: ResolveAnchor) -> Option<Diagnostic> {
         let ResolveAnchor::TypeSegment { ty, .. } = at else {
             return None;
@@ -122,7 +124,10 @@ impl ResolveCtx<'_> {
         // `React.MouseEvent` is the browser's `MouseEvent`.
         let own_name = whole.strip_prefix("React.").unwrap_or(&whole);
         let of_react = [&*whole, own_name, REACT];
-        let any_other = [&*whole, head];
+        let capitalized = right_name(path.segments.first()?, true)
+            .filter(|name| self.find_type(name).is_none() && !may_be_the_readers(name.as_str()));
+        let capitalized = capitalized.as_ref().map_or(head, Name::as_str);
+        let any_other = [&*whole, head, capitalized];
         let names: &[&str] = if last > 0 && HOLD_TYPES_OF_REACT.contains(&head) {
             &of_react
         } else if args.is_empty() && may_be_the_readers(&whole) {
@@ -132,6 +137,7 @@ impl ResolveCtx<'_> {
         };
         let mut found = names.iter();
         let (row, word) = found.find_map(|&word| Some((row(word, Place::Type)?, word)))?;
+        let word = if word == capitalized { head } else { word };
 
         // `Intl.NumberFormat` is about the `Intl`.
         let last = if word == head { 0 } else { last };

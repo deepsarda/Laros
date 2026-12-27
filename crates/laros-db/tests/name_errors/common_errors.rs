@@ -80,9 +80,14 @@ pub(crate) fn not_in_file(file: &str, name: &str, names: &[&str]) -> Expected {
 pub(crate) fn of_row(word: &str, place: words::Place) -> Option<Expected> {
     // One of React's may stand behind its name, and is told as it's written.
     let row = words::row(word.strip_prefix("React.").unwrap_or(word), place)?;
+    Some(as_row_says(row, word))
+}
+
+/// The error of `row` for `word`, as it's written.
+fn as_row_says(row: words::RowId, word: &str) -> Expected {
     let says = Message::of_word(row, word);
     let (text, help) = (says.text(&NoSource), says.help(&NoSource));
-    Some(error_in_full(says.code(), &text, &help))
+    error_in_full(says.code(), &text, &help)
 }
 
 /// The error of `word` at `place`, which has a row.
@@ -141,11 +146,19 @@ pub(crate) fn no_function(word: &str) -> Expected {
 /// `F034`, for the type `name` of another language, with the quick fix of its row.
 #[track_caller]
 pub(crate) fn no_foreign_type(name: &str) -> Expected {
-    let expected = of_word(name, words::Place::Type);
-    let row = words::row(name, words::Place::Type).expect("a row").row();
-    match row.swapped(name) {
+    no_foreign_type_like(name, name)
+}
+
+/// The same for a type `written` in another way than the `name` that has the row: a `date` is told what
+/// `Date` is.
+#[track_caller]
+pub(crate) fn no_foreign_type_like(name: &str, written: &str) -> Expected {
+    let row = words::row(name, words::Place::Type);
+    let row = row.unwrap_or_else(|| panic!("no row for `{name}`"));
+    let expected = as_row_says(row, written);
+    match row.row().swapped(written) {
         // With more than one thing to do, only some readers mean the one that's written.
-        Some(laros) if row.help.len() == 1 => expected.rewritten_as(&laros),
+        Some(laros) if row.row().help.len() == 1 => expected.rewritten_as(&laros),
         Some(laros) => expected.rewritten_to_do(&laros),
         None => expected,
     }

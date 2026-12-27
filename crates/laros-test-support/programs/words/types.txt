@@ -398,14 +398,20 @@ function string f(string s) {
   }
 }
 
-=== type: Date
+=== type: Date, DateTime
 --- wrong
-function void f(«Date» a) { }
+function void f(«§» a) { }
 --- corrected
 function void f(Instant a) { }
 --- lookalike
-record Date { number a }
-function Date f(Date b) { return b }
+record § { number a }
+function § f(§ b) { return b }
+--- lookalike
+record Trip { PlainDate date }
+function PlainDate f(Trip trip, PlainDate date) {
+  if (date > trip.date) { return date }
+  return trip.date
+}
 
 === type: Error
 --- wrong

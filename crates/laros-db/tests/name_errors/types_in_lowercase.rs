@@ -1,13 +1,13 @@
-//! `duration timeout = 5s` and `todo t = load()`: a type of Laros or of one's own, written in lowercase. "The
-//! first letter tells the compiler what a name is without looking it up" (Language specification →
-//! Lexical structure → Names), so such a word is a type that isn't there, even if a function is called that. The
-//! places it can stand in are the table in `types_and_names_in_every_place`.
+//! `duration timeout = 5s`, `todo t = load()` and `date d = time.now()`: a type of Laros, of one's own or of
+//! another language, written in lowercase. "The first letter tells the compiler what a name is without looking
+//! it up" (Language specification → Lexical structure → Names), so such a word is a type that isn't there, even
+//! if a function is called that. The places it can stand in are the table in `types_and_names_in_every_place`.
 
 use laros_diagnostics::{messages::S103, words::Place};
 
 use crate::{
-    Expected, assert_errors, error, no_foreign_type, no_type, no_type_near, no_value, of_word,
-    wrong_letter,
+    Expected, assert_errors, error, no_foreign_type, no_foreign_type_like, no_type, no_type_near,
+    no_value, of_word, wrong_letter,
 };
 
 const LR: &str = "lib/a.lr";
@@ -42,6 +42,45 @@ fn a_lowercase_type_gets_the_name_of_the_record_that_it_means() {
     ] {
         let files: Vec<(&str, &str)> = files.iter().map(|(p, text)| (*p, text.as_str())).collect();
         assert_errors(&files, &[near(), near(), near()]);
+    }
+}
+
+#[test]
+fn a_lowercase_type_of_another_language_gets_the_row_of_the_capitalized_one() {
+    for (file, name, written) in [
+        (
+            "function void f() { «date» d = time.now() }\n",
+            "Date",
+            "date",
+        ),
+        ("function void f(«date» d) { }\n", "Date", "date"),
+        ("record R { «date»? d }\n", "Date", "date"),
+        ("function void f(«dateTime» d) { }\n", "Date", "dateTime"),
+        ("function void f(«DateTime» d) { }\n", "Date", "DateTime"),
+        ("function void f(«array»<string> a) { }\n", "Array", "array"),
+        (
+            "function void f(«promise»<string> a) { }\n",
+            "Promise",
+            "promise",
+        ),
+        ("function void f(«error» e) { }\n", "Error", "error"),
+    ] {
+        assert_errors(&[(LR, file)], &[no_foreign_type_like(name, written)]);
+    }
+}
+
+/// Laros has these types, or the file does, so that's what the reader means.
+#[test]
+fn a_lowercase_type_that_is_there_with_a_capital_letter_gets_that_name() {
+    for (beside, name, near) in [
+        ("", "instant", "Instant"),
+        ("", "json", "Json"),
+        ("", "url", "Url"),
+        ("record Date { number a }", "date", "Date"),
+        ("union Error = Lost | Late", "error", "Error"),
+    ] {
+        let file = format!("{beside}\nfunction void f(«{name}» a) {{ }}\n");
+        assert_errors(&[(LR, &file)], &[no_type_near(name, near)]);
     }
 }
 
