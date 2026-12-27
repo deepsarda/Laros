@@ -122,12 +122,17 @@ fn in_a_bracket_that_closes_some_lines_below_it_leaves_every_line_in_its_place()
     }
 }
 
-/// The next line that stands as far left as the bracket's own isn't its close, so what's missing is the `}`.
+/// The next line that stands as far left as the bracket's own isn't its close, or stands further left. So
+/// what's missing is the `}`.
 #[test]
 fn in_a_bracket_that_is_never_closed_it_closes_the_one_further_out() {
     let callback = "l.forEach((number n) => {\n  a(n))\nb()\n";
     let brace = diag(S021::Brace {}, at(callback, "{", 0), "{");
     assert_errors(Entry::Body, callback, &[brace]);
+
+    let in_a_function = "function void f() {\n  l.forEach((number n) => {\n    a(n))\n}\n";
+    let brace = diag(S021::Brace {}, at(in_a_function, "{", 1), "{");
+    assert_errors(Entry::File, in_a_function, &[brace]);
 
     let map = "f({\n  \"a\": 1,\n  \"b\": 2)\nb()\n";
     let bracket = S021::Bracket {

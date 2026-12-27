@@ -150,6 +150,73 @@ tokens {
   weight { bold: 700 }
 }
 
+=== A token without its value
+From: slips.
+Everybody sees it while they type, so the token below stays as it is.
+--- wrong, tokens.lr
+tokens {
+  color {
+    brand:«»
+!! S065.value  sign: :, what: value
+    accent: "red"
+  }
+}
+--- corrected
+tokens {
+  color {
+    brand: "#0a7"
+    accent: "red"
+  }
+}
+--- lookalike
+tokens {
+  color {
+    brand:
+      "#0a7"
+    accent: "red"
+  }
+}
+
+=== Two tokens on one line with nothing between them
+From: CSS.
+--- wrong, tokens.lr
+tokens {
+  color { brand: «#0a7» accent: red }
+!! S119
+}
+--- left by the quick fix
+tokens {
+  color { brand: "#0a7" accent: red }
+}
+--- corrected
+tokens {
+  color { brand: "#0a7"; accent: "red" }
+}
+--- lookalike
+tokens {
+  color { brand: "#0a7", accent: "red" }
+}
+
+=== A token with a `(` that never closes
+From: slips.
+--- wrong, tokens.lr
+tokens {
+  color { brand: «rgb(0, 0, 0»; accent: "red" }
+!! S119
+}
+--- left by the quick fix
+tokens {
+  color { brand: "rgb(0, 0, 0"; accent: "red" }
+}
+--- corrected
+tokens {
+  color { brand: "rgb(0, 0, 0)"; accent: "red" }
+}
+--- lookalike
+tokens {
+  color { brand: "#000"; accent: "rgb(255, 0, 0)" }
+}
+
 === A token of several words without its quotes
 From: CSS.
 The quotes go around all of it, up to the next token or the line's end.
@@ -212,16 +279,22 @@ tokens {
   color { brand: "var(--brand-dark)" }
 }
 
-=== A token in no group
+=== Tokens in no group
 From: CSS, Tailwind.
 --- wrong, tokens.lr
 tokens {
   «brand»: "#0a7"
 !! S190.group
+  accent: "red"
 }
 --- corrected
 tokens {
-  color { brand: "#0a7" }
+  color { brand: "#0a7"; accent: "red" }
+}
+--- lookalike
+tokens {
+  brand { main: "#0a7" }
+  accent { main: "red" }
 }
 
 === A colon in front of a group of tokens

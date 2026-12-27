@@ -93,7 +93,6 @@ A target that ships later
 A template string
 A test that's only partly in parentheses, without braces
 A test without its parentheses, and the `{` below it
-A token in no group
 A token of several words without its quotes
 A type spelled wrong
 A type that builds on another behind a colon

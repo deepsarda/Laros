@@ -70,6 +70,14 @@ config {
 ! G001.only-one  block: cookies, name: domain, only: passphrases
 ! G001.only-one  block: locales, name: routing, only: default
 
+== a setting of the calls that hold a password, and one that ships later, neither where it goes
+config {
+  db { «password»: "x" }
+  navigation { «missing»: BuildWarns }
+}
+! G001.none-like-it-in-a-block  block: db, name: password, names: `packages` and `databases`
+! G001.only-one  block: navigation, name: missing, only: keptPages
+
 == `navigation`, whose later setting isn't offered
 config {
   navigation { «foo»: 1 }
@@ -303,6 +311,12 @@ config {
 ! G004.languages  name: supported
 ! G004.languages  name: missing
 ! G004.breaker
+
+== variables inside of a block
+config {
+  «production» { env { string siteUrl } }
+}
+! G004.environments  name: production
 "##,
     );
 }

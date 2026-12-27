@@ -86,6 +86,7 @@ fn every_kind_is_found_by_its_whole_name_its_folder_or_its_ending() {
         ("lib/db/todos.lr", FileKind::Ordinary),
         // Some folders hold no code: `node_modules`, and a dot-folder outside `routes/`.
         ("node_modules/pkg/foo.lr", FileKind::Ignored),
+        ("web/node_modules/pkg/foo.lr", FileKind::Ignored),
         (".laros/generated.lr", FileKind::Ignored),
         ("lib/.cache/x.lr", FileKind::Ignored),
         // Not a `.lr` file at all.

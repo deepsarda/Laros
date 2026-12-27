@@ -217,6 +217,25 @@ import { save } from "./save.server"
 number limit = 5
 export function void save() { }
 
+=== A variable without a type, imported by another file
+It has its error where it's written, and none where it's imported.
+--- wrong
+«count» = 2
+!! S072.variable  name: count, type: number, value: 0
+--- with lib/b.lr
+import { count } from "./a"
+function number twice() { return count * 2 }
+--- after the quick fix
+number count = 2
+--- with lib/b.lr
+import { count } from "./a"
+function number twice() { return count * 2 }
+--- lookalike
+import { count } from "./b"
+function number twice() { return count * 2 }
+--- with lib/b.lr
+number count = 2
+
 === A value of a client file
 --- wrong, ui/card.component.lr
 import { «limit» } from "~/lib/clipboard.client"

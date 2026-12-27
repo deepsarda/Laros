@@ -419,6 +419,26 @@ impl Cart {
   function number twice() { return self.count * 2 }
 }
 
+=== `self` in a layout
+--- wrong, routes/layout.lr
+layout Main(Markup content) {
+  mut boolean open = false
+  <button type="button" on:click=@{() => «self».open = true}>Menu</button>
+!! F039.in-a-component  name: open
+  <main>@{content}</main>
+}
+--- after the quick fix
+layout Main(Markup content) {
+  mut boolean open = false
+  <button type="button" on:click=@{() => open = true}>Menu</button>
+  <main>@{content}</main>
+}
+--- lookalike, lib/a.lr
+record Menu { boolean open }
+impl Menu {
+  function boolean isClosed() { return !self.open }
+}
+
 === A field that's set twice
 --- wrong
 record Todo { string title }

@@ -286,6 +286,23 @@ component Card() { <Logo /> }
 --- with ui/logo.component.lr
 component Logo() { <p>Asha's Shop</p> }
 
+=== A drawing that's imported in braces, by a name with a small letter
+A tag with a small first letter is one of HTML's, so writing the name the other way wouldn't do.
+--- wrong, ui/card.component.lr
+import { «logo» } from "./logo.svg"
+!! F033.drawing
+component Card() { <p>Asha's Shop</p> }
+--- with ui/logo.svg
+<svg></svg>
+--- corrected
+import Logo from "./logo.svg"
+component Card() { <p><Logo alt="Asha's Shop" /></p> }
+--- lookalike
+import { logo } from "./logo"
+component Card() { <p>@{logo}</p> }
+--- with ui/logo.lr
+string logo = "Asha's Shop"
+
 === A file of the database that's spelled wrong
 --- wrong, lib/a.server.lr
 export function List<string> f() { return db.«todo».all()? }
@@ -388,6 +405,18 @@ component Card() { <p>@{env.appName}</p> }
 config { env { public string appName } }
 --- lookalike
 component Card(string appName) { <p>@{appName}</p> }
+
+=== An environment variable that a store reads, and that isn't in the config file
+A store runs in the browser too.
+--- wrong, ui/shop.store.lr
+store Shop { mut string name = env.«appName» }
+!! F046.unknown  name: appName, line: public string appName
+--- corrected
+store Shop { mut string name = env.appName }
+--- with app.config.lr
+config { env { public string appName } }
+--- lookalike
+store Shop { mut string appName = "Asha's Shop" }
 
 === A key that isn't in the config file
 --- wrong, lib/a.server.lr

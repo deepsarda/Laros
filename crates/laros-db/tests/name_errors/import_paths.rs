@@ -97,6 +97,7 @@ fn a_file_of_another_kind_is_offered_for_its_name_and_never_for_its_ending() {
         "export function number f() { return 1 }\n",
     );
     const MONEY: (&str, &str) = ("lib/money.lr", "function number f() { return 1 }\n");
+    const CART: (&str, &str) = ("ui/cart.store.lr", "store Cart { }\n");
     for (path, beside, expected) in [
         (
             "./menu.component",
@@ -117,6 +118,11 @@ fn a_file_of_another_kind_is_offered_for_its_name_and_never_for_its_ending() {
             "./crad.component",
             [CARD, ITEM],
             nearest("./crad.component", "./card.component"),
+        ),
+        (
+            "./car.store",
+            [CARD, CART],
+            nearest("./car.store", "./cart.store"),
         ),
         (
             "../lib/users.server",
