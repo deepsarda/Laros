@@ -6,7 +6,7 @@
 use laros_diagnostics::words::Place;
 use laros_diagnostics::{Diagnostic, Edit};
 
-use crate::lexer::Src;
+use crate::lexer::{Src, is_in_name, starts_name};
 
 pub(super) const JOINT: &str = "::";
 
@@ -32,11 +32,6 @@ pub(super) fn joins_names(text: &str, at: usize) -> bool {
 
 /// The name that ends at byte `end`. Empty where none does.
 fn name_before(text: &str, end: usize) -> &str {
-    let is_in_name = |c: char| c.is_alphanumeric() || c == '_';
     let before = &text[..end];
     &before[before.trim_end_matches(is_in_name).len()..]
-}
-
-fn starts_name(c: char) -> bool {
-    c.is_alphabetic() || c == '_'
 }

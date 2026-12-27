@@ -96,6 +96,28 @@ fn the_tree_of_the_correct_values_of_tokens() {
     assert_parse("correct_values_of_tokens", Entry::File, input, &[]);
 }
 
+/// A `_` starts a name as a letter does (Lexical structure → Names), so the number before it ends at the comma.
+#[test]
+fn a_token_whose_name_starts_with_an_underscore_is_one_like_any_other() {
+    for place in [
+        "tokens { color { §: 8px, a: 4px } }\n",
+        "tokens { color { a: 4px, §: 8px } }\n",
+        "tokens {\n  color {\n    §: 8px,\n    a: 4px\n  }\n}\n",
+        "tokens {\n  color {\n    a: 4px,\n    §: 8px\n  }\n}\n",
+    ] {
+        let read = |name: &str| {
+            let checked = assert_errors(Entry::File, &place.replace('§', name), &[]);
+            assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 2, "{place:?}");
+            without_trivia(&checked.root())
+        };
+        let with_underscore: Vec<String> = read("_b")
+            .iter()
+            .map(|line| line.replace("\"_b\"", "\"b\""))
+            .collect();
+        assert_eq!(with_underscore, read("b"), "{place:?}");
+    }
+}
+
 /// A token's value is one line of CSS, so a string over several lines is none.
 #[test]
 fn a_string_over_several_lines_is_no_tokens_value_and_is_one_error() {

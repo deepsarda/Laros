@@ -9,7 +9,7 @@ use smallvec::SmallVec;
 
 use crate::SyntaxKind;
 use crate::lexer::hole::{Around, escape_len, starts_hole, wrong_sign};
-use crate::lexer::{Lexed, Piece, Src, Token, line_break_at, scan_nested_comment, ts};
+use crate::lexer::{Lexed, Piece, Src, Token, line_break_at, scan_nested_comment, starts_name, ts};
 
 use self::at_keyword::check_at_keyword;
 pub(crate) use self::at_keyword::{AtKeyword, ends_at_keyword, starts_at_keyword};
@@ -178,7 +178,7 @@ pub(crate) fn starts_tag(text: &str, offset: usize) -> bool {
     text[offset + 1..]
         .chars()
         .next()
-        .is_some_and(|c| matches!(c, '/' | '>' | '_') || c.is_alphabetic())
+        .is_some_and(|c| matches!(c, '/' | '>') || starts_name(c))
 }
 
 /// Whether the `<` at `offset` of code starts a tag, where a value can start: a name follows it

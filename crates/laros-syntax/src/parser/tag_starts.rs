@@ -6,6 +6,7 @@
 //! after the one of `if (a)` it's a branch's tag. So a scan tells each token it passes.
 
 use crate::SyntaxKind;
+use crate::lexer::is_in_tag_name;
 use crate::parser::Parser;
 use crate::parser::ahead::{Ahead, is_tag_after_lt};
 
@@ -105,7 +106,7 @@ fn opens_element(p: &Parser<'_>, at: usize) -> bool {
     if !is_tag_after_lt(p, at) {
         return false;
     }
-    let is_in_name = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | ':');
+    let is_in_name = |c: char| is_in_tag_name(c) || c == '.';
     let blanks = [' ', '\t'];
     let mut rest = p.text()[at..].trim_start_matches(is_in_name);
     loop {

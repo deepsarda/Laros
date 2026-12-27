@@ -5,6 +5,8 @@
 //! a mistake in a hole that closes, like `@{body="b"}`. **What follows it does**: in a tag,
 //! attributes stand one after another up to the `>` or the `/>`, and no code reads so.
 
+use crate::lexer::{is_in_tag_name, starts_name};
+
 /// The attributes that stand one after another from some byte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Attributes {
@@ -32,10 +34,10 @@ pub(super) fn attributes_at(text: &str, start: usize) -> Attributes {
     let mut needs_value = true;
     let in_a_tag = loop {
         let rest = &text[end..];
-        if !rest.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') {
+        if !rest.starts_with(starts_name) {
             break rest.starts_with("/>") || (end > start && starts_with_tag_end(text, end));
         }
-        let after_name = rest.trim_start_matches(is_name_char);
+        let after_name = rest.trim_start_matches(is_in_tag_name);
         let name_end = text.len() - after_name.len();
         let is_whole =
             after_name.starts_with(char::is_whitespace) || starts_with_tag_end(text, name_end);
@@ -55,13 +57,9 @@ pub(super) fn attributes_at(text: &str, start: usize) -> Attributes {
 /// Whether an attribute's name and its `=` start `text`, whatever the value is. A `==` compares, and a `=>`
 /// is a function's.
 pub(super) fn starts_with_name(text: &str) -> bool {
-    let after_name = text.trim_start_matches(is_name_char);
+    let after_name = text.trim_start_matches(is_in_tag_name);
     let value = after_name.strip_prefix('=');
     after_name.len() < text.len() && value.is_some_and(|it| !it.starts_with(['=', '>']))
-}
-
-const fn is_name_char(c: char) -> bool {
-    c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | ':')
 }
 
 /// Whether a tag ends at byte `at` of `text`. A `>=`, and a `>` with a space on each side, may

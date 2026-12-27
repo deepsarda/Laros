@@ -19,7 +19,7 @@ fn no_name(start: usize, name: &str) -> Diag {
 const NAMES: [&str; 5] = ["größe", "A_É", "É_A", "X_日本", "é"];
 
 /// Declarations with `§` for a name, and the name in its place that's right.
-const DECLARATIONS: [(Entry, &str, &str); 7] = [
+const DECLARATIONS: [(Entry, &str, &str); 8] = [
     (
         Entry::File,
         "export string § = \"a\"\nrecord Below { string s }\n",
@@ -39,6 +39,7 @@ const DECLARATIONS: [(Entry, &str, &str); 7] = [
         "A",
     ),
     (Entry::Body, "for (Todo § of l) { g() }\nz = 1\n", "a"),
+    (Entry::File, "tokens { color { a: 4px, §: 8px } }\n", "b"),
 ];
 
 #[test]

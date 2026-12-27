@@ -7,8 +7,8 @@ use smallvec::SmallVec;
 use crate::SyntaxKind;
 use crate::lexer::name::{NameChars, scan_name};
 use crate::lexer::{
-    Lexed, Piece, Src, Token, refused_comment_error, run_of, scan_nested_comment, ts,
-    unexpected_char_error,
+    Lexed, Piece, Src, Token, is_in_tag_name, refused_comment_error, run_of, scan_nested_comment,
+    starts_name, ts, unexpected_char_error,
 };
 
 #[derive(Logos, Debug, Clone, Copy, PartialEq, Eq)]
@@ -209,9 +209,12 @@ fn scan_refused_comment_in_tag(src: Src<'_>, start: usize) -> (usize, Diagnostic
 pub(crate) fn tag_name_len(text: &str, start: usize) -> usize {
     let name_len = |from: usize| {
         let rest = &text[from..];
-        let starts = rest.starts_with(|c: char| c == '_' || c.is_alphabetic());
-        let end = rest.find(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '-' | ':')));
-        if starts { end.unwrap_or(rest.len()) } else { 0 }
+        let end = rest.find(|c| !is_in_tag_name(c));
+        if rest.starts_with(starts_name) {
+            end.unwrap_or(rest.len())
+        } else {
+            0
+        }
     };
     let mut end = start + name_len(start);
     while end > start && text[end..].starts_with('.') {

@@ -10,7 +10,9 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use crate::SyntaxKind;
-use crate::lexer::{Lexed, Mode, closes_refused_string, is_address, starts_tag_in_code};
+use crate::lexer::{
+    Lexed, Mode, closes_refused_string, is_address, is_in_tag_name, starts_tag_in_code,
+};
 use crate::parser::closes::continues_value;
 use crate::parser::cursor::Step;
 use crate::parser::tag_starts::TagStarts;
@@ -309,7 +311,7 @@ pub(super) fn end_on_line(p: &mut Parser<'_>, at: usize) -> usize {
 /// Whether `header`, the code before a `{` or a `:`, ends with a value, so that a block starts there.
 /// After an operator, as in `loop x = {`, the `{` is a value's.
 pub(super) fn ends_with_value(header: &str) -> bool {
-    let is_in_name = |c: char| c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | ':');
+    let is_in_name = |c: char| is_in_tag_name(c) || c == '.';
     let ends_with_tag = || {
         let tag = header.strip_suffix('>');
         tag.is_some_and(|tag| {

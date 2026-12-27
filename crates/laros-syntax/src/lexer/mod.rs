@@ -34,6 +34,7 @@ pub(crate) use markup::{
     AtKeyword, else_if_word, ends_at_keyword, one_word_else_if, quoted_word_end, starts_at_keyword,
     starts_tag, starts_tag_in_code, tag_name_len,
 };
+pub(crate) use name::{is_in_name, is_in_tag_name, starts_name};
 pub(crate) use number::is_decimal;
 pub use units::{DurationUnit, SizeUnit, Unit};
 
@@ -356,7 +357,6 @@ fn dollar_before_name(src: Src<'_>, start: usize, name: &str) -> Diagnostic {
 
 /// The name that `text` starts with, if it does with one.
 fn name_at(text: &str) -> Option<&str> {
-    let is_in_name = |c: char| c.is_alphanumeric() || c == '_';
     let end = text.find(|c| !is_in_name(c)).unwrap_or(text.len());
     let name = &text[..end];
     let is_name = !name.is_empty() && !name.starts_with(|c: char| c.is_numeric());

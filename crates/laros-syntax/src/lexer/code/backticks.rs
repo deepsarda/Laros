@@ -12,7 +12,7 @@
 //! length.
 
 use crate::lexer::code::js_string::scan_js_string;
-use crate::lexer::code::tagging_value::{before_named_value, type_args_start};
+use crate::lexer::code::tagging_value::{before_named_value, is_in_js_name, type_args_start};
 
 /// How many lines below its own the backtick may stand that closes a string.
 const MOST_LINES: usize = 500;
@@ -123,12 +123,8 @@ fn may_start_value(before: &str) -> bool {
     {
         return true;
     }
-    let word = &code[code.trim_end_matches(is_in_name).len()..];
+    let word = &code[code.trim_end_matches(is_in_js_name).len()..];
     code.len() < before.len() && (WORDS.contains(&word) || code.ends_with(')'))
-}
-
-const fn is_in_name(c: char) -> bool {
-    c.is_ascii_alphanumeric() || matches!(c, '_' | '$')
 }
 
 /// A search for backticks over the lines of a text, up to its bounds.

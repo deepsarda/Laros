@@ -5,7 +5,7 @@
 use laros_base::is_invisible_char;
 use laros_diagnostics::{Diagnostic, Edit, messages::S183};
 
-use crate::lexer::Src;
+use crate::lexer::{Src, is_in_name, starts_name};
 
 /// What follows an address's first name.
 const AFTER_NAME: &str = "://";
@@ -84,14 +84,6 @@ pub(crate) fn is_address(string: &str) -> bool {
         && string
             .trim_start_matches(is_in_name)
             .starts_with(AFTER_NAME)
-}
-
-const fn starts_name(c: char) -> bool {
-    c.is_ascii_alphabetic() || c == '_'
-}
-
-const fn is_in_name(c: char) -> bool {
-    c.is_ascii_alphanumeric() || c == '_'
 }
 
 /// The one error of the address from byte `start` to byte `end`, which `in_quotes` stands for.

@@ -7,6 +7,21 @@ use laros_diagnostics::{Diagnostic, messages::S013};
 
 use crate::lexer::Src;
 
+/// Whether a name can start with `c`: a letter, of any alphabet, or a `_`.
+pub(crate) fn starts_name(c: char) -> bool {
+    c.is_alphabetic() || c == '_'
+}
+
+/// Whether a name can hold `c`: a letter, of any alphabet, a digit or a `_`.
+pub(crate) fn is_in_name(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+/// Whether the name of a tag or of an attribute can hold `c`: a `-` or a `:` too.
+pub(crate) fn is_in_tag_name(c: char) -> bool {
+    is_in_name(c) || matches!(c, '-' | ':')
+}
+
 /// The characters a mode's names hold besides letters, digits and `_`: tag and attribute
 /// names hold `-` and `:` too (`my-widget`, `on:click`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,7 +32,10 @@ pub(crate) enum NameChars {
 
 impl NameChars {
     fn takes(self, ch: char) -> bool {
-        ch.is_alphanumeric() || ch == '_' || (self == Self::Tag && matches!(ch, '-' | ':'))
+        match self {
+            Self::Code => is_in_name(ch),
+            Self::Tag => is_in_tag_name(ch),
+        }
     }
 }
 

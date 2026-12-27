@@ -9,7 +9,7 @@ use laros_diagnostics::{
 };
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, range_usize};
+use crate::lexer::{Mode, is_in_name, range_usize, starts_name};
 use crate::parser::decls::body::Body;
 use crate::parser::decls::config::skip_rest_of_broken_line;
 use crate::parser::decls::header::{Header, Lacks};
@@ -180,7 +180,7 @@ fn entry_value(text: &str) -> &str {
             b')' => depth = depth.saturating_sub(1),
             b',' if depth == 0 && ends_entry(&text[at + 1..]) => return text[..at].trim_end(),
             b' ' | b'\t' => word = at + 1,
-            b':' if depth == 0 && word > 0 && is_name(&text.as_bytes()[word..at]) => {
+            b':' if depth == 0 && word > 0 && is_name(&text[word..at]) => {
                 return text[..word].trim_end();
             }
             _ => {}
@@ -198,13 +198,12 @@ fn entry_value(text: &str) -> &str {
 fn ends_entry(rest: &str) -> bool {
     let rest = rest.trim_start();
     let name = rest.split(':').next().unwrap_or_default().trim_end();
-    rest.is_empty() || (name.len() < rest.len() && is_name(name.as_bytes()))
+    rest.is_empty() || (name.len() < rest.len() && is_name(name))
 }
 
 /// Whether `word` is a name, as a token's is.
-fn is_name(word: &[u8]) -> bool {
-    word.first().is_some_and(u8::is_ascii_alphabetic)
-        && word.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_')
+fn is_name(word: &str) -> bool {
+    word.starts_with(starts_name) && word.chars().all(is_in_name)
 }
 
 /// Refuses the `value` at `range`, which is no number. The quick fix writes quotes around it, unless it's a

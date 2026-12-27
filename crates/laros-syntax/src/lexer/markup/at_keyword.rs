@@ -11,7 +11,7 @@ use laros_diagnostics::{
 };
 
 use crate::SyntaxKind;
-use crate::lexer::{Src, blanks_end, line_break_at};
+use crate::lexer::{Src, blanks_end, is_in_name, line_break_at};
 
 use super::borrowed::borrowed_word;
 
@@ -114,7 +114,7 @@ pub(super) fn check_at_keyword(
     let Some(kw) = AT_KEYWORDS.iter().find(whole_word) else {
         // `me@foreach` is one word.
         let before = src.text[..offset].chars().next_back();
-        if before.is_some_and(|c| c.is_alphanumeric() || c == '_') {
+        if before.is_some_and(is_in_name) {
             return None;
         }
         return match borrowed_word(rest) {
