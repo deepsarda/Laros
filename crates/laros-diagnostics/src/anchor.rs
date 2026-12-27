@@ -147,8 +147,9 @@ pub enum BodyNode {
     Stmt(u32),
     /// The word that starts a statement, like the `if` of `if (ok) { … }`.
     StmtWord(u32),
-    /// What stands before the `=` of a variable's declaration, without its attributes: `mut number total`.
-    /// It's placed from the statement's node.
+    /// A variable's declaration up to its name, without its attributes: `mut number total`. In
+    /// `total: number = 4`, where the name comes first, that's the name alone. It's placed from the
+    /// statement's node.
     StmtHead(u32),
 }
 

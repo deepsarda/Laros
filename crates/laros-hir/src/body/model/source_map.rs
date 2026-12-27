@@ -178,12 +178,11 @@ impl BodySourceMap {
             }
             BodyNode::StmtHead(raw) => {
                 let stmt = self.stmt_map.get(&Idx::from_raw(raw))?.try_to_node(root)?;
-                let mut parts = stmt.children_with_tokens();
-                let start = parts.find(|part| {
+                let start = stmt.children_with_tokens().find(|part| {
                     !part.kind().is_trivia() && part.kind() != SyntaxKind::ATTRIBUTE
                 })?;
-                let name = parts.find(|part| part.kind() == SyntaxKind::NAME_DEF)?;
-                return Some(start.text_range().cover(name.text_range()));
+                let name = stmt.children().find_map(ast::NameDef::cast)?;
+                return Some(start.text_range().cover(name.syntax().text_range()));
             }
         };
         ptr.map(|p| p.text_range())

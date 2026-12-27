@@ -35,3 +35,23 @@ fn a_multi_line_string_laid_out_wrong_is_printed_wherever_it_stands() {
         assert_passes(&Input::one("lib/a.lr", text), check_project);
     }
 }
+
+/// A variable made twice in a function. The quick fix that turns the second into a new value for the
+/// first replaces all from the line's first word to the name, which are the same one where the type
+/// stands behind the name.
+#[test]
+fn a_variable_made_twice_has_a_place_for_its_quick_fix_wherever_its_type_stands() {
+    for [first, second] in [
+        ["total: number = 3", "total: number = 4"],
+        ["total: number = 3", "total: number"],
+        ["total: number = 3", "mut total: number = 4"],
+        [
+            "total: number = 3",
+            "@deprecated(\"x\")\n  total: number = 4",
+        ],
+        ["number total = 3", "number total = 3"],
+    ] {
+        let text = format!("function void f() {{\n  {first}\n  {second}\n}}\n");
+        assert_passes(&Input::one("lib/a.lr", text), check_project);
+    }
+}
