@@ -13,7 +13,7 @@ use laros_docs::{Entry, choose_entry};
 use laros_syntax::{SyntaxKind as K, SyntaxNode};
 use laros_test_support::fuzz::spec_examples;
 use laros_test_support::programs::{mistakes, words};
-use laros_test_support::threads_to_start;
+use laros_test_support::{files_below, threads_to_start};
 
 use crate::broken_lines::{check_continues, places};
 use crate::invariants::{file, parse};
@@ -26,16 +26,15 @@ const APART: usize = 6;
 /// A correct text, and the parser entry that reads it.
 type Text = (&'static str, String);
 
-/// Adds the text of each Laros file below `folder`.
-fn add_files(folder: &Path, texts: &mut Vec<Text>) {
-    for entry in fs::read_dir(folder).expect("a folder") {
-        let path = entry.expect("a file or a folder").path();
-        if path.is_dir() {
-            add_files(&path, texts);
-        } else if path.extension().is_some_and(|end| end == "lr") {
-            texts.push(("file", fs::read_to_string(&path).expect("a file")));
-        }
-    }
+/// Each Laros file of the example apps.
+fn apps() -> Vec<Text> {
+    let apps = "../laros-db/tests/correct_programs/apps";
+    let files = files_below(&Path::new(env!("CARGO_MANIFEST_DIR")).join(apps));
+    assert!(!files.is_empty(), "no apps in {apps}");
+    let laros = files.into_iter().filter(|(path, _)| path.ends_with(".lr"));
+    laros
+        .map(|(_, file)| ("file", fs::read_to_string(file).expect("a file")))
+        .collect()
 }
 
 /// Everything in `programs/` that's correct.
@@ -62,8 +61,7 @@ fn texts() -> &'static BTreeSet<Text> {
     static TEXTS: OnceLock<BTreeSet<Text>> = OnceLock::new();
     TEXTS.get_or_init(|| {
         let mut all = programs();
-        let apps = "../laros-db/tests/correct_programs/apps";
-        add_files(&Path::new(env!("CARGO_MANIFEST_DIR")).join(apps), &mut all);
+        all.extend(apps());
         all.extend(spec_examples().into_iter().map(|example| {
             let entry = match choose_entry(&example.text) {
                 Entry::File => "example file",
