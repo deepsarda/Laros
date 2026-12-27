@@ -3,11 +3,10 @@
 //! stand, in `vite { }` and in a default of `env`, a name is looked up like any other. The records only a
 //! setting takes, `Destination`, `Allow` and `Breaker`, are known in the config alone.
 
-use laros_diagnostics::messages::{F046, G003};
+use laros_diagnostics::messages::{F007, F046, G003};
 
 use crate::{
-    assert_errors, assert_no_errors, error, no_type, no_type_near, unknown, unknown_function,
-    unknown_or_text,
+    assert_errors, assert_no_errors, error, no_type, no_type_near, unknown, unknown_or_text,
 };
 
 /// "A `config`'s values are code too" (Compiler → 10. The front end → Bodies), at every depth: a plugin
@@ -40,9 +39,9 @@ fn a_wrong_name_inside_a_settings_value_and_in_a_default_is_an_error() {
                 takes: "an address in quotes that starts with `https://` and has no path, or a `public` variable from `env`",
                 example: "publicUrl: \"https://todos.example\"",
             }),
-            unknown_function("wrong1"),
+            error(F007::FromAPackage { name: "wrong1" }),
             unknown_or_text("wrong2"),
-            unknown("wrong3", None),
+            error(F007::FromAPackage { name: "wrong3" }),
             unknown("wrong4", None),
             unknown_or_text("wrong5"),
             error(F046::Near {

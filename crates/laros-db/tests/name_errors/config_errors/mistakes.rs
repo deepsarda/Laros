@@ -280,6 +280,57 @@ config {
     );
 }
 
+/// The config makes nothing, so a name in it can only be imported.
+#[test]
+fn a_name_declared_nowhere_is_told_to_be_imported_where_an_import_can_go() {
+    assert_files(
+        r##"
+== pictures, each the whole value of a setting
+config {
+  app {
+    name: "Shop"
+    icon: «appIcon»
+    maskableIcon: «roundIcon»
+  }
+}
+! F007.image  name: appIcon
+! F007.image  name: roundIcon
+
+== a plugin in a list, behind the name of its package
+config {
+  vite { plugins: [«tools».visualizer()] }
+}
+! F007.from-a-package  name: tools
+
+== a plugin without its list
+config {
+  vite { plugins: «visualizer»() }
+}
+! F007.from-a-package  name: visualizer
+"##,
+    );
+}
+
+#[test]
+fn a_name_that_is_nearly_right_or_is_to_come_from_env_is_not_told_to_be_imported() {
+    assert_files(
+        r##"
+== a picture that is imported, and names where only a variable goes
+import appIcon from "./app-icon.png"
+config {
+  app { name: "Shop", icon: «appIcn» }
+  storage: Redis(«cacheRedisUrl»)
+  cookies { passphrases: [«cookiePassphrase»] }
+  destinations { rates: Destination { url: "https://rates.example", credentials: Bearer(«ratesKey») } }
+}
+! F007.near  name: appIcn, near: appIcon [writes appIcon] [changes what the code does]
+! G003.value  example: storage: Redis(env.cacheRedisUrl), name: Redis, takes: a `@masked string` from `env`, for example `env.cacheRedisUrl`. Only an address without a user name and a password can be written here, in quotes
+! G003.value  example: cookies { passphrases: [env.cookiePassphrase] }, name: passphrases, takes: a list of variables from `env`, each one a `@masked string`
+! G003.value  example: destinations { rates: Destination { url: "https://api.rates.example", credentials: Bearer(env.ratesKey) } }, name: Bearer, takes: a variable from `env` that's declared as `@masked string`
+"##,
+    );
+}
+
 #[test]
 fn a_setting_of_a_later_version_says_so() {
     assert_files(

@@ -80,6 +80,18 @@ messages! {
             ],
             quick_fix: 0 => "writes the quotes",
         }
+        // In the config file, which makes nothing: the whole value of a setting.
+        Image {
+            holes: [name],
+            text: "There's nothing called `«name»` here",
+            help: ["To use an image, import it at the top, for example: `import «name» from \"./app-icon.png\"`."],
+        }
+        // Inside a setting's value, like a plugin.
+        FromAPackage {
+            holes: [name],
+            text: "There's nothing called `«name»` here",
+            help: ["To use something from a package, import it at the top, for example: `import { «name» } from \"some-package\"`."],
+        }
         // In a `@reads` or a `@writes`.
         Tag {
             holes: [name],

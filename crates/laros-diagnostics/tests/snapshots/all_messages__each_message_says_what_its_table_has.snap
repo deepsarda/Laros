@@ -870,6 +870,10 @@ F007.unknown-or-a-text: There's nothing called `«name»` here
     - To use a variable, make it on a line above, for example: `string «name» = "tea"`.
     - To get it from outside, write it in the parentheses of the function or the component, for example: `(string «name»)`.
     - To use something from another file or a package, import it at the top, for example: `import { «name» } from "~/lib/words"`.
+F007.image: There's nothing called `«name»` here
+    - To use an image, import it at the top, for example: `import «name» from "./app-icon.png"`.
+F007.from-a-package: There's nothing called `«name»` here
+    - To use something from a package, import it at the top, for example: `import { «name» } from "some-package"`.
 F007.tag: There's no tag called `«name»` here
     - To make it, write it in this file, for example: `tag Todos`.
     - To use one from another file, import it at the top, for example: `import { Todos } from "~/lib/tags"`.

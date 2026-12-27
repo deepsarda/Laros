@@ -51,6 +51,44 @@ config {
   navigation { keptPages: 3 }
 }
 
+=== An icon without its import
+From: all.
+--- wrong, app.config.lr
+config {
+  app { name: "Todos", icon: «appIcon» }
+!! F007.image  name: appIcon
+}
+--- with app-icon.png
+x
+--- corrected
+import appIcon from "./app-icon.png"
+config {
+  app { name: "Todos", icon: appIcon }
+}
+--- lookalike
+import appIcon from "./app-icon.png"
+config {
+  app { name: "Todos", icon: appIcon, maskableIcon: appIcon }
+}
+
+=== A plugin of Vite without its import
+From: Vite.
+--- wrong, app.config.lr
+config {
+  vite { plugins: [«visualizer»()] }
+!! F007.from-a-package  name: visualizer
+}
+--- corrected
+import { visualizer } from "rollup-plugin-visualizer"
+config {
+  vite { plugins: [visualizer()] }
+}
+--- lookalike
+import { visualizer as report } from "rollup-plugin-visualizer"
+config {
+  vite { plugins: [report()] }
+}
+
 === A target that ships later
 From: all.
 --- wrong, app.config.lr
