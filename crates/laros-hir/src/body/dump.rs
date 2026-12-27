@@ -12,23 +12,43 @@ use super::model::{Body, ClauseTypes, ConstraintTypes, LocalId, SignatureEntries
 
 impl Body {
     /// Produces a complete, deterministic textual dump of the entire body: its root, type
-    /// parameters, refused names, parameters, every arena, its signature entries and its
-    /// diagnostics.
+    /// parameters, refused names, parameters, every arena, the assignments that are all a lambda
+    /// does, its signature entries and its diagnostics.
     #[must_use]
     pub fn dump(&self) -> String {
+        // Without `..`, so a new field doesn't compile until it's printed here.
+        let Self {
+            exprs,
+            pats,
+            stmts,
+            types: all_types,
+            blocks,
+            elements,
+            locals,
+            inner,
+            styles,
+            params,
+            fields,
+            type_params,
+            refused_names,
+            root,
+            all_that_a_lambda_does,
+            signature_entries,
+            signature_types: types,
+            diagnostics,
+        } = self;
         let mut out = String::new();
-        let _ = writeln!(out, "root: b{}", self.root.into_raw());
-        if !self.type_params.is_empty() {
-            let tps: Vec<&str> = self.type_params.iter().map(Name::as_str).collect();
+        let _ = writeln!(out, "root: b{}", root.into_raw());
+        if !type_params.is_empty() {
+            let tps: Vec<&str> = type_params.iter().map(Name::as_str).collect();
             let _ = writeln!(out, "type_params: <{}>", tps.join(", "));
         }
-        if !self.refused_names.is_empty() {
-            let refused: Vec<String> = self.refused_names.iter().map(Name::to_string).collect();
+        if !refused_names.is_empty() {
+            let refused: Vec<String> = refused_names.iter().map(Name::to_string).collect();
             let _ = writeln!(out, "refused_names: {}", refused.join(", "));
         }
-        let types = &self.signature_types;
-        dump_members(&mut out, "params", self, &self.params, &types.params);
-        dump_members(&mut out, "fields", self, &self.fields, &types.fields);
+        dump_members(&mut out, "params", self, params, &types.params);
+        dump_members(&mut out, "fields", self, fields, &types.fields);
         if let Some(ty) = types.returns {
             let _ = writeln!(out, "returns: t{}", ty.into_raw());
         }
@@ -72,19 +92,24 @@ impl Body {
         if !types.env.is_empty() {
             let _ = writeln!(out, "env: {}", type_list(&types.env));
         }
-        dump_arena(&mut out, "locals", "l", &self.locals);
-        dump_arena(&mut out, "blocks", "b", &self.blocks);
-        dump_arena(&mut out, "stmts", "s", &self.stmts);
-        dump_arena(&mut out, "exprs", "e", &self.exprs);
-        dump_arena(&mut out, "pats", "p", &self.pats);
-        dump_arena(&mut out, "elements", "el", &self.elements);
-        dump_arena(&mut out, "types", "t", &self.types);
-        dump_arena(&mut out, "inner", "in", &self.inner);
-        dump_arena(&mut out, "styles", "st", &self.styles);
-        dump_signature_entries(&mut out, &self.signature_entries);
-        if !self.diagnostics.is_empty() {
+        dump_arena(&mut out, "locals", "l", locals);
+        dump_arena(&mut out, "blocks", "b", blocks);
+        dump_arena(&mut out, "stmts", "s", stmts);
+        dump_arena(&mut out, "exprs", "e", exprs);
+        dump_arena(&mut out, "pats", "p", pats);
+        dump_arena(&mut out, "elements", "el", elements);
+        dump_arena(&mut out, "types", "t", all_types);
+        dump_arena(&mut out, "inner", "in", inner);
+        dump_arena(&mut out, "styles", "st", styles);
+        if !all_that_a_lambda_does.is_empty() {
+            let all = all_that_a_lambda_does.iter();
+            let all: Vec<String> = all.map(|stmt| format!("s{}", stmt.into_raw())).collect();
+            let _ = writeln!(out, "all_that_a_lambda_does: {}", all.join(", "));
+        }
+        dump_signature_entries(&mut out, signature_entries);
+        if !diagnostics.is_empty() {
             out.push_str("diagnostics:\n");
-            for d in &self.diagnostics {
+            for d in diagnostics {
                 let (code, args) = (d.message.code(), d.message.args());
                 let _ = writeln!(out, "  {code} at {}: {args:?}", node_label(d.node));
             }
@@ -147,7 +172,7 @@ fn node_label(node: BodyNode) -> String {
         // type parameter, likewise after the label of what writes it.
         BodyNode::ExprName { expr, name } => format!("e{expr}.{name}"),
         BodyNode::PatSegment { pat, segment } => format!("p{pat}.{segment}"),
-        BodyNode::TypeParam { function, param } => format!("ib{function}.{param}"),
+        BodyNode::TypeParam { function, param } => format!("in{function}.{param}"),
         BodyNode::Stmt(raw) => format!("s{raw}"),
         BodyNode::StmtWord(raw) => format!("s{raw}.word"),
         BodyNode::StmtHead(raw) => format!("s{raw}.head"),

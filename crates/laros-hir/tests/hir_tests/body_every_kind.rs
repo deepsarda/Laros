@@ -3,16 +3,17 @@
 //! read an operator or a kind from here and from nowhere else, so one lowered as another would
 //! compile to code that does something else.
 
-use laros_hir::{BodyOwner, lower_item_tree};
+use laros_diagnostics::{BodyNode, messages::S094};
+use laros_hir::{Body, BodyDiagnostic, BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
 
 use crate::alone::lower_body_alone;
 use crate::fp;
 use crate::same_lines::assert_same_lines;
 
-/// The block body of the one declaration of `src`, printed whole.
+/// The block body of the one declaration of `src`.
 #[track_caller]
-fn body_of(path: &str, src: &str) -> String {
+fn lowered(path: &str, src: &str) -> Body {
     let file = fp(path);
     let parsed = parse_file(&file, src);
     assert_eq!(parsed.errors(), &[]);
@@ -20,7 +21,13 @@ fn body_of(path: &str, src: &str) -> String {
     let (tree, map) = lower_item_tree(&file, &parsed.syntax());
     let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
     let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
-    lower_body_alone(&owner).0.dump()
+    lower_body_alone(&owner).0
+}
+
+/// The block body of the one declaration of `src`, printed whole.
+#[track_caller]
+fn body_of(path: &str, src: &str) -> String {
+    lowered(path, src).dump()
 }
 
 /// Every operator of Expressions, an operand of each side by its own name, so two swapped
@@ -238,4 +245,92 @@ inner:
   in0: InnerBody { name: Some(Name("change")), local: Some(Idx(7)), origin: NestedFunction { is_void: true }, type_params: [], params: [], return_type: Some(Idx(9)), clauses: [], attr_args: [], param_defaults: [], block: Idx(3) }
 "#;
     assert_same_lines!(body_of("lib/c.component.lr", src), body);
+}
+
+/// No variable can be made in `() => open = true`, so the body says which assignments are all that a lambda
+/// does. In a block one can be, whatever else stands there.
+#[test]
+fn an_assignment_that_is_all_a_lambda_does_is_told_from_those_in_a_block() {
+    let src = concat!(
+        "function void f() {\n",
+        "  run(() => open = true)\n",
+        "  run(() => { open = false; count = 1 })\n",
+        "  run(() => count += 2)\n",
+        "}\n",
+    );
+    let body = r#"root: b3
+blocks:
+  b0: Block { stmts: [Idx(0)], role: Lambda }
+  b1: Block { stmts: [Idx(2), Idx(3)], role: Lambda }
+  b2: Block { stmts: [Idx(5)], role: Lambda }
+  b3: Block { stmts: [Idx(1), Idx(4), Idx(6)], role: Unused }
+stmts:
+  s0: Assign { target: Idx(1), op: Assign, value: Idx(2) }
+  s1: Expr(Idx(4))
+  s2: Assign { target: Idx(6), op: Assign, value: Idx(7) }
+  s3: Assign { target: Idx(8), op: Assign, value: Idx(9) }
+  s4: Expr(Idx(11))
+  s5: Assign { target: Idx(13), op: AddAssign, value: Idx(14) }
+  s6: Expr(Idx(16))
+exprs:
+  e0: Path(Path { segments: [Name("run")] })
+  e1: Path(Path { segments: [Name("open")] })
+  e2: Lit(Bool(true))
+  e3: Lambda(Idx(0))
+  e4: Call { callee: Idx(0), type_args: [], args: [CallArg { name: None, value: Idx(3) }] }
+  e5: Path(Path { segments: [Name("run")] })
+  e6: Path(Path { segments: [Name("open")] })
+  e7: Lit(Bool(false))
+  e8: Path(Path { segments: [Name("count")] })
+  e9: Lit(Number(1))
+  e10: Lambda(Idx(1))
+  e11: Call { callee: Idx(5), type_args: [], args: [CallArg { name: None, value: Idx(10) }] }
+  e12: Path(Path { segments: [Name("run")] })
+  e13: Path(Path { segments: [Name("count")] })
+  e14: Lit(Number(2))
+  e15: Lambda(Idx(2))
+  e16: Call { callee: Idx(12), type_args: [], args: [CallArg { name: None, value: Idx(15) }] }
+inner:
+  in0: InnerBody { name: None, local: None, origin: Lambda, type_params: [], params: [], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(0) }
+  in1: InnerBody { name: None, local: None, origin: Lambda, type_params: [], params: [], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(1) }
+  in2: InnerBody { name: None, local: None, origin: Lambda, type_params: [], params: [], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(2) }
+all_that_a_lambda_does: s0, s5
+"#;
+    assert_same_lines!(body_of("lib/a.lr", src), body);
+}
+
+/// `in0.0` is the first type parameter of the function that the line `in0` is about. Lowering finds no error
+/// there itself, so this one is put in by hand.
+#[test]
+fn an_error_at_a_type_parameter_of_a_function_inside_names_it_as_the_functions_own_line_does() {
+    let src = "function void f() {\n  function T same<T>(T a) { return a }\n}\n";
+    let mut body = lowered("lib/a.lr", src);
+    body.diagnostics.push(BodyDiagnostic {
+        message: S094::If {}.into(),
+        node: BodyNode::TypeParam {
+            function: 0,
+            param: 0,
+        },
+    });
+    let printed = r#"root: b1
+locals:
+  l0: Local { name: Name("same"), origin: Function }
+  l1: Local { name: Name("a"), origin: Param }
+blocks:
+  b0: Block { stmts: [Idx(0)], role: Value }
+  b1: Block { stmts: [Idx(1)], role: Unused }
+stmts:
+  s0: Return(Some(Idx(0)))
+  s1: Function(Idx(0))
+exprs:
+  e0: Path(Path { segments: [Name("a")] })
+types:
+  t0: Named { path: Path { segments: [Name("T")] }, args: [] }
+  t1: Named { path: Path { segments: [Name("T")] }, args: [] }
+inner:
+  in0: InnerBody { name: Some(Name("same")), local: Some(Idx(0)), origin: NestedFunction { is_void: false }, type_params: [Name("T")], params: [(Idx(1), Idx(1))], return_type: Some(Idx(0)), clauses: [], attr_args: [], param_defaults: [], block: Idx(0) }
+diagnostics:
+  S094 at in0.0: []
+"#;
+    assert_same_lines!(body.dump(), printed);
 }
