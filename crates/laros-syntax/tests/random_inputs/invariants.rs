@@ -7,7 +7,7 @@ use laros_base::{FilePath, TextRange, TextSize};
 use laros_diagnostics::{Anchor, Code, Diagnostic, LineMap, one_per_line};
 use laros_syntax::{
     Mode, Parse, SyntaxKind, SyntaxNode, lex, parse_body_snippet, parse_config_snippet,
-    parse_content_snippet, parse_file, parse_match_arms_snippet, validate,
+    parse_content_snippet, parse_example_file, parse_file, parse_match_arms_snippet, validate,
 };
 use laros_test_support::fuzz::{Exercised, Failure, Input, in_time};
 
@@ -35,6 +35,7 @@ pub(crate) fn file() -> FilePath {
 pub(crate) fn parse(entry: &str, file: &FilePath, text: &str) -> Parse {
     in_time(entry, text, || match entry {
         "file" => parse_file(file, text),
+        "example file" => parse_example_file(file, text),
         "body" => parse_body_snippet(file, text),
         "content" => parse_content_snippet(file, text),
         "config" => parse_config_snippet(file, text),

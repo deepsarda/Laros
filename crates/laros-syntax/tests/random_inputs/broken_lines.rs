@@ -14,7 +14,7 @@ const CASES: usize = 300;
 
 /// Each place of `root` between two tokens of one line where a line break only continues. `in_code` is
 /// whether the text is code where no bracket is around.
-fn places(root: &SyntaxNode, in_code: bool) -> Vec<usize> {
+pub(crate) fn places(root: &SyntaxNode, in_code: bool) -> Vec<usize> {
     let mut places = Vec::new();
     let mut last: Option<SyntaxToken> = None;
     let mut broke = false;
@@ -77,7 +77,7 @@ fn check(input: &Input) -> Result<Exercised, Failure> {
 
 /// `text`, a clean text of the shape `before`, is as clean with a line break at each of `places`,
 /// where one only continues, and its tree the same.
-fn check_continues(
+pub(crate) fn check_continues(
     entry: &str,
     text: &str,
     places: &[usize],

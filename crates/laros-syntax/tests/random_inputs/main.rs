@@ -21,6 +21,9 @@
 //! file and through every entry (`well_formed`), and parsing takes time linear in the text, over
 //! each construct nested and repeated (`growth`).
 //!
+//! Correct text stays correct with more line breaks: the generator's (`broken_lines`), and what people
+//! really write (`real_programs`).
+//!
 //! What the compiler's own tests are about, too: each of their texts inside something that nothing
 //! closes (`inside_something_unfinished`), and mixed at random, in each other's places
 //! (`mixed_texts`). On the same mixes, each edit that an error suggests can be made, and what it gives
@@ -53,6 +56,7 @@ mod mixed_texts;
 mod mutated;
 mod new_below_broken_text;
 mod printed;
+mod real_programs;
 mod renamed;
 mod required;
 mod silent;

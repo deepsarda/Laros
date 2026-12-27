@@ -22,7 +22,11 @@ pub(crate) fn only_continues(before: &SyntaxToken, after: &SyntaxToken, in_code:
     let is_an_attributes = after.kind() == K::L_PAREN && is_child_of(after, K::ATTR_ARG_LIST);
     // `raise` and `return` have their value on their own line, in brackets too.
     let is_a_jump = matches!(before.kind(), K::KW_RAISE | K::KW_RETURN);
-    if is_one_token || is_an_attributes || is_a_jump || opens_no_comparison(after) {
+    // `5.` at a line's end is a number without the digit after its point.
+    let ends_a_number =
+        before.kind() == K::DOT && before.prev_token().is_some_and(|it| it.kind() == K::NUMBER);
+    if is_one_token || is_an_attributes || is_a_jump || ends_a_number || opens_no_comparison(after)
+    {
         return false;
     }
     match innermost(&around, before, in_code) {
