@@ -320,6 +320,7 @@ const COMBINED: &[Shape] = &[
     nest("strings of a page's hole in each other", 1, [TEXT, "@{\"", "1", "\"}", "</p>\n}\n"]),
     nest("elements in the strings of page holes", 3, [UI, "<p>@{\"@{", "1", "}\"}</p>", "\n}\n"]),
     nest("strings of several lines in page holes left open", 1, [TEXT, "@{ \"\"\"\" ", "@{ \"", "", ""]),
+    row("returns behind && on a component's first line", ["component A() {", "&&return ", "\n}\n"]),
 ];
 
 /// What each line leaves open in a string's hole or in braces. A search for where that ends once went on

@@ -271,6 +271,7 @@ fn choice_behind(p: &mut Parser<'_>) -> Option<Ahead> {
             | SyntaxKind::R_PAREN
             | SyntaxKind::R_BRACKET
             | SyntaxKind::SEMI
+            | SyntaxKind::KW_RETURN
             | SyntaxKind::EOF => return None,
             _ => {}
         }
