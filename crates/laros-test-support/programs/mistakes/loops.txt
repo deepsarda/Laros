@@ -229,7 +229,7 @@ for (string key of prices.keys) { log.info(key) }
 for (string item of names) { log.info(item) }
 
 === Loops between tags
-From: JS, Angular.
+From: JS, Angular, React, Vue.
 A loop that shows tags needs a `key` too, so the example has one.
 --- wrong, in a component
 <ul>
@@ -253,6 +253,10 @@ A loop that shows tags needs a `key` too, so the example has one.
 !! S195.in-page-text  word: @for
     <li>@{task.title}</li>
   }
+  «@for (Task task of tasks; key: task.id)» {
+!! S195.in-page-text  word: @for
+    <li>@{task.title}</li>
+  }
 </ul>
 --- corrected
 <ul>
@@ -267,6 +271,12 @@ A loop that shows tags needs a `key` too, so the example has one.
 <ul>
   @for (Task task of tasks; key task.id) {
     <li>for (task in tasks) @{task.title}</li>
+  }
+  @for (Task task of tasks; key (task.id)) {
+    <li>key: @{task.title}</li>
+  }
+  @for (Task key of tasks; key key.id) {
+    <li>@{key.title}</li>
   }
 </ul>
 

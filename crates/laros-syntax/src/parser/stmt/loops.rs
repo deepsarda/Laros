@@ -206,7 +206,9 @@ fn parse_own_header(p: &mut Parser<'_>, word: LoopWord, item: Item) -> HeaderEnd
             err.complete(p, SyntaxKind::ERROR);
         }
         expr::expect_expr_after(p, "of");
-        if p.at(SyntaxKind::SEMI) && p.nth_is_contextual_kw(1, "key") {
+        // `key: x` and `key=x` aren't Laros's own.
+        let has_sign = matches!(p.nth(2), SyntaxKind::COLON | SyntaxKind::EQ);
+        if p.at(SyntaxKind::SEMI) && p.nth_is_contextual_kw(1, "key") && !has_sign {
             let key = p.start();
             p.bump(); // `;`
             p.bump(); // `key`

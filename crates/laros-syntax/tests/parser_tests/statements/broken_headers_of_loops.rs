@@ -2,9 +2,10 @@
 //! header most likely gives the item is declared, and the block is read. The texts of these errors have
 //! their examples in `programs/mistakes`.
 
-use laros_diagnostics::messages::{S108, S195};
+use laros_diagnostics::NoteId;
+use laros_diagnostics::messages::{S020, S108, S195};
 
-use crate::{Entry, assert_parse, at, diag};
+use crate::{Entry, assert_errors, assert_parse, at, diag};
 
 #[test]
 fn a_loop_with_a_broken_header_declares_its_item_and_reads_its_block() {
@@ -48,4 +49,36 @@ fn a_loop_between_tags_with_something_else_for_its_key_reads_its_block() {
             header,
         )],
     );
+}
+
+/// As React and Vue write an attribute. The block is read from the `{` of `key={x}`, so the header ends there.
+#[test]
+fn a_loop_that_shows_tags_with_a_sign_behind_its_key_shows_how_one_is_written() {
+    for (key, end) in [("key: x)", ""), ("key=x)", ""), ("key=", "{x})")] {
+        for (entry, word, before, behind) in [
+            (Entry::Content, "@for", "<ul>", " { <li>a</li> }</ul>\n"),
+            (
+                Entry::File,
+                "for",
+                "component C() {\n  ",
+                " { <p>a</p> }\n}\n",
+            ),
+        ] {
+            let header = format!("{word} (string x of xs; {key}");
+            let input = format!("{before}{header}{end}{behind}");
+            let error = diag(S195::InPageText { word }, at(&input, &header, 0), &header);
+            assert_errors(entry, &input, &[error]);
+        }
+    }
+}
+
+/// It needs no `key`, so the `;` is what's left over.
+#[test]
+fn a_loop_in_a_function_with_a_sign_behind_its_key_is_one_error_at_the_semicolon() {
+    for key in ["key: x", "key=x"] {
+        let input = format!("for (string x of xs; {key}) {{ a() }}\nb()\n");
+        let found = NoteId::Quoted.with([";"]);
+        let error = diag(S020::Leftover { found }, at(&input, ";", 0), ";");
+        assert_errors(Entry::Body, &input, &[error]);
+    }
 }
