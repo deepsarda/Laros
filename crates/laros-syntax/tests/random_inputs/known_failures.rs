@@ -332,3 +332,19 @@ fn an_each_block_with_a_string_where_its_name_goes_leaves_no_empty_node() {
         assert!(!errors.is_empty(), "{text:?} has no error");
     }
 }
+
+/// A `.` on the line below a union's last case, as in a field that somebody sets. One part of the parser took
+/// the two lines for a case and another for `Square.rounded`, so neither read on, and the parser stood still.
+#[test]
+fn a_dot_on_the_line_below_a_unions_case_never_stops_the_parser() {
+    for text in [
+        "union Shape {\n  Circle\n  Square\n  .rounded\n}\n",
+        "union Shape\n  Circle\n  Square\n  .rounded\n",
+        "union Shape {\n  Circle,\n  Square\n  .rounded,\n}\n",
+        "union Shape {\n  Circle\n  Square\n  .size = 1\n}\n",
+    ] {
+        assert_passes(&Input::one("file", text), check_input);
+        let (_, errors) = errors_of("file", text);
+        assert!(!errors.is_empty(), "{text:?} has no error");
+    }
+}

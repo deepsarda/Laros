@@ -145,12 +145,12 @@ fn parse_members(p: &mut Parser<'_>, signs: &mut Signs, in_braces: bool) {
             signs.lacks_one |= before.is_none();
             break;
         }
+        let from = p.checkpoint();
         if at_null(p) {
             refused.null(p, before);
         } else if at_value(p) {
             refused.value(p);
         } else {
-            let from = p.checkpoint();
             let is_nullable = parse_union_member(p);
             if is_nullable && !p.found_mistake_since(from) {
                 refused.question(p);
@@ -160,7 +160,8 @@ fn parse_members(p: &mut Parser<'_>, signs: &mut Signs, in_braces: bool) {
             }
         }
         before = p.last_token_range().map(TextRange::end);
-        if !signs.read_next(p, in_braces) {
+        // Where neither a case nor a sign was read, there's none to go on to.
+        if !signs.read_next(p, in_braces) || !p.consumed_since(from) {
             break;
         }
     }

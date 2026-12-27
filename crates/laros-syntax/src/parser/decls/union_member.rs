@@ -17,8 +17,9 @@ use crate::parser::{Missing, Parser};
 /// Whether the item below the union stands at the cursor, where a member goes: `record R { … }`,
 /// `number n = 1`, `page.title = "x"`, or a function, whose attributes are its own.
 fn at_item_below_union(p: &mut Parser<'_>) -> bool {
-    let sets_a_field =
-        p.nth(1) == SyntaxKind::DOT && p.nth_text(2).starts_with(|c: char| c.is_ascii_lowercase());
+    let sets_a_field = p.nth(1) == SyntaxKind::DOT
+        && !p.nth_break_before(1)
+        && p.nth_text(2).starts_with(|c: char| c.is_ascii_lowercase());
     p.current_break_before()
         && (sets_a_field
             || dispatch::at_declaration_for_type(p)
