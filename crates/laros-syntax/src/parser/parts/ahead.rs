@@ -128,17 +128,20 @@ pub(in crate::parser) fn end_of_brackets(p: &mut Parser<'_>, open: usize) -> Opt
     end_or_stop(p, open, true).ok()
 }
 
-/// Asks `ask` with the text to read only to 1,000 bytes behind byte `at`, which is enough for a header, and for
-/// all that one holds.
+/// Asks `ask` with the text to read only to 1,000 bytes behind byte `at`, or up to 2,000, which is enough for a
+/// header, and for all that one holds.
 ///
 /// Headers are looked for at the start of any statement with parentheses, and in text too. So what's never closed
 /// there, like the `<p ` of `a({ "k": "@{<p `, must not have the rest of the file read for each such line.
+/// **All looks that start in the same 1,000 bytes end at the same byte**, so what one finds of the brackets in
+/// it is kept for those too.
 pub(in crate::parser) fn read_near<R>(
     p: &mut Parser<'_>,
     at: usize,
     ask: impl FnOnce(&mut Parser<'_>) -> R,
 ) -> R {
-    let limit = p.text().floor_char_boundary(at + 1_000);
+    const NEAR: usize = 1_000;
+    let limit = p.text().floor_char_boundary((at / NEAR + 2) * NEAR);
     p.with_text_to(limit, ask)
 }
 
