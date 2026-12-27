@@ -1,0 +1,51 @@
+name: Random programs
+
+# Each push tries new random programs. What they find is mostly older than the commit, so they run apart from
+# CI, which tells about the commit alone. A crash, a hang or an error on correct Laros is mended first, and
+# anything else goes on the list.
+on:
+  push:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  INSTA_UPDATE: "no"
+
+jobs:
+  random-programs:
+    name: New random programs
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: light
+      - name: Build the random tests
+        run: cargo test --config .cargo/full-check.toml --workspace --test random_inputs --test random_projects --test source_line --no-run
+      # The seeds come from the commit, so each one tries new programs and a failure can be repeated.
+      - name: Read 50,000 correct programs without an error
+        shell: bash
+        env:
+          LAROS_FUZZ_CASES: 12500
+        run: |
+          read_part() {
+            LAROS_FUZZ_SEED="0x${GITHUB_SHA:$1:8}" cargo test --config .cargo/full-check.toml --workspace \
+              --test random_inputs text_written_from_the_specs_grammar_parses_with_no_error 2>&1 | tee "part-$1.txt" &&
+              grep -q "test result: ok. 1 passed" "part-$1.txt" # A renamed test would run nothing, and pass.
+          }
+          failed=0; runs=()
+          for part in 0 8 16 24; do read_part "$part" & runs+=($!); done
+          for run in "${runs[@]}"; do wait "$run" || failed=1; done
+          exit "$failed"
+      # Ten times as many texts as a normal run, and others. The growth tests measure time, so they stay out.
+      - name: Try every random test on new texts
+        if: always()
+        env:
+          LAROS_FUZZ_CASES: 10x
+        run: |
+          LAROS_FUZZ_SEED="0x${GITHUB_SHA:32:8}" cargo test --config .cargo/full-check.toml --workspace --no-fail-fast \
+            --test random_inputs --test random_projects --test source_line -- --skip growth
