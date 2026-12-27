@@ -62,11 +62,13 @@ pub(in crate::parser) fn end_of_type(p: &mut Parser<'_>, at: usize) -> TypeEnd {
 
 /// Whether a token of kind `next` goes on with a type whose last token is of kind `before`. Where a line may
 /// have ended before it, `is_below`, only a `|`, a `&` or a `.` does so, and what stands below one that ends
-/// its line is something else. In brackets no line break ends anything.
+/// its line is something else. But a name behind a `.` is a member on whatever line it stands, as in the call
+/// `page((P).` above `title(a))`. In brackets no line break ends anything.
 fn goes_on(before: SyntaxKind, next: SyntaxKind, is_below: bool) -> bool {
     let joins = matches!(next, SyntaxKind::PIPE | SyntaxKind::REFUSED_BIT_AND);
     match before {
         SyntaxKind::COLON if joins => true,
+        SyntaxKind::DOT if next == SyntaxKind::NAME => true,
         SyntaxKind::COLON
         | SyntaxKind::PIPE
         | SyntaxKind::REFUSED_BIT_AND

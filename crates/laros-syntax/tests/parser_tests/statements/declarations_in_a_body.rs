@@ -9,6 +9,7 @@ use laros_diagnostics::{
 };
 use laros_syntax::SyntaxKind;
 
+use crate::reads_as::assert_goes_on;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// The error at the word that `declaration` starts with, behind the `export` or the `expose` that it may have.
@@ -152,6 +153,46 @@ fn the_words_of_those_declarations_are_names_in_a_body() {
         ),
         &[],
     );
+}
+
+/// The words of declarations that aren't reserved, so a function may have one for its name.
+const NAMES_OF_FUNCTIONS: [&str; 8] = [
+    "component",
+    "page",
+    "layout",
+    "store",
+    "record",
+    "union",
+    "interface",
+    "tag",
+];
+
+/// What stands in the parentheses of such a call up to a `.` at its line's end, and the member below it. The
+/// line above could be the type of a parameter, and the member that parameter's name.
+const MEMBERS_BELOW_THEIR_DOT: [(&str, &str); 5] = [
+    ("((P).", "title(a))"),
+    ("((User).", "title)"),
+    ("(string.", "e)"),
+    ("(number.", "parse(e))"),
+    ("((dom.P).", "title(a))"),
+];
+
+#[test]
+fn a_call_of_a_function_named_like_a_declaration_may_have_a_member_below_its_dot() {
+    for word in NAMES_OF_FUNCTIONS {
+        for (above, below) in MEMBERS_BELOW_THEIR_DOT {
+            assert_goes_on(Entry::Body, &format!("{word}{above}"), below);
+        }
+    }
+}
+
+/// With no `.` between the lines, the one above is the type of a parameter, and the one below its name.
+#[test]
+fn a_declaration_without_its_name_may_have_a_parameters_name_below_its_type() {
+    for word in ["component", "page"] {
+        let input = format!("{word} (dom.Event\ntitle) {{ <p>a</p> }}\nb()\n");
+        assert_errors(Entry::Body, &input, &[not_in_a_body(&input, word)]);
+    }
 }
 
 /// A `;` ends the item before it, a tag too, so the declaration after it is read as one.
