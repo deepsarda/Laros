@@ -32,11 +32,13 @@ pub(super) fn at_declaration(p: &mut Parser<'_>) -> bool {
         }
 }
 
-/// Reads the declaration [at the cursor](at_declaration), through its value, as one mistake.
+/// Reads the declaration [at the cursor](at_declaration), through its value, as one mistake. An error that
+/// its value is missing stands for that.
 pub(super) fn parse_declaration(p: &mut Parser<'_>) -> CompletedMarker {
     let from = p.checkpoint();
     let (declaration, has_value) = read_declaration(p);
-    if let Some(range) = p.span_since(from).filter(|_| has_value) {
+    let is_said = !has_value && p.found_mistake_since(from);
+    if let Some(range) = p.span_since(from).filter(|_| !is_said) {
         p.error_at(S176::Variable {}, range);
     }
     declaration

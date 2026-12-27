@@ -2,10 +2,12 @@
 //! the line above, and a test of its variable" (Language specification → Expressions). It's one
 //! error, from the declaration to the end of its value, and what the condition decides still reads.
 
-use laros_diagnostics::messages::{S173, S176};
+use laros_diagnostics::NoteId;
+use laros_diagnostics::messages::{S065, S173, S176};
 use laros_diagnostics::words::Place::Between;
 
 use crate::around::{assert_none, differs};
+use crate::recovery::behind_the_token_before;
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
 /// The error over the declaration `text`, which starts at `start`.
@@ -13,8 +15,8 @@ fn no_declaration(start: usize, text: &str) -> Diag {
     diag(S176::Variable {}, start..start + text.len(), text)
 }
 
-/// Each declaration, and the name it declares.
-const DECLARATIONS: [(&str, &str); 15] = [
+/// Each declaration, and the name it declares. In the last two, the line ends where the type goes.
+const DECLARATIONS: [(&str, &str); 17] = [
     ("let a = f()", "a"),
     ("const user = f(1).b", "user"),
     ("var a = \"b\"", "a"),
@@ -30,6 +32,8 @@ const DECLARATIONS: [(&str, &str); 15] = [
     ("mut number a = 1", "a"),
     ("Todo a =\n    f()", "a"),
     ("a := f()", "a"),
+    ("mut n:\n", "n"),
+    ("let n:\n", "n"),
 ];
 
 /// Every condition, with `§` for the declaration.
@@ -69,7 +73,7 @@ fn a_declaration_in_a_condition_is_one_error_over_it_and_the_rest_reads_as_with_
             all += 1;
             let test = format!("{name} != null");
             wrong.extend(differs(condition, text, &test, |start| {
-                no_declaration(start, text)
+                no_declaration(start, text.trim_end())
             }));
         }
     }
@@ -120,6 +124,18 @@ fn a_mistake_in_the_value_of_a_declaration_in_a_condition_is_found_inside_its_er
     let name = "a_mistake_in_a_declaration_in_a_condition";
     let checked = assert_parse(name, Entry::Body, input, &found[..1]);
     assert_eq!(checked.found, found);
+}
+
+/// The missing value is the one mistake then.
+#[test]
+fn a_declaration_in_a_condition_with_nothing_behind_its_equals_sign_only_lacks_its_value() {
+    let input = "if (let n = ) { g() }\nz = 1\n";
+    let message = S065::Value {
+        sign: "=",
+        what: NoteId::MissingValue,
+    };
+    let error = diag(message, behind_the_token_before(input, ")", 0), "");
+    assert_errors(Entry::Body, input, &[error]);
 }
 
 /// None of these declares anything: `let`, `const` and `var` are names like any other.
