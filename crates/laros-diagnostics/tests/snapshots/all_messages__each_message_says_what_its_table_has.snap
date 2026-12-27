@@ -1051,9 +1051,10 @@ F052.whole-name: A file in `db/` can't be called `«file»`, because that's the 
     - If it's for the database, give it another name, for example the name of the table it reads.
     - If it isn't, move it out of `db/`.
 F055.directly: `«name»` can't use itself in its first value, because it doesn't have one yet
-    - Give it something else to start with, for example: `number «name» = 0`.
+    - If it's a function that calls itself, write it with `function`, for example: `function void «name»() { … }`.
+    - Otherwise, give it something else to start with.
 F055.through-a-function: `«name»` calls `«function»`, and that uses `«name»`, which doesn't have a value yet
-    - Give it something else to start with, for example: `number «name» = 0`.
+    - Give it something else to start with.
 F057.ending: A «kind» needs a file that ends in `«ending»`
     - If this file is only for «what», call it `«file»`.
     - If there's more in it, move «what» to a file of its own.

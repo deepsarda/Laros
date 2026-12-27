@@ -9686,7 +9686,8 @@ error: `toggle` doesn't exist yet on this line, because you only make it on line
        Move line 5 up, so that it comes before this one.
 
 error: `total` can't use itself in its first value, because it doesn't have one yet.
-       Give it something else to start with, for example: `number total = 0`.
+       - If it's a function that calls itself, write it with `function`, for example: `function void total() { … }`.
+       - Otherwise, give it something else to start with.
 
 error: There's no type called `Ordr` here.
        Did you mean `Order`?

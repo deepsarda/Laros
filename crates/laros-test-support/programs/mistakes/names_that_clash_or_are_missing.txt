@@ -414,6 +414,34 @@ function number f() {
   return total
 }
 
+=== A lambda that calls itself
+--- wrong
+record Node { List<Node> children }
+function void f(Node root) {
+  (Node) => void walk = (Node n) => {
+    for (Node c of n.children) { «walk»(c) }
+!! F055.directly  name: walk
+  }
+  walk(root)
+}
+--- corrected
+record Node { List<Node> children }
+function void f(Node root) {
+  function void walk(Node n) {
+    for (Node c of n.children) { walk(c) }
+  }
+  walk(root)
+}
+--- lookalike
+record Node { List<Node> children }
+function void count(Node n) { log.info(n.children.length) }
+function void f(Node root) {
+  (Node) => void walk = (Node n) => {
+    for (Node c of n.children) { count(c) }
+  }
+  walk(root)
+}
+
 === A variable whose first value needs itself through a function
 --- wrong, ui/card.component.lr
 component Card() {

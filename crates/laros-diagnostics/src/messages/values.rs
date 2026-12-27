@@ -24,12 +24,15 @@ messages! {
         Directly {
             holes: [name],
             text: "`«name»` can't use itself in its first value, because it doesn't have one yet",
-            help: ["Give it something else to start with, for example: `number «name» = 0`."],
+            help: [
+                "If it's a function that calls itself, write it with `function`, for example: `function void «name»() { … }`.",
+                "Otherwise, give it something else to start with.",
+            ],
         }
         ThroughAFunction {
             holes: [name, function],
             text: "`«name»` calls `«function»`, and that uses `«name»`, which doesn't have a value yet",
-            help: ["Give it something else to start with, for example: `number «name» = 0`."],
+            help: ["Give it something else to start with."],
         }
     }
     S017 {
