@@ -46,6 +46,7 @@ use crate::parser::expr::foreign_infix::{foreign_infix_at, infix_word_at};
 use crate::parser::expr::misplaced_assign::{at_declared, parse_declared, refuse_assignments};
 use crate::parser::expr::pratt::ReadExpr;
 use crate::parser::expr::steps::mend_step;
+use crate::parser::foreign::type_in_code_at;
 use crate::parser::stmt::starts_statement_only;
 use crate::parser::{CompletedMarker, Nest, Parser, decls};
 
@@ -330,10 +331,12 @@ fn at_statement_only(p: &mut Parser<'_>) -> bool {
 
 /// Whether a value that reads like a type, or like a declaration's word, stands at the cursor with a
 /// [word that goes on with it](at_word_after_value): `Plan.Pro cleanup {`, `() => Todo cleanup {` and
-/// `page cleanup {` are mounted values with what cleans them up, and declare no `cleanup`.
+/// `page cleanup {` are mounted values with what cleans them up, and declare no `cleanup`. What a call has in
+/// its parentheses reads like a type too, as in `chart(Theme.Dark) cleanup {`.
 fn at_value_that_goes_on(p: &mut Parser<'_>) -> bool {
-    let after = match p.scan_type_lookahead(0) {
-        Some(after) => after,
+    let calls = p.at(SyntaxKind::NAME) && p.nth(1) == SyntaxKind::L_PAREN;
+    let after = match type_in_code_at(p, usize::from(calls)) {
+        Some(ty) => ty.end,
         None if p.at(SyntaxKind::NAME) => 1,
         None => return false,
     };

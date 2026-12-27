@@ -317,6 +317,19 @@ effect {
   log.info("a")
 }
 <p>a</p>
+--- lookalike, ui/title.component.lr
+union Theme = Light | Dark
+record Chart { string name }
+impl Chart { function void destroy() { log.info("gone") } }
+function Chart createChart(Theme theme) { return Chart { name: "prices" } }
+
+component Title() {
+  mount Chart title =
+    createChart(Theme.Dark) cleanup {
+    title.destroy()
+  }
+  <p>@{title.name}</p>
+}
 
 === called word: after
 --- wrong, in a component

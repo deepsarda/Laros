@@ -9,7 +9,8 @@ use laros_diagnostics::{NoteId, messages::S065, words::Place};
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
-use crate::{Entry, assert_parse, check, diag, of_word};
+use crate::type_errors::no_word_function;
+use crate::{Entry, assert_errors, assert_parse, at, check, diag, of_word};
 
 /// What's wrong with `lines`, a component's body, if anything: it has an error, or another tree than
 /// `line`, the same code with fewer line breaks, which has none.
@@ -26,7 +27,7 @@ fn reads_otherwise(line: &str, lines: &str) -> Option<String> {
 const BREAKS: [&str; 4] = ["\n    ", "\n\n    ", "\r\n    ", " <!-- a note -->\n    "];
 
 /// Values that are no lambda, most of which could be a type.
-const VALUES: [&str; 21] = [
+const VALUES: [&str; 32] = [
     "x",
     "x.y",
     "Plan",
@@ -50,6 +51,19 @@ const VALUES: [&str; 21] = [
     "(() => Plan.Pro)",
     "(() => () => Plan.Pro)?",
     "f()",
+    // What stands in a call's parentheses could be a type too: `(Pro) cleanup`.
+    "f(Pro)",
+    "f (Pro)",
+    "f((Pro))",
+    "f(string)",
+    "f(() => Pro)",
+    "f(Pro).x",
+    "f(Pro)[0]",
+    "count(Plan.Pro)",
+    "count(Plan.Pro)?",
+    // These start a declaration of their own elsewhere.
+    "cookie(Plan.Pro)",
+    "metric(Pro)",
 ];
 
 const LAMBDAS: [&str; 19] = [
@@ -231,6 +245,33 @@ fn an_equals_sign_above_a_declaration_named_cleanup_is_one_error_and_both_stay()
         }
     }
     assert_none(&wrong, unfinished.len() * NAMED_CLEANUP.len());
+}
+
+/// A line that no value starts like isn't read with the `=` above it, and has the error it has alone.
+#[test]
+fn a_wrong_declaration_below_an_equals_sign_is_an_error_beside_the_missing_value() {
+    let missing = diag(
+        S065::Value {
+            sign: "=",
+            what: NoteId::MissingValue,
+        },
+        3..3,
+        "",
+    );
+    let let_below = "x =\n  let y = 1\n";
+    let function_below = "x =\n  Todo load(string id) { g() }\n";
+    for (input, below) in [
+        (
+            let_below,
+            of_word("let", Place::Statement, at(let_below, "let", 0)),
+        ),
+        (
+            function_below,
+            no_word_function(function_below, "Todo load"),
+        ),
+    ] {
+        assert_errors(Entry::Body, input, &[missing.clone(), below]);
+    }
 }
 
 /// The words that the grammar has straight behind a value, beside `cleanup`: `is`, the `else` of an `if`
