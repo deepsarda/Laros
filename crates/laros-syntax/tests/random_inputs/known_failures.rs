@@ -215,6 +215,20 @@ fn a_closing_tag_cut_off_in_an_open_hole_parses_without_panicking() {
     }
 }
 
+/// An attribute's quoted value that's left open in two holes, both left open too. The value ends with the hole
+/// around it, before that one's quote, and nothing of it stands behind that.
+#[test]
+fn a_quoted_value_left_open_in_an_open_hole_parses_without_panicking() {
+    for (entry, text) in [
+        ("file", "x = \"@{f(\"@{<a b=\"c=\")"),
+        ("body", "x = \"@{f(\"@{<a b=\"c=\")"),
+        ("body", "s(\"@{f(\"@{<a b=\"c=\")"),
+        ("file", "component C() {\n  <p title=\"@{f(\"@{<a b=\"c=\")"),
+    ] {
+        assert_passes(&Input::one(entry, text), check_input);
+    }
+}
+
 /// Rust's `&mut` in a call, with the end of the file where its value goes: no empty node stands for the value,
 /// and there's an error.
 #[test]

@@ -12,7 +12,7 @@ use crate::parser::Parser;
 /// [part](Self::part), so both end it at the same place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::parser) struct QuotedValue {
-    /// Where the line ends that it opens on.
+    /// Where the line ends that it opens on, or the hole around it.
     line_end: usize,
     /// The next `"` on that line opens another value: this one was left open.
     left_open: bool,
@@ -35,7 +35,7 @@ impl QuotedValue {
     /// The value whose opening `"` is at byte `quote`.
     pub(in crate::parser) fn opened_at(p: &mut Parser<'_>, quote: usize) -> Self {
         Self {
-            line_end: p.end_of_line_at(quote),
+            line_end: p.end_of_line_at(quote).min(p.text_end()),
             left_open: false,
         }
     }
