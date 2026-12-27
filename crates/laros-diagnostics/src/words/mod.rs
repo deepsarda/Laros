@@ -18,6 +18,9 @@ pub use place::Place;
 pub use row::{QuickFix, ReadAs, WordRow};
 pub use topic::Topic;
 
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
 use crate::{Anchor, Diagnostic, Edit, Message};
 
 /// Names a row of the table. It holds for one version of the compiler, so nothing stores it.
@@ -35,16 +38,32 @@ impl RowId {
     }
 }
 
+/// The rows by what finds them, so that a look-up doesn't go through the whole table: the parser asks about
+/// nearly every name of a program.
+struct Index {
+    /// The row of each word that stands in one.
+    words: HashMap<(Place, &'static str), RowId>,
+    /// The rows with a rule for [other words](WordRow::others), in the table's order.
+    rules: Vec<(RowId, &'static WordRow)>,
+}
+
+static INDEX: LazyLock<Index> = LazyLock::new(|| Index {
+    words: all()
+        .flat_map(|(id, row)| row.words.iter().map(move |&word| ((row.place, word), id)))
+        .collect(),
+    rules: all().filter(|(_, row)| row.others.is_some()).collect(),
+});
+
 /// The row of `word` at `place`, if the table has one.
 #[must_use]
 pub fn row(word: &str, place: Place) -> Option<RowId> {
-    let mut here = all().filter(|(_, row)| row.place == place);
-    let is_told = |row: &WordRow| row.others.is_some_and(|is_one| is_one(word));
     // A word that stands in a row comes before the rule of another.
-    here.clone()
-        .find(|(_, row)| row.words.contains(&word))
-        .or_else(|| here.find(|(_, row)| is_told(row)))
-        .map(|(id, _)| id)
+    INDEX.words.get(&(place, word)).copied().or_else(|| {
+        let is_told = |row: &WordRow| row.others.is_some_and(|is_one| is_one(word));
+        let mut rules = INDEX.rules.iter();
+        let found = rules.find(|(_, row)| row.place == place && is_told(row));
+        found.map(|&(id, _)| id)
+    })
 }
 
 /// Whether an error at `word` [gives way](WordRow::yields) to the row of a name on its line.
