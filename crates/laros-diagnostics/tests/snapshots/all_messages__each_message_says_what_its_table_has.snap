@@ -589,8 +589,6 @@ S157.import: `import` only works at the top level of a file, not inside somethin
 S157.export: `«word»` only works at the top level of a file, not inside something else
     - Take it out.
       laros fix takes it out
-S159: Laros has no `«word»`
-    - «fix»
 S160.path: You can't insert a value into the path of an import, because Laros reads it before any of your code runs
     - Write it out in full, for example: `"~/lib/words"`.
 S160.exported-name: You can't insert a value into the name of an export, because Laros reads it before any of your code runs

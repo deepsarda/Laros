@@ -12,7 +12,7 @@ mod words_that_give_way;
 use laros_base::{FilePath, TextRange};
 use laros_diagnostics::{
     Anchor, Diagnostic, LineMap, Message,
-    messages::{F007, F020, F034, F059, S020, S021, S159},
+    messages::{F007, F020, F034, F059, S020, S021},
     one_per_line,
     words::{self, Place},
 };
@@ -56,7 +56,10 @@ impl Code {
                 close: "",
             }
             .into(),
-            Self::S159 => S159 { word: "", fix: "" }.into(),
+            Self::S159 => {
+                let row = words::row("===", Place::Between).expect("a row");
+                Message::of_word(row, "===")
+            }
         }
     }
 }
@@ -393,7 +396,7 @@ fn what_is_missing_right_behind_an_error_is_not_inside_it() {
 #[test]
 fn of_two_errors_with_the_same_text_the_one_found_first_is_shown() {
     let text = "f(a b)\n";
-    let (one, other) = (error_at(Code::S020, 4, 5), error_at(Code::S159, 4, 5));
+    let (one, other) = (error_at(Code::S020, 4, 5), error_at(Code::S021, 4, 5));
     let both = vec![one.clone(), other.clone()];
     assert_eq!(choose(both, text), std::slice::from_ref(&one));
     let both = vec![other.clone(), one];

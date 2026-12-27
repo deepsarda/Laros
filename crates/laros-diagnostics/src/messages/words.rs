@@ -6,11 +6,6 @@ messages! {
         text: "`...` isn't valid Laros code",
         help: ["Replace `...` with real code or `todo()`."],
     }
-    S159 {
-        holes: [word, fix],
-        text: "Laros has no `«word»`",
-        help: ["«fix»"],
-    }
     S189 {
         holes: [found, near],
         text: "Laros doesn't know the word `«found»`",

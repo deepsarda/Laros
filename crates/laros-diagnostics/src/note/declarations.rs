@@ -11,13 +11,6 @@ macro_rules! declaration_notes {
             $($notes)*
             // Declarations' phrases (S100 to S119).
 
-            // What a declared name lacks before it.
-
-            /// The type of a parameter, a field or a constant.
-            Type => "type",
-            /// A function's.
-            ReturnType => "return type",
-
             /// `theme dark { … }`.
             ATheme => "a theme",
         }
