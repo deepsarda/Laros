@@ -44,6 +44,42 @@ component B(Todo todo, (() => void) on, number max) {
     ]);
 }
 
+/// "None of the words is a keyword, so a value or a function of yours may have the name" (Language
+/// specification → Lexical structure → Operators and punctuation). So the `<Duration>` behind `not` is no tag,
+/// in an attribute over several lines too, whose end is found by reading ahead.
+#[test]
+fn a_function_named_like_an_operator_is_called_with_a_type_in_an_attribute_over_several_lines() {
+    let in_the_file = "function number not<T>(string text) { return text.length }\n";
+    let in_a_lambda =
+        "run(() => { function number §<T>(T x) { return size(\"w\") }; return §<string>(\"w\") })";
+    for (declared, code, names) in [
+        (in_the_file, "§<Duration>(\"w\")", &["not"][..]),
+        (
+            in_the_file,
+            "sum(1, §<Duration>(\"w\"), last: §<Todo>(\"w\"))",
+            &["not"],
+        ),
+        ("", in_a_lambda, &["of", "and", "or", "in", "as", "not"]),
+    ] {
+        for name in names {
+            let code = code.replace('§', name);
+            println!("{code}");
+            let file = format!(
+                r#"record Todo {{ string title }}
+{declared}function number sum(number first, number second, number last) {{ return first + second + last }}
+function number size(string text) {{ return text.length }}
+function number run(() => number go) {{ return go() }}
+component A() {{
+  <p title="a
+  @{{{code}}}">b</p>
+}}
+"#
+            );
+            assert_correct(&[("components/A.component.lr", &file)]);
+        }
+    }
+}
+
 /// "Elements that HTML never closes, the `void_name`s like `<br>`, `<img>` and `<input>`, count as closed
 /// straight away" (Language specification → Markup → Tags, rule 3). This page has all 13 of them.
 #[test]

@@ -170,7 +170,7 @@ pub(in crate::parser) fn close_nearby(p: &mut Parser<'_>, open: usize) -> Option
                 tags.pass(SyntaxKind::SLASH_GT);
                 continue;
             }
-            tags.pass_token(p, token);
+            tags.pass(CodeTokens::last_kind(token.kind));
             at = token.end;
             match token.kind {
                 SyntaxKind::EOF | SyntaxKind::STRING_OPEN => return None,

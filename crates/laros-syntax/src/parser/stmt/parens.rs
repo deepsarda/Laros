@@ -5,7 +5,7 @@ use laros_base::TextRange;
 use crate::SyntaxKind;
 use crate::lexer::{Mode, range_usize};
 use crate::parser::Parser;
-use crate::parser::ahead::{Ahead, code_at, token_at};
+use crate::parser::ahead::{Ahead, CodeTokens, code_at, token_at};
 use crate::parser::parts::{close_nearby, end_of_short_element, read_near};
 use crate::parser::tag_starts::TagStarts;
 
@@ -53,7 +53,7 @@ impl TokensAhead {
     /// stands behind its `<` can't be told from its text.
     pub(super) fn next(&mut self, p: &mut Parser<'_>) -> Ahead {
         let token = self.read(p);
-        self.tags.pass_token(p, token);
+        self.tags.pass(CodeTokens::last_kind(token.kind));
         token
     }
 

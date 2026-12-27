@@ -272,7 +272,7 @@ pub(super) fn end_on_line(p: &mut Parser<'_>, at: usize) -> usize {
             tags.pass(SyntaxKind::SLASH_GT);
             continue;
         }
-        tags.pass_token(p, token);
+        tags.pass(CodeTokens::last_kind(token.kind));
         match token.kind {
             _ if token.break_before => break,
             SyntaxKind::AT_BRACE => {

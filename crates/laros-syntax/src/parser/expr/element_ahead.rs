@@ -205,7 +205,7 @@ impl<'a> Reading<'_, 'a> {
                     tags.pass(SyntaxKind::SEMI);
                     return self.read_inner(token.start);
                 }
-                tags.pass_token(p, token);
+                tags.pass(CodeTokens::last_kind(token.kind));
                 match token.kind {
                     SyntaxKind::EOF => return None,
                     SyntaxKind::STRING_OPEN => self.open.push(Part::Quoted(Mode::StringSingle)),

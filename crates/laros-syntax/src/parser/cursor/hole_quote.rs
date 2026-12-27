@@ -8,7 +8,7 @@
 use crate::SyntaxKind;
 use crate::lexer::Mode;
 use crate::parser::Parser;
-use crate::parser::ahead::{is_left_open, token_before};
+use crate::parser::ahead::{CodeTokens, is_left_open, token_before};
 use crate::parser::cursor::hole::find_unescaped;
 use crate::parser::tag_starts::TagStarts;
 
@@ -54,7 +54,7 @@ impl Parser<'_> {
             } else if token.kind == SyntaxKind::TAGGED_STRING_NAME {
                 tags.pass(SyntaxKind::NAME); // a value, whatever quote touches it
             } else {
-                tags.pass_token(self, token);
+                tags.pass(CodeTokens::last_kind(token.kind));
             }
         }
     }

@@ -76,6 +76,14 @@ fn the_trees_of_an_operators_word_below_an_element_and_below_a_value() {
     );
 }
 
+/// The attribute's end is found behind the element, so the word is the one mistake.
+#[test]
+fn an_operators_word_before_an_element_is_one_error_in_an_attribute_over_several_lines() {
+    let input = "component A() {\n  <p title=\"a\n  @{a and <b>x</b>}\">b</p>\n}\n";
+    let expected = of_word("and", Place::Between, at(input, "and", 0));
+    assert_errors(Entry::File, input, &[expected]);
+}
+
 /// In content, a line that starts with `<>` below a `@{` that's still open starts markup, unless a
 /// value goes on with it.
 #[test]
