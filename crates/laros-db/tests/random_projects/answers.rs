@@ -11,15 +11,16 @@ use laros_base::{FilePath, ItemKey};
 use laros_db::{
     ItemId, LarosDb, LarosFile, TypeDefKeyId, body, body_kinds, body_resolution, body_source_map,
     content_files, decl_checks, docs, env_names, file_exports, file_item_source_map, file_items,
-    file_kind, file_scope, file_scope_errors, impls_of, inhabited, project_modules, signature,
-    signature_body, signature_body_source_map, signature_resolution, style_css, type_decl,
+    file_kind, file_scope, file_scope_errors, impls_of, infer, inhabited, project_modules,
+    signature, signature_body, signature_body_source_map, signature_resolution, style_css,
+    type_decl,
 };
 use laros_diagnostics::Diagnostic;
 use laros_hir::{
     Body, BodyKinds, BodyResolution, BodySourceMap, EnvVarInfo, FileExports, FileKindResult,
     FileScope, ItemSourceMap, ItemTree, ProjectModules, StyleCss,
 };
-use laros_types::{ImplsOf, InhabitedFn, ItemSignature, TypeDecl, TypeDefId};
+use laros_types::{ImplsOf, InferenceResult, InhabitedFn, ItemSignature, TypeDecl, TypeDefId};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Answers {
@@ -56,6 +57,7 @@ struct DeclarationAnswers {
     impls: Option<Arc<ImplsOf>>,
     inhabited: Option<InhabitedFn>,
     decl_checks: Arc<[Diagnostic]>,
+    infer: Arc<InferenceResult>,
     docs: Option<Arc<str>>,
     style: Option<Arc<StyleCss>>,
 }
@@ -162,6 +164,7 @@ fn file_answers(db: &LarosDb, path: &FilePath, file: LarosFile) -> FileAnswers {
                 impls,
                 inhabited: inh,
                 decl_checks: decl_checks(db, id),
+                infer: infer(db, id),
                 docs: docs(db, id),
                 style: style_css(db, id),
             }
@@ -254,6 +257,7 @@ impl Finder {
             &a.decl_checks,
             &b.decl_checks,
         );
+        self.compare("a body's inferred types", whose, &a.infer, &b.infer);
         match self.comparing {
             Comparing::Everything => {
                 self.compare("a body's source map", whose, &a.body_places, &b.body_places);

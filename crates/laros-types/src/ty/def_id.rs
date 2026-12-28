@@ -40,4 +40,10 @@ impl TypeDefId {
     pub fn is_std(&self, id: StdId) -> bool {
         matches!(self, Self::Std(other) if *other == id)
     }
+
+    /// Returns `true` if this is a standard library entry with declared name `name`.
+    #[must_use]
+    pub fn is_std_named(&self, name: &str) -> bool {
+        matches!(self, Self::Std(other) if other.name() == name)
+    }
 }

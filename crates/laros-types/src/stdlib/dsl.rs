@@ -65,10 +65,30 @@ impl StdTyExpr {
                 else {
                     return Ty::Unknown;
                 };
-                let lowered: Box<[Ty]> = args
+                let mut lowered: Vec<Ty> = args
                     .iter()
                     .map(|a| a.to_ty(self_ty, owner_param_offset, method_param_offset))
                     .collect();
+                if let Some(entry) = super::StdLib::get().lookup_type(id) {
+                    let min = usize::from(entry.min_arity);
+                    let max = usize::from(entry.max_arity);
+                    if lowered.len() >= min && lowered.len() < max {
+                        let start = lowered.len() - min;
+                        for default_arg in &entry.default_args[start..] {
+                            lowered.push(default_arg.to_ty(
+                                self_ty,
+                                owner_param_offset,
+                                method_param_offset,
+                            ));
+                        }
+                    }
+                }
+                if name == "Pii" {
+                    return Ty::pii(lowered.into_iter().next().unwrap_or(Ty::Unknown));
+                }
+                if name == "Owned" {
+                    return Ty::owned(lowered.into_iter().next().unwrap_or(Ty::Unknown));
+                }
                 Ty::adt(TypeDefId::Std(id), lowered)
             }
             Self::Fn { params, ret } => {

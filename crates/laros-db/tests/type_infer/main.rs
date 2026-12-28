@@ -1,0 +1,225 @@
+//! Comprehensive Milestone 2.2a type-inference test suite:
+//! - `fits.rs`: all 12 `fits` rules & `join_types` order-independence.
+//! - `infer_core.rs`: complete `InferenceResult` structural assertions & zero leaked `Ty::Var`.
+//! - `narrowing.rs`: flow-sensitive narrowing, combinators, loop invalidation, reactive lifetimes.
+//! - `diagnostics.rs`: exact `T010`–`T024` & `L001` diagnostics, triaged mistakes, zero cascades.
+
+mod diagnostics;
+mod fits;
+mod infer_core;
+mod narrowing;
+mod regressions;
+mod soundness;
+
+use std::ops::Range;
+use std::sync::Arc;
+
+use laros_base::{FilePath, ItemKey};
+use laros_db::{
+    DbLocate, ItemId, LarosDb, TypeDefKeyId, file_exports, file_items, impls_of, infer, inhabited,
+    signature, signature_body, signature_resolution, type_decl,
+};
+use laros_diagnostics::{Code, Diagnostic, Locate, Message, NoSource};
+use laros_hir::{Body, BodyResolution, FileExports, ItemTree, StdId, StdKind};
+use laros_types::{
+    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, TypeDecl, TypeDefId,
+};
+
+pub fn fp(s: &str) -> FilePath {
+    FilePath::new(s).expect("valid test path")
+}
+
+pub fn make_db(files: &[(&str, &str)]) -> LarosDb {
+    let mut db = LarosDb::new();
+    for &(path, src) in files {
+        db.set_file(fp(path), src);
+    }
+    db
+}
+
+pub fn std_id(name: &str) -> StdId {
+    StdId::of(name, StdKind::Type)
+        .or_else(|| StdId::of(name, StdKind::Api))
+        .unwrap_or_else(|| panic!("missing StdId `{name}`"))
+}
+
+pub fn item_key(db: &LarosDb, path: &str, name: &str) -> ItemKey {
+    let lf = db.laros_file(&fp(path)).expect("Laros file");
+    file_items(db, lf)
+        .all_items()
+        .find(|i| i.name.as_str() == name)
+        .unwrap_or_else(|| panic!("no item `{name}` in `{path}`"))
+        .key
+        .clone()
+}
+
+pub fn infer_named(db: &LarosDb, path: &str, name: &str) -> Arc<InferenceResult> {
+    let res = infer(db, ItemId::new(db, item_key(db, path, name)));
+    assert_no_leaked_vars(&res);
+    res
+}
+
+/// Enforces the Milestone 2.2a invariant: ZERO `Ty::Var` may ever escape `infer(item)`.
+pub fn assert_no_leaked_vars(res: &InferenceResult) {
+    for (id, ty) in res.expr_ty.iter() {
+        assert!(
+            !ty.contains_var(),
+            "leaked Ty::Var in expr_ty[{id:?}]: {ty:?}"
+        );
+    }
+    for (id, ty) in res.pat_ty.iter() {
+        assert!(
+            !ty.contains_var(),
+            "leaked Ty::Var in pat_ty[{id:?}]: {ty:?}"
+        );
+    }
+    for (id, ty) in res.local_ty.iter() {
+        assert!(
+            !ty.contains_var(),
+            "leaked Ty::Var in local_ty[{id:?}]: {ty:?}"
+        );
+    }
+    for (id, inst) in &res.instantiations {
+        for ty in &inst.type_args {
+            assert!(
+                !ty.contains_var(),
+                "leaked Ty::Var in instantiations[{id:?}]: {ty:?}"
+            );
+        }
+    }
+    for ob in &res.obligations {
+        assert!(!ob.ty.contains_var(), "leaked Ty::Var in obligation {ob:?}");
+    }
+    for site in &res.plain_try_sites {
+        assert!(
+            !site.value_ty.contains_var(),
+            "leaked Ty::Var in plain_try_site {site:?}"
+        );
+    }
+    for (id, n) in &res.narrowings {
+        for (_, nar) in n.if_true.iter().chain(&n.if_false) {
+            assert!(
+                !nar.ty.contains_var(),
+                "leaked Ty::Var in narrowing[{id:?}]: {nar:?}"
+            );
+        }
+    }
+    for (id, crossing) in &res.crossings {
+        assert!(
+            !crossing.target.contains_var(),
+            "leaked Ty::Var in crossing[{id:?}]: {crossing:?}"
+        );
+    }
+}
+
+/// Thin `DeclDb` adapter over `LarosDb` for direct `fits` / `join_types` tests.
+#[derive(Debug)]
+pub struct TestDeclDb<'a>(pub &'a LarosDb);
+
+impl DeclDb for TestDeclDb<'_> {
+    fn file_items(&self, file: &FilePath) -> Option<Arc<ItemTree>> {
+        let lf = self.0.laros_file(file)?;
+        Some(file_items(self.0, lf))
+    }
+
+    fn file_exports(&self, file: &FilePath) -> Option<Arc<FileExports>> {
+        let lf = self.0.laros_file(file)?;
+        Some(file_exports(self.0, lf))
+    }
+
+    fn signature_body(&self, key: &ItemKey) -> Arc<Body> {
+        signature_body(self.0, ItemId::new(self.0, key.clone()))
+    }
+
+    fn signature_resolution(&self, key: &ItemKey) -> Arc<BodyResolution> {
+        signature_resolution(self.0, ItemId::new(self.0, key.clone()))
+    }
+
+    fn signature(&self, key: &ItemKey) -> Arc<ItemSignature> {
+        signature(self.0, ItemId::new(self.0, key.clone()))
+    }
+
+    fn type_decl(&self, key: &ItemKey) -> Option<Arc<TypeDecl>> {
+        type_decl(self.0, ItemId::new(self.0, key.clone()))
+    }
+
+    fn impls_of(&self, def: &TypeDefId) -> Arc<ImplsOf> {
+        impls_of(self.0, TypeDefKeyId::new(self.0, def.clone()))
+    }
+
+    fn inhabited(&self, def: &TypeDefId) -> InhabitedFn {
+        inhabited(self.0, TypeDefKeyId::new(self.0, def.clone()))
+    }
+}
+
+/// Rendered diagnostic for exact structural comparison in tests.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderedDiag {
+    pub code: Code,
+    pub file: String,
+    pub range: Option<Range<u32>>,
+    pub text: Option<String>,
+    pub message: String,
+    pub fix: String,
+}
+
+impl RenderedDiag {
+    pub fn expected(
+        msg: impl Into<Message>,
+        file: &str,
+        src: &str,
+        needle: &str,
+        nth: usize,
+    ) -> Self {
+        let msg = msg.into();
+        let (start, _) = src
+            .match_indices(needle)
+            .nth(nth)
+            .unwrap_or_else(|| panic!("`{needle}` #{nth} not found in `{file}`"));
+        let range = start as u32..(start + needle.len()) as u32;
+        Self {
+            code: msg.code(),
+            file: file.to_owned(),
+            range: Some(range),
+            text: Some(needle.to_owned()),
+            message: msg.text(&NoSource),
+            fix: msg.help(&NoSource),
+        }
+    }
+}
+
+pub fn render_diags(db: &LarosDb, diags: &[Diagnostic]) -> Vec<RenderedDiag> {
+    let locate = DbLocate::new(db);
+    diags
+        .iter()
+        .map(|d| {
+            let file = d
+                .anchor
+                .file()
+                .map(|f| f.as_str().to_owned())
+                .unwrap_or_default();
+            let range = locate
+                .range(&d.anchor)
+                .map(|r| u32::from(r.start())..u32::from(r.end()));
+            let text = range.clone().map(|r| {
+                let sf = db
+                    .source_file(d.anchor.file().expect("placed anchor has file"))
+                    .expect("source file exists");
+                sf.text(db)[r.start as usize..r.end as usize].to_owned()
+            });
+            RenderedDiag {
+                code: d.code(),
+                file,
+                range,
+                text,
+                message: d.message.text(&locate),
+                fix: d.message.help(&locate),
+            }
+        })
+        .collect()
+}
+
+pub fn infer_diags_rendered(db: &LarosDb, path: &str, name: &str) -> Vec<RenderedDiag> {
+    let res = infer_named(db, path, name);
+    render_diags(db, &res.diagnostics)
+}

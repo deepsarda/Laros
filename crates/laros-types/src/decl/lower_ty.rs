@@ -3,7 +3,7 @@
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, BodyRef, Diagnostic,
-    messages::{T001, T002},
+    messages::{L001, T001, T002},
 };
 use laros_hir::{
     Body, BodyResolution, FileBinding, ImportTarget, Resolution, StdId, StdKind, TypeRef, TypeRefId,
@@ -223,7 +223,18 @@ impl TyLowerCtx<'_> {
         }
 
         if name == "Pii" {
-            return Ty::pii(lowered.into_iter().next().unwrap_or(Ty::Unknown));
+            let inner = lowered.into_iter().next().unwrap_or(Ty::Unknown);
+            if let Ty::Nullable(non_null) = inner {
+                let inner_printed = crate::ty::print_ty(&non_null);
+                self.emit_body(
+                    L001 {
+                        inner: Arg::Ty(inner_printed),
+                    },
+                    ty_id,
+                );
+                return Ty::nullable(Ty::pii(non_null.as_ref().clone()));
+            }
+            return Ty::pii(inner);
         }
         if name == "Owned" {
             return Ty::owned(lowered.into_iter().next().unwrap_or(Ty::Unknown));
@@ -310,6 +321,27 @@ impl TyLowerCtx<'_> {
             },
         ));
     }
+}
+
+/// Lowers a single [`TypeRefId`] inside a declaration's block body using the shared `TyLowerCtx`.
+pub fn lower_body_type_ref(
+    db: &dyn DeclDb,
+    body_ref: BodyRef,
+    body: &Body,
+    resolution: &BodyResolution,
+    type_params: &[Name],
+    ty_id: TypeRefId,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Ty {
+    let mut ctx = TyLowerCtx {
+        db,
+        body_ref,
+        body,
+        resolution,
+        type_params,
+        diagnostics,
+    };
+    ctx.lower(ty_id)
 }
 
 pub(super) fn signature_body_ref(item: &ItemKey) -> BodyRef {

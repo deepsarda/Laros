@@ -90,18 +90,20 @@ mod config;
 mod declarations;
 mod file_contents;
 mod files;
+mod labels;
 mod lines;
 mod markup;
 mod missing;
 mod names;
 mod text;
 mod types;
+mod types_infer;
 mod values;
 mod words;
 
 pub use self::{
-    brackets::*, config::*, declarations::*, file_contents::*, files::*, lines::*, markup::*,
-    missing::*, names::*, text::*, types::*, values::*, words::*,
+    brackets::*, config::*, declarations::*, file_contents::*, files::*, labels::*, lines::*,
+    markup::*, missing::*, names::*, text::*, types::*, types_infer::*, values::*, words::*,
 };
 
 impl MessageRow {
@@ -114,12 +116,14 @@ impl MessageRow {
             declarations::ROWS,
             file_contents::ROWS,
             files::ROWS,
+            labels::ROWS,
             lines::ROWS,
             markup::ROWS,
             missing::ROWS,
             names::ROWS,
             text::ROWS,
             types::ROWS,
+            types_infer::ROWS,
             values::ROWS,
             words::ROWS,
         ];

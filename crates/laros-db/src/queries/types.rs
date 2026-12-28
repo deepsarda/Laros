@@ -7,15 +7,18 @@ use laros_base::{FilePath, ItemKey};
 use laros_diagnostics::Diagnostic;
 use laros_hir::{Body, BodyResolution, FileExports, ItemTree};
 use laros_types::{
-    DeclDb, ImplsOf, InhabitedFn, ItemSignature, TypeDecl, TypeDefId, compute_decl_checks,
-    compute_impls_of, compute_inhabited, compute_signature, compute_type_decl,
+    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, TypeDecl, TypeDefId,
+    compute_decl_checks, compute_impls_of, compute_inhabited, compute_signature, compute_type_decl,
+    infer_body,
 };
 
 use crate::Db;
 use crate::inputs::{ItemId, TypeDefKeyId};
 use crate::laros_file as laros;
 
-use super::hir::{laros_file_at, signature_body, signature_resolution};
+use super::hir::{
+    body, body_kinds, body_resolution, laros_file_at, signature_body, signature_resolution,
+};
 
 /// Maximum Salsa fixed-point rounds for `inhabited` before conservatively widening to `TRUE`
 /// (well below Salsa's 200-round panic threshold).
@@ -130,4 +133,28 @@ fn inhabited_cycle_fn<'db>(
 pub fn decl_checks<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnostic]> {
     let key = item.key(db);
     compute_decl_checks(&DbDecl { db }, key).into()
+}
+
+/// Body type inference query (Compiler → 11. Type checking).
+///
+/// Firewall: reads `body`, `body_resolution`, and `body_kinds` strictly for `item` itself; every
+/// cross-item read goes through `DbDecl` (declarations/signatures only) and is recorded in
+/// [`InferenceResult::compiled_against`].
+///
+/// Note: in Milestone 2.2a this query is NOT yet wired into `file_diagnostics` /
+/// `placed_diagnostics` so existing sample apps stay green until Milestone 2.2b completes the full
+/// v1 stdlib signature table.
+#[salsa::tracked(returns(clone))]
+pub fn infer<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<InferenceResult> {
+    let key = item.key(db);
+    let item_body = body(db, item);
+    let item_res = body_resolution(db, item);
+    let item_kinds = body_kinds(db, item);
+    Arc::new(infer_body(
+        &DbDecl { db },
+        key,
+        &item_body,
+        &item_res,
+        &item_kinds,
+    ))
 }

@@ -53,6 +53,81 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "An `impl Interface for Type` block must define every function the interface lists, with the same parameter and return types once `Self` is replaced by the type.",
             }
+            T010 {
+                meaning: "value of one type used where another is expected",
+                severity: Error,
+                explain: "Every expression must fit the type expected at its place. Laros never converts between unrelated types, never widens a union inside a function type or package type argument, and never invents a union for mixed list or branch items.",
+            }
+            T011 {
+                meaning: "operator given operands of the wrong type",
+                severity: Error,
+                explain: "Each operator accepts specific types: arithmetic takes numbers, conditions and logical operators take `boolean`, and text interpolation `@{ }` takes a `string`, a `number`, or a newtype of one.",
+            }
+            T012 {
+                meaning: "invalid `is` test",
+                severity: Error,
+                explain: "`is` tests a nullable value against its inner type, a union against one of its member types or new cases, or a package class handle against a class it can be. It never tests a value against another value.",
+            }
+            T013 {
+                meaning: "generic call type argument or constraint failed",
+                severity: Error,
+                explain: "Generic calls work out their type arguments from the arguments and the expected type. When a type parameter cannot be worked out, write it in `< >`. Each inferred type must also satisfy the function's `where` constraints.",
+            }
+            T014 {
+                meaning: "member not found, nullable receiver, or foreign member name",
+                severity: Error,
+                explain: "Check the spelling of the field or method. On a nullable value use `?.` or check for `null` first. Some names from other languages have a different Laros name, such as `append` instead of `push`.",
+            }
+            T015 {
+                meaning: "invalid call or argument list",
+                severity: Error,
+                explain: "Pass arguments matching the callee's parameter count, names, and types. Build records and maps with `{ }` rather than `( )`, and pass only a local or exposed server function to `action()` or `formFor()`.",
+            }
+            T016 {
+                meaning: "invalid assignment or narrowing ended before use",
+                severity: Error,
+                explain: "Only `mut` variables can be reassigned. Records are values, so update fields with `.with(...)`. A narrowing on a `mut` variable ends at a loop that assigns it, and a narrowing on reactive state ends inside handlers or timers.",
+            }
+            T017 {
+                meaning: "unused value, dropped `Result`, or missing return value",
+                severity: Error,
+                explain: "A `Result` must be handled with `?` or `match`. A function that declares a return type must return a value on every path, and a `void` function cannot return a value.",
+            }
+            T018 {
+                meaning: "control-flow keyword or `await` used in the wrong place",
+                severity: Error,
+                explain: "`break` and `continue` belong inside loops. `await` belongs only in a `derived` initializer of a component, page, or layout and takes an `Async` value. `raise` and `notFound` belong only in components, pages, and layouts.",
+            }
+            T019 {
+                meaning: "invalid use of postfix `?`",
+                severity: Error,
+                explain: "Postfix `?` passes on failures from a `Result` or a call that can fail. It does not unwrap nullable values (use `.orError(...)` or `.orBug(...)`), and cannot be applied to a field read.",
+            }
+            T020 {
+                meaning: "invalid `for` loop collection or element type",
+                severity: Error,
+                explain: "`for` loops over `List`, `Set`, `Stream`, or a `Map` view (`.entries`, `.keys`, `.values`), with an element type matching what the collection holds.",
+            }
+            T021 {
+                meaning: "invalid `setup` statement value",
+                severity: Error,
+                explain: "A top-level `setup` statement configures a library before the app starts and must be an assignment or a void/ignored call.",
+            }
+            T022 {
+                meaning: "`None` or `True` written where Laros uses `null` or `true`",
+                severity: Error,
+                explain: "Laros uses `null` for a missing value and lowercase `true` and `false` for booleans.",
+            }
+            T023 {
+                meaning: "invalid component prop",
+                severity: Error,
+                explain: "Every attribute on a component tag must match one of its declared props, and every required prop without a default must be provided.",
+            }
+            T024 {
+                meaning: "invalid indexing with `[ ]`",
+                severity: Error,
+                explain: "Lists are indexed with a `number` and return `T?`. Maps are read with `.get(key)` instead of `[key]`.",
+            }
         }
     };
 }

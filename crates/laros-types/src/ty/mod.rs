@@ -193,7 +193,7 @@ impl Ty {
         matches!(self, Self::Unknown)
     }
 
-    fn any_node(&self, pred: &impl Fn(&Self) -> bool) -> bool {
+    pub(crate) fn any_node(&self, pred: &impl Fn(&Self) -> bool) -> bool {
         laros_base::maybe_grow(|| {
             if pred(self) {
                 return true;
@@ -239,6 +239,12 @@ impl Ty {
         self.any_node(&|t| matches!(t, Self::Var(_)))
     }
 
+    /// Returns `true` if this type mentions any `SelfTy` at any depth.
+    #[must_use]
+    pub fn contains_self(&self) -> bool {
+        self.any_node(&|t| matches!(t, Self::SelfTy))
+    }
+
     /// Returns `true` if a mismatch check between `self` and `other` should be suppressed because
     /// either side contains `Unknown` at any depth.
     #[must_use]
@@ -247,28 +253,42 @@ impl Ty {
     }
 
     /// Substitutes `TypeParamId(i)` with `args[i]` when in range.
+    ///
+    /// Runs the `contains_param` guard once at the top level and recurses without re-scanning
+    /// subtrees (`O(N)` instead of `O(D^2)`).
     #[must_use]
     pub fn subst_params(&self, args: &[Self]) -> Self {
         if args.is_empty() || !self.contains_param() {
             return self.clone();
         }
+        self.subst_params_inner(args)
+    }
+
+    fn subst_params_inner(&self, args: &[Self]) -> Self {
         laros_base::maybe_grow(|| match self {
             Self::Param(id) => args
                 .get(id.0 as usize)
                 .cloned()
                 .unwrap_or_else(|| self.clone()),
-            Self::Nullable(inner) => Self::nullable(inner.subst_params(args)),
+            Self::Nullable(inner) => Self::nullable(inner.subst_params_inner(args)),
             Self::Adt(adt) => {
-                let new_args: Box<[Self]> = adt.args.iter().map(|a| a.subst_params(args)).collect();
+                let new_args: Box<[Self]> = adt
+                    .args
+                    .iter()
+                    .map(|a| a.subst_params_inner(args))
+                    .collect();
                 Self::adt(adt.def.clone(), new_args)
             }
             Self::Fn(fn_ty) => {
-                let params: Box<[Self]> =
-                    fn_ty.params.iter().map(|p| p.subst_params(args)).collect();
-                Self::func(params, fn_ty.ret.subst_params(args))
+                let params: Box<[Self]> = fn_ty
+                    .params
+                    .iter()
+                    .map(|p| p.subst_params_inner(args))
+                    .collect();
+                Self::func(params, fn_ty.ret.subst_params_inner(args))
             }
-            Self::Pii(inner) => Self::pii(inner.subst_params(args)),
-            Self::Owned(inner) => Self::owned(inner.subst_params(args)),
+            Self::Pii(inner) => Self::pii(inner.subst_params_inner(args)),
+            Self::Owned(inner) => Self::owned(inner.subst_params_inner(args)),
             Self::Prim(_)
             | Self::Void
             | Self::Never
@@ -282,26 +302,38 @@ impl Ty {
     }
 
     /// Substitutes every occurrence of [`Self::SelfTy`] with `self_ty`.
+    ///
+    /// Runs the `contains_self` guard once at the top level (`O(N)`).
     #[must_use]
     pub fn subst_self(&self, self_ty: &Self) -> Self {
-        if !self.any_node(&|t| matches!(t, Self::SelfTy)) {
+        if !self.contains_self() {
             return self.clone();
         }
+        self.subst_self_inner(self_ty)
+    }
+
+    fn subst_self_inner(&self, self_ty: &Self) -> Self {
         laros_base::maybe_grow(|| match self {
             Self::SelfTy => self_ty.clone(),
-            Self::Nullable(inner) => Self::nullable(inner.subst_self(self_ty)),
+            Self::Nullable(inner) => Self::nullable(inner.subst_self_inner(self_ty)),
             Self::Adt(adt) => {
-                let new_args: Box<[Self]> =
-                    adt.args.iter().map(|a| a.subst_self(self_ty)).collect();
+                let new_args: Box<[Self]> = adt
+                    .args
+                    .iter()
+                    .map(|a| a.subst_self_inner(self_ty))
+                    .collect();
                 Self::adt(adt.def.clone(), new_args)
             }
             Self::Fn(fn_ty) => {
-                let params: Box<[Self]> =
-                    fn_ty.params.iter().map(|p| p.subst_self(self_ty)).collect();
-                Self::func(params, fn_ty.ret.subst_self(self_ty))
+                let params: Box<[Self]> = fn_ty
+                    .params
+                    .iter()
+                    .map(|p| p.subst_self_inner(self_ty))
+                    .collect();
+                Self::func(params, fn_ty.ret.subst_self_inner(self_ty))
             }
-            Self::Pii(inner) => Self::pii(inner.subst_self(self_ty)),
-            Self::Owned(inner) => Self::owned(inner.subst_self(self_ty)),
+            Self::Pii(inner) => Self::pii(inner.subst_self_inner(self_ty)),
+            Self::Owned(inner) => Self::owned(inner.subst_self_inner(self_ty)),
             Self::Prim(_)
             | Self::Void
             | Self::Never
@@ -309,6 +341,50 @@ impl Ty {
             | Self::JsValue
             | Self::Param(_)
             | Self::Var(_)
+            | Self::Package(_)
+            | Self::CatchErr(_) => self.clone(),
+        })
+    }
+
+    /// Substitutes body-local [`InferVar`]s using `resolve`. Used when finalizing `InferenceResult`
+    /// so no `Ty::Var` escapes `infer`.
+    #[must_use]
+    pub fn subst_vars(&self, resolve: &impl Fn(InferVar) -> Option<Self>) -> Self {
+        if !self.contains_var() {
+            return self.clone();
+        }
+        self.subst_vars_inner(resolve)
+    }
+
+    fn subst_vars_inner(&self, resolve: &impl Fn(InferVar) -> Option<Self>) -> Self {
+        laros_base::maybe_grow(|| match self {
+            Self::Var(v) => resolve(*v).unwrap_or_else(|| self.clone()),
+            Self::Nullable(inner) => Self::nullable(inner.subst_vars_inner(resolve)),
+            Self::Adt(adt) => {
+                let new_args: Box<[Self]> = adt
+                    .args
+                    .iter()
+                    .map(|a| a.subst_vars_inner(resolve))
+                    .collect();
+                Self::adt(adt.def.clone(), new_args)
+            }
+            Self::Fn(fn_ty) => {
+                let params: Box<[Self]> = fn_ty
+                    .params
+                    .iter()
+                    .map(|p| p.subst_vars_inner(resolve))
+                    .collect();
+                Self::func(params, fn_ty.ret.subst_vars_inner(resolve))
+            }
+            Self::Pii(inner) => Self::pii(inner.subst_vars_inner(resolve)),
+            Self::Owned(inner) => Self::owned(inner.subst_vars_inner(resolve)),
+            Self::Prim(_)
+            | Self::Void
+            | Self::Never
+            | Self::Unknown
+            | Self::JsValue
+            | Self::SelfTy
+            | Self::Param(_)
             | Self::Package(_)
             | Self::CatchErr(_) => self.clone(),
         })

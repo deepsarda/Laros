@@ -25,6 +25,7 @@ mod lines_and_quotes;
 mod long_quotes;
 mod milestone_2_0;
 mod milestone_2_1;
+mod milestone_2_2a;
 mod name_errors_after_an_edit;
 mod names_of_other_files;
 mod names_to_offer;

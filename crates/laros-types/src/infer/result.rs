@@ -1,0 +1,134 @@
+//! Position-free, deterministic `InferenceResult` produced by `infer(item)`.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use laros_base::{ArenaMap, ItemKey, Name};
+use laros_diagnostics::Diagnostic;
+use laros_hir::{BlockId, ElementId, ExprId, LocalId, PatId, StmtId};
+
+use crate::ty::{Ty, TypeDefId};
+
+use super::narrow::Narrowing;
+
+/// Concrete member selected for a field access or method call.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum MemberRef {
+    /// A field of a `record` or `collection`.
+    Field { owner: TypeDefId, index: usize },
+    /// A field of a narrowed union new case (`shape.radius` after `shape is Circle`).
+    CaseField {
+        union_def: TypeDefId,
+        case_index: usize,
+        field_index: usize,
+    },
+    /// A method from an inherent or interface `impl` block.
+    ImplMethod {
+        owner: TypeDefId,
+        method_key: ItemKey,
+        name: Name,
+    },
+    /// A built-in member from `StdLib`.
+    StdMember {
+        owner: &'static str,
+        name: &'static str,
+    },
+    /// `.with(field: value, ...)` on a record.
+    RecordWith { owner: TypeDefId },
+    /// `.value` on a newtype.
+    NewtypeValue { owner: TypeDefId },
+    /// A qualified union case (`Shape.Circle` or `Plan.Pro`).
+    UnionCase {
+        union_def: TypeDefId,
+        member_index: usize,
+    },
+    /// A static member of a project module (`db.file.fn`, `content.col`, `env.KEY`).
+    ProjectMember,
+    /// Unknown member (after emitting an error or when receiver is `Unknown`).
+    Unknown,
+}
+
+/// Implicit union conversion recorded at an expression (rule 9 of `fits`).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Conversion {
+    /// Outermost-first union wrapping path `(union_def, member_index)`.
+    pub path: Vec<(TypeDefId, usize)>,
+    /// Whether the conversion sits behind a null test (`User?` into `Account?`).
+    pub behind_null: bool,
+}
+
+/// Placeholder for package/binding crossings populated fully once package metadata lands.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Crossing {
+    pub expr: ExprId,
+    pub target: Ty,
+}
+
+/// Recorded concrete type arguments for a generic call or generic union case construction.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Instantiation {
+    pub callee_or_type: Option<TypeDefId>,
+    pub type_args: Vec<Ty>,
+}
+
+/// Deferred trait/interface obligation recorded during generic inference.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Obligation {
+    pub expr: ExprId,
+    pub ty: Ty,
+    pub interface: TypeDefId,
+}
+
+/// A `call()?` site on a plain-value (non-`Result`) call, recorded for the Phase 3 fact engine
+/// to verify whether the call can fail for platform reasons.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct PlainTrySite {
+    pub try_expr: ExprId,
+    pub operand_expr: ExprId,
+    pub value_ty: Ty,
+}
+
+/// A `<Boundary>` `@catch` block skipped during `infer` so Phase 3's `catch_report` /
+/// `catch_infer` queries can type it once cross-component error unions are known.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CatchBlockInfo {
+    pub boundary_element: ElementId,
+    pub catch_stmt: StmtId,
+    pub error_local: Option<LocalId>,
+    pub retry_local: Option<LocalId>,
+    pub block: BlockId,
+}
+
+/// Complete, position-free, Salsa-free inference result for one declaration body.
+///
+/// Invariant: contains ZERO [`Ty::Var`] anywhere in `expr_ty`, `pat_ty`, `local_ty`,
+/// `instantiations`, `obligations`, or `plain_try_sites`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+pub struct InferenceResult {
+    pub expr_ty: ArenaMap<ExprId, Ty>,
+    pub pat_ty: ArenaMap<PatId, Ty>,
+    pub local_ty: ArenaMap<LocalId, Ty>,
+    /// Resolved union case `(union_def, member_index)` for bare/qualified case expressions and
+    /// patterns.
+    pub cases: BTreeMap<ExprId, (TypeDefId, usize)>,
+    /// Concrete resolved member for every field/method expression.
+    pub members: BTreeMap<ExprId, MemberRef>,
+    /// Implicit rule-9 union conversions (and null-guarded conversions) keyed by expression.
+    pub conversions: BTreeMap<ExprId, Conversion>,
+    /// Package/binding boundary crossings (used by lowering in later phases).
+    pub crossings: BTreeMap<ExprId, Crossing>,
+    /// Flow-sensitive narrowing facts computed for condition/test expressions.
+    pub narrowings: BTreeMap<ExprId, Narrowing>,
+    /// Concrete generic type arguments selected at each generic call.
+    pub instantiations: BTreeMap<ExprId, Instantiation>,
+    /// Constraint obligations verified at call sites.
+    pub obligations: Vec<Obligation>,
+    /// `<Boundary>` `@catch` blocks deferred to Phase 3.
+    pub catch_blocks: Vec<CatchBlockInfo>,
+    /// Plain-value `call()?` sites handed to Phase 3's fact engine.
+    pub plain_try_sites: Vec<PlainTrySite>,
+    /// Every other [`ItemKey`] queried while inferring this body (recorded automatically by
+    /// `TrackingInferDb`).
+    pub compiled_against: BTreeSet<ItemKey>,
+    /// All type-inference diagnostics for this body.
+    pub diagnostics: Vec<Diagnostic>,
+}
