@@ -24,6 +24,7 @@ mod laros_source_only;
 mod lines_and_quotes;
 mod long_quotes;
 mod milestone_2_0;
+mod milestone_2_1;
 mod name_errors_after_an_edit;
 mod names_of_other_files;
 mod names_to_offer;
@@ -41,12 +42,13 @@ use std::sync::Arc;
 
 use laros_base::FilePath;
 use laros_db::{
-    DbLocate, FilePathId, FolderPathId, ItemId, LarosDb, LarosFile, file_items, file_scope,
-    file_scope_errors,
+    DbLocate, FilePathId, FolderPathId, ItemId, LarosDb, LarosFile, TypeDefKeyId, file_items,
+    file_scope, file_scope_errors,
 };
 use laros_diagnostics::{
     Anchor, Change, Code, Diagnostic, Edit, Locate, Message, MessageLine, NoSource, Place, words,
 };
+use laros_types::TypeDefId;
 
 /// What the row for `word` at `place` in the table of words says. The sentences of all rows are written
 /// out in the table's own snapshot, so a test names the word alone.
@@ -113,17 +115,46 @@ impl Keys {
         self
     }
 
+    /// Names `def`, for the queries over a [`TypeDefKeyId`] (`impls_of`, `inhabited`), `label`.
+    pub fn type_def(mut self, def: TypeDefKeyId<'_>, label: &str) -> Self {
+        assert!(
+            !self.0.values().any(|name| name == label),
+            "two keys are named `{label}`"
+        );
+        self.name(&def, label);
+        self
+    }
+
     /// Names every declaration of the file at `path` by its own name, and the second one of a
-    /// name `name#1`. Reads the file's items, so a test names them before it starts recording.
+    /// name `name#1`. For type declarations (`record`, `union`, `newtype`, `interface`,
+    /// `collection`), also names its [`TypeDefKeyId`] as `type:<label>`. Reads the file's items,
+    /// so a test names them before it starts recording.
     pub fn items(mut self, db: &LarosDb, path: &str) -> Self {
         let file = db.laros_file(&fp(path)).expect("a Laros file");
         for item in file_items(db, file).all_items() {
-            let name = item.key.name.ident().expect("a declaration with a name");
+            let base = match &item.key.name {
+                laros_base::ItemName::Ident(name) => name.to_string(),
+                laros_base::ItemName::Impl(impl_key) => match &impl_key.interface_name {
+                    Some(iface) => format!("impl {} for {}", iface, impl_key.target_type),
+                    None => format!("impl {}", impl_key.target_type),
+                },
+                other @ (laros_base::ItemName::Sole
+                | laros_base::ItemName::Session(_)
+                | laros_base::ItemName::Test(_)
+                | laros_base::ItemName::Setup(_)
+                | laros_base::ItemName::Missing) => {
+                    panic!("a declaration with a name, got {other:?}")
+                }
+            };
             let label = match item.key.nth {
-                0 => name.to_string(),
-                nth => format!("{name}#{nth}"),
+                0 => base,
+                nth => format!("{base}#{nth}"),
             };
             self = self.item(ItemId::new(db, item.key.clone()), &label);
+            if item.key.kind.is_type() {
+                let def = TypeDefKeyId::new(db, TypeDefId::Item(item.key.clone()));
+                self = self.type_def(def, &format!("type:{label}"));
+            }
         }
         self
     }

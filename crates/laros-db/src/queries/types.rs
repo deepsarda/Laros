@@ -1,0 +1,133 @@
+//! Tracked declaration-level type queries (`signature`, `type_decl`, `impls_of`, `inhabited`,
+//! `decl_checks`) backed by the Salsa-free core in `laros-types`.
+
+use std::sync::Arc;
+
+use laros_base::{FilePath, ItemKey};
+use laros_diagnostics::Diagnostic;
+use laros_hir::{Body, BodyResolution, FileExports, ItemTree};
+use laros_types::{
+    DeclDb, ImplsOf, InhabitedFn, ItemSignature, TypeDecl, TypeDefId, compute_decl_checks,
+    compute_impls_of, compute_inhabited, compute_signature, compute_type_decl,
+};
+
+use crate::Db;
+use crate::inputs::{ItemId, TypeDefKeyId};
+use crate::laros_file as laros;
+
+use super::hir::{laros_file_at, signature_body, signature_resolution};
+
+/// Maximum Salsa fixed-point rounds for `inhabited` before conservatively widening to `TRUE`
+/// (well below Salsa's 200-round panic threshold).
+const MAX_INHABITED_ROUNDS: u32 = 100;
+
+/// Thin adapter exposing ONLY declaration-level queries to `laros-types`.
+///
+/// Compile-time firewall: never exposes `body` or `body_resolution`.
+struct DbDecl<'db> {
+    db: &'db dyn Db,
+}
+
+impl DeclDb for DbDecl<'_> {
+    fn file_items(&self, file: &FilePath) -> Option<Arc<ItemTree>> {
+        let laros_file = laros_file_at(self.db, file)?;
+        Some(laros::file_items(self.db, laros_file))
+    }
+
+    fn file_exports(&self, file: &FilePath) -> Option<Arc<FileExports>> {
+        let laros_file = laros_file_at(self.db, file)?;
+        Some(laros::file_exports(self.db, laros_file))
+    }
+
+    fn signature_body(&self, key: &ItemKey) -> Arc<Body> {
+        signature_body(self.db, ItemId::new(self.db, key.clone()))
+    }
+
+    fn signature_resolution(&self, key: &ItemKey) -> Arc<BodyResolution> {
+        signature_resolution(self.db, ItemId::new(self.db, key.clone()))
+    }
+
+    fn signature(&self, key: &ItemKey) -> Arc<ItemSignature> {
+        signature(self.db, ItemId::new(self.db, key.clone()))
+    }
+
+    fn type_decl(&self, key: &ItemKey) -> Option<Arc<TypeDecl>> {
+        type_decl(self.db, ItemId::new(self.db, key.clone()))
+    }
+
+    fn impls_of(&self, def: &TypeDefId) -> Arc<ImplsOf> {
+        impls_of(self.db, TypeDefKeyId::new(self.db, def.clone()))
+    }
+
+    fn inhabited(&self, def: &TypeDefId) -> InhabitedFn {
+        inhabited(self.db, TypeDefKeyId::new(self.db, def.clone()))
+    }
+}
+
+/// Declaration signature query (Compiler → 11. Type checking → What it takes, and what it gives).
+///
+/// Firewall: references other types strictly by [`TypeDefId`], never expanding their fields or
+/// union members.
+#[salsa::tracked(returns(clone))]
+pub fn signature<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<ItemSignature> {
+    let key = item.key(db);
+    Arc::new(compute_signature(&DbDecl { db }, key))
+}
+
+/// Type declaration body query (record fields, union cases + tags, newtype base, interface
+/// methods, collection fields).
+#[salsa::tracked(returns(clone))]
+pub fn type_decl<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<Arc<TypeDecl>> {
+    let key = item.key(db);
+    compute_type_decl(&DbDecl { db }, key).map(Arc::new)
+}
+
+/// Local `impl` blocks for `def` (Language specification → Types → Where an impl block goes).
+#[salsa::tracked(returns(clone))]
+pub fn impls_of<'db>(db: &'db dyn Db, def: TypeDefKeyId<'db>) -> Arc<ImplsOf> {
+    Arc::new(compute_impls_of(&DbDecl { db }, def.def(db)))
+}
+
+/// Salsa fixed-point type-inhabitation query returning a canonical DNF antichain of minimal
+/// required type-parameter bitmasks.
+#[salsa::tracked(
+    returns(clone),
+    cycle_fn = inhabited_cycle_fn,
+    cycle_initial = inhabited_initial
+)]
+pub fn inhabited<'db>(db: &'db dyn Db, def: TypeDefKeyId<'db>) -> InhabitedFn {
+    compute_inhabited(&DbDecl { db }, def.def(db))
+}
+
+fn inhabited_initial<'db>(
+    _db: &'db dyn Db,
+    _id: salsa::Id,
+    _last_provisional: Option<&InhabitedFn>,
+    _def: TypeDefKeyId<'db>,
+) -> InhabitedFn {
+    InhabitedFn::FALSE
+}
+
+fn inhabited_cycle_fn<'db>(
+    _db: &'db dyn Db,
+    cycle: &salsa::Cycle,
+    last_provisional: &InhabitedFn,
+    value: InhabitedFn,
+    _def: TypeDefKeyId<'db>,
+) -> InhabitedFn {
+    let next = last_provisional.or(&value);
+    if &next == last_provisional {
+        next
+    } else if cycle.iteration() >= MAX_INHABITED_ROUNDS {
+        InhabitedFn::always_true()
+    } else {
+        next
+    }
+}
+
+/// Declaration-level checks for `item` (strictly never reads block bodies or `body_resolution`).
+#[salsa::tracked(returns(clone))]
+pub fn decl_checks<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnostic]> {
+    let key = item.key(db);
+    compute_decl_checks(&DbDecl { db }, key).into()
+}

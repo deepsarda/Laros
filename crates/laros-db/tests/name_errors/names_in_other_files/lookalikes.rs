@@ -118,7 +118,7 @@ fn what_is_there_for_its_own_file_alone_is_not_told() {
         (
             Name,
             "signups",
-            (SERVER, "metric Counter signups\n"),
+            (SERVER, "metric Counter<void> signups\n"),
             (server, "function void f() { «signups».add(1) }\n"),
         ),
     ]);

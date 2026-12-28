@@ -37,6 +37,7 @@ use super::names_elsewhere::diagnostics_in_project;
 use super::project::project_modules;
 use super::renames::give_renames;
 use super::syntax::{file_kind, validate};
+use super::types::decl_checks;
 use allow::suppress_allowed;
 pub use allow::suppress_allowed as suppress_allowed_diagnostics;
 
@@ -119,11 +120,17 @@ pub(crate) fn front_end_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagn
 
 /// Fast per-file diagnostic tier (for LSP and single-file checks).
 ///
-/// Currently returns [`front_end_diagnostics`]; Phase 2 milestones will append per-file
-/// declaration checks, type inference, match exhaustiveness, and parse-back diagnostics here.
+/// Combines [`front_end_diagnostics`] with declaration-level type checks (`decl_checks`).
 #[salsa::tracked(returns(clone))]
 pub(crate) fn file_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]> {
-    front_end_diagnostics(db, file)
+    let front_end = front_end_diagnostics(db, file);
+    let tree = file_items(db, file);
+    let mut out = front_end.to_vec();
+    for item in tree.all_items() {
+        let item_id = ItemId::new(db, item.key.clone());
+        out.extend(decl_checks(db, item_id).iter().cloned());
+    }
+    out.into()
 }
 
 /// Whole-project, route, and non-`.lr` diagnostic tier (unplaced).

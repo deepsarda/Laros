@@ -325,6 +325,9 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "lowered_signature_body_pair",
         "signature_body",
         "signature_resolution",
+        "signature",
+        "type_decl",
+        "decl_checks",
     ];
     assert_eq!(
         executed_queries(&db, &keys),
@@ -333,6 +336,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
             ("db/todos.lr", file),
             ("db/todos.lr", &["file_exports"]),
             ("Todo", item),
+            ("type:Todo", &["impls_of", "inhabited"]),
             ("list", item),
             ("lib/a.server.lr", REPARSE),
             ("lib/a.server.lr", file),

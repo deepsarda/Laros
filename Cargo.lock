@@ -430,6 +430,7 @@ dependencies = [
  "laros-hir",
  "laros-syntax",
  "laros-test-support",
+ "laros-types",
  "salsa",
 ]
 
@@ -482,6 +483,16 @@ dependencies = [
  "laros-docs",
  "rustix",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "laros-types"
+version = "0.1.0"
+dependencies = [
+ "laros-base",
+ "laros-diagnostics",
+ "laros-hir",
+ "smallvec",
 ]
 
 [[package]]

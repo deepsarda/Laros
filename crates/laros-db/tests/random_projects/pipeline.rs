@@ -4,8 +4,7 @@
 
 use laros_base::{FilePath, is_invisible_char};
 use laros_db::{
-    LarosDb, LarosFile, front_end_diagnostics, parse, placed_diagnostics, shown_diagnostics,
-    validate,
+    LarosDb, LarosFile, file_diagnostics, parse, placed_diagnostics, shown_diagnostics, validate,
 };
 use laros_diagnostics::{CommandKind, Diagnostic, PlacedDiagnostic, render_json, render_terminal};
 use laros_syntax::SyntaxKind;
@@ -109,7 +108,7 @@ pub(crate) fn observe(db: &LarosDb, files: &[ProjectFile]) -> Result<Observation
     for (path, file) in &laros {
         let text = text_of(files, path);
         check_tree(db, *file, text)?;
-        let list = front_end_diagnostics(db, *file).to_vec();
+        let list = file_diagnostics(db, *file).to_vec();
         check_in_file_list(path, text, &list)?;
         check_anchors(db, files, &list)?;
         let shown = shown_diagnostics(db, *file);

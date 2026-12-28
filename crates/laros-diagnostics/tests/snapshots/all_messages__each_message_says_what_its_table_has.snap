@@ -1222,3 +1222,37 @@ G008.other: Laros can't read a `«type»` from an environment variable
 H002: This picture doesn't have an `alt`, the text for people who can't see it
     - If the picture shows something, say what, for example: `alt="A red bicycle"`.
     - If it's only decoration, write `alt=""`. Then screen readers skip it.
+T001.takes-none: `«name»` doesn't take type arguments, and «count» were given
+    - Take the `< >` out and write just `«name»`.
+T001.range: `«name»` takes «expected» in `< >`, and «found» were given
+    - Write `«expected»` in `< >` after `«name»`.
+T001.higher-kinded: Type parameter `«name»` can't take type arguments in `< >`
+    - Take the `< >` out and write just `«name»`, or name the full type directly.
+T002: `«name»` is «kind», not a type
+    - Write a type here instead, such as a `record`, a `union`, a `newtype`, or a built-in type.
+T003.not-an-interface: `«name»` isn't an `interface`
+    - Write the name of an `interface` here, like `Comparable`.
+T003.live-not-a-constraint: `Live` is built in and can't be written as a constraint or implemented by hand
+    - Use a concrete live type like `Async<T>` or `Stream<T>` instead, or name one of your own interfaces.
+T004: `«type»` already implements `«interface»`
+    - Move these functions into the first `impl` on line «first».
+T005.not-a-type: `«name»` is «kind», so it can't have an `impl`
+    - An `impl` only works on a `record`, a `union`, or a `newtype`.
+T005.generic: `«name»` has type parameters, so it can't have an `impl` in this version
+    - Write a generic function instead, for example: `function boolean isEmpty<T>(«name»<T> value) { … }`.
+T006.field: `«type»` already has a field called `«name»`, so a method can't use that name
+    - Give the method another name.
+T006.method: `«type»` already has a method called `«name»`
+    - Give one of them another name. The first one is on line «first».
+T006.built-in: `«name»` is a built-in member of `«type»`, so a method can't use that name
+    - Give the method another name.
+T007: Parameter `«name»` has a default, and `«required»` after it doesn't
+    - Move `«required»` before `«name»`, or give `«required»` a default too.
+T008.record: A `«name»` always holds another `«name»`, so no value of it could ever be finished
+    - Make a field nullable (like `«name»? parent`), or hold a list (like `List<«name»> children`).
+T008.union: Every case of `«name»` leads back to `«name»`, so no value of it could ever be finished
+    - Add a case that doesn't hold a `«name»`, or make a case field nullable or a list.
+T008.newtype: A `«name»` always holds another `«name»`, so no value of it could ever be finished
+    - Wrap a type that can end, like `«name»?` or `List<«name»>`.
+T009: This `impl` of `«interface»` for `«type»` is missing `«method»`
+    - Add the function `«method»`, with the types that `«interface»` lists.

@@ -7,6 +7,7 @@ mod names_elsewhere;
 mod project;
 mod renames;
 mod syntax;
+mod types;
 
 // The queries that read a file as Laros are keyed by its `SourceFile`, as salsa needs, and are
 // reached from outside the crate only through `crate::laros_file`, whose functions take a
@@ -29,3 +30,4 @@ pub use names_elsewhere::{declared_names, diagnostics_in_project, files_with_nam
 pub use project::{env_names, project_modules};
 pub use syntax::file_kind;
 pub(crate) use syntax::{parse, token_list, validate};
+pub use types::{decl_checks, impls_of, inhabited, signature, type_decl};

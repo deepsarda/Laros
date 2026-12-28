@@ -13,7 +13,7 @@ fn no_braces(word: &str, example: &str) -> Expected {
 
 #[test]
 fn a_block_between_tags_that_lacks_its_braces_knows_the_names_its_header_declares_and_no_others() {
-    let text = "component List(boolean open, List<string> names) {
+    let text = "component NameList(boolean open, List<string> names) {
   <ul>
     @for (string name of names; key name)«»
       <li>@{name}</li>

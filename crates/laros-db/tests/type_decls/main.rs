@@ -1,0 +1,137 @@
+//! Comprehensive Milestone 2.1 declaration-level type query and diagnostic tests:
+//! - Full-structure assertions for `signature`, `type_decl`, `impls_of`, and `inhabited`.
+//! - Exact diagnostic assertions for `T001`–`T009` and zero-cascade suppression.
+//! - Automated `explain` compilation check for every `T001`–`T009` code.
+
+mod diagnostics;
+mod explain_examples;
+mod inhabited;
+mod queries;
+
+use std::ops::Range;
+
+use laros_base::{FilePath, ItemKey, ItemKind};
+use laros_db::{
+    DbLocate, ItemId, LarosDb, TypeDefKeyId, file_diagnostics, file_items, placed_diagnostics,
+};
+use laros_diagnostics::{Code, CommandKind, Diagnostic, Locate, Message, NoSource};
+use laros_types::TypeDefId;
+
+pub fn fp(s: &str) -> FilePath {
+    FilePath::new(s).expect("valid test path")
+}
+
+pub fn make_db(files: &[(&str, &str)]) -> LarosDb {
+    let mut db = LarosDb::new();
+    for &(path, src) in files {
+        db.set_file(fp(path), src);
+    }
+    db
+}
+
+pub fn item_key_by_name(db: &LarosDb, path: &str, name: &str) -> ItemKey {
+    let lf = db.laros_file(&fp(path)).expect("Laros file");
+    file_items(db, lf)
+        .all_items()
+        .find(|i| i.name.as_str() == name)
+        .unwrap_or_else(|| panic!("no item `{name}` in `{path}`"))
+        .key
+        .clone()
+}
+
+pub fn item_id_by_name<'db>(db: &'db LarosDb, path: &str, name: &str) -> ItemId<'db> {
+    ItemId::new(db, item_key_by_name(db, path, name))
+}
+
+pub fn type_def_key_by_name<'db>(db: &'db LarosDb, path: &str, name: &str) -> TypeDefKeyId<'db> {
+    TypeDefKeyId::new(db, TypeDefId::Item(item_key_by_name(db, path, name)))
+}
+
+pub fn impl_keys(db: &LarosDb, path: &str) -> Vec<ItemKey> {
+    let lf = db.laros_file(&fp(path)).expect("Laros file");
+    file_items(db, lf)
+        .items
+        .iter()
+        .filter(|i| i.kind() == ItemKind::Impl)
+        .map(|i| i.key.clone())
+        .collect()
+}
+
+/// A rendered diagnostic for exact structural comparison in tests.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderedDiag {
+    pub code: Code,
+    pub file: String,
+    pub range: Option<Range<u32>>,
+    pub text: Option<String>,
+    pub message: String,
+    pub fix: String,
+}
+
+impl RenderedDiag {
+    pub fn expected(
+        msg: impl Into<Message>,
+        file: &str,
+        src: &str,
+        needle: &str,
+        nth: usize,
+    ) -> Self {
+        let msg = msg.into();
+        let (start, _) = src
+            .match_indices(needle)
+            .nth(nth)
+            .unwrap_or_else(|| panic!("`{needle}` #{nth} not found in `{file}`"));
+        let range = start as u32..(start + needle.len()) as u32;
+        Self {
+            code: msg.code(),
+            file: file.to_owned(),
+            range: Some(range),
+            text: Some(needle.to_owned()),
+            message: msg.text(&NoSource),
+            fix: msg.help(&NoSource),
+        }
+    }
+}
+
+pub fn render_diags(db: &LarosDb, diags: &[Diagnostic]) -> Vec<RenderedDiag> {
+    let locate = DbLocate::new(db);
+    diags
+        .iter()
+        .map(|d| {
+            let file = d
+                .anchor
+                .file()
+                .map(|f| f.as_str().to_owned())
+                .unwrap_or_default();
+            let range = locate
+                .range(&d.anchor)
+                .map(|r| u32::from(r.start())..u32::from(r.end()));
+            let text = range.clone().map(|r| {
+                let sf = db
+                    .source_file(d.anchor.file().expect("placed anchor has file"))
+                    .expect("source file exists");
+                sf.text(db)[r.start as usize..r.end as usize].to_owned()
+            });
+            RenderedDiag {
+                code: d.code(),
+                file,
+                range,
+                text,
+                message: d.message.text(&locate),
+                fix: d.message.help(&locate),
+            }
+        })
+        .collect()
+}
+
+pub fn file_diags_rendered(db: &LarosDb, path: &str) -> Vec<RenderedDiag> {
+    let lf = db.laros_file(&fp(path)).expect("Laros file");
+    render_diags(db, &file_diagnostics(db, lf))
+}
+
+pub fn placed_codes(db: &LarosDb) -> Vec<Code> {
+    placed_diagnostics(db, CommandKind::Check)
+        .into_iter()
+        .map(|d| d.code)
+        .collect()
+}

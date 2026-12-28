@@ -266,3 +266,14 @@ G008  an environment variable with a type that has no text form
 
 # H — Markup and accessibility
 H002  an <img> has no alt (useAltText)
+
+# T — Types, signatures, and declarations
+T001  type given the wrong number of type arguments
+T002  declaration that isn't a type used where a type goes
+T003  constraint or `impl` names something that isn't a usable interface
+T004  type implements the same interface more than once
+T005  `impl` block written for a declaration that cannot have methods
+T006  method shares its name with a field, another method, or a built-in member
+T007  parameter with a default written before a parameter without one
+T008  recursive type has no finite value
+T009  `impl` block is missing a function listed by its interface
