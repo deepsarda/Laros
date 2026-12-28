@@ -100,6 +100,12 @@ pub enum BodyNode {
     ElementName(u32),
     /// An element's name in its closing tag, placed as the one before it is.
     ElementEndName(u32),
+    /// An attribute's name in an element's opening tag, counted from `0`, like `onClick` in
+    /// `<button onClick=@{save}>`. Placed from the element's recorded attribute names.
+    AttrName {
+        element: u32,
+        attr: u32,
+    },
     /// A local's declaration: a parameter's, a value's or a binding's name.
     Local(u32),
     /// A type written in the body.

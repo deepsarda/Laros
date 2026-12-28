@@ -4,7 +4,9 @@
 //! Invariant: ZERO byte offsets, spans, or `SyntaxNodePtr`s appear in [`Body`].
 //! All source pointers live exclusively in [`BodySourceMap`].
 
+mod allow;
 mod dump;
+mod event_handlers;
 mod lower_config;
 mod lower_control;
 mod lower_expr;

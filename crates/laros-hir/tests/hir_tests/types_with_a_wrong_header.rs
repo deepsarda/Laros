@@ -3,7 +3,7 @@
 //! fields, its cases or the type it's made of. So nothing that uses it has an error of its own: "One mistake
 //! gives one message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors).
 
-use laros_hir::{ItemTree, Signature, WrittenType, lower_item_tree};
+use laros_hir::{ItemTree, lower_item_tree};
 use laros_syntax::parse_file;
 
 use crate::{fp, shown_errors};
@@ -162,21 +162,14 @@ fn among_others(declaration: &str) -> String {
     format!("record Above {{ string s }}\n{declaration}\nfunction void below() {{ }}\n")
 }
 
-/// Asserts that each slip has an error, and lowers to the same item tree as what's right beside it. With
-/// `may_lose_types`, a type may be missing in the first one.
-fn assert_same_trees<'a>(
-    pairs: impl IntoIterator<Item = (&'a str, &'a str)>,
-    may_lose_types: bool,
-) {
+/// Asserts that each slip has an error, and lowers to the same item tree as what's right beside it.
+fn assert_same_trees<'a>(pairs: impl IntoIterator<Item = (&'a str, &'a str)>) {
     let mut wrong = Vec::new();
     for (slip, right) in pairs {
         let (written, has_error) = lowered(&among_others(slip));
         assert!(has_error, "{slip}");
-        let (mut meant, has_error) = lowered(&among_others(right));
+        let (meant, has_error) = lowered(&among_others(right));
         assert!(!has_error, "{right}");
-        if may_lose_types {
-            take_lost_types_out(&written.items[1].signature, &mut meant.items[1].signature);
-        }
         if written != meant {
             let item = |tree: &ItemTree| format!("{:?}", tree.items.get(1));
             wrong.push(format!("{slip}\n  {}\n  {}", item(&written), item(&meant)));
@@ -185,32 +178,14 @@ fn assert_same_trees<'a>(
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// Takes each type out of `meant` that's missing in `written`. One of another language, like `int`, is
-/// kept as it's written.
-fn take_lost_types_out(written: &Signature, meant: &mut Signature) {
-    match (written, meant) {
-        (Signature::Record(written), Signature::Record(meant)) => {
-            for (written, meant) in written.fields.iter().zip(&mut meant.fields) {
-                let is_foreign = |ty: &&WrittenType| matches!(ty.as_str(), "int" | "Int");
-                meant.ty = match written.ty.as_ref().filter(is_foreign) {
-                    Some(ty) => Some(ty.clone()),
-                    None => meant.ty.take().filter(|_| written.ty.is_some()),
-                };
-            }
-        }
-        (Signature::Newtype { base: None }, Signature::Newtype { base }) => *base = None,
-        _ => {}
-    }
-}
-
 #[test]
 fn a_type_with_a_slip_holds_what_it_holds_without_it() {
-    assert_same_trees(SLIPS, false);
+    assert_same_trees(SLIPS);
 }
 
 #[test]
 fn a_slip_that_loses_a_type_loses_nothing_else() {
-    assert_same_trees(SLIPS_THAT_MAY_LOSE_A_TYPE, true);
+    assert_same_trees(SLIPS_THAT_MAY_LOSE_A_TYPE);
 }
 
 /// A `|` is the only sign between two cases, and another one in its place loses none of them.
@@ -224,7 +199,7 @@ fn a_union_with_another_sign_between_its_cases_keeps_them_all() {
         "union Shape = { Circle(number radius), Dot, Square }",
         "union Shape = {\n  Circle(number radius)\n  Dot\n  Square\n}",
     ];
-    assert_same_trees(slips.map(|slip| (slip, right)), false);
+    assert_same_trees(slips.map(|slip| (slip, right)));
 }
 
 /// A value that leaves such a field out is right, and has no error of its own.
@@ -240,5 +215,5 @@ fn a_field_with_a_default_keeps_it_with_a_slip() {
             "record Point { number x; number y = 2 }",
         ),
     ];
-    assert_same_trees(pairs, true);
+    assert_same_trees(pairs);
 }

@@ -98,7 +98,7 @@ kinds!(EXPRS, expr, Expr:
 kinds!(PATS, pat, Pat: Missing Wildcard Bind Typed Case Lit Null Or);
 kinds!(TYPE_REFS, type_ref, TypeRef: Named Nullable Function Missing);
 kinds!(CLAUSES, clause, ClauseTypes: Requires Uses Reports Where);
-kinds!(ORIGINS, origin, InnerBodyOrigin: NestedFunction Lambda EventHandlerLambda);
+kinds!(ORIGINS, origin, InnerBodyOrigin: NestedFunction Lambda);
 kinds!(ATTR_VALUES, attr_value, AttrValue: Bare Text TextWithHoles Value Missing);
 kinds!(CHILDREN, child, MarkupChild: Element Text Insertion Stmt);
 

@@ -23,6 +23,7 @@ mod isolation;
 mod laros_source_only;
 mod lines_and_quotes;
 mod long_quotes;
+mod milestone_2_0;
 mod name_errors_after_an_edit;
 mod names_of_other_files;
 mod names_to_offer;
@@ -44,7 +45,7 @@ use laros_db::{
     file_scope_errors,
 };
 use laros_diagnostics::{
-    Anchor, Change, Code, Diagnostic, Edit, Locate, Message, NoSource, Place, words,
+    Anchor, Change, Code, Diagnostic, Edit, Locate, Message, MessageLine, NoSource, Place, words,
 };
 
 /// What the row for `word` at `place` in the table of words says. The sentences of all rows are written
@@ -165,10 +166,12 @@ const KEYLESS: &[&str] = &[
     "content_files",
     "env_names",
     "declared_names",
+    "project_and_route_diagnostics",
 ];
 
 /// Drains the executed Salsa queries, each as its name and its key as `keys` names it (empty
-/// for a query that takes no key), sorted: the multiset of what ran, and for what. A key the
+/// for a query that takes no key; comma-separated for multi-argument interned queries such as
+/// `misfits(Id(x), Id(y))`), sorted: the multiset of what ran, and for what. A key the
 /// test didn't name reads as `unnamed Id(…)`, so it fails any expectation.
 pub fn executed_queries(db: &LarosDb, keys: &Keys) -> Vec<(String, String)> {
     let mut ran: Vec<(String, String)> = db
@@ -178,16 +181,21 @@ pub fn executed_queries(db: &LarosDb, keys: &Keys) -> Vec<(String, String)> {
             let key = if KEYLESS.contains(&event.name) {
                 String::new()
             } else {
-                let id = event
+                let args = event
                     .query
                     .strip_prefix(event.name)
                     .and_then(|rest| rest.strip_prefix('('))
                     .and_then(|rest| rest.strip_suffix(')'))
                     .unwrap_or_else(|| panic!("{} isn't `{}(key)`", event.query, event.name));
-                keys.0
-                    .get(id)
-                    .cloned()
-                    .unwrap_or_else(|| format!("unnamed {id}"))
+                args.split(", ")
+                    .map(|id| {
+                        keys.0
+                            .get(id)
+                            .cloned()
+                            .unwrap_or_else(|| format!("unnamed {id}"))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ")
             };
             (String::from(event.name), key)
         })
@@ -253,12 +261,18 @@ pub const PAGE_SRC: &str = concat!(
     "}\n",
 );
 
+/// One placed `via` chain link of a [`Shown`] diagnostic.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShownLink {
+    pub at: (String, Option<Range<u32>>),
+    pub text: Option<String>,
+    pub note: String,
+}
+
 /// A diagnostic as a reader of the project sees it, its anchors placed against the database's
 /// current text through [`DbLocate`]: its code, the bytes it points at and the text written
-/// there, its message and fix printed with their places and quotes, and its edit's changes,
-/// placed too.
-/// Name-resolution and syntax errors have no chain (API reference → 20.3 Diagnostics, One
-/// message shape), so a chain fails [`shown`] outright.
+/// there, its message and fix printed with their places and quotes, its `via` chain links, and
+/// its edit's changes, placed too.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shown {
     pub code: Code,
@@ -268,6 +282,8 @@ pub struct Shown {
     pub text: Option<String>,
     pub message: String,
     pub fix: String,
+    /// The placed `via` chain links (empty for diagnostics with no chain).
+    pub chain: Vec<ShownLink>,
     /// Each change of the edit, as `replace <bytes> with <text>` or `rename <from> to <to>`,
     /// and whether the edit is safe.
     pub edit: Option<(Vec<String>, bool)>,
@@ -284,6 +300,7 @@ impl Shown {
             text: None,
             message: message.text(&NoSource),
             fix: message.help(&NoSource),
+            chain: Vec::new(),
             edit: None,
         }
     }
@@ -302,7 +319,6 @@ pub fn shown(db: &LarosDb, diagnostics: &[Diagnostic]) -> Vec<Shown> {
     diagnostics
         .iter()
         .map(|d| {
-            assert_eq!(d.chain.as_ref(), &[], "{:?} has a chain", d.code());
             let file = d
                 .anchor
                 .file()
@@ -317,6 +333,37 @@ pub fn shown(db: &LarosDb, diagnostics: &[Diagnostic]) -> Vec<Shown> {
                     d.anchor
                 );
             }
+            let chain = d
+                .chain
+                .iter()
+                .map(|link| {
+                    let link_file = link
+                        .at
+                        .file()
+                        .map(|f| f.as_str().to_owned())
+                        .unwrap_or_default();
+                    let link_range = bytes(db, &link.at);
+                    if !matches!(link.at, Anchor::File(_) | Anchor::Project) {
+                        assert!(
+                            link_range.is_some(),
+                            "{:?}'s chain anchor {:?} places nowhere",
+                            d.code(),
+                            link.at
+                        );
+                    }
+                    let link_text = link_range.clone().map(|bytes| {
+                        let source = db
+                            .source_file(link.at.file().expect("a placed chain anchor has a file"))
+                            .expect("the chain anchor's file is in the project");
+                        source.text(db)[bytes.start as usize..bytes.end as usize].to_owned()
+                    });
+                    ShownLink {
+                        at: (link_file, link_range),
+                        text: link_text,
+                        note: link.note.print(&locate, MessageLine::First),
+                    }
+                })
+                .collect();
             let edit = d.edit.as_ref().map(|Edit { changes, safe }| {
                 let changes = changes
                     .iter()
@@ -347,6 +394,7 @@ pub fn shown(db: &LarosDb, diagnostics: &[Diagnostic]) -> Vec<Shown> {
                 text,
                 message: d.message.text(&locate),
                 fix: d.message.help(&locate),
+                chain,
                 edit,
             }
         })

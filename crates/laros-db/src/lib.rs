@@ -29,15 +29,15 @@ pub trait Db: SalsaDatabase {
     fn file_list(&self) -> FileList;
 }
 pub use laros_file::{
-    LarosFile, file_exports, file_item_source_map, file_items, file_scope, file_scope_errors,
-    front_end_diagnostics, parse, validate,
+    LarosFile, file_diagnostics, file_exports, file_item_source_map, file_items, file_scope,
+    file_scope_errors, front_end_diagnostics, parse, validate,
 };
 pub use locate::DbLocate;
 pub use queries::{
     body, body_kinds, body_resolution, body_source_map, content_files, declared_names,
     diagnostics_in_project, docs, env_names, file_at, file_kind, files_in, files_with_name,
-    placed_diagnostics, project_modules, shown_diagnostics, signature_body,
-    signature_body_source_map, signature_resolution, style_css,
+    placed_diagnostics, project_and_route_diagnostics, project_modules, shown_diagnostics,
+    signature_body, signature_body_source_map, signature_resolution, style_css, suppress_allowed,
 };
 
 /// Execution event recorded by [`LarosDb::with_event_logging`] for Salsa firewall tests.

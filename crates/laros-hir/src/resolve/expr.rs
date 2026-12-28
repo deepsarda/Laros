@@ -9,8 +9,8 @@ use laros_diagnostics::{
 };
 
 use crate::body::{
-    AttrPrefix, AttrValue, Body, CallArg, ElementId, Expr, ExprId, InnerBodyId, InnerBodyOrigin,
-    MarkupChild, MatchArmBody, Stmt, StrPart, TypeRef, TypeRefId,
+    AttrPrefix, AttrValue, Body, CallArg, ElementId, Expr, ExprId, InnerBodyId, MarkupChild,
+    MatchArmBody, Stmt, StrPart, TypeRef, TypeRefId,
 };
 use crate::literal::Literal;
 use crate::std_lib::{CurrencyId, StdId};
@@ -281,9 +281,10 @@ impl ResolveCtx<'_> {
     /// body's functions like the code around it (Scope, rule 2). An event handler runs on its
     /// event, later than the code around it, whatever it's handed to.
     pub(super) fn resolve_lambda(&mut self, ib_id: InnerBodyId, enclosing: Enclosing) {
-        let enclosing = match self.body.inner[ib_id].origin {
-            InnerBodyOrigin::EventHandlerLambda => enclosing.runs_later(),
-            InnerBodyOrigin::Lambda | InnerBodyOrigin::NestedFunction { .. } => enclosing,
+        let enclosing = if self.event_handlers.contains(&ib_id) {
+            enclosing.runs_later()
+        } else {
+            enclosing
         };
         self.with_enclosing(enclosing, |ctx| ctx.resolve_inner_body(ib_id));
     }

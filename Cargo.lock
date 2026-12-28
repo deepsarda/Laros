@@ -410,6 +410,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "laros-cli"
+version = "0.1.0"
+dependencies = [
+ "laros-base",
+ "laros-db",
+ "laros-diagnostics",
+ "laros-hir",
+ "serde_json",
+]
+
+[[package]]
 name = "laros-db"
 version = "0.1.0"
 dependencies = [

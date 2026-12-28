@@ -127,8 +127,10 @@ fn a_setting_added_resolves_no_type_again() {
     assert_eq!(shown(&db, &found), [no_type_ordr(&edited)]);
 }
 
-/// An entry's type named right: the signature body changes and is resolved again, so its error
-/// is gone, and no value is resolved again, though the longer type moved those below it.
+/// An entry's type named right: written types live in the signature body alone, so `file_items`
+/// backdates and `file_scope_with_errors` does not run. The signature body changes and is
+/// resolved again, so its error is gone, and no value is resolved again, though the longer type
+/// moved those below it.
 #[test]
 fn an_edit_of_an_env_entrys_type_resolves_no_value_again() {
     let (mut db, file, keys) = read_once();
@@ -140,12 +142,7 @@ fn an_edit_of_an_env_entrys_type_resolves_no_value_again() {
             (PATH, REPARSE),
             (
                 PATH,
-                &[
-                    "validate",
-                    "file_item_source_map",
-                    "file_scope_with_errors",
-                    "front_end_diagnostics",
-                ],
+                &["validate", "file_item_source_map", "front_end_diagnostics"],
             ),
             ("config", &["lowered_body_pair", "body"]),
             (

@@ -2,7 +2,7 @@
 //! a lost one, like a default or an attribute, goes by its place too.
 
 use laros_diagnostics::Code;
-use laros_hir::{FunctionSig, Signature, WrittenType};
+use laros_hir::{FunctionSig, Signature};
 
 use super::Place::{Kept, Lost};
 use super::{Lowered, in_the_item_tree, lowered};
@@ -51,10 +51,8 @@ fn a_function_with_lists_in_it_shows_each_lost_parameter_at_its_place() {
     ]);
     params[3].has_default = true;
     let expected = Signature::Function(FunctionSig {
-        returns: Some(WrittenType::new("void")),
         type_params: vec![],
         params,
-        clauses: vec![],
     });
     assert_eq!(item.signature, expected);
     let expected = r#"root: b2

@@ -30,9 +30,15 @@ pub struct ConfigCheck {
     pub settled: Vec<Anchor>,
 }
 
-/// Checks the config `item`, whose block is `body`.
+/// Checks the config `item`, whose block is `body` and whose signature body is `signature`
+/// (which holds the `env` entries' written types).
 #[must_use]
-pub fn check_config(item: &Item, body: &Body, resolution: &BodyResolution) -> ConfigCheck {
+pub fn check_config(
+    item: &Item,
+    body: &Body,
+    signature: &Body,
+    resolution: &BodyResolution,
+) -> ConfigCheck {
     let mut check = Check {
         block: BodyRef {
             item: item.key.clone(),
@@ -46,6 +52,7 @@ pub fn check_config(item: &Item, body: &Body, resolution: &BodyResolution) -> Co
             .map(|error| &error.anchor)
             .collect(),
         body,
+        signature,
         resolution,
         next: 0,
         out: ConfigCheck::default(),
@@ -70,6 +77,7 @@ struct Check<'a> {
     /// Where name lookup has an error that the check may take the place of.
     unfound: HashSet<&'a Anchor>,
     body: &'a Body,
+    signature: &'a Body,
     resolution: &'a BodyResolution,
     /// The number of the next setting, as [`ItemPart::Setting`] counts them.
     next: u32,

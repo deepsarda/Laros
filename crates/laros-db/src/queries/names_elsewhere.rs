@@ -44,7 +44,7 @@ pub fn files_with_name<'db>(db: &'db dyn Db, name: NameId<'db>) -> Arc<[Declared
 /// It's no query: only what shows errors asks for it, and what it reads is stored.
 #[must_use]
 pub fn diagnostics_in_project(db: &dyn Db, file: LarosFile) -> Vec<Diagnostic> {
-    let mut found = laros::front_end_diagnostics(db, file).to_vec();
+    let mut found = laros::file_diagnostics(db, file).to_vec();
     if found.is_empty() {
         return found;
     }

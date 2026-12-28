@@ -170,7 +170,7 @@ const TYPES: &[Row] = &[
 const MARKUP: &[Row] = &[
     (
         "<p a b=\"c\" d=\"e @{f} g @{h}\" i=@{j} on:click=@{() => k()} class:l=@{m}>n</p>",
-        "stmt Markup, <p>, f, h, j, Lambda, handler, {, stmt Expr, Call, k, m",
+        "stmt Markup, <p>, f, h, j, Lambda, lambda, {, stmt Expr, Call, k, m",
     ),
     (
         "<A b=@{<p>@{c}</p>}>@{d}<br /></A>",

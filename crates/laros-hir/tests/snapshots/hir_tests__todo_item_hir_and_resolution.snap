@@ -59,8 +59,8 @@ elements:
   el2: Element { tag: Name("button"), is_component: false, has_closing_tag: true, attrs: [Attr { prefix: Plain, name: Name("class"), value: Text("note") }, Attr { prefix: On, name: Name("click"), value: Value(Idx(16)) }], children: [Text("Not saved. Try again")] }
   el3: Element { tag: Name("li"), is_component: false, has_closing_tag: true, attrs: [Attr { prefix: Class, name: Name("done"), value: Value(Idx(1)) }], children: [Element(Idx(1)), Text(" "), Stmt(Idx(2))] }
 inner:
-  in0: InnerBody { name: None, local: None, origin: EventHandlerLambda, type_params: [], params: [], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(0) }
-  in1: InnerBody { name: None, local: None, origin: EventHandlerLambda, type_params: [], params: [], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(1) }
+  in0: InnerBody { name: None, local: None, origin: Lambda, type_params: [], params: [], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(0) }
+  in1: InnerBody { name: None, local: None, origin: Lambda, type_params: [], params: [], return_type: None, clauses: [], attr_args: [], param_defaults: [], block: Idx(1) }
 === RESOLUTION ===
 expr_resolutions:
   e0: Local(Idx(0))

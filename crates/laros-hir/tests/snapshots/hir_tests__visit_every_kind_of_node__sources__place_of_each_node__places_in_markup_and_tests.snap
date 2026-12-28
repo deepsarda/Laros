@@ -12,7 +12,7 @@ component C() {
   h                    PATH_EXPR            43..44    "h"
   j                    PATH_EXPR            51..52    "j"
   Lambda               LAMBDA_EXPR          65..74    "() => k()"
-  handler              LAMBDA_EXPR          65..74    "() => k()"
+  lambda               LAMBDA_EXPR          65..74    "() => k()"
   {                    CALL_EXPR            71..74    "k()"
   stmt Expr            CALL_EXPR            71..74    "k()"
   Call                 CALL_EXPR            71..74    "k()"

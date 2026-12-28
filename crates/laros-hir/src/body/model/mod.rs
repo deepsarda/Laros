@@ -446,7 +446,6 @@ pub enum Pat {
 pub enum InnerBodyOrigin {
     NestedFunction { is_void: bool },
     Lambda,
-    EventHandlerLambda,
 }
 
 /// A nested function or lambda inside a [`Body`] (Compiler → 10. The front end → Bodies).

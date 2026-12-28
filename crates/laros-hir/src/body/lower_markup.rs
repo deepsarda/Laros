@@ -23,6 +23,7 @@ impl LowerCtx {
             let mut tag = Name::missing();
             let mut name_at = None;
             let mut attrs = Vec::new();
+            let mut attr_names = Vec::new();
 
             if let Some(st) = &start_tag {
                 if let Some(name) = st.name_token() {
@@ -32,6 +33,7 @@ impl LowerCtx {
                 // An attribute's value is no content, so an element in it stands in no `<pre>`.
                 self.with_space_kept(false, |ctx| {
                     for attr in st.tag_attributes() {
+                        attr_names.push(attr.name_token().map(|tok| tok.text_range()));
                         attrs.push(ctx.lower_tag_attribute(&attr));
                     }
                 });
@@ -57,7 +59,7 @@ impl LowerCtx {
                 children,
             });
             self.source_map
-                .record_element(id, SyntaxNodePtr::new(elem_node), name_at);
+                .record_element(id, SyntaxNodePtr::new(elem_node), name_at, attr_names);
             id
         })
     }
@@ -112,7 +114,7 @@ impl LowerCtx {
                     }
                     SyntaxElement::Node(n) if n.kind() == SyntaxKind::INSERTION_EXPR => {
                         has_holes = true;
-                        let e = self.lower_insertion_expr(&n, false);
+                        let e = self.lower_insertion_expr(&n);
                         parts.push(StrPart::Interp(e));
                     }
                     SyntaxElement::Node(_) => {}
@@ -130,7 +132,7 @@ impl LowerCtx {
         } else if let Some(val_hole) = attr.attr_value_hole() {
             // The value is one insertion.
             if let Some(ins) = val_hole.insertion_expr() {
-                let e = self.lower_insertion_expr(ins.syntax(), prefix == AttrPrefix::On);
+                let e = self.lower_insertion_expr(ins.syntax());
                 AttrValue::Value(e)
             } else {
                 AttrValue::Missing
@@ -218,7 +220,7 @@ impl LowerCtx {
                 out.push(MarkupChild::Element(el));
             }
             SyntaxKind::INSERTION_EXPR => {
-                let e = self.lower_insertion_expr(node, false);
+                let e = self.lower_insertion_expr(node);
                 out.push(MarkupChild::Insertion(e));
             }
             SyntaxKind::ERROR if refused_names(node).next().is_none() => {

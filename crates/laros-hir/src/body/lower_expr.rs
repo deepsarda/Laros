@@ -14,8 +14,8 @@ use crate::literal::{Literal, decode_number_token};
 use super::LowerCtx;
 use super::lower_shared::{name_of, types_by_place};
 use super::model::{
-    Block, BlockRole, BodyDiagnostic, ElseBranch, Expr, ExprId, InnerBodyOrigin, LocalOrigin,
-    MatchArm, MatchArmBody, Pat, Path, Stmt, StmtId, TimerKind, TypeRefId, UnaryOp,
+    Block, BlockRole, BodyDiagnostic, ElseBranch, Expr, ExprId, LocalOrigin, MatchArm,
+    MatchArmBody, Pat, Path, Stmt, StmtId, TimerKind, TypeRefId, UnaryOp,
 };
 use super::ops::{binary_op, lower_literal, unary_op};
 
@@ -125,7 +125,7 @@ impl LowerCtx {
             ast::Expr::IfExpr(if_expr) => self.lower_if_expr(if_expr, role),
             ast::Expr::MatchExpr(_) => return self.lower_match_expr(node, role),
             ast::Expr::LambdaExpr(lambda) => {
-                return self.lower_lambda_expr(lambda, InnerBodyOrigin::Lambda);
+                return self.lower_lambda_expr(lambda);
             }
             ast::Expr::ListExpr(list) => Expr::List(
                 list.exprs()
@@ -160,7 +160,7 @@ impl LowerCtx {
             ast::Expr::NothingExpr(_) => Expr::Nothing,
             ast::Expr::NullExpr(_) => Expr::Null,
             ast::Expr::SelfExpr(_) => Expr::SelfValue,
-            ast::Expr::InsertionExpr(_) => return self.lower_insertion_expr(node, false),
+            ast::Expr::InsertionExpr(_) => return self.lower_insertion_expr(node),
             ast::Expr::Element(_) => Expr::Element(self.lower_element(node)),
         };
         self.alloc_expr(lowered, Some(node))
@@ -243,20 +243,13 @@ impl LowerCtx {
             .collect()
     }
 
-    pub(super) fn lower_insertion_expr(
-        &mut self,
-        node: &SyntaxNode,
-        is_event_handler: bool,
-    ) -> ExprId {
+    pub(super) fn lower_insertion_expr(&mut self, node: &SyntaxNode) -> ExprId {
         let child_stmts: Vec<SyntaxNode> = node.children().collect();
         // One value alone, `@{ expr }`, is that value.
         if let [only] = child_stmts.as_slice()
             && let Some(ast::Stmt::ExprStmt(expr_stmt)) = ast::Stmt::cast(only.clone())
             && let Some(expr) = expr_stmt.expr()
         {
-            if is_event_handler && let ast::Expr::LambdaExpr(lambda) = &expr {
-                return self.lower_lambda_expr(lambda, InnerBodyOrigin::EventHandlerLambda);
-            }
             return self.lower_expr(expr.syntax(), BlockRole::Value);
         }
 

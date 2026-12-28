@@ -39,6 +39,7 @@ pub(super) fn component(src: &str) -> (Body, BodyResolution) {
 /// alike.
 pub(super) fn kinds_of(item: ItemKind, file: FileKind, body: &Body, res: &BodyResolution) -> Kinds {
     let kinds = compute_body_kinds(item, file, body, res);
+    let event_handlers = body.event_handler_bodies();
     let inner: BTreeMap<String, BodyKind> = body
         .inner
         .iter()
@@ -51,8 +52,10 @@ pub(super) fn kinds_of(item: ItemKind, file: FileKind, body: &Body, res: &BodyRe
                 InnerBodyOrigin::NestedFunction { .. } => {
                     inner.name.as_ref().expect("a named function").to_string()
                 }
+                InnerBodyOrigin::Lambda if event_handlers.contains(&id) => {
+                    format!("on: ({})", params.join(", "))
+                }
                 InnerBodyOrigin::Lambda => format!("({})", params.join(", ")),
-                InnerBodyOrigin::EventHandlerLambda => format!("on: ({})", params.join(", ")),
             };
             (written, kinds.inner[&id])
         })

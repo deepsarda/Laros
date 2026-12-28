@@ -210,22 +210,14 @@ fn an_edit_of_a_parameters_type_resolves_the_signature_and_not_the_block() {
 
     db.set_file(fp(PATH), SRC.replace("Ordr", "Bill"));
     assert_eq!(errors(&db, file), []);
-    // `Ordr` and `Bill` are as long as each other, so no place moves. The item tree holds each
-    // signature as written, so it changes and the file's scope is read again, and comes out
-    // equal: `count`'s and `Bill`'s signatures aren't resolved again.
+    // `Ordr` and `Bill` are as long as each other, so no place moves. Written types live strictly
+    // in the signature body, so `file_items_with_map` backdates and neither `file_items`,
+    // `file_item_source_map`, nor `file_scope_with_errors` runs.
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[
-            (PATH, REPARSE),
-            (
-                PATH,
-                &[
-                    "validate",
-                    "file_item_source_map",
-                    "file_scope_with_errors",
-                    "front_end_diagnostics",
-                ],
-            ),
+            (PATH, &["parse", "validate", "file_items_with_map"]),
+            (PATH, &["front_end_diagnostics"]),
             (
                 "Bill",
                 &["lowered_body_pair", "lowered_signature_body_pair"]

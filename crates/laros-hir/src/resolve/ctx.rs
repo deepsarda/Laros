@@ -13,7 +13,7 @@ use std::sync::Arc;
 use laros_base::{Container, ItemName, Name};
 use laros_diagnostics::{Anchor, Arg, BodyRef, Diagnostic, Edit, Message, messages::F005};
 
-use crate::body::{Body, ExprId, LocalId, LocalOrigin, TypeRefId};
+use crate::body::{Body, ExprId, InnerBodyId, LocalId, LocalOrigin, TypeRefId};
 use crate::declared::{local_declared, taken_in_file};
 use crate::file_kind::FileKind;
 use crate::scope::{FileScope, ProjectNames};
@@ -89,6 +89,8 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) type_params: Vec<TypeParams<'a>>,
     /// The root declarations of a component-like body (empty for any other body).
     pub(super) root: RootDecls,
+    /// Inner bodies reachable as event handlers from `on:` attributes.
+    pub(super) event_handlers: BTreeSet<InnerBodyId>,
     /// What each initializer and body function reads, for the initializer-order check.
     pub(super) uses: InitUses,
     /// Whether the type being resolved is one a `uses` clause names.
@@ -154,6 +156,7 @@ impl<'a> ResolveCtx<'a> {
             function_of_param: BTreeMap::new(),
             type_params: Vec::new(),
             root: RootDecls::default(),
+            event_handlers: body.event_handler_bodies(),
             uses: InitUses::default(),
             in_uses_clause: false,
             db_file_name: None,

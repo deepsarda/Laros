@@ -11,7 +11,7 @@ use laros_base::Name;
 use laros_diagnostics::Code;
 use laros_hir::{
     Body, BodyOwner, InnerBodyId, Item, Local, LocalId, LocalOrigin, Member, Param, Path,
-    Signature, TypeRef, TypeRefId, UnionSig, WrittenType, lower_item_tree,
+    Signature, TypeRef, TypeRefId, UnionSig, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
@@ -204,14 +204,12 @@ fn in_a_body(places: &[Place]) -> Vec<(Local, TypeRef)> {
 /// `places` as the item tree holds them, which has no use for the names that one takes apart.
 fn in_the_item_tree(places: &[Place]) -> Vec<Param> {
     let places = places.iter().map(|place| match place {
-        Kept(ty, name) => (Some(WrittenType::new(*ty)), Name::new(name)),
-        NoType(name) => (None, Name::new(name)),
-        Lost(_) => (None, Name::missing()),
+        Kept(_, name) | NoType(name) => Name::new(name),
+        Lost(_) => Name::missing(),
     });
     places
-        .map(|(ty, name)| Param {
+        .map(|name| Param {
             attrs: vec![],
-            ty,
             name,
             params: None,
             has_default: false,
@@ -366,7 +364,7 @@ fn a_unions_item_and_signature_keep_the_place_of_each_cases_lost_fields() {
 
         let member = |name: &str, params: Option<Vec<Param>>| Member {
             attrs: vec![],
-            ty: None,
+            is_type: false,
             name: Name::new(name),
             params,
         };
@@ -484,7 +482,6 @@ fn a_parameter_written_as_a_function_keeps_the_place_of_each_one_it_lost() {
         };
         let expected = Param {
             attrs: vec![],
-            ty: Some(WrittenType::new("void")),
             name: Name::new("each"),
             params: Some(in_the_item_tree(list.places)),
             has_default: false,

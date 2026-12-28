@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use laros_base::Name;
 use laros_hir::{
     BodyOwner, Container, Field, FunctionSig, ImplKey, Item, ItemKey, ItemKind, ItemName, ItemTree,
-    Param, RecordSig, Shared, Signature, WrittenType, docs_for_item, lower_item_tree,
+    Param, RecordSig, Shared, Signature, docs_for_item, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
@@ -85,13 +85,11 @@ fn item_tree_is_position_free_and_docs_attach_only_without_blank_line() {
                     fields: vec![
                         Field {
                             attrs: vec![],
-                            ty: Some(WrittenType::new("string")),
                             name: Name::new("id"),
                             has_default: false,
                         },
                         Field {
                             attrs: vec![],
-                            ty: Some(WrittenType::new("string")),
                             name: Name::new("title"),
                             has_default: false,
                         },
@@ -111,16 +109,13 @@ fn item_tree_is_position_free_and_docs_attach_only_without_blank_line() {
                 shared: Shared::Expose,
                 attrs: vec![],
                 signature: Signature::Function(FunctionSig {
-                    returns: Some(WrittenType::new("List < Todo >")),
                     type_params: vec![],
                     params: vec![Param {
                         attrs: vec![],
-                        ty: Some(WrittenType::new("UserId")),
                         name: Name::new("owner"),
                         params: None,
                         has_default: false,
                     }],
-                    clauses: vec![],
                 }),
                 inner: vec![],
             },
@@ -136,16 +131,13 @@ fn item_tree_is_position_free_and_docs_attach_only_without_blank_line() {
                 shared: Shared::None,
                 attrs: vec![],
                 signature: Signature::Function(FunctionSig {
-                    returns: Some(WrittenType::new("Todo")),
                     type_params: vec![],
                     params: vec![Param {
                         attrs: vec![],
-                        ty: Some(WrittenType::new("Todo")),
                         name: Name::new("t"),
                         params: None,
                         has_default: false,
                     }],
-                    clauses: vec![],
                 }),
                 inner: vec![],
             },
@@ -378,22 +370,18 @@ fn signature_changes_when_default_value_is_added_or_removed() {
     assert_ne!(t_no.items[1].signature, t_yes.items[1].signature);
     let greet = |has_default: bool| {
         Signature::Function(FunctionSig {
-            returns: Some(WrittenType::new("string")),
             type_params: vec![],
             params: vec![Param {
                 attrs: vec![],
-                ty: Some(WrittenType::new("string")),
                 name: Name::new("name"),
                 params: None,
                 has_default,
             }],
-            clauses: vec![],
         })
     };
     let range = |has_default: bool| {
         let field = |name: &str| Field {
             attrs: vec![],
-            ty: Some(WrittenType::new("number")),
             name: Name::new(name),
             has_default,
         };

@@ -1,0 +1,78 @@
+//! Pure HIR inspection of `@allow(lint, "reason")` attributes.
+//!
+//! `laros-db` handles Salsa lookup of the declaration/body referenced by `Diagnostic::allow_on`;
+//! the attribute shape rule itself lives once here on [`Body`].
+
+use crate::literal::Literal;
+
+use super::model::{AttrArgs, Body, Expr, Stmt, StmtId};
+
+impl Body {
+    /// Returns whether `attrs` contains an `@allow(lint, "non-empty reason")` matching `lint`.
+    ///
+    /// Requires exactly two positional arguments: the bare lint name and a non-empty plain
+    /// string literal (lowered to [`Expr::Lit`] with [`Literal::String`]).
+    #[must_use]
+    pub fn has_allow_attr(&self, attrs: &[AttrArgs], lint: &str) -> bool {
+        attrs.iter().any(|attr| {
+            if attr.attr.as_str() != "allow" {
+                return false;
+            }
+            let Some(args) = attr.args.as_deref() else {
+                return false;
+            };
+            if args.len() != 2 || args[0].name.is_some() || args[1].name.is_some() {
+                return false;
+            }
+            let Expr::Path(path) = &self.exprs[args[0].value] else {
+                return false;
+            };
+            if path.segments.len() != 1 || path.segments[0].as_str() != lint {
+                return false;
+            }
+            matches!(
+                &self.exprs[args[1].value],
+                Expr::Lit(Literal::String(text)) if !text.trim().is_empty()
+            )
+        })
+    }
+
+    /// Returns whether the statement `stmt_id` in this body carries a matching
+    /// `@allow(lint, "non-empty reason")` attribute.
+    ///
+    /// Returns `false` if `stmt_id` is out of bounds or is not a declaration statement with
+    /// attributes (`Stmt::Value` or `Stmt::Function`).
+    #[must_use]
+    pub fn stmt_has_allow(&self, stmt_id: StmtId, lint: &str) -> bool {
+        if stmt_id.into_raw() as usize >= self.stmts.len() {
+            return false;
+        }
+        match &self.stmts[stmt_id] {
+            Stmt::Value { attr_args, .. } => self.has_allow_attr(attr_args, lint),
+            Stmt::Function(ib) => self.has_allow_attr(&self.inner[*ib].attr_args, lint),
+            Stmt::Ref { .. }
+            | Stmt::Mount { .. }
+            | Stmt::Effect { .. }
+            | Stmt::Assign { .. }
+            | Stmt::Expr(_)
+            | Stmt::If { .. }
+            | Stmt::For { .. }
+            | Stmt::While { .. }
+            | Stmt::Return(_)
+            | Stmt::Break
+            | Stmt::Continue
+            | Stmt::AfterResponse(_)
+            | Stmt::Markup(_)
+            | Stmt::Head(_)
+            | Stmt::Style(_)
+            | Stmt::Assert(_)
+            | Stmt::Mock { .. }
+            | Stmt::Provide(_)
+            | Stmt::Setting { .. }
+            | Stmt::EnvDefault { .. }
+            | Stmt::Catch { .. }
+            | Stmt::Refused(_)
+            | Stmt::Missing => false,
+        }
+    }
+}

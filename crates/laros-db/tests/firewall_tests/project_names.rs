@@ -89,36 +89,47 @@ fn keys(db: &LarosDb, path: &str) -> Keys {
 /// written differently doesn't even change the items.
 #[test]
 fn an_edit_of_the_config_that_moves_no_env_name_never_runs_the_projects_modules() {
-    let edits: [(&str, [&str; 2], &[&str]); 5] = [
+    type ConfigEdit<'a> = (&'a str, [&'a str; 2], &'a [&'a str], &'a [&'a str]);
+    let edits: [ConfigEdit<'_>; 5] = [
         (
             "a default added",
             [APP_URL, "string dbUrl = \"b\""],
+            REPARSE,
             &["env_names"],
         ),
         (
             "a default removed",
             ["public string appUrl", DB_URL],
+            REPARSE,
             &["env_names"],
         ),
         (
             "a default changed",
             ["public string appUrl = \"about\"", DB_URL],
+            REPARSE,
             &[],
         ),
-        ("an entry's type", [APP_URL, "number dbUrl"], &["env_names"]),
+        // Same byte length and `ItemTree` has no written types, so `file_items_with_map` backdates.
+        (
+            "an entry's type",
+            [APP_URL, "number dbUrl"],
+            &["parse", "file_items_with_map"],
+            &[],
+        ),
         (
             "the entries in another order",
             [DB_URL, APP_URL],
+            REPARSE,
             &["env_names"],
         ),
     ];
-    for (what, entries, ran) in edits {
+    for (what, entries, config_ran, ran) in edits {
         let mut db = read_once();
         db.set_file(fp(CONFIG), config(&entries));
         assert_eq!(names(&db), as_read(), "{what}");
         assert_eq!(
             executed_queries(&db, &keys(&db, CONFIG)),
-            queries(&[(CONFIG, REPARSE), ("", ran)]),
+            queries(&[(CONFIG, config_ran), ("", ran)]),
             "{what}"
         );
     }

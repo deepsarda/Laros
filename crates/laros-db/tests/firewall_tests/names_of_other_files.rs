@@ -170,19 +170,25 @@ fn an_edit_that_changes_no_name_of_another_file_looks_nothing_up_again() {
     assert_eq!(project.told(USER), told);
     forget_executed_queries(&project.0);
     let edits: [(&str, &str, &str, &[&str]); 3] = [
-        ("a body", "return n", "return n + 1", &[]),
+        ("a body", "return n", "return n + 1", REPARSE),
         (
             "a comment",
             "return n",
             "<!-- as it came -->\n  return n",
-            &[],
+            REPARSE,
         ),
-        ("a parameter's type", "(number n)", "(string n)", EXPORTS),
+        // Same byte length and `ItemTree` has no written types, so `file_items_with_map` backdates.
+        (
+            "a parameter's type",
+            "(number n)",
+            "(string n)",
+            &["parse", "file_items_with_map"],
+        ),
     ];
-    for (what, from, to, more) in edits {
+    for (what, from, to, ran) in edits {
         project.set(OTHER, &OTHER_SRC.replace(from, to));
         assert_eq!(project.told(USER), told, "{what}");
-        project.assert_ran(what, &[(OTHER, REPARSE), (OTHER, more)]);
+        project.assert_ran(what, &[(OTHER, ran)]);
         project.set(OTHER, OTHER_SRC);
         assert_eq!(project.told(USER), told, "{what}");
         forget_executed_queries(&project.0);

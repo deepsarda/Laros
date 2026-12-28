@@ -14,38 +14,33 @@ mod values_and_calls;
 mod whole_apps;
 
 use laros_base::FilePath;
-use laros_db::{DbLocate, LarosDb, front_end_diagnostics};
-use laros_diagnostics::Locate;
+use laros_db::{LarosDb, placed_diagnostics};
+use laros_diagnostics::CommandKind;
 
-/// Every error of the project `files`, each a path and its text: where it is, what it says, and how
-/// it's fixed.
+/// Every diagnostic of the project `files` across both diagnostic tiers (`file_diagnostics` and
+/// `project_and_route_diagnostics`, including non-`.lr` files and project-wide diagnostics): where
+/// it is, what it says, and how it's fixed.
 fn errors_of(files: &[(&str, String)]) -> Vec<String> {
     let path = |path: &str| FilePath::new(path).expect("a valid path");
     let mut db = LarosDb::default();
     for (name, text) in files {
         db.set_file(path(name), text.as_str());
     }
-    let mut errors = Vec::new();
-    for (name, text) in files {
-        // A binding file or a page's Markdown is part of a project, and no Laros code.
-        if !name.ends_with(".lr") {
-            continue;
-        }
-        let file = db.laros_file(&path(name)).expect("a Laros file");
-        let locate = DbLocate::new(&db);
-        for error in front_end_diagnostics(&db, file).iter() {
-            let code = locate
-                .range(&error.anchor)
-                .map(|range| &text[usize::from(range.start())..usize::from(range.end())]);
-            errors.push(format!(
-                "{name}: {} {code:?}: {}. {}",
-                error.code().as_str(),
-                error.message.text(&locate),
-                error.message.help(&locate)
-            ));
-        }
-    }
-    errors
+    placed_diagnostics(&db, CommandKind::Check)
+        .into_iter()
+        .map(|diag| {
+            let file = diag.file.as_ref().map_or("<project>", FilePath::as_str);
+            let at = diag
+                .range
+                .map(|r| format!("{}:{}-{}:{}", r.line, r.column, r.end_line, r.end_column));
+            format!(
+                "{file}: {} {at:?}: {}. {}",
+                diag.code.as_str(),
+                diag.message,
+                diag.fix,
+            )
+        })
+        .collect()
 }
 
 /// What each line of a project ends with, in turn.
@@ -76,7 +71,7 @@ fn an_error_in_one_file_of_a_project_is_found() {
     let found = errors_of(&files);
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(
-        found[0].starts_with("lib/b.lr: S159 Some(\"++\")"),
+        found[0].starts_with("lib/b.lr: S159 Some(\"2:13-2:15\")"),
         "{found:?}"
     );
 }

@@ -316,6 +316,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "file_scope",
         "file_scope_errors",
         "front_end_diagnostics",
+        "file_diagnostics",
     ];
     let item: &[&str] = &[
         "lowered_body_pair",
@@ -341,7 +342,15 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
             ("Home", item),
             ("db/", &["files_in"]),
             (CONFIG, &["file_at"]),
-            ("", &["project_modules", "content_files", "env_names"]),
+            (
+                "",
+                &[
+                    "project_modules",
+                    "content_files",
+                    "env_names",
+                    "project_and_route_diagnostics",
+                ],
+            ),
         ])
     );
 

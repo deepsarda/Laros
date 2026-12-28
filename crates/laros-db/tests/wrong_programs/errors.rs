@@ -4,8 +4,8 @@ use std::fmt;
 use std::ops::{Range, RangeInclusive};
 
 use laros_base::FilePath;
-use laros_db::{DbLocate, LarosDb, shown_diagnostics};
-use laros_diagnostics::{Change, Edit, Locate, Place};
+use laros_db::{DbLocate, LarosDb, project_and_route_diagnostics, shown_diagnostics};
+use laros_diagnostics::{Change, Diagnostic, Edit, Locate, Place};
 use laros_test_support::programs::{Message, Project};
 
 /// An error of a project.
@@ -72,47 +72,84 @@ pub(crate) fn line_at(text: &str, at: usize) -> usize {
     text[..at].matches('\n').count() + 1
 }
 
-/// The errors of `project` that people see, by its files and then by where each starts.
+/// The errors of `project` that people see across both diagnostic tiers (`shown_diagnostics` for
+/// each Laros file and `project_and_route_diagnostics` for whole-project, route, and non-`.lr`
+/// diagnostics), by its files and then by where each starts.
 pub(crate) fn errors_of(project: &Project) -> Vec<Found> {
     let mut db = LarosDb::default();
     for (path, text) in &project.files {
         db.set_file(file_path(path), text.as_str());
     }
+    let locate = DbLocate::new(&db);
+    let to_found = |error: &Diagnostic, path: String, text: Option<&str>| {
+        let range = bytes(&locate, &error.anchor);
+        let lines = range.as_ref().and_then(|range| {
+            let text = text?;
+            Some(line_at(text, range.start)..=line_at(text, range.end))
+        });
+        let marked = match (&range, text) {
+            (Some(at), Some(text)) => text[at.clone()].to_owned(),
+            _ => String::new(),
+        };
+        Found {
+            path,
+            lines,
+            marked,
+            range,
+            wrong: error.message.text(&locate),
+            write: error.message.help(&locate),
+            message: Some(Message {
+                name: error.message.name(),
+                filled: error.message.words(&locate).collect(),
+            }),
+            fix: error.edit.as_ref().map(|edit| changes_of(edit, &locate)),
+            code: error.code().as_str(),
+        }
+    };
+
     let mut found = Vec::new();
     for (path, text) in &project.files {
-        // A page's Markdown or a script beside it is part of the project, and no Laros code.
         let Some(file) = db.laros_file(&file_path(path)) else {
             continue;
         };
-        let locate = DbLocate::new(&db);
         let errors = shown_diagnostics(&db, file);
         let mut of_file: Vec<Found> = errors
             .iter()
-            .map(|error| {
-                let range = bytes(&locate, &error.anchor);
-                let lines =
-                    |range: &Range<usize>| line_at(text, range.start)..=line_at(text, range.end);
-                Found {
-                    path: path.clone(),
-                    lines: range.as_ref().map(lines),
-                    marked: range
-                        .clone()
-                        .map_or_else(String::new, |at| text[at].to_owned()),
-                    range,
-                    wrong: error.message.text(&locate),
-                    write: error.message.help(&locate),
-                    message: Some(Message {
-                        name: error.message.name(),
-                        filled: error.message.words(&locate).collect(),
-                    }),
-                    fix: error.edit.as_ref().map(|edit| changes_of(edit, &locate)),
-                    code: error.code().as_str(),
-                }
-            })
+            .map(|error| to_found(error, path.clone(), Some(text.as_str())))
             .collect();
         of_file.sort_by_key(|error| error.range.as_ref().map(|range| range.start));
         found.extend(of_file);
     }
+
+    let project_diags = project_and_route_diagnostics(&db);
+    if !project_diags.is_empty() {
+        let mut extra: Vec<Found> = project_diags
+            .iter()
+            .map(|error| {
+                let target_path = error
+                    .anchor
+                    .file()
+                    .map(|f| f.as_str().to_owned())
+                    .unwrap_or_default();
+                let source_text = error
+                    .anchor
+                    .file()
+                    .and_then(|f| db.source_file(f))
+                    .map(|sf| sf.text(&db).to_string());
+                to_found(error, target_path, source_text.as_deref())
+            })
+            .collect();
+        extra.sort_by(|a, b| {
+            a.path.cmp(&b.path).then_with(|| {
+                a.range
+                    .as_ref()
+                    .map(|r| r.start)
+                    .cmp(&b.range.as_ref().map(|r| r.start))
+            })
+        });
+        found.extend(extra);
+    }
+
     found
 }
 

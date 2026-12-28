@@ -49,6 +49,7 @@ fn errors_in(text: &str) -> Vec<Shown> {
             text: Some(String::from(word)),
             message: said.message.text(&NoSource),
             fix: said.message.help(&NoSource),
+            chain: Vec::new(),
             edit: (!changes.is_empty()).then_some((changes, true)),
         }
     };

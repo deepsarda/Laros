@@ -107,6 +107,11 @@ pub enum ResolveAnchor {
     /// An element's name in its opening tag: `Card` in `<Card title="a">…</Card>`.
     ElementName(ElementId),
     ElementEndName(ElementId),
+    /// An attribute's name in an element's opening tag, counted from `0`.
+    AttrName {
+        element: ElementId,
+        attr: u32,
+    },
     Stmt(StmtId),
     /// The word that starts a statement, like the `if` of `if (ok) { … }`.
     StmtWord(StmtId),
