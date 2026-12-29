@@ -1539,6 +1539,9 @@ T023.not-a-starting-value: `«store»` has no plain `mut` called `«name»`, so 
     - To give the store something else, add a `mut` for it to the store.
 T023.missing-prop: `«component»` requires prop `«prop»`
     - Pass `«prop»=@{...}` on the `<«component»>` tag.
+T023.missing-children: `«component»` needs `children`, and this tag has none
+    - Put content between `<«component»>` and `</«component»>`.
+    - If it may be empty, declare the prop as `Markup? children`.
 T023.prop-is-no-text: `«prop»` of `«component»` is a `«expected»`, and a value in quotes is always text
     - Put the value in `@{ }` instead, for example: `«prop»=@{…}`.
 T024.map-index: Maps are read with `.get(key)`, not `[key]`

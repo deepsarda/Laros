@@ -618,6 +618,14 @@ messages! {
             text: "`«component»` requires prop `«prop»`",
             help: ["Pass `«prop»=@{...}` on the `<«component»>` tag."],
         }
+        MissingChildren {
+            holes: [component],
+            text: "`«component»` needs `children`, and this tag has none",
+            help: [
+                "Put content between `<«component»>` and `</«component»>`.",
+                "If it may be empty, declare the prop as `Markup? children`.",
+            ],
+        }
         PropIsNoText {
             holes: [component, prop, expected],
             text: "`«prop»` of `«component»` is a `«expected»`, and a value in quotes is always text",

@@ -1,6 +1,8 @@
 //! Basic markup expression typing, component prop checks, and `<Boundary>` `@catch` deferral
 //! (the checks of HTML, SVG, attributes, events and config aren't here yet).
 
+mod left_out;
+
 use std::collections::BTreeMap;
 
 use laros_base::{ItemKey, ItemKind, Name};
@@ -93,9 +95,7 @@ impl InferCtx<'_> {
             params
         });
 
-        let mut seen_props = Vec::new();
         for (attr_idx, attr) in elem.attrs.iter().enumerate() {
-            seen_props.push(attr.name.clone());
             let expected_prop_ty = component_params.as_ref().and_then(|params| {
                 params
                     .iter()
@@ -148,24 +148,8 @@ impl InferCtx<'_> {
             }
         }
 
-        // One lost to an error may have stood for several, so any prop may be there.
-        let has_lost = elem.attrs.iter().any(|attr| attr.name.is_missing());
-        if let Some(params) = component_params.filter(|_| !has_lost) {
-            for p in &params {
-                if !p.has_default
-                    && !p.is_lost
-                    && !p.name.is_missing()
-                    && !seen_props.iter().any(|s| s.as_str() == p.name.as_str())
-                {
-                    self.emit_element(
-                        elem_id,
-                        T023::MissingProp {
-                            component: elem.tag.clone(),
-                            prop: p.name.clone(),
-                        },
-                    );
-                }
-            }
+        if let Some(params) = component_params.filter(|_| !is_store) {
+            self.check_the_other_props(elem_id, &elem, &params);
         }
 
         // Children: skip `<Boundary>` `@catch` blocks and record them for Phase 3.
