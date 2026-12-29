@@ -4,7 +4,10 @@
 
 use laros_base::{FilePath, TextRange};
 use laros_diagnostics::words::{self, Place};
-use laros_diagnostics::{Message, messages::S072};
+use laros_diagnostics::{
+    Message,
+    messages::{S027, S072},
+};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -118,6 +121,7 @@ pub(super) fn refuse_part_of_a_body(
     if !is_mut && !at_word_of_a_body(p) {
         return Err(m);
     }
+    let is_head = p.at_contextual_kw("head");
     let word = p.current_range();
     p.bump();
     if !is_mut {
@@ -127,6 +131,8 @@ pub(super) fn refuse_part_of_a_body(
         // The word before it has the error.
     } else if is_mut {
         report_mut(p, word);
+    } else if is_head {
+        p.error_at(S027::Misplaced {}, word);
     } else {
         let message = S072::Derived {
             word: p.quote(word),

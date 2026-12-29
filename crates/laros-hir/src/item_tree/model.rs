@@ -3,8 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{FilePath, ImportKey, Name};
+use laros_diagnostics::NoteId;
 
-use super::signature::Signature;
+use super::signature::{CollectionSig, RecordSig, Signature};
 pub use laros_base::{Container, ImplKey, ItemKey, ItemKind, ItemName};
 
 /// Sharing modifier on a declaration (Compiler → 10. The front end → Name resolution → A file's items, exports and kind).
@@ -138,6 +139,31 @@ impl ItemTree {
                 nth,
             }
         })
+    }
+
+    /// What `self` has in an `impl` for the type `ty` of this file, each with what it is: the type's fields, and
+    /// the functions of its `impl`s.
+    #[must_use]
+    pub fn members_of(&self, ty: &str) -> BTreeMap<Name, NoteId> {
+        let mut members = BTreeMap::new();
+        for item in &self.items {
+            if let ItemName::Impl(key) = &item.key.name
+                && key.type_name() == ty
+            {
+                let functions = item.inner.iter().map(|function| &function.name);
+                members.extend(functions.map(|name| (name.clone(), NoteId::AFunction)));
+            } else if let Signature::Record(RecordSig { fields, .. })
+            | Signature::Collection(CollectionSig { fields, .. }) = &item.signature
+                && item.name.as_str() == ty
+            {
+                members.extend(
+                    fields
+                        .iter()
+                        .map(|field| (field.name.clone(), NoteId::AField)),
+                );
+            }
+        }
+        members
     }
 
     /// Finds an item by its [`ItemKey`].

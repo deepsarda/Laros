@@ -659,6 +659,32 @@ page Home() {
   <p>Hi</p>
 }
 
+=== `head` above a page
+From: HTML.
+--- wrong, routes/about/page.lr
+«head» {
+!! S027.misplaced
+  title: "About us"
+}
+
+page About() {
+  <h1>About us</h1>
+}
+--- corrected
+page About() {
+  head {
+    title: "About us"
+  }
+  <h1>About us</h1>
+}
+--- lookalike
+number head = 1
+
+page About() {
+  head { title: "About us @{head}" }
+  <h1>About us</h1>
+}
+
 === `<title>` in `head`
 From: HTML, Svelte.
 --- wrong, routes/page.lr

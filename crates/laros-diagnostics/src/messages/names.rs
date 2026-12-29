@@ -90,6 +90,13 @@ messages! {
             ],
             quick_fix: 0 => "writes the quotes, where the variable is a `string`",
         }
+        // In an `impl`, whose type has it.
+        OfSelf {
+            holes: [name, kind, r#type],
+            text: "There's nothing called `«name»` here",
+            help: ["It's «kind» of `«type»`: write `self.«name»`."],
+            quick_fix: 0 => "writes `self.` in front",
+        }
         // In the config file, which makes nothing: the whole value of a setting.
         Image {
             holes: [name],

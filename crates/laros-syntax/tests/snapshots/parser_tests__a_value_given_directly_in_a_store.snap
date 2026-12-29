@@ -1,0 +1,88 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (96 bytes, trailing-lf) ===
+store Cart {
+  count = 0
+  mut number total = 0
+  total = 5
+  function void f() { total = 1 }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..96
+  STORE_DECL@0..95
+    NAME@0..5 "store"
+    WHITESPACE@5..6 " "
+    NAME_DEF@6..10
+      NAME@6..10 "Cart"
+    WHITESPACE@10..11 " "
+    BLOCK@11..95
+      L_BRACE@11..12 "{"
+      NEWLINE@12..13 "\n"
+      WHITESPACE@13..15 "  "
+      ASSIGN_STMT@15..24
+        PATH_EXPR@15..20
+          NAME@15..20 "count"
+        WHITESPACE@20..21 " "
+        EQ@21..22 "="
+        WHITESPACE@22..23 " "
+        LITERAL_EXPR@23..24
+          NUMBER@23..24 "0"
+      NEWLINE@24..25 "\n"
+      WHITESPACE@25..27 "  "
+      VALUE_DECL@27..47
+        KW_MUT@27..30 "mut"
+        WHITESPACE@30..31 " "
+        NAME_TYPE@31..37
+          KW_NUMBER@31..37 "number"
+        WHITESPACE@37..38 " "
+        NAME_DEF@38..43
+          NAME@38..43 "total"
+        WHITESPACE@43..44 " "
+        EQ@44..45 "="
+        WHITESPACE@45..46 " "
+        LITERAL_EXPR@46..47
+          NUMBER@46..47 "0"
+      NEWLINE@47..48 "\n"
+      WHITESPACE@48..50 "  "
+      ASSIGN_STMT@50..59
+        PATH_EXPR@50..55
+          NAME@50..55 "total"
+        WHITESPACE@55..56 " "
+        EQ@56..57 "="
+        WHITESPACE@57..58 " "
+        LITERAL_EXPR@58..59
+          NUMBER@58..59 "5"
+      NEWLINE@59..60 "\n"
+      WHITESPACE@60..62 "  "
+      FUNCTION_DECL@62..93
+        KW_FUNCTION@62..70 "function"
+        WHITESPACE@70..71 " "
+        NAME_TYPE@71..75
+          KW_VOID@71..75 "void"
+        WHITESPACE@75..76 " "
+        NAME_DEF@76..77
+          NAME@76..77 "f"
+        PARAM_LIST@77..79
+          L_PAREN@77..78 "("
+          R_PAREN@78..79 ")"
+        WHITESPACE@79..80 " "
+        BLOCK@80..93
+          L_BRACE@80..81 "{"
+          WHITESPACE@81..82 " "
+          ASSIGN_STMT@82..91
+            PATH_EXPR@82..87
+              NAME@82..87 "total"
+            WHITESPACE@87..88 " "
+            EQ@88..89 "="
+            WHITESPACE@89..90 " "
+            LITERAL_EXPR@90..91
+              NUMBER@90..91 "1"
+          WHITESPACE@91..92 " "
+          R_BRACE@92..93 "}"
+      NEWLINE@93..94 "\n"
+      R_BRACE@94..95 "}"
+  NEWLINE@95..96 "\n"
+=== DIAGNOSTICS ===
+(none)

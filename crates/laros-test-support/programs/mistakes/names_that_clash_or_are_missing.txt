@@ -439,6 +439,47 @@ impl Menu {
   function boolean isClosed() { return !self.open }
 }
 
+=== A field and a function without their `self.`
+From: Java, C#, C++.
+--- wrong, lib/user.lr
+record User { string first; string last }
+
+impl User {
+  function string fullName() {
+    string short = «first».trim()
+!! F007.of-self  name: first, kind: a field, type: User
+    return "@{short} @{self.last}"
+  }
+  function string shout() {
+    return «fullName»().toUpperCase()
+!! F007.of-self  name: fullName, kind: a function, type: User
+  }
+}
+--- after the quick fix
+record User { string first; string last }
+
+impl User {
+  function string fullName() {
+    string short = self.first.trim()
+    return "@{short} @{self.last}"
+  }
+  function string shout() {
+    return self.fullName().toUpperCase()
+  }
+}
+--- lookalike
+record User { string first; string last }
+
+impl User {
+  function string fullName(string last) {
+    string first = self.first.trim()
+    return "@{first} @{last}"
+  }
+  function List<string> others(List<string> names) {
+    return names.filter((string first) => first != self.first)
+  }
+}
+
 === A field that's set twice
 --- wrong
 record Todo { string title }

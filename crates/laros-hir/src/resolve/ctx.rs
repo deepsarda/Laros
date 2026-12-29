@@ -197,10 +197,7 @@ impl<'a> ResolveCtx<'a> {
     /// The name of the type that the `impl` is for whose head or function this body is.
     pub(super) fn impl_type(&self) -> Option<&str> {
         match (&self.at.item.name, &self.at.item.container) {
-            // The key has the type as it's written, with a space between each two tokens.
-            (ItemName::Impl(key), _) | (_, Some(Container::Impl(key))) => {
-                key.target_type.as_str().split(' ').next()
-            }
+            (ItemName::Impl(key), _) | (_, Some(Container::Impl(key))) => Some(key.type_name()),
             _ => None,
         }
     }

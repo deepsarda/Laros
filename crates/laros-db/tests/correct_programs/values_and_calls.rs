@@ -356,3 +356,57 @@ function void f(number a, number b) {
 "#,
     )]);
 }
+
+/// An `await` stands anywhere in the value of a `derived` (Language specification → Expressions → await,
+/// rule 1), and the call that an action runs needs none (Calls, rule 7).
+#[test]
+fn awaits_in_every_place_of_a_deriveds_value_have_no_error() {
+    assert_correct(&[
+        (
+            "routes/blog/[slug]/page.lr",
+            r#"import { Post, addTodo, getPost, getPosts, getRate } from "~/lib/posts.server"
+page Blog(string slug, boolean open) {
+  derived Post post = await getPost(slug)
+  derived number rate = 1 + (await getRate(slug)) * 2
+  derived number both = await getRate(slug) / await getRate(post.title)
+  derived string title = (await getPost(slug)).title.trim()
+  derived Post chosen = if (open) { await getPost(slug) } else { await getPost("tea") }
+  derived Post short = if (open) await getPost(slug) else await getPost("tea")
+  derived number matched = match (open) { true => await getRate(slug); false => 1 }
+  derived List<string> titles = (await getPosts()).map((Post one) => one.title)
+  derived number behind = titles.filter((string one) => one != slug).length + await getRate(slug)
+  derived List<Post> all = [await getPost(slug), await getPost("tea")]
+  derived string text = "@{(await getPost(slug)).title}: @{await getRate(slug)}"
+  Async<Post> loading = getPost(slug)
+  derived Post loaded = await loading
+  Action<void, void> add = action(() => addTodo(slug))
+  <button on:click=@{() => add.run()}>Add</button>
+  <h1>@{post.title} @{rate + both + matched + behind} @{title} @{chosen.title} @{short.title}</h1>
+  <p>@{titles.join(", ")} @{all.length} @{text} @{loaded.title}</p>
+}
+"#,
+        ),
+        (
+            "routes/blog/layout.lr",
+            r#"import { getRate } from "~/lib/posts.server"
+layout Blog(Markup children) {
+  derived number rate = await getRate("tea")
+  <main>@rate @{children}</main>
+}
+"#,
+        ),
+        (
+            "lib/posts.server.lr",
+            r#"record Post { string title }
+@public
+expose function Post getPost(string slug) { return Post { title: slug } }
+@public
+expose function List<Post> getPosts() { return [getPost("tea"), getPost("coffee")] }
+@public
+expose function number getRate(string slug) { return getPost(slug).title.length }
+@public
+expose function void addTodo(string text) { log.info(text) }
+"#,
+        ),
+    ]);
+}

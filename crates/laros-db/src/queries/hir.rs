@@ -1,10 +1,10 @@
 //! HIR lowering, exports, scopes, docs, name resolution, body kinds, and style CSS queries.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use laros_base::{FilePath, Name};
-use laros_diagnostics::Diagnostic;
+use laros_base::{Container, FilePath, Name};
+use laros_diagnostics::{Diagnostic, NoteId};
 use laros_hir::{
     Body, BodyKinds, BodyOwner, BodyResolution, BodySourceMap, FileExports, FileScope, ItemKey,
     ItemSourceMap, ItemTree, NamesToOffer, ProjectModules, ProjectNames, ProjectView, Signature,
@@ -129,6 +129,17 @@ fn own_cases(db: &dyn Db, file: SourceFile) -> Arc<BTreeSet<Name>> {
     Arc::new(cases)
 }
 
+/// What `self` has in `function`, one of an `impl` ([`ItemTree::members_of`]). Apart from its file's items, as
+/// [`union_cases`] is.
+#[salsa::tracked(returns(clone))]
+fn members_of_self<'db>(db: &'db dyn Db, function: ItemId<'db>) -> Arc<BTreeMap<Name, NoteId>> {
+    let key = function.key(db);
+    let (Some(file), Some(Container::Impl(of))) = (source_of(db, key), &key.container) else {
+        return Arc::default();
+    };
+    Arc::new(laros::file_items(db, file).members_of(of.type_name()))
+}
+
 /// What the names `file` declares and imports offer one that's found nowhere. Its bodies ask only
 /// when they have such a name, and share the answer.
 #[salsa::tracked(returns(clone))]
@@ -178,6 +189,10 @@ impl ProjectNames for ProjectOf<'_> {
 
     fn own_cases(&self) -> Arc<BTreeSet<Name>> {
         own_cases(self.db, self.file.source())
+    }
+
+    fn members_of_self(&self) -> Arc<BTreeMap<Name, NoteId>> {
+        members_of_self(self.db, self.item)
     }
 
     fn signature(&self) -> Option<Arc<Body>> {

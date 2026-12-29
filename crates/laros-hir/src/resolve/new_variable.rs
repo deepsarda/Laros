@@ -7,17 +7,17 @@
 use laros_base::Name;
 use laros_diagnostics::{
     Change, Diagnostic, Edit, Message, NoteId, Place,
-    messages::{F005, F007, S072},
+    messages::{F005, F007, S072, S118},
 };
 
 use crate::body::{AssignOp, Body, Expr, ExprId, LocalId, StmtId, TypeRef, TypeRefId, ValueKind};
 use crate::item_tree::ItemKind;
 use crate::literal::Literal;
 
-use super::ResolveAnchor;
 use super::ctx::{First, ResolveCtx};
 use super::lookup::{self, Next};
 use super::setup::head_of;
+use super::{Resolution, ResolveAnchor};
 
 /// How a variable with a first value is written: its type, and what kind it is.
 #[derive(Debug, Clone, Copy)]
@@ -59,6 +59,8 @@ impl ResolveCtx<'_> {
         self.caseless = head_of(body, target).map(|(head, _)| (head, place));
         if let Expr::Path(path) = &body.exprs[target] {
             let is_all = body.all_that_a_lambda_does.contains(&stmt);
+            let is_in_a_store =
+                self.at.item.kind == ItemKind::Store && !self.enclosing.is_done_soon;
             self.assigned = Some(Assigned {
                 target,
                 value,
@@ -75,6 +77,10 @@ impl ResolveCtx<'_> {
                 error.edit = error.edit.take().map(changing);
             }
             self.assigned = None;
+            let found = self.out.expr_resolutions.get(target);
+            if is_in_a_store && !matches!(found, Some(Resolution::Unknown)) {
+                self.report(S118::ToDo {}, ResolveAnchor::Stmt(stmt));
+            }
         } else {
             self.resolve_expr(target);
         }

@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use laros_diagnostics::Diagnostic;
 use laros_hir::{FileKindResult, classify_file_kind};
-use laros_syntax::{Parse, TokenList, parse_file, validate as validate_cst};
+use laros_syntax::{Parse, TokenList, parse_file, validate as validate_cst, validate_words};
 
 use crate::Db;
 use crate::inputs::SourceFile;
@@ -31,14 +31,17 @@ pub(crate) fn token_list(db: &dyn Db, file: SourceFile) -> TokenList {
     TokenList::new(&parse(db, file), file.text(db))
 }
 
-/// Runs CST parsing + structural validation (`head` first, `style` last, `@{ }` purity)
-/// and returns all syntax diagnostics with `Anchor::Syntax` (Compiler → 10. The front end → The typed layer over the tree).
+/// Runs CST parsing + structural validation (`head` first, `style` last, `@{ }` purity), checks each `await`
+/// and each attribute's name, and returns all syntax diagnostics with `Anchor::Syntax` (Compiler → 10. The front
+/// end → The typed layer over the tree).
 #[salsa::tracked(returns(clone))]
 pub(crate) fn validate(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]> {
     let parsed = parse(db, file);
     let path = file.path(db);
+    let root = parsed.syntax();
     let mut diags = parsed.errors().to_vec();
-    diags.extend(validate_cst(path, &parsed.syntax()));
+    diags.extend(validate_cst(path, &root));
+    diags.extend(validate_words(path, &root));
     diags.into()
 }
 

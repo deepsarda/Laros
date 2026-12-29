@@ -371,4 +371,17 @@ messages! {
             quick_fix: 0 => "takes it out",
         }
     }
+    S206 {
+        Near {
+            holes: [name, near],
+            text: "There's no attribute called `@«name»`",
+            help: ["Did you mean `@«near»`?"],
+            quick_fix: 0 => "writes `«near»`",
+        }
+        Unknown {
+            holes: [name],
+            text: "There's no attribute called `@«name»`",
+            help: ["Take it out. Laros only has its own ones, like `@public` or `@email`."],
+        }
+    }
 }

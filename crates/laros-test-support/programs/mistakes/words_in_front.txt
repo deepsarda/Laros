@@ -478,3 +478,53 @@ component Counter() {
 --- lookalike, lib/a.server.lr
 import { readFile } from "node:fs/promises"
 import { nanoid } from "nanoid"
+
+=== A misspelled attribute
+From: slips.
+--- wrong, lib/todos.server.lr
+@«pubic»
+!! S206.near  name: pubic, near: public
+expose function string first() {
+  return "Buy milk"
+}
+--- after the quick fix
+@public
+expose function string first() {
+  return "Buy milk"
+}
+--- lookalike
+@public @rateLimit(10 per 1m, by: Ip) @deadline(5s)
+expose function string first() {
+  return "Buy milk"
+}
+
+@trace
+function string second() {
+  return "Buy tea"
+}
+
+=== `@Authorize`
+From: C#.
+--- wrong, lib/todos.server.lr
+import { Viewer } from "~/identity.server"
+
+@«Authorize»
+!! S206.unknown  name: Authorize
+expose function string first() {
+  return "Buy milk"
+}
+--- with identity.server.lr
+record Viewer { string userId }
+--- corrected
+import { Viewer } from "~/identity.server"
+
+expose function string first() requires Viewer {
+  return "Buy milk"
+}
+--- lookalike
+import { Viewer } from "~/identity.server"
+
+@public
+expose function string first() uses Viewer? {
+  return if (Viewer != null) "Buy milk" else "Buy tea"
+}

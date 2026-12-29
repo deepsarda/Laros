@@ -165,6 +165,19 @@ pub struct ImplKey {
     pub interface_name: Option<Name>,
 }
 
+impl ImplKey {
+    /// The name of the type it's for, without the types in its `< >`: the key has the type as it's written,
+    /// with a space between each two tokens.
+    #[must_use]
+    pub fn type_name(&self) -> &str {
+        self.target_type
+            .as_str()
+            .split(' ')
+            .next()
+            .unwrap_or_default()
+    }
+}
+
 /// What names a declaration within its file, for its [`ItemKey`].
 ///
 /// Typed rather than a string, so no name a user writes can collide with the name of a

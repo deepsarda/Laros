@@ -353,8 +353,8 @@ fn errors_of_inputs_that_once_panicked_are_placed_and_printed() {
         )
     );
 
-    let (placed, _) = place_one("component C() {\n  @a <!-- note\n");
-    assert_eq!(placed, vec![error(S004 {}, file, Some((2, 6, 2, 10)))]);
+    let (placed, _) = place_one("component C() {\n  @get <!-- note\n");
+    assert_eq!(placed, vec![error(S004 {}, file, Some((2, 8, 2, 12)))]);
 
     // `é` is one character: the tag starts at column 3, and its name ends at 7. This is about
     // the place, and about printing the error (in `place_one`), which must not panic.

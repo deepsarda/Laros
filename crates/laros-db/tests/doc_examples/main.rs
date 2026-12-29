@@ -13,7 +13,8 @@
 //! and says otherwise.** Add a name to [`left_out`] only when the example neither declares nor
 //! imports it.
 //!
-//! [`settings`] holds the document's config blocks and its tables of settings against the compiler's.
+//! [`settings`] holds the document's config blocks and its tables of settings against the compiler's, and
+//! [`words`] its tables of attributes, and where each example has an `await`.
 
 mod check;
 mod left_out;
@@ -21,6 +22,7 @@ mod project;
 mod settings;
 mod tests;
 mod whole_files;
+mod words;
 
 use std::io::{self, Write};
 use std::path::Path;

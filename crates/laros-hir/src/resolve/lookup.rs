@@ -273,6 +273,9 @@ impl ResolveCtx<'_> {
         if self.is_known_case(name, namespace) {
             return Resolution::CaseWaiting;
         }
+        if matches!(namespace, Namespace::Value { .. }) && self.report_of_self(name, anchor) {
+            return Resolution::Unknown;
+        }
         let may_be_a_case = match namespace {
             Namespace::Value { next, place } => may_be_a_case(name, next, place),
             Namespace::CasePattern { .. }

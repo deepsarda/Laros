@@ -175,3 +175,52 @@ expose function void save(string title) {
 expose function void save(string title) {
   log.info(title)
 }
+
+=== An `await` on the server
+From: JS, C#.
+Each line waits for the one before it there, in a method too.
+--- wrong, lib/posts.server.lr
+record Post { string title; string next }
+
+@public
+expose function Post getPost(string slug) {
+  return Post { title: slug, next: "tea" }
+}
+
+function string titleOf(string slug) {
+  Post post = «await» getPost(slug)
+!! S205.not-needed
+  return post.title
+}
+
+impl Post {
+  function Post follow() { return «await» getPost(self.next) }
+!! S205.not-needed
+}
+--- after the quick fix
+record Post { string title; string next }
+
+@public
+expose function Post getPost(string slug) {
+  return Post { title: slug, next: "tea" }
+}
+
+function string titleOf(string slug) {
+  Post post = getPost(slug)
+  return post.title
+}
+
+impl Post {
+  function Post follow() { return getPost(self.next) }
+}
+--- lookalike
+record Post { string title }
+
+function Post getPost(string slug) {
+  return Post { title: slug }
+}
+
+function string titlesOf(List<string> slugs) {
+  log.info("await the titles")
+  return slugs.map((string slug) => getPost(slug).title).join(", ")
+}

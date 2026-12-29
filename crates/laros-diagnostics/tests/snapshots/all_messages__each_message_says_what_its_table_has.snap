@@ -829,6 +829,20 @@ S204.values: The cases of a `union` are names, not strings or numbers
 S204.nullable: The cases of a `union` can't be `null` themselves
     - Take the `«found»` out. Where there may be nothing, put a `?` behind the whole type, for example: `Shape? shape`.
       laros fix takes it out
+S205.variable: `await` only works in a `derived`
+    - Make this one: `derived «line»`.
+      laros fix writes `derived` in front
+S205.not-needed: `await` isn't needed here
+    - Laros waits by itself, so take it out.
+      laros fix takes it out
+S205.anywhere-else: `await` only works in a `derived`
+    - To show the value, make a variable for it, for example: `derived Post post = await getPost(slug)`.
+    - To wait for something in a handler, run it as an action, for example: `action(() => addTodo(text))`.
+S206.near: There's no attribute called `@«name»`
+    - Did you mean `@«near»`?
+      laros fix writes `«near»`
+S206.unknown: There's no attribute called `@«name»`
+    - Take it out. Laros only has its own ones, like `@public` or `@email`.
 F002.near: There's no file at `«found»`
     - Did you mean `«near»`?
       laros fix writes `«near»`
@@ -880,6 +894,9 @@ F007.env-default: There's nothing called `«name»` here
     - To use the text itself, put it in quotes: `"«name»"`.
       laros fix writes the quotes, where the variable is a `string`
     - For anything else, write the value itself, for example: `3`.
+F007.of-self: There's nothing called `«name»` here
+    - It's «kind» of `«type»`: write `self.«name»`.
+      laros fix writes `self.` in front
 F007.image: There's nothing called `«name»` here
     - To use an image, import it at the top, for example: `import «name» from "./app-icon.png"`.
 F007.from-a-package: There's nothing called `«name»` here

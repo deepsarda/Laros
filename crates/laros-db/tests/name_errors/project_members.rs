@@ -240,7 +240,7 @@ fn a_missing_member_is_an_error_wherever_it_is_written() {
         "function void f(number n = db.todos.«al»()) { }\n",
         "record R { number n = db.todos.«al»() }\n",
         "number n = db.todos.«al»()\n",
-        "@check(db.todos.«al»()) function void f() { }\n",
+        "@deadline(db.todos.«al»()) function void f() { }\n",
         "function void f() { log.info(() => db.todos.«al»()) }\n",
         "function Markup f() { return <p title=@{db.todos.«al»()}>a</p> }\n",
         "test \"t\" {\n  mock db.todos.«al» => 1\n}\n",

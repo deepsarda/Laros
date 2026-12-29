@@ -22,6 +22,7 @@
     reason = "each check names the few node kinds it's about; every other kind passes"
 )]
 
+mod awaits;
 mod decls;
 mod if_values;
 mod markup;
@@ -81,6 +82,25 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
                 if_values::validate_if_value(&node, &mut missing_elses, &mut errors);
             }
             _ => {}
+        }
+    }
+    errors.list
+}
+
+/// Checks the words in the tree `root` of `file` that the grammar takes in more places, or in more spellings,
+/// than Laros does: an `await` outside of a `derived` (`S205`), and an attribute's name (`S206`). Apart from
+/// [`validate`], since a piece of code alone doesn't show what's around it.
+#[must_use]
+pub fn validate_words(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
+    let mut errors = Errors {
+        file,
+        list: Vec::new(),
+    };
+    let mut around = awaits::Around::default();
+    for node in root.descendants() {
+        around.enter(&node, &mut errors);
+        if node.kind() == SyntaxKind::ATTRIBUTE {
+            decls::validate_attribute(&node, &mut errors);
         }
     }
     errors.list

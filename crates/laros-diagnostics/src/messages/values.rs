@@ -331,4 +331,27 @@ messages! {
         text: "A case can't have a test in front of its arrow",
         help: ["Put it in an `if` behind the arrow, for example: `number n => if (n > 1) \"many\" else \"one\"`. The `else` covers everything else for this case, since no other case gets a turn after it."],
     }
+    S205 {
+        Variable {
+            holes: [line],
+            text: "`await` only works in a `derived`",
+            help: ["Make this one: `derived «line»`."],
+            quick_fix: 0 => "writes `derived` in front",
+        }
+        // In a function or a test.
+        NotNeeded {
+            holes: [],
+            text: "`await` isn't needed here",
+            help: ["Laros waits by itself, so take it out."],
+            quick_fix: 0 => "takes it out",
+        }
+        AnywhereElse {
+            holes: [],
+            text: "`await` only works in a `derived`",
+            help: [
+                "To show the value, make a variable for it, for example: `derived Post post = await getPost(slug)`.",
+                "To wait for something in a handler, run it as an action, for example: `action(() => addTodo(text))`.",
+            ],
+        }
+    }
 }

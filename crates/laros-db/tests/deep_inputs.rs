@@ -35,17 +35,17 @@ struct Counts {
 }
 
 fn run_every_stage(src: String) -> Counts {
-    run_every_stage_reporting(src, &[])
+    run_every_stage_reporting("lib/deep.lr", src, &[])
 }
 
-/// Runs every stage over `src`, whose syntax errors, and so the file's diagnostics, are
-/// exactly `codes`.
-fn run_every_stage_reporting(src: String, codes: &'static [Code]) -> Counts {
+/// Runs every stage over `src`, the file at `path`, whose syntax errors, and so the file's
+/// diagnostics, are exactly `codes`.
+fn run_every_stage_reporting(path: &'static str, src: String, codes: &'static [Code]) -> Counts {
     let handle = std::thread::Builder::new()
         .stack_size(1 << 20)
         .spawn(move || {
             let mut db = LarosDb::new();
-            let file = db.set_file(FilePath::new("lib/deep.lr").unwrap(), src.as_str());
+            let file = db.set_file(FilePath::new(path).unwrap(), src.as_str());
             assert_eq!(
                 parse(&db, file.laros(&db).expect("a Laros file"))
                     .errors()
@@ -279,11 +279,11 @@ fn an_if_value_nested_100000_deep_in_its_then_branches() {
 #[test]
 fn a_100000_fold_await() {
     let src = format!(
-        "function number f(number y) {{\n  return {}y\n}}\n",
+        "component C(number y) {{\n  derived number z = {}y\n}}\n",
         "await ".repeat(N)
     );
     assert_eq!(
-        run_every_stage(src),
+        run_every_stage_reporting("ui/deep.component.lr", src, &[]),
         Counts {
             exprs: N + 1,
             binary: 0,
@@ -329,7 +329,7 @@ fn parentheses_nested_100000_deep_are_one_error_through_every_stage() {
         ")".repeat(N)
     );
     assert_eq!(
-        run_every_stage_reporting(src, &[Code::S019]),
+        run_every_stage_reporting("lib/deep.lr", src, &[Code::S019]),
         Counts {
             exprs: 1,
             binary: 0,

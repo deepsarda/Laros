@@ -88,6 +88,87 @@ store Cart {
   function void add() { effect += ref + mount }
 }
 
+=== An `await` in a store
+From: JS.
+A store keeps what's loading, and each component that shows it waits by itself.
+--- wrong, ui/account.store.lr
+import { User, getUser } from "~/lib/users.server"
+
+store Account {
+  User user = «await» getUser()
+!! S205.anywhere-else
+}
+--- with lib/users.server.lr
+record User { string name }
+
+@public
+expose function User getUser() {
+  return User { name: "Asha" }
+}
+--- corrected
+import { User, getUser } from "~/lib/users.server"
+
+store Account {
+  Async<User> user = getUser()
+}
+--- with lib/users.server.lr
+record User { string name }
+
+@public
+expose function User getUser() {
+  return User { name: "Asha" }
+}
+--- with ui/greeting.component.lr
+import { Account } from "./account.store"
+
+component Greeting() uses Account {
+  derived string name = (await Account.user).name
+  <p>Hello, @{name}!</p>
+}
+--- lookalike
+import { User, getUser } from "~/lib/users.server"
+
+store Account {
+  Async<User> user = getUser()
+  mut boolean open = false
+
+  function void toggle() {
+    open = !open
+  }
+}
+
+=== A value in a store without its type
+From: Svelte, Vue.
+--- wrong, ui/cart.store.lr
+store Cart {
+  «open» = false
+!! F007.new-variable  name: open, type: boolean, value: false
+  mut number count = 0
+
+  function void add() {
+    count += 1
+  }
+}
+--- after the quick fix
+store Cart {
+  boolean open = false
+  mut number count = 0
+
+  function void add() {
+    count += 1
+  }
+}
+--- lookalike
+store Cart {
+  mut boolean open = false
+  mut number count = 0
+
+  function void clear() {
+    open = false
+    count = 0
+  }
+}
+
 === A record in a store
 From: slips.
 It isn't something to do, and it can stand in the same file.

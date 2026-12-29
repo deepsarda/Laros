@@ -195,10 +195,12 @@ fn several_components_tables_and_server_functions_may_stand_in_their_file() {
         "}\n",
     );
     let page = concat!(
+        "import { Todo } from \"~/db/todos\"\n",
         "import { listTodos } from \"~/lib/todos.server\"\n",
         "import { TodoItems } from \"~/ui/todos.component\"\n",
         "page Todos(string list) {\n",
-        "  <TodoItems todos=@{await listTodos(list)} />\n",
+        "  derived List<Todo> todos = await listTodos(list)\n",
+        "  <TodoItems todos=@{todos} />\n",
         "}\n",
     );
     assert_no_errors(&[

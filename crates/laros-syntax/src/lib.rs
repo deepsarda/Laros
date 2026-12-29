@@ -27,4 +27,4 @@ pub use tree::{
     SyntaxElement, SyntaxElementChildren, SyntaxNode, SyntaxNodeChildren, SyntaxNodePtr,
     SyntaxText, SyntaxToken,
 };
-pub use validate::validate;
+pub use validate::{validate, validate_words};

@@ -9,6 +9,7 @@
 
 mod addresses_without_their_quotes;
 mod advice_put_into_the_program;
+mod awaits_outside_of_a_derived;
 mod bare_keys_beside_quoted_ones;
 mod bodies_with_very_many_unknown_names;
 mod braces_in_page_text;
@@ -43,6 +44,7 @@ mod lambdas_given_to_words_of_laros;
 mod lists_of_many_names;
 mod loops_with_track_and_index;
 mod lost_names;
+mod members_without_their_self;
 mod misnamed_and_used_above;
 mod misnamed_database_files;
 mod misspelled_keywords_alone;
@@ -88,9 +90,11 @@ mod types_through_star;
 mod undeclared_names_in_every_place;
 mod undefined_as_a_variables_value;
 mod unions_with_no_members;
+mod unknown_attributes;
 mod unknown_types_inside_types_of_other_languages;
 mod value_signs;
 mod values_behind_is;
+mod values_directly_in_a_store;
 mod values_taken_apart;
 mod values_through_star;
 mod variables_declared_in_a_condition;

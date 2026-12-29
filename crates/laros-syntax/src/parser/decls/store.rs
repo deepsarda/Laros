@@ -80,6 +80,8 @@ fn at_member(p: &mut Parser<'_>) -> bool {
         || stmt::is_upper_type_args_stmt_start(p)
         || ((p.at_contextual_kw("head") || p.at_contextual_kw("style"))
             && p.nth(1) == SyntaxKind::L_BRACE)
+        // `count = 0`: name lookup says whether it lacks its type, or nothing would run it.
+        || (p.at(SyntaxKind::NAME) && p.nth(1) == SyntaxKind::EQ)
 }
 
 /// What a store can't hold, at the cursor: a statement, a declaration, or a line that is none.

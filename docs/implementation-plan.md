@@ -210,7 +210,7 @@ flowchart LR
 - **Settings that depend on each other**: `offline { enabled: true }` without `fallback`; `Static` with `storage`, `redirects` or `serverFiles`; `databases` that aren't in `packages`; `credentials` with `packages`; `cookies` missing in an app with sessions; `publicUrl` missing in a build; `public` together with `@masked`; the same Redis twice; two destinations with one `url`; two names in `env` that read one variable. The settings themselves are checked today (G001 to G008).
 - **An attribute where it doesn't belong**: `@get` on a component, `@sameSite` on a session. The spec's attribute tables say where each one goes. Nothing checks it today.
 - **Values given to `log.info` without a name**: `log.info("total", total)`. Write `log.info("total", total: total)`.
-- **`await` in server code**, where it does nothing.
+- **`derived … = await …` in a store**: a store can't wait (Stores, rule 5). Everywhere else, an `await` in the wrong place is an error already.
 - **Two values compared with `is`**, as in Python: `a is b`. It's an error already, but about a type that isn't there. Write `a == b`.
 - **Text keys without quotes** in a map, like `{ self: 1 }` or `{ notFound: 1 }`.
 - **A method named like a field** of its type.

@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::Anchor;
+use laros_diagnostics::{Anchor, NoteId};
 
 use crate::body::Body;
 use crate::declared::is_named_capitalized;
@@ -189,6 +189,14 @@ pub trait ProjectNames {
     ///
     /// [`UnionSig::names_of_cases`]: crate::item_tree::UnionSig::names_of_cases
     fn own_cases(&self) -> Arc<BTreeSet<Name>>;
+
+    /// What `self` has where the body is a function of an `impl` ([`ItemTree::members_of`]): asked for only
+    /// there, at a name that's found nowhere.
+    ///
+    /// [`ItemTree::members_of`]: crate::item_tree::ItemTree::members_of
+    fn members_of_self(&self) -> Arc<BTreeMap<Name, NoteId>> {
+        Arc::default()
+    }
 
     /// The signature body of the declaration whose body this is, where the type of a constant stands:
     /// asked for only at C#'s `new()`, which takes the place of a value of that type. `None` when it

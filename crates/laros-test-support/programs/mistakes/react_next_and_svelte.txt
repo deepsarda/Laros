@@ -350,7 +350,7 @@ import { loadAll } from "~/lib/tasks.server"
 !! F029.server  name: loadAll
 
 page Home() {
-  List<string> all = await loadAll()
+  derived List<string> all = await loadAll()
   <p>@{all.length} tasks</p>
 }
 --- with lib/tasks.server.lr
@@ -361,12 +361,154 @@ function List<string> loadAll() {
 import { loadAll } from "~/lib/tasks.server"
 
 page Home() {
-  List<string> all = await loadAll()
+  derived List<string> all = await loadAll()
   <p>@{all.length} tasks</p>
 }
 --- with lib/tasks.server.lr
 expose function List<string> loadAll() {
   return ["Buy milk"]
+}
+
+=== An `await` in the body of a page
+From: Next.js.
+--- wrong, routes/blog/[slug]/page.lr
+import { Post, getPost } from "~/lib/posts.server"
+
+page BlogPost(string slug) {
+  Post post = «await» getPost(slug)
+!! S205.variable  line: Post post = await getPost(slug)
+  <h1>@{post.title}</h1>
+}
+--- with lib/posts.server.lr
+record Post { string title }
+
+@public
+expose function Post getPost(string slug) {
+  return Post { title: slug }
+}
+--- after the quick fix
+import { Post, getPost } from "~/lib/posts.server"
+
+page BlogPost(string slug) {
+  derived Post post = await getPost(slug)
+  <h1>@{post.title}</h1>
+}
+--- lookalike
+import { Post, getPost } from "~/lib/posts.server"
+
+page BlogPost(string slug) {
+  derived string title = (await getPost(slug)).title.trim()
+  derived number size = 1 + (await getPost(title)).title.length * 2
+  derived Post next = if (size > 9) { await getPost("tea") } else { await getPost("coffee") }
+  <h1>@{title}, then @{next.title}</h1>
+}
+
+=== An `await` in what a click does
+From: React, Svelte.
+--- wrong, ui/add-todo.component.lr
+import { addTodo } from "~/lib/todos.server"
+
+component AddTodo(string text) {
+  function void add() {
+    «await» addTodo(text)
+!! S205.anywhere-else
+  }
+  <button on:click=@{add}>Add</button>
+  <button on:click=@{() => { «await» addTodo("Tea") }}>Add tea</button>
+!! S205.anywhere-else
+}
+--- with lib/todos.server.lr
+@public
+expose function void addTodo(string text) {
+  log.info(text)
+}
+--- corrected
+import { addTodo } from "~/lib/todos.server"
+
+component AddTodo(string text) {
+  Action<void, void> add = action(() => addTodo(text))
+  Action<void, void> addTea = action(() => addTodo("Tea"))
+  <button on:click=@{() => add.run()}>Add</button>
+  <button on:click=@{() => addTea.run()}>Add tea</button>
+}
+--- lookalike
+import { addTodo } from "~/lib/todos.server"
+
+component AddTodo(string text) {
+  function void addBoth() {
+    addTodo(text)
+    addTodo("Tea")
+  }
+  Action<void, void> add = action(addBoth)
+  <button on:click=@{() => { add.run() }}>Add both</button>
+}
+
+=== An `await` in the page's text
+From: Next.js, Svelte.
+--- wrong, ui/post-title.component.lr
+import { getPost } from "~/lib/posts.server"
+
+component PostTitle(string slug) {
+  <h1>@{(«await» getPost(slug)).title}</h1>
+!! S205.anywhere-else
+}
+--- with lib/posts.server.lr
+record Post { string title }
+
+@public
+expose function Post getPost(string slug) {
+  return Post { title: slug }
+}
+--- corrected
+import { getPost } from "~/lib/posts.server"
+
+component PostTitle(string slug) {
+  derived string title = (await getPost(slug)).title
+  <h1>@{title}</h1>
+}
+--- lookalike
+import { getPost } from "~/lib/posts.server"
+
+component PostTitle(string slug) {
+  derived string title = (await getPost(slug)).title
+  <h1>We await getPost("@slug"): @{title}</h1>
+}
+
+=== An `await` for each entry of a list
+From: JS.
+--- wrong, ui/post-list.component.lr
+import { Post, getPost } from "~/lib/posts.server"
+
+component PostList(List<string> slugs) {
+  derived List<Post> posts = slugs.map((string slug) => «await» getPost(slug))
+!! S205.anywhere-else
+  <p>@{posts.length} posts</p>
+}
+--- with lib/posts.server.lr
+record Post { string title }
+
+@public
+expose function Post getPost(string slug) {
+  return Post { title: slug }
+}
+
+@public
+expose function List<Post> getPosts(List<string> slugs) {
+  return slugs.map((string slug) => getPost(slug))
+}
+--- corrected
+import { Post, getPosts } from "~/lib/posts.server"
+
+component PostList(List<string> slugs) {
+  derived List<Post> posts = await getPosts(slugs)
+  <p>@{posts.length} posts</p>
+}
+--- lookalike
+import { Post, getPosts } from "~/lib/posts.server"
+
+component PostList(List<string> slugs) {
+  derived List<string> titles = (await getPosts(slugs)).map((Post post) => post.title)
+  <p>@{titles.join(", ")}</p>
 }
 
 === `"use server"`

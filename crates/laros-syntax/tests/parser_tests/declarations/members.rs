@@ -366,13 +366,25 @@ fn what_a_store_cant_hold_is_one_error_a_line() {
             not_in_a_store(input, "ref", S118::Effect { word: "ref" }),
             not_in_a_store(input, "mount", S118::Effect { word: "mount" }),
             not_in_a_store(input, "effect", S118::Effect { word: "effect" }),
-            not_in_a_store(input, "n = 3", S118::ToDo {}),
+            // `n = 3` has the same error from name lookup, which knows that there's an `n`.
             not_in_a_store(input, "log.info(\"a\")", S118::ToDo {}),
             not_in_a_store(input, "<p>a</p>", S118::Tag {}),
             not_in_a_store(input, "return 1", S118::ToDo {}),
         ],
     );
     assert_eq!(checked.count(SyntaxKind::FUNCTION_DECL), 2);
+}
+
+/// Whether `count = 0` lacks its type or gives a variable a new value is for name lookup to say, so the
+/// parser keeps it as the statement it is (`values_directly_in_a_store`, in the name errors of `laros-db`).
+#[test]
+fn a_value_given_directly_in_a_store_has_no_error_from_the_parser() {
+    assert_parse(
+        "a_value_given_directly_in_a_store",
+        Entry::File,
+        "store Cart {\n  count = 0\n  mut number total = 0\n  total = 5\n  function void f() { total = 1 }\n}\n",
+        &[],
+    );
 }
 
 /// "A file is its imports, then its declarations and setup statements", so an import goes to the

@@ -79,6 +79,20 @@ fn head_in_an_insertion_block_is_one_error() {
     assert_errors(Entry::File, input, &[misplaced_head(input)]);
 }
 
+/// As HTML has it, above the `<body>`. A component below has no `head` either, so the answer names a page.
+#[test]
+fn head_at_the_top_level_of_a_file_belongs_in_the_page() {
+    for input in [
+        "head { title: \"About us\" }\n\npage About() {\n  <h1>About us</h1>\n}\n",
+        "page About() {\n  <h1>About us</h1>\n}\n\nhead {\n  title: \"About us\"\n}\n",
+        "import { a } from \"./a\"\nhead {\n  title: \"About us\"\n}\nlayout L() { <main>@{children}</main> }\n",
+        "head { title: \"Card\" }\ncomponent Card() { <p>a</p> }\n",
+    ] {
+        println!("{input}");
+        assert_errors(Entry::File, input, &[misplaced_head(input)]);
+    }
+}
+
 #[test]
 fn head_first_in_a_page_or_a_layout_is_accepted() {
     assert_parse(

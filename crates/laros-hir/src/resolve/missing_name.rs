@@ -4,7 +4,7 @@
 
 use laros_base::Name;
 use laros_diagnostics::{
-    Change, Diagnostic, Edit, Message, Place as Side,
+    BodyPart, Change, Diagnostic, Edit, Message, Place as Side,
     messages::{F007, F034},
 };
 
@@ -58,6 +58,26 @@ impl ResolveCtx<'_> {
         } else {
             self.report_missing_value(name, namespace, at);
         }
+    }
+
+    /// Reports `name` at `at` where it's a field or a function of the `impl`'s type that lacks its `self.`, and
+    /// returns whether it is. A default and an attribute know no `self`.
+    pub(super) fn report_of_self(&mut self, name: &Name, at: ResolveAnchor) -> bool {
+        if !self.in_impl() || self.at.part != BodyPart::Block {
+            return false;
+        }
+        let kind = self.project.members_of_self().get(name).copied();
+        let Some((kind, ty)) = kind.zip(self.impl_type()) else {
+            return false;
+        };
+        let message = F007::OfSelf {
+            name: name.clone(),
+            kind,
+            r#type: ty,
+        };
+        let edit = Edit::unsafe_replace(self.anchor(at), format!("self.{name}"));
+        self.report_with(Message::from(message), at, Some(edit));
+        true
     }
 
     fn report_missing_type(&mut self, name: &Name, at: ResolveAnchor) {

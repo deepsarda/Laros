@@ -1,11 +1,45 @@
 //! Declarations' rules that the tree shows and the parser accepts.
 
 use laros_base::TextRange;
-use laros_diagnostics::{Arg, messages::S113};
+use laros_diagnostics::{
+    Arg,
+    messages::{S113, S206},
+    nearest_name,
+};
 
 use super::Errors;
 use crate::lexer::{range_usize, syntax_anchor};
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode};
+
+/// Every attribute there is, a line for each table of the spec, those that ship later included (Language
+/// specification → Attributes → The attributes).
+const ATTRIBUTES: &str = "email uuid length validate field maxSize accept named status keepAtSignOut \
+    public get post put patch delete rateLimit cors maxBody actsFor deadline schedule pushDevice queue \
+    provides identity maxAge sameSite eventId \
+    reads writes owner fresh device clock masked \
+    shared client confidential \
+    trace allow deprecated";
+
+/// The name after an attribute's `@` is one of [`ATTRIBUTES`] (Language specification → Attributes → Syntax,
+/// rule 3).
+pub(super) fn validate_attribute(attribute: &SyntaxNode, errors: &mut Errors<'_>) {
+    let name = attribute
+        .children()
+        .find(|it| it.kind() == SyntaxKind::NAME_REF);
+    let Some(name) = name.and_then(|name| name.first_token()) else {
+        return;
+    };
+    let (text, at) = (name.text(), name.text_range());
+    let mut all = ATTRIBUTES.split(' ');
+    if all.clone().any(|attribute| attribute == text) {
+        return;
+    }
+    if let Some(near) = nearest_name(text, &mut all) {
+        errors.push_with_guess(S206::Near { name: text, near }, at, vec![(at, near)]);
+    } else {
+        errors.push(S206::Unknown { name: text }, at);
+    }
+}
 
 /// A record literal names its record alone (Language specification → Types → Generics, rule 5):
 /// in `Page<Todo> { … }` the type arguments are an error (`S113`).

@@ -99,3 +99,30 @@ function void check() {
 }
 --- with lib/helpers.lr
 function void assert_eq(number a, number b) { log.info("a", same: a == b) }
+
+=== An `await` in a test
+From: Jest, Vitest.
+--- wrong, lib/rates.test.lr
+import { getRate } from "./rates.server"
+
+test "a rate is 1" {
+  assert «await» getRate("tea") == Ok(1)
+!! S205.not-needed
+}
+--- with lib/rates.server.lr
+@public
+expose function number getRate(string name) {
+  return name.length - 2
+}
+--- after the quick fix
+import { getRate } from "./rates.server"
+
+test "a rate is 1" {
+  assert getRate("tea") == Ok(1)
+}
+--- lookalike
+import { getRate } from "./rates.server"
+
+test "no rate has to await another" {
+  assert getRate("tea") != getRate("coffee")
+}
