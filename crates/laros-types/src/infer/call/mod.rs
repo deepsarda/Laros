@@ -5,8 +5,7 @@ mod cases;
 mod function;
 mod library;
 mod method;
-
-use std::collections::BTreeMap;
+mod type_params;
 
 use laros_base::Name;
 use laros_diagnostics::Arg;
@@ -20,6 +19,7 @@ use crate::ty::{Ty, TypeDefId};
 use super::InferCtx;
 
 use function::Called;
+pub(in crate::infer) use type_params::TypeParams;
 
 impl InferCtx<'_> {
     pub(super) fn type_call(
@@ -60,9 +60,7 @@ impl InferCtx<'_> {
                 | Resolution::SelfType
                 | Resolution::FieldWaiting
                 | Resolution::Unknown => {
-                    for a in args {
-                        let _ = self.type_expr(a.value, Some(&Ty::Unknown));
-                    }
+                    self.read_args(args);
                     return Ty::Unknown;
                 }
             }
@@ -98,9 +96,7 @@ impl InferCtx<'_> {
         match &sig.kind {
             ItemSignatureKind::Record { .. } => {
                 self.emit_expr(expr_id, T015::RecordCall {});
-                for a in args {
-                    let _ = self.type_expr(a.value, None);
-                }
+                self.read_args(args);
                 Ty::Unknown
             }
             ItemSignatureKind::Newtype => {
@@ -137,9 +133,7 @@ impl InferCtx<'_> {
                             found: Arg::Count(args.len() as u32),
                         },
                     );
-                    for a in args {
-                        let _ = self.type_expr(a.value, None);
-                    }
+                    self.read_args(args);
                     return union_ty;
                 }
                 let val_expr = args[0].value;
@@ -163,14 +157,7 @@ impl InferCtx<'_> {
                 union_ty
             }
             ItemSignatureKind::Function(sig) => {
-                let called = Called {
-                    key,
-                    sig,
-                    name: &name,
-                    on: None,
-                    takes_many: false,
-                    read: BTreeMap::new(),
-                };
+                let called = Called::new(key, sig, &name);
                 self.call_function(expr_id, callee, &called, type_args, args, expected)
             }
             ItemSignatureKind::Component(_)
@@ -197,9 +184,7 @@ impl InferCtx<'_> {
                         found: Arg::Ty(name.into()),
                     },
                 );
-                for a in args {
-                    let _ = self.type_expr(a.value, None);
-                }
+                self.read_args(args);
                 Ty::Unknown
             }
         }
@@ -214,9 +199,7 @@ impl InferCtx<'_> {
     ) -> Ty {
         let resolved = self.unifier.resolve_deep(callee_ty);
         if resolved.contains_unknown() {
-            for a in args {
-                let _ = self.type_expr(a.value, Some(&Ty::Unknown));
-            }
+            self.read_args(args);
             return Ty::Unknown;
         }
         match resolved {
@@ -228,7 +211,7 @@ impl InferCtx<'_> {
                     .map(|(i, t)| (Name::new(&format!("arg{}", i + 1)), t.clone(), false))
                     .collect();
                 self.check_args_simple(expr_id, callee_name, &params, args);
-                self.type_given_by(expr_id, Runs::Caller, args, fn_ty.ret.clone(), Ty::Void)
+                self.type_given_by(expr_id, Runs::Caller, fn_ty.ret.clone(), Ty::Void)
             }
             other @ (Ty::Prim(_)
             | Ty::Void
@@ -250,9 +233,7 @@ impl InferCtx<'_> {
                         found: Arg::Ty(self.print_ty(&other)),
                     },
                 );
-                for a in args {
-                    let _ = self.type_expr(a.value, None);
-                }
+                self.read_args(args);
                 Ty::Unknown
             }
         }

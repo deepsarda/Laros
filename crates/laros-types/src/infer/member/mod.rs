@@ -3,16 +3,16 @@
 
 mod special;
 
-use laros_base::{ItemKind, Name};
+use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T014;
 use laros_diagnostics::words::{MemberWord, member_word};
 use laros_hir::{ExprId, LibraryFile, LibraryFunction, LibraryOwner, Resolution, StdId, StdKind};
 
-use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind};
+use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::fits::{apply_pii, peel_pii};
 use crate::library::{is_written_with_braces, members_of};
-use crate::ty::{Ty, TypeDefId};
+use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::InferCtx;
 use super::narrow::NarrowEnv;
@@ -28,11 +28,13 @@ pub(super) enum Member {
         ty: Ty,
         fields: Vec<(Name, Ty)>,
     },
-    /// A method of an `impl`: each parameter with its type, and whether it has a default.
+    /// A function of an `impl`, or of the interface that a `where` names, on the value `on`.
     Method {
         member: MemberRef,
-        params: Vec<(Name, Ty, bool)>,
-        ret: Ty,
+        key: ItemKey,
+        on: Ty,
+        /// Whether it stands behind a `Pii`, which the result then has too.
+        is_pii: bool,
     },
     /// A function of the library, on the value `on`.
     Library {
@@ -60,73 +62,55 @@ impl InferCtx<'_> {
             return self.record_expr_ty(expr_id, ty);
         }
 
-        // Check static member on a type name or stdlib module (`Shape.Circle`, `number.parse`, `List.range`).
-        if let Some(res) = self.res.expr_resolutions.get(base).cloned() {
-            match res {
-                Resolution::Item(key) if key.kind == ItemKind::Union => {
-                    let union_def = TypeDefId::Item(key.clone());
-                    let param_count = self.db.signature(&key).type_param_count();
-                    let args: Vec<Ty> = (0..param_count)
-                        .map(|_| Ty::Var(self.unifier.fresh()))
-                        .collect();
-                    if let Some((member_idx, case_ty, fields)) =
-                        self.lookup_union_member(&union_def, &args, name.as_str())
-                    {
-                        self.members.insert(
-                            expr_id,
-                            MemberRef::UnionCase {
-                                union_def: union_def.clone(),
-                                member_index: member_idx,
-                            },
-                        );
-                        self.cases.insert(expr_id, (union_def, member_idx));
-                        let out_ty = if fields.is_empty() {
-                            case_ty
-                        } else {
-                            let param_tys: Box<[Ty]> = fields.into_iter().map(|(_, t)| t).collect();
-                            Ty::func(param_tys, case_ty)
-                        };
-                        return self.record_expr_ty(expr_id, out_ty);
-                    }
-                    if !self.has_lost_part(&Ty::adt(union_def, [])) {
-                        self.emit_expr(
-                            expr_id,
-                            T014::FieldNotOnUnion {
-                                r#type: Arg::Ty(
-                                    key.name.ident().map_or("union", Name::as_str).into(),
-                                ),
-                                name: name.clone(),
-                            },
-                        );
-                    }
-                    self.members.insert(expr_id, MemberRef::Unknown);
-                    return self.record_expr_ty(expr_id, Ty::Unknown);
-                }
-                Resolution::Std(std_id) => {
-                    let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
-                    if let Some((member, ty)) = self.type_of_library_function(&forms, None) {
-                        self.members.insert(expr_id, member);
-                        return self.record_expr_ty(expr_id, ty);
-                    }
-                    if std_id.kind() == StdKind::Module
-                        && let module = TypeDefId::Std(std_id)
-                        && let Some(Member::Value { member, ty }) =
-                            self.declared_member(&module, &[], None, name, false)
-                    {
-                        self.members.insert(expr_id, member);
-                        return self.record_expr_ty(expr_id, ty);
-                    }
-                }
-                Resolution::Local(_)
-                | Resolution::Item(_)
-                | Resolution::TypeParam(_)
-                | Resolution::SelfType
-                | Resolution::External(_)
-                | Resolution::Currency(_)
-                | Resolution::CaseWaiting
-                | Resolution::FieldWaiting
-                | Resolution::Unknown => {}
+        // A case written with its union's name: `Shape.Circle`, `Weekday.Monday`.
+        let union_def = self.union_named(base);
+        if let Some(union_def) = &union_def {
+            let args = self.type_args_of_union(union_def);
+            if let Some((member_index, case_ty, fields)) =
+                self.lookup_union_member(union_def, &args, name.as_str())
+            {
+                let member = MemberRef::UnionCase {
+                    union_def: union_def.clone(),
+                    member_index,
+                };
+                self.members.insert(expr_id, member);
+                self.cases
+                    .insert(expr_id, (union_def.clone(), member_index));
+                let out_ty = if fields.is_empty() {
+                    case_ty
+                } else {
+                    let param_tys: Box<[Ty]> = fields.into_iter().map(|(_, t)| t).collect();
+                    Ty::func(param_tys, case_ty)
+                };
+                return self.record_expr_ty(expr_id, out_ty);
             }
+        }
+
+        // A function or a fact on a type's or a module's name: `List.range`, `math.pi`.
+        if let Some(&Resolution::Std(std_id)) = self.res.expr_resolutions.get(base) {
+            let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
+            if let Some((member, ty)) = self.type_of_library_function(&forms, None) {
+                self.members.insert(expr_id, member);
+                return self.record_expr_ty(expr_id, ty);
+            }
+            if std_id.kind() == StdKind::Module
+                && let module = TypeDefId::Std(std_id)
+                && let Some(Member::Value { member, ty }) =
+                    self.declared_member(&module, &[], None, name, false)
+            {
+                self.members.insert(expr_id, member);
+                return self.record_expr_ty(expr_id, ty);
+            }
+        }
+
+        if let Some(union_def) = union_def {
+            let r#type = Arg::Ty(union_def.name().into());
+            if !self.has_lost_part(&Ty::adt(union_def, [])) {
+                let name = name.clone();
+                self.emit_expr(expr_id, T014::FieldNotOnUnion { r#type, name });
+            }
+            self.members.insert(expr_id, MemberRef::Unknown);
+            return self.record_expr_ty(expr_id, Ty::Unknown);
         }
 
         // Instance member lookup.
@@ -171,13 +155,8 @@ impl InferCtx<'_> {
         let (member, ty) = match member {
             Member::Value { member, ty } | Member::With { member, ty, .. } => (member, ty),
             Member::Method {
-                member,
-                params,
-                ret,
-            } => {
-                let params: Vec<Ty> = params.into_iter().map(|(_, ty, _)| ty).collect();
-                (member, Ty::func(params, ret))
-            }
+                member, key, on, ..
+            } => (member, self.type_of_function(expr_id, &key, Some(&on))),
             Member::Library { forms, on, .. } => self
                 .type_of_library_function(&forms, Some(&on))
                 .unwrap_or((MemberRef::Unknown, Ty::Unknown)),
@@ -261,6 +240,12 @@ impl InferCtx<'_> {
                     return None;
                 }
             }
+        }
+
+        if let Ty::Param(param) = base_ty
+            && let Some(member) = self.promised_method(*param, name, is_pii)
+        {
+            return Some(member);
         }
 
         if self.has_lost_part(base_ty) {
@@ -417,23 +402,37 @@ impl InferCtx<'_> {
     ) -> Option<Member> {
         let impls = self.db.impls_of(def);
         let mut methods = impls.blocks.iter().flat_map(|block| &block.methods);
-        methods.find_map(|method| {
-            let signature = (method.name == *name).then(|| self.db.signature(&method.key))?;
-            let ItemSignatureKind::Function(sig) = &signature.kind else {
+        let method = methods.find(|method| method.name == *name)?;
+        Some(Member::Method {
+            member: MemberRef::ImplMethod {
+                owner: def.clone(),
+                method_key: method.key.clone(),
+                name: name.clone(),
+            },
+            key: method.key.clone(),
+            on: base_ty.clone(),
+            is_pii,
+        })
+    }
+
+    /// The function `name` that the `where` of the function around it promises for its type parameter
+    /// `param`: `a.compare(b)`, where `T is Comparable`.
+    fn promised_method(&self, param: TypeParamId, name: &Name, is_pii: bool) -> Option<Member> {
+        self.interfaces_of(param).find_map(|interface| {
+            let decl = self.db.type_decl(interface.key()?)?;
+            let TypeDeclKind::Interface { methods } = &decl.kind else {
                 return None;
             };
+            let method = methods.iter().find(|method| method.name == *name)?;
             Some(Member::Method {
                 member: MemberRef::ImplMethod {
-                    owner: def.clone(),
+                    owner: interface.clone(),
                     method_key: method.key.clone(),
-                    name: method.name.clone(),
+                    name: name.clone(),
                 },
-                params: sig
-                    .params
-                    .iter()
-                    .map(|p| (p.name.clone(), p.ty.subst_self(base_ty), p.has_default))
-                    .collect(),
-                ret: apply_pii(sig.return_ty.subst_self(base_ty), is_pii),
+                key: method.key.clone(),
+                on: Ty::Param(param),
+                is_pii,
             })
         })
     }

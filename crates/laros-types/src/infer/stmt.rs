@@ -504,14 +504,8 @@ impl InferCtx<'_> {
                 self.emit_stmt(stmt_id, T017::VoidReturnsValue {});
                 let _ = self.type_expr(val, None);
             }
-            (Some(val), Some(exp)) => {
-                let vty = self.check_expr(val, &exp, FitSite::Normal);
-                if self.scope.in_lambda {
-                    self.scope.lambda_return_tys.push(vty);
-                }
-            }
-            (Some(val), None) => {
-                let vty = self.type_expr(val, None);
+            (Some(val), expected) => {
+                let vty = self.type_or_check(val, expected.as_ref());
                 if self.scope.in_lambda {
                     self.scope.lambda_return_tys.push(vty);
                 }

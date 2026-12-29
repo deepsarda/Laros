@@ -1299,6 +1299,10 @@ T008.newtype: A `«name»` always holds another `«name»`, so no value of it co
     - Wrap a type that can end, like `«name»?` or `List<«name»>`.
 T009: This `impl` of `«interface»` for `«type»` is missing `«method»`
     - Add the function `«method»`, with the types that `«interface»` lists.
+T010.lambda-param: `«name»` is a `«given»` here, not a `«written»`
+    - Write `«given»` as its type instead.
+T010.lambda-param-count: This function takes «found», and it's called with «given»
+    - List each one with its type, also one that you don't use, for example: `(string name) => 1`.
 T010.mismatch: Expected `«expected»`, and this is a `«found»`
     - Pass a value of type `«expected»`, or change the expected type.
 T010.string-for-link: This is a `string`, and a `Link` is expected
@@ -1367,6 +1371,9 @@ T012.not-member: `«target»` isn't a member or case of `«found»`
     - Write one of the members or cases declared on `«found»`.
 T012.value-on-right: `«name»` is a value, not a type or union case
     - Use `==` to compare against a value, or write a type or union case after `is`.
+T013.no-one-type: `«callee»` needs one type for `«param»`, and this call gives it a `«first»` and a `«second»`
+    - Pass values of one type.
+    - If both belong to a union of yours, name it in `< >`, for example: `«callee»<Account>(...)`.
 T013.uninferred-type-param: `«callee»`'s `«param»` isn't worked out by this call
     - Write it in `< >` after `«callee»`, for example: `«callee»<Type>(...)`.
 T013.wrong-type-arg-count: `«callee»` takes «expected» in `< >`, and «found» were given

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use laros_base::Name;
-use laros_hir::{CallArg, Expr, ExprId, LibraryFunction, Literal, Resolution, TypeRefId};
+use laros_hir::{CallArg, Expr, ExprId, LibraryFunction, Literal, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
 use crate::fits::{FitSite, fits};
@@ -132,12 +132,10 @@ impl InferCtx<'_> {
             },
         );
         let called = Called {
-            key,
-            sig: form.sig(),
-            name: name.as_str(),
             on,
             takes_many: form.function.takes_many,
             read,
+            ..Called::new(key, form.sig(), name.as_str())
         };
         let ret = self.call_function(expr_id, callee, &called, type_args, args, expected);
         Some(if updates { Ty::Void } else { ret })
@@ -257,23 +255,5 @@ impl InferCtx<'_> {
             self.body.exprs[expr],
             Expr::Lit(Literal::String(_)) | Expr::Str { .. }
         )
-    }
-
-    /// Whether `expr` has a type without the one that's expected of it (The expected type, rule 2). A
-    /// lambda has one, and the forms went by its parameters already.
-    fn is_read_alone(&self, expr: ExprId) -> bool {
-        let expr_data = &self.body.exprs[expr];
-        if let Expr::Call { callee, .. } = expr_data {
-            return self.is_read_alone(*callee);
-        }
-        let is_waiting = matches!(
-            self.res.expr_resolutions.get(expr),
-            Some(Resolution::CaseWaiting)
-        );
-        let is_empty_list = matches!(expr_data, Expr::List(items) if items.is_empty());
-        let has_fields =
-            matches!(expr_data, Expr::Map(entries) if entries.iter().any(|(key, _)| key.is_name()));
-        let needs_a_type = matches!(expr_data, Expr::Lambda(_) | Expr::Null | Expr::EmptyBraces);
-        !(is_waiting || is_empty_list || has_fields || needs_a_type)
     }
 }

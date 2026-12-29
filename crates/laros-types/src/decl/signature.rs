@@ -119,13 +119,19 @@ impl ItemSignature {
     /// Returns the number of generic type parameters declared on this item.
     #[must_use]
     pub fn type_param_count(&self) -> usize {
+        self.type_params().len()
+    }
+
+    /// The generic type parameters declared on this item.
+    #[must_use]
+    pub fn type_params(&self) -> &[TypeParamSig] {
         match &self.kind {
-            ItemSignatureKind::Function(sig) => sig.type_params.len(),
+            ItemSignatureKind::Function(sig) => &sig.type_params,
             ItemSignatureKind::Component(sig)
             | ItemSignatureKind::Page(sig)
-            | ItemSignatureKind::Layout(sig) => sig.type_params.len(),
+            | ItemSignatureKind::Layout(sig) => &sig.type_params,
             ItemSignatureKind::Record { type_params }
-            | ItemSignatureKind::Union { type_params } => type_params.len(),
+            | ItemSignatureKind::Union { type_params } => type_params,
             ItemSignatureKind::Newtype
             | ItemSignatureKind::Interface
             | ItemSignatureKind::Collection
@@ -141,7 +147,7 @@ impl ItemSignature {
             | ItemSignatureKind::Theme
             | ItemSignatureKind::Test
             | ItemSignatureKind::Setup
-            | ItemSignatureKind::Missing => 0,
+            | ItemSignatureKind::Missing => &[],
         }
     }
 

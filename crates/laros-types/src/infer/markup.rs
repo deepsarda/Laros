@@ -1,14 +1,17 @@
 //! Basic markup expression typing, component prop checks, and `<Boundary>` `@catch` deferral
 //! (the checks of HTML, SVG, attributes, events and config aren't here yet).
 
-use laros_diagnostics::messages::T023;
-use laros_hir::{AttrValue, ElementId, MarkupChild, Resolution, Stmt};
+use std::collections::BTreeMap;
 
-use crate::decl::{DeclDb, ItemSignatureKind};
-use crate::fits::FitSite;
+use laros_base::Name;
+use laros_diagnostics::messages::T023;
+use laros_hir::{AttrValue, ElementId, Expr, ExprId, MarkupChild, Resolution, Stmt};
+
+use crate::decl::{CallableSig, DeclDb, ItemSignatureKind};
 use crate::ty::Ty;
 
 use super::InferCtx;
+use super::call::TypeParams;
 use super::result::CatchBlockInfo;
 
 impl InferCtx<'_> {
@@ -21,13 +24,13 @@ impl InferCtx<'_> {
         let is_boundary = elem.is_component && elem.tag.as_str() == "Boundary";
 
         // Component prop checks (unknown prop names, prop value types, missing required props).
-        let component_params = if elem.is_component
+        let component = if elem.is_component
             && let Some(Resolution::Item(comp_key)) = self.res.element_resolutions.get(elem_id)
         {
             match &self.db.signature(comp_key).kind {
                 ItemSignatureKind::Component(sig)
                 | ItemSignatureKind::Page(sig)
-                | ItemSignatureKind::Layout(sig) => Some(sig.params.clone()),
+                | ItemSignatureKind::Layout(sig) => Some(sig.clone()),
                 ItemSignatureKind::Function(_)
                 | ItemSignatureKind::Record { .. }
                 | ItemSignatureKind::Union { .. }
@@ -51,6 +54,33 @@ impl InferCtx<'_> {
         } else {
             None
         };
+
+        // A generic component's tag is a call with its attributes as named arguments.
+        let mut read = BTreeMap::new();
+        let component_params = component.map(|sig: CallableSig| {
+            let targs = self.fresh_type_args(&sig.type_params);
+            let mut params = sig.params;
+            for param in &mut params {
+                param.ty = param.ty.subst_params(&targs);
+            }
+            let type_of = |name: &Name| params.iter().find(|it| it.name == *name).map(|it| &it.ty);
+            let values = elem.attrs.iter().filter_map(|attr| {
+                let AttrValue::Value(value) = attr.value else {
+                    return None;
+                };
+                Some((value, type_of(&attr.name)?.clone()))
+            });
+            let values: Vec<(ExprId, Ty)> = values.collect();
+            let of = TypeParams {
+                of: elem.tag.as_str(),
+                params: &sig.type_params,
+                tys: &targs,
+            };
+            for mistake in self.solve_type_params(&of, &values, &mut read) {
+                self.emit_element(elem_id, mistake);
+            }
+            params
+        });
 
         let mut seen_props = Vec::new();
         for (attr_idx, attr) in elem.attrs.iter().enumerate() {
@@ -84,7 +114,14 @@ impl InferCtx<'_> {
                 }
                 AttrValue::Value(expr_id) => {
                     if let Some(expected) = expected_prop_ty.as_ref() {
-                        let _ = self.check_expr(*expr_id, expected, FitSite::Normal);
+                        // A tag has no `< >`, so what nothing says a type for has its error itself.
+                        let is_open = self.unifier.resolve_deep(expected).contains_var();
+                        let is_lambda = matches!(self.body.exprs[*expr_id], Expr::Lambda(_));
+                        if is_open && !is_lambda && !self.is_read_alone(*expr_id) {
+                            let _ = self.type_expr(*expr_id, None);
+                        } else {
+                            self.check_value(*expr_id, expected, &read);
+                        }
                     } else {
                         let _ = self.type_expr(*expr_id, None);
                     }

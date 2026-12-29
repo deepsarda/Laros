@@ -1,15 +1,21 @@
 //! Built-in call helpers (`Map`, `Some`, `action`, `formFor`, `Set`), unified `Ok`/`Err`
 //! constructors, and bare union case calls.
 
+use std::collections::BTreeMap;
+
 use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T014, T015};
 use laros_hir::{CallArg, ExprId, LibraryFile, LibraryOwner, Path, StdId, TypeRefId};
 
-use crate::fits::{FitSite, as_result_ty, std_adt_named};
+use crate::decl::DeclDb;
+use crate::fits::{FitSite, std_adt_named};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
+use super::super::expr::said_by;
+use super::TypeParams;
+use super::args::with_param_types;
 
 impl InferCtx<'_> {
     pub(in crate::infer::call) fn call_std(
@@ -25,17 +31,13 @@ impl InferCtx<'_> {
 
         if name == "Map" {
             self.emit_expr(expr_id, T015::MapCall {});
-            for a in args {
-                let _ = self.type_expr(a.value, None);
-            }
+            self.read_args(args);
             return Ty::Unknown;
         }
 
         if name == "Some" {
             self.emit_expr(expr_id, T014::UseSomeNull {});
-            for a in args {
-                let _ = self.type_expr(a.value, None);
-            }
+            self.read_args(args);
             return Ty::Unknown;
         }
 
@@ -50,11 +52,6 @@ impl InferCtx<'_> {
             let out_ty = Ty::Var(self.unifier.fresh());
             let ret_id = if name == "action" { "Action" } else { "Form" };
             return std_adt_named(ret_id, [input_ty, out_ty, Ty::Never]);
-        }
-
-        if name == "Ok" || name == "Err" {
-            let resolved_exp = expected.map(|e| self.unifier.resolve_deep(e));
-            return self.call_result_ctor(expr_id, name, args, resolved_exp.as_ref());
         }
 
         if name == "Set" {
@@ -85,10 +82,44 @@ impl InferCtx<'_> {
         ) {
             return ret;
         }
-        for a in args {
-            let _ = self.type_expr(a.value, None);
-        }
+        self.read_args(args);
         Ty::Unknown
+    }
+
+    /// Checks the fields of a case of the union `of`. Where the expected type is that union, it says its
+    /// type parameters, and the fields say what it leaves open.
+    pub(in crate::infer::call) fn check_case(
+        &mut self,
+        expr_id: ExprId,
+        case: &str,
+        of: &Ty,
+        fields: Vec<(Name, Ty)>,
+        args: &[CallArg],
+        expected: Option<&Ty>,
+    ) {
+        if let Some(expected) = said_by(expected) {
+            self.unifier.solve_vars(of, expected);
+        }
+        let params: Vec<(Name, Ty, bool)> = fields
+            .into_iter()
+            .map(|(name, ty)| (name, ty, false))
+            .collect();
+        let mut read = BTreeMap::new();
+        if let Ty::Adt(adt) = of
+            && let Some(key) = adt.def.key()
+        {
+            let signature = self.db.signature(key);
+            let type_params = TypeParams {
+                of: case,
+                params: signature.type_params(),
+                tys: &adt.args,
+            };
+            let values = with_param_types(&params, args);
+            for mistake in self.solve_type_params(&type_params, &values, &mut read) {
+                self.emit_expr(expr_id, mistake);
+            }
+        }
+        self.check_args(expr_id, case, &params, args, &read);
     }
 
     pub(in crate::infer::call) fn call_bare_case(
@@ -105,10 +136,7 @@ impl InferCtx<'_> {
         let cname = case_name.as_str();
         let resolved_exp = expected.map(|e| self.unifier.resolve_deep(e));
 
-        // 1. Prefer any matching user union case first (including user unions defining `Ok`/`Err`).
         if let Some(exp) = &resolved_exp
-            && !exp.contains_unknown()
-            && !exp.contains_var()
             && let Ty::Adt(adt) = exp.behind_null()
             && let Some((member_idx, case_ty, fields)) =
                 self.lookup_union_member(&adt.def, &adt.args, cname)
@@ -122,19 +150,11 @@ impl InferCtx<'_> {
                     },
                 );
             } else {
-                let params: Vec<(Name, Ty, bool)> =
-                    fields.into_iter().map(|(n, t)| (n, t, false)).collect();
-                self.check_args_simple(expr_id, cname, &params, args);
+                self.check_case(expr_id, cname, &case_ty, fields, args, None);
             }
             return case_ty;
         }
 
-        // 2. Built-in `Result` constructors `Ok(...)` / `Err(...)`.
-        if cname == "Ok" || cname == "Err" {
-            return self.call_result_ctor(expr_id, cname, args, resolved_exp.as_ref());
-        }
-
-        // 3. Remaining bare cases.
         let Some(exp) = resolved_exp else {
             self.emit_expr(
                 callee,
@@ -142,15 +162,11 @@ impl InferCtx<'_> {
                     case: case_name.clone(),
                 },
             );
-            for a in args {
-                let _ = self.type_expr(a.value, None);
-            }
+            self.read_args(args);
             return Ty::Unknown;
         };
         if exp.contains_unknown() || exp.contains_var() || self.has_lost_part(&exp) {
-            for a in args {
-                let _ = self.type_expr(a.value, None);
-            }
+            self.read_args(args);
             return Ty::Unknown;
         }
         self.emit_expr(
@@ -160,97 +176,7 @@ impl InferCtx<'_> {
                 expected: Arg::Ty(self.print_ty(&exp)),
             },
         );
-        for a in args {
-            let _ = self.type_expr(a.value, None);
-        }
+        self.read_args(args);
         Ty::Unknown
-    }
-
-    fn call_result_ctor(
-        &mut self,
-        expr_id: ExprId,
-        cname: &str,
-        args: &[CallArg],
-        resolved_exp: Option<&Ty>,
-    ) -> Ty {
-        let is_ok = cname == "Ok";
-        if let Some(exp) = resolved_exp
-            && !exp.contains_unknown()
-            && !exp.contains_var()
-        {
-            if let Some((ok_ty, err_ty)) = as_result_ty(exp.behind_null()) {
-                let (ok_ty, err_ty) = (ok_ty.clone(), err_ty.clone());
-                if is_ok {
-                    self.check_args_simple(
-                        expr_id,
-                        cname,
-                        &[(Name::new("value"), ok_ty.clone(), false)],
-                        args,
-                    );
-                } else {
-                    self.check_args_simple(
-                        expr_id,
-                        cname,
-                        &[(Name::new("error"), err_ty.clone(), false)],
-                        args,
-                    );
-                }
-                return std_adt_named("Result", [ok_ty, err_ty]);
-            }
-            self.emit_expr(
-                expr_id,
-                T010::Mismatch {
-                    found: Arg::Ty(cname.into()),
-                    expected: Arg::Ty(self.print_ty(exp)),
-                },
-            );
-            for a in args {
-                let _ = self.type_expr(a.value, None);
-            }
-            return Ty::Unknown;
-        }
-
-        // Expected is `None`, `Unknown`, or contains `InferVar`: infer `Result<ok, err>`.
-        if args.len() > 1 {
-            self.emit_expr(
-                expr_id,
-                T015::WrongArgCount {
-                    callee: cname.to_owned(),
-                    expected: "1 argument".to_owned(),
-                    found: Arg::Count(args.len() as u32),
-                },
-            );
-        }
-        let (ok_ty, err_ty) = if is_ok {
-            let ok_ty = if args.is_empty() {
-                Ty::Void
-            } else {
-                let first = self.type_expr(args[0].value, None);
-                for a in args.iter().skip(1) {
-                    let _ = self.type_expr(a.value, None);
-                }
-                first
-            };
-            (ok_ty, Ty::Var(self.unifier.fresh()))
-        } else {
-            let err_ty = if args.is_empty() {
-                self.emit_expr(
-                    expr_id,
-                    T015::MissingArg {
-                        callee: cname.to_owned(),
-                        name: Name::new("error"),
-                    },
-                );
-                Ty::Unknown
-            } else {
-                let first = self.type_expr(args[0].value, None);
-                for a in args.iter().skip(1) {
-                    let _ = self.type_expr(a.value, None);
-                }
-                first
-            };
-            (Ty::Var(self.unifier.fresh()), err_ty)
-        };
-        std_adt_named("Result", [ok_ty, err_ty])
     }
 }

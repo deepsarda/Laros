@@ -2,9 +2,22 @@
 //!
 //! Invariant: after [`Unifier::finalize_ty`], zero [`Ty::Var`] ever remains in `InferenceResult`.
 
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ty::{InferVar, Ty};
+
+/// The variables in `ty`.
+pub(super) fn vars_of(ty: &Ty) -> BTreeSet<InferVar> {
+    let vars = RefCell::new(BTreeSet::new());
+    ty.any_node(&|node| {
+        if let Ty::Var(var) = node {
+            vars.borrow_mut().insert(*var);
+        }
+        false
+    });
+    vars.into_inner()
+}
 
 /// Body-local inference variable table.
 #[derive(Debug, Default)]
@@ -179,7 +192,14 @@ impl Unifier {
         laros_base::maybe_grow(|| {
             let a = self.resolve_shallow(actual);
             let b = self.resolve_shallow(expected);
-            if a.is_unknown() || b.is_unknown() || a == b {
+            if a.is_unknown() || b.is_unknown() {
+                // Nothing will say what the other one leaves open.
+                for var in vars_of(&self.resolve_deep(if a.is_unknown() { &b } else { &a })) {
+                    self.bind(var, Ty::Unknown);
+                }
+                return;
+            }
+            if a == b {
                 return;
             }
             match (&a, &b) {

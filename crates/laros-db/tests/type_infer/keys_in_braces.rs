@@ -448,6 +448,10 @@ fn a_bare_name_is_a_field_in_what_a_packages_function_is_given() {
             ),
             ("make([{ mode: 1 }]).orBug(\"a\")", &["1: number"]),
             ("make(() => { mode: 1 }).orBug(\"a\")", &["1: number"]),
+            (
+                "make(all.map((number x) => { mode: x })).orBug(\"a\")",
+                &["x: number"],
+            ),
             ("Tool.of({ mode: 1 }).orBug(\"a\")", &["1: number"]),
         ],
     );

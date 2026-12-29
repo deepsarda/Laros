@@ -21,10 +21,12 @@ use laros_base::{ArenaMap, ItemKey, ItemKind, Name};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
 use laros_hir::{
     Body, BodyKind, BodyKinds, BodyResolution, Container, CurrencyId, ExprId, InnerBodyId, LocalId,
-    PatId, StdId, TypeRefId,
+    PatId, Resolution, StdId, TypeRefId,
 };
 
-use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind, lower_body_type_ref};
+use crate::decl::{
+    ConstraintSig, DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind, lower_body_type_ref,
+};
 use crate::fits::{as_stream_ty, std_adt_named};
 use crate::ty::{Ty, TypeDefId, print_ty_with};
 
@@ -133,6 +135,11 @@ pub fn infer_body(
         res: resolution,
         body_kinds,
         type_params: body.type_params.clone(),
+        constraints: if let ItemSignatureKind::Function(sig) = &sig.kind {
+            sig.constraints.clone()
+        } else {
+            Vec::new()
+        },
         local_ty: ArenaMap::new(),
         local_mut: BTreeMap::new(),
         nulls_of_chain: BTreeSet::new(),
@@ -265,6 +272,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     res: &'a BodyResolution,
     body_kinds: &'a BodyKinds,
     type_params: Vec<Name>,
+    /// What the `where` of the function promises of them.
+    constraints: Vec<ConstraintSig>,
     local_ty: ArenaMap<LocalId, Ty>,
     /// Every `mut` of the body, with the code that declares it.
     local_mut: BTreeMap<LocalId, RunningCode>,
@@ -419,6 +428,21 @@ impl InferCtx<'_> {
                 .blocks
                 .iter()
                 .any(|block| block.has_lost_part)
+    }
+
+    /// The union that the name `base` means, one of the project or of the library: `Shape` in `Shape.Circle`,
+    /// `Result` in `Result.Ok(1)`.
+    fn union_named(&self, base: ExprId) -> Option<TypeDefId> {
+        let named = self.res.expr_resolutions.get(base)?;
+        let def = if let Resolution::Item(key) = named {
+            TypeDefId::Item(key.clone())
+        } else if let Resolution::Std(id) = named {
+            TypeDefId::Std(*id)
+        } else {
+            return None;
+        };
+        let is_union = def.key()?.kind == ItemKind::Union;
+        is_union.then_some(def)
     }
 
     fn lookup_union_member(

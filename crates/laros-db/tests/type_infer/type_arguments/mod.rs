@@ -1,0 +1,37 @@
+//! What the type parameters of a call, a value and a tag become (Compiler → Type checking → Generic calls, and
+//! inference). And what a function may do with a value whose type is its own type parameter.
+
+mod in_a_generic_function;
+mod in_calls;
+mod in_records_and_cases;
+mod in_tags;
+
+use laros_diagnostics::messages::T010;
+
+use crate::programs::{Around, Says};
+
+/// A function that has a value of each kind, and the generic functions and types that the rows use.
+const IN_SHOW: Around = Around {
+    path: "lib/a.lr",
+    item: "show",
+    before: "\
+record User { string name }
+record Admin { string name; number level }
+union Account = type User | type Admin
+union Plan = Free | Pro
+record Size { number width }
+impl Comparable for Size { function number compare(Size other) { return self.width - other.width } }
+record Page<T> { List<T> items; T? first = null }
+union Found<T> = Hit(T value) | Miss
+function T pair<T>(T a, T b) { return a }
+function List<T> firstN<T>(List<T> items, number count = 10) { return items.take(count) }
+function T? largest<T>(List<T> items) where T is Comparable { return items.first }
+function List<R> changed<T, R>(List<T> items, R change(T item)) { return items.map(change) }
+function void show(User user, Admin admin, Account account, User? maybe, Plan plan, List<User> users, List<number> scores, List<string> names, List<Size> sizes) {
+  ",
+    after: "\n}\n",
+};
+
+fn mismatch(found: &'static str, expected: &'static str) -> Says {
+    T010::Mismatch { found, expected }.into()
+}

@@ -13,6 +13,31 @@ use crate::ty::Ty;
 
 use super::super::InferCtx;
 
+/// The parameter that each argument is for: by its name, or by its place. `None` where there's no such
+/// parameter, and for each one without a name behind one that's lost to an error.
+fn params_of(params: &[(Name, Ty, bool)], args: &[CallArg]) -> Vec<Option<usize>> {
+    let mut places = 0..params.len();
+    let mut has_lost = false;
+    let param_of = |arg: &CallArg| {
+        has_lost |= arg.is_lost();
+        match &arg.name {
+            _ if arg.is_lost() => None,
+            Some(name) => params.iter().position(|(param, _, _)| param == name),
+            None if has_lost => None,
+            None => places.next(),
+        }
+    };
+    args.iter().map(param_of).collect()
+}
+
+/// Each argument that has a parameter, with the type of it.
+pub(super) fn with_param_types(params: &[(Name, Ty, bool)], args: &[CallArg]) -> Vec<(ExprId, Ty)> {
+    let of = params_of(params, args).into_iter();
+    of.zip(args)
+        .filter_map(|(param, arg)| Some((arg.value, params[param?].1.clone())))
+        .collect()
+}
+
 impl InferCtx<'_> {
     pub(in crate::infer::call) fn check_args_simple(
         &mut self,
@@ -34,49 +59,34 @@ impl InferCtx<'_> {
         args: &[CallArg],
         read: &BTreeMap<ExprId, Ty>,
     ) {
-        let mut provided = vec![false; params.len()];
-        let mut pos_idx = 0usize;
         // One lost to an error may have stood for several, so what's behind it can be for any parameter.
-        let mut has_lost = false;
+        let has_lost = args.iter().any(CallArg::is_lost);
         // The same for a parameter, which has no name then.
         let has_lost_param = params.iter().any(|(name, _, _)| name.is_missing());
+        let mut provided = vec![false; params.len()];
+        let mut has_too_many = false;
 
-        for arg in args {
-            has_lost |= arg.is_lost();
-            if arg.is_lost() || (has_lost && arg.name.is_none()) {
-                self.type_unless_read(arg.value, read);
-            } else if let Some(arg_name) = &arg.name {
-                if let Some((idx, (_, pty, _))) = params
-                    .iter()
-                    .enumerate()
-                    .find(|(_, (pn, _, _))| pn.as_str() == arg_name.as_str())
-                {
-                    provided[idx] = true;
-                    self.check_single_arg(arg.value, pty, read);
-                } else {
-                    if !has_lost_param {
-                        self.emit_expr(
-                            arg.value,
-                            T015::UnknownArgName {
-                                callee: callee.to_owned(),
-                                name: arg_name.clone(),
-                            },
-                        );
-                    }
-                    self.type_unless_read(arg.value, read);
-                }
-            } else if pos_idx < params.len() {
-                provided[pos_idx] = true;
-                let pty = params[pos_idx].1.clone();
-                self.check_single_arg(arg.value, &pty, read);
-                pos_idx += 1;
-            } else {
-                self.type_unless_read(arg.value, read);
-                pos_idx += 1;
+        for (arg, param) in args.iter().zip(params_of(params, args)) {
+            if let Some(param) = param {
+                provided[param] = true;
+                self.check_value(arg.value, &params[param].1, read);
+                continue;
             }
+            match &arg.name {
+                Some(name) if !arg.is_lost() && !has_lost_param => self.emit_expr(
+                    arg.value,
+                    T015::UnknownArgName {
+                        callee: callee.to_owned(),
+                        name: name.clone(),
+                    },
+                ),
+                Some(_) => {}
+                None => has_too_many |= !has_lost,
+            }
+            self.check_value(arg.value, &Ty::Unknown, read);
         }
 
-        if pos_idx > params.len() && !has_lost_param {
+        if has_too_many && !has_lost_param {
             let expected = if params.len() == 1 {
                 "1 argument".to_owned()
             } else {
@@ -98,7 +108,7 @@ impl InferCtx<'_> {
         }
         for (idx, (pname, ty, has_default)) in params.iter().enumerate() {
             // Nothing can be passed for a `void`: `Ok()` of a `Result<void, E>`.
-            let may_be_left_off = *has_default || *ty == Ty::Void;
+            let may_be_left_off = *has_default || self.unifier.resolve_deep(ty) == Ty::Void;
             if !provided[idx] && !may_be_left_off && !pname.is_missing() {
                 self.emit_expr(
                     expr_id,
@@ -111,13 +121,21 @@ impl InferCtx<'_> {
         }
     }
 
-    fn type_unless_read(&mut self, expr_id: ExprId, read: &BTreeMap<ExprId, Ty>) {
-        if !read.contains_key(&expr_id) {
-            let _ = self.type_expr(expr_id, None);
+    /// Reads the arguments of a call that has an error already, or whose function isn't known: what one
+    /// can't say by itself, like a bare case, is no error of its own then.
+    pub(in crate::infer) fn read_args(&mut self, args: &[CallArg]) {
+        for arg in args {
+            self.check_value(arg.value, &Ty::Unknown, &BTreeMap::new());
         }
     }
 
-    fn check_single_arg(&mut self, expr_id: ExprId, expected: &Ty, read: &BTreeMap<ExprId, Ty>) {
+    /// Checks an argument, a field or an attribute, which `read` has the type of if it was read already.
+    pub(in crate::infer) fn check_value(
+        &mut self,
+        expr_id: ExprId,
+        expected: &Ty,
+        read: &BTreeMap<ExprId, Ty>,
+    ) {
         match read.get(&expr_id) {
             Some(ty) => {
                 self.check_fit_and_record(expr_id, ty, expected, FitSite::Normal);

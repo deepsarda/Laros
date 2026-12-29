@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use laros_base::ArenaMap;
 use laros_diagnostics::messages::{T010, T017};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
-use laros_hir::{ElementId, Expr, ExprId, StmtId};
+use laros_hir::{ElementId, Expr, ExprId, InnerBodyId, StmtId};
 
 use crate::fits::{FitResult, FitSite, fits, is_std_named};
 use crate::ty::Ty;
@@ -28,6 +28,7 @@ impl InferCtx<'_> {
             res: _,
             body_kinds: _,
             type_params: _,
+            constraints: _,
             local_ty,
             local_mut: _,
             nulls_of_chain: _,
@@ -268,6 +269,60 @@ impl InferCtx<'_> {
         }
     }
 
+    /// Gives the error of a lambda that doesn't have the parameters it's called with. `false` where it
+    /// has them, or where no function is expected.
+    fn emit_lambda_params(
+        &mut self,
+        expr_id: ExprId,
+        lambda: InnerBodyId,
+        actual: &Ty,
+        expected: &Ty,
+    ) -> bool {
+        let expected = if let Ty::Nullable(inner) = expected {
+            inner.as_ref()
+        } else {
+            expected
+        };
+        let (Ty::Fn(written), Ty::Fn(given)) = (actual, expected) else {
+            return false;
+        };
+        let count = |params: &[Ty]| match params.len() {
+            0 => "no arguments".to_owned(),
+            1 => "1 argument".to_owned(),
+            many => format!("{many} arguments"),
+        };
+        if written.params.len() != given.params.len() {
+            self.emit_expr(
+                expr_id,
+                T010::LambdaParamCount {
+                    found: count(&written.params),
+                    given: count(&given.params),
+                },
+            );
+            return true;
+        }
+        let mut has_mistake = false;
+        let both = written.params.iter().zip(&given.params);
+        for (&(local, _), (written, given)) in self.body.inner[lambda].params.iter().zip(both) {
+            if written == given {
+                continue;
+            }
+            has_mistake = true;
+            self.diagnostics.push(Diagnostic::new(
+                T010::LambdaParam {
+                    name: self.body.locals[local].name.clone(),
+                    written: Arg::Ty(self.print_ty(written)),
+                    given: Arg::Ty(self.print_ty(given)),
+                },
+                Anchor::Body {
+                    body: self.body_ref.clone(),
+                    node: BodyNode::Local(local.into_raw()),
+                },
+            ));
+        }
+        has_mistake
+    }
+
     fn emit_fit_error(&mut self, expr_id: ExprId, actual: &Ty, expected: &Ty, site: FitSite) {
         if let Ty::Pii(inner) = actual
             && fits(self.db, inner, expected, site).is_ok()
@@ -278,6 +333,12 @@ impl InferCtx<'_> {
                     inner: Arg::Ty(self.print_ty(inner)),
                 },
             );
+            return;
+        }
+
+        if let Expr::Lambda(lambda) = self.body.exprs[expr_id]
+            && self.emit_lambda_params(expr_id, lambda, actual, expected)
+        {
             return;
         }
 

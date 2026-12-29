@@ -10,6 +10,7 @@ use crate::ty::{Prim, Ty};
 use super::super::InferCtx;
 use super::super::assign::Code;
 use super::super::narrow::NarrowLifetime;
+use super::said_by;
 
 impl InferCtx<'_> {
     pub(in crate::infer::expr) fn type_if_expr(
@@ -94,7 +95,10 @@ impl InferCtx<'_> {
         let joined = self.type_as_one(
             bodies.len(),
             expected,
-            |this, at| matches!(bodies[at], MatchArmBody::Expr(body) if this.says_no_type(body)),
+            |at| match bodies[at] {
+                MatchArmBody::Expr(body) => Some(body),
+                MatchArmBody::Block(_) => None,
+            },
             |this, at, expected| {
                 this.narrow = saved.clone();
                 enter(this, at);
@@ -164,13 +168,17 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         let inner = self.body.inner[ib_id].clone();
-        let expected_fn = expected.and_then(|e| {
-            if let Ty::Fn(f) = self.unifier.resolve_deep(e) {
-                Some(f)
-            } else {
-                None
+        let expected_r = expected.map(|expected| self.unifier.resolve_deep(expected));
+        // A place whose type isn't known doesn't know what the function gives back either.
+        let (expected_fn, expected_ret) = match expected_r {
+            Some(Ty::Fn(function)) => {
+                let ret = function.ret.clone();
+                (Some(function), Some(ret))
             }
-        });
+            Some(Ty::Unknown) => (None, Some(Ty::Unknown)),
+            _ => (None, None),
+        };
+        let expected_ret = expected_ret.filter(|ret| !ret.contains_var());
 
         let mut param_tys = Vec::with_capacity(inner.params.len());
         for (idx, (local_id, ty_ref)) in inner.params.iter().enumerate() {
@@ -189,12 +197,6 @@ impl InferCtx<'_> {
             param_tys.push(pty);
         }
 
-        // Where the lambda's own type isn't known, what it returns isn't either.
-        let expected_ret = expected_fn
-            .map(|f| f.ret.clone())
-            .or_else(|| expected.filter(|ty| ty.is_unknown()).cloned())
-            .filter(|r| !r.contains_var());
-
         let (body_ty, inner_scope) =
             self.with_closure_scope(Code::Lambda, expected_ret.clone(), false, |this| {
                 this.enter(ib_id);
@@ -204,14 +206,14 @@ impl InferCtx<'_> {
             self.failing_calls.insert(expr_id);
         }
 
-        let ret_ty = if let Some(exp_ret) = expected_ret.filter(|ty| !ty.is_unknown()) {
+        let ret_ty = if let Some(exp_ret) = said_by(expected_ret.as_ref()) {
             if !matches!(exp_ret, Ty::Void)
                 && !matches!(body_ty, Ty::Never | Ty::Unknown)
                 && let Some(last_e) = self.last_stmt_expr(inner.block)
             {
-                self.check_fit_and_record(last_e, &body_ty, &exp_ret, FitSite::Normal);
+                self.check_fit_and_record(last_e, &body_ty, exp_ret, FitSite::Normal);
             }
-            exp_ret
+            exp_ret.clone()
         } else {
             let mut all_rets = inner_scope.lambda_return_tys;
             all_rets.push(body_ty.clone());

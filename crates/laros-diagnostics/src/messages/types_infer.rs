@@ -2,6 +2,16 @@
 
 messages! {
     T010 {
+        LambdaParam {
+            holes: [name, written, given],
+            text: "`«name»` is a `«given»` here, not a `«written»`",
+            help: ["Write `«given»` as its type instead."],
+        }
+        LambdaParamCount {
+            holes: [found, given],
+            text: "This function takes «found», and it's called with «given»",
+            help: ["List each one with its type, also one that you don't use, for example: `(string name) => 1`."],
+        }
         Mismatch {
             holes: [found, expected],
             text: "Expected `«expected»`, and this is a `«found»`",
@@ -177,6 +187,11 @@ messages! {
         }
     }
     T013 {
+        NoOneType {
+            holes: [callee, param, first, second],
+            text: "`«callee»` needs one type for `«param»`, and this call gives it a `«first»` and a `«second»`",
+            help: ["Pass values of one type.", "If both belong to a union of yours, name it in `< >`, for example: `«callee»<Account>(...)`."],
+        }
         UninferredTypeParam {
             holes: [callee, param],
             text: "`«callee»`'s `«param»` isn't worked out by this call",

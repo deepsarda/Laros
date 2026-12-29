@@ -14,6 +14,7 @@ use crate::ty::{Prim, Ty, TypeDefId};
 use super::super::InferCtx;
 use super::super::narrow::{NarrowEnv, Narrowed, Narrowing};
 use super::super::result::{Conversion, PlainTrySite};
+use super::said_by;
 
 impl InferCtx<'_> {
     pub(in crate::infer::expr) fn type_is(
@@ -311,7 +312,7 @@ impl InferCtx<'_> {
     ) -> Ty {
         let op_expected = self.scope.expected_ret.as_ref().and_then(|encl| {
             let (_, encl_err) = as_result_ty(encl)?;
-            let ok_ty = expected
+            let ok_ty = said_by(expected)
                 .cloned()
                 .unwrap_or_else(|| Ty::Var(self.unifier.fresh()));
             Some(std_adt_named("Result", [ok_ty, encl_err.clone()]))
@@ -360,8 +361,7 @@ impl InferCtx<'_> {
     }
 
     fn check_result_try(&mut self, expr_id: ExprId, ok: Ty, err: Ty) -> Ty {
-        let returned = self.scope.expected_ret.as_ref();
-        if self.scope.in_lambda && returned.is_none_or(Ty::is_unknown) {
+        if self.scope.in_lambda && said_by(self.scope.expected_ret.as_ref()).is_none() {
             self.scope.lambda_result_err = Some(err);
             return ok;
         }

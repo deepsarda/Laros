@@ -9,12 +9,14 @@ use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T013, T014};
 use laros_hir::{CallArg, ExprId, StdId, TypeRefId};
 
-use crate::decl::{FnSig, TypeParamSig};
+use crate::decl::{DeclDb, FnSig, ItemSignatureKind, TypeParamSig};
 use crate::fits::{as_list_ty, implements_interface};
-use crate::ty::{Ty, TypeDefId};
+use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::super::InferCtx;
 use super::super::result::{Instantiation, Obligation};
+use super::TypeParams;
+use super::args::with_param_types;
 
 /// The function that a call means.
 pub(in crate::infer) struct Called<'a> {
@@ -24,6 +26,8 @@ pub(in crate::infer) struct Called<'a> {
     pub(in crate::infer) name: &'a str,
     /// The value it's called on, which is its first argument: `names` in `names.has(x)`.
     pub(in crate::infer) on: Option<Receiver>,
+    /// What `Self` is, for a function of an `impl` or an interface.
+    pub(in crate::infer) self_ty: Option<&'a Ty>,
     /// Whether the last parameter, a list, takes its items one by one: `math.max(a, b, c)`.
     pub(in crate::infer) takes_many: bool,
     /// The arguments that were read to find out which form is meant.
@@ -36,7 +40,28 @@ pub(in crate::infer) struct Receiver {
     pub(in crate::infer) ty: Ty,
 }
 
-impl Called<'_> {
+impl<'a> Called<'a> {
+    pub(in crate::infer) const fn new(key: &'a ItemKey, sig: &'a FnSig, name: &'a str) -> Self {
+        Self {
+            key,
+            sig,
+            name,
+            on: None,
+            self_ty: None,
+            takes_many: false,
+            read: BTreeMap::new(),
+        }
+    }
+
+    /// `ty`, which stands in the signature, with the type arguments of this call.
+    fn in_this_call(&self, ty: &Ty, targs: &[Ty]) -> Ty {
+        let ty = ty.subst_params(targs);
+        match self.self_ty {
+            Some(self_ty) => ty.subst_self(self_ty),
+            None => ty,
+        }
+    }
+
     /// The type of the first parameter, where the value before the `.` is its argument.
     fn first(&self) -> Option<&Ty> {
         self.on.as_ref()?;
@@ -68,9 +93,7 @@ impl InferCtx<'_> {
         if let (Some(on), Some(first)) = (&called.on, called.first())
             && !self.fits_the_receiver(expr_id, on, first, &targs)
         {
-            for arg in args {
-                let _ = self.type_expr(arg.value, None);
-            }
+            self.read_args(args);
             return Ty::Unknown;
         }
 
@@ -78,7 +101,13 @@ impl InferCtx<'_> {
             .params
             .iter()
             .skip(usize::from(called.on.is_some()))
-            .map(|p| (p.name.clone(), p.ty.subst_params(&targs), p.has_default))
+            .map(|p| {
+                (
+                    p.name.clone(),
+                    called.in_this_call(&p.ty, &targs),
+                    p.has_default,
+                )
+            })
             .collect();
         if called.takes_many
             && let Some((name, list, _)) = params.pop()
@@ -87,21 +116,29 @@ impl InferCtx<'_> {
             let further = args.len().saturating_sub(params.len());
             params.extend(iter::repeat_n((name, item.clone(), true), further));
         }
-        let returns = sig.return_ty.subst_params(&targs);
+        let returns = called.in_this_call(&sig.return_ty, &targs);
+        let reports = sig.reports.first();
+        let reports = reports.map_or(Ty::Void, |ty| called.in_this_call(ty, &targs));
+        let ret = self.type_given_by(expr_id, sig.runs, returns.clone(), reports);
 
         let mistakes_before = self.mistakes_so_far();
-        self.check_args(expr_id, called.name, &params, args, &called.read);
-        let has_mistake = self.mistakes_so_far() > mistakes_before;
-
-        let reports = sig.reports.first();
-        let reports = reports.map_or(Ty::Void, |ty| ty.subst_params(&targs));
-        let ret = self.type_given_by(expr_id, sig.runs, args, returns.clone(), reports);
-        if let Some(exp) = expected
-            && !ret.is_unknown()
-            && ret.contains_var()
-        {
-            self.unifier.solve_vars(&ret, exp);
+        let of = TypeParams {
+            of: called.name,
+            params: &sig.type_params,
+            tys: &targs,
+        };
+        let mut read = called.read.clone();
+        let values = with_param_types(&params, args);
+        for mistake in self.solve_type_params(&of, &values, &mut read) {
+            self.emit_expr(expr_id, mistake);
         }
+        // The expected type says what they leave open.
+        if let Some(expected) = expected {
+            self.unifier.solve_vars(&ret, expected);
+        }
+        self.check_args(expr_id, called.name, &params, args, &read);
+        let has_mistake = self.mistakes_so_far() > mistakes_before;
+        self.pass_failures_on(expr_id, sig.runs, args);
 
         for (targ, param) in targs.iter().zip(&sig.type_params) {
             let Ty::Var(var) = self.unifier.resolve_deep(targ) else {
@@ -137,6 +174,54 @@ impl InferCtx<'_> {
         ret
     }
 
+    /// The type of the function `key` as a value, not called: `label` in `names.map(label)`. Its type
+    /// parameters are what the place it's used in says.
+    pub(in crate::infer) fn type_of_function(
+        &mut self,
+        expr_id: ExprId,
+        key: &ItemKey,
+        self_ty: Option<&Ty>,
+    ) -> Ty {
+        let signature = self.db.signature(key);
+        let ItemSignatureKind::Function(sig) = &signature.kind else {
+            return Ty::Unknown;
+        };
+        let called = Called {
+            self_ty,
+            ..Called::new(key, sig, "")
+        };
+        let targs = self.fresh_type_args(&sig.type_params);
+        let params = sig.params.iter();
+        let params: Vec<Ty> = params.map(|p| called.in_this_call(&p.ty, &targs)).collect();
+        let ty = Ty::func(params, called.in_this_call(&sig.return_ty, &targs));
+        if !targs.is_empty() {
+            self.instantiations.insert(
+                expr_id,
+                Instantiation {
+                    callee_or_type: Some(TypeDefId::Item(key.clone())),
+                    type_args: targs,
+                },
+            );
+        }
+        ty
+    }
+
+    /// The interfaces that the `where` of the function around it names for its type parameter `param`.
+    pub(in crate::infer) fn interfaces_of(
+        &self,
+        param: TypeParamId,
+    ) -> impl Iterator<Item = &TypeDefId> {
+        let named = self.constraints.iter().filter(move |it| it.param == param);
+        named.filter_map(|constraint| constraint.interface.as_ref())
+    }
+
+    /// Whether `ty` has an `impl` of `interface`, or is a type parameter that promises one.
+    pub(in crate::infer) fn has_interface(&self, ty: &Ty, interface: &TypeDefId) -> bool {
+        let is_promised = matches!(ty, Ty::Param(param)
+            if self.interfaces_of(*param).any(|it| it == interface));
+        is_promised || implements_interface(self.db, ty, interface)
+    }
+
     /// A type for each type parameter: those in `< >`, or variables that the arguments decide.
     fn type_args_of(
         &mut self,
@@ -146,8 +231,7 @@ impl InferCtx<'_> {
     ) -> Vec<Ty> {
         let params = &called.sig.type_params;
         if type_args.is_empty() {
-            let fresh = params.iter().map(|_| Ty::Var(self.unifier.fresh()));
-            return fresh.collect();
+            return self.fresh_type_args(params);
         }
         let is_written = |param: &&TypeParamSig| !called.is_of_the_receiver(param);
         let wanted = params.iter().filter(is_written).count();
@@ -228,7 +312,7 @@ impl InferCtx<'_> {
                 ty: ty.clone(),
                 interface: interface.clone(),
             });
-            if !implements_interface(self.db, ty, interface) {
+            if !self.has_interface(ty, interface) {
                 self.emit_expr(
                     expr_id,
                     T013::ConstraintNotMet {

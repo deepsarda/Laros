@@ -1,4 +1,4 @@
-Errors left in correct programs: 587
+Errors left in correct programs: 529
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
@@ -7,7 +7,7 @@ and run the test.
 apps/album  T010  2
 apps/album  T014  16
 apps/board  T001  1
-apps/board  T010  5
+apps/board  T010  3
 apps/board  T014  27
 apps/board  T015  5
 apps/chat  T010  3
@@ -15,32 +15,29 @@ apps/chat  T014  16
 apps/clinic  T010  2
 apps/clinic  T014  26
 apps/clinic  T023  1
-apps/desk  T010  14
+apps/desk  T010  13
 apps/desk  T014  48
 apps/docs  T010  2
 apps/docs  T014  19
-apps/expenses  T010  9
+apps/expenses  T010  2
 apps/expenses  T014  18
-apps/formula  T001  4
-apps/formula  T010  4
-apps/formula  T014  3
+apps/formula  T014  2
 apps/habits  T010  3
 apps/habits  T014  25
-apps/journal  T010  1
 apps/journal  T014  20
 apps/journal  T023  8
-apps/notes  T010  2
+apps/notes  T010  1
 apps/notes  T014  30
 apps/notes  T015  1
-apps/shop  T010  14
+apps/shop  T010  3
 apps/shop  T014  28
 apps/snake  T014  18
 apps/studio  T014  11
-apps/team  T001  5
-apps/team  T010  4
-apps/team  T014  17
+apps/team  T001  1
+apps/team  T010  1
+apps/team  T014  15
 apps/weather  T001  2
-apps/weather  T010  6
+apps/weather  T010  3
 apps/weather  T011  1
 apps/weather  T014  14
 apps/weather  T023  1
@@ -48,8 +45,6 @@ design.md/10. Actions, saves and streams/routes/chat/chat.server.lr 1  T010  3
 design.md/10. Actions, saves and streams/routes/chat/chat.server.lr 1  T014  3
 design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T010  1
 design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T014  8
-design.md/10.8 Trips: how many times a click waits for the network/team.server.lr 2  T010  1
-design.md/11. Type checking/accounts.lr 2  T013  1
 design.md/12. Diagnostics/orders/receipt.server.lr 1  T014  1
 design.md/13. Pages, navigation, the head, and files/routes/login/page.lr 1  T010  1
 design.md/13. Pages, navigation, the head, and files/routes/login/page.lr 1  T014  2
@@ -57,7 +52,6 @@ design.md/15.3 Web Workers: `*.worker.lr`/sentiment.worker.lr 1  T015  1
 design.md/15.5 Web push/settings/notifications.component.lr 1  T010  1
 design.md/15.5 Web push/settings/notifications.component.lr 1  T014  2
 design.md/4. Sensitive data: `Pii`, `Password` and masked keys/orders/receipt.server.lr 1  T014  1
-design.md/5. Server functions, endpoints and raw routes/routes/api/orders/[id]/route.server.lr 1  T010  1
 design.md/6. The page/routes/(app)/todos/page.lr 1  T010  1
 design.md/6. The page/routes/(app)/todos/page.lr 1  T014  6
 design.md/6.3 Cookies/shop/currency.server.lr 1  T014  2
@@ -68,7 +62,6 @@ design.md/A row per session/routes/(app)/account/page.lr 1  T010  1
 design.md/A row per session/routes/(app)/account/page.lr 1  T014  1
 design.md/A save sent again/shop/pay-button.component.lr 1  T010  1
 design.md/A save sent again/shop/pay-button.component.lr 1  T014  3
-design.md/A service's own package/routes/login/sign-in.server.lr 1  T010  1
 design.md/A service's own package/shop/cart.server.lr 1  T010  1
 design.md/A service's own package/shop/cart.server.lr 1  T011  2
 design.md/A service's own package/shop/checkout.server.lr 1  T014  11
@@ -79,8 +72,7 @@ design.md/Code that runs only in the browser/share.component.lr 1  T014  1
 design.md/Content passed in: `children`, slots and `Markup` props/routes/help/page.lr 1  T023  2
 design.md/Example: a dashboard/card.component.lr 1  T010  1
 design.md/Example: a weather card with a masked key/weather.server.lr 1  T014  1
-design.md/Fake data, states, time and users/reports.test.lr 1  T010  2
-design.md/Fake data, states, time and users/routes/(app)/todos/page.test.lr 1  T010  5
+design.md/Fake data, states, time and users/routes/(app)/todos/page.test.lr 1  T010  2
 design.md/Fake data, states, time and users/routes/(app)/todos/page.test.lr 1  T014  5
 design.md/Installing the app/ui/install-button.component.lr 1  T014  1
 design.md/Refs, mount and effect/sales-chart.component.lr 1  T014  4
@@ -92,7 +84,6 @@ design.md/The starter's sign-up/routes/signup/page.lr 1  T014  8
 design.md/Use it in a page/routes/blog/[slug]/page.lr 1  T014  3
 design.md/Use it in a page/routes/blog/page.lr 1  T014  3
 design.md/Web Workers/notes-search.component.lr 1  T014  1
-design.md/`*.client.lr`: code that runs only in the browser/compose.component.lr 1  T010  1
 design.md/`Upload`/csv.worker.lr 1  T014  1
 design.md/`WorkerValue<T>`: what a worker keeps from the page/notes.worker.lr 1  T014  3
 design.md/`sources.appUpdate()` and `AppUpdate`/ui/update-notice.component.lr 1  T014  2
@@ -112,12 +103,8 @@ mistakes/An event's type from React/corrected  T014  1
 mistakes/An event's type from React/lookalike  T014  1
 mistakes/Something to do in a store/corrected  T014  1
 mistakes/Timers without braces/lookalike  T014  1
-mistakes/What `T` can be, inside the `< >` of a function/corrected  T014  1
-mistakes/`< >` between the name of a record and its fields/corrected  T001  1
-mistakes/`< >` between the name of a record and its fields/corrected  T010  1
 mistakes/`@Authorize`/lookalike  T011  1
 names_and_statements/tests_with_is_has_and_null_have_no_error  T014  1
-values_and_calls/a_records_braces_on_the_line_below_its_type_have_no_error_in_any_place  T001  1
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T014  1
 words/name: RegExp/corrected  T014  1
 words/name: btoa/corrected  T014  1

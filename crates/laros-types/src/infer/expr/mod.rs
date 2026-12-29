@@ -31,11 +31,11 @@ impl InferCtx<'_> {
         actual
     }
 
-    /// Checks `expr_id` against the `expected` type, or asks for its own where nothing expects one.
+    /// Checks `expr_id` against the `expected` type, or asks for its own where nothing says one.
     pub(super) fn type_or_check(&mut self, expr_id: ExprId, expected: Option<&Ty>) -> Ty {
-        match expected {
+        match said_by(expected) {
             Some(expected) => self.check_expr(expr_id, expected, FitSite::Normal),
-            None => self.type_expr(expr_id, None),
+            None => self.type_expr(expr_id, expected),
         }
     }
 
@@ -111,7 +111,7 @@ impl InferCtx<'_> {
             Expr::List(items) => self.type_list(expr_id, &items, expected),
             Expr::Map(entries) => self.type_map(expr_id, &entries, expected),
             Expr::EmptyBraces => self.type_empty_braces(expr_id, expected),
-            Expr::Record { ty, fields } => self.type_record_lit(expr_id, ty, &fields),
+            Expr::Record { ty, fields } => self.type_record_lit(expr_id, ty, &fields, expected),
             Expr::Str { parts, tag } => self.type_str(&parts, tag, expected),
             Expr::Element(elem_id) => self.check_element(elem_id),
             Expr::Timer {
@@ -172,10 +172,7 @@ impl InferCtx<'_> {
             }
             Resolution::Item(key) => match &self.db.signature(&key).kind {
                 ItemSignatureKind::Constant { ty } => ty.clone(),
-                ItemSignatureKind::Function(fn_sig) => {
-                    let params: Box<[Ty]> = fn_sig.params.iter().map(|p| p.ty.clone()).collect();
-                    Ty::func(params, fn_sig.return_ty.clone())
-                }
+                ItemSignatureKind::Function(_) => self.type_of_function(expr_id, &key, None),
                 ItemSignatureKind::Record { .. }
                 | ItemSignatureKind::Component(_)
                 | ItemSignatureKind::Page(_)
@@ -450,6 +447,12 @@ impl InferCtx<'_> {
             | laros_hir::TypeRef::Missing => None,
         }
     }
+}
+
+/// The type that `expected` says. An unknown one says none, so a value there has the type that it says itself. It's
+/// only passed on to the parts of the value: what can't say its own type, like a `null`, has no error then.
+pub(in crate::infer) fn said_by(expected: Option<&Ty>) -> Option<&Ty> {
+    expected.filter(|expected| !expected.is_unknown())
 }
 
 /// The type of a text written where `expected` is: a `string`, or one of the types whose values are written as

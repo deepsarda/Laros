@@ -1,22 +1,26 @@
 //! Collection/record literals (`[]`, `{ ... }`, `{}`, `Record { ... }`) and unifying join helper.
 
+use std::collections::BTreeMap;
+
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T015};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, Message};
 use laros_hir::{Expr, ExprId, MapKey, Resolution, TypeRefId};
 
-use crate::decl::{DeclDb, TypeDeclKind};
+use crate::decl::{DeclDb, TypeDeclKind, generic_record_of_literal};
 use crate::fits::{FitSite, as_list_ty, join_types, std_adt_named};
 use crate::library::is_written_with_braces;
-use crate::ty::Ty;
+use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
+use super::super::call::TypeParams;
+use super::said_by;
 
 impl InferCtx<'_> {
     /// Resolves `InferVar`s, unifies compatible container shapes containing `InferVar`s
     /// (e.g. `if (b) Ok(1) else Err("bad")` -> `Result<number, string>`, `[Ok(1), Err("bad")]`),
     /// and then runs order-independent [`join_types`].
-    pub(in crate::infer::expr) fn join_with_unify(
+    pub(in crate::infer) fn join_with_unify(
         &mut self,
         tys: &[Ty],
         site: FitSite,
@@ -61,25 +65,60 @@ impl InferCtx<'_> {
             )
     }
 
-    /// Reads several expressions that have one type: the `expected` one, or the one of their own types that each of
-    /// them fits (the same section, rule 3). `says_no_type` tells which of them are read last, by the others' type.
+    /// The type that `expr`, which can't say its own, takes from the values beside it, which are `joined`. It's for a
+    /// place whose type isn't known: `expr` needn't be one of them there, so where it can't be, it's unknown.
+    fn type_beside(&self, expr: ExprId, joined: &Ty) -> Ty {
+        let written = &self.body.exprs[expr];
+        if matches!(written, Expr::Null) {
+            return Ty::nullable(joined.clone());
+        }
+        let can_be_one = if matches!(written, Expr::List(_)) {
+            as_list_ty(joined).is_some()
+        } else if matches!(written, Expr::EmptyBraces) {
+            self.takes_braces(joined)
+        } else {
+            self.is_user_union(joined)
+        };
+        if can_be_one {
+            joined.clone()
+        } else {
+            Ty::Unknown
+        }
+    }
+
+    /// Reads several values that have one type: the `expected` one, or the one of their own types that each of them
+    /// fits (the same section, rule 3). `value` gives the expression of one, if it's no block. Those that can't say
+    /// their own type are read last, by the others' type.
     pub(in crate::infer::expr) fn type_as_one(
         &mut self,
         count: usize,
         expected: Option<&Ty>,
-        says_no_type: impl Fn(&Self, usize) -> bool,
+        value: impl Fn(usize) -> Option<ExprId>,
         mut read: impl FnMut(&mut Self, usize, Option<&Ty>) -> Ty,
     ) -> Result<Ty, (Ty, Ty)> {
-        if let Some(expected) = expected {
+        if let Some(expected) = said_by(expected) {
             for at in 0..count {
                 read(self, at, Some(expected));
             }
             return Ok(expected.clone());
         }
         let (last, first): (Vec<usize>, Vec<usize>) =
-            (0..count).partition(|&at| says_no_type(self, at));
-        let mut types: Vec<Ty> = first.iter().map(|&at| read(self, at, None)).collect();
+            (0..count).partition(|&at| value(at).is_some_and(|value| self.says_no_type(value)));
+        let mut types: Vec<Ty> = first.iter().map(|&at| read(self, at, expected)).collect();
         let joined = self.join_with_unify(&types, FitSite::Normal);
+        if expected.is_some() {
+            // Nobody says that they have one type, so it's no error if they don't.
+            let joined = joined.unwrap_or(Ty::Unknown);
+            for at in last {
+                let beside = match value(at) {
+                    Some(value) if joined != Ty::Never => self.type_beside(value, &joined),
+                    _ => Ty::Unknown,
+                };
+                types.push(read(self, at, Some(&beside)));
+            }
+            let joined = self.join_with_unify(&types, FitSite::Normal);
+            return Ok(joined.unwrap_or(Ty::Unknown));
+        }
         if last.is_empty() {
             return joined;
         }
@@ -101,11 +140,11 @@ impl InferCtx<'_> {
     ) -> Ty {
         let elem_exp = expected.and_then(|e| {
             let r = self.unifier.resolve_deep(e);
-            // Where the list's own type isn't known, that of its items isn't either.
-            let is_unknown = r.is_unknown() && !items.is_empty();
-            as_list_ty(r.behind_null())
-                .or(is_unknown.then_some(&r))
-                .cloned()
+            if r.is_unknown() {
+                Some(r)
+            } else {
+                as_list_ty(r.behind_null()).cloned()
+            }
         });
 
         if items.is_empty() {
@@ -142,7 +181,7 @@ impl InferCtx<'_> {
         let item_type = self.type_as_one(
             items.len(),
             elem_exp.as_ref(),
-            |this, at| this.says_no_type(items[at]),
+            |at| Some(items[at]),
             |this, at, expected| this.type_or_check(items[at], expected),
         );
         match item_type {
@@ -171,6 +210,7 @@ impl InferCtx<'_> {
             Some(Ty::Adt(adt)) if adt.def.is_std_named("Map") && adt.args.len() == 2 => {
                 (Some(adt.args[0].clone()), Some(adt.args[1].clone()))
             }
+            Some(Ty::Unknown) => (Some(Ty::Unknown), Some(Ty::Unknown)),
             Some(_) | None => (None, None),
         };
 
@@ -180,11 +220,13 @@ impl InferCtx<'_> {
         });
         let keys: Vec<ExprId> = keys.collect();
 
-        // A type that isn't known may be a package's.
-        let object = expected
-            .as_ref()
-            .filter(|ty| matches!(ty.behind_null(), Ty::Package(_) | Ty::Unknown));
-        if object.is_some() || keys.len() < entries.len() {
+        // A type that isn't known may be a package's, and then braces with a bare name are its object.
+        let has_names = keys.len() < entries.len();
+        let object = expected.as_ref().filter(|ty| {
+            let ty = ty.behind_null();
+            matches!(ty, Ty::Package(_)) || (has_names && ty.is_unknown())
+        });
+        if object.is_some() || has_names {
             let value_ty = val_exp.or_else(|| expected.as_ref().map(|_| Ty::Unknown));
             // One error is enough, also where a part of the braces was lost to an error.
             let mut has_an_error = object.is_some()
@@ -212,7 +254,7 @@ impl InferCtx<'_> {
         let key = self.type_as_one(
             keys.len(),
             key_exp.as_ref(),
-            |this, at| this.says_no_type(keys[at]),
+            |at| Some(keys[at]),
             |this, at, expected| this.type_or_check(keys[at], expected),
         );
         let key = key.unwrap_or_else(|(first, second)| {
@@ -223,7 +265,7 @@ impl InferCtx<'_> {
         let value = self.type_as_one(
             entries.len(),
             val_exp.as_ref(),
-            |this, at| this.says_no_type(entries[at].1),
+            |at| Some(entries[at].1),
             |this, at, expected| this.type_or_check(entries[at].1, expected),
         );
         let value = value.unwrap_or_else(|(first, second)| {
@@ -293,8 +335,19 @@ impl InferCtx<'_> {
         expr_id: ExprId,
         ty_ref: TypeRefId,
         fields: &[(Name, ExprId)],
+        expected: Option<&Ty>,
     ) -> Ty {
-        let rec_ty = self.lower_type_ref(ty_ref);
+        let left_open = generic_record_of_literal(self.db, self.body, self.res, ty_ref);
+        let rec_ty = if let Some(key) = left_open {
+            let targs = self.fresh_type_args(self.db.signature(&key).type_params());
+            let record = Ty::adt(TypeDefId::Item(key), targs);
+            if let Some(expected) = said_by(expected) {
+                self.unifier.solve_vars(&record, expected);
+            }
+            record
+        } else {
+            self.lower_type_ref(ty_ref)
+        };
         let rec_r = self.unifier.resolve_deep(&rec_ty);
         if let Ty::Adt(adt) = &rec_r
             && is_written_with_braces(&adt.def)
@@ -305,16 +358,31 @@ impl InferCtx<'_> {
                 ..
             } = &decl.kind
         {
+            let type_of = |name: &Name| {
+                let field = decl_fields.iter().find(|field| field.name == *name)?;
+                Some(field.ty.subst_params(&adt.args))
+            };
+            let values = fields.iter();
+            let values: Vec<(ExprId, Ty)> = values
+                .filter_map(|(name, value)| Some((*value, type_of(name)?)))
+                .collect();
+            let mut read = BTreeMap::new();
+            let signature = self.db.signature(key);
+            let type_params = TypeParams {
+                of: adt.def.name(),
+                params: signature.type_params(),
+                tys: &adt.args,
+            };
+            for mistake in self.solve_type_params(&type_params, &values, &mut read) {
+                self.emit_expr(expr_id, mistake);
+            }
+
             let mut provided = Vec::new();
             let has_lost = fields.iter().any(|(name, _)| name.is_missing());
             for (fname, fval) in fields {
                 provided.push(fname.as_str());
-                if let Some(df) = decl_fields
-                    .iter()
-                    .find(|df| df.name.as_str() == fname.as_str())
-                {
-                    let fty = df.ty.subst_params(&adt.args);
-                    let _ = self.check_expr(*fval, &fty, FitSite::Normal);
+                if let Some(ty) = type_of(fname) {
+                    self.check_value(*fval, &ty, &read);
                 } else {
                     let anchor_expr = if matches!(self.body.exprs[*fval], Expr::Missing) {
                         expr_id

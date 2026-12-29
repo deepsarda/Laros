@@ -122,6 +122,8 @@ impl StdId {
     pub const JS_VALUE: Self = Self::must("JsValue");
     /// The interface `Live<T>`, which no code can write as a constraint.
     pub const LIVE: Self = Self::must("Live");
+    /// The interface `Comparable`, whose values have an order: what `<` and `sortBy` take.
+    pub const COMPARABLE: Self = Self::must("Comparable");
     /// The type `Currency`: any currency, and which one is known while the program runs.
     pub const CURRENCY: Self = Self::must("Currency");
     /// The type `Money<C>`, whose type argument is a currency.

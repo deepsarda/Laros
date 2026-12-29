@@ -190,8 +190,8 @@ fn match_join_skips_leading_never_arm_and_unifies_ok_and_err_arms() {
         "function void run(Mode x) {\n",
         "  log.info(\"r\", r: match (x) {\n",
         "    A => { return }\n",
-        "    B => Ok(1)\n",
-        "    C => Err(\"bad\")\n",
+        "    B => Result.Ok(1)\n",
+        "    C => Result.Err(\"bad\")\n",
         "  })\n",
         "}\n",
     );

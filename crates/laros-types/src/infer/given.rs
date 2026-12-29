@@ -94,18 +94,28 @@ impl InferCtx<'_> {
         &mut self,
         call: ExprId,
         runs: Runs,
-        args: &[CallArg],
         returns: Ty,
         reports: Ty,
     ) -> Ty {
-        let Given { ty, mut may_fail } = given(runs, self.scope.kind, returns, reports);
-        // What a lambda passes on arrives at the call that it's given to (The ? operator, rule 6).
-        may_fail |= runs == Runs::Library && args.iter().any(|arg| self.may_fail_inside(arg.value));
+        let Given { ty, may_fail } = given(runs, self.scope.kind, returns, reports);
         if may_fail {
-            self.failing_calls.insert(call);
-            self.scope.may_fail = true;
+            self.note_failing(call);
         }
         ty
+    }
+
+    /// Notes the call `call` of a function that runs at `runs` where one of its `args`, whose types are
+    /// known, may fail: what a lambda passes on arrives at the call that it's given to (The ? operator,
+    /// rule 6).
+    pub(super) fn pass_failures_on(&mut self, call: ExprId, runs: Runs, args: &[CallArg]) {
+        if runs == Runs::Library && args.iter().any(|arg| self.may_fail_inside(arg.value)) {
+            self.note_failing(call);
+        }
+    }
+
+    fn note_failing(&mut self, call: ExprId) {
+        self.failing_calls.insert(call);
+        self.scope.may_fail = true;
     }
 
     /// Whether calling the argument `arg` may fail for reasons of the platform.

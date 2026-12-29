@@ -1,21 +1,21 @@
 //! Method calls and static member calls (`xs.map(...)`, `record.with(...)`, `log.info(...)`,
 //! `Shape.Circle(1)`, `number.parse(...)`).
 
-use laros_base::{ItemKind, Name};
+use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T014, T015};
 use laros_hir::{CallArg, ExprId, LibraryFile, LibraryOwner, ProjectMember, Resolution, TypeRefId};
 
-use crate::decl::{DeclDb, Runs};
+use crate::decl::{DeclDb, ItemSignatureKind};
 use crate::fits::{FitSite, apply_pii};
-use crate::ty::{Ty, TypeDefId};
+use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::assign::UpdatingCall;
 use super::super::member::Member;
 use super::super::narrow::NarrowEnv;
 use super::super::result::MemberRef;
-use super::function::Receiver;
+use super::function::{Called, Receiver};
 
 impl InferCtx<'_> {
     #[allow(clippy::too_many_arguments)]
@@ -52,57 +52,39 @@ impl InferCtx<'_> {
             return self.call_item(expr_id, callee, &key, type_args, args, expected);
         }
 
-        // Static call on `List.range`, `number.parse`, `Shape.Circle(1)`, etc.
-        if let Some(res) = self.res.expr_resolutions.get(base).cloned() {
-            match res {
-                Resolution::Item(key) if key.kind == ItemKind::Union => {
-                    let union_def = TypeDefId::Item(key.clone());
-                    let param_count = self.db.signature(&key).type_param_count();
-                    let targs: Vec<Ty> = if !type_args.is_empty() {
-                        type_args.iter().map(|&t| self.lower_type_ref(t)).collect()
-                    } else {
-                        (0..param_count)
-                            .map(|_| Ty::Var(self.unifier.fresh()))
-                            .collect()
-                    };
-                    if let Some((member_idx, case_ty, fields)) =
-                        self.lookup_union_member(&union_def, &targs, name.as_str())
-                    {
-                        self.cases.insert(expr_id, (union_def.clone(), member_idx));
-                        self.members.insert(
-                            callee,
-                            MemberRef::UnionCase {
-                                union_def,
-                                member_index: member_idx,
-                            },
-                        );
-                        if fields.is_empty() && args.is_empty() {
-                            self.emit_expr(expr_id, T015::FieldlessCaseCall { case: name.clone() });
-                        } else {
-                            let params: Vec<(Name, Ty, bool)> =
-                                fields.into_iter().map(|(n, t)| (n, t, false)).collect();
-                            self.check_args_simple(expr_id, name.as_str(), &params, args);
-                        }
-                        return case_ty;
-                    }
+        // A case written with its union's name: `Shape.Circle(1)`, `Result.Ok(1)`.
+        if let Some(union_def) = self.union_named(base) {
+            let targs: Vec<Ty> = if type_args.is_empty() {
+                self.type_args_of_union(&union_def)
+            } else {
+                type_args.iter().map(|&t| self.lower_type_ref(t)).collect()
+            };
+            if let Some((member_index, case_ty, fields)) =
+                self.lookup_union_member(&union_def, &targs, name.as_str())
+            {
+                self.cases
+                    .insert(expr_id, (union_def.clone(), member_index));
+                let member = MemberRef::UnionCase {
+                    union_def,
+                    member_index,
+                };
+                self.members.insert(callee, member);
+                if fields.is_empty() && args.is_empty() {
+                    self.emit_expr(expr_id, T015::FieldlessCaseCall { case: name.clone() });
+                } else {
+                    self.check_case(expr_id, name.as_str(), &case_ty, fields, args, expected);
                 }
-                Resolution::Std(std_id) => {
-                    let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
-                    if let Some(ret) = self.call_library(
-                        expr_id, callee, name, &forms, None, type_args, args, expected,
-                    ) {
-                        return ret;
-                    }
-                }
-                Resolution::Local(_)
-                | Resolution::Item(_)
-                | Resolution::TypeParam(_)
-                | Resolution::SelfType
-                | Resolution::External(_)
-                | Resolution::Currency(_)
-                | Resolution::CaseWaiting
-                | Resolution::FieldWaiting
-                | Resolution::Unknown => {}
+                return case_ty;
+            }
+        }
+
+        // A function on a type's or a module's name: `List.range(0, 5)`, `number.parse(text)`.
+        if let Some(&Resolution::Std(std_id)) = self.res.expr_resolutions.get(base) {
+            let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
+            if let Some(ret) = self.call_library(
+                expr_id, callee, name, &forms, None, type_args, args, expected,
+            ) {
+                return ret;
             }
         }
 
@@ -110,9 +92,7 @@ impl InferCtx<'_> {
         let base_ty = self.type_receiver(base, name);
         let base_resolved = self.unifier.resolve_deep(&base_ty);
         if base_resolved.contains_unknown() {
-            for a in args {
-                let _ = self.type_expr(a.value, Some(&Ty::Unknown));
-            }
+            self.read_args(args);
             return Ty::Unknown;
         }
 
@@ -149,9 +129,7 @@ impl InferCtx<'_> {
                     },
                 );
             }
-            for a in args {
-                let _ = self.type_expr(a.value, None);
-            }
+            self.read_args(args);
             return Ty::Unknown;
         }
 
@@ -162,9 +140,7 @@ impl InferCtx<'_> {
         let Some(member) =
             self.resolve_instance_member(callee, base, &effective_base, narrowed_case, name)
         else {
-            for a in args {
-                let _ = self.type_expr(a.value, Some(&Ty::Unknown));
-            }
+            self.read_args(args);
             return Ty::Unknown;
         };
 
@@ -203,12 +179,22 @@ impl InferCtx<'_> {
             }
             Member::Method {
                 member,
-                params,
-                ret,
+                key,
+                on,
+                is_pii,
             } => {
                 self.members.insert(callee, member);
-                self.check_args_simple(expr_id, name.as_str(), &params, args);
-                self.type_given_by(expr_id, Runs::Caller, args, ret, Ty::Void)
+                let signature = self.db.signature(&key);
+                let ret = if let ItemSignatureKind::Function(sig) = &signature.kind {
+                    let called = Called {
+                        self_ty: Some(&on),
+                        ..Called::new(&key, sig, name.as_str())
+                    };
+                    self.call_function(expr_id, callee, &called, type_args, args, expected)
+                } else {
+                    Ty::Unknown
+                };
+                apply_pii(ret, is_pii)
             }
             // Only a field that holds a function can be called.
             Member::Value { member, ty } => {
@@ -216,13 +202,6 @@ impl InferCtx<'_> {
                 self.call_fn_value(expr_id, name.as_str(), &ty, args)
             }
         };
-
-        if let Some(exp) = expected
-            && !ret.is_unknown()
-            && ret.contains_var()
-        {
-            self.unifier.solve_vars(&ret, exp);
-        }
 
         self.end_of_step(expr_id, ret, null_skips_it)
     }

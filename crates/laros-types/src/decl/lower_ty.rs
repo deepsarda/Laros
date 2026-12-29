@@ -321,6 +321,28 @@ impl TyLowerCtx<'_> {
     }
 }
 
+/// The generic record that a literal names without its type arguments: `Page` in `Page { items: users }`.
+pub fn generic_record_of_literal(
+    db: &dyn DeclDb,
+    body: &Body,
+    resolution: &BodyResolution,
+    ty_id: TypeRefId,
+) -> Option<ItemKey> {
+    let TypeRef::Named { path, args } = &body.types[ty_id] else {
+        return None;
+    };
+    let named = resolution.type_resolutions.get(ty_id)?;
+    let key = if let Resolution::Item(key) = named {
+        key.clone()
+    } else if let Resolution::External(binding) = named {
+        resolve_namespace_item(db, binding, &path.segments)?
+    } else {
+        return None;
+    };
+    let is_generic = key.kind == ItemKind::Record && !db.signature(&key).type_params().is_empty();
+    (args.is_empty() && is_generic).then_some(key)
+}
+
 /// Lowers a single [`TypeRefId`] inside a declaration's block body using the shared `TyLowerCtx`.
 pub fn lower_body_type_ref(
     db: &dyn DeclDb,

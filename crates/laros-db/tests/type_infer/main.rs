@@ -12,8 +12,14 @@
 //! - `what_a_call_gives`: the value, an `Async` or a `Result`, by the body that calls, and how it's used.
 //! - `code_that_never_goes_on.rs`: `panic`, `redirect` and the like, and the code behind them.
 //! - `keys_in_braces.rs`: what stands in front of a `:` in braces, a field's name or a map's key.
+//! - `type_arguments`: what the type parameters of a call, a value and a tag become.
+//! - `names_of_modules.rs`: a value that's named like a built-in module.
+//! - `a_test_with_is.rs`: what a second `is` may ask behind a first one.
+//! - `an_item_by_its_index.rs`: what `[0]` gives, and on what it works.
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
 
+mod a_test_with_is;
+mod an_item_by_its_index;
 mod code_that_never_goes_on;
 mod diagnostics;
 mod fits;
@@ -21,12 +27,14 @@ mod how_long_a_narrowing_lasts;
 mod infer_core;
 mod keys_in_braces;
 mod lost_parts;
+mod names_of_modules;
 mod narrowing;
 mod parts_of_a_mut;
 mod programs;
 mod regressions;
 mod soundness;
 mod the_expected_type;
+mod type_arguments;
 mod type_parameters_left_open;
 mod units;
 mod what_a_call_gives;

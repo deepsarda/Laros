@@ -21,7 +21,8 @@ pub enum MemberRef {
         case_index: usize,
         field_index: usize,
     },
-    /// A method from an inherent or interface `impl` block.
+    /// A method from an inherent or interface `impl` block. On a type parameter, whose `impl` only the
+    /// call decides, `owner` is the interface that a `where` names.
     ImplMethod {
         owner: TypeDefId,
         method_key: ItemKey,

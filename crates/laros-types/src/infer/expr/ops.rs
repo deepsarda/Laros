@@ -2,16 +2,14 @@
 
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T018};
-use laros_hir::{BinaryOp, Expr, ExprId, Literal, UnaryOp};
+use laros_hir::{BinaryOp, Expr, ExprId, Literal, StdId, UnaryOp};
 
-use crate::fits::{
-    FitSite, apply_pii, as_async_ty, as_stream_ty, implements_comparable, peel_pii,
-    supports_equality,
-};
-use crate::ty::{Prim, Ty};
+use crate::fits::{FitSite, apply_pii, as_async_ty, as_stream_ty, peel_pii, supports_equality};
+use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::super::InferCtx;
 use super::super::narrow::{NarrowEnv, Narrowed, Narrowing};
+use super::said_by;
 use super::units::{error_of_currencies, has_negative};
 
 impl InferCtx<'_> {
@@ -130,7 +128,8 @@ impl InferCtx<'_> {
                     self.emit_expr(expr_id, message);
                     return Ty::Prim(Prim::Boolean);
                 }
-                if !implements_comparable(self.db, &lr) || !supports_equality(self.db, &lr, &rr) {
+                let is_ordered = self.has_interface(&lr, &TypeDefId::Std(StdId::COMPARABLE));
+                if !is_ordered || !supports_equality(self.db, &lr, &rr) {
                     self.emit_expr(
                         expr_id,
                         T011::Comparison {
@@ -284,7 +283,7 @@ impl InferCtx<'_> {
                 // Propagate `expected?` to `lhs` so chained `a ?? b ?? "default"` and
                 // `string? x = a ?? b` both type cleanly, check mismatches, and record
                 // rule-9 conversions (including `behind_null: true` on `lhs`).
-                if let Some(exp) = expected {
+                if let Some(exp) = said_by(expected) {
                     let lhs_exp = Ty::nullable(exp.clone());
                     let _ = self.check_expr(lhs, &lhs_exp, FitSite::Normal);
                     let _ = self.check_expr(rhs, exp, FitSite::Normal);
