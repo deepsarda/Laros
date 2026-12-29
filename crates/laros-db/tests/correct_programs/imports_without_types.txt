@@ -1,0 +1,57 @@
+The packages and the binding files of the correct programs whose types the compiler doesn't know. What they
+export is `Unknown`, so no mistake with it has an error. The list only gets shorter: one whose types it knows
+must leave it, which `LAROS_UPDATE_RECORDS=1` does.
+
+@asha/language
+@aws-sdk/client-s3
+@aws-sdk/s3-request-presigner
+@huggingface/transformers
+@libsql/client
+@simplewebauthn/browser
+@tailwindcss/vite
+apps/board: bindings/db.ts
+apps/chat: bindings/db.ts
+apps/desk: bindings/tickets.ts
+apps/habits: bindings/store.ts
+apps/notes: bindings/index.ts
+apps/shop: bindings/db.ts
+better-sqlite3
+chart.js
+d3
+dayjs
+design.md/2. The database code/db/todos.lr 1: bindings/db.ts
+design.md/A row per session/db/sessions.lr 1: bindings/db.ts
+design.md/A row per session/db/users.lr 1: bindings/db.ts
+design.md/A service's own package/db/carts.lr 1: bindings/db.ts
+design.md/A service's own package/db/orders.lr 1: bindings/db.ts
+design.md/Binding files/db/posts.lr 1: bindings/posts.queries.ts
+design.md/Binding files/db/posts.lr 2: bindings/posts.queries.ts
+design.md/`WorkerValue<T>`: what a worker keeps from the page/notes.worker.lr 1: bindings/notes-index.ts
+file-saver
+fuse.js
+leaflet
+lightweight-charts
+minisearch
+mistakes/An import from `bindings/` that ends in `.js`/corrected: bindings/slug.ts
+mistakes/An import from `bindings/` that ends in `.js`/lookalike: bindings/slug.ts
+mistakes/An import from `bindings/` without its ending/corrected: bindings/slug.ts
+mistakes/An import of a file of Laros that ends in `.ts`/lookalike: bindings/words.ts
+mistakes/An import of your own JavaScript/corrected: bindings/slug.ts
+mistakes/An import of your own TypeScript from outside of `bindings/`/corrected: bindings/slug.ts
+mistakes/An import of your own TypeScript from outside of `bindings/`/lookalike: bindings/slug.ts
+mongodb
+mysql2
+nanoid
+node:fs
+openai
+our-events
+our-vite-plugins
+pg
+postgres
+resend
+rollup-plugin-visualizer
+some-package
+step-counter
+stripe
+styled-components
+vite-plugin-wasm

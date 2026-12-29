@@ -171,12 +171,18 @@ impl InferCtx<'_> {
         ty
     }
 
-    /// Whether `target` is a part of a package's or the page's own object, which is changed in place.
+    /// Whether `target` is a part of a package's or the page's own object, which is changed in place. A value
+    /// whose type is unknown may be one.
     fn is_part_of_handle(&self, target: ExprId) -> bool {
         steps(self.body, target)
             .skip(1)
             .filter_map(|step| self.expr_ty.get(step))
-            .any(|ty| matches!(self.unifier.resolve_deep(ty), Ty::JsValue | Ty::Package(_)))
+            .any(|ty| {
+                matches!(
+                    self.unifier.resolve_deep(ty),
+                    Ty::JsValue | Ty::Package(_) | Ty::Unknown
+                )
+            })
     }
 
     /// The name of the member that `target` ends in, if nothing can be stored there: `length` of

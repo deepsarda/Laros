@@ -2,11 +2,16 @@
 //! the list `errors_left.txt`. It only gets shorter: the test fails at an error that isn't on it, and at a
 //! line that says more than there are. `LAROS_UPDATE_RECORDS=1` takes off what's gone.
 //!
+//! What's `Unknown` has no error, so [`imports_without_types`] lists what the programs import and the
+//! compiler knows no types of.
+//!
 //! The programs are all those of this folder, the correct ones of `laros-test-support` (what the errors of
 //! wrong programs tell to write, and what only looks wrong), and the whole files of `docs/design.md`.
 
+mod imports_without_types;
 mod list;
 
+use std::collections::BTreeSet;
 use std::io::{self, Write};
 use std::path::Path;
 use std::sync::Mutex;
@@ -45,15 +50,18 @@ fn correct_programs_have_no_errors_but_those_on_the_list() {
     let (printed, _) = whole_files(&document);
 
     let programs = all_programs(&printed);
-    let found = side_by_side(&programs, |program| {
-        (program.name.clone(), errors_of(&program.code, &printed))
-    });
-    let left = list::assert_on_the_list(found);
+    let found = side_by_side(&programs, |program| found_in(program, &printed));
+    let (errors, imports): (Vec<_>, Vec<_>) = found.into_iter().unzip();
+    let imports: BTreeSet<String> = imports.into_iter().flatten().collect();
+    imports_without_types::assert_on_the_list(&imports);
+    let names = programs.iter().map(|program| program.name.clone());
+    let left = list::assert_on_the_list(names.zip(errors).collect());
     // Written to the stream itself, since the test harness hides what a passing test prints.
     let programs = programs.len();
     writeln!(
         io::stderr(),
-        "{left} errors left in {programs} correct programs"
+        "{left} errors left in {programs} correct programs, and {} imports without types",
+        imports.len()
     )
     .expect("stderr");
 }
@@ -119,9 +127,14 @@ fn programs_beside_wrong_ones() -> Vec<Program<'static>> {
     programs
 }
 
-/// Every error of `code`, all of a line and not only the first. `printed` are the document's files.
-fn errors_of(code: &Code<'_>, printed: &[WholeFile<'_>]) -> Vec<PlacedDiagnostic> {
-    match code {
+/// Every error of `program`, all of a line and not only the first, and its imports without types.
+/// `printed` are the document's files.
+fn found_in(
+    program: &Program<'_>,
+    printed: &[WholeFile<'_>],
+) -> (Vec<PlacedDiagnostic>, BTreeSet<String>) {
+    let mut imports = BTreeSet::new();
+    let errors = match &program.code {
         Code::Project(files) => {
             let mut db = LarosDb::new();
             for (path, text) in files {
@@ -132,6 +145,7 @@ fn errors_of(code: &Code<'_>, printed: &[WholeFile<'_>]) -> Vec<PlacedDiagnostic
                 if let Some(file) = db.laros_file(&file_path(path)) {
                     errors.extend(diagnostics_in_project(&db, file));
                     errors.extend(errors_inside_bodies(&db, file));
+                    imports.extend(imports_without_types::of_file(&db, file, &program.name));
                 }
             }
             placed(&db, errors)
@@ -146,6 +160,7 @@ fn errors_of(code: &Code<'_>, printed: &[WholeFile<'_>]) -> Vec<PlacedDiagnostic
             let mut errors = file_diagnostics(&db, file).to_vec();
             errors.retain(|error| !of_front_end.contains(error));
             errors.extend(errors_inside_bodies(&db, file));
+            imports.extend(imports_without_types::of_file(&db, file, &program.name));
 
             let marked = marked_lines(&parse(&db, file).syntax(), &whole.example.code);
             let is_marked = |error: &PlacedDiagnostic| {
@@ -158,7 +173,8 @@ fn errors_of(code: &Code<'_>, printed: &[WholeFile<'_>]) -> Vec<PlacedDiagnostic
             errors.retain(|error| !is_marked(error));
             errors
         }
-    }
+    };
+    (errors, imports)
 }
 
 /// The errors that `infer` finds. Once the compiler shows them with the others, they'd count twice here,

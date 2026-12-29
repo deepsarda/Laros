@@ -11,7 +11,7 @@ use laros_hir::{
 };
 
 use crate::library::{left_off, type_params_of};
-use crate::ty::{PkgTypeId, Prim, Ty, TypeDefId, TypeParamId};
+use crate::ty::{Prim, Ty, TypeDefId, TypeParamId};
 
 use super::DeclDb;
 
@@ -123,18 +123,13 @@ impl TyLowerCtx<'_> {
                         );
                         Ty::Unknown
                     }
+                    // No package's types are read yet, and no binding file's.
                     FileBinding::LocalItem(_)
                     | FileBinding::ImportedItem(_)
                     | FileBinding::ImportedNamespace { .. }
                     | FileBinding::BindingFileExport { .. }
                     | FileBinding::PackageImport { .. }
-                    | FileBinding::ImportError => {
-                        let name = join_segments(segments);
-                        Ty::Package(PkgTypeId {
-                            package: "".into(),
-                            name: name.into_boxed_str(),
-                        })
-                    }
+                    | FileBinding::ImportError => Ty::Unknown,
                 }
             }
             Resolution::Local(_) => {

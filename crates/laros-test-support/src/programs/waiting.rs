@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::{Mistake, folder, updates_records};
 
@@ -101,18 +101,29 @@ impl Waiting {
 /// that nothing else does. With [`updates_records`] it takes those with one off that list.
 #[track_caller]
 pub fn assert_lookalikes(mistakes: &[Mistake]) {
-    let path = folder().join("waiting/mistakes_without_a_lookalike.txt");
-    let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let without = mistakes
         .iter()
         .filter(|mistake| mistake.lookalikes.is_empty());
-    let without: BTreeSet<String> = without.map(|mistake| mistake.title.clone()).collect();
+    let without = without.map(|mistake| mistake.title.clone()).collect();
+    let list = folder().join("waiting/mistakes_without_a_lookalike.txt");
+    assert_on_the_list(&list, &without, wrong_lookalikes);
+}
+
+/// Asserts that the list at `path` has just the entries `found`. `wrong` gets the entries of the list and
+/// those `found`, and says what's wrong. With [`updates_records`] what's gone leaves the list.
+#[track_caller]
+pub fn assert_on_the_list(
+    path: &Path,
+    found: &BTreeSet<String>,
+    wrong: impl Fn(&BTreeSet<String>, &BTreeSet<String>) -> Vec<String>,
+) {
+    let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let mut listed = entries(&text);
-    if updates_records() && !listed.is_subset(&without) {
-        listed.retain(|title| without.contains(title));
-        fs::write(&path, with_entries(&text, &listed)).expect("the list is written");
+    if updates_records() && !listed.is_subset(found) {
+        listed.retain(|entry| found.contains(entry));
+        fs::write(path, with_entries(&text, &listed)).expect("the list is written");
     }
-    let wrong = wrong_lookalikes(&listed, &without);
+    let wrong = wrong(&listed, found);
     assert!(
         wrong.is_empty(),
         "{} of them:\n{}",

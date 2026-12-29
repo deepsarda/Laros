@@ -80,7 +80,7 @@ pub use mistakes::{Mistake, Wanted, mistakes};
 pub use project::Project;
 pub use recorded::assert_as_recorded;
 pub(crate) use texts::{code_of_programs, kept_strings};
-pub use waiting::{Outcome, Waiting, assert_lookalikes};
+pub use waiting::{Outcome, Waiting, assert_lookalikes, assert_on_the_list};
 pub use words::{WordPrograms, Wrong, words};
 
 /// The folder of the programs.
