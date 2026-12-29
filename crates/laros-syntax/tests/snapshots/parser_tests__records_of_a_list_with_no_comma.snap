@@ -22,7 +22,7 @@ SOURCE_FILE@0..64
       L_BRACKET@4..5 "["
       NEWLINE@5..6 "\n"
       WHITESPACE@6..8 "  "
-      BRACES_EXPR@8..16
+      MAP_EXPR@8..16
         L_BRACE@8..9 "{"
         WHITESPACE@9..10 " "
         RECORD_FIELD@10..14
@@ -60,7 +60,7 @@ SOURCE_FILE@0..64
       COMMA@43..44 ","
       NEWLINE@44..45 "\n"
       WHITESPACE@45..47 "  "
-      BRACES_EXPR@47..55
+      MAP_EXPR@47..55
         L_BRACE@47..48 "{"
         WHITESPACE@48..49 " "
         RECORD_FIELD@49..53

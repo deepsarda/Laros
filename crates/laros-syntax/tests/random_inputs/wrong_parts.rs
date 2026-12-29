@@ -282,7 +282,6 @@ impl Separators {
             | K::TYPE_PARAM_LIST
             | K::LIST_EXPR
             | K::MAP_EXPR
-            | K::BRACES_EXPR
             | K::IMPORT_LIST => Some(Self::Comma),
             K::BLOCK
             | K::INTERFACE_DECL

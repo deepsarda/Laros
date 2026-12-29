@@ -76,7 +76,6 @@ impl Body {
             | Expr::Map(_)
             | Expr::EmptyBraces
             | Expr::Record { .. }
-            | Expr::Braces(_)
             | Expr::Str { .. }
             | Expr::Element(_)
             | Expr::Timer { .. }

@@ -161,7 +161,6 @@ pub fn infer_body(
         },
         self_ty,
         diagnostics: Vec::new(),
-        reported_key_errors: BTreeSet::new(),
     };
 
     // Seed parameter locals with signature types.
@@ -278,7 +277,6 @@ pub(in crate::infer) struct InferCtx<'a> {
     scope: ScopeState,
     self_ty: Option<Ty>,
     diagnostics: Vec<Diagnostic>,
-    reported_key_errors: BTreeSet<ExprId>,
 }
 
 pub(in crate::infer) type UnionMemberMatch = (usize, Ty, Vec<(Name, Ty)>);

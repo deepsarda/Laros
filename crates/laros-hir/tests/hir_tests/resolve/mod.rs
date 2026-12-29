@@ -15,7 +15,6 @@ mod initializers_in_every_body;
 mod initializers_that_call_a_constant;
 mod is_targets;
 mod items;
-mod key_errors;
 mod kinds_in_each_kind_of_declaration;
 mod marked;
 mod names_in_every_part_of_a_body;

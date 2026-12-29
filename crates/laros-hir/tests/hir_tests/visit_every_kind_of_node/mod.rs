@@ -94,7 +94,7 @@ kinds!(STMTS, stmt, Stmt:
     Markup Head Style Assert Mock Provide Setting EnvDefault Catch Refused Missing);
 kinds!(EXPRS, expr, Expr:
     Missing Refused Path Lit Call Field Index ChainEnd Unary Binary Is Try If Match Lambda Block
-    List Map EmptyBraces Record Braces Str Element Timer Raise NotFound Nothing Null SelfValue);
+    List Map EmptyBraces Record Str Element Timer Raise NotFound Nothing Null SelfValue);
 kinds!(PATS, pat, Pat: Missing Wildcard Bind Typed Case Lit Null Or);
 kinds!(TYPE_REFS, type_ref, TypeRef: Named Nullable Function Missing);
 kinds!(CLAUSES, clause, ClauseTypes: Requires Uses Reports Where);

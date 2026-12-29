@@ -392,12 +392,28 @@ pub enum MatchArmBody {
     Block(BlockId),
 }
 
+/// What stands in front of the `:` of an entry in braces.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum MapKey {
+    /// A bare name, which is a field's and never a variable's: the `id` of `{ id: 1 }`.
+    Name(Name),
+    /// Any other key, a map's: `"a"`, `Color.Red`, or `(id)` for a variable's value.
+    Value(ExprId),
+}
+
+impl MapKey {
+    #[must_use]
+    pub const fn is_name(&self) -> bool {
+        matches!(self, Self::Name(_))
+    }
+}
+
 /// One HIR expression (Compiler → 10. The front end → Bodies).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Expr {
     /// A value lost to an error. A part of a list, a map, a record or braces that was lost as a whole, like
     /// the `...todo` of `Todo { ...todo, done: true }`, is `Missing`, with the missing name where parts have
-    /// names, or `Missing` as its key. It may have stood for several, so what isn't there may be what was lost.
+    /// names. It may have stood for several, so what isn't there may be what was lost.
     Missing,
     /// A declaration where a value stands, like `let user = find()` in an `if`'s condition or
     /// `user := find()` in any value: the names it would have declared, and its value. As with
@@ -455,13 +471,14 @@ pub enum Expr {
     Lambda(InnerBodyId),
     Block(BlockId),
     List(Vec<ExprId>),
-    Map(Vec<(ExprId, ExprId)>),
+    /// Braces with entries in them: a map, or the fields of an npm package's object or of a form's
+    /// start. Only the expected type tells which (Language specification → Expressions → Literals).
+    Map(Vec<(MapKey, ExprId)>),
     EmptyBraces,
     Record {
         ty: TypeRefId,
         fields: Vec<(Name, ExprId)>,
     },
-    Braces(Vec<(Name, ExprId)>),
     Str {
         parts: Vec<StrPart>,
         tag: Option<ExprId>,

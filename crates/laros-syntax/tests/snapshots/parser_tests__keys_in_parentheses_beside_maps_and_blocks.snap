@@ -267,7 +267,7 @@ SOURCE_FILE@0..233
             WHITESPACE@171..172 " "
             FAT_ARROW@172..174 "=>"
             WHITESPACE@174..175 " "
-            BRACES_EXPR@175..186
+            MAP_EXPR@175..186
               L_BRACE@175..176 "{"
               WHITESPACE@176..177 " "
               RECORD_FIELD@177..184

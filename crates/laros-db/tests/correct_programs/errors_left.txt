@@ -1,56 +1,55 @@
-Errors left in correct programs: 724
+Errors left in correct programs: 660
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
 and run the test.
 
-apps/album  T010  7
+apps/album  T010  3
 apps/album  T014  16
 apps/board  T001  1
-apps/board  T010  8
+apps/board  T010  7
 apps/board  T014  27
 apps/board  T015  5
-apps/chat  T010  6
+apps/chat  T010  4
 apps/chat  T014  16
-apps/clinic  T010  7
+apps/clinic  T010  3
 apps/clinic  T014  26
 apps/clinic  T018  1
 apps/clinic  T023  1
-apps/desk  T010  31
+apps/desk  T010  20
 apps/desk  T014  48
 apps/desk  T018  1
-apps/docs  T010  8
+apps/docs  T010  6
 apps/docs  T014  19
-apps/expenses  T010  17
+apps/expenses  T010  10
 apps/expenses  T014  18
 apps/expenses  T018  1
 apps/formula  T001  4
 apps/formula  T010  4
 apps/formula  T014  3
-apps/habits  T010  5
+apps/habits  T010  3
 apps/habits  T014  25
 apps/journal  T010  1
 apps/journal  T014  20
 apps/journal  T023  8
-apps/notes  T010  7
+apps/notes  T010  3
 apps/notes  T014  30
 apps/notes  T015  1
-apps/shop  T010  16
+apps/shop  T010  17
 apps/shop  T014  28
 apps/shop  T018  2
 apps/snake  T014  18
-apps/studio  T010  3
 apps/studio  T014  11
 apps/team  T001  5
-apps/team  T010  10
+apps/team  T010  5
 apps/team  T014  17
 apps/team  T018  1
 apps/weather  T001  2
-apps/weather  T010  8
+apps/weather  T010  6
 apps/weather  T011  1
 apps/weather  T014  14
 apps/weather  T023  1
-design.md/10. Actions, saves and streams/routes/chat/chat.server.lr 1  T010  9
+design.md/10. Actions, saves and streams/routes/chat/chat.server.lr 1  T010  5
 design.md/10. Actions, saves and streams/routes/chat/chat.server.lr 1  T014  3
 design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T010  2
 design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T014  8
@@ -59,7 +58,6 @@ design.md/11. Type checking/accounts.lr 2  T013  1
 design.md/12. Diagnostics/orders/receipt.server.lr 1  T014  1
 design.md/13. Pages, navigation, the head, and files/routes/login/page.lr 1  T010  1
 design.md/13. Pages, navigation, the head, and files/routes/login/page.lr 1  T014  2
-design.md/15.3 Web Workers: `*.worker.lr`/sentiment.worker.lr 1  T010  1
 design.md/15.3 Web Workers: `*.worker.lr`/sentiment.worker.lr 1  T015  1
 design.md/15.5 Web push/settings/notifications.component.lr 1  T010  1
 design.md/15.5 Web push/settings/notifications.component.lr 1  T014  2
@@ -69,9 +67,7 @@ design.md/5. Server functions, endpoints and raw routes/routes/api/orders/[id]/r
 design.md/6. The page/routes/(app)/todos/page.lr 1  T010  2
 design.md/6. The page/routes/(app)/todos/page.lr 1  T014  6
 design.md/6.3 Cookies/shop/currency.server.lr 1  T014  2
-design.md/6.4 Webhooks/routes/webhooks/stripe/route.server.lr 1  T010  2
 design.md/6.4 Webhooks/routes/webhooks/stripe/route.server.lr 1  T014  5
-design.md/6.4 Webhooks/routes/webhooks/stripe/stripe-hook.server.lr 1  T010  1
 design.md/6.4 Webhooks/routes/webhooks/stripe/stripe-hook.server.lr 1  T014  4
 design.md/A first look/routes/shop/page.lr 1  T010  1
 design.md/A package call returns a Result/contacts.lr 1  T014  1
@@ -79,15 +75,11 @@ design.md/A row per session/routes/(app)/account/page.lr 1  T010  1
 design.md/A row per session/routes/(app)/account/page.lr 1  T014  1
 design.md/A save sent again/shop/pay-button.component.lr 1  T010  1
 design.md/A save sent again/shop/pay-button.component.lr 1  T014  3
-design.md/A service's own package/db/carts.lr 1  T010  2
-design.md/A service's own package/routes/login/sign-in.server.lr 1  T010  2
-design.md/A service's own package/routes/signup/signup.server.lr 1  T010  1
+design.md/A service's own package/routes/login/sign-in.server.lr 1  T010  1
 design.md/A service's own package/shop/cart.server.lr 1  T010  1
 design.md/A service's own package/shop/cart.server.lr 1  T011  2
-design.md/A service's own package/shop/checkout.server.lr 1  T010  1
 design.md/A service's own package/shop/checkout.server.lr 1  T014  11
 design.md/A value that arrives later/routes/blog/page.lr 1  T010  1
-design.md/Browser functions: the `task` context/passkey.lr 1  T010  1
 design.md/Browser tests/sign-out.test.lr 1  T014  1
 design.md/Call it from a page/routes/blog/page.lr 1  T010  1
 design.md/Clauses/greeting.server.lr 1  T010  1
@@ -104,11 +96,9 @@ design.md/Fake data, states, time and users/routes/(app)/todos/page.test.lr 1  T
 design.md/Fake data, states, time and users/routes/(app)/todos/page.test.lr 1  T014  5
 design.md/Installing the app/ui/install-button.component.lr 1  T014  1
 design.md/Pages for everyone/header.component.lr 1  T010  1
-design.md/Refs, mount and effect/sales-chart.component.lr 1  T010  3
 design.md/Refs, mount and effect/sales-chart.component.lr 1  T014  4
 design.md/Signing out/ui/sign-out-button.component.lr 1  T014  2
 design.md/State in the URL/routes/search/page.lr 1  T010  3
-design.md/The order of parts/sentiment.worker.lr 1  T010  1
 design.md/The outbox/ui/outbox-notice.component.lr 1  T014  2
 design.md/The starter's sign-up/routes/signup/page.lr 1  T010  1
 design.md/The starter's sign-up/routes/signup/page.lr 1  T014  8

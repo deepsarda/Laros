@@ -21,8 +21,8 @@ SOURCE_FILE@0..170
     MAP_EXPR@9..38
       L_BRACE@9..10 "{"
       WHITESPACE@10..11 " "
-      MAP_ENTRY@11..18
-        PATH_EXPR@11..15
+      RECORD_FIELD@11..18
+        NAME_REF@11..15
           NAME@11..15 "mode"
         COLON@15..16 ":"
         WHITESPACE@16..17 " "
@@ -65,8 +65,8 @@ SOURCE_FILE@0..170
           NAME@62..66 "tool"
       COMMA@66..67 ","
       WHITESPACE@67..68 " "
-      MAP_ENTRY@68..75
-        PATH_EXPR@68..72
+      RECORD_FIELD@68..75
+        NAME_REF@68..72
           NAME@68..72 "mode"
         COLON@72..73 ":"
         WHITESPACE@73..74 " "
@@ -85,8 +85,8 @@ SOURCE_FILE@0..170
           MAP_EXPR@80..129
             L_BRACE@80..81 "{"
             WHITESPACE@81..82 " "
-            MAP_ENTRY@82..109
-              PATH_EXPR@82..86
+            RECORD_FIELD@82..109
+              NAME_REF@82..86
                 NAME@82..86 "mode"
               COLON@86..87 ":"
               WHITESPACE@87..88 " "
@@ -104,8 +104,8 @@ SOURCE_FILE@0..170
                     NUMBER@96..97 "1"
                 COMMA@97..98 ","
                 WHITESPACE@98..99 " "
-                MAP_ENTRY@99..107
-                  PATH_EXPR@99..104
+                RECORD_FIELD@99..107
+                  NAME_REF@99..104
                     NAME@99..104 "count"
                   COLON@104..105 ":"
                   WHITESPACE@105..106 " "
@@ -145,8 +145,8 @@ SOURCE_FILE@0..170
             MAP_EXPR@139..168
               L_BRACE@139..140 "{"
               WHITESPACE@140..141 " "
-              MAP_ENTRY@141..148
-                PATH_EXPR@141..145
+              RECORD_FIELD@141..148
+                NAME_REF@141..145
                   NAME@141..145 "mode"
                 COLON@145..146 ":"
                 WHITESPACE@146..147 " "

@@ -112,7 +112,6 @@ impl InferCtx<'_> {
             Expr::Map(entries) => self.type_map(expr_id, &entries, expected),
             Expr::EmptyBraces => self.type_empty_braces(expr_id, expected),
             Expr::Record { ty, fields } => self.type_record_lit(expr_id, ty, &fields),
-            Expr::Braces(entries) => self.type_braces(expr_id, &entries, expected),
             Expr::Str { parts, tag } => self.type_str(&parts, tag, expected),
             Expr::Element(elem_id) => self.check_element(elem_id),
             Expr::Timer {
@@ -434,16 +433,6 @@ impl InferCtx<'_> {
             this.check_block(block, None)
         });
         std_adt_named("Timer", [])
-    }
-
-    pub(in crate::infer::expr) fn emit_key_error_if_any(&mut self, key_expr: ExprId) {
-        if self.reported_key_errors.contains(&key_expr) {
-            return;
-        }
-        if let Some((_, diag)) = self.res.key_errors.iter().find(|(id, _)| *id == key_expr) {
-            self.reported_key_errors.insert(key_expr);
-            self.diagnostics.push(diag.clone());
-        }
     }
 
     pub(in crate::infer::expr) fn is_user_union(&self, ty: &Ty) -> bool {

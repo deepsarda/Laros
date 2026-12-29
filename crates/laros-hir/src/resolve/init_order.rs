@@ -82,9 +82,6 @@ pub(super) enum PathUse {
     /// All of the first value of this constant: a function it names runs where the constant is
     /// called. Anything else is a [`PathUse::Refer`].
     FirstValueOf(LocalId),
-    /// A key of braces that may be an npm package's object, whose fields' names use nothing. In a
-    /// map it's a [`PathUse::Refer`].
-    KeyOrField,
 }
 
 /// Whether a declaration holds a value (`mut`, `derived`, `ref`, `mount`, a constant, ...) or
@@ -157,8 +154,6 @@ pub(super) struct Use {
     pub(super) at: ExprId,
     /// Whether the function that `local` is, or that it's set to, runs there.
     pub(super) runs: bool,
-    /// Whether it's a [`PathUse::KeyOrField`], so only type checking tells whether it's a use.
-    pub(super) may_be_a_field: bool,
 }
 
 /// What each [`UseSite`] uses, in resolution (written) order, and the functions nested in
@@ -239,20 +234,13 @@ impl ResolveCtx<'_> {
                 local,
                 at,
                 runs: true,
-                may_be_a_field: false,
             };
             self.uses.add_function_constant(constant);
             self.uses.record(UseSite::Function(constant), run);
         }
         let runs = is_function && path_use == PathUse::Run;
         if runs || self.root_value(local).is_some() {
-            let used = Use {
-                local,
-                at,
-                runs,
-                may_be_a_field: path_use == PathUse::KeyOrField,
-            };
-            self.uses.record(site, used);
+            self.uses.record(site, Use { local, at, runs });
         }
     }
 
@@ -310,9 +298,7 @@ impl ResolveCtx<'_> {
     /// Breadth-first over the calls the initializer of `declared` makes, so the first chain
     /// that reaches a value is a shortest one, ties going to the earlier use in written order.
     /// A function whose reads all stay above the initializer can't lead to an error, so the
-    /// walk never enters it: that leaves every chain it finds as it was. A read that may be a
-    /// field's name is an error only if it turns out to be one, and only where no other read of
-    /// that value is.
+    /// walk never enters it: that leaves every chain it finds as it was.
     fn check_one_initializer(&mut self, graph: &CallGraph, declared: LocalId, init_index: usize) {
         let reaches_below = |function: LocalId| graph.furthest_read(function) >= Some(init_index);
         let mut steps: Vec<Step> = Vec::new();
@@ -329,18 +315,12 @@ impl ResolveCtx<'_> {
 
         let mut reported: BTreeSet<LocalId> = BTreeSet::new();
         let mut found = Vec::new();
-        let mut waiting = Vec::new();
         let mut next = 0;
         while let Some(step) = steps.get(next) {
             let function = step.function;
             for &used in self.uses.of(UseSite::Function(function)) {
-                if self.root_value(used.local) >= Some(init_index) {
-                    if used.may_be_a_field {
-                        let error = self.initializer_read(declared, &steps, next, used);
-                        waiting.push((used, error));
-                    } else if reported.insert(used.local) {
-                        found.push(self.initializer_read(declared, &steps, next, used));
-                    }
+                if self.root_value(used.local) >= Some(init_index) && reported.insert(used.local) {
+                    found.push(self.initializer_read(declared, &steps, next, used));
                 }
                 if used.runs && reaches_below(used.local) && visited.insert(used.local) {
                     steps.push(Step {
@@ -353,11 +333,6 @@ impl ResolveCtx<'_> {
             next += 1;
         }
         self.out.diagnostics.extend(found);
-        let waiting = waiting
-            .into_iter()
-            .filter(|(read, _)| !reported.contains(&read.local))
-            .map(|(read, error)| (read.at, error));
-        self.out.key_errors.extend(waiting);
     }
 
     /// The error for the initializer of `declared` reaching `read` through the calls that lead

@@ -139,7 +139,9 @@ pub(crate) fn wrong_errors(program: Program<'_>, says: &[Says]) -> Option<String
         ItemId::new(&db, item_key(&db, program.path, program.item)),
     );
     assert_no_leaked_vars(&result);
-    let found = render_diags(&db, &result.diagnostics);
+    // The checker comes to them in an order of its own, and people see them by their place.
+    let mut found = render_diags(&db, &result.diagnostics);
+    found.sort_by_key(|e| e.range.as_ref().map(|range| (range.start, range.end)));
 
     let fits = found.len() == says.len()
         && found
@@ -187,4 +189,57 @@ pub(crate) fn assert_no_row_is_wrong(rows: usize, wrong: &[String]) {
         wrong.len(),
         wrong.join("\n\n")
     );
+}
+
+/// What stands around each row of a table: the declaration that has them in its body, and those above it.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Around {
+    pub path: &'static str,
+    pub item: &'static str,
+    pub before: &'static str,
+    pub after: &'static str,
+}
+
+/// Checks right code with the types of all its expressions, and wrong code that looks like it with all its errors.
+pub(crate) fn assert_rows(
+    around: Around,
+    right: &[(&str, &[&str])],
+    alike: Vec<(&str, Vec<Says>)>,
+) {
+    let rows = right.len() + alike.len();
+    assert_no_row_is_wrong(rows, &wrong_rows(around, right, alike));
+}
+
+/// The rows that [`assert_rows`] would fail with, for a table that stands in several places.
+pub(crate) fn wrong_rows(
+    around: Around,
+    right: &[(&str, &[&str])],
+    alike: Vec<(&str, Vec<Says>)>,
+) -> Vec<String> {
+    let source = |row: &str| format!("{}{row}{}", around.before, around.after);
+    let mut wrong = Vec::new();
+    for (row, types) in right {
+        match types_of_all_expressions(around.program(&source(row))) {
+            Ok(found) if found == *types => {}
+            Ok(found) => wrong.push(format!("{row}\n  has the types {found:#?}")),
+            Err(errors) => wrong.push(format!("{row}\n  is right, and has:\n{errors}")),
+        }
+    }
+    for (row, says) in alike {
+        if let Some(difference) = wrong_errors(around.program(&source(row)), &says) {
+            wrong.push(format!("{row}\n{difference}"));
+        }
+    }
+    wrong
+}
+
+impl Around {
+    fn program(self, source: &str) -> Program<'_> {
+        Program {
+            path: self.path,
+            item: self.item,
+            source,
+            beside: &[],
+        }
+    }
 }

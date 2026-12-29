@@ -8,12 +8,14 @@
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
 //! - `the_expected_type.rs`: the places that say which type they want.
+//! - `keys_in_braces.rs`: what stands in front of a `:` in braces, a field's name or a map's key.
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
 
 mod diagnostics;
 mod fits;
 mod how_long_a_narrowing_lasts;
 mod infer_core;
+mod keys_in_braces;
 mod lost_parts;
 mod narrowing;
 mod parts_of_a_mut;

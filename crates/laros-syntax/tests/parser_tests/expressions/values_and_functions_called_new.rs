@@ -100,7 +100,8 @@ fn maps_as_laros_writes_them_and_comparisons_before_a_block_have_no_error() {
     let checked = check(Entry::Body, input);
     assert_eq!(checked.diags, []);
     assert_eq!(checked.count(SyntaxKind::BLOCK), 5);
-    assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 6);
+    assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 5);
+    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 1);
 }
 
 /// A record with its type arguments where the value is declared, and a comparison of a capitalized name

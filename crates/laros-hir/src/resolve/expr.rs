@@ -9,10 +9,9 @@ use laros_diagnostics::{
 };
 
 use crate::body::{
-    AttrPrefix, AttrValue, Body, CallArg, ElementId, Expr, ExprId, InnerBodyId, MarkupChild,
-    MatchArmBody, Stmt, StrPart, TypeRef, TypeRefId,
+    AttrPrefix, AttrValue, Body, CallArg, ElementId, Expr, ExprId, InnerBodyId, MapKey,
+    MarkupChild, MatchArmBody, Stmt, StrPart, TypeRef, TypeRefId,
 };
-use crate::literal::Literal;
 use crate::std_lib::{CurrencyId, StdId};
 
 use super::ctx::{Enclosing, ResolveCtx};
@@ -103,12 +102,28 @@ impl ResolveCtx<'_> {
                     self.resolve_whole(e);
                 }
             }
-            Expr::Map(entries) => self.resolve_map(entries),
+            Expr::Map(entries) => {
+                let mut first = BTreeMap::new();
+                for (n, (key, value)) in (0..).zip(entries) {
+                    match key {
+                        MapKey::Name(name) => self.check_set_once(&mut first, expr_id, n, name),
+                        MapKey::Value(key) => self.resolve_expr(*key),
+                    }
+                    self.resolve_whole(*value);
+                }
+            }
             Expr::Record { ty, fields } => {
                 self.resolve_type_ref(*ty);
-                self.resolve_record_fields(expr_id, Some(*ty), fields);
+                let mut first = BTreeMap::new();
+                for (n, (name, value)) in (0..).zip(fields) {
+                    self.check_set_once(&mut first, expr_id, n, name);
+                    if self.takes_field_name(*ty, name) {
+                        self.resolve_field_name(*value);
+                    } else {
+                        self.resolve_whole(*value);
+                    }
+                }
             }
-            Expr::Braces(fields) => self.resolve_record_fields(expr_id, None, fields),
             Expr::Str { parts, tag } => {
                 if let Some(tag) = tag {
                     self.resolve_path(*tag, Next::Text, PathUse::Refer);
@@ -161,63 +176,23 @@ impl ResolveCtx<'_> {
         }
     }
 
-    /// A map, or an npm package's object with a field written as a string, like
-    /// `{ mode: 1, "function": tool }`: a reserved word, or a name like `Content-Type`. Only the
-    /// type expected tells which, so beside a string key a bare one may be a field, which nothing
-    /// need declare (Language specification → Expressions → Literals). A string with a hole in it
-    /// is no field's name.
-    fn resolve_map(&mut self, entries: &[(ExprId, ExprId)]) {
-        let may_be_an_object = entries
-            .iter()
-            .any(|&(key, _)| matches!(self.body.exprs[key], Expr::Lit(Literal::String(_))));
-        for &(key, value) in entries {
-            if may_be_an_object && matches!(self.body.exprs[key], Expr::Path(_)) {
-                self.resolve_key_or_field(key);
-            } else {
-                self.resolve_expr(key);
-            }
-            self.resolve_whole(value);
-        }
-    }
-
-    /// Resolves the bare key `key`, which may be a field's name instead: what's wrong with it as
-    /// a value waits for type checking ([`super::BodyResolution::key_errors`]).
-    fn resolve_key_or_field(&mut self, key: ExprId) {
-        let reported = self.out.diagnostics.len();
-        self.resolve_path(key, Next::Other, PathUse::KeyOrField);
-        let errors = self.out.diagnostics.drain(reported..);
-        self.out.key_errors.extend(errors.map(|error| (key, error)));
-    }
-
-    /// The fields the record literal `record` sets, each once (Declarations → Scope, rule 3).
-    /// What a field's name means is for type checking: it's found through the record's type,
-    /// `ty`, which an npm package's object doesn't write.
-    fn resolve_record_fields(
+    /// Checks that `braces`, a record literal or an npm package's object, sets the field `name`, its
+    /// `n`th, only once (Declarations → Scope, rule 3). `first` has where it set each one above. What a
+    /// field's name means is for type checking.
+    fn check_set_once<'n>(
         &mut self,
-        record: ExprId,
-        ty: Option<TypeRefId>,
-        fields: &[(Name, ExprId)],
+        first: &mut BTreeMap<&'n Name, u32>,
+        braces: ExprId,
+        n: u32,
+        name: &'n Name,
     ) {
-        let mut first: BTreeMap<&Name, u32> = BTreeMap::new();
-        for (n, (name, value)) in (0..).zip(fields) {
-            let at = |name| ResolveAnchor::ExprName { expr: record, name };
-            if let Some(&first) = first.get(name) {
-                let line = Arg::Line(self.anchor(at(first)));
-                self.report(
-                    F048 {
-                        name: name.clone(),
-                        line,
-                    },
-                    at(n),
-                );
-            } else if !name.is_missing() {
-                first.insert(name, n);
-            }
-            if ty.is_some_and(|ty| self.takes_field_name(ty, name)) {
-                self.resolve_field_name(*value);
-            } else {
-                self.resolve_whole(*value);
-            }
+        let at = |name| ResolveAnchor::ExprName { expr: braces, name };
+        if let Some(&first) = first.get(name) {
+            let line = Arg::Line(self.anchor(at(first)));
+            let name = name.clone();
+            self.report(F048 { name, line }, at(n));
+        } else if !name.is_missing() {
+            first.insert(name, n);
         }
     }
 

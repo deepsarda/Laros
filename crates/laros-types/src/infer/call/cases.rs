@@ -44,7 +44,7 @@ impl InferCtx<'_> {
                 self.check_task_arg(expr_id, name, first.value);
             }
             for a in args.iter().skip(1) {
-                let _ = self.type_expr(a.value, None);
+                let _ = self.type_expr(a.value, Some(&Ty::Unknown));
             }
             let input_ty = Ty::Var(self.unifier.fresh());
             let out_ty = Ty::Var(self.unifier.fresh());
@@ -109,7 +109,7 @@ impl InferCtx<'_> {
         if let Some(exp) = &resolved_exp
             && !exp.contains_unknown()
             && !exp.contains_var()
-            && let Ty::Adt(adt) = peel_nullable(exp)
+            && let Ty::Adt(adt) = exp.behind_null()
             && let Some((member_idx, case_ty, fields)) =
                 self.lookup_union_member(&adt.def, &adt.args, cname)
         {
@@ -178,7 +178,7 @@ impl InferCtx<'_> {
             && !exp.contains_unknown()
             && !exp.contains_var()
         {
-            if let Some((ok_ty, err_ty)) = as_result_ty(peel_nullable(exp)) {
+            if let Some((ok_ty, err_ty)) = as_result_ty(exp.behind_null()) {
                 let (ok_ty, err_ty) = (ok_ty.clone(), err_ty.clone());
                 if is_ok {
                     self.check_args_simple(
@@ -252,25 +252,5 @@ impl InferCtx<'_> {
             (Ty::Var(self.unifier.fresh()), err_ty)
         };
         std_adt_named("Result", [ok_ty, err_ty])
-    }
-}
-
-fn peel_nullable(ty: &Ty) -> &Ty {
-    match ty {
-        Ty::Nullable(inner) => inner.as_ref(),
-        other @ (Ty::Prim(_)
-        | Ty::Void
-        | Ty::Never
-        | Ty::Unknown
-        | Ty::JsValue
-        | Ty::SelfTy
-        | Ty::Param(_)
-        | Ty::Var(_)
-        | Ty::Package(_)
-        | Ty::CatchErr(_)
-        | Ty::Adt(_)
-        | Ty::Fn(_)
-        | Ty::Pii(_)
-        | Ty::Owned(_)) => other,
     }
 }

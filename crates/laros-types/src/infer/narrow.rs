@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::Name;
-use laros_hir::{BlockId, Body, Expr, ExprId, LocalId, Resolution, Stmt};
+use laros_hir::{BlockId, Body, Expr, ExprId, LocalId, MapKey, Resolution, Stmt};
 
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, join_types};
@@ -298,7 +298,6 @@ impl NarrowEnv {
                 | Expr::Map(_)
                 | Expr::EmptyBraces
                 | Expr::Record { .. }
-                | Expr::Braces(_)
                 | Expr::Str { .. }
                 | Expr::Element(_)
                 | Expr::Timer { .. }
@@ -383,12 +382,14 @@ fn collect_assigned_expr_resolved(
             }
         }
         Expr::Map(entries) => {
-            for &(k, v) in entries {
-                collect_assigned_expr_resolved(body, res, k, out);
-                collect_assigned_expr_resolved(body, res, v, out);
+            for (key, value) in entries {
+                if let MapKey::Value(key) = key {
+                    collect_assigned_expr_resolved(body, res, *key, out);
+                }
+                collect_assigned_expr_resolved(body, res, *value, out);
             }
         }
-        Expr::Record { fields, .. } | Expr::Braces(fields) => {
+        Expr::Record { fields, .. } => {
             for &(_, v) in fields {
                 collect_assigned_expr_resolved(body, res, v, out);
             }

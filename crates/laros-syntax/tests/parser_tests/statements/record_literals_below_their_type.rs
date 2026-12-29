@@ -51,12 +51,9 @@ fn the_whole_tree_of_records_below_their_types() {
 /// Nothing goes on where a variable stands above the `{`, or a header that waits for its body.
 #[test]
 fn braces_below_anything_but_a_types_name_are_a_map_or_a_body() {
-    for (map, braces) in [
-        ("x = todo\n{ a: 1 }\n", SyntaxKind::BRACES_EXPR),
-        ("x = Todo\n{ \"a\": 1 }\n", SyntaxKind::MAP_EXPR),
-    ] {
+    for map in ["x = todo\n{ a: 1 }\n", "x = Todo\n{ \"a\": 1 }\n"] {
         let checked = assert_errors(Entry::Body, map, &[]);
-        assert_eq!(checked.count(braces), 1, "{map:?}");
+        assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 1, "{map:?}");
         assert_eq!(checked.count(SyntaxKind::RECORD_EXPR), 0, "{map:?}");
         assert_eq!(checked.root().children().count(), 2, "{map:?}");
     }

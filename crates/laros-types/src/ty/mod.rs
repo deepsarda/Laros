@@ -127,6 +127,16 @@ impl Ty {
         }
     }
 
+    /// The type without its `?`.
+    #[must_use]
+    pub fn behind_null(&self) -> &Self {
+        if let Self::Nullable(inner) = self {
+            inner
+        } else {
+            self
+        }
+    }
+
     /// Constructs an applied nominal type.
     #[must_use]
     pub fn adt(def: TypeDefId, args: impl Into<Box<[Self]>>) -> Self {

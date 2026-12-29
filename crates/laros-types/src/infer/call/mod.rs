@@ -61,7 +61,7 @@ impl InferCtx<'_> {
                 | Resolution::FieldWaiting
                 | Resolution::Unknown => {
                     for a in args {
-                        let _ = self.type_expr(a.value, None);
+                        let _ = self.type_expr(a.value, Some(&Ty::Unknown));
                     }
                     return Ty::Unknown;
                 }
@@ -215,7 +215,7 @@ impl InferCtx<'_> {
         let resolved = self.unifier.resolve_deep(callee_ty);
         if resolved.contains_unknown() {
             for a in args {
-                let _ = self.type_expr(a.value, None);
+                let _ = self.type_expr(a.value, Some(&Ty::Unknown));
             }
             return Ty::Unknown;
         }

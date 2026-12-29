@@ -53,7 +53,7 @@ SOURCE_FILE@0..72
       ARG_LIST@44..65
         L_PAREN@44..45 "("
         ARG@45..64
-          BRACES_EXPR@45..64
+          MAP_EXPR@45..64
             L_BRACE@45..46 "{"
             NEWLINE@46..47 "\n"
             WHITESPACE@47..49 "  "

@@ -230,9 +230,19 @@ function void f() {
 }
   {                    BLOCK                18..45    "{\n  return { a: b, c: d }\n}"
   stmt Return          RETURN_STMT          22..43    "return { a: b, c: d }"
-  Braces               BRACES_EXPR          29..43    "{ a: b, c: d }"
+  Map                  MAP_EXPR             29..43    "{ a: b, c: d }"
   b                    PATH_EXPR            34..35    "b"
   d                    PATH_EXPR            40..41    "d"
+
+function void f() {
+  return { a: b, "c": d }
+}
+  {                    BLOCK                18..47    "{\n  return { a: b, \"c\": d }\n}"
+  stmt Return          RETURN_STMT          22..45    "return { a: b, \"c\": d }"
+  Map                  MAP_EXPR             29..45    "{ a: b, \"c\": d }"
+  b                    PATH_EXPR            34..35    "b"
+  String("c")          STRING_EXPR          37..40    "\"c\""
+  d                    PATH_EXPR            42..43    "d"
 
 function void f() {
   return { "a": b, "c": d }

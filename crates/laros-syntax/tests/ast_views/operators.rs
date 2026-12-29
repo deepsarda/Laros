@@ -55,7 +55,6 @@ pub(crate) fn shape(expr: &Expr) -> String {
         | Expr::MapExpr(_)
         | Expr::EmptyBracesExpr(_)
         | Expr::RecordExpr(_)
-        | Expr::BracesExpr(_)
         | Expr::TimerExpr(_)
         | Expr::RaiseExpr(_)
         | Expr::NotFoundExpr(_)

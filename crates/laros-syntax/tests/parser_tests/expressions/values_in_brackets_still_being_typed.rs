@@ -119,7 +119,8 @@ fn a_maps_entry_with_no_value_is_one_error_where_its_colon_goes() {
         let expected =
             [diag(S020::Colon { place }, end..end, "").with_its_edit(Entry::Body, input)];
         let checked = assert_errors(Entry::Body, input, &expected);
-        assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 2, "{input:?}");
+        assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 1, "{input:?}");
+        assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 1, "{input:?}");
     }
 }
 

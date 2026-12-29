@@ -6,7 +6,7 @@ use laros_diagnostics::{
     messages::{F007, G003, G005, G006},
 };
 
-use crate::body::{Body, CallArg, Expr, ExprId, Stmt, TypeRef, TypeRefId};
+use crate::body::{Body, CallArg, Expr, ExprId, MapKey, Stmt, TypeRef, TypeRefId};
 use crate::literal::{DurationUnit, Literal};
 use crate::resolve::Resolution;
 use crate::settings::table::{LEVELS, NOT_PUBLIC};
@@ -99,10 +99,11 @@ impl<'a> Check<'a> {
             (Takes::Lasting(from, _), Expr::Lit(Literal::Duration { value, unit })) => value
                 .to_f64()
                 .is_none_or(|n| n * milliseconds(*unit) >= f64::from(from)),
-            (Takes::Reasons, Expr::Map(entries)) => entries.iter().all(|&(_, reason)| {
-                let reason = &body.exprs[reason];
-                matches!(reason, Expr::Missing)
-                    || text_of(reason).is_some_and(|text| !text.trim().is_empty())
+            (Takes::Reasons, Expr::Map(entries)) => entries.iter().all(|(key, reason)| {
+                let reason = &body.exprs[*reason];
+                let is_given = matches!(reason, Expr::Missing)
+                    || text_of(reason).is_some_and(|text| !text.trim().is_empty());
+                is_given && matches!(key, MapKey::Value(_))
             }),
             (Takes::List(each, _), Expr::List(items)) => {
                 for &item in items {
@@ -326,12 +327,7 @@ impl<'a> Check<'a> {
 const fn is_written_out(expr: &Expr) -> bool {
     matches!(
         expr,
-        Expr::Lit(_)
-            | Expr::Null
-            | Expr::Map(_)
-            | Expr::Braces(_)
-            | Expr::EmptyBraces
-            | Expr::Record { .. }
+        Expr::Lit(_) | Expr::Null | Expr::Map(_) | Expr::EmptyBraces | Expr::Record { .. }
     )
 }
 

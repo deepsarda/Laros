@@ -132,7 +132,37 @@ fn a_bare_key_and_a_quoted_one_stand_in_one_map() {
         ),
         &[],
     );
-    assert_eq!(maps_entries_blocks(&checked), (5, 10, 0));
+    assert_eq!(maps_entries_blocks(&checked), (5, 5, 0));
+    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 5);
+}
+
+/// "In braces, a bare name in front of a `:` is always a name, never a variable" (Expressions → Literals). In
+/// parentheses the name is a value, so the braces are a map's, and with no `:` behind it it's a block's statement.
+#[test]
+fn a_name_alone_is_a_fields_and_one_in_parentheses_is_a_maps_key_in_every_place_of_a_brace() {
+    let checked = assert_parse(
+        "names_and_values_in_front_of_a_colon",
+        Entry::Body,
+        concat!(
+            "x = { id: 1 }\n",
+            "x = { (id): 1 }\n",
+            "f(() => { id: 1 })\n",
+            "f(() => { (id): 1 })\n",
+            "f(() => { id })\n",
+            "f(() => { (id) })\n",
+            "x = if (a) { id: 1 } else { Red: 1 }\n",
+            "x = if (a) { (id): 1 } else { (Red): 1 }\n",
+            "x = if (a) { id } else { (id) }\n",
+            "x = match (a) {\n",
+            "  1 => { id: 1 }\n",
+            "  2 => { (id): 1 }\n",
+            "  _ => { id }\n",
+            "}\n",
+        ),
+        &[],
+    );
+    assert_eq!(maps_entries_blocks(&checked), (10, 5, 5));
+    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 5);
 }
 
 /// In parentheses, an `if` and a call with type arguments are a map's keys like any other value.
@@ -154,9 +184,9 @@ fn an_if_and_a_call_with_type_arguments_may_be_keys_in_parentheses() {
         ),
         &[],
     );
-    assert_eq!(maps_entries_blocks(&checked), (5, 6, 3));
-    // `{ name: 1 }` is a map or an object of a package: its type tells.
-    assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 1);
+    assert_eq!(maps_entries_blocks(&checked), (6, 6, 3));
+    // A name alone in front of the `:` is a field's name. Whether a type's fields are meant there is for the types.
+    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 1);
 }
 
 #[test]

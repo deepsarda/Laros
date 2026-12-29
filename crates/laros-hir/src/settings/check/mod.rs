@@ -192,7 +192,7 @@ impl<'a> Check<'a> {
             }
             (Takes::Block | Takes::WithNames(_) | Takes::EnvBlock, Some(value)) => {
                 self.settle_all(value);
-                if let Expr::Braces(_) | Expr::Map(_) | Expr::EmptyBraces = body.exprs[value] {
+                if let Expr::Map(_) | Expr::EmptyBraces = body.exprs[value] {
                     self.colon_before_a_block(to, n, At::Expr(value));
                 } else {
                     self.report(G003::ValueForABlock { name, example }, At::Expr(value));

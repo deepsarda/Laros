@@ -271,10 +271,9 @@ impl InferCtx<'_> {
             Some(Resolution::CaseWaiting)
         );
         let is_empty_list = matches!(expr_data, Expr::List(items) if items.is_empty());
-        let needs_a_type = matches!(
-            expr_data,
-            Expr::Lambda(_) | Expr::Null | Expr::EmptyBraces | Expr::Braces(_)
-        );
-        !(is_waiting || is_empty_list || needs_a_type)
+        let has_fields =
+            matches!(expr_data, Expr::Map(entries) if entries.iter().any(|(key, _)| key.is_name()));
+        let needs_a_type = matches!(expr_data, Expr::Lambda(_) | Expr::Null | Expr::EmptyBraces);
+        !(is_waiting || is_empty_list || has_fields || needs_a_type)
     }
 }

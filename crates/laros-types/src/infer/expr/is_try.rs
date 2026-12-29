@@ -370,7 +370,8 @@ impl InferCtx<'_> {
     }
 
     fn check_result_try(&mut self, expr_id: ExprId, ok: Ty, err: Ty) -> Ty {
-        if self.scope.in_lambda && self.scope.expected_ret.is_none() {
+        let returned = self.scope.expected_ret.as_ref();
+        if self.scope.in_lambda && returned.is_none_or(Ty::is_unknown) {
             self.scope.lambda_result_err = Some(err);
             return ok;
         }

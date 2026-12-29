@@ -9,7 +9,7 @@
 use laros_db::{ItemId, LarosDb, body_kinds, body_resolution, file_items, front_end_diagnostics};
 use laros_diagnostics::{
     Message, NoteId,
-    messages::{F007, F028, F034, F043, F046},
+    messages::{F028, F034, F043, F046},
     words::Place,
 };
 
@@ -357,66 +357,46 @@ fn an_error_offers_the_nearest_name_of_now() {
     );
 }
 
-/// The errors a resolution holds for bare keys beside a quoted one are part of its answer too:
-/// type checking reads them. The nearest name in scope is another one, so what reads `f`'s
-/// resolution runs again, as `body_kinds` does.
+/// A bare name in front of a `:` in braces is never looked up (Language specification → Expressions →
+/// Literals). So the resolution comes out equal whatever else the file declares, also something with nearly
+/// that name, and what reads the resolution doesn't run again.
 #[test]
-fn a_held_error_of_a_bare_key_that_changed_runs_what_reads_the_resolution() {
-    let before = concat!(
-        "function void f() { g({ colr: 2, \"function\": 3 }) }\n",
-        "function void g(Map<string, number> all) { }\n",
-        "number color = 1\n",
-    );
-    let after = before.replace("color", "colrs");
-    let mut db = LarosDb::with_event_logging();
-    db.set_file(fp(READER), before);
+fn a_new_name_that_a_bare_key_looks_like_stops_at_the_resolution() {
+    for braces in ["{ colr: 2 }", "{ colr: 2, \"function\": 3 }"] {
+        let before = format!(
+            "function void f() {{ g({braces}) }}\nfunction void g(Map<string, number> all) {{ }}\nnumber color = 1\n"
+        );
+        let mut db = LarosDb::with_event_logging();
+        db.set_file(fp(READER), before.as_str());
 
-    let read = |db: &LarosDb| {
-        let file = db.laros_file(&fp(READER)).expect("a Laros file");
-        let f = ItemId::new(db, file_items(db, file).items[0].key.clone());
-        body_kinds(db, f);
-        let resolution = body_resolution(db, f);
-        assert_eq!(resolution.diagnostics, vec![]);
-        resolution
-            .key_errors
-            .iter()
-            .map(|(_, error)| error.clone())
-            .collect::<Vec<_>>()
-    };
-    let held = |src: &str, near: &str| Shown {
-        at: (String::from(READER), Some(nth_range(src, "colr", 0))),
-        text: Some(String::from("colr")),
-        edit: Some((
-            vec![format!(
-                "replace {:?} with {near}",
-                nth_range(src, "colr", 0)
-            )],
-            false,
-        )),
-        ..Shown::saying(F007::Near { name: "colr", near })
-    };
-    assert_eq!(shown(&db, &read(&db)), [held(before, "color")]);
-    forget_executed_queries(&db);
+        let read = |db: &LarosDb| {
+            let file = db.laros_file(&fp(READER)).expect("a Laros file");
+            let f = ItemId::new(db, file_items(db, file).items[0].key.clone());
+            body_kinds(db, f);
+            assert_eq!(body_resolution(db, f).diagnostics, [], "{braces}");
+        };
+        read(&db);
+        forget_executed_queries(&db);
 
-    db.set_file(fp(READER), after.as_str());
-    let found = read(&db);
-    assert_eq!(
-        executed_queries(&db, &Keys::files(&db, &[READER]).items(&db, READER)),
-        queries(&[
-            (READER, REPARSE),
-            (
-                READER,
-                &[
-                    "file_item_source_map",
-                    "file_scope_with_errors",
-                    "file_scope"
-                ]
-            ),
-            (READER, &["names_to_offer"]),
-            ("f", &["lowered_body_pair", "body_resolution", "body_kinds"]),
-        ])
-    );
-    assert_eq!(shown(&db, &found), [held(&after, "colrs")]);
+        db.set_file(fp(READER), before.replace("color", "colrs").as_str());
+        read(&db);
+        assert_eq!(
+            executed_queries(&db, &Keys::files(&db, &[READER]).items(&db, READER)),
+            queries(&[
+                (READER, REPARSE),
+                (
+                    READER,
+                    &[
+                        "file_item_source_map",
+                        "file_scope_with_errors",
+                        "file_scope"
+                    ]
+                ),
+                ("f", &["lowered_body_pair", "body_resolution"]),
+            ]),
+            "{braces}"
+        );
+    }
 }
 
 /// "A new file in `db/`" runs "`project_modules()`, and the resolution of each body that names

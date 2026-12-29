@@ -30,7 +30,7 @@ fn a_lambdas_map_or_fields_go_on_after_their_brace() {
         (
             "x = () => { a: 1 }.b",
             "ASSIGN_STMT[PATH_EXPR[x] = LAMBDA_EXPR[PARAM_LIST[( )] => \
-             FIELD_EXPR[BRACES_EXPR[{ RECORD_FIELD[NAME_REF[a] : LITERAL_EXPR[1]] }] . b]]]",
+             FIELD_EXPR[MAP_EXPR[{ RECORD_FIELD[NAME_REF[a] : LITERAL_EXPR[1]] }] . b]]]",
         ),
         (
             "x = (Todo t) => { \"id\": t.id }.size",
@@ -50,7 +50,7 @@ fn an_arms_fields_go_on_after_their_brace_and_the_next_arm_is_its_own() {
     assert_one_statement(&[(
         "x = match (s) { A => { a: 1 }.b; _ => 2 }",
         "ASSIGN_STMT[PATH_EXPR[x] = MATCH_EXPR[match ( PATH_EXPR[s] ) { \
-         MATCH_ARM[CASE_PAT[A] => FIELD_EXPR[BRACES_EXPR[{ RECORD_FIELD[NAME_REF[a] : LITERAL_EXPR[1]] }] . b]] ; \
+         MATCH_ARM[CASE_PAT[A] => FIELD_EXPR[MAP_EXPR[{ RECORD_FIELD[NAME_REF[a] : LITERAL_EXPR[1]] }] . b]] ; \
          MATCH_ARM[WILDCARD_PAT[_] => LITERAL_EXPR[2]] }]]",
     )]);
 }
@@ -61,14 +61,14 @@ fn a_branchs_fields_go_on_after_their_brace() {
         (
             "x = if (c) { a: 1 }.b else 2",
             "ASSIGN_STMT[PATH_EXPR[x] = IF_EXPR[if CONDITION[( PATH_EXPR[c] )] \
-             FIELD_EXPR[BRACES_EXPR[{ RECORD_FIELD[NAME_REF[a] : LITERAL_EXPR[1]] }] . b] \
+             FIELD_EXPR[MAP_EXPR[{ RECORD_FIELD[NAME_REF[a] : LITERAL_EXPR[1]] }] . b] \
              ELSE_BRANCH[else LITERAL_EXPR[2]]]]",
         ),
         // The `.b` is the `else` branch's, and never the whole `if`'s.
         (
             "x = if (c) 1 else { a: 1 }.b",
             "ASSIGN_STMT[PATH_EXPR[x] = IF_EXPR[if CONDITION[( PATH_EXPR[c] )] LITERAL_EXPR[1] \
-             ELSE_BRANCH[else FIELD_EXPR[BRACES_EXPR[{ RECORD_FIELD[NAME_REF[a] : LITERAL_EXPR[1]] }] . b]]]]",
+             ELSE_BRANCH[else FIELD_EXPR[MAP_EXPR[{ RECORD_FIELD[NAME_REF[a] : LITERAL_EXPR[1]] }] . b]]]]",
         ),
     ]);
 }

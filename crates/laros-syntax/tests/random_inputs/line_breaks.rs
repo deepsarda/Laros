@@ -282,9 +282,7 @@ fn innermost(node: &SyntaxNode, before: &SyntaxToken, in_code: bool) -> Around {
         {
             match token.kind() {
                 K::L_PAREN | K::L_BRACKET => open.push(Around::Free),
-                K::L_BRACE if matches!(node.kind(), K::MAP_EXPR | K::BRACES_EXPR) => {
-                    open.push(Around::Free);
-                }
+                K::L_BRACE if node.kind() == K::MAP_EXPR => open.push(Around::Free),
                 K::L_BRACE => open.push(Around::Items),
                 K::AT_BRACE if node.kind() == K::STRING_INTERP => open.push(Around::NoCode),
                 K::AT_BRACE => open.push(Around::Items),
@@ -306,13 +304,9 @@ fn innermost(node: &SyntaxNode, before: &SyntaxToken, in_code: bool) -> Around {
         }
         is_before_an_else |= is_between_condition_and_else(&node, before);
         match node.kind() {
-            K::ELEMENT
-            | K::START_TAG
-            | K::END_TAG
-            | K::CONTENT
-            | K::STRING_EXPR
-            | K::BRACES_EXPR
-            | K::ERROR => return Around::NoCode,
+            K::ELEMENT | K::START_TAG | K::END_TAG | K::CONTENT | K::STRING_EXPR | K::ERROR => {
+                return Around::NoCode;
+            }
             _ => {}
         }
     }

@@ -118,8 +118,8 @@ SOURCE_FILE@0..217
       L_BRACE@97..98 "{"
       NEWLINE@98..99 "\n"
       WHITESPACE@99..101 "  "
-      MAP_ENTRY@101..111
-        PATH_EXPR@101..103
+      RECORD_FIELD@101..111
+        NAME_REF@101..103
           NAME@101..103 "id"
         NEWLINE@103..104 "\n"
         WHITESPACE@104..108 "    "
@@ -152,7 +152,7 @@ SOURCE_FILE@0..217
     WHITESPACE@138..139 " "
     EQ@139..140 "="
     WHITESPACE@140..141 " "
-    BRACES_EXPR@141..169
+    MAP_EXPR@141..169
       L_BRACE@141..142 "{"
       NEWLINE@142..143 "\n"
       WHITESPACE@143..145 "  "

@@ -41,14 +41,16 @@ function void save(
   log.info(title, done: done)
 }
 --- lookalike
+record Todo { string title; boolean done }
 function void save(
   string title,
   boolean done,
 ) {
-  Map<string, boolean> states = {
-    title: done,
+  Todo todo = Todo {
+    title: title,
+    done: done,
   }
-  log.info(title, states: states)
+  log.info(title, todo: todo)
 }
 
 === A function for every type, whose types stand behind their names

@@ -104,19 +104,19 @@ function void run(() => void go) {}
 function void keep(Map<string, number> m) {}
 function Map<string, number> made(string name, number a) {
   if (a > 1) { return { "a": 1 } }
-  if (a > 2) { return { name: a } }
+  if (a > 2) { return { (name): a } }
   if (a > 3) { return { (name): a, "b": a + 1 } }
   if (a > 4) { return {} }
   return {
     "a": 1,
-    name: a,
+    (name): a,
   }
 }
 function Point point(number x, number y) { return Point { x: x, y: y } }
 function void f(string name, number a, number b, Todo todo, List<Todo> todos, Map<string, number> m) {
   keep({ "a": 1 })
-  keep({ name: a })
-  keep({ name: a, "b": b })
+  keep({ (name): a })
+  keep({ (name): a, "b": b })
   keep({})
   keep(m: { "a": if (a > b) a else b })
   keep({ "a": a, "b": if (a == b && a > 1 || false) 1 else 2 })
@@ -135,8 +135,8 @@ function void run(() => void go) {}
 function void keep(Map<string, number> m) {}
 function void f(string name, number a, number b, Todo todo, List<Todo> todos, Map<string, number> m) {
   keep({ "a": 1 })
-  keep({ name: a })
-  keep({ name: a, "b": b })
+  keep({ (name): a })
+  keep({ (name): a, "b": b })
   keep({})
   keep(m: { "a": if (a > b) a else b })
   mut number x = 0

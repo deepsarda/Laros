@@ -264,15 +264,17 @@ fn a_standard_library_name_marked_later_resolves_to_its_entry() {
     );
 }
 
-/// Braces that hold a quoted key may build a package's object, whose fields are written bare, and
-/// only their expected type says so (Expressions → Literals). So a bare key that names something
-/// in scope is that name, as in any map, and one that names nothing is unknown, with no error.
+/// "In braces, a bare name in front of a `:` is always a name, never a variable" (Expressions → Literals), so it
+/// refers to nothing, like a record's field. In parentheses it's a value like any other, and so is a longer key.
 #[test]
-fn a_bare_key_beside_a_quoted_one_is_the_name_in_scope_if_there_is_one() {
+fn a_bare_key_in_braces_is_never_the_variable_of_that_name() {
     let src = concat!(
         "function void f(number k) {\n",
         "  f({ k: 1, \"b\": 2 })\n",
         "  f({ \"b\": 2, k: 1, mode: k })\n",
+        "  f({ 2: k, k: 1, Red: 3 })\n",
+        "  f({ (k): 1, k + 1: 2 })\n",
+        "  f({ k: 1, mode: k })\n",
         "}\n",
     );
     let file = resolve_whole_file("lib/a.lr", src);
@@ -283,11 +285,15 @@ fn a_bare_key_beside_a_quoted_one_is_the_name_in_scope_if_there_is_one() {
             "1:10 void = std void",
             "1:17 number = std number",
             "2:3 f = function f",
-            "2:7 k = local 1:24",
             "3:3 f = function f",
-            "3:15 k = local 1:24",
-            "3:21 mode = unknown",
             "3:27 k = local 1:24",
+            "4:3 f = function f",
+            "4:10 k = local 1:24",
+            "5:3 f = function f",
+            "5:8 k = local 1:24",
+            "5:15 k = local 1:24",
+            "6:3 f = function f",
+            "6:19 k = local 1:24",
         ]
     );
 }

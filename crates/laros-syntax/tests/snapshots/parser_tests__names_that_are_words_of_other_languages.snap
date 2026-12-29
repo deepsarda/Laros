@@ -15,7 +15,7 @@ SOURCE_FILE@0..123
       ARG_LIST@1..72
         L_PAREN@1..2 "("
         ARG@2..71
-          BRACES_EXPR@2..71
+          MAP_EXPR@2..71
             L_BRACE@2..3 "{"
             WHITESPACE@3..4 " "
             RECORD_FIELD@4..10
@@ -120,7 +120,7 @@ SOURCE_FILE@0..123
     WHITESPACE@103..104 " "
     EQ@104..105 "="
     WHITESPACE@105..106 " "
-    BRACES_EXPR@106..122
+    MAP_EXPR@106..122
       L_BRACE@106..107 "{"
       WHITESPACE@107..108 " "
       RECORD_FIELD@108..120

@@ -36,8 +36,7 @@ pub enum Resolution {
     /// `FieldError { field: confirm, … }`: whether the record has that field waits for type
     /// checking.
     FieldWaiting,
-    /// Unresolved name (after emitting its single diagnostic, or from a failed import), or a key
-    /// whose diagnostic waits in [`BodyResolution::key_errors`].
+    /// Unresolved name (after emitting its single diagnostic, or from a failed import).
     Unknown,
 }
 
@@ -133,12 +132,6 @@ pub struct BodyResolution {
     pub shadowed_std_modules: ArenaMap<LocalId, Name>,
     /// Every name error in the body, anchored at its nodes.
     pub diagnostics: Vec<Diagnostic>,
-    /// The errors of bare keys that stand beside a string key, like the `mode` of
-    /// `{ mode: 1, "function": tool }`, each with its key. Where an npm package's type is
-    /// expected those are the names of an object's fields, which nothing need declare, so type
-    /// checking reports an error here only once the braces turn out to be a map (Language
-    /// specification → Expressions → Literals).
-    pub key_errors: Vec<(ExprId, Diagnostic)>,
     /// The names found nowhere that another file of the project may share: their errors name the
     /// files, once people see them.
     pub missing: Vec<MissingName>,
@@ -189,12 +182,6 @@ impl BodyResolution {
             out.push_str("diagnostics:\n");
             for d in &self.diagnostics {
                 let _ = writeln!(out, "  {}", dump_diagnostic(d));
-            }
-        }
-        if !self.key_errors.is_empty() {
-            out.push_str("key_errors:\n");
-            for (key, d) in &self.key_errors {
-                let _ = writeln!(out, "  e{}: {}", key.into_raw(), dump_diagnostic(d));
             }
         }
         if !self.missing.is_empty() {

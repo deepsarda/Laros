@@ -60,7 +60,7 @@ SOURCE_FILE@0..324
       ARG_LIST@23..33
         L_PAREN@23..24 "("
         ARG@24..32
-          BRACES_EXPR@24..32
+          MAP_EXPR@24..32
             L_BRACE@24..25 "{"
             WHITESPACE@25..26 " "
             RECORD_FIELD@26..30
@@ -142,7 +142,7 @@ SOURCE_FILE@0..324
         ARG@72..82
           PAREN_EXPR@72..82
             L_PAREN@72..73 "("
-            BRACES_EXPR@73..81
+            MAP_EXPR@73..81
               L_BRACE@73..74 "{"
               WHITESPACE@74..75 " "
               RECORD_FIELD@75..79
@@ -185,7 +185,7 @@ SOURCE_FILE@0..324
       ARG_LIST@97..125
         L_PAREN@97..98 "("
         ARG@98..106
-          BRACES_EXPR@98..106
+          MAP_EXPR@98..106
             L_BRACE@98..99 "{"
             WHITESPACE@99..100 " "
             RECORD_FIELD@100..104
@@ -259,7 +259,7 @@ SOURCE_FILE@0..324
         ARG@147..157
           PAREN_EXPR@147..157
             L_PAREN@147..148 "("
-            BRACES_EXPR@148..156
+            MAP_EXPR@148..156
               L_BRACE@148..149 "{"
               WHITESPACE@149..150 " "
               RECORD_FIELD@150..154
@@ -356,7 +356,7 @@ SOURCE_FILE@0..324
         COMMA@215..216 ","
         WHITESPACE@216..217 " "
         ARG@217..225
-          BRACES_EXPR@217..225
+          MAP_EXPR@217..225
             L_BRACE@217..218 "{"
             WHITESPACE@218..219 " "
             RECORD_FIELD@219..223
@@ -386,7 +386,7 @@ SOURCE_FILE@0..324
             WHITESPACE@238..239 " "
             PAREN_EXPR@239..249
               L_PAREN@239..240 "("
-              BRACES_EXPR@240..248
+              MAP_EXPR@240..248
                 L_BRACE@240..241 "{"
                 WHITESPACE@241..242 " "
                 RECORD_FIELD@242..246
@@ -455,7 +455,7 @@ SOURCE_FILE@0..324
       WHITESPACE@296..297 " "
       PAREN_EXPR@297..307
         L_PAREN@297..298 "("
-        BRACES_EXPR@298..306
+        MAP_EXPR@298..306
           L_BRACE@298..299 "{"
           WHITESPACE@299..300 " "
           RECORD_FIELD@300..304
@@ -474,7 +474,7 @@ SOURCE_FILE@0..324
         WHITESPACE@312..313 " "
         PAREN_EXPR@313..323
           L_PAREN@313..314 "("
-          BRACES_EXPR@314..322
+          MAP_EXPR@314..322
             L_BRACE@314..315 "{"
             WHITESPACE@315..316 " "
             RECORD_FIELD@316..320

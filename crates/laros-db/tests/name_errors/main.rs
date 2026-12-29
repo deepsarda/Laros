@@ -10,7 +10,7 @@
 mod addresses_without_their_quotes;
 mod advice_put_into_the_program;
 mod awaits_outside_of_a_derived;
-mod bare_keys_beside_quoted_ones;
+mod bare_keys_in_braces;
 mod bodies_with_very_many_unknown_names;
 mod braces_in_page_text;
 mod calls_from_elsewhere_after_a_const;

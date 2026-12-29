@@ -103,7 +103,7 @@ fn tree_of_records_with_no_comma_between_them() {
         &[diag(said::a_comma(Here), end, "").safe(",")],
     );
     assert_eq!(checked.count(SyntaxKind::ASSIGN_STMT), 2);
-    assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 2);
+    assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 2);
 }
 
 /// Braces that start with a statement may be the body of a lambda without its `=>`, so no quick fix writes a

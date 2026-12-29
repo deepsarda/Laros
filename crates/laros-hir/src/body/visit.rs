@@ -9,8 +9,8 @@
 
 use super::model::{
     AttrValue, BlockId, Body, CallArg, ClauseTypes, ElementId, ElseBranch, Expr, ExprId,
-    InnerBodyId, LocalId, MarkupChild, MatchArmBody, MemberAttrArgs, Pat, PatId, Stmt, StmtId,
-    StrPart, TypeRef, TypeRefId,
+    InnerBodyId, LocalId, MapKey, MarkupChild, MatchArmBody, MemberAttrArgs, Pat, PatId, Stmt,
+    StmtId, StrPart, TypeRef, TypeRefId,
 };
 
 /// Visitor over a position-free [`Body`] HIR tree with exhaustive default traversal.
@@ -279,18 +279,15 @@ pub fn walk_expr<V: BodyVisitor>(visitor: &mut V, body: &Body, expr_id: ExprId) 
             }
         }
         Expr::Map(entries) => {
-            for &(k, v) in entries {
-                visitor.visit_expr(body, k);
-                visitor.visit_expr(body, v);
+            for (key, value) in entries {
+                if let MapKey::Value(key) = key {
+                    visitor.visit_expr(body, *key);
+                }
+                visitor.visit_expr(body, *value);
             }
         }
         Expr::Record { ty, fields } => {
             visitor.visit_type_ref(body, *ty);
-            for &(_, v) in fields {
-                visitor.visit_expr(body, v);
-            }
-        }
-        Expr::Braces(fields) => {
             for &(_, v) in fields {
                 visitor.visit_expr(body, v);
             }

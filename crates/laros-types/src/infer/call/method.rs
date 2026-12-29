@@ -35,10 +35,11 @@ impl InferCtx<'_> {
             && std_id.name() == "log"
         {
             for (idx, a) in args.iter().enumerate() {
-                if idx > 0 && a.name.is_none() {
+                let is_wrong = idx > 0 && a.name.is_none();
+                if is_wrong {
                     self.emit_expr(a.value, T015::LogUnnamedArg {});
                 }
-                let _ = self.type_expr(a.value, None);
+                let _ = self.type_expr(a.value, is_wrong.then_some(&Ty::Unknown));
             }
             self.members.insert(expr_id, MemberRef::ProjectMember);
             return Ty::Void;
@@ -103,7 +104,7 @@ impl InferCtx<'_> {
         let base_resolved = self.unifier.resolve_deep(&base_ty);
         if base_resolved.contains_unknown() {
             for a in args {
-                let _ = self.type_expr(a.value, None);
+                let _ = self.type_expr(a.value, Some(&Ty::Unknown));
             }
             return Ty::Unknown;
         }
@@ -155,7 +156,7 @@ impl InferCtx<'_> {
             self.resolve_instance_member(callee, base, &effective_base, narrowed_case, name)
         else {
             for a in args {
-                let _ = self.type_expr(a.value, None);
+                let _ = self.type_expr(a.value, Some(&Ty::Unknown));
             }
             return Ty::Unknown;
         };

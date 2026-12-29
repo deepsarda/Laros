@@ -105,7 +105,7 @@ fn the_trees_of_names_alone_in_a_records_braces_and_in_others() {
         ],
     );
     assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 4);
-    assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 1);
+    assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 1);
 }
 
 /// With no type before the braces, `{ done = true }` may be meant for an assignment too, so only a record's quick
@@ -132,8 +132,8 @@ fn braces_with_a_value_for_each_name_have_no_error() {
     );
     let checked = assert_parse("fields_with_their_names_as_values", Entry::Body, input, &[]);
     assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 5);
-    assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 2);
-    assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 0);
+    assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 2);
+    assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 0);
 }
 
 /// A line's end inside a field is no end of it: its `:`, its value and the rest of its value may
@@ -167,8 +167,8 @@ fn fields_over_lines_and_names_on_lines_in_a_block_have_no_error() {
         "if (a) { id; title }\n",
     );
     let checked = assert_parse("fields_over_lines", Entry::Body, input, &[]);
-    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 7);
-    assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 2);
+    assert_eq!(checked.count(SyntaxKind::RECORD_FIELD), 8);
+    assert_eq!(checked.count(SyntaxKind::MAP_ENTRY), 1);
     assert_eq!(checked.count(SyntaxKind::EXPR_STMT), 5);
 }
 

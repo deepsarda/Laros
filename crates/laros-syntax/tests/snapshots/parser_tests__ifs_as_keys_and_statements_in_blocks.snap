@@ -90,8 +90,8 @@ SOURCE_FILE@0..464
                 NUMBER@52..53 "1"
             COMMA@53..54 ","
             WHITESPACE@54..55 " "
-            MAP_ENTRY@55..59
-              PATH_EXPR@55..56
+            RECORD_FIELD@55..59
+              NAME_REF@55..56
                 NAME@55..56 "d"
               COLON@56..57 ":"
               WHITESPACE@57..58 " "
@@ -198,7 +198,7 @@ SOURCE_FILE@0..464
       ARG_LIST@131..203
         L_PAREN@131..132 "("
         ARG@132..202
-          BRACES_EXPR@132..202
+          MAP_EXPR@132..202
             L_BRACE@132..133 "{"
             WHITESPACE@133..134 " "
             RECORD_FIELD@134..143

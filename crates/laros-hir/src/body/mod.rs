@@ -36,9 +36,9 @@ pub use model::{
     AssignOp, Attr, AttrArgs, AttrPrefix, AttrValue, BinaryOp, Block, BlockId, BlockRole, Body,
     BodyDiagnostic, BodySourceMap, CallArg, ClauseTypes, ConstraintTypes, Element, ElementId,
     ElseBranch, EnvAttrArgs, Expr, ExprId, HeadEntry, InnerBody, InnerBodyId, InnerBodyOrigin,
-    Local, LocalId, LocalOrigin, MarkupChild, MatchArm, MatchArmBody, MemberAttrArgs, MemberTypes,
-    Pat, PatId, Path, SignatureEntries, SignatureTypes, Stmt, StmtId, StrPart, StyleId, StyleRef,
-    TimerKind, TypeRef, TypeRefId, UnaryOp, UnionAttrArgs, ValueKind,
+    Local, LocalId, LocalOrigin, MapKey, MarkupChild, MatchArm, MatchArmBody, MemberAttrArgs,
+    MemberTypes, Pat, PatId, Path, SignatureEntries, SignatureTypes, Stmt, StmtId, StrPart,
+    StyleId, StyleRef, TimerKind, TypeRef, TypeRefId, UnaryOp, UnionAttrArgs, ValueKind,
 };
 pub use owner::BodyOwner;
 

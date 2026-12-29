@@ -115,7 +115,7 @@ fn a_value_alone_and_the_braces_of_maps_and_blocks_have_no_error() {
         "  children\n",
         "  { load() ? (a): title }.get(1) ?? \"\"\n",
         "  Map<string, string> one = { \"title\": title }\n",
-        "  Map<string, string> two = { a: b }\n",
+        "  Map<string, string> two = { (a): b }\n",
         "  Map<number, number> three = { load() ? (a): 1 }\n",
         "  Map<number, number> four = { load()?(a): 1 }\n",
         "  if (open) { a }\n",
@@ -131,10 +131,7 @@ fn a_value_alone_and_the_braces_of_maps_and_blocks_have_no_error() {
         input,
         &[],
     );
-    assert_eq!(
-        checked.count(SyntaxKind::MAP_EXPR) + checked.count(SyntaxKind::BRACES_EXPR),
-        5
-    );
+    assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 5);
     assert_eq!(checked.count(SyntaxKind::TRY_EXPR), 3);
 }
 

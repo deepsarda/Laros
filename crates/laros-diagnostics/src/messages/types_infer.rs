@@ -42,6 +42,24 @@ messages! {
             text: "`«case»` is a bare case here, and nothing says which union it belongs to",
             help: ["Write it with its union's name, for example: `UnionName.«case»`."],
         }
+        BareKey {
+            holes: [name],
+            text: "`«name»` is only a name here, and a map's key has to be a value",
+            help: [
+                "For the text, put it in quotes: `\"«name»\"`.",
+                "For what's in your variable `«name»`, put it in parentheses: `(«name»)`.",
+                "For a record, write its type in front, for example: `User { name: \"Asha\" }`.",
+            ],
+        }
+        BareCaseKey {
+            holes: [name],
+            text: "`«name»` is only a name here, and a map's key has to be a value",
+            help: [
+                "For the text, put it in quotes: `\"«name»\"`.",
+                "For a case, write its union in front, for example: `UnionName.«name»`.",
+                "For a record, write its type in front, for example: `User { name: \"Asha\" }`.",
+            ],
+        }
         ListJoinMismatch {
             holes: [first, second],
             text: "This list holds a `«first»` and a `«second»`, and neither fits the other, so the list has no one item type",

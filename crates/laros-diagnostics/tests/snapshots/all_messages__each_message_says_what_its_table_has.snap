@@ -1315,6 +1315,14 @@ T010.unreadable-empty-map: `{}` doesn't say what it holds, and nothing here expe
     - Declare it with its type first, for example: `Map<string, number> counts = {}`.
 T010.unreadable-bare-case: `«case»` is a bare case here, and nothing says which union it belongs to
     - Write it with its union's name, for example: `UnionName.«case»`.
+T010.bare-key: `«name»` is only a name here, and a map's key has to be a value
+    - For the text, put it in quotes: `"«name»"`.
+    - For what's in your variable `«name»`, put it in parentheses: `(«name»)`.
+    - For a record, write its type in front, for example: `User { name: "Asha" }`.
+T010.bare-case-key: `«name»` is only a name here, and a map's key has to be a value
+    - For the text, put it in quotes: `"«name»"`.
+    - For a case, write its union in front, for example: `UnionName.«name»`.
+    - For a record, write its type in front, for example: `User { name: "Asha" }`.
 T010.list-join-mismatch: This list holds a `«first»` and a `«second»`, and neither fits the other, so the list has no one item type
     - Declare the list's type in front so both items fit it.
 T010.branch-join-mismatch: These branches give a `«first»` and a `«second»`, and neither fits the other

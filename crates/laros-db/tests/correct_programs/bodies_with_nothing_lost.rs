@@ -71,8 +71,8 @@ fn nothing_in_correct_code_has_a_mark_of_something_lost() {
     );
 }
 
-/// The check above finds a mark of each kind. A map's entry has two: its key's and its value's. A list that
-/// lacks its closing bracket has one more, and one that never has a bracket of its own has none.
+/// The check above finds a mark of each kind. A list that lacks its closing bracket has one more, and one that
+/// never has a bracket of its own has none.
 #[test]
 fn each_mark_of_something_lost_is_counted() {
     let in_a_function = [
@@ -80,14 +80,14 @@ fn each_mark_of_something_lost_is_counted() {
         ("f(1 2)", 1),
         ("f([1 2])", 1),
         ("f(T { ...a })", 1),
-        ("f({ ...a, \"b\": 1 })", 2),
+        ("f({ ...a, \"b\": 1 })", 1),
         ("f(<p {...a}>b</p>)", 1),
         ("f(1, \"abc, 2)", 1),
         ("f(1, f(\"a\", 2)", 1),
         ("f([1, \"abc, 2])", 2),
         ("a = T { b: \"abc, c: 2 }", 1),
         // The key `"b: 2 }"` has no value.
-        ("a = { \"a\": 1, \"b: 2 }", 3),
+        ("a = { \"a\": 1, \"b: 2 }", 2),
         ("f(<p a=\"1 b=2>c</p>)", 2),
         ("f(<br>, <input disabled>, (n) => n)", 0),
         ("after(5s) { f() }", 0),

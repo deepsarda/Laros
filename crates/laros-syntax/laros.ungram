@@ -308,7 +308,6 @@ Expr =
   | MapExpr
   | EmptyBracesExpr
   | RecordExpr
-  | BracesExpr
   | TimerExpr
   | RaiseExpr
   | NotFoundExpr
@@ -381,8 +380,14 @@ LambdaExpr =
 ListExpr =
   '[' Expr* ']'
 
+// Any braces with something in them: a map, an npm package's object or a form's start.
 MapExpr =
-  '{' MapEntry* '}'
+  '{' BraceEntry* '}'
+
+// A bare name in front of a `:` is a field's name, and any other key a value.
+BraceEntry =
+  RecordField
+  | MapEntry
 
 MapEntry =
   key:Expr? value:Expr?
@@ -395,9 +400,6 @@ RecordExpr =
 
 RecordField =
   NameRef? Expr?
-
-BracesExpr =
-  '{' RecordField* '}'
 
 TimerExpr =
   Type? NameDef? Expr? Block?

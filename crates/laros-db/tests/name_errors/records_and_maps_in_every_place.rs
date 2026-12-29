@@ -36,8 +36,8 @@ fn records_and_maps_as_laros_writes_them_have_no_error() {
             "Page { value: a }",
             "Pair { first: a, second: user }",
             "{ \"a\": 1 }",
-            "{ b: a, user.name: 2 }",
-            "{ \"a\": { b: 1 } }",
+            "{ (b): a, user.name: 2 }",
+            "{ \"a\": { (b): 1 } }",
         ] {
             println!("{object} in {place}");
             assert_no_errors(&[(LR, &with(place, object))]);

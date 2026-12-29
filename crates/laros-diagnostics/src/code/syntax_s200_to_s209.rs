@@ -16,7 +16,7 @@ macro_rules! syntax_codes_s200_to_s209 {
             S201 {
                 meaning: "field or key without its value, like `Point { x, y }`",
                 severity: Error,
-                explain: "JavaScript fills a field from the variable of the same name. In Laros each field has its name, a `:` and its value, so you see where a value comes from. Braces with no type in front of them make a map, whose key is a value too: `{ x: 1 }` has the key that's in the variable `x`.",
+                explain: "JavaScript fills a field from the variable of the same name. In Laros each field has its name, a `:` and its value, so you see where a value comes from. Braces with no type in front of them make a map, whose key is a value too: the key of `{ \"x\": 1 }` is the text, and that of `{ (x): 1 }` is what the variable `x` holds.",
             }
             S202 {
                 meaning: "page, component or function without the `()` after its name, like `page Home { … }`",

@@ -321,7 +321,6 @@ impl Builder<'_> {
             | Expr::Map(_)
             | Expr::EmptyBraces
             | Expr::Record { .. }
-            | Expr::Braces(_)
             | Expr::Str { tag: Some(_), .. }
             | Expr::Timer { .. }
             | Expr::Raise(_)

@@ -345,7 +345,6 @@ define_syntax_kind! {
         EMPTY_BRACES_EXPR,
         RECORD_EXPR,
         RECORD_FIELD,
-        BRACES_EXPR,
         TIMER_EXPR,
         RAISE_EXPR,
         NOT_FOUND_EXPR,

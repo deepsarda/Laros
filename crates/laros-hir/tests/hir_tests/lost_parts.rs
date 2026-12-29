@@ -164,7 +164,7 @@ exprs:
   e11: Path(Path { segments: [Name("save")] })
   e12: Lit(Number(1))
   e13: Missing
-  e14: Braces([(Name("id"), Idx(12)), (Name(<missing>), Idx(13))])
+  e14: Map([(Name(Name("id")), Idx(12)), (Name(Name(<missing>)), Idx(13))])
   e15: Call { callee: Idx(11), type_args: [], args: [CallArg { name: None, value: Idx(14) }] }
 types:
   t0: Named { path: Path { segments: [Name("Todo")] }, args: [] }
@@ -186,33 +186,30 @@ fn a_lost_entry_of_a_map_has_no_key_and_no_value() {
 blocks:
   b0: Block { stmts: [Idx(0), Idx(1), Idx(2)], role: Unused }
 stmts:
-  s0: Expr(Idx(6))
-  s1: Expr(Idx(15))
-  s2: Expr(Idx(22))
+  s0: Expr(Idx(5))
+  s1: Expr(Idx(13))
+  s2: Expr(Idx(19))
 exprs:
   e0: Path(Path { segments: [Name("save")] })
   e1: Missing
-  e2: Missing
-  e3: Lit(String("a"))
-  e4: Lit(Number(1))
-  e5: Map([(Idx(1), Idx(2)), (Idx(3), Idx(4))])
-  e6: Call { callee: Idx(0), type_args: [], args: [CallArg { name: None, value: Idx(5) }] }
-  e7: Path(Path { segments: [Name("save")] })
-  e8: Lit(String("a"))
-  e9: Lit(Number(1))
-  e10: Missing
-  e11: Missing
-  e12: Lit(String("b"))
-  e13: Lit(Number(2))
-  e14: Map([(Idx(8), Idx(9)), (Idx(10), Idx(11)), (Idx(12), Idx(13))])
-  e15: Call { callee: Idx(7), type_args: [], args: [CallArg { name: None, value: Idx(14) }] }
-  e16: Path(Path { segments: [Name("save")] })
-  e17: Lit(String("a"))
-  e18: Lit(Number(1))
-  e19: Missing
-  e20: Missing
-  e21: Map([(Idx(17), Idx(18)), (Idx(19), Idx(20))])
-  e22: Call { callee: Idx(16), type_args: [], args: [CallArg { name: None, value: Idx(21) }] }
+  e2: Lit(String("a"))
+  e3: Lit(Number(1))
+  e4: Map([(Name(Name(<missing>)), Idx(1)), (Value(Idx(2)), Idx(3))])
+  e5: Call { callee: Idx(0), type_args: [], args: [CallArg { name: None, value: Idx(4) }] }
+  e6: Path(Path { segments: [Name("save")] })
+  e7: Lit(String("a"))
+  e8: Lit(Number(1))
+  e9: Missing
+  e10: Lit(String("b"))
+  e11: Lit(Number(2))
+  e12: Map([(Value(Idx(7)), Idx(8)), (Name(Name(<missing>)), Idx(9)), (Value(Idx(10)), Idx(11))])
+  e13: Call { callee: Idx(6), type_args: [], args: [CallArg { name: None, value: Idx(12) }] }
+  e14: Path(Path { segments: [Name("save")] })
+  e15: Lit(String("a"))
+  e16: Lit(Number(1))
+  e17: Missing
+  e18: Map([(Value(Idx(15)), Idx(16)), (Name(Name(<missing>)), Idx(17))])
+  e19: Call { callee: Idx(14), type_args: [], args: [CallArg { name: None, value: Idx(18) }] }
 "#;
     assert_same_lines!(body_of("lib/a.lr", marked, &[Code::S159; 3]), body);
 }

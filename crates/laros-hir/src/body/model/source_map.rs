@@ -204,7 +204,7 @@ impl BodySourceMap {
 }
 
 /// The range of the `name`th name the expression `expr` writes: a field expression's one name,
-/// the one after its `.`, a field of a record literal, or the name of a call's argument.
+/// the one after its `.`, a field of a record literal or of braces, or the name of a call's argument.
 fn expr_name_range(expr: &SyntaxNode, name: u32) -> Option<TextRange> {
     if let Some(field) = ast::FieldExpr::cast(expr.clone()) {
         let only = field_name_token(&field).filter(|_| name == 0)?;
@@ -214,9 +214,10 @@ fn expr_name_range(expr: &SyntaxNode, name: u32) -> Option<TextRange> {
         let arg: ast::Arg = nth(parts_of(call.arg_list()?.syntax()), name)??;
         return Some(arg.name_ref()?.syntax().text_range());
     }
-    let field: ast::RecordField = nth(parts_of(expr), name)??;
-    let name = field.name_ref()?;
-    Some(name.syntax().text_range())
+    let ast::BraceEntry::RecordField(field) = nth(parts_of(expr), name)?? else {
+        return None;
+    };
+    Some(field.name_ref()?.syntax().text_range())
 }
 
 /// The range of the name of the `param`th type parameter of the function `function`.

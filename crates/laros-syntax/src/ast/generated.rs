@@ -1288,7 +1288,6 @@ pub enum Expr {
     MapExpr(MapExpr),
     EmptyBracesExpr(EmptyBracesExpr),
     RecordExpr(RecordExpr),
-    BracesExpr(BracesExpr),
     TimerExpr(TimerExpr),
     RaiseExpr(RaiseExpr),
     NotFoundExpr(NotFoundExpr),
@@ -1321,7 +1320,6 @@ impl AstNode for Expr {
             || MapExpr::can_cast(kind)
             || EmptyBracesExpr::can_cast(kind)
             || RecordExpr::can_cast(kind)
-            || BracesExpr::can_cast(kind)
             || TimerExpr::can_cast(kind)
             || RaiseExpr::can_cast(kind)
             || NotFoundExpr::can_cast(kind)
@@ -1393,9 +1391,6 @@ impl AstNode for Expr {
         if RecordExpr::can_cast(syntax.kind()) {
             return RecordExpr::cast(syntax).map(Self::RecordExpr);
         }
-        if BracesExpr::can_cast(syntax.kind()) {
-            return BracesExpr::cast(syntax).map(Self::BracesExpr);
-        }
         if TimerExpr::can_cast(syntax.kind()) {
             return TimerExpr::cast(syntax).map(Self::TimerExpr);
         }
@@ -1445,7 +1440,6 @@ impl AstNode for Expr {
             Self::MapExpr(it) => it.syntax(),
             Self::EmptyBracesExpr(it) => it.syntax(),
             Self::RecordExpr(it) => it.syntax(),
-            Self::BracesExpr(it) => it.syntax(),
             Self::TimerExpr(it) => it.syntax(),
             Self::RaiseExpr(it) => it.syntax(),
             Self::NotFoundExpr(it) => it.syntax(),
@@ -3738,7 +3732,7 @@ impl AstNode for MapExpr {
 
 impl MapExpr {
     #[must_use]
-    pub fn map_entries(&self) -> AstChildren<MapEntry> {
+    pub fn brace_entries(&self) -> AstChildren<BraceEntry> {
         support::children(&self.syntax)
     }
 }
@@ -3795,36 +3789,6 @@ impl RecordExpr {
         support::child(&self.syntax)
     }
 
-    #[must_use]
-    pub fn record_fields(&self) -> AstChildren<RecordField> {
-        support::children(&self.syntax)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct BracesExpr {
-    syntax: SyntaxNode,
-}
-
-impl AstNode for BracesExpr {
-    fn can_cast(kind: SyntaxKind) -> bool {
-        kind == SyntaxKind::BRACES_EXPR
-    }
-
-    fn cast(syntax: SyntaxNode) -> Option<Self> {
-        if Self::can_cast(syntax.kind()) {
-            Some(Self { syntax })
-        } else {
-            None
-        }
-    }
-
-    fn syntax(&self) -> &SyntaxNode {
-        &self.syntax
-    }
-}
-
-impl BracesExpr {
     #[must_use]
     pub fn record_fields(&self) -> AstChildren<RecordField> {
         support::children(&self.syntax)
@@ -4234,37 +4198,31 @@ impl AstNode for Pat {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct MapEntry {
-    syntax: SyntaxNode,
+pub enum BraceEntry {
+    RecordField(RecordField),
+    MapEntry(MapEntry),
 }
 
-impl AstNode for MapEntry {
+impl AstNode for BraceEntry {
     fn can_cast(kind: SyntaxKind) -> bool {
-        kind == SyntaxKind::MAP_ENTRY
+        RecordField::can_cast(kind) || MapEntry::can_cast(kind)
     }
 
     fn cast(syntax: SyntaxNode) -> Option<Self> {
-        if Self::can_cast(syntax.kind()) {
-            Some(Self { syntax })
-        } else {
-            None
+        if RecordField::can_cast(syntax.kind()) {
+            return RecordField::cast(syntax).map(Self::RecordField);
         }
+        if MapEntry::can_cast(syntax.kind()) {
+            return MapEntry::cast(syntax).map(Self::MapEntry);
+        }
+        None
     }
 
     fn syntax(&self) -> &SyntaxNode {
-        &self.syntax
-    }
-}
-
-impl MapEntry {
-    #[must_use]
-    pub fn key(&self) -> Option<Expr> {
-        support::child(&self.syntax)
-    }
-
-    #[must_use]
-    pub fn value(&self) -> Option<Expr> {
-        support::children(&self.syntax).nth(1)
+        match self {
+            Self::RecordField(it) => it.syntax(),
+            Self::MapEntry(it) => it.syntax(),
+        }
     }
 }
 
@@ -4300,6 +4258,41 @@ impl RecordField {
     #[must_use]
     pub fn expr(&self) -> Option<Expr> {
         support::child(&self.syntax)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct MapEntry {
+    syntax: SyntaxNode,
+}
+
+impl AstNode for MapEntry {
+    fn can_cast(kind: SyntaxKind) -> bool {
+        kind == SyntaxKind::MAP_ENTRY
+    }
+
+    fn cast(syntax: SyntaxNode) -> Option<Self> {
+        if Self::can_cast(syntax.kind()) {
+            Some(Self { syntax })
+        } else {
+            None
+        }
+    }
+
+    fn syntax(&self) -> &SyntaxNode {
+        &self.syntax
+    }
+}
+
+impl MapEntry {
+    #[must_use]
+    pub fn key(&self) -> Option<Expr> {
+        support::child(&self.syntax)
+    }
+
+    #[must_use]
+    pub fn value(&self) -> Option<Expr> {
+        support::children(&self.syntax).nth(1)
     }
 }
 
@@ -4920,7 +4913,6 @@ pub const UNGRAMMAR_NODE_KINDS: &[SyntaxKind] = &[
     SyntaxKind::MAP_EXPR,
     SyntaxKind::EMPTY_BRACES_EXPR,
     SyntaxKind::RECORD_EXPR,
-    SyntaxKind::BRACES_EXPR,
     SyntaxKind::TIMER_EXPR,
     SyntaxKind::RAISE_EXPR,
     SyntaxKind::NOT_FOUND_EXPR,
@@ -4932,8 +4924,8 @@ pub const UNGRAMMAR_NODE_KINDS: &[SyntaxKind] = &[
     SyntaxKind::STRING_INTERP,
     SyntaxKind::ARG_LIST,
     SyntaxKind::MATCH_ARM,
-    SyntaxKind::MAP_ENTRY,
     SyntaxKind::RECORD_FIELD,
+    SyntaxKind::MAP_ENTRY,
     SyntaxKind::WILDCARD_PAT,
     SyntaxKind::BIND_PAT,
     SyntaxKind::TYPED_PAT,

@@ -51,7 +51,6 @@ impl InferCtx<'_> {
             scope: _,
             self_ty: _,
             diagnostics,
-            reported_key_errors: _,
         } = self;
 
         let mut final_expr_ty = ArenaMap::new();

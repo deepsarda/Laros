@@ -1,9 +1,9 @@
 //! Collection/record literals (`[]`, `{ ... }`, `{}`, `Record { ... }`) and unifying join helper.
 
 use laros_base::Name;
-use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T015};
-use laros_hir::{Expr, ExprId, Resolution, TypeRefId};
+use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, Message};
+use laros_hir::{Expr, ExprId, MapKey, Resolution, TypeRefId};
 
 use crate::decl::{DeclDb, TypeDeclKind};
 use crate::fits::{FitSite, as_list_ty, join_types, std_adt_named};
@@ -101,7 +101,11 @@ impl InferCtx<'_> {
     ) -> Ty {
         let elem_exp = expected.and_then(|e| {
             let r = self.unifier.resolve_deep(e);
-            as_list_ty(&r).cloned()
+            // Where the list's own type isn't known, that of its items isn't either.
+            let is_unknown = r.is_unknown() && !items.is_empty();
+            as_list_ty(r.behind_null())
+                .or(is_unknown.then_some(&r))
+                .cloned()
         });
 
         if items.is_empty() {
@@ -159,28 +163,57 @@ impl InferCtx<'_> {
     pub(in crate::infer::expr) fn type_map(
         &mut self,
         expr_id: ExprId,
-        entries: &[(ExprId, ExprId)],
+        entries: &[(MapKey, ExprId)],
         expected: Option<&Ty>,
     ) -> Ty {
-        let is_pkg_expected = expected.is_some_and(|e| matches!(e, Ty::Package(_)));
-        if !is_pkg_expected {
-            for &(k, _) in entries {
-                self.emit_key_error_if_any(k);
-            }
-        }
-
-        let (key_exp, val_exp) = match expected.map(|e| self.unifier.resolve_deep(e)) {
+        let expected = expected.map(|e| self.unifier.resolve_deep(e));
+        let (key_exp, val_exp) = match expected.as_ref().map(Ty::behind_null) {
             Some(Ty::Adt(adt)) if adt.def.is_std_named("Map") && adt.args.len() == 2 => {
                 (Some(adt.args[0].clone()), Some(adt.args[1].clone()))
             }
             Some(_) | None => (None, None),
         };
 
+        let keys = entries.iter().filter_map(|(key, _)| match key {
+            MapKey::Value(key) => Some(*key),
+            MapKey::Name(_) => None,
+        });
+        let keys: Vec<ExprId> = keys.collect();
+
+        // A type that isn't known may be a package's.
+        let object = expected
+            .as_ref()
+            .filter(|ty| matches!(ty.behind_null(), Ty::Package(_) | Ty::Unknown));
+        if object.is_some() || keys.len() < entries.len() {
+            let value_ty = val_exp.or_else(|| expected.as_ref().map(|_| Ty::Unknown));
+            // One error is enough, also where a part of the braces was lost to an error.
+            let mut has_an_error = object.is_some()
+                || entries.iter().any(|(key, value)| {
+                    matches!(key, MapKey::Name(name) if name.is_missing())
+                        || matches!(self.body.exprs[*value], Expr::Missing)
+                });
+            for (at, (key, value)) in (0..).zip(entries) {
+                match key {
+                    MapKey::Name(name) => {
+                        if !has_an_error {
+                            self.refuse_bare_key(expr_id, at, name);
+                        }
+                        has_an_error = true;
+                    }
+                    MapKey::Value(key) => {
+                        let _ = self.type_expr(*key, Some(&Ty::Unknown));
+                    }
+                }
+                let _ = self.type_expr(*value, value_ty.as_ref());
+            }
+            return object.cloned().unwrap_or(Ty::Unknown);
+        }
+
         let key = self.type_as_one(
-            entries.len(),
+            keys.len(),
             key_exp.as_ref(),
-            |this, at| this.says_no_type(entries[at].0),
-            |this, at, expected| this.type_or_check(entries[at].0, expected),
+            |this, at| this.says_no_type(keys[at]),
+            |this, at, expected| this.type_or_check(keys[at], expected),
         );
         let key = key.unwrap_or_else(|(first, second)| {
             let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
@@ -211,6 +244,24 @@ impl InferCtx<'_> {
             || matches!(ty, Ty::Package(_))
             || ty.contains_unknown()
             || ty.contains_var()
+    }
+
+    /// "Where a map is meant, a key is a value, so a bare name there is an error" (Language specification →
+    /// Expressions → Literals): `name`, in front of the entry `at` of the map `expr_id`.
+    fn refuse_bare_key(&mut self, expr_id: ExprId, at: u32, name: &Name) {
+        let name = name.clone();
+        let message: Message = if name.is_capitalized() {
+            T010::BareCaseKey { name }.into()
+        } else {
+            T010::BareKey { name }.into()
+        };
+        let node = BodyNode::ExprName {
+            expr: expr_id.into_raw(),
+            name: at,
+        };
+        let body = self.body_ref.clone();
+        self.diagnostics
+            .push(Diagnostic::new(message, Anchor::Body { body, node }));
     }
 
     pub(in crate::infer::expr) fn type_empty_braces(
@@ -303,17 +354,5 @@ impl InferCtx<'_> {
             let _ = self.type_expr(*fval, None);
         }
         rec_r
-    }
-
-    pub(in crate::infer::expr) fn type_braces(
-        &mut self,
-        _expr_id: ExprId,
-        entries: &[(Name, ExprId)],
-        expected: Option<&Ty>,
-    ) -> Ty {
-        for (_, v) in entries {
-            let _ = self.type_expr(*v, None);
-        }
-        expected.cloned().unwrap_or(Ty::Unknown)
     }
 }

@@ -189,18 +189,19 @@ impl InferCtx<'_> {
             param_tys.push(pty);
         }
 
+        // Where the lambda's own type isn't known, what it returns isn't either.
         let expected_ret = expected_fn
-            .as_ref()
             .map(|f| f.ret.clone())
-            .filter(|r| !r.contains_var() && !r.is_unknown());
+            .or_else(|| expected.filter(|ty| ty.is_unknown()).cloned())
+            .filter(|r| !r.contains_var());
 
         let (body_ty, inner_scope) =
             self.with_closure_scope(Code::Lambda, expected_ret.clone(), false, |this| {
                 this.check_block(inner.block, expected_ret.as_ref())
             });
 
-        let ret_ty = if let Some(exp_ret) = expected_ret {
-            if !matches!(exp_ret, Ty::Void | Ty::Unknown)
+        let ret_ty = if let Some(exp_ret) = expected_ret.filter(|ty| !ty.is_unknown()) {
+            if !matches!(exp_ret, Ty::Void)
                 && !matches!(body_ty, Ty::Never | Ty::Unknown)
                 && let Some(last_e) = self.last_stmt_expr(inner.block)
             {

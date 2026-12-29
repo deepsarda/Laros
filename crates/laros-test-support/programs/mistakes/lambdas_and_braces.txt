@@ -118,7 +118,7 @@ component Menu() {
 component Prices(Map<string, number> prices) { <p>@{prices.length}</p> }
 component Menu(string name) {
   <Prices prices=@{{ "tea": 3 }} />
-  <Prices prices=@{{ name: 3 }} />
+  <Prices prices=@{{ (name): 3 }} />
   <Prices prices=@{{}} />
 }
 
@@ -180,17 +180,16 @@ component Prices(List<number> prices, boolean down) {
 --- lookalike
 record Todo { string title }
 component Prices(string first, boolean down) {
-  derived Map<string, number> shown = { first: 1, "second": 2 }
+  derived Map<string, number> shown = { (first): 1, "second": 2 }
   derived Map<number, string> many = { (if (down) 1 else 2): first }
-  derived Todo todo = { title: first }
+  derived Todo todo = Todo { title: first }
   Map<string, List<number>> none = {}
   <p>@{shown.length} @{many.length} @{todo.title} @{none.length}</p>
 }
 
 === Names alone in braces
 From: JS, TS.
-Such braces make a map in Laros, whose key is the variable's value. The reader means a record, a map or
-named values, so there are three things to do.
+The reader means a record, a map or named values, so there are three things to do.
 --- wrong
 record Point { number x; number y }
 function Point at(number x, number y) {
@@ -206,7 +205,7 @@ function Point at(number x, number y) {
   return Point { x: x, y: y }
 }
 --- lookalike
-function Map<string, number> at(string x, number y) { return { x: y, "y": y } }
+function Map<string, number> at(string x, number y) { return { (x): y, "y": y } }
 --- lookalike
 import { createChart } from "lightweight-charts"
 function void show(number width, number height) { createChart({ width: width, height: height }) }

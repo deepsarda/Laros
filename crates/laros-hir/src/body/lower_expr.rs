@@ -14,7 +14,7 @@ use crate::literal::{Literal, decode_number_token};
 use super::LowerCtx;
 use super::lower_shared::{name_of, parts_of, types_by_place};
 use super::model::{
-    Block, BlockRole, BodyDiagnostic, ElseBranch, Expr, ExprId, LocalOrigin, MatchArm,
+    Block, BlockRole, BodyDiagnostic, ElseBranch, Expr, ExprId, LocalOrigin, MapKey, MatchArm,
     MatchArmBody, Pat, Path, Stmt, StmtId, TimerKind, TypeRefId, UnaryOp,
 };
 use super::ops::{binary_op, lower_literal, unary_op};
@@ -134,21 +134,29 @@ impl LowerCtx {
             ),
             ast::Expr::MapExpr(_) => Expr::Map(
                 parts_of(node)
-                    .map(|entry: Option<ast::MapEntry>| {
-                        let (key, value) = entry.map_or((None, None), |it| (it.key(), it.value()));
-                        let key = self.lower_child_expr(key, BlockRole::Value);
-                        let value = self.lower_child_expr(value, BlockRole::Value);
-                        (key, value)
+                    .map(|entry| {
+                        let field = match entry {
+                            Some(ast::BraceEntry::MapEntry(entry)) => {
+                                let key = self.lower_child_expr(entry.key(), BlockRole::Value);
+                                let value = self.lower_child_expr(entry.value(), BlockRole::Value);
+                                return (MapKey::Value(key), value);
+                            }
+                            Some(ast::BraceEntry::RecordField(field)) => Some(field),
+                            None => None,
+                        };
+                        let (name, value) = self.lower_record_field(field);
+                        (MapKey::Name(name), value)
                     })
                     .collect(),
             ),
             ast::Expr::EmptyBracesExpr(_) => Expr::EmptyBraces,
             ast::Expr::RecordExpr(record) => {
                 let ty = self.lower_child_type(record.ty());
-                let fields = self.lower_record_fields(node);
+                let fields = parts_of(node)
+                    .map(|field| self.lower_record_field(field))
+                    .collect();
                 Expr::Record { ty, fields }
             }
-            ast::Expr::BracesExpr(_) => Expr::Braces(self.lower_record_fields(node)),
             ast::Expr::TimerExpr(timer) => self.lower_timer(timer),
             ast::Expr::RaiseExpr(raise) => Expr::Raise(
                 raise
@@ -348,14 +356,11 @@ impl LowerCtx {
         if_stmt.lacks_else().then(|| (S094::If {}.into(), stmt))
     }
 
-    fn lower_record_fields(&mut self, record: &SyntaxNode) -> Vec<(Name, ExprId)> {
-        parts_of(record)
-            .map(|field: Option<ast::RecordField>| {
-                let (name, value) = field.map_or((None, None), |it| (it.name_ref(), it.expr()));
-                let name = name_of(name.as_ref().map(AstNode::syntax));
-                (name, self.lower_child_expr(value, BlockRole::Value))
-            })
-            .collect()
+    /// The name and the value of `field`, both missing where it was lost to an error.
+    fn lower_record_field(&mut self, field: Option<ast::RecordField>) -> (Name, ExprId) {
+        let (name, value) = field.map_or((None, None), |it| (it.name_ref(), it.expr()));
+        let name = name_of(name.as_ref().map(AstNode::syntax));
+        (name, self.lower_child_expr(value, BlockRole::Value))
     }
 }
 

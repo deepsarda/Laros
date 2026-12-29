@@ -9,9 +9,7 @@ use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::shorthand::{
     at_name_alone, report_name_in_braces, report_names_in_a_record,
 };
-use crate::parser::expr::{
-    at_assign_op, at_expr_start, is_primary_start, parse_expr, parse_value_or_target,
-};
+use crate::parser::expr::{at_assign_op, is_primary_start, parse_expr, parse_value_or_target};
 use crate::parser::foreign::at_colon_eq;
 use crate::parser::lines::LineItems;
 use crate::parser::stmt::StmtList;
@@ -110,8 +108,7 @@ pub(super) fn at_header_body(p: &mut Parser<'_>) -> bool {
     p.at(SyntaxKind::L_BRACE) && p.in_bare_header()
 }
 
-/// Parses `{}` (`EMPTY_BRACES_EXPR`), `{ name: v }` (`BRACES_EXPR`), or `{ k: v }`
-/// (`MAP_EXPR`).
+/// Parses `{}` (`EMPTY_BRACES_EXPR`), or braces with entries in them (`MAP_EXPR`).
 pub(super) fn parse_brace_expr(p: &mut Parser<'_>) -> CompletedMarker {
     p.nested_node(Nest::Map, |p| {
         let m = p.start();
@@ -133,11 +130,10 @@ pub(super) fn parse_brace_expr(p: &mut Parser<'_>) -> CompletedMarker {
 /// The entries of `braces`, from after their `{` through their `}`. `first_key` is the first
 /// entry when its key is read already, with where it began.
 ///
-/// Braces whose every key is a name hold fields: `{ id: 1, name: "a" }`, an npm package's object or
-/// a form's start. **One key of any other form makes them a map**, wherever it stands, and a name
-/// among its keys is a value like any other: `{ "a": 1, key: val }`. A package's object may be
-/// written so too, when a field's name is a reserved word: `{ mode: 1, "function": tool }`
-/// (Language specification → Expressions → Literals). The type expected tells what the keys are.
+/// **A bare name in front of a `:` is a field's name, never a value** (Language specification →
+/// Expressions → Literals): the `id` of `{ id: 1 }`, an npm package's object or a form's start, is a
+/// `RECORD_FIELD`. Any other key is a value, and its entry a `MAP_ENTRY`. A package's object may
+/// have both, when a field's name is a reserved word: `{ mode: 1, "function": tool }`.
 ///
 /// JavaScript's [names alone](at_name_alone) are fields too.
 fn parse_entries(
@@ -145,8 +141,6 @@ fn parse_entries(
     braces: Marker,
     first_key: Option<(Checkpoint, Marker)>,
 ) -> CompletedMarker {
-    let mut fields = Vec::new();
-    let mut is_map = first_key.is_some();
     let mut end = ListItemEnd::Next;
     if let Some((item, entry)) = first_key {
         parse_entry_value(p, entry);
@@ -164,41 +158,32 @@ fn parse_entries(
             let at = p.current_range();
             report_name_in_braces(p, at);
             let field = p.start();
-            let name = p.node_of(decls::parse_name_ref);
-            let node = field.complete(p, SyntaxKind::RECORD_FIELD);
-            fields.push(Field { node, name });
+            decls::parse_name_ref(p);
+            field.complete(p, SyntaxKind::RECORD_FIELD);
         } else if p.spread_at(0) || (p.refused_placeholder_at(0) && p.nth(1) != SyntaxKind::COLON) {
             p.refuse_placeholder();
-        } else if at_keyword_as_field(p)
-            || (!is_map && (at_named_field(p) || (!fields.is_empty() && !at_map_key(p))))
-        {
-            fields.extend(parse_record_field(p, Named::FieldInBraces));
+        } else if at_named_field(p) {
+            parse_record_field(p, Named::FieldInBraces);
         } else {
             parse_map_entry(p);
-            is_map = true;
         }
         end = p.finish_list_item(item, SyntaxKind::R_BRACE);
     }
     p.close_list(end);
-    let kind = if is_map {
-        for Field { node, name } in fields {
-            node.restate(p, SyntaxKind::MAP_ENTRY);
-            if let Some(name) = name {
-                name.restate(p, SyntaxKind::PATH_EXPR);
-            }
-        }
-        SyntaxKind::MAP_EXPR
-    } else {
-        SyntaxKind::BRACES_EXPR
-    };
-    braces.complete(p, kind)
+    braces.complete(p, SyntaxKind::MAP_EXPR)
 }
 
-/// Whether `name:` stands at the cursor, or a name with a `=` where its `:` goes. One that's a
-/// [keyword](at_keyword_as_field) is a name too, that can't be one.
+/// Whether a field stands at the cursor by its name: a name that nothing after it makes a longer
+/// value, like `Color.Red` or `UserId("u_1")`. A [keyword](at_keyword_as_field) is a name too, that
+/// can't be one.
 fn at_named_field(p: &mut Parser<'_>) -> bool {
-    (p.at(SyntaxKind::NAME) && (p.nth(1) == SyntaxKind::COLON || at_assign_op(p, 1)))
-        || at_keyword_as_field(p)
+    if !p.at(SyntaxKind::NAME) {
+        return at_keyword_as_field(p);
+    }
+    let record = p.scan_type_lookahead(0);
+    let is_longer =
+        p.continues_value_at(1) || record.is_some_and(|end| p.nth(end) == SyntaxKind::L_BRACE);
+    !is_longer || at_assign_op(p, 1)
 }
 
 /// Whether a keyword that's no value alone stands at the cursor with a `:` after it, as in
@@ -220,27 +205,10 @@ fn at_keyword_as_field(p: &mut Parser<'_>) -> bool {
         && !at_colon_eq(p, 1)
 }
 
-/// Whether what stands after a field by its name is a map's key: a value, but no name alone, which
-/// is a field whose value is missing, as in JavaScript's `{ a: 1, b }`.
-fn at_map_key(p: &mut Parser<'_>) -> bool {
-    if !p.at(SyntaxKind::NAME) {
-        return at_expr_start(p);
-    }
-    let record = p.scan_type_lookahead(0);
-    p.continues_value_at(1) || record.is_some_and(|end| p.nth(end) == SyntaxKind::L_BRACE)
-}
-
-/// A field by its name, with its name, where that can be one.
-struct Field {
-    node: CompletedMarker,
-    name: Option<CompletedMarker>,
-}
-
-/// `name: value`, one field of a record literal or of named braces: `None` when nothing of it stands
-/// there.
-fn parse_record_field(p: &mut Parser<'_>, named: Named) -> Option<Field> {
+/// `name: value`, one field of a record literal or of braces.
+fn parse_record_field(p: &mut Parser<'_>, named: Named) {
     let m = p.start();
-    let name = if at_keyword_as_field(p) {
+    if at_keyword_as_field(p) {
         if matches!(named, Named::FieldInBraces) {
             // A map's key is any text, and so is the name of a package's field.
             let keyword = p.current_range();
@@ -258,17 +226,15 @@ fn parse_record_field(p: &mut Parser<'_>, named: Named) -> Option<Field> {
         } else {
             decls::bump_keyword_as_name(p);
         }
-        None
     } else {
-        p.node_of(decls::parse_name_ref)
-    };
+        decls::parse_name_ref(p);
+    }
     parse_named_value(p, named);
-    let node = m.complete_unless_empty(p, SyntaxKind::RECORD_FIELD)?;
-    Some(Field { node, name })
+    m.complete_unless_empty(p, SyntaxKind::RECORD_FIELD);
 }
 
 /// `key: value`, one entry of a map literal.
-pub(super) fn parse_map_entry(p: &mut Parser<'_>) {
+fn parse_map_entry(p: &mut Parser<'_>) {
     let m = p.start();
     let before = p.checkpoint();
     let key = p.ctx().map_key(p.nest.len());
@@ -315,9 +281,10 @@ fn parse_entry_value(p: &mut Parser<'_>, entry: Marker) {
 /// A block's statements are those of a `list`.
 pub(super) fn parse_value_or_block(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
     let braces = parse_braces(p, list);
-    match braces.kind(p) {
-        SyntaxKind::MAP_EXPR | SyntaxKind::BRACES_EXPR => parse_rest_of_expr(p, braces),
-        _ => braces,
+    if braces.kind(p) == SyntaxKind::MAP_EXPR {
+        parse_rest_of_expr(p, braces)
+    } else {
+        braces
     }
 }
 

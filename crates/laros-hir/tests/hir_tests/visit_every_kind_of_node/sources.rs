@@ -108,7 +108,8 @@ const VALUES: &[Row] = &[
     ("() => a = b", "Lambda, lambda, {, stmt Assign, a, b"),
     ("() => { a() }", "Lambda, lambda, {, stmt Expr, Call, a"),
     ("[a, b]", "List, a, b"),
-    ("{ a: b, c: d }", "Braces, b, d"),
+    ("{ a: b, c: d }", "Map, b, d"),
+    ("{ a: b, \"c\": d }", "Map, b, String(\"c\"), d"),
     (
         "{ \"a\": b, \"c\": d }",
         "Map, String(\"a\"), b, String(\"c\"), d",

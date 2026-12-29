@@ -387,16 +387,16 @@ From: all.
 record Todo { number id, string title }
 
 List<Todo> todos = [
-  { id: 1, title: "Buy tea" }
+  Todo { id: 1, title: "Buy tea" }
 !! S020.comma  place: here
-  { id: 2, title: "Call Asha" }
+  Todo { id: 2, title: "Call Asha" }
 ]
 --- after the quick fix
 record Todo { number id, string title }
 
 List<Todo> todos = [
-  { id: 1, title: "Buy tea" },
-  { id: 2, title: "Call Asha" }
+  Todo { id: 1, title: "Buy tea" },
+  Todo { id: 2, title: "Call Asha" }
 ]
 --- lookalike
 record Todo { number id, string title }
@@ -406,7 +406,7 @@ List<Todo> todos = [
     id: 1
     title: "Buy tea"
   },
-  { id: 2, title: "Call Asha" }
+  Todo { id: 2, title: "Call Asha" }
 ]
 
 === A comma after an arm of a `match`

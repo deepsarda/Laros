@@ -212,7 +212,7 @@ db { packages: § }
 
 db { packages: ["postgres"], databases: § }
   right {} | { "postgres": "our own Postgres" }
-  wrong ["postgres"] | "postgres" | { "postgres": "" } | { "postgres": true }
+  wrong ["postgres"] | "postgres" | { "postgres": "" } | { "postgres": true } | { postgres: "our own Postgres" }
   takes braces with a name and a reason in them, both in quotes
   like db { databases: { "pg": "our own server" } }
 

@@ -46,7 +46,6 @@ fn statements_in_a_values_braces_are_in_a_lambda() {
     );
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 6);
     assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 0);
-    assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 0);
 }
 
 /// The error of `braces`, which hold the steps to a variable's value.
@@ -112,8 +111,7 @@ fn such_words_and_statements_have_no_error_where_they_belong() {
         input,
         &[],
     );
-    assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 4);
-    assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 1);
+    assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 5);
     assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 4);
 }
 
