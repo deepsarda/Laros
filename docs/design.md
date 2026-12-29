@@ -36565,6 +36565,7 @@ const byId = new Map<string, Marked>();
 **A `d` marker**, which only `laros dev`'s server writes around an instance outside a client frontier, is indexed like any other, so the development runtime finds the instance by its id; nothing else reads it, and the attach walk never counts it, since it never stands inside a frontier (**The page plan, the schedule, and markers and ids in the HTML**, under **Markers**).
 
 - **Templates and data blocks are skipped**: a `<template>` whose first child is an `x:t` marker is indexed apart, as `templates.get(id)`, and its contents aren't walked; a data block is a `<script>`, which a comment walker never enters.
+- **A `<selectedcontent>` is skipped too.** The browser fills it with a copy of the chosen `<option>`, markers included, so a part inside the option would be found twice, and its code would attach to the copy too.
 - **The index is kept current, never rebuilt**: an applied frame, a navigation, a part the browser creates and a part it removes each add or drop their own entries. A part the browser creates writes its markers with the id text it builds (rule 6 of The graph → **Nodes and bodies**, under **Node ids**), so it's indexed as it's made.
 - **The index follows the parser while the page is still arriving.** `start` runs when the loader's first file arrives, and the body may still be streaming then, held at a splice point or an awaited region, up to its deadline. So the first build indexes what's parsed so far and keeps its walker's place, and **the index is extended from that place**, never walked again: at each frame's short script (which runs in order, as the parser reaches it), each time a code file arrives, and once more at `DOMContentLoaded`. Three rules follow: **a frontier attaches only once its closing marker is parsed**, so it's never claimed half-parsed; **a frame whose place isn't indexed yet waits** for the next extension, up to `DOMContentLoaded`, before it's dropped; and **"no marker" for a frontier is a panic only after `DOMContentLoaded`**. Tested with a slow splice point above a frontier; the cost of the extensions is measured while building.
 - **An id is looked up whole.** Every marker carries its whole id (**The page plan, the schedule, and markers and ids in the HTML**, under **A part's id, as text**), so a lookup is one map read.
@@ -38572,7 +38573,7 @@ The words of salsa, the front end and type checking (query, input, comes out equ
 
 | Word | Means |
 | --- | --- |
-| **Template** | One piece of markup the check parses on its own: a body's own markup, or a piece of markup the body writes and hands to another body (the content between a component's tags, a `<slot>`, a `Markup` value passed as a prop). A body has one or more (below, under **A body's templates**). The word is the specification's (rule 9: "parsing each template back"). It isn't a `<template>` element, which the runtime sends for an arm that isn't showing (**The page plan, the schedule, and markers and ids in the HTML**, under **Markers and ids in the HTML**) |
+| **Template** | One piece of markup the check parses on its own: a body's own markup, or a piece of markup the body writes and shows somewhere else (a constant's markup, the content between a component's tags, a `<slot>`, a `Markup` value passed as a prop). A body has one or more (below, under **A body's templates**). The word is the specification's (rule 9: "parsing each template back"). It isn't a `<template>` element, which the runtime sends for an arm that isn't showing (**The page plan, the schedule, and markers and ids in the HTML**, under **Markers and ids in the HTML**) |
 | **Open elements** | The elements that are open around a place in the page, from the outside in: for `<td>` in `<table><tbody><tr><td>`, the `<table>`, the `<tbody>` and the `<tr>`. The HTML parser keeps the same list, which the HTML standard calls the **stack of open elements**, and most of its rules look at it |
 | **Ancestry** | The open elements the check puts around a template before parsing it: the elements a template, or a use, has above it. The HTML standard's **context element** is something else: one element that only sets where its fragment parser starts (below, under **Why the element around a place isn't enough**). A body's own check gives it its **natural ancestry**; a use gives it the elements around that use |
 | **Insertion mode** | The HTML parser's state for what it expects next: "in body", "in table", "in row", "in cell", and so on. It's set by the nearest open element that has a mode of its own, like a `<table>` or a `<td>` |
@@ -38584,7 +38585,7 @@ The words of salsa, the front end and type checking (query, input, comes out equ
 | **Placeholder** | A numbered HTML comment, `<!--7-->`, printed in place of something the check reads elsewhere, like a component use. A comment stays where it's written everywhere but in raw text |
 | **Expected tree** | The tree the template means: every element, text run and placeholder, where it was written |
 | **Parsed tree** | The tree html5ever builds from the printed text |
-| **Misfit** | One place where the two trees differ, with its kind and the element it's blamed on (below, under **Which element is blamed**) |
+| **Misfit** | One place where the two trees differ, found when the parser places the node, with its kind and the element it's blamed on (below, under **Which element is blamed**) |
 
 ### What it takes, and what it gives
 
@@ -38602,7 +38603,7 @@ The words of salsa, the front end and type checking (query, input, comes out equ
 1. **It's analysis.** All six are queries before the gate, so lowering reads their verdict and never parses anything back (**Lowering and the emitters: the two output forms**, rule 1).
 2. **It decides by html5ever's parse, never by a list of where HTML allows what.** "The check asks what a browser's parser does, not which elements HTML allows where" (Language specification → **Markup**, under **Tags**, rule 10's **Good to know**): `<ul><div>` compiles. The check holds no table of the parser's rules. It keeps two small lists about where elements stand, each held to the parser by a test: the natural ancestries of table parts and SVG elements (below, under **Natural ancestries**), and the elements no rule of the parser names, for caching only (below, under **Reducing an ancestry**).
 3. **Only `layout_fit` reads a route.** The other five read bodies, so a component is checked once however many routes use it, as every per-body query is (**Incremental builds and the 50 ms target**, under **The whole query graph**, its paragraph **What reads a route, and what never does**).
-4. **One mistake, one message.** The check reports the first difference in a template, sets the node that differs aside, and parses again, so every independent mistake has its message and nothing that only follows from one does (below, under **Every difference, one message each**).
+4. **One mistake, one message.** The check reports the first node in a template that the parser places somewhere else than it's written, leaves that node out, and parses again, so every independent mistake has its message and nothing that only follows from one does (below, under **Every difference, one message each**).
 5. **A diagnostic is anchored by id**, never by position (**Diagnostics**, under **What a diagnostic is**, invariant 1).
 6. **The same input gives the same answer.** The printed text, the numbers in it and the order of the misfits come from written order alone.
 7. **One module names html5ever**, as Technology we reuse → **Rules for reused tools**, rule 2, asks: `parse_back::html` holds the parse and the sink, and nothing else in the compiler imports html5ever.
@@ -38631,15 +38632,17 @@ So **the check prints the open elements as real tags before the template**, and 
 // mod parse_back
 pub struct MarkupShape {
     nodes: Arena<ShapeNode>,
-    templates: Box<[Template]>,          // the body's own markup first, then each piece of markup it hands on, in written order
+    templates: Box<[Template]>,          // the body's own markup first, then each piece it writes and shows somewhere else, in written order
 }
 pub struct Template { kind: TemplateKind, roots: Box<[ShapeId]> }
 pub enum TemplateKind {
     Body,                                // the body's own markup; for the root layout, what's inside its <body>
     Fill { at: ShapeId, prop: PropName },// markup written at a use for one of the used body's props: children, a slot, a prop's value
     Passed { prop: PropName },           // markup the body passes as a Markup argument when it calls one of its own function props
+    Kept,                                // markup the body writes and shows somewhere else in itself: a constant's, what an inner function returns, one kept in state
 }
-pub struct ShapeNode { kind: ShapeKind, origin: Origin, children: Box<[ShapeId]> }   // Origin: the element or expression, by id
+pub struct ShapeNode { kind: ShapeKind, children: Box<[ShapeId]> }
+pub type ShapeOrigins = ArenaMap<ShapeId, Origin>;   // beside the shape: the element, expression, statement or text each node was written as
 pub enum ShapeKind {
     Element { name: TagName, names: NameClass, parse_attrs: Box<[(AttrName, AttrText)]> },
     Text { blank: bool },                // static text after the white-space rules: only whether it's all white space
@@ -38650,9 +38653,11 @@ pub enum ShapeKind {
     Branch(BranchKind),                  // an if, a match, a for, a <Boundary>: its arms' content as children, in written order
 }
 pub enum NameClass { Html, Svg, Both }  // which of rule 1's lists the lowercase name is on; Both: <a>, <title>, …
-pub enum Unchecked { SafeHtml, Held, ErrorNode, UnknownType }
+pub enum Unchecked { SafeHtml, Held }
 pub enum BranchKind { If, Match, For, Boundary }
 ```
+
+**The shape holds no id of the body.** An edited handler can shift the ids of the expressions below it, so a shape with ids in it wouldn't come out equal. `ShapeOrigins` leads back from a node to what was written, like `BodySourceMap` does for a body, and only the diagnostics read it.
 
 `parse_attrs` keeps the only attributes that change what the parser builds: **`type` on an `<input>`**, since a hidden input may stand directly in a table and any other is moved out of it; and **`shadowrootmode` on a `<template>`**, since the parser makes a `<template>` whose `shadowrootmode` is `open` or `closed` into a shadow root of the element around it. Each is kept as written. **A value written as `@{ }` is kept as its strict case**, the one that changes the parse: a `type` as an empty value, which the parser treats as not hidden, and a `shadowrootmode` as `open`.
 
@@ -38667,10 +38672,10 @@ Each construct of Language specification → **Markup**, with the rule it follow
 | **An element with no children written `<x />`** | `Element` with no children | HTML ignores `/>` on an element that isn't void, so the emitter prints a closing tag (**Lowering and the emitters: the two output forms**, under **The HTML emitter**, rule 2), and the check reads what's printed |
 | **Text**, after the white-space rules | `Text { blank }` | The parser treats text one way when it's all white space (it may stand in a table) and another when it isn't. Its words never matter, so a reworded sentence changes nothing here. A character reference like `&nbsp;` is never white space (**Whitespace in text**) |
 | **`@{x}` of a text value**: a `string`, a number, a list of them, a `Pii` | `TextHole` | Its text is known only when the page runs, and may be empty |
-| **`@{x}` of `Markup`**, or a `Markup` expression on a line of its own | What the value is, followed back through the code: a local constant's markup in place; a component use or a helper's call as a `Use`; one of the body's own `Markup` props or parameters as an `Insert`; an `if` or a `match` as a `Branch`; `nothing` or `null` as nothing; a parameter of a lambda or a local function as what each call passes it (below the table) | **Inserting values**; **Markup statements**. A value followed back is checked where it's inserted, as rule 10 asks of "any other `Markup` value" |
+| **`@{x}` of `Markup`**, or a `Markup` expression on a line of its own | What the value is, followed back through the code: a local constant or a call of a local function as a `Use` of its template; a component use or a helper's call as a `Use`; one of the body's own `Markup` props or parameters as an `Insert`; an `if` or a `match` as a `Branch`; `nothing` or `null` as nothing; a parameter of a lambda or a local function as what each call passes it (below the table) | **Inserting values**; **Markup statements**. A value followed back is checked where it's inserted, as rule 10 asks of "any other `Markup` value" |
 | **`Markup` kept in state** (a `mut`), or **in a record or a list** | `Unchecked(Held)` | The **Warning** under rule 11: "markup kept in state, a record or a list" isn't checked, "because the compiler can't see what they hold where they're inserted". A `derived` value isn't state: `derived Markup row = contactRow(c)` is followed to the helper's call |
 | **`@{x}` of `SafeHtml`**, a content entry's `body` included | `Unchecked(SafeHtml)` | The same **Warning**: "a `SafeHtml` value, like a post's `body`" |
-| **`@{x}` whose type is `Unknown`** | `Unchecked(UnknownType)` | It quiets what would only follow from an error already reported (**Five details**, detail 3) |
+| **`@{x}` whose type is `Unknown`** | Nothing: it isn't in the shape, and not printed | It quiets what would only follow from an error already reported (**Five details**, detail 3). A placeholder would be text in a `<textarea>`, and so an error that only follows from another one |
 | **A component, a store**, or **a call of a top-level function that returns `Markup`** (a helper) | `Use`, with a template of the body's for each `Markup` value it hands over | Checked at the use, by `fit_checks` (below). A helper's markup is a body like a component's, and its `Markup` parameters are like props, as The graph names a step for "the component, or the function whose markup is inserted" (**The page plan, the schedule, and markers and ids in the HTML**, under **A part's id, as text**, its row `Use`) |
 | **The content between a component's tags** (its `children`), **a `<slot name>`**, **a `Markup` prop's value**, **a function prop's lambda that returns markup**, like `row=@{(Contact c) => <ContactRow contact=@{c} />}` | A `Fill` template of this body, named in the `Use`'s `fills` | It's written here and shown inside the other body: checked "where they're inserted" (rule 10), at each place that body inserts it (below, under **Content passed in: `children`, slots and `Markup` props**) |
 | **`@{children}`, `@{footer}`, `body(v)`**: one of the body's own `Markup` props or function props, inserted | `Insert(prop)` | What arrives there is checked at each use of this body, against where it's inserted; `top_tags` says where |
@@ -38683,19 +38688,19 @@ Each construct of Language specification → **Markup**, with the rule it follow
 | **A comment** | Nothing | It's removed from the output (**Comments**) |
 | **`<html>` and `<body>`**, in the root layout | Not elements: their content is the `Body` template | The runtime writes the document around them (API reference → **13.2 The head and the document**, under **`<html>` and `<body>` in the root layout**); their attributes change no parse |
 | **`head { … }`**, a `style` block | Nothing | Not markup |
-| **An error node** | `Unchecked(ErrorNode)` in its place, with nothing inside | Below, under **Code with errors in it** |
+| **An error node** | Nothing, and nothing inside it either | Below, under **Code with errors in it** |
 
 **A `Markup` parameter of a lambda or a local function** is followed to what each call passes it, since rule 10 checks "any other `Markup` value" where it's inserted and the **Warning** names only state, records, lists and `SafeHtml`:
 
-- **A call in the same body** is followed in place, as a local constant is: the function's markup where it's called, with what the call passes where the parameter is inserted.
+- **A call in the same body** is a use of the function's template, like a helper's call, and what the call passes is checked where the parameter is inserted. Followed in place, the markup of a constant that uses another constant twice would double with each one.
 - **A lambda handed to another body as a function prop** is followed into that body's calls of the prop. What that body passes as the `Markup` argument is markup it writes: a template of its own (`TemplateKind::Passed`), which its `top_tags` lists beside its insert paths. It's checked at the use that hands the lambda over, by that body's `fit_checks`, inside the lambda's elements down to where it inserts the parameter, and reported at the use.
 - **A lambda handed to anything else**, like a list's `map`, is passed what that function holds: markup in a list, which is `Unchecked(Held)`, by the **Warning**.
 
-`NameClass` comes from rule 1's two lists. A name on only one is that namespace's; a name on both, like `<a>` or `<title>`, takes the namespace its parent's content has, the way the parser does: HTML inside an HTML element or an SVG `<foreignObject>`, `<desc>` or `<title>`, SVG inside any other SVG element. A top-level name on both takes it from its ancestry.
+`NameClass` comes from rule 1's two lists. An `<svg>` counts as SVG only, though both lists have it, since it's an SVG element wherever it stands. A name on neither list is taken as the parser reads it, like one on both. A name on only one is that namespace's; a name on both, like `<a>` or `<title>`, takes the namespace its parent's content has, the way the parser does: HTML inside an HTML element or an SVG `<foreignObject>`, `<desc>` or `<title>`, SVG inside any other SVG element. A top-level name on both takes it from its ancestry.
 
 #### A body's templates
 
-A body has **one template of its own**, its markup, and **one more for each piece of markup it hands to another body**: the `children` it writes between a component's tags, each `<slot>`, each `Markup` value it passes as a prop or a helper's argument, each lambda it passes that returns markup, and each `Markup` argument it passes when it calls one of its own function props. Each is parsed on its own, since each is shown somewhere else: its own content is checked in its natural ancestry by `parse_back`, and where it lands by `fit_checks`.
+A body has **one template of its own**, its markup, and **one more for each piece of markup it writes and shows somewhere else**: a constant's markup, what an inner function returns, markup kept in state, a record or a list, the `children` it writes between a component's tags, each `<slot>`, each `Markup` value it passes as a prop or a helper's argument, each lambda it passes that returns markup, and each `Markup` argument it passes when it calls one of its own function props. Each is parsed on its own, since each is shown somewhere else: its own content is checked in its natural ancestry by `parse_back`, and where it lands by `fit_checks`.
 
 *For example*, in the `Help` page further on (under **Content passed in: `children`, slots and `Markup` props**), `Help`'s markup is one template, and each of its two `<Note>`s' content is one more: three in all.
 
@@ -38715,11 +38720,13 @@ The check prints a template's tree as text, in written order, and keeps, beside 
 | `Branch` | Its arms' content, one after another; a `for`'s row once | Below |
 | A `Fill` template, within the body's own | Nothing: it's a template of its own | It's shown inside the other body |
 
+**Every number stands between quotes, and everything is numbered in one row, the ancestry first**: `.pb="4"`, a run of text as `"5"`, a placeholder as `<!--"6"-->`. So a number is also found where a tag has become text, and a run of text is known by its number like an element. The examples in this chapter show a text as `x`, a placeholder without its quotes and the ancestry's numbers as `.pc`, because that's easier to read.
+
 `parse_attrs` are printed as written. **No other attribute is printed**: none of them changes what the parser builds, and leaving them out keeps the text short and the answer equal when a class changes. The few attributes that do change a parse are `type` on `<input>`, `shadowrootmode` on `<template>`, and two the language can't write in a template (`encoding` on MathML's `<annotation-xml>`, and `color`, `face` or `size` on a `<font>` met in SVG content).
 
 #### Why one text holds every branch
 
-An `@if`'s two branches never stand in a page together, but the check prints them one after another and parses them once. **That's exact, because every element in the text is closed by its own closing tag.** The parser's state when it reaches a node depends on the elements open around it, and on nothing a closed sibling left behind: a closed `<a>` or `<form>` is no longer open, and no rule looks back at a sibling. So each arm is parsed as it would be alone, and so is a second row of a `for`, which is the same markup as the first. Only a mistake leaves anything behind (an element the parser closed early stays on its list of formatting elements, say), and the check stops at the first mistake anyway (below, under **Every difference, one message each**).
+An `@if`'s two branches never stand in a page together, but the check prints them one after another and parses them once. **That's exact, because every element in the text is closed by its own closing tag.** The parser's state when it reaches a node depends on the elements open around it, and on nothing a closed sibling left behind: a closed `<a>` or `<form>` is no longer open, and no rule looks back at a sibling, except in a `<template>`. So each arm is parsed as it would be alone, and so is a second row of a `for`, which is the same markup as the first. Only a mistake leaves anything behind (an element the parser closed early stays on its list of formatting elements, say), and the check stops at the first mistake anyway (below, under **Every difference, one message each**). In a `<template>`, a `<tr>` behind a closed `<div>` is dropped, so one branch can disturb the next there. Nobody writes that, so it's left alone.
 
 One parse for a body of twenty branches is the reason. A template with `n` two-way branches has `2^n` combinations, and parsing each would cost that.
 
@@ -38765,26 +38772,34 @@ html5ever builds its tree through a trait, `TreeSink`, from markup5ever 0.40.0, 
 
 | `TreeSink` method | `PbSink` does |
 | --- | --- |
-| `create_element` | Adds an element, reads its `.pb` or `.pc` number, and drops that attribute. An element with neither is one **the parser made up**: a `<tbody>`, a `<tr>` or a `<colgroup>`. **A clone of a formatting element has a number, but not its own**: html5ever 0.40.1 makes the clone from the token that made the original, attributes and all, so `<p .pb="0"><a .pb="1" href><div .pb="2">card</div></a></p>` parses to `<p><a 1></a></p><div 2><a 1>card</a></div><p></p>`, with two elements numbered 1. Elements are created in document order, and the original always comes before its clones, so **the first element created with a number is the written one**, and the sink marks each later one with that number as a clone |
+| `create_element` | Adds an element, reads its `.pb` or `.pc` number, and drops that attribute. An element with neither is one **the parser made up**: a `<tbody>`, a `<tr>` or a `<colgroup>`. **A clone of a formatting element has a number, but not its own**: html5ever 0.40.1 makes the clone from the token that made the original, attributes and all, so `<p .pb="0"><a .pb="1" href><div .pb="2">card</div></a></p>` parses to `<p><a 1></a></p><div 2><a 1>card</a></div><p></p>`, with two elements numbered 1. Elements are created in document order, and the original always comes before its clones, so **the first element created with a number is the written one**, and the sink marks each later one with that number as a clone. The sink tells the check of each element, comment and text at the moment html5ever places it, with the tree as it is then |
 | `create_comment` | Adds a comment, with the placeholder's number read from its text |
 | `append`, `append_before_sibling`, `append_based_on_parent_node` | Link a node in, joining adjacent text as the DOM does. `append_before_sibling` is how foster parenting reaches the sink |
 | `remove_from_parent`, `reparent_children` | Move nodes, as the adoption agency algorithm does for a misnested `<a>` |
 | `get_template_contents` | Returns the `<template>` element itself, so a `<template>`'s content is compared as its children: the parser keeps it as written |
-| `maybe_clone_an_option_into_selectedcontent` | Marks the `<selectedcontent>` element as filled by the parser (below, under **The differences, kind by kind**) |
+| `maybe_clone_an_option_into_selectedcontent` | Tells the check that the parser puts a copy of the option into the `<selectedcontent>` (below, under **The differences, kind by kind**). Any option can be the chosen one, so each counts |
 | `allow_declarative_shadow_roots`, `attach_declarative_shadow` | `true`, as a browser parsing a page, and marks the `<template>` as made a shadow root: a **Kind** difference |
 | `add_attrs_if_missing`, `associate_with_form`, `set_quirks_mode`, `mark_script_already_started`, `pop`, `parse_error` | Nothing: attributes on `<html>` and `<body>`, form ownership, a script's state and errors don't change the tree's shape |
 
-*Why not html5ever's reference tree.* It's published as a crate for tests and examples, and holds every attribute and node with reference counting. The check needs the numbers and the shape, nothing else, and its own arena keeps the comparison one walk over two vectors.
+*Why not html5ever's reference tree.* It's published as a crate for tests and examples, and holds every attribute and node with reference counting. The check needs the numbers, the shape and the moment each node is placed, which the reference tree doesn't tell.
 
 ### What it compares, and what counts as a difference
 
 #### The two trees
 
-**The expected tree** is the one the printing made: each element, numbered, under the element it was printed in; each text run joined with the text beside it, as the browser joins it; each placeholder in place; all of it inside the ancestry's elements. **The parsed tree** is the one `PbSink` holds.
+**The expected tree** is the one the printing made: each element, numbered, under the element it was printed in; each text run joined with the text beside it, as the browser joins it; each placeholder in place; all of it inside the ancestry's elements. **The parsed tree** is the one `PbSink` holds at the moment a node is placed.
 
-#### The walk
+White space alone is printed as a space and isn't compared. One case is known where it's misplaced and nothing else is: a `<form>` directly in a `<table>` that holds nothing but a space.
 
-The check walks the expected tree in document order and, for each node, finds its counterpart in the parsed tree: **an element by the first element created with its number, a placeholder by its number, a text run by its place** between the elements around it. **A node fits when its counterpart exists, has the same name and namespace, and sits under the counterpart of its expected parent.** Parents are compared as nodes of the sink, never by number, so a clone is never taken for the element it copies. In the example above, the `<div>`'s parent is the `<body>`, not the `<a>`, so the `<div>` doesn't fit, and it's a **Closed** difference blamed on the `<p>`. Its text sits in a clone of the `<a>`, numbered 1 like the `<a>`: compared by number, that clone would pass for the `<a>`, which is why parents are compared as nodes. The first node that doesn't fit is a **difference**. Only the template's nodes are walked: the ancestry's elements were checked as part of the body that wrote them.
+#### The comparison
+
+The parser places nodes in written order, and the check compares each one **at that moment**: an element, a text run and a placeholder by its number. **A node fits when the elements around it are the counterparts of the ones it was written in, all of them and in the same order**, and it has the namespace it's meant to have. A number that's skipped is a node the parser dropped. The first node that doesn't fit is a **difference**.
+
+**Why not compare the finished trees.** The parser moves nodes after it has placed them. In `<a><div>text <a>more</a></div></a>`, a card with a link in it, the `<div>` is placed in the outer `<a>`, as written. The inner `<a>` then ends the outer one, and the parser moves the `<div>` out. In the finished tree the first node that doesn't fit is the `<div>`, but the inner `<a>` is the mistake. When the inner `<a>` is placed, the `<div>` around it has left the outer `<a>`, so the inner `<a>` is the first node that doesn't fit.
+
+Parents are compared as nodes of the sink, never by number, so a clone is never taken for the element it copies. In the row `create_element` above, `<p><a><div>card</div></a></p>`, the `<div>` is placed in the `<body>`, not in the `<a>`, so it doesn't fit, and it's a **Closed** difference blamed on the `<p>`. Its text sits in a clone of the `<a>`, numbered 1 like the `<a>`: compared by number, that clone would pass for the `<a>`.
+
+Only the template's nodes are compared: the ancestry's elements were checked as part of the body that wrote them.
 
 #### The differences, kind by kind
 
@@ -38797,10 +38812,10 @@ The check walks the expected tree in document order and, for each node, finds it
 | **Moved** | The node sits just before a `<table>` it was written inside | `<table>x<tbody>…` → `x<table><tbody>…`; also a `<div>`, or an `<input>` that isn't hidden, written directly in a table |
 | **Dropped** | The node isn't in the parsed tree; what it held is, in its place | `<div><tr><td>x</td></tr></div>` → `<div>x</div>`; `<form><div><form><input></form></div></form>` → the inner `<form>` is gone, its `<input>` kept |
 | **Text** | The node became text, inside a raw-text element | `<textarea><b>x</b></textarea>` → one text node `<b>x</b>`; `<noscript><img src="a"></noscript>` → one text node; a placeholder in a `<textarea>` → the text `<!--7-->` |
-| **Kind** | The node is there, under the right parent, with another name or namespace, or made something else | `<div><circle>` → an HTML `circle`, not an SVG one; `<svg><label>` → an SVG `label`; `<image>` → `<img>`; a `<template shadowrootmode="open">` → the shadow root of the element around it, which the page's code doesn't walk into |
-| **Filled** | A `<selectedcontent>` the parser filled with a copy of the chosen `<option>` | The parser copies the option's content in, so what's inside isn't what's written |
+| **Kind** | The node is there, under the right parent, with another name or namespace, or made something else | `<div><circle>` → an HTML `circle`, not an SVG one; `<svg><label>` → an SVG `label`; `<image>` → `<img>`; a `<template shadowrootmode="open">` → the shadow root of the element around it, which the page's code doesn't walk into. A `<template shadowrootmode>` at the very top of a body's markup isn't found, since the parser makes no shadow root of a fragment's top element. That's left alone |
+| **Filled** | The parser puts a copy of the chosen `<option>` in place of what's written in a `<selectedcontent>` | `<selectedcontent>Pick one</selectedcontent>`: the text is gone. An empty one fits, since nothing that's written gets lost |
 
-**What fits, for comparison**, from the same runs: `<table> <tbody>` keeps its space in the table; `<table><input type="hidden">` stays; a placeholder in a `<tbody>` stays; `<p><button><div>` closes nothing, since a `<button>` ends the search for an open `<p>`; `<h1><span><h2>` closes nothing, since only a heading that's the current node closes; `<a><div>` stays; `<datalist><option><b>` and `<select><option><b>` stay (html5ever 0.40.1 parses a `<select>`'s content by the HTML standard's newer rules: below, under **Where html5ever and a listed browser could differ**).
+**What fits, for comparison**, from the same runs: `<table> <tbody>` keeps its space in the table; `<table><input type="hidden">` stays; a placeholder in a `<tbody>` stays; `<p><button><div>` closes nothing, since a `<button>` ends the search for an open `<p>`; `<h1><span><h2>` closes nothing, since only a heading that's the current node closes; `<a><div>` stays; an empty `<selectedcontent></selectedcontent>` stays, though the parser fills it; a `<textarea>` in a `<select>` stays; `<datalist><option><b>` and `<select><option><b>` stay (html5ever 0.40.1 parses a `<select>`'s content by the HTML standard's newer rules: below, under **Where html5ever and a listed browser could differ**).
 
 #### Which element is blamed
 
@@ -38808,18 +38823,18 @@ A difference has a **node** that doesn't fit, and **an element it's blamed on**:
 
 | Kind | Blamed on |
 | --- | --- |
-| **Closed**, **Moved** | **The outermost expected ancestor of the node that isn't its ancestor in the parsed tree**: the `<p>` a `<div>` closed, the outer `<a>`, the `<table>` text was moved out of, the `<svg>` a `<div>` broke out of. Inside it, elements between are closed too (the `<span>` between two `<a>`s); the outermost is the cause |
+| **Closed**, **Moved** | **The outermost expected ancestor of the node that isn't around it when the parser places it**: the `<p>` a `<div>` closed, the outer `<a>`, the `<table>` text was moved out of, the `<svg>` a `<div>` broke out of. Inside it, elements between are closed too (the `<span>` between two `<a>`s); the outermost is the cause |
 | **Added** | The node's expected parent: the `<table>` that got a `<tbody>` |
-| **Dropped** | A `<form>`: the nearest `<form>` around it. Anything else: its expected parent, the element whose insertion mode refused it |
+| **Dropped** | The nearest element of the same name around it: the outer `<form>` of a `<form>`, the outer `<select>` of a `<select>`. If there's none, its expected parent, the element whose insertion mode refused it |
 | **Text** | The nearest raw-text element around it |
 | **Kind** | **The element that set the namespace**: from the node's expected parent, up through every element on both of rule 1's lists (an `<a>`, a `<title>`), to the first that isn't on both. For `<div><circle>`, the `<div>` that isn't an `<svg>`. For a component `<a href=…><circle/></a>` used in a `<div>`, the `<div>` too: the `<a>` takes its namespace from what's around it, so it isn't the cause. A `<template>` made a shadow root: the `<template>` itself, which is one wherever it stands |
 | **Filled** | The `<selectedcontent>` itself |
 
 #### Every difference, one message each
 
-After the first difference, the parser's state is no longer the template's (an element it closed early may be cloned later, and text after it lands somewhere else), so the trees after it can't be trusted. So the check **records the misfit, replaces the node that doesn't fit with a placeholder of its own, and parses again**, until the trees agree. **For an Added difference, the node that doesn't fit is every node the made-up element holds**: two `<tr>`s written straight in a `<table>` both go into one made-up `<tbody>`, so both are set aside together, as one misfit anchored at the first. Setting aside only the first would leave the second in a new made-up `<tbody>` (html5ever 0.40.1 gives `<table><!--0--><tr>…</tr></table>` one), and a table of twelve rows would give twelve messages for one mistake. Each round takes away at least one node, so it ends; a mistake two rounds find is two mistakes, each its own message. A long template's rounds check for cancelling (**Incremental builds and the 50 ms target**, under **The driver: one store in each process**, its rule for long loops).
+After the first difference, the parser's state is no longer the template's (an element it closed early may be cloned later, and text after it lands somewhere else), so the trees after it can't be trusted. So the check **records the misfit, leaves out the node that doesn't fit, with everything in it, and parses again**, until everything fits. A placeholder in its place would be text in a `<textarea>`, and so the next misfit. A body reports 100 misfits at most, the same ones each time. **For an Added difference, the node that doesn't fit is every node the made-up element holds**: two `<tr>`s written straight in a `<table>` both go into one made-up `<tbody>`, so both are left out together, as one misfit anchored at the first. Leaving out only the first would put the second in a new made-up `<tbody>`, and a table of twelve rows would give twelve messages for one mistake. Each round takes away at least one node, so it ends; a mistake two rounds find is two mistakes, each its own message. A long template's rounds check for cancelling (**Incremental builds and the 50 ms target**, under **The driver: one store in each process**, its rule for long loops).
 
-*For example*, `<p><div>x</div></p><table>y</table>`: the first round finds the `<div>` closed out of the `<p>` (Closed, blamed on the `<p>`). The second, with the `<div>` set aside, finds the text `y` moved out of the `<table>` (Moved, blamed on the `<table>`). The third finds nothing. Two messages.
+*For example*, `<p><div>x</div></p><table>y</table>`: the first round finds the `<div>` closed out of the `<p>` (Closed, blamed on the `<p>`). The second, with the `<div>` left out, finds the text `y` moved out of the `<table>` (Moved, blamed on the `<table>`). The third finds nothing. Two messages.
 
 #### What isn't compared, and why
 
@@ -38844,12 +38859,12 @@ After the first difference, the parser's state is no longer the template's (an e
 | `<td>`, `<th>` | `<table><tbody><tr>` |
 | `<tbody>`, `<thead>`, `<tfoot>`, `<caption>`, `<colgroup>` | `<table>` |
 | `<col>` | `<table><colgroup>` |
-| An element only on rule 1's SVG list, like `<circle>`, or one on both lists with an SVG-only element inside it | `<svg>` |
+| An element only on rule 1's SVG list, like `<circle>`, but not an `<svg>` itself, or one on both lists with such an element inside it | `<svg>` |
 | Anything else: any other element, text, a value, a use | None |
 
 **Every other element is taken as written with no ancestry**: an `<li>`, an `<option>`, a `<dt>` or an `<rt>` parses as written in a `<div>` too. A table part is the exception, since the parser drops it outside a table; and in every place a `<tr>` can be used, a table section, its content is parsed the same way, so `<table><tbody>` checks exactly what every real place would. A template whose top nodes need different ancestries, like an `@if` with a `<tr>` in one branch and a `<div>` in the other, is parsed once per natural ancestry, each parse with only the top nodes that take it.
 
-A natural ancestry's elements belong to no body. A misfit blamed on one would be a fault of this table, and the check reports it as an internal error, never as a diagnostic of your code.
+A natural ancestry's elements belong to no body, so nothing can be reported at one. **A misfit blamed on one is blamed on the outermost element around the node that the body wrote itself**: in a row component's `<tr><div>…</div></tr>`, the parser moves the `<div>` out of the ancestry's `<table>`, and it's the `<tr>` that can't hold it. With no element around it, the node is blamed itself, like a `<head>`, which is dropped everywhere.
 
 ### Where two pieces of markup meet: `misfits` and `fit_checks`
 
@@ -38862,10 +38877,10 @@ pub struct OpenElement { name: TagName, svg: bool }
 
 pub struct Misfit {
     kind: MisfitKind,                    // Added, Closed, Moved, Dropped, Text, Kind, Filled
-    node: MisfitNode,                    // the node that doesn't fit: an element, a text run, a value, a use, by origin
+    nodes: Box<[ShapeId]>,               // what doesn't fit, in written order: the first is the anchor
     inside: SmallVec<[Callee; 2]>,       // the bodies between the checked body and the node's, outermost first; empty at the top
     blamed: Blame,                       // which element made the parser do it
-    added: Option<TagName>,              // Added: what the parser put around the node
+    added: Box<[TagName]>,               // Added: what the parser put around the node, outermost first: a <tbody> and a <tr> around a <td>
 }
 pub enum Blame { Ancestry(u32), Body(Origin) }        // an element of the ancestry, by its place in it; or one written in a body
 ```
@@ -39038,9 +39053,9 @@ error: OrdersPage starts with a <div>, and a browser moves it out of the <table>
 
 | The code holds | The check |
 | --- | --- |
-| **An error node** inside markup (a tag that broke off as you type) | Reads it as `Unchecked(ErrorNode)`, a placeholder, and nothing inside it. The rest of the template is checked. The syntax error is the one message (**Error nodes**) |
+| **An error node** inside markup (a tag that broke off as you type) | Leaves it out, with everything inside it. A placeholder would be text in a `<textarea>`, and so an error that only follows from another one. The rest of the template is checked. The syntax error is the one message (**Error nodes**) |
 | **A closing tag that matches no opening one** | Nothing more: it's the front end's error (**Tags**, rule 5), and its body holds an error node there |
-| **A value of type `Unknown`** in `@{ }` | A placeholder: whether it's text or markup isn't known |
+| **A value of type `Unknown`** in `@{ }` | Leaves it out too: whether it's text or markup isn't known |
 | **A use of a name that resolves to nothing**, like `<Bdage />` | A placeholder, with no fit check: the unknown name is the message |
 | **A body whose own `parse_back` reports something** | `misfits` answers nothing for it, so no use of it gets a second message (above, under **`misfits(item, ancestry)`: one body, in one ancestry**) |
 | **An unknown lowercase tag** | An element like any other, as the parser reads it, so no second message |
@@ -39053,7 +39068,7 @@ Every message has a code of the area **`H`**, markup and accessibility, given as
 
 **Each hole is an `Arg`** (**Diagnostics**, under **What a diagnostic is**): a tag's name as `Arg::Text`, a body's name as `Arg::Name`, and each phrase that varies as an `Arg::Note`, a fixed note with holes of its own. **Each row says what its own holes hold**: a number means one thing within a row, and the rows don't share a numbering.
 
-**Inside one body**, from `parse_back`. Each is anchored at the node that doesn't fit, and for **Added** and **Added in a branch** at the first of the nodes set aside together. **The node**, wherever a row says so, is a tag in brackets, like `<div>`; `text` for a text run or a text value; or a used body's name, like `Badge`.
+**Inside one body**, from `parse_back`. Each is anchored at the node that doesn't fit, and for **Added** and **Added in a branch** at the first of the nodes left out together. **The node**, wherever a row says so, is a tag in brackets, like `<div>`; `text` for a text run or a text value; or a used body's name, like `Badge`.
 
 | Row | First line | Fix line | Its holes | `laros fix` |
 | --- | --- | --- | --- | --- |
@@ -39064,7 +39079,7 @@ Every message has a code of the area **`H`**, markup and accessibility, given as
 | **H… Dropped** | `a browser drops this {0} tag inside the <{1}> around it.` | `{2}` | As in **Closed** | No |
 | **H… Text** | `a browser reads what's inside a <{1}> as text, so this {0} wouldn't be an element there.` | `{2}` | As in **Closed** | No |
 | **H… Kind** | `a browser makes this {0} {1}.` | `{2}` | `{0}`: the node. `{1}`: what the parser made it, "an HTML element, since no `<svg>` is around it", "an SVG element, since it's inside an `<svg>`", "an `<img>`" or "a shadow root of the element around it". `{2}`: the fix line (below) | No |
-| **H… Filled** | `a browser fills this <selectedcontent> with a copy of the chosen <option>, so what's inside it isn't what's written here.` | `Show the chosen option with a value of your own in place of the <selectedcontent>.` | None | No |
+| **H… Filled** | `a browser puts a copy of the chosen <option> in place of what's inside this <selectedcontent>.` | `Leave the <selectedcontent> empty.` | None | No |
 
 **Where two pieces meet**, from `fit_checks` and `layout_fit`. Each is anchored as **Who reports a misfit** says: at the use, at the handed markup's node, or at a layout's insertion of `children`. **The subject**, wherever a row says so, is one of: "`Badge` starts with a `<div>`", "`Badge` starts with text", "`PriceTag` has an `<a>` inside it", "`PriceTag` has an `<a>` inside it, in `HelpLink`" (a body it uses), "this `<ul>` goes into `Note`" (handed markup), "`OrdersPage` starts with a `<div>`" (a page or a layout). **Where it is** is "around it", or "`Note` puts it in" when the blamed element is on an insert path.
 
@@ -39089,10 +39104,11 @@ A fix line that is a hole is one of these notes, chosen by the kind, the two ele
 | **Closed** | The same kind in itself: a link, a button, a list item, a `<dt>` or `<dd>`, an `<option>`, a `<nobr>`, or a heading directly in a heading | `A {noun} can't hold a {noun}: close the outer <{x}> first, or move this <{t}> out of it.` | `A {noun} can't hold a {noun}: move {C} out of the <{x}>, or take the {noun} out of {C}.` |
 | **Closed** | A table's own part in one of its cells or rows: a `<tr>`, a cell or a section in a `<td>` | `A table's cell can't hold its rows or cells: put a <table> of its own around this <{t}>.` | `… put a <table> of its own around {C}.` |
 | **Closed** | HTML in an `<svg>`, outside a `<foreignObject>` | `An <svg> holds HTML only inside a <foreignObject>: put this <{t}> in one, or move it out of the <svg>.` | `… put {C} in a <foreignObject>, or move it out of the <svg>.` |
-| **Closed** | A `<select>`, an `<input>` or a `<textarea>` in a `<select>` | `A <select> holds its options, not a <{t}>: move it out of the <select>.` | `… move {C} out of the <select>.` |
+| **Closed** | An `<input>` in a `<select>` | `A <select> holds its options, not a <{t}>: move it out of the <select>.` | `… move {C} out of the <select>.` |
 | **Closed** | Anything else, like a `<table>` directly in a `<table>` | `Move this <{t}> out of the <{x}>.` | `Move {C} out of the <{x}>.` |
 | **Dropped** | A table part outside its table | `A <{t}> stands only in {place}: write the table around it.` | `A <{t}> stands only in {place}: use {C} inside one, or give it a root that a <{x}> can hold.` |
 | **Dropped** | A `<form>` inside a `<form>` | `A form can't hold a form: move this one out of the outer <form>.` | `A form can't hold a form: move {C} out of the <form>, or take the <form> out of {C}.` |
+| **Dropped** | A `<select>` inside a `<select>` | `A <select> holds its options, not a <select>: move this one out of the outer <select>.` | `A <select> holds its options, not a <select>: move {C} out of the <select>, or take the <select> out of {C}.` |
 | **Dropped** | Anything else, like a `<frame>` or a `<head>` | `Remove the <{t}> tag.` | `Take the <{t}> out of {C}.` |
 | **Text** | In a `<textarea>` or `<title>` | `A <{x}> holds only text: write the text, or a value, here.` | `A <{x}> holds only text: move {C} out of it.` |
 | **Text** | In an `<iframe>`, a `<noscript>`, an `<xmp>`, a `<noembed>`, a `<noframes>` or after a `<plaintext>` | `Move this {t} out of the <{x}>.` | `Move {C} out of the <{x}>.` |
@@ -39245,9 +39261,9 @@ table .pb 0
         "x"
 ```
 
-**5. The walk.** `table 0` fits: it's there, under the ancestry's root. `tr 1` is there, but its parent is an element with no number, whose own parent is `table 0`, `tr 1`'s expected parent. **That's an Added difference**: the added element is a `tbody`, and it's blamed on `table 0`, the expected parent. The `<table>` is written in the same template, so `parse_back(CountTable)` reports it. The `<tr>` stands directly in the `<table>`, not in a branch, so the row is **H… Added**, with `{0}` "`<tr>` rows", `{1}` `table`, `{2}` "a `<tbody>`", and `{3}` the fix line for a `<tbody>`, with the fix written out.
+**5. The comparison.** `table 0` fits: it's placed under the ancestry's root. `tr 1` is placed next, but its parent is an element with no number, whose own parent is `table 0`, `tr 1`'s expected parent. **That's an Added difference**: the added element is a `tbody`, and it's blamed on `table 0`, the expected parent. The `<table>` is written in the same template, so `parse_back(CountTable)` reports it. The `<tr>` stands directly in the `<table>`, not in a branch, so the row is **H… Added**, with `{0}` "`<tr>` rows", `{1}` `table`, `{2}` "a `<tbody>`", and `{3}` the fix line for a `<tbody>`, with the fix written out.
 
-**6. Set aside, parsed again.** `tr 1` is replaced by a placeholder: `<table .pb="0"><!--0--></table>`. html5ever keeps the comment in the table: the trees agree, and the check is done. One misfit.
+**6. Left out, parsed again.** `tr 1` is left out: `<table .pb="0"></table>`. Everything fits, and the check is done. One misfit.
 
 **7. The diagnostic**, as **Diagnostics** follows one (under **One diagnostic, from its data to every place it's shown**):
 
