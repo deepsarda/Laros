@@ -5,12 +5,12 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use laros_base::Name;
-use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T013;
-use laros_hir::ExprId;
+use laros_diagnostics::{Arg, Message};
+use laros_hir::{ExprId, StdId};
 
 use crate::decl::{ConstraintSig, FnSig};
-use crate::fits::{ImplOf, impl_of};
+use crate::fits::{ImplOf, impl_of, peel_pii};
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
@@ -92,13 +92,17 @@ impl InferCtx<'_> {
         }
         let found = self.impl_of(ty, interface);
         if found.is_none() {
-            self.emit_expr(
-                expr,
+            let is_money = matches!(peel_pii(ty).0, Ty::Adt(adt) if adt.def.is_std(StdId::MONEY));
+            let message: Message = if is_money && interface.is_std(StdId::COMPARABLE) {
+                T013::AmountsWithoutOrder {}.into()
+            } else {
                 T013::ConstraintNotMet {
                     ty: Arg::Ty(self.print_ty(ty)),
                     interface: Arg::Ty(interface.name().into()),
-                },
-            );
+                }
+                .into()
+            };
+            self.emit_expr(expr, message);
         }
         found
     }

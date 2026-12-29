@@ -154,23 +154,21 @@ fn a_call_runs_the_impl_of_the_type_that_the_parameter_became() {
         ),
         ("string label = «both(user, version)»", "User", "Comparable"),
         ("Plain? last = «user.best(plains)»", "Plain", "Comparable"),
-        // Only amounts of one currency that's known have an order.
-        (
-            "Money<Currency>? most = «largest(amounts)»",
-            "Money<Currency>",
-            "Comparable",
-        ),
-        (
-            "List<Money<Currency>> rising = «amounts.sorted()»",
-            "Money<Currency>",
-            "Comparable",
-        ),
         (
             "List<Plain> rising = «plains.sorted()»",
             "Plain",
             "Comparable",
         ),
     ]);
+    // Only amounts of one currency that's known have an order.
+    for row in [
+        "Money<Currency>? most = «largest(amounts)»",
+        "List<Money<Currency>> rising = «amounts.sorted()»",
+    ] {
+        let source = SHOW.source(row);
+        let says = T013::AmountsWithoutOrder {}.into();
+        assert_eq!(wrong_errors(SHOW.program(&source), &[says]), None, "{row}");
+    }
 }
 
 #[test]

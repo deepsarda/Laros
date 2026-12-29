@@ -273,6 +273,14 @@ messages! {
             text: "`«ty»` doesn't implement `«interface»`",
             help: ["Use a type that implements `«interface»`, or add `impl «interface» for «ty»`."],
         }
+        AmountsWithoutOrder {
+            holes: [],
+            text: "These amounts may be in different currencies, so nothing says which is larger",
+            help: [
+                "If they're all in one, say which, for example: `List<Money<Inr>>`.",
+                "Otherwise sort by a converted amount, for example: `amounts.sortedBy((Money<Currency> a) => a.converted(to: Inr, rate: rateOf(a.currency), rounding: Nearest))`.",
+            ],
+        }
     }
     T014 {
         NoSuchMember {

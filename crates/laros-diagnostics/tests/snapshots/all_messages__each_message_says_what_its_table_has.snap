@@ -1431,6 +1431,9 @@ T013.wrong-type-arg-count: `«callee»` takes «expected» in `< >`, and «found
     - Write «expected» inside `< >` after `«callee»`.
 T013.constraint-not-met: `«ty»` doesn't implement `«interface»`
     - Use a type that implements `«interface»`, or add `impl «interface» for «ty»`.
+T013.amounts-without-order: These amounts may be in different currencies, so nothing says which is larger
+    - If they're all in one, say which, for example: `List<Money<Inr>>`.
+    - Otherwise sort by a converted amount, for example: `amounts.sortedBy((Money<Currency> a) => a.converted(to: Inr, rate: rateOf(a.currency), rounding: Nearest))`.
 T014.no-such-member: `«ty»` has no member called `«name»`
     - Check the spelling of `«name»` and the type of the value before the `.`.
 T014.near: `«ty»` has no member called `«name»`
