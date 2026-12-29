@@ -20,7 +20,7 @@ function Expense paid(FriendId by, Money<Currency> amount) {
 }
 
 test "each pays by their share, to the last paisa" {
-  Map<FriendId, number> left = balances(goa([paid(asha, Money(10001, Inr))])).orBug("one currency")?
+  Map<FriendId, number> left = balances(goa([paid(asha, Money(10001, Inr))])).orBug("one currency")
   assert left.values.sum() == 0
   assert settle(left, Inr).length == 2 && settle(left, Inr).all((Debt d) => d.to == asha)
 }
@@ -36,7 +36,7 @@ test "a dollar becomes rupees at the day's rate" {
   mock ratesFor => Ok(Rates { base: Usd, rates: { "INR": 83.125 }, at: time.now() })
   Expense e = addExpense(NewExpense {
     trip: TripId("goa"), id: random.uuid(), paidBy: ravi, amount: "2.00", currency: Usd, what: "Coffee", day: PlainDate("2026-12-21"), between: [ravi]
-  }).orBug("there's a rate")?
+  }).orBug("there's a rate")
   assert e.amount == Money(16625, Inr)
 }
 
