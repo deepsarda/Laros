@@ -7,6 +7,7 @@ members = [
     "crates/laros-diagnostics",
     "crates/laros-docs",
     "crates/laros-hir",
+    "crates/laros-parse-back",
     "crates/laros-syntax",
     "crates/laros-test-support",
     "crates/laros-types",
@@ -33,6 +34,7 @@ laros-types = { path = "crates/laros-types" }
 
 # Pinned external dependencies (per docs/design.md "Technology we reuse")
 datatest-stable = "=0.3.3"
+html5ever = "=0.40.1"
 insta = "=1.49.0"
 line-index = "=0.1.2"
 logos = "=0.16.2"

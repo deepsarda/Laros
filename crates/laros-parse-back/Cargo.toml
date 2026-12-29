@@ -1,0 +1,16 @@
+[package]
+name = "laros-parse-back"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Checks that a browser's HTML parser builds the markup a body writes, by parsing it back with html5ever."
+
+[dependencies]
+html5ever.workspace = true
+laros-base.workspace = true
+laros-hir.workspace = true
+
+[lints]
+workspace = true

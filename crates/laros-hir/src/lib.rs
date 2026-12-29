@@ -67,3 +67,6 @@ pub use settings::{
 };
 pub use std_lib::{CurrencyId, StdId, StdKind, StdSource, StdStatus, StdVisibility};
 pub use style_css::{PatchedStyleCss, Segment, SegmentMap, StyleCss};
+
+// For the crates that read bodies and may not name the syntax crate.
+pub use laros_syntax::is_void_element;

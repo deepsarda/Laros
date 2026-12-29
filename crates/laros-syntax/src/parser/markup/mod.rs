@@ -49,7 +49,9 @@ const VOID_ELEMENTS: &[&str] = &[
     "wbr",
 ];
 
-pub(crate) fn is_void_element(name: &str) -> bool {
+/// Whether the element `name` is one that HTML never closes, like `<br>`.
+#[must_use]
+pub fn is_void_element(name: &str) -> bool {
     VOID_ELEMENTS.contains(&name)
 }
 

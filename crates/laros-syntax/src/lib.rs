@@ -12,7 +12,9 @@ mod validate;
 
 pub use lexer::{Lexed, Mode, Piece, Token, lex};
 pub use name_case::{file_name_for, right_name};
-pub use parser::{MAX_NESTING_DEPTH, Parse, file_takes_export, parse_file, runs_on_a_server};
+pub use parser::{
+    MAX_NESTING_DEPTH, Parse, file_takes_export, is_void_element, parse_file, runs_on_a_server,
+};
 pub use quote::{TextSource, TokenList};
 // Entry points for examples, a whole file or a fragment of one, with `...` placeholders: for
 // tests only.

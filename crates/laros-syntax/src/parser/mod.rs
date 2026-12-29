@@ -61,6 +61,7 @@ pub(crate) use cursor::{
     quoted,
 };
 pub use decls::runs_on_a_server;
+pub use markup::is_void_element;
 pub(crate) use markup::{CATCH_NAMES, is_boundary};
 pub(crate) use nesting::{HeaderEnd, Nest};
 pub(crate) use recovery::ListItemEnd;
