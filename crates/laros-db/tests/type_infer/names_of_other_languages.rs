@@ -1,0 +1,208 @@
+//! A member called as in another language, like `names.push("Ravi")`, has one error, which says what Laros
+//! has instead: the word is in the column "Replaces" of its member's row (API reference → How to read an
+//! entry). Whether the two agree is tested in `hir_tests`.
+
+use std::collections::BTreeSet;
+
+use laros_base::Name;
+use laros_diagnostics::Message;
+use laros_diagnostics::messages::T014;
+use laros_diagnostics::words::{MemberWord, member_word};
+use laros_hir::{LibraryFile, LibraryOwner};
+
+use crate::RenderedDiag;
+use crate::lost_parts::{errors_of_all_stages, unmarked};
+
+/// A server file, since only there code has a cookie.
+const PATH: &str = "lib/a.server.lr";
+/// The name of the cookie in the rows of `Cookie`, which is no name in code, so an error says what the code says.
+const COOKIE: &str = "city";
+
+/// What Laros has for the words of a row.
+enum Laros {
+    Called(&'static str),
+    /// Nothing with a name: the sentence that says so, and the right code.
+    Instead(&'static str, &'static str),
+}
+
+use Laros::{Called, Instead};
+
+const NO_COPY: &str = "values are immutable in Laros";
+const IN_TEXT: &str = "string interpolation `\"@{value}\"`";
+const NOT_NEEDED: &str =
+    "`map` and `filter` work on the list itself and give a new one, so leave this out";
+
+/// The type, its words, what Laros has for them, and a line that has one of them for `WORD`. The same line
+/// is right with the name that Laros has.
+type Row = (&'static str, &'static [&'static str], Laros, &'static str);
+
+#[rustfmt::skip]
+const ROWS: &[Row] = &[
+    ("Cookie", &["get"], Called("value"), "log.info(\"v\", v: «city.WORD»)"),
+    ("Cookie", &["delete", "remove"], Called("clear"), "«city.WORD»()"),
+    ("List", &["len", "size"], Called("length"), "log.info(\"v\", v: «names.WORD»)"),
+    ("List", &["push"], Called("append"), "«names.WORD»(\"Ravi\")"),
+    ("List", &["concat"], Called("appendedAll"), "log.info(\"v\", v: «names.WORD»(given))"),
+    ("List", &["unshift"], Called("prepend"), "«names.WORD»(\"Ravi\")"),
+    ("List", &["splice"], Called("insert"), "«names.WORD»(\"Ravi\", at: 0)"),
+    ("List", &["toSorted"], Called("sorted"), "log.info(\"v\", v: «names.WORD»())"),
+    ("List", &["includes", "contains"], Called("has"), "log.info(\"v\", v: «names.WORD»(\"Ravi\"))"),
+    ("List", &["findIndex"], Called("indexWhere"), "log.info(\"v\", v: «names.WORD»((string n) => n == \"Ravi\"))"),
+    ("List", &["some"], Called("any"), "log.info(\"v\", v: «names.WORD»((string n) => n == \"Ravi\"))"),
+    ("List", &["every"], Called("all"), "log.info(\"v\", v: «names.WORD»((string n) => n == \"Ravi\"))"),
+    ("List", &["iter", "collect"], Instead(NOT_NEEDED, "log.info(\"v\", v: names)"), "log.info(\"v\", v: «names.WORD»())"),
+    ("List", &["slice"], Called("take"), "log.info(\"v\", v: «names.WORD»(2))"),
+    ("List", &["groupBy"], Called("groupedBy"), "log.info(\"v\", v: «names.WORD»((string n) => n.length))"),
+    ("List", &["clone"], Instead(NO_COPY, "names = given"), "names = «given.WORD»()"),
+    ("Map", &["len", "size"], Called("length"), "log.info(\"v\", v: «ages.WORD»)"),
+    ("Map", &["delete"], Called("remove"), "«ages.WORD»(\"Ravi\")"),
+    ("Map", &["containsKey"], Called("has"), "log.info(\"v\", v: «ages.WORD»(\"Ravi\"))"),
+    ("Map", &["fromEntries"], Called("from"), "ages = «Map.WORD»(ages.entries)"),
+    ("Map", &["clone"], Instead(NO_COPY, "ages = counted"), "ages = «counted.WORD»()"),
+    ("Result", &["unwrap", "expect"], Called("orBug"), "log.info(\"v\", v: «saved.WORD»(\"it's saved\"))"),
+    ("Result", &["clone"], Instead(NO_COPY, "again = saved"), "again = «saved.WORD»()"),
+    ("number", &["parseInt", "parseFloat"], Called("parse"), "log.info(\"v\", v: «number.WORD»(word))"),
+    ("number", &["toString"], Instead(IN_TEXT, "log.info(\"v\", v: \"@{size}\")"), "log.info(\"v\", v: «size.WORD»())"),
+    ("string", &["len", "size"], Called("length"), "log.info(\"v\", v: «word.WORD»)"),
+    ("string", &["charAt"], Called("characters"), "log.info(\"v\", v: «word.WORD»)"),
+    ("string", &["lower", "toLower"], Called("toLowerCase"), "log.info(\"v\", v: «word.WORD»())"),
+    ("string", &["upper", "toUpper"], Called("toUpperCase"), "log.info(\"v\", v: «word.WORD»())"),
+    ("string", &["contains"], Called("includes"), "log.info(\"v\", v: «word.WORD»(\"tea\"))"),
+    ("string", &["slice", "substring", "substr"], Called("take"), "log.info(\"v\", v: «word.WORD»(2))"),
+    ("string", &["replace"], Called("replaceFirst"), "log.info(\"v\", v: «word.WORD»(\"tea\", with: \"chai\"))"),
+    ("string", &["match", "exec"], Called("find"), "log.info(\"v\", v: «word.WORD»(regex(\"[a-z]+\")))"),
+    ("string", &["matchAll"], Called("findAll"), "log.info(\"v\", v: «word.WORD»(regex(\"[a-z]+\")))"),
+    ("string", &["toString"], Instead(IN_TEXT, "log.info(\"v\", v: \"@{word}\")"), "log.info(\"v\", v: «word.WORD»())"),
+];
+
+/// The errors in a function with `line`.
+fn errors(line: &str, messages: &[Message]) -> (Vec<RenderedDiag>, Vec<RenderedDiag>) {
+    let marked = format!(
+        "record SaveError {{}}
+cookie string {COOKIE}
+function void f(List<string> given, Map<string, number> counted, Result<string, SaveError> saved, number size, string word) {{
+  mut List<string> names = given
+  mut Map<string, number> ages = counted
+  mut Result<string, SaveError> again = saved
+  {line}
+}}
+"
+    );
+    let (text, expected) = unmarked(PATH, &marked, messages);
+    (errors_of_all_stages(PATH, &text), expected)
+}
+
+#[test]
+fn a_name_of_another_language_has_its_error_alone_and_the_name_that_laros_has_has_none() {
+    let mut wrong = Vec::new();
+    let mut check = |line: &str, messages: &[Message]| {
+        let (found, expected) = errors(line, messages);
+        if found != expected {
+            wrong.push(format!("{line} has {found:#?}\n  and not {expected:#?}"));
+        }
+    };
+    for &(ty, words, ref laros, line) in ROWS {
+        let owner = if ty == "Cookie" { COOKIE } else { ty };
+        for &foreign in words {
+            let message = match *laros {
+                Called(member) => T014::ForeignMember {
+                    owner,
+                    foreign,
+                    member,
+                }
+                .into(),
+                Instead(guidance, _) => T014::ForeignGuidance {
+                    owner,
+                    foreign,
+                    guidance,
+                }
+                .into(),
+            };
+            let line = line.replace("WORD", foreign);
+            check(&line, &[message]);
+        }
+        let right = match laros {
+            Called(member) => line.replace("WORD", member).replace(['«', '»'], ""),
+            Instead(_, right) => (*right).to_owned(),
+        };
+        check(&right, &[]);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// Without this, a row could be added to the table and never be tested.
+#[test]
+fn the_rows_above_are_the_whole_table_of_the_compiler() {
+    // Every text in the table's file is tried as a type and as a word, so the test doesn't read its rows.
+    let texts: BTreeSet<&str> = include_str!("../../../laros-diagnostics/src/words/members.rs")
+        .split('"')
+        .collect();
+    let of_the_compiler: BTreeSet<_> = texts
+        .iter()
+        .flat_map(|owner| texts.iter().map(move |word| (*owner, *word)))
+        .filter_map(|(owner, word)| {
+            let laros = match member_word(owner, word)? {
+                MemberWord::Member(it) | MemberWord::Guidance(it) => it,
+            };
+            Some((owner, word, laros))
+        })
+        .collect();
+    let above: BTreeSet<_> = ROWS
+        .iter()
+        .flat_map(|(owner, words, laros, _)| {
+            let (Called(laros) | Instead(laros, _)) = laros;
+            words.iter().map(move |word| (*owner, *word, *laros))
+        })
+        .collect();
+    assert_eq!(of_the_compiler, above);
+}
+
+#[test]
+fn each_name_that_laros_has_instead_is_a_function_or_fact_of_the_type() {
+    let is_there = |owner: &str, member: &str| {
+        let is_its = |file: &&LibraryFile| {
+            matches!(file.owner(), LibraryOwner::Std(id) if id.name() == owner)
+                || matches!(file.owner(), LibraryOwner::Declaration(name) if name == owner)
+        };
+        let file = LibraryFile::all().find(is_its).expect("a file of the type");
+        let member = Name::new(member);
+        let is_a_function = [true, false]
+            .iter()
+            .any(|&on_a_value| !LibraryFile::forms(file.owner(), &member, on_a_value).is_empty());
+        let facts = file.facts().or_else(|| file.type_named(owner));
+        let facts = facts.and_then(|facts| file.signature(&facts.key));
+        let is_a_fact = facts.is_some_and(|(body, _)| {
+            let mut names = body.fields.iter().map(|&it| &body.locals[it].name);
+            names.any(|name| *name == member)
+        });
+        is_a_function || is_a_fact
+    };
+    let mut missing = Vec::new();
+    for (owner, _, laros, _) in ROWS {
+        if let Called(member) = laros
+            && !is_there(owner, member)
+        {
+            missing.push(format!("{owner}.{member}"));
+        }
+    }
+    assert_eq!(missing, Vec::<String>::new());
+}
+
+/// The table is for the library's types. A project's own type may have a function called `push`.
+#[test]
+fn a_type_of_the_project_calls_its_functions_as_it_likes() {
+    let cart = "record Cart { List<string> items }\n";
+    let push = "impl Cart {\n  function Cart push(string item) { return self.with(items: self.items.appended(item)) }\n}\n";
+    let call = "function Cart f(Cart cart) { return «cart.push»(\"tea\") }\n";
+
+    let with_it = format!("{cart}{push}{call}").replace(['«', '»'], "");
+    assert_eq!(errors_of_all_stages(PATH, &with_it), []);
+
+    let no_such = T014::NoSuchMember {
+        ty: "Cart",
+        name: "push",
+    }
+    .into();
+    let (without_it, expected) = unmarked(PATH, &format!("{cart}{call}"), &[no_such]);
+    assert_eq!(errors_of_all_stages(PATH, &without_it), expected);
+}

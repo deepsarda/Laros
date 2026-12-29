@@ -10,6 +10,7 @@ mod chapters;
 mod declared;
 mod entry;
 mod facts;
+mod names_of_other_languages;
 mod types;
 
 use std::collections::{BTreeMap, BTreeSet};

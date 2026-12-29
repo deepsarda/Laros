@@ -208,7 +208,7 @@ const CHAPTER_NAMES: &[&str] = &[
 ];
 
 /// Whether `text` holds `word` with no letter, digit or `_` on either side.
-fn has_word(text: &str, word: &str) -> bool {
+pub(crate) fn has_word(text: &str, word: &str) -> bool {
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
     text.match_indices(word).any(|(at, _)| {
         !text[..at].chars().next_back().is_some_and(is_word)

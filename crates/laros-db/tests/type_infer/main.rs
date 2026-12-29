@@ -7,6 +7,7 @@
 //! - `how_long_a_narrowing_lasts.rs`: what a test still says after a branch with an assignment in it.
 //! - `narrowing_of_state_and_constants.rs`: what a test says about state, which can change meanwhile, and a constant.
 //! - `lost_parts/`: no type error about a part that the parser lost, and every other one stays.
+//! - `names_of_other_languages.rs`: `names.push(x)` and the like, each word of the table with its error.
 //! - `type_parameters_left_open.rs`: `T013` where nothing gives a type argument, and nowhere else.
 //! - `diagnostics.rs`: exact `T010`–`T024` & `L001` diagnostics, triaged mistakes, zero cascades.
 //! - `members_of_declarations/`: what a store, a collection, a metric, a cookie and an owned id have behind the `.`.
@@ -45,6 +46,7 @@ mod matches;
 mod members_of_declarations;
 mod names_declared_further_down;
 mod names_of_modules;
+mod names_of_other_languages;
 mod narrowing;
 mod narrowing_of_state_and_constants;
 mod parts_of_a_mut;
