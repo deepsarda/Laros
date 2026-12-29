@@ -463,6 +463,10 @@ S109.default: A «kind» can't have a default
       laros fix takes it out
 S109.parameters: A field that holds a function has its type written another way
     - Put the types in parentheses, then an arrow and what it gives back, for example: `(number) => void changed`.
+S109.function: A `record` only holds data, so `«name»` can't stand in it
+    - Write it in an `impl` below the record, for example: `impl «record» { function string «name»() { … } }`.
+S109.function-of-any-type: A `record` only holds data, so `«name»` can't stand in it
+    - Write it below the record, which it takes in its parentheses, for example: `function T open<T>(Box<T> box) { … }`.
 S111: `«name»` doesn't hold anything, so it doesn't need parentheses
     - Take them out and write just `«name»`.
       laros fix takes them out
@@ -704,6 +708,8 @@ S190.second-tokens: There's already a `tokens` block above, and the file can onl
     - For other colors in the dark, write a theme, for example: `theme Dark { color { brand: "#0fa" } }`.
 S190.group: Each of your colors, sizes and other tokens goes into a group inside `tokens`
     - Put it in one, for example: `tokens { color { brand: "#0a7" } }`.
+S190.group-in-a-group: A group of tokens can't hold another group
+    - Put its name in front of each of its tokens, for example: `gray100: "#f3f4f6"`.
 S191.name: Without an `@` in front, these braces would just be text
     - To insert a value, write `@{«name»}` instead.
     - To keep the braces as text, put a `\` in front of each: `\{` and `\}`.
@@ -810,8 +816,8 @@ S201.name-alone-in-an-insertion: Braces without a type in front make a map, and 
 S202.parentheses-after-a-name: There should be parentheses after `«name»`
     - Add them, even when there's nothing to put inside: `«kind» «name»()`.
       laros fix writes `()`
-S203: A case can't have an `if` in front of its arrow
-    - Put the `if` behind the arrow, for example: `number n => if (n > 1) "many" else "one"`. The `else` covers everything else for this case, since no other case gets a turn after it.
+S203: A case can't have a test in front of its arrow
+    - Put it in an `if` behind the arrow, for example: `number n => if (n > 1) "many" else "one"`. The `else` covers everything else for this case, since no other case gets a turn after it.
 S204.equals-sign: A `union` has a `=` after its name, and a `|` between its cases
     - Write it this way, for example: `union Shape = Circle | Square`.
       laros fix writes the `=` and each `|`, where only signs are wrong and the cases are fine

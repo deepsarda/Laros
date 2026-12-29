@@ -423,6 +423,136 @@ interface Orders {
 }
 record User { string name }
 
+=== A function in a `record`
+From: classes.
+The record keeps its fields, and what's wrong in the function's body has an error of its own.
+--- wrong
+record Cart {
+  List<string> items
+  «function boolean isFull»() {
+!! S109.function  name: isFull, record: Cart
+    if (self.limit «=» 0) { return false }
+!! S173.test
+    return self.items.length >= self.limit
+  }
+  number limit
+}
+function number limitOf(Cart cart) { return cart.limit }
+--- left by the quick fix
+record Cart {
+  List<string> items
+  function boolean isFull() {
+    if (self.limit == 0) { return false }
+    return self.items.length >= self.limit
+  }
+  number limit
+}
+function number limitOf(Cart cart) { return cart.limit }
+--- corrected
+record Cart {
+  List<string> items
+  number limit
+}
+impl Cart {
+  function boolean isFull() {
+    if (self.limit == 0) { return false }
+    return self.items.length >= self.limit
+  }
+}
+function number limitOf(Cart cart) { return cart.limit }
+--- lookalike
+interface Limited {
+  function boolean isFull()
+}
+record Cart {
+  number count
+  (number) => void changed
+}
+impl Limited for Cart {
+  function boolean isFull() { return self.count > 9 }
+}
+--- lookalike, lib/cart.store.lr
+store Cart {
+  mut number count = 0
+  function void add() { count += 1 }
+}
+
+=== A method of C# in a `record`
+From: C#, Java.
+--- wrong
+record Order {
+  string title
+  «public string Label»()
+!! S109.function  name: Label, record: Order
+  {
+    return title + "!";
+  }
+  number count
+}
+--- corrected
+record Order {
+  string title
+  number count
+}
+impl Order {
+  function string label() {
+    return self.title + "!"
+  }
+}
+--- lookalike
+record Order {
+  string title
+  () => string label = () => { return "Order" }
+  number count
+}
+
+=== A method of TypeScript in a `record`
+From: JS, TS.
+--- wrong
+record Order {
+  string title
+  «label»(): string {
+!! S109.function  name: label, record: Order
+    return this.title;
+  }
+}
+--- corrected
+record Order {
+  string title
+}
+impl Order {
+  function string label() {
+    return self.title
+  }
+}
+--- lookalike
+record Order {
+  string title
+  () => string label
+}
+function string labelOf(Order order) { return order.label() }
+
+=== A function in a `record` that takes a type
+From: C#, TS, Rust.
+Such a record can't have an `impl`.
+--- wrong
+record Box<T> {
+  T value
+  «function T open»() { return self.value }
+!! S109.function-of-any-type  name: open
+}
+--- corrected
+record Box<T> {
+  T value
+}
+function T open<T>(Box<T> box) { return box.value }
+--- lookalike
+record Box<T> {
+  T value
+  (T) => void changed
+  () => T open
+}
+
 === Types in `< >` on a function of an interface
 From: TS, Rust.
 Without them the `T` behind them would be the next error, so there's no quick fix.

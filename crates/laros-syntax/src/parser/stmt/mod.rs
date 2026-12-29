@@ -51,7 +51,7 @@ pub(crate) use decl::{
 };
 
 pub(crate) use foreign_decl::parse_foreign_declaration;
-pub(crate) use foreign_function::{member_at, parse_foreign_item, parse_start};
+pub(crate) use foreign_function::{member_at, method_at, parse_foreign_item, parse_start};
 pub(crate) use junk::{at_text_line, ends_line, parse_text_line};
 pub(crate) use keyword_of_value::{parse_switch_of_value, read_misspelled_keyword_of_value};
 pub(crate) use leading_minus::refuse_minus_below;

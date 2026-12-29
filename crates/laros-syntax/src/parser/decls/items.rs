@@ -16,6 +16,7 @@ use crate::parser::decls::function::{at_type_params, parse_clauses};
 use crate::parser::decls::header::{Header, Lacks, skip_extra_closes};
 use crate::parser::decls::heritage::refuse_heritage;
 use crate::parser::decls::lists::parse_fields;
+use crate::parser::decls::members::parse_function_among_fields;
 use crate::parser::decls::names::parse_new_name;
 use crate::parser::decls::params::{
     ParamSite, parse_param_list, parse_type_param_list, refuse_more_than_a_pair,
@@ -99,30 +100,33 @@ pub(super) fn parse_store_decl(p: &mut Parser<'_>) -> SyntaxKind {
 
 pub(super) fn parse_record_decl(p: &mut Parser<'_>) -> SyntaxKind {
     let header = Header::start(p);
-    parse_name_and_type_params(p);
+    let fields = Body::Fields(parse_name_and_type_params(p));
     if parse_fields_in_parens(p) {
         // `: Base(x)`, and a class's own braces.
         let from = p.checkpoint();
         refuse_heritage(p, SyntaxKind::L_BRACE);
         p.repeat_errors_since(from);
         if p.at(SyntaxKind::L_BRACE) && !p.current_break_before() {
-            Body::Fields.in_braces(p);
+            fields.in_braces(p);
         }
     } else {
-        header.body(p, Body::Fields, Lacks::Brace);
+        header.body(p, fields, Lacks::Brace);
     }
     SyntaxKind::RECORD_DECL
 }
 
-/// The fields of a record or a collection. Types missing or behind their names are one error for each line.
-pub(super) fn parse_field_list(p: &mut Parser<'_>) {
+/// The fields of the `record` with this name, or of a collection. Types missing or behind their names are one
+/// error for each line.
+pub(super) fn parse_field_list(p: &mut Parser<'_>, record: Option<TextRange>) {
     let mut line = p.checkpoint();
     parse_fields(p, SyntaxKind::R_BRACE, |p| {
         if p.current_break_before() {
             join_type_errors(p, line);
             line = p.checkpoint();
         }
-        parse_field(p);
+        if !record.is_some_and(|record| parse_function_among_fields(p, record)) {
+            parse_field(p);
+        }
     });
     join_type_errors(p, line);
 }
@@ -192,7 +196,7 @@ pub(super) fn parse_collection_decl(p: &mut Parser<'_>) -> SyntaxKind {
     } else if !p.found_mistake_since(from) {
         p.error_expected(Missing::ContentPath);
     }
-    header.body(p, Body::Fields, Lacks::Brace);
+    header.body(p, Body::Fields(None), Lacks::Brace);
     SyntaxKind::COLLECTION_DECL
 }
 

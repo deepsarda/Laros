@@ -287,5 +287,10 @@ messages! {
             text: "Each of your colors, sizes and other tokens goes into a group inside `tokens`",
             help: ["Put it in one, for example: `tokens { color { brand: \"#0a7\" } }`."],
         }
+        GroupInAGroup {
+            holes: [],
+            text: "A group of tokens can't hold another group",
+            help: ["Put its name in front of each of its tokens, for example: `gray100: \"#f3f4f6\"`."],
+        }
     }
 }

@@ -24,7 +24,7 @@ macro_rules! syntax_codes_s200_to_s209 {
                 explain: "What a page, a component or a function takes stands in parentheses behind its name. They're there when it takes nothing, too, so everybody sees that `save()` can be called and `Cart` can't.",
             }
             S203 {
-                meaning: "`if` between a `match` arm's pattern and its `=>`",
+                meaning: "test in front of a `match` arm's `=>`, like `n if n > 1 =>` or `>= 90 =>`",
                 severity: Error,
                 explain: "The first case that fits runs, and no other case gets a turn after it. So a case has no test of its own in front of its arrow, as it has in Rust. An `if` behind the arrow says the same, with an `else` for when the test doesn't hold.",
             }

@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S085, S100, S102, S103, S106, S111, S115, S198, S202},
+    messages::{S020, S085, S100, S102, S103, S106, S109, S111, S115, S198, S202},
 };
 
 use super::super::Entry::{Body, File};
@@ -52,6 +52,14 @@ pub(super) fn rows() -> Vec<Row> {
             },
             File,
             "number «TYPENAME» = 1\n",
+        ),
+        row(
+            S109::Function {
+                name: "QUOTE",
+                record: "OTHER",
+            },
+            File,
+            "record ‹TYPENAME› { ⟦function string «NAMETWICE»⟧() { return \"a\" } }\n",
         ),
         row(S111 { name: "QUOTE" }, File, "tag «TYPENAME»⟦()⟧\n").safe(""),
         row(S115 { found: "QUOTE" }, File, "«@check(CALLS)»\n").not_safe(""),

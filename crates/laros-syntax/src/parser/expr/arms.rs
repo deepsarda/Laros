@@ -192,7 +192,12 @@ pub(super) fn parse_match_arm(p: &mut Parser<'_>, list: StmtList) {
     }
     let m = p.start();
     let before = p.checkpoint();
-    let has_pattern = parse_patterns(p);
+    let has_pattern = if p.at(SyntaxKind::GT) || (p.at(SyntaxKind::LT) && !p.at_tag_start()) {
+        p.error_here(S203 {}); // `>= 90 =>`
+        false
+    } else {
+        parse_patterns(p)
+    };
     if p.eat_swallowed_block() || parse_rest_of_arm(p, before, has_pattern, list) || has_pattern {
         m.complete(p, SyntaxKind::MATCH_ARM);
     } else {
@@ -212,7 +217,7 @@ pub(super) fn parse_rest_of_arm(
         // A pattern that broke, its bracket left open included, is the arm's one mistake:
         // the `=>` missing after it is part of it.
         if has_pattern && !p.found_mistake_since(arm) {
-            if p.at(SyntaxKind::KW_IF) && !p.current_break_before() {
+            if at_test(p) {
                 p.error_here(S203 {});
             } else {
                 p.error_expected(Missing::Arrow);
@@ -228,6 +233,15 @@ pub(super) fn parse_rest_of_arm(
         rest.report(p);
     }
     true
+}
+
+/// Whether a test of another language stands behind an arm's pattern: `n if n > 1`, `n when n > 1`, or the
+/// rest of the range `60..=89`.
+fn at_test(p: &mut Parser<'_>) -> bool {
+    let is_one = p.at(SyntaxKind::KW_IF)
+        || p.at_contextual_kw("when")
+        || p.text()[p.current_token_start()..].starts_with("..");
+    is_one && !p.current_break_before()
 }
 
 /// Skips what stands on the arm's line before its `=>` as one error node, and takes that. Returns

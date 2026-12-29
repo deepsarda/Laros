@@ -34,8 +34,8 @@ pub(crate) fn parse_function_decl_body(p: &mut Parser<'_>) {
     parse_function_after(p, header);
 }
 
-/// A function whose `header` started before the cursor, from its return type on.
-pub(crate) fn parse_function_after(p: &mut Parser<'_>, mut header: Header) {
+/// A function whose `header` started before the cursor, from its return type on. Returns where its name is.
+pub(crate) fn parse_function_after(p: &mut Parser<'_>, mut header: Header) -> Option<TextRange> {
     let head = parse_head(p, &mut header, Site::Function);
     parse_clauses(p, true);
     let lacks = head.name.map_or(Lacks::Brace, Lacks::BodyOf);
@@ -45,6 +45,7 @@ pub(crate) fn parse_function_after(p: &mut Parser<'_>, mut header: Header) {
         let gives_a_value = p.last_body_returned;
         report_no_return_type(p, name, gives_a_value);
     }
+    head.name
 }
 
 /// What a function's header belongs to.

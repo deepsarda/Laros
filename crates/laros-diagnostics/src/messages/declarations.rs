@@ -97,6 +97,16 @@ messages! {
             text: "A field that holds a function has its type written another way",
             help: ["Put the types in parentheses, then an arrow and what it gives back, for example: `(number) => void changed`."],
         }
+        Function {
+            holes: [name, record],
+            text: "A `record` only holds data, so `«name»` can't stand in it",
+            help: ["Write it in an `impl` below the record, for example: `impl «record» { function string «name»() { … } }`."],
+        }
+        FunctionOfAnyType {
+            holes: [name],
+            text: "A `record` only holds data, so `«name»` can't stand in it",
+            help: ["Write it below the record, which it takes in its parentheses, for example: `function T open<T>(Box<T> box) { … }`."],
+        }
     }
     S111 {
         holes: [name],

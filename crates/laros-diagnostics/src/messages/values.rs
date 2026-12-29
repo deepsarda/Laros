@@ -328,7 +328,7 @@ messages! {
     }
     S203 {
         holes: [],
-        text: "A case can't have an `if` in front of its arrow",
-        help: ["Put the `if` behind the arrow, for example: `number n => if (n > 1) \"many\" else \"one\"`. The `else` covers everything else for this case, since no other case gets a turn after it."],
+        text: "A case can't have a test in front of its arrow",
+        help: ["Put it in an `if` behind the arrow, for example: `number n => if (n > 1) \"many\" else \"one\"`. The `else` covers everything else for this case, since no other case gets a turn after it."],
     }
 }

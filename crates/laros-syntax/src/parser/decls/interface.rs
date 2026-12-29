@@ -34,7 +34,7 @@ pub(super) fn parse_interface_decl(p: &mut Parser<'_>) -> SyntaxKind {
         return SyntaxKind::INTERFACE_DECL;
     }
     parse_name_and_type_params(p);
-    header.body(p, Body::Fields, Lacks::Brace);
+    header.body(p, Body::Fields(None), Lacks::Brace);
     if holds == Holds::Fields
         && let Some(whole) = p.span_since(from)
     {

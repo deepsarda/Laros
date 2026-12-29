@@ -1,5 +1,6 @@
 //! What each declaration's braces hold, and reading it with its `{` or without one.
 
+use laros_base::TextRange;
 use laros_diagnostics::{NoteId, messages::S021};
 
 use crate::SyntaxKind;
@@ -18,8 +19,8 @@ pub(super) enum Body {
     Test,
     /// A `store`'s values and functions.
     Store,
-    /// The fields of a record or a collection.
-    Fields,
+    /// The fields of the record with this name, or of a collection.
+    Fields(Option<TextRange>),
     /// The first lines of functions that an `interface` lists.
     Signatures,
     /// The functions of an `impl`.
@@ -45,7 +46,7 @@ impl Body {
 
     /// Whether the braces are a type's, or an `impl`'s for one.
     pub(super) const fn is_of_a_type(self) -> bool {
-        matches!(self, Self::Fields | Self::Signatures | Self::Functions)
+        matches!(self, Self::Fields(_) | Self::Signatures | Self::Functions)
     }
 
     /// Whether the braces hold code that gives a value: what a function returns, or markup.
@@ -111,7 +112,7 @@ impl Body {
                 });
             }
             Self::Store => store::parse_members(p),
-            Self::Fields => items::parse_field_list(p),
+            Self::Fields(record) => items::parse_field_list(p, record),
             Self::Signatures | Self::Functions => members::parse_functions(p, self),
             Self::Config => config::parse_config_entries(p, SyntaxKind::R_BRACE),
             Self::Env => config::parse_env_vars(p),
@@ -127,7 +128,7 @@ impl Body {
         match self {
             Self::Code | Self::Ui(_) | Self::Test => at_statement(p),
             Self::Store => p.at(SyntaxKind::KW_MUT) || p.is_type_then_value_ident(),
-            Self::Fields => p.at(SyntaxKind::AT) || p.is_type_then_value_ident() || at_key(p),
+            Self::Fields(_) => p.at(SyntaxKind::AT) || p.is_type_then_value_ident() || at_key(p),
             Self::Signatures | Self::Functions => {
                 matches!(p.current(), SyntaxKind::AT | SyntaxKind::KW_FUNCTION)
             }

@@ -9,9 +9,9 @@ macro_rules! syntax_codes_s190_to_s199 {
             $($rest),* ;
             $($rows)*
             S190 {
-                meaning: "something outside the one block of `app.config.lr` or `tokens.lr`",
+                meaning: "something outside the one block of `app.config.lr` or `tokens.lr`, or a group in a group of tokens",
                 severity: Error,
-                explain: "`app.config.lr` holds one `config { … }` block, with all the settings in it, and only imports and tests stand beside it. So `export default { target: … }` and `target: Node()` alone are wrong, and `config { target: Node() }` is right. A helper, like a function, goes in a file of its own. In the same way, `tokens.lr` holds one `tokens { … }` block, with its themes beside it.",
+                explain: "`app.config.lr` holds one `config { … }` block, with all the settings in it, and only imports and tests stand beside it. So `export default { target: … }` and `target: Node()` alone are wrong, and `config { target: Node() }` is right. A helper, like a function, goes in a file of its own. In the same way, `tokens.lr` holds one `tokens { … }` block, with its themes beside it. Each token stands in a group, and a group holds nothing but tokens: `color { gray100: \"#f3f4f6\" }`.",
             }
             S191 {
                 meaning: "bare `{` or `}` in page text, like `<h1>Hello {name}</h1>`, or a name in braces between the quotes of an attribute, like `title=\"Hello {name}\"`",

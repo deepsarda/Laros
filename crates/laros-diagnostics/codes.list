@@ -111,7 +111,7 @@ S105  more than one `?` after a type  retired
 S106  name that starts with the wrong letter for what it names
 S107  `_` or a number written where a name goes  retired
 S108  parameter or loop's item taken apart in braces or brackets, as JavaScript does
-S109  field, parameter of a `tag` or a lambda, cookie or metric with a default value or parameters it can't have
+S109  field, parameter of a `tag` or a lambda, cookie or metric with a default value or parameters it can't have, or a function in a `record`
 S110  attribute on a parameter of a function, a component, a page or a layout  retired
 S111  empty parentheses after the name of a union's case or a `tag`
 S112  type arguments where only a type's name goes
@@ -175,7 +175,7 @@ S186  string in backticks over several lines
 S187  string in backticks behind a member or a call, like ``styled.button`color: red` ``  retired
 S188  `self` in a function's list of parameters, like `function string label(self)`
 S189  word of Laros spelled wrong, like `retrun price`
-S190  something outside the one block of `app.config.lr` or `tokens.lr`
+S190  something outside the one block of `app.config.lr` or `tokens.lr`, or a group in a group of tokens
 S191  bare `{` or `}` in page text, like `<h1>Hello {name}</h1>`, or a name in braces between the quotes of an attribute, like `title="Hello {name}"`
 S192  `if`, `for` or `match` in page text without its `@`, like `<p>if (late) { … }</p>`
 S193  JavaScript's `${…}` in a string, in page text or between the quotes of an attribute, like `"Hello ${name}"`
@@ -188,7 +188,7 @@ S199  `?` behind a name and not behind its type, like `string name?`
 S200  list as a pattern of a `match`, like `[]` or `[first, second]`
 S201  field or key without its value, like `Point { x, y }`
 S202  page, component or function without the `()` after its name, like `page Home { … }`
-S203  `if` between a `match` arm's pattern and its `=>`
+S203  test in front of a `match` arm's `=>`, like `n if n > 1 =>` or `>= 90 =>`
 S204  union written as in another language, like `union Shape { Circle, Square }`
 
 # F — Files, routes, imports, and name resolution

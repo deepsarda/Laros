@@ -45,9 +45,9 @@ macro_rules! syntax_codes_s100_to_s119 {
                 explain: "JavaScript takes an argument apart in the parameter list, `function f({ a }) { … }`. In Laros a parameter is a type and a name, and the body reads the fields it needs, `point.x`, or the items of a list, `items[0]`. A loop's item is a type and a name too: `for (User user of users) { … }`.",
             }
             S109 {
-                meaning: "field, parameter of a `tag` or a lambda, cookie or metric with a default value or parameters it can't have",
+                meaning: "field, parameter of a `tag` or a lambda, cookie or metric with a default value or parameters it can't have, or a function in a `record`",
                 severity: Error,
-                explain: "A field, a parameter of a `tag` or a lambda, a cookie and a metric are a type and a name: `Circle(number radius)`, `(number n) => n * 2`. Of these, only a field of a record or a `collection` may have a default value, and none is written as a function's signature: a function held in one has a function type, `(number) => void changed`.",
+                explain: "A field, a parameter of a `tag` or a lambda, a cookie and a metric are a type and a name: `Circle(number radius)`, `(number n) => n * 2`. Of these, only a field of a record or a `collection` may have a default value, and none is written as a function's signature: a function held in one has a function type, `(number) => void changed`. A function that works with a record stands in an `impl` below it.",
             }
             S111 {
                 meaning: "empty parentheses after the name of a union's case or a `tag`",

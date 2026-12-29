@@ -71,11 +71,20 @@ pub(super) fn parse_entries(p: &mut Parser<'_>) {
     parse_fields(p, SyntaxKind::R_BRACE, parse_entry);
 }
 
-/// `brand: "#0a7"`.
+/// `brand: "#0a7"`. A group in its place, `gray { light: "#fafafa" }`, has one error at its name.
 fn parse_entry(p: &mut Parser<'_>) {
     let entry = p.start();
+    let (from, name) = (p.checkpoint(), p.current_range());
     parse_name_of_entry(p);
-    if p.eat(SyntaxKind::COLON) {
+    let has_colon = p.eat(SyntaxKind::COLON);
+    if p.consumed_since(from) && p.at(SyntaxKind::L_BRACE) {
+        Body::TokenEntries.in_braces(p);
+        p.repeat_errors_since(from);
+        p.error_at(S190::GroupInAGroup {}, name);
+        entry.complete(p, SyntaxKind::ERROR);
+        return;
+    }
+    if has_colon {
         parse_value(p);
     } else {
         p.error_expected(Missing::Colon);

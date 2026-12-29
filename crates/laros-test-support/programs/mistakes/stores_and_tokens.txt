@@ -335,6 +335,40 @@ tokens {
   accent { main: "red" }
 }
 
+=== A group in a group of tokens
+From: Tailwind.
+--- wrong, tokens.lr
+tokens {
+  color {
+    «gray»: {
+!! S190.group-in-a-group
+      100: "#f3f4f6",
+      900: "#111827",
+    },
+    accent: "#3b5bdb",
+  }
+  space { sm: 4px }
+}
+--- corrected
+tokens {
+  color {
+    gray100: "#f3f4f6",
+    gray900: "#111827",
+    accent: "#3b5bdb",
+  }
+  space { sm: 4px }
+}
+--- lookalike
+tokens {
+  font {
+    body:
+      "Inter, sans-serif"
+    size:
+      1rem
+  }
+  space { sm: 4px }
+}
+
 === A colon in front of a group of tokens
 From: JS, Tailwind.
 --- wrong, tokens.lr

@@ -162,6 +162,41 @@ fn an_if_in_front_of_an_arrow_is_one_error_at_the_if() {
     );
 }
 
+/// `60..=89` of Rust, and `when` of C#.
+#[test]
+fn a_range_or_a_when_in_front_of_an_arrow_is_one_error_there() {
+    assert_one_error(
+        &[
+            ("60«.».=89 => \"a\"", "60 => \"a\""),
+            ("90«.». => f(1)", "90 => f(1)"),
+            ("number n «when» n > 5 => f(n)", "number n => f(n)"),
+            ("n «when» (n > 5) => { f(n) }", "n => { f(n) }"),
+        ],
+        &PLACES,
+        || S203 {}.into(),
+    );
+}
+
+/// Below another case without a `,` it goes on with that one's value: `1 >= 90`.
+#[test]
+fn a_comparison_as_the_first_case_is_one_error_at_its_sign() {
+    let places = [PLACES[0], PLACES[2], PLACES[3], PLACES[4], PLACES[6]];
+    assert_one_error(
+        &[
+            ("«>»= 90 => \"a\"", "90 => \"a\""),
+            ("«<» 5 => f(1)", "5 => f(1)"),
+        ],
+        &places,
+        || S203 {}.into(),
+    );
+}
+
+#[test]
+fn comparisons_as_cases_on_lines_of_their_own_are_an_error() {
+    let input = "x = match (n) {\n  >= 90 => \"A\"\n  >= 80 => \"B\"\n  _ => \"C\"\n}\ny = 2\n";
+    assert_ne!(check(Entry::Body, input).diags, []);
+}
+
 /// Several cases with an `if` have an error each, and so has each other mistake on a line of its own.
 #[test]
 fn each_case_with_an_if_in_front_of_its_arrow_has_its_error() {

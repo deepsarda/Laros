@@ -1,0 +1,83 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (105 bytes, trailing-lf) ===
+tokens {
+  color {
+    gray {
+      100: "#f3f4f6"
+    }
+    accent: "#3b5bdb"
+  }
+  space { sm: 4px }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..105
+  TOKENS_DECL@0..104
+    NAME@0..6 "tokens"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    NEWLINE@8..9 "\n"
+    WHITESPACE@9..11 "  "
+    TOKEN_GROUP@11..82
+      NAME_DEF@11..16
+        NAME@11..16 "color"
+      WHITESPACE@16..17 " "
+      L_BRACE@17..18 "{"
+      NEWLINE@18..19 "\n"
+      WHITESPACE@19..23 "    "
+      ERROR@23..56
+        NAME_DEF@23..27
+          NAME@23..27 "gray"
+        WHITESPACE@27..28 " "
+        L_BRACE@28..29 "{"
+        NEWLINE@29..30 "\n"
+        WHITESPACE@30..36 "      "
+        TOKEN_ENTRY@36..50
+          ERROR@36..39
+            NUMBER@36..39 "100"
+          COLON@39..40 ":"
+          WHITESPACE@40..41 " "
+          STRING_EXPR@41..50
+            STRING_OPEN@41..42 "\""
+            STRING_TEXT@42..49 "#f3f4f6"
+            STRING_CLOSE@49..50 "\""
+        NEWLINE@50..51 "\n"
+        WHITESPACE@51..55 "    "
+        R_BRACE@55..56 "}"
+      NEWLINE@56..57 "\n"
+      WHITESPACE@57..61 "    "
+      TOKEN_ENTRY@61..78
+        NAME_DEF@61..67
+          NAME@61..67 "accent"
+        COLON@67..68 ":"
+        WHITESPACE@68..69 " "
+        STRING_EXPR@69..78
+          STRING_OPEN@69..70 "\""
+          STRING_TEXT@70..77 "#3b5bdb"
+          STRING_CLOSE@77..78 "\""
+      NEWLINE@78..79 "\n"
+      WHITESPACE@79..81 "  "
+      R_BRACE@81..82 "}"
+    NEWLINE@82..83 "\n"
+    WHITESPACE@83..85 "  "
+    TOKEN_GROUP@85..102
+      NAME_DEF@85..90
+        NAME@85..90 "space"
+      WHITESPACE@90..91 " "
+      L_BRACE@91..92 "{"
+      WHITESPACE@92..93 " "
+      TOKEN_ENTRY@93..100
+        NAME_DEF@93..95
+          NAME@93..95 "sm"
+        COLON@95..96 ":"
+        WHITESPACE@96..97 " "
+        DESIGN_TOKEN_VALUE@97..100 "4px"
+      WHITESPACE@100..101 " "
+      R_BRACE@101..102 "}"
+    NEWLINE@102..103 "\n"
+    R_BRACE@103..104 "}"
+  NEWLINE@104..105 "\n"
+=== DIAGNOSTICS ===
+S190.group-in-a-group@23..27 "gray"

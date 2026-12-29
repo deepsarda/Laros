@@ -67,6 +67,15 @@ pub(crate) fn member_at(p: &mut Parser<'_>) -> Option<ForeignFunction> {
     })
 }
 
+/// [`member_at`] with a body behind it, as a class holds its methods.
+pub(crate) fn method_at(p: &mut Parser<'_>) -> Option<ForeignFunction> {
+    let method = member_at(p)?;
+    let name = p.nth_range(method.name);
+    let is_one = decls::declared_at(p, name).is_some()
+        || decls::params_after(p, name).is_some_and(|open| has_body(p, open));
+    is_one.then_some(method)
+}
+
 /// [`parse_foreign_declaration`] in a file or a store, where the method of a class is a function too: `reset() {
 /// … }`. A call can stand there as well, so the `{` has to follow on its line, and `after(3s) { … }` stays a
 /// statement.

@@ -236,6 +236,86 @@ function string label(boolean open) {
   }
 }
 
+=== A range as a case
+From: Rust, Swift.
+--- wrong
+function string grade(number points) {
+  return match (points) {
+    90«.».=100 => "A"
+!! S203
+    60«.».=89 => "B"
+!! S203
+    _ => "C"
+  }
+}
+--- corrected
+function string grade(number points) {
+  return match (points) {
+    number n => if (n >= 90) "A" else if (n >= 60) "B" else "C"
+  }
+}
+--- lookalike
+function string grade(number points) {
+  return match (points) {
+    -1 => "none"
+    89 | 90 => "B"
+    _ => "C"
+  }
+}
+
+=== A comparison as a case
+From: C#.
+--- wrong
+function string grade(number points) {
+  return match (points) {
+    «>»= 90 => "A",
+!! S203
+    «>»= 60 => "B",
+!! S203
+    _ => "C",
+  }
+}
+--- corrected
+function string grade(number points) {
+  return match (points) {
+    number n => if (n >= 90) "A" else if (n >= 60) "B" else "C"
+  }
+}
+--- lookalike
+function string grade(string points) {
+  return match (points) {
+    ">= 90" => "A"
+    "60..=89" => "B"
+    _ => "C"
+  }
+}
+
+=== A `when` in front of a case's arrow
+From: C#, Java.
+--- wrong
+function string label(number count) {
+  return match (count) {
+    0 => "none"
+    number n «when» n > 5 => "many"
+!! S203
+    _ => "few"
+  }
+}
+--- corrected
+function string label(number count) {
+  return match (count) {
+    0 => "none"
+    number n => if (n > 5) "many" else "few"
+  }
+}
+--- lookalike
+function number later(number when) {
+  return match (when) {
+    0 => when + 1
+    _ => when
+  }
+}
+
 === An `if` without `else` as the whole code of a small function
 From: all.
 --- wrong

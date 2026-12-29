@@ -1,4 +1,7 @@
-//! The functions of an `interface` and of an `impl`, one per line.
+//! The functions of an `interface` and of an `impl`, one per line, and one that stands in a `record`.
+
+use laros_base::TextRange;
+use laros_diagnostics::{Message, messages::S109};
 
 use crate::SyntaxKind;
 use crate::parser::decls::body::Body;
@@ -7,7 +10,7 @@ use crate::parser::decls::header::Header;
 use crate::parser::decls::lists::Lines;
 use crate::parser::decls::refused::bump_through_names;
 use crate::parser::decls::strings::skip_string_left_open;
-use crate::parser::decls::words_before::refuse_words_in_front;
+use crate::parser::decls::words_before::{count_words, refuse_words_in_front, take_words};
 use crate::parser::decls::{interface, parse_attributes};
 use crate::parser::{Missing, Parser, stmt};
 
@@ -67,4 +70,47 @@ pub(super) fn parse_functions(p: &mut Parser<'_>, list: Body) {
         p.skip_rest_of_line();
         member.complete(p, SyntaxKind::ERROR);
     }
+}
+
+/// Reads the function at the cursor among the fields of the `record` with this name, as a class holds its
+/// methods, and returns whether one stood there. Its error stands for how the header is written. Without the
+/// word `function`, only a body tells it from a field.
+pub(super) fn parse_function_among_fields(p: &mut Parser<'_>, record: TextRange) -> bool {
+    let words = count_words(p, 0);
+    let method = stmt::method_at(p);
+    if method.is_none() && p.nth(words) != SyntaxKind::KW_FUNCTION {
+        return false;
+    }
+    let (from, first) = (p.checkpoint(), p.current_range());
+    let member = p.start();
+    let mut header = if let Some(method) = method {
+        stmt::parse_start(p, method)
+    } else {
+        if words > 0 {
+            take_words(p, words);
+        }
+        Header::start(p)
+    };
+    p.repeat_errors_since(from);
+    header.is_said = true;
+    let name = parse_function_after(p, header);
+    member.complete(p, SyntaxKind::ERROR);
+    let Some(name) = name else {
+        p.error_leftover(first);
+        return true;
+    };
+    let quoted = p.quote(name);
+    let takes_types = p.text()[usize::from(record.end())..].starts_with('<');
+    let message = if takes_types {
+        Message::from(S109::FunctionOfAnyType { name: quoted })
+    } else {
+        let record = p.quote(record);
+        S109::Function {
+            name: quoted,
+            record,
+        }
+        .into()
+    };
+    p.error_at(message, first.cover(name));
+    true
 }
