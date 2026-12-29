@@ -11749,13 +11749,14 @@ With `open` and `saving` both `false`, this renders `<button aria-expanded="fals
 | Kind | Examples | Takes | `false` | `null` |
 | --- | --- | --- | --- | --- |
 | **Boolean** | `disabled`, `hidden`, `required`, `open` | `boolean` | Left out | Left out |
-| **True-or-false text** | `aria-expanded`, `aria-pressed`, `spellcheck`, `draggable`, `contenteditable` | `boolean` | `"false"` | Left out |
-| **URL** | `href`, `action`, `formaction` | A `Link` | | Left out |
-| **Media source** | `src`, `srcset`, `poster` | A `Link`, an `ImageAsset`, a `FileAsset` or an `Upload`. An `Upload` needs `blob:` in `contentPolicy` (API reference → **11.2 Uploads**) | | Left out |
+| **True-or-false text** | `aria-expanded`, `aria-pressed` and every other `aria-*`, `spellcheck`, `draggable`, `contenteditable` | `boolean`, or a text, for those with more than two states: `aria-pressed="mixed"`, `aria-current=@{if (here) "page" else null}` | `"false"` | Left out |
+| **URL** | `href`, `action`, `formaction` | A `Link`. An `href` also takes an imported file, an `ImageAsset` or a `FileAsset`, and the `action` of a `<form>` a `Form` (API reference → **11.1 Forms**) | | Left out |
+| **Media source** | `src`, `srcset`, `poster` | A `Link`, a `Url`, an `ImageAsset`, a `FileAsset` or an `Upload`. An `Upload` needs `blob:` in `contentPolicy` (API reference → **11.2 Uploads**) | | Left out |
+| **HTML** | `srcdoc` on an `<iframe>` | A `SafeHtml` | | Left out |
 | **Event** | `onclick`, `onload` | Refused: write `on:click` | | |
-| **Everything else** | `class`, `id`, `title`, `data-*`, `aria-label` | A text value | | Left out |
+| **Everything else** | `class`, `id`, `title`, `data-*` | A text value | | Left out |
 
-1. **`null` leaves any attribute out.**
+1. **`null` leaves any attribute out**, and a `style:` too. A `class:` takes a `boolean` and nothing else.
 2. **A URL attribute is a URL sink.** It takes a `Link`, and a `Link` can't hold a `javascript:` address, written or computed: a `Url` you parse or write out is `http` or `https` (API reference → **1.14 `Url`**). An in-app path is checked like any link, and inserted values are encoded. See **Links** below.
 3. **A `Pii`, a `Password`, a `Money` or a record in an attribute is a compile error** that names the attribute's kind. Markup ends up in a browser, and a URL is copied, logged and shared.
 4. **An `<option>`, a radio button or a checkbox names its choice with a typed value**: `<option value=@{Pro}>Pro</option>`. The types check it against the bound target, and the HTML holds the value's text form. See API reference → **5.2 The text-form rule**.
@@ -11772,11 +11773,11 @@ The compiler sorts every `href` on an `<a>` into one of four forms:
 | **A path in your app**: quoted, starting with `/` | `"/about"`, `"/blog/@{slug}"` | Yes, against your routes |
 | **A place on the same page**: quoted, starting with `#` or `?` | `"#pricing"`, `"?page=2"` | No |
 | **Out of your app**: quoted, starting with a scheme or `//` | `"https://example.com"`, `"mailto:hi@example.com"` | No. A `javascript:` address is refused |
-| **A value**: `href=@{expr}` | `href=@{Link.here(page: page + 1)}` | The value is a `Link`, and a `Link` is checked where it's made |
+| **A value**: `href=@{expr}` | `href=@{Link.here(page: page + 1)}` | The value is a `Link`, which is checked where it's made, or an imported file |
 
 Any other quoted value, like `"about"` or `"../about"`, is a compile error. A link inside the app starts with `/`.
 
-**Every link target is one type, `Link`.** A quoted `href` is a `Link` literal, and the value form takes a `Link` and nothing else, so an address that comes from code is checked too: a `string` there is an error that names `Link.parse` and `Link.from`. The same rules check a `Link` literal wherever one stands, like `redirect("/blog")`, `navigate("/todos")` and the targets of `redirects` in the config file. The type, and the four ways to make one, are in API reference → **1.15 `Link`**.
+**Every link target is one type, `Link`.** A quoted `href` is a `Link` literal, and the value form takes a `Link`, or a file you import, like the PDF in `<a href=@{menu}>`. So an address that comes from code is checked too: a `string` there is an error that names `Link.parse` and `Link.from`. The same rules check a `Link` literal wherever one stands, like `redirect("/blog")`, `navigate("/todos")` and the targets of `redirects` in the config file. The type, and the four ways to make one, are in API reference → **1.15 `Link`**.
 
 A path in your app follows these rules:
 
@@ -15107,7 +15108,7 @@ page Todos() requires Viewer {
 | A query parameter of `@get`, `@delete` or a raw route | `400`, naming it | yes |
 | A `url` field | Falls back to its default; so does one that fails its field checks, which run there | yes |
 | A field of `req.form<T>()` | `400`, naming it | yes |
-| A field of a form | Its check is `Invalid` | yes (checkboxes, `<select multiple>`) |
+| A field of a form | Its check is `Invalid` | yes, a `Set` (checkboxes, `<select multiple>`) |
 | An `env` value | The server doesn't start, naming it | no |
 | `<option value=@{x}>`, a radio button's or a checkbox's `value`, a `@for` row's `key` | (written by the compiler) | |
 
@@ -18003,7 +18004,7 @@ error: NewInvoice has a list of records (lines), and a form can't bind one in v1
 | API | Does | Runs | Example | Status | Replaces |
 | --- | --- | --- | --- | --- | --- |
 | `Form<I, T, E>` | A form's state: `I` the input record, `T` what a submit gives, `E` the function's errors | browser | `Form<NewTodo, Todo, AddError>` | v1 | |
-| `Field<T> form.<field>` | One field. **`Field<T>` is the type of one field of a form or a draft**: read where a `T` is expected, it gives the field's value; it has `check` and `edited`. Bound with `field=@{form.email}`, read anywhere, set by the owner from handler code (`form.title = ""`). **Saved per tab**, so what was typed survives a reload; a field holding text that doesn't decode yet keeps that text | browser | `form.email` | v1 | `value` and `onChange` pairs |
+| `Field<T> form.<field>` | One field. **`Field<T>` is the type of one field of a form or a draft**: read where a `T` is expected, it gives the field's value; it has `check` and `edited`. **Where an empty control has no `T`, it gives a `T?`**, `null` until there's a value: that's every type but a `string`, a `Pii<string>`, a `Password`, a `boolean`, a `Set` and a `List`. So `@if (form.photo is Upload)` shows a picture once one is chosen. Bound with `field=@{form.email}`, read anywhere, set by the owner from handler code (`form.title = ""`). **Saved per tab**, so what was typed survives a reload; a field holding text that doesn't decode yet keeps that text | browser | `form.email` | v1 | `value` and `onChange` pairs |
 | `FieldCheck? form.<field>.check` | Whether the field passed its checks; `null` means not checked yet. **A check never waits**: validators are pure. `union FieldCheck = Valid \| Invalid(FieldError error)` | browser | `form.confirm.check` | v1 | error objects keyed by name |
 | `boolean form.<field>.edited`, `boolean form.edited` | Whether a field, or any field, changed since the start or the last reset; typed back to its start, it isn't edited | browser | `<button disabled=@{!form.edited}>Save</button>` | v1 | `isDirty` |
 | `Async<T, E>? form.status` | The latest submit's state. Submits go one after another; **a submit after a failure is a new save**. A refusal of a field (`Invalid`) puts each error on that field's `check`, and the status goes back to what it was. A failed submit whose input holds a `Password` empties its password fields; the others keep what was typed | browser | `match (form.status) { … }` | v1 | |
@@ -18061,7 +18062,7 @@ error: a Field is passed to a component as a prop, and can't be kept in state (u
 | API | Does | Runs | Example | Status |
 | --- | --- | --- | --- | --- |
 | `@email(message: string? = null)`, `@uuid(message: string? = null)` | On a `string` field or newtype: only an email address, or a UUID, decodes | both | `@email Pii<string> email` | v1 |
-| `@length(min: number? = null, max: number? = null, message: string? = null)` | Characters of a string or a `Password`, or items of a list. At least one of `min` and `max` is written; neither is a compile error | both | `@length(min: 1, max: 100) string title` | v1 |
+| `@length(min: number? = null, max: number? = null, message: string? = null)` | Characters of a string or a `Password`, or items of a list or a set. At least one of `min` and `max` is written; neither is a compile error | both | `@length(min: 1, max: 100) string title` | v1 |
 | `@validate` | On a method of a record's `impl`, returning `List<FieldError>`. **Pure**: a read inside is an error. **Runs wherever its record is decoded from data coming in**, as the field checks do: a request, a page's address, a reader of outside data, and every read of a row your database returns; never frontmatter, since a collection can't hold a record with one (chapter 13.3) (Language specification → **Types**, under **Reading: what the decoder does, by where the data comes from**). In a form: when a field it reads changes, once every field it reports on was edited; a submit runs every one; the server runs them again. A record nothing decodes that way gets warning 7 (The graph → **16. Errors: one rule**) | both | `@validate function List<FieldError> passwordsMatch() { … }` | v1 |
 | `FieldError` | `record FieldError { FieldName? field; number? item = null; FieldName? itemField = null; string message }`. **Built only inside a `@validate` method**, where `field:` takes the bare name of a field of the method's own record and `itemField:` one of that list field's item record; `@field` and the built-in checks make their own. Everywhere else it's a value you read. `field:` takes a field's name, never an expression; **`null` means the input as a whole** (a body over `@maxBody` with no file in it). **`item:` points at one item of a list field**, counting from 0, and **`itemField:` at one field of that item**, so "Line 3: quantity" can be named and marked. `Invalid(List<FieldError> errors)` carries a list of them (chapter 2) | both | `FieldError { field: lines, item: 2, itemField: quantity, message: "Line 3: quantity must be more than 0" }` | v1 |
 | `FieldName<T>` | **The name of one field of the record `T`**, written bare where one is expected (`field: confirm`); its `.text` is the name. One type for "a field's name": `FieldError.field`, `DraftConflict.fields` and `@field` all take it. | both | `d.conflict?.fields.map((FieldName<Doc> f) => f.text)` | v1 |
@@ -19174,11 +19175,13 @@ A content entry's body is already rendered: write `@{post.body}`, not `<Markdown
 | `<select multiple>` | `Set<T>` |
 | `<input type="number">` | `number?` on state (`null` while what's typed isn't a number); on a form or draft field typed `number`, the field keeps the text until it decodes |
 | `<input type="range">` | `number` |
-| `<input type="date">`, `type="time"`, `type="datetime-local"` | `PlainDate?`, `PlainTime?`, `PlainDateTime?` |
+| `<input type="date">`, `type="time"`, `type="datetime-local"` | `PlainDate?`, `PlainTime?`, `PlainDateTime?` on state; without the `?` on a form or draft field, as with a `number` |
 | `<input type="color">` | `string`, like `"#3b5bdb"` |
-| `<input type="file">` | `Upload?`; with `multiple`, `List<Upload>` |
+| `<input type="file">` | `Upload?` on state, `Upload` or `Upload?` on a form's field; with `multiple`, `List<Upload>` |
 
 `T` is a type with a text form.
+
+**An `<option value="">` stands for `null`**, where the target is a `T?`: `<option value="">Choose one</option>`. An `<option>` without a `value` stands for its text, as in HTML, so its target is a `string`.
 
 #### Other bindings and attributes
 
@@ -19187,9 +19190,9 @@ A content entry's body is already rendered: write `@{post.body}`, not `<Markdown
 | `value=@{x}` | On `<option>`, a radio button or a checkbox: the typed value a choice stands for; the HTML holds its text form | both | `<option value=@{Pro}>Pro</option>` | v1 | string values matched by hand |
 | Any attribute, written as text with `@{}` inside, as a value, or alone | An attribute's value, by the attribute's kind (below) | both | `disabled=@{!form.edited}` | v1 | |
 | `class:<name>=@{boolean}` | Adds a class while the condition holds. **Renders** the name in the element's `class` attribute: `<li class="done">` | both | `class:done=@{t.done}` | v1 | `classList.toggle` |
-| `style:<property>=@{value}` | Sets one CSS property or variable; a value that would end the declaration sets nothing. **Renders** it in the element's `style` attribute: `style="--level: 40"` | both | `style:--level=@{percent}` | v1 | `style.setProperty` |
+| `style:<property>=@{value}` | Sets one CSS property or variable. It takes a text value, as an attribute like `title` does; a value that would end the declaration sets nothing. **Renders** it in the element's `style` attribute: `style="--level: 40"` | both | `style:--level=@{percent}` | v1 | `style.setProperty` |
 | `key=@{value}`, a `@for` row's `key` | On a component: starts it over when the value changes. A `@for` row's `key`: which item this row is. Either is **any type with a text form** | both | `<Editor key=@{doc.id} />`, `@for (Slot s of slots; key s.starts)` | v1 | `key` |
-| `data-outdated`, `aria-busy`, `data-waiting` | Set by the runtime, so CSS alone can show a wait. **`data-outdated` marks content while a newer value is wanted and isn't on screen yet**, once that has lasted 150 ms (the one fixed wait threshold), until it lands or the part shows a failure; a value that is only older than its limit isn't marked (The graph → **5. Copies over time: validity and freshness**, under **What the screen keeps**). `aria-busy`: a request for that value has been on its way 150 ms. **Renders** both on a part's outer elements, and `data-waiting` on the element that started a wait. Writing one yourself is an error | browser | `[data-outdated] { opacity: 0.6 }` | v1 | loading flags |
+| `data-outdated`, `aria-busy`, `data-waiting` | Set by the runtime, so CSS alone can show a wait. **`data-outdated` marks content while a newer value is wanted and isn't on screen yet**, once that has lasted 150 ms (the one fixed wait threshold), until it lands or the part shows a failure; a value that is only older than its limit isn't marked (The graph → **5. Copies over time: validity and freshness**, under **What the screen keeps**). `aria-busy`: a request for that value has been on its way 150 ms. **Renders** both on a part's outer elements, and `data-waiting` on the element that started a wait. Writing `data-outdated` or `data-waiting` yourself is an error. `aria-busy` is yours too, as in `<p aria-busy="true">Loading…</p>`: on an element where you write it, the runtime leaves it alone | browser | `[data-outdated] { opacity: 0.6 }` | v1 | loading flags |
 | `data-laros-failed` | Set by the runtime on its small failure fallback, for styling; its words are in the app's language (chapter 17.7). The element it's on is *Open* | browser | `[data-laros-failed] { color: red }` | v1 | |
 | `data-theme` | Selects a theme on an element and inside it; on the root `<html>`, the whole page | both | `data-theme=@{theme}` | v1 | |
 | `popover`, `popovertarget` | The HTML attributes, which every supported browser has: nothing extra loads | browser | `<div popover id="menu">…</div>` | v1 | portals |
