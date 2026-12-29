@@ -217,6 +217,8 @@ flowchart LR
 - **A variable named like a module**, such as `format`.
 - **`break` outside a loop.**
 - **A parameter with a default before one without.**
+- **A lambda that assigns a `mut` of the function around it**: `xs.forEach((number x) => sum += x)`, a habit from JavaScript. The spec refuses it (Statements, under who owns what). Write a `for`.
+- **`effect { … }` in an ordinary function**, and `return () => …` as its cleanup, as in React. An `effect` belongs to a component, page, layout or store, and its cleanup is `cleanup { … }`.
 
 *Checks of whole declarations and files:*
 - What a setup call at the top of a file may return.
@@ -241,6 +243,7 @@ flowchart LR
 - Salsa fixed-point iteration for mutually recursive summaries.
 - Keys, signed-out views, part skeletons, route table, route graphs, node IDs, awaited regions.
 - Page plan: copies (shared / signed-out / signed-in), two answers per part (ships? who fills first?), cuts, pre-flush sets, transport/headers/CSP, tag refresh graph, trip counts & savers, pins, server body schedule, HTML markers/ids.
+- Two mistakes that nothing notices until this phase, so each gets a test of its own: an `effect` that writes state, as `useEffect` does in React, and an `expose` function with neither `@public` nor `requires`.
 - **Milestone**: `laros inspect` renders full placement plans and chains; graph diagnostics pass doc examples.
 
 ### Phase 4 — Styles, Content Collections & Accessibility (`laros-css`, `laros-styles`)
