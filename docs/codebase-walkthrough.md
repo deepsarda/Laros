@@ -637,11 +637,17 @@ Say, a new statement:
 
 1. The grammar in `design.md`, with an example. The example is a test from then on.
 2. A node kind in [syntax_kind.rs](../crates/laros-syntax/src/syntax_kind.rs) and its shape in [laros.ungram](../crates/laros-syntax/laros.ungram). Then run `cargo xtask codegen`. A test fails if you do only one of the two.
-3. The parser: a function in [stmt/](../crates/laros-syntax/src/parser/stmt/mod.rs), called from `parse_stmt`.
+3. The parser: a function in [stmt/](../crates/laros-syntax/src/parser/stmt/mod.rs), called from `parse_stmt`. If it shows nothing in a body, like an assignment, add it to `shows_nothing` in [stmt/returns.rs](../crates/laros-syntax/src/parser/stmt/returns.rs): nothing reminds you.
 4. The body: a new case in `Stmt` in [body/model/mod.rs](../crates/laros-hir/src/body/model/mod.rs), and its lowering in [lower_stmt.rs](../crates/laros-hir/src/body/lower_stmt.rs). The compiler and Clippy then point to most other places that need it, because Clippy objects to catch-all `_ =>` arms on enums.
 5. Its names, in [resolve/stmt.rs](../crates/laros-hir/src/resolve/stmt.rs).
 6. The random generator ([generate/statements.rs](../crates/laros-test-support/src/fuzz/generate/statements.rs)). The test `well_formed_text_holds_every_kind_of_node` fails until it writes the new form.
 7. Snapshots of the correct form, and the exact errors for the ways to get it wrong.
+
+**A declaration** shares steps 1, 2, 6 and 7, and its word is added as above. Start with its kind in `ItemKind` in [item.rs](../crates/laros-base/src/item.rs): the compiler then asks for its `Signature` in the item tree, its body and most of the rest, and the tests for the word lists. Nothing asks for these:
+
+- `first_letter` in [validate/names.rs](../crates/laros-syntax/src/validate/names.rs), if it has a name. Its `match` ends in `_ => return None`, so either first letter passes.
+- `visibility` in [exports.rs](../crates/laros-hir/src/exports.rs), if a server, `db/`, route or content file shares it without `export` or `expose`, and it isn't a type.
+- `takes` in [used_as.rs](../crates/laros-hir/src/resolve/elsewhere/used_as.rs), if its name can be a value or follow `impl`, so that a missing import is offered.
 
 ### Add a name to the standard library
 
