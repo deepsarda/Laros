@@ -29,7 +29,7 @@ page Room(RoomId id) requires Me {
       Failed(Invalid(List<FieldError> errs)) => <p role="alert">@{errs.first?.message ?? "Check your question."}</p>
       Failed(App(QuotaUsed))                 => <p role="alert">That was today's last question.</p>
       Failed(App(ModelRefused), f)           => <p>No answer. <button on:click=@{() => start(f.input.question.text)}>Try again</button></p>
-      Failed(App(_))                         => raise
+      Failed(App(NotFound))                  => raise
       Failed(_, f)                           => <div><Markdown text=@{f.partial} /> (cut off)</div>
     }
   </FollowBottom>

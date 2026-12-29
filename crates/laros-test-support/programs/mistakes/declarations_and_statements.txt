@@ -207,7 +207,7 @@ union Size = Small | Large
 function string label(Size size) {
   return match (size) {
     Small => "S"
-    _ => "L"
+    Large => "L"
   }
 }
 

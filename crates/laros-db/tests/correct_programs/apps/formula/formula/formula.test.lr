@@ -18,8 +18,13 @@ function Result<number, MathError> valueOf(string text) {
 test "formulas have the value a person expects" {
   for (Case c of cases) {
     assert valueOf(c.formula) == Ok(c.value)
-    assert parse(c.formula).orBug("it's right").simplified() is Constant
+    assert evaluate(parse(c.formula).orBug("it's right").simplified()) == Ok(c.value)
   }
+}
+
+test "a formula without names or functions gets as short as its value" {
+  assert parse("-(2 - 5)").orBug("it's right").simplified() is Constant
+  assert parse("1 / 0").orBug("it's right").simplified() is Both
 }
 
 test "a mistake in a formula is a value" {

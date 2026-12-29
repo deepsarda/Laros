@@ -16,15 +16,28 @@ interface Simplified {
 impl Simplified for Formula {
   function Formula simplified() {
     return match (self) {
-      Negative(Negative(inner))              => inner.simplified()
-      Negative(Constant(value))              => Constant(-value)
-      Both(Times, Constant(1), right)        => right.simplified()
-      Both(by, Constant(a), Constant(b))     => if (by is Over && b == 0) self else Constant(by.of(a, b))
-      Both(by, left, right)                  => Both(by, left.simplified(), right.simplified())
-      Apply(name, to)                        => Apply(name, to.map((Formula f) => f.simplified()))
-      Constant(_) | Name(_) | Negative(_)    => self
+      Constant(_) | Name(_) => self
+      Negative(inner)       => negated(inner.simplified())
+      Both(by, left, right) => joined(by, left.simplified(), right.simplified())
+      Apply(name, to)       => Apply(name, to.map((Formula f) => f.simplified()))
     }
   }
+}
+
+function Formula negated(Formula inner) {
+  return match (inner) {
+    Constant(value)                       => Constant(-value)
+    Negative(twice)                       => twice
+    Name(_) | Both(_, _, _) | Apply(_, _) => Negative(inner)
+  }
+}
+
+<!-- `1 * x` is `x`, and two numbers are one. A division by zero stays as it is. -->
+function Formula joined(Operator by, Formula left, Formula right) {
+  if (by is Times && left == Constant(1)) { return right }
+  boolean isByZero = by is Over && right == Constant(0)
+  if (left is Constant && right is Constant && !isByZero) { return Constant(by.of(left.value, right.value)) }
+  return Both(by, left, right)
 }
 
 impl Operator {
@@ -119,12 +132,10 @@ function Result<Read<Formula>, ParseError> arguments(string name, List<Token> to
     Read<Formula> next = sum(rest)?
     to.append(next.value)
     rest = next.rest.skip(1)
-    match (next.rest.first) {
-      Sign(",") => { continue }
-      Sign(")") => { break }
-      Token t   => { return Err(Unexpected(shown(t))) }
-      null      => { return Err(Missing("`)`")) }
-    }
+    Token? end = next.rest.first
+    if (end == null) { return Err(Missing("`)`")) }
+    if (end == Sign(")")) { break }
+    if (end != Sign(",")) { return Err(Unexpected(shown(end))) }
   }
   return Ok(Read { value: Apply(name, to), rest: rest })
 }

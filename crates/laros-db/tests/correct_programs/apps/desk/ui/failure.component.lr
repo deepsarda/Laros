@@ -6,7 +6,6 @@ function boolean canRetry(RequestError<never> error) { return error is GaveUp }
 
 function string words(RequestError<never> error) {
   return match (error) {
-    App(_)                    => unreachable()
     Invalid(errors)           => errors.map((FieldError e) => e.message).join(" ")
     Denied(Limited(wait))     => "Too many tries. Wait @{format.duration(wait, style: Long)}."
     Denied(Unauthenticated)   => "Sign in first."
@@ -20,7 +19,6 @@ function string gaveUp(GiveUp why) {
   return match (why) {
     Unavailable | Timeout => "The service is away for now."
     Unknown | CutOff      => "We don't know whether it was saved."
-    _                     => "It didn't work."
   }
 }
 

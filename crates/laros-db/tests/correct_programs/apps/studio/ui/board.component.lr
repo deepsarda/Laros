@@ -141,8 +141,8 @@ component Piece(Drawn drawn, boolean faint = false) {
   derived string turn = if (c is Point) "rotate(@{drawn.turn} @{c.x} @{c.y})" else ""
   <g transform=@{turn} opacity=@{if (faint) 0.5 else 1}>
     @match (drawn.shape) {
-      Label(p, words) => <text x=@{p.x} y=@{p.y} fill=@{drawn.color.css()}>@{words}</text>
-      _               => <path d=@{outline(drawn.shape)} stroke=@{drawn.color.css()} stroke-width=@{drawn.width} fill="none" />
+      Label(p, words)                        => <text x=@{p.x} y=@{p.y} fill=@{drawn.color.css()}>@{words}</text>
+      Line(_, _) | Star(_, _, _) | Free(_)   => <path d=@{outline(drawn.shape)} stroke=@{drawn.color.css()} stroke-width=@{drawn.width} fill="none" />
     }
   </g>
 }

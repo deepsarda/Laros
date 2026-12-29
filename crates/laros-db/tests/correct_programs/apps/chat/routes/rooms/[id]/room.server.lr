@@ -5,7 +5,7 @@ import { Message, RoomId, Author } from "~/chat"
 
 OpenAI openai = OpenAI({ apiKey: env.openaiKey })
 
-union RoomError = NotFound | TooFast
+union RoomError = NotFound
 union AskError = NotFound | @status(402) QuotaUsed | ModelRefused
 
 record Ask { RoomId room; Message question }

@@ -26,10 +26,11 @@ component Times(DoctorId doctor, PlainDate date) {
   derived Async<Day, BookingError> day = dayOf(doctor, date)
   mut ZonedDateTime? chosen = null
   match (day) {
-    Pending                   => <p>Looking for free times…</p>
-    Failed(App(NoSuchDoctor)) => <p>That doctor has left.</p>
-    Failed(e)                 => raise e
-    Done(d)                   => <div>
+    Pending                     => <p>Looking for free times…</p>
+    Failed(App(NoSuchDoctor))   => <p>That doctor has left.</p>
+    Failed(App(Taken | Closed)) => raise
+    Failed(e)                   => raise e
+    Done(d)                     => <div>
       @if (d.free.isEmpty) { <p>Nothing is free on this day.</p> }
       @for (ZonedDateTime t of d.free; key t.text) {
         <button aria-pressed=@{chosen == t} on:click=@{() => chosen = t}>@{format.time(t)}</button>

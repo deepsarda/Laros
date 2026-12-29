@@ -15,6 +15,7 @@ page AlbumPage(AlbumId id) {
   match (album) {
     Pending                   => <p>Loading the album…</p>
     Failed(App(NoSuchAlbum))  => notFound
+    Failed(App(NotAPhoto))    => raise
     Failed(e)                 => raise e
     Done(a)                   => <section>
       <h1>@{a.name}</h1>
