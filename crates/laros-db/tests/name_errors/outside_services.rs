@@ -69,6 +69,25 @@ fn a_destination_of_the_config_or_a_tag_of_the_file_is_no_error() {
     }
 }
 
+/// "Two kinds of name keep the spelling they come with: … and a destination's name used as a tag" (Lexical
+/// structure → Names, rule 7).
+#[test]
+fn a_destination_with_a_capital_letter_is_a_tag_where_the_config_lists_it() {
+    let paypal =
+        "config { destinations { PayPal: Destination { url: \"https://api.paypal.com\" } } }\n";
+    let (listed, not_listed) = (with("@writes(PayPal)"), with("@writes(«PayPal»)"));
+    assert_files(&[(CONFIG, paypal), (SERVER, &listed)], &[]);
+    let misspelled = with("@writes(«Paypal»)");
+    assert_files(
+        &[(CONFIG, paypal), (SERVER, &misspelled)],
+        &[unknown("Paypal", Some("PayPal"))],
+    );
+    assert_files(
+        &[(CONFIG, WITH_RESEND), (SERVER, &not_listed)],
+        &[unknown_tag("PayPal")],
+    );
+}
+
 /// "Without a config file, your app runs on Node as a single instance" (Guide → Configuration), so the file may
 /// be missing. It lists no service then, and neither does one without `destinations`.
 #[test]
