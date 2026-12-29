@@ -1,0 +1,56 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (58 bytes, trailing-lf) ===
+tokens {
+  gray {
+    50: "#fafafa"
+    2xl: 1.5rem
+  }
+}
+=== OUTPUT ===
+SOURCE_FILE@0..58
+  TOKENS_DECL@0..57
+    NAME@0..6 "tokens"
+    WHITESPACE@6..7 " "
+    L_BRACE@7..8 "{"
+    NEWLINE@8..9 "\n"
+    WHITESPACE@9..11 "  "
+    TOKEN_GROUP@11..55
+      NAME_DEF@11..15
+        NAME@11..15 "gray"
+      WHITESPACE@15..16 " "
+      L_BRACE@16..17 "{"
+      NEWLINE@17..18 "\n"
+      WHITESPACE@18..22 "    "
+      TOKEN_ENTRY@22..35
+        ERROR@22..24
+          NUMBER@22..24 "50"
+        COLON@24..25 ":"
+        WHITESPACE@25..26 " "
+        STRING_EXPR@26..35
+          STRING_OPEN@26..27 "\""
+          STRING_TEXT@27..34 "#fafafa"
+          STRING_CLOSE@34..35 "\""
+      NEWLINE@35..36 "\n"
+      WHITESPACE@36..40 "    "
+      TOKEN_ENTRY@40..51
+        ERROR@40..43
+          NUMBER@40..43 "2xl"
+        COLON@43..44 ":"
+        WHITESPACE@44..45 " "
+        DESIGN_TOKEN_VALUE@45..51 "1.5rem"
+      NEWLINE@51..52 "\n"
+      WHITESPACE@52..54 "  "
+      R_BRACE@54..55 "}"
+    NEWLINE@55..56 "\n"
+    R_BRACE@56..57 "}"
+  NEWLINE@57..58 "\n"
+=== DIAGNOSTICS ===
+S013.starts-with-a-digit@22..24 "50"
+    found: 50
+    example: item2
+S013.starts-with-a-digit@40..43 "2xl"
+    found: 2xl
+    example: item2

@@ -57,6 +57,7 @@ mod setup_statements_over_lines;
 mod several_declarations_in_one;
 mod several_names_in_something_unfinished;
 mod slips_before_a_body;
+mod token_names;
 mod token_numbers;
 mod token_values_on_the_line_below;
 mod type_arguments_left_open;

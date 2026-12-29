@@ -1,0 +1,87 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (66 bytes, trailing-lf) ===
+x = match (n) {
+  0 => "a"
+  number
+  1 => "b"
+  _ => "c"
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..66
+  ASSIGN_STMT@0..59
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..59
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "n"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      MATCH_ARM@18..26
+        LITERAL_PAT@18..19
+          NUMBER@18..19 "0"
+        WHITESPACE@19..20 " "
+        FAT_ARROW@20..22 "=>"
+        WHITESPACE@22..23 " "
+        STRING_EXPR@23..26
+          STRING_OPEN@23..24 "\""
+          STRING_TEXT@24..25 "a"
+          STRING_CLOSE@25..26 "\""
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      MATCH_ARM@29..35
+        TYPED_PAT@29..35
+          NAME_TYPE@29..35
+            KW_NUMBER@29..35 "number"
+      NEWLINE@35..36 "\n"
+      WHITESPACE@36..38 "  "
+      MATCH_ARM@38..46
+        LITERAL_PAT@38..39
+          NUMBER@38..39 "1"
+        WHITESPACE@39..40 " "
+        FAT_ARROW@40..42 "=>"
+        WHITESPACE@42..43 " "
+        STRING_EXPR@43..46
+          STRING_OPEN@43..44 "\""
+          STRING_TEXT@44..45 "b"
+          STRING_CLOSE@45..46 "\""
+      NEWLINE@46..47 "\n"
+      WHITESPACE@47..49 "  "
+      MATCH_ARM@49..57
+        WILDCARD_PAT@49..50
+          UNDERSCORE@49..50 "_"
+        WHITESPACE@50..51 " "
+        FAT_ARROW@51..53 "=>"
+        WHITESPACE@53..54 " "
+        STRING_EXPR@54..57
+          STRING_OPEN@54..55 "\""
+          STRING_TEXT@55..56 "c"
+          STRING_CLOSE@56..57 "\""
+      NEWLINE@57..58 "\n"
+      R_BRACE@58..59 "}"
+  NEWLINE@59..60 "\n"
+  ASSIGN_STMT@60..65
+    PATH_EXPR@60..61
+      NAME@60..61 "y"
+    WHITESPACE@61..62 " "
+    EQ@62..63 "="
+    WHITESPACE@63..64 " "
+    LITERAL_EXPR@64..65
+      NUMBER@64..65 "2"
+  NEWLINE@65..66 "\n"
+=== DIAGNOSTICS ===
+S065.value@35..35 ""
+    sign: number
+    what: MissingName

@@ -279,6 +279,44 @@ tokens {
   color { brand: "var(--brand-dark)" }
 }
 
+=== Tokens whose names start with a digit
+From: Tailwind.
+--- wrong, tokens.lr
+tokens {
+  gray {
+    «50»: "#fafafa"
+!! S013.starts-with-a-digit  found: 50, example: item2
+    «100»: "#f5f5f5"
+!! S013.starts-with-a-digit  found: 100, example: item2
+  }
+  text {
+    base: 1rem
+    «2xl»: 1.5rem
+!! S013.starts-with-a-digit  found: 2xl, example: item2
+  }
+}
+--- corrected
+tokens {
+  color {
+    gray50: "#fafafa"
+    gray100: "#f5f5f5"
+  }
+  text {
+    base: 1rem
+    xl2: 1.5rem
+  }
+}
+--- lookalike
+tokens {
+  color { gray50: "#fafafa" }
+  text {
+    h2: 1.5rem
+    wide: 40px
+    bold: 700
+    icon: "2xl"
+  }
+}
+
 === Tokens in no group
 From: CSS, Tailwind.
 --- wrong, tokens.lr

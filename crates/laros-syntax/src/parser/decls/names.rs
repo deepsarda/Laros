@@ -47,17 +47,30 @@ fn parse_name(p: &mut Parser<'_>, kind: SyntaxKind, missing: Missing<'_>) {
         if kind == SyntaxKind::NAME_DEF {
             refuse_dashes(p, name, is_type);
         }
-    } else if p.at_keyword_as_name() {
+    } else if (p.current_break_before() || !refuse_as_name(p, kind)) && !skip_string_left_open(p) {
+        p.error_expected(missing);
+    }
+}
+
+/// [`parse_name_def`] for the name that starts an entry of a block. What can't be a name is meant as one on
+/// a line of its own too.
+pub(super) fn parse_name_of_entry(p: &mut Parser<'_>) {
+    if !refuse_as_name(p, SyntaxKind::NAME_DEF) {
+        parse_name_def(p);
+    }
+}
+
+/// Takes a keyword that's written as the name of a `kind` node, or a `_` or a number where one is declared,
+/// with its error. Returns whether one of them was there.
+fn refuse_as_name(p: &mut Parser<'_>, kind: SyntaxKind) -> bool {
+    if p.current().is_reserved_keyword() {
         bump_keyword_as_name(p);
-    } else if kind == SyntaxKind::NAME_DEF
-        && cant_be_a_name(p, 0)
-        && !p.current_break_before()
-        && !p.said_at_cursor()
-    {
-        if p.at(SyntaxKind::UNDERSCORE) {
-            p.error_bump(S013::Underscore {});
-            return;
-        }
+        return true;
+    }
+    let is_refused = kind == SyntaxKind::NAME_DEF && cant_be_a_name(p, 0) && !p.said_at_cursor();
+    if is_refused && p.at(SyntaxKind::UNDERSCORE) {
+        p.error_bump(S013::Underscore {});
+    } else if is_refused {
         let range = p.current_range();
         let found = p.quote(range);
         let example = if after_word_for_type(p) {
@@ -67,9 +80,8 @@ fn parse_name(p: &mut Parser<'_>, kind: SyntaxKind, missing: Missing<'_>) {
         };
         p.cover(range); // the lexer's own error for `1a`
         p.error_bump(S013::StartsWithADigit { found, example });
-    } else if !skip_string_left_open(p) {
-        p.error_expected(missing);
     }
+    is_refused
 }
 
 /// Whether lookahead token `n`, written where a name goes, is meant as one and can't be: a `_`

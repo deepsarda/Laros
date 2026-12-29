@@ -9,13 +9,14 @@ use laros_diagnostics::{
 };
 
 use crate::SyntaxKind;
-use crate::lexer::{Mode, is_in_name, range_usize, starts_name};
+use crate::lexer::{Mode, is_in_name, range_usize};
 use crate::parser::decls::body::Body;
 use crate::parser::decls::config::skip_rest_of_broken_line;
+use crate::parser::decls::dispatch;
 use crate::parser::decls::header::{Header, Lacks};
 use crate::parser::decls::items::parse_name_alone;
 use crate::parser::decls::lists::{Lines, parse_fields};
-use crate::parser::decls::{dispatch, parse_name_def};
+use crate::parser::decls::names::{cant_be_a_name, parse_name_of_entry};
 use crate::parser::{Missing, Parser, expr};
 
 /// `tokens { … }`, or `theme name { … }`.
@@ -55,7 +56,7 @@ pub(super) fn parse_groups(p: &mut Parser<'_>) {
             header.body(p, Body::TokenEntries, Lacks::Brace);
             group.complete(p, SyntaxKind::TOKEN_GROUP);
         } else {
-            parse_name_def(p); // no name: its error
+            parse_name_of_entry(p); // no name: its error
             skip_rest_of_broken_line(p, from);
         }
         lines.finish(p, item);
@@ -73,7 +74,7 @@ pub(super) fn parse_entries(p: &mut Parser<'_>) {
 /// `brand: "#0a7"`.
 fn parse_entry(p: &mut Parser<'_>) {
     let entry = p.start();
-    parse_name_def(p);
+    parse_name_of_entry(p);
     if p.eat(SyntaxKind::COLON) {
         parse_value(p);
     } else {
@@ -140,8 +141,8 @@ fn value_below(p: &mut Parser<'_>) -> Option<usize> {
         p.current(),
         SyntaxKind::COMMA | SyntaxKind::SEMI | SyntaxKind::R_BRACE | SyntaxKind::EOF
     );
-    let starts_another =
-        p.at(SyntaxKind::NAME) && matches!(p.nth(1), SyntaxKind::COLON | SyntaxKind::L_BRACE);
+    let starts_another = (p.at(SyntaxKind::NAME) || cant_be_a_name(p, 0))
+        && matches!(p.nth(1), SyntaxKind::COLON | SyntaxKind::L_BRACE);
     let is_value = p.current_break_before()
         && !ends_entry
         && !starts_another
@@ -201,9 +202,9 @@ fn ends_entry(rest: &str) -> bool {
     rest.is_empty() || (name.len() < rest.len() && is_name(name))
 }
 
-/// Whether `word` is a name, as a token's is.
+/// Whether `word` is meant as a token's name, one that starts with a digit too.
 fn is_name(word: &str) -> bool {
-    word.starts_with(starts_name) && word.chars().all(is_in_name)
+    !word.is_empty() && word.chars().all(is_in_name)
 }
 
 /// Refuses the `value` at `range`, which is no number. The quick fix writes quotes around it, unless it's a
