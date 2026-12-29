@@ -53,6 +53,10 @@ const IN_BROWSER: &str =
     "To run code only in the browser, put it in an `effect`, for example: `effect { … }`.";
 const ELSE_IF: &str = "Write `else if` instead.";
 const WAITS: &str = "Take it out. A function that waits for something doesn't need a word for it.";
+const TEST: &str =
+    "Put the code in a `test` and give it a name, for example: `test \"adds two numbers\" { … }`.";
+const PLAIN_TEXT: &str =
+    "Take it out, and put an `@` before each `{`, for example: `\"hi @{name}\"`.";
 const UNSAFE: &str = "If you made the HTML yourself, say so, for example: `@{html.unsafe(text, \"made by our own build\")}`.";
 
 /// Every row. A word stands once in a place.

@@ -7,7 +7,8 @@ use std::ops::Range;
 use laros_diagnostics::words::{Place, QuickFix, RowId, Topic, row};
 
 use super::{
-    File, Found, Wrong, assert_all, error_of_row, undeclared, unmarked, without_fix, words_at,
+    File, Found, Wrong, assert_all, error_of_row, undeclared, undeclared_near, unmarked,
+    without_fix, words_at,
 };
 
 const LR: &str = "lib/a.lr";
@@ -177,6 +178,15 @@ fn a_name_has_the_error_of_its_row_wherever_a_value_stands() {
     });
 }
 
+/// What the library has that's called almost like `word`: the translations and a module.
+fn near(word: &str) -> Option<&'static str> {
+    match word {
+        "it" => Some("t"),
+        "test" => Some("text"),
+        _ => None,
+    }
+}
+
 /// `items.forEach(len)`: by itself, a word that's only a function's name is a variable that nobody
 /// declared, and what to write for the call would point away from that.
 #[test]
@@ -185,12 +195,18 @@ fn a_functions_name_has_the_error_of_its_row_only_where_its_called() {
         for place in [Place::CalledName, Place::CalledWord] {
             for (id, _, word) in words_at(place) {
                 for (how, code) in USES {
-                    check_in(wrong, &VALUES, code, (id, word), |_, mark| match how {
-                        Use::Called => None,
-                        Use::Alone | Use::BeforeMember | Use::BeforeMethod => {
-                            Some(vec![undeclared(word, mark)])
-                        }
-                    });
+                    if how == Use::Called {
+                        check_in(wrong, &VALUES, code, (id, word), |_, _| None);
+                        continue;
+                    }
+                    for (path, place) in VALUES {
+                        let (text, mark) = program(place, &code.replace('§', word));
+                        let expected = match near(word) {
+                            Some(near) => undeclared_near(near, word, &text, mark),
+                            None => undeclared(word, mark),
+                        };
+                        wrong.check(&[(path, &text)], &[expected]);
+                    }
                 }
             }
         }

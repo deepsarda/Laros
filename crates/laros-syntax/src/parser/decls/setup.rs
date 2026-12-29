@@ -11,6 +11,8 @@
 //! that starts with a name and isn't a declaration or a setup statement is one error over the whole
 //! line, never a value nothing uses.
 
+use laros_diagnostics::words::Place;
+
 use crate::SyntaxKind;
 use crate::parser::decls::no_item::what_stands_here;
 use crate::parser::foreign::refuse_colon_of_assignment;
@@ -21,6 +23,7 @@ use crate::parser::{Marker, Parser, expr};
 /// the grammar.
 pub(super) fn parse_setup_stmt(p: &mut Parser<'_>, m: Marker) -> SyntaxKind {
     let start = p.checkpoint();
+    let name = p.current_range();
     let message = what_stands_here(p);
     let mut chain = expr::parse_path_expr(p);
     // Whether the chain has a call, and whether it ends in one.
@@ -71,7 +74,10 @@ pub(super) fn parse_setup_stmt(p: &mut Parser<'_>, m: Marker) -> SyntaxKind {
     let err = p.start();
     skip_with_lines_that_go_on(p, Parser::skip_rest_of_line);
     err.complete_unless_empty(p, SyntaxKind::ERROR);
-    if !broke_off && let Some(range) = p.span_since(start) {
+    // `test("adds") {` belongs at the top of a file, only not as a call.
+    if calls && &p.text()[name] == "test" {
+        p.error_of_word("test", Place::CalledWord, name);
+    } else if !broke_off && let Some(range) = p.span_since(start) {
         p.error_at(message, range);
     }
     m.complete(p, SyntaxKind::ERROR);

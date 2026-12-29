@@ -390,3 +390,32 @@ function number order(string mode) {
     _ => 3
   }
 }
+
+=== `export function Response POST(…)`
+From: Next.js.
+--- wrong, routes/api/todos/route.server.lr
+export function Response «POST»(Request request) {
+!! declaration: POST
+  log.info("saved")
+  return Response(201)
+}
+--- corrected
+@public @post
+function Response addTodo(Request request) {
+  log.info("saved")
+  return Response(201)
+}
+--- lookalike
+union Method = GET | POST
+
+@public @get
+function Response get(Request request) {
+  return Response(200, body: label(GET))
+}
+
+function string label(Method method) {
+  return match (method) {
+    GET => "read"
+    POST => "write"
+  }
+}

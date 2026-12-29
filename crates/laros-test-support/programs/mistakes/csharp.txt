@@ -1,0 +1,107 @@
+C#.
+
+=== `$"Hello {name}"`
+From: C#.
+--- wrong
+function string greet(string name) {
+  return «$»"Hello {name}"
+!! before: $
+}
+--- corrected
+function string greet(string name) {
+  return "Hello @{name}"
+}
+--- lookalike, ui/price.component.lr
+component Price(number price) {
+  string from = "$5"
+  string exact = "$@{price}"
+  <p title=@{from}>More than $5, so $@{price} or @{exact}</p>
+}
+
+=== `Console.WriteLine`
+From: C#.
+--- wrong
+function void save() {
+  «Console.WriteLine»("Saved the order")
+!! name: Console.WriteLine
+}
+--- corrected
+function void save() {
+  log.info("Saved the order")
+}
+--- lookalike
+record Console { string name; number year }
+
+function string label(Console console) {
+  return "@{console.name}, @{console.year}"
+}
+
+=== `TimeSpan`
+From: C#.
+On line 1 the type comes first, so what's behind the `=` shows on the next run.
+--- wrong
+«TimeSpan» timeout = TimeSpan.FromSeconds(30)
+!! type: TimeSpan
+
+function boolean isLate(«TimeSpan» taken) {
+!! type: TimeSpan
+  return taken > «TimeSpan.FromMinutes»(5)
+!! name: TimeSpan.FromMinutes
+}
+--- left by the quick fix
+Duration timeout = TimeSpan.FromSeconds(30)
+
+function boolean isLate(Duration taken) {
+  return taken > TimeSpan.FromMinutes(5)
+}
+--- corrected
+Duration timeout = 30s
+
+function boolean isLate(Duration taken) {
+  return taken > 5m
+}
+--- lookalike
+record TimeSpan { Instant from; Instant until }
+
+function Duration length(TimeSpan span) {
+  return span.until - span.from
+}
+
+=== `Guid.NewGuid()`
+From: C#.
+--- wrong
+record Order {
+  «Guid» id
+!! type: Guid
+  string title
+}
+
+function Order order(string title) {
+  return Order { id: «Guid.NewGuid»(), title: title }
+!! name: Guid.NewGuid
+}
+--- left by the quick fix
+record Order {
+  Guid id
+  string title
+}
+
+function Order order(string title) {
+  return Order { id: random.uuid(), title: title }
+}
+--- corrected
+record Order {
+  string id
+  string title
+}
+
+function Order order(string title) {
+  return Order { id: random.uuid(), title: title }
+}
+--- lookalike
+newtype Guid(string)
+record Order { Guid id; string title }
+
+function Order order(string title) {
+  return Order { id: Guid(random.uuid()), title: title }
+}

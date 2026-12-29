@@ -12,9 +12,11 @@
 //! read before a `.`, or is a name of JavaScript's, like `Date`.
 
 use laros_diagnostics::messages::S013;
+use laros_diagnostics::words::Place;
 
 use crate::{
-    Expected, assert_errors, assert_no_errors, assert_reported, compare, error, wrong_letter,
+    Expected, assert_errors, assert_no_errors, assert_reported, compare, error, of_word,
+    wrong_letter,
 };
 
 /// A project that declares a name and uses it.
@@ -260,6 +262,29 @@ fn a_declared_name_with_a_letter_outside_a_to_z_is_one_error() {
         println!("{file}");
         let expected = error(S013::OtherLetters { found: name });
         assert_errors(&[(LR, file)], &[expected]);
+    }
+}
+
+/// Next.js answers requests by a function's name, so `GET` in a `route.server.lr` has the row that says what
+/// answers them here. In any other file, and as another kind of name, only its first letter is wrong.
+#[test]
+fn a_functions_name_that_is_a_method_of_http_has_its_row_in_a_route_alone() {
+    const ROUTE: &str = "routes/api/health/route.server.lr";
+    let function = "export function Response «GET»(Request request) { return Response(200) }\n";
+    let row = || of_word("GET", Place::Declaration);
+    let letter = |kind| wrong_letter(kind, "get").rewritten_as("get");
+    for (path, file, expected) in [
+        (ROUTE, function, row()),
+        ("lib/health.server.lr", function, letter("a function")),
+        (ROUTE, "number «GET» = 1\n", letter("a variable")),
+        (
+            ROUTE,
+            "function void go(number «GET») { log.info(GET) }\n",
+            letter("a parameter"),
+        ),
+    ] {
+        println!("{path}: {file}");
+        assert_errors(&[(path, file)], &[expected]);
     }
 }
 

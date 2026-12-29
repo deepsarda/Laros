@@ -86,6 +86,8 @@ fn filled(code: &str) -> String {
         "return items.first"
     } else if code.starts_with("function number ") {
         "return 1"
+    } else if code.contains(" function Response ") {
+        "return Response(200)"
     } else if code.starts_with("test ") {
         "assert 1 + 1 == 2"
     } else {

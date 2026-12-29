@@ -137,3 +137,27 @@ record Point { number x }
 impl Point {
   function number twice() { return self.x * 2 }
 }
+
+=== `format!`
+From: Rust.
+--- wrong
+function string greet(string name) {
+  return «format!»("Hello {}", name)
+!! behind: format!
+}
+--- corrected
+function string greet(string name) {
+  return "Hello @{name}"
+}
+--- lookalike
+import { format } from "./b"
+
+function string greet(string name) {
+  return format("Hello @{name}")
+}
+--- with lib/b.lr
+function string format(string text) { return text.trim() }
+--- lookalike
+function string label(number price, boolean open) {
+  return if (!open) "closed" else format.number(price)
+}

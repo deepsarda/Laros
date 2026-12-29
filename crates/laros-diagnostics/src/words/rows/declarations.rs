@@ -5,11 +5,12 @@
 
 use crate::words::Place::Declaration;
 use crate::words::Topic::{
-    Functions, Methods, OtherLanguages, Records, Sharing, Tests, Types, Unions, Values, Waiting,
+    Functions, Http, Methods, OtherLanguages, Records, Sharing, Tests, Types, Unions, Values,
+    Waiting,
 };
 use crate::words::{ReadAs, WordRow};
 
-use super::{LACKS, NOT_NEEDED, WAITS};
+use super::{LACKS, NOT_NEEDED, TEST, WAITS};
 
 const INTERFACE: &str =
     "To say what several types can do, make an `interface`, for example: `interface Shape { … }`.";
@@ -92,7 +93,9 @@ pub(super) const ROWS: &[WordRow] = &[
     WordRow::new(&["#[derive(…)]"], Declaration, "You don't need `#[…]` in Laros", Records, &[
         "Take it out. You can compare, copy and print a record without it.",
     ]).swap(""),
-    WordRow::new(&["#[test]"], Declaration, "Laros doesn't have `#[test]`", Tests, &[
-        "Put the code in a `test` and give it a name, for example: `test \"adds two numbers\" { … }`.",
+    WordRow::new(&["#[test]"], Declaration, "Laros doesn't have `#[test]`", Tests, &[TEST]),
+    // The name of a function in a `route.server.lr`, as Next.js has it.
+    WordRow::new(&["DELETE", "GET", "PATCH", "POST", "PUT"], Declaration, "The name `«word»` doesn't make a function answer requests", Http, &[
+        "Put `@get`, `@post`, `@put`, `@patch` or `@delete` in front, and give it a name of its own, for example: `@public @get function Response health(Request request) { … }`.",
     ]),
 ];

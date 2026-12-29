@@ -102,7 +102,7 @@ const BETWEEN: [Sign<'_>; 21] = [
 ];
 
 /// Signs behind a value, and between one and its member.
-const BEHIND: [Sign<'_>; 18] = [
+const BEHIND: [Sign<'_>; 20] = [
     (Between, "->", "user«->»name"),
     (Between, "->", "find()«->»name.length"),
     (Between, "->", "user«->»greet()"),
@@ -121,15 +121,19 @@ const BEHIND: [Sign<'_>; 18] = [
     (Behind, "?.[", "some«?.»[0]"),
     (Behind, "?.[", "some«?.»[width - 1]"),
     (Behind, "vec!", "«vec!»[1, 2]"),
+    (Behind, "format!", "«format!»(\"hi {}\", width)"),
+    (Behind, "format!", "«format!»(\"hi {width}\").length"),
 ];
 
 /// Signs before a value.
-const BEFORE: [Sign<'_>; 5] = [
+const BEFORE: [Sign<'_>; 7] = [
     (Before, "~", "«~»width"),
     (Before, "~", "«~»(width + 1)"),
     (Before, "&", "«&»user"),
     (Before, "&", "«&»user.name"),
     (Before, "&mut", "«&mut» user"),
+    (Before, "$", "«$»\"hi {width}\""),
+    (Before, "$", "«$»\"hi\".length"),
 ];
 
 /// The first form of each word.

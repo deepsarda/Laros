@@ -338,6 +338,9 @@ fn visible_char_error(src: Src<'_>, ch: char, start: usize, end: usize) -> Diagn
         {
             dollar_before_name(src, start, name)
         }
+        '$' if end - start == 1 && src.text[end..].starts_with('"') => {
+            Diagnostic::of_known_word("$", Place::Before, src.at(start, end))
+        }
         _ => src
             .error(S002::OtherCharacter { found }, start, end)
             .with_edit(left_over),

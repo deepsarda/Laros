@@ -144,6 +144,33 @@ function number f(number §) { return § + 1 }
 function void §(string text) { log.info(text) }
 function void f() { §("saved") }
 
+=== name: Console.WriteLine
+--- wrong, in a function
+«Console.WriteLine»("saved")
+--- corrected
+log.info("saved")
+--- lookalike, lib/a.lr
+record Console { string name }
+function string f(Console console) { return console.name }
+
+=== name: Guid.NewGuid
+--- wrong, in a function
+string id = «Guid.NewGuid»()
+--- after the quick fix
+string id = random.uuid()
+--- lookalike, lib/a.lr
+union Key = Guid | Number
+function boolean f(Key key) { return key == Guid }
+
+=== name: TimeSpan.FromDays, TimeSpan.FromHours, TimeSpan.FromMilliseconds, TimeSpan.FromMinutes, TimeSpan.FromSeconds
+--- wrong, in a function
+log.info("a", wait: «§»(5))
+--- corrected
+log.info("a", wait: 5s, all: [5ms, 5m, 5h, 5d])
+--- lookalike, lib/a.lr
+union Kind = TimeSpan | Moment
+function boolean f(Kind kind) { return kind == TimeSpan }
+
 === name: this
 --- wrong, in a component
 <p>@{«this».title}</p>
@@ -274,6 +301,32 @@ if (name == null) { log.info("a") }
 function string typeof(number a) { return "number" }
 function string f() { return typeof(1) }
 
+=== called name: it
+--- wrong, lib/a.test.lr
+«it»("adds", () => { log.info("a") })
+--- corrected
+test "adds" { assert 1 + 1 == 2 }
+--- lookalike, lib/a.lr
+function void f(List<string> names) { names.forEach((string it) => log.info(it)) }
+
+=== called name: describe
+--- wrong, lib/a.test.lr
+«describe»("sum", () => { log.info("a") })
+--- corrected
+test "sum adds" { assert 1 + 1 == 2 }
+--- lookalike, lib/a.lr
+function string describe(number count) { return "@{count} items" }
+function void f() { log.info(describe(1)) }
+
+=== called name: assert_eq, expect
+--- wrong, lib/a.test.lr
+test "adds" { «§»(1 + 1, 2) }
+--- corrected
+test "adds" { assert 1 + 1 == 2 }
+--- lookalike, lib/a.lr
+function void §(number a, number b) { log.info("a", same: a == b) }
+function void f() { §(1 + 1, 2) }
+
 === called word: effect
 --- wrong, in a component
 «effect»(() => { log.info("a") })
@@ -391,6 +444,15 @@ ref dom.HTMLInputElement box
 --- lookalike
 ref dom.HTMLInputElement box
 <input ref=@{box} />
+
+=== called word: test
+--- wrong, lib/a.test.lr
+«test»("adds", () => { log.info("a") })
+--- corrected
+test "adds" { assert 1 + 1 == 2 }
+--- lookalike, lib/a.lr
+function void test(string name, () => void run) { run() }
+function void f() { test("adds", () => { log.info("a") }) }
 
 === line: pass
 --- wrong, in a function

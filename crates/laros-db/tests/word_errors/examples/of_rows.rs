@@ -4,12 +4,12 @@ use super::Around;
 use super::programs::{
     ACTION, ATTRIBUTE, ATTRIBUTE_OF_A_COMPONENT, ATTRIBUTE_OF_A_LINK, ATTRIBUTE_OF_AN_INPUT,
     BETWEEN_TWO_BLOCKS, CASE_OF_A_FAILURE, CHART, COMPONENT_FILE, CONTENT_FILE, FILE, FIRST_CASE,
-    HANDLER, IMPL, IN_A_COMPONENT, IN_A_HANDLER, IN_A_PAGE, IN_A_TAG, IN_AN_IMPL, LAST_CASE,
-    LOADING, LOADING_AGAIN_AND_AGAIN, MATCH_OF_A_TEXT, ON_A_SCHEDULE, ONLY_FOR_SOME, PARAMETER,
-    RETURN, SERVER_FILE, SEVERAL_CASES, STATEMENT, STATEMENT_ABOUT_NULL, STORE_FILE, TAG,
-    TEST_FILE, TEST_OF_A_CALL, TOTAL, TYPE, USES_A_STORE, VALUE, VALUE_OF_A_CALL_THAT_CAN_FAIL,
-    VALUE_OF_NUMBERS, VALUE_OF_SEVERAL_CALLS, VALUE_THAT_MAY_BE_NULL, VALUE_WITH_THE_MODULE_TEXT,
-    VARIABLE, VARIABLE_OF_A_CALL_THAT_CAN_FAIL,
+    HANDLER, IMPL, IN_A_COMPONENT, IN_A_HANDLER, IN_A_PAGE, IN_A_TAG, IN_A_TEST, IN_AN_IMPL,
+    LAST_CASE, LOADING, LOADING_AGAIN_AND_AGAIN, MATCH_OF_A_TEXT, ON_A_SCHEDULE, ONLY_FOR_SOME,
+    PARAMETER, RETURN, ROUTE_FILE, SERVER_FILE, SEVERAL_CASES, STATEMENT, STATEMENT_ABOUT_NULL,
+    STORE_FILE, TAG, TEST_FILE, TEST_OF_A_CALL, TOTAL, TYPE, USES_A_STORE, VALUE,
+    VALUE_OF_A_CALL_THAT_CAN_FAIL, VALUE_OF_NUMBERS, VALUE_OF_SEVERAL_CALLS,
+    VALUE_THAT_MAY_BE_NULL, VALUE_WITH_THE_MODULE_TEXT, VARIABLE, VARIABLE_OF_A_CALL_THAT_CAN_FAIL,
 };
 
 pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
@@ -86,6 +86,7 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
             "\"hi @{name}\"",
             "(number v) => v + 1",
             "40pct",
+            "5s",
             "match (plan) { Free => \"free\"; Pro => \"pro\" }",
         ],
     ),
@@ -355,6 +356,10 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
             "function List<Todo> mine() requires Viewer { … }",
         ],
     ),
+    (
+        ROUTE_FILE,
+        &["@public @get function Response health(Request request) { … }"],
+    ),
     (ON_A_SCHEDULE, &["@schedule(\"0 9 * * *\")"]),
     (
         COMPONENT_FILE,
@@ -373,8 +378,10 @@ pub(super) const EXAMPLES: &[(Around, &[&str])] = &[
         &[
             "test \"adds\" { assert 1 + 1 == 2 }",
             "test \"adds two numbers\" { … }",
+            "test \"sum adds two numbers\" { … }",
         ],
     ),
+    (IN_A_TEST, &["assert sum == 3"]),
     (
         TEST_OF_A_CALL,
         &["test \"shows an error\" { mock listTodos => Pending(why: Offline) }"],

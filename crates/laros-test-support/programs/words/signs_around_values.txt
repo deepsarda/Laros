@@ -35,6 +35,14 @@ import { b } from "~/lib/b"
 --- with lib/b.lr
 number b = 1
 
+=== before: $
+--- wrong, in a function
+string s = «$»"hi {text}"
+--- corrected
+string s = "hi @{text}"
+--- lookalike
+string s = "$5, $@{count} and $"
+
 === before: &
 --- wrong, in a function
 log.info("a", v: «&»todo)
@@ -228,6 +236,14 @@ List<number> xs = «vec!»[1, 2]
 List<number> xs = [1, 2]
 --- lookalike
 if (open == ![ready].has(true)) { log.info("a") }
+
+=== behind: format!
+--- wrong, in a function
+string s = «format!»("hi {}", text)
+--- corrected
+string s = "hi @{text}"
+--- lookalike
+string s = format.number(count)
 
 === behind is: null, undefined, None, nil
 --- wrong, in a function

@@ -7,13 +7,16 @@ use crate::words::Place::{
 };
 use crate::words::Topic::{
     self, Comments, Conditions, Functions, Lambdas, Lists, Loops, Maps, Methods, Null, Numbers,
-    Records, Types, Values, Waiting,
+    Records, Texts, Types, Values, Waiting,
 };
 use crate::words::WordRow;
 
-use super::{ARROW, COPY, IN_BROWSER, IS, ITEMS, LACKS, NO_VALUE, NOT, NOT_NEEDED, TRUNC, WAITS};
+use super::{
+    ARROW, COPY, IN_BROWSER, IS, ITEMS, LACKS, NO_VALUE, NOT, NOT_NEEDED, PLAIN_TEXT, TRUNC, WAITS,
+};
 
 const IS_FOR_TYPES: &str = "`is` checks for a type or for a case of a union";
+const NO_MACROS: &str = "Laros doesn't have macros";
 const ONLY_A_NAME: &str = "`?.` only works in front of a name";
 const NO_PARAMETER: &str = "You don't write `«word»` as a parameter in Laros";
 const OR_ELSE: &str =
@@ -81,6 +84,8 @@ pub(super) const ROWS: &[WordRow] = &[
     before(&["move", "||"], "Laros puts a function's parameters in parentheses, even when there are none", Lambdas, &[
         "Write `()`, an arrow and what it does, for example: `() => save()`.",
     ]),
+    // C#'s `$"hi {name}"`.
+    before(&["$"], "A string doesn't need a `$` in front", Texts, &[PLAIN_TEXT]),
     before(&["&"], NOT_NEEDED, Values, &["Take it out, and use the value itself."]).swap(""),
     before(&["&mut"], "A function can't change what you give it", Values, &[
         "Let it give back the new value, and set it yourself, for example: `names = cleaned(names)`.",
@@ -249,9 +254,8 @@ pub(super) const ROWS: &[WordRow] = &[
         "If it can be `null`, check that first, for example: `if (names != null) { … }`.",
         "If it's a macro from Rust, take out the `!`, and call it like any other function.",
     ]).yielding(),
-    behind(&["vec!"], "Laros doesn't have macros", Lists, &[
-        "Write the list itself, for example: `[1, 2, 3]`.",
-    ]),
+    behind(&["vec!"], NO_MACROS, Lists, &["Write the list itself, for example: `[1, 2, 3]`."]),
+    behind(&["format!"], NO_MACROS, Texts, &["Write the text itself, for example: `\"hi @{name}\"`."]),
     WordRow::new(&["->"], Lambda, "Laros writes this arrow with a `=`", Lambdas, &[
         "Write `=>` instead.",
     ]).swap("=>"),

@@ -250,3 +250,17 @@ function number one() { return 1 }
 function number one() { return 1 }
 --- lookalike, lib/a.server.lr
 export function number one() { return 1 }
+
+=== declaration: DELETE, GET, PATCH, POST, PUT
+--- wrong, routes/api/todos/route.server.lr
+export function Response «§»(Request request) { return Response(200) }
+--- corrected
+@public @get function Response health(Request request) { return Response(200) }
+--- lookalike
+union Method = DELETE | GET | PATCH | POST | PUT
+@public @delete function Response delete(Request request) { return answer(DELETE) }
+@public @get function Response get(Request request) { return answer(GET) }
+@public @patch function Response patch(Request request) { return answer(PATCH) }
+@public @post function Response post(Request request) { return answer(POST) }
+@public @put function Response put(Request request) { return answer(PUT) }
+function Response answer(Method method) { return Response(if (method == GET) 200 else 201) }

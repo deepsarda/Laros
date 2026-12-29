@@ -97,6 +97,7 @@ fn a_bang_before_a_value_is_correct() {
         "counts.forEach((number n) => shown =!open)",
         "log.info(\"Hi @{user.name}! @{counts.length}!(@{width})\")",
         "log.info(\"@{count}++ @{count}-- @{user.name}->@{user.age}\")",
+        "log.info(\"$5, $@{count}, $\")",
     ]);
 }
 
@@ -185,7 +186,7 @@ fn what_stands_behind_a_question_mark_is_correct() {
 /// behind a value or an element too.
 #[test]
 fn a_sign_in_the_text_of_a_page_is_text() {
-    const TEXTS: [&str; 16] = [
+    const TEXTS: [&str; 17] = [
         "<p>@{user.name}!</p>",
         "<p>@{user.name}! It's @{open}.</p>",
         "<p>@{user.name}!(new) @{user.name}![0]</p>",
@@ -196,6 +197,7 @@ fn a_sign_in_the_text_of_a_page_is_text() {
         "<p>@{width} =! @{height}, @{width} := 5, @{user.name} ??= b</p>",
         "<p>@{width}**2 @{width}^2 @{width}|2 @{width}&2 @{width}>>2 @{width}===2</p>",
         "<p>C++ and C--, println!(\"a\"), vec![1, 2], () -> save(), a ||= b, a &&= b</p>",
+        "<p>$5, $@{width}, $\"hi\", format!(\"a\")</p>",
         "<p><b>Hi</b>! <b>Hi</b>!(1) <b>Hi</b>++</p>",
         "<p>@if (open) { <b>Hi</b> }! @if (ready) { <b>Hi</b> }++</p>",
         "<p title=\"@{user.name}! @{width}++ @{user.name}->name\">a</p>",

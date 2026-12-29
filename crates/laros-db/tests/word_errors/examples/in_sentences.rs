@@ -2,8 +2,8 @@
 
 use super::Around;
 use super::programs::{
-    COMPONENT_FILE, IN_A_HANDLER, IN_A_TAG, PARAMETER, SERVER_FILE, STATEMENT, USES_A_STORE, VALUE,
-    VARIABLE,
+    COMPONENT_FILE, IN_A_HANDLER, IN_A_TAG, PARAMETER, ROUTE_FILE, SERVER_FILE, STATEMENT,
+    USES_A_STORE, VALUE, VARIABLE,
 };
 
 pub(super) const MORE_CODE: &[(Around, &[&str])] = &[
@@ -19,6 +19,8 @@ pub(super) const MORE_CODE: &[(Around, &[&str])] = &[
             "math.isWhole(count)",
             "math.isNaN(count)",
             "random.number()",
+            "random.uuid()",
+            "[1ms, 1m, 1h, 1d]",
             "regex(\"[a-z]+\", ignoreCase: true)",
             "Bytes.fromBase64(text)",
             "Url.decode(text)",
@@ -70,6 +72,15 @@ pub(super) const MORE_CODE: &[(Around, &[&str])] = &[
         &[
             "import { cwd } from \"node:process\"",
             "union CountError = Offline\n@public expose function Stream<string, CountError> words() { send(\"a\") }",
+        ],
+    ),
+    (
+        ROUTE_FILE,
+        &[
+            "@public @post function Response add(Request request) { … }",
+            "@public @put function Response replace(Request request) { … }",
+            "@public @patch function Response change(Request request) { … }",
+            "@public @delete function Response remove(Request request) { … }",
         ],
     ),
     (

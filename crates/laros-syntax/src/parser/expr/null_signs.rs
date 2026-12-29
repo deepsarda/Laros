@@ -41,7 +41,12 @@ pub(super) fn at_chained_bracket(p: &mut Parser<'_>) -> bool {
 
 /// Reads the [`!`](at_claim) at the cursor, behind `value`, and any others that touch it.
 pub(super) fn parse_claim(p: &mut Parser<'_>, value: CompletedMarker) {
-    let name = value.span(p).filter(|&name| &p.text()[name] == "vec");
+    // Rust's macros that Laros writes without a call.
+    let macro_name = value.span(p).and_then(|name| match &p.text()[name] {
+        "format" => Some(("format!", name)),
+        "vec" => Some(("vec!", name)),
+        _ => None,
+    });
     let signs = p.start();
     let before = p.checkpoint();
     p.bump();
@@ -51,9 +56,9 @@ pub(super) fn parse_claim(p: &mut Parser<'_>, value: CompletedMarker) {
     p.last_token_can_end_stmt = true;
     if let Some(sign) = p.span_since(before) {
         let opens = !p.blank_before_current();
-        let (word, at) = match (p.current(), name) {
-            (SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET, Some(name)) if opens => {
-                ("vec!", name.cover(sign))
+        let (word, at) = match (p.current(), macro_name) {
+            (SyntaxKind::L_PAREN | SyntaxKind::L_BRACKET, Some((word, name))) if opens => {
+                (word, name.cover(sign))
             }
             (SyntaxKind::L_PAREN, _) if opens => ("!(", sign),
             (SyntaxKind::L_BRACKET, _) if opens => ("![", sign),

@@ -226,6 +226,23 @@ fn undeclared(name: &str, range: Range<usize>) -> Found {
     }
 }
 
+/// The error for a name that's declared nowhere, where the library has `near`, with the quick fix that
+/// writes that. It's a guess, so it isn't safe.
+fn undeclared_near(near: &str, name: &str, text: &str, range: Range<usize>) -> Found {
+    let says = Message::from(F007::Near { name, near });
+    let mut fixed = text.to_owned();
+    fixed.replace_range(range.clone(), near);
+    Found {
+        code: says.code(),
+        range: Some(range),
+        said: [says.text(&NoSource), says.help(&NoSource)],
+        fixed: Some(Fixed {
+            text: fixed,
+            safe: false,
+        }),
+    }
+}
+
 /// Every word of the rows at `place`, with its row.
 fn words_at(place: Place) -> impl Iterator<Item = (RowId, &'static WordRow, &'static str)> {
     all()

@@ -413,6 +413,24 @@ function PlainDate f(Trip trip, PlainDate date) {
   return trip.date
 }
 
+=== type: TimeSpan
+--- wrong
+function void f(«TimeSpan» a) { }
+--- after the quick fix
+function void f(Duration a) { }
+--- lookalike
+record TimeSpan { Instant from; Instant until }
+function Instant f(TimeSpan a) { return a.until }
+
+=== type: Guid
+--- wrong
+function void f(«Guid» a) { }
+--- corrected
+function void f(string a) { log.info(random.uuid()) }
+--- lookalike
+newtype Guid(string)
+function Guid f() { return Guid("g_1") }
+
 === type: Error
 --- wrong
 function void f(«Error» a) { }

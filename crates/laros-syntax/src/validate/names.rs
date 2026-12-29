@@ -5,7 +5,9 @@
 //! A name with the other letter is one error where it's declared, `S106`, and it's declared all the
 //! same.
 
-use laros_diagnostics::NoteId;
+use laros_base::FilePath;
+use laros_diagnostics::words::{self, Place};
+use laros_diagnostics::{Message, NoteId};
 
 use super::Errors;
 use crate::name_case::{needs_lowercase, needs_uppercase, starts_uppercase};
@@ -36,10 +38,19 @@ pub(super) fn validate_first_letter(name_def: &SyntaxNode, errors: &mut Errors<'
     };
     let message = match expected {
         FirstLetter::Uppercase(kind) if !is_uppercase => needs_uppercase(kind, text),
-        FirstLetter::Lowercase(kind) if is_uppercase => needs_lowercase(kind, text),
+        FirstLetter::Lowercase(kind) if is_uppercase => method_of_a_route(errors.file, kind, text)
+            .unwrap_or_else(|| needs_lowercase(kind, text)),
         FirstLetter::Uppercase(_) | FirstLetter::Lowercase(_) => return,
     };
     errors.push(message, name.text_range());
+}
+
+/// The error of `GET` and the like as the name of a function in a `route.server.lr`, where Next.js answers
+/// requests by that name.
+fn method_of_a_route(file: &FilePath, kind: NoteId, name: &str) -> Option<Message> {
+    let is_one = kind == NoteId::AFunction && file.file_name() == "route.server.lr";
+    let row = words::row(name, Place::Declaration).filter(|_| is_one)?;
+    Some(Message::of_word(row, name))
 }
 
 /// The letter that the name `name_def` starts with, by what declares it. `None` where either will

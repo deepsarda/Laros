@@ -4,14 +4,14 @@
 
 use crate::words::Place::{CalledName, CalledWord, Line, Name, Tag};
 use crate::words::Topic::{
-    self, Components, Conditions, Effects, Elements, Lambdas, Lists, Logging, Methods, Null,
-    OtherLanguages, Records, Sharing, State, Texts, Timers, Types,
+    self, Components, Conditions, Dates, Effects, Elements, Lambdas, Lists, Logging, Methods, Null,
+    OtherLanguages, Records, Sharing, State, Tests, Texts, Timers, Types,
 };
 use crate::words::WordRow;
 
 use super::{
     ARROW, COUNT, DERIVE, EFFECT, ELEMENT, IN_BROWSER, IS, LACKS, MOUNT, MUT, NO_VALUE, NOT,
-    NOT_NEEDED, PRINT, REMEMBER,
+    NOT_NEEDED, PLAIN_TEXT, PRINT, REMEMBER, TEST,
 };
 
 const OF_SVELTE: &str = "`«word»` comes from Svelte, and Laros doesn't need it";
@@ -59,7 +59,14 @@ pub(super) const ROWS: &[WordRow] = &[
         PRINT,
         "To print the page on paper, use `dom.window.print()`.",
     ]),
-    name(&["printf", "println"], LACKS, Logging, &[PRINT]),
+    name(&["Console.WriteLine", "printf", "println"], LACKS, Logging, &[PRINT]),
+    name(&["Guid.NewGuid"], LACKS, Texts, &["Write `random.uuid` instead."]).swap("random.uuid"),
+    name(&[
+        "TimeSpan.FromDays", "TimeSpan.FromHours", "TimeSpan.FromMilliseconds",
+        "TimeSpan.FromMinutes", "TimeSpan.FromSeconds",
+    ], LACKS, Dates, &[
+        "Put `ms`, `s`, `m`, `h` or `d` right after the number, for example: `5s`.",
+    ]),
     name(&["super"], LACKS, Records, &[
         "Nothing inherits here. Put the one record inside the other, as a field, and use it through that field.",
     ]),
@@ -75,6 +82,14 @@ pub(super) const ROWS: &[WordRow] = &[
     ]),
     name(&["$props"], OF_SVELTE, Components, &[
         "Write each one as a parameter of the component, for example: `component Card(string title) { … }`.",
+    ]),
+    // Jest's, and Rust's for a test.
+    called(&["it"], LACKS, Tests, &[TEST]),
+    called(&["describe"], LACKS, Tests, &[
+        "Tests don't go in groups. Say in each test's name what it's about, for example: `test \"sum adds two numbers\" { … }`.",
+    ]),
+    called(&["assert_eq", "expect"], LACKS, Tests, &[
+        "Use `assert` instead, for example: `assert sum == 3`.",
     ]),
     called(&["len"], LACKS, Lists, &[
         "Put `.length` at the end instead, for example: `names.length`.",
@@ -105,9 +120,7 @@ pub(super) const ROWS: &[WordRow] = &[
     WordRow::new(&["pass"], Line, NOT_NEEDED, OtherLanguages, &[
         "Take it out. A block can simply be empty.",
     ]),
-    WordRow::new(&["f"], Tag, "A string doesn't need an `f` in front", Texts, &[
-        "Take it out, and put an `@` before each `{`, for example: `\"hi @{name}\"`.",
-    ]),
+    WordRow::new(&["f"], Tag, "A string doesn't need an `f` in front", Texts, &[PLAIN_TEXT]),
     own_word(&["after"], NO_FUNCTION, Timers, &[
         "Write the time in parentheses and then a block, for example: `after(3s) { … }`.",
     ]),
@@ -135,4 +148,5 @@ pub(super) const ROWS: &[WordRow] = &[
         REMEMBER,
         ELEMENT,
     ]),
+    own_word(&["test"], NO_FUNCTION, Tests, &[TEST]),
 ];

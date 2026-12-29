@@ -478,9 +478,18 @@ the word stands:
     - To print something, use `log.info`, for example: `log.info("saved")`. To print a value, give it a name after the text, for example: `log.info("count", count: count)`.
     - To print the page on paper, use `dom.window.print()`.
 
-  printf, println (logging)
-    Laros doesn't have `printf`.
+  Console.WriteLine, printf, println (logging)
+    Laros doesn't have `Console.WriteLine`.
     - To print something, use `log.info`, for example: `log.info("saved")`. To print a value, give it a name after the text, for example: `log.info("count", count: count)`.
+
+  Guid.NewGuid (texts)
+    Laros doesn't have `Guid.NewGuid`.
+    - Write `random.uuid` instead.
+    Quick fix: random.uuid
+
+  TimeSpan.FromDays, TimeSpan.FromHours, TimeSpan.FromMilliseconds, TimeSpan.FromMinutes, TimeSpan.FromSeconds (dates)
+    Laros doesn't have `TimeSpan.FromDays`.
+    - Put `ms`, `s`, `m`, `h` or `d` right after the number, for example: `5s`.
 
   super (records)
     Laros doesn't have `super`.
@@ -513,6 +522,18 @@ the word stands:
   memo (components)
     `memo` comes from React, and Laros doesn't need it.
     - Write the component by itself, without `memo` around it.
+
+  it (tests)
+    Laros doesn't have `it`.
+    - Put the code in a `test` and give it a name, for example: `test "adds two numbers" { … }`.
+
+  describe (tests)
+    Laros doesn't have `describe`.
+    - Tests don't go in groups. Say in each test's name what it's about, for example: `test "sum adds two numbers" { … }`.
+
+  assert_eq, expect (tests)
+    Laros doesn't have `assert_eq`.
+    - Use `assert` instead, for example: `assert sum == 3`.
 
   len (lists)
     Laros doesn't have `len`.
@@ -710,6 +731,15 @@ the word stands:
     - For a day, use `PlainDate`, for example: `PlainDate birthday`.
     - For a time on the clock, use `PlainTime`, for example: `PlainTime opensAt`.
 
+  TimeSpan (dates)
+    Laros doesn't have a type `TimeSpan`.
+    - Write `Duration` instead.
+    Quick fix: Duration
+
+  Guid (texts)
+    Laros doesn't have a type `Guid`.
+    - For an id that nothing else has, use a `string`, and make it with `random.uuid()`.
+
   Error (errors)
     Laros doesn't have a type `Error`.
     - Make a `union` of the things that can go wrong, for example: `union LoadError = NotFound | Offline`.
@@ -864,6 +894,10 @@ the word stands:
     `ref` isn't a function.
     - To remember a value, make a normal variable with `mut` in front, for example: `mut number count = 0`.
     - To get hold of an element on the page, use `ref` with the element's type, for example: `ref dom.HTMLInputElement box`.
+
+  test (tests)
+    `test` isn't a function.
+    - Put the code in a `test` and give it a name, for example: `test "adds two numbers" { … }`.
 
 === S003, comment
 
@@ -1106,6 +1140,10 @@ the word stands:
     Laros doesn't have `#[test]`.
     - Put the code in a `test` and give it a name, for example: `test "adds two numbers" { … }`.
 
+  DELETE, GET, PATCH, POST, PUT (http)
+    The name `DELETE` doesn't make a function answer requests.
+    - Put `@get`, `@post`, `@put`, `@patch` or `@delete` in front, and give it a name of its own, for example: `@public @get function Response health(Request request) { … }`.
+
 === S159, before
 
   not (conditions)
@@ -1151,6 +1189,10 @@ the word stands:
   move, || (lambdas)
     Laros puts a function's parameters in parentheses, even when there are none.
     - Write `()`, an arrow and what it does, for example: `() => save()`.
+
+  $ (texts)
+    A string doesn't need a `$` in front.
+    - Take it out, and put an `@` before each `{`, for example: `"hi @{name}"`.
 
   & (values)
     You don't need `&` in Laros.
@@ -1387,6 +1429,10 @@ the word stands:
   vec! (lists)
     Laros doesn't have macros.
     - Write the list itself, for example: `[1, 2, 3]`.
+
+  format! (texts)
+    Laros doesn't have macros.
+    - Write the text itself, for example: `"hi @{name}"`.
 
 === S159, lambda
 

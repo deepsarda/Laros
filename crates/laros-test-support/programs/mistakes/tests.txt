@@ -1,0 +1,101 @@
+Tests written as in Jest and in Rust.
+
+=== `test("adds", () => { … })`
+From: Jest, Vitest.
+--- wrong, lib/numbers.test.lr
+import { sum } from "./numbers"
+
+«test»("adds two numbers", () => {
+!! called word: test
+  «expect»(sum(1, 2)).toBe(3)
+!! called name: expect
+})
+--- with lib/numbers.lr
+function number sum(number a, number b) { return a + b }
+--- corrected
+import { sum } from "./numbers"
+
+test "adds two numbers" {
+  assert sum(1, 2) == 3
+}
+--- lookalike, lib/checks.lr
+import { describe, expect, it, test } from "./helpers"
+
+function void checkAll() {
+  describe("sum", () => {
+    test("adds two numbers", () => { expect(1 + 2, 3) })
+    it("adds two numbers", () => { expect(1 + 2, 3) })
+  })
+}
+--- with lib/helpers.lr
+function void describe(string name, () => void run) { run() }
+function void test(string name, () => void run) { run() }
+function void it(string name, () => void run) { run() }
+function void expect(number found, number wanted) { log.info("a", same: found == wanted) }
+
+=== `describe("sum", () => { … })`
+From: Jest, Vitest.
+--- wrong, lib/numbers.test.lr
+import { sum } from "./numbers"
+
+«describe»("sum", () => {
+!! called name: describe
+  «it»("adds two numbers", () => {
+!! called name: it
+    «expect»(sum(1, 2)).toBe(3)
+!! called name: expect
+  })
+})
+--- with lib/numbers.lr
+function number sum(number a, number b) { return a + b }
+--- corrected
+import { sum } from "./numbers"
+
+test "sum adds two numbers" {
+  assert sum(1, 2) == 3
+}
+--- lookalike, lib/exam.lr
+record Exam { string test; string describe; number expect }
+
+function string label(Exam exam, string describe) {
+  string test = exam.test
+  number expect = exam.expect
+  List<string> all = [exam.describe, describe].map((string it) => it.trim())
+  return "@{test}: @{expect}, @{all.join(", ")}"
+}
+
+=== `test("adds") { … }`
+From: Jest, half changed to Laros.
+--- wrong, lib/numbers.test.lr
+«test»("adds two numbers") {
+!! called word: test
+  assert 1 + 2 == 3
+}
+--- corrected
+test "adds two numbers" {
+  assert 1 + 2 == 3
+}
+--- lookalike, lib/numbers.test.lr
+test "test(\"adds\") { … }" {
+  assert (1 + 2) == 3
+}
+
+=== `assert_eq!`
+From: Rust.
+--- wrong, lib/numbers.test.lr
+test "adds two numbers" {
+  «assert_eq»!(1 + 2, 3)
+!! called name: assert_eq
+}
+--- corrected
+test "adds two numbers" {
+  assert 1 + 2 == 3
+}
+--- lookalike, lib/checks.lr
+import { assert_eq } from "./helpers"
+
+function void check() {
+  assert_eq(1 + 2, 3)
+}
+--- with lib/helpers.lr
+function void assert_eq(number a, number b) { log.info("a", same: a == b) }

@@ -109,6 +109,10 @@ pub(super) const ROWS: &[WordRow] = &[
         "For a day, use `PlainDate`, for example: `PlainDate birthday`.",
         "For a time on the clock, use `PlainTime`, for example: `PlainTime opensAt`.",
     ]),
+    ty(&["TimeSpan"], NO_TYPE, Dates, &["Write `Duration` instead."]).swap("Duration"),
+    ty(&["Guid"], NO_TYPE, Texts, &[
+        "For an id that nothing else has, use a `string`, and make it with `random.uuid()`.",
+    ]),
     ty(&["Error"], NO_TYPE, Errors, &[
         "Make a `union` of the things that can go wrong, for example: `union LoadError = NotFound | Offline`.",
         "For an error from a package or the browser, use `JsError`, for example: `Result<string, JsError>`.",

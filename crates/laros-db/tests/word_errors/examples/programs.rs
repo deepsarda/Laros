@@ -309,7 +309,12 @@ pub(super) const USES_A_STORE: Around = (
     "import { Theme } from \"~/lib/theme.store\"\n§\n",
 );
 pub(super) const STORE_FILE: Around = ("lib/a.store.lr", "§\n");
+pub(super) const ROUTE_FILE: Around = ("routes/api/a/route.server.lr", "§\n");
 pub(super) const TEST_FILE: Around = ("lib/a.test.lr", "§\n");
+pub(super) const IN_A_TEST: Around = (
+    "lib/a.test.lr",
+    "test \"adds\" {\n  number sum = 1 + 2\n  §\n}\n",
+);
 pub(super) const TEST_OF_A_CALL: Around = (
     "lib/a.test.lr",
     "import { listTodos } from \"~/lib/calls.server\"\n§\n",
