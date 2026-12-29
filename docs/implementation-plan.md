@@ -282,6 +282,7 @@ This was written before the work began, and it doesn't move.
 - Isolated `laros-css` wrapper over `lightningcss`: scoped CSS, cascade layers, checked CSS variables, Svelte `css-prune` unused/overlapping selector warnings.
 - Content collections (`saphyr-parser` frontmatter + `temporal_rs` dates + `markdown-rs` body/link/image checks).
 - Ported Biome 37 HTML accessibility rules + Biome rule test suite.
+- The warning for an `@allow` that silences nothing (Silencing a lint, rule 4). It comes when every lint is built, because an `@allow` for one that isn't would always get it.
 
 ### Phase 5 — Lowering & Four Emitters (`laros-lower`)
 - Per-declaration gate (`lowerable`).
