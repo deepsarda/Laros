@@ -24,7 +24,7 @@
 //! - `type_arguments`: what the type parameters of a call, a value and a tag become.
 //! - `names_and_options.rs`: the parameters of a call, by position and by name.
 //! - `names_of_modules.rs`: a value that's named like a built-in module.
-//! - `a_test_with_is.rs`: what a second `is` may ask behind a first one.
+//! - `a_test_with_is.rs`: what `is` may ask, also of a value that may be `null` and behind a first `is`.
 //! - `an_item_by_its_index.rs`: what `[0]` gives, and on what it works.
 //! - `equality.rs`: what `==` can compare.
 //! - `keys_of_maps_and_items_of_sets.rs`: which types can be a key or an item.

@@ -364,6 +364,21 @@ fn a_test_in_markup_and_in_an_initializer_narrows_a_field() {
                 "if (form.title.check is Invalid) form.title.check.error.message else \"\": string",
             ],
         ),
+        // One test says both that there's an answer and which one it is.
+        (
+            "if (form.title.check is Invalid) { <p>@{form.title.check.error.message}</p> }",
+            &[
+                FORM,
+                "form.title: Field<string>",
+                "form.title.check: FieldCheck?",
+                "form.title.check is Invalid: boolean",
+                FORM,
+                "form.title: Field<string>",
+                "form.title.check: FieldCheck",
+                "form.title.check.error: FieldError",
+                "form.title.check.error.message: string",
+            ],
+        ),
     ]);
     SHOWN.assert_mistakes(vec![
         (
