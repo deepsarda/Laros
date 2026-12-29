@@ -161,6 +161,12 @@ impl InferCtx<'_> {
                 Stmt::Expr(expr_id) if is_used && self.is_empty_block(expr_id, expected) => {
                     self.record_expr_ty(expr_id, Ty::Void)
                 }
+                // A lambda may give a value where nobody wants one. An `if` leaves that to its branches.
+                Stmt::Expr(expr_id)
+                    if is_used && expected == Some(&Ty::Void) && !self.has_branches(expr_id) =>
+                {
+                    self.type_unused(expr_id)
+                }
                 Stmt::Expr(expr_id) if is_used => self.type_expr(expr_id, expected),
                 Stmt::Expr(expr_id) => self.type_unused(expr_id),
                 Stmt::If {
@@ -551,6 +557,13 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, T017::UnusedValue { found });
         }
         ty
+    }
+
+    fn has_branches(&self, expr_id: ExprId) -> bool {
+        matches!(
+            self.body.exprs[expr_id],
+            Expr::If { .. } | Expr::Match { .. }
+        )
     }
 
     fn is_markup_position(&self, expr_id: ExprId) -> bool {
