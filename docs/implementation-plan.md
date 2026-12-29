@@ -129,7 +129,7 @@ Laros/
 │   ├── laros-diagnostics/           # Diagnostic model, codes, anchors, chains, edits, miette + line-index
 │   ├── laros-syntax/                # Lexers for 8 modes, resilient event parser, rowan CST, laros.ungram + generated ast
 │   ├── laros-hir/                   # ItemTree, file_kind, file_scope, name resolution, position-free Body arenas, source maps
-│   ├── laros-types/                 # Type inference, generics, narrowing, Result/?, match check (rustc_pattern_analysis), npm/binding translator
+│   ├── laros-types/                 # Type inference, generics, narrowing, Result/?, match check, npm/binding translator
 │   ├── laros-parse-back/            # html5ever wrapper & template parse-back + layout-fit checks
 │   ├── laros-css/                   # Isolated Lightning CSS wrapper crate (Rule 2)
 │   ├── laros-oxc/                   # Isolated Oxc parser/codegen/sourcemap wrapper crate (Rule 2)
@@ -184,7 +184,7 @@ flowchart LR
 ### Phase 2 — Type Checking, Match Exhaustiveness & Parse-Back (`laros-types`, `laros-parse-back`, `laros-oxc`)
 - Interned type representation (`Unknown` error suppression, built-in types, `Result`, `Async`, `Stream`, `Pii`, `Password`, records, unions, newtypes, generics, interfaces).
 - Bidirectional checking, generic inference, narrowing (`is`, `null`, `Result`), `fits` conversions, import-cycle detection.
-- Match exhaustiveness via `ra-ap-rustc_pattern_analysis`.
+- The match check: every case covered and named, and no arm that can never match.
 - `laros-oxc` wrapper for reading `bindings/*.ts` exports + `.laros/npm/*.json` package translator.
 - `laros-parse-back` (`html5ever`) for markup rules 9 & 10, cross-component `misfits`/`fit_checks`, and `layout_fit`, verified with `html5lib-tests`.
 - **Milestone**: `laros check` runs end-to-end on analysis stages 1–4 against extracted doc examples!

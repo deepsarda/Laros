@@ -30342,88 +30342,85 @@ The result keeps each test's `Narrowing` by expression, and each narrowed use's 
 
 ### The match check
 
-**It runs on rustc's pattern-analysis crate**, published as `ra-ap-rustc_pattern_analysis`, at the version in Technology we reuse → **Rules for reused tools**. Laros implements the crate's `PatCx` **trait**, Rust's word for an interface: for each type, its **constructors**, the shapes a value of it can take, like each case of a union or `true` and `false` (`ctors_for_ty`); for each constructor, its fields' types (`ctor_sub_tys`). `compute_match_usefulness` then gives a `UsefulnessReport`: for each arm, whether it can still match anything, and for a `match` that misses values, **witnesses**, values no arm matches.
+**The arms of a `match` are read as a table, and the table is split by the cases of one place after another**, until each part has one answer: an arm that takes its values, or none. So one walk finds the values that no arm takes, the arms that can never match, and the cases that an arm takes without naming them.
 
-```rust
-struct LarosPatCx<'db> { db: &'db dyn Db, body: ItemId }
+**The check is Laros's own.** rustc's is published as a crate, but it brings rustc's own dependencies and changes with every release of Rust, and it doesn't say which cases a catch-all takes: the arms would have to run through it a second time, on a changed copy. The walk is under 600 lines of plain Rust, and reading the patterns and writing an example arm would be Laros's work with the crate too.
 
-impl<'db> PatCx for LarosPatCx<'db> {
-    type Ty = Ty;                     // Laros's interned type
-    type Error = MatchTooComplex;     // the one error that stops an analysis
-    type VariantIdx = CaseIdx;        // a case's index in its union
-    type StrLit = Arc<str>;           // a string literal's value
-    type ArmData = ArmIdx;            // which arm of the match, for the reports
-    type PatData = PatId;             // which hir pattern, for the anchors
+**Each type has its cases**, which are what a table is split into. A pattern looks through a `Pii` and an owner, as they change nothing about the values:
 
-    fn is_exhaustive_patterns_feature_on(&self) -> bool { true }   // a case that holds a type with no value needs no arm
-    fn ctors_for_ty(&self, ty: &Ty) -> Result<ConstructorSet<Self>, MatchTooComplex>;  // the table below
-    fn ctor_arity(&self, ctor: &Constructor<Self>, ty: &Ty) -> usize;                   // a case's field count
-    fn ctor_sub_tys(&self, ctor: &Constructor<Self>, ty: &Ty)
-        -> impl Iterator<Item = (Ty, PrivateUninhabitedField)> + ExactSizeIterator;   // its fields' types; never private
-    fn complexity_exceeded(&self) -> Result<(), MatchTooComplex> { Err(MatchTooComplex) }
-    fn match_may_contain_deref_pats(&self) -> bool { false }        // Laros has no deref patterns: skips that pre-check
-    fn report_mixed_deref_pat_ctors(&self, _: &DeconstructedPat<Self>, _: &DeconstructedPat<Self>)
-        -> MatchTooComplex { unreachable!("Laros has no deref patterns") }   // required; never called, given the line above
-    // and write_variant_name, bug: for the crate's own debugging output
-}
-```
-
-`compute_match_usefulness(cx, arms, scrut_ty, scrut_validity, complexity_limit)` also takes the matched place's **validity**. Laros passes `PlaceValidity::ValidOnly` for every `match`: a Laros value always holds a value of its type, since the decoder checks what comes from outside and nothing reads uninitialized memory. So a case with no value needs no arm, as the switch above says.
-
-| The matched type | Its constructors |
+| The matched type | Its cases |
 | --- | --- |
-| A union of yours, a package's union with its case `Unlisted`, the states of a live value | **One per case** (`ConstructorSet::Variants`). A type case is a case with one field, so exhaustiveness needs nothing new for it. A state's left-off trailing fields are wildcards |
-| `T?` | Two: `null`, and a value of `T`, as a union of two cases |
-| `boolean` | `true` and `false` (`ConstructorSet::Bool`) |
-| `string`, `number` | None to list (`ConstructorSet::Unlistable`): each literal is a constructor of its own, so a `_` or a binding must follow. A string literal is `Constructor::Str`; a number literal is `Constructor::F64Range` from the value to itself, as rustc gives a float, so two arms with the same number are found redundant |
-| A package's classes | One per class an arm names, in a set marked `non_exhaustive`, so the parent's arm must close it |
-| A call that can fail for platform reasons, as the matched value | Its value's constructors, and `Failed` (Language specification → **Errors**, under **The ? operator**, rule 4) |
-| A type with no value: `never`, `App` of an `Async<T>` with no errors | None (`ConstructorSet::NoConstructors`), and with the crate's switch for empty types on, a case that holds one needs no arm |
-| `Unknown` | An error, so the `match` isn't checked: it only follows from an error already reported |
+| A union of yours, a package's union with its case `Unlisted`, the states of a live value | **Each of its cases.** A type case is a case with one field, its value, so it needs nothing of its own. The trailing fields that a state's pattern leaves off take whatever comes |
+| `Currency` | Each currency, as a type case |
+| `T?` | Two: `null`, and a value, which has one field of the type `T` |
+| `boolean` | `true` and `false` |
+| `string`, `number`, `Duration`, `Size`, `Percent` | They can't be listed. Each literal that an arm writes is split off, and every other value goes on together, so a `_` or a binding must follow. Two literals are the same when their values are: `1000ms` is `1s` |
+| A package's classes | One for each class that an arm names, and the rest, so the parent's arm must close it |
+| A call that can fail for platform reasons, as the matched value | Its value's cases, and `Failed` (Language specification → **Errors**, under **The ? operator**, rule 4) |
+| A type with no value, like `never` | None, and a case that holds one needs no arm, like `App` in an `Async<T>` with no errors of its own. A `match` on such a type never runs, so it has no report |
 
-**Patterns are lowered first**, each hir pattern into the crate's `DeconstructedPat`: a constructor, its fields, and its type. A typed binding of a member is that member's case with its value. One that reaches through members is nested cases: `User u` on an `Actor` is `Account(User(u))`. A string literal that names a package's union member is that member's case. Three lowerings:
+**A value always holds a value of its type**, since the decoder checks what comes from outside. That's why a case with no value needs no arm.
 
-```text
-User u                 on an Actor  →  Variant(Account) [ Variant(User) [ _ ] ]     u binds the inner value
-Failed(GaveUp(_))      on an Async  →  Variant(Failed) [ Variant(GaveUp) [ _ ], _ ]  the state's other fields: wildcards
-"user"                 on a package's union of strings "user" | "assistant"
-                                    →  Variant(User)                                 the member the string names
-```
+**A `match` isn't checked while something in it isn't known**: a pattern with an error, an arm or a case that an error took out, a value of the type `Unknown`. Each of those has its error already, and a second one would only follow from it.
 
-**One full run**, on the front end's `@match (status)`, where `status` is an `Async<void>?`:
+**First, each pattern becomes a shape**: whatever comes, one literal, a case with a shape for each of its fields, or any of several, for a `|`. A typed binding of a member is that member's case. One that reaches through members is a case inside a case. A string literal that names a package's union member is that member's case:
 
 ```text
-matrix the crate sees (one row per arm; or-patterns kept as Or)
-  arm 0   Or[ null,  value(Pending(..)),  value(Done(..)) ]
-  arm 1   value(Failed(GaveUp(_), ..))
-  arm 2   value(Failed(_, ..))
-report
-  arm 0 useful, arm 1 useful, arm 2 useful
-  witnesses: none. App inside Failed holds never: no constructors, so it needs no arm
+User u               on an Actor        →  Account(User(any))        u binds the inner value
+t                    on a Todo?         →  any
+Failed(GaveUp(_))    on an Async        →  Failed(GaveUp(any), any)  the state's other field: whatever comes
+"user"               on a package's union of strings "user" | "assistant"
+                                        →  User                      the member the string names
 ```
 
-**A failing run.** `match (who)` on an `Account`, with the one arm `User u => u.name`. The crate's witness is `Admin(_)`. It becomes the example arm of the message of Language specification → **Patterns**, under **Exhaustiveness** ("this match doesn't handle Admin", with an arm to add): `print_pat`, beside `print_ty` in **Diagnostics**, writes a witness in Laros's syntax, a case's fields named as the case declares them, as that message's `Rect(w, h)` shows.
+**Then the table is walked:**
+
+1. **Each arm is a row**, and each side of a `|` a row of its own. **The columns are the places of the value that are still to be looked at**: at first there's one, the value itself.
+2. The walk takes **the first place that the first row says something about**, and splits the table by it: one table for each case or literal that a row names there, and one for all the others together. A row goes into each table whose values it can still take, so one that takes whatever comes at that place goes into all of them. In the table of a case, the case's fields are places of their own.
+3. **A table is done** when it has no row left, so no arm takes its values, or when its first row takes whatever comes everywhere, so that row's arm takes them.
+
+The cases that no row names stay together in one table, however many there are.
+
+**One full walk**, on the front end's `@match (status)`, where `status` is an `Async<void>?`:
+
+```text
+arm 0   null | Pending | Done
+arm 1   Failed(GaveUp(_))
+arm 2   Failed
+
+status
+  null                   arm 0 takes it
+  a value
+    Pending              arm 0 takes it
+    Done                 arm 0 takes it
+    Failed               left: arm 1 and arm 2
+      GaveUp             arm 1 takes it
+      every other case   arm 2 takes it. App isn't one of them: it holds never
+```
+
+Every arm takes something, and no table is left without a row, so there's no error.
 
 **Three reports come out:**
 
-1. **An arm that can never match** is an error. One test the crate can't make is Laros's own: a class arm whose class extends an earlier arm's class.
-2. **A witness** is the error for a case left out, and gives the message its example arm.
-3. **A case only a catch-all takes** (Language specification → **Patterns**, under **Name every case**). The crate runs a second time, on a **narrowed copy** of the arms, built once per `match` for every position at once.
-   - A **position** is a path from the matched value: a case, a field, a case, and so on.
-   - For each position P where an arm names a case of a union that isn't the platform's, **every arm with a `_` or a binding at P, or on the path above P, is pushed down to P**: each union on the way is split into all its cases, a platform union included, and at P the catch-all is replaced by the cases the arms name there. Splitting a platform union is how naming one of its cases never asks for another.
-   - **An arm counts at its positions whether or not it can match**, since Name every case speaks of any arm that names a case.
-   - **Each witness of the second run is traced back to an arm.** The original arms are run on it, in order, by Laros's own matcher on one value: the first that matches is the catch-all the error names. A witness that no original arm matches is dropped, since the first run already reported it as left out.
-   - **The platform's own unions are never a position P**, and a `@catch`'s `match` gets no second run, since catching the rest is their job.
+1. **An arm that takes nothing in any table** can never match, which is an error. For a package's classes, an arm whose class extends an earlier arm's class is one too.
+2. **The values of a table without a row** are left out: one error for the `match`, with all of them, and an arm to add for the first. They're listed in the order in which the union declares its cases.
+3. **A case that an arm takes and no arm names** (Language specification → **Patterns**, under **Name every case**). A **position** is a place of the value: a case, a field, a case, and so on.
+   - **While the arms are read, each position notes the cases that they name there**, whether or not the arm can match, since Name every case speaks of any arm that names a case.
+   - **Where a table is done and an arm takes its values**, the walk asks each position with a named case which other cases the values can have there. Those that no arm names are caught by that arm, so the error stands at it. This also holds for an arm above the position, like `Failed(e)`, which takes everything inside `App`.
+   - **A value that no arm takes is only left out**, and never caught too.
+   - **The platform's own unions and `Currency` aren't asked, nor is a `@catch`'s `match`**, since catching the rest is their catch-all's job. What's inside an `App` is asked, as it's a union of the project's.
+
+**What a message writes of a value** is a pattern: `Failed(App(Gone))`. The arm to add has a name for each thing that it holds, a case's fields named as the case declares them: `match (who)` on an `Account`, with the one arm `User u => u.name`, leaves out `Admin`, and the example is `Admin value => …`.
 
 *Report 3, walked on three cases*, all on an `Async<Post, GetError>` with `union GetError = NotFound | Gone`:
 
-- **The arms `Pending`, `Done(p)`, `Failed(App(NotFound))`, `Failed(e)`**, the order of the specification's own example. First run: every arm can match, and nothing is left out. Second run: `Failed(App(NotFound))` names `NotFound` inside `App`, a position P. `Failed(e)` stands above P, so its copy is split into `RequestError`'s cases, and inside `App` it holds only `NotFound`. The witness is `Failed(App(Gone))`; run on the original arms, it reaches `Failed(e)`: **one error**, the message of **Name every case**, naming `Failed(e)` and `App(Gone)`.
-- **The arms `Pending`, `Done(p)`, `Failed(e)`, `Failed(App(NotFound))`.** First run: the last arm can never match, since `Failed(e)` takes every failure first: **error 1**, "can never match". Second run: the last arm names `NotFound` inside `App`, so that's a position P, though the arm is dead. `Failed(e)` stands above P, so its copy is split into `RequestError`'s cases, and inside `App` it holds only `NotFound`. The witness is `Failed(App(Gone))`. Run on the original arms, it reaches `Failed(e)` first: **error 2**, "Failed(e) also catches App(Gone), which no arm names", the message of **Name every case**. Both are true: moving the last arm up fixes the first, and naming `Gone` the second.
-- **The arms `Pending`, `Done(p)`, `Failed(App(NotFound))`, with no catch-all.** First run: witnesses such as `Failed(App(Gone))` and `Failed(GaveUp(_))`: **one error**, the cases left out. Second run: no arm has a catch-all at or above P, so the copy equals the arms and gives the same witnesses. Run on the original arms, none of them matches any, so all are dropped: **no second error**.
+- **The arms `Pending`, `Done(p)`, `Failed(App(NotFound))`, `Failed(e)`**, the order of the specification's own example. Every arm takes something, and nothing is left out. `NotFound` is named inside `App`, and `Gone` isn't. The table for `Failed`, then `App`, then every case but `NotFound` ends at `Failed(e)`: **one error**, at `Failed(e)`, which also catches `Failed(App(Gone))`.
+- **The arms `Pending`, `Done(p)`, `Failed(e)`, `Failed(App(NotFound))`.** The table for `Failed` ends at `Failed(e)`, so the last arm never takes anything: **error 1**, it can never match. It names `NotFound` inside `App` all the same, and the values that `Failed(e)` takes can have `Gone` there: **error 2**, at `Failed(e)`. Both are true: moving the last arm up fixes the first, and naming `Gone` the second.
+- **The arms `Pending`, `Done(p)`, `Failed(App(NotFound))`, with no catch-all.** Two tables have no row left: `Failed(App(Gone))`, and `Failed` with any of the platform's own cases. **One error**, the values left out. No arm takes them, so none of them is caught.
 
-*In this section's example*, a `match (who)` with the arms `User u` and `_`, on an `Account`: the narrowed copy replaces `_` with `User`, the one case named there. The second run's witness is `Admin`; run on the original arms, it reaches `_`, and the error names the `_` arm.
+*In this section's example*, a `match (who)` with the arms `User u` and `_`, on an `Account`: `User` is named and `Admin` isn't, and the table for the other cases ends at `_`. So the error stands at the `_` arm.
 
-**Three requirements read a fact of the graph.** A `match` on an action's status must name each refusal the page's `requires` doesn't cover, and `Limited` when the function reaches a limit (Language specification → **Patterns**, under **The states of live values**, rule 4): those cases are left out of the narrowing, so each must be named. Whether a matched call can fail for platform reasons is its `fails`. And a `@catch`'s arms are read against the unions the boundary's content can raise. All three are facts the graph works out. The match check asks for them as queries: the stage order in **The pipeline** is when data first exists, and no cycle forms, because the graph never reads a match report.
+**Three requirements read a fact of the graph.** A `match` on an action's status must name each refusal the page's `requires` doesn't cover, and `Limited` when the function reaches a limit (Language specification → **Patterns**, under **The states of live values**, rule 4): report 3 asks for those cases too, though the union is the platform's. Whether a matched call can fail for platform reasons is its `fails`. And a `@catch`'s arms are read against the unions the boundary's content can raise. All three are facts the graph works out. The match check asks for them as queries: the stage order in **The pipeline** is when data first exists, and no cycle forms, because the graph never reads a match report.
 
 #### A `@catch`, in two queries of its own
 
@@ -30478,9 +30475,7 @@ A failure of `getOrder` is the page's own, so it shows where The graph → **Fai
 
 **A component that renders itself inside its own boundary**, like a tree view whose rows are `TreeRow`s inside a `<Boundary>` with a fallback, makes `catch_report(TreeRow)` read `TreeRow`'s own summary, which includes its fallback, typed by `catch_infer(TreeRow, …)`. That cycle is solved in rounds, as recursion in the fact engine is (**The fact engine**, under **Recursion: bodies that call each other, solved in rounds**): the listed unions start empty and only grow, so the rounds stop. **So `catch_report` and `catch_infer` both declare salsa's two cycle functions**, `cycle_fn` and `cycle_initial`, since either can be the cycle's head (**The fact engine**, under **Rounds, by salsa's fixed point**, which also gives the one other cycle through them: a boundary nested inside another in one body).
 
-*In the front end's example*, `@match (status)` matches an `Async<void>?`: `null`, or a value in one of three states. `null | Pending | Done` covers three cases, and `Failed(GaveUp(_))` and `Failed` the fourth. Every arm can match, and no witness is left: `App` holds `never` here, since `Async<void>` has no errors of its own. The second run changes nothing, because `RequestError` is the platform's.
-
-**A `match` too complex to check is a compile error** (Language specification → **Patterns**, under **Exhaustiveness**). `compute_match_usefulness` takes a complexity limit, and calls `PatCx`'s `complexity_exceeded` when the analysis passes it. Laros's `complexity_exceeded` returns an error, so the analysis stops, and `match_report` holds that one error, anchored at the `match`, with no witnesses and no other report for it. The limit is set so that no hand-written `match` reaches it; its number is measured while building, on the reference app's largest matches and on generated ones.
+**A `match` too complex to check is a compile error** (Language specification → **Patterns**, under **Exhaustiveness**). The walk counts the rows that it looks at, and stops at 1,000,000. Then `match_report` has that one error, at the `match`, and no other for it. No `match` written by hand gets near it. A union with 2,000 cases, all named, takes 0.7 ms, and 65,536 arms that name each combination of 8 fields with 4 cases look at 742,742 rows, in 0.12 s (optimized build, December 2026). Arms with many `|`s and wildcards side by side in many fields are what multiplies the tables.
 
 ### At a package's and a binding file's boundary
 
@@ -30627,7 +30622,8 @@ pub struct InferenceResult {
 }
 pub struct BodyTypes {
     expr_ty: ArenaMap<ExprId, Ty>, pat_ty: ArenaMap<PatId, Ty>, local_ty: ArenaMap<LocalId, Ty>,
-    cases: FxHashMap<ExprOrPatId, CaseRef>,         // each case? the front end left
+    cases: FxHashMap<ExprId, CaseRef>,              // each case? the front end left
+    pat_cases: FxHashMap<PatId, Vec<CaseRef>>,      // the way from the matched value to the case a pattern means
     members: FxHashMap<ExprId, MemberRef>,          // a field, an API entry with its overload, a method of a constraint, a prop, an event
     conversions: FxHashMap<ExprId, Conversion>,     // a value that enters a union
     error_conversions: FxHashMap<ExprId, Conversion>, // the error of a `?` that enters the function's error union
@@ -30663,7 +30659,7 @@ pub enum ReadingRow { DatabaseCall, PackageValue }   // Types → Reading: any c
 | **A record `Guest`, and `type Guest` in `Account`, added** | `type_decl(Account)` and its `decl_checks`; `infer` of each body that puts a value in `Account` or tests one; `match_report` of each body that matches one | Each that never relied on two members. `label` doesn't: its second `who.name` is now an error |
 | **A component's child starts raising a new union** | The child's summary; `catch_report` and `catch_infer` of each boundary around it | `infer` of the component with the boundary: it never read the child's errors |
 
-Three costs are measured while building: `infer` on the largest bodies of the reference app, the second run of the match check, and the generated decoders on large package values. **A database call's decoder**, written by hand the way the compiler would emit it, took 0.01 to 0.3 µs per row against a 40 to 54 µs query on a libSQL file (Node 22.23, drizzle-orm 1.0.0-rc.6, @libsql/client 0.18.0, December 2026), and 2 µs for a cart of 50 lines; a `SafeHtml` field adds its sanitize (Language specification → **Types**, under **Reading: what the decoder does, by where the data comes from**). The generated decoders are measured again on the reference app. So are the rounds a ring of generic functions needs, against salsa's limit (above, under **The overlap check on a generic union, once its types are real**).
+Three costs are measured while building: `infer` on the largest bodies of the reference app, the match check on the app's largest `match`es, and the generated decoders on large package values. **A database call's decoder**, written by hand the way the compiler would emit it, took 0.01 to 0.3 µs per row against a 40 to 54 µs query on a libSQL file (Node 22.23, drizzle-orm 1.0.0-rc.6, @libsql/client 0.18.0, December 2026), and 2 µs for a cart of 50 lines; a `SafeHtml` field adds its sanitize (Language specification → **Types**, under **Reading: what the decoder does, by where the data comes from**). The generated decoders are measured again on the reference app. So are the rounds a ring of generic functions needs, against salsa's limit (above, under **The overlap check on a generic union, once its types are real**).
 
 ## 12. Diagnostics
 
@@ -42977,7 +42973,6 @@ In the tables, **Ships** says `v1`; *later*, for a tool that comes with a later 
 | **logos** | Lexing, feeding a hand-written parser that never fails | v1 |
 | **rowan** | The lossless syntax tree that the compiler, the formatter and the language server share, with a typed layer generated from a grammar file | v1 |
 | **salsa** | Incremental queries. Every tool runs the same queries over the same files, so they agree, and each running tool keeps its own store, in memory. Its fixed-point iteration solves functions that call each other. Pinned to one version | v1 |
-| **rustc's pattern-analysis crate** | Checking that a `match` covers every case | v1 |
 | **stacker** | Growing the stack on demand where a stage recurses down a long chain of the tree, like a sum of 100,000 terms, as rustc does. See Compiler → **10. The front end**, under **Recovery** | v1 |
 | **html5ever** | Parsing each template back the way a browser's parser does, so markup a browser would move or close is a compile error. It's the HTML parser of the Servo browser engine. See Compiler → **20. The parse-back check** | v1 |
 | **Oxc** | Printing JavaScript and its source maps, behind one crate of Laros's own. The compiler prints readable code and doesn't minify. Its parser also reads the exports of binding files, with their written types (Compiler → **10. The front end**, under **Name resolution**) | v1 |
@@ -43169,7 +43164,6 @@ A reused library brings its own defaults, its own release schedule and its own i
 | **ungrammar** | **1.16.1** (March 2022) | The format of the grammar file the typed layer is generated from (Compiler → **10. The front end**, under **The typed layer over the tree**) |
 | **logos** | **0.16.2** (December 2026) | The lexers, one per mode (Compiler → **10. The front end**, under **The lexers**) |
 | **Oxc**: `oxc_parser` | **0.162.0** (December 2026) | Reading a binding file's exports and written types (Compiler → **10. The front end**, under **Imports**) |
-| **rustc's pattern-analysis crate**: `ra-ap-rustc_pattern_analysis` | **0.189.0** (December 2026) | The match check (Compiler → **11. Type checking**, under **The match check**) |
 | **html5ever**, with the markup5ever it brings | **0.40.1** (September 2026), with markup5ever **0.40.0** | Parsing each template back, through a tree of the compiler's own, and the `<select>` rules it follows (Compiler → **20. The parse-back check**, under **Handing a template to html5ever** and **Where html5ever and a listed browser could differ**) |
 | **line-index** | **0.1.2** (October 2024) | Turning an offset into a line and a column, in UTF-16 units and in code points (Compiler → **12. Diagnostics**) |
 | **stacker** | **0.1.25** (August 2026) | Growing the stack on demand, with `maybe_grow`, where a stage walks an unbounded chain of the tree by recursion, as rustc does (Compiler → **10. The front end**, under **Recovery**) |
@@ -43439,7 +43433,7 @@ A risk is something that **could go wrong with the design as it stands**: a tool
 ### Dependencies
 
 - **Two teams carry much of the stack**: VoidZero (Vite, Rolldown, Oxc) and UnJS (Nitro, H3). Versions are pinned, and each tool sits behind one module. See Technology we reuse → **Rules for reused tools**.
-- **Several tools aren't stable yet.** Nitro v3 is a release candidate (`nitro` 3.0.261103-rc), and so is Drizzle 1.0 (1.0.0-rc.6, 20 November 2026), which the starter pins exactly: each is checked again when it's final, and its facts in this document with it (Technology we reuse → **Rules for reused tools**, under **The versions this document is written against**). salsa, rowan, Oxc, Lightning CSS's Rust interface and rustc's pattern-analysis crate are all before 1.0 or change most weeks. Staying current is work every year, and nothing budgets it.
+- **Several tools aren't stable yet.** Nitro v3 is a release candidate (`nitro` 3.0.261103-rc), and so is Drizzle 1.0 (1.0.0-rc.6, 20 November 2026), which the starter pins exactly: each is checked again when it's final, and its facts in this document with it (Technology we reuse → **Rules for reused tools**, under **The versions this document is written against**). salsa, rowan, Oxc and Lightning CSS's Rust interface are all before 1.0 or change most weeks. Staying current is work every year, and nothing budgets it.
 - **`laros add` rests on TypeScript 6**, the last TypeScript written in JavaScript, patched: see API reference → **7.3 npm packages and JavaScript**. It's frozen: a package whose type files use newer syntax can't be read. Moving to the newer TypeScript's interface is untested.
 - **jsdom carries the sanitizer on a server**, pinned: a new way its parser and a browser's disagree would reach every reader. See Security → **What isn't covered yet**.
 - **The build has two steps**, Vite for the browser and Nitro for a server. Whether Nitro's own Vite plugin can fold them into one is a measurement to make on the real compiler. See Deployment → **Hosts and their places**, under **How hosts are built**.

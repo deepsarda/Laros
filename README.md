@@ -21,7 +21,7 @@ text ─parse─▶ lossless CST (rowan) ─names─▶ position-free HIR ─typ
 - `crates/laros-diagnostics` — Structured diagnostic model, anchors, chains, edits, `line-index`
 - `crates/laros-syntax` — Lexers for 8 modes (code and tags with `logos`), resilient event-driven parser, `rowan` lossless CST, `laros.ungram` AST views
 - `crates/laros-hir` — Position-free `ItemTree`, case-exact module resolution, scopes, `Body` arenas, `BodySourceMap`
-- `crates/laros-types` — Bidirectional type checking, generics, narrowing, `rustc_pattern_analysis` exhaustiveness
+- `crates/laros-types` — Bidirectional type checking, generics, narrowing, and the check that a `match` covers every case
 - `crates/laros-parse-back` — `html5ever` template parse-back & layout-fit verification
 - `crates/laros-css` / `crates/laros-oxc` — Isolated single-crate wrappers for Lightning CSS and Oxc
 - `crates/laros-styles` — Scoped CSS, cascade layers, style warnings, content collections, Biome a11y rules
