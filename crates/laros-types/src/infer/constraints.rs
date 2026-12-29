@@ -18,7 +18,7 @@ use super::result::Instantiation;
 /// A generic function that an expression calls or has as a value.
 pub(super) struct GenericUse {
     function: ItemKey,
-    type_args: Vec<Ty>,
+    pub(super) type_args: Vec<Ty>,
 }
 
 impl InferCtx<'_> {

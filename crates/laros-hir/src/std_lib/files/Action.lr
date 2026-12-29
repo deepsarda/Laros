@@ -1,2 +1,2 @@
-<!-- `Action<I, T, E>` (API reference → 10.2). -->
-record Action<I, T, E> { Async<T, E>? status }
+<!-- `Action<I, T, E, S>` (API reference → 10.2). -->
+record Action<I, T, E, S> { Async<T, E, S>? status }

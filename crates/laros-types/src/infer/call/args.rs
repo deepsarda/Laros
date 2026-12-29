@@ -1,12 +1,11 @@
-//! Argument checking (positional/named/default), `WrongArgCount` formatting, and Calls rule 7
-//! (`action()`/`formFor()` task arguments).
+//! Argument checking (positional/named/default) and `WrongArgCount` formatting.
 
 use std::collections::BTreeMap;
 
-use laros_base::{ItemKind, Name};
+use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T015;
-use laros_hir::{CallArg, Expr, ExprId, LocalOrigin, Resolution};
+use laros_hir::{CallArg, ExprId};
 
 use crate::fits::FitSite;
 use crate::ty::Ty;
@@ -179,62 +178,6 @@ impl InferCtx<'_> {
             }
             None => {
                 let _ = self.check_expr(expr_id, expected, FitSite::Normal);
-            }
-        }
-    }
-
-    /// Calls rule 7 parts 1 & 2: `action(fn)` / `formFor(fn)` accept only a local body function,
-    /// an exposed server function, or a lambda; a local task function may only be passed once
-    /// (tracked by [`LocalId`](laros_hir::LocalId), never `Name`).
-    pub(in crate::infer::call) fn check_task_arg(
-        &mut self,
-        call_expr: ExprId,
-        helper_name: &str,
-        arg_expr: ExprId,
-    ) {
-        if matches!(self.body.exprs[arg_expr], Expr::Lambda(_)) {
-            let _ = self.type_expr(arg_expr, None);
-            return;
-        }
-        let res = self.res.expr_resolutions.get(arg_expr).cloned();
-        match res {
-            Some(Resolution::Local(local)) => {
-                let local_info = &self.body.locals[local];
-                if !matches!(local_info.origin, LocalOrigin::Function) {
-                    self.emit_expr(
-                        arg_expr,
-                        T015::InvalidTaskArg {
-                            name: helper_name.to_owned(),
-                        },
-                    );
-                    return;
-                }
-                let name = local_info.name.clone();
-                let count = self.local_task_uses.entry(local).or_insert(0);
-                *count += 1;
-                if *count > 1 {
-                    self.emit_expr(call_expr, T015::LocalTaskExclusivity { name });
-                }
-            }
-            Some(Resolution::Item(key)) if key.kind == ItemKind::Function => {}
-            Some(Resolution::Unknown) => {}
-            Some(
-                Resolution::Item(_)
-                | Resolution::TypeParam(_)
-                | Resolution::SelfType
-                | Resolution::External(_)
-                | Resolution::Std(_)
-                | Resolution::Currency(_)
-                | Resolution::CaseWaiting
-                | Resolution::FieldWaiting,
-            )
-            | None => {
-                self.emit_expr(
-                    arg_expr,
-                    T015::InvalidTaskArg {
-                        name: helper_name.to_owned(),
-                    },
-                );
             }
         }
     }

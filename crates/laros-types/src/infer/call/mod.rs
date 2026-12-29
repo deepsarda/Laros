@@ -5,6 +5,7 @@ mod cases;
 mod function;
 mod library;
 mod method;
+mod task;
 mod type_params;
 
 use laros_base::Name;
@@ -160,6 +161,8 @@ impl InferCtx<'_> {
                 let called = Called::new(key, sig, &name);
                 self.call_function(expr_id, callee, &called, type_args, args, expected)
             }
+            // It may hold a function: `() => number roll = …` at the top of a file.
+            ItemSignatureKind::Constant { ty } => self.call_fn_value(expr_id, &name, ty, args),
             ItemSignatureKind::Component(_)
             | ItemSignatureKind::Page(_)
             | ItemSignatureKind::Layout(_)
@@ -167,7 +170,6 @@ impl InferCtx<'_> {
             | ItemSignatureKind::Collection
             | ItemSignatureKind::Tag { .. }
             | ItemSignatureKind::Impl { .. }
-            | ItemSignatureKind::Constant { .. }
             | ItemSignatureKind::Cookie { .. }
             | ItemSignatureKind::Metric { .. }
             | ItemSignatureKind::Session { .. }

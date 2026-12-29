@@ -1439,6 +1439,8 @@ T015.log-unnamed-arg: `log` calls take named fields after the message
     - Give each value after the message a name, for example: `log.info("saved", id: user.id)`.
 T015.invalid-task-arg: `«name»` takes a task function: a local function or an exposed server function
     - Pass a function declared in this file or an exposed server function.
+T015.task-takes-one: `«name»` takes a function with one parameter at most, and «task» takes «count»
+    - Make «task» take one record that holds them all.
 T015.local-task-exclusivity: A local task function can be passed to `action` or `formFor` only once
     - Reuse the `action` or `formFor` result instead of passing `«name»` a second time.
 T015.needs-mut-receiver: Calling `«name»` changes the value, and this variable isn't `mut`

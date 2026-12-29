@@ -350,6 +350,11 @@ messages! {
             text: "`«name»` takes a task function: a local function or an exposed server function",
             help: ["Pass a function declared in this file or an exposed server function."],
         }
+        TaskTakesOne {
+            holes: [name, task, count],
+            text: "`«name»` takes a function with one parameter at most, and «task» takes «count»",
+            help: ["Make «task» take one record that holds them all."],
+        }
         LocalTaskExclusivity {
             holes: [name],
             text: "A local task function can be passed to `action` or `formFor` only once",

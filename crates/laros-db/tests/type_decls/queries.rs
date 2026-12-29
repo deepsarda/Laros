@@ -111,7 +111,7 @@ fn signature_lowers_functions_components_generics_clauses_and_default_type_args(
         Ty::std_adt(std_id("Stream"), [Ty::STRING, Ty::Never])
     );
 
-    // 3. Action<string, User> -> Action<string, User, never>,
+    // 3. Action<string, User> -> Action<string, User, never, void>,
     //    Form<string, User> -> Form<string, User, never>.
     let save_sig = signature(&db, item_id_by_name(&db, "lib/a.lr", "saveUser"));
     assert_eq!(save_sig.diagnostics, vec![]);
@@ -122,7 +122,12 @@ fn signature_lowers_functions_components_generics_clauses_and_default_type_args(
         save_fn.return_ty,
         Ty::std_adt(
             std_id("Action"),
-            [Ty::STRING, Ty::adt(user_def.clone(), []), Ty::Never]
+            [
+                Ty::STRING,
+                Ty::adt(user_def.clone(), []),
+                Ty::Never,
+                Ty::Void
+            ]
         )
     );
     assert_eq!(

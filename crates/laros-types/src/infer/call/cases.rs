@@ -1,5 +1,5 @@
-//! Built-in call helpers (`Map`, `Some`, `action`, `formFor`, `Set`), unified `Ok`/`Err`
-//! constructors, and bare union case calls.
+//! Built-in call helpers (`Map`, `Some`, `Set`), unified `Ok`/`Err` constructors, and bare union case
+//! calls.
 
 use std::collections::BTreeMap;
 
@@ -41,17 +41,8 @@ impl InferCtx<'_> {
             return Ty::Unknown;
         }
 
-        if name == "action" || name == "formFor" {
-            if let Some(first) = args.first() {
-                self.check_task_arg(expr_id, name, first.value);
-            }
-            for a in args.iter().skip(1) {
-                let _ = self.type_expr(a.value, Some(&Ty::Unknown));
-            }
-            let input_ty = Ty::Var(self.unifier.fresh());
-            let out_ty = Ty::Var(self.unifier.fresh());
-            let ret_id = if name == "action" { "Action" } else { "Form" };
-            return std_adt_named(ret_id, [input_ty, out_ty, Ty::Never]);
+        if std_id == StdId::ACTION || std_id == StdId::FORM_FOR {
+            return self.call_with_task(expr_id, std_id, args, expected);
         }
 
         if name == "Set" {
