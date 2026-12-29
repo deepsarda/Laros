@@ -67,6 +67,10 @@ const ROWS: &[Row] = &[
     ("Map", &["containsKey"], Called("has"), "log.info(\"v\", v: «ages.WORD»(\"Ravi\"))"),
     ("Map", &["fromEntries"], Called("from"), "ages = «Map.WORD»(ages.entries)"),
     ("Map", &["clone"], Instead(NO_COPY, "ages = counted"), "ages = «counted.WORD»()"),
+    ("Set", &["len", "size"], Called("length"), "log.info(\"v\", v: «tags.WORD»)"),
+    ("Set", &["delete"], Called("remove"), "«tags.WORD»(\"tea\")"),
+    ("Set", &["contains"], Called("has"), "log.info(\"v\", v: «tags.WORD»(\"tea\"))"),
+    ("Set", &["clone"], Instead(NO_COPY, "tags = seen"), "tags = «seen.WORD»()"),
     ("Result", &["unwrap", "expect"], Called("orBug"), "log.info(\"v\", v: «saved.WORD»(\"it's saved\"))"),
     ("Result", &["clone"], Instead(NO_COPY, "again = saved"), "again = «saved.WORD»()"),
     ("number", &["parseInt", "parseFloat"], Called("parse"), "log.info(\"v\", v: «number.WORD»(word))"),
@@ -102,9 +106,10 @@ component Fields(Form<SignUp, void, SignUpError> form, Draft<SignUp> draft, Fiel
     let marked = format!(
         "record SaveError {{}}
 cookie string {COOKIE}
-function void f(List<string> given, Map<string, number> counted, Result<string, SaveError> saved, number size, string word) {{
+function void f(List<string> given, Map<string, number> counted, Set<string> seen, Result<string, SaveError> saved, number size, string word) {{
   mut List<string> names = given
   mut Map<string, number> ages = counted
+  mut Set<string> tags = seen
   mut Result<string, SaveError> again = saved
   {line}
 }}

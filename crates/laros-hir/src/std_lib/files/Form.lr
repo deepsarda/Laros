@@ -1,2 +1,7 @@
 <!-- `Form<I, T, E>` (API reference → 11.1). It has a `Field` for each field of `I` too. -->
 record Form<I, T, E> { boolean edited; Async<T, E>? status }
+
+function void submit<I, T, E>(Form<I, T, E> form) {}
+function void reset<I, T, E>(Form<I, T, E> form) {}
+function void retry<I, T, E>(Form<I, T, E> form) {}
+function Form<I, T, E> optimistic<I, T, E, V, F>(Form<I, T, E> form, Async<V, F> value, (V) => V change(I input)) {}

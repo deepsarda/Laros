@@ -37,12 +37,20 @@ pub(super) fn validate_first_letter(name_def: &SyntaxNode, errors: &mut Errors<'
         return;
     };
     let message = match expected {
+        FirstLetter::Lowercase(kind) if makes_the_type_of(errors.file, kind, text) => return,
         FirstLetter::Uppercase(kind) if !is_uppercase => needs_uppercase(kind, text),
         FirstLetter::Lowercase(kind) if is_uppercase => method_of_a_route(errors.file, kind, text)
             .unwrap_or_else(|| needs_lowercase(kind, text)),
         FirstLetter::Uppercase(_) | FirstLetter::Lowercase(_) => return,
     };
     errors.push(message, name.text_range());
+}
+
+/// Whether `name` is that of a function in the library which makes a value of the type that `file` is about:
+/// `Set("rust", "web")`, in `Set.lr`.
+fn makes_the_type_of(file: &FilePath, kind: NoteId, name: &str) -> bool {
+    let library = file.in_library().and_then(|it| it.strip_suffix(".lr"));
+    kind == NoteId::AFunction && library == Some(name)
 }
 
 /// The error of `GET` and the like as the name of a function in a `route.server.lr`, where Next.js answers

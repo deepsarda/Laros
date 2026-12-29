@@ -11,12 +11,14 @@ const COMPARES: [&str; 3] = [
     "by a `Comparable`",
 ];
 
-/// What the tables call a value that has any type, or a type without a name in code, and what a library file
-/// calls its type: `value.asOwner(string reason)`.
-const CALLED: [(&str, &str); 3] = [
+/// What the tables call a value of some types, and what a library file calls its type: `void form.reset()`. A type
+/// that's any, or that no code can write, has no other name there: `value.asOwner(string reason)`.
+const CALLED: [(&str, &str); 5] = [
     ("value", "T"),
     ("content.<Collection>", "Collection<C>"),
     ("entry", "Entry"),
+    ("form", "Form<I, T, E>"),
+    ("run", "Run"),
 ];
 
 /// The same for the `name` in `cookie T name` and in `metric Counter<L> name`.
@@ -51,9 +53,12 @@ pub(super) fn entries(reference: &str, number: &str) -> Vec<Entry> {
 
     let mut all = Vec::new();
     let (mut heading, mut header, mut above) = ("", None, Vec::new());
+    // Under "A form's members", the table has a row for `Form<I, T, E>` itself, and those of its members below it.
+    let (mut are_members, mut whose) = (false, None);
     for line in text.lines() {
         if line.starts_with('#') {
             heading = code(line).next().unwrap_or(heading);
+            (are_members, whose) = (line.ends_with("'s members"), None);
         }
         if let Some(facts) = line.strip_prefix("**Properties:** ") {
             for fact in code(facts.split(". ").next().unwrap_or(facts)) {
@@ -71,7 +76,9 @@ pub(super) fn entries(reference: &str, number: &str) -> Vec<Entry> {
             }
         }
         let header: &Vec<String> = header.get_or_insert_with(|| cells.clone());
-        for mut entry in entries_of_a_row(heading, header, &cells) {
+        let is_whose = Some(cells[0].trim_matches('`')).filter(|it| are_members && is_a_type(it));
+        whose = is_whose.map(str::to_owned).or(whose);
+        for mut entry in entries_of_a_row(heading, whose.as_deref(), header, &cells) {
             entry.row = format!("{number} {}", entry.row);
             all.extend(forms(entry.clone()));
             if with_position.contains(&entry.name.as_str()) {
@@ -85,9 +92,21 @@ pub(super) fn entries(reference: &str, number: &str) -> Vec<Entry> {
     all
 }
 
+/// Whether `code` is a type alone, like `Form<I, T, E>` or the `Stream<C, E>?` beside `Async<T, E, S>? status`.
+fn is_a_type(code: &str) -> bool {
+    code.starts_with(char::is_uppercase)
+        && !code.contains(['.', '('])
+        && split(code, " ").len() == 1
+}
+
 /// The functions and facts in the row `cells` of the table `header`, under a `heading` that names a type,
-/// like "1.4 `List<T>`".
-fn entries_of_a_row(heading: &str, header: &[String], cells: &[String]) -> Vec<Entry> {
+/// like "1.4 `List<T>`", or in a table that says `whose` members it has.
+fn entries_of_a_row(
+    heading: &str,
+    whose: Option<&str>,
+    header: &[String],
+    cells: &[String],
+) -> Vec<Entry> {
     let mut all: Vec<Entry> = Vec::new();
     let column = |name: &str| {
         let at = header.iter().position(|it| it == name);
@@ -95,21 +114,26 @@ fn entries_of_a_row(heading: &str, header: &[String], cells: &[String]) -> Vec<E
     };
     let (does, on_a, options) = (column("Does"), column("On"), column("Options · default"));
     // The type of the value that they're on: "On a `List<Money<Currency>>`: the total …".
+    let said = does.strip_prefix("On a `");
+    let said = said.and_then(|it| it.split('`').next());
     let value = match header[0].as_str() {
         "Member" if !on_a.is_empty() => Some(on_a.trim_start_matches("A ").trim_matches('`')),
-        "Member" | "Copy" => {
-            let said = does
-                .strip_prefix("On a `")
-                .and_then(|it| it.split('`').next());
-            Some(said.unwrap_or(heading))
-        }
-        "API" | "Declaration" => None,
+        "Member" | "Copy" => said.or(Some(heading)),
+        "API" => said.or(whose),
+        "Declaration" => None,
         _ if cells[0] == "**Signature**" => None,
         _ => return all,
     };
     let signatures: Vec<&str> = match cells[0].as_str() {
-        "**Signature**" => code(&cells[1]).take(1).collect(),
-        signatures => code(signatures).collect(),
+        // The first, and the `Form<I, T, E> form.optimistic(…)` behind it: one with an owner and all its types.
+        "**Signature**" => {
+            let is_whole =
+                |it: &Entry| it.params.is_some() && it.returns.is_some() && !it.owner.is_empty();
+            let said = code(&cells[1]).enumerate();
+            let said = said.filter(|(at, it)| *at == 0 || read(it).is_some_and(|it| is_whole(&it)));
+            said.map(|(_, it)| it).collect()
+        }
+        signatures => code(signatures).filter(|it| !is_a_type(it)).collect(),
     };
     let updates = code(column("Updates a `mut`")).next().and_then(read);
     let mut called: Vec<(&str, String)> = CALLED.map(|(it, ty)| (it, ty.to_owned())).into();
@@ -155,6 +179,12 @@ fn entries_of_a_row(heading: &str, header: &[String], cells: &[String]) -> Vec<E
             entry.compares = Some(if by { "K" } else { "T" }.to_owned());
         }
         entry.row = format!("`{text}`");
+        // `Set(T items…)` makes a `Set<T>`, so it's on the name of the type and on no value.
+        let makes = value.filter(|it| it.split('<').next() == Some(&entry.name));
+        if let Some(makes) = makes.filter(|_| entry.params.is_some()) {
+            entry.name.clone_into(&mut entry.owner);
+            entry.returns = entry.returns.or_else(|| Some(makes.to_owned()));
+        }
         match value {
             Some(ty) if entry.owner.is_empty() => all.push(on(ty, entry)),
             // `never notFound` is a value of the language, and no function.
@@ -255,10 +285,17 @@ pub(super) fn read(code: &str) -> Option<Entry> {
         let params = split(params, ", ").into_iter();
         params.filter(|it| !it.is_empty()).map(read_param).collect()
     });
-    // `max(a, b, …)`. A `…` alone stands for the parameters of the function in front.
-    let more =
-        |params: &mut Vec<Param>| params.len() > 1 && params.pop_if(|it| it.name == "…").is_some();
-    let takes_many = params.as_mut().is_some_and(more);
+    // `max(a, b, …)`, `Set(T items…)`. A `…` alone stands for the parameters of the function in front.
+    let many = |params: &mut Vec<Param>| {
+        let is_alone = params.len() == 1;
+        let mut many =
+            params.pop_if(|it| it.name.ends_with('…') && !(is_alone && it.name == "…"))?;
+        if many.name != "…" {
+            many.name.pop();
+        }
+        Some(many)
+    };
+    let takes_many = params.as_mut().and_then(many);
     Some(Entry {
         owner: owner.to_owned(),
         name: name.to_owned(),

@@ -62,6 +62,6 @@ fn a_word_that_a_chapter_says_a_member_replaces_names_a_member_of_that_row() {
     // column.
     assert_eq!(
         Vec::from_iter(found),
-        ["Field", "Form", "List", "Map", "number", "string"]
+        ["Field", "Form", "List", "Map", "Set", "number", "string"]
     );
 }

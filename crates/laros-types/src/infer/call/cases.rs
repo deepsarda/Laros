@@ -1,4 +1,4 @@
-//! Built-in call helpers (`Map`, `Some`, `Set`), unified `Ok`/`Err` constructors, and bare union case
+//! Calls of the library's functions by their name alone, unified `Ok`/`Err` constructors, and bare union case
 //! calls.
 
 use std::collections::BTreeMap;
@@ -9,7 +9,6 @@ use laros_diagnostics::messages::{T010, T014, T015, T018};
 use laros_hir::{CallArg, ExprId, LibraryFile, LibraryOwner, Path, StdId, TypeRefId};
 
 use crate::decl::DeclDb;
-use crate::fits::{FitSite, std_adt_named};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -52,33 +51,11 @@ impl InferCtx<'_> {
             return self.call_with_task(expr_id, std_id, args, expected);
         }
 
-        if name == "Set" {
-            let elem_exp = match expected {
-                Some(Ty::Adt(adt)) if adt.def.is_std_named("Set") && adt.args.len() == 1 => {
-                    Some(adt.args[0].clone())
-                }
-                Some(_) | None => None,
-            };
-            let elem_ty = elem_exp
-                .clone()
-                .unwrap_or_else(|| Ty::Var(self.unifier.fresh()));
-            for a in args {
-                if let Some(exp) = &elem_exp {
-                    let _ = self.check_expr(a.value, exp, FitSite::Normal);
-                } else {
-                    let t = self.type_expr(a.value, None);
-                    self.unifier.solve_vars(&t, &elem_ty);
-                }
-            }
-            let set = std_adt_named("Set", [elem_ty]);
-            if elem_exp.is_none() {
-                self.check_made_keys(expr_id, &set, args.iter().map(|arg| arg.value), None);
-            }
-            return set;
-        }
-
         let name = Name::new(name);
-        let forms = LibraryFile::forms(LibraryOwner::Everywhere, &name, false);
+        // `Set("rust", "web")`: the file of a type has the function that makes one, under the type's own name.
+        let forms = [LibraryOwner::Everywhere, LibraryOwner::Std(std_id)]
+            .map(|owner| LibraryFile::forms(owner, &name, false))
+            .concat();
         if let Some(ret) = self.call_library(
             expr_id, callee, &name, &forms, None, type_args, args, expected,
         ) {

@@ -20,8 +20,9 @@ pub(super) struct Entry {
     pub(super) returns: Option<String>,
     /// `None` for a fact.
     pub(super) params: Option<Vec<Param>>,
-    /// Whether it takes any number of values like the last parameter: `math.max(a, b, …)`.
-    pub(super) takes_many: bool,
+    /// What it takes any number of: the `T items…` of `Set(T items…)`. In `math.max(a, b, …)` they're like the last
+    /// parameter, and have no name.
+    pub(super) takes_many: Option<Param>,
     /// The name that changes a `mut`: `append` for `appended`.
     pub(super) updates: Option<String>,
     /// The type parameter that has to be `Comparable`.
@@ -71,7 +72,11 @@ impl Entry {
             && is_type(self.receiver.as_deref(), declared.receiver.as_deref())
             && is_type(self.returns.as_deref(), declared.returns.as_deref())
             && self.type_args == declared.type_args
-            && self.takes_many == declared.takes_many
+            && match (&self.takes_many, &declared.takes_many) {
+                (None, None) => true,
+                (Some(many), Some(declared)) => many.name == "…" || many.fits(declared),
+                (None, Some(_)) | (Some(_), None) => false,
+            }
             && self.updates == declared.updates
             && self.compares == declared.compares
             && self.params.as_ref().map(Vec::len) == declared.params.as_ref().map(Vec::len)
@@ -121,7 +126,7 @@ impl fmt::Display for Entry {
         };
         let params = self.params.as_ref().map(|params| {
             let mut params: Vec<String> = params.iter().map(ToString::to_string).collect();
-            params.extend(self.takes_many.then(|| "…".to_owned()));
+            params.extend(self.takes_many.iter().map(|many| format!("{many}…")));
             format!("({})", params.join(", "))
         });
         let returns = self.returns.as_deref().unwrap_or("…");

@@ -75,10 +75,9 @@ const NOT_YET: [&str; 7] = [
 
 /// The types that the spec gives functions and whose files have none yet. This list only gets shorter: a file
 /// that has functions and is still on it fails, and one that isn't on it is compared.
-const WITHOUT_FUNCTIONS: &str = "Action AppUpdate Async BoundaryContext BrowserTab Bytes Currency Draft \
-    Duration Form HttpResponse InstallPrompt Instant Link Locator Money Password Percent Pii PlainDate \
-    PlainDateTime PlainTime Request Response Run Screen Set Size Stream TimeZone Timer Upload Url WorkerValue \
-    ZonedDateTime";
+const WITHOUT_FUNCTIONS: &str = "AppUpdate Async BoundaryContext BrowserTab Bytes Currency Draft \
+    Duration HttpResponse InstallPrompt Instant Link Locator Money Password Percent Pii PlainDate \
+    PlainDateTime PlainTime Request Response Screen Size TimeZone Timer Upload Url WorkerValue ZonedDateTime";
 
 /// What no declaration can say: `f.input` has the type of what a run was started with, and an `Async` has no
 /// type parameter for it (9.1).
@@ -220,6 +219,9 @@ fn before_the_dot(file: &LibraryFile) -> Vec<&'static str> {
     match owner(file) {
         "Collection" => vec!["content.<Collection>", "entry"],
         "Cookie" | "Counter" | "Gauge" | "Histogram" => vec!["name"],
+        "Field" => vec!["form.<field>"],
+        "Form" => vec!["form"],
+        "Run" => vec!["run"],
         "T" => vec!["value"],
         owner => vec![owner],
     }
@@ -258,7 +260,8 @@ fn each_member_in_the_names_table_is_declared_and_each_function_declared_has_its
         let Some((owner, name)) = row.name.rsplit_once('.') else {
             continue;
         };
-        let names = declared.get(owner);
+        // `form.<field>` stands for each field of the form's record.
+        let names = declared.get(owner).filter(|_| !name.contains('<'));
         if names.is_some_and(|names| !names.contains(name)) {
             wrong.push(format!("{} isn't declared", row.name));
         }

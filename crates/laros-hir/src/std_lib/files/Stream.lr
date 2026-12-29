@@ -1,4 +1,4 @@
-<!-- `Stream<C, E>` (API reference → 9.1): an `Async` of the list of its chunks. -->
+<!-- `Stream<C, E>` (API reference → 9.1 and 10.3): an `Async` of the list of its chunks. -->
 union Stream<C, E> =
   | Pending(PendingFacts<C> p)
   | Done(List<C> value, DoneFacts d)
@@ -7,3 +7,5 @@ union Stream<C, E> =
 record PendingFacts<C> { WaitReason why; boolean slow; List<C> partial; UploadProgress? upload }
 record DoneFacts { Instant fetchedAt; Freshness freshness }
 record FailedFacts<C> { number attempt; List<C> partial }
+
+function Stream<C, F> mapError<C, E, F>(Stream<C, E> stream, F f(E error)) {}

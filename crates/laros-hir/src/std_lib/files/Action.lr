@@ -1,2 +1,9 @@
 <!-- `Action<I, T, E, S>` (API reference → 10.2). -->
 record Action<I, T, E, S> { Async<T, E, S>? status }
+
+function Run run<I, T, E, S>(Action<I, T, E, S> action, I input) {}
+<!-- `value` is what `by:` gives, whose type an `Action` doesn't say. -->
+function Async<T, E, S>? for<I, T, E, S, K>(Action<I, T, E, S> action, K value) {}
+function void retry<I, T, E, S>(Action<I, T, E, S> action) {}
+function void retry<I, T, E, S, K>(Action<I, T, E, S> action, K value) {}
+function void cancel<I, T, E, S>(Action<I, T, E, S> action) {}

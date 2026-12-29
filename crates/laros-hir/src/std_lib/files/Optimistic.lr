@@ -1,0 +1,4 @@
+<!-- `Optimistic` (API reference → 10.6). Each gives the change that `.optimistic` takes. -->
+function (List<T>) => List<T> create<T>(T item, ListEnd at = End) {}
+function (List<T>) => List<T> update<T>(T change(T item), boolean where(T item)) {}
+function (List<T>) => List<T> remove<T>(boolean where(T item)) {}

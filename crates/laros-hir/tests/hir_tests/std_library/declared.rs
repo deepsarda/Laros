@@ -53,7 +53,8 @@ fn with_arguments(name: &str, arguments: &[String]) -> String {
     }
 }
 
-/// The type `ty` that the signature `body` writes. The parameters of a callback have `names`.
+/// The type `ty` that the signature `body` writes. The parameters of a callback have `names`, and those of a function
+/// inside another type have none.
 fn written(body: &Body, ty: TypeRefId, names: &[&str]) -> String {
     let all = |types: &[TypeRefId]| -> Vec<String> {
         types.iter().map(|it| written(body, *it, &[])).collect()
@@ -65,8 +66,12 @@ fn written(body: &Body, ty: TypeRefId, names: &[&str]) -> String {
         }
         TypeRef::Nullable(ty) => written(body, *ty, &[]) + "?",
         TypeRef::Function { params, ret } => {
-            let params = all(params).into_iter().zip(names);
-            let params: Vec<String> = params.map(|(ty, name)| format!("{ty} {name}")).collect();
+            let params = all(params).into_iter().enumerate();
+            let params = params.map(|(at, ty)| match names.get(at) {
+                Some(name) => format!("{ty} {name}"),
+                None => ty,
+            });
+            let params: Vec<String> = params.collect();
             format!("({}) => {}", params.join(", "), written(body, *ret, &[]))
         }
         TypeRef::Missing => panic!("a type is lost"),
@@ -150,14 +155,20 @@ pub(super) fn function(file: &LibraryFile, function: &LibraryFunction) -> Entry 
             default: default.map(|&(_, value)| body.exprs[value].clone()),
         });
     }
-    if function.takes_many {
-        // `math.max(T a, T b, @many List<T> others)`: the last one holds more of the same.
-        let others = params.pop().and_then(|it| it.ty);
-        let before = params.last().and_then(|it| it.ty.as_deref());
-        let list = before.map(|ty| format!("List<{ty}>"));
-        assert_eq!(others, list, "{}", item.name);
-    }
-    let told: Vec<&str> = params.iter().filter_map(|it| it.ty.as_deref()).collect();
+    let takes_many = function.takes_many.then(|| {
+        let mut many = params.pop().expect("a parameter for all of them");
+        let ty = many.ty.as_deref().and_then(|it| it.strip_prefix("List<"));
+        let ty = ty.and_then(|it| it.strip_suffix('>')).map(str::to_owned);
+        assert!(ty.is_some(), "{} has a list for them", item.name);
+        // `math.max(T a, T b, @many List<T> others)`: more of the same.
+        if let Some(before) = params.last() {
+            assert_eq!(ty, before.ty, "{}", item.name);
+        }
+        many.ty = ty;
+        many
+    });
+    let told = params.iter().chain(&takes_many);
+    let told: Vec<&str> = told.filter_map(|it| it.ty.as_deref()).collect();
     let told = told.join(" ");
     let told: Vec<&str> = told.split(|c: char| !c.is_alphanumeric()).collect();
     let mut type_args: Vec<String> = signature
@@ -186,7 +197,7 @@ pub(super) fn function(file: &LibraryFile, function: &LibraryFunction) -> Entry 
         type_args: type_args.join(", "),
         returns: types.returns.map(|it| written(body, it, &[])),
         params: Some(params),
-        takes_many: function.takes_many,
+        takes_many,
         updates: function.updates.as_ref().map(ToString::to_string),
         compares,
     }

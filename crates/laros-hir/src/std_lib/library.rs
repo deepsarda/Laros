@@ -105,11 +105,11 @@ macro_rules! sources {
     };
 }
 
-static SOURCES: [Source; 73] = sources! {
+static SOURCES: [Source; 74] = sources! {
     types: {
         Action AppUpdate AriaRole Async BoundaryContext BrowserTab Bytes Counter Currency Draft
         Duration Field FieldName Form Gauge Histogram HttpResponse InstallPrompt Instant JsValue
-        Link List Location Locator Map Markup Money OutboxEntry Owned Password Percent Pii
+        Link List Location Locator Map Markup Money Optimistic OutboxEntry Owned Password Percent Pii
         PlainDate PlainDateTime PlainTime Rate Regex RegexMatch Request Response Result Run
         SafeHtml Screen Set Size Stream TimeZone Timer Upload Url WorkerValue ZonedDateTime
     }
@@ -148,7 +148,7 @@ impl Source {
 }
 
 impl LibraryFile {
-    /// Every file, sorted by name.
+    /// Every file, once, always in the same order.
     pub fn all() -> impl ExactSizeIterator<Item = &'static Self> {
         SOURCES.iter().map(Source::read)
     }

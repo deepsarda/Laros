@@ -1,2 +1,4 @@
-<!-- `Run` (API reference → 10.2). -->
+<!-- `Run` (API reference → 10.2 and 10.6). -->
 record Run {}
+
+function Run optimistic<V, E>(Run run, Async<V, E> value, V change(V old)) {}

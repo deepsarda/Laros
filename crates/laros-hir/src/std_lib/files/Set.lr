@@ -1,2 +1,17 @@
 <!-- `Set<T>` (API reference → 1.6). -->
 record Set<T> { number length; boolean isEmpty; List<T> items }
+
+@updates("add") function Set<T> added<T>(Set<T> set, T x) {}
+@updates("remove") function Set<T> removed<T>(Set<T> set, T x) {}
+
+function boolean has<T>(Set<T> set, T x) {}
+function Set<T> union<T>(Set<T> set, Set<T> other) {}
+function Set<T> intersection<T>(Set<T> set, Set<T> other) {}
+function Set<T> difference<T>(Set<T> set, Set<T> other) {}
+function boolean isSubsetOf<T>(Set<T> set, Set<T> other) {}
+function Set<T> filter<T>(Set<T> set, boolean test(T item)) {}
+function Set<U> map<T, U>(Set<T> set, U f(T item)) {}
+function void forEach<T>(Set<T> set, void f(T item)) {}
+
+@many function Set<T> Set<T>(List<T> items) {}
+function Set<T> from<T>(List<T> items) {}

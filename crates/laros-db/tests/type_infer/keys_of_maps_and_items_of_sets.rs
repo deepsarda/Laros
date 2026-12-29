@@ -204,3 +204,48 @@ fn a_type_parameter_is_a_key_only_where_the_signature_has_it_as_one() {
         )],
     );
 }
+
+#[test]
+fn a_set_made_from_a_list_or_another_set_has_items_that_can_be_compared() {
+    const WITH_WORDS: Around = Around {
+        before: "\
+record Place { number x; number y }
+record Handler { string name; () => void run }
+function void show(() => void go, List<() => void> steps, List<Handler> handlers, List<Place> places, Set<string> words) {
+  ",
+        ..IN_SHOW
+    };
+    assert_rows(
+        WITH_WORDS,
+        &[
+            (
+                "number n = Set.from(places).length",
+                &[
+                    "Set: no type",
+                    "places: List<Place>",
+                    "Set.from(places): Set<Place>",
+                    "Set.from(places).length: number",
+                ],
+            ),
+            (
+                "number n = words.map((string w) => w.length).length",
+                &[
+                    "words: Set<string>",
+                    "w: string",
+                    "w.length: number",
+                    "(string w) => w.length: (string) => number",
+                    "words.map((string w) => w.length): Set<number>",
+                    "words.map((string w) => w.length).length: number",
+                ],
+            ),
+        ],
+        vec![
+            ("number n = «Set.from(steps)».length", item("functions")),
+            ("number n = «Set.from(handlers)».length", item(HANDLER)),
+            (
+                "number n = «words.map((string w) => go)».length",
+                item("functions"),
+            ),
+        ],
+    );
+}

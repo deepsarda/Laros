@@ -53,7 +53,10 @@ page AlbumPage(AlbumId id) {
   <label>A clip <input type="file" accept="video/*" field=@{film} /></label>
   if (film is Upload) {
     <video ref=@{player} src=@{film} controls></video>
-    <button on:click=@{() => { if (film is Upload) { clip.run(film) } }}>Send it</button>
+    <button on:click=@{() => {
+      Upload? chosen = film
+      if (chosen is Upload) { clip.run(chosen) }
+    }}>Send it</button>
   }
 
   <Modal open=@{open != null} label="One photo" on:close=@{() => open = null}>
