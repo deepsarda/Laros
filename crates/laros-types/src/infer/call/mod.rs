@@ -193,7 +193,9 @@ impl InferCtx<'_> {
                     .collect();
                 let ret = fn_sig.return_ty.subst_params(&targs);
 
+                let mistakes_before = self.mistakes_so_far();
                 self.check_args_simple(expr_id, &name, &params, args);
+                let has_mistake = self.mistakes_so_far() > mistakes_before;
 
                 if let Some(exp) = expected
                     && !ret.is_unknown()
@@ -203,19 +205,25 @@ impl InferCtx<'_> {
                 }
 
                 if n_tp > 0 {
-                    let resolved_args: Vec<Ty> =
-                        targs.iter().map(|t| self.unifier.resolve_deep(t)).collect();
-                    for (i, tp) in fn_sig.type_params.iter().enumerate() {
-                        if matches!(resolved_args.get(i), Some(Ty::Var(_))) {
+                    for (targ, param) in targs.iter().zip(&fn_sig.type_params) {
+                        let Ty::Var(var) = self.unifier.resolve_deep(targ) else {
+                            continue;
+                        };
+                        // Otherwise that mistake is the reason, and it has its error.
+                        if !has_mistake {
                             self.emit_expr(
                                 expr_id,
                                 T013::UninferredTypeParam {
                                     callee: name.clone(),
-                                    param: tp.name.clone(),
+                                    param: param.name.clone(),
                                 },
                             );
                         }
+                        // So a call around this one doesn't get the error again.
+                        self.unifier.bind(var, Ty::Unknown);
                     }
+                    let resolved_args: Vec<Ty> =
+                        targs.iter().map(|t| self.unifier.resolve_deep(t)).collect();
                     for c in &fn_sig.constraints {
                         if let Some(iface) = &c.interface
                             && let Some(arg_ty) = resolved_args.get(c.param.0 as usize)

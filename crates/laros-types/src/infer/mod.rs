@@ -124,6 +124,7 @@ pub fn infer_body(
         local_lifetime: BTreeMap::new(),
         local_task_uses: BTreeMap::new(),
         expr_ty: ArenaMap::new(),
+        unknown_exprs: 0,
         pat_ty: ArenaMap::new(),
         cases: BTreeMap::new(),
         members: BTreeMap::new(),
@@ -241,6 +242,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     local_lifetime: BTreeMap<LocalId, NarrowLifetime>,
     local_task_uses: BTreeMap<LocalId, usize>,
     expr_ty: ArenaMap<ExprId, Ty>,
+    /// How often an expression's type was unknown.
+    unknown_exprs: usize,
     pat_ty: ArenaMap<PatId, Ty>,
     cases: BTreeMap<ExprId, (TypeDefId, usize)>,
     members: BTreeMap<ExprId, MemberRef>,
@@ -330,8 +333,15 @@ impl InferCtx<'_> {
     }
 
     pub(in crate::infer) fn record_expr_ty(&mut self, expr_id: ExprId, ty: Ty) -> Ty {
+        self.unknown_exprs += usize::from(ty.contains_unknown());
         self.expr_ty.insert(expr_id, ty.clone());
         ty
+    }
+
+    /// Grows with each error, and with each expression whose type an error left unknown: the error may
+    /// be one of the names, which isn't in here.
+    pub(in crate::infer) fn mistakes_so_far(&self) -> usize {
+        self.diagnostics.len() + self.unknown_exprs
     }
 
     /// Whether an error took a word out of the declaration of `ty` or out of an `impl` of it, so that a name it
