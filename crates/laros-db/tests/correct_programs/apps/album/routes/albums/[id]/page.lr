@@ -39,10 +39,11 @@ page AlbumPage(AlbumId id) {
     <button>Add</button>
   </form>
   match (form.status) {
-    Pending(p)        => if (p.upload is UploadProgress) { <progress max="1" value=@{p.upload.fraction}></progress>; <span>@{format.size(p.upload.sent)} of @{format.size(p.upload.total)}</span> }
-    Failed(GaveUp(_)) => <button on:click=@{() => form.retry()}>Try again</button>
-    Failed(e)         => raise e
-    null | Done       => nothing
+    Pending(p)                    => if (p.upload is UploadProgress) { <progress max="1" value=@{p.upload.fraction}></progress>; <span>@{format.size(p.upload.sent)} of @{format.size(p.upload.total)}</span> }
+    Failed(GaveUp(_))             => <button on:click=@{() => form.retry()}>Try again</button>
+    Failed(Denied(Limited(wait))) => <p role="alert">That's a lot of photos for one hour. Add the next one in @{format.duration(wait)}.</p>
+    Failed(e)                     => raise e
+    null | Done                   => nothing
   }
 
   <div class="drop" on:dragover=@{(dom.DragEvent e) => e.preventDefault()} on:drop=@{(dom.DragEvent e) => {

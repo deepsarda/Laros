@@ -54,9 +54,10 @@ component BookingForm(DoctorId doctor, ZonedDateTime starts) {
     <button>Book @{format.time(starts)}</button>
   </form>
   match (form.status) {
-    null | Pending    => nothing
-    Done(v)           => <p role="status">See you on @{format.date(v.starts)}.</p>
-    Failed(GaveUp(_)) => <p role="alert">We couldn't book it. <button on:click=@{() => form.retry()}>Try again</button></p>
-    Failed            => raise
+    null | Pending                => nothing
+    Done(v)                       => <p role="status">See you on @{format.date(v.starts)}.</p>
+    Failed(GaveUp(_))             => <p role="alert">We couldn't book it. <button on:click=@{() => form.retry()}>Try again</button></p>
+    Failed(Denied(Limited(wait))) => <p role="alert">You've booked a lot of visits. Book the next one in @{format.duration(wait)}, or call us.</p>
+    Failed                        => raise
   }
 }

@@ -36,6 +36,7 @@ component CartLines(string? name) uses Cart {
     Failed(App(SoldOut(what)))     => <p role="alert">@{what} is sold out.</p>
     Failed(App(PriceChanged))      => <p role="alert">A price has changed. Look again before you pay.</p>
     Failed(Denied(Unauthenticated)) => <p role="alert"><a href="/login?next=/cart">Sign in</a> to pay.</p>
+    Failed(Denied(Limited(wait)))  => <p role="alert">That was a lot of tries. You can pay again in @{format.duration(wait)}.</p>
     Failed(GaveUp(_))              => <p role="alert">We couldn't reach the bank. <button on:click=@{() => pay.retry()}>Try again</button></p>
     Failed                         => raise
   }

@@ -8,7 +8,8 @@ union BackupError = NotABackup | Newer(number version)
 
 export function void download(List<Note> notes) {
   dom.Blob file = dom.Blob([json.stringify(Backup { notes: notes }, indent: 2)], { type: "application/json" })
-  saveAs(file, "notes.json")
+    .orBug("any text makes a file")
+  saveAs(file, "notes.json").orBug("the browser saves any file")
 }
 
 export function Result<List<Note>, BackupError> read(Upload file) {
@@ -18,7 +19,7 @@ export function Result<List<Note>, BackupError> read(Upload file) {
   return Ok(backup.notes)
 }
 
-export function void tellOthers(NoteId id) { others.postMessage(id.value) }
+export function void tellOthers(NoteId id) { others.postMessage(id.value).orBug("any text can be sent") }
 
 export function void listen(void heard(NoteId id)) {
   others.onmessage = (dom.MessageEvent e) => {

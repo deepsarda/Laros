@@ -1,22 +1,31 @@
 import { Trip, TripId, Expense } from "~/money"
-import { createPool, Pool, RowDataPacket } from "mysql2/promise"
+import { createPool, Pool, RowDataPacket, ResultSetHeader } from "mysql2/promise"
 
 tag Trips(TripId id)
 
 Pool pool = createPool(env.databaseUrl)
 
+<!-- `mysql2` answers with a pair, and a record takes its first half by position. -->
+record Row { string json }
+record Found { List<Row> rows }
+record Written { number affectedRows }
+record Answer { Written written }
+
 @reads(Trips(id: id))
 function Trip? byId(TripId id) {
-  string? found = pool.query<List<RowDataPacket>>("select json from trips where id = ?", [id.value])?.first?.first?.json
-  return if (found is string) json.parse<Trip>(found).orBug("the app wrote it")? else null
+  Found found = pool.query<List<RowDataPacket>>("select json from trips where id = ?", [id.value])?
+  string? trip = found.rows.first?.json
+  return if (trip is string) json.parse<Trip>(trip).orBug("the app wrote it") else null
 }
 
 @writes(Trips(id: id))
 function boolean add(TripId id, Expense e) {
-  return pool.execute("insert ignore into expenses values (?, ?, ?)", [e.id, id.value, json.stringify(e)])?.first?.affectedRows == 1
+  Answer answer = pool.execute<ResultSetHeader>("insert ignore into expenses values (?, ?, ?)", [e.id, id.value, json.stringify(e)])?
+  return answer.written.affectedRows == 1
 }
 
 @writes(Trips(id: id))
 function boolean remove(TripId id, string expense) {
-  return pool.execute("delete from expenses where trip = ? and id = ?", [id.value, expense])?.first?.affectedRows == 1
+  Answer answer = pool.execute<ResultSetHeader>("delete from expenses where trip = ? and id = ?", [id.value, expense])?
+  return answer.written.affectedRows == 1
 }

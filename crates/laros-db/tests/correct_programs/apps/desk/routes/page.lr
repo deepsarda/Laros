@@ -20,9 +20,10 @@ page Ask() {
     <button>Send</button>
   </form>
   match (form.status) {
-    null | Pending => nothing
-    Done(id)       => <p>Thanks. Your ticket is <code>@{id}</code>.</p>
-    Failed(e)      => <p role="alert">@{failures.words(e)} @if (failures.canRetry(e)) { <button on:click=@{() => form.retry()}>Again</button> }</p>
+    null | Pending                => nothing
+    Done(id)                      => <p>Thanks. Your ticket is <code>@{id}</code>.</p>
+    Failed(Denied(Limited(wait))) => <p role="alert">You've asked us a lot this hour. Send the next question in @{format.duration(wait)}.</p>
+    Failed(e)                     => <p role="alert">@{failures.words(e)} @if (failures.canRetry(e)) { <button on:click=@{() => form.retry()}>Again</button> }</p>
   }
   <pre>
     Office hours:
