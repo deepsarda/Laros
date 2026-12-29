@@ -1,4 +1,4 @@
-Errors left in correct programs: 1146
+Errors left in correct programs: 1145
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
@@ -72,7 +72,6 @@ design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T010  2
 design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T014  7
 design.md/10.8 Trips: how many times a click waits for the network/team.server.lr 2  T010  1
 design.md/10.8 Trips: how many times a click waits for the network/team.server.lr 2  T014  2
-design.md/11. Type checking/accounts.lr 2  T010  1
 design.md/11. Type checking/accounts.lr 2  T013  1
 design.md/12. Diagnostics/orders/receipt.server.lr 1  T014  1
 design.md/12.3 Sources/ui/wait-note.component.lr 1  T014  1
