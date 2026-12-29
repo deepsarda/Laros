@@ -8498,6 +8498,7 @@ Everything else that generic code does with a `T` is allowed. A `Card<T>` that h
 3. Functions can't be compared with `==`.
 4. **A built-in's parameter may list alternatives with `or`**, like `string or Bytes data`: the built-in has one form per alternative. A function of yours can't.
 5. **A function type holds its parameters' types, and no names for them.** `(number b) => number g` is one compile error at the name, wherever a type can stand: "The type of a function only lists types, without names." It's one error for several names, at the first.
+6. **A function with options is a value without them**: `function string greet(string name, string greeting = "Hi")` is a `(string) => string`, and each option has its default when it's called. To pass one, write a lambda: `names.map((string n) => greet(n, greeting: "Hello"))`.
 
 ### Interfaces
 
@@ -8572,7 +8573,7 @@ impl User { ... }                  <!-- allowed: User is declared in this file -
 
 1. An `impl` block **must** be in the file that declares its type, and the type is a record, a union or a newtype. Built-in types, types from npm packages and types that another file declares can't get an `impl`. To add methods to one of those, wrap it in a newtype.
 2. A type can have **several** `impl` blocks. Each member name is used **once** per type: a method can't share its name with a field, with another method of the type from any of its `impl` blocks, or with a built-in member like `with` or `value`.
-3. A type implements an interface **at most once**. That `impl` defines every function the interface lists, with the same parameter and return types once `Self` is replaced by the type, and nothing else.
+3. A type implements an interface **at most once**. That `impl` defines every function the interface lists, with the same parameter and return types once `Self` is replaced by the type, and nothing else. A parameter may have a name of its own there, and a default that the interface doesn't have. A call through the interface goes by what the interface says.
 4. Methods come with their type. They're never imported by name: wherever a value of the type can be used, `value.method()` finds the same method. What a server file shares with other files is in **Modules**.
 
 > **Why:** with every `impl` next to its type, a method call means the same thing in every file, and one file tells you everything a type can do.
@@ -8981,7 +8982,7 @@ A value of type `A` can be used where `B` is expected **only** when:
 What the list means in practice:
 
 1. **Rules can follow one another.** A `string` can be used where a `Markup?` is expected: the rule for `Markup`, then the rule for `?`. Rule 8 carries the others through `?`, so a `string?` fits a `Pii<string>?`. Rule 9 chains too: a `CartError` fits where an `AppError` is expected when `CartError` is a member of `CheckoutError`, and `CheckoutError` a member of `AppError`.
-2. **Type arguments match exactly, but for rule 12.** A `List<string>` isn't a `List<string?>`, a `Result<Todo, AddError>` isn't a `Result<Todo?, AddError>`, and a `List<User>` isn't a `List<Account>`: each item would need its tag, so the conversion is a real copy, and you write it where it happens, with `users.map((User u) => Account(u))`.
+2. **Type arguments match exactly, but for rule 12.** A `List<string>` isn't a `List<string?>`, a `Result<Todo, AddError>` isn't a `Result<Todo?, AddError>`, and a `List<User>` isn't a `List<Account>`: each item would need its tag, so the conversion is a real copy, and you write it where it happens: `List<Account> all = users.map((User u) => u)`, or `users.map((User u) => Account(u))` where nothing else says the type.
 3. **Why `Money`'s currency may differ inside `< >`.** A `Money<Inr>` already is a correct `Money<Currency>`, and collections are values, never changed in place: a function given a `List<Money<Inr>>` as a list of any currency can append a `Money<Usd>` only to its own copy. The other way is a test: `amount.inCurrency(Inr)`.
 4. **Where nothing gives an expected type, call the union's name.** `Account(asha)` builds an `Account` from a member's value, as `UserId("u_1")` builds a newtype. It's needed before a `.`, and in a lambda whose result decides a generic call's type.
 5. **Putting a value into a union never happens out of sight.** Inside a function value, or inside a package's type argument, rule 9 doesn't apply, and no wrapper is generated. A function `() => User` doesn't fit where a `() => Account` is expected: wrapping it would make a different function. A `List<User>` handed to a package where its type argument is `Account` isn't converted item by item on the way in. Each is a compile error that says to write the conversion where it happens: a lambda that calls the union's name, or a `.map`.
