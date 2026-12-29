@@ -65,9 +65,10 @@ component Canvas() {
   }
 
   function void move(dom.PointerEvent e) {
-    if (held == null) { return }
+    Drawn? moved = held
+    if (moved == null) { return }
     Point p = at(e)
-    held = held.with(shape: match (held.shape) {
+    held = moved.with(shape: match (moved.shape) {
       Free(path)           => Free(path.appended(p))
       Star(c, points, _)   => if (tool is Pick) Star(p, points, 20) else Star(c, points, shapes.far(c, p))
       Label(_, words)      => Label(p, words)

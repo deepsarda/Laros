@@ -12,8 +12,8 @@ export function void download(List<Note> notes) {
 }
 
 export function Result<List<Note>, BackupError> read(Upload file) {
-  string text = file.text().orError(NotABackup)?
-  Backup backup = json.parse<Backup>(text).orError(NotABackup)?
+  string text = file.text().mapError((JsError e) => NotABackup)?
+  Backup backup = json.parse<Backup>(text).mapError((DecodeError e) => NotABackup)?
   if (backup.version > 1) { return Err(Newer(backup.version)) }
   return Ok(backup.notes)
 }

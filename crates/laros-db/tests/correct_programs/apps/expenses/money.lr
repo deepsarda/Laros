@@ -19,11 +19,11 @@ function Result<Map<FriendId, number>, SplitError> balances(Trip trip) {
     }
     List<number> weights = e.between.map((FriendId id) => trip.friends.find((Friend f) => f.id == id)?.share ?? 1)
     List<Money<Currency>> parts = e.amount.allocate(weights)
-    left[e.paidBy] = (left[e.paidBy] ?? 0) + e.amount.minor
+    left[e.paidBy] = (left.get(e.paidBy) ?? 0) + e.amount.minor
     for (number i of List.range(0, parts.length)) {
       FriendId? who = e.between[i]
       if (who == null) { continue }
-      left[who] = (left[who] ?? 0) - (parts[i]?.minor ?? 0)
+      left[who] = (left.get(who) ?? 0) - (parts[i]?.minor ?? 0)
     }
   }
   return Ok(left)

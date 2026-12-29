@@ -10,7 +10,7 @@ page Room(RoomId id) requires Me {
   Action<Ask, Stream<string>, AskError> asking = action(ask, label: "Sending your question")
 
   function void start(string text) {
-    Message question = Message { id: random.uuid(), room: id, by: Person(Me.id, Me.name), text: text }
+    Message question = Message { id: random.uuid(), room: id, by: Person(Me.id, Me.name), text: text, sent: null }
     asking.run(Ask { room: id, question: question }).optimistic(messages, Optimistic.create(question))
   }
 

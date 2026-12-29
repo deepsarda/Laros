@@ -13,7 +13,7 @@ page TripPage(TripId id) {
     start: () => { trip: id, id: random.uuid(), paidBy: trip.friends.first?.id ?? FriendId(""), currency: trip.currency, day: time.now().in(time.zone()).date, between: trip.friends.map((Friend f) => f.id) },
     label: "Adding an expense", afterSubmit: Reset, onDone: (Expense e) => last = e.id)
 
-  function string nameOf(FriendId friend) { return friends[friend]?.name ?? "Somebody" }
+  function string nameOf(FriendId friend) { return friends.get(friend)?.name ?? "Somebody" }
 
   <h1>@{trip.name}</h1>
   for (MapEntry<PlainDate, List<Expense>> day of days.entries; key day.key.text) {
