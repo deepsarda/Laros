@@ -17,7 +17,7 @@ use laros_base::{BadUtf8, FilePath, SourceText, decode_source};
 use salsa::plumbing::ZalsaDatabase as _;
 use salsa::{Database as SalsaDatabase, DatabaseKeyIndex, Durability, EventKind, Setter};
 
-pub use inputs::{FileList, FilePathId, FolderPathId, ItemId, NameId, SourceFile};
+pub use inputs::{FileList, FilePathId, FolderPathId, ItemId, NameId, SourceFile, TypeDefKeyId};
 
 /// What every query reads besides its arguments: the project's one [`FileList`].
 ///
@@ -29,15 +29,16 @@ pub trait Db: SalsaDatabase {
     fn file_list(&self) -> FileList;
 }
 pub use laros_file::{
-    LarosFile, file_exports, file_item_source_map, file_items, file_scope, file_scope_errors,
-    front_end_diagnostics, parse, validate,
+    LarosFile, file_diagnostics, file_exports, file_item_source_map, file_items, file_scope,
+    file_scope_errors, front_end_diagnostics, parse, validate,
 };
 pub use locate::DbLocate;
 pub use queries::{
-    body, body_kinds, body_resolution, body_source_map, content_files, declared_names,
+    body, body_kinds, body_resolution, body_source_map, content_files, decl_checks, declared_names,
     destination_names, diagnostics_in_project, docs, env_names, file_at, file_kind, files_in,
-    files_with_name, placed_diagnostics, project_modules, shown_diagnostics, signature_body,
-    signature_body_source_map, signature_resolution, style_css,
+    files_with_name, impls_of, infer, inhabited, placed_diagnostics, project_and_route_diagnostics,
+    project_modules, shown_diagnostics, signature, signature_body, signature_body_source_map,
+    signature_resolution, style_css, suppress_allowed, type_decl,
 };
 
 /// Execution event recorded by [`LarosDb::with_event_logging`] for Salsa firewall tests.

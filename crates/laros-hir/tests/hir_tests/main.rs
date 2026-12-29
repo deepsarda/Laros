@@ -4,6 +4,7 @@
 
 mod addresses_without_their_quotes;
 mod alone;
+mod attr_name_anchors;
 mod attributes_as_written;
 mod body;
 mod body_block_roles;
@@ -19,6 +20,7 @@ mod deep_nesting;
 mod doc_comments;
 mod ended_chains;
 mod escapes_in_strings;
+mod event_handler_and_body_kinds;
 mod file_kind;
 mod item_tree;
 mod keyword_imports;
@@ -199,6 +201,9 @@ pub fn place_name(anchor: &Anchor) -> String {
                 BodyNode::Element(raw) => format!("element {raw}"),
                 BodyNode::ElementName(raw) => format!("element {raw} name"),
                 BodyNode::ElementEndName(raw) => format!("element {raw} end name"),
+                BodyNode::AttrName { element, attr } => {
+                    format!("element {element} attr {attr} name")
+                }
                 BodyNode::Local(raw) => format!("local {raw}"),
                 BodyNode::Type(raw) => format!("type {raw}"),
                 BodyNode::TypeSegment { ty, segment } => format!("type {ty} part {segment}"),

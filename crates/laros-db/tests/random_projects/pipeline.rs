@@ -4,8 +4,8 @@
 
 use laros_base::{FilePath, is_invisible_char};
 use laros_db::{
-    LarosDb, LarosFile, front_end_diagnostics, parse, placed_diagnostics, shown_diagnostics,
-    validate,
+    ItemId, LarosDb, LarosFile, file_diagnostics, file_items, infer, parse, placed_diagnostics,
+    shown_diagnostics, validate,
 };
 use laros_diagnostics::{CommandKind, Diagnostic, PlacedDiagnostic, render_json, render_terminal};
 use laros_syntax::SyntaxKind;
@@ -109,11 +109,16 @@ pub(crate) fn observe(db: &LarosDb, files: &[ProjectFile]) -> Result<Observation
     for (path, file) in &laros {
         let text = text_of(files, path);
         check_tree(db, *file, text)?;
-        let list = front_end_diagnostics(db, *file).to_vec();
+        let list = file_diagnostics(db, *file).to_vec();
         check_in_file_list(path, text, &list)?;
         check_anchors(db, files, &list)?;
         let shown = shown_diagnostics(db, *file);
         check_one_is_shown(path, &list, &shown)?;
+        for item in file_items(db, *file).all_items() {
+            let res = infer(db, ItemId::new(db, item.key.clone()));
+            check_no_leaked_vars(path, &res)?;
+            check_anchors(db, files, &res.diagnostics)?;
+        }
         diagnostics.push((path.clone(), list));
         unplaced.extend(shown);
     }
@@ -159,6 +164,52 @@ fn check_nothing_acts_on_the_terminal(terminal: &str) -> Result<(), Failure> {
 fn text_of<'f>(files: &'f [ProjectFile], path: &FilePath) -> &'f str {
     let file = files.iter().find(|file| file.path == *path);
     &file.expect("one of the project's files").text
+}
+
+/// No `Ty::Var` may ever escape `infer(item)` on any input (valid or malformed).
+fn check_no_leaked_vars(
+    path: &FilePath,
+    res: &laros_types::InferenceResult,
+) -> Result<(), Failure> {
+    let check_ty = |where_at: &str, ty: &laros_types::Ty| -> Result<(), Failure> {
+        if ty.contains_var() {
+            return Err(Failure::new(
+                "no leaked inference variable",
+                format!("Ty::Var leaked in {where_at} of {path}"),
+                format!("{ty:?}"),
+            ));
+        }
+        Ok(())
+    };
+    for (_, ty) in res.expr_ty.iter() {
+        check_ty("expr_ty", ty)?;
+    }
+    for (_, ty) in res.pat_ty.iter() {
+        check_ty("pat_ty", ty)?;
+    }
+    for (_, ty) in res.local_ty.iter() {
+        check_ty("local_ty", ty)?;
+    }
+    for inst in res.instantiations.values() {
+        for ty in &inst.type_args {
+            check_ty("instantiations", ty)?;
+        }
+    }
+    for ob in &res.obligations {
+        check_ty("obligations", &ob.ty)?;
+    }
+    for site in &res.plain_try_sites {
+        check_ty("plain_try_sites", &site.value_ty)?;
+    }
+    for narrowing in res.narrowings.values() {
+        for (_, nar) in narrowing.if_true.iter().chain(&narrowing.if_false) {
+            check_ty("narrowings", &nar.ty)?;
+        }
+    }
+    for crossing in res.crossings.values() {
+        check_ty("crossings", &crossing.target)?;
+    }
+    Ok(())
 }
 
 /// The file's tree holds its text byte for byte, and no node but the root and an empty

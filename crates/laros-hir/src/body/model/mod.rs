@@ -324,6 +324,14 @@ pub struct CallArg {
     pub value: ExprId,
 }
 
+impl CallArg {
+    /// Whether an error took it out.
+    #[must_use]
+    pub fn is_lost(&self) -> bool {
+        self.name.as_ref().is_some_and(Name::is_missing)
+    }
+}
+
 /// One part of a string or of an attribute's text (plain text or `@{expr}` interpolation).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum StrPart {
@@ -451,7 +459,6 @@ pub enum Pat {
 pub enum InnerBodyOrigin {
     NestedFunction { is_void: bool },
     Lambda,
-    EventHandlerLambda,
 }
 
 /// A nested function or lambda inside a [`Body`] (Compiler → 10. The front end → Bodies).

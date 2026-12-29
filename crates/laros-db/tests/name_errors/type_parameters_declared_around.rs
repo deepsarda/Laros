@@ -123,7 +123,7 @@ fn a_methods_type_parameter_cant_be_a_type_of_its_file() {
             concat!(
                 "record Page { string id }\n",
                 "impl Page {\n",
-                "  function Page with<«Page»>(Page other) { return other }\n",
+                "  function Page merge<«Page»>(Page other) { return other }\n",
                 "  function T same<T>(T other) { return other }\n",
                 "  function T also<T>(T other) { return other }\n",
                 "}\n",

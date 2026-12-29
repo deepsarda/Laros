@@ -1,5 +1,5 @@
 //! An edit inside a type that a signature writes. White space and comments there say nothing, so
-//! the item tree comes out equal ("no declaration's signature as written changed: … a comment")
+//! the item tree comes out equal ("no name in a declaration's signature changed: … a comment")
 //! and no query past it and the lowered bodies runs. With another type written, only the
 //! declaration's own signature is resolved again: `body_kinds` reads `body`, `body_resolution` and
 //! `file_kind` alone, and no block holds the type (Compiler → 9. Incremental builds and the 50 ms
@@ -172,16 +172,12 @@ fn a_file_saved_with_the_other_line_endings_runs_nothing_past_the_item_tree_and_
     assert_eq!(executed_queries(&db, &keys), read_from_the_new_tree(1, &[]));
 }
 
-/// The item tree holds each signature as written, so what reads the whole of it runs: the file's
-/// exports and its scope come out equal, and stop it there. Neither `f`'s own block nor any other
-/// declaration's bodies are resolved or classified again.
+/// Written types live strictly in the signature body, so `file_items` backdates on a type-only
+/// edit: neither `file_exports` nor `file_scope_with_errors` runs, and neither `f`'s own block
+/// nor any other declaration's bodies are resolved or classified again.
 #[test]
 fn another_parameter_type_resolves_that_signature_and_classifies_no_body_again() {
-    let of_the_file: &[&str] = &[
-        "file_exports",
-        "file_scope_with_errors",
-        "front_end_diagnostics",
-    ];
+    let of_the_file: &[&str] = &["front_end_diagnostics"];
     for (written, moved) in [
         // As long as the one before, so nothing moves.
         ("Map<number,string> cells, (", DECLARATIONS.len()),
@@ -213,10 +209,14 @@ fn another_parameter_type_resolves_that_signature_and_classifies_no_body_again()
         if moved > 1 {
             signature.extend(["signature_body", "signature_body_source_map"]);
         }
-        assert_eq!(
-            executed_queries(&db, &keys),
-            read_from_the_new_tree(moved, &[(PATH, of_the_file), ("f", &signature)]),
-            "{written}"
-        );
+        let mut expected = read_from_the_new_tree(moved, &[(PATH, of_the_file), ("f", &signature)]);
+        if moved == DECLARATIONS.len() {
+            // Same byte length and `ItemTree` has no written types, so `file_items_with_map`
+            // backdates completely and neither `file_items` nor `file_item_source_map` runs.
+            expected.retain(|(name, key)| {
+                !(key == PATH && matches!(name.as_str(), "file_items" | "file_item_source_map"))
+            });
+        }
+        assert_eq!(executed_queries(&db, &keys), expected, "{written}");
     }
 }

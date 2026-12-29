@@ -6,8 +6,7 @@ use laros_diagnostics::{
     messages::{F007, G003, G005, G006},
 };
 
-use crate::body::{CallArg, Expr, ExprId, Stmt, TypeRef, TypeRefId};
-use crate::item_tree::EnvEntry;
+use crate::body::{Body, CallArg, Expr, ExprId, Stmt, TypeRef, TypeRefId};
 use crate::literal::{DurationUnit, Literal};
 use crate::resolve::Resolution;
 use crate::settings::table::{LEVELS, NOT_PUBLIC};
@@ -27,9 +26,10 @@ impl<'a> Check<'a> {
 
     /// Checks the default `value` of the variable `name`: a name in it that nothing declares is a value.
     pub(super) fn env_default(&mut self, name: &Name, value: ExprId) {
-        let ty = self.variables.iter().find(|it| it.name == *name);
-        let ty = ty.and_then(|entry| entry.ty.as_ref());
-        let ty = ty.map_or("", |ty| ty.as_str().trim_end_matches([' ', '?']));
+        let n = self.variables.iter().position(|it| it.name == *name);
+        let ty = n.and_then(|n| self.env_type(n));
+        let ty = ty.and_then(|ty| name_of_type(self.signature, ty));
+        let ty = ty.unwrap_or_default();
         let is_text = || ty == "string";
         // `.env` files have a level in small letters. No other type here has cases that are known.
         if let (Expr::Path(path), "LogLevel") = (&self.body.exprs[value], ty)
@@ -285,7 +285,8 @@ impl<'a> Check<'a> {
             "@masked" => entry.attrs.iter().any(|attr| attr.as_str() == "masked"),
             _ => true,
         };
-        let has_type = is_declared_as(entry, ty);
+        let env_ty = self.env_type(n as usize);
+        let has_type = is_declared_as(self.signature, env_ty, ty);
         if has_word && has_type {
             return;
         }
@@ -302,23 +303,22 @@ impl<'a> Check<'a> {
         };
         // `public` and `@masked` don't go together, so a word that's there already stays the author's.
         let has_another = !has_word && (entry.is_public || !entry.attrs.is_empty());
-        let written = entry.ty.as_ref().filter(|_| !has_another);
-        let edit = written.map(|written| {
-            let optional = if written.as_str().ends_with('?') {
-                "?"
-            } else {
-                ""
-            };
-            let ty = if has_type {
-                written.as_str().to_owned()
-            } else {
-                format!("{ty}{optional}")
-            };
-            let word = if has_word { "" } else { word };
-            let ty = format!("{word} {ty}");
-            Edit::safe_replace(self.anchor(At::Part(ItemPart::EnvType(n))), ty.trim_start())
-        });
+        let edit = env_ty
+            .filter(|_| !has_another)
+            .and_then(|ty_id| env_type_edit(self.signature, ty_id, ty, word, has_word, has_type))
+            .map(|replacement| {
+                Edit::safe_replace(
+                    self.anchor(At::Part(ItemPart::EnvType(n))),
+                    replacement.as_str(),
+                )
+            });
         self.report_with(message, At::Expr(id), edit);
+    }
+
+    /// The type that the variable `n` is written with. `None` for one lost to an error.
+    fn env_type(&self, n: usize) -> Option<TypeRefId> {
+        let ty = *self.signature.signature_types.env.get(n)?;
+        (!matches!(self.signature.types[ty], TypeRef::Missing)).then_some(ty)
     }
 }
 
@@ -350,11 +350,83 @@ const OTHER_TYPES: [&str; 7] = [
     "string", "number", "boolean", "Percent", "Duration", "Size", "LogLevel",
 ];
 
-/// Whether the variable `entry` may be of the type `ty`.
-fn is_declared_as(entry: &EnvEntry, ty: &str) -> bool {
-    entry.ty.as_ref().is_none_or(|written| {
-        let written = written.as_str().trim_end_matches([' ', '?']);
-        written == ty || !OTHER_TYPES.contains(&written)
+/// Whether the variable whose signature type is `env_ty` may be of the type `ty`.
+fn is_declared_as(signature: &Body, env_ty: Option<TypeRefId>, ty: &str) -> bool {
+    let name = env_ty.and_then(|env_ty| name_of_type(signature, env_ty));
+    name.is_none_or(|name| name == ty || !OTHER_TYPES.contains(&name))
+}
+
+/// The name of the type `ty`, which may have a `?` behind it. `None` for one that's more than a name.
+fn name_of_type(signature: &Body, mut ty: TypeRefId) -> Option<&str> {
+    while let TypeRef::Nullable(inner) = signature.types[ty] {
+        ty = inner;
+    }
+    match &signature.types[ty] {
+        TypeRef::Named { path, args } if args.is_empty() => match path.segments.as_slice() {
+            [name] => Some(name.as_str()),
+            _ => None,
+        },
+        TypeRef::Named { .. }
+        | TypeRef::Nullable(_)
+        | TypeRef::Function { .. }
+        | TypeRef::Missing => None,
+    }
+}
+
+fn env_type_edit(
+    signature: &Body,
+    ty_id: TypeRefId,
+    ty: &str,
+    word: &str,
+    has_word: bool,
+    has_type: bool,
+) -> Option<String> {
+    let optional = if matches!(signature.types[ty_id], TypeRef::Nullable(_)) {
+        "?"
+    } else {
+        ""
+    };
+    let written = if has_type {
+        format_type_ref(signature, ty_id)?
+    } else {
+        format!("{ty}{optional}")
+    };
+    let word = if has_word { "" } else { word };
+    Some(format!("{word} {written}").trim_start().to_owned())
+}
+
+fn format_type_ref(signature: &Body, ty_id: TypeRefId) -> Option<String> {
+    laros_base::maybe_grow(|| match &signature.types[ty_id] {
+        TypeRef::Missing => None,
+        TypeRef::Nullable(inner) => Some(format!("{}?", format_type_ref(signature, *inner)?)),
+        TypeRef::Named { path, args } => {
+            let base = path
+                .segments
+                .iter()
+                .map(Name::as_str)
+                .collect::<Vec<_>>()
+                .join(".");
+            if args.is_empty() {
+                Some(base)
+            } else {
+                let args: Option<Vec<String>> = args
+                    .iter()
+                    .map(|&arg| format_type_ref(signature, arg))
+                    .collect();
+                Some(format!("{base}<{}>", args?.join(", ")))
+            }
+        }
+        TypeRef::Function { params, ret } => {
+            let params: Option<Vec<String>> = params
+                .iter()
+                .map(|&p| format_type_ref(signature, p))
+                .collect();
+            Some(format!(
+                "({}) => {}",
+                params?.join(", "),
+                format_type_ref(signature, *ret)?
+            ))
+        }
     })
 }
 

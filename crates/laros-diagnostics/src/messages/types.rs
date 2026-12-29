@@ -78,4 +78,99 @@ messages! {
             quick_fix: 0 => "takes the second one out",
         }
     }
+    T001 {
+        TakesNone {
+            holes: [name, count],
+            text: "`«name»` doesn't take type arguments, and «count» were given",
+            help: ["Take the `< >` out and write just `«name»`."],
+        }
+        Range {
+            holes: [name, expected, found],
+            text: "`«name»` takes «expected» in `< >`, and «found» were given",
+            help: ["Write `«expected»` in `< >` after `«name»`."],
+        }
+        HigherKinded {
+            holes: [name],
+            text: "Type parameter `«name»` can't take type arguments in `< >`",
+            help: ["Take the `< >` out and write just `«name»`, or name the full type directly."],
+        }
+    }
+    T002 {
+        holes: [name, kind],
+        text: "`«name»` is «kind», not a type",
+        help: ["Write a type here instead, such as a `record`, a `union`, a `newtype`, or a built-in type."],
+    }
+    T003 {
+        NotAnInterface {
+            holes: [name],
+            text: "`«name»` isn't an `interface`",
+            help: ["Write the name of an `interface` here, like `Comparable`."],
+        }
+        LiveNotAConstraint {
+            holes: [],
+            text: "`Live` is built in and can't be written as a constraint or implemented by hand",
+            help: ["Use a concrete live type like `Async<T>` or `Stream<T>` instead, or name one of your own interfaces."],
+        }
+    }
+    T004 {
+        holes: [interface, r#type, first],
+        text: "`«type»` already implements `«interface»`",
+        help: ["Move these functions into the first `impl` on line «first»."],
+    }
+    T005 {
+        NotAType {
+            holes: [name, kind],
+            text: "`«name»` is «kind», so it can't have an `impl`",
+            help: ["An `impl` only works on a `record`, a `union`, or a `newtype`."],
+        }
+        Generic {
+            holes: [name],
+            text: "`«name»` has type parameters, so it can't have an `impl` in this version",
+            help: ["Write a generic function instead, for example: `function boolean isEmpty<T>(«name»<T> value) { … }`."],
+        }
+    }
+    T006 {
+        Field {
+            holes: [r#type, name],
+            text: "`«type»` already has a field called `«name»`, so a method can't use that name",
+            help: ["Give the method another name."],
+        }
+        Method {
+            holes: [r#type, name, first],
+            text: "`«type»` already has a method called `«name»`",
+            help: ["Give one of them another name. The first one is on line «first»."],
+        }
+        BuiltIn {
+            holes: [r#type, name],
+            text: "`«name»` is a built-in member of `«type»`, so a method can't use that name",
+            help: ["Give the method another name."],
+        }
+    }
+    T007 {
+        holes: [name, required],
+        text: "Parameter `«name»` has a default, and `«required»` after it doesn't",
+        help: ["Move `«required»` before `«name»`, or give `«required»` a default too."],
+    }
+    T008 {
+        Record {
+            holes: [name],
+            text: "A `«name»` always holds another `«name»`, so no value of it could ever be finished",
+            help: ["Make a field nullable (like `«name»? parent`), or hold a list (like `List<«name»> children`)."],
+        }
+        Union {
+            holes: [name],
+            text: "Every case of `«name»` leads back to `«name»`, so no value of it could ever be finished",
+            help: ["Add a case that doesn't hold a `«name»`, or make a case field nullable or a list."],
+        }
+        Newtype {
+            holes: [name],
+            text: "A `«name»` always holds another `«name»`, so no value of it could ever be finished",
+            help: ["Wrap a type that can end, like `«name»?` or `List<«name»>`."],
+        }
+    }
+    T009 {
+        holes: [interface, r#type, method],
+        text: "This `impl` of `«interface»` for `«type»` is missing `«method»`",
+        help: ["Add the function `«method»`, with the types that `«interface»` lists."],
+    }
 }

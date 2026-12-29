@@ -45,11 +45,10 @@ pub use declared_names::{DeclaredName, DeclaredNames, Sharing};
 pub use exports::{ExportEntry, ExportVisibility, FileExports, compute_file_exports};
 pub use file_kind::{FileKind, FileKindResult, classify_file_kind};
 pub use item_tree::{
-    CallableSig, Clause, CollectionSig, ConfigItem, Constraint, Container, EnvEntry, Field,
-    FunctionSig, ImplKey, Import, ImportKind, ImportSource, ImportSpec, Item, ItemKey, ItemKind,
-    ItemName, ItemSourceMap, ItemTree, Member, Param, PartRanges, RecordSig, Setting, SettingKey,
-    Shared, Signature, SpecSource, TokenEntry, TokenGroup, UnionSig, WrittenType, docs_for_item,
-    lower_item_tree,
+    CallableSig, CollectionSig, ConfigItem, Container, EnvEntry, Field, FunctionSig, ImplKey,
+    Import, ImportKind, ImportSource, ImportSpec, Item, ItemKey, ItemKind, ItemName, ItemSourceMap,
+    ItemTree, Member, Param, PartRanges, RecordSig, Setting, SettingKey, Shared, Signature,
+    SpecSource, TokenEntry, TokenGroup, UnionSig, docs_for_item, lower_item_tree,
 };
 pub use literal::{DurationUnit, Literal, NumberBits, SizeUnit, normalize_markup_text};
 pub use misplaced::misplaced_items;
@@ -64,7 +63,7 @@ pub use scope::{
 };
 pub use settings::{
     ConfigCheck, Default as SettingDefault, SETTINGS, SettingRow, Status as SettingStatus, Takes,
-    check_config,
+    check_config, explain_setting,
 };
 pub use std_lib::{CurrencyId, StdId, StdKind, StdSource, StdStatus, StdVisibility};
 pub use style_css::{PatchedStyleCss, Segment, SegmentMap, StyleCss};

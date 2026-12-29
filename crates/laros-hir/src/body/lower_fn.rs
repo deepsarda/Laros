@@ -69,11 +69,7 @@ impl LowerCtx {
         id
     }
 
-    pub(super) fn lower_lambda_expr(
-        &mut self,
-        lambda: &ast::LambdaExpr,
-        origin: InnerBodyOrigin,
-    ) -> ExprId {
+    pub(super) fn lower_lambda_expr(&mut self, lambda: &ast::LambdaExpr) -> ExprId {
         let params = param_places(lambda.param_list().as_ref())
             .into_iter()
             .map(|place| self.lower_param(&place))
@@ -103,7 +99,7 @@ impl LowerCtx {
             InnerBody {
                 name: None,
                 local: None,
-                origin,
+                origin: InnerBodyOrigin::Lambda,
                 type_params: Vec::new(),
                 params,
                 return_type: None,

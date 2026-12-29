@@ -27,9 +27,8 @@ pub use model::{
 pub(crate) use param_places::{ParamPlace, param_places};
 pub use parts::PartRanges;
 pub use signature::{
-    CallableSig, Clause, CollectionSig, ConfigItem, Constraint, EnvEntry, Field, FunctionSig,
-    Member, Param, RecordSig, Setting, SettingKey, Signature, TokenEntry, TokenGroup, UnionSig,
-    WrittenType,
+    CallableSig, CollectionSig, ConfigItem, EnvEntry, Field, FunctionSig, Member, Param, RecordSig,
+    Setting, SettingKey, Signature, TokenEntry, TokenGroup, UnionSig,
 };
 pub(crate) use signature::{constraints, has_token, setting_key};
 pub use source_map::{ImportSource, ItemSourceMap, SpecSource};

@@ -74,7 +74,7 @@ impl<'a> ScopeResolver<'a> {
     pub(super) fn bind_item(&mut self, item: &Item) {
         if item.name.is_missing() {
             // The value in `const { a, b } = c`, with no type either, has lost none: `a` and `b` are declared.
-            if !matches!(item.signature, Signature::Constant { ty: None }) {
+            if !matches!(item.signature, Signature::Constant { has_type: false }) {
                 self.lost.declarations.insert(item.key.kind);
             }
             return;

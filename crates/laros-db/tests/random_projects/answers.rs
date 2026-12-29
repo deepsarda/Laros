@@ -10,16 +10,18 @@ use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKey, Name};
 use laros_db::{
-    ItemId, LarosDb, LarosFile, body, body_kinds, body_resolution, body_source_map, content_files,
-    destination_names, docs, env_names, file_exports, file_item_source_map, file_items, file_kind,
-    file_scope, file_scope_errors, project_modules, signature_body, signature_body_source_map,
-    signature_resolution, style_css,
+    ItemId, LarosDb, LarosFile, TypeDefKeyId, body, body_kinds, body_resolution, body_source_map,
+    content_files, decl_checks, destination_names, docs, env_names, file_exports,
+    file_item_source_map, file_items, file_kind, file_scope, file_scope_errors, impls_of, infer,
+    inhabited, project_modules, signature, signature_body, signature_body_source_map,
+    signature_resolution, style_css, type_decl,
 };
 use laros_diagnostics::Diagnostic;
 use laros_hir::{
     Body, BodyKinds, BodyResolution, BodySourceMap, EnvVarInfo, FileExports, FileKindResult,
     FileScope, ItemSourceMap, ItemTree, ProjectModules, StyleCss,
 };
+use laros_types::{ImplsOf, InferenceResult, InhabitedFn, ItemSignature, TypeDecl, TypeDefId};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Answers {
@@ -51,6 +53,12 @@ struct DeclarationAnswers {
     signature: Arc<Body>,
     signature_places: Arc<BodySourceMap>,
     signature_resolution: Arc<BodyResolution>,
+    type_signature: Arc<ItemSignature>,
+    type_decl: Option<Arc<TypeDecl>>,
+    impls: Option<Arc<ImplsOf>>,
+    inhabited: Option<InhabitedFn>,
+    decl_checks: Arc<[Diagnostic]>,
+    infer: Arc<InferenceResult>,
     docs: Option<Arc<str>>,
     style: Option<Arc<StyleCss>>,
 }
@@ -145,6 +153,12 @@ fn file_answers(db: &LarosDb, path: &FilePath, file: LarosFile) -> FileAnswers {
         .all_items()
         .map(|item| {
             let id = ItemId::new(db, item.key.clone());
+            let (impls, inh) = if item.key.kind.is_type() {
+                let def = TypeDefKeyId::new(db, TypeDefId::Item(item.key.clone()));
+                (Some(impls_of(db, def)), Some(inhabited(db, def)))
+            } else {
+                (None, None)
+            };
             DeclarationAnswers {
                 key: item.key.clone(),
                 body: body(db, id),
@@ -154,6 +168,12 @@ fn file_answers(db: &LarosDb, path: &FilePath, file: LarosFile) -> FileAnswers {
                 signature: signature_body(db, id),
                 signature_places: signature_body_source_map(db, id),
                 signature_resolution: signature_resolution(db, id),
+                type_signature: signature(db, id),
+                type_decl: type_decl(db, id),
+                impls,
+                inhabited: inh,
+                decl_checks: decl_checks(db, id),
+                infer: infer(db, id),
                 docs: docs(db, id),
                 style: style_css(db, id),
             }
@@ -231,6 +251,22 @@ impl Finder {
             &b.signature_resolution,
         );
         self.compare("a body's kinds", whose, &a.kinds, &b.kinds);
+        self.compare(
+            "a declaration's signature",
+            whose,
+            &a.type_signature,
+            &b.type_signature,
+        );
+        self.compare("a type declaration", whose, &a.type_decl, &b.type_decl);
+        self.compare("a type's impls", whose, &a.impls, &b.impls);
+        self.compare("a type's inhabitation", whose, &a.inhabited, &b.inhabited);
+        self.compare(
+            "a declaration's checks",
+            whose,
+            &a.decl_checks,
+            &b.decl_checks,
+        );
+        self.compare("a body's inferred types", whose, &a.infer, &b.infer);
         match self.comparing {
             Comparing::Everything => {
                 self.compare("a body's source map", whose, &a.body_places, &b.body_places);

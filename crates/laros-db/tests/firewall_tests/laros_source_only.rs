@@ -316,6 +316,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "file_scope",
         "file_scope_errors",
         "front_end_diagnostics",
+        "file_diagnostics",
     ];
     let item: &[&str] = &[
         "lowered_body_pair",
@@ -324,6 +325,9 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
         "lowered_signature_body_pair",
         "signature_body",
         "signature_resolution",
+        "signature",
+        "type_decl",
+        "decl_checks",
     ];
     assert_eq!(
         executed_queries(&db, &keys),
@@ -332,6 +336,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
             ("db/todos.lr", file),
             ("db/todos.lr", &["file_exports"]),
             ("Todo", item),
+            ("type:Todo", &["impls_of", "inhabited"]),
             ("list", item),
             ("lib/a.server.lr", REPARSE),
             ("lib/a.server.lr", file),
@@ -341,7 +346,15 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
             ("Home", item),
             ("db/", &["files_in"]),
             (CONFIG, &["file_at"]),
-            ("", &["project_modules", "content_files", "env_names"]),
+            (
+                "",
+                &[
+                    "project_modules",
+                    "content_files",
+                    "env_names",
+                    "project_and_route_diagnostics",
+                ],
+            ),
         ])
     );
 

@@ -98,14 +98,14 @@ impl Lists<'_> {
             }
             Signature::Tokens { groups } | Signature::Theme { groups } => self.tokens(groups),
             Signature::Store
-            | Signature::Newtype { .. }
+            | Signature::Newtype
             | Signature::Interface
             | Signature::Impl
             | Signature::Collection(_)
             | Signature::Tag { .. }
             | Signature::Session
-            | Signature::Cookie { .. }
-            | Signature::Metric { .. }
+            | Signature::Cookie
+            | Signature::Metric
             | Signature::Test
             | Signature::Constant { .. }
             | Signature::Setup => {}
@@ -141,9 +141,12 @@ impl Lists<'_> {
     /// A union's cases, each member that is no type of its own, and each case's fields.
     fn cases(&mut self, sig: &UnionSig) {
         let missing = Name::missing();
-        let names = sig.members.iter().map(|member| match member.ty {
-            None => &member.name,
-            Some(_) => &missing,
+        let names = sig.members.iter().map(|member| {
+            if !member.is_type {
+                &member.name
+            } else {
+                &missing
+            }
         });
         self.names(names, ItemPart::Member, |place| {
             on_line(NoteId::TheCase, place)

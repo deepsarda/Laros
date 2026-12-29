@@ -1,9 +1,10 @@
 //! "Making a body … settles everything the tree alone decides, so no later stage reads syntax again"
 //! (Compiler → 10. The front end → Bodies). So two programs that mean different things never have the
 //! same HIR: a stage that reads it would check the one as the other, and an edit from the one to the
-//! other would rebuild nothing. The item tree alone holds "every declaration, its signature as written, its
-//! attributes" (Compiler → 19. The tools built on the compiler → The formatter), so a change outside of
-//! bodies has to show there.
+//! other would rebuild nothing. Outside of bodies, one place holds each token, and a change has to show in
+//! that one: a type that a signature writes in the declaration's signature body, "every type a signature
+//! writes", and anything else in the item tree, "every declaration, the names in its signature, its
+//! attributes' names" (Compiler → 19. The tools built on the compiler → The formatter).
 //!
 //! Here the two are a file of the example apps (`correct_programs/apps`) and the same file with one
 //! token left out, or written as another, where that makes no syntax error. What a change of one token
@@ -23,7 +24,7 @@ use laros_base::{FilePath, TextRange, TextSize};
 use laros_db::{ItemId, LarosDb, body, file_items, signature_body, style_css};
 use laros_hir::{Body, ItemTree};
 use laros_syntax::ast::{self, AstNode};
-use laros_syntax::{SyntaxKind, SyntaxToken, parse_file};
+use laros_syntax::{SyntaxKind, SyntaxNode, SyntaxToken, parse_file};
 use laros_test_support::files_below;
 use laros_test_support::fuzz::{Exercised, Failure, Fuzz, Input, Rng};
 
@@ -68,7 +69,7 @@ struct Place {
     path: FilePath,
     text: Arc<str>,
     token: TextRange,
-    is_in_a_body: bool,
+    held_in: HeldIn,
 }
 
 impl Place {
@@ -111,7 +112,7 @@ static PLACES: LazyLock<Vec<Vec<Place>>> = LazyLock::new(|| {
                 path: path.clone(),
                 text: text.clone(),
                 token: token.text_range(),
-                is_in_a_body: is_in_a_body(&token),
+                held_in: held_in(&token),
             });
         }
     }
@@ -217,24 +218,42 @@ fn hir(path: &FilePath, text: &str) -> Option<Hir> {
     Some((items, of_items))
 }
 
-/// Whether `token` is in a value, in a block or in the arguments of an attribute, which bodies hold. The item
-/// tree has everything else, and with it the strings that are a name or a path.
-fn is_in_a_body(token: &SyntaxToken) -> bool {
-    token.parent_ancestors().any(|node| {
-        let is_a_name_or_a_path = node.kind() == SyntaxKind::STRING_EXPR
-            && node.parent().is_some_and(|around| {
-                matches!(
-                    around.kind(),
-                    SyntaxKind::COLLECTION_DECL
-                        | SyntaxKind::CONFIG_KEY
-                        | SyntaxKind::IMPORT_DECL
-                        | SyntaxKind::TEST_DECL
-                        | SyntaxKind::TOKEN_ENTRY
-                )
-            });
-        matches!(node.kind(), SyntaxKind::BLOCK | SyntaxKind::ATTR_ARG_LIST)
-            || (ast::Expr::can_cast(node.kind()) && !is_a_name_or_a_path)
-    })
+/// What holds a token, and so has to be another one when it's changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum HeldIn {
+    /// A value, a block or the arguments of an attribute: one of the declaration's two bodies.
+    ABody,
+    /// A type that a signature writes, or one of its clauses: the declaration's signature body.
+    TheSignatureBody,
+    /// Everything else, and with it the strings that are a name or a path.
+    TheItemTree,
+}
+
+fn held_in(token: &SyntaxToken) -> HeldIn {
+    let is_in = |is: fn(&SyntaxNode) -> bool| token.parent_ancestors().any(|node| is(&node));
+    if is_in(is_code) {
+        HeldIn::ABody
+    } else if is_in(|node| ast::Type::can_cast(node.kind()) || node.kind() == SyntaxKind::CLAUSE) {
+        HeldIn::TheSignatureBody
+    } else {
+        HeldIn::TheItemTree
+    }
+}
+
+fn is_code(node: &SyntaxNode) -> bool {
+    let is_a_name_or_a_path = node.kind() == SyntaxKind::STRING_EXPR
+        && node.parent().is_some_and(|around| {
+            matches!(
+                around.kind(),
+                SyntaxKind::COLLECTION_DECL
+                    | SyntaxKind::CONFIG_KEY
+                    | SyntaxKind::IMPORT_DECL
+                    | SyntaxKind::TEST_DECL
+                    | SyntaxKind::TOKEN_ENTRY
+            )
+        });
+    matches!(node.kind(), SyntaxKind::BLOCK | SyntaxKind::ATTR_ARG_LIST)
+        || (ast::Expr::can_cast(node.kind()) && !is_a_name_or_a_path)
 }
 
 /// The text before the changed token, what it was, what it is, and the text after it.
@@ -264,19 +283,24 @@ fn check_it_differs(input: &Input) -> Result<Exercised, Failure> {
     let [Some(one), Some(other)] = texts.map(|text| hir(&path, &text)) else {
         return Ok(vec![]);
     };
-    let what_stays = if !is_in_a_body(&token) && one.0 == other.0 {
-        "item tree"
-    } else if one == other {
-        "HIR"
-    } else {
-        return Ok(vec!["two programs"]);
+    let signatures = |(_, bodies): &Hir| -> Vec<Arc<Body>> {
+        let signatures = bodies.iter().map(|([signature, _], _)| signature.clone());
+        signatures.collect()
     };
+    let (stays, what) = match held_in(&token) {
+        HeldIn::ABody => (one == other, "HIR"),
+        HeldIn::TheSignatureBody => (signatures(&one) == signatures(&other), "signature body"),
+        HeldIn::TheItemTree => (one.0 == other.0, "item tree"),
+    };
+    if !stays {
+        return Ok(vec!["two programs"]);
+    }
     let how = if is.is_empty() { "left out" } else { "changed" };
     let parent = token.parent().expect("a token is in a node");
     Err(Failure::new(
         "programs that mean different things have different HIRs",
         format!(
-            "a {:?} of a {:?} is {how}, and the {what_stays} stays",
+            "a {:?} of a {:?} is {how}, and the {what} stays",
             token.kind(),
             parent.kind()
         ),
@@ -291,15 +315,15 @@ fn a_file_of_an_app_with_one_token_left_out_or_changed_has_another_hir() {
 }
 
 /// The random cases above draw only some of the kinds of place, so here every kind that isn't in a body has
-/// its turn.
+/// its turn: a type shows in the signature body, and anything else in the item tree.
 #[test]
-fn each_kind_of_token_outside_of_bodies_shows_in_the_item_tree() {
+fn each_kind_of_token_outside_of_bodies_shows_in_the_item_tree_or_as_a_written_type() {
     /// How many tokens of each kind are changed. Not every one can be without a syntax error.
     const OF_EACH: usize = 3;
-    let in_item_trees = |place: &&Place| !place.is_in_a_body;
+    let outside_of_bodies = |place: &&Place| place.held_in != HeldIn::ABody;
     let places = PLACES
         .iter()
-        .flat_map(|places| places.iter().filter(in_item_trees).take(OF_EACH));
+        .flat_map(|places| places.iter().filter(outside_of_bodies).take(OF_EACH));
     let mut changes = 0;
     let mut wrong = Vec::new();
     for place in places {

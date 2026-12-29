@@ -103,12 +103,12 @@ The next stage lists what the file declares. The result is the **item tree**, sh
 
 ```text
 Item { key: { file: "components/todo-list.component.lr", kind: Record, name: "Todo", nth: 0 },
-       signature: fields [ string title, boolean done ] }
+       signature: fields [ title, done ] }
 Item { key: { file: "components/todo-list.component.lr", kind: Component, name: "TodoList", nth: 0 },
-       signature: params [ List < Todo > todos ] }
+       signature: params [ todos ] }
 ```
 
-It holds everything that other files could care about, and no code. An `ItemKey` names a declaration by its file, kind and name. `nth` tells two declarations of the same name apart.
+It holds every name that other files could care about, and no code. The types stand in a body too, the declaration's **signature body**. An `ItemKey` names a declaration by its file, kind and name. `nth` tells two declarations of the same name apart.
 
 ### Stage 4: bodies
 

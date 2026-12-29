@@ -1,0 +1,398 @@
+//! Lowering syntactic `TypeRef` nodes from a signature body into Salsa-free [`Ty`] values.
+
+use laros_base::{ItemKey, ItemKind, Name};
+use laros_diagnostics::{
+    Anchor, Arg, BodyNode, BodyPart, BodyRef, Diagnostic,
+    messages::{L001, T001, T002},
+};
+use laros_hir::{
+    Body, BodyResolution, FileBinding, ImportTarget, Resolution, StdId, StdKind, TypeRef, TypeRefId,
+};
+
+use crate::stdlib::StdLib;
+use crate::ty::{PkgTypeId, Prim, Ty, TypeDefId, TypeParamId};
+
+use super::DeclDb;
+
+/// Context for lowering written types inside one declaration's signature body.
+pub(super) struct TyLowerCtx<'a> {
+    pub(super) db: &'a dyn DeclDb,
+    pub(super) body_ref: BodyRef,
+    pub(super) body: &'a Body,
+    pub(super) resolution: &'a BodyResolution,
+    pub(super) type_params: &'a [Name],
+    pub(super) diagnostics: &'a mut Vec<Diagnostic>,
+}
+
+/// Resolves a namespace-imported Laros item (`import * as m from "./m"`; `m.Foo`) strictly
+/// through `file_exports` so the cross-file Salsa firewall is preserved.
+pub(super) fn resolve_namespace_item(
+    db: &dyn DeclDb,
+    ext: &FileBinding,
+    segments: &[Name],
+) -> Option<ItemKey> {
+    let FileBinding::ImportedNamespace {
+        target: ImportTarget::LarosFile { file, .. },
+    } = ext
+    else {
+        return None;
+    };
+    if segments.len() != 2 {
+        return None;
+    }
+    let member_name = &segments[1];
+    let exports = db.file_exports(file)?;
+    exports.get(member_name).map(|entry| entry.item.clone())
+}
+
+impl TyLowerCtx<'_> {
+    pub(super) fn lower(&mut self, ty_id: TypeRefId) -> Ty {
+        laros_base::maybe_grow(|| self.lower_inner(ty_id))
+    }
+
+    fn lower_inner(&mut self, ty_id: TypeRefId) -> Ty {
+        match &self.body.types[ty_id] {
+            TypeRef::Missing => Ty::Unknown,
+            TypeRef::Nullable(inner) => Ty::nullable(self.lower(*inner)),
+            TypeRef::Function { params, ret } => {
+                let lowered_params: Box<[Ty]> = params.iter().map(|&p| self.lower(p)).collect();
+                let lowered_ret = self.lower(*ret);
+                Ty::func(lowered_params, lowered_ret)
+            }
+            TypeRef::Named { path, args } => self.lower_named(ty_id, &path.segments, args),
+        }
+    }
+
+    fn lower_named(&mut self, ty_id: TypeRefId, segments: &[Name], args: &[TypeRefId]) -> Ty {
+        let Some(res) = self.resolution.type_resolutions.get(ty_id) else {
+            return Ty::Unknown;
+        };
+
+        match res {
+            Resolution::TypeParam(name) => {
+                if !args.is_empty() {
+                    self.emit_body(T001::HigherKinded { name: name.clone() }, ty_id);
+                    return Ty::Unknown;
+                }
+                self.type_params
+                    .iter()
+                    .position(|tp| tp == name)
+                    .map_or(Ty::Unknown, |idx| Ty::Param(TypeParamId(idx as u32)))
+            }
+            Resolution::SelfType => {
+                if !args.is_empty() {
+                    self.emit_arity_error(ty_id, "Self".to_owned(), 0, 0, args.len());
+                    return Ty::Unknown;
+                }
+                Ty::SelfTy
+            }
+            Resolution::Currency(currency) => {
+                if !args.is_empty() {
+                    self.emit_arity_error(ty_id, currency.name().to_owned(), 0, 0, args.len());
+                    return Ty::Unknown;
+                }
+                Ty::adt(TypeDefId::Currency(*currency), [])
+            }
+            Resolution::Std(std_id) => self.lower_std(ty_id, *std_id, segments, args),
+            Resolution::Item(item_key) => self.lower_item(ty_id, item_key, segments, args),
+            Resolution::External(ext) => {
+                if let Some(target_key) = resolve_namespace_item(self.db, ext, segments) {
+                    return self.lower_item(ty_id, &target_key, segments, args);
+                }
+                match ext {
+                    FileBinding::ImportedNamespace {
+                        target: ImportTarget::LarosFile { .. },
+                    } if segments.len() == 1 => {
+                        self.emit_body(
+                            T002 {
+                                name: join_segments(segments),
+                                kind: "a module",
+                            },
+                            ty_id,
+                        );
+                        Ty::Unknown
+                    }
+                    FileBinding::Asset { .. } => {
+                        self.emit_body(
+                            T002 {
+                                name: join_segments(segments),
+                                kind: "an asset",
+                            },
+                            ty_id,
+                        );
+                        Ty::Unknown
+                    }
+                    FileBinding::LocalItem(_)
+                    | FileBinding::ImportedItem(_)
+                    | FileBinding::ImportedNamespace { .. }
+                    | FileBinding::BindingFileExport { .. }
+                    | FileBinding::PackageImport { .. }
+                    | FileBinding::ImportError => {
+                        let name = join_segments(segments);
+                        Ty::Package(PkgTypeId {
+                            package: "".into(),
+                            name: name.into_boxed_str(),
+                        })
+                    }
+                }
+            }
+            Resolution::Local(_) => {
+                let name = join_segments(segments);
+                self.emit_body(
+                    T002 {
+                        name,
+                        kind: "a value",
+                    },
+                    ty_id,
+                );
+                Ty::Unknown
+            }
+            Resolution::CaseWaiting | Resolution::FieldWaiting | Resolution::Unknown => Ty::Unknown,
+        }
+    }
+
+    fn lower_std(
+        &mut self,
+        ty_id: TypeRefId,
+        std_id: StdId,
+        segments: &[Name],
+        args: &[TypeRefId],
+    ) -> Ty {
+        // Dotted `dom.HTMLCanvasElement` and `content.Recipe` resolve to module `StdId` at head.
+        if (std_id == StdId::DOM || std_id == StdId::CONTENT) && segments.len() > 1 {
+            return if std_id == StdId::DOM {
+                Ty::JsValue
+            } else {
+                Ty::Unknown
+            };
+        }
+        // Non-type stdlib modules/functions/components used as a type.
+        if !matches!(std_id.kind(), StdKind::Type) && StdLib::get().lookup_type(std_id).is_none() {
+            self.emit_body(
+                T002 {
+                    name: join_segments(segments),
+                    kind: std_kind_label(std_id.kind()),
+                },
+                ty_id,
+            );
+            return Ty::Unknown;
+        }
+
+        let name = std_id.name();
+
+        // Scalar/special leaf forms.
+        if name == "string" && args.is_empty() {
+            return Ty::Prim(Prim::String);
+        }
+        if name == "number" && args.is_empty() {
+            return Ty::Prim(Prim::Number);
+        }
+        if name == "boolean" && args.is_empty() {
+            return Ty::Prim(Prim::Boolean);
+        }
+        if name == "void" && args.is_empty() {
+            return Ty::Void;
+        }
+        if name == "never" && args.is_empty() {
+            return Ty::Never;
+        }
+        if name == "JsValue" && args.is_empty() {
+            return Ty::JsValue;
+        }
+
+        let Some(entry) = StdLib::get().lookup_type(std_id) else {
+            return Ty::Unknown;
+        };
+
+        let min = usize::from(entry.min_arity);
+        let max = usize::from(entry.max_arity);
+        let found = args.len();
+
+        if found < min || found > max {
+            self.emit_arity_error(ty_id, name.to_owned(), min, max, found);
+            return Ty::Unknown;
+        }
+
+        let mut lowered: Vec<Ty> = args.iter().map(|&a| self.lower(a)).collect();
+        // Fill omitted trailing defaults (e.g. Async<T> -> Async<T, never, void>).
+        if lowered.len() < max {
+            let missing_start = lowered.len() - min;
+            for default in &entry.default_args[missing_start..] {
+                lowered.push(default.to_ty(None, 0, 0));
+            }
+        }
+
+        if name == "Pii" {
+            let inner = lowered.into_iter().next().unwrap_or(Ty::Unknown);
+            if let Ty::Nullable(non_null) = inner {
+                let inner_printed = crate::ty::print_ty(&non_null);
+                self.emit_body(
+                    L001 {
+                        inner: Arg::Ty(inner_printed),
+                    },
+                    ty_id,
+                );
+                return Ty::nullable(Ty::pii(non_null.as_ref().clone()));
+            }
+            return Ty::pii(inner);
+        }
+        if name == "Owned" {
+            return Ty::owned(lowered.into_iter().next().unwrap_or(Ty::Unknown));
+        }
+
+        Ty::adt(TypeDefId::Std(std_id), lowered)
+    }
+
+    fn lower_item(
+        &mut self,
+        ty_id: TypeRefId,
+        item_key: &ItemKey,
+        segments: &[Name],
+        args: &[TypeRefId],
+    ) -> Ty {
+        if !item_key.kind.is_type() {
+            self.emit_body(
+                T002 {
+                    name: join_segments(segments),
+                    kind: item_kind_label(item_key.kind),
+                },
+                ty_id,
+            );
+            return Ty::Unknown;
+        }
+
+        // Firewall: reads ONLY `signature(item_key)` (type parameter count), never `type_decl`!
+        let target_sig = self.db.signature(item_key);
+        let expected = target_sig.type_param_count();
+        let found = args.len();
+
+        if found != expected {
+            self.emit_arity_error(ty_id, join_segments(segments), expected, expected, found);
+            return Ty::Unknown;
+        }
+
+        let lowered: Box<[Ty]> = args.iter().map(|&a| self.lower(a)).collect();
+        Ty::adt(TypeDefId::Item(item_key.clone()), lowered)
+    }
+
+    fn emit_arity_error(
+        &mut self,
+        ty_id: TypeRefId,
+        name: String,
+        min: usize,
+        max: usize,
+        found: usize,
+    ) {
+        if max == 0 {
+            self.emit_body(
+                T001::TakesNone {
+                    name,
+                    count: Arg::Count(found as u32),
+                },
+                ty_id,
+            );
+        } else {
+            let expected = if min == max {
+                if min == 1 {
+                    "1 type".to_owned()
+                } else {
+                    format!("{min} types")
+                }
+            } else {
+                format!("{min} to {max} types")
+            };
+            self.emit_body(
+                T001::Range {
+                    name,
+                    expected,
+                    found: Arg::Count(found as u32),
+                },
+                ty_id,
+            );
+        }
+    }
+
+    fn emit_body(&mut self, msg: impl Into<laros_diagnostics::Message>, ty_id: TypeRefId) {
+        self.diagnostics.push(Diagnostic::new(
+            msg,
+            Anchor::Body {
+                body: self.body_ref.clone(),
+                node: BodyNode::Type(ty_id.into_raw()),
+            },
+        ));
+    }
+}
+
+/// Lowers a single [`TypeRefId`] inside a declaration's block body using the shared `TyLowerCtx`.
+pub fn lower_body_type_ref(
+    db: &dyn DeclDb,
+    body_ref: BodyRef,
+    body: &Body,
+    resolution: &BodyResolution,
+    type_params: &[Name],
+    ty_id: TypeRefId,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Ty {
+    let mut ctx = TyLowerCtx {
+        db,
+        body_ref,
+        body,
+        resolution,
+        type_params,
+        diagnostics,
+    };
+    ctx.lower(ty_id)
+}
+
+pub(super) fn signature_body_ref(item: &ItemKey) -> BodyRef {
+    BodyRef {
+        item: item.clone(),
+        part: BodyPart::Signature,
+    }
+}
+
+pub(super) fn join_segments(segments: &[Name]) -> String {
+    let mut out = String::new();
+    for (i, seg) in segments.iter().enumerate() {
+        if i > 0 {
+            out.push('.');
+        }
+        out.push_str(seg.as_str());
+    }
+    out
+}
+
+pub(super) const fn item_kind_label(kind: ItemKind) -> &'static str {
+    match kind {
+        ItemKind::Function => "a function",
+        ItemKind::Component => "a component",
+        ItemKind::Page => "a page",
+        ItemKind::Layout => "a layout",
+        ItemKind::Store => "a store",
+        ItemKind::Record => "a record",
+        ItemKind::Union => "a union",
+        ItemKind::Newtype => "a newtype",
+        ItemKind::Interface => "an interface",
+        ItemKind::Impl => "an impl",
+        ItemKind::Collection => "a collection",
+        ItemKind::Tag => "a tag",
+        ItemKind::Session => "a session",
+        ItemKind::Cookie => "a cookie",
+        ItemKind::Metric => "a metric",
+        ItemKind::Config => "a config",
+        ItemKind::Tokens => "a tokens block",
+        ItemKind::Theme => "a theme",
+        ItemKind::Test => "a test",
+        ItemKind::Constant => "a value",
+        ItemKind::Setup => "a setup statement",
+    }
+}
+
+const fn std_kind_label(kind: StdKind) -> &'static str {
+    match kind {
+        StdKind::Api => "a built-in function",
+        StdKind::Type => "a type",
+        StdKind::Component => "a built-in component",
+        StdKind::Module => "a module",
+    }
+}

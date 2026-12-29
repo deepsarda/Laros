@@ -8,7 +8,9 @@ use laros_diagnostics::NoSource;
 use laros_hir::{BodyOwner, FileKind, SETTINGS, SettingRow, check_config, lower_item_tree};
 use laros_syntax::parse_file;
 
-use crate::alone::{lower_body_alone, resolve_body_alone, resolve_scope_among};
+use crate::alone::{
+    lower_body_alone, lower_signature_alone, resolve_body_alone, resolve_scope_among,
+};
 use crate::fp;
 
 const THE_NAMES: &str = "\
@@ -92,8 +94,9 @@ fn said_of(name: &str, block: &str) -> String {
     let decl = map.item_ptr(&item.key).expect("the config");
     let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
     let (body, _) = lower_body_alone(&owner);
+    let (signature, _) = lower_signature_alone(&owner);
     let names = resolve_body_alone(&item.key, FileKind::Config, &body, &scope);
-    let errors = check_config(item, &body, &names).errors;
+    let errors = check_config(item, &body, &signature, &names).errors;
     let [error] = &errors[..] else {
         panic!("one error of {src}, not {errors:?}")
     };

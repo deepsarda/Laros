@@ -2,12 +2,14 @@
 resolver = "2"
 members = [
     "crates/laros-base",
+    "crates/laros-cli",
     "crates/laros-db",
     "crates/laros-diagnostics",
     "crates/laros-docs",
     "crates/laros-hir",
     "crates/laros-syntax",
     "crates/laros-test-support",
+    "crates/laros-types",
     "crates/xtask",
 ]
 
@@ -21,11 +23,13 @@ rust-version = "1.100.1"
 [workspace.dependencies]
 # Internal crates
 laros-base = { path = "crates/laros-base" }
+laros-db = { path = "crates/laros-db" }
 laros-diagnostics = { path = "crates/laros-diagnostics" }
 laros-docs = { path = "crates/laros-docs" }
 laros-hir = { path = "crates/laros-hir" }
 laros-syntax = { path = "crates/laros-syntax" }
 laros-test-support = { path = "crates/laros-test-support" }
+laros-types = { path = "crates/laros-types" }
 
 # Pinned external dependencies (per docs/design.md "Technology we reuse")
 datatest-stable = "=0.3.3"

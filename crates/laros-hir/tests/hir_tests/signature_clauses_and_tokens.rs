@@ -5,8 +5,8 @@
 
 use laros_base::Name;
 use laros_hir::{
-    BodyOwner, CallableSig, Clause, ConfigItem, Constraint, EnvEntry, Field, FunctionSig, Member,
-    Param, RecordSig, Signature, TokenEntry, TokenGroup, UnionSig, WrittenType, lower_item_tree,
+    BodyOwner, CallableSig, ConfigItem, EnvEntry, Field, FunctionSig, Member, Param, RecordSig,
+    Signature, TokenEntry, TokenGroup, UnionSig, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
@@ -47,27 +47,13 @@ fn names(names: &[&str]) -> Vec<Name> {
     names.iter().copied().map(Name::new).collect()
 }
 
-fn param(ty: &str, name: &str, has_default: bool) -> Param {
+fn param(name: &str, has_default: bool) -> Param {
     Param {
         attrs: vec![],
-        ty: Some(WrittenType::new(ty)),
         name: Name::new(name),
         params: None,
         has_default,
     }
-}
-
-fn types(types: &[&str]) -> Vec<WrittenType> {
-    types.iter().copied().map(WrittenType::new).collect()
-}
-
-/// A `where`, each constraint of it as its type parameter and that one's interface.
-fn where_clause(constraints: &[(&str, &str)]) -> Clause {
-    let constraints = constraints.iter().map(|(param, interface)| Constraint {
-        param: Name::new(param),
-        interface: Some(WrittenType::new(*interface)),
-    });
-    Clause::Where(constraints.collect())
 }
 
 /// "Clause = Constraint | "requires" TypeList | "uses" TypeList | "reports" Type"
@@ -80,15 +66,8 @@ fn a_function_keeps_every_clause_it_writes_with_all_it_names() {
         "reports Progress { }\n",
     );
     let signature = Signature::Function(FunctionSig {
-        returns: Some(WrittenType::new("Report")),
         type_params: names(&["T", "U"]),
-        params: vec![param("T", "first", false), param("U", "second", true)],
-        clauses: vec![
-            where_clause(&[("T", "Comparable"), ("U", "TextForm")]),
-            Clause::Requires(types(&["Viewer", "Admin"])),
-            Clause::Uses(types(&["Locale", "Currency ?"])),
-            Clause::Reports(types(&["Progress"])),
-        ],
+        params: vec![param("first", false), param("second", true)],
     });
     let body = r#"root: b0
 type_params: <T, U>
@@ -135,35 +114,28 @@ signature_entries:
 /// The declarations beside a function that take a clause.
 #[test]
 fn a_component_a_page_and_a_layout_keep_their_clauses() {
-    let sig = |type_params: &[&str], params, clauses| CallableSig {
+    let sig = |type_params: &[&str], params| CallableSig {
         type_params: names(type_params),
         params,
-        clauses,
     };
-    let requires = Clause::Requires(types(&["Viewer"]));
-    let uses = Clause::Uses(types(&["Locale"]));
-    let children = param("Markup", "children", false);
+    let children = param("children", false);
     for (path, src, signature, clauses) in [
         (
             "ui/list.component.lr",
             "component List<T>(T item) uses Locale { }\n",
-            Signature::Component(sig(
-                &["T"],
-                vec![param("T", "item", false)],
-                vec![uses.clone()],
-            )),
+            Signature::Component(sig(&["T"], vec![param("item", false)])),
             "clause Uses: t1\n",
         ),
         (
             "routes/page.lr",
             "page Home() requires Viewer uses Locale { }\n",
-            Signature::Page(sig(&[], vec![], vec![requires.clone(), uses.clone()])),
+            Signature::Page(sig(&[], vec![])),
             "clause Requires: t0\nclause Uses: t1\n",
         ),
         (
             "routes/layout.lr",
             "layout Shell(Markup children) uses Locale requires Viewer { }\n",
-            Signature::Layout(sig(&[], vec![children], vec![uses, requires])),
+            Signature::Layout(sig(&[], vec![children])),
             "clause Uses: t1\nclause Requires: t2\n",
         ),
     ] {
@@ -194,16 +166,13 @@ fn a_declaration_a_field_a_case_and_a_parameter_keep_the_names_of_all_their_attr
         "(@length(max: 9) @named(\"who\") string name)\n",
     );
     let save = Signature::Function(FunctionSig {
-        returns: Some(WrittenType::new("void")),
         type_params: vec![],
-        params: vec![param("string", "to", false)],
-        clauses: vec![],
+        params: vec![param("to", false)],
     });
     let person = Signature::Record(RecordSig {
         type_params: vec![],
         fields: vec![Field {
             attrs: names(&["email", "named"]),
-            ty: Some(WrittenType::new("string")),
             name: Name::new("email"),
             has_default: false,
         }],
@@ -212,11 +181,11 @@ fn a_declaration_a_field_a_case_and_a_parameter_keep_the_names_of_all_their_attr
         type_params: vec![],
         members: vec![Member {
             attrs: names(&["status", "named"]),
-            ty: None,
+            is_type: false,
             name: Name::new("Gone"),
             params: Some(vec![Param {
                 attrs: names(&["length", "named"]),
-                ..param("string", "name", false)
+                ..param("name", false)
             }]),
         }],
     });
@@ -233,7 +202,6 @@ fn a_declaration_a_field_a_case_and_a_parameter_keep_the_names_of_all_their_attr
         items: vec![ConfigItem::Env(EnvEntry {
             attrs: names(&["masked"]),
             is_public: false,
-            ty: Some(WrittenType::new("string")),
             name: Name::new("key"),
             has_default: false,
         })],

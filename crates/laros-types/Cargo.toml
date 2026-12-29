@@ -1,0 +1,17 @@
+[package]
+name = "laros-types"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Salsa-free type representation, declarative stdlib signatures, and declaration-level type queries for Laros."
+
+[lints]
+workspace = true
+
+[dependencies]
+laros-base.workspace = true
+laros-diagnostics.workspace = true
+laros-hir.workspace = true
+smallvec = { workspace = true, features = ["const_new"] }

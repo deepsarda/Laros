@@ -1,0 +1,422 @@
+//! Bidirectional type inference, `fits` checking, narrowing, and control-flow checking for one
+//! declaration body (Compiler → 11. Type checking).
+
+mod call;
+mod db;
+mod expr;
+mod finalize;
+mod markup;
+mod member;
+mod narrow;
+mod pat;
+mod result;
+mod stmt;
+mod unify;
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use laros_base::{ArenaMap, ItemKey, ItemKind, Name};
+use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
+use laros_hir::{Body, BodyKinds, BodyResolution, Container, ExprId, LocalId, PatId, TypeRefId};
+
+use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind, lower_body_type_ref};
+use crate::fits::FitSite;
+use crate::ty::{Ty, TypeDefId, print_ty_with};
+
+pub use db::InferDb;
+pub use narrow::{Narrowed, Narrowing, Place, PlaceRoot};
+pub use result::{
+    CatchBlockInfo, Conversion, Crossing, InferenceResult, Instantiation, MemberRef, Obligation,
+    PlainTrySite,
+};
+
+use db::TrackingInferDb;
+use narrow::{NarrowEnv, NarrowLifetime};
+use unify::Unifier;
+
+/// Runs bidirectional type inference for one declaration body and returns a position-free,
+/// deterministic [`InferenceResult`] containing zero [`Ty::Var`]s.
+///
+/// Compile-time firewall: receives `body`, `resolution`, and `body_kinds` ONLY for `item` itself.
+/// Every cross-item read goes through [`TrackingInferDb`], which records `compiled_against`.
+#[must_use]
+pub fn infer_body(
+    raw_db: &dyn InferDb,
+    item: &ItemKey,
+    body: &Body,
+    resolution: &BodyResolution,
+    body_kinds: &BodyKinds,
+) -> InferenceResult {
+    let db = TrackingInferDb::new(raw_db);
+    let body_ref = BodyRef {
+        item: item.clone(),
+        part: BodyPart::Block,
+    };
+
+    let sig = db.signature(item);
+    let (expected_ret, sig_params, is_component) = match &sig.kind {
+        ItemSignatureKind::Function(fn_sig) => (
+            Some(fn_sig.return_ty.clone()),
+            fn_sig.params.as_slice(),
+            false,
+        ),
+        ItemSignatureKind::Component(c)
+        | ItemSignatureKind::Page(c)
+        | ItemSignatureKind::Layout(c) => (None, c.params.as_slice(), true),
+        ItemSignatureKind::Tag { params } => (None, params.as_slice(), false),
+        ItemSignatureKind::Constant { ty } => (Some(ty.clone()), &[][..], false),
+        ItemSignatureKind::Record { .. }
+        | ItemSignatureKind::Union { .. }
+        | ItemSignatureKind::Newtype
+        | ItemSignatureKind::Interface
+        | ItemSignatureKind::Collection
+        | ItemSignatureKind::Impl { .. }
+        | ItemSignatureKind::Cookie { .. }
+        | ItemSignatureKind::Metric { .. }
+        | ItemSignatureKind::Session { .. }
+        | ItemSignatureKind::Store
+        | ItemSignatureKind::Config
+        | ItemSignatureKind::Tokens
+        | ItemSignatureKind::Theme
+        | ItemSignatureKind::Test
+        | ItemSignatureKind::Setup
+        | ItemSignatureKind::Missing => (None, &[][..], false),
+    };
+
+    // Resolve `self` inside `impl` methods from the enclosing `impl` declaration's signature.
+    let self_ty = match &item.container {
+        Some(Container::Impl(impl_name)) => db
+            .file_items(&item.file)
+            .and_then(|tree| {
+                tree.items
+                    .iter()
+                    .find(|it| {
+                        it.kind() == ItemKind::Impl
+                            && matches!(&it.key.name, laros_base::ItemName::Impl(k) if k == impl_name)
+                    })
+                    .map(|it| it.key.clone())
+            })
+            .and_then(|impl_key| {
+                if let ItemSignatureKind::Impl { target, .. } = &db.signature(&impl_key).kind {
+                    if target.is_unknown() {
+                        None
+                    } else {
+                        Some(target.clone())
+                    }
+                } else {
+                    None
+                }
+            }),
+        Some(Container::Interface(_)) | None => None,
+    };
+
+    let _ = body_kinds;
+    let in_component = is_component || matches!(item.kind, ItemKind::Store);
+    let mut ctx = InferCtx {
+        db: &db,
+        item,
+        body_ref,
+        body,
+        res: resolution,
+        type_params: body.type_params.clone(),
+        local_ty: ArenaMap::new(),
+        local_mut: BTreeSet::new(),
+        local_lifetime: BTreeMap::new(),
+        local_task_uses: BTreeMap::new(),
+        expr_ty: ArenaMap::new(),
+        pat_ty: ArenaMap::new(),
+        cases: BTreeMap::new(),
+        members: BTreeMap::new(),
+        conversions: BTreeMap::new(),
+        crossings: BTreeMap::new(),
+        narrowings: BTreeMap::new(),
+        instantiations: BTreeMap::new(),
+        obligations: Vec::new(),
+        catch_blocks: Vec::new(),
+        plain_try_sites: Vec::new(),
+        unifier: Unifier::new(),
+        narrow: NarrowEnv::default(),
+        scope: ScopeState {
+            expected_ret,
+            in_loop: 0,
+            in_derived_init: false,
+            in_component,
+            in_markup_or_init: in_component,
+            in_lambda: false,
+            lambda_result_err: None,
+            lambda_return_tys: Vec::new(),
+        },
+        self_ty,
+        diagnostics: Vec::new(),
+        reported_key_errors: BTreeSet::new(),
+    };
+
+    // Seed parameter locals with signature types.
+    for (idx, &local_id) in body.params.iter().enumerate() {
+        let ty = sig_params.get(idx).map_or(Ty::Unknown, |p| p.ty.clone());
+        ctx.local_ty.insert(local_id, ty);
+        let lifetime = if is_component {
+            NarrowLifetime::Reactive
+        } else {
+            NarrowLifetime::Immutable
+        };
+        ctx.local_lifetime.insert(local_id, lifetime);
+    }
+
+    // Only infer executable/value bodies (type declarations and bodyless interface methods have
+    // no runtime body).
+    match item.kind {
+        ItemKind::Function if matches!(item.container, Some(Container::Interface(_))) => {}
+        ItemKind::Function | ItemKind::Constant => {
+            let ret_expected = ctx.scope.expected_ret.clone();
+            let block_ty = ctx.check_block(body.root, ret_expected.as_ref());
+            if let Some(ret) = ret_expected
+                && !matches!(ret, Ty::Void | Ty::Unknown | Ty::Never)
+                && !matches!(block_ty, Ty::Never | Ty::Unknown)
+            {
+                if let Some(expr_id) = ctx.last_stmt_expr(body.root) {
+                    ctx.check_fit_and_record(expr_id, &block_ty, &ret, FitSite::Normal);
+                } else if item.kind == ItemKind::Function {
+                    ctx.emit_item_missing_return(&ret);
+                }
+            }
+        }
+        ItemKind::Component
+        | ItemKind::Page
+        | ItemKind::Layout
+        | ItemKind::Store
+        | ItemKind::Test => {
+            let _ = ctx.check_block(body.root, None);
+        }
+        ItemKind::Setup => {
+            ctx.check_setup_block(body.root);
+        }
+        ItemKind::Config
+        | ItemKind::Record
+        | ItemKind::Union
+        | ItemKind::Newtype
+        | ItemKind::Interface
+        | ItemKind::Impl
+        | ItemKind::Collection
+        | ItemKind::Tag
+        | ItemKind::Session
+        | ItemKind::Cookie
+        | ItemKind::Metric
+        | ItemKind::Tokens
+        | ItemKind::Theme => {}
+    }
+
+    let result = ctx.into_result();
+    let compiled_against = db.into_compiled_against();
+    InferenceResult {
+        compiled_against,
+        ..result
+    }
+}
+
+/// Control-flow and reactive context saved/restored atomically across closures, nested functions,
+/// timers, and `mount`/`effect` blocks.
+#[derive(Debug, Clone)]
+pub(in crate::infer) struct ScopeState {
+    pub(in crate::infer) expected_ret: Option<Ty>,
+    pub(in crate::infer) in_loop: usize,
+    pub(in crate::infer) in_derived_init: bool,
+    pub(in crate::infer) in_component: bool,
+    pub(in crate::infer) in_markup_or_init: bool,
+    pub(in crate::infer) in_lambda: bool,
+    pub(in crate::infer) lambda_result_err: Option<Ty>,
+    pub(in crate::infer) lambda_return_tys: Vec<Ty>,
+}
+
+pub(in crate::infer) struct InferCtx<'a> {
+    db: &'a TrackingInferDb<'a>,
+    item: &'a ItemKey,
+    body_ref: BodyRef,
+    body: &'a Body,
+    res: &'a BodyResolution,
+    type_params: Vec<Name>,
+    local_ty: ArenaMap<LocalId, Ty>,
+    local_mut: BTreeSet<LocalId>,
+    local_lifetime: BTreeMap<LocalId, NarrowLifetime>,
+    local_task_uses: BTreeMap<LocalId, usize>,
+    expr_ty: ArenaMap<ExprId, Ty>,
+    pat_ty: ArenaMap<PatId, Ty>,
+    cases: BTreeMap<ExprId, (TypeDefId, usize)>,
+    members: BTreeMap<ExprId, MemberRef>,
+    conversions: BTreeMap<ExprId, Conversion>,
+    crossings: BTreeMap<ExprId, Crossing>,
+    narrowings: BTreeMap<ExprId, Narrowing>,
+    instantiations: BTreeMap<ExprId, Instantiation>,
+    obligations: Vec<Obligation>,
+    catch_blocks: Vec<CatchBlockInfo>,
+    plain_try_sites: Vec<PlainTrySite>,
+    unifier: Unifier,
+    narrow: NarrowEnv,
+    scope: ScopeState,
+    self_ty: Option<Ty>,
+    diagnostics: Vec<Diagnostic>,
+    reported_key_errors: BTreeSet<ExprId>,
+}
+
+pub(in crate::infer) type UnionMemberMatch = (usize, Ty, Vec<(Name, Ty)>);
+
+impl InferCtx<'_> {
+    /// Atomically swaps in a closure/nested scope (`ScopeState` + `NarrowEnv::for_closure`), runs
+    /// `f`, and returns `(output, inner_scope)` after restoring both outer states cleanly.
+    fn with_closure_scope<R>(
+        &mut self,
+        expected_ret: Option<Ty>,
+        in_lambda: bool,
+        in_markup_or_init: bool,
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> (R, ScopeState) {
+        let next_narrow = self.narrow.for_closure(|id| {
+            self.local_lifetime
+                .get(&id)
+                .copied()
+                .unwrap_or(NarrowLifetime::Immutable)
+        });
+        let next_scope = ScopeState {
+            expected_ret,
+            in_loop: 0,
+            in_derived_init: false,
+            in_component: self.scope.in_component,
+            in_markup_or_init,
+            in_lambda,
+            lambda_result_err: None,
+            lambda_return_tys: Vec::new(),
+        };
+        let saved_narrow = std::mem::replace(&mut self.narrow, next_narrow);
+        let saved_scope = std::mem::replace(&mut self.scope, next_scope);
+        let out = f(self);
+        let inner_scope = std::mem::replace(&mut self.scope, saved_scope);
+        self.narrow = saved_narrow;
+        (out, inner_scope)
+    }
+
+    pub(in crate::infer) fn lower_type_ref(&mut self, ty_id: TypeRefId) -> Ty {
+        lower_body_type_ref(
+            self.db,
+            self.body_ref.clone(),
+            self.body,
+            self.res,
+            &self.type_params,
+            ty_id,
+            &mut self.diagnostics,
+        )
+    }
+
+    pub(in crate::infer) fn print_ty(&self, ty: &Ty) -> Box<str> {
+        let finalized = self.unifier.finalize_ty(ty);
+        print_ty_with(&finalized, |id| {
+            self.type_params.get(id.0 as usize).map_or_else(
+                || format!("T{}", id.0 + 1).into_boxed_str(),
+                |n| n.as_str().into(),
+            )
+        })
+    }
+
+    pub(in crate::infer) fn record_expr_ty(&mut self, expr_id: ExprId, ty: Ty) -> Ty {
+        self.expr_ty.insert(expr_id, ty.clone());
+        ty
+    }
+
+    /// Whether an error took a word out of the declaration of `ty` or out of an `impl` of it, so that a name it
+    /// doesn't have may be the lost one.
+    pub(in crate::infer) fn has_lost_part(&self, ty: &Ty) -> bool {
+        if let Ty::Nullable(inner) = ty {
+            return self.has_lost_part(inner);
+        }
+        let Ty::Adt(adt) = ty else {
+            return false;
+        };
+        let TypeDefId::Item(key) = &adt.def else {
+            return false;
+        };
+        self.db
+            .type_decl(key)
+            .is_some_and(|decl| decl.has_lost_part)
+            || self
+                .db
+                .impls_of(&adt.def)
+                .blocks
+                .iter()
+                .any(|block| block.has_lost_part)
+    }
+
+    fn lookup_union_member(
+        &self,
+        union_def: &TypeDefId,
+        args: &[Ty],
+        name: &str,
+    ) -> Option<UnionMemberMatch> {
+        let TypeDefId::Item(key) = union_def else {
+            return None;
+        };
+        let decl = self.db.type_decl(key)?;
+        let TypeDeclKind::Union { members, .. } = &decl.kind else {
+            return None;
+        };
+        for (idx, member) in members.iter().enumerate() {
+            match &member.kind {
+                UnionMemberKind::NewCase {
+                    name: cname,
+                    fields,
+                } if cname.as_str() == name => {
+                    let f_tys = fields
+                        .iter()
+                        .map(|f| (f.name.clone(), f.ty.subst_params(args)))
+                        .collect();
+                    return Some((idx, Ty::adt(union_def.clone(), args.to_vec()), f_tys));
+                }
+                UnionMemberKind::TypeCase { ty } => {
+                    if let Ty::Adt(adt) = ty
+                        && adt.def.name() == name
+                    {
+                        let instantiated = ty.subst_params(args);
+                        return Some((idx, instantiated, Vec::new()));
+                    }
+                }
+                UnionMemberKind::NewCase { .. } => {}
+            }
+        }
+        None
+    }
+
+    pub(in crate::infer) fn last_stmt_expr(&self, block_id: laros_hir::BlockId) -> Option<ExprId> {
+        match self.body.blocks[block_id]
+            .stmts
+            .last()
+            .map(|&id| &self.body.stmts[id])
+        {
+            Some(laros_hir::Stmt::Expr(e)) => Some(*e),
+            Some(
+                laros_hir::Stmt::Value { .. }
+                | laros_hir::Stmt::Ref { .. }
+                | laros_hir::Stmt::Mount { .. }
+                | laros_hir::Stmt::Effect { .. }
+                | laros_hir::Stmt::Function(_)
+                | laros_hir::Stmt::Assign { .. }
+                | laros_hir::Stmt::If { .. }
+                | laros_hir::Stmt::For { .. }
+                | laros_hir::Stmt::While { .. }
+                | laros_hir::Stmt::Return(_)
+                | laros_hir::Stmt::Break
+                | laros_hir::Stmt::Continue
+                | laros_hir::Stmt::AfterResponse(_)
+                | laros_hir::Stmt::Markup(_)
+                | laros_hir::Stmt::Head(_)
+                | laros_hir::Stmt::Style(_)
+                | laros_hir::Stmt::Assert(_)
+                | laros_hir::Stmt::Mock { .. }
+                | laros_hir::Stmt::Provide(_)
+                | laros_hir::Stmt::Setting { .. }
+                | laros_hir::Stmt::EnvDefault { .. }
+                | laros_hir::Stmt::Catch { .. }
+                | laros_hir::Stmt::Refused(_)
+                | laros_hir::Stmt::Missing,
+            )
+            | None => None,
+        }
+    }
+}

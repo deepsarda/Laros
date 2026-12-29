@@ -2,10 +2,12 @@
 //! is written as it says (API reference → 17. Configuration, setting by setting).
 
 mod check;
+mod explain;
 mod table;
 mod written;
 
 pub use check::{ConfigCheck, check_config};
+pub use explain::explain_setting;
 pub use table::SETTINGS;
 
 /// One setting, or one field or argument of a built-in value that a setting takes.

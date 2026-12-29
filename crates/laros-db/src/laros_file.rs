@@ -116,3 +116,9 @@ pub fn file_scope_errors(db: &dyn Db, file: LarosFile) -> Arc<[Diagnostic]> {
 pub fn front_end_diagnostics(db: &dyn Db, file: LarosFile) -> Arc<[Diagnostic]> {
     queries::front_end_diagnostics(db, file.source())
 }
+
+/// Every per-file diagnostic of `file`, unplaced ([`queries::file_diagnostics`]).
+#[must_use]
+pub fn file_diagnostics(db: &dyn Db, file: LarosFile) -> Arc<[Diagnostic]> {
+    queries::file_diagnostics(db, file.source())
+}

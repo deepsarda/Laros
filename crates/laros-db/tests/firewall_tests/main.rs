@@ -6,6 +6,7 @@
 //! item it ran for ([`executed_queries`]): which ran, and which downstream queries were
 //! **backdated and did NOT execute**.
 
+mod allowed_lints;
 mod broken_edits;
 mod bytes_from_disk;
 mod collections;
@@ -20,18 +21,22 @@ mod export_order;
 mod files_saved_without_a_change;
 mod first_letter_of_a_declaration;
 mod impl_methods;
+mod inferred_types;
 mod isolation;
 mod laros_source_only;
 mod lines_and_quotes;
+mod links_of_an_error;
 mod long_quotes;
 mod members_of_self;
 mod name_errors_after_an_edit;
 mod names_of_other_files;
 mod names_to_offer;
 mod placement;
+mod places_of_attribute_names;
 mod programs_that_differ;
 mod project_names;
 mod signature_types;
+mod type_declarations;
 mod what_a_file_holds;
 mod words_of_other_languages;
 
@@ -42,12 +47,13 @@ use std::sync::Arc;
 
 use laros_base::FilePath;
 use laros_db::{
-    DbLocate, FilePathId, FolderPathId, ItemId, LarosDb, LarosFile, file_items, file_scope,
-    file_scope_errors,
+    DbLocate, FilePathId, FolderPathId, ItemId, LarosDb, LarosFile, TypeDefKeyId, file_items,
+    file_scope, file_scope_errors,
 };
 use laros_diagnostics::{
-    Anchor, Change, Code, Diagnostic, Edit, Locate, Message, NoSource, Place, words,
+    Anchor, Change, Code, Diagnostic, Edit, Locate, Message, MessageLine, NoSource, Place, words,
 };
+use laros_types::TypeDefId;
 
 /// What the row for `word` at `place` in the table of words says. The sentences of all rows are written
 /// out in the table's own snapshot, so a test names the word alone.
@@ -114,17 +120,46 @@ impl Keys {
         self
     }
 
+    /// Names `def`, for the queries over a [`TypeDefKeyId`] (`impls_of`, `inhabited`), `label`.
+    pub fn type_def(mut self, def: TypeDefKeyId<'_>, label: &str) -> Self {
+        assert!(
+            !self.0.values().any(|name| name == label),
+            "two keys are named `{label}`"
+        );
+        self.name(&def, label);
+        self
+    }
+
     /// Names every declaration of the file at `path` by its own name, and the second one of a
-    /// name `name#1`. Reads the file's items, so a test names them before it starts recording.
+    /// name `name#1`. For type declarations (`record`, `union`, `newtype`, `interface`,
+    /// `collection`), also names its [`TypeDefKeyId`] as `type:<label>`. Reads the file's items,
+    /// so a test names them before it starts recording.
     pub fn items(mut self, db: &LarosDb, path: &str) -> Self {
         let file = db.laros_file(&fp(path)).expect("a Laros file");
         for item in file_items(db, file).all_items() {
-            let name = item.key.name.ident().expect("a declaration with a name");
+            let base = match &item.key.name {
+                laros_base::ItemName::Ident(name) => name.to_string(),
+                laros_base::ItemName::Impl(impl_key) => match &impl_key.interface_name {
+                    Some(iface) => format!("impl {} for {}", iface, impl_key.target_type),
+                    None => format!("impl {}", impl_key.target_type),
+                },
+                other @ (laros_base::ItemName::Sole
+                | laros_base::ItemName::Session(_)
+                | laros_base::ItemName::Test(_)
+                | laros_base::ItemName::Setup(_)
+                | laros_base::ItemName::Missing) => {
+                    panic!("a declaration with a name, got {other:?}")
+                }
+            };
             let label = match item.key.nth {
-                0 => name.to_string(),
-                nth => format!("{name}#{nth}"),
+                0 => base,
+                nth => format!("{base}#{nth}"),
             };
             self = self.item(ItemId::new(db, item.key.clone()), &label);
+            if item.key.kind.is_type() {
+                let def = TypeDefKeyId::new(db, TypeDefId::Item(item.key.clone()));
+                self = self.type_def(def, &format!("type:{label}"));
+            }
         }
         self
     }
@@ -168,10 +203,12 @@ const KEYLESS: &[&str] = &[
     "env_names",
     "destination_names",
     "declared_names",
+    "project_and_route_diagnostics",
 ];
 
 /// Drains the executed Salsa queries, each as its name and its key as `keys` names it (empty
-/// for a query that takes no key), sorted: the multiset of what ran, and for what. A key the
+/// for a query that takes no key; comma-separated for multi-argument interned queries such as
+/// `misfits(Id(x), Id(y))`), sorted: the multiset of what ran, and for what. A key the
 /// test didn't name reads as `unnamed Id(…)`, so it fails any expectation.
 pub fn executed_queries(db: &LarosDb, keys: &Keys) -> Vec<(String, String)> {
     let mut ran: Vec<(String, String)> = db
@@ -181,16 +218,21 @@ pub fn executed_queries(db: &LarosDb, keys: &Keys) -> Vec<(String, String)> {
             let key = if KEYLESS.contains(&event.name) {
                 String::new()
             } else {
-                let id = event
+                let args = event
                     .query
                     .strip_prefix(event.name)
                     .and_then(|rest| rest.strip_prefix('('))
                     .and_then(|rest| rest.strip_suffix(')'))
                     .unwrap_or_else(|| panic!("{} isn't `{}(key)`", event.query, event.name));
-                keys.0
-                    .get(id)
-                    .cloned()
-                    .unwrap_or_else(|| format!("unnamed {id}"))
+                args.split(", ")
+                    .map(|id| {
+                        keys.0
+                            .get(id)
+                            .cloned()
+                            .unwrap_or_else(|| format!("unnamed {id}"))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ")
             };
             (String::from(event.name), key)
         })
@@ -256,12 +298,18 @@ pub const PAGE_SRC: &str = concat!(
     "}\n",
 );
 
+/// One placed `via` chain link of a [`Shown`] diagnostic.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShownLink {
+    pub at: (String, Option<Range<u32>>),
+    pub text: Option<String>,
+    pub note: String,
+}
+
 /// A diagnostic as a reader of the project sees it, its anchors placed against the database's
 /// current text through [`DbLocate`]: its code, the bytes it points at and the text written
-/// there, its message and fix printed with their places and quotes, and its edit's changes,
-/// placed too.
-/// Name-resolution and syntax errors have no chain (API reference → 20.3 Diagnostics, One
-/// message shape), so a chain fails [`shown`] outright.
+/// there, its message and fix printed with their places and quotes, its `via` chain links, and
+/// its edit's changes, placed too.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shown {
     pub code: Code,
@@ -271,6 +319,8 @@ pub struct Shown {
     pub text: Option<String>,
     pub message: String,
     pub fix: String,
+    /// The placed `via` chain links (empty for diagnostics with no chain).
+    pub chain: Vec<ShownLink>,
     /// Each change of the edit, as `replace <bytes> with <text>` or `rename <from> to <to>`,
     /// and whether the edit is safe.
     pub edit: Option<(Vec<String>, bool)>,
@@ -287,6 +337,7 @@ impl Shown {
             text: None,
             message: message.text(&NoSource),
             fix: message.help(&NoSource),
+            chain: Vec::new(),
             edit: None,
         }
     }
@@ -305,7 +356,6 @@ pub fn shown(db: &LarosDb, diagnostics: &[Diagnostic]) -> Vec<Shown> {
     diagnostics
         .iter()
         .map(|d| {
-            assert_eq!(d.chain.as_ref(), &[], "{:?} has a chain", d.code());
             let file = d
                 .anchor
                 .file()
@@ -320,6 +370,37 @@ pub fn shown(db: &LarosDb, diagnostics: &[Diagnostic]) -> Vec<Shown> {
                     d.anchor
                 );
             }
+            let chain = d
+                .chain
+                .iter()
+                .map(|link| {
+                    let link_file = link
+                        .at
+                        .file()
+                        .map(|f| f.as_str().to_owned())
+                        .unwrap_or_default();
+                    let link_range = bytes(db, &link.at);
+                    if !matches!(link.at, Anchor::File(_) | Anchor::Project) {
+                        assert!(
+                            link_range.is_some(),
+                            "{:?}'s chain anchor {:?} places nowhere",
+                            d.code(),
+                            link.at
+                        );
+                    }
+                    let link_text = link_range.clone().map(|bytes| {
+                        let source = db
+                            .source_file(link.at.file().expect("a placed chain anchor has a file"))
+                            .expect("the chain anchor's file is in the project");
+                        source.text(db)[bytes.start as usize..bytes.end as usize].to_owned()
+                    });
+                    ShownLink {
+                        at: (link_file, link_range),
+                        text: link_text,
+                        note: link.note.print(&locate, MessageLine::First),
+                    }
+                })
+                .collect();
             let edit = d.edit.as_ref().map(|Edit { changes, safe }| {
                 let changes = changes
                     .iter()
@@ -350,6 +431,7 @@ pub fn shown(db: &LarosDb, diagnostics: &[Diagnostic]) -> Vec<Shown> {
                 text,
                 message: d.message.text(&locate),
                 fix: d.message.help(&locate),
+                chain,
                 edit,
             }
         })

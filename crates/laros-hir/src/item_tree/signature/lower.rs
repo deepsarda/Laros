@@ -5,9 +5,8 @@ use laros_syntax::ast::{self, AstNode};
 use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 use super::{
-    CallableSig, Clause, CollectionSig, ConfigItem, Constraint, EnvEntry, Field, FunctionSig,
-    Member, Param, RecordSig, Setting, SettingKey, Signature, TokenEntry, TokenGroup, UnionSig,
-    WrittenType,
+    CallableSig, CollectionSig, ConfigItem, EnvEntry, Field, FunctionSig, Member, Param, RecordSig,
+    Setting, SettingKey, Signature, TokenEntry, TokenGroup, UnionSig,
 };
 use crate::item_tree::decl::{attr_names, spelled};
 use crate::item_tree::{ParamPlace, canonical_tokens, extract_plain_string_text, param_places};
@@ -16,25 +15,20 @@ use crate::item_tree::{ParamPlace, canonical_tokens, extract_plain_string_text, 
 pub(in crate::item_tree) fn lower_signature(item: &ast::Item) -> Signature {
     match item {
         ast::Item::FunctionDecl(decl) => Signature::Function(FunctionSig {
-            returns: decl.return_type().map(|ty| written(&ty)),
             type_params: type_params(decl.type_param_list()),
             params: params(decl.param_list()),
-            clauses: clauses(decl.clauses()),
         }),
         ast::Item::ComponentDecl(decl) => Signature::Component(CallableSig {
             type_params: type_params(decl.type_param_list()),
             params: params(decl.param_list()),
-            clauses: clauses(decl.clauses()),
         }),
         ast::Item::PageDecl(decl) => Signature::Page(CallableSig {
             type_params: Vec::new(),
             params: params(decl.param_list()),
-            clauses: clauses(decl.clauses()),
         }),
         ast::Item::LayoutDecl(decl) => Signature::Layout(CallableSig {
             type_params: Vec::new(),
             params: params(decl.param_list()),
-            clauses: clauses(decl.clauses()),
         }),
         ast::Item::StoreDecl(_) => Signature::Store,
         ast::Item::RecordDecl(decl) => Signature::Record(RecordSig {
@@ -50,15 +44,13 @@ pub(in crate::item_tree) fn lower_signature(item: &ast::Item) -> Signature {
                 .union_members()
                 .map(|member| Member {
                     attrs: attr_names(member.attributes()),
-                    ty: member.ty().map(|ty| written(&ty)),
+                    is_type: member.ty().is_some(),
                     name: name_of(member.name_def()),
                     params: member.param_list().map(|list| params(Some(list))),
                 })
                 .collect(),
         }),
-        ast::Item::NewtypeDecl(decl) => Signature::Newtype {
-            base: decl.ty().map(|ty| written(&ty)),
-        },
+        ast::Item::NewtypeDecl(_) => Signature::Newtype,
         ast::Item::InterfaceDecl(_) => Signature::Interface,
         ast::Item::ImplDecl(_) => Signature::Impl,
         ast::Item::CollectionDecl(decl) => Signature::Collection(CollectionSig {
@@ -74,12 +66,8 @@ pub(in crate::item_tree) fn lower_signature(item: &ast::Item) -> Signature {
             params: params(decl.param_list()),
         },
         ast::Item::SessionDecl(_) => Signature::Session,
-        ast::Item::CookieDecl(decl) => Signature::Cookie {
-            ty: decl.ty().map(|ty| written(&ty)),
-        },
-        ast::Item::MetricDecl(decl) => Signature::Metric {
-            ty: decl.ty().map(|ty| written(&ty)),
-        },
+        ast::Item::CookieDecl(_) => Signature::Cookie,
+        ast::Item::MetricDecl(_) => Signature::Metric,
         ast::Item::ConfigDecl(decl) => Signature::Config {
             items: config_items(decl.syntax()),
         },
@@ -97,14 +85,10 @@ pub(in crate::item_tree) fn lower_signature(item: &ast::Item) -> Signature {
         },
         ast::Item::TestDecl(_) => Signature::Test,
         ast::Item::ValueDecl(decl) => Signature::Constant {
-            ty: decl.ty().map(|ty| written(&ty)),
+            has_type: decl.ty().is_some(),
         },
         ast::Item::SetupStmt(_) => Signature::Setup,
     }
-}
-
-fn written(ty: &ast::Type) -> WrittenType {
-    WrittenType::new(canonical_tokens(ty.syntax()))
 }
 
 /// The name a name definition spells; [`Name::missing`] when there's none.
@@ -129,14 +113,12 @@ fn params(list: Option<ast::ParamList>) -> Vec<Param> {
             .map(|place| match place {
                 ParamPlace::Written(param) => Param {
                     attrs: attr_names(param.attributes()),
-                    ty: param.ty().map(|ty| written(&ty)),
                     name: name_of(param.name_def()),
                     params: param.param_list().map(|list| params(Some(list))),
                     has_default: has_token(param.syntax(), SyntaxKind::EQ),
                 },
                 ParamPlace::Lost(_) => Param {
                     attrs: Vec::new(),
-                    ty: None,
                     name: Name::missing(),
                     params: None,
                     has_default: false,
@@ -149,35 +131,9 @@ fn params(list: Option<ast::ParamList>) -> Vec<Param> {
 fn lower_field(field: &ast::FieldDecl) -> Field {
     Field {
         attrs: attr_names(field.attributes()),
-        ty: field.ty().map(|ty| written(&ty)),
         name: name_of(field.name_def()),
         has_default: has_token(field.syntax(), SyntaxKind::EQ),
     }
-}
-
-/// The clauses of a signature, in written order.
-fn clauses(clauses: ast::AstChildren<ast::Clause>) -> Vec<Clause> {
-    clauses.filter_map(|clause| lower_clause(&clause)).collect()
-}
-
-/// `None` only for a clause node the parser didn't make, which isn't a clause anyone wrote.
-fn lower_clause(clause: &ast::Clause) -> Option<Clause> {
-    let types = || clause.types().map(|ty| written(&ty)).collect();
-    Some(match clause.keyword()? {
-        ast::ClauseKeyword::Requires => Clause::Requires(types()),
-        ast::ClauseKeyword::Uses => Clause::Uses(types()),
-        ast::ClauseKeyword::Reports => Clause::Reports(types()),
-        ast::ClauseKeyword::Where => {
-            let constraint = |(param, interface): (Option<ast::NameRef>, Option<ast::Type>)| {
-                let param = param.and_then(|name| spelled(name.syntax()));
-                Constraint {
-                    param: param.unwrap_or_else(Name::missing),
-                    interface: interface.map(|ty| written(&ty)),
-                }
-            };
-            Clause::Where(constraints(clause).into_iter().map(constraint).collect())
-        }
-    })
 }
 
 /// The two halves of each constraint of the `where` clause `clause`, in written order: `T` and
@@ -224,7 +180,6 @@ fn config_items(node: &SyntaxNode) -> Vec<ConfigItem> {
                     item(EnvEntry {
                         attrs: attr_names(decl.attributes()),
                         is_public: has_token(decl.syntax(), SyntaxKind::PUBLIC_KW),
-                        ty: decl.ty().map(|ty| written(&ty)),
                         name: name_of(decl.name_def()),
                         has_default: has_token(decl.syntax(), SyntaxKind::EQ),
                     })

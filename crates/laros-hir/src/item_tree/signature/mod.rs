@@ -1,17 +1,17 @@
 //! A declaration's signature as written, as data (Compiler → 10. The front end → Name
-//! resolution: `file_items`): its parameters, fields, members and types, with no bodies,
-//! no positions and no comments.
+//! resolution: `file_items`): its names, parameters, fields, members and structural shape, with
+//! no bodies, no written types, no positions and no comments.
 //!
-//! The item tree holds one [`Signature`] per declaration, of the declaration's own kind. It
-//! keeps everything an edit to a signature can change and nothing a body's edit can, so
-//! `file_items` comes out equal after an edit inside a body and changes after an edit to a
-//! signature. What's code (an attribute's arguments, a default, a constant's value, a config
+//! The item tree holds one [`Signature`] per declaration, of the declaration's own kind. Written
+//! types live strictly in the declaration's signature body so type-only edits backdate
+//! `file_items`. What's code (an attribute's arguments, a default, a constant's value, a config
 //! setting's value) lives in the declaration's body or signature body instead; the signature
-//! records only that a default is written.
+//! records only structural facts (such as whether a default or a constant's type is written, and
+//! whether a union member is a type rather than a case).
 
 mod lower;
 
-use std::{fmt, iter};
+use std::iter;
 
 use laros_base::{ItemKind, Name};
 
@@ -19,36 +19,6 @@ use crate::declared::right_name;
 
 pub(super) use lower::lower_signature;
 pub(crate) use lower::{constraints, has_token, setting_key};
-
-/// A type as written: its tokens with trivia left out, one space apart (`List < Todo >`).
-#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct WrittenType(Box<str>);
-
-impl WrittenType {
-    /// A type written as `text`, its tokens one space apart.
-    #[must_use]
-    pub fn new(text: impl Into<Box<str>>) -> Self {
-        Self(text.into())
-    }
-
-    /// Its tokens, one space apart.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl fmt::Debug for WrittenType {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "WrittenType({:?})", self.0)
-    }
-}
-
-impl fmt::Display for WrittenType {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
 
 /// One declaration's signature, by its kind. Its variant is always the one of the item's
 /// [`ItemKind`] ([`Signature::kind`]).
@@ -62,9 +32,8 @@ pub enum Signature {
     Store,
     Record(RecordSig),
     Union(UnionSig),
-    Newtype {
-        base: Option<WrittenType>,
-    },
+    /// A newtype's wrapped type lives in its signature body.
+    Newtype,
     /// An interface's functions are items of their own.
     Interface,
     /// An `impl`'s types are its key's name, and its functions are items of their own.
@@ -75,12 +44,10 @@ pub enum Signature {
     },
     /// A session's type is its key's name.
     Session,
-    Cookie {
-        ty: Option<WrittenType>,
-    },
-    Metric {
-        ty: Option<WrittenType>,
-    },
+    /// A cookie's type lives in its signature body.
+    Cookie,
+    /// A metric's type lives in its signature body.
+    Metric,
     /// The settings' names and the `env` entries, in written order. The settings' values are
     /// the config's body.
     Config {
@@ -94,9 +61,11 @@ pub enum Signature {
     },
     /// A test's name is its key's name, and the rest is its body.
     Test,
-    /// A constant's value is its body.
+    /// A constant's value is its body and its written type is in its signature body.
+    /// `has_type` distinguishes `const { a, b } = c` (no type, no lost name) from a value
+    /// declaration whose name error recovery lost.
     Constant {
-        ty: Option<WrittenType>,
+        has_type: bool,
     },
     /// A setup statement is all body.
     Setup,
@@ -114,14 +83,14 @@ impl Signature {
             Self::Store => ItemKind::Store,
             Self::Record(_) => ItemKind::Record,
             Self::Union(_) => ItemKind::Union,
-            Self::Newtype { .. } => ItemKind::Newtype,
+            Self::Newtype => ItemKind::Newtype,
             Self::Interface => ItemKind::Interface,
             Self::Impl => ItemKind::Impl,
             Self::Collection(_) => ItemKind::Collection,
             Self::Tag { .. } => ItemKind::Tag,
             Self::Session => ItemKind::Session,
-            Self::Cookie { .. } => ItemKind::Cookie,
-            Self::Metric { .. } => ItemKind::Metric,
+            Self::Cookie => ItemKind::Cookie,
+            Self::Metric => ItemKind::Metric,
             Self::Config { .. } => ItemKind::Config,
             Self::Tokens { .. } => ItemKind::Tokens,
             Self::Theme { .. } => ItemKind::Theme,
@@ -153,56 +122,32 @@ impl Signature {
     }
 }
 
-/// A function's signature: `function List<T> pick<T>(List<T> from) requires …`.
+/// A function's signature names: its type parameters and parameters. Its return type, parameter
+/// types and clauses live in its signature body.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct FunctionSig {
-    /// Its return type; `None` when error recovery lost it.
-    pub returns: Option<WrittenType>,
     pub type_params: Vec<Name>,
     pub params: Vec<Param>,
-    pub clauses: Vec<Clause>,
 }
 
-/// A component's, page's or layout's signature. A page and a layout have no type parameters.
+/// A component's, page's or layout's signature names. A page and a layout have no type parameters.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct CallableSig {
     pub type_params: Vec<Name>,
     pub params: Vec<Param>,
-    pub clauses: Vec<Clause>,
 }
 
 /// One parameter: `@attr Type name = default`, or one written as a function,
 /// `void mark(boolean done)`. One lost to an error, like the `{ id }` of `f({ id }, number n)`,
-/// keeps its place in its list, with no type and no name.
+/// keeps its place in its list, with no name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Param {
     pub attrs: Vec<Name>,
-    /// Its type; for a parameter written as a function, its return type.
-    pub ty: Option<WrittenType>,
     pub name: Name,
     /// The parameters of a parameter written as a function.
     pub params: Option<Vec<Param>>,
     /// Whether it has a default. The default is code, in the signature body.
     pub has_default: bool,
-}
-
-/// A clause after the parameters, by its word.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum Clause {
-    Requires(Vec<WrittenType>),
-    Uses(Vec<WrittenType>),
-    Reports(Vec<WrittenType>),
-    Where(Vec<Constraint>),
-}
-
-/// One constraint of a `where`: `T is Comparable`. A half lost to an error is missing, and the
-/// other is still its own.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Constraint {
-    /// The type parameter it's on.
-    pub param: Name,
-    /// The interface that parameter's type must fit.
-    pub interface: Option<WrittenType>,
 }
 
 /// A record's signature: its type parameters and fields.
@@ -224,7 +169,6 @@ pub struct CollectionSig {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Field {
     pub attrs: Vec<Name>,
-    pub ty: Option<WrittenType>,
     pub name: Name,
     /// Whether it has a default. The default is code, in the signature body.
     pub has_default: bool,
@@ -243,7 +187,7 @@ impl UnionSig {
     pub fn cases(&self) -> impl Iterator<Item = &Name> {
         self.members
             .iter()
-            .filter(|member| member.ty.is_none() && !member.name.is_missing())
+            .filter(|member| !member.is_type && !member.name.is_missing())
             .map(|member| &member.name)
     }
 
@@ -261,7 +205,8 @@ impl UnionSig {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Member {
     pub attrs: Vec<Name>,
-    pub ty: Option<WrittenType>,
+    /// Whether this member is a type of its own rather than a named case.
+    pub is_type: bool,
     pub name: Name,
     pub params: Option<Vec<Param>>,
 }
@@ -311,7 +256,6 @@ impl SettingKey {
 pub struct EnvEntry {
     pub attrs: Vec<Name>,
     pub is_public: bool,
-    pub ty: Option<WrittenType>,
     pub name: Name,
     /// Whether it has a default. The default is code, in the config's body.
     pub has_default: bool,

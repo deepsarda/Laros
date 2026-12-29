@@ -268,3 +268,32 @@ G008  an environment variable with a type that has no text form
 
 # H — Markup and accessibility
 H002  an <img> has no alt (useAltText)
+
+# T — Types, signatures, and declarations
+T001  type given the wrong number of type arguments
+T002  declaration that isn't a type used where a type goes
+T003  constraint or `impl` names something that isn't a usable interface
+T004  type implements the same interface more than once
+T005  `impl` block written for a declaration that cannot have methods
+T006  method shares its name with a field, another method, or a built-in member
+T007  parameter with a default written before a parameter without one
+T008  recursive type has no finite value
+T009  `impl` block is missing a function listed by its interface
+T010  value of one type used where another is expected
+T011  operator given operands of the wrong type
+T012  invalid `is` test
+T013  generic call type argument or constraint failed
+T014  member not found, nullable receiver, or foreign member name
+T015  invalid call or argument list
+T016  invalid assignment or narrowing ended before use
+T017  unused value, dropped `Result`, or missing return value
+T018  control-flow keyword or `await` used in the wrong place
+T019  invalid use of postfix `?`
+T020  invalid `for` loop collection or element type
+T021  invalid `setup` statement value
+T022  `None` or `True` written where Laros uses `null` or `true`
+T023  invalid component prop
+T024  invalid indexing with `[ ]`
+
+# L — Labels (personal data)
+L001  `Pii<T?>` written with `?` inside `Pii` instead of outside

@@ -1,12 +1,14 @@
-//! A type with a slip in its declaration, like `record Admin extends User { string role }`, holds in the
-//! item tree exactly what it holds when it's written right: its kind, its name, its type parameters, and its
-//! fields, its cases or the type it's made of. So nothing that uses it has an error of its own: "One mistake
-//! gives one message" (Compiler → 12. Diagnostics → What stops a flood of follow-on errors). Where the error
-//! took a word out, like `User`, the item says that something was lost, and nothing else differs.
+//! A type with a slip in its declaration, like `record Admin extends User { string role }`, holds exactly what
+//! it holds when it's written right: in the item tree its kind, its name, its type parameters, and the names of
+//! its fields or its cases, and in its signature body the types of those, or the type it's made of. So nothing
+//! that uses it has an error of its own: "One mistake gives one message" (Compiler → 12. Diagnostics → What
+//! stops a flood of follow-on errors). Where the error took a word out, like `User`, the item says that
+//! something was lost, and nothing else differs.
 
-use laros_hir::{ItemTree, Signature, WrittenType, lower_item_tree};
+use laros_hir::{Body, BodyOwner, ItemTree, TypeRef, TypeRefId, lower_item_tree};
 use laros_syntax::parse_file;
 
+use crate::alone::lower_signature_alone;
 use crate::{fp, shown_errors};
 
 /// Declarations with a slip, and the same ones without it.
@@ -195,12 +197,27 @@ const SLIPS_THAT_MAY_LOSE_A_TYPE: [(&str, &str); 11] = [
     ("record Point()", "record Point { }"),
 ];
 
-/// The item tree of `src`, and whether it has an error.
-fn lowered(src: &str) -> (ItemTree, bool) {
+/// The item tree of a file, and the signature body of each of its declarations, without the names that a wrong
+/// text in it refuses: those say nothing of what it holds.
+type Lowered = (ItemTree, Vec<Body>);
+
+/// What `src` lowers to, and whether it has an error.
+fn lowered(src: &str) -> (Lowered, bool) {
     let parsed = parse_file(&fp("lib/a.lr"), src);
-    assert_eq!(parsed.syntax().text(), src);
-    let (tree, _) = lower_item_tree(&fp("lib/a.lr"), &parsed.syntax());
-    (tree, !shown_errors(&parsed).is_empty())
+    let root = parsed.syntax();
+    assert_eq!(root.text(), src);
+    let (tree, places) = lower_item_tree(&fp("lib/a.lr"), &root);
+    let bodies = tree.all_items().map(|item| {
+        let node = places.item_ptr(&item.key).expect("a declaration");
+        let owner = BodyOwner::cast(node.to_node(&root)).expect("a declaration");
+        let (body, _) = lower_signature_alone(&owner);
+        Body {
+            refused_names: Vec::new(),
+            ..body
+        }
+    });
+    let bodies = bodies.collect();
+    ((tree, bodies), !shown_errors(&parsed).is_empty())
 }
 
 /// `declaration` between two others, which stay as they are.
@@ -208,8 +225,9 @@ fn among_others(declaration: &str) -> String {
     format!("record Above {{ string s }}\n{declaration}\nfunction void below() {{ }}\n")
 }
 
-/// Asserts that each slip has an error, and lowers to the same item tree as what's right beside it, but for
-/// [what says that a word was lost](LOSE_A_WORD). With `may_lose_types`, a type may be missing in the first one.
+/// Asserts that each slip has an error, and lowers to the same item tree and the same signature bodies as what's
+/// right beside it, but for [what says that a word was lost](LOSE_A_WORD). With `may_lose_types`, a type may be
+/// missing in the first one.
 fn assert_same_trees<'a>(
     pairs: impl IntoIterator<Item = (&'a str, &'a str)>,
     may_lose_types: bool,
@@ -220,13 +238,16 @@ fn assert_same_trees<'a>(
         assert!(has_error, "{slip}");
         let (mut meant, has_error) = lowered(&among_others(right));
         assert!(!has_error, "{right}");
-        meant.items[1].has_lost_part = LOSE_A_WORD.contains(&slip);
+        meant.0.items[1].has_lost_part = LOSE_A_WORD.contains(&slip);
         if may_lose_types {
-            take_lost_types_out(&written.items[1].signature, &mut meant.items[1].signature);
+            take_lost_types_out(&written.1[1], &mut meant.1[1]);
         }
         if written != meant {
-            let item = |tree: &ItemTree| format!("{:?}", tree.items.get(1));
-            wrong.push(format!("{slip}\n  {}\n  {}", item(&written), item(&meant)));
+            let item = |(tree, bodies): &Lowered| {
+                let bodies: Vec<String> = bodies.iter().map(Body::dump).collect();
+                format!("{:?}\n{}", tree.items.get(1), bodies.join("\n"))
+            };
+            wrong.push(format!("{slip}\n{}\n{}", item(&written), item(&meant)));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
@@ -234,19 +255,31 @@ fn assert_same_trees<'a>(
 
 /// Takes each type out of `meant` that's missing in `written`. One of another language, like `int`, is
 /// kept as it's written.
-fn take_lost_types_out(written: &Signature, meant: &mut Signature) {
-    match (written, meant) {
-        (Signature::Record(written), Signature::Record(meant)) => {
-            for (written, meant) in written.fields.iter().zip(&mut meant.fields) {
-                let is_foreign = |ty: &&WrittenType| matches!(ty.as_str(), "int" | "Int");
-                meant.ty = match written.ty.as_ref().filter(is_foreign) {
-                    Some(ty) => Some(ty.clone()),
-                    None => meant.ty.take().filter(|_| written.ty.is_some()),
-                };
+fn take_lost_types_out(written: &Body, meant: &mut Body) {
+    let types_of = |body: &Body| -> Vec<Option<TypeRefId>> {
+        let types = &body.signature_types;
+        let fields = types.fields.iter().copied().map(Some);
+        fields.chain([types.declared]).collect()
+    };
+    let is_right_or_lost = |(ty, right): (Option<TypeRefId>, Option<TypeRefId>)| {
+        let right = right.map(|right| &meant.types[right]);
+        match ty.map(|ty| &written.types[ty]) {
+            None | Some(TypeRef::Missing) => true,
+            Some(TypeRef::Named { path, .. })
+                if ["int", "Int"].contains(&path.segments[0].as_str()) =>
+            {
+                true
             }
+            ty => ty == right,
         }
-        (Signature::Newtype { base: None }, Signature::Newtype { base }) => *base = None,
-        _ => {}
+    };
+    let (of_written, of_meant) = (types_of(written), types_of(meant));
+    let has_as_many = of_written.len() == of_meant.len();
+    if has_as_many && of_written.into_iter().zip(of_meant).all(is_right_or_lost) {
+        let types = &written.signature_types;
+        meant.types.clone_from(&written.types);
+        meant.signature_types.fields.clone_from(&types.fields);
+        meant.signature_types.declared = types.declared;
     }
 }
 

@@ -107,7 +107,7 @@ const LOWERCASE: &[Declared] = &[
     declared("a parameter", LR, "function List<string> f(List<number> l) { return l.map((number «§») => §.toString()) }\n", ["Item", "item"]),
     declared("a parameter", DATABASE, "tag Todos(string «§»)\n@reads(Todos(§: \"a\"))\nfunction number all() { return 1 }\n", ["Owner", "owner"]),
     declared("a cookie", SERVER, "cookie string? «§»\nfunction string? f() { return §.get() }\n", ["Visitor", "visitor"]),
-    declared("a metric", SERVER, "metric Counter «§»\nfunction void f() { §.add(1) }\n", ["Signups", "signups"]),
+    declared("a metric", SERVER, "metric Counter<void> «§»\nfunction void f() { §.add(1) }\n", ["Signups", "signups"]),
 ];
 
 /// The error of `line`, whose quick fix writes the right name, but for the kinds whose uses only types tell and

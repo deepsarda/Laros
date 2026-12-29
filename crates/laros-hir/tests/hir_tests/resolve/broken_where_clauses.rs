@@ -9,8 +9,8 @@ use laros_diagnostics::{
     messages::{S020, S065, S095},
 };
 use laros_hir::{
-    Body, BodyOwner, Clause, ClauseTypes, Constraint, FunctionSig, Param, Signature, TypeRef,
-    TypeRefId, WrittenType, lower_item_tree,
+    Body, BodyOwner, ClauseTypes, FunctionSig, Param, Signature, TypeRef, TypeRefId,
+    lower_item_tree,
 };
 use laros_syntax::parse_file;
 
@@ -48,14 +48,6 @@ fn lower(path: &str, src: &str) -> (Signature, [Body; 2]) {
     let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
     let bodies = [lower_signature_alone(&owner).0, lower_body_alone(&owner).0];
     (item.signature.clone(), bodies)
-}
-
-/// The clauses the item tree keeps of a function.
-fn own_clauses(signature: &mut Signature) -> &mut Vec<Clause> {
-    let Signature::Function(sig) = signature else {
-        panic!("not a function: {signature:?}");
-    };
-    &mut sig.clauses
 }
 
 /// An error for each part of `marked` in « », which says what `told` has for it, and the source
@@ -101,27 +93,15 @@ const EXTRA_COMMA: Told = || {
 /// A `where` that lacks a type, written out with all that's kept of it.
 #[test]
 fn a_constraint_that_lacks_its_interface_takes_none_from_the_next_one() {
-    let param = |ty: &str, name: &str| Param {
+    let param = |name: &str| Param {
         attrs: vec![],
-        ty: Some(WrittenType::new(ty)),
         name: Name::new(name),
         params: None,
         has_default: false,
     };
     let signature = Signature::Function(FunctionSig {
-        returns: Some(WrittenType::new("void")),
         type_params: vec![Name::new("A"), Name::new("B")],
-        params: vec![param("A", "a"), param("B", "b")],
-        clauses: vec![Clause::Where(vec![
-            Constraint {
-                param: Name::new("A"),
-                interface: None,
-            },
-            Constraint {
-                param: Name::new("B"),
-                interface: Some(WrittenType::new("Comparable")),
-            },
-        ])],
+        params: vec![param("a"), param("b")],
     });
     let body = r#"root: b0
 type_params: <A, B>
@@ -202,15 +182,7 @@ fn a_where_that_lacks_a_type_or_has_a_comma_too_many_keeps_each_constraint_as_wr
             let (src, errors) = marked_errors(&format!("{before}{marked}{after}{SHAPE}"), told);
             assert_eq!(resolve_whole_file(path, &src).errors, errors, "{src}");
 
-            let (mut signature, bodies) = lower(path, &format!("{before}{whole}{after}{SHAPE}"));
-            for clause in own_clauses(&mut signature) {
-                if let Clause::Where(constraints) = clause {
-                    for constraint in constraints {
-                        let interface = constraint.interface.take();
-                        constraint.interface = interface.filter(|ty| ty.as_str() != "Lost");
-                    }
-                }
-            }
+            let (signature, bodies) = lower(path, &format!("{before}{whole}{after}{SHAPE}"));
             let expected = bodies.map(|body| {
                 body.dump().replace(
                     "Named { path: Path { segments: [Name(\"Lost\")] }, args: [] }",
@@ -241,16 +213,7 @@ fn a_constraint_that_lacks_its_name_keeps_its_interface_and_every_other_constrai
             let (src, errors) = marked_errors(&marked, &[NO_NAME]);
             assert_eq!(resolve_whole_file(path, &src).errors, errors, "{src}");
 
-            let (mut signature, bodies) = lower(path, &marked.replace("«string»", "Lost"));
-            for clause in own_clauses(&mut signature) {
-                if let Clause::Where(constraints) = clause {
-                    for constraint in constraints {
-                        if constraint.param.as_str() == "Lost" {
-                            constraint.param = Name::missing();
-                        }
-                    }
-                }
-            }
+            let (signature, bodies) = lower(path, &marked.replace("«string»", "Lost"));
             let expected = bodies.map(|body| {
                 body.dump().replace(
                     "Named { path: Path { segments: [Name(\"Lost\")] }, args: [] }",
@@ -267,10 +230,9 @@ fn a_constraint_that_lacks_its_name_keeps_its_interface_and_every_other_constrai
 }
 
 /// The constraints of the one `where` in a file, each as its type parameter and its interface,
-/// with nothing for a half that's missing: as the item tree has them, for a declaration's own,
-/// and as the body has them.
-fn constraints(path: &str, src: &str) -> Vec<Vec<(String, String)>> {
-    let (mut signature, [signature_body, block]) = lower(path, src);
+/// with nothing for a half that's missing, as the body (or signature body) has them.
+fn constraints(path: &str, src: &str) -> Vec<(String, String)> {
+    let (_, [signature_body, block]) = lower(path, src);
     // The function inside another's body has its clauses in that body alone.
     let inside = block.inner.iter().next();
     let (body, types) = match inside {
@@ -291,28 +253,10 @@ fn constraints(path: &str, src: &str) -> Vec<Vec<(String, String)>> {
     let [ClauseTypes::Where(types)] = types.as_slice() else {
         panic!("one `where`: {types:?}");
     };
-    let in_body = types
+    types
         .iter()
-        .map(|constraint| (written(constraint.param), written(constraint.interface)));
-    let mut found = vec![in_body.collect()];
-    let clauses = own_clauses(&mut signature);
-    if inside.is_some() {
-        assert!(clauses.is_empty(), "{clauses:?}");
-    } else {
-        let [Clause::Where(clauses)] = clauses.as_slice() else {
-            panic!("one `where`: {clauses:?}");
-        };
-        let in_tree = clauses.iter().map(|constraint| {
-            let interface = constraint.interface.as_ref();
-            let interface = interface.map_or("", WrittenType::as_str);
-            (
-                String::from(constraint.param.as_str()),
-                String::from(interface),
-            )
-        });
-        found.push(in_tree.collect());
-    }
-    found
+        .map(|constraint| (written(constraint.param), written(constraint.interface)))
+        .collect()
 }
 
 /// Where the `is` is gone, or the name before it, the parser may stop reading the clause. What
@@ -355,14 +299,13 @@ fn a_where_that_lacks_an_is_or_a_name_gives_no_interface_to_another_type_paramet
     ] {
         for (path, before, after) in PLACES {
             let src = format!("{before}{clause}{after}{SHAPE}");
-            for found in constraints(path, &src) {
-                if first.is_some() {
-                    let on = found.first().map(|(param, _)| param.as_str());
-                    assert_eq!(on, first, "{src}");
-                }
-                for constraint in found {
-                    assert!(may_be.contains(&constraint), "{constraint:?} in {src}");
-                }
+            let found = constraints(path, &src);
+            if first.is_some() {
+                let on = found.first().map(|(param, _)| param.as_str());
+                assert_eq!(on, first, "{src}");
+            }
+            for constraint in found {
+                assert!(may_be.contains(&constraint), "{constraint:?} in {src}");
             }
         }
     }

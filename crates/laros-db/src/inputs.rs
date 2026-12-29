@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use laros_base::{BadUtf8, FilePath, Name};
 use laros_hir::ItemKey;
+use laros_types::TypeDefId;
 
 use crate::Db;
 
@@ -91,4 +92,11 @@ pub struct NameId<'db> {
 pub struct ItemId<'db> {
     #[returns(ref)]
     pub key: ItemKey,
+}
+
+/// Interned nominal type key for `impls_of` and `inhabited` (Compiler → 11. Type checking).
+#[salsa::interned(debug)]
+pub struct TypeDefKeyId<'db> {
+    #[returns(ref)]
+    pub def: TypeDefId,
 }

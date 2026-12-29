@@ -43,6 +43,9 @@ pub struct BodySourceMap {
     type_names: BTreeMap<TypeRefId, Vec<TextRange>>,
     /// Where an element's name stands in its opening tag.
     element_names: BTreeMap<ElementId, TextRange>,
+    /// Where each attribute's name stands in an element's opening tag, aligned with
+    /// `Element::attrs`.
+    attr_names: BTreeMap<ElementId, Vec<Option<TextRange>>>,
     /// [`Self::expr_map`] read backwards; a node several expressions share names the first.
     expr_by_ptr: BTreeMap<SyntaxNodePtr, ExprId>,
     /// [`Self::pat_map`] read backwards.
@@ -105,16 +108,21 @@ impl BodySourceMap {
         self.local_by_ptr.entry(ptr).or_insert(id);
     }
 
-    /// Records that `id` was lowered from `ptr`'s node, both ways, with its name at `name`.
+    /// Records that `id` was lowered from `ptr`'s node, both ways, with its name at `name` and
+    /// its attributes' names at `attr_names`.
     pub(in crate::body) fn record_element(
         &mut self,
         id: ElementId,
         ptr: SyntaxNodePtr,
         name: Option<TextRange>,
+        attr_names: Vec<Option<TextRange>>,
     ) {
         self.element_map.insert(id, ptr);
         self.element_by_ptr.entry(ptr).or_insert(id);
         self.element_names.extend(name.map(|name| (id, name)));
+        if attr_names.iter().any(Option::is_some) {
+            self.attr_names.insert(id, attr_names);
+        }
     }
 
     /// Records where the `parts` of the name of the type `id` stand, in written order.
@@ -171,6 +179,11 @@ impl BodySourceMap {
                 let element = self.element_map.get(&Idx::from_raw(raw))?;
                 let element = ast::Element::cast(element.try_to_node(root)?)?;
                 return Some(element.end_tag()?.name_token()?.text_range());
+            }
+            BodyNode::AttrName { element, attr } => {
+                return nth(self.attr_names.get(&Idx::from_raw(element))?, attr)
+                    .copied()
+                    .flatten();
             }
             BodyNode::Stmt(raw) => self.stmt_map.get(&Idx::from_raw(raw)),
             BodyNode::StmtWord(raw) => {

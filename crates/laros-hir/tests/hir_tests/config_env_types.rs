@@ -154,7 +154,7 @@ fn an_env_entry_missing_its_type_keeps_the_types_after_it_at_their_entries() {
         .map(|(entry, ty)| {
             (
                 entry.name.clone(),
-                entry.ty.is_some(),
+                entry.has_default,
                 written(&signature, *ty),
             )
         })
@@ -163,10 +163,10 @@ fn an_env_entry_missing_its_type_keeps_the_types_after_it_at_their_entries() {
     assert_eq!(
         beside,
         [
-            (Name::new("url"), true, String::from("string")),
-            (Name::new(""), false, String::from("Missing")),
-            (Name::new("region"), true, String::from("Region")),
-            (Name::new("port"), true, String::from("number?")),
+            (Name::new("url"), false, String::from("string")),
+            (Name::new(""), true, String::from("Missing")),
+            (Name::new("region"), false, String::from("Region")),
+            (Name::new("port"), false, String::from("number?")),
         ]
     );
 }

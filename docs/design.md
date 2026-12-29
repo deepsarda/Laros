@@ -28090,7 +28090,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 2 | `parse` | file | Its `SourceFile`'s text | Never compared: any edit to the text gives a new tree, so the comparison would cost a full walk for nothing (salsa's `no_eq`) | **The front end** |
 | 3 | `validate` | file | `parse` | The file's validation errors are the same | **The front end** |
 | 4 | `file_kind` | file | The path alone | Always, after an edit to the text | **The front end** |
-| 5 | `file_items` | file | `parse` | No declaration's signature as written changed: an edit inside a body, a comment | **The front end** |
+| 5 | `file_items` | file | `parse` | No name in a declaration's signature changed: an edit inside a body, another type written, a comment | **The front end** |
 | 6 | `file_exports`; `declared_names`; `files_with_name` | file; none; name | `file_items`, `file_kind`; for `declared_names`, `FileList` and every file's `file_exports`; for `files_with_name`, `declared_names` | No name or kind changed, nor an `export` or `expose`. A retyped parameter keeps it equal. For `files_with_name`, no declaration of that name came, went or changed | **The front end** |
 | 7 | `binding_exports` | binding file | The file's text, read with Oxc | No export and no written type changed | **The front end** |
 | 8 | `package_exports` | package | `PackageFile` | No export changed | **The front end** |
@@ -28111,7 +28111,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 22 | `package_places` | package | `PackageFile` | Where each of its builds can load is the same | **here** |
 | | **Type checking** | | | | |
 | 23 | `signature` | item | `signature_body`, `body_resolution` | The types it states are the same. A record's fields aren't part of its type's id, so a field added to a type a parameter holds leaves this equal | **Type checking** |
-| 24 | `type_decl`, `impls_of`, `decl_checks`, `inhabited` | type or item | `file_items`, `file_scope`, and each other | The fields, members, tags and base are the same | **Type checking** |
+| 24 | `type_decl`, `impls_of`, `decl_checks`, `inhabited` | type or item | `file_items`, `signature_body`, `body_resolution`, `file_scope`, and each other | The fields, members, tags and base are the same | **Type checking** |
 | 25 | `infer` | item | `body`, `signature_body`, `body_resolution`, `body_kinds`; the `signature` of everything it calls; the `type_decl` of each type whose members it reads; `binding_types` and package exports where it crosses | Every type, conversion, crossing and narrowing came out the same. A changed literal, a renamed local, reworded text | **Type checking** |
 | 26 | `generic_obligations`, `obligation_errors` | item | `infer`; callees' obligations | The obligations are the same | **Type checking** |
 | 27 | `match_report`, `catch_report`, `catch_infer` | item; item and block | `infer`; `covered_everywhere`; for a boundary, its content's `summary` | Every arm's verdict is the same | **Type checking** |
@@ -28307,8 +28307,8 @@ fn manifest_check(host: HostId) -> Arc<[Diagnostic]>;       // compares manifest
 
 A parameter's type, a return type, a component's prop, a `uses`, `requires` or `fails` clause, a `@writes` tag.
 
-- **Enters at** the file's `SourceFile`: `parse`, then `file_items`, which changes (a signature as written is part of the item tree). `file_exports` comes out equal unless the item's name or kind changed, **so no importing file's scope is rebuilt**.
-- **Runs again:** `signature(item)`; then `infer` of every body that calls the item, since each read the signature. Those that still fit and record the same conversions come out equal, and stop there.
+- **Enters at** the file's `SourceFile`: `parse`, then `file_items`, which holds a signature's names and none of its types. It comes out equal after an edit of a type or a clause, and changes when a parameter or an attribute comes, goes or gets another name. Even then `file_exports` comes out equal unless the item's name or kind changed, **so no importing file's scope is rebuilt**.
+- **Runs again:** `signature_body(item)`, which holds the types as written, and its resolution; `signature(item)`; then `infer` of every body that calls the item, since each read the signature. Those that still fit and record the same conversions come out equal, and stop there.
 - **Beyond type checking:** a clause or a tag changes the item's `summary` (its contexts, needs or written tags), so each caller's `body_facts` and `summary` run, up the calls, stopping at each caller whose summary ends the same (**The fact engine**, its row "A `@writes` tag changed"). A prop changes the component's `skeleton_shape`, so every route that places it is placed again. An exposed function's input or output changes `browser_encoder` and the manifest's rows.
 - **Lowering:** the item's own passes, and `core_item` of each caller whose `infer` changed (a conversion it now records, an `await` it now writes).
 - **When it fails:** a caller no longer fits. The error is in the caller's `infer`, at the call; `lowerable` turns false for the caller, and for the item only if the item's own code is wrong.
@@ -28318,8 +28318,8 @@ A parameter's type, a return type, a component's prop, a `uses`, `requires` or `
 
 A field added, removed or retyped on a record; a member added to a union; a newtype's base.
 
-- **Enters at** the declaring file's `SourceFile`: `parse`, `file_items` (which changes), `file_exports` (equal unless a name changed).
-- **Runs again:** `type_decl(T)`, `decl_checks`, `inhabited`.
+- **Enters at** the declaring file's `SourceFile`: `parse`, `file_items` (equal after another type is written, and changed when a field or a member comes, goes or gets another name), `file_exports` (equal unless the declaration's own name changed).
+- **Runs again:** `signature_body(T)`, which holds the types as written, and its resolution; `type_decl(T)`, `decl_checks`, `inhabited`.
 - **The firewall: `signature`.** A type is named by its declaration's id, so every signature that holds `T` comes out equal, and no caller is checked again for holding a `T`. Only **the bodies that read `T`'s members** run `infer` again: a field access, a record built, a `match` on a union. A union member added also runs `match_report` of each body that matches one, and those with no arm for it now report it.
 - **Beyond type checking:** `boundary_decoder` of each pair that holds `T`, and `codec_module` of each, re-made in lowering (**Lowering and the emitters: the two output forms**, its row "A field added to a record a database call returns"); `entry_value` of every entry of a collection whose record holds `T`; `browser_fields_by_type` where `T` travels whole. For a record a database call returns, `manifest_rows` changes, and `laros check` reports what Deployment → **The manifest**, under **Comparing manifests**, says for that change.
 - **The worked example below, "A field's type changed"**, follows one of these, with the error it makes.
@@ -28691,7 +28691,7 @@ record Stock { number? count }       <!-- null while the warehouse hasn't report
 
 | Step | What runs | What comes out |
 | --- | --- | --- |
-| The declaring file | `parse`, `file_items` | `file_items` changed; `file_exports` **equal**: no name changed, so no importer's scope runs |
+| The declaring file | `parse`, `file_items`, `signature_body(Stock)` | `file_items` **equal**: no name changed, so neither `file_exports` nor an importer's scope runs. `signature_body` changed: it holds the field's type |
 | `type_decl(Stock)`, `decl_checks`, `inhabited` | Run | `type_decl` changed; the others equal |
 | `signature(getStock)` | Verified | **Equal**: it returns `Stock`, by id. So no caller of `getStock` is checked again for that |
 | `infer(getStock)` | Runs: its body, left out in the example, builds the `Stock` from a `number` | Equal: a `number` fits where a `number?` is expected |
@@ -29351,7 +29351,7 @@ The productions accept both blocks anywhere in the body, so the tree holds them 
 | Query | Holds | Equal after an edit inside a body? |
 | --- | --- | --- |
 | `file_kind(file)` | The kind, from the path alone (Language specification → **Modules**, under **File kinds**), with the errors for a kind in the wrong folder | Yes |
-| `file_items(file)` | Each top-level declaration: kind, name, `export` or `expose`, attribute names, signature as written. The imports, as written. **No bodies, positions or comments** | **Yes** |
+| `file_items(file)` | Each top-level declaration: kind, name, `export` or `expose`, attribute names, and the names in its signature: its parameters', fields' and cases'. The imports, as written. **No written types, bodies, positions or comments** | **Yes** |
 | `file_exports(file)` | Each name the file's kind shares (Language specification → **Modules**, under **What a module shares**), with its kind | Yes, and after a signature's edit too |
 | `misplaced_items(file)` | The declarations its kind doesn't take, a second one where one is allowed, one it must have and lacks, and an `export` or `expose` where none stands (Language specification → **Modules**, under **File kinds**). No query of its own: `front_end_diagnostics` calls it | Yes |
 | `docs(item)` | The documentation comment above a declaration | Kept apart, so editing one rebuilds only hover |
@@ -29371,7 +29371,7 @@ pub struct Item {
     name: Name,                 // missing for one that declares no name, like an impl
     shared: Shared,             // None, Export or Expose
     attrs: Vec<Name>,           // attribute names only: their arguments are code, in the signature body
-    signature: Signature,       // of its own kind: parameters and types as written, as data, with no positions
+    signature: Signature,       // of its own kind: the names in it, like its parameters', as data, with no positions. Its types are in the signature body
     has_lost_part: bool,        // an error took a word out of a record, a collection, a union, an interface or an impl: a name that isn't there is no second error
     inner: Vec<Item>,           // an impl's functions, or an interface's
 }
@@ -29831,7 +29831,7 @@ function number tally(User asha, List<Account> accounts) {
 
 | Step | Takes | Gives | Cached as |
 | --- | --- | --- | --- |
-| **Signatures and type declarations** | Each declaration's signature as written (`file_items`), with its names resolved | Its types, and the errors in them. For a record, its fields; for a union, its members and their tags; for a newtype, its base | `signature`, `type_decl`, `impls_of` |
+| **Signatures and type declarations** | Each declaration's signature as written (its names in `file_items`, its types in `signature_body`), with its types' names resolved | Its types, and the errors in them. For a record, its fields; for a union, its members and their tags; for a newtype, its base | `signature`, `type_decl`, `impls_of` |
 | **Declaration checks** | Type declarations and `impl` blocks | The errors a declaration has on its own | `decl_checks`, `inhabited` |
 | **Checking a body** | One body and its signature body, their resolution and kinds (`body`, `signature_body`, `body_resolution`, `body_kinds`), and the signatures they call | Its **inference result** | `infer` |
 | **Generic obligations** | Each body's obligations, and its callees' | The overlap errors a generic union gives once a call makes it concrete | `generic_obligations`, `obligation_errors` |
@@ -37823,8 +37823,8 @@ Between `is` and `<b>` is a run with no line break: one space, which may become 
 
 | Compared | Made by | It holds |
 | --- | --- | --- |
-| **The item tree** | `file_items` | Every declaration, its signature as written, its attributes |
-| **Every body and signature body** | `body`, `signature_body` | Every statement and expression, every literal's value, every element with its sorted attributes, and **every run of markup text after Markup's white-space rules** (**The front end**, under **Bodies**) |
+| **The item tree** | `file_items` | Every declaration, the names in its signature, its attributes' names |
+| **Every body and signature body** | `body`, `signature_body` | Every type a signature writes, every statement and expression, every literal's value, every element with its sorted attributes, and **every run of markup text after Markup's white-space rules** (**The front end**, under **Bodies**) |
 | **Every `style` block's rules, with their values** | `style_meaning`, the formatter's own query | The block's comment-free text (`style_css`) read by Lightning CSS and printed minified, so every selector and every declaration's value is in it, and nothing of layout. Not `style_model`, which holds selectors and longhands but no value (**Styles and content**, under **Queries, and what an edit rebuilds**, firewall 2), so a Malva bug that printed `margin: 0 auto` as `margin: 0` would pass it |
 
 None of the three holds a position or a comment, which is why **an answer that comes out equal means the same program**: a body is exactly what the program does, and its text runs are exactly what a page shows (**The front end**, under **Bodies**, "Why a comment leaves every body equal"). **The comparison is blind to the table's rewrites, and only to them**: the front end already reads `@if` in code as `if` and a needless `type` as the name alone; a signature's clauses are compared as one list of names per kind of clause, not in their written order; and a line break is one character, whether it was written `\r\n` or `\n`. A rewrite the table doesn't list has nothing to hide behind.

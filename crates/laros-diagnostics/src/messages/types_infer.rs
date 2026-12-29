@@ -1,0 +1,429 @@
+//! Type inference, `fits`, member lookup, control flow, and call diagnostics (`T010`–`T024`).
+
+messages! {
+    T010 {
+        Mismatch {
+            holes: [found, expected],
+            text: "Expected `«expected»`, and this is a `«found»`",
+            help: ["Pass a value of type `«expected»`, or change the expected type."],
+        }
+        FnReturnUnion {
+            holes: [found, expected, r#union],
+            text: "`«found»` isn't a `«expected»` inside a function type. Putting it into `«union»` builds a case, so the function can't be used as it is",
+            help: ["Write the conversion where it happens, with a lambda that calls `«union»(...)`."],
+        }
+        PkgTypeArgUnion {
+            holes: [found, expected],
+            text: "A `«found»` can't be passed where a package takes a `«expected»`: putting each value into a union is a conversion",
+            help: ["Convert each item first, for example with `.map(...)`."],
+        }
+        LabelNeedsReveal {
+            holes: [inner],
+            text: "This is a `Pii<«inner»>`, and a `«inner»` is expected. A label comes off only with `reveal`",
+            help: ["Keep the type as `Pii<«inner»>`, or call `reveal` where you have a reason to remove the label."],
+        }
+        UnreadableNull {
+            holes: [],
+            text: "`null` doesn't say what type it is, and nothing here expects one",
+            help: ["Declare it with a nullable type first, for example: `string? name = null`."],
+        }
+        UnreadableEmptyList {
+            holes: [],
+            text: "`[]` doesn't say what it holds, and nothing here expects a type",
+            help: ["Declare it with its type first, for example: `List<number> none = []`."],
+        }
+        UnreadableEmptyMap {
+            holes: [],
+            text: "`{}` doesn't say what it holds, and nothing here expects a type",
+            help: ["Declare it with its type first, for example: `Map<string, number> counts = {}`."],
+        }
+        UnreadableBareCase {
+            holes: [case],
+            text: "`«case»` is a bare case here, and nothing says which union it belongs to",
+            help: ["Write it with its union's name, for example: `UnionName.«case»`."],
+        }
+        ListJoinMismatch {
+            holes: [first, second],
+            text: "This list holds a `«first»` and a `«second»`, and neither fits the other, so the list has no one item type",
+            help: ["Declare the list's type in front so both items fit it."],
+        }
+        BranchJoinMismatch {
+            holes: [first, second],
+            text: "These branches give a `«first»` and a `«second»`, and neither fits the other",
+            help: ["Return the same type from every branch, or declare the expected type in front."],
+        }
+        MapKeyJoinMismatch {
+            holes: [first, second],
+            text: "This map's keys are a `«first»` and a `«second»`, and neither fits the other",
+            help: ["Use keys of one type, or declare the map's type in front."],
+        }
+        MapValueJoinMismatch {
+            holes: [first, second],
+            text: "This map's values are a `«first»` and a `«second»`, and neither fits the other",
+            help: ["Use values of one type, or declare the map's type in front."],
+        }
+    }
+    T011 {
+        StringPlus {
+            holes: [],
+            text: "In Laros, `+` adds numbers and doesn't join text",
+            help: ["Use string interpolation instead, for example: `\"Hello, @{name}\"`."],
+        }
+        Arithmetic {
+            holes: [op, found],
+            text: "`«op»` works on numbers, and this is a `«found»`",
+            help: ["Convert the value to a `number` first, or use a different operator."],
+        }
+        Comparison {
+            holes: [op, left, right],
+            text: "Can't compare a `«left»` and a `«right»` with `«op»`",
+            help: ["Compare values of the same comparable type."],
+        }
+        ConditionNotBool {
+            holes: [found],
+            text: "A condition must be a `boolean`, and this is a `«found»`",
+            help: ["Write a comparison that gives `true` or `false`, such as `!= null` or `.length > 0`."],
+        }
+        LogicNotBool {
+            holes: [op, found],
+            text: "`«op»` takes a `boolean`, and this is a `«found»`",
+            help: ["Compare the value explicitly so both sides of `«op»` are `boolean`."],
+        }
+        NotTextInterp {
+            holes: [found],
+            text: "`@{ }` takes a `string`, a `number`, or a newtype of one, and this is a `«found»`",
+            help: ["Format the value into a `string` first."],
+        }
+    }
+    T012 {
+        NotTestable {
+            holes: [found],
+            text: "`is` tests a nullable, a union, or a package class, and this is a `«found»`",
+            help: ["Use `==` to compare values instead of `is`."],
+        }
+        NotMember {
+            holes: [target, found],
+            text: "`«target»` isn't a member or case of `«found»`",
+            help: ["Write one of the members or cases declared on `«found»`."],
+        }
+        ValueOnRight {
+            holes: [name],
+            text: "`«name»` is a value, not a type or union case",
+            help: ["Use `==` to compare against a value, or write a type or union case after `is`."],
+        }
+    }
+    T013 {
+        UninferredTypeParam {
+            holes: [callee, param],
+            text: "`«callee»`'s `«param»` isn't worked out by this call",
+            help: ["Write it in `< >` after `«callee»`, for example: `«callee»<Type>(...)`."],
+        }
+        WrongTypeArgCount {
+            holes: [callee, expected, found],
+            text: "`«callee»` takes «expected» in `< >`, and «found» were given",
+            help: ["Write «expected» inside `< >` after `«callee»`."],
+        }
+        ConstraintNotMet {
+            holes: [ty, interface],
+            text: "`«ty»` doesn't implement `«interface»`",
+            help: ["Use a type that implements `«interface»`, or add `impl «interface» for «ty»`."],
+        }
+    }
+    T014 {
+        NoSuchMember {
+            holes: [ty, name],
+            text: "`«ty»` has no member called `«name»`",
+            help: ["Check the spelling of `«name»` and the type of the value before the `.`."],
+        }
+        NullableReceiver {
+            holes: [inner, name],
+            text: "This is a `«inner»?`, so it may be `null` before `.«name»`",
+            help: ["Use `?.«name»`, or check `!= null` first."],
+        }
+        ForeignMember {
+            holes: [owner, foreign, member],
+            text: "`«owner»` has no `«foreign»`; in Laros it's called `«member»`",
+            help: ["Write `.«member»` instead of `.«foreign»`."],
+        }
+        ForeignGuidance {
+            holes: [owner, foreign, guidance],
+            text: "`«owner»` has no `«foreign»`. «guidance»",
+            help: ["Follow the Laros form described above."],
+        }
+        UseSomeNull {
+            holes: [],
+            text: "Laros uses `null` instead of `Some`/`None` for missing values",
+            help: ["Write the value directly for a present value, or `null` when it is missing."],
+        }
+        ListSumCurrency {
+            holes: [],
+            text: "Can't sum a `List<Money<Currency>>` directly because the currencies may differ",
+            help: ["Use `.sumIn(Currency)` or sum a list of one known currency like `List<Money<Inr>>`."],
+        }
+        ListSumType {
+            holes: [elem],
+            text: "`sum()` works on numbers and `Money` of one currency, and this holds `«elem»`",
+            help: ["Map each item to a `number` or a `Money` of one currency before calling `.sum()`."],
+        }
+        ListJoinType {
+            holes: [elem],
+            text: "`join()` works on `List<string>` and `List<number>`, and this holds `«elem»`",
+            help: ["Map each item to a `string` or a `number` before calling `.join(...)`."],
+        }
+        ShadowedStdModule {
+            holes: [name],
+            text: "`«name»` is a local value here, shadowing the built-in `«name»` module",
+            help: ["Rename the local variable so `«name»` refers to the built-in module."],
+        }
+        FieldNotOnUnion {
+            holes: [r#type, name],
+            text: "`«name»` isn't a member of `«type»`",
+            help: ["Check which case of `«type»` you meant with `is` or `match` first."],
+        }
+    }
+    T015 {
+        NotCallable {
+            holes: [found],
+            text: "This is a `«found»`, so it can't be called",
+            help: ["Remove the `( )`, or call a function or method instead."],
+        }
+        WrongArgCount {
+            holes: [callee, expected, found],
+            text: "`«callee»` takes «expected», and «found» were given",
+            help: ["Pass «expected» to `«callee»`."],
+        }
+        UnknownArgName {
+            holes: [callee, name],
+            text: "`«callee»` has no parameter called `«name»`",
+            help: ["Check the parameter names of `«callee»`."],
+        }
+        MissingArg {
+            holes: [callee, name],
+            text: "Missing required argument `«name»` for `«callee»`",
+            help: ["Pass a value for `«name»`."],
+        }
+        RecordCall {
+            holes: [],
+            text: "Records are built with `{ }`, not `( )`",
+            help: ["Write the record's fields in braces, for example: `Point { x: 1, y: 2 }`."],
+        }
+        FieldlessCaseCall {
+            holes: [case],
+            text: "`«case»` has no fields, so write it without `( )`",
+            help: ["Remove the empty parentheses and write just `«case»`."],
+        }
+        MapCall {
+            holes: [],
+            text: "Maps are written with `{ }`, not `Map()`",
+            help: ["Write `{}` for an empty map, or `{ \"key\": value }` with entries."],
+        }
+        LogUnnamedArg {
+            holes: [],
+            text: "`log` calls take named fields after the message",
+            help: ["Give each value after the message a name, for example: `log.info(\"saved\", id: user.id)`."],
+        }
+        InvalidTaskArg {
+            holes: [name],
+            text: "`«name»` takes a task function: a local function or an exposed server function",
+            help: ["Pass a function declared in this file or an exposed server function."],
+        }
+        LocalTaskExclusivity {
+            holes: [name],
+            text: "A local task function can be passed to `action` or `formFor` only once",
+            help: ["Reuse the `action` or `formFor` result instead of passing `«name»` a second time."],
+        }
+        NeedsMutReceiver {
+            holes: [name, twin],
+            text: "Calling `«name»` changes the value, and this variable isn't `mut`",
+            help: ["Make the variable `mut`, or use `.«twin»(...)` to get a new value."],
+        }
+        MissingField {
+            holes: [record, field],
+            text: "`«record»` is missing required field `«field»`",
+            help: ["Add `«field»: ...` inside the braces."],
+        }
+        UnknownField {
+            holes: [record, field],
+            text: "`«record»` has no field called `«field»`",
+            help: ["Remove `«field»` or check the fields declared on `«record»`."],
+        }
+    }
+    T016 {
+        NotMutable {
+            holes: [name],
+            text: "`«name»` isn't `mut`, so it can't be assigned again",
+            help: ["Declare it with `mut` if it should change, or bind a new name."],
+        }
+        RecordFieldAssign {
+            holes: [field],
+            text: "Records don't change in place, so `«field»` can't be assigned directly",
+            help: ["Build an updated copy with `.with(«field»: ...)` and assign the `mut` variable."],
+        }
+        NarrowingEndedByLoop {
+            holes: [name],
+            text: "`«name»` is assigned inside a loop here, so its narrowing ended where the loop started",
+            help: ["Copy `«name»` into a constant before or after the loop and test that constant."],
+        }
+        NarrowingEndedByHandler {
+            holes: [name],
+            text: "`«name»` may have changed by the time this code runs, so it has its wider type again",
+            help: ["Unpack it with `match`, or copy it into a constant and test the constant."],
+        }
+    }
+    T017 {
+        DroppedResult {
+            holes: [],
+            text: "This `Result` isn't used or handled",
+            help: ["Add `?` to pass its error on, or inspect it with `match`."],
+        }
+        UnusedValue {
+            holes: [found],
+            text: "This `«found»` isn't used",
+            help: ["Save it in a variable, return it, or remove the expression if it isn't needed."],
+        }
+        MissingReturn {
+            holes: [expected],
+            text: "This function returns `«expected»`, and not every path gives one",
+            help: ["Return a value of type `«expected»` on every path through the function."],
+        }
+        VoidReturnsValue {
+            holes: [],
+            text: "This function returns `void`, so `return` can't give a value",
+            help: ["Write just `return`, or change the function's return type."],
+        }
+        ReturnMissingValue {
+            holes: [expected],
+            text: "This function returns `«expected»`, so `return` needs a value",
+            help: ["Write a value of type `«expected»` after `return`."],
+        }
+    }
+    T018 {
+        BreakOutsideLoop {
+            holes: [],
+            text: "`break` only works inside a `for` or `while` loop",
+            help: ["Remove `break`, or move it inside a loop."],
+        }
+        ContinueOutsideLoop {
+            holes: [],
+            text: "`continue` only works inside a `for` or `while` loop",
+            help: ["Remove `continue`, or move it inside a loop."],
+        }
+        AwaitNotInDerived {
+            holes: [],
+            text: "`await` appears only in a `derived` initializer of a component, page, or layout",
+            help: ["Write `derived Type name = await ...`, or handle the `Async` with `match`."],
+        }
+        AwaitNotAsync {
+            holes: [found],
+            text: "`await` takes an `Async`, and this is a `«found»`",
+            help: ["Remove `await` if this is already the value you want."],
+        }
+        RaiseOutsideComponent {
+            holes: [],
+            text: "`raise` and `notFound` work only in components, pages, and layouts",
+            help: ["Return a `Result` instead in a function."],
+        }
+        RaiseWrongType {
+            holes: [found],
+            text: "`raise` takes a `RequestError`, and this is a `«found»`",
+            help: ["Pass a `RequestError` such as `App(err)`."],
+        }
+    }
+    T019 {
+        OnNullable {
+            holes: [inner],
+            text: "`?` passes on failures, not `null`. This is a `«inner»?`",
+            help: ["Turn the `null` into an error with `.orError(e)?`, or give a default with `??`."],
+        }
+        OnField {
+            holes: [],
+            text: "`?` works on a `Result` or a call that can fail, not a field",
+            help: ["Remove `?` if the field is plain, or handle a nullable field with `??` or `.orError(e)?`."],
+        }
+        OnPlainValue {
+            holes: [found],
+            text: "`?` works on a `Result` or a call that can fail, and this is a `«found»`",
+            help: ["Remove the `?`."],
+        }
+        OutsideResultFn {
+            holes: [],
+            text: "`?` on a `Result` works only in a function or lambda that returns a `Result`",
+            help: ["Handle the `Result` with `match`, or change the function's return type to `Result<T, E>`."],
+        }
+        ErrMismatch {
+            holes: [found, expected],
+            text: "This `?` can return a `«found»`, and this function's error type is `«expected»`",
+            help: ["Convert the error with `.mapErr(...)`, or change this function's error type."],
+        }
+        LambdaMixedResult {
+            holes: [ok],
+            text: "This lambda's value is a `«ok»`, and its `?` can return an `Err`, so it has no one return type",
+            help: ["Wrap the value in `Ok(...)`, or remove `?` to return the `Result` itself."],
+        }
+    }
+    T020 {
+        ForOnMap {
+            holes: [],
+            text: "Can't loop straight over a `Map`. Loop over `.entries`, `.keys`, or `.values`",
+            help: ["Write `for (MapEntry<K, V> e of map.entries)` or loop over `.keys` or `.values`."],
+        }
+        NotIterable {
+            holes: [found],
+            text: "`for` loops over a `List`, `Set`, `Stream`, or `Map` view, and this is a `«found»`",
+            help: ["Pass a collection or stream to `for`."],
+        }
+        ElementMismatch {
+            holes: [declared, actual],
+            text: "This `for` says `«declared»`, and the collection holds `«actual»`",
+            help: ["Change the loop variable's type to `«actual»`."],
+        }
+    }
+    T021 {
+        SetupReturnType {
+            holes: [found],
+            text: "A `setup` statement shouldn't leave an unused `«found»`",
+            help: ["Use a setup call that returns `void`, or assign the result to a package setting."],
+        }
+    }
+    T022 {
+        NoneOnNullable {
+            holes: [],
+            text: "`None` isn't a Laros value. Use `null` to check for a missing value",
+            help: ["Replace `None` with `null`."],
+        }
+        TrueCapitalized {
+            holes: [],
+            text: "Booleans are lowercase in Laros: `true` and `false`",
+            help: ["Write `true` instead of `True`."],
+        }
+    }
+    T023 {
+        UnknownProp {
+            holes: [component, prop],
+            text: "`«component»` has no prop called `«prop»`",
+            help: ["Check the prop names declared on `«component»`."],
+        }
+        MissingProp {
+            holes: [component, prop],
+            text: "`«component»` requires prop `«prop»`",
+            help: ["Pass `«prop»=@{...}` on the `<«component»>` tag."],
+        }
+    }
+    T024 {
+        MapIndex {
+            holes: [],
+            text: "Maps are read with `.get(key)`, not `[key]`",
+            help: ["Write `map.get(key)` instead of `map[key]`."],
+        }
+        NotIndexable {
+            holes: [found],
+            text: "Can't index a `«found»` with `[ ]`",
+            help: ["Use `[ ]` only on a `List`."],
+        }
+        IndexNotNumber {
+            holes: [found],
+            text: "A list index must be a `number`, and this is a `«found»`",
+            help: ["Pass a `number` inside `[ ]`."],
+        }
+    }
+}

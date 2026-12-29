@@ -1257,3 +1257,197 @@ G008.other: Laros can't read a `«type»` from an environment variable
 H002: This picture doesn't have an `alt`, the text for people who can't see it
     - If the picture shows something, say what, for example: `alt="A red bicycle"`.
     - If it's only decoration, write `alt=""`. Then screen readers skip it.
+T001.takes-none: `«name»` doesn't take type arguments, and «count» were given
+    - Take the `< >` out and write just `«name»`.
+T001.range: `«name»` takes «expected» in `< >`, and «found» were given
+    - Write `«expected»` in `< >` after `«name»`.
+T001.higher-kinded: Type parameter `«name»` can't take type arguments in `< >`
+    - Take the `< >` out and write just `«name»`, or name the full type directly.
+T002: `«name»` is «kind», not a type
+    - Write a type here instead, such as a `record`, a `union`, a `newtype`, or a built-in type.
+T003.not-an-interface: `«name»` isn't an `interface`
+    - Write the name of an `interface` here, like `Comparable`.
+T003.live-not-a-constraint: `Live` is built in and can't be written as a constraint or implemented by hand
+    - Use a concrete live type like `Async<T>` or `Stream<T>` instead, or name one of your own interfaces.
+T004: `«type»` already implements `«interface»`
+    - Move these functions into the first `impl` on line «first».
+T005.not-a-type: `«name»` is «kind», so it can't have an `impl`
+    - An `impl` only works on a `record`, a `union`, or a `newtype`.
+T005.generic: `«name»` has type parameters, so it can't have an `impl` in this version
+    - Write a generic function instead, for example: `function boolean isEmpty<T>(«name»<T> value) { … }`.
+T006.field: `«type»` already has a field called `«name»`, so a method can't use that name
+    - Give the method another name.
+T006.method: `«type»` already has a method called `«name»`
+    - Give one of them another name. The first one is on line «first».
+T006.built-in: `«name»` is a built-in member of `«type»`, so a method can't use that name
+    - Give the method another name.
+T007: Parameter `«name»` has a default, and `«required»` after it doesn't
+    - Move `«required»` before `«name»`, or give `«required»` a default too.
+T008.record: A `«name»` always holds another `«name»`, so no value of it could ever be finished
+    - Make a field nullable (like `«name»? parent`), or hold a list (like `List<«name»> children`).
+T008.union: Every case of `«name»` leads back to `«name»`, so no value of it could ever be finished
+    - Add a case that doesn't hold a `«name»`, or make a case field nullable or a list.
+T008.newtype: A `«name»` always holds another `«name»`, so no value of it could ever be finished
+    - Wrap a type that can end, like `«name»?` or `List<«name»>`.
+T009: This `impl` of `«interface»` for `«type»` is missing `«method»`
+    - Add the function `«method»`, with the types that `«interface»` lists.
+T010.mismatch: Expected `«expected»`, and this is a `«found»`
+    - Pass a value of type `«expected»`, or change the expected type.
+T010.fn-return-union: `«found»` isn't a `«expected»` inside a function type. Putting it into `«union»` builds a case, so the function can't be used as it is
+    - Write the conversion where it happens, with a lambda that calls `«union»(...)`.
+T010.pkg-type-arg-union: A `«found»` can't be passed where a package takes a `«expected»`: putting each value into a union is a conversion
+    - Convert each item first, for example with `.map(...)`.
+T010.label-needs-reveal: This is a `Pii<«inner»>`, and a `«inner»` is expected. A label comes off only with `reveal`
+    - Keep the type as `Pii<«inner»>`, or call `reveal` where you have a reason to remove the label.
+T010.unreadable-null: `null` doesn't say what type it is, and nothing here expects one
+    - Declare it with a nullable type first, for example: `string? name = null`.
+T010.unreadable-empty-list: `[]` doesn't say what it holds, and nothing here expects a type
+    - Declare it with its type first, for example: `List<number> none = []`.
+T010.unreadable-empty-map: `{}` doesn't say what it holds, and nothing here expects a type
+    - Declare it with its type first, for example: `Map<string, number> counts = {}`.
+T010.unreadable-bare-case: `«case»` is a bare case here, and nothing says which union it belongs to
+    - Write it with its union's name, for example: `UnionName.«case»`.
+T010.list-join-mismatch: This list holds a `«first»` and a `«second»`, and neither fits the other, so the list has no one item type
+    - Declare the list's type in front so both items fit it.
+T010.branch-join-mismatch: These branches give a `«first»` and a `«second»`, and neither fits the other
+    - Return the same type from every branch, or declare the expected type in front.
+T010.map-key-join-mismatch: This map's keys are a `«first»` and a `«second»`, and neither fits the other
+    - Use keys of one type, or declare the map's type in front.
+T010.map-value-join-mismatch: This map's values are a `«first»` and a `«second»`, and neither fits the other
+    - Use values of one type, or declare the map's type in front.
+T011.string-plus: In Laros, `+` adds numbers and doesn't join text
+    - Use string interpolation instead, for example: `"Hello, @{name}"`.
+T011.arithmetic: `«op»` works on numbers, and this is a `«found»`
+    - Convert the value to a `number` first, or use a different operator.
+T011.comparison: Can't compare a `«left»` and a `«right»` with `«op»`
+    - Compare values of the same comparable type.
+T011.condition-not-bool: A condition must be a `boolean`, and this is a `«found»`
+    - Write a comparison that gives `true` or `false`, such as `!= null` or `.length > 0`.
+T011.logic-not-bool: `«op»` takes a `boolean`, and this is a `«found»`
+    - Compare the value explicitly so both sides of `«op»` are `boolean`.
+T011.not-text-interp: `@{ }` takes a `string`, a `number`, or a newtype of one, and this is a `«found»`
+    - Format the value into a `string` first.
+T012.not-testable: `is` tests a nullable, a union, or a package class, and this is a `«found»`
+    - Use `==` to compare values instead of `is`.
+T012.not-member: `«target»` isn't a member or case of `«found»`
+    - Write one of the members or cases declared on `«found»`.
+T012.value-on-right: `«name»` is a value, not a type or union case
+    - Use `==` to compare against a value, or write a type or union case after `is`.
+T013.uninferred-type-param: `«callee»`'s `«param»` isn't worked out by this call
+    - Write it in `< >` after `«callee»`, for example: `«callee»<Type>(...)`.
+T013.wrong-type-arg-count: `«callee»` takes «expected» in `< >`, and «found» were given
+    - Write «expected» inside `< >` after `«callee»`.
+T013.constraint-not-met: `«ty»` doesn't implement `«interface»`
+    - Use a type that implements `«interface»`, or add `impl «interface» for «ty»`.
+T014.no-such-member: `«ty»` has no member called `«name»`
+    - Check the spelling of `«name»` and the type of the value before the `.`.
+T014.nullable-receiver: This is a `«inner»?`, so it may be `null` before `.«name»`
+    - Use `?.«name»`, or check `!= null` first.
+T014.foreign-member: `«owner»` has no `«foreign»`; in Laros it's called `«member»`
+    - Write `.«member»` instead of `.«foreign»`.
+T014.foreign-guidance: `«owner»` has no `«foreign»`. «guidance»
+    - Follow the Laros form described above.
+T014.use-some-null: Laros uses `null` instead of `Some`/`None` for missing values
+    - Write the value directly for a present value, or `null` when it is missing.
+T014.list-sum-currency: Can't sum a `List<Money<Currency>>` directly because the currencies may differ
+    - Use `.sumIn(Currency)` or sum a list of one known currency like `List<Money<Inr>>`.
+T014.list-sum-type: `sum()` works on numbers and `Money` of one currency, and this holds `«elem»`
+    - Map each item to a `number` or a `Money` of one currency before calling `.sum()`.
+T014.list-join-type: `join()` works on `List<string>` and `List<number>`, and this holds `«elem»`
+    - Map each item to a `string` or a `number` before calling `.join(...)`.
+T014.shadowed-std-module: `«name»` is a local value here, shadowing the built-in `«name»` module
+    - Rename the local variable so `«name»` refers to the built-in module.
+T014.field-not-on-union: `«name»` isn't a member of `«type»`
+    - Check which case of `«type»` you meant with `is` or `match` first.
+T015.not-callable: This is a `«found»`, so it can't be called
+    - Remove the `( )`, or call a function or method instead.
+T015.wrong-arg-count: `«callee»` takes «expected», and «found» were given
+    - Pass «expected» to `«callee»`.
+T015.unknown-arg-name: `«callee»` has no parameter called `«name»`
+    - Check the parameter names of `«callee»`.
+T015.missing-arg: Missing required argument `«name»` for `«callee»`
+    - Pass a value for `«name»`.
+T015.record-call: Records are built with `{ }`, not `( )`
+    - Write the record's fields in braces, for example: `Point { x: 1, y: 2 }`.
+T015.fieldless-case-call: `«case»` has no fields, so write it without `( )`
+    - Remove the empty parentheses and write just `«case»`.
+T015.map-call: Maps are written with `{ }`, not `Map()`
+    - Write `{}` for an empty map, or `{ "key": value }` with entries.
+T015.log-unnamed-arg: `log` calls take named fields after the message
+    - Give each value after the message a name, for example: `log.info("saved", id: user.id)`.
+T015.invalid-task-arg: `«name»` takes a task function: a local function or an exposed server function
+    - Pass a function declared in this file or an exposed server function.
+T015.local-task-exclusivity: A local task function can be passed to `action` or `formFor` only once
+    - Reuse the `action` or `formFor` result instead of passing `«name»` a second time.
+T015.needs-mut-receiver: Calling `«name»` changes the value, and this variable isn't `mut`
+    - Make the variable `mut`, or use `.«twin»(...)` to get a new value.
+T015.missing-field: `«record»` is missing required field `«field»`
+    - Add `«field»: ...` inside the braces.
+T015.unknown-field: `«record»` has no field called `«field»`
+    - Remove `«field»` or check the fields declared on `«record»`.
+T016.not-mutable: `«name»` isn't `mut`, so it can't be assigned again
+    - Declare it with `mut` if it should change, or bind a new name.
+T016.record-field-assign: Records don't change in place, so `«field»` can't be assigned directly
+    - Build an updated copy with `.with(«field»: ...)` and assign the `mut` variable.
+T016.narrowing-ended-by-loop: `«name»` is assigned inside a loop here, so its narrowing ended where the loop started
+    - Copy `«name»` into a constant before or after the loop and test that constant.
+T016.narrowing-ended-by-handler: `«name»` may have changed by the time this code runs, so it has its wider type again
+    - Unpack it with `match`, or copy it into a constant and test the constant.
+T017.dropped-result: This `Result` isn't used or handled
+    - Add `?` to pass its error on, or inspect it with `match`.
+T017.unused-value: This `«found»` isn't used
+    - Save it in a variable, return it, or remove the expression if it isn't needed.
+T017.missing-return: This function returns `«expected»`, and not every path gives one
+    - Return a value of type `«expected»` on every path through the function.
+T017.void-returns-value: This function returns `void`, so `return` can't give a value
+    - Write just `return`, or change the function's return type.
+T017.return-missing-value: This function returns `«expected»`, so `return` needs a value
+    - Write a value of type `«expected»` after `return`.
+T018.break-outside-loop: `break` only works inside a `for` or `while` loop
+    - Remove `break`, or move it inside a loop.
+T018.continue-outside-loop: `continue` only works inside a `for` or `while` loop
+    - Remove `continue`, or move it inside a loop.
+T018.await-not-in-derived: `await` appears only in a `derived` initializer of a component, page, or layout
+    - Write `derived Type name = await ...`, or handle the `Async` with `match`.
+T018.await-not-async: `await` takes an `Async`, and this is a `«found»`
+    - Remove `await` if this is already the value you want.
+T018.raise-outside-component: `raise` and `notFound` work only in components, pages, and layouts
+    - Return a `Result` instead in a function.
+T018.raise-wrong-type: `raise` takes a `RequestError`, and this is a `«found»`
+    - Pass a `RequestError` such as `App(err)`.
+T019.on-nullable: `?` passes on failures, not `null`. This is a `«inner»?`
+    - Turn the `null` into an error with `.orError(e)?`, or give a default with `??`.
+T019.on-field: `?` works on a `Result` or a call that can fail, not a field
+    - Remove `?` if the field is plain, or handle a nullable field with `??` or `.orError(e)?`.
+T019.on-plain-value: `?` works on a `Result` or a call that can fail, and this is a `«found»`
+    - Remove the `?`.
+T019.outside-result-fn: `?` on a `Result` works only in a function or lambda that returns a `Result`
+    - Handle the `Result` with `match`, or change the function's return type to `Result<T, E>`.
+T019.err-mismatch: This `?` can return a `«found»`, and this function's error type is `«expected»`
+    - Convert the error with `.mapErr(...)`, or change this function's error type.
+T019.lambda-mixed-result: This lambda's value is a `«ok»`, and its `?` can return an `Err`, so it has no one return type
+    - Wrap the value in `Ok(...)`, or remove `?` to return the `Result` itself.
+T020.for-on-map: Can't loop straight over a `Map`. Loop over `.entries`, `.keys`, or `.values`
+    - Write `for (MapEntry<K, V> e of map.entries)` or loop over `.keys` or `.values`.
+T020.not-iterable: `for` loops over a `List`, `Set`, `Stream`, or `Map` view, and this is a `«found»`
+    - Pass a collection or stream to `for`.
+T020.element-mismatch: This `for` says `«declared»`, and the collection holds `«actual»`
+    - Change the loop variable's type to `«actual»`.
+T021.setup-return-type: A `setup` statement shouldn't leave an unused `«found»`
+    - Use a setup call that returns `void`, or assign the result to a package setting.
+T022.none-on-nullable: `None` isn't a Laros value. Use `null` to check for a missing value
+    - Replace `None` with `null`.
+T022.true-capitalized: Booleans are lowercase in Laros: `true` and `false`
+    - Write `true` instead of `True`.
+T023.unknown-prop: `«component»` has no prop called `«prop»`
+    - Check the prop names declared on `«component»`.
+T023.missing-prop: `«component»` requires prop `«prop»`
+    - Pass `«prop»=@{...}` on the `<«component»>` tag.
+T024.map-index: Maps are read with `.get(key)`, not `[key]`
+    - Write `map.get(key)` instead of `map[key]`.
+T024.not-indexable: Can't index a `«found»` with `[ ]`
+    - Use `[ ]` only on a `List`.
+T024.index-not-number: A list index must be a `number`, and this is a `«found»`
+    - Pass a `number` inside `[ ]`.
+L001: `Pii<«inner»?>` puts the `?` inside `Pii`
+    - Put the `?` outside: `Pii<«inner»>?`. That way a missing value is `null`, not a hidden `null`.

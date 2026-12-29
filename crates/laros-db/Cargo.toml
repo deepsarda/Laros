@@ -12,6 +12,7 @@ laros-base.workspace = true
 laros-diagnostics.workspace = true
 laros-hir.workspace = true
 laros-syntax.workspace = true
+laros-types.workspace = true
 salsa.workspace = true
 
 [dev-dependencies]

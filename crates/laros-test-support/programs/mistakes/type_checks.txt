@@ -1,0 +1,66 @@
+Declaration-level type mistakes: duplicate `impl` blocks, values or functions used where a type goes,
+methods named like a field, and default parameters before required ones.
+
+=== A duplicate `impl` of the same interface for a type
+--- wrong
+interface Marker {}
+record Item { string name }
+impl Marker for Item {}
+«impl Marker for Item {}»
+!! T004  interface: Marker, type: Item, first: 3
+--- corrected
+interface Marker {}
+record Item { string name }
+impl Marker for Item {}
+--- lookalike
+interface First {}
+interface Second {}
+record Item { string name }
+impl First for Item {}
+impl Second for Item {}
+
+=== A function used where a type goes
+--- wrong
+import * as lib from "./b"
+function void f(«lib.twice» x) {}
+!! T002  name: lib.twice, kind: a function
+--- with lib/b.lr
+record Thing { number n }
+function number twice(number n) { return n * 2 }
+--- corrected
+import * as lib from "./b"
+function number f(number x) { return lib.twice(x) }
+--- lookalike
+import { Thing } from "./b"
+import * as lib from "./b"
+function number f(Thing x) { return lib.twice(x.n) }
+
+=== A method named like a field of its record
+--- wrong
+record User { string name }
+impl User {
+  function string «name»() { return self.name }
+!! T006.field  type: User, name: name
+}
+--- corrected
+record User { string name }
+impl User {
+  function string displayName() { return self.name }
+}
+--- lookalike
+record User { string name }
+record Other { string title }
+impl Other {
+  function string name() { return self.title }
+}
+
+=== A parameter with a default before a required parameter
+--- wrong
+function number add(number a = 1, «number b») { return a + b }
+!! T007  name: a, required: b
+--- corrected
+function number add(number b, number a = 1) { return a + b }
+--- lookalike, components/a.component.lr
+component Card(number count = 1, string title) {
+  <p>@{title}</p>
+}

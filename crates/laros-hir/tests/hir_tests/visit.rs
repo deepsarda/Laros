@@ -139,7 +139,6 @@ impl BodyVisitor for Recorder {
         let label = match body.inner[id].origin {
             InnerBodyOrigin::NestedFunction { .. } => "function",
             InnerBodyOrigin::Lambda => "lambda",
-            InnerBodyOrigin::EventHandlerLambda => "handler",
         };
         self.push(Node::Inner(id), String::from(label));
         laros_hir::visit::walk_inner_body(self, body, id);
@@ -263,7 +262,7 @@ fn a_component_body_is_visited_whole_in_written_order() {
             "<ul>",
             "label",
             "Lambda",
-            "handler",
+            "lambda",
             "{",
             "stmt Assign",
             "total",

@@ -7,12 +7,16 @@ mod names_elsewhere;
 mod project;
 mod renames;
 mod syntax;
+mod types;
 
 // The queries that read a file as Laros are keyed by its `SourceFile`, as salsa needs, and are
 // reached from outside the crate only through `crate::laros_file`, whose functions take a
 // `LarosFile`.
-pub(crate) use diagnostics::front_end_diagnostics;
-pub use diagnostics::{placed_diagnostics, shown_diagnostics};
+pub(crate) use diagnostics::{file_diagnostics, front_end_diagnostics};
+pub use diagnostics::{
+    placed_diagnostics, project_and_route_diagnostics, shown_diagnostics,
+    suppress_allowed_diagnostics as suppress_allowed,
+};
 pub(crate) use files::line_map;
 pub use files::{content_files, file_at, files_in};
 pub use hir::{
@@ -26,3 +30,4 @@ pub use names_elsewhere::{declared_names, diagnostics_in_project, files_with_nam
 pub use project::{destination_names, env_names, project_modules};
 pub use syntax::file_kind;
 pub(crate) use syntax::{parse, token_list, validate};
+pub use types::{decl_checks, impls_of, infer, inhabited, signature, type_decl};
