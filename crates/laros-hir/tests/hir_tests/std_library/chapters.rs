@@ -120,9 +120,11 @@ fn entries_of_a_row(
     let said = column(header, cells, "Does").strip_prefix("On a");
     let said = said.and_then(|it| it.split_once(':'));
     let said: Vec<&str> = said.into_iter().flat_map(|it| code(it.0)).collect();
-    let on_a: Vec<&str> = code(column(header, cells, "On")).collect();
+    let on_a = column(header, cells, "On");
     let values = match header[0].as_str() {
-        "Member" if !on_a.is_empty() => on_a,
+        // "A newtype" is said in words, and has no functions of its own.
+        "Member" if !on_a.is_empty() && !on_a.contains('`') => return Vec::new(),
+        "Member" if !on_a.is_empty() => code(on_a).collect(),
         "Member" | "Copy" | "API" if !said.is_empty() => said,
         "Member" | "Copy" => vec![heading],
         "API" => Vec::from_iter(whose),
@@ -176,6 +178,14 @@ fn entries_on(
         // `req.text()`, `req.bytes()` beside `string`, `Bytes`
         let ty = types.get(at).or(types.last());
         entry.returns = entry.returns.or_else(|| ty.map(|it| (*it).to_owned()));
+        // `T? T.parse(string text)` and `T plus(…)`, on a `PlainDate`. The `T` of `T orBug(…)`, on a `T?`, stays.
+        if let Some(ty) = value.filter(|_| !column("On").is_empty()) {
+            let ty = ty.trim_end_matches('?');
+            if entry.owner == "T" {
+                ty.clone_into(&mut entry.owner);
+            }
+            entry = entry.with_type("T", ty);
+        }
         // `math.sin`, `cos`
         let before = all.last();
         if let Some(before) = before.filter(|_| value.is_none() && entry.owner.is_empty()) {

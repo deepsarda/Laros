@@ -92,12 +92,14 @@ impl Entry {
         self
     }
 
-    /// It with the type `to` where its type is `from`.
+    /// It with the type `to` where its type is `from`, and `to?` where it's `from?`.
     pub(super) fn with_type(mut self, from: &str, to: &str) -> Self {
         let params = self.params.iter_mut().flatten().map(|it| &mut it.ty);
         for ty in params.chain([&mut self.returns]).flatten() {
-            if ty == from {
-                to.clone_into(ty);
+            match ty.strip_prefix(from) {
+                Some("") => to.clone_into(ty),
+                Some("?") => *ty = format!("{to}?"),
+                _ => {}
             }
         }
         self

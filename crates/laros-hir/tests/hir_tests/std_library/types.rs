@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use laros_hir::{Item, LibraryFile, Signature, StdId, StdKind, StdSource, StdStatus};
+use laros_hir::{Item, ItemKind, LibraryFile, Signature, StdId, StdKind, StdSource, StdStatus};
 use laros_syntax::ast::{self, AstNode};
 use laros_syntax::parse_file;
 
@@ -66,7 +66,7 @@ pub(super) fn in_lines(text: &str) -> Vec<Written> {
 fn declared() -> impl Iterator<Item = (&'static LibraryFile, &'static Item)> {
     LibraryFile::all().flat_map(|file| {
         let types = file.items().items.iter();
-        let types = types.filter(|it| !matches!(it.signature, Signature::Function(_)));
+        let types = types.filter(|it| it.kind().is_type() || it.kind() == ItemKind::Interface);
         types.map(move |item| (file, item))
     })
 }

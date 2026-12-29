@@ -13288,7 +13288,7 @@ They come first because they let you guess most of the library.
 | 11 | **The clock, randomness and the visitor's time zone are inputs**: a part that reads one is filled where that input is known; in server code it's a step. The zone is there **when a visitor's browser made the request** | `time.now()`, `random.id()`, `time.zone()` |
 | 12 | **A record with no fields is written by its name**, and each currency is one | `Err(NotFound)`, `Money(500, Usd)` |
 | 13 | **Any type with a text form may be used where a value arrives as text**: `url` fields, query and path parameters, form fields, `env` values, `<option value>`, a row's `key` | `url mut Show show = All` |
-| 14 | **Every default is one fixed value**, written where its setting is described, never worked out from another setting or your code; where no value is safe, the setting is required | `waiting:` defaults to `KeepAll`; `Vercel(plan:)` is required, and so is `Node(proxies:)` once the app reads a caller's address |
+| 14 | **Every default is one fixed value**, written where its setting is described, never worked out from another setting or your code; where no value is safe, the setting is required. The one exception is `with` of a date or a time: a part that's left out keeps the value's own | `waiting:` defaults to `KeepAll`; `Vercel(plan:)` is required, and so is `Node(proxies:)` once the app reads a caller's address |
 | 15 | **Anything that can fall between two results says how it rounds, and currencies never mix by accident**: one `Rounding` everywhere; two run-time currencies are checked in writing | `18pct.of(total, rounding: Nearest)`, `a.plusSame(b)?`, `[a, b, c].sumIn(cur)?` |
 | 16 | **A page downloads only the APIs it calls**: every method lowers to its own function, and the runtime's modules run nothing when they load | `name.trim()` ships `trim` alone |
 | 17 | **The compiler's own choices shorten the wait, and never change meaning**: where a part is filled, what ships and what loads ahead are chosen for the time until the screen shows what was asked; what you wrote, and what leaves the device, never change | `@client`, `.client.lr` and `prefetch="none"` always win |
@@ -13909,28 +13909,36 @@ error: A `ZonedDateTime` moves with `.plus(...)`, so a calendar day and 24 hours
        For an exact length of time, use an `Instant`, for example: `meeting.instant + 24h`.
 ```
 
-**Facts every `plus`, `minus` and `with` share:** each unit or field is an option with no default (one left out changes nothing); at least one is written; values are whole numbers, and a fraction panics. A month that's too short clamps (31 January plus one month is the end of February). A local time a clock change skips or repeats takes Temporal's "compatible" choice: the later time for a gap, the earlier for a repeat.
+**Facts every `plus`, `minus` and `with` share:** each unit or field is an option, and one left out changes nothing; at least one is written; values are whole numbers, and a fraction panics. A month that's too short clamps (31 January plus one month is the end of February). A local time a clock change skips or repeats takes Temporal's "compatible" choice: the later time for a gap, the earlier for a repeat.
+
+In the table, `T` is the type that the row is on, and `d` the value.
 
 | Member | On | Does | Example | Status | Replaces |
 | --- | --- | --- | --- | --- | --- |
 | `instant + d`, `instant - d` | `Instant` | Moves by an exact `Duration` | `time.now() + 15m` | v1 | `new Date(t + ms)` |
 | `Duration a - b` | two `Instant`s | The time between them | `time.now() - started` | v1 | `getTime()` arithmetic |
 | `ZonedDateTime in(TimeZone zone)` | `Instant`, `ZonedDateTime`, `PlainDateTime` | The moment, or the wall-clock time, in that zone | `order.placedAt.in(time.zone())` | v1 | `toLocaleString` with a zone |
-| `Instant.epoch` | | 1970-01-01 at 00:00 UTC. A Unix time is `Instant.epoch + seconds * 1s` | `Instant.epoch + event.created * 1s` | v1 | `new Date(s * 1000)` |
-| `year`, `month`, `day`, `hour`, `minute`, `second`, `millisecond` | the calendar types that have them | The fields, as numbers | `d.month == 12` | v1 | `getMonth()` |
-| `Weekday weekday` | the date types | The day of the week | `if (d.weekday is Sunday) { … }` | v1 | `getDay()` |
-| `dayOfYear`, `daysInMonth`, `isLeapYear` | the date types | As named | `d.daysInMonth` | v1 | |
-| `date`, `time`, `dateTime`, `zone`, `instant` | `ZonedDateTime`; `date`, `time` on `PlainDateTime` | Its parts | `meeting.date` | v1 | |
-| `plus(years:, months:, weeks:, days:, hours:, minutes:, seconds:, milliseconds:)`, `minus(…)` | every calendar type, with the units it has | Moves on the calendar or the clock | `due.plus(weeks: 2)` | v1 | date-fns `add` |
-| `with(year:, month:, day:, hour:, minute:, second:, millisecond:)` | every calendar type, with the fields it has | A copy with fields set; clamps as above | `d.with(day: 1)` | v1 | `setDate` |
+| `Instant Instant.epoch` | | 1970-01-01 at 00:00 UTC. A Unix time is `Instant.epoch + seconds * 1s` | `Instant.epoch + event.created * 1s` | v1 | `new Date(s * 1000)` |
+| `number year`, `month`, `day` | `PlainDate`, `PlainDateTime`, `ZonedDateTime` | The date's fields | `d.month == 12` | v1 | `getMonth()` |
+| `number hour`, `minute`, `second`, `millisecond` | `PlainTime`, `PlainDateTime`, `ZonedDateTime` | The time's fields | `t.hour < 12` | v1 | `getHours()` |
+| `Weekday weekday` | `PlainDate`, `PlainDateTime`, `ZonedDateTime` | The day of the week | `if (d.weekday is Sunday) { … }` | v1 | `getDay()` |
+| `number dayOfYear`, `number daysInMonth`, `boolean isLeapYear` | `PlainDate`, `PlainDateTime`, `ZonedDateTime` | As named | `d.daysInMonth` | v1 | |
+| `PlainDate date`, `PlainTime time` | `PlainDateTime`, `ZonedDateTime` | Its date and its time | `meeting.date` | v1 | |
+| `PlainDateTime dateTime`, `TimeZone zone`, `Instant instant` | `ZonedDateTime` | Its other parts | `meeting.instant` | v1 | |
+| `T plus(years: number = 0, months: number = 0, weeks: number = 0, days: number = 0)`, `minus(…)` | `PlainDate` | Moves on the calendar | `due.plus(weeks: 2)` | v1 | date-fns `add` |
+| `T plus(hours: number = 0, minutes: number = 0, seconds: number = 0, milliseconds: number = 0)`, `minus(…)` | `PlainTime` | Moves on the clock | `opens.plus(minutes: 30)` | v1 | |
+| `T plus(years: number = 0, months: number = 0, weeks: number = 0, days: number = 0, hours: number = 0, minutes: number = 0, seconds: number = 0, milliseconds: number = 0)`, `minus(…)` | `PlainDateTime`, `ZonedDateTime` | Moves on both | `meeting.plus(days: 1, hours: 2)` | v1 | |
+| `T with(year: number = d.year, month: number = d.month, day: number = d.day)` | `PlainDate` | A copy with fields set; clamps as above | `d.with(day: 1)` | v1 | `setDate` |
+| `T with(hour: number = d.hour, minute: number = d.minute, second: number = d.second, millisecond: number = d.millisecond)` | `PlainTime` | The same | `t.with(minute: 0)` | v1 | `setMinutes` |
+| `T with(year: number = d.year, month: number = d.month, day: number = d.day, hour: number = d.hour, minute: number = d.minute, second: number = d.second, millisecond: number = d.millisecond)` | `PlainDateTime`, `ZonedDateTime` | The same | `meeting.with(hour: 9)` | v1 | |
 | `ZonedDateTime startOfDay()` | `ZonedDateTime` | The first moment of its day in its zone | `now.startOfDay()` | v1 | date-fns `startOfDay` |
 | `number until(PlainDate other, unit: DateUnit = Days)` | `PlainDate` | Whole units to `other`, toward zero; negative when earlier. `unit:` `Days`, `Weeks`, `Months`, `Years`; `Days` | `start.until(end, unit: Weeks)` | v1 | `differenceInDays` |
 | `PlainDateTime at(PlainTime t)` | `PlainDate` | That date at that time | `date.at(PlainTime("09:00"))` | v1 | |
-| `PlainDate.of(number year, number month, number day)`, `PlainTime.of(number hour, number minute, second: number = 0)`, `PlainDateTime.of(…)` | | From numbers, as a `T?`: `null` when there's no such date or time | `PlainDate.of(y, m, d).orError(BadDate)?` | v1 | `new Date(y, m - 1, d)` |
-| `T.parse(string text)` | every date type and `TimeZone` | The one text form, as a `T?` | `PlainDate.parse(form.birthday)` | v1 | `Date.parse` |
-| `string text` | every date type and `TimeZone` | The one text form | `"report-@{today.text}.csv"` | v1 | `toISOString` |
+| `PlainDate? PlainDate.of(number year, number month, number day)`, `PlainTime? PlainTime.of(number hour, number minute, second: number = 0)`, `PlainDateTime? PlainDateTime.of(number year, number month, number day, number hour, number minute, second: number = 0)` | | From numbers: `null` when there's no such date or time | `PlainDate.of(y, m, d).orError(BadDate)?` | v1 | `new Date(y, m - 1, d)` |
+| `T? T.parse(string text)` | `Instant`, `PlainDate`, `PlainTime`, `PlainDateTime`, `ZonedDateTime`, `TimeZone` | Reads the one text form | `PlainDate.parse(form.birthday)` | v1 | `Date.parse` |
+| `string text` | `Instant`, `PlainDate`, `PlainTime`, `PlainDateTime`, `ZonedDateTime`, `TimeZone` | The one text form | `"report-@{today.text}.csv"` | v1 | `toISOString` |
 | `boolean a == b` | `ZonedDateTime` | The same instant **and** the same zone; `a.instant == b.instant` for the same moment | `meeting.instant == other.instant` | v1 | `equals` |
-| `TimeZone.utc`, `string id` | `TimeZone` | The UTC zone; a zone's IANA name | `zone.id` | v1 | |
+| `TimeZone TimeZone.utc`, `string id` | `TimeZone` | The UTC zone; a zone's IANA name | `zone.id` | v1 | |
 
 **Runs:** both, and in a worker. **Pulls in:** nothing: Temporal is built into the browser and into Node.
 

@@ -1,8 +1,8 @@
 //! The facts and functions that a library file declares, as entries to compare with the spec's.
 
 use laros_hir::{
-    Body, BodyOwner, ClauseTypes, Expr, Item, LibraryFile, LibraryFunction, LibraryOwner,
-    Signature, TypeRef, TypeRefId,
+    Body, BodyOwner, ClauseTypes, Expr, ExprId, Item, ItemKind, LibraryFile, LibraryFunction,
+    LibraryOwner, Path, Signature, TypeRef, TypeRefId,
 };
 use laros_syntax::parse_file;
 
@@ -42,7 +42,17 @@ pub(super) fn default_value(text: &str) -> Expr {
     let [(_, value)] = body.signature_entries.param_defaults[..] else {
         panic!("`{text}` is one default");
     };
-    body.exprs[value].clone()
+    default_of(&body, value)
+}
+
+/// The default `value`, to compare with one of another body. A part of the value that the function is called on is
+/// that part's name alone: the spec writes `d.year`, and the file `date.year`.
+fn default_of(body: &Body, value: ExprId) -> Expr {
+    let value = &body.exprs[value];
+    if let Expr::Field { name, .. } = value {
+        return Expr::Path(Path::single(name.clone()));
+    }
+    value.clone()
 }
 
 /// `name` with its type `arguments`, as the spec writes a type: `Map<K, T?>`.
@@ -101,7 +111,7 @@ pub(super) fn fields(file: &LibraryFile, item: &Item) -> Vec<Param> {
         Param {
             name: body.locals[*local].name.to_string(),
             ty: Some(written(body, *ty, &[])),
-            default: default.map(|&(_, value)| body.exprs[value].clone()),
+            default: default.map(|&(_, value)| default_of(body, value)),
             takes_the_position: false,
         }
     });
@@ -114,7 +124,23 @@ pub(super) fn functions(file: &LibraryFile) -> impl Iterator<Item = &LibraryFunc
     all.filter(|it| it.key.container.is_none())
 }
 
-/// The facts of `file` and then its functions, in written order.
+/// What `file` declares that code reads on the name of its type or module: `Instant.epoch`.
+pub(super) fn constants(file: &LibraryFile) -> impl Iterator<Item = Entry> {
+    let all = file.items().items.iter();
+    let all = all.filter(|it| it.kind() == ItemKind::Constant);
+    all.map(|item| {
+        let (body, _) = file.signature(&item.key).expect("its signature body");
+        let ty = body.signature_types.declared.expect("its type");
+        Entry {
+            owner: owner(file).to_owned(),
+            name: item.name.to_string(),
+            returns: Some(written(body, ty, &[])),
+            ..Entry::default()
+        }
+    })
+}
+
+/// The facts and constants of `file` and then its functions, in written order.
 pub(super) fn entries(file: &LibraryFile) -> Vec<Entry> {
     let mut all = Vec::new();
     let types = owners(file).into_iter();
@@ -129,6 +155,7 @@ pub(super) fn entries(file: &LibraryFile) -> Vec<Entry> {
             ..Entry::default()
         }));
     }
+    all.extend(constants(file));
     all.extend(functions(file).map(|it| function(file, it)));
     all
 }
@@ -152,7 +179,7 @@ pub(super) fn function(file: &LibraryFile, function: &LibraryFunction) -> Entry 
             name: param.name.to_string(),
             takes_the_position: takes.len() == 2 && ty.contains(", number "),
             ty: Some(ty),
-            default: default.map(|&(_, value)| body.exprs[value].clone()),
+            default: default.map(|&(_, value)| default_of(body, value)),
         });
     }
     let takes_many = function.takes_many.then(|| {

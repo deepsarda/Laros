@@ -184,8 +184,9 @@ fn compare_with_its_chapters(source: &Source, reference: &str) -> (Vec<String>, 
             )),
         }
     }
-    let functions = declared.iter().filter(|it| it.params.is_some());
-    let extra = functions.filter(|it| !said.iter().any(|entry| entry.fits(it)));
+    let is_no_fact = |it: &&Entry| it.params.is_some() || it.receiver.is_none();
+    let extra = declared.iter().filter(is_no_fact);
+    let extra = extra.filter(|it| !said.iter().any(|entry| entry.fits(it)));
     wrong.extend(extra.map(|it| format!("{name}: no row of its chapters says `{it}`")));
     (wrong, open)
 }
@@ -200,12 +201,16 @@ fn each_library_file_declares_what_its_chapters_say_and_nothing_else() {
     println!("{}", open.concat().join("\n"));
 }
 
-/// The names of what `file` declares: its functions, those that update, and its facts.
-fn names_declared(file: &LibraryFile) -> BTreeSet<String> {
+/// The names of the functions of `file`, those that update, and its constants.
+fn names_of_functions(file: &LibraryFile) -> impl Iterator<Item = String> {
     let functions = declared::functions(file).map(|it| declared::function(file, it));
-    let mut names: BTreeSet<String> = functions
-        .flat_map(|it| it.updates.into_iter().chain([it.name]))
-        .collect();
+    let all = functions.chain(declared::constants(file));
+    all.flat_map(|it| it.updates.into_iter().chain([it.name]))
+}
+
+/// The names of all that `file` declares: its functions, its constants and its facts.
+fn names_declared(file: &LibraryFile) -> BTreeSet<String> {
+    let mut names: BTreeSet<String> = names_of_functions(file).collect();
     let types = file.items().items.iter();
     let records = types.filter(|it| matches!(it.signature, Signature::Record(_)));
     let facts = records.flat_map(|it| declared::fields(file, it));
@@ -242,10 +247,11 @@ fn each_member_in_the_names_table_is_declared_and_each_function_declared_has_its
             let names = declared.entry(owner).or_default();
             names.extend(names_declared(file));
         }
-        let functions = declared::functions(file).map(|it| declared::function(file, it));
-        for name in functions.flat_map(|it| it.updates.into_iter().chain([it.name])) {
-            // A member of every `T?`, `compare`, and what's called by its name alone have no type in their row.
-            let of_the_type = owners.iter().map(|it| format!("{it}.{name}"));
+        for name in names_of_functions(file) {
+            // A member of every `T?`, `compare`, and what's called by its name alone have no type in their row,
+            // and `T.parse` has the `T` for all.
+            let of_the_type = owners.iter().chain([&"T"]);
+            let of_the_type = of_the_type.map(|it| format!("{it}.{name}"));
             let full: Vec<String> = of_the_type.collect();
             let is_it = |row: &Row| row.name == name || full.iter().any(|it| it == row.name);
             if !table.iter().any(is_it) {

@@ -41,7 +41,7 @@ fn mentioned(chapter: &str, owner: &str) -> Vec<Mentioned> {
                 let ty = fact.returns.or_else(|| beside.map(str::to_owned));
                 Mentioned {
                     name: fact.name,
-                    is_a_fact: ty.is_some() || only_facts,
+                    is_a_fact: only_facts || (ty.is_some() && fact.owner != owner),
                     ty,
                 }
             }));
