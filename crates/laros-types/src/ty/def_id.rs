@@ -1,7 +1,7 @@
 //! Nominal type identity shared across `Ty`, `stdlib`, and declaration queries.
 
 use laros_base::ItemKey;
-use laros_hir::{CurrencyId, StdId};
+use laros_hir::{CurrencyId, LibraryFile, LibraryOwner, StdId};
 
 /// Identity of a nominal type declaration: a user item, a built-in standard library type, or an
 /// ISO 4217 currency record.
@@ -32,6 +32,20 @@ impl TypeDefId {
         match self {
             Self::Item(key) => Some(key),
             Self::Std(_) | Self::Currency(_) => None,
+        }
+    }
+
+    /// The declaration that has its fields or its cases, a library's type included. `None` for a
+    /// type that nothing declares, like `boolean` and `Inr`.
+    #[must_use]
+    pub fn key(&self) -> Option<&ItemKey> {
+        match self {
+            Self::Item(key) => Some(key),
+            Self::Std(id) => {
+                let facts = || LibraryFile::of(LibraryOwner::Std(*id))?.facts();
+                Some(&LibraryFile::declaration(*id).or_else(facts)?.key)
+            }
+            Self::Currency(_) => None,
         }
     }
 

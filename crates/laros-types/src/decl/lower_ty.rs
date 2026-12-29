@@ -6,10 +6,11 @@ use laros_diagnostics::{
     messages::{L001, T001, T002},
 };
 use laros_hir::{
-    Body, BodyResolution, FileBinding, ImportTarget, Resolution, StdId, StdKind, TypeRef, TypeRefId,
+    Body, BodyResolution, FileBinding, ImportTarget, Resolution, StdId, StdKind, StdStatus,
+    TypeRef, TypeRefId,
 };
 
-use crate::stdlib::StdLib;
+use crate::library::{left_off, type_params_of};
 use crate::ty::{PkgTypeId, Prim, Ty, TypeDefId, TypeParamId};
 
 use super::DeclDb;
@@ -166,8 +167,33 @@ impl TyLowerCtx<'_> {
                 Ty::Unknown
             };
         }
-        // Non-type stdlib modules/functions/components used as a type.
-        if !matches!(std_id.kind(), StdKind::Type) && StdLib::get().lookup_type(std_id).is_none() {
+        let name = std_id.name();
+        // The language's own types, which nothing declares.
+        let own = match std_id {
+            StdId::STRING => Some(Ty::Prim(Prim::String)),
+            StdId::NUMBER => Some(Ty::Prim(Prim::Number)),
+            StdId::JS_VALUE => Some(Ty::JsValue),
+            StdId::CURRENCY => Some(Ty::std_adt(std_id, [])),
+            _ => match name {
+                "boolean" => Some(Ty::Prim(Prim::Boolean)),
+                "void" => Some(Ty::Void),
+                "never" => Some(Ty::Never),
+                _ => None,
+            },
+        };
+        if let Some(own) = own {
+            if args.is_empty() {
+                return own;
+            }
+            self.emit_arity_error(ty_id, name.to_owned(), 0, 0, args.len());
+            return Ty::Unknown;
+        }
+
+        let Some(params) = type_params_of(std_id) else {
+            // A type that ships later has no declaration yet.
+            if std_id.kind() == StdKind::Type || std_id.status() == StdStatus::Later {
+                return Ty::Unknown;
+            }
             self.emit_body(
                 T002 {
                     name: join_segments(segments),
@@ -176,36 +202,14 @@ impl TyLowerCtx<'_> {
                 ty_id,
             );
             return Ty::Unknown;
-        }
-
-        let name = std_id.name();
-
-        // Scalar/special leaf forms.
-        if name == "string" && args.is_empty() {
-            return Ty::Prim(Prim::String);
-        }
-        if name == "number" && args.is_empty() {
-            return Ty::Prim(Prim::Number);
-        }
-        if name == "boolean" && args.is_empty() {
-            return Ty::Prim(Prim::Boolean);
-        }
-        if name == "void" && args.is_empty() {
-            return Ty::Void;
-        }
-        if name == "never" && args.is_empty() {
-            return Ty::Never;
-        }
-        if name == "JsValue" && args.is_empty() {
-            return Ty::JsValue;
-        }
-
-        let Some(entry) = StdLib::get().lookup_type(std_id) else {
-            return Ty::Unknown;
         };
 
-        let min = usize::from(entry.min_arity);
-        let max = usize::from(entry.max_arity);
+        let max = params.len();
+        let may_be_left_off = |param: &Name| std_id.is_live() && left_off(param).is_some();
+        let min = params
+            .iter()
+            .take_while(|param| !may_be_left_off(param))
+            .count();
         let found = args.len();
 
         if found < min || found > max {
@@ -214,13 +218,7 @@ impl TyLowerCtx<'_> {
         }
 
         let mut lowered: Vec<Ty> = args.iter().map(|&a| self.lower(a)).collect();
-        // Fill omitted trailing defaults (e.g. Async<T> -> Async<T, never, void>).
-        if lowered.len() < max {
-            let missing_start = lowered.len() - min;
-            for default in &entry.default_args[missing_start..] {
-                lowered.push(default.to_ty(None, 0, 0));
-            }
-        }
+        lowered.extend(params[found..].iter().filter_map(left_off));
 
         if name == "Pii" {
             let inner = lowered.into_iter().next().unwrap_or(Ty::Unknown);

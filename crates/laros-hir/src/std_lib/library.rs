@@ -26,6 +26,7 @@ use std::sync::{Arc, OnceLock};
 
 use laros_base::{FilePath, Name};
 
+use super::table::STD_TABLE;
 use super::{StdId, find};
 use crate::body::{Body, BodyOwner, Expr, TypeRef, lower_signature_body};
 use crate::file_kind::FileKind;
@@ -153,14 +154,30 @@ impl LibraryFile {
     /// stands before a dot, like `Optimistic`, and a type that ships later.
     #[must_use]
     pub fn declaration(id: StdId) -> Option<&'static Item> {
-        let own = SOURCES
-            .iter()
-            .filter(|source| source.owner == LibraryOwner::Std(id));
-        let several = SOURCES
-            .iter()
-            .filter(|source| matches!(source.owner, LibraryOwner::Types(_)));
-        let mut files = own.chain(several).map(Source::read);
-        files.find_map(|file| file.type_named(id.name()))
+        static FOUND: [OnceLock<Option<&'static Item>>; STD_TABLE.len()] =
+            [const { OnceLock::new() }; STD_TABLE.len()];
+        *FOUND[usize::from(id.0)].get_or_init(|| {
+            let of_several = |source: &&Source| matches!(source.owner, LibraryOwner::Types(_));
+            let several = SOURCES.iter().filter(of_several).map(Source::read);
+            let mut files = Self::of(LibraryOwner::Std(id)).into_iter().chain(several);
+            files.find_map(|file| file.type_named(id.name()))
+        })
+    }
+
+    /// The declarations of the function that a call writes as `name`, on a value of the type `owner` or
+    /// on its name, one for each form. `append` has those of `appended`, which updates.
+    #[must_use]
+    pub fn forms(
+        owner: LibraryOwner,
+        name: &Name,
+        on_a_value: bool,
+    ) -> Vec<&'static LibraryFunction> {
+        let functions = Self::of(owner).map_or(&[][..], Self::functions);
+        let is_called = |it: &&LibraryFunction| {
+            it.on_a_value == on_a_value
+                && (it.key.name.ident() == Some(name) || it.updates.as_ref() == Some(name))
+        };
+        functions.iter().filter(is_called).collect()
     }
 
     /// The library file at `path`: `None` for a file of the project.

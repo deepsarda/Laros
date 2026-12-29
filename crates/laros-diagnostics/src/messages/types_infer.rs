@@ -160,16 +160,6 @@ messages! {
             text: "Can't sum a `List<Money<Currency>>` directly because the currencies may differ",
             help: ["Use `.sumIn(Currency)` or sum a list of one known currency like `List<Money<Inr>>`."],
         }
-        ListSumType {
-            holes: [elem],
-            text: "`sum()` works on numbers and `Money` of one currency, and this holds `«elem»`",
-            help: ["Map each item to a `number` or a `Money` of one currency before calling `.sum()`."],
-        }
-        ListJoinType {
-            holes: [elem],
-            text: "`join()` works on `List<string>` and `List<number>`, and this holds `«elem»`",
-            help: ["Map each item to a `string` or a `number` before calling `.join(...)`."],
-        }
         ShadowedStdModule {
             holes: [name],
             text: "`«name»` is a local value here, shadowing the built-in `«name»` module",

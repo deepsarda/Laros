@@ -5,7 +5,7 @@ use laros_hir::{Pat, PatId, Resolution};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::fits::std_adt_named;
-use crate::ty::{Prim, Ty, TypeDefId};
+use crate::ty::{Prim, Ty};
 
 use super::InferCtx;
 use super::narrow::NarrowLifetime;
@@ -154,7 +154,7 @@ impl InferCtx<'_> {
 
                 // User-declared union case matching.
                 if let Ty::Adt(adt) = base_scrut
-                    && let TypeDefId::Item(key) = &adt.def
+                    && let Some(key) = adt.def.key()
                     && let Some(decl) = self.db.type_decl(key)
                     && let TypeDeclKind::Union { members, .. } = &decl.kind
                 {

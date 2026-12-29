@@ -1,14 +1,15 @@
-//! Argument checking (positional/named/default, `StdParam::alt_ty`, `optional_index_param`),
-//! `WrongArgCount` formatting, and Calls rule 7 (`action()`/`formFor()` task arguments).
+//! Argument checking (positional/named/default), `WrongArgCount` formatting, and Calls rule 7
+//! (`action()`/`formFor()` task arguments).
+
+use std::collections::BTreeMap;
 
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T015;
 use laros_hir::{CallArg, Expr, ExprId, LocalOrigin, Resolution};
 
-use crate::fits::{FitSite, fits};
-use crate::stdlib::MemberSig;
-use crate::ty::{Prim, Ty};
+use crate::fits::FitSite;
+use crate::ty::Ty;
 
 use super::super::InferCtx;
 
@@ -20,50 +21,18 @@ impl InferCtx<'_> {
         params: &[(Name, Ty, bool)],
         args: &[CallArg],
     ) {
-        self.check_args_inner(expr_id, callee, params, args, false, &[]);
+        self.check_args(expr_id, callee, params, args, &BTreeMap::new());
     }
 
-    pub(in crate::infer::call) fn check_args_with_std_sig(
-        &mut self,
-        expr_id: ExprId,
-        sig: &'static MemberSig,
-        params: &[(Name, Ty, bool)],
-        args: &[CallArg],
-        owner_args: &[Ty],
-        self_ty: Option<&Ty>,
-    ) {
-        let mut subst_args = owner_args.to_vec();
-        for _ in sig.type_params {
-            subst_args.push(Ty::Var(self.unifier.fresh()));
-        }
-        let alt_tys: Vec<Option<Ty>> = sig
-            .params
-            .iter()
-            .map(|p| {
-                p.alt_ty.map(|alt| {
-                    alt.to_ty(self_ty, 0, owner_args.len() as u32)
-                        .subst_params(&subst_args)
-                })
-            })
-            .collect();
-        self.check_args_inner(
-            expr_id,
-            sig.name,
-            params,
-            args,
-            sig.flags.optional_index_param,
-            &alt_tys,
-        );
-    }
-
-    fn check_args_inner(
+    /// Checks `args` against `params`: a name, a type, and whether it has a default. An argument in
+    /// `read` was typed already.
+    pub(in crate::infer::call) fn check_args(
         &mut self,
         expr_id: ExprId,
         callee: &str,
         params: &[(Name, Ty, bool)],
         args: &[CallArg],
-        opt_index: bool,
-        alt_tys: &[Option<Ty>],
+        read: &BTreeMap<ExprId, Ty>,
     ) {
         let mut provided = vec![false; params.len()];
         let mut pos_idx = 0usize;
@@ -75,7 +44,7 @@ impl InferCtx<'_> {
         for arg in args {
             has_lost |= arg.is_lost();
             if arg.is_lost() || (has_lost && arg.name.is_none()) {
-                let _ = self.type_expr(arg.value, None);
+                self.type_unless_read(arg.value, read);
             } else if let Some(arg_name) = &arg.name {
                 if let Some((idx, (_, pty, _))) = params
                     .iter()
@@ -83,8 +52,7 @@ impl InferCtx<'_> {
                     .find(|(_, (pn, _, _))| pn.as_str() == arg_name.as_str())
                 {
                     provided[idx] = true;
-                    let alt = alt_tys.get(idx).and_then(Option::as_ref);
-                    self.check_single_arg(arg.value, pty, alt, false);
+                    self.check_single_arg(arg.value, pty, read);
                 } else {
                     if !has_lost_param {
                         self.emit_expr(
@@ -95,17 +63,15 @@ impl InferCtx<'_> {
                             },
                         );
                     }
-                    let _ = self.type_expr(arg.value, None);
+                    self.type_unless_read(arg.value, read);
                 }
             } else if pos_idx < params.len() {
                 provided[pos_idx] = true;
                 let pty = params[pos_idx].1.clone();
-                let alt = alt_tys.get(pos_idx).and_then(Option::as_ref);
-                let allow_idx = opt_index && pos_idx == 0;
-                self.check_single_arg(arg.value, &pty, alt, allow_idx);
+                self.check_single_arg(arg.value, &pty, read);
                 pos_idx += 1;
             } else {
-                let _ = self.type_expr(arg.value, None);
+                self.type_unless_read(arg.value, read);
                 pos_idx += 1;
             }
         }
@@ -130,8 +96,10 @@ impl InferCtx<'_> {
         if has_lost {
             return;
         }
-        for (idx, (pname, _, has_default)) in params.iter().enumerate() {
-            if !provided[idx] && !has_default && !pname.is_missing() {
+        for (idx, (pname, ty, has_default)) in params.iter().enumerate() {
+            // Nothing can be passed for a `void`: `Ok()` of a `Result<void, E>`.
+            let may_be_left_off = *has_default || *ty == Ty::Void;
+            if !provided[idx] && !may_be_left_off && !pname.is_missing() {
                 self.emit_expr(
                     expr_id,
                     T015::MissingArg {
@@ -143,44 +111,21 @@ impl InferCtx<'_> {
         }
     }
 
-    fn check_single_arg(
-        &mut self,
-        expr_id: ExprId,
-        expected: &Ty,
-        alt_ty: Option<&Ty>,
-        allow_opt_index: bool,
-    ) {
-        if allow_opt_index && matches!(self.body.exprs[expr_id], Expr::Lambda(_)) {
-            let _ = self.check_lambda_with_optional_index(expr_id, expected);
-            return;
+    fn type_unless_read(&mut self, expr_id: ExprId, read: &BTreeMap<ExprId, Ty>) {
+        if !read.contains_key(&expr_id) {
+            let _ = self.type_expr(expr_id, None);
         }
-        if let Some(alt) = alt_ty {
-            let actual = self.type_expr(expr_id, Some(expected));
-            let a = self.unifier.resolve_deep(&actual);
-            if a.contains_unknown() || fits(self.db, &a, alt, FitSite::Normal).is_ok() {
-                return;
-            }
-            self.check_fit_and_record(expr_id, &actual, expected, FitSite::Normal);
-            return;
-        }
-        let _ = self.check_expr(expr_id, expected, FitSite::Normal);
     }
 
-    fn check_lambda_with_optional_index(&mut self, expr_id: ExprId, expected_fn: &Ty) -> Ty {
-        let Ty::Fn(fn_ty) = expected_fn else {
-            return self.type_expr(expr_id, Some(expected_fn));
-        };
-        let Expr::Lambda(ib_id) = self.body.exprs[expr_id] else {
-            return self.check_expr(expr_id, expected_fn, FitSite::Normal);
-        };
-        let param_count = self.body.inner[ib_id].params.len();
-        if param_count == fn_ty.params.len() + 1 {
-            let mut extended = fn_ty.params.to_vec();
-            extended.push(Ty::Prim(Prim::Number));
-            let ext_fn = Ty::func(extended, fn_ty.ret.clone());
-            return self.type_lambda(expr_id, ib_id, Some(&ext_fn));
+    fn check_single_arg(&mut self, expr_id: ExprId, expected: &Ty, read: &BTreeMap<ExprId, Ty>) {
+        match read.get(&expr_id) {
+            Some(ty) => {
+                self.check_fit_and_record(expr_id, ty, expected, FitSite::Normal);
+            }
+            None => {
+                let _ = self.check_expr(expr_id, expected, FitSite::Normal);
+            }
         }
-        self.type_lambda(expr_id, ib_id, Some(expected_fn))
     }
 
     /// Calls rule 7 parts 1 & 2: `action(fn)` / `formFor(fn)` accept only a local body function,

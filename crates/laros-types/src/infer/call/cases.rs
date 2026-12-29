@@ -4,7 +4,7 @@
 use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T014, T015};
-use laros_hir::{CallArg, ExprId, Path, StdId, TypeRefId};
+use laros_hir::{CallArg, ExprId, LibraryFile, LibraryOwner, Path, StdId, TypeRefId};
 
 use crate::fits::{FitSite, as_result_ty, std_adt_named};
 use crate::ty::Ty;
@@ -78,7 +78,13 @@ impl InferCtx<'_> {
             return std_adt_named("Set", [elem_ty]);
         }
 
-        let _ = (callee, type_args);
+        let name = Name::new(name);
+        let forms = LibraryFile::forms(LibraryOwner::Everywhere, &name, false);
+        if let Some(ret) = self.call_library(
+            expr_id, callee, &name, &forms, None, type_args, args, expected,
+        ) {
+            return ret;
+        }
         for a in args {
             let _ = self.type_expr(a.value, None);
         }
@@ -175,14 +181,12 @@ impl InferCtx<'_> {
             if let Some((ok_ty, err_ty)) = as_result_ty(peel_nullable(exp)) {
                 let (ok_ty, err_ty) = (ok_ty.clone(), err_ty.clone());
                 if is_ok {
-                    if !(args.is_empty() && ok_ty == Ty::Void) {
-                        self.check_args_simple(
-                            expr_id,
-                            cname,
-                            &[(Name::new("value"), ok_ty.clone(), false)],
-                            args,
-                        );
-                    }
+                    self.check_args_simple(
+                        expr_id,
+                        cname,
+                        &[(Name::new("value"), ok_ty.clone(), false)],
+                        args,
+                    );
                 } else {
                     self.check_args_simple(
                         expr_id,

@@ -7,7 +7,8 @@ use laros_hir::{Expr, ExprId, TypeRefId};
 
 use crate::decl::{DeclDb, TypeDeclKind};
 use crate::fits::{FitSite, as_list_ty, join_types, std_adt_named};
-use crate::ty::{Ty, TypeDefId};
+use crate::library::is_written_with_braces;
+use crate::ty::Ty;
 
 use super::super::InferCtx;
 
@@ -223,7 +224,8 @@ impl InferCtx<'_> {
         let rec_ty = self.lower_type_ref(ty_ref);
         let rec_r = self.unifier.resolve_deep(&rec_ty);
         if let Ty::Adt(adt) = &rec_r
-            && let TypeDefId::Item(key) = &adt.def
+            && is_written_with_braces(&adt.def)
+            && let Some(key) = adt.def.key()
             && let Some(decl) = self.db.type_decl(key)
             && let TypeDeclKind::Record {
                 fields: decl_fields,

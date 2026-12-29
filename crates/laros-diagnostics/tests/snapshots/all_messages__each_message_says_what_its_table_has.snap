@@ -1359,10 +1359,6 @@ T014.use-some-null: Laros uses `null` instead of `Some`/`None` for missing value
     - Write the value directly for a present value, or `null` when it is missing.
 T014.list-sum-currency: Can't sum a `List<Money<Currency>>` directly because the currencies may differ
     - Use `.sumIn(Currency)` or sum a list of one known currency like `List<Money<Inr>>`.
-T014.list-sum-type: `sum()` works on numbers and `Money` of one currency, and this holds `«elem»`
-    - Map each item to a `number` or a `Money` of one currency before calling `.sum()`.
-T014.list-join-type: `join()` works on `List<string>` and `List<number>`, and this holds `«elem»`
-    - Map each item to a `string` or a `number` before calling `.join(...)`.
 T014.shadowed-std-module: `«name»` is a local value here, shadowing the built-in `«name»` module
     - Rename the local variable so `«name»` refers to the built-in module.
 T014.field-not-on-union: `«name»` isn't a member of `«type»`

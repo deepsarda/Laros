@@ -373,10 +373,7 @@ impl InferCtx<'_> {
         args: &[Ty],
         name: &str,
     ) -> Option<UnionMemberMatch> {
-        let TypeDefId::Item(key) = union_def else {
-            return None;
-        };
-        let decl = self.db.type_decl(key)?;
+        let decl = self.db.type_decl(union_def.key()?)?;
         let TypeDeclKind::Union { members, .. } = &decl.kind else {
             return None;
         };

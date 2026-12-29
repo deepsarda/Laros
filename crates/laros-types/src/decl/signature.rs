@@ -5,6 +5,7 @@ use laros_base::{ItemKey, Name};
 use laros_diagnostics::Diagnostic;
 use laros_hir::{ClauseTypes, Item, ItemKind, Resolution, Signature, TypeRefId};
 
+use crate::library::type_params_of;
 use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::DeclDb;
@@ -430,14 +431,10 @@ fn lower_session_target(ty_id: TypeRefId, ctx: &mut TyLowerCtx<'_>) -> Ty {
             }
         }
         Some(Resolution::Std(id)) => {
-            if let Some(entry) = crate::stdlib::StdLib::get().lookup_type(*id) {
-                if entry.max_arity == 0 {
-                    ctx.lower(ty_id)
-                } else {
-                    Ty::Unknown
-                }
-            } else {
+            if type_params_of(*id).is_none_or(<[Name]>::is_empty) {
                 ctx.lower(ty_id)
+            } else {
+                Ty::Unknown
             }
         }
         _ => ctx.lower(ty_id),

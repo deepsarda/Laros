@@ -2,19 +2,24 @@
 
 mod args;
 mod cases;
+mod function;
+mod library;
 mod method;
+
+use std::collections::BTreeMap;
 
 use laros_base::Name;
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T013, T015};
+use laros_diagnostics::messages::{T010, T015};
 use laros_hir::{CallArg, Expr, ExprId, Resolution, TypeRefId};
 
 use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind};
-use crate::fits::{FitSite, fits, implements_interface};
+use crate::fits::{FitSite, fits};
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
-use super::result::{Instantiation, Obligation};
+
+use function::Called;
 
 impl InferCtx<'_> {
     pub(super) fn type_call(
@@ -157,112 +162,15 @@ impl InferCtx<'_> {
                 let _ = expected;
                 union_ty
             }
-            ItemSignatureKind::Function(fn_sig) => {
-                let n_tp = fn_sig.type_params.len();
-                let targs: Vec<Ty> = if !type_args.is_empty() {
-                    if type_args.len() != n_tp {
-                        let expected_text = if n_tp == 1 {
-                            "1 type".to_owned()
-                        } else {
-                            format!("{n_tp} types")
-                        };
-                        self.emit_expr(
-                            expr_id,
-                            T013::WrongTypeArgCount {
-                                callee: name.clone(),
-                                expected: expected_text,
-                                found: Arg::Count(type_args.len() as u32),
-                            },
-                        );
-                    }
-                    (0..n_tp)
-                        .map(|i| {
-                            type_args
-                                .get(i)
-                                .map_or(Ty::Unknown, |&t| self.lower_type_ref(t))
-                        })
-                        .collect()
-                } else {
-                    (0..n_tp).map(|_| Ty::Var(self.unifier.fresh())).collect()
+            ItemSignatureKind::Function(sig) => {
+                let called = Called {
+                    key,
+                    sig,
+                    name: &name,
+                    on: None,
+                    read: BTreeMap::new(),
                 };
-
-                let params: Vec<(Name, Ty, bool)> = fn_sig
-                    .params
-                    .iter()
-                    .map(|p| (p.name.clone(), p.ty.subst_params(&targs), p.has_default))
-                    .collect();
-                let ret = fn_sig.return_ty.subst_params(&targs);
-
-                let mistakes_before = self.mistakes_so_far();
-                self.check_args_simple(expr_id, &name, &params, args);
-                let has_mistake = self.mistakes_so_far() > mistakes_before;
-
-                if let Some(exp) = expected
-                    && !ret.is_unknown()
-                    && ret.contains_var()
-                {
-                    self.unifier.solve_vars(&ret, exp);
-                }
-
-                if n_tp > 0 {
-                    for (targ, param) in targs.iter().zip(&fn_sig.type_params) {
-                        let Ty::Var(var) = self.unifier.resolve_deep(targ) else {
-                            continue;
-                        };
-                        // Otherwise that mistake is the reason, and it has its error.
-                        if !has_mistake {
-                            self.emit_expr(
-                                expr_id,
-                                T013::UninferredTypeParam {
-                                    callee: name.clone(),
-                                    param: param.name.clone(),
-                                },
-                            );
-                        }
-                        // So a call around this one doesn't get the error again.
-                        self.unifier.bind(var, Ty::Unknown);
-                    }
-                    let resolved_args: Vec<Ty> =
-                        targs.iter().map(|t| self.unifier.resolve_deep(t)).collect();
-                    for c in &fn_sig.constraints {
-                        if let Some(iface) = &c.interface
-                            && let Some(arg_ty) = resolved_args.get(c.param.0 as usize)
-                            && !arg_ty.contains_var()
-                            && !arg_ty.contains_unknown()
-                        {
-                            self.obligations.push(Obligation {
-                                expr: expr_id,
-                                ty: arg_ty.clone(),
-                                interface: iface.clone(),
-                            });
-                            if !implements_interface(self.db, arg_ty, iface) {
-                                self.emit_expr(
-                                    expr_id,
-                                    T013::ConstraintNotMet {
-                                        ty: Arg::Ty(self.print_ty(arg_ty)),
-                                        interface: Arg::Ty(iface.name().into()),
-                                    },
-                                );
-                            }
-                        }
-                    }
-                    self.instantiations.insert(
-                        expr_id,
-                        Instantiation {
-                            callee_or_type: Some(TypeDefId::Item(key.clone())),
-                            type_args: resolved_args,
-                        },
-                    );
-                }
-
-                self.record_expr_ty(
-                    callee,
-                    Ty::func(
-                        params.into_iter().map(|(_, t, _)| t).collect::<Vec<_>>(),
-                        ret.clone(),
-                    ),
-                );
-                ret
+                self.call_function(expr_id, callee, &called, type_args, args, expected)
             }
             ItemSignatureKind::Component(_)
             | ItemSignatureKind::Page(_)

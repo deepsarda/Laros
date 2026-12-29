@@ -8,9 +8,8 @@ use laros_diagnostics::{
     Anchor, Arg, BodyNode, Diagnostic, ItemPart,
     messages::{T003, T004, T005, T006, T007, T008, T009},
 };
-use laros_hir::{Item, Resolution};
+use laros_hir::{Item, Resolution, StdId};
 
-use crate::stdlib::StdLib;
 use crate::ty::TypeDefId;
 
 use super::DeclDb;
@@ -115,34 +114,20 @@ fn check_is_usable_interface(
     anchor: Anchor,
     out: &mut Vec<Diagnostic>,
 ) -> bool {
-    match def {
-        TypeDefId::Item(k) if k.kind == ItemKind::Interface => true,
-        TypeDefId::Item(_) | TypeDefId::Currency(_) => {
-            out.push(Diagnostic::new(
-                T003::NotAnInterface {
-                    name: display_name.to_owned(),
-                },
-                anchor,
-            ));
-            false
-        }
-        TypeDefId::Std(std_id) => match StdLib::get().lookup_type(*std_id) {
-            Some(entry) if entry.is_interface && entry.is_constraint => true,
-            Some(entry) if entry.is_interface => {
-                out.push(Diagnostic::new(T003::LiveNotAConstraint {}, anchor));
-                false
-            }
-            Some(_) | None => {
-                out.push(Diagnostic::new(
-                    T003::NotAnInterface {
-                        name: display_name.to_owned(),
-                    },
-                    anchor,
-                ));
-                false
-            }
-        },
+    if *def == TypeDefId::Std(StdId::LIVE) {
+        out.push(Diagnostic::new(T003::LiveNotAConstraint {}, anchor));
+        return false;
     }
+    let is_interface = def.key().is_some_and(|key| key.kind == ItemKind::Interface);
+    if !is_interface {
+        out.push(Diagnostic::new(
+            T003::NotAnInterface {
+                name: display_name.to_owned(),
+            },
+            anchor,
+        ));
+    }
+    is_interface
 }
 
 /// Checks `where T is Interface` constraints (`T003`), staying silent on unresolved names

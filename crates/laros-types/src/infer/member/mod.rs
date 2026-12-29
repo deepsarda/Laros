@@ -1,34 +1,46 @@
-//! Member access resolution & typing: fields, narrowed union case fields, `impl` methods,
-//! Core-5 stdlib members, foreign-language aliases, and nullable receiver diagnostics.
+//! Member access resolution & typing: fields, narrowed union case fields, `impl` methods, the
+//! library's functions, names of other languages, and nullable receiver diagnostics.
 
 mod special;
 
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T014;
-use laros_hir::{ExprId, Resolution};
+use laros_diagnostics::words::{MemberWord, member_word};
+use laros_hir::{ExprId, LibraryFile, LibraryFunction, LibraryOwner, Resolution};
 
 use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind};
 use crate::fits::{apply_pii, peel_pii};
-use crate::stdlib::{ForeignReplacement, MemberKind, MemberSig, SpecialMember, StdLib};
-use crate::ty::{Prim, Ty, TypeDefId};
+use crate::library::{is_written_with_braces, members_of};
+use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
 use super::narrow::NarrowEnv;
 use super::result::MemberRef;
 
-/// Metadata for a resolved member read or method call.
-pub(super) struct ResolvedMember {
-    pub(super) member_ref: MemberRef,
-    pub(super) ty: Ty,
-    pub(super) std_sig: Option<&'static MemberSig>,
-    /// For `impl` or `Std` methods whose parameter types are concrete/substitutable.
-    pub(super) fn_params: Option<Vec<(Name, Ty, bool)>>,
-    pub(super) fn_ret: Option<Ty>,
-    pub(super) special: Option<SpecialMember>,
-    pub(super) owner_type_args: Vec<Ty>,
-    pub(super) needs_mut: bool,
-    pub(super) copy_twin: Option<&'static str>,
+/// What a name behind a `.` is.
+pub(super) enum Member {
+    /// A field, a fact of the library, or the `value` of a newtype.
+    Value { member: MemberRef, ty: Ty },
+    /// `.with(…)` of a record, which takes its fields.
+    With {
+        member: MemberRef,
+        ty: Ty,
+        fields: Vec<(Name, Ty)>,
+    },
+    /// A method of an `impl`: each parameter with its type, and whether it has a default.
+    Method {
+        member: MemberRef,
+        params: Vec<(Name, Ty, bool)>,
+        ret: Ty,
+    },
+    /// A function of the library, on the value `on`.
+    Library {
+        forms: Vec<&'static LibraryFunction>,
+        on: Ty,
+        /// Whether it stands behind a `Pii`, which the result then has too.
+        is_pii: bool,
+    },
 }
 
 impl InferCtx<'_> {
@@ -105,23 +117,9 @@ impl InferCtx<'_> {
                     return self.record_expr_ty(expr_id, Ty::Unknown);
                 }
                 Resolution::Std(std_id) => {
-                    let owner = std_id.name();
-                    if let Some(sig) = StdLib::get().lookup_member(owner, name.as_str()) {
-                        self.members.insert(
-                            expr_id,
-                            MemberRef::StdMember {
-                                owner,
-                                name: sig.name,
-                            },
-                        );
-                        let ret = sig.ret.to_ty(None, 0, 0);
-                        let params: Box<[Ty]> =
-                            sig.params.iter().map(|p| p.ty.to_ty(None, 0, 0)).collect();
-                        let ty = if sig.kind == MemberKind::Property {
-                            ret
-                        } else {
-                            Ty::func(params, ret)
-                        };
+                    let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
+                    if let Some((member, ty)) = self.type_of_library_function(&forms, None) {
+                        self.members.insert(expr_id, member);
                         return self.record_expr_ty(expr_id, ty);
                     }
                 }
@@ -190,8 +188,23 @@ impl InferCtx<'_> {
             return self.record_expr_ty(expr_id, Ty::Unknown);
         };
 
+        let (member, ty) = match member {
+            Member::Value { member, ty } | Member::With { member, ty, .. } => (member, ty),
+            Member::Method {
+                member,
+                params,
+                ret,
+            } => {
+                let params: Vec<Ty> = params.into_iter().map(|(_, ty, _)| ty).collect();
+                (member, Ty::func(params, ret))
+            }
+            Member::Library { forms, on, .. } => self
+                .type_of_library_function(&forms, Some(&on))
+                .unwrap_or((MemberRef::Unknown, Ty::Unknown)),
+        };
+
         // Record the concrete member reference even when this exact field place is narrowed.
-        self.members.insert(expr_id, member.member_ref);
+        self.members.insert(expr_id, member);
 
         if !optional
             && let Some(place) = NarrowEnv::expr_place(self.body, self.res, expr_id)
@@ -200,14 +213,11 @@ impl InferCtx<'_> {
             return self.record_expr_ty(expr_id, narrowed.ty.clone());
         }
 
-        let out_ty = if optional {
-            Ty::nullable(member.ty)
-        } else {
-            member.ty
-        };
+        let out_ty = if optional { Ty::nullable(ty) } else { ty };
         self.record_expr_ty(expr_id, out_ty)
     }
 
+    /// Finds the member `name` of a value of type `receiver`, or gives an error at `expr_id`.
     pub(super) fn resolve_instance_member(
         &mut self,
         expr_id: ExprId,
@@ -215,147 +225,36 @@ impl InferCtx<'_> {
         receiver: &Ty,
         narrowed_case: Option<usize>,
         name: &Name,
-    ) -> Option<ResolvedMember> {
+    ) -> Option<Member> {
         let (peeled, is_pii) = peel_pii(receiver);
-        let peeled = peeled.clone();
-        // `Owned<T>` transparently accesses `T`'s members.
-        let (base_ty, _) = match &peeled {
-            Ty::Owned(inner) => (inner.as_ref(), true),
-            other @ (Ty::Prim(_)
-            | Ty::Void
-            | Ty::Never
-            | Ty::Unknown
-            | Ty::JsValue
-            | Ty::SelfTy
-            | Ty::Param(_)
-            | Ty::Var(_)
-            | Ty::Package(_)
-            | Ty::CatchErr(_)
-            | Ty::Nullable(_)
-            | Ty::Adt(_)
-            | Ty::Fn(_)
-            | Ty::Pii(_)) => (other, false),
+        // An `Owned<T>` has the members of its `T`.
+        let base_ty = if let Ty::Owned(inner) = peeled {
+            inner
+        } else {
+            peeled
         };
+        let members_of = members_of(base_ty);
 
-        let member_name = name.as_str();
-
-        // 1. User types: records, unions (when narrowed to a new case), newtypes, collections, `impl` methods.
-        if let Ty::Adt(adt) = base_ty {
-            if let Some(member) = self.lookup_user_type_member(
-                &adt.def,
-                &adt.args,
-                narrowed_case,
-                member_name,
-                is_pii,
-            ) {
+        if let Some((def, args)) = &members_of {
+            if let Some(member) = self.declared_member(def, args, narrowed_case, name, is_pii) {
                 return Some(member);
             }
-            if let Some(member) =
-                self.lookup_impl_method(&adt.def, &adt.args, base_ty, member_name, is_pii)
-            {
+            if let Some(member) = self.impl_method(def, base_ty, name, is_pii) {
                 return Some(member);
             }
-        }
-
-        // 2. Built-in owner members (`string`, `number`, `List`, `Map`, `Result`).
-        let (owner_name, owner_args): (&'static str, Vec<Ty>) = match base_ty {
-            Ty::Prim(Prim::String) => ("string", Vec::new()),
-            Ty::Prim(Prim::Number) => ("number", Vec::new()),
-            Ty::Adt(adt) => match adt.def {
-                TypeDefId::Std(id) => (id.name(), adt.args.to_vec()),
-                TypeDefId::Item(_) | TypeDefId::Currency(_) => ("", Vec::new()),
-            },
-            Ty::Prim(Prim::Boolean)
-            | Ty::Void
-            | Ty::Never
-            | Ty::Unknown
-            | Ty::JsValue
-            | Ty::SelfTy
-            | Ty::Param(_)
-            | Ty::Var(_)
-            | Ty::Package(_)
-            | Ty::CatchErr(_)
-            | Ty::Nullable(_)
-            | Ty::Fn(_)
-            | Ty::Pii(_)
-            | Ty::Owned(_) => ("", Vec::new()),
-        };
-
-        if !owner_name.is_empty() {
-            let stdlib = StdLib::get();
-            if let Some(sig) = stdlib.lookup_member(owner_name, member_name) {
-                let method_param_offset = owner_args.len() as u32;
-                let mut subst_args = owner_args.clone();
-                for _ in sig.type_params {
-                    subst_args.push(Ty::Var(self.unifier.fresh()));
+            if let TypeDefId::Std(id) = def {
+                let forms = LibraryFile::forms(LibraryOwner::Std(*id), name, true);
+                if !forms.is_empty() {
+                    return Some(Member::Library {
+                        forms,
+                        on: base_ty.clone(),
+                        is_pii,
+                    });
                 }
-
-                let raw_ret = sig
-                    .ret
-                    .to_ty(Some(base_ty), 0, method_param_offset)
-                    .subst_params(&subst_args);
-                let ret = apply_pii(raw_ret, is_pii);
-                let params: Vec<(Name, Ty, bool)> = sig
-                    .params
-                    .iter()
-                    .map(|p| {
-                        let t =
-                            p.ty.to_ty(Some(base_ty), 0, method_param_offset)
-                                .subst_params(&subst_args);
-                        (Name::new(p.name), t, p.has_default)
-                    })
-                    .collect();
-
-                let ty = if sig.kind == MemberKind::Property {
-                    ret.clone()
-                } else {
-                    Ty::func(
-                        params.iter().map(|(_, t, _)| t.clone()).collect::<Vec<_>>(),
-                        ret.clone(),
-                    )
-                };
-
-                return Some(ResolvedMember {
-                    member_ref: MemberRef::StdMember {
-                        owner: sig.owner,
-                        name: sig.name,
-                    },
-                    ty,
-                    std_sig: Some(sig),
-                    fn_params: Some(params),
-                    fn_ret: Some(ret),
-                    special: sig.special,
-                    owner_type_args: owner_args,
-                    needs_mut: sig.kind == MemberKind::MutatingMethod,
-                    copy_twin: sig.flags.copy_twin,
-                });
-            }
-
-            // Data-driven foreign-language member alias hint from `StdLib`.
-            if let Some(alias) = stdlib.lookup_foreign_alias(owner_name, member_name) {
-                match alias.replacement {
-                    ForeignReplacement::Member(laros_member) => {
-                        self.emit_expr(
-                            expr_id,
-                            T014::ForeignMember {
-                                owner: alias.owner,
-                                foreign: alias.foreign,
-                                member: laros_member,
-                            },
-                        );
-                    }
-                    ForeignReplacement::Guidance(guidance) => {
-                        self.emit_expr(
-                            expr_id,
-                            T014::ForeignGuidance {
-                                owner: alias.owner,
-                                foreign: alias.foreign,
-                                guidance,
-                            },
-                        );
-                    }
+                if let Some(laros) = member_word(id.name(), name.as_str()) {
+                    self.emit_member_word(expr_id, id.name(), name, laros);
+                    return None;
                 }
-                return None;
             }
         }
 
@@ -368,191 +267,131 @@ impl InferCtx<'_> {
             return None;
         }
 
-        // Union field access without narrowing.
-        if let Ty::Adt(adt) = base_ty
-            && matches!(&adt.def, TypeDefId::Item(k) if k.kind == ItemKind::Union)
-        {
-            self.emit_expr(
-                expr_id,
-                T014::FieldNotOnUnion {
-                    r#type: Arg::Ty(self.print_ty(base_ty)),
-                    name: name.clone(),
-                },
-            );
-            return None;
+        let ty = Arg::Ty(self.print_ty(base_ty));
+        let name = name.clone();
+        let key = members_of.as_ref().and_then(|(def, _)| def.key());
+        if key.is_some_and(|key| key.kind == ItemKind::Union) {
+            self.emit_expr(expr_id, T014::FieldNotOnUnion { r#type: ty, name });
+        } else {
+            self.emit_expr(expr_id, T014::NoSuchMember { ty, name });
         }
-
-        self.emit_expr(
-            expr_id,
-            T014::NoSuchMember {
-                ty: Arg::Ty(self.print_ty(base_ty)),
-                name: name.clone(),
-            },
-        );
         None
     }
 
-    fn lookup_user_type_member(
+    /// The error for a member called as in another language, `names.push(x)`.
+    fn emit_member_word(
+        &mut self,
+        expr_id: ExprId,
+        owner: &'static str,
+        foreign: &Name,
+        laros: MemberWord,
+    ) {
+        let foreign = foreign.as_str().to_owned();
+        match laros {
+            MemberWord::Member(member) => self.emit_expr(
+                expr_id,
+                T014::ForeignMember {
+                    owner,
+                    foreign,
+                    member,
+                },
+            ),
+            MemberWord::Guidance(guidance) => self.emit_expr(
+                expr_id,
+                T014::ForeignGuidance {
+                    owner,
+                    foreign,
+                    guidance,
+                },
+            ),
+        }
+    }
+
+    /// The member `name` that the declaration of the type `def` gives it: a field, a fact, `.with(…)` or
+    /// `.value`.
+    fn declared_member(
         &self,
         def: &TypeDefId,
         args: &[Ty],
         narrowed_case: Option<usize>,
-        member_name: &str,
+        name: &Name,
         is_pii: bool,
-    ) -> Option<ResolvedMember> {
-        let TypeDefId::Item(key) = def else {
-            return None;
+    ) -> Option<Member> {
+        let decl = self.db.type_decl(def.key()?)?;
+        let value = |member: MemberRef, ty: Ty| {
+            let ty = apply_pii(ty, is_pii);
+            Some(Member::Value { member, ty })
         };
-        let decl = self.db.type_decl(key)?;
         match &decl.kind {
-            TypeDeclKind::Record { fields, .. } => {
-                if member_name == "with" {
-                    let receiver = apply_pii(Ty::adt(def.clone(), args.to_vec()), is_pii);
-                    return Some(ResolvedMember {
-                        member_ref: MemberRef::RecordWith { owner: def.clone() },
-                        ty: receiver.clone(),
-                        std_sig: None,
-                        fn_params: Some(
-                            fields
-                                .iter()
-                                .map(|f| (f.name.clone(), f.ty.subst_params(args), true))
-                                .collect(),
-                        ),
-                        fn_ret: Some(receiver),
-                        special: Some(SpecialMember::RecordWith),
-                        owner_type_args: args.to_vec(),
-                        needs_mut: false,
-                        copy_twin: None,
+            TypeDeclKind::Record { fields, .. } | TypeDeclKind::Collection { fields } => {
+                let is_record = matches!(decl.kind, TypeDeclKind::Record { .. });
+                if is_record && name.as_str() == "with" && is_written_with_braces(def) {
+                    let fields = fields.iter();
+                    return Some(Member::With {
+                        member: MemberRef::RecordWith { owner: def.clone() },
+                        ty: apply_pii(Ty::adt(def.clone(), args.to_vec()), is_pii),
+                        fields: fields
+                            .map(|field| (field.name.clone(), field.ty.subst_params(args)))
+                            .collect(),
                     });
                 }
-                let (idx, f) = fields
-                    .iter()
-                    .enumerate()
-                    .find(|(_, f)| f.name.as_str() == member_name)?;
-                Some(ResolvedMember {
-                    member_ref: MemberRef::Field {
-                        owner: def.clone(),
-                        index: idx,
-                    },
-                    ty: apply_pii(f.ty.subst_params(args), is_pii),
-                    std_sig: None,
-                    fn_params: None,
-                    fn_ret: None,
-                    special: None,
-                    owner_type_args: args.to_vec(),
-                    needs_mut: false,
-                    copy_twin: None,
-                })
+                let index = fields.iter().position(|field| field.name == *name)?;
+                let owner = def.clone();
+                value(
+                    MemberRef::Field { owner, index },
+                    fields[index].ty.subst_params(args),
+                )
             }
-            TypeDeclKind::Collection { fields } => {
-                let (idx, f) = fields
-                    .iter()
-                    .enumerate()
-                    .find(|(_, f)| f.name.as_str() == member_name)?;
-                Some(ResolvedMember {
-                    member_ref: MemberRef::Field {
-                        owner: def.clone(),
-                        index: idx,
-                    },
-                    ty: apply_pii(f.ty.clone(), is_pii),
-                    std_sig: None,
-                    fn_params: None,
-                    fn_ret: None,
-                    special: None,
-                    owner_type_args: Vec::new(),
-                    needs_mut: false,
-                    copy_twin: None,
-                })
-            }
-            TypeDeclKind::Newtype { inner, .. } => {
-                if member_name != "value" {
-                    return None;
-                }
-                Some(ResolvedMember {
-                    member_ref: MemberRef::NewtypeValue { owner: def.clone() },
-                    ty: apply_pii(inner.clone(), is_pii),
-                    std_sig: None,
-                    fn_params: None,
-                    fn_ret: None,
-                    special: Some(SpecialMember::NewtypeValue),
-                    owner_type_args: Vec::new(),
-                    needs_mut: false,
-                    copy_twin: None,
-                })
-            }
+            TypeDeclKind::Newtype { inner, .. } if name.as_str() == "value" => value(
+                MemberRef::NewtypeValue { owner: def.clone() },
+                inner.clone(),
+            ),
             TypeDeclKind::Union { members, .. } => {
-                let case_idx = narrowed_case?;
-                let member = members.get(case_idx)?;
-                let UnionMemberKind::NewCase { fields, .. } = &member.kind else {
+                let case_index = narrowed_case?;
+                let UnionMemberKind::NewCase { fields, .. } = &members.get(case_index)?.kind else {
                     return None;
                 };
-                let (f_idx, f) = fields
-                    .iter()
-                    .enumerate()
-                    .find(|(_, f)| f.name.as_str() == member_name)?;
-                Some(ResolvedMember {
-                    member_ref: MemberRef::CaseField {
+                let field_index = fields.iter().position(|field| field.name == *name)?;
+                value(
+                    MemberRef::CaseField {
                         union_def: def.clone(),
-                        case_index: case_idx,
-                        field_index: f_idx,
+                        case_index,
+                        field_index,
                     },
-                    ty: apply_pii(f.ty.subst_params(args), is_pii),
-                    std_sig: None,
-                    fn_params: None,
-                    fn_ret: None,
-                    special: None,
-                    owner_type_args: args.to_vec(),
-                    needs_mut: false,
-                    copy_twin: None,
-                })
+                    fields[field_index].ty.subst_params(args),
+                )
             }
-            TypeDeclKind::Interface { .. } => None,
+            TypeDeclKind::Newtype { .. } | TypeDeclKind::Interface { .. } => None,
         }
     }
 
-    fn lookup_impl_method(
+    fn impl_method(
         &self,
         def: &TypeDefId,
-        args: &[Ty],
         base_ty: &Ty,
-        member_name: &str,
+        name: &Name,
         is_pii: bool,
-    ) -> Option<ResolvedMember> {
+    ) -> Option<Member> {
         let impls = self.db.impls_of(def);
-        for block in &impls.blocks {
-            if let Some(m) = block
-                .methods
-                .iter()
-                .find(|m| m.name.as_str() == member_name)
-                && let ItemSignatureKind::Function(fn_sig) = &self.db.signature(&m.key).kind
-            {
-                let params: Vec<(Name, Ty, bool)> = fn_sig
+        let mut methods = impls.blocks.iter().flat_map(|block| &block.methods);
+        methods.find_map(|method| {
+            let signature = (method.name == *name).then(|| self.db.signature(&method.key))?;
+            let ItemSignatureKind::Function(sig) = &signature.kind else {
+                return None;
+            };
+            Some(Member::Method {
+                member: MemberRef::ImplMethod {
+                    owner: def.clone(),
+                    method_key: method.key.clone(),
+                    name: method.name.clone(),
+                },
+                params: sig
                     .params
                     .iter()
                     .map(|p| (p.name.clone(), p.ty.subst_self(base_ty), p.has_default))
-                    .collect();
-                let ret = apply_pii(fn_sig.return_ty.subst_self(base_ty), is_pii);
-                let fn_ty = Ty::func(
-                    params.iter().map(|(_, t, _)| t.clone()).collect::<Vec<_>>(),
-                    ret.clone(),
-                );
-                return Some(ResolvedMember {
-                    member_ref: MemberRef::ImplMethod {
-                        owner: def.clone(),
-                        method_key: m.key.clone(),
-                        name: m.name.clone(),
-                    },
-                    ty: fn_ty,
-                    std_sig: None,
-                    fn_params: Some(params),
-                    fn_ret: Some(ret),
-                    special: None,
-                    owner_type_args: args.to_vec(),
-                    needs_mut: false,
-                    copy_twin: None,
-                });
-            }
-        }
-        None
+                    .collect(),
+                ret: apply_pii(sig.return_ty.subst_self(base_ty), is_pii),
+            })
+        })
     }
 }

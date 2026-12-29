@@ -1,0 +1,61 @@
+//! What people call the functions and facts of a type in another language: `names.push(x)`. The type
+//! of the value before the `.` decides, so only the type checker asks.
+
+/// What Laros has for a member with a name of another language.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MemberWord {
+    /// A member of the same type.
+    Member(&'static str),
+    /// Nothing with a name: a sentence says what to do.
+    Guidance(&'static str),
+}
+
+/// What Laros has for `word` on the type `owner`, if the table has it.
+#[must_use]
+pub fn member_word(owner: &str, word: &str) -> Option<MemberWord> {
+    let row = ROWS
+        .iter()
+        .find(|(of, words, _)| *of == owner && words.contains(&word));
+    row.map(|&(.., laros)| laros)
+}
+
+const IN_TEXT: MemberWord = MemberWord::Guidance("string interpolation `\"@{value}\"`");
+const NO_COPY: MemberWord = MemberWord::Guidance("values are immutable in Laros");
+
+/// The type, the names of other languages, and what Laros has for them.
+#[rustfmt::skip]
+const ROWS: &[(&str, &[&str], MemberWord)] = &[
+    ("List", &["len", "size"], MemberWord::Member("length")),
+    ("List", &["push"], MemberWord::Member("append")),
+    ("List", &["concat"], MemberWord::Member("appendedAll")),
+    ("List", &["unshift"], MemberWord::Member("prepend")),
+    ("List", &["splice"], MemberWord::Member("insert")),
+    ("List", &["toSorted"], MemberWord::Member("sorted")),
+    ("List", &["includes", "contains"], MemberWord::Member("has")),
+    ("List", &["findIndex"], MemberWord::Member("indexWhere")),
+    ("List", &["some"], MemberWord::Member("any")),
+    ("List", &["every"], MemberWord::Member("all")),
+    ("List", &["iter", "collect"], MemberWord::Member("map")),
+    ("List", &["slice"], MemberWord::Member("take")),
+    ("List", &["groupBy"], MemberWord::Member("groupedBy")),
+    ("List", &["clone"], NO_COPY),
+    ("Map", &["len", "size"], MemberWord::Member("length")),
+    ("Map", &["delete"], MemberWord::Member("remove")),
+    ("Map", &["containsKey"], MemberWord::Member("has")),
+    ("Map", &["fromEntries"], MemberWord::Member("from")),
+    ("Map", &["clone"], NO_COPY),
+    ("Result", &["unwrap", "expect"], MemberWord::Member("orBug")),
+    ("Result", &["clone"], NO_COPY),
+    ("number", &["parseInt", "parseFloat"], MemberWord::Member("parse")),
+    ("number", &["toString"], IN_TEXT),
+    ("string", &["len", "size"], MemberWord::Member("length")),
+    ("string", &["charAt"], MemberWord::Member("characters")),
+    ("string", &["lower", "toLower"], MemberWord::Member("toLowerCase")),
+    ("string", &["upper", "toUpper"], MemberWord::Member("toUpperCase")),
+    ("string", &["contains"], MemberWord::Member("includes")),
+    ("string", &["slice", "substring", "substr"], MemberWord::Member("take")),
+    ("string", &["replace"], MemberWord::Member("replaceFirst")),
+    ("string", &["match", "exec"], MemberWord::Member("find")),
+    ("string", &["matchAll"], MemberWord::Member("findAll")),
+    ("string", &["toString"], IN_TEXT),
+];

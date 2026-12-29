@@ -15,7 +15,9 @@ use laros_types::{
     print_ty,
 };
 
-use crate::{RenderedDiag, infer_diags_rendered, infer_named, item_key, make_db, std_id};
+use crate::{
+    RenderedDiag, infer_diags_rendered, infer_named, item_key, library_function, make_db, std_id,
+};
 
 #[test]
 fn full_inference_result_for_bidirectional_union_conversion_member_and_instantiation() {
@@ -75,9 +77,9 @@ fn full_inference_result_for_bidirectional_union_conversion_member_and_instantia
                 owner: TypeDefId::Item(user_key.clone()),
                 index: 0,
             },
-            MemberRef::StdMember {
-                owner: "string",
-                name: "length",
+            MemberRef::Field {
+                owner: TypeDefId::Std(std_id("string")),
+                index: 0,
             },
         ]
     );
@@ -293,26 +295,11 @@ fn case_waiting_record_with_newtype_value_and_list_specials_assert_full_result()
                 index: 1,
             },
             MemberRef::NewtypeValue { owner: email_def },
-            MemberRef::StdMember {
-                owner: "List",
-                name: "sum",
-            },
-            MemberRef::StdMember {
-                owner: "List",
-                name: "join",
-            },
-            MemberRef::StdMember {
-                owner: "List",
-                name: "map",
-            },
-            MemberRef::StdMember {
-                owner: "List",
-                name: "append",
-            },
-            MemberRef::StdMember {
-                owner: "List",
-                name: "appended",
-            },
+            library_function("List", "sum", 0, false),
+            library_function("List", "join", 0, false),
+            library_function("List", "map", 1, false),
+            library_function("List", "appended", 0, true),
+            library_function("List", "appended", 0, false),
             MemberRef::ProjectMember,
         ]
     );

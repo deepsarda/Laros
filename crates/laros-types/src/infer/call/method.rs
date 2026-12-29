@@ -4,16 +4,17 @@
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T014, T015};
-use laros_hir::{CallArg, ExprId, Resolution, TypeRefId};
+use laros_hir::{CallArg, ExprId, LibraryFile, LibraryOwner, Resolution, TypeRefId};
 
 use crate::decl::DeclDb;
-use crate::fits::FitSite;
-use crate::stdlib::{MemberKind, SpecialMember, StdLib};
+use crate::fits::{FitSite, apply_pii};
 use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
+use super::super::member::Member;
 use super::super::narrow::NarrowEnv;
 use super::super::result::MemberRef;
+use super::function::Receiver;
 
 impl InferCtx<'_> {
     #[allow(clippy::too_many_arguments)]
@@ -93,44 +94,10 @@ impl InferCtx<'_> {
                     }
                 }
                 Resolution::Std(std_id) => {
-                    let owner = std_id.name();
-                    if let Some(sig) = StdLib::get().lookup_member(owner, name.as_str()) {
-                        self.members.insert(
-                            callee,
-                            MemberRef::StdMember {
-                                owner,
-                                name: sig.name,
-                            },
-                        );
-                        let mut subst_args: Vec<Ty> = Vec::new();
-                        for (i, _) in sig.type_params.iter().enumerate() {
-                            if let Some(&ta) = type_args.get(i) {
-                                subst_args.push(self.lower_type_ref(ta));
-                            } else {
-                                subst_args.push(Ty::Var(self.unifier.fresh()));
-                            }
-                        }
-                        let params: Vec<(Name, Ty, bool)> = sig
-                            .params
-                            .iter()
-                            .map(|p| {
-                                (
-                                    Name::new(p.name),
-                                    p.ty.to_ty(None, 0, 0).subst_params(&subst_args),
-                                    p.has_default,
-                                )
-                            })
-                            .collect();
-                        let ret = sig.ret.to_ty(None, 0, 0).subst_params(&subst_args);
-                        self.check_args_with_std_sig(
-                            expr_id,
-                            sig,
-                            &params,
-                            args,
-                            &subst_args,
-                            None,
-                        );
-                        let _ = expected;
+                    let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
+                    if let Some(ret) = self.call_library(
+                        expr_id, callee, name, &forms, None, type_args, args, expected,
+                    ) {
                         return ret;
                     }
                 }
@@ -154,6 +121,27 @@ impl InferCtx<'_> {
                 let _ = self.type_expr(a.value, None);
             }
             return Ty::Unknown;
+        }
+
+        // What every `T?` has: `user.orBug("…")`.
+        if matches!(base_resolved, Ty::Nullable(_)) && !optional {
+            let forms = LibraryFile::forms(LibraryOwner::Nullable, name, true);
+            let on = Receiver {
+                expr: base,
+                ty: base_resolved.clone(),
+            };
+            if let Some(ret) = self.call_library(
+                expr_id,
+                callee,
+                name,
+                &forms,
+                Some(on),
+                type_args,
+                args,
+                expected,
+            ) {
+                return ret;
+            }
         }
 
         let effective_base = match &base_resolved {
@@ -203,76 +191,58 @@ impl InferCtx<'_> {
             return Ty::Unknown;
         };
 
-        self.members.insert(callee, member.member_ref.clone());
-
-        // Check `mut` receiver requirement for mutating stdlib methods (`list.append(x)`).
-        if member.needs_mut {
-            let is_mut = match self.res.expr_resolutions.get(base) {
-                Some(Resolution::Local(local)) => self.local_mut.contains(local),
-                _ => false,
-            };
-            if !is_mut {
-                self.emit_expr(
-                    expr_id,
-                    T015::NeedsMutReceiver {
-                        name: name.clone(),
-                        twin: member.copy_twin.unwrap_or("copy"),
-                    },
-                );
-            }
-        }
-
-        // Check arguments against the method's parameters (supporting `alt_ty` and `optional_index_param`).
-        if let Some(params) = &member.fn_params {
-            if member.special == Some(SpecialMember::RecordWith) {
-                for a in args {
-                    if let Some(aname) = &a.name {
-                        if let Some((_, fty, _)) = params
-                            .iter()
-                            .find(|(pn, _, _)| pn.as_str() == aname.as_str())
-                        {
-                            let _ = self.check_expr(a.value, fty, FitSite::Normal);
-                        } else {
-                            if !a.is_lost() && !self.has_lost_part(&effective_base) {
-                                self.emit_expr(
-                                    a.value,
-                                    T015::UnknownField {
-                                        record: Arg::Ty(self.print_ty(&effective_base)),
-                                        field: aname.clone(),
-                                    },
-                                );
-                            }
-                            let _ = self.type_expr(a.value, None);
-                        }
-                    } else {
-                        let _ = self.type_expr(a.value, None);
+        let ret = match member {
+            Member::Library { forms, on, is_pii } => {
+                // A function that changes the value it's called on needs a `mut`: `list.append(x)`.
+                if let Some(updating) = forms.iter().find(|it| it.updates.as_ref() == Some(name)) {
+                    let is_mut = match self.res.expr_resolutions.get(base) {
+                        Some(Resolution::Local(local)) => self.local_mut.contains(local),
+                        _ => false,
+                    };
+                    if !is_mut {
+                        self.emit_expr(
+                            expr_id,
+                            T015::NeedsMutReceiver {
+                                name: name.clone(),
+                                twin: updating.key.name.ident().map_or("copy", Name::as_str),
+                            },
+                        );
                     }
                 }
-            } else if let Some(sig) = member.std_sig {
-                self.check_args_with_std_sig(
+                let on = Receiver { expr: base, ty: on };
+                let ret = self.call_library(
                     expr_id,
-                    sig,
-                    params,
+                    callee,
+                    name,
+                    &forms,
+                    Some(on),
+                    type_args,
                     args,
-                    &member.owner_type_args,
-                    Some(&effective_base),
+                    expected,
                 );
-            } else {
-                self.check_args_simple(expr_id, name.as_str(), params, args);
+                apply_pii(ret.unwrap_or(Ty::Unknown), is_pii)
             }
-        } else {
-            for a in args {
-                let _ = self.type_expr(a.value, None);
+            Member::With { member, ty, fields } => {
+                self.members.insert(callee, member);
+                self.check_with(&effective_base, &fields, args);
+                ty
             }
-        }
+            Member::Method {
+                member,
+                params,
+                ret,
+            } => {
+                self.members.insert(callee, member);
+                self.check_args_simple(expr_id, name.as_str(), &params, args);
+                ret
+            }
+            // Only a field that holds a function can be called.
+            Member::Value { member, ty } => {
+                self.members.insert(callee, member);
+                self.call_fn_value(expr_id, name.as_str(), &ty, args)
+            }
+        };
 
-        // Special member rules (`List.sum()`, `List.join()`, `List.sorted()` / `min()` / `max()`).
-        let mut ret = member.fn_ret.unwrap_or(member.ty);
-        if let Some(special) = member.special {
-            ret = self.check_special_member_call(expr_id, special, &member.owner_type_args, ret);
-        }
-
-        // For `std` methods like `List.map`, infer return type vars from expected type if helpful.
         if let Some(exp) = expected
             && !ret.is_unknown()
             && ret.contains_var()
@@ -280,18 +250,30 @@ impl InferCtx<'_> {
             self.unifier.solve_vars(&ret, exp);
         }
 
-        if let Some(sig) = member.std_sig
-            && sig.kind == MemberKind::Property
-            && !args.is_empty()
-        {
-            self.emit_expr(
-                expr_id,
-                T015::NotCallable {
-                    found: Arg::Ty(self.print_ty(&ret)),
-                },
-            );
-        }
-
         if optional { Ty::nullable(ret) } else { ret }
+    }
+
+    /// Checks the arguments of `.with(…)` on the record `record`, which has these `fields`.
+    fn check_with(&mut self, record: &Ty, fields: &[(Name, Ty)], args: &[CallArg]) {
+        for a in args {
+            let Some(name) = &a.name else {
+                let _ = self.type_expr(a.value, None);
+                continue;
+            };
+            if let Some((_, ty)) = fields.iter().find(|(field, _)| field == name) {
+                let _ = self.check_expr(a.value, ty, FitSite::Normal);
+                continue;
+            }
+            if !a.is_lost() && !self.has_lost_part(record) {
+                self.emit_expr(
+                    a.value,
+                    T015::UnknownField {
+                        record: Arg::Ty(self.print_ty(record)),
+                        field: name.clone(),
+                    },
+                );
+            }
+            let _ = self.type_expr(a.value, None);
+        }
     }
 }

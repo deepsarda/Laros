@@ -114,6 +114,16 @@ impl StdId {
     pub const ENV: Self = Self::must("env");
     /// The module that holds everything the browser defines.
     pub const DOM: Self = Self::must("dom");
+    /// The type `string`, whose facts and functions are in the library's file for it.
+    pub const STRING: Self = Self::must("string");
+    /// The type `number`.
+    pub const NUMBER: Self = Self::must("number");
+    /// The type `JsValue`.
+    pub const JS_VALUE: Self = Self::must("JsValue");
+    /// The interface `Live<T>`, which no code can write as a constraint.
+    pub const LIVE: Self = Self::must("Live");
+    /// The type `Currency`: any currency, and which one is known while the program runs.
+    pub const CURRENCY: Self = Self::must("Currency");
     /// The type `Money<C>`, whose type argument is a currency.
     pub const MONEY: Self = Self::must("Money");
     /// The record `FieldError`, whose `field:` and `itemField:` take a field's name.

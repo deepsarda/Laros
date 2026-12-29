@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKey};
 use laros_diagnostics::Diagnostic;
-use laros_hir::{Body, BodyResolution, FileExports, ItemTree};
+use laros_hir::{Body, BodyResolution, FileExports, ItemTree, LibraryFile};
 use laros_types::{
     DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, TypeDecl, TypeDefId,
     compute_decl_checks, compute_impls_of, compute_inhabited, compute_signature, compute_type_decl,
@@ -31,8 +31,16 @@ struct DbDecl<'db> {
     db: &'db dyn Db,
 }
 
+/// The signature of a declaration of the standard library, whose files no project has.
+fn library_signature(key: &ItemKey) -> Option<&'static (Arc<Body>, Arc<BodyResolution>)> {
+    LibraryFile::at(&key.file)?.signature(key)
+}
+
 impl DeclDb for DbDecl<'_> {
     fn file_items(&self, file: &FilePath) -> Option<Arc<ItemTree>> {
+        if let Some(library) = LibraryFile::at(file) {
+            return Some(library.items().clone());
+        }
         let laros_file = laros_file_at(self.db, file)?;
         Some(laros::file_items(self.db, laros_file))
     }
@@ -43,11 +51,17 @@ impl DeclDb for DbDecl<'_> {
     }
 
     fn signature_body(&self, key: &ItemKey) -> Arc<Body> {
-        signature_body(self.db, ItemId::new(self.db, key.clone()))
+        match library_signature(key) {
+            Some((body, _)) => body.clone(),
+            None => signature_body(self.db, ItemId::new(self.db, key.clone())),
+        }
     }
 
     fn signature_resolution(&self, key: &ItemKey) -> Arc<BodyResolution> {
-        signature_resolution(self.db, ItemId::new(self.db, key.clone()))
+        match library_signature(key) {
+            Some((_, names)) => names.clone(),
+            None => signature_resolution(self.db, ItemId::new(self.db, key.clone())),
+        }
     }
 
     fn signature(&self, key: &ItemKey) -> Arc<ItemSignature> {

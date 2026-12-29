@@ -114,7 +114,7 @@ impl InferCtx<'_> {
         }
     }
 
-    fn type_lit(&self, lit: Literal, expected: Option<&Ty>) -> Ty {
+    pub(in crate::infer) fn type_lit(&self, lit: Literal, expected: Option<&Ty>) -> Ty {
         match lit {
             Literal::String(_) => {
                 if let Some(exp) = expected {
@@ -447,7 +447,7 @@ impl InferCtx<'_> {
     }
 
     pub(in crate::infer::expr) fn is_user_union(&self, ty: &Ty) -> bool {
-        matches!(ty, Ty::Adt(adt) if matches!(&adt.def, TypeDefId::Item(k) if k.kind == ItemKind::Union))
+        matches!(ty, Ty::Adt(adt) if adt.def.key().is_some_and(|key| key.kind == ItemKind::Union))
     }
 
     pub(in crate::infer::expr) fn member_name_of_type_ref(

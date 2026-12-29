@@ -137,7 +137,7 @@ impl InferCtx<'_> {
         // Case 2b: User union tested against a member type or new case.
         if self.is_user_union(&val_r)
             && let Ty::Adt(adt) = &val_r
-            && let TypeDefId::Item(key) = &adt.def
+            && let Some(key) = adt.def.key()
             && let Some(decl) = self.db.type_decl(key)
             && let TypeDeclKind::Union { members, .. } = &decl.kind
         {

@@ -9,7 +9,7 @@
 pub mod decl;
 pub mod fits;
 pub mod infer;
-pub mod stdlib;
+mod library;
 pub mod ty;
 
 pub use decl::{
@@ -27,10 +27,6 @@ pub use fits::{
 pub use infer::{
     CatchBlockInfo, Conversion, Crossing, InferDb, InferenceResult, Instantiation, MemberRef,
     Narrowed, Narrowing, Obligation, Place, PlaceRoot, PlainTrySite, infer_body,
-};
-pub use stdlib::{
-    ForeignAlias, ForeignReplacement, MemberFlags, MemberKind, MemberSig, SpecialMember, StdLib,
-    StdParam, StdTyExpr, StdTypeDef, StdTypeEntry,
 };
 pub use ty::{
     AdtTy, CatchId, FnTy, InferVar, PkgTypeId, Prim, Ty, TypeDefId, TypeParamId, print_ty,

@@ -3,7 +3,7 @@
 //! Compiler → 11. Type checking → The fits test, and the conversions it records).
 
 use laros_base::ItemKind;
-use laros_hir::StdId;
+use laros_hir::{StdId, StdKind};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::ty::{Prim, Ty, TypeDefId};
@@ -168,7 +168,7 @@ fn fits_inner(
         // Rule 9: `expected` is a union and `actual` fits one of its type-case members.
         if site == FitSite::Normal
             && let Ty::Adt(expected_adt) = expected
-            && let TypeDefId::Item(expected_key) = &expected_adt.def
+            && let Some(expected_key) = expected_adt.def.key()
             && expected_key.kind == ItemKind::Union
             && !visited.contains(&expected_adt.def)
             && let Some(decl) = db.type_decl(expected_key)
@@ -382,11 +382,8 @@ pub fn is_std_named(ty: &Ty, name: &str) -> bool {
 /// Constructs a built-in nominal type by declared name (`"List"`, `"Result"`, `"Markup"`, ...).
 #[must_use]
 pub fn std_adt_named(name: &str, args: impl Into<Box<[Ty]>>) -> Ty {
-    if let Some(def) = crate::stdlib::StdLib::get().lookup_type_by_name(name) {
-        Ty::std_adt(def.id, args)
-    } else {
-        Ty::Unknown
-    }
+    let id = StdId::of(name, StdKind::Type).or_else(|| StdId::of(name, StdKind::Api));
+    id.map_or(Ty::Unknown, |id| Ty::std_adt(id, args))
 }
 
 /// Returns `true` if `ty` is a `Result<T, E>` type.
@@ -475,6 +472,7 @@ fn implements_comparable_inner(db: &dyn DeclDb, ty: &Ty, visited: &mut Vec<TypeD
                             | "PlainDate"
                             | "PlainTime"
                             | "PlainDateTime"
+                            | "ZonedDateTime"
                             | "Duration"
                             | "Money"
                             | "Percent"

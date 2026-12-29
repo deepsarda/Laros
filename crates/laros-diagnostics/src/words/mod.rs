@@ -8,12 +8,14 @@
 //! makes the error. [`explain`] prints the page of a word.
 
 mod explain;
+mod members;
 mod place;
 mod row;
 mod rows;
 mod topic;
 
 pub use explain::explain;
+pub use members::{MemberWord, member_word};
 pub use place::Place;
 pub use row::{QuickFix, ReadAs, WordRow};
 pub use topic::Topic;

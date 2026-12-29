@@ -24,9 +24,11 @@ use laros_db::{
     signature, signature_body, signature_resolution, type_decl,
 };
 use laros_diagnostics::{Code, Diagnostic, Locate, Message, NoSource};
-use laros_hir::{Body, BodyResolution, FileExports, ItemTree, StdId, StdKind};
+use laros_hir::{
+    Body, BodyResolution, FileExports, ItemTree, LibraryFile, LibraryOwner, StdId, StdKind,
+};
 use laros_types::{
-    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, TypeDecl, TypeDefId,
+    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MemberRef, TypeDecl, TypeDefId,
 };
 
 pub fn fp(s: &str) -> FilePath {
@@ -55,6 +57,20 @@ pub fn item_key(db: &LarosDb, path: &str, name: &str) -> ItemKey {
         .unwrap_or_else(|| panic!("no item `{name}` in `{path}`"))
         .key
         .clone()
+}
+
+/// A call of the library's function `name` on a value of the type `owner`: its form with the number
+/// `nth`, counted from 0.
+pub fn library_function(owner: &str, name: &str, nth: u32, updates: bool) -> MemberRef {
+    let file = LibraryFile::of(LibraryOwner::Std(std_id(owner))).expect("a file for the type");
+    let mut functions = file.functions().iter();
+    let is_it =
+        |key: &ItemKey| key.name.ident().is_some_and(|it| it.as_str() == name) && key.nth == nth;
+    let function = functions.find(|it| is_it(&it.key));
+    MemberRef::StdMember {
+        key: function.expect("the function's form").key.clone(),
+        updates,
+    }
 }
 
 pub fn infer_named(db: &LarosDb, path: &str, name: &str) -> Arc<InferenceResult> {

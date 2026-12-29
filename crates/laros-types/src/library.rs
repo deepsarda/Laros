@@ -1,0 +1,63 @@
+//! What the standard library's declarations say about its types ([`LibraryFile`]).
+
+use laros_base::Name;
+use laros_hir::{LibraryFile, LibraryOwner, StdId};
+
+use crate::ty::{Prim, Ty, TypeDefId};
+
+/// The type parameters of a library's type, in order. `None` for a name with no declaration: one that
+/// isn't a type, or a type that ships later.
+#[must_use]
+pub(crate) fn type_params_of(id: StdId) -> Option<&'static [Name]> {
+    let key = &LibraryFile::declaration(id)?.key;
+    let (signature, _) = LibraryFile::at(&key.file)?.signature(key)?;
+    Some(&signature.type_params)
+}
+
+/// What a type parameter of a live type means where it's left off: `Async<Stats>` has no errors of its
+/// own, and no progress. `None` for one that can't be.
+#[must_use]
+pub(crate) fn left_off(param: &Name) -> Option<Ty> {
+    match param.as_str() {
+        "E" => Some(Ty::Never),
+        "S" => Some(Ty::Void),
+        _ => None,
+    }
+}
+
+/// The type whose members a value of type `ty` has, with its type arguments: `string`, whose facts and
+/// functions are in the library's file for it, as well as `List<T>` and a project's record. `None` for
+/// what has no members, like a `boolean`.
+#[must_use]
+pub(crate) fn members_of(ty: &Ty) -> Option<(TypeDefId, &[Ty])> {
+    match ty {
+        Ty::Prim(Prim::String) => Some((TypeDefId::Std(StdId::STRING), &[])),
+        Ty::Prim(Prim::Number) => Some((TypeDefId::Std(StdId::NUMBER), &[])),
+        Ty::JsValue => Some((TypeDefId::Std(StdId::JS_VALUE), &[])),
+        Ty::Adt(adt) => Some((adt.def.clone(), &adt.args)),
+        Ty::Prim(Prim::Boolean)
+        | Ty::Void
+        | Ty::Never
+        | Ty::Unknown
+        | Ty::SelfTy
+        | Ty::Param(_)
+        | Ty::Var(_)
+        | Ty::Package(_)
+        | Ty::CatchErr(_)
+        | Ty::Nullable(_)
+        | Ty::Fn(_)
+        | Ty::Pii(_)
+        | Ty::Owned(_) => None,
+    }
+}
+
+/// Whether code may write a record of type `def` with `{ }`, and copy one with `.with(…)`: each of a
+/// project, and each of the library that has no file of its own.
+#[must_use]
+pub(crate) fn is_written_with_braces(def: &TypeDefId) -> bool {
+    match def {
+        TypeDefId::Item(_) => true,
+        TypeDefId::Std(id) => LibraryFile::of(LibraryOwner::Std(*id)).is_none(),
+        TypeDefId::Currency(_) => false,
+    }
+}

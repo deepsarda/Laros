@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKey};
-use laros_hir::{Body, BodyResolution, FileExports, Item, ItemTree};
+use laros_hir::{Body, BodyResolution, FileExports, Item, ItemTree, LibraryFile};
 
 use crate::decl::{DeclDb, ImplsOf, InhabitedFn, ItemSignature, TypeDecl};
 use crate::ty::TypeDefId;
@@ -38,7 +38,10 @@ impl<'a> TrackingInferDb<'a> {
     }
 
     pub(super) fn record(&self, key: &ItemKey) {
-        self.compiled_against.borrow_mut().insert(key.clone());
+        // No edit changes the library's declarations.
+        if LibraryFile::at(&key.file).is_none() {
+            self.compiled_against.borrow_mut().insert(key.clone());
+        }
     }
 
     pub(super) fn into_compiled_against(self) -> BTreeSet<ItemKey> {
