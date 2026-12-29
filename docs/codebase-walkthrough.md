@@ -620,9 +620,9 @@ First decide which kind. A **reserved** word can never be a name again. A **cont
 3. `parse_keyword_stmt` and `at_stmt_start` in [stmt/mod.rs](../crates/laros-syntax/src/parser/stmt/mod.rs), or [decls/dispatch.rs](../crates/laros-syntax/src/parser/decls/dispatch.rs) for a declaration.
 4. Any place that uses the word as a name today: the spec's examples, the standard library's table, and the word lists of the random tests ([words.rs](../crates/laros-test-support/src/fuzz/words.rs), [smooth_words.rs](../crates/laros-test-support/src/fuzz/smooth_words.rs)).
 
-**Contextual, for a statement:** `contextual_stmt_from` in [stmt/contextual.rs](../crates/laros-syntax/src/parser/stmt/contextual.rs).
+**Contextual, for a statement:** `contextual_stmt_from` in [stmt/contextual.rs](../crates/laros-syntax/src/parser/stmt/contextual.rs), and `KEYWORDS` in [stmt/misspelled.rs](../crates/laros-syntax/src/parser/stmt/misspelled.rs), so that a typo in the word is found.
 
-**Contextual, for a declaration:** it goes into four lists. The compiler doesn't tell you when you forget one.
+**Contextual, for a declaration:** it goes into four lists. The compiler doesn't tell you when you forget one, but the tests in [decls/dispatch/tests.rs](../crates/laros-syntax/src/parser/decls/dispatch/tests.rs) name the list that lacks it.
 
 1. `DeclWord` in [decls/dispatch.rs](../crates/laros-syntax/src/parser/decls/dispatch.rs), so that the parser reads it.
 2. `KEYWORDS` in [stmt/misspelled.rs](../crates/laros-syntax/src/parser/stmt/misspelled.rs), so that a typo in the word is found.
@@ -651,6 +651,23 @@ Say, a new statement:
 4. `cargo test -p laros-hir --test hir_tests std_names_table`. It compares the table with the spec, in both directions.
 
 This only makes the name *known*.
+
+### Add a setting
+
+1. A row in [settings/table.rs](../crates/laros-hir/src/settings/table.rs), under its block: what it takes, its default, `V1` or `Later`, an example, what it's for, and other tools' names for it. The check of `app.config.lr` reads the table.
+2. A row in the spec's tables (API reference → 17. Configuration). [doc_examples/settings.rs](../crates/laros-db/tests/doc_examples/settings.rs) compares the two.
+3. The values it takes and doesn't, in [config_errors/each_setting.rs](../crates/laros-db/tests/name_errors/config_errors/each_setting.rs). No test tells you if you leave this out.
+4. If it has a message of its own, add it to the list in [code_in_the_messages/mod.rs](../crates/laros-db/tests/name_errors/code_in_the_messages/mod.rs), and a row beside it in `settings.rs`, which tries the code that the message says to write.
+
+### Add a check
+
+First decide where it goes:
+
+- **What the tree shows,** like the order of a body's parts: [validate.rs](../crates/laros-syntax/src/validate.rs).
+- **What a kind of file may hold:** [misplaced.rs](../crates/laros-hir/src/misplaced.rs).
+- **What a name means:** [resolve/](../crates/laros-hir/src/resolve/mod.rs).
+
+These three are already collected. A check that's a stage of its own also goes into `front_end_diagnostics` in [queries/diagnostics.rs](../crates/laros-db/src/queries/diagnostics.rs). Its message is added as above.
 
 ## 8. An honest assessment
 
