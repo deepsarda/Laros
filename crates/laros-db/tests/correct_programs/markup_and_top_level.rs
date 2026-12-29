@@ -108,6 +108,36 @@ fn elements_that_html_never_closes_have_no_error() {
     )]);
 }
 
+/// "Type arguments and type parameters open on the line of the name they belong to" (Language specification →
+/// Lexical structure → Statements and line breaks), so `Plan.Pro` with `<Button>save` below it is no type and name.
+#[test]
+fn an_element_below_a_value_on_a_line_of_its_own_has_no_error() {
+    assert_correct(&[
+        (
+            "components/plans.component.lr",
+            r#"import { Button } from "./button.component"
+union Plan = Free | Pro
+component Plans(boolean paid) {
+  Plan best =
+    Plan.Pro
+  <Button>save</Button>
+  Plan shown = if (paid) best else
+    Plan.Free
+  <Button>cancel</Button>
+  match (shown) {
+    Pro => <p>You have everything.</p>
+    Free => <p>You have the basics.</p>
+  }
+}
+"#,
+        ),
+        (
+            "components/button.component.lr",
+            "component Button(Markup children) {\n  <button>@{children}</button>\n}\n",
+        ),
+    ]);
+}
+
 #[test]
 fn records_maps_and_methods_at_a_files_top_level_have_no_error() {
     assert_correct(&[(

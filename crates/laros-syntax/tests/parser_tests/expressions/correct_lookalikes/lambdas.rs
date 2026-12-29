@@ -2,8 +2,12 @@
 //! "one expression, one assignment, or a block" (Language specification → Expressions → Lambdas). And
 //! values in parentheses, which no `=>` follows.
 
+use laros_syntax::SyntaxKind;
+
 use super::{PLACES, assert_correct};
-use crate::{Entry, assert_parse};
+use crate::around::{assert_none, differs_by};
+use crate::reads_as::shape;
+use crate::{Entry, assert_parse, check};
 
 const LAMBDAS: [&str; 28] = [
     "() => 1",
@@ -58,6 +62,56 @@ fn a_lambda_has_no_error_in_the_places_that_take_one() {
         (Entry::Content, "<p>@{l.map(§)}</p>\n"),
     ];
     assert_correct(&LAMBDAS, &places);
+}
+
+/// Lambdas that give back a lambda, each with its tree. What stands behind the last `=>` tells them from a
+/// function's type: `() => () => Plan` could be one.
+/// That no `await` may stand in a lambda isn't the parser's to say.
+const LAMBDAS_IN_LAMBDAS: [(&str, &str); 4] = [
+    (
+        "() => () => raise Missing",
+        "LAMBDA_EXPR[PARAM_LIST[( )] => LAMBDA_EXPR[PARAM_LIST[( )] => RAISE_EXPR[raise PATH_EXPR[Missing]]]]",
+    ),
+    (
+        "(number n) => (boolean b) => raise Missing",
+        "LAMBDA_EXPR[PARAM_LIST[( PARAM[NAME_TYPE[number] NAME_DEF[n]] )] => LAMBDA_EXPR[PARAM_LIST[( PARAM[NAME_TYPE[boolean] NAME_DEF[b]] )] => RAISE_EXPR[raise PATH_EXPR[Missing]]]]",
+    ),
+    (
+        "() => (boolean b) => await save(b)",
+        "LAMBDA_EXPR[PARAM_LIST[( )] => LAMBDA_EXPR[PARAM_LIST[( PARAM[NAME_TYPE[boolean] NAME_DEF[b]] )] => PREFIX_EXPR[await CALL_EXPR[PATH_EXPR[save] ARG_LIST[( ARG[PATH_EXPR[b]] )]]]]]",
+    ),
+    (
+        "() => () => () => raise Missing",
+        "LAMBDA_EXPR[PARAM_LIST[( )] => LAMBDA_EXPR[PARAM_LIST[( )] => LAMBDA_EXPR[PARAM_LIST[( )] => RAISE_EXPR[raise PATH_EXPR[Missing]]]]]",
+    ),
+];
+
+#[test]
+fn a_lambda_in_a_lambda_is_read_as_one_in_any_place_of_a_value() {
+    let more = [
+        (Entry::Body, "x =\n  §\ny = 1\n"),
+        (Entry::Body, "Fn f =\n  §\nFn g = f\n"),
+        (Entry::Body, "§\ny = 1\n"),
+        (Entry::Body, "g()\n§\ny = 1\n"),
+    ];
+    let mut wrong = Vec::new();
+    for place in PLACES.iter().chain(&more).copied() {
+        for (lambda, tree) in LAMBDAS_IN_LAMBDAS {
+            wrong.extend(differs_by(place, lambda, "1", |_| Vec::new()));
+            let root = check(place.0, &place.1.replace('§', lambda)).root();
+            let read = root
+                .descendants()
+                .find(|node| node.kind() == SyntaxKind::LAMBDA_EXPR && node.text() == lambda);
+            let read = read.map(|node| shape(&node));
+            if read.as_deref() != Some(tree) {
+                wrong.push(format!("{lambda:?} in {:?}\n  {read:?}", place.1));
+            }
+        }
+    }
+    assert_none(
+        &wrong,
+        (PLACES.len() + more.len()) * LAMBDAS_IN_LAMBDAS.len(),
+    );
 }
 
 /// "`(High < low > b)` is two comparisons", since `low` can't be a type, and no name follows it.

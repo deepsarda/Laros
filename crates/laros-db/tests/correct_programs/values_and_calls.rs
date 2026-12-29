@@ -178,6 +178,24 @@ component Card(Todo todo = Todo
     ]);
 }
 
+/// `raise` fits "anywhere a value or markup is expected" (Language specification → Expressions → raise and
+/// notFound), so a lambda in a lambda can end in one.
+#[test]
+fn a_lambda_in_a_lambda_that_raises_has_no_error() {
+    assert_correct(&[(
+        "components/files.component.lr",
+        r#"union Fault = Missing | Locked
+component Files(List<string> names, RequestError<Fault> broken) {
+  (string) => () => void open =
+    (string name) => () => raise broken
+  for (string name of names; key name) {
+    <button on:click=@{open(name)}>@{name}</button>
+  }
+}
+"#,
+    )]);
+}
+
 /// `g(a < b, c > (d))` compares twice: `a` isn't a generic function.
 #[test]
 fn comparisons_beside_brackets_and_commas_have_no_error() {

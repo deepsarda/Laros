@@ -5,6 +5,7 @@
 //! declaration.
 
 use laros_diagnostics::{NoteId, messages::S065};
+use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
 use crate::reads_as::without_trivia;
@@ -99,12 +100,49 @@ fn a_value_below_its_equals_sign_is_read_with_it_in_a_store_and_in_a_function() 
     assert_none(&wrong, 5);
 }
 
+/// "Type arguments and type parameters open on the line of the name they belong to" (rule 2 there), so an
+/// element below a value is one, though `Plan.Pro<Button> save` could be a type and a name.
+#[test]
+fn a_value_below_its_sign_is_read_with_it_above_an_element() {
+    let unfinished = [
+        "Plan p =",
+        "p +=",
+        "p = a ??",
+        "p = a &&",
+        "p = a +",
+        "p = a ==",
+        "p = -",
+        "p = !",
+        "p = a is",
+        "Fn p = () =>",
+        "Plan p = if (a) b else",
+    ];
+    let values = ["Plan.Pro", "Pro", "lib.Plan.Pro", "x.Pro"];
+    // Only a word in lowercase letters could be a variable's name.
+    let elements = ["<Button>save</Button>", "<Button>save = 1</Button>"];
+    let mut wrong = Vec::new();
+    for first in unfinished {
+        for second in values {
+            for element in elements {
+                let line = COMPONENT.replace('§', &format!("{first} {second}\n  {element}"));
+                assert_eq!(check(Entry::File, &line).count(SyntaxKind::ELEMENT), 1);
+                let place = (Entry::File, COMPONENT);
+                wrong.extend(reads_otherwise(place, first, second, element));
+            }
+        }
+    }
+    assert_none(&wrong, unfinished.len() * values.len() * elements.len());
+}
+
 /// The `=` has no value where the next line is a declaration of its own.
 #[test]
 fn an_equals_sign_above_a_whole_declaration_is_one_error_and_both_stay() {
     let mut wrong = Vec::new();
     let others = [
         "Plan.Pro c = f()",
+        "Plan other = 1",
+        "Map<string, number> x = y",
+        "Plan.Pro<Button> save = 1",
         "Plan derived = f()",
         "Plan cleanup = f()",
         "Plan as = f()",
@@ -118,16 +156,32 @@ fn an_equals_sign_above_a_whole_declaration_is_one_error_and_both_stay() {
             (Entry::File, &text),
             "Plan p =",
             "Plan p = v",
-            |start| missing_value(start + "Plan p =".len()),
+            |start| missing_value("=", start + "Plan p =".len()),
         ));
     }
     assert_none(&wrong, below.len());
 }
 
-fn missing_value(end: usize) -> Diag {
+#[test]
+fn a_plus_and_equals_sign_above_a_whole_declaration_is_one_error_and_both_stay() {
+    let text = COMPONENT.replace('§', "§\n  Plan.Pro x = 1");
+    let wrong = differs((Entry::File, &text), "p +=", "p += v", |start| {
+        missing_value("+=", start + "p +=".len())
+    });
+    assert_eq!(wrong, None);
+}
+
+/// Below the name of its type a `<` opens no type arguments.
+#[test]
+fn a_type_above_its_type_arguments_is_an_error() {
+    let input = "Map\n<string, number> x = y\n";
+    assert_ne!(check(Entry::Body, input).diags, []);
+}
+
+fn missing_value(sign: &str, end: usize) -> Diag {
     diag(
         S065::Value {
-            sign: "=",
+            sign,
             what: NoteId::MissingValue,
         },
         end..end,
