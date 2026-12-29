@@ -84,6 +84,48 @@ fn a_stray_less_than_in_a_tag_reruns_the_body_and_its_resolution_and_nothing_out
     );
 }
 
+/// A record says only that something was lost, and an error inside a function is the body's. So neither a second
+/// lost field nor a first error in a body changes an item, and nothing that reads the items runs again. The
+/// first lost field does change one.
+#[test]
+fn another_field_lost_or_an_error_in_a_body_reruns_only_the_parse_and_the_items() {
+    const PATH: &str = "lib/todo.lr";
+    let source = concat!(
+        "record Todo {\n  []string a\n  number n\n}\n",
+        "impl Todo {\n  function void f() { g(1) }\n}\n",
+        "function void g(number n) { }\n",
+    );
+    for (from, to, is_same) in [
+        ("  []string a\n", "  []string a\n  []string b\n", true),
+        ("g(1)", "g(1 2)", true),
+        ("  []string a\n", "", false),
+    ] {
+        let mut db = LarosDb::with_event_logging();
+        db.set_file(fp(PATH), source);
+        let laros = |db: &LarosDb| db.laros_file(&fp(PATH)).expect("a Laros file");
+        let items = file_items(&db, laros(&db));
+        assert!(items.items[0].has_lost_part, "{:?}", items.items[0]);
+        let exports = file_exports(&db, laros(&db));
+        let scope = file_scope(&db, laros(&db));
+        let keys = Keys::files(&db, &[PATH]);
+        let _ = executed_queries(&db, &keys);
+
+        db.set_file(fp(PATH), source.replacen(from, to, 1));
+        assert_eq!(file_items(&db, laros(&db)) == items, is_same, "{to:?}");
+        assert_eq!(file_exports(&db, laros(&db)), exports, "{to:?}");
+        assert_eq!(file_scope(&db, laros(&db)), scope, "{to:?}");
+        let mut expected = REPARSE.to_vec();
+        if !is_same {
+            expected.extend(["file_exports", "file_scope_with_errors"]);
+        }
+        assert_eq!(
+            executed_queries(&db, &keys),
+            queries(&[(PATH, &expected)]),
+            "{to:?}"
+        );
+    }
+}
+
 /// "The `}` that closes the component deleted": `parse` runs, with its second parse ending the
 /// component where the first did, so `file_items` runs and comes out equal and nothing after
 /// it runs again. The file has one error, at the component's `{`.

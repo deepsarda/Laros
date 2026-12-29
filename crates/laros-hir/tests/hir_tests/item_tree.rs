@@ -97,6 +97,7 @@ fn item_tree_is_position_free_and_docs_attach_only_without_blank_line() {
                         },
                     ],
                 }),
+                has_lost_part: false,
                 inner: vec![],
             },
             Item {
@@ -122,6 +123,7 @@ fn item_tree_is_position_free_and_docs_attach_only_without_blank_line() {
                     }],
                     clauses: vec![],
                 }),
+                has_lost_part: false,
                 inner: vec![],
             },
             Item {
@@ -147,6 +149,7 @@ fn item_tree_is_position_free_and_docs_attach_only_without_blank_line() {
                     }],
                     clauses: vec![],
                 }),
+                has_lost_part: false,
                 inner: vec![],
             },
         ],

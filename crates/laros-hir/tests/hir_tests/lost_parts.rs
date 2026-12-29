@@ -2,7 +2,8 @@
 //! written order: "Among a call's arguments, a record's fields, a map's entries, a list's items and a tag's
 //! attributes, it leaves one with no name and no value, so type checking doesn't say that what was lost
 //! there is missing" (Compiler → 10. The front end → Bodies, its table). Each body here is printed whole,
-//! with a lost part first, in the middle and last. A comma too many leaves none.
+//! with a lost part first, in the middle and last. A comma too many leaves none, and a list that lacks its
+//! closing bracket has one more.
 
 use laros_diagnostics::Code;
 use laros_hir::{BodyOwner, lower_item_tree};
@@ -35,6 +36,12 @@ fn declaration_of(path: &str, marked: &str, codes: &[Code]) -> BodyOwner {
 fn body_of(path: &str, marked: &str, codes: &[Code]) -> String {
     let owner = declaration_of(path, marked, codes);
     lower_body_alone(&owner).0.dump()
+}
+
+/// The block body of `owner` and then its signature body, printed whole.
+fn both_bodies(owner: &BodyOwner) -> String {
+    let [block, signature] = [lower_body_alone(owner), lower_signature_alone(owner)];
+    format!("{}{}", block.0.dump(), signature.0.dump())
 }
 
 /// The `2` below the `1` lacks its comma, so it's lost too, and the `3` behind it isn't. In
@@ -308,11 +315,72 @@ fn a_comma_too_many_leaves_no_mark() {
     let declarations = declarations.map(|text| (text.to_owned(), Code::S020));
     for (marked, code) in functions.into_iter().chain(components).chain(declarations) {
         let without = marked.replace("«,»", "");
-        let [found, expected] = [(&marked, &[code][..]), (&without, &[])].map(|(text, codes)| {
-            let owner = declaration_of("lib/c.component.lr", text, codes);
-            let [body, signature] = [lower_body_alone(&owner), lower_signature_alone(&owner)];
-            format!("{}{}", body.0.dump(), signature.0.dump())
-        });
+        let [found, expected] = [(&marked, &[code][..]), (&without, &[])]
+            .map(|(text, codes)| both_bodies(&declaration_of("lib/c.component.lr", text, codes)));
         assert_same_lines!(found, expected, "{marked}");
+    }
+}
+
+/// What stands behind a bracket or a quote that's left open may have been more parts, so the body is that of
+/// the same list with something lost at its end.
+#[test]
+fn a_list_with_no_closing_bracket_has_one_more_lost_part() {
+    let function = |line: &str| format!("function void f() {{\n  {line}\n}}\n");
+    let component = |line: &str| format!("component C() {{\n  {line}\n}}\n");
+    let limited = |line: &str| format!("{line}\nfunction void f() {{ }}\n");
+    let config = |line: &str| format!("config {{\n  {line}\n}}\n");
+    for (path, cut, code, lost) in [
+        (
+            "lib/a.lr",
+            function(r#"save(1, «"»abc, 2)"#),
+            Code::S007,
+            function(r#"save(1, "abc, 2)", «...»rest)"#),
+        ),
+        (
+            "lib/a.lr",
+            function(r#"save«(»1, save("a", 2, 3)"#),
+            Code::S021,
+            function(r#"save(1, save("a", 2, 3), «...»rest)"#),
+        ),
+        (
+            "lib/a.lr",
+            function(r#"Todo { title: «"»abc, count: 2 }"#),
+            Code::S007,
+            function(r#"Todo { title: "abc, count: 2 }", «...»rest }"#),
+        ),
+        (
+            "lib/a.lr",
+            function(r#"x = [1, «"»abc, 2]"#),
+            Code::S007,
+            function(r#"x = [1, "abc, 2]", «...»rest]"#),
+        ),
+        (
+            "lib/a.lr",
+            function(r#"x = { "a": 1, "b": «"»abc, c: 2 }"#),
+            Code::S007,
+            function(r#"x = { "a": 1, "b": "abc, c: 2 }", «...»rest }"#),
+        ),
+        (
+            "lib/a.component.lr",
+            component(r#"<Row a="1" b=«"»2 c=3 />"#),
+            Code::S021,
+            component(r#"<Row a="1" b="2 c=3 />" «{...rest}» />"#),
+        ),
+        (
+            "lib/a.lr",
+            limited(r#"@limit(5, per: «"»1m)"#),
+            Code::S007,
+            limited(r#"@limit(5, per: "1m)", «...»rest)"#),
+        ),
+        (
+            "app.config.lr",
+            config(r#"storage: Memory(limit: «"»128MB)"#),
+            Code::S007,
+            config(r#"storage: Memory(limit: "128MB)", «...»rest)"#),
+        ),
+    ] {
+        let [found, expected] = [(&cut, code), (&lost, Code::S159)]
+            .map(|(text, code)| both_bodies(&declaration_of(path, text, &[code])));
+        assert_same_lines!(found, expected, "{cut}");
     }
 }

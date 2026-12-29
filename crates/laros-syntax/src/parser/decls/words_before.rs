@@ -83,6 +83,15 @@ pub(crate) fn refuse_words_in_front(p: &mut Parser<'_>) {
 /// [`refuse_words_in_front`] of a record's field: `readonly string id`.
 pub(super) fn refuse_words_before_field(p: &mut Parser<'_>) {
     refuse_words_before(p, starts_field);
+    refuse_mut_before_field(p);
+}
+
+/// Takes the `mut` of a variable in front of a field or a variable of `env`, with its error.
+pub(super) fn refuse_mut_before_field(p: &mut Parser<'_>) {
+    if p.at(SyntaxKind::KW_MUT) && starts_field(p, 1) {
+        p.error_leftover_here();
+        p.bump_as_error();
+    }
 }
 
 fn refuse_words_before(p: &mut Parser<'_>, starts: fn(&mut Parser<'_>, usize) -> bool) {

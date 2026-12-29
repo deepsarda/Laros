@@ -208,6 +208,21 @@ fn a_variable_env_doesnt_declare_offers_the_nearest_or_to_declare_it() {
     }
 }
 
+/// The mistake is one error, and the variable is there for who reads it.
+#[test]
+fn a_variable_of_env_with_a_mut_before_it_is_declared() {
+    let left_over = || {
+        let found = NoteId::Quoted.with(["mut"]);
+        error(S020::Leftover { found })
+    };
+    let config = "config {\n  env {\n    «mut» string host\n    public «mut» string site\n  }\n}\n";
+    let used = "string host = env.host\nstring site = env.site\n";
+    assert_errors(
+        &[("app.config.lr", config), ("lib/use.server.lr", used)],
+        &[left_over(), left_over()],
+    );
+}
+
 #[test]
 fn a_collection_no_content_file_declares_offers_the_nearest_or_to_declare_it() {
     assert_errors_at(

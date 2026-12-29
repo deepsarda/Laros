@@ -109,6 +109,9 @@ fn finish_field(p: &mut Parser<'_>, item: Checkpoint) -> bool {
             return true;
         }
         p.error_expected(Missing::CommaOrNewLine);
+        if read && p.is_type_then_value_ident() {
+            return true; // the next field, which only lacks the `,` in front
+        }
     }
     let err = p.start();
     p.skip_construct();

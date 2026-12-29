@@ -2,7 +2,7 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (331 bytes, trailing-lf) ===
+=== SOURCE (384 bytes, trailing-lf) ===
 private function string label() { return "a" }
 public static newtype Id(string)
 internal component Card() { <p>a</p> }
@@ -15,9 +15,13 @@ function void f() {
 impl R {
   public function void h() { }
 }
+record Fields {
+  mut number x
+  number y number z
+}
 number below = 1
 === OUTPUT ===
-SOURCE_FILE@0..331
+SOURCE_FILE@0..384
   FUNCTION_DECL@0..46
     ERROR@0..7
       NAME@0..7 "private"
@@ -219,18 +223,54 @@ SOURCE_FILE@0..331
     NEWLINE@311..312 "\n"
     R_BRACE@312..313 "}"
   NEWLINE@313..314 "\n"
-  VALUE_DECL@314..330
-    NAME_TYPE@314..320
-      KW_NUMBER@314..320 "number"
+  RECORD_DECL@314..366
+    NAME@314..320 "record"
     WHITESPACE@320..321 " "
-    NAME_DEF@321..326
-      NAME@321..326 "below"
-    WHITESPACE@326..327 " "
-    EQ@327..328 "="
-    WHITESPACE@328..329 " "
-    LITERAL_EXPR@329..330
-      NUMBER@329..330 "1"
-  NEWLINE@330..331 "\n"
+    NAME_DEF@321..327
+      NAME@321..327 "Fields"
+    WHITESPACE@327..328 " "
+    L_BRACE@328..329 "{"
+    NEWLINE@329..330 "\n"
+    WHITESPACE@330..332 "  "
+    ERROR@332..335
+      KW_MUT@332..335 "mut"
+    WHITESPACE@335..336 " "
+    FIELD_DECL@336..344
+      NAME_TYPE@336..342
+        KW_NUMBER@336..342 "number"
+      WHITESPACE@342..343 " "
+      NAME_DEF@343..344
+        NAME@343..344 "x"
+    NEWLINE@344..345 "\n"
+    WHITESPACE@345..347 "  "
+    FIELD_DECL@347..355
+      NAME_TYPE@347..353
+        KW_NUMBER@347..353 "number"
+      WHITESPACE@353..354 " "
+      NAME_DEF@354..355
+        NAME@354..355 "y"
+    WHITESPACE@355..356 " "
+    FIELD_DECL@356..364
+      NAME_TYPE@356..362
+        KW_NUMBER@356..362 "number"
+      WHITESPACE@362..363 " "
+      NAME_DEF@363..364
+        NAME@363..364 "z"
+    NEWLINE@364..365 "\n"
+    R_BRACE@365..366 "}"
+  NEWLINE@366..367 "\n"
+  VALUE_DECL@367..383
+    NAME_TYPE@367..373
+      KW_NUMBER@367..373 "number"
+    WHITESPACE@373..374 " "
+    NAME_DEF@374..379
+      NAME@374..379 "below"
+    WHITESPACE@379..380 " "
+    EQ@380..381 "="
+    WHITESPACE@381..382 " "
+    LITERAL_EXPR@382..383
+      NUMBER@382..383 "1"
+  NEWLINE@383..384 "\n"
 === DIAGNOSTICS ===
 declaration: private@0..7 "private"
     safe: "" over 0..8
@@ -244,3 +284,8 @@ declaration: private@166..186 "private static async"
 declaration: async@242..247 "async"
     safe: "" over 242..248
 declaration: public@283..289 "public"
+S020.leftover@332..335 "mut"
+    found: Quoted(mut)
+S020.comma-or-new-line@355..355 ""
+    place: AfterWord(y)
+    safe: ","

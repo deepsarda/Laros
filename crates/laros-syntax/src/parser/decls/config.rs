@@ -11,6 +11,7 @@ use crate::parser::decls::header::{Header, Lacks};
 use crate::parser::decls::lists::{Lines, parse_fields};
 use crate::parser::decls::strings::{at_string, skip_string_left_open};
 use crate::parser::decls::typed_name::parse_typed_name;
+use crate::parser::decls::words_before::refuse_mut_before_field;
 use crate::parser::decls::{parse_attributes, parse_name_def, parse_name_ref};
 use crate::parser::foreign::{Place, Takes, at_colon_eq, report_no_type, tokens_range};
 use crate::parser::{Checkpoint, Missing, Nest, Parser, expr, stmt};
@@ -181,6 +182,7 @@ fn parse_env_var(p: &mut Parser<'_>, from: Checkpoint) {
     if p.at_contextual_kw("public") && p.nth(1) != SyntaxKind::EQ {
         p.bump_remap(Some(SyntaxKind::PUBLIC_KW));
     }
+    refuse_mut_before_field(p);
     let is_untyped = at_name_with_no_type(p);
     if is_untyped {
         let name = p.current_range();

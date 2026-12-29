@@ -83,12 +83,18 @@ impl LowerCtx {
 /// The parts of the kind `N` that `list` holds, in written order. `None` stands for an error node, like
 /// the `...todo` of `{ ...todo, done: true }`. The body keeps a part with no name and no value there, so
 /// type checking doesn't report what was lost as missing. [A `,` too many](is_extra_comma) is none.
+/// A list with no closing bracket was cut short, so one more may be lost behind the others: `save(1, "abc, 2)`.
 pub(in crate::body) fn parts_of<N: AstNode>(list: &SyntaxNode) -> impl Iterator<Item = Option<N>> {
+    let is_closed = list.children_with_tokens().any(|part| {
+        use SyntaxKind::{GT, R_BRACE, R_BRACKET, R_PAREN, SLASH_GT};
+        matches!(part.kind(), R_PAREN | R_BRACKET | R_BRACE | GT | SLASH_GT)
+    });
     list.children()
         .filter(|part| {
             N::can_cast(part.kind()) || (part.kind() == SyntaxKind::ERROR && !is_extra_comma(part))
         })
         .map(N::cast)
+        .chain((!is_closed).then_some(None))
 }
 
 /// The names of the type parameters of `decl` (`component Picker<T>`, `function T first<T>`), in

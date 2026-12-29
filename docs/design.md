@@ -29350,6 +29350,7 @@ pub struct Item {
     shared: Shared,             // None, Export or Expose
     attrs: Vec<Name>,           // attribute names only: their arguments are code, in the signature body
     signature: Signature,       // of its own kind: parameters and types as written, as data, with no positions
+    has_lost_part: bool,        // an error took a word out of a record, a collection, a union, an interface or an impl: a name that isn't there is no second error
     inner: Vec<Item>,           // an impl's functions, or an interface's
 }
 #[salsa::interned]
@@ -29570,7 +29571,7 @@ pub enum Pat {
 | **Applies the white-space rules to markup text**, once, for the emitters and the parse-back check | Language specification → **Markup**, under **Whitespace in text** |
 | **Reads `@if`, `@for`, `@match` as `if`, `for`, `match`** | Language specification → **Statements**, under **Grammar** |
 | **Sorts each attribute by form**: text, text with holes, a value, or bare, with its `on:`, `class:` or `style:` split off | Language specification → **Markup**, under **Attributes** and **Bindings** |
-| **Puts `Missing` where an error node stands** for a statement or a value, and still makes body data of what it holds. Among a call's arguments, a record's fields, a map's entries, a list's items and a tag's attributes, it leaves one with no name and no value, so type checking doesn't say that what was lost there is missing. A comma too many leaves none. In an element's content it leaves no marker | **Error nodes**, rule 1 |
+| **Puts `Missing` where an error node stands** for a statement or a value, and still makes body data of what it holds. Among a call's arguments, a record's fields, a map's entries, a list's items and a tag's attributes, it leaves one with no name and no value, so type checking doesn't say that what was lost there is missing. A comma too many leaves none, and a list with no closing bracket leaves one more. In an element's content it leaves no marker | **Error nodes**, rule 1 |
 
 **A block's role, by where it sits:**
 
@@ -29618,7 +29619,7 @@ match (status) {
 
 The parser closes `Failed(` at the `=>`, with one error at the `(`. The walk makes the arm with `Pat::Case { path: Failed, args: [Pat::Missing] }`, and its value as usual. Type checking reads `Pat::Missing` as a wildcard of type `Unknown`, so the arm isn't reported as covering too much or too little, and the `match` gives no second error (**Diagnostics**, under **What stops a flood of follow-on errors**).
 
-**A parameter lost to an error keeps its place** in every list: a body's, an inner body's, a union case's and the item tree's. It has no name and its type is missing, so an argument is still compared with the parameter it's for, and one mistake gives one message. It holds the names it takes apart, like the `id` of `{ id }`, and a use of one is no second error.
+**A parameter lost to an error keeps its place** in every list: a body's, an inner body's, a union case's and the item tree's. It has no name and its type is missing, so an argument is still compared with the parameter it's for, and one mistake gives one message. It holds the names it takes apart, like the `id` of `{ id }`, and a use of one is no second error. A lost field or case has no place, since it's found by its name: its item says that something was lost (`has_lost_part`).
 
 **What an error already said is on the node itself**, so whoever reads the node sees it. The one list beside the body is `refused_names`: names written where the grammar has no node for them.
 

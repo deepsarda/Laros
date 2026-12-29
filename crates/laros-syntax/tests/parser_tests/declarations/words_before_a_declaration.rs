@@ -3,13 +3,14 @@
 //! declaration" are "The declaration without them. It's one error over the words, and the declaration
 //! counts as declared" (Language specification → Declarations → The order of parts).
 
-use laros_diagnostics::messages::S072;
+use laros_diagnostics::NoteId;
+use laros_diagnostics::messages::{S020, S072};
 use laros_diagnostics::words::Place;
 use laros_syntax::SyntaxKind;
 
 use crate::around::{assert_none, differs};
 use crate::recovery::text_in_code;
-use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag, of_word};
+use crate::{Diag, Entry, assert_errors, assert_parse, at, behind, check, diag, of_word};
 
 /// The one error over `words`, which start at `start`: the row of the `first` of them. Where that has a quick
 /// fix, it takes the `blanks` behind the words out too.
@@ -105,6 +106,38 @@ fn words_in_front_are_one_error_wherever_a_declaration_stands_and_it_reads_as_wi
     assert_none(&wrong, PLACES.len() * WORDS.len());
 }
 
+/// The error at the `mut` that stands `nth` in `input`, where nothing that changes is declared.
+fn left_over_mut(input: &str, nth: usize) -> Diag {
+    let found = NoteId::Quoted.with(["mut"]);
+    diag(S020::Leftover { found }, at(input, "mut", nth), "mut")
+}
+
+/// Laros has the word `mut` itself, so it's left over where other languages' words are refused.
+#[test]
+fn a_mut_before_a_field_or_a_variable_of_env_is_one_error_and_the_rest_is_read() {
+    for (entry, input, kind) in [
+        (
+            Entry::File,
+            "record T {\n  mut number x\n  number y\n}\n",
+            SyntaxKind::FIELD_DECL,
+        ),
+        (
+            Entry::File,
+            "collection C from \"c/*.md\" { mut number x, number y }\n",
+            SyntaxKind::FIELD_DECL,
+        ),
+        (
+            Entry::Config,
+            "env {\n  public mut number x\n  number y\n}\n",
+            SyntaxKind::ENV_DECL,
+        ),
+    ] {
+        let checked = assert_errors(entry, input, &[left_over_mut(input, 0)]);
+        assert_eq!(checked.count(kind), 2, "{input}");
+    }
+}
+
+/// The last record's fields are both read, though a `,` is missing between them.
 #[test]
 fn the_tree_of_declarations_with_words_before_them_has_the_words_alone_in_an_error_node() {
     let input = concat!(
@@ -116,6 +149,7 @@ fn the_tree_of_declarations_with_words_before_them_has_the_words_alone_in_an_err
         "private static async store Saved { mut number a = 1 }\n",
         "function void f() {\n  async function void g() { }\n}\n",
         "impl R {\n  public function void h() { }\n}\n",
+        "record Fields {\n  mut number x\n  number y number z\n}\n",
         "number below = 1\n",
     );
     let error = |words: &str, nth: usize| {
@@ -134,9 +168,18 @@ fn the_tree_of_declarations_with_words_before_them_has_the_words_alone_in_an_err
             error("private static async", 0),
             error("async", 1),
             error("public", 1),
+            left_over_mut(input, 1),
+            diag(
+                S020::CommaOrNewLine {
+                    place: NoteId::AfterWord.with(["y"]),
+                },
+                behind(input, "number y", 0),
+                "",
+            )
+            .safe(","),
         ],
     );
-    assert_eq!(checked.count(SyntaxKind::ERROR), 7);
+    assert_eq!(checked.count(SyntaxKind::ERROR), 8);
 }
 
 /// The type stands behind the name in TypeScript, which is a mistake of its own on the same line, so people see the

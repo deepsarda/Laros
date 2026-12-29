@@ -73,6 +73,7 @@ pub fn lower_item_tree(file: &FilePath, root: &SyntaxNode) -> (ItemTree, ItemSou
                 shared: Shared::None,
                 attrs: Vec::new(),
                 signature: Signature::Setup,
+                has_lost_part: false,
                 inner: Vec::new(),
             });
             setup_count += 1;
@@ -102,6 +103,11 @@ pub fn lower_item_tree(file: &FilePath, root: &SyntaxNode) -> (ItemTree, ItemSou
         import_sources: tree.import_keys(file).zip(import_sources).collect(),
     };
     (tree, map)
+}
+
+/// Whether `part` is an error node with more in it than signs, like the `||` between two cases.
+fn loses_word(part: &SyntaxNode) -> bool {
+    part.kind() == SyntaxKind::ERROR && part.text().to_string().contains(char::is_alphanumeric)
 }
 
 /// The name that `setup` gives a value to, when that's all there is before its `=`.
@@ -326,6 +332,7 @@ impl<'a> DeclLowering<'a> {
     }
 
     fn lower(&mut self, item: &ast::Item, container: Option<Container>) -> Item {
+        use ItemKind::{Collection, Impl, Interface, Record, Union};
         let node = item.syntax();
         let kind = ast_item_to_kind(item);
         let shared = extract_shared(node);
@@ -373,6 +380,8 @@ impl<'a> DeclLowering<'a> {
             shared,
             attrs,
             signature,
+            has_lost_part: matches!(kind, Record | Collection | Union | Interface | Impl)
+                && node.children().any(|part| loses_word(&part)),
             inner,
         }
     }

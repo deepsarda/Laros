@@ -76,6 +76,10 @@ pub struct Item {
     pub attrs: Vec<Name>,
     /// Its signature as written, of its own kind.
     pub signature: Signature,
+    /// Whether an error took a word out of a record, a collection, a union, an interface or an `impl`: a field,
+    /// a case, or an `extends Base` that brings more of them. A name that isn't there may be the lost one, so
+    /// type checking has no error for it.
+    pub has_lost_part: bool,
     /// Nested methods inside an `impl` or `interface`.
     pub inner: Vec<Item>,
 }
