@@ -10,6 +10,7 @@
 //! Name lookup doesn't look into a module, so nothing here shows that `math.floor` is there.
 
 mod settings;
+mod settings_together;
 
 use std::collections::BTreeSet;
 
@@ -51,7 +52,7 @@ const THEME: (&str, &str) = (
 /// The settings beside every program, with variables to read.
 const CONFIG: (&str, &str) = (
     "app.config.lr",
-    "config {\n  env { string apiKey; string hosts }\n}\n",
+    "config {\n  env { string apiKey; string hosts; @masked string stripeKey }\n}\n",
 );
 
 /// A piece of code in an error's advice.
@@ -107,7 +108,9 @@ fn errors_of((path, text): Place, code: &str) -> Vec<Told> {
     let mut db = LarosDb::default();
     db.set_file(fp(THEME.0), THEME.1);
     db.set_file(fp(CONFIG.0), CONFIG.1);
-    db.set_file(fp("app-icon.png"), "");
+    for picture in ["app-icon.png", "app-icon.svg"] {
+        db.set_file(fp(picture), "");
+    }
     db.set_file(fp(path), text.replace('§', code).as_str());
     let file = db.laros_file(&fp(path)).expect("a Laros file");
     let locate = laros_db::DbLocate::new(&db);
@@ -239,7 +242,7 @@ fn assert_code_is_right(rows: &[&[Row]], sentences: &[String]) {
 
 /// The sentences of the errors about the files with one block, `app.config.lr` and `tokens.lr`, and of
 /// names in the config.
-const OF_THE_SETTINGS: [&str; 43] = [
+const OF_THE_SETTINGS: [&str; 48] = [
     "S190.config",
     "S190.config-with-a-sign",
     "S190.config-and-something-else",
@@ -267,6 +270,7 @@ const OF_THE_SETTINGS: [&str; 43] = [
     "G003.secret",
     "G003.public-key",
     "G003.picture",
+    "G003.no-png",
     "G004.setting",
     "G004.fonts",
     "G004.languages",
@@ -280,6 +284,10 @@ const OF_THE_SETTINGS: [&str; 43] = [
     "G006.type",
     "G008.list",
     "G008.other",
+    "G009.no-fallback",
+    "G009.no-server",
+    "G009.key-and-packages",
+    "G009.one-redis",
     "F007.env-default",
     "F007.from-a-package",
     "S103.server-name",
@@ -287,7 +295,10 @@ const OF_THE_SETTINGS: [&str; 43] = [
 
 #[test]
 fn every_message_about_a_setting_writes_code_that_is_right() {
-    assert_code_is_right(&[settings::ROWS], &OF_THE_SETTINGS.map(String::from));
+    assert_code_is_right(
+        &[settings::ROWS, settings_together::ROWS],
+        &OF_THE_SETTINGS.map(String::from),
+    );
 }
 
 /// The places say when code in them is wrong, and so does a row: `everyFrame { … }` was once in a

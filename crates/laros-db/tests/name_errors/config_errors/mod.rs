@@ -7,9 +7,12 @@
 //! file with no such lines has no error. Each file is also checked with its quick fixes made: "none after the quick fix"
 //! (`docs/errors.md` → How a message is tested).
 
+mod as_printed;
 mod each_setting;
 mod files_of_other_tools;
+mod icons;
 mod mistakes;
+mod settings_together;
 mod unfinished_files;
 mod values;
 mod values_in_fixed_texts;
@@ -25,8 +28,12 @@ use crate::edits::with_safety;
 use crate::{errors_as, project};
 
 /// The files a config imports in these tests.
-const BESIDE: [(&str, &str); 3] = [
+const BESIDE: [(&str, &str); 7] = [
     ("app-icon.png", ""),
+    ("round-icon.PNG", ""),
+    ("app-icon.svg", ""),
+    ("photo.jpg", ""),
+    ("clip.mp4", ""),
     ("lib/port.lr", "newtype Port(number)\n"),
     (
         "lib/hosts.lr",

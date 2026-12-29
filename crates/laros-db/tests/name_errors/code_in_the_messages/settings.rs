@@ -6,8 +6,8 @@ use laros_diagnostics::Code;
 use super::Piece::{Theirs, Write};
 use super::{FILE, Place, Row, row};
 
-const CONFIG: Place = ("app.config.lr", "§\n");
-const IN_CONFIG: Place = ("app.config.lr", "config {\n  §\n}\n");
+pub(super) const CONFIG: Place = ("app.config.lr", "§\n");
+pub(super) const IN_CONFIG: Place = ("app.config.lr", "config {\n  §\n}\n");
 const IN_PLUGINS: Place = (
     "app.config.lr",
     "import tailwindcss from \"@tailwindcss/vite\"\nconfig {\n  §\n}\n",
@@ -18,7 +18,7 @@ const WITH_AN_ICON: Place = (
     "app.config.lr",
     "import appIcon from \"./app-icon.png\"\nconfig {\n  §\n}\n",
 );
-const SERVER: Place = ("lib/a.server.lr", "§\n");
+pub(super) const SERVER: Place = ("lib/a.server.lr", "§\n");
 
 /// A host of your own, whole.
 const CUSTOM: &str = "target: Custom(preset: \"bun\", instances: Many, proxies: 1, cdn: NoCdn, \
