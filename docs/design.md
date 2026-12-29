@@ -6287,12 +6287,12 @@ A collection is **public**. Content that only some visitors may see goes through
 ```
 <!-- messages.lr -->
 messages {
-  greeting(string name) = "Hi {name}!"
-  todosLeft(number count) = "{count, plural, one {# todo left} other {# todos left}}"
+  greeting(string name) = "Hi @{name}!"
+  todosLeft(number count) = plural(count, one: "@{count} todo left", other: "@{count} todos left")
 }
 ```
 
-Markup shows a message by calling it: `<h1>@{t.greeting(name)}</h1>`. The compiler checks every translation against its message, so a misspelled message or a wrong parameter is a compile error, and the page's URL prefix, like `/hi/todos`, picks the language. Writing `messages`, `t.` or `locales { supported }` in v1 is a compile error that says it ships later. The design in full, from the checks to the prefixes and links, is in API reference → **20.4 Translations**.
+A message inserts a value with `@{name}`, like every string and page, and a text that changes with a number is written as a call, `plural(…)`, with one string for each form. Markup shows a message by calling it: `<h1>@{t.greeting(name)}</h1>`. The compiler checks every translation against its message, so a misspelled message or a wrong parameter is a compile error, and the page's URL prefix, like `/hi/todos`, picks the language. Writing `messages`, `t.` or `locales { supported }` in v1 is a compile error that says it ships later. The design in full, from the checks to the prefixes and links, is in API reference → **20.4 Translations**.
 
 ### Sensitive data
 
@@ -9633,7 +9633,7 @@ error: this markup renders ThemeButton, which uses Theme, and it's kept in the l
 | `config` | `config { ... }` | `app.config.lr` | API reference → **17. Configuration, setting by setting** |
 | `metric` | `metric Counter<CheckoutLabels> checkouts` | Server files | API reference → **16.2 Metrics** |
 | `test` | `test "counts open todos" { ... }` | Any file, or a `.test.lr` file | API reference → **19.1 Writing a test** |
-| `messages` (*later*) | `messages { greeting(string name) = "Hi {name}!" }` | `messages.lr` | API reference → **20.4 Translations *(later)*** |
+| `messages` (*later*) | `messages { greeting(string name) = "Hi @{name}!" }` | `messages.lr` | API reference → **20.4 Translations *(later)*** |
 
 Each declaration in the table has one fixed shape:
 
@@ -9644,7 +9644,8 @@ SessionDecl    = "session" TypeName .
 CookieDecl     = "cookie" Type identifier .
 CollectionDecl = "collection" identifier "from" string_lit "{" Fields(FieldDecl) "}" .
 MessagesDecl   = "messages" "{" Lines(MessageDecl) "}" .
-MessageDecl    = identifier "(" List(MessageParam) ")" "=" ( string_lit | multiline_lit ) .
+MessageDecl    = identifier "(" List(MessageParam) ")" "=" ( string_lit | multiline_lit | MessageForm ) .
+MessageForm    = identifier Call .
 MessageParam   = Type identifier .
 TokensDecl     = "tokens" "{" Lines(TokenGroup) "}" .
 ThemeDecl      = "theme" identifier "{" Lines(TokenGroup) "}" .
@@ -9671,7 +9672,7 @@ TestDecl       = "test" string_lit Block .
 6. **`config`.** A setting is `name: value`, and a block `name { ... }` groups settings. In a block that's a map, like `redirects`, the name is the map's key, and it can be a string. `env` holds declarations, each with an optional `public` in front, and an optional attribute like `@masked` before that. **`env` is never a setting's name**, so `env: { … }`, as other tools write it, is an error at its `:`, and what's in its braces is read as variables. What each setting's value may be is in API reference → **17. Configuration, setting by setting**.
 7. **`metric`.** The type is `Counter`, `Gauge` or `Histogram`, with the label record as its first type argument.
 8. **`test`.** The name is a string of plain text, with no `@{}`, since a test is listed and picked by it before any test runs. The body is a block. `assert`, `mock` and `provide` are statements only inside it. See **Statements**, under **Statements in a test**.
-9. **`messages`** is *later*, with translations. Its design: every message has parentheses, even one with no parameters, and its text in your default language follows `=`: `signOut() = "Sign out"`. That text may be the empty string, `""`, written on purpose: only a message with no text is an error. A long text may be a `"""` string. **A message has a format of its own**, ICU's, which translators' tools expect: a parameter is written `{name}` there, so an `@{ }` in a message's text is a compile error that says so. The text is ICU MessageFormat, and it's checked against the parameters with the same checks as a translation. A parameter is a `string` or a `number`, and has no default. In v1, an app has one language and writes its text in markup. The words `messages` and `t` stay reserved for it. The whole design is in API reference → **20.4 Translations *(later)***.
+9. **`messages`** is *later*, with translations. Its design: every message has parentheses, even one with no parameters, and its text in your default language follows `=`: `signOut() = "Sign out"`. That text may be the empty string, `""`, written on purpose: only a message with no text is an error. A long text may be a `"""` string. **A message's text is a string or one of three calls, `plural`, `ordinal` and `select`, and nothing else**, as in `todosLeft(number count) = plural(count, one: "@{count} todo left", other: "@{count} todos left")`. It inserts a parameter with `@{name}`, like every string and page. **A `{name}` without the `@` is an error**, as it is in page text, so that a forgotten one never reaches your visitors: `greeting(string name) = "Hi {name}!"` is one, and the fix is `@{name}`. A real brace is written `\{` or `\}`. A parameter is a `string` or a `number`, and has no default. In v1, an app has one language and writes its text in markup. The words `messages` and `t` stay reserved for it. The whole design is in API reference → **20.4 Translations *(later)***.
 
 Providers, scheduled work and endpoints aren't separate declarations. They're functions with attributes: `@provides`, `@schedule` and `expose`. A queued job, `@queue`, is *later*: see API reference → **5.5 Scheduled work**.
 
@@ -21067,8 +21068,8 @@ warning: this string looks like a live Stripe key, and a key in the source is in
 ```
 <!-- messages.lr, an excerpt: Guide → **Messages in several languages *(later)*** -->
 messages {
-  greeting(string name) = "Hi {name}!"
-  todosLeft(number count) = "{count, plural, one {# todo left} other {# todos left}}"
+  greeting(string name) = "Hi @{name}!"
+  todosLeft(number count) = plural(count, one: "@{count} todo left", other: "@{count} todos left")
 }
 ```
 
@@ -21092,17 +21093,31 @@ component Greeting(string name, number left) {
 | API | Does | Status |
 | --- | --- | --- |
 | `string t.<message>(args)` | A declared message in the page's language; a misspelled one is a compile error. Browser code gets only the messages it uses | later |
-| `messages { name(params) = "text" }` | In `messages.lr`, at the project root: ICU MessageFormat, checked against the parameters; `"""` allowed; `@{}` an error; parameters `string` or `number`. A message with no parameters keeps its parentheses: `signOut() = "Sign out"`, then `t.signOut()` | later |
+| `messages { name(params) = "text" }` | In `messages.lr`, at the project root: a string, or `plural`, `ordinal` or `select`, checked against the parameters; `"""` allowed; `@{name}` inserts a parameter; parameters `string` or `number`. A message with no parameters keeps its parentheses: `signOut() = "Sign out"`, then `t.signOut()` | later |
 | `messages/<language>.json` | A text for every message, one file per language in `supported` besides the default. **`laros build` and `laros dev` write the default language's file from the declarations**, for translators' tools: it's generated, like the manifest, so don't edit it. Renaming a message renames its key in every file | later |
 | `uses Locale`, `Locale.code` | The language the page is shown in, as `supported` writes it | later |
 | Language prefixes | With more than one language, one more URL per language, `/hi/todos`; links get the page's prefix | later |
 | `hreflang` links | Written by the compiler on every page anyone can open, as full addresses from `publicUrl` | later |
 | `locales { supported, missing }` | The languages, and what a missing message is (chapter 17.6) | later |
 
+**A message's text** is a string or one of these calls, and nothing else. Each form's text is a string:
+
+| Call | Picks by | Names |
+| --- | --- | --- |
+| `plural(count, one: "…", other: "…")` | How many, for a `number` parameter | ICU's `zero`, `one`, `two`, `few`, `many`, `other` |
+| `ordinal(place, one: "…", two: "…", few: "…", other: "…")` | The place, like 1st, 2nd and 3rd, for a `number` parameter | The same |
+| `select(role, admin: "…", other: "…")` | A `string` parameter | The texts it can be, and `other` |
+
+`other:` is required, and you write only the forms that the default language has. The first argument is a parameter, by its name, and `@{ }` in any of the texts holds a parameter's name too. A bare `{` or `}` is an error, as in page text (**Markup**, rule 5), and `\{` and `\}` write real ones.
+
+**A translation file is plain ICU, `{name}` with no `@`**: it isn't Laros, and the tools translators work with read only that. When the compiler writes the default language's file, `@{name}` becomes `{name}`, a brace of your own gets ICU's quotes, and a call becomes ICU's form, with a `#` where the counted parameter stands alone: `{count, plural, one {# todo left} other {# todos left}}`. `ordinal` is ICU's `selectordinal`. An error about a file prints `{name}`, as the file has it.
+
+Open, for when translations are built: ICU's exact forms, like `=0`, which a call has no name for yet.
+
 **Each text is checked against its message's declaration**, the declaration's own text included:
 
-1. **It's valid ICU MessageFormat.**
-2. **Every argument is a parameter of the message.** `{nam}` in `greeting` is a mismatch.
+1. **In a translation file, it's valid ICU MessageFormat.**
+2. **Every argument is a parameter of the message.** `{nam}` in a translation of `greeting`, or `@{nam}` in its declaration, is a mismatch.
 3. **An argument is used the way its type allows.** `plural`, `selectordinal` and `number` need a `number`; `select` needs a `string`; a plain `{name}` takes either. `date` and `time` fit nothing: format a date with `format.*` first, and pass the result as a `string`.
 
 A text may leave a parameter out: some languages don't need it.
