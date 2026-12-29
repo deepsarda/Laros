@@ -9046,6 +9046,7 @@ An expression has an expected type in these places:
 | The value after `return`, and the last statement of a function body | The function's return type |
 | The right side of an assignment | The target's type |
 | An argument, a prop, and an argument of an attribute | The parameter's type |
+| A list written in the header of a `for` or `@for`, as in `for (Light each of [Shade, Sun])` | A `List` of the type written there |
 | A field in a record literal, or in `.with(...)` | The field's type |
 | An item of a list literal, and a key or a value of a map literal | The item, key or value type of the expected collection. With none: rule 3 |
 | A setting in the `config` block, like `target: Static` | The setting's type |
@@ -13737,7 +13738,7 @@ error: 18pct of a Money<Inr> can fall between two paise. Say how it rounds: 18pc
 | `number minor`, `C currency` | Its parts | `price.minor` is `19999` | v1 | |
 | `string decimal` | The amount in major units with exactly the currency's digits, for files and other services: `"1999.90"`. `Money.of` reads it back. For people, `format.money` | `text.csv([[o.id.value, o.total.decimal]], forSpreadsheet: false)` | v1 | `toFixed(2)` |
 | `boolean isZero`, `boolean isNegative`, `Money<C> abs()` | Questions, and the size without its sign | `refund.isNegative` | v1 | |
-| `a + b`, `a - b`, `-a` | Adds, subtracts, negates; one known currency (rule 3) | `subtotal + shipping` | v1 | `+` on numbers |
+| `a + b`, `a - b`, `-a` | Adds, subtracts, negates. Adding and subtracting need one known currency (rule 3); `-a` works on any amount | `subtotal + shipping` | v1 | `+` on numbers |
 | `<`, `<=`, `>`, `>=`, `compare` | Compares; one known currency. `Money<C>` is `Comparable` for a known `C`; a `List<Money<Currency>>` can't be `sorted()`: sort by a converted amount | `total > freeShippingFrom` | v1 | |
 | `a == b`, `a != b` | Equal when both parts are. On two currencies the compiler knows differ, a compile error (it's always `false`). On `Money<Currency>`, allowed: two currencies are simply not equal | `paid == due` | v1 | |
 | `m * n`, `n * m` | Times a **whole** number: exact. A factor that isn't whole panics, naming `times` | `l.price * l.quantity` | v1 | |
