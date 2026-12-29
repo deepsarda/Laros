@@ -15,10 +15,10 @@ use laros_hir::{
 };
 
 use crate::Db;
-use crate::inputs::{ItemId, NameId};
+use crate::inputs::NameId;
 use crate::laros_file::{self as laros, LarosFile, laros_files};
 
-use super::hir::{body, body_resolution, signature_body, signature_resolution};
+use super::hir::bodies_of;
 
 /// Every name that a Laros file of the project declares at its top level, with the files that do.
 #[salsa::tracked(returns(clone))]
@@ -51,8 +51,8 @@ pub fn diagnostics_in_project(db: &dyn Db, file: LarosFile) -> Vec<Diagnostic> {
     let tree = laros::file_items(db, file);
     let resolutions: Vec<Arc<BodyResolution>> = tree
         .all_items()
-        .map(|item| ItemId::new(db, item.key.clone()))
-        .flat_map(|item| [body_resolution(db, item), signature_resolution(db, item)])
+        .flat_map(|item| bodies_of(db, &item.key))
+        .map(|body| body.resolution())
         .filter(|resolution| !resolution.missing.is_empty())
         .collect();
     if resolutions.is_empty() {
@@ -103,11 +103,9 @@ pub fn diagnostics_in_project(db: &dyn Db, file: LarosFile) -> Vec<Diagnostic> {
 /// The names that the bodies and the signatures in `file` declare for themselves.
 fn names_in_bodies_of(db: &dyn Db, file: LarosFile) -> BTreeSet<Name> {
     let mut names = BTreeSet::new();
-    for item in laros::file_items(db, file).all_items() {
-        let item = ItemId::new(db, item.key.clone());
-        for body in [body(db, item), signature_body(db, item)] {
-            names.extend(body.names_in_scopes().cloned());
-        }
+    let tree = laros::file_items(db, file);
+    for body in tree.all_items().flat_map(|item| bodies_of(db, &item.key)) {
+        names.extend(body.body().names_in_scopes().cloned());
     }
     names
 }

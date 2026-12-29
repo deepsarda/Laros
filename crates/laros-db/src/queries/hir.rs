@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use laros_base::{Container, FilePath, Name};
-use laros_diagnostics::{Diagnostic, NoteId};
+use laros_diagnostics::{BodyPart, BodyRef, Diagnostic, NoteId};
 use laros_hir::{
     Body, BodyKinds, BodyOwner, BodyResolution, BodySourceMap, FileExports, FileScope, ItemKey,
     ItemSourceMap, ItemTree, NamesToOffer, ProjectModules, ProjectNames, ProjectView, Signature,
@@ -310,6 +310,45 @@ pub fn signature_resolution<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<Body
     let sb = signature_body(db, item);
     let project = ProjectOf { db, file, item };
     Arc::new(resolve_signature_body(key, fk.kind, &sb, &scope, &project))
+}
+
+/// One of an item's two bodies, for what goes through both. Neither query runs until it's asked for.
+pub(super) struct ItemBody<'db> {
+    db: &'db dyn Db,
+    item: ItemId<'db>,
+    /// Which one it is, for the anchors in it.
+    pub(super) at: BodyRef,
+}
+
+impl<'db> ItemBody<'db> {
+    pub(super) fn new(db: &'db dyn Db, at: BodyRef) -> Self {
+        let item = ItemId::new(db, at.item.clone());
+        Self { db, item, at }
+    }
+
+    /// [`body`] or [`signature_body`].
+    pub(super) fn body(&self) -> Arc<Body> {
+        match self.at.part {
+            BodyPart::Block => body(self.db, self.item),
+            BodyPart::Signature => signature_body(self.db, self.item),
+        }
+    }
+
+    /// [`body_resolution`] or [`signature_resolution`].
+    pub(super) fn resolution(&self) -> Arc<BodyResolution> {
+        match self.at.part {
+            BodyPart::Block => body_resolution(self.db, self.item),
+            BodyPart::Signature => signature_resolution(self.db, self.item),
+        }
+    }
+}
+
+/// The two bodies of `item`: its block's, then its signature's.
+pub(super) fn bodies_of<'db>(db: &'db dyn Db, item: &ItemKey) -> [ItemBody<'db>; 2] {
+    [BodyPart::Block, BodyPart::Signature].map(|part| {
+        let item = item.clone();
+        ItemBody::new(db, BodyRef { item, part })
+    })
 }
 
 /// Execution kind (`WaitedCalls`, `Lifetime`, `Test`) for `item`'s root and inner bodies

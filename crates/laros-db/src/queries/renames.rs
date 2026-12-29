@@ -5,8 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use laros_base::{Name, TextRange};
 use laros_diagnostics::{
-    Anchor, BodyNode, BodyPart, BodyRef, Change, Code, Diagnostic, Edit, ImportPart, ItemPart,
-    Locate, Place,
+    Anchor, BodyNode, BodyRef, Change, Code, Diagnostic, Edit, ImportPart, ItemPart, Locate, Place,
 };
 use laros_hir::{
     BodyResolution, FileBinding, ImportKind, ItemKey, LocalId, LocalOrigin, ProjectMember,
@@ -15,11 +14,10 @@ use laros_hir::{
 use laros_syntax::right_name;
 
 use crate::Db;
-use crate::inputs::ItemId;
 use crate::laros_file::{self as laros, LarosFile, laros_files};
 use crate::locate::DbLocate;
 
-use super::hir::{body, body_resolution, signature_body, signature_resolution};
+use super::hir::bodies_of;
 
 /// A name with the wrong first letter.
 struct Rename {
@@ -103,26 +101,19 @@ impl Renames {
             if let Some(n) = named(locate.item_range(&item.key, ItemPart::Name)) {
                 items.insert(item.key.clone(), n);
             }
-            let id = ItemId::new(db, item.key.clone());
-            for (part, body) in [
-                (BodyPart::Block, body(db, id)),
-                (BodyPart::Signature, signature_body(db, id)),
-            ] {
-                let of = BodyRef {
-                    item: item.key.clone(),
-                    part,
-                };
-                let of_values = body
+            for body in bodies_of(db, &item.key) {
+                let lowered = body.body();
+                let of_values = lowered
                     .locals
                     .iter()
                     .filter(|(_, local)| !matches!(local.origin, LocalOrigin::Field));
                 let of_body: HashMap<LocalId, usize> = of_values
                     .filter_map(|(id, _)| {
                         let node = BodyNode::Local(id.into_raw());
-                        Some((id, named(locate.body_range(&of, node))?))
+                        Some((id, named(locate.body_range(&body.at, node))?))
                     })
                     .collect();
-                locals.insert(of, of_body);
+                locals.insert(body.at, of_body);
             }
         }
         let declared = locals.values().flat_map(HashMap::values);
@@ -152,28 +143,12 @@ impl Renames {
             places.extend(declared.map(|(n, rename)| (n, rename.at)));
         }
         let locate = DbLocate::new(db);
-        for item in laros::file_items(db, user).all_items() {
-            let id = ItemId::new(db, item.key.clone());
-            for (part, body, resolution) in [
-                (BodyPart::Block, body(db, id), body_resolution(db, id)),
-                (
-                    BodyPart::Signature,
-                    signature_body(db, id),
-                    signature_resolution(db, id),
-                ),
-            ] {
-                let of = BodyRef {
-                    item: item.key.clone(),
-                    part,
-                };
-                let nodes = self.nodes_that_use_one(&of, &resolution);
-                places.extend(
-                    nodes
-                        .into_iter()
-                        .filter_map(|(n, node)| Some((n, locate.body_range(&of, node)?))),
-                );
-                taken.extend(body.names_in_scopes().cloned());
+        let tree = laros::file_items(db, user);
+        for body in tree.all_items().flat_map(|item| bodies_of(db, &item.key)) {
+            for (n, node) in self.nodes_that_use_one(&body.at, &body.resolution()) {
+                places.extend(locate.body_range(&body.at, node).map(|at| (n, at)));
             }
+            taken.extend(body.body().names_in_scopes().cloned());
         }
         // Another name for it, as after an `as`, stays.
         places.retain(|&(n, at)| text[at] == *self.list[n].old);

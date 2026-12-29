@@ -1,12 +1,12 @@
 //! `@allow(lint, "reason")` suppression for lint diagnostics during final placement.
 
 use laros_base::Idx;
-use laros_diagnostics::{Anchor, BodyNode, BodyPart, Diagnostic, Severity};
+use laros_diagnostics::{Anchor, BodyNode, Diagnostic, Severity};
 
 use crate::Db;
 use crate::inputs::ItemId;
 
-use super::super::hir::{body, signature_body};
+use super::super::hir::{ItemBody, signature_body};
 
 /// Drops warning diagnostics that carry a lint name and an `allow_on` target whose declaration
 /// has a matching `@allow(lint, "non-empty reason")` attribute.
@@ -31,12 +31,8 @@ fn is_allowed(db: &dyn Db, diag: &Diagnostic) -> bool {
             body: body_ref,
             node: BodyNode::Stmt(raw),
         } => {
-            let item_id = ItemId::new(db, body_ref.item.clone());
-            let b = match body_ref.part {
-                BodyPart::Block => body(db, item_id),
-                BodyPart::Signature => signature_body(db, item_id),
-            };
-            b.stmt_has_allow(Idx::from_raw(*raw), lint)
+            let body = ItemBody::new(db, body_ref.clone()).body();
+            body.stmt_has_allow(Idx::from_raw(*raw), lint)
         }
         Anchor::Syntax { .. }
         | Anchor::Text { .. }

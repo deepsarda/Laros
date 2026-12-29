@@ -16,12 +16,11 @@ use std::sync::Arc;
 
 use laros_base::{BadUtf8, FilePath};
 use laros_diagnostics::{
-    Anchor, BodyPart, BodyRef, CommandKind, Diagnostic, Locate, PlacedDiagnostic, messages::S001,
-    one_per_line, place_all,
+    Anchor, CommandKind, Diagnostic, Locate, PlacedDiagnostic, messages::S001, one_per_line,
+    place_all,
 };
 use laros_hir::{
-    Body, BodyResolution, ItemKind, ProjectModules, check_config, collections_named_elsewhere,
-    misplaced_items,
+    ItemKind, ProjectModules, check_config, collections_named_elsewhere, misplaced_items,
 };
 
 use crate::Db;
@@ -30,9 +29,7 @@ use crate::laros_file::{LarosFile, laros_files};
 use crate::locate::DbLocate;
 
 use super::files::{file_at, line_map};
-use super::hir::{
-    body, body_resolution, file_items, file_scope_errors, signature_body, signature_resolution,
-};
+use super::hir::{bodies_of, body, body_resolution, file_items, file_scope_errors, signature_body};
 use super::names_elsewhere::diagnostics_in_project;
 use super::project::project_modules;
 use super::renames::give_renames;
@@ -75,27 +72,11 @@ pub(crate) fn front_end_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagn
     out.extend(misplaced_items(file.path(db), &file_kind(db, file), &tree));
 
     // 5. Per-item body & signature-body diagnostics.
-    for item in tree.all_items() {
-        let item_id = ItemId::new(db, item.key.clone());
-        let block = BodyRef {
-            item: item.key.clone(),
-            part: BodyPart::Block,
-        };
-        push_body_diagnostics(
-            &block,
-            &body(db, item_id),
-            &body_resolution(db, item_id),
-            &mut out,
-        );
-        push_body_diagnostics(
-            &BodyRef {
-                item: item.key.clone(),
-                part: BodyPart::Signature,
-            },
-            &signature_body(db, item_id),
-            &signature_resolution(db, item_id),
-            &mut out,
-        );
+    for body in tree.all_items().flat_map(|item| bodies_of(db, &item.key)) {
+        let lowered = body.body();
+        let of_lowering = lowered.diagnostics.iter();
+        out.extend(of_lowering.map(|error| error.in_body(&body.at)));
+        out.extend(body.resolution().diagnostics.iter().cloned());
     }
 
     // 6. The config's settings. What the check settles, name lookup has no error about.
@@ -145,17 +126,6 @@ pub fn project_and_route_diagnostics(_db: &dyn Db) -> Arc<[Diagnostic]> {
 /// `S001` for a file that isn't valid UTF-8, at the whole file, with the line of its first bad byte.
 fn bad_utf8_diagnostic(file: &FilePath, bad: BadUtf8) -> Diagnostic {
     Diagnostic::new(S001 { line: bad.line }, Anchor::File(file.clone()))
-}
-
-/// A body's lowering diagnostics, at their expressions in `at`, then its resolution's.
-fn push_body_diagnostics(
-    at: &BodyRef,
-    body: &Body,
-    resolution: &BodyResolution,
-    out: &mut Vec<Diagnostic>,
-) {
-    out.extend(body.diagnostics.iter().map(|bd| bd.in_body(at)));
-    out.extend(resolution.diagnostics.iter().cloned());
 }
 
 /// Every diagnostic of the project across both tiers, placed and in the order they're printed:
