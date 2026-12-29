@@ -10842,6 +10842,7 @@ number area = match (shape) {
 8. **A bare case names a case of the matched union itself**, never a case of one of its members. `Empty` isn't a case of `NoteError` when `union NoteError = type TitleError | type SaveError`: write `TitleError(Empty)`.
 9. **A package's class is matched by a typed binding too**, tested as JavaScript's `instanceof` tests it. See **Exhaustiveness** below.
 10. **A name never means two things in one file**, in a pattern as anywhere: a package's case that has the name of a type in scope is written with its union, or as its string. See **Types**, under **What can be a member**.
+11. **An arm gives its type to the name it binds, and to nothing else.** In `match (who) { User u => … }`, `u` is a `User`, and `who` stays an `Account`. So `match (text) { null => 0; t => t.length }` binds `t` to have a `string`.
 
 ### Arms
 
@@ -10884,7 +10885,7 @@ error: this match is too complex to check that it covers every case.
 
 ```
 error: this match doesn't handle Rect.
-       Add an arm for it, like Rect(w, h) => ...
+       Add an arm for it, like Rect(width, height) => ...
 ```
 
 A `match` on a package's error classes ends with the parent:
@@ -10940,9 +10941,10 @@ if (event is CheckoutSessionAsyncPaymentSucceeded) {
 }
 ```
 
-Two exceptions, because catching the rest is their job:
+Three exceptions, because catching the rest is their job:
 
 - **The platform's own unions:** the cases of `RequestError` outside `App`, with what's inside `Denied`, `GaveUp` and `Bug`, and `WaitReason` and `Freshness`. They gain cases only with a **major version of the toolchain**, and then `laros fix` lists every `match` whose catch-all would take a new case. So `Failed(e) => raise e` handles every failure the same way, and a new one too. **Naming one of the platform's cases never asks for another**: `Failed(GaveUp(_)) => …` followed by `Failed => raise` is complete where the function has no errors of its own and, on an action's status, once the refusals of **The states of live values**, rule 4, are named. What's inside `App` is the called function's own union, and the rule applies there as anywhere else. See API reference → **20.1 Commands**.
+- **`Currency`**, whose members are a list from a standard: `Inr => "₹"` may be followed by `_ => …`.
 - **A `@catch` block** in an error boundary may use `_` freely.
 
 A `match` on an action's status must also name each refusal its page doesn't cover: see **The states of live values**.
@@ -30152,7 +30154,7 @@ pub struct Narrowed { ty: Ty, case: Option<CaseIdx> }          // a type, or a u
 pub struct Narrowing { if_true: Vec<(Place, Narrowed)>, if_false: Vec<(Place, Narrowed)> }
 ```
 
-**A test gives two lists**: what holds where it's true, and where it's false. The tests are those of Language specification → **Expressions**, under **is**: an `is`, which reaches through members as far as a fit does; a test against `null`; and a `match` arm, whose pattern narrows the value it binds. One more: `==` with an owned value (API reference → **5.3 Limits and permissions on an endpoint**, under **`Owned<T>`**). **Where false, a union narrows only when exactly one case is left.**
+**A test gives two lists**: what holds where it's true, and where it's false. The tests are those of Language specification → **Expressions**, under **is**: an `is`, which reaches through members as far as a fit does; a test against `null`; and a `match` arm, whose pattern gives its type to the name it binds, never to the matched name. One more: `==` with an owned value (API reference → **5.3 Limits and permissions on an endpoint**, under **`Owned<T>`**). **Where false, a union narrows only when exactly one case is left.**
 
 | `Narrowed` | Given by | Example |
 | --- | --- | --- |
