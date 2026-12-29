@@ -11,12 +11,15 @@
 //! declaration. A capitalized value may be a case, which waits for its type, so in the lines it's
 //! read before a `.`, or is a name of JavaScript's, like `Date`.
 
+use laros_db::shown_diagnostics;
+use laros_diagnostics::Code;
 use laros_diagnostics::messages::S013;
 use laros_diagnostics::words::Place;
 
+use crate::edits::with_changes;
 use crate::{
-    Expected, assert_errors, assert_no_errors, assert_reported, compare, error, of_word,
-    wrong_letter,
+    Expected, assert_errors, assert_no_errors, assert_reported, compare, error, fp, of_word,
+    project, wrong_letter,
 };
 
 /// A project that declares a name and uses it.
@@ -286,6 +289,26 @@ fn a_functions_name_that_is_a_method_of_http_has_its_row_in_a_route_alone() {
         println!("{path}: {file}");
         assert_errors(&[(path, file)], &[expected]);
     }
+}
+
+/// Only a component goes in a tag, and `<card>` would be one of HTML.
+#[test]
+fn laros_fix_leaves_a_tag_alone_that_is_called_like_a_function_it_renames() {
+    let file = |name: &str| {
+        format!("function void {name}() {{ }}\ncomponent A() {{ <div><Card>hi</Card></div> }}\n")
+    };
+    let wrong = file("Card");
+    let (db, _) = project(&[(COMPONENT, &wrong)]);
+    let shown = shown_diagnostics(&db, db.laros_file(&fp(COMPONENT)).expect("a Laros file"));
+    let [error] = &shown[..] else {
+        panic!("one error is wanted, not {shown:?}");
+    };
+    assert_eq!(error.code(), Code::S106);
+    let edit = error.edit.as_ref().expect("an edit");
+    assert_eq!(
+        with_changes(&db, &edit.changes, COMPONENT, &wrong),
+        file("card")
+    );
 }
 
 /// "A member of a union that is a type is named by its type, so its name is lowercase when the

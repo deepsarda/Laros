@@ -121,14 +121,22 @@ fn a_token_with_an_underscore_or_a_comment_at_its_name_is_one_like_any_other() {
     }
 }
 
-/// A `,` with no name and `:` behind it is the value's own, and the next one ends it.
+/// A `,` with no name and `:` behind it is the value's own, so the one error is at all of it. A name ends the
+/// value, also with a comment behind it, and so does the group's `}`.
 #[test]
-fn a_value_with_a_comma_of_its_own_ends_in_front_of_a_name_with_a_comment_behind_it() {
-    let input = "tokens { font { body: Inter, serif, line<!-- c -->: 1.5 } }\n";
-    let value = "Inter, serif";
-    let error = diag(S119 {}, at(input, value, 0), value).not_safe("\"Inter, serif\"");
-    let checked = assert_errors(Entry::File, input, &[error]);
-    assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 2);
+fn a_value_with_a_comma_of_its_own_is_one_error_up_to_the_next_name_or_the_groups_end() {
+    for (input, entries) in [
+        (
+            "tokens { font { body: Inter, serif, line<!-- c -->: 1.5 } }\n",
+            2,
+        ),
+        ("tokens { font { body: Inter, serif } }\n", 1),
+    ] {
+        let value = "Inter, serif";
+        let error = diag(S119 {}, at(input, value, 0), value).not_safe("\"Inter, serif\"");
+        let checked = assert_errors(Entry::File, input, &[error]);
+        assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), entries);
+    }
 }
 
 /// A token's value is one line of CSS, so a string over several lines is none.

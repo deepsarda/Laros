@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Message, NoSource, NoteId,
-    messages::{F007, G001, G003, S020, S021},
+    messages::{F007, G001, G003, S020, S021, S190},
 };
 use laros_syntax::parse_file;
 
@@ -152,6 +152,17 @@ fn a_mistake_in_the_config_is_told_there_and_not_at_the_tag() {
                 place: NoteId::AfterWord.with(["mail"]),
             })
             .rewritten_as(":"),
+        ),
+        (
+            "`export default` instead of the word `config`",
+            concat!(
+                "«export» default {\n",
+                "  destinations {\n",
+                "    mail: Destination { url: \"https://api.mail.example\" }\n",
+                "  }\n",
+                "}\n",
+            ),
+            error(S190::Config {}),
         ),
         (
             "`destinations` without its last letter",
