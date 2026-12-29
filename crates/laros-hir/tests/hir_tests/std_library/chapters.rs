@@ -13,12 +13,14 @@ const COMPARES: [&str; 3] = [
 
 /// What the tables call a value of some types, and what a library file calls its type: `void form.reset()`. A type
 /// that's any, or that no code can write, has no other name there: `value.asOwner(string reason)`.
-const CALLED: [(&str, &str); 5] = [
+const CALLED: [(&str, &str); 7] = [
     ("value", "T"),
     ("content.<Collection>", "Collection<C>"),
     ("entry", "Entry"),
     ("form", "Form<I, T, E>"),
+    ("req", "Request"),
     ("run", "Run"),
+    ("timer", "Timer"),
 ];
 
 /// The same for the `name` in `cookie T name` and in `metric Counter<L> name`.
@@ -78,7 +80,8 @@ pub(super) fn entries(reference: &str, number: &str) -> Vec<Entry> {
         let header: &Vec<String> = header.get_or_insert_with(|| cells.clone());
         let is_whose = Some(cells[0].trim_matches('`')).filter(|it| are_members && is_a_type(it));
         whose = is_whose.map(str::to_owned).or(whose);
-        for mut entry in entries_of_a_row(heading, whose.as_deref(), header, &cells) {
+        let entries = entries_of_a_row(heading, whose.as_deref(), header, &cells);
+        for mut entry in entries {
             entry.row = format!("{number} {}", entry.row);
             all.extend(forms(entry.clone()));
             if with_position.contains(&entry.name.as_str()) {
@@ -99,6 +102,12 @@ fn is_a_type(code: &str) -> bool {
         && split(code, " ").len() == 1
 }
 
+/// What the row `cells` of the table `header` has in the column `name`.
+fn column<'a>(header: &[String], cells: &'a [String], name: &str) -> &'a str {
+    let at = header.iter().position(|it| it == name);
+    at.and_then(|at| cells.get(at)).map_or("", String::as_str)
+}
+
 /// The functions and facts in the row `cells` of the table `header`, under a `heading` that names a type,
 /// like "1.4 `List<T>`", or in a table that says `whose` members it has.
 fn entries_of_a_row(
@@ -107,23 +116,37 @@ fn entries_of_a_row(
     header: &[String],
     cells: &[String],
 ) -> Vec<Entry> {
+    // The types of the values that they're on: "On a `Screen`, a `BrowserTab` or a `Locator`: finds …".
+    let said = column(header, cells, "Does").strip_prefix("On a");
+    let said = said.and_then(|it| it.split_once(':'));
+    let said: Vec<&str> = said.into_iter().flat_map(|it| code(it.0)).collect();
+    let on_a: Vec<&str> = code(column(header, cells, "On")).collect();
+    let values = match header[0].as_str() {
+        "Member" if !on_a.is_empty() => on_a,
+        "Member" | "Copy" | "API" if !said.is_empty() => said,
+        "Member" | "Copy" => vec![heading],
+        "API" => Vec::from_iter(whose),
+        "Declaration" => Vec::new(),
+        _ if cells[0] == "**Signature**" => Vec::new(),
+        _ => return Vec::new(),
+    };
+    let on = |value: Option<&str>| entries_on(value, heading, header, cells);
+    if values.is_empty() {
+        return on(None);
+    }
+    values.into_iter().flat_map(|it| on(Some(it))).collect()
+}
+
+/// Those of the row `cells` that a `value` of one type has, or that are on no value.
+fn entries_on(
+    value: Option<&str>,
+    heading: &str,
+    header: &[String],
+    cells: &[String],
+) -> Vec<Entry> {
     let mut all: Vec<Entry> = Vec::new();
-    let column = |name: &str| {
-        let at = header.iter().position(|it| it == name);
-        at.and_then(|at| cells.get(at)).map_or("", String::as_str)
-    };
-    let (does, on_a, options) = (column("Does"), column("On"), column("Options · default"));
-    // The type of the value that they're on: "On a `List<Money<Currency>>`: the total …".
-    let said = does.strip_prefix("On a `");
-    let said = said.and_then(|it| it.split('`').next());
-    let value = match header[0].as_str() {
-        "Member" if !on_a.is_empty() => Some(on_a.trim_start_matches("A ").trim_matches('`')),
-        "Member" | "Copy" => said.or(Some(heading)),
-        "API" => said.or(whose),
-        "Declaration" => None,
-        _ if cells[0] == "**Signature**" => None,
-        _ => return all,
-    };
+    let column = |name: &str| column(header, cells, name);
+    let (does, options) = (column("Does"), column("Options · default"));
     let signatures: Vec<&str> = match cells[0].as_str() {
         // The first, and the `Form<I, T, E> form.optimistic(…)` behind it: one with an owner and all its types.
         "**Signature**" => {
@@ -138,7 +161,8 @@ fn entries_of_a_row(
     let updates = code(column("Updates a `mut`")).next().and_then(read);
     let mut called: Vec<(&str, String)> = CALLED.map(|(it, ty)| (it, ty.to_owned())).into();
     called.extend(declared_value(heading));
-    for text in signatures {
+    let types: Vec<&str> = code(column("Type")).collect();
+    for (at, text) in signatures.into_iter().enumerate() {
         called.extend(declared_value(text));
         let on_a_value = called.iter().find_map(|(name, ty)| {
             let (returns, member) = text.split_once(&format!("{name}."))?;
@@ -149,6 +173,9 @@ fn entries_of_a_row(
         let Some(mut entry) = on_a_value.or_else(|| read(text)) else {
             continue;
         };
+        // `req.text()`, `req.bytes()` beside `string`, `Bytes`
+        let ty = types.get(at).or(types.last());
+        entry.returns = entry.returns.or_else(|| ty.map(|it| (*it).to_owned()));
         // `math.sin`, `cos`
         let before = all.last();
         if let Some(before) = before.filter(|_| value.is_none() && entry.owner.is_empty()) {

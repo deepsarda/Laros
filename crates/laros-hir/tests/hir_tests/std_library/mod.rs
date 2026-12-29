@@ -221,8 +221,10 @@ fn before_the_dot(file: &LibraryFile) -> Vec<&'static str> {
         "Cookie" | "Counter" | "Gauge" | "Histogram" => vec!["name"],
         "Field" => vec!["form.<field>"],
         "Form" => vec!["form"],
+        "Request" => vec!["req"],
         "Run" => vec!["run"],
         "T" => vec!["value"],
+        "Timer" => vec!["timer"],
         owner => vec![owner],
     }
 }

@@ -15414,7 +15414,7 @@ function Response csv(Request req, Range range, Currency? currency) requires Vie
 | `req.header(string name)` | `string?` | A header, names compared without case; repeats joined with `", "` | v1 |
 | `req.ip` | `Pii<string>` | The caller's address, read as the target says (chapter 18.1) | v1 |
 | `req.text()`, `req.bytes()` | `string`, `Bytes` | The body as UTF-8 text (bad bytes become `�`), or as it came | v1 |
-| `req.json<T>()`, `req.form<T>()` | `T`, with a `?` | The body decoded as JSON, or as a form, into `T`; a body that doesn't fit answers `400` through the `?` | v1 |
+| `req.json<T>()`, `req.form<T>()` | `Result<T, never>` | The body decoded as JSON, or as a form, into `T`; a body that doesn't fit answers `400` through the `?` | v1 |
 
 | | |
 | --- | --- |
@@ -16596,7 +16596,7 @@ error: contact.email is a Pii, and this http call's body sends it to another ser
 | `status` | `number` | The status the service answered | v1 |
 | `header(string name)` | `string?` | One header, names compared without case | v1 |
 | `text()`, `bytes()` | `string`, `Bytes` | The body | v1 |
-| `json<T>()` | `T`, with a `?` | The body decoded into `T`; one that doesn't fit is a `Bug` | v1 |
+| `json<T>()` | `Result<T, never>` | The body decoded into `T`; one that doesn't fit is a `Bug` | v1 |
 
 It can't travel: turn it into a type of yours first.
 
@@ -20641,9 +20641,9 @@ error: monthlyReport requires Admin, and this test has no signed-in user.
 | --- | --- | --- | --- | --- | --- |
 | `Screen render(Markup markup, path: Link = "/")` | Renders a component, page or layout, with the test's mocks, provided values, clock, network and device. `path:` sets `Location.path`. **A page, or a layout, renders inside the layouts above it**, as it does in production, so a test of a page finds its layout's links, and a page under a gated layout needs someone signed in. Every render is checked with axe-core. A `.test.lr` file may import a page or a layout to render it | tooling | `render(<Todos />, path: "/todos")` | v1 | Testing Library's `render` |
 | `Screen` | What a render shows, searched the way a person sees it, with the finding methods below | tooling | `Screen s = render(<Todos />)` | v1 | `screen` |
-| `Link? Screen.location` | Where `navigate` or `redirect` sent the screen, or `null` | tooling | `assert s.location == "/blog/hello"` | v1 | |
-| `string? Screen.title` | Its `head`'s title | tooling | `assert s.title == "Todos"` | v1 | |
-| `getByRole(AriaRole role, name: string? = null, exact: boolean = false)`, `getByLabel(string text, exact: boolean = false)`, `getByText`, `getByPlaceholder`, `getByAltText`, `getByTitle` (same options), `getByTestId(string id)` | Find elements by what a person sees; each gives a `Locator`, on a `Screen`, a `BrowserTab` or a `Locator`. Finding never fails. A literal label or text no markup under the render can show is a warning | tooling | `s.getByRole("button", name: "Save")` | v1 | Playwright's queries |
+| `Link? location` | On a `Screen`: where `navigate` or `redirect` sent it, or `null` | tooling | `assert s.location == "/blog/hello"` | v1 | |
+| `string? title` | On a `Screen`: its `head`'s title | tooling | `assert s.title == "Todos"` | v1 | |
+| `Locator getByRole(AriaRole role, name: string? = null, exact: boolean = false)`, `getByLabel(string text, exact: boolean = false)`, `getByText(…)`, `getByPlaceholder(…)`, `getByAltText(…)`, `getByTitle(…)`, `getByTestId(string id)` | On a `Screen`, a `BrowserTab` or a `Locator`: finds elements by what a person sees. Finding never fails. A literal label or text no markup under the render can show is a warning | tooling | `s.getByRole("button", name: "Save")` | v1 | Playwright's queries |
 | `AriaRole` | **A role, written as its ARIA name in a string literal**, exactly as Playwright takes it: `"button"`, `"link"`, `"listitem"`, `"dialog"`. Its text form is the role's name; a literal is checked against every WAI-ARIA 1.2 role when you compile (rule 6 of **The rules every API follows**) | tooling | `"heading"` | v1 | role strings |
 | `Locator` | One element, or a set of them, to act on and read. Acting dispatches real events, so handlers, bindings and checks run as they would for a person. Acting or reading on a locator that matches none, or several (but `count`, `isVisible` and the narrowing methods), fails the test, naming what it found | tooling | `s.getByLabel("Photo").setInputFiles([Upload.forTest("me.png", "image/png")])` | v1 | `fireEvent`, `userEvent` |
 
@@ -20703,7 +20703,7 @@ In a browser test, the real browser's own states apply, and `device.install`, `d
 
 | | |
 | --- | --- |
-| **Signature** | `BrowserTab browser.open(Link path)`; a `BrowserTab` has the finding methods of a `Screen`, plus `goto(Link path)`, `goBack()`, `reload()`, `close()` and `Link url` |
+| **Signature** | `BrowserTab browser.open(Link path)` |
 | **Runs** | tooling: `laros test --e2e` runs them in Chromium, Firefox and WebKit through Playwright; plain `laros test` skips them and says how many. **Playwright's WebKit is not Safari** (chapter 18.6) |
 | **Reads · writes · fails** | The app under test is a production build made for testing, with the hooks `mock`, `provide`, `clock` and `network` need; it's never deployable. Its server sends cookies the way `laros dev` does, without `Secure` and the prefix (chapter 6.3). A second `browser.open` opens another tab of the same browser. `provide` signs the browser in before the tab opens |
 | **Status** | v1 |
@@ -20719,6 +20719,17 @@ test "signing out in one tab signs out the other" {
   assert b.url == "/login"
 }
 ```
+
+##### `BrowserTab`'s members
+
+It also has the finding methods of a `Screen` (19.2).
+
+| Member | Does | Example | Status |
+| --- | --- | --- | --- |
+| `Link url` | The address it shows | `assert b.url == "/login"` | v1 |
+| `void goto(Link path)` | Opens another address in it | `b.goto("/todos")` | v1 |
+| `void goBack()`, `reload()` | Goes back a page, or loads this one again | `b.goBack()` | v1 |
+| `void close()` | Closes the tab | `b.close()` | v1 |
 
 #### `privacy.compare(first, second, paths:)`
 
@@ -21370,6 +21381,10 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `Browser` | value of `display` | browser | no | nothing |  | 15.6 Installing the app → `app { … }`, the setting |
 | `browser.open` | api | tooling | no |  |  | 19.4 Browser tests → `browser.open(path)` and `BrowserTab` |
 | `BrowserTab` | api | tooling | no |  |  | 19.4 Browser tests → `browser.open(path)` and `BrowserTab` |
+| `BrowserTab.close` | member | tooling | no |  |  | 19.4 Browser tests → `browser.open(path)` and `BrowserTab` |
+| `BrowserTab.goBack` | member | tooling | no |  |  | 19.4 Browser tests → `browser.open(path)` and `BrowserTab` |
+| `BrowserTab.goto` | member | tooling | no |  |  | 19.4 Browser tests → `browser.open(path)` and `BrowserTab` |
+| `BrowserTab.reload` | member | tooling | no |  |  | 19.4 Browser tests → `browser.open(path)` and `BrowserTab` |
 | `BrowserTab.url` | member | tooling | no |  |  | 19.4 Browser tests → `browser.open(path)` and `BrowserTab` |
 | `budgets` | setting | build | no |  |  | 17.5 Build and budgets |
 | `BugKind.Decode` | case of `BugKind` | both | yes | nothing |  | 2.1 The types |
@@ -21929,7 +21944,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `Json.JsonNumber` | case of `Json` | both | yes | nothing |  | 1.13 `Json` |
 | `Json.JsonObject` | case of `Json` | both | yes | nothing |  | 1.13 `Json` |
 | `Json.JsonText` | case of `Json` | both | yes | nothing |  | 1.13 `Json` |
-| `json.parse<T>` | api | both | yes | nothing |  | 3.7 `json` |
+| `json.parse` | api | both | yes | nothing |  | 3.7 `json` |
 | `json.stringify` | api | both | yes | nothing |  | 3.7 `json` |
 | `JsValue` | api | server | yes |  |  | 7.3 npm packages and JavaScript → `JsValue` |
 
@@ -22477,11 +22492,11 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `report` | api | server | no |  |  | 10.3 Streams from a server → A function that returns a `Stream` |
 | `reports` | api | server | no |  |  | 10.3 Streams from a server → A function that returns a `Stream` |
 | `req.bytes` | member | server | no |  |  | 5.4 Raw routes → `Request` |
-| `req.form<T>` | member | server | no |  |  | 5.4 Raw routes → `req.form<T>()` |
+| `req.form` | member | server | no |  |  | 5.4 Raw routes → `req.form<T>()` |
 | `req.header` | member | server | no |  |  | 5.4 Raw routes → `Request` |
 | `req.host` | member | server | no |  |  | 5.4 Raw routes → `Request` |
 | `req.ip` | member | server | no |  |  | 5.4 Raw routes → `Request` |
-| `req.json<T>` | member | server | no |  |  | 5.4 Raw routes → `Request` |
+| `req.json` | member | server | no |  |  | 5.4 Raw routes → `Request` |
 | `req.method` | member | server | no |  |  | 5.4 Raw routes → `Request` |
 | `req.path` | member | server | no |  |  | 5.4 Raw routes → `Request` |
 | `req.query` | member | server | no |  |  | 5.4 Raw routes → `Request` |

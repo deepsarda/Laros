@@ -1,2 +1,2 @@
-<!-- `BrowserTab` (API reference → 19.4). -->
+<!-- `BrowserTab` (API reference → 19.4, and 19.2 for what finds elements). -->
 record BrowserTab { Link url }

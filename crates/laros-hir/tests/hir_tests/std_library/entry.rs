@@ -65,10 +65,8 @@ impl Entry {
         }
         let params = self.params.iter().flatten();
         let mut params = params.zip(declared.params.iter().flatten());
-        // `Link? Screen.location` is a fact of a value too, and `TimeZone.utc` has no declaration as a field.
-        let is_a_fact = self.params.is_none() && self.receiver.is_none();
         self.name == declared.name
-            && (is_a_fact || self.receiver.is_some() == declared.receiver.is_some())
+            && self.receiver.is_some() == declared.receiver.is_some()
             && is_type(self.receiver.as_deref(), declared.receiver.as_deref())
             && is_type(self.returns.as_deref(), declared.returns.as_deref())
             && self.type_args == declared.type_args
