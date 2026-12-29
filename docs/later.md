@@ -40,6 +40,11 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - In a table, a lone `<` in the text has two errors.
 - `<hr>` in an `<option>` whose `<select>` is in another component isn't found by the check of the HTML, and neither is a plain text for a prop of the type `Markup`.
 - A record's own type parameter as a map's key, `record Index<K, V> { Map<K, V> entries }`, isn't checked where the record is used, so a function could be the key. The design doesn't say it either.
+- An attribute that HTML doesn't have, like `scr` or `aria-lable`, has no error, because the design has no rule about it. Only an element has one.
+- No error yet, and rare: a parameter of a `forbidden.lr` or of a function with `@schedule`, a `number` as the parameter of a `not-found.lr`, `after(1s)` in server code, a `mock` of a plain function.
+- No error yet in the config and `env`, and rare: `@masked public`, two names for one variable, two destinations with one address, `Static()`.
+- `{ self: 1 }` and `{ notFound: 1 }` get the error of `self` and of `notFound`, and not the one about a name in braces. `Card("x")` for `<Card title="x" />` only says that a `Card` can't be called.
+- A type that has no text or no JSON is only looked at when it's written out: `url mut Filter`, a function in a `local`, a parameter of a `tag`, `json.stringify(password)`. Forms, cookies and routes need the same two questions, so this is one piece.
 
 ## Later phases
 
