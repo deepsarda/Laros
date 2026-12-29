@@ -42,9 +42,9 @@ pub enum MemberRef {
         method_key: ItemKey,
         name: Name,
     },
-    /// A function of the standard library.
+    /// A function or a constant of the standard library.
     StdMember {
-        /// The form that the call means. A table finds the function's inline code by it.
+        /// The constant, or the form that the call means. A table finds the function's inline code by it.
         key: ItemKey,
         /// Whether it changes the `mut` it's called on: `append`, which `appended` declares.
         updates: bool,

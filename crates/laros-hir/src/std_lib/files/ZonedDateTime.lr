@@ -18,3 +18,11 @@ record ZonedDateTime {
   Instant instant
   string text
 }
+
+function ZonedDateTime plus(ZonedDateTime moment, number years = 0, number months = 0, number weeks = 0, number days = 0, number hours = 0, number minutes = 0, number seconds = 0, number milliseconds = 0) {}
+function ZonedDateTime minus(ZonedDateTime moment, number years = 0, number months = 0, number weeks = 0, number days = 0, number hours = 0, number minutes = 0, number seconds = 0, number milliseconds = 0) {}
+function ZonedDateTime with(ZonedDateTime moment, number year = moment.year, number month = moment.month, number day = moment.day, number hour = moment.hour, number minute = moment.minute, number second = moment.second, number millisecond = moment.millisecond) {}
+function ZonedDateTime in(ZonedDateTime moment, TimeZone zone) {}
+function ZonedDateTime startOfDay(ZonedDateTime moment) {}
+
+function ZonedDateTime? parse(string text) {}

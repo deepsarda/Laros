@@ -1,9 +1,7 @@
 <!-- `math` (API reference → 3.1). -->
-record Facts {
-  number pi
-  number e
-  number maxSafeWhole
-}
+number pi = 3.141592653589793
+number e = 2.718281828459045
+number maxSafeWhole = 9007199254740991
 
 function number abs(number x) {}
 function Duration abs(Duration x) {}

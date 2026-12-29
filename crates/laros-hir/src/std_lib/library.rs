@@ -5,8 +5,9 @@
 //!
 //! 1. A function whose first parameter has the file's type is called on a value, `names.has(x)`.
 //!    Any other is called on the type's name, `List.range(0, 5)`.
-//! 2. A fact, like `length`, is a field of the record with the type's name. `string`, `Currency` and
-//!    a module can't be declared as a record, so theirs is named `Facts`: `math.pi` is one of its fields.
+//! 2. A fact, like `length`, is a field of the record with the type's name. `string` and `Currency`
+//!    can't be declared as a record, so theirs is named `Facts`. A constant is read on the name of the
+//!    type or module: `Instant.epoch`, `math.pi`.
 //! 3. A name declared more than once has one form for each of its declarations: `sum` of a
 //!    `List<number>`, and of a `List<Duration>`.
 //! 4. The type parameters `E` and `S` of a live type ([`StdId::is_live`]) may be left off:
@@ -201,6 +202,14 @@ impl LibraryFile {
             .iter()
             .filter(move |it| it.on_a_value == on_a_value);
         functions.flat_map(|it| it.key.name.ident().into_iter().chain(&it.updates))
+    }
+
+    /// The constants that code reads on the name of `owner`: `epoch` of `Instant`, `pi` of `math`.
+    pub fn constants(owner: LibraryOwner) -> impl Iterator<Item = &'static Item> {
+        let items = Self::of(owner).map_or(&[][..], |file| file.items.items.as_slice());
+        items
+            .iter()
+            .filter(|item| item.kind() == ItemKind::Constant)
     }
 
     /// Whether a function of some type changes the value it's called on under this name, as `append` does.

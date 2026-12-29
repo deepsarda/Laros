@@ -5,7 +5,7 @@ use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::T014;
 use laros_diagnostics::words::{MemberWord, member_word};
 use laros_diagnostics::{Arg, nearest_name};
-use laros_hir::{Body, Expr, ExprId, LibraryFile, LibraryOwner, Resolution, StdKind};
+use laros_hir::{Body, Expr, ExprId, LibraryFile, LibraryOwner, Resolution};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::library::{functions_of, is_written_with_braces, members_of};
@@ -99,14 +99,9 @@ impl InferCtx<'_> {
             self.emit_member_word(expr_id, id.name().to_owned(), name, laros);
             return;
         }
-        // The facts of a type belong to its values.
-        let mut names = if id.kind() == StdKind::Module {
-            self.declared_names(&TypeDefId::Std(id), None)
-        } else {
-            Vec::new()
-        };
-        names.extend(LibraryFile::names_of_functions(owner, false).cloned());
-        let near = nearest_name(name.as_str(), names.iter().map(Name::as_str)).map(Name::new);
+        let constants = LibraryFile::constants(owner).map(|constant| &constant.name);
+        let names = constants.chain(LibraryFile::names_of_functions(owner, false));
+        let near = nearest_name(name.as_str(), names.map(Name::as_str)).map(Name::new);
         let ty = Arg::Ty(id.name().into());
         let name = name.clone();
         if let Some(near) = near {

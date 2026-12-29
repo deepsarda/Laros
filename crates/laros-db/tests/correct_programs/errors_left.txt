@@ -1,26 +1,25 @@
-Errors left in correct programs: 133
+Errors left in correct programs: 112
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
 and run the test.
 
-apps/album  T014  6
+apps/album  T014  5
 apps/board  T014  7
 apps/chat  T014  10
-apps/clinic  T014  9
 apps/desk  T010  3
-apps/desk  T014  8
+apps/desk  T014  6
 apps/docs  T014  10
 apps/expenses  T014  3
 apps/formula  T014  1
-apps/habits  T014  13
+apps/habits  T014  6
 apps/notes  T014  12
 apps/snake  T014  10
 apps/studio  T014  11
 apps/team  T014  4
 apps/weather  T010  1
 apps/weather  T011  1
-apps/weather  T014  5
+apps/weather  T014  3
 design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T014  5
 design.md/6. The page/routes/(app)/todos/page.lr 1  T014  1
 design.md/Example: a dashboard/card.component.lr 1  T010  1

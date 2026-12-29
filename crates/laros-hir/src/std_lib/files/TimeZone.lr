@@ -1,2 +1,6 @@
 <!-- `TimeZone` (API reference → 1.10). -->
 record TimeZone { string id; string text }
+
+TimeZone utc = TimeZone("UTC")
+
+function TimeZone? parse(string text) {}

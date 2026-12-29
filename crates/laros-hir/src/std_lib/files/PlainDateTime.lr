@@ -15,3 +15,11 @@ record PlainDateTime {
   PlainTime time
   string text
 }
+
+function PlainDateTime plus(PlainDateTime dateTime, number years = 0, number months = 0, number weeks = 0, number days = 0, number hours = 0, number minutes = 0, number seconds = 0, number milliseconds = 0) {}
+function PlainDateTime minus(PlainDateTime dateTime, number years = 0, number months = 0, number weeks = 0, number days = 0, number hours = 0, number minutes = 0, number seconds = 0, number milliseconds = 0) {}
+function PlainDateTime with(PlainDateTime dateTime, number year = dateTime.year, number month = dateTime.month, number day = dateTime.day, number hour = dateTime.hour, number minute = dateTime.minute, number second = dateTime.second, number millisecond = dateTime.millisecond) {}
+function ZonedDateTime in(PlainDateTime dateTime, TimeZone zone) {}
+
+function PlainDateTime? of(number year, number month, number day, number hour, number minute, number second = 0) {}
+function PlainDateTime? parse(string text) {}

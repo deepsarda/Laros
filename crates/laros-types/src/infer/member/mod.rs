@@ -7,9 +7,11 @@ mod unknown;
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T014;
-use laros_hir::{ExprId, LibraryFile, LibraryFunction, LibraryOwner, Resolution, StdId, StdKind};
+use laros_hir::{
+    ExprId, Item, LibraryFile, LibraryFunction, LibraryOwner, Resolution, StdId, StdKind,
+};
 
-use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
+use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind};
 use crate::fits::{
     FitResult, FitSite, apply_pii, as_field_ty, fits, method_of_a_labeled, peel_pii,
 };
@@ -101,11 +103,14 @@ impl InferCtx<'_> {
                 self.members.insert(expr_id, member);
                 return self.record_expr_ty(expr_id, ty);
             }
-            if std_id.kind() == StdKind::Module
-                && let module = TypeDefId::Std(std_id)
-                && let Some(Member::Value { member, ty }) =
-                    self.declared_member(&module, &[], None, name, false)
+            if let Some(constant) = constant_of(std_id, name)
+                && let ItemSignatureKind::Constant { ty } = &self.db.signature(&constant.key).kind
             {
+                let ty = ty.clone();
+                let member = MemberRef::StdMember {
+                    key: constant.key.clone(),
+                    updates: false,
+                };
                 self.members.insert(expr_id, member);
                 return self.record_expr_ty(expr_id, ty);
             }
@@ -319,11 +324,9 @@ impl InferCtx<'_> {
         };
         let module = self.res.shadowed_std_modules.get(*local)?;
         let id = StdId::of(module.as_str(), StdKind::Module)?;
-        let is_function = !LibraryFile::forms(LibraryOwner::Std(id), name, false).is_empty();
-        let has_member = is_function
-            || self
-                .declared_member(&TypeDefId::Std(id), &[], None, name, false)
-                .is_some();
+        let owner = LibraryOwner::Std(id);
+        let has_member =
+            !LibraryFile::forms(owner, name, false).is_empty() || constant_of(id, name).is_some();
         has_member.then(|| module.clone())
     }
 
@@ -461,4 +464,9 @@ impl InferCtx<'_> {
             })
         })
     }
+}
+
+/// The constant that code reads as `name` on the name of the library's type or module `id`.
+fn constant_of(id: StdId, name: &Name) -> Option<&'static Item> {
+    LibraryFile::constants(LibraryOwner::Std(id)).find(|constant| constant.name == *name)
 }

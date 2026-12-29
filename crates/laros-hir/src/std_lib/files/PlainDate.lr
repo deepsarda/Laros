@@ -9,3 +9,12 @@ record PlainDate {
   boolean isLeapYear
   string text
 }
+
+function PlainDate plus(PlainDate date, number years = 0, number months = 0, number weeks = 0, number days = 0) {}
+function PlainDate minus(PlainDate date, number years = 0, number months = 0, number weeks = 0, number days = 0) {}
+function PlainDate with(PlainDate date, number year = date.year, number month = date.month, number day = date.day) {}
+function number until(PlainDate date, PlainDate other, DateUnit unit = Days) {}
+function PlainDateTime at(PlainDate date, PlainTime t) {}
+
+function PlainDate? of(number year, number month, number day) {}
+function PlainDate? parse(string text) {}
