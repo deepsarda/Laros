@@ -9,6 +9,8 @@
 mod chapters;
 mod declared;
 mod entry;
+mod facts;
+mod types;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -124,6 +126,11 @@ impl Source {
         chapters
     }
 
+    fn text_of_its_chapters(&self, reference: &str) -> String {
+        let numbers = self.chapters().into_iter();
+        numbers.map(|it| chapters::chapter(reference, it)).collect()
+    }
+
     /// What its chapters say of its functions and facts.
     fn said(&self, reference: &str) -> Vec<Entry> {
         let owner = owner(self.file);
@@ -160,7 +167,7 @@ impl Source {
 }
 
 /// Compares what `source` declares with what its chapters say: what's wrong, and the declarations with a type
-/// that the tables leave out.
+/// that the tables leave out. (A fact that no row of functions has is compared in `facts`.)
 fn compare_with_its_chapters(source: &Source, reference: &str) -> (Vec<String>, Vec<String>) {
     let (mut wrong, mut open) = (Vec::new(), Vec::new());
     let (name, said) = (source.name, source.said(reference));
