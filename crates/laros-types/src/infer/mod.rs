@@ -10,6 +10,7 @@ mod declare;
 mod expr;
 mod finalize;
 mod given;
+mod keys;
 mod markup;
 mod member;
 mod narrow;
@@ -209,6 +210,8 @@ pub fn infer_body(
         | ItemKind::Tokens
         | ItemKind::Theme => {}
     }
+
+    ctx.check_written_keys();
 
     let (block, catch_blocks, of_block) = ctx.into_result();
     diagnostics.extend(of_block);

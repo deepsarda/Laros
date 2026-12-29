@@ -317,7 +317,14 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, T010::MapValueJoinMismatch { first, second });
             Ty::Unknown
         });
-        std_adt_named("Map", [key, value])
+        let map = std_adt_named("Map", [key, value]);
+        if key_exp.is_none() {
+            let from = keys
+                .into_iter()
+                .chain(entries.iter().map(|(_, value)| *value));
+            self.check_made_keys(expr_id, &map, from, None);
+        }
+        map
     }
 
     /// Whether `{}` is a value where `expected` is: a map, or a package's object.

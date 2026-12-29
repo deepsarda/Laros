@@ -10,6 +10,7 @@ mod cases;
 pub mod decl;
 pub mod fits;
 pub mod infer;
+mod keys;
 mod library;
 pub mod match_check;
 pub mod ty;

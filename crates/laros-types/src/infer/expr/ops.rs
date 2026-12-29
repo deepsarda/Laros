@@ -6,7 +6,7 @@ use laros_hir::{BinaryOp, Expr, ExprId, Literal, StdId, UnaryOp};
 
 use crate::fits::{
     FitSite, NoEquality, apply_pii, as_async_ty, as_stream_ty, fit_each_other, holds_label,
-    is_std_named, no_equality, peel_pii,
+    no_equality, one_of, peel_pii,
 };
 use crate::ty::{Prim, Ty, TypeDefId};
 
@@ -344,33 +344,24 @@ impl InferCtx<'_> {
     fn error_of_equality(&self, op: BinaryOp, left: &Ty, right: &Ty) -> Option<Message> {
         let mut sides = [left, right].into_iter();
         let op = op.text();
-        let print = |ty: &Ty| Arg::Ty(self.print_ty(ty));
-        let message = match sides.find_map(|ty| no_equality(self.db, ty))? {
+        let print = |ty: &Ty| self.print_ty(ty);
+        let found = sides.find_map(|ty| no_equality(self.db, ty))?;
+        let message = match &found {
             NoEquality::Param(param) => T011::EqualsTypeParam {
                 op,
-                param: print(&param),
+                param: Arg::Ty(print(param)),
             }
             .into(),
-            NoEquality::Whole(ty) => T011::EqualsNever {
+            NoEquality::Whole(_) => T011::EqualsNever {
                 op,
-                what: if matches!(ty, Ty::Fn(_)) {
-                    "functions".to_owned()
-                } else {
-                    format!("`{}` values", self.print_ty(&ty))
-                },
+                what: found.what(print),
             }
             .into(),
             NoEquality::Field { of, field, holds } => T011::EqualsInside {
                 op,
-                ty: print(&of),
-                field,
-                inner: if matches!(holds, Ty::Fn(_)) {
-                    "a function".to_owned()
-                } else if is_std_named(&holds, "Markup") {
-                    "markup".to_owned()
-                } else {
-                    format!("`{}`", self.print_ty(&holds))
-                },
+                ty: Arg::Ty(print(of)),
+                field: field.clone(),
+                inner: one_of(holds, print),
             }
             .into(),
         };

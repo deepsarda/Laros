@@ -12,7 +12,7 @@ use laros_hir::{StdId, StdKind};
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::ty::{Prim, Ty, TypeDefId};
 
-pub(crate) use equality::{NoEquality, no_equality};
+pub(crate) use equality::{NoEquality, no_equality, one_of};
 pub use impls::{ImplOf, impl_of};
 pub(crate) use labels::holds_label;
 pub use labels::{apply_pii, peel_pii};

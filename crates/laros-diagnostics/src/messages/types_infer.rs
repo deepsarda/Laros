@@ -174,6 +174,16 @@ messages! {
                 "To see if two names hold the same function, use `same(a, b)`.",
             ],
         }
+        MapKey {
+            holes: [what],
+            text: "A `Map` compares its keys with `==`, which can't compare «what»",
+            help: ["Use something that they hold as the key, like a name or an id."],
+        }
+        SetItem {
+            holes: [what],
+            text: "A `Set` compares its items with `==`, which can't compare «what»",
+            help: ["Keep them in a `List` instead."],
+        }
         ConditionNotBool {
             holes: [found],
             text: "A condition must be a `boolean`, and this is a `«found»`",

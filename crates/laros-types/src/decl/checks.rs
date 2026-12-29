@@ -10,6 +10,7 @@ use laros_diagnostics::{
 };
 use laros_hir::{Item, Resolution, StdId};
 
+use crate::keys::KeyParams;
 use crate::ty::TypeDefId;
 
 use super::DeclDb;
@@ -35,7 +36,13 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
         out.extend(decl.diagnostics.iter().cloned());
     }
 
-    // 3. Signature-level checks by item kind.
+    // 3. The keys of the maps and sets in both.
+    let names: Vec<Name> = sig.type_params().iter().map(|it| it.name.clone()).collect();
+    let (body, resolution) = (db.signature_body(key), db.signature_resolution(key));
+    let body_ref = signature_body_ref(key);
+    KeyParams::in_signature(&names).check_written(db, &body_ref, &body, &resolution, &mut out);
+
+    // 4. Signature-level checks by item kind.
     match &sig.kind {
         ItemSignatureKind::Function(fn_sig) => {
             check_default_param_order(key, &fn_sig.params, &mut out);

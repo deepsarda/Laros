@@ -7,6 +7,8 @@ use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::library::is_written_with_braces;
 use crate::ty::{Ty, TypeDefId};
 
+use super::is_std_named;
+
 /// The first part of a type that can't be compared, and where it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum NoEquality {
@@ -17,6 +19,35 @@ pub(crate) enum NoEquality {
     /// A field of the record or the case `of`. One further inside is written with its way there:
     /// `settings.onSave`.
     Field { of: Ty, field: String, holds: Ty },
+}
+
+impl NoEquality {
+    /// What can't be compared, as it stands behind "can't compare".
+    pub(crate) fn what(&self, print: impl Fn(&Ty) -> Box<str>) -> String {
+        match self {
+            Self::Whole(Ty::Fn(_)) => "functions".to_owned(),
+            Self::Whole(ty) => format!("`{}` values", print(ty)),
+            Self::Param(param) => {
+                let param = print(param);
+                format!("two `{param}` values, because `{param}` can be any type, a function too")
+            }
+            Self::Field { of, field, holds } => {
+                let (of, holds) = (print(of), one_of(holds, print));
+                format!("two `{of}` values, because the field `{field}` is {holds}")
+            }
+        }
+    }
+}
+
+/// One value of the type `ty`, as it stands behind "is".
+pub(crate) fn one_of(ty: &Ty, print: impl Fn(&Ty) -> Box<str>) -> String {
+    if matches!(ty, Ty::Fn(_)) {
+        "a function".to_owned()
+    } else if is_std_named(ty, "Markup") {
+        "markup".to_owned()
+    } else {
+        format!("`{}`", print(ty))
+    }
 }
 
 /// A declaration while its fields are read, with what its type parameters stand for.

@@ -1371,6 +1371,10 @@ T011.equals-type-param: `«op»` can't compare two `«param»` values, because `
 T011.equals-never: `«op»` can't compare «what»
     - Compare something that they hold, like a name or an id.
     - To see if two names hold the same function, use `same(a, b)`.
+T011.map-key: A `Map` compares its keys with `==`, which can't compare «what»
+    - Use something that they hold as the key, like a name or an id.
+T011.set-item: A `Set` compares its items with `==`, which can't compare «what»
+    - Keep them in a `List` instead.
 T011.condition-not-bool: A condition must be a `boolean`, and this is a `«found»`
     - Write a comparison that gives `true` or `false`, such as `!= null` or `.length > 0`.
 T011.logic-not-bool: `«op»` takes a `boolean`, and this is a `«found»`

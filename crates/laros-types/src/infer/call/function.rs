@@ -11,6 +11,7 @@ use laros_hir::{CallArg, ExprId, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignatureKind, TypeParamSig};
 use crate::fits::as_list_ty;
+use crate::keys::has_open_key;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -138,6 +139,14 @@ impl InferCtx<'_> {
             self.unifier.solve_vars(&ret, expected);
         }
         self.check_args(expr_id, called.name, &params, args, &read);
+        if has_open_key(&sig.return_ty) {
+            let from = called
+                .on
+                .iter()
+                .map(|on| on.expr)
+                .chain(args.iter().map(|arg| arg.value));
+            self.check_made_keys(expr_id, &ret, from, expected);
+        }
         let has_mistake = self.mistakes_so_far() > mistakes_before;
         self.pass_failures_on(expr_id, sig.runs, args);
 

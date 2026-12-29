@@ -63,7 +63,11 @@ impl InferCtx<'_> {
                     self.unifier.solve_vars(&t, &elem_ty);
                 }
             }
-            return std_adt_named("Set", [elem_ty]);
+            let set = std_adt_named("Set", [elem_ty]);
+            if elem_exp.is_none() {
+                self.check_made_keys(expr_id, &set, args.iter().map(|arg| arg.value), None);
+            }
+            return set;
         }
 
         let name = Name::new(name);
