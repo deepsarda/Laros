@@ -4,6 +4,7 @@
 
 mod equality;
 mod impls;
+mod labels;
 
 use laros_base::ItemKind;
 use laros_hir::{StdId, StdKind};
@@ -13,6 +14,8 @@ use crate::ty::{Prim, Ty, TypeDefId};
 
 pub(crate) use equality::{NoEquality, no_equality};
 pub use impls::{ImplOf, impl_of};
+pub(crate) use labels::holds_label;
+pub use labels::{apply_pii, peel_pii};
 
 /// Where a [`fits`] check takes place.
 ///
@@ -466,26 +469,4 @@ pub fn fit_each_other(db: &dyn DeclDb, left: &Ty, right: &Ty) -> bool {
         return true;
     }
     fits(db, left, right, FitSite::Normal).is_ok() || fits(db, right, left, FitSite::Normal).is_ok()
-}
-
-/// Strips outer `Pii` wrappers while reporting whether any `Pii` layer was present.
-#[must_use]
-pub fn peel_pii(ty: &Ty) -> (&Ty, bool) {
-    let mut cur = ty;
-    let mut was_pii = false;
-    while let Ty::Pii(inner) = cur {
-        was_pii = true;
-        cur = inner;
-    }
-    (cur, was_pii)
-}
-
-/// Re-wraps `ty` in `Pii` if `labeled` is `true` (and `ty` is not `Unknown`/`Never`/`Void`).
-#[must_use]
-pub fn apply_pii(ty: Ty, labeled: bool) -> Ty {
-    if labeled && !matches!(ty, Ty::Unknown | Ty::Never | Ty::Void | Ty::Pii(_)) {
-        Ty::pii(ty)
-    } else {
-        ty
-    }
 }

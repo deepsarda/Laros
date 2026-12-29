@@ -7,7 +7,8 @@ use laros_hir::{BodyKind, Expr, ExprId, Resolution, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::fits::{
-    FitResult, FitSite, as_async_ty, as_result_ty, as_stream_ty, fits, std_adt_named,
+    FitResult, FitSite, apply_pii, as_async_ty, as_result_ty, as_stream_ty, fits, peel_pii,
+    std_adt_named,
 };
 use crate::ty::{Prim, Ty};
 
@@ -25,10 +26,21 @@ impl InferCtx<'_> {
     ) -> Ty {
         let val_ty = self.type_expr(value, None);
         let val_r = self.unifier.resolve_deep(&val_ty);
-        if val_r.contains_unknown() {
-            return Ty::Prim(Prim::Boolean);
+        let (tested, is_labeled) = peel_pii(&val_r);
+        if !tested.contains_unknown() {
+            self.check_is(expr_id, value, tested, target);
         }
+        // What a test narrows keeps the label, and so does the answer (Types → Labels, rule 6).
+        if let Some(narrowing) = self.narrowings.get_mut(&expr_id).filter(|_| is_labeled) {
+            for (_, to) in narrowing.if_true.iter_mut().chain(&mut narrowing.if_false) {
+                to.ty = apply_pii(to.ty.clone(), true);
+            }
+        }
+        apply_pii(Ty::Prim(Prim::Boolean), is_labeled)
+    }
 
+    /// Checks whether `value`, of the type `val_r`, may be tested for `target`, and notes what the test narrows.
+    fn check_is(&mut self, expr_id: ExprId, value: ExprId, val_r: &Ty, target: TypeRefId) {
         // Check `a is b` where `b` resolved to a local value instead of a type or union case.
         if let Some(Resolution::Local(_)) = self.res.type_resolutions.get(target) {
             let name = match &self.body.types[target] {
@@ -40,13 +52,13 @@ impl InferCtx<'_> {
                 | laros_hir::TypeRef::Missing => Name::missing(),
             };
             self.emit_expr(expr_id, T012::ValueOnRight { name });
-            return Ty::Prim(Prim::Boolean);
+            return;
         }
 
         let place = NarrowEnv::expr_place(self.body, self.res, value);
 
         // Case 1: `T?` tested against exact `T` (never an unrelated supertype).
-        if let Ty::Nullable(inner) = &val_r {
+        if let Ty::Nullable(inner) = val_r {
             let target_ty = self.lower_type_ref(target);
             if !target_ty.contains_unknown() {
                 if &target_ty == inner.as_ref() {
@@ -70,16 +82,16 @@ impl InferCtx<'_> {
                         expr_id,
                         T012::NotMember {
                             target: Arg::Ty(self.print_ty(&target_ty)),
-                            found: Arg::Ty(self.print_ty(&val_r)),
+                            found: Arg::Ty(self.print_ty(val_r)),
                         },
                     );
                 }
             }
-            return Ty::Prim(Prim::Boolean);
+            return;
         }
 
         // `Currency`, the union of all currencies, against one of them.
-        if let Ty::Adt(adt) = &val_r
+        if let Ty::Adt(adt) = val_r
             && adt.def.is_std(StdId::CURRENCY)
             && let Some(name) = self.member_name_of_type_ref(target)
         {
@@ -93,15 +105,15 @@ impl InferCtx<'_> {
                     },
                 );
             } else {
-                let message = self.not_a_member(name, &val_r);
+                let message = self.not_a_member(name, val_r);
                 self.emit_expr(expr_id, message);
             }
-            return Ty::Prim(Prim::Boolean);
+            return;
         }
 
         // Case 2: Union tested against a member type or new case.
-        if self.is_declared_union(&val_r)
-            && let Ty::Adt(adt) = &val_r
+        if self.is_declared_union(val_r)
+            && let Ty::Adt(adt) = val_r
             && let Some(key) = adt.def.key()
             && let Some(decl) = self.db.type_decl(key)
             && let TypeDeclKind::Union { members, .. } = &decl.kind
@@ -113,11 +125,11 @@ impl InferCtx<'_> {
                         expr_id,
                         T012::NotMember {
                             target: Arg::Ty(self.print_ty(&target_ty)),
-                            found: Arg::Ty(self.print_ty(&val_r)),
+                            found: Arg::Ty(self.print_ty(val_r)),
                         },
                     );
                 }
-                return Ty::Prim(Prim::Boolean);
+                return;
             };
             if let Some((idx, _)) = members.iter().enumerate().find(|(_, m)| {
                 matches!(&m.kind, UnionMemberKind::NewCase { name, .. } if name.as_str() == tname)
@@ -154,21 +166,21 @@ impl InferCtx<'_> {
                     self.narrowings
                         .insert(expr_id, Narrowing { if_true, if_false });
                 }
-                return Ty::Prim(Prim::Boolean);
+                return;
             }
 
             let is_no_case = matches!(
                 self.res.type_resolutions.get(target),
                 Some(Resolution::CaseWaiting)
             );
-            if is_no_case && !self.has_lost_part(&val_r) {
-                let message = self.not_a_member(tname, &val_r);
+            if is_no_case && !self.has_lost_part(val_r) {
+                let message = self.not_a_member(tname, val_r);
                 self.emit_expr(expr_id, message);
             }
             let target_ty = self.lower_type_ref(target);
             if !target_ty.contains_unknown() {
                 if matches!(
-                    fits(self.db, &target_ty, &val_r, FitSite::Normal),
+                    fits(self.db, &target_ty, val_r, FitSite::Normal),
                     FitResult::IntoUnion(ref path) if !path.is_empty()
                 ) {
                     if let Some(p) = place {
@@ -211,34 +223,33 @@ impl InferCtx<'_> {
                             .insert(expr_id, Narrowing { if_true, if_false });
                     }
                 } else {
-                    let message = self.not_a_member(&self.print_ty(&target_ty), &val_r);
+                    let message = self.not_a_member(&self.print_ty(&target_ty), val_r);
                     self.emit_expr(expr_id, message);
                 }
             }
-            return Ty::Prim(Prim::Boolean);
+            return;
         }
 
         // Case 3: Package class `instanceof` test.
         if matches!(val_r, Ty::Package(_) | Ty::JsValue) {
-            return Ty::Prim(Prim::Boolean);
+            return;
         }
 
         // A test before this one may have said it all, as in `item is Todo || item is Tag`. It takes nothing away
         // that `is` may ask, so this one asks the declared type, and learns nothing new.
         if let Some((place, tested)) = place.and_then(|place| self.narrow.take(&place)) {
-            let answer = self.type_is(expr_id, value, target);
+            let _ = self.type_is(expr_id, value, target);
             self.narrowings.remove(&expr_id);
             self.narrow.apply(place, tested);
-            return answer;
+            return;
         }
 
         self.emit_expr(
             expr_id,
             T012::NotTestable {
-                found: Arg::Ty(self.print_ty(&val_r)),
+                found: Arg::Ty(self.print_ty(val_r)),
             },
         );
-        Ty::Prim(Prim::Boolean)
     }
 
     /// Types `operand?`. What a call gives says what its `?` may pass on, also where members and methods

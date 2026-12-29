@@ -5,8 +5,8 @@ use laros_diagnostics::{Arg, Message};
 use laros_hir::{BinaryOp, Expr, ExprId, Literal, StdId, UnaryOp};
 
 use crate::fits::{
-    FitSite, NoEquality, apply_pii, as_async_ty, as_stream_ty, fit_each_other, is_std_named,
-    no_equality, peel_pii,
+    FitSite, NoEquality, apply_pii, as_async_ty, as_stream_ty, fit_each_other, holds_label,
+    is_std_named, no_equality, peel_pii,
 };
 use crate::ty::{Prim, Ty, TypeDefId};
 
@@ -142,7 +142,7 @@ impl InferCtx<'_> {
                         },
                     );
                 }
-                Ty::Prim(Prim::Boolean)
+                self.answer_of(&lr, &rr)
             }
             BinaryOp::Eq | BinaryOp::Ne => {
                 let lhs_is_null = matches!(self.body.exprs[lhs], Expr::Null);
@@ -239,7 +239,9 @@ impl InferCtx<'_> {
                     } else if let Some(message) = self.error_of_equality(op, &lr, &rr) {
                         self.emit_expr(expr_id, message);
                     }
+                    return self.answer_of(&lr, &rr);
                 }
+                // The `null` stands outside a label (Types → Labels, rule 7).
                 Ty::Prim(Prim::Boolean)
             }
             BinaryOp::And | BinaryOp::Or => {
@@ -328,6 +330,14 @@ impl InferCtx<'_> {
                 Ty::Unknown
             }
         }
+    }
+
+    /// What comparing a `left` with a `right` gives.
+    fn answer_of(&self, left: &Ty, right: &Ty) -> Ty {
+        let is_labeled = [left, right]
+            .into_iter()
+            .any(|side| holds_label(self.db, side));
+        apply_pii(Ty::Prim(Prim::Boolean), is_labeled)
     }
 
     /// The error for `==` or `!=` between a `left` and a `right` where a part of one can't be compared.
