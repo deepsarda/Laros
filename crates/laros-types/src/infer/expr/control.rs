@@ -1,7 +1,7 @@
 //! Value `if`, value `match`, and lambda typing.
 
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T011, T019};
+use laros_diagnostics::messages::{T010, T011, T017, T019};
 use laros_hir::{BlockId, BlockRole, Expr, ExprId, InnerBodyId, MatchArm, MatchArmBody};
 
 use crate::fits::{FitSite, as_result_ty, is_result_ty, peel_pii, std_adt_named};
@@ -158,12 +158,10 @@ impl InferCtx<'_> {
 
     fn check_arm_block(&mut self, expr_id: ExprId, block: BlockId, expected: Option<&Ty>) -> Ty {
         let ty = self.check_block(block, expected);
-        if let Some(expected) = expected
-            && !matches!(expected, Ty::Void | Ty::Unknown | Ty::Never)
-            && !matches!(ty, Ty::Never | Ty::Unknown)
+        if let Some(expected) = expected.filter(|expected| **expected != Ty::Never)
+            && !self.check_end(block, &ty, expected)
         {
-            let value = self.last_stmt_expr(block).unwrap_or(expr_id);
-            self.check_fit_and_record(value, &ty, expected, FitSite::Normal);
+            self.check_fit_and_record(expr_id, &ty, expected, FitSite::Normal);
         }
         ty
     }
@@ -226,11 +224,10 @@ impl InferCtx<'_> {
         }
 
         let ret_ty = if let Some(exp_ret) = said_by(expected_ret.as_ref()) {
-            if !matches!(exp_ret, Ty::Void)
-                && !matches!(body_ty, Ty::Never | Ty::Unknown)
-                && let Some(last_e) = self.last_stmt_expr(inner.block)
-            {
-                self.check_fit_and_record(last_e, &body_ty, exp_ret, FitSite::Normal);
+            if !self.check_end(inner.block, &body_ty, exp_ret) {
+                let (plain, _) = peel_pii(exp_ret);
+                let expected = Arg::Ty(self.print_ty(plain));
+                self.emit_expr(expr_id, T017::MissingReturn { expected });
             }
             // Its own type says whether what it gives has the label, which nothing asks for.
             let mut given = inner_scope.lambda_return_tys.iter().chain([&body_ty]);

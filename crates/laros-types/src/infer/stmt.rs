@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use laros_base::Name;
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T011, T017, T018, T020, T021};
+use laros_diagnostics::messages::{T010, T011, T017, T018, T020, T021};
 use laros_hir::{BlockId, BlockRole, ElseBranch, Expr, ExprId, Stmt, StmtId, ValueKind};
 
 use crate::fits::{FitSite, apply_pii, is_result_ty, peel_pii, std_adt_named};
@@ -167,7 +167,7 @@ impl InferCtx<'_> {
                     cond,
                     then_block,
                     else_branch,
-                } => self.check_if_stmt(cond, then_block, else_branch.as_ref(), expected),
+                } => self.check_if_stmt(stmt_id, cond, then_block, else_branch.as_ref(), expected),
                 Stmt::For {
                     local,
                     ty,
@@ -282,22 +282,30 @@ impl InferCtx<'_> {
         self.around = outside;
     }
 
-    /// Checks the end of `block`, the body of a function that returns `ret`, where its last statement
-    /// has the type `last`. Gives `false` if code that gets there gives no value, though it should.
-    pub(super) fn check_end(&mut self, block: BlockId, last: &Ty, ret: &Ty) -> bool {
-        if matches!(ret, Ty::Void | Ty::Unknown) || matches!(last, Ty::Never | Ty::Unknown) {
+    /// Checks the value of `block`, which has to be a `wanted`: its last statement, which has the type `last`. Gives
+    /// `false` if code that gets there gives no value, though it should (Language specification → Statements →
+    /// Blocks and their values, rule 2).
+    pub(super) fn check_end(&mut self, block: BlockId, last: &Ty, wanted: &Ty) -> bool {
+        if matches!(wanted, Ty::Void | Ty::Unknown) || matches!(last, Ty::Never | Ty::Unknown) {
             return true;
         }
         // A function that returns `never` must not get there at all.
-        let value = self.last_stmt_expr(block).filter(|_| *ret != Ty::Never);
-        if let Some(value) = value {
-            self.check_fit_and_record(value, last, ret, FitSite::Normal);
+        if *wanted == Ty::Never {
+            return false;
         }
-        value.is_some()
+        if let Some(value) = self.last_stmt_expr(block) {
+            self.check_fit_and_record(value, last, wanted, FitSite::Normal);
+            return true;
+        }
+        // An `if` is `void` unless each of its branches gives a value, and those are checked.
+        let last_stmt = self.body.blocks[block].stmts.last();
+        let is_if = last_stmt.is_some_and(|&it| matches!(self.body.stmts[it], Stmt::If { .. }));
+        is_if && *last != Ty::Void
     }
 
     fn check_if_stmt(
         &mut self,
+        stmt_id: StmtId,
         cond: ExprId,
         then_block: BlockId,
         else_branch: Option<&ElseBranch>,
@@ -345,13 +353,33 @@ impl InferCtx<'_> {
         self.leave_branch(assigned_in_else, else_diverges);
 
         if then_diverges && else_diverges {
-            Ty::Never
-        } else if then_diverges {
-            else_ty
-        } else if else_diverges {
-            then_ty
+            return Ty::Never;
+        }
+        let role = self.body.blocks[then_block].role;
+        let gives_value = matches!(role, BlockRole::Value | BlockRole::Lambda);
+        let Some(else_branch) = else_branch.filter(|_| gives_value) else {
+            return Ty::Void;
+        };
+        let Some(expected) = expected else {
+            return match self.join_with_unify(&[then_ty, else_ty], FitSite::Normal) {
+                Ok(joined) => joined,
+                Err((first, second)) => {
+                    let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
+                    self.emit_stmt(stmt_id, T010::BranchJoinMismatch { first, second });
+                    Ty::Unknown
+                }
+            };
+        };
+        let has_first = self.check_end(then_block, &then_ty, expected);
+        let has_second = match else_branch {
+            ElseBranch::Block(block) => self.check_end(*block, &else_ty, expected),
+            // It has looked at its own branches.
+            ElseBranch::ElseIf(_) => else_ty != Ty::Void,
+        };
+        if has_first && has_second {
+            expected.clone()
         } else {
-            expected.cloned().unwrap_or(Ty::Void)
+            Ty::Void
         }
     }
 
