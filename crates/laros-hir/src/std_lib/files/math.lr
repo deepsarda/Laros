@@ -19,8 +19,8 @@ function number floor(number x) {}
 function number ceil(number x) {}
 function number trunc(number x) {}
 function number round(number x, number places = 0, Rounding rounding = Nearest) {}
-function T min<T>(T a, T b, @many List<T> others) where T is Comparable {}
-function T max<T>(T a, T b, @many List<T> others) where T is Comparable {}
+@many function T min<T>(T a, T b, List<T> others) where T is Comparable {}
+@many function T max<T>(T a, T b, List<T> others) where T is Comparable {}
 function T clamp<T>(T x, T min, T max) where T is Comparable {}
 
 function number pow(number a, number b) {}
@@ -38,7 +38,7 @@ function number asin(number x) {}
 function number acos(number x) {}
 function number atan(number x) {}
 function number atan2(number y, number x) {}
-function number hypot(number a, number b, @many List<number> others) {}
+@many function number hypot(number a, number b, List<number> others) {}
 
 function number bitAnd(number a, number b) {}
 function number bitOr(number a, number b) {}

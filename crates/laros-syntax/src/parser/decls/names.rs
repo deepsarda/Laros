@@ -38,11 +38,15 @@ pub(crate) fn parse_name_ref(p: &mut Parser<'_>) {
 /// as it would after a name. So are a `_` and a number where a name is declared, and what a `-`
 /// joins to one. A string left open is read there, with its own error. Without any of them, the name is
 /// `missing`.
+///
+/// In a file of the standard library, a declared name may be a keyword: code only writes it behind a dot, as
+/// in `format.number(n)`, where every word is a name.
 fn parse_name(p: &mut Parser<'_>, kind: SyntaxKind, missing: Missing<'_>) {
-    if p.at(SyntaxKind::NAME) {
+    let may_be_a_keyword = kind == SyntaxKind::NAME_DEF && p.file().in_library().is_some();
+    if p.at(SyntaxKind::NAME) || may_be_a_keyword && p.current().is_reserved_keyword() {
         let (name, is_type) = (p.current_range(), after_word_for_type(p));
         let m = p.start();
-        p.bump();
+        p.bump_remap(Some(SyntaxKind::NAME));
         m.complete(p, kind);
         if kind == SyntaxKind::NAME_DEF {
             refuse_dashes(p, name, is_type);

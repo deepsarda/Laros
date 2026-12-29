@@ -52,6 +52,16 @@ impl std::error::Error for FilePathError {}
 pub struct FilePath(Arc<str>);
 
 impl FilePath {
+    /// Where the standard library's own files are. A project has no source file there, since a folder whose
+    /// name starts with a dot has none.
+    pub const LIBRARY: &str = ".laros/std/";
+
+    /// The path inside the [library's folder](Self::LIBRARY): `None` for a file of the project.
+    #[must_use]
+    pub fn in_library(&self) -> Option<&str> {
+        self.0.strip_prefix(Self::LIBRARY)
+    }
+
     /// Normalizes a raw project-relative file path into a canonical [`FilePath`].
     pub fn new(raw: &str) -> Result<Self, FilePathError> {
         if raw.as_bytes().contains(&0) {

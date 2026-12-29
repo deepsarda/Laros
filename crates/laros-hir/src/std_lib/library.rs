@@ -16,8 +16,9 @@
 //!    type: it's what a declaration of the project is where code uses its name.
 //!
 //! `@updates("append")` on `appended` declares both: `append` takes the same arguments, changes
-//! the `mut` it's called on, and gives nothing back. A last parameter with `@many`, a list, takes its
-//! items one by one: `math.max(a, b, c)`.
+//! the `mut` it's called on, and gives nothing back. With `@many` in front of a function, its last
+//! parameter, a list, takes its items one by one: `math.max(a, b, c)`. A function's name can be a word of
+//! the language here, like the `number` of `format.number`.
 //!
 //! A file is read once per process, when it's first asked for, and it's no input of a query, so
 //! no edit reads it again.
@@ -32,14 +33,10 @@ use super::table::STD_TABLE;
 use super::{StdId, find};
 use crate::body::{Body, BodyOwner, Expr, TypeRef, lower_signature_body};
 use crate::file_kind::FileKind;
-use crate::item_tree::{Item, ItemKey, ItemKind, ItemTree, Signature, lower_item_tree};
+use crate::item_tree::{Item, ItemKey, ItemKind, ItemTree, lower_item_tree};
 use crate::literal::Literal;
 use crate::resolve::{BodyResolution, Resolution, resolve_signature_body};
 use crate::scope::{FileBinding, FileScope, ProjectModules};
-
-/// Where the library's files are: a file of a project in a folder whose name starts with a dot
-/// is no source file ([`FileKind::Ignored`]).
-const FOLDER: &str = ".laros/std/";
 
 /// What a library file's functions belong to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -143,7 +140,7 @@ static SOURCES: [Source; 73] = sources! {
 impl Source {
     fn read(&self) -> &LibraryFile {
         self.read.get_or_init(|| {
-            let path = FilePath::new(&format!("{FOLDER}{}.lr", self.name))
+            let path = FilePath::new(&format!("{}{}.lr", FilePath::LIBRARY, self.name))
                 .expect("a library file's path is relative");
             LibraryFile::new(self.owner, &path, self.text)
         })
@@ -219,7 +216,7 @@ impl LibraryFile {
     /// The library file at `path`: `None` for a file of the project.
     #[must_use]
     pub fn at(path: &FilePath) -> Option<&'static Self> {
-        let name = path.as_str().strip_prefix(FOLDER)?.strip_suffix(".lr")?;
+        let name = path.in_library()?.strip_suffix(".lr")?;
         let source = SOURCES.iter().find(|source| source.name == name)?;
         Some(source.read())
     }
@@ -249,7 +246,7 @@ impl LibraryFile {
                     key: item.key.clone(),
                     on_a_value: is_on_a_value(owner, &body, &resolution),
                     updates: updates(&body),
-                    takes_many: takes_many(item),
+                    takes_many: item.attrs.iter().any(|attr| attr.as_str() == "many"),
                 });
             }
             signatures.insert(item.key.clone(), (Arc::new(body), Arc::new(resolution)));
@@ -339,15 +336,6 @@ fn is_on_a_value(owner: LibraryOwner, body: &Body, resolution: &BodyResolution) 
         LibraryOwner::AnyValue => true,
         LibraryOwner::Everywhere | LibraryOwner::Types(_) => false,
     }
-}
-
-/// Whether the last parameter of the function `item` has a `@many`.
-fn takes_many(item: &Item) -> bool {
-    let Signature::Function(signature) = &item.signature else {
-        return false;
-    };
-    let last = signature.params.last();
-    last.is_some_and(|param| param.attrs.iter().any(|attr| attr.as_str() == "many"))
 }
 
 /// The text of the `@updates("…")` in the signature `body`.

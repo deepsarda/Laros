@@ -4,8 +4,6 @@
 //! An entry's kind is its row's kind, `Module` for a module (which the names table lists only
 //! through its members' rows), and `Type` for a type no row names. Where the names table and a
 //! chapter differ, the chapter is right (The names table, note), so:
-//! - `InstallPrompt` is a type, though its row says `member` (API reference → 15. The
-//!   platform: `Ready` carries one);
 //! - `untrack` is something you call, though its row says `declaration` (API reference →
 //!   12.2 What a body declares);
 //! - `render` has no row, but 19.2 defines it as a test helper;
