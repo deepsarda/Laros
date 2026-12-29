@@ -69,6 +69,8 @@ impl InferCtx<'_> {
         let mut pos_idx = 0usize;
         // One lost to an error may have stood for several, so what's behind it can be for any parameter.
         let mut has_lost = false;
+        // The same for a parameter, which has no name then.
+        let has_lost_param = params.iter().any(|(name, _, _)| name.is_missing());
 
         for arg in args {
             has_lost |= arg.is_lost();
@@ -84,13 +86,15 @@ impl InferCtx<'_> {
                     let alt = alt_tys.get(idx).and_then(Option::as_ref);
                     self.check_single_arg(arg.value, pty, alt, false);
                 } else {
-                    self.emit_expr(
-                        arg.value,
-                        T015::UnknownArgName {
-                            callee: callee.to_owned(),
-                            name: arg_name.clone(),
-                        },
-                    );
+                    if !has_lost_param {
+                        self.emit_expr(
+                            arg.value,
+                            T015::UnknownArgName {
+                                callee: callee.to_owned(),
+                                name: arg_name.clone(),
+                            },
+                        );
+                    }
                     let _ = self.type_expr(arg.value, None);
                 }
             } else if pos_idx < params.len() {
@@ -106,7 +110,7 @@ impl InferCtx<'_> {
             }
         }
 
-        if pos_idx > params.len() {
+        if pos_idx > params.len() && !has_lost_param {
             let expected = if params.len() == 1 {
                 "1 argument".to_owned()
             } else {

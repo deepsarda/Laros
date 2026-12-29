@@ -100,6 +100,22 @@ impl Signature {
         }
     }
 
+    /// Whether a field or a case has no name that can be used, like the `async` of `boolean async`.
+    pub(crate) fn has_part_without_name(&self) -> bool {
+        if let Self::Record(RecordSig { fields, .. })
+        | Self::Collection(CollectionSig { fields, .. }) = self
+        {
+            fields.iter().any(|field| field.name.is_missing())
+        } else if let Self::Union(UnionSig { members, .. }) = self {
+            // A member that is a type of its own may have none, like `Self`.
+            members
+                .iter()
+                .any(|member| !member.is_type && member.name.is_missing())
+        } else {
+            false
+        }
+    }
+
     /// A config's `env` entries, nested settings' included, in written order; none for any
     /// other declaration.
     #[must_use]

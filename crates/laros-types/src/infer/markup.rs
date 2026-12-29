@@ -66,7 +66,7 @@ impl InferCtx<'_> {
             if let Some(params) = &component_params
                 && attr.prefix == laros_hir::AttrPrefix::Plain
                 && !attr.name.is_missing()
-                && !params.iter().any(|p| p.name.as_str() == attr.name.as_str())
+                && !params.iter().any(|p| p.is_lost || p.name == attr.name)
             {
                 self.emit_element_attr(
                     elem_id,

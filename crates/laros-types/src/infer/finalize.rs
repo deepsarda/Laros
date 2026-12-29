@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use laros_base::ArenaMap;
 use laros_diagnostics::messages::{T010, T017};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
-use laros_hir::{ElementId, ExprId, StmtId};
+use laros_hir::{ElementId, Expr, ExprId, StmtId};
 
 use crate::fits::{FitResult, FitSite, fits};
 use crate::ty::Ty;
@@ -162,7 +162,12 @@ impl InferCtx<'_> {
         }
     }
 
+    /// Records an error at an expression. Every error at one goes through here, so none is ever at an
+    /// [`Expr::Missing`]: that may have no place in the text, and the parser has already said what's missing.
     pub(in crate::infer) fn emit_expr(&mut self, expr_id: ExprId, msg: impl Into<Message>) {
+        if matches!(self.body.exprs[expr_id], Expr::Missing) {
+            return;
+        }
         self.diagnostics.push(Diagnostic::new(
             msg,
             Anchor::Body {

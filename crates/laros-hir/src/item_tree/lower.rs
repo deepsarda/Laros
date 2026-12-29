@@ -374,14 +374,18 @@ impl<'a> DeclLowering<'a> {
             Vec::new()
         };
 
+        let has_lost_part = matches!(kind, Record | Collection | Union | Interface | Impl)
+            && (node.children().any(|part| loses_word(&part))
+                || signature.has_part_without_name()
+                || inner.iter().any(|function| function.name.is_missing()));
+
         Item {
             key,
             name,
             shared,
             attrs,
             signature,
-            has_lost_part: matches!(kind, Record | Collection | Union | Interface | Impl)
-                && node.children().any(|part| loses_word(&part)),
+            has_lost_part,
             inner,
         }
     }

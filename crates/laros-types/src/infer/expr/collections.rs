@@ -259,7 +259,11 @@ impl InferCtx<'_> {
                 }
             }
             for df in decl_fields {
-                if !has_lost && !df.has_default && !provided.contains(&df.name.as_str()) {
+                if !has_lost
+                    && !df.has_default
+                    && !df.name.is_missing()
+                    && !provided.contains(&df.name.as_str())
+                {
                     self.emit_expr(
                         expr_id,
                         T015::MissingField {
