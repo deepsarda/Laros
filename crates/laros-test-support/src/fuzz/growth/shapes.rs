@@ -38,6 +38,7 @@ pub fn shapes() -> Vec<Shape> {
         .chain(BEHIND_A_STATEMENTS_WORD)
         .chain(TOO_MANY_IN_A_CALLBACK)
         .chain(LOOKED_AT_FROM_EACH_LEVEL)
+        .chain(READ_WITH_A_TYPE)
         .chain(REPEATED)
         .copied()
         .collect()
@@ -393,6 +394,22 @@ const TOO_MANY_IN_A_CALLBACK: &[Shape] = &[
 const LOOKED_AT_FROM_EACH_LEVEL: &[Shape] = &[
     nest("callbacks in lists in each other with a parenthesis too many", 4, [BODY, "g([[() => {\n", "h(1)", "\nh(1))\n}]])", "\n}\n"]),
     nest("strings in holes left open in each other", 4, ["component A() {\n", "{@{ \"\"\"\" ", "", "", ""]),
+];
+
+/// Values that hold a value whose type depends on what's around it, in each other. Read twice at each level, once
+/// alone and once with the type, the value in the middle would be read again and again: twice as often with each level.
+///
+/// Each of these is read in a place of its own, and there's one for each. A case like `Low` can't be read before its
+/// type is known, which leads to more of those places than a number does.
+#[rustfmt::skip]
+const READ_WITH_A_TYPE: &[Shape] = &[
+    nest("cases with a ?? in each other", 1, ["T a = ", "Low ?? (", "1", ")", "\n"]),
+    nest("lists of cases", 1, ["List<T> a = ", "[Low, ", "Low", "]", "\n"]),
+    nest("lists of cases whose type is nowhere", 1, [BODY, "[Low, ", "Low", "]", "\n}\n"]),
+    nest("matches with a block in an arm", 2, ["T a = ", "match (b) { A => Low, _ => { ", "1", " } }", "\n"]),
+    nest("if values with a block behind a ??", 1, [BODY, "Low ?? if (b) { ", "Low", " } else Low", "\n}\n"]),
+    nest("calls of a generic function", 1, ["function T first<T>(T a) { return a }\nnumber a = ", "first(", "1", ")", "\n"]),
+    nest("lambdas of a method of a list", 1, ["List<number> b = [1]\nT a = ", "b.map((number x) => ", "1", ")", "\n"]),
 ];
 
 /// The same name again and again in one declaration. Each but the first has an error, whose place was
