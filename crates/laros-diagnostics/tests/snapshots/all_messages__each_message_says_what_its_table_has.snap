@@ -1349,6 +1349,9 @@ T013.constraint-not-met: `«ty»` doesn't implement `«interface»`
     - Use a type that implements `«interface»`, or add `impl «interface» for «ty»`.
 T014.no-such-member: `«ty»` has no member called `«name»`
     - Check the spelling of `«name»` and the type of the value before the `.`.
+T014.nullable-target: This is a `«inner»?`, so it may be `null`, and then it has no `«name»` to change
+    - Test it first, for example: `if (user != null) { user.age = 1 }`.
+    - State stays nullable inside a function, so copy it there, for example: `User? now = user`, then `if (now != null) { user = now.with(age: 1) }`.
 T014.nullable-receiver: This is a `«inner»?`, so it may be `null` before `.«name»`
     - Use `?.«name»`, or check `!= null` first.
 T014.foreign-member: `«owner»` has no `«foreign»`; in Laros it's called `«member»`
@@ -1389,10 +1392,17 @@ T015.missing-field: `«record»` is missing required field `«field»`
     - Add `«field»: ...` inside the braces.
 T015.unknown-field: `«record»` has no field called `«field»`
     - Remove `«field»` or check the fields declared on `«record»`.
-T016.not-mutable: `«name»` isn't `mut`, so it can't be assigned again
-    - Declare it with `mut` if it should change, or bind a new name.
-T016.record-field-assign: Records don't change in place, so `«field»` can't be assigned directly
-    - Build an updated copy with `.with(«field»: ...)` and assign the `mut` variable.
+T016.not-mutable: `«name»` isn't `mut`, so it can't change
+    - To let it change, declare it with `mut`.
+    - If it's a parameter, copy it into a `mut` variable first, for example: `mut number left = count`.
+T016.prop: `«name»` is a prop, so `«component»` can't change it
+    - Call an event, for example `toggle(«name»)`, and let the parent change it.
+T016.owned-outside: `«name»` belongs to «owner», so «here» can't assign it
+    - Use a `for` loop, or return a value and assign it in «owner».
+T016.store: `«name»` is a store, so only its own functions can change it
+    - Give `«name»` a function that makes the change, and call it here, for example: `Theme.toggle()`.
+T016.not-a-field: `«name»` isn't a field, so nothing can be assigned to it
+    - Assign the variable itself, for example: `names = []`.
 T016.narrowing-ended-by-loop: `«name»` is assigned inside a loop here, so its narrowing ended where the loop started
     - Copy `«name»` into a constant before or after the loop and test that constant.
 T016.narrowing-ended-by-handler: `«name»` may have changed by the time this code runs, so it has its wider type again

@@ -8,6 +8,7 @@ use crate::fits::{FitSite, as_result_ty, is_result_ty, peel_pii, std_adt_named};
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
+use super::super::assign::Code;
 use super::super::narrow::NarrowLifetime;
 
 impl InferCtx<'_> {
@@ -181,7 +182,7 @@ impl InferCtx<'_> {
             .filter(|r| !r.contains_var() && !r.is_unknown());
 
         let (body_ty, inner_scope) =
-            self.with_closure_scope(expected_ret.clone(), true, false, |this| {
+            self.with_closure_scope(Code::Lambda, expected_ret.clone(), false, |this| {
                 this.check_block(inner.block, expected_ret.as_ref())
             });
 

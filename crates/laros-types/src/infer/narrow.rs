@@ -5,11 +5,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::Name;
-use laros_hir::{BlockId, Body, Expr, ExprId, LocalId, Stmt};
+use laros_hir::{BlockId, Body, Expr, ExprId, LocalId, Resolution, Stmt};
 
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, join_types};
 use crate::ty::{Ty, TypeDefId};
+
+use super::assign::steps;
 
 /// Root of a narrowable path (`local` variable/parameter or provided value).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -34,10 +36,56 @@ impl Place {
         }
     }
 
-    /// Returns `true` if `self` is the same place as `other` or a field path beneath it.
-    #[must_use]
-    pub fn starts_with_local(&self, id: LocalId) -> bool {
-        self.root == PlaceRoot::Local(id)
+    /// The place as it's written, like `user.address`.
+    pub(super) fn text(&self, body: &Body) -> String {
+        let root = match &self.root {
+            PlaceRoot::Local(local) => body.locals[*local].name.as_str(),
+            PlaceRoot::Provided(def) => def.name(),
+        };
+        let fields = self.fields.iter().map(Name::as_str);
+        let path: Vec<&str> = std::iter::once(root).chain(fields).collect();
+        path.join(".")
+    }
+}
+
+/// What an assignment changes: `user.address`, with everything below it. Of a list or a map that it changes an
+/// item of, it's only what's below, like `todos.first`: `todos` itself stays what a test said.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct ChangedPlace {
+    place: Place,
+    only_below: bool,
+}
+
+impl ChangedPlace {
+    /// What an assignment to `target` changes, if it starts at a variable. No test speaks of anything else.
+    pub(super) fn of_target(
+        body: &Body,
+        res: &laros_hir::BodyResolution,
+        target: ExprId,
+    ) -> Option<Self> {
+        let mut steps: Vec<ExprId> = steps(body, target).collect();
+        let Some(Resolution::Local(local)) = res.expr_resolutions.get(steps.pop()?) else {
+            return None;
+        };
+        let mut changed = Self {
+            place: Place::local(*local),
+            only_below: false,
+        };
+        for step in steps.into_iter().rev() {
+            if let Expr::Field { name, .. } = &body.exprs[step] {
+                changed.place.fields.push(name.clone());
+            } else {
+                changed.only_below = true;
+                break;
+            }
+        }
+        Some(changed)
+    }
+
+    fn holds(&self, place: &Place) -> bool {
+        place.root == self.place.root
+            && place.fields.starts_with(&self.place.fields)
+            && !(self.only_below && place.fields.len() == self.place.fields.len())
     }
 }
 
@@ -132,20 +180,18 @@ pub(super) enum NarrowLifetime {
 #[derive(Debug, Clone, Default)]
 pub(super) struct NarrowEnv {
     active: BTreeMap<Place, Narrowed>,
-    /// Locals whose narrowing was ended by a loop assigning them inside the current branch.
-    ended_by_loop: BTreeSet<LocalId>,
-    /// Locals whose narrowing was ended by crossing into a handler/lambda/timer.
-    ended_by_handler: BTreeSet<LocalId>,
+    /// Places whose narrowing was ended by a loop assigning them inside the current branch.
+    ended_by_loop: BTreeSet<Place>,
+    /// Places whose narrowing was ended by crossing into a handler/lambda/timer.
+    ended_by_handler: BTreeSet<Place>,
 }
 
 impl NarrowEnv {
     pub(super) fn apply(&mut self, items: &[(Place, Narrowed)]) {
         for (place, narrowed) in items {
             self.active.insert(place.clone(), narrowed.clone());
-            if let PlaceRoot::Local(id) = place.root {
-                self.ended_by_loop.remove(&id);
-                self.ended_by_handler.remove(&id);
-            }
+            self.ended_by_loop.remove(place);
+            self.ended_by_handler.remove(place);
         }
     }
 
@@ -153,37 +199,31 @@ impl NarrowEnv {
         self.active.get(place)
     }
 
-    pub(super) fn was_ended_by_loop(&self, local: LocalId) -> bool {
-        self.ended_by_loop.contains(&local)
+    pub(super) fn was_ended_by_loop(&self, place: &Place) -> bool {
+        self.ended_by_loop.contains(place)
     }
 
-    pub(super) fn was_ended_by_handler(&self, local: LocalId) -> bool {
-        self.ended_by_handler.contains(&local)
+    pub(super) fn was_ended_by_handler(&self, place: &Place) -> bool {
+        self.ended_by_handler.contains(place)
     }
 
-    /// Invalidates all narrowings rooted at `local` (after assignment `x = ...`).
-    pub(super) fn invalidate_local(&mut self, local: LocalId) {
-        self.active.retain(|p, _| !p.starts_with_local(local));
+    /// Forgets what a test said about `place`, and returns it.
+    pub(super) fn take(&mut self, place: &Place) -> Option<(Place, Narrowed)> {
+        self.active.remove_entry(place)
     }
 
-    /// Invalidates all narrowings rooted at any local in `locals` (used to avoid resurrecting
-    /// narrowings invalidated in a non-diverging sibling branch of `if` or `match`).
-    pub(super) fn invalidate_locals(&mut self, locals: &BTreeSet<LocalId>) {
-        if !locals.is_empty() {
-            self.active
-                .retain(|p, _| !matches!(p.root, PlaceRoot::Local(id) if locals.contains(&id)));
-        }
+    /// Forgets what the tests before an assignment said about what it changes.
+    pub(super) fn forget(&mut self, changed: &ChangedPlace) {
+        self.active.retain(|place, _| !changed.holds(place));
     }
 
-    /// Pre-loop invalidation: ends narrowings on every `mut` local assigned anywhere inside the
-    /// loop body, remembering them so reading `x.field` right after emits `T016::NarrowingEndedByLoop`.
-    pub(super) fn invalidate_loop_assigned(&mut self, assigned: &BTreeSet<LocalId>) {
-        for &local in assigned {
-            let had_narrow = self.active.keys().any(|p| p.starts_with_local(local));
-            if had_narrow {
-                self.invalidate_local(local);
-                self.ended_by_loop.insert(local);
-            }
+    /// The same for everything that a loop's body changes, from where the loop starts. It remembers the places,
+    /// so that reading a field of one says `T016::NarrowingEndedByLoop`.
+    pub(super) fn forget_in_loop(&mut self, changed: &BTreeSet<ChangedPlace>) {
+        for each in changed {
+            let ended = self.active.keys().filter(|place| each.holds(place));
+            self.ended_by_loop.extend(ended.cloned());
+            self.forget(each);
         }
     }
 
@@ -201,7 +241,7 @@ impl NarrowEnv {
                         child.active.insert(place.clone(), narrowed.clone());
                     }
                     NarrowLifetime::FunctionMut | NarrowLifetime::Reactive => {
-                        child.ended_by_handler.insert(id);
+                        child.ended_by_handler.insert(place.clone());
                     }
                 },
             }
@@ -277,7 +317,7 @@ pub(super) fn collect_assigned_locals_resolved(
     body: &Body,
     res: &laros_hir::BodyResolution,
     block_id: BlockId,
-    out: &mut BTreeSet<LocalId>,
+    out: &mut BTreeSet<ChangedPlace>,
 ) {
     laros_base::maybe_grow(|| {
         for &stmt_id in &body.blocks[block_id].stmts {
@@ -290,7 +330,7 @@ fn collect_assigned_expr_resolved(
     body: &Body,
     res: &laros_hir::BodyResolution,
     expr_id: ExprId,
-    out: &mut BTreeSet<LocalId>,
+    out: &mut BTreeSet<ChangedPlace>,
 ) {
     laros_base::maybe_grow(|| match &body.exprs[expr_id] {
         Expr::Block(b) => collect_assigned_locals_resolved(body, res, *b, out),
@@ -384,7 +424,7 @@ fn collect_assigned_element_resolved(
     body: &Body,
     res: &laros_hir::BodyResolution,
     elem_id: laros_hir::ElementId,
-    out: &mut BTreeSet<LocalId>,
+    out: &mut BTreeSet<ChangedPlace>,
 ) {
     laros_base::maybe_grow(|| {
         let elem = &body.elements[elem_id];
@@ -422,55 +462,15 @@ fn collect_assigned_element_resolved(
     });
 }
 
-pub(super) fn collect_assigned_stmt_resolved(
+fn collect_assigned_stmt_resolved(
     body: &Body,
     res: &laros_hir::BodyResolution,
     stmt_id: laros_hir::StmtId,
-    out: &mut BTreeSet<LocalId>,
+    out: &mut BTreeSet<ChangedPlace>,
 ) {
     laros_base::maybe_grow(|| match &body.stmts[stmt_id] {
         Stmt::Assign { target, value, .. } => {
-            let mut cur = *target;
-            loop {
-                match &body.exprs[cur] {
-                    Expr::Path(path) if path.segments.len() == 1 => {
-                        if let Some(laros_hir::Resolution::Local(local)) =
-                            res.expr_resolutions.get(cur)
-                        {
-                            out.insert(*local);
-                        }
-                        break;
-                    }
-                    Expr::Field { base, .. } | Expr::Index { base, .. } => cur = *base,
-                    Expr::Missing
-                    | Expr::Refused { .. }
-                    | Expr::Path(_)
-                    | Expr::Lit(_)
-                    | Expr::Call { .. }
-                    | Expr::ChainEnd(_)
-                    | Expr::Unary { .. }
-                    | Expr::Binary { .. }
-                    | Expr::Is { .. }
-                    | Expr::Try(_)
-                    | Expr::If { .. }
-                    | Expr::Match { .. }
-                    | Expr::Lambda(_)
-                    | Expr::Block(_)
-                    | Expr::List(_)
-                    | Expr::Map(_)
-                    | Expr::EmptyBraces
-                    | Expr::Record { .. }
-                    | Expr::Braces(_)
-                    | Expr::Str { .. }
-                    | Expr::Element(_)
-                    | Expr::Timer { .. }
-                    | Expr::Raise(_)
-                    | Expr::NotFound
-                    | Expr::Nothing
-                    | Expr::Null
-                    | Expr::SelfValue => break,
-                }
-            }
+            out.extend(ChangedPlace::of_target(body, res, *target));
             collect_assigned_expr_resolved(body, res, *value, out);
         }
         Stmt::If {

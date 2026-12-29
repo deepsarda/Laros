@@ -1,6 +1,7 @@
 //! Bidirectional type inference, `fits` checking, narrowing, and control-flow checking for one
 //! declaration body (Compiler → 11. Type checking).
 
+mod assign;
 mod call;
 mod db;
 mod expr;
@@ -30,8 +31,9 @@ pub use result::{
     PlainTrySite,
 };
 
+use assign::{Code, RunningCode, StepUse};
 use db::TrackingInferDb;
-use narrow::{NarrowEnv, NarrowLifetime};
+use narrow::{ChangedPlace, NarrowEnv, NarrowLifetime};
 use unify::Unifier;
 
 /// Runs bidirectional type inference for one declaration body and returns a position-free,
@@ -120,7 +122,8 @@ pub fn infer_body(
         res: resolution,
         type_params: body.type_params.clone(),
         local_ty: ArenaMap::new(),
-        local_mut: BTreeSet::new(),
+        local_mut: BTreeMap::new(),
+        target_steps: BTreeMap::new(),
         local_lifetime: BTreeMap::new(),
         local_task_uses: BTreeMap::new(),
         expr_ty: ArenaMap::new(),
@@ -139,6 +142,10 @@ pub fn infer_body(
         narrow: NarrowEnv::default(),
         assigned: BTreeSet::new(),
         scope: ScopeState {
+            running: RunningCode {
+                code: Code::Item,
+                depth: 0,
+            },
             expected_ret,
             in_loop: 0,
             in_derived_init: false,
@@ -220,6 +227,7 @@ pub fn infer_body(
 /// timers, and `mount`/`effect` blocks.
 #[derive(Debug, Clone)]
 pub(in crate::infer) struct ScopeState {
+    pub(in crate::infer) running: RunningCode,
     pub(in crate::infer) expected_ret: Option<Ty>,
     pub(in crate::infer) in_loop: usize,
     pub(in crate::infer) in_derived_init: bool,
@@ -238,7 +246,10 @@ pub(in crate::infer) struct InferCtx<'a> {
     res: &'a BodyResolution,
     type_params: Vec<Name>,
     local_ty: ArenaMap<LocalId, Ty>,
-    local_mut: BTreeSet<LocalId>,
+    /// Every `mut` of the body, with the code that declares it.
+    local_mut: BTreeMap<LocalId, RunningCode>,
+    /// The target of every assignment, and what it's a part of.
+    target_steps: BTreeMap<ExprId, StepUse>,
     local_lifetime: BTreeMap<LocalId, NarrowLifetime>,
     local_task_uses: BTreeMap<LocalId, usize>,
     expr_ty: ArenaMap<ExprId, Ty>,
@@ -256,8 +267,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     plain_try_sites: Vec<PlainTrySite>,
     unifier: Unifier,
     narrow: NarrowEnv,
-    /// The locals assigned since the innermost branch began, but not those a closure in it assigns.
-    assigned: BTreeSet<LocalId>,
+    /// What was assigned since the innermost branch began, but not what a closure in it assigns.
+    assigned: BTreeSet<ChangedPlace>,
     scope: ScopeState,
     self_ty: Option<Ty>,
     diagnostics: Vec<Diagnostic>,
@@ -271,8 +282,8 @@ impl InferCtx<'_> {
     /// `f`, and returns `(output, inner_scope)` after restoring both outer states cleanly.
     fn with_closure_scope<R>(
         &mut self,
+        code: Code,
         expected_ret: Option<Ty>,
-        in_lambda: bool,
         in_markup_or_init: bool,
         f: impl FnOnce(&mut Self) -> R,
     ) -> (R, ScopeState) {
@@ -282,7 +293,12 @@ impl InferCtx<'_> {
                 .copied()
                 .unwrap_or(NarrowLifetime::Immutable)
         });
+        let in_lambda = matches!(code, Code::Lambda);
         let next_scope = ScopeState {
+            running: RunningCode {
+                code,
+                depth: self.scope.running.depth + 1,
+            },
             expected_ret,
             in_loop: 0,
             in_derived_init: false,
@@ -302,10 +318,17 @@ impl InferCtx<'_> {
         (out, inner_scope)
     }
 
-    /// Ends what's narrowed on the locals that a branch `assigned`, unless nothing after it runs.
-    pub(in crate::infer) fn leave_branch(&mut self, assigned: BTreeSet<LocalId>, diverges: bool) {
-        if !diverges {
-            self.narrow.invalidate_locals(&assigned);
+    /// Ends what's narrowed on the places that a branch `assigned`, unless nothing after it runs.
+    pub(in crate::infer) fn leave_branch(
+        &mut self,
+        assigned: BTreeSet<ChangedPlace>,
+        diverges: bool,
+    ) {
+        if diverges {
+            return;
+        }
+        for changed in &assigned {
+            self.narrow.forget(changed);
         }
         self.assigned.extend(assigned);
     }

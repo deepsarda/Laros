@@ -135,6 +135,14 @@ messages! {
             text: "`«ty»` has no member called `«name»`",
             help: ["Check the spelling of `«name»` and the type of the value before the `.`."],
         }
+        NullableTarget {
+            holes: [inner, name],
+            text: "This is a `«inner»?`, so it may be `null`, and then it has no `«name»` to change",
+            help: [
+                "Test it first, for example: `if (user != null) { user.age = 1 }`.",
+                "State stays nullable inside a function, so copy it there, for example: `User? now = user`, then `if (now != null) { user = now.with(age: 1) }`.",
+            ],
+        }
         NullableReceiver {
             holes: [inner, name],
             text: "This is a `«inner»?`, so it may be `null` before `.«name»`",
@@ -241,13 +249,31 @@ messages! {
     T016 {
         NotMutable {
             holes: [name],
-            text: "`«name»` isn't `mut`, so it can't be assigned again",
-            help: ["Declare it with `mut` if it should change, or bind a new name."],
+            text: "`«name»` isn't `mut`, so it can't change",
+            help: [
+                "To let it change, declare it with `mut`.",
+                "If it's a parameter, copy it into a `mut` variable first, for example: `mut number left = count`.",
+            ],
         }
-        RecordFieldAssign {
-            holes: [field],
-            text: "Records don't change in place, so `«field»` can't be assigned directly",
-            help: ["Build an updated copy with `.with(«field»: ...)` and assign the `mut` variable."],
+        Prop {
+            holes: [name, component],
+            text: "`«name»` is a prop, so `«component»` can't change it",
+            help: ["Call an event, for example `toggle(«name»)`, and let the parent change it."],
+        }
+        OwnedOutside {
+            holes: [name, owner, here],
+            text: "`«name»` belongs to «owner», so «here» can't assign it",
+            help: ["Use a `for` loop, or return a value and assign it in «owner»."],
+        }
+        Store {
+            holes: [name],
+            text: "`«name»` is a store, so only its own functions can change it",
+            help: ["Give `«name»` a function that makes the change, and call it here, for example: `Theme.toggle()`."],
+        }
+        NotAField {
+            holes: [name],
+            text: "`«name»` isn't a field, so nothing can be assigned to it",
+            help: ["Assign the variable itself, for example: `names = []`."],
         }
         NarrowingEndedByLoop {
             holes: [name],

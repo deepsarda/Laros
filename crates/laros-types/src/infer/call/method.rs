@@ -11,6 +11,7 @@ use crate::fits::{FitSite, apply_pii};
 use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
+use super::super::assign::UpdatingCall;
 use super::super::member::Member;
 use super::super::narrow::NarrowEnv;
 use super::super::result::MemberRef;
@@ -98,7 +99,7 @@ impl InferCtx<'_> {
         }
 
         // Instance method call: `base.name(args)`.
-        let base_ty = self.type_expr(base, None);
+        let base_ty = self.type_receiver(base, name);
         let base_resolved = self.unifier.resolve_deep(&base_ty);
         if base_resolved.contains_unknown() {
             for a in args {
@@ -175,24 +176,21 @@ impl InferCtx<'_> {
             return Ty::Unknown;
         };
 
+        let updating = if let Member::Library { forms, .. } = &member {
+            let mut forms = forms.iter();
+            forms.find(|form| form.updates.as_ref() == Some(name))
+        } else {
+            None
+        };
+        let updating = updating.map(|form| UpdatingCall {
+            call: expr_id,
+            name,
+            twin: form.key.name.ident().map_or("copy", Name::as_str),
+        });
+        self.check_receiver(callee, base, updating.as_ref());
+
         let ret = match member {
             Member::Library { forms, on, is_pii } => {
-                // A function that changes the value it's called on needs a `mut`: `list.append(x)`.
-                if let Some(updating) = forms.iter().find(|it| it.updates.as_ref() == Some(name)) {
-                    let is_mut = match self.res.expr_resolutions.get(base) {
-                        Some(Resolution::Local(local)) => self.local_mut.contains(local),
-                        _ => false,
-                    };
-                    if !is_mut {
-                        self.emit_expr(
-                            expr_id,
-                            T015::NeedsMutReceiver {
-                                name: name.clone(),
-                                twin: updating.key.name.ident().map_or("copy", Name::as_str),
-                            },
-                        );
-                    }
-                }
                 let on = Receiver { expr: base, ty: on };
                 let ret = self.call_library(
                     expr_id,

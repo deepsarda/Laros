@@ -7,7 +7,7 @@ use crate::decl::{DeclDb, ItemSignatureKind};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::super::InferCtx;
-use super::super::narrow::{NarrowEnv, PlaceRoot};
+use super::super::narrow::NarrowEnv;
 
 impl InferCtx<'_> {
     pub(in crate::infer) fn type_project_member(&self, member: &ProjectMember) -> Ty {
@@ -56,15 +56,13 @@ impl InferCtx<'_> {
         expr_id: ExprId,
         base: ExprId,
     ) -> bool {
-        if let Some(place) = NarrowEnv::expr_place(self.body, self.res, base)
-            && let PlaceRoot::Local(local) = place.root
-        {
-            let name = self.body.locals[local].name.clone();
-            if self.narrow.was_ended_by_loop(local) {
+        if let Some(place) = NarrowEnv::expr_place(self.body, self.res, base) {
+            let name = place.text(self.body);
+            if self.narrow.was_ended_by_loop(&place) {
                 self.emit_expr(expr_id, T016::NarrowingEndedByLoop { name });
                 return true;
             }
-            if self.narrow.was_ended_by_handler(local) {
+            if self.narrow.was_ended_by_handler(&place) {
                 self.emit_expr(expr_id, T016::NarrowingEndedByHandler { name });
                 return true;
             }

@@ -3,7 +3,7 @@
 
 use laros_db::file_diagnostics;
 use laros_diagnostics::messages::{
-    L001, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020, T021, T022, T023, T024,
+    L001, T010, T011, T012, T013, T014, T015, T017, T018, T019, T020, T021, T022, T023, T024,
 };
 
 use crate::{RenderedDiag, fp, infer_diags_rendered, infer_named, make_db, render_diags};
@@ -336,7 +336,7 @@ fn t015_covers_record_call_fieldless_case_map_call_log_unnamed_mut_receiver_and_
 }
 
 #[test]
-fn t016_t017_t018_t019_t020_t021_t022_t023_t024_cover_statements_control_flow_and_markup() {
+fn t017_t018_t019_t020_t021_t022_t023_t024_cover_statements_control_flow_and_markup() {
     let stmt_src = concat!(
         "record User { string name }\n",
         "function number assignAndUnused(User u, Result<number, string> r) {\n",
@@ -392,13 +392,6 @@ fn t016_t017_t018_t019_t020_t021_t022_t023_t024_cover_statements_control_flow_an
     assert_eq!(
         infer_diags_rendered(&db, "lib/a.lr", "assignAndUnused"),
         vec![
-            RenderedDiag::expected(
-                T016::RecordFieldAssign { field: "name" },
-                "lib/a.lr",
-                stmt_src,
-                "mu.name",
-                0,
-            ),
             RenderedDiag::expected(T017::DroppedResult {}, "lib/a.lr", stmt_src, "r", 10),
             RenderedDiag::expected(
                 T017::UnusedValue { found: "number" },

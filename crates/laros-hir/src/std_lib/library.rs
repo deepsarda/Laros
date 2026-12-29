@@ -21,9 +21,9 @@
 //! A file is read once per process, when it's first asked for, and it's no input of a query, so
 //! no edit reads it again.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 
 use laros_base::{FilePath, Name};
 
@@ -183,6 +183,16 @@ impl LibraryFile {
                 && (it.key.name.ident() == Some(name) || it.updates.as_ref() == Some(name))
         };
         functions.iter().filter(is_called).collect()
+    }
+
+    /// Whether a function of some type changes the value it's called on under this name, as `append` does.
+    #[must_use]
+    pub fn has_updating(name: &Name) -> bool {
+        static NAMES: LazyLock<BTreeSet<&'static Name>> = LazyLock::new(|| {
+            let functions = LibraryFile::all().flat_map(LibraryFile::functions);
+            functions.filter_map(|it| it.updates.as_ref()).collect()
+        });
+        NAMES.contains(name)
     }
 
     /// The library file at `path`: `None` for a file of the project.

@@ -10580,13 +10580,13 @@ todos.append(newTodo)
    - Markup, an initializer and a `pure` function can't set a handle's field: each may run again, or on a server.
 
 ```
-error: `todo` is a prop, so TodoItem can't change it.
-       Call an event, like toggle(todo), and let the parent change it.
+error: `todo` is a prop, so `TodoItem` can't change it
+       Call an event, for example `toggle(todo)`, and let the parent change it.
 ```
 
 ```
-error: `names` is a constant, so append can't update it.
-       Declare it with mut, or use appended, which returns a new list.
+error: Calling `append` changes the value, and this variable isn't `mut`
+       Make the variable `mut`, or use `.appended(...)` to get a new value.
 ```
 
 Rule 4 in an example:
@@ -10605,8 +10605,8 @@ function number total(List<Task> tasks) {
 ```
 
 ```
-error: `sum` belongs to total, so this lambda can't assign it.
-       Use a for loop, or return a value from the lambda and assign it in total.
+error: `sum` belongs to `total`, so this lambda can't assign it
+       Use a `for` loop, or return a value and assign it in `total`.
 ```
 
 ### if

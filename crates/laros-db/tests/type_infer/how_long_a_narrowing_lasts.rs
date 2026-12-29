@@ -163,6 +163,26 @@ fn an_assignment_in_a_branch_that_returns_ends_no_narrowing_after_it() {
 }
 
 #[test]
+fn an_assignment_in_a_branch_that_returns_ends_no_narrowing_after_the_branch_around_it() {
+    IN_A_FUNCTION.assert_rows(&[
+        ("if (b) { log.info(\"b\") } else if (c) {\n  s = null\n  return 1\n}", &["string"]),
+        (
+            "if (b) {\n  if (c) {\n    s = null\n    return 1\n  }\n  log.info(\"b\", s: s)\n}",
+            &["string", "string"],
+        ),
+        (
+            "if (b) { match (mode) {\n  Dark => {\n    s = null\n    return 1\n  }\n  Light => { log.info(\"light\", s: s) }\n} }",
+            &["string", "string"],
+        ),
+    ]);
+}
+
+#[test]
+fn an_assignment_in_a_branch_that_panics_ends_no_narrowing_after_it() {
+    IN_A_FUNCTION.assert_rows(&[("if (b) {\n  s = null\n  panic(\"no\")\n}", &["string"])]);
+}
+
+#[test]
 fn an_assignment_in_a_handler_in_a_branch_ends_no_narrowing_after_it() {
     let button = "<button on:click=@{() => s = null}>Close</button>";
     let rows = [

@@ -16,6 +16,7 @@ use crate::fits::{FitSite, as_list_ty, is_text_value, std_adt_named};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::InferCtx;
+use super::assign::{Code, StepUse};
 use super::narrow::{NarrowLifetime, Place};
 
 impl InferCtx<'_> {
@@ -365,8 +366,21 @@ impl InferCtx<'_> {
 
     fn type_index(&mut self, expr_id: ExprId, base: ExprId, index: ExprId) -> Ty {
         let base_ty = self.type_expr(base, None);
-        let idx_ty = self.type_expr(index, Some(&Ty::Prim(Prim::Number)));
         let base_r = self.unifier.resolve_deep(&base_ty);
+        let step_use = self.target_steps.get(&expr_id).copied();
+        if let Ty::Adt(adt) = &base_r
+            && adt.def.is_std_named("Map")
+            && let [key, value] = &adt.args[..]
+        {
+            if step_use == Some(StepUse::Set) {
+                let _ = self.check_expr(index, key, FitSite::Normal);
+                return value.clone();
+            }
+            let _ = self.type_expr(index, Some(key));
+            self.emit_expr(expr_id, T024::MapIndex {});
+            return Ty::Unknown;
+        }
+        let idx_ty = self.type_expr(index, Some(&Ty::Prim(Prim::Number)));
         let idx_r = self.unifier.resolve_deep(&idx_ty);
 
         if base_r.contains_unknown() {
@@ -381,11 +395,11 @@ impl InferCtx<'_> {
                     },
                 );
             }
-            return Ty::nullable(elem.clone());
-        }
-        if matches!(&base_r, Ty::Adt(adt) if adt.def.is_std_named("Map")) {
-            self.emit_expr(expr_id, T024::MapIndex {});
-            return Ty::Unknown;
+            return if step_use.is_some() {
+                elem.clone()
+            } else {
+                Ty::nullable(elem.clone())
+            };
         }
         self.emit_expr(
             expr_id,
@@ -432,7 +446,9 @@ impl InferCtx<'_> {
             self.local_ty.insert(local, ty);
             self.local_lifetime.insert(local, NarrowLifetime::Immutable);
         }
-        let _ = self.with_closure_scope(None, false, false, |this| this.check_block(block, None));
+        let _ = self.with_closure_scope(Code::Block, None, false, |this| {
+            this.check_block(block, None)
+        });
         std_adt_named("Timer", [])
     }
 

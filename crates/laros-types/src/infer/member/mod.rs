@@ -142,7 +142,9 @@ impl InferCtx<'_> {
         let effective_base = match &base_resolved {
             Ty::Nullable(inner) if optional => inner.as_ref().clone(),
             Ty::Nullable(inner) => {
-                if !self.check_narrowing_ended_diagnostic(expr_id, base) {
+                if self.target_steps.contains_key(&expr_id) {
+                    self.emit_null_in_target(expr_id);
+                } else if !self.check_narrowing_ended_diagnostic(expr_id, base) {
                     self.emit_expr(
                         expr_id,
                         T014::NullableReceiver {

@@ -1,0 +1,186 @@
+//! Tables of small programs: the type of every expression of a right one, the exact errors of a wrong one.
+
+use std::ops::Range;
+
+use laros_db::{DbLocate, ItemId, LarosDb, body, infer, placed_diagnostics};
+use laros_diagnostics::{
+    Anchor, BodyNode, BodyPart, BodyRef, CommandKind, Locate, Message, NoSource,
+};
+use laros_hir::{Expr, ExprId};
+use laros_types::print_ty;
+
+use crate::{assert_no_leaked_vars, item_key, make_db, render_diags};
+
+/// The declaration that a row is about, with its file.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Program<'a> {
+    pub path: &'a str,
+    pub item: &'a str,
+    pub source: &'a str,
+    /// The other files of the project, each with its path.
+    pub beside: &'a [(&'a str, &'a str)],
+}
+
+impl Program<'_> {
+    fn db(self, source: &str) -> LarosDb {
+        let mut files = self.beside.to_vec();
+        files.push((self.path, source));
+        make_db(&files)
+    }
+}
+
+/// What an error has to say.
+#[derive(Debug)]
+pub(crate) enum Says {
+    /// This sentence, with its help and with every word that's filled in.
+    Sentence(Message),
+}
+
+impl<M: Into<Message>> From<M> for Says {
+    fn from(message: M) -> Self {
+        Self::Sentence(message.into())
+    }
+}
+
+/// Every expression of the declaration with its type, in the order in which they're worked out: `n + 1: number`
+/// comes after `n: number` and `1: number`. Text over several lines stands on one. `xs.append` in front of its `(`
+/// isn't here: it names a method, and only the call has a value.
+///
+/// # Errors
+///
+/// The errors that the front end or the checker has on the file.
+pub(crate) fn types_of_all_expressions(program: Program<'_>) -> Result<Vec<String>, String> {
+    let db = program.db(program.source);
+    let front_end = placed_diagnostics(&db, CommandKind::Check);
+    if !front_end.is_empty() {
+        return Err(format!("the front end refuses it: {front_end:?}"));
+    }
+    let key = item_key(&db, program.path, program.item);
+    let item = ItemId::new(&db, key.clone());
+    let result = infer(&db, item);
+    assert_no_leaked_vars(&result);
+    let errors = render_diags(&db, &result.diagnostics);
+    if !errors.is_empty() {
+        let lines = errors.iter().map(|e| {
+            let place = e.text.as_deref().unwrap_or("no place");
+            format!("{} at `{place}`: {}", e.code, e.message)
+        });
+        return Err(lines.collect::<Vec<_>>().join("\n"));
+    }
+
+    let locate = DbLocate::new(&db);
+    let place_of = |node| {
+        let body = BodyRef {
+            item: key.clone(),
+            part: BodyPart::Block,
+        };
+        let range = locate.range(&Anchor::Body { body, node });
+        range.map(|r| usize::from(r.start())..usize::from(r.end()))
+    };
+    let body = body(&db, item);
+    let methods: Vec<ExprId> = body
+        .exprs
+        .iter()
+        .filter_map(|(_, expr)| {
+            if let Expr::Call { callee, .. } = expr {
+                Some(*callee)
+            } else {
+                None
+            }
+        })
+        .filter(|callee| matches!(body.exprs[*callee], Expr::Field { .. }))
+        .collect();
+    let mut typed: Vec<(Range<usize>, String)> = body
+        .exprs
+        .iter()
+        .filter(|(id, _)| !methods.contains(id))
+        .map(|(id, expr)| {
+            let range = place_of(BodyNode::Expr(id.into_raw()))
+                .unwrap_or_else(|| panic!("no place for {expr:?}"));
+            let words: Vec<&str> = program.source[range.clone()].split_whitespace().collect();
+            let ty = result.expr_ty.get(id).map_or("no type".into(), print_ty);
+            (range, format!("{}: {ty}", words.join(" ")))
+        })
+        .collect();
+    typed.sort_by_key(|(range, _)| (range.end, std::cmp::Reverse(range.start)));
+    Ok(typed.into_iter().map(|(_, line)| line).collect())
+}
+
+/// Takes the marks out of a program that shows the place of each error, like `«p.name» = 1`.
+fn unmarked(marked: &str) -> (String, Vec<Range<u32>>) {
+    let mut source = String::new();
+    let mut places = Vec::new();
+    let mut open = Vec::new();
+    for c in marked.chars() {
+        let here = u32::try_from(source.len()).expect("a short program");
+        match c {
+            '«' => open.push(here),
+            '»' => places.push(open.pop().expect("a `«` in front")..here),
+            _ => source.push(c),
+        }
+    }
+    assert!(open.is_empty(), "a `«` without a `»` in {marked}");
+    (source, places)
+}
+
+/// What's different between the errors of a program and `says`, one for each `«…»` in its source, in their order.
+pub(crate) fn wrong_errors(program: Program<'_>, says: &[Says]) -> Option<String> {
+    let (source, places) = unmarked(program.source);
+    assert_eq!(
+        places.len(),
+        says.len(),
+        "a place for each error:\n{source}"
+    );
+    let db = program.db(&source);
+    let result = infer(
+        &db,
+        ItemId::new(&db, item_key(&db, program.path, program.item)),
+    );
+    assert_no_leaked_vars(&result);
+    let found = render_diags(&db, &result.diagnostics);
+
+    let fits = found.len() == says.len()
+        && found
+            .iter()
+            .zip(says)
+            .zip(&places)
+            .all(|((e, says), place)| {
+                e.file == program.path
+                    && e.range.as_ref() == Some(place)
+                    && match says {
+                        Says::Sentence(m) => {
+                            e.code == m.code()
+                                && e.message == m.text(&NoSource)
+                                && e.fix == m.help(&NoSource)
+                        }
+                    }
+            });
+    if fits {
+        return None;
+    }
+    let mut lines = vec!["  expected:".to_owned()];
+    for (says, place) in says.iter().zip(&places) {
+        let place = &source[place.start as usize..place.end as usize];
+        lines.push(match says {
+            Says::Sentence(m) => {
+                format!("    {} at `{place}`: {}", m.code(), m.text(&NoSource))
+            }
+        });
+    }
+    lines.push("  found:".to_owned());
+    for e in &found {
+        let place = e.text.as_deref().unwrap_or("no place");
+        lines.push(format!("    {} at `{place}`: {}", e.code, e.message));
+    }
+    Some(lines.join("\n"))
+}
+
+/// Fails with all rows of a table that are wrong, so that one run shows each of them.
+pub(crate) fn assert_no_row_is_wrong(rows: usize, wrong: &[String]) {
+    assert!(
+        wrong.is_empty(),
+        "{} of {rows} rows are wrong:\n\n{}",
+        wrong.len(),
+        wrong.join("\n\n")
+    );
+}

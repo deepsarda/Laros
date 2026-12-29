@@ -4,19 +4,17 @@
 
 use std::collections::BTreeSet;
 
+use laros_base::Name;
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T011, T016, T017, T018, T020, T021};
-use laros_hir::{
-    BlockId, BlockRole, ElseBranch, Expr, ExprId, Resolution, Stmt, StmtId, ValueKind,
-};
+use laros_diagnostics::messages::{T011, T017, T018, T020, T021};
+use laros_hir::{BlockId, BlockRole, ElseBranch, Expr, ExprId, Stmt, StmtId, ValueKind};
 
 use crate::fits::{FitSite, is_result_ty, peel_pii, std_adt_named};
 use crate::ty::{Prim, Ty};
 
 use super::InferCtx;
-use super::narrow::{
-    NarrowLifetime, collect_assigned_locals_resolved, collect_assigned_stmt_resolved,
-};
+use super::assign::Code;
+use super::narrow::{NarrowLifetime, collect_assigned_locals_resolved};
 
 impl InferCtx<'_> {
     pub(super) fn check_block(&mut self, block_id: BlockId, expected: Option<&Ty>) -> Ty {
@@ -46,10 +44,7 @@ impl InferCtx<'_> {
         let stmts = self.body.blocks[block_id].stmts.clone();
         for stmt_id in stmts {
             match self.body.stmts[stmt_id].clone() {
-                Stmt::Assign { target, value, .. } => {
-                    let t_ty = self.type_expr(target, None);
-                    let _ = self.check_expr(value, &t_ty, FitSite::Normal);
-                }
+                Stmt::Assign { target, op, value } => self.check_assign(target, op, value),
                 Stmt::Expr(expr_id) => {
                     let ty = self.type_expr(expr_id, None);
                     let resolved = self.unifier.resolve_deep(&ty);
@@ -111,7 +106,7 @@ impl InferCtx<'_> {
                         kind,
                         ValueKind::Mut | ValueKind::UrlMut | ValueKind::LocalMut
                     ) {
-                        self.local_mut.insert(local);
+                        self.local_mut.insert(local, self.scope.running.clone());
                     }
                     let lifetime = match kind {
                         ValueKind::Const => NarrowLifetime::Immutable,
@@ -157,14 +152,14 @@ impl InferCtx<'_> {
                     self.local_lifetime.insert(local, NarrowLifetime::Reactive);
                     let _ = self.check_expr(init, &lowered, FitSite::Normal);
                     if let Some(cb) = cleanup {
-                        let _ = self.with_closure_scope(None, false, false, |this| {
+                        let _ = self.with_closure_scope(Code::Block, None, false, |this| {
                             this.check_block(cb, None)
                         });
                     }
                     Ty::Void
                 }
                 Stmt::Effect { block, cleanup } => {
-                    let _ = self.with_closure_scope(None, false, false, |this| {
+                    let _ = self.with_closure_scope(Code::Effect, None, false, |this| {
                         let _ = this.check_block(block, None);
                         if let Some(cb) = cleanup {
                             let _ = this.check_block(cb, None);
@@ -176,40 +171,8 @@ impl InferCtx<'_> {
                     self.check_nested_function(stmt_id, ib_id);
                     Ty::Void
                 }
-                Stmt::Assign {
-                    target,
-                    op: _,
-                    value,
-                } => {
-                    let assigned = &mut self.assigned;
-                    collect_assigned_stmt_resolved(self.body, self.res, stmt_id, assigned);
-
-                    // Reject direct record field assignment (`user.name = "x"`).
-                    if let Expr::Field { name, base, .. } = self.body.exprs[target].clone() {
-                        let base_ty = self.type_expr(base, None);
-                        let base_r = self.unifier.resolve_deep(&base_ty);
-                        if !base_r.contains_unknown() {
-                            self.emit_expr(target, T016::RecordFieldAssign { field: name });
-                        }
-                        let _ = self.type_expr(value, None);
-                        return Ty::Void;
-                    }
-
-                    // Check `mut` on target local and invalidate narrowing.
-                    let target_ty = if let Some(Resolution::Local(local)) =
-                        self.res.expr_resolutions.get(target)
-                    {
-                        if !self.local_mut.contains(local) {
-                            let name = self.body.locals[*local].name.clone();
-                            self.emit_expr(target, T016::NotMutable { name });
-                        }
-                        self.narrow.invalidate_local(*local);
-                        self.local_ty.get(*local).cloned().unwrap_or(Ty::Unknown)
-                    } else {
-                        self.type_expr(target, None)
-                    };
-
-                    let _ = self.check_expr(value, &target_ty, FitSite::Normal);
+                Stmt::Assign { target, op, value } => {
+                    self.check_assign(target, op, value);
                     Ty::Void
                 }
                 Stmt::Expr(expr_id) => {
@@ -260,8 +223,9 @@ impl InferCtx<'_> {
                     Ty::Never
                 }
                 Stmt::AfterResponse(b) => {
-                    let _ = self
-                        .with_closure_scope(None, false, false, |this| this.check_block(b, None));
+                    let _ = self.with_closure_scope(Code::Block, None, false, |this| {
+                        this.check_block(b, None)
+                    });
                     Ty::Void
                 }
                 Stmt::Markup(elem_id) => self.check_element(elem_id),
@@ -336,7 +300,8 @@ impl InferCtx<'_> {
                 .insert(fn_local, NarrowLifetime::Immutable);
         }
 
-        let (body_ty, _) = self.with_closure_scope(Some(ret_ty.clone()), false, false, |this| {
+        let code = Code::Function(inner.name.clone().unwrap_or_else(Name::missing));
+        let (body_ty, _) = self.with_closure_scope(code, Some(ret_ty.clone()), false, |this| {
             this.check_block(inner.block, Some(&ret_ty))
         });
 
@@ -415,6 +380,15 @@ impl InferCtx<'_> {
         }
     }
 
+    /// Ends what's narrowed on everything that a loop's body assigns: a round starts behind the one before it, and
+    /// so does the code after the loop, where a `break` may leave it.
+    fn enter_loop(&mut self, body: BlockId) {
+        let mut assigned = BTreeSet::new();
+        collect_assigned_locals_resolved(self.body, self.res, body, &mut assigned);
+        self.narrow.forget_in_loop(&assigned);
+        self.assigned.extend(assigned);
+    }
+
     fn check_for_stmt(
         &mut self,
         _stmt_id: StmtId,
@@ -424,11 +398,7 @@ impl InferCtx<'_> {
         key: Option<ExprId>,
         body: BlockId,
     ) -> Ty {
-        // Pre-loop narrowing invalidation: any `mut` local assigned in the loop body loses its
-        // narrowing from the start of the loop onward.
-        let mut assigned = BTreeSet::new();
-        collect_assigned_locals_resolved(self.body, self.res, body, &mut assigned);
-        self.narrow.invalidate_loop_assigned(&assigned);
+        self.enter_loop(body);
 
         let items_ty = self.type_expr(items, None);
         let items_r = self.unifier.resolve_deep(&items_ty);
@@ -497,9 +467,7 @@ impl InferCtx<'_> {
     }
 
     fn check_while_stmt(&mut self, cond: ExprId, body: BlockId) -> Ty {
-        let mut assigned = BTreeSet::new();
-        collect_assigned_locals_resolved(self.body, self.res, body, &mut assigned);
-        self.narrow.invalidate_loop_assigned(&assigned);
+        self.enter_loop(body);
 
         let cond_ty = self.type_expr(cond, Some(&Ty::Prim(Prim::Boolean)));
         let cond_r = self.unifier.resolve_deep(&cond_ty);
