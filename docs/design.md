@@ -10101,7 +10101,7 @@ error: Async.all would give a list of a Receipt and a Hold, and a list holds one
 ### Member access and indexing
 
 1. `a.b` reads a field, a method, or a member of a module.
-2. `a?.b` reads `b` only when `a` isn't `null`. Otherwise the whole chain is `null`, and nothing to its right runs: `choices.first?.delta.content` needs no second `?.` when `delta` is never `null`. **Parentheses end the chain.** In `(a?.b).c`, the value in the parentheses may be `null`, so `.c` on it is an error, and `(a?.b)?.c` is right. An index, a call and a postfix `?` belong to the chain in the same way. **`.orBug` and `.orError` look at the value of the whole chain**: `user?.name.orBug("nobody is signed in")` panics when `user` is `null` too.
+2. `a?.b` reads `b` only when `a` isn't `null`. Otherwise the whole chain is `null`, and nothing to its right runs: `choices.first?.delta.content` needs no second `?.` when `delta` is never `null`. **Parentheses end the chain.** In `(a?.b).c`, the value in the parentheses may be `null`, so `.c` on it is an error, and `(a?.b)?.c` is right. An index, a call and a postfix `?` belong to the chain in the same way. Behind a call that can fail, `?.` is a postfix `?` and then a `.`: `getUser(id)?.name` passes the error on, and reads `name` from the value. **`.orBug` and `.orError` look at the value of the whole chain**: `user?.name.orBug("nobody is signed in")` panics when `user` is `null` too.
 3. `list[i]` returns `T?`: `null` when `i` is out of range. Maps use `map.get(key)`.
 4. The name after `.` or `?.` may be a reserved word, as in `done.for(todo.id)`. In the grammar, `reserved_keyword` is any word on the reserved list. See **Lexical structure**, under **Keywords**.
 
@@ -12590,7 +12590,7 @@ import "leaflet/dist/leaflet.css"                            <!-- a package's st
 
 **Where a file is found**
 
-2. A path is **relative**, starting with `./` or `../`, or starts at the **project root** with `~/`. There are no other aliases. **A path is plain text**: it's read before any code runs, so it holds no `@{}`, and it's never empty. The same holds for a name written as a string, in rule 6.
+2. A path is **relative**, starting with `./` or `../`, or starts at the **project root** with `~/`. There are no other aliases: `@/lib/b`, `~lib/b` and `/lib/b` are errors that name `~/lib/b`. **A path is plain text**: it's read before any code runs, so it holds no `@{}`, and it's never empty. The same holds for a name written as a string, in rule 6.
    **A `..` may stand anywhere in it, and goes up one folder from where the path is by then**: `~/lib/x/../b` is `~/lib/b`, whether or not there is a folder `x`. **A path never climbs above the project root**, not even to come back down: `~/x/../../b` is the error "This path leads out of your project, and Laros only uses files inside it".
    **An import has one form, so two of JavaScript's at once are two imports**: `import dayjs, { isDayjs } from "dayjs"` is one error over the names, "Write two imports, one for each.", and `import dayjs, * as all from "dayjs"` is the same. Every name counts as declared, and `laros fix` writes the two. From a file of your own, the first name only lacks its braces, so that's the error there.
 3. Leave off the `.lr` extension. A binding file is the one file imported with its extension, `.ts`: see **Binding files**.
@@ -16723,7 +16723,7 @@ error: startCheckout calls stripe, which the config file names in the destinatio
 
 | A class's | In Laros |
 | --- | --- |
-| Constructor | Called by the class's name. An overloaded constructor is picked as an overloaded function is (below). An abstract class, or one with no public constructor, can't be called |
+| Constructor | Called by the class's name, which is also the type of its instance, for an export that's a value with a `new` too. An overloaded constructor is picked as an overloaded function is (below). An abstract class, or one with no public constructor, can't be called |
 | Methods and fields | Translate. A getter is a field; a method that returns `this` returns the class; a static member is called on the class's name: `Chart.register(…)` |
 | Subclasses | A subclass fits where its parent is expected. A class that extends `Promise<T>` is waited for like one |
 | `is`, and a typed binding in a `match` | Test with `instanceof`, on a `JsError`'s `thrown` too, so a package's error classes can be told apart: `if (e.thrown is StripeCardError) { … }`. A `match` that tests classes ends with an arm for the parent |
@@ -16742,7 +16742,7 @@ error: Laros has no `new`. Call the class's name: Stripe(key).
 
 #### `JsValue`
 
-**A value that Laros doesn't know the shape of.** What a package types as `any`, `unknown`, `{}` or `object` is a `JsValue`, and so is a type that can't be translated, like a conditional type over your own options, or JavaScript's `Map`. `JsError.thrown` is one. **v1.**
+**A value that Laros doesn't know the shape of.** What a package types as `any`, `unknown`, `{}` or `object` is a `JsValue`, and so is a type that can't be translated, like a conditional type over your own options, or JavaScript's `Map`. A conditional type over a type parameter of the package itself is the branch that the parameter's default takes, or else its limit. `JsError.thrown` is one. **v1.**
 
 | You can | As in |
 | --- | --- |
