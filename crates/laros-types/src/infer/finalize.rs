@@ -307,9 +307,14 @@ impl InferCtx<'_> {
                 continue;
             }
             has_mistake = true;
+            let name = &self.body.locals[local].name;
+            // One without a name has its error, and no place for another.
+            if name.is_missing() {
+                continue;
+            }
             self.diagnostics.push(Diagnostic::new(
                 T010::LambdaParam {
-                    name: self.body.locals[local].name.clone(),
+                    name: name.clone(),
                     written: Arg::Ty(self.print_ty(written)),
                     given: Arg::Ty(self.print_ty(given)),
                 },
