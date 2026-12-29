@@ -4,14 +4,14 @@
 //! `??`/`?.`, `impl` methods & `self`, `List` indexing, `Pii<T>`, positive `Result?`, and
 //! `compiled_against` isolation.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use laros_base::Name;
-use laros_db::{ItemId, body};
+use laros_db::{ItemId, TypeDefKeyId, body, impls_of};
 use laros_diagnostics::messages::T010;
 use laros_hir::{Expr, Stmt};
 use laros_types::{
-    CatchBlockInfo, Conversion, Instantiation, MemberRef, Obligation, PlainTrySite, Ty, TypeDefId,
+    CatchBlockInfo, Conversion, ImplOf, Instantiation, MemberRef, PlainTrySite, Ty, TypeDefId,
     print_ty,
 };
 
@@ -49,7 +49,6 @@ fn full_inference_result_for_bidirectional_union_conversion_member_and_instantia
     assert_eq!(res.diagnostics, vec![]);
     assert_eq!(res.catch_blocks, vec![]);
     assert_eq!(res.block.plain_try_sites, vec![]);
-    assert_eq!(res.block.crossings, BTreeMap::new());
 
     let local_types: Vec<(&str, String)> = b
         .locals
@@ -88,17 +87,9 @@ fn full_inference_result_for_bidirectional_union_conversion_member_and_instantia
     assert_eq!(
         insts,
         vec![&Instantiation {
-            callee_or_type: Some(TypeDefId::Item(identity_key.clone())),
             type_args: vec![Ty::STRING],
+            impls: vec![Some(ImplOf::BuiltIn)],
         }]
-    );
-    assert_eq!(res.block.obligations.len(), 1);
-    assert_eq!(
-        (
-            &res.block.obligations[0].ty,
-            &res.block.obligations[0].interface
-        ),
-        (&Ty::STRING, &TypeDefId::Std(std_id("Comparable")))
     );
 
     let conversions: Vec<&Conversion> = res.block.conversions.values().collect();
@@ -442,7 +433,7 @@ fn plain_try_site_and_boundary_catch_block_are_recorded_with_exact_fields() {
 }
 
 #[test]
-fn generic_constraint_checks_impls_of_and_records_exact_call_obligation_and_instantiation() {
+fn a_call_keeps_the_impl_that_it_chose_for_a_constraint() {
     let src = concat!(
         "interface Labeled { function string label() }\n",
         "record Item { string name }\n",
@@ -456,7 +447,6 @@ fn generic_constraint_checks_impls_of_and_records_exact_call_obligation_and_inst
     let run_key = item_key(&db, "lib/a.lr", "run");
     let show_key = item_key(&db, "lib/a.lr", "show");
     let item_key_val = item_key(&db, "lib/a.lr", "Item");
-    let labeled_key = item_key(&db, "lib/a.lr", "Labeled");
 
     let run_body = body(&db, ItemId::new(&db, run_key.clone()));
     let res = infer_named(&db, "lib/a.lr", "run");
@@ -467,24 +457,16 @@ fn generic_constraint_checks_impls_of_and_records_exact_call_obligation_and_inst
         .iter()
         .find_map(|(id, e)| matches!(e, Expr::Call { .. }).then_some(id))
         .expect("show(i) call expr");
-    let item_ty = Ty::adt(TypeDefId::Item(item_key_val.clone()), []);
-    let labeled_def = TypeDefId::Item(labeled_key.clone());
+    let item_def = TypeDefId::Item(item_key_val.clone());
+    let impls = impls_of(&db, TypeDefKeyId::new(&db, item_def.clone()));
 
     assert_eq!(res.block.expr_ty.get(call_expr), Some(&Ty::STRING));
     assert_eq!(
         res.block.instantiations.get(&call_expr),
         Some(&Instantiation {
-            callee_or_type: Some(TypeDefId::Item(show_key.clone())),
-            type_args: vec![item_ty.clone()],
+            type_args: vec![Ty::adt(item_def, [])],
+            impls: vec![Some(ImplOf::Written(impls.blocks[0].impl_key.clone()))],
         })
-    );
-    assert_eq!(
-        res.block.obligations,
-        vec![Obligation {
-            expr: call_expr,
-            ty: item_ty,
-            interface: labeled_def,
-        }]
     );
     assert_eq!(
         res.compiled_against,

@@ -131,8 +131,8 @@ impl InferCtx<'_> {
                     self.emit_expr(expr_id, message);
                     return Ty::Prim(Prim::Boolean);
                 }
-                let is_ordered = self.has_interface(&lr, &TypeDefId::Std(StdId::COMPARABLE));
-                if !is_ordered || !fit_each_other(self.db, &lr, &rr) {
+                let order = self.impl_of(&lr, &TypeDefId::Std(StdId::COMPARABLE));
+                if order.is_none() || !fit_each_other(self.db, &lr, &rr) {
                     self.emit_expr(
                         expr_id,
                         T011::Comparison {

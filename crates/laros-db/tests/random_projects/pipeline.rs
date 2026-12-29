@@ -196,8 +196,8 @@ fn check_no_leaked_vars(
                 check_ty("instantiations", ty)?;
             }
         }
-        for ob in &types.obligations {
-            check_ty("obligations", &ob.ty)?;
+        for ty in types.tag_type_args.values().flatten() {
+            check_ty("tag_type_args", ty)?;
         }
         for site in &types.plain_try_sites {
             check_ty("plain_try_sites", &site.value_ty)?;
@@ -206,9 +206,6 @@ fn check_no_leaked_vars(
             for (_, nar) in narrowing.if_true.iter().chain(&narrowing.if_false) {
                 check_ty("narrowings", &nar.ty)?;
             }
-        }
-        for crossing in types.crossings.values() {
-            check_ty("crossings", &crossing.target)?;
         }
     }
     Ok(())

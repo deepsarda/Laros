@@ -10,11 +10,10 @@ use laros_diagnostics::messages::{T010, T013, T014};
 use laros_hir::{CallArg, ExprId, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignatureKind, TypeParamSig};
-use crate::fits::{as_list_ty, implements_interface};
-use crate::ty::{Ty, TypeDefId, TypeParamId};
+use crate::fits::as_list_ty;
+use crate::ty::Ty;
 
 use super::super::InferCtx;
-use super::super::result::{Instantiation, Obligation};
 use super::TypeParams;
 use super::args::with_param_types;
 
@@ -159,17 +158,7 @@ impl InferCtx<'_> {
             // So a call around this one doesn't get the error again.
             self.unifier.bind(var, Ty::Unknown);
         }
-        if !targs.is_empty() {
-            let type_args: Vec<Ty> = targs.iter().map(|t| self.unifier.resolve_deep(t)).collect();
-            self.check_constraints_of_call(expr_id, sig, &type_args);
-            self.instantiations.insert(
-                expr_id,
-                Instantiation {
-                    callee_or_type: Some(TypeDefId::Item(called.key.clone())),
-                    type_args,
-                },
-            );
-        }
+        self.keep_generic_use(expr_id, called.key, targs);
 
         let params: Vec<Ty> = params.into_iter().map(|(_, ty, _)| ty).collect();
         self.record_expr_ty(callee, Ty::func(params, returns));
@@ -196,32 +185,8 @@ impl InferCtx<'_> {
         let params = sig.params.iter();
         let params: Vec<Ty> = params.map(|p| called.in_this_call(&p.ty, &targs)).collect();
         let ty = Ty::func(params, called.in_this_call(&sig.return_ty, &targs));
-        if !targs.is_empty() {
-            self.instantiations.insert(
-                expr_id,
-                Instantiation {
-                    callee_or_type: Some(TypeDefId::Item(key.clone())),
-                    type_args: targs,
-                },
-            );
-        }
+        self.keep_generic_use(expr_id, key, targs);
         ty
-    }
-
-    /// The interfaces that the `where` of the function around it names for its type parameter `param`.
-    pub(in crate::infer) fn interfaces_of(
-        &self,
-        param: TypeParamId,
-    ) -> impl Iterator<Item = &TypeDefId> {
-        let named = self.constraints.iter().filter(move |it| it.param == param);
-        named.filter_map(|constraint| constraint.interface.as_ref())
-    }
-
-    /// Whether `ty` has an `impl` of `interface`, or is a type parameter that promises one.
-    pub(in crate::infer) fn has_interface(&self, ty: &Ty, interface: &TypeDefId) -> bool {
-        let is_promised = matches!(ty, Ty::Param(param)
-            if self.interfaces_of(*param).any(|it| it == interface));
-        is_promised || implements_interface(self.db, ty, interface)
     }
 
     /// A type for each type parameter: those in `< >`, or variables that the arguments decide.
@@ -295,34 +260,5 @@ impl InferCtx<'_> {
             return false;
         }
         true
-    }
-
-    /// Whether each type argument has what the `where` of the function asks for.
-    fn check_constraints_of_call(&mut self, expr_id: ExprId, sig: &FnSig, type_args: &[Ty]) {
-        for constraint in &sig.constraints {
-            let Some(interface) = &constraint.interface else {
-                continue;
-            };
-            let Some(ty) = type_args.get(constraint.param.0 as usize) else {
-                continue;
-            };
-            if ty.contains_var() || ty.contains_unknown() {
-                continue;
-            }
-            self.obligations.push(Obligation {
-                expr: expr_id,
-                ty: ty.clone(),
-                interface: interface.clone(),
-            });
-            if !self.has_interface(ty, interface) {
-                self.emit_expr(
-                    expr_id,
-                    T013::ConstraintNotMet {
-                        ty: Arg::Ty(self.print_ty(ty)),
-                        interface: Arg::Ty(interface.name().into()),
-                    },
-                );
-            }
-        }
     }
 }

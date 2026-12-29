@@ -87,6 +87,9 @@ impl InferCtx<'_> {
             for mistake in self.solve_type_params(&of, &values, &mut read) {
                 self.emit_element(elem_id, mistake);
             }
+            if !targs.is_empty() {
+                self.tag_type_args.insert(elem_id, targs);
+            }
             params
         });
 

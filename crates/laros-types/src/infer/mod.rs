@@ -4,6 +4,7 @@
 mod assign;
 mod call;
 mod case_pat;
+mod constraints;
 mod db;
 mod declare;
 mod expr;
@@ -23,8 +24,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use laros_base::{ArenaMap, ItemKey, ItemKind, Name};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
 use laros_hir::{
-    Body, BodyKind, BodyKinds, BodyResolution, Container, CurrencyId, ExprId, InnerBodyId, LocalId,
-    PatId, Resolution, StdId, TypeRefId,
+    Body, BodyKind, BodyKinds, BodyResolution, Container, CurrencyId, ElementId, ExprId,
+    InnerBodyId, LocalId, PatId, Resolution, StdId, TypeRefId,
 };
 
 use crate::cases::CasePath;
@@ -37,11 +38,11 @@ use crate::ty::{Ty, TypeDefId, print_ty_with};
 pub use db::InferDb;
 pub use narrow::{Narrowed, Narrowing, Place, PlaceRoot};
 pub use result::{
-    BodyTypes, CatchBlockInfo, Conversion, Crossing, InferenceResult, Instantiation, MemberRef,
-    Obligation, PlainTrySite,
+    BodyTypes, CatchBlockInfo, Conversion, InferenceResult, Instantiation, MemberRef, PlainTrySite,
 };
 
 use assign::{Code, RunningCode, StepUse};
+use constraints::GenericUse;
 use db::TrackingInferDb;
 use narrow::{ChangedPlace, NarrowEnv, NarrowLifetime};
 use unify::Unifier;
@@ -272,10 +273,9 @@ pub(in crate::infer) struct InferCtx<'a> {
     conversions: BTreeMap<ExprId, Conversion>,
     error_conversions: BTreeMap<ExprId, Conversion>,
     read_out_of: BTreeMap<ExprId, Vec<(TypeDefId, usize)>>,
-    crossings: BTreeMap<ExprId, Crossing>,
     narrowings: BTreeMap<ExprId, Narrowing>,
-    instantiations: BTreeMap<ExprId, Instantiation>,
-    obligations: Vec<Obligation>,
+    generic_uses: BTreeMap<ExprId, GenericUse>,
+    tag_type_args: BTreeMap<ElementId, Vec<Ty>>,
     catch_blocks: Vec<CatchBlockInfo>,
     plain_try_sites: Vec<PlainTrySite>,
     unifier: Unifier,
@@ -333,10 +333,9 @@ impl<'a> InferCtx<'a> {
             conversions: BTreeMap::new(),
             error_conversions: BTreeMap::new(),
             read_out_of: BTreeMap::new(),
-            crossings: BTreeMap::new(),
             narrowings: BTreeMap::new(),
-            instantiations: BTreeMap::new(),
-            obligations: Vec::new(),
+            generic_uses: BTreeMap::new(),
+            tag_type_args: BTreeMap::new(),
             catch_blocks: Vec::new(),
             plain_try_sites: Vec::new(),
             unifier: Unifier::new(),

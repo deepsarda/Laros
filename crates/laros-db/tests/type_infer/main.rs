@@ -70,7 +70,8 @@ use laros_hir::{
     Body, BodyResolution, FileExports, ItemTree, LibraryFile, LibraryOwner, StdId, StdKind,
 };
 use laros_types::{
-    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MemberRef, TypeDecl, TypeDefId,
+    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MemberRef, Ty, TypeDecl,
+    TypeDefId,
 };
 
 pub fn fp(s: &str) -> FilePath {
@@ -151,8 +152,11 @@ pub fn assert_no_leaked_vars(res: &InferenceResult) {
                 );
             }
         }
-        for ob in &types.obligations {
-            assert!(!ob.ty.contains_var(), "leaked Ty::Var in obligation {ob:?}");
+        for (id, tys) in &types.tag_type_args {
+            assert!(
+                !tys.iter().any(Ty::contains_var),
+                "leaked Ty::Var in tag_type_args[{id:?}]: {tys:?}"
+            );
         }
         for site in &types.plain_try_sites {
             assert!(
@@ -167,12 +171,6 @@ pub fn assert_no_leaked_vars(res: &InferenceResult) {
                     "leaked Ty::Var in narrowing[{id:?}]: {nar:?}"
                 );
             }
-        }
-        for (id, crossing) in &types.crossings {
-            assert!(
-                !crossing.target.contains_var(),
-                "leaked Ty::Var in crossing[{id:?}]: {crossing:?}"
-            );
         }
     }
 }

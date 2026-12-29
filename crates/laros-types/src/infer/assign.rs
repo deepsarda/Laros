@@ -199,6 +199,7 @@ impl InferCtx<'_> {
             MemberRef::CaseField { .. } | MemberRef::Unknown => true,
             MemberRef::ImplMethod { .. }
             | MemberRef::StoreFunction { .. }
+            | MemberRef::ConstraintMethod { .. }
             | MemberRef::StdMember { .. }
             | MemberRef::RecordWith { .. }
             | MemberRef::NewtypeValue { .. }

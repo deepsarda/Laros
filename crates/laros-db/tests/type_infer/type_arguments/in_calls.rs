@@ -269,10 +269,10 @@ fn a_constraint_is_checked_on_the_type_that_the_parameter_became() {
 /// Lowering reads which argument goes into the union, and what `T` became. A case's `T` is in the type of its value.
 #[test]
 fn the_argument_that_goes_into_the_union_is_recorded_with_the_types_of_the_call() {
-    for (call, function, (arg, member)) in [
-        ("Account found = pair(account, admin)", Some("pair"), (1, 1)),
-        ("Account found = pair(admin, account)", Some("pair"), (0, 1)),
-        ("Found<Account> found = Hit(user)", None, (0, 0)),
+    for (call, is_function, (arg, member)) in [
+        ("Account found = pair(account, admin)", true, (1, 1)),
+        ("Account found = pair(admin, account)", true, (0, 1)),
+        ("Found<Account> found = Hit(user)", false, (0, 0)),
     ] {
         let source = format!("{}{call}{}", IN_SHOW.before, IN_SHOW.after);
         let db = make_db(&[(IN_SHOW.path, &source)]);
@@ -305,16 +305,14 @@ fn the_argument_that_goes_into_the_union_is_recorded_with_the_types_of_the_call(
             )]),
             "{call}"
         );
-        let Some(function) = function else { continue };
+        let instantiation = is_function.then(|| Instantiation {
+            type_args: vec![Ty::adt(account, [])],
+            impls: vec![],
+        });
+        let instantiations = instantiation.map(|it| (call_id, it));
         assert_eq!(
             result.block.instantiations,
-            BTreeMap::from([(
-                call_id,
-                Instantiation {
-                    callee_or_type: Some(TypeDefId::Item(key(function))),
-                    type_args: vec![Ty::adt(account, [])],
-                },
-            )]),
+            BTreeMap::from_iter(instantiations),
             "{call}"
         );
     }

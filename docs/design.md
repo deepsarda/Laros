@@ -27129,7 +27129,7 @@ Lowering is **six passes**, then **four emitters**. Each pass takes a tree and g
 
 #### 1. core: one tree with nothing implicit
 
-**What it does.** It walks each body of the item, in written order, the way type checking's walk does, and reads every answer type checking recorded in the body's own `BodyTypes`: `expr_ty` and `pat_ty` for each type, `members` for what each `.` names, `conversions`, `error_conversions`, `read_out_of` and `crossings` for the code a fit or a boundary writes, `narrowings`, and `instantiations` for type arguments, overloads and each constraint's `impl` (**Type checking**, under **Queries, and what an edit rebuilds**). It gives the **core tree**, in which every operation is one of a small fixed set, and no later pass reads a type.
+**What it does.** It walks each body of the item, in written order, the way type checking's walk does, and reads every answer type checking recorded in the body's own `BodyTypes`: `expr_ty` and `pat_ty` for each type, `members` for what each `.` names and which overload is meant, `conversions`, `error_conversions`, `read_out_of` and `crossings` for the code a fit or a boundary writes, `narrowings`, and `instantiations` for type arguments and each constraint's `impl` (**Type checking**, under **Queries, and what an edit rebuilds**). It gives the **core tree**, in which every operation is one of a small fixed set, and no later pass reads a type.
 
 ```rust
 // mod lower::core
@@ -30628,13 +30628,14 @@ pub struct InferenceResult {
 pub struct BodyTypes {
     expr_ty: ArenaMap<ExprId, Ty>, pat_ty: ArenaMap<PatId, Ty>, local_ty: ArenaMap<LocalId, Ty>,
     cases: FxHashMap<ExprOrPatId, CaseRef>,         // each case? the front end left
-    members: FxHashMap<ExprId, MemberRef>,          // a field, an API entry, a prop, an event
+    members: FxHashMap<ExprId, MemberRef>,          // a field, an API entry with its overload, a method of a constraint, a prop, an event
     conversions: FxHashMap<ExprId, Conversion>,     // a value that enters a union
     error_conversions: FxHashMap<ExprId, Conversion>, // the error of a `?` that enters the function's error union
     read_out_of: FxHashMap<ExprId, Vec<CaseRef>>,   // a narrowed value read as its member
     crossings: FxHashMap<ExprId, Crossing>,         // a value to or from JavaScript
     narrowings: FxHashMap<ExprId, Narrowing>,
-    instantiations: FxHashMap<ExprId, Instantiation>, // type arguments, the impl for each constraint, the overload
+    instantiations: FxHashMap<ExprId, Instantiation>, // type arguments, and the impl for each constraint
+    tag_type_args: FxHashMap<ElementId, Vec<Ty>>,   // of each tag of a generic component
     obligations: Vec<Obligation>,                   // this body's own, in its own type parameters
 }
 pub enum Crossing { Decode(DecoderPair), Encode(EncoderPair) }

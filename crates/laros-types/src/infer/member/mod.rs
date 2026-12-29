@@ -95,7 +95,7 @@ impl InferCtx<'_> {
         // A function or a fact on a type's or a module's name: `List.range`, `math.pi`.
         if let Some(&Resolution::Std(std_id)) = self.res.expr_resolutions.get(base) {
             let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
-            if let Some((member, ty)) = self.type_of_library_function(&forms, None) {
+            if let Some((member, ty)) = self.type_of_library_function(expr_id, &forms, None) {
                 self.members.insert(expr_id, member);
                 return self.record_expr_ty(expr_id, ty);
             }
@@ -172,7 +172,7 @@ impl InferCtx<'_> {
                 (member, Ty::func(params, ret))
             }
             Member::Library { forms, on, .. } => self
-                .type_of_library_function(&forms, Some(&on))
+                .type_of_library_function(expr_id, &forms, Some(&on))
                 .unwrap_or((MemberRef::Unknown, Ty::Unknown)),
         };
 
@@ -422,15 +422,17 @@ impl InferCtx<'_> {
     /// The function `name` that the `where` of the function around it promises for its type parameter
     /// `param`: `a.compare(b)`, where `T is Comparable`.
     fn promised_method(&self, param: TypeParamId, name: &Name, is_pii: bool) -> Option<Member> {
-        self.interfaces_of(param).find_map(|interface| {
-            let decl = self.db.type_decl(interface.key()?)?;
+        let constraints = self.constraints.iter().enumerate();
+        let mut of_param = constraints.filter(|(_, it)| it.param == param);
+        of_param.find_map(|(constraint, it)| {
+            let decl = self.db.type_decl(it.interface.as_ref()?.key()?)?;
             let TypeDeclKind::Interface { methods } = &decl.kind else {
                 return None;
             };
             let method = methods.iter().find(|method| method.name == *name)?;
             Some(Member::Method {
-                member: MemberRef::ImplMethod {
-                    owner: interface.clone(),
+                member: MemberRef::ConstraintMethod {
+                    constraint,
                     method_key: method.key.clone(),
                     name: name.clone(),
                 },

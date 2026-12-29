@@ -145,6 +145,7 @@ impl InferCtx<'_> {
     /// that `on` fits. `None` when it has no form.
     pub(in crate::infer) fn type_of_library_function(
         &mut self,
+        expr_id: ExprId,
         forms: &[&'static LibraryFunction],
         on: Option<&Ty>,
     ) -> Option<(MemberRef, Ty)> {
@@ -167,6 +168,7 @@ impl InferCtx<'_> {
             .collect();
         let ret = form.sig().return_ty.subst_params(&targs);
         let key = form.function.key.clone();
+        self.keep_generic_use(expr_id, &key, targs);
         let member = MemberRef::StdMember {
             key,
             updates: false,

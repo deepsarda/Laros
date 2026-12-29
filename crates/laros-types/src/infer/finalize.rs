@@ -10,14 +10,15 @@ use crate::ty::Ty;
 
 use super::InferCtx;
 use super::narrow::{Narrowed, Narrowing};
-use super::result::{
-    BodyTypes, CatchBlockInfo, Conversion, Crossing, Instantiation, Obligation, PlainTrySite,
-};
+use super::result::{BodyTypes, CatchBlockInfo, Conversion, PlainTrySite};
 
 impl InferCtx<'_> {
     /// What the walk through one body found out: finalizes every type-bearing field in `InferCtx`, so zero
     /// [`Ty::Var`] ever escapes [`BodyTypes`].
-    pub(in crate::infer) fn into_result(self) -> (BodyTypes, Vec<CatchBlockInfo>, Vec<Diagnostic>) {
+    pub(in crate::infer) fn into_result(
+        mut self,
+    ) -> (BodyTypes, Vec<CatchBlockInfo>, Vec<Diagnostic>) {
+        let instantiations = self.instantiate();
         let Self {
             db: _,
             item: _,
@@ -42,10 +43,9 @@ impl InferCtx<'_> {
             conversions,
             error_conversions,
             read_out_of,
-            crossings,
             narrowings,
-            instantiations,
-            obligations,
+            generic_uses: _,
+            tag_type_args,
             catch_blocks,
             plain_try_sites,
             unifier,
@@ -69,18 +69,6 @@ impl InferCtx<'_> {
         for (id, ty) in local_ty.iter() {
             final_local_ty.insert(id, unifier.finalize_ty(ty));
         }
-        let final_crossings = crossings
-            .into_iter()
-            .map(|(id, c)| {
-                (
-                    id,
-                    Crossing {
-                        expr: c.expr,
-                        target: unifier.finalize_ty(&c.target),
-                    },
-                )
-            })
-            .collect();
         let final_narrowings = narrowings
             .into_iter()
             .map(|(id, n)| {
@@ -117,29 +105,9 @@ impl InferCtx<'_> {
                 )
             })
             .collect();
-        let final_instantiations = instantiations
+        let final_tag_type_args = tag_type_args
             .into_iter()
-            .map(|(id, inst)| {
-                (
-                    id,
-                    Instantiation {
-                        callee_or_type: inst.callee_or_type,
-                        type_args: inst
-                            .type_args
-                            .into_iter()
-                            .map(|t| unifier.finalize_ty(&t))
-                            .collect(),
-                    },
-                )
-            })
-            .collect();
-        let final_obligations = obligations
-            .into_iter()
-            .map(|ob| Obligation {
-                expr: ob.expr,
-                ty: unifier.finalize_ty(&ob.ty),
-                interface: ob.interface,
-            })
+            .map(|(id, tys)| (id, tys.iter().map(|ty| unifier.finalize_ty(ty)).collect()))
             .collect();
         let final_plain_try_sites = plain_try_sites
             .into_iter()
@@ -160,10 +128,9 @@ impl InferCtx<'_> {
             conversions,
             error_conversions,
             read_out_of,
-            crossings: final_crossings,
             narrowings: final_narrowings,
-            instantiations: final_instantiations,
-            obligations: final_obligations,
+            instantiations,
+            tag_type_args: final_tag_type_args,
             plain_try_sites: final_plain_try_sites,
         };
         (types, catch_blocks, diagnostics)

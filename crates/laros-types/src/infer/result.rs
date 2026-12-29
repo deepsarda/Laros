@@ -7,6 +7,7 @@ use laros_diagnostics::{BodyPart, Diagnostic};
 use laros_hir::{BlockId, ElementId, ExprId, LocalId, PatId, StmtId};
 
 use crate::cases::CasePath;
+use crate::fits::ImplOf;
 use crate::ty::{Ty, TypeDefId};
 
 use super::narrow::Narrowing;
@@ -22,8 +23,7 @@ pub enum MemberRef {
         case_index: usize,
         field_index: usize,
     },
-    /// A method from an inherent or interface `impl` block. On a type parameter, whose `impl` only the
-    /// call decides, `owner` is the interface that a `where` names.
+    /// A method from an inherent or interface `impl` block.
     ImplMethod {
         owner: TypeDefId,
         method_key: ItemKey,
@@ -31,6 +31,15 @@ pub enum MemberRef {
     },
     /// A function of a `store`, by its name: `pickUp` of `Selection.pickUp(drag)`.
     StoreFunction { owner: TypeDefId, name: Name },
+    /// A method that the `where` around it promises for a type parameter: `a.compare(b)` where `T is Comparable`.
+    /// Whose `impl` it's from, only a call of that function decides.
+    ConstraintMethod {
+        /// The position of the constraint among those of the function.
+        constraint: usize,
+        /// The interface's own method.
+        method_key: ItemKey,
+        name: Name,
+    },
     /// A function of the standard library.
     StdMember {
         /// The form that the call means. A table finds the function's inline code by it.
@@ -62,26 +71,12 @@ pub struct Conversion {
     pub behind_null: bool,
 }
 
-/// Placeholder for package/binding crossings populated fully once package metadata lands.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Crossing {
-    pub expr: ExprId,
-    pub target: Ty,
-}
-
-/// The type arguments of one call of a generic function.
+/// What one use of a generic function makes of it. Which function that is, `members` and the resolved names say.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Instantiation {
-    pub callee_or_type: Option<TypeDefId>,
     pub type_args: Vec<Ty>,
-}
-
-/// Deferred trait/interface obligation recorded during generic inference.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Obligation {
-    pub expr: ExprId,
-    pub ty: Ty,
-    pub interface: TypeDefId,
+    /// The `impl` for each constraint in the function's `where`, in their order. `None` where there's an error.
+    pub impls: Vec<Option<ImplOf>>,
 }
 
 /// A `call()?` site on a plain-value (non-`Result`) call, recorded for the Phase 3 fact engine
@@ -134,7 +129,7 @@ impl InferenceResult {
 /// since each counts its own from zero, so what's found by one always stands in here.
 ///
 /// Invariant: contains ZERO [`Ty::Var`] anywhere in `expr_ty`, `pat_ty`, `local_ty`,
-/// `instantiations`, `obligations`, or `plain_try_sites`.
+/// `instantiations`, `tag_type_args`, or `plain_try_sites`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct BodyTypes {
     pub expr_ty: ArenaMap<ExprId, Ty>,
@@ -158,15 +153,13 @@ pub struct BodyTypes {
     /// Each name and field path that a test made a member of its union, with the cases it's read out of,
     /// outermost first: the `who` of `who.name` behind `who is Admin`. Its type is the member's.
     pub read_out_of: BTreeMap<ExprId, Vec<(TypeDefId, usize)>>,
-    /// Package/binding boundary crossings (used by lowering in later phases).
-    pub crossings: BTreeMap<ExprId, Crossing>,
     /// Flow-sensitive narrowing facts computed for condition/test expressions.
     pub narrowings: BTreeMap<ExprId, Narrowing>,
-    /// The type arguments of each call of a generic function. A case of a generic union needs none: they're in
-    /// the type of its expression.
+    /// Each call of a generic function, and each one used as a value, like `label` in `names.map(label)`. A case of
+    /// a generic union needs none: its type arguments are in the type of its expression.
     pub instantiations: BTreeMap<ExprId, Instantiation>,
-    /// Constraint obligations verified at call sites.
-    pub obligations: Vec<Obligation>,
+    /// The type arguments of each tag of a generic component.
+    pub tag_type_args: BTreeMap<ElementId, Vec<Ty>>,
     /// Plain-value `call()?` sites handed to Phase 3's fact engine.
     pub plain_try_sites: Vec<PlainTrySite>,
 }

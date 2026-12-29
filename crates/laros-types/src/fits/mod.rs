@@ -3,6 +3,7 @@
 //! Compiler → 11. Type checking → The fits test, and the conversions it records).
 
 mod equality;
+mod impls;
 
 use laros_base::ItemKind;
 use laros_hir::{StdId, StdKind};
@@ -11,6 +12,7 @@ use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 pub(crate) use equality::{NoEquality, no_equality};
+pub use impls::{ImplOf, impl_of};
 
 /// Where a [`fits`] check takes place.
 ///
@@ -455,88 +457,6 @@ pub fn as_async_ty(ty: &Ty) -> Option<&Ty> {
     } else {
         None
     }
-}
-
-/// Returns `true` if `ty` implements `interface` (checking built-in `Comparable` and local
-/// `impls_of`).
-#[must_use]
-pub fn implements_interface(db: &dyn DeclDb, ty: &Ty, interface: &TypeDefId) -> bool {
-    if ty.contains_unknown() {
-        return true;
-    }
-    if matches!(interface, TypeDefId::Std(id) if id.name() == "Comparable") {
-        return implements_comparable(db, ty);
-    }
-    if let Ty::Adt(adt) = ty {
-        let impls = db.impls_of(&adt.def);
-        impls
-            .interfaces()
-            .any(|b| b.interface.as_ref() == Some(interface))
-    } else {
-        false
-    }
-}
-
-/// Returns `true` if `ty` supports ordering (`<`, `<=`, `>`, `>=`, `.sorted()`, `.min()`, `.max()`).
-#[must_use]
-pub fn implements_comparable(db: &dyn DeclDb, ty: &Ty) -> bool {
-    let mut visited = Vec::new();
-    implements_comparable_inner(db, ty, &mut visited)
-}
-
-fn implements_comparable_inner(db: &dyn DeclDb, ty: &Ty, visited: &mut Vec<TypeDefId>) -> bool {
-    laros_base::maybe_grow(|| match ty {
-        Ty::Prim(Prim::Number | Prim::String) | Ty::Unknown | Ty::Never => true,
-        Ty::Pii(inner) | Ty::Owned(inner) => implements_comparable_inner(db, inner, visited),
-        Ty::Adt(adt) => {
-            if matches!(
-                adt.def,
-                TypeDefId::Std(id)
-                    if matches!(
-                        id.name(),
-                        "Instant"
-                            | "PlainDate"
-                            | "PlainTime"
-                            | "PlainDateTime"
-                            | "ZonedDateTime"
-                            | "Duration"
-                            | "Money"
-                            | "Percent"
-                            | "Size"
-                            | "Rate"
-                    )
-            ) {
-                return true;
-            }
-            if let TypeDefId::Item(key) = &adt.def
-                && key.kind == ItemKind::Newtype
-                && !visited.contains(&adt.def)
-                && let Some(decl) = db.type_decl(key)
-                && let TypeDeclKind::Newtype { inner, .. } = &decl.kind
-            {
-                visited.push(adt.def.clone());
-                let ok = implements_comparable_inner(db, inner, visited);
-                visited.pop();
-                if ok {
-                    return true;
-                }
-            }
-            let impls = db.impls_of(&adt.def);
-            impls.interfaces().any(|b| {
-                matches!(b.interface.as_ref(), Some(TypeDefId::Std(id)) if id.name() == "Comparable")
-            })
-        }
-        Ty::Prim(Prim::Boolean)
-        | Ty::Void
-        | Ty::JsValue
-        | Ty::SelfTy
-        | Ty::Param(_)
-        | Ty::Var(_)
-        | Ty::Package(_)
-        | Ty::CatchErr(_)
-        | Ty::Nullable(_)
-        | Ty::Fn(_) => false,
-    })
 }
 
 /// Whether one of the two types can be used where the other is expected, as a comparison asks.
