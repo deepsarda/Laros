@@ -526,6 +526,8 @@ dependencies = [
  "laros-hir",
  "laros-test-support",
  "laros-workspace-features",
+ "serde",
+ "serde_json",
  "smallvec",
 ]
 

@@ -16,6 +16,7 @@ mod markup;
 mod member;
 mod mock;
 mod narrow;
+mod packages;
 mod pat;
 mod provided;
 mod result;
@@ -251,6 +252,10 @@ pub(in crate::infer) struct ScopeState {
     pub(in crate::infer) in_component: bool,
     pub(in crate::infer) in_markup_or_init: bool,
     pub(in crate::infer) in_lambda: bool,
+    /// Whether nobody could do anything about a throw of a package there, so that it's a bug.
+    pub(in crate::infer) throws_are_bugs: bool,
+    /// What a `mount` keeps, where that's what is read.
+    pub(in crate::infer) mount_value: Option<ExprId>,
     pub(in crate::infer) lambda_result_err: Option<Ty>,
     pub(in crate::infer) lambda_return_tys: Vec<Ty>,
     /// The attribute whose address the code gives, `src` in `src=@{photo ?? "/none.png"}`.
@@ -299,6 +304,7 @@ pub(in crate::infer) struct InferCtx<'a> {
     conversions: BTreeMap<ExprId, Conversion>,
     error_conversions: BTreeMap<ExprId, Conversion>,
     read_out_of: BTreeMap<ExprId, Vec<(TypeDefId, usize)>>,
+    crossings: BTreeMap<ExprId, Ty>,
     narrowings: BTreeMap<ExprId, Narrowing>,
     generic_uses: BTreeMap<ExprId, GenericUse>,
     tag_type_args: BTreeMap<ElementId, Vec<Ty>>,
@@ -311,6 +317,12 @@ pub(in crate::infer) struct InferCtx<'a> {
     /// The calls that may fail for reasons of the platform, and the lambdas that have one.
     failing_calls: BTreeSet<ExprId>,
     field_reads: BTreeSet<ExprId>,
+    /// The calls into packages that code decides about, and the steps behind them.
+    may_throw: BTreeSet<ExprId>,
+    /// What a call into a package is given, which belongs to its chain.
+    joined: BTreeSet<ExprId>,
+    /// The lambdas that handle an event.
+    handlers: BTreeSet<InnerBodyId>,
     scope: ScopeState,
     /// What an `<option>` here chooses: the type that the `field` of the `<select>` around it holds.
     choice: Option<Ty>,
@@ -369,6 +381,7 @@ impl<'a> InferCtx<'a> {
             conversions: BTreeMap::new(),
             error_conversions: BTreeMap::new(),
             read_out_of: BTreeMap::new(),
+            crossings: BTreeMap::new(),
             narrowings: BTreeMap::new(),
             generic_uses: BTreeMap::new(),
             tag_type_args: BTreeMap::new(),
@@ -379,6 +392,9 @@ impl<'a> InferCtx<'a> {
             assigned: BTreeSet::new(),
             failing_calls: BTreeSet::new(),
             field_reads: BTreeSet::new(),
+            may_throw: BTreeSet::new(),
+            joined: BTreeSet::new(),
+            handlers: read.body.event_handler_bodies(),
             scope: ScopeState {
                 running: RunningCode {
                     code: Code::Item,
@@ -394,6 +410,8 @@ impl<'a> InferCtx<'a> {
                 in_component: false,
                 in_markup_or_init: false,
                 in_lambda: false,
+                throws_are_bugs: false,
+                mount_value: None,
                 lambda_result_err: None,
                 lambda_return_tys: Vec::new(),
                 address: None,
@@ -425,6 +443,7 @@ impl InferCtx<'_> {
     ) -> (R, ScopeState) {
         let next_narrow = self.narrow.for_closure(|place| self.lifetime_of(place));
         let in_lambda = matches!(code, Code::Lambda);
+        let throws_are_bugs = matches!(code, Code::Effect | Code::Block);
         let next_scope = ScopeState {
             running: RunningCode {
                 code,
@@ -440,6 +459,9 @@ impl InferCtx<'_> {
             in_component: self.scope.in_component,
             in_markup_or_init,
             in_lambda,
+            throws_are_bugs: self.scope.throws_are_bugs
+                || (throws_are_bugs && self.scope.kind == BodyKind::Lifetime),
+            mount_value: None,
             lambda_result_err: None,
             lambda_return_tys: Vec::new(),
             address: None,
@@ -468,6 +490,8 @@ impl InferCtx<'_> {
     /// Says that what's read from here on, up to the end of the closure, is in the body `inner`.
     fn enter(&mut self, inner: InnerBodyId) {
         self.scope.kind = self.body_kinds.inner[&inner];
+        self.scope.throws_are_bugs = self.scope.kind == BodyKind::Lifetime
+            && (self.scope.throws_are_bugs || self.is_run_for_what_it_does(inner));
     }
 
     /// Ends what's narrowed on the places that a branch `assigned`, unless nothing after it runs.

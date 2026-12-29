@@ -16,9 +16,11 @@ use laros_hir::{CallArg, Expr, ExprId, Resolution, TypeRefId};
 
 use crate::decl::{DeclDb, ItemSignatureKind, Runs, TypeDeclKind};
 use crate::fits::{FitSite, fits};
+use crate::library::forms_of;
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
+use super::packages::is_of_a_package;
 
 pub(in crate::infer) use function::{Called, InnerFunction};
 pub(in crate::infer) use together::Together;
@@ -48,18 +50,20 @@ impl InferCtx<'_> {
                 Resolution::CaseWaiting => {
                     return self.call_bare_case(expr_id, callee, path, args, expected);
                 }
-                Resolution::Local(local) => {
+                Resolution::Local(_) | Resolution::External(_) => {
                     let name = path.segments.last().map_or("call", Name::as_str);
-                    if let Some(inner) = self.inner_functions.get(&local).cloned() {
+                    if let Resolution::Local(local) = res
+                        && let Some(inner) = self.inner_functions.get(&local).cloned()
+                    {
                         let called = Called::of_inner(&inner, name);
                         return self
                             .call_function(expr_id, callee, &called, type_args, args, expected);
                     }
                     let callee_ty = self.type_expr(callee, None);
-                    return self.call_fn_value(expr_id, name, &callee_ty, args);
+                    return self
+                        .call_value(expr_id, callee, name, &callee_ty, type_args, args, expected);
                 }
-                Resolution::External(_)
-                | Resolution::Currency(_)
+                Resolution::Currency(_)
                 | Resolution::TypeParam(_)
                 | Resolution::SelfType
                 | Resolution::FieldWaiting
@@ -82,7 +86,36 @@ impl InferCtx<'_> {
         }
 
         let callee_ty = self.type_expr(callee, None);
-        self.call_fn_value(expr_id, "value", &callee_ty, args)
+        self.call_value(
+            expr_id, callee, "value", &callee_ty, type_args, args, expected,
+        )
+    }
+
+    /// Calls a value: a function, or an object of a package that can be called, as a class is by its name.
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::infer::call) fn call_value(
+        &mut self,
+        expr_id: ExprId,
+        callee: ExprId,
+        name: &str,
+        callee_ty: &Ty,
+        type_args: &[TypeRefId],
+        args: &[CallArg],
+        expected: Option<&Ty>,
+    ) -> Ty {
+        if let Ty::Adt(adt) = self.unifier.resolve_deep(callee_ty)
+            && is_of_a_package(&adt.def)
+        {
+            let forms = forms_of(self.db, &adt.def, &Name::new(adt.def.name()), false);
+            let name = Name::new(name);
+            let ret = self.call_library(
+                expr_id, callee, &name, forms, None, type_args, args, expected,
+            );
+            if let Some(ret) = ret {
+                return ret;
+            }
+        }
+        self.call_fn_value(expr_id, name, callee_ty, args)
     }
 
     pub(in crate::infer::call) fn call_item(
@@ -212,15 +245,18 @@ impl InferCtx<'_> {
                 self.check_args_of_value(expr_id, callee_name, &fn_ty.params, args);
                 self.type_given_by(expr_id, Runs::Caller, fn_ty.ret.clone(), Ty::Void)
             }
+            Ty::JsValue => {
+                self.emit_expr(expr_id, T015::JsValueCall {});
+                self.read_args(args);
+                Ty::Unknown
+            }
             other @ (Ty::Prim(_)
             | Ty::Void
             | Ty::Never
             | Ty::Unknown
-            | Ty::JsValue
             | Ty::SelfTy
             | Ty::Param(_)
             | Ty::Var(_)
-            | Ty::Package(_)
             | Ty::CatchErr(_)
             | Ty::Nullable(_)
             | Ty::Adt(_)

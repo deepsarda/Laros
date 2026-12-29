@@ -1,5 +1,5 @@
-//! A call of a function of the standard library. A name may have several declarations, one for each
-//! form it's called in, so this finds the one that a call means.
+//! A call of a function of the standard library or of a package. A name may have several declarations, one for
+//! each form it's called in, so this finds the one that a call means.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -8,16 +8,17 @@ use laros_base::Name;
 use laros_hir::{CallArg, Expr, ExprId, LibraryFunction, Literal, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
-use crate::fits::{FitSite, fits, for_a_labeled, with_labeled_answer};
+use crate::fits::{FitSite, as_list_ty, crosses, fits, for_a_labeled, with_labeled_answer};
+use crate::packages::is_saved_file;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::result::MemberRef;
 use super::function::{Called, Receiver};
 
-/// One declaration of a function of the library.
+/// One declaration of a function.
 struct Form {
-    function: &'static LibraryFunction,
+    function: LibraryFunction,
     signature: Arc<ItemSignature>,
     /// What the receiver and the arguments read so far say about its type parameters.
     given: Vec<Option<Ty>>,
@@ -36,13 +37,24 @@ impl Form {
         &self.sig().params[usize::from(self.function.on_a_value)..]
     }
 
-    /// The parameter that the argument with the number `at` is for. An option has a name in front, so a form
-    /// that has one in this place isn't the one that's meant.
-    fn param(&self, at: usize, arg: &CallArg) -> Option<&ParamSig> {
-        match &arg.name {
-            Some(name) => self.params().iter().find(|param| param.name == *name),
-            None => self.params().get(at).filter(|param| !param.has_default),
+    /// The type that the argument with the number `at` is for: that of its parameter, or of an item of the last one
+    /// where that takes many. An option has a name in front, except in JavaScript, so a form that has one in this
+    /// place isn't the one that's meant.
+    fn wanted(&self, at: usize, arg: &CallArg) -> Option<&Ty> {
+        let params = self.params();
+        let last = params.len().checked_sub(1)?;
+        let takes_many = self.function.takes_many;
+        let at = match &arg.name {
+            Some(name) => params.iter().position(|param| param.name == *name)?,
+            None if takes_many => at.min(last),
+            None => at,
+        };
+        let param = params.get(at)?;
+        if param.has_default && arg.name.is_none() && !is_saved_file(&self.function.key.file) {
+            return None;
         }
+        let item = as_list_ty(&param.ty).filter(|_| takes_many && at == last);
+        Some(item.unwrap_or(&param.ty))
     }
 
     /// Whether it has a place for each argument, and each parameter without a default gets one.
@@ -56,7 +68,7 @@ impl Form {
         let mut params = self.params().iter().enumerate();
         args.iter()
             .enumerate()
-            .all(|(at, arg)| self.param(at, arg).is_some())
+            .all(|(at, arg)| self.wanted(at, arg).is_some())
             && params.all(|(at, param)| param.has_default || is_given(at, param))
     }
 }
@@ -109,22 +121,27 @@ fn have_shapes(patterns: &[Ty], tys: &[Ty], given: &mut [Option<Ty>]) -> bool {
 }
 
 impl InferCtx<'_> {
-    /// Calls the function `name` of the library, which has these forms. `None` when it has none.
+    /// Calls the function `name`, which has these forms. `None` when it has none.
     #[allow(clippy::too_many_arguments)]
     pub(in crate::infer) fn call_library(
         &mut self,
         expr_id: ExprId,
         callee: ExprId,
         name: &Name,
-        forms: &[&'static LibraryFunction],
+        forms: Vec<LibraryFunction>,
         on: Option<Receiver>,
         type_args: &[TypeRefId],
         args: &[CallArg],
         expected: Option<&Ty>,
     ) -> Option<Ty> {
-        let mut forms: Vec<Form> = forms.iter().map(|&function| self.form(function)).collect();
+        let mut forms: Vec<Form> = forms.into_iter().map(|it| self.form(it)).collect();
+        let is_of_package = is_saved_file(&forms.first()?.function.key.file);
+        if is_of_package {
+            self.join_args(args);
+        }
         let on_a_labeled = on.as_ref().is_some_and(|on| on.is_labeled);
-        let read = self.find_form(&mut forms, on.as_ref().map(|on| &on.ty), on_a_labeled, args);
+        let self_ty = on.as_ref().map(|on| on.ty.clone());
+        let read = self.find_form(&mut forms, self_ty.as_ref(), on_a_labeled, args);
         let form = forms.first()?;
         let updates = form.function.updates.as_ref() == Some(name);
         let key = &form.function.key;
@@ -137,8 +154,9 @@ impl InferCtx<'_> {
         );
         let called = Called {
             on,
-            is_of_library: true,
+            is_of_library: !is_of_package,
             on_a_labeled,
+            self_ty: self_ty.as_ref(),
             takes_many: form.function.takes_many,
             read,
             ..Called::new(form.sig(), name.as_str())
@@ -147,15 +165,15 @@ impl InferCtx<'_> {
         Some(if updates { Ty::Void } else { ret })
     }
 
-    /// The type of the function `name` of the library where it isn't called: that of the first form
-    /// that `on` fits. `None` when it has no form.
+    /// The type of a function with these forms where it isn't called: that of the first form that `on`
+    /// fits. `None` when it has no form.
     pub(in crate::infer) fn type_of_library_function(
         &mut self,
         expr_id: ExprId,
-        forms: &[&'static LibraryFunction],
+        forms: Vec<LibraryFunction>,
         on: Option<&Ty>,
     ) -> Option<(MemberRef, Ty)> {
-        let mut forms: Vec<Form> = forms.iter().map(|&function| self.form(function)).collect();
+        let mut forms: Vec<Form> = forms.into_iter().map(|it| self.form(it)).collect();
         self.find_form(&mut forms, on, false, &[]);
         let form = forms.into_iter().next()?;
         let targs: Vec<Ty> = form
@@ -183,7 +201,7 @@ impl InferCtx<'_> {
         Some((member, Ty::func(params, ret)))
     }
 
-    fn form(&self, function: &'static LibraryFunction) -> Form {
+    fn form(&self, function: LibraryFunction) -> Form {
         let signature = self.db.signature(&function.key);
         Form {
             given: vec![None; signature.type_param_count()],
@@ -193,8 +211,8 @@ impl InferCtx<'_> {
     }
 
     /// Brings the form that a call means to the front. What sorts the others out, in this order: the
-    /// receiver, the number and the names of the arguments, how many parameters a lambda has, and the
-    /// types of the arguments. Gives the types of the arguments that it had to read for that.
+    /// receiver, the number and the names of the arguments, how many parameters a lambda has, what braces
+    /// can be, and the types of the arguments. Gives the types of the arguments that it had to read for that.
     fn find_form(
         &mut self,
         forms: &mut Vec<Form>,
@@ -219,15 +237,19 @@ impl InferCtx<'_> {
             if let Expr::Lambda(lambda) = self.body.exprs[arg.value] {
                 let count = self.body.inner[lambda].params.len();
                 narrow(forms, |form| {
-                    let ty = form.param(at, arg).map(|param| &param.ty);
+                    let ty = form.wanted(at, arg);
                     matches!(ty, Some(Ty::Fn(function)) if function.params.len() == count)
+                });
+            }
+            if matches!(self.body.exprs[arg.value], Expr::Map(_) | Expr::EmptyBraces) {
+                narrow(forms, |form| {
+                    let ty = form.wanted(at, arg);
+                    ty.is_some_and(|ty| matches!(ty, Ty::Param(_)) || self.takes_braces(ty))
                 });
             }
         }
         for (at, arg) in args.iter().enumerate() {
-            let mut tys = forms
-                .iter()
-                .map(|form| form.param(at, arg).map(|it| &it.ty));
+            let mut tys = forms.iter().map(|form| form.wanted(at, arg));
             let first = tys.next();
             if tys.all(|ty| Some(ty) == first) || !self.is_read_alone(arg.value) {
                 continue;
@@ -236,12 +258,13 @@ impl InferCtx<'_> {
             // A text is what the parameter says: a `string`, or the `Link` of `link(href: "/icon.svg")`.
             if self.is_text_literal(arg.value) {
                 narrow(forms, |form| {
-                    let wanted = form.param(at, arg).map(|param| param.ty.clone());
+                    let wanted = form.wanted(at, arg).cloned();
                     wanted.is_some_and(|wanted| {
                         let text = Literal::String(Default::default());
                         let ty = self.type_lit(text, Some(&wanted));
                         has_shape(&wanted, &ty, &mut form.given)
                             || fits(db, &ty, &wanted, FitSite::Normal).is_ok()
+                            || crosses(&ty, &wanted, false)
                     })
                 });
                 continue;
@@ -249,7 +272,7 @@ impl InferCtx<'_> {
             let ty = self.type_expr(arg.value, None);
             let ty = self.unifier.resolve_deep(&ty);
             narrow(forms, |form| {
-                let Some(wanted) = form.param(at, arg).map(|param| &param.ty) else {
+                let Some(wanted) = form.wanted(at, arg) else {
                     return false;
                 };
                 let wanted = if on_a_labeled {
@@ -259,6 +282,7 @@ impl InferCtx<'_> {
                 };
                 has_shape(&wanted, &ty, &mut form.given)
                     || fits(db, &ty, &wanted, FitSite::Normal).is_ok()
+                    || crosses(&ty, &wanted, false)
             });
             read.insert(arg.value, ty);
         }

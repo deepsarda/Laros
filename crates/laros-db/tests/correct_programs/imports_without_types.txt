@@ -15,7 +15,6 @@ apps/desk: bindings/tickets.ts
 apps/habits: bindings/store.ts
 apps/notes: bindings/index.ts
 apps/shop: bindings/db.ts
-better-sqlite3
 chart.js
 d3
 dayjs

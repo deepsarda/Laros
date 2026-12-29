@@ -7,6 +7,7 @@ use std::sync::Arc;
 use laros_base::{FilePath, ItemKey};
 use laros_hir::{Body, BodyResolution, FileExports, Item, ItemTree};
 
+use crate::packages::PackageExports;
 use crate::ty::TypeDefId;
 
 use super::{ImplsOf, InhabitedFn, ItemSignature, Provided, TypeDecl};
@@ -43,6 +44,9 @@ pub trait DeclDb {
 
     /// Returns the cached `impls_of` for `def` (local to `def`'s file).
     fn impls_of(&self, def: &TypeDefId) -> Arc<ImplsOf>;
+
+    /// What the npm package in the import path `path` exports, or `None` where nobody has saved its types.
+    fn package_exports(&self, path: &str) -> Option<Arc<PackageExports>>;
 
     /// Returns the cached `inhabited` DNF antichain for `def`.
     fn inhabited(&self, def: &TypeDefId) -> InhabitedFn;

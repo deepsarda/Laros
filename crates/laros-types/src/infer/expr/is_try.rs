@@ -15,6 +15,7 @@ use crate::ty::{Prim, Ty, TypeDefId};
 use super::super::InferCtx;
 use super::super::call::Together;
 use super::super::narrow::{NarrowEnv, Narrowed, Narrowing};
+use super::super::packages::is_of_a_package;
 use super::super::result::{Conversion, PlainTrySite};
 use super::said_by;
 
@@ -97,12 +98,14 @@ impl InferCtx<'_> {
     ) -> Result<Option<(Narrowed, Option<Narrowed>)>, Message> {
         let of = tested.behind_null();
         let may_be_null = of != tested;
-        // Whether it's one of a package's class is up to JavaScript's `instanceof`, which holds for no `null`.
-        if matches!(of, Ty::Package(_) | Ty::JsValue) {
-            let ty = of.clone();
-            return Ok(may_be_null.then_some((Narrowed { ty, case: None }, None)));
-        }
         let union = Union::of(self.db, of);
+        // What a package's object or a `JsValue` is, JavaScript's `instanceof` and `typeof` tell. They hold for no
+        // `null`.
+        let is_foreign = matches!(of, Ty::Adt(adt) if is_of_a_package(&adt.def));
+        if *of == Ty::JsValue || (is_foreign && union.is_none()) {
+            let ty = self.lower_type_ref(target);
+            return Ok(Some((Narrowed { ty, case: None }, None)));
+        }
         if union.is_none() && !may_be_null {
             let found = Arg::Ty(self.print_ty(tested));
             return Err(T012::NotTestable { found }.into());
@@ -191,8 +194,7 @@ impl InferCtx<'_> {
         }
 
         let (value, null_skips_it) = self.start_of_step(operand, op_r.clone(), false);
-        if let Some((ok, err)) = as_result_ty(&value) {
-            let ok = self.check_result_try(expr_id, ok.clone(), err.clone());
+        if let Some(ok) = self.pass_on_error(expr_id, operand, &value) {
             return self.end_of_step(expr_id, ok, null_skips_it);
         }
         if self.may_fail(operand) {
@@ -227,6 +229,26 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, T019::OnPlainValue { found });
         }
         Ty::Unknown
+    }
+
+    /// What's in the `value` of `operand` where that's a `Result`, whose error the `?` in `try_expr` passes on.
+    pub(in crate::infer) fn pass_on_error(
+        &mut self,
+        try_expr: ExprId,
+        operand: ExprId,
+        value: &Ty,
+    ) -> Option<Ty> {
+        let (ok, err) = as_result_ty(value)?;
+        if !self.runtime_takes_error_of(operand) {
+            return Some(self.check_result_try(try_expr, ok.clone(), err.clone()));
+        }
+        self.note_failing(operand);
+        self.plain_try_sites.push(PlainTrySite {
+            try_expr,
+            operand_expr: operand,
+            value_ty: ok.clone(),
+        });
+        Some(ok.clone())
     }
 
     fn check_result_try(&mut self, expr_id: ExprId, ok: Ty, err: Ty) -> Ty {

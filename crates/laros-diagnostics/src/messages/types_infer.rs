@@ -283,6 +283,14 @@ messages! {
         }
     }
     T014 {
+        InsideJsValue {
+            holes: [name],
+            text: "Laros doesn't know what's in a `JsValue`, so it can't read `«name»` from it",
+            help: [
+                "Hold it as a type of yours first, for example: `Order order = answer`.",
+                "If it can be several things, test it: `if (answer is string) { ... }`.",
+            ],
+        }
         NoSuchMember {
             holes: [ty, name],
             text: "`«ty»` has no member called `«name»`",
@@ -347,6 +355,11 @@ messages! {
             holes: [found],
             text: "This is a `«found»`, so it can't be called",
             help: ["Remove the `( )`, or call a function or method instead."],
+        }
+        JsValueCall {
+            holes: [],
+            text: "Laros doesn't know what a `JsValue` is, so it can't be called",
+            help: ["Hold it as a type of yours first, for example: `Order order = answer`."],
         }
         WrongArgCount {
             holes: [callee, expected, found],
@@ -557,6 +570,16 @@ messages! {
             holes: [callee],
             text: "Chunks sent from calls started together would arrive in whatever order they finish",
             help: ["Send them after the `«callee»`."],
+        }
+        PromiseWhereNothingWaits {
+            holes: [],
+            text: "This call returns a promise, and nothing here can wait for it",
+            help: ["Load it in a `mount` instead. That gives an `Async`."],
+        }
+        PromiseInHandler {
+            holes: [call],
+            text: "`«call»` returns a promise, and nothing here can wait for it",
+            help: ["Run it as an action, for example: `Action<void, void, JsError> start = action(() => «call»())`."],
         }
         RaiseOutsideComponent {
             holes: [],

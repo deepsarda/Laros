@@ -13,6 +13,7 @@ pub mod infer;
 mod keys;
 mod library;
 pub mod match_check;
+mod packages;
 pub mod ty;
 
 pub use cases::CasePath;
@@ -33,7 +34,9 @@ pub use infer::{
     Narrowed, Narrowing, Place, PlaceRoot, PlainTrySite, ReadBody, infer_body,
 };
 pub use match_check::{MatchReport, check_matches};
+pub use packages::{
+    PackageExport, PackageExports, PackageTypes, is_saved_file, package_of, saved_file_of,
+};
 pub use ty::{
-    AdtTy, CatchId, FnTy, InferVar, PkgTypeId, Prim, Ty, TypeDefId, TypeParamId, print_ty,
-    print_ty_with,
+    AdtTy, CatchId, FnTy, InferVar, Prim, Ty, TypeDefId, TypeParamId, print_ty, print_ty_with,
 };

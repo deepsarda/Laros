@@ -10,7 +10,7 @@ use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T017, T018, T020, T021};
 use laros_hir::{BlockId, BlockRole, ElseBranch, Expr, ExprId, Stmt, StmtId, ValueKind};
 
-use crate::fits::{FitSite, apply_pii, is_result_ty, peel_pii, std_adt_named};
+use crate::fits::{FitSite, apply_pii, crosses, fits, is_result_ty, peel_pii, std_adt_named};
 use crate::ty::{Prim, Ty};
 
 use super::InferCtx;
@@ -133,7 +133,7 @@ impl InferCtx<'_> {
                     ..
                 } => {
                     let lowered = self.declared_ty(local);
-                    let _ = self.check_expr(init, &lowered, FitSite::Normal);
+                    self.check_mount_value(init, &lowered);
                     if let Some(cb) = cleanup {
                         let _ = self.with_closure_scope(Code::Block, None, false, |this| {
                             this.check_block(cb, None)
@@ -439,9 +439,17 @@ impl InferCtx<'_> {
             Ty::Unknown
         };
 
-        if !declared_elem.contains_unknown()
-            && !actual_elem.contains_unknown()
-            && !crate::fits::fits(self.db, &actual_elem, &declared_elem, FitSite::Normal).is_ok()
+        let is_known = !declared_elem.contains_unknown() && !actual_elem.contains_unknown();
+        if let Ty::Adt(collection) = &items_r
+            && is_known
+            && crosses(&actual_elem, &declared_elem, false)
+        {
+            // Each item is decoded, as where a variable holds the whole list.
+            let mut args = collection.args.to_vec();
+            args[0] = declared_elem.clone();
+            let ty = Ty::adt(collection.def.clone(), args);
+            self.crossings.insert(items, ty);
+        } else if is_known && !fits(self.db, &actual_elem, &declared_elem, FitSite::Normal).is_ok()
         {
             self.emit_expr(
                 items,

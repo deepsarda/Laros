@@ -57,7 +57,7 @@ impl InferCtx<'_> {
             .map(|owner| LibraryFile::forms(owner, &name, false))
             .concat();
         if let Some(ret) = self.call_library(
-            expr_id, callee, &name, &forms, None, type_args, args, expected,
+            expr_id, callee, &name, forms, None, type_args, args, expected,
         ) {
             return ret;
         }

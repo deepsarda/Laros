@@ -29,8 +29,9 @@ struct Given {
 /// `returns` and `reports` its progress.
 fn given(runs: Runs, caller: BodyKind, returns: Ty, reports: Ty) -> Given {
     match (caller, runs) {
-        // Its file says when it may fail. None of those that are there do.
-        (_, Runs::Library) => Given {
+        // Its file says when it may fail. None of those that are there do. A package's may throw, which isn't a
+        // failure of the platform's: `type_given_by_package` says who decides about it.
+        (_, Runs::Library | Runs::Foreign { .. }) => Given {
             ty: returns,
             may_fail: false,
         },
@@ -101,7 +102,10 @@ impl InferCtx<'_> {
         if may_fail {
             self.note_failing(call);
         }
-        ty
+        match runs {
+            Runs::Foreign { waits } => self.type_given_by_package(call, ty, waits),
+            Runs::Exposed | Runs::Server | Runs::Worker | Runs::Caller | Runs::Library => ty,
+        }
     }
 
     /// Notes the call `call` of a function that runs at `runs` where one of its `args`, whose types are

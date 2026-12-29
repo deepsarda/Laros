@@ -12,6 +12,7 @@ dist/
 .nitro/
 .output/
 .laros/
+!crates/laros-db/tests/correct_programs/apps/*/.laros/
 *.node
 
 # Environment & secrets

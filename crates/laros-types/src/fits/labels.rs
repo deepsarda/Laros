@@ -113,7 +113,9 @@ fn has_label(db: &dyn DeclDb, ty: &Ty, read: &mut Vec<TypeDefId>) -> bool {
                     })
                 }
                 TypeDeclKind::Newtype { inner, .. } => has_label(db, inner, read),
-                TypeDeclKind::Interface { .. } | TypeDeclKind::Store { .. } => false,
+                TypeDeclKind::Interface { .. }
+                | TypeDeclKind::Store { .. }
+                | TypeDeclKind::Foreign { .. } => false,
             }
         }
         Ty::Prim(_)
@@ -124,7 +126,6 @@ fn has_label(db: &dyn DeclDb, ty: &Ty, read: &mut Vec<TypeDefId>) -> bool {
         | Ty::SelfTy
         | Ty::Param(_)
         | Ty::Var(_)
-        | Ty::Package(_)
         | Ty::CatchErr(_)
         | Ty::Fn(_) => false,
     })

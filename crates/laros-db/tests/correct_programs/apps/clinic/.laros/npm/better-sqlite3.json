@@ -1,0 +1,152 @@
+{
+  "name": "better-sqlite3",
+  "exports": {
+    ".": {
+      "default": { "value": { "named": { "name": "Database.DatabaseConstructor" } } },
+      "default.Database": { "type": { "named": { "name": "Database" } } },
+      "default.Options": { "type": { "named": { "name": "Database.Options" } } },
+      "default.RunResult": { "type": { "named": { "name": "Database.RunResult" } } },
+      "default.Statement": {
+        "type": {
+          "named": {
+            "name": "Database.Statement",
+            "args": [{ "named": { "name": "Array", "args": ["unknown"] } }, "unknown"]
+          }
+        }
+      }
+    }
+  },
+  "types": {
+    "Database.DatabaseConstructor": {
+      "news": [
+        {
+          "params": [
+            {
+              "name": "filename",
+              "type": { "union": ["string", { "named": { "name": "Buffer" } }] },
+              "optional": true
+            },
+            { "name": "options", "type": { "named": { "name": "Database.Options" } }, "optional": true }
+          ],
+          "returns": { "named": { "name": "Database" } }
+        }
+      ]
+    },
+    "Database": {
+      "fields": [
+        { "name": "memory", "type": "boolean" },
+        { "name": "readonly", "type": "boolean" },
+        { "name": "name", "type": "string" },
+        { "name": "open", "type": "boolean" },
+        { "name": "inTransaction", "type": "boolean" }
+      ],
+      "functions": [
+        {
+          "name": "prepare",
+          "typeParams": [
+            {
+              "name": "BindParameters",
+              "limit": { "named": { "name": "Array", "args": ["unknown"] } },
+              "default": { "named": { "name": "Array", "args": ["unknown"] } }
+            },
+            { "name": "Result", "default": "unknown" }
+          ],
+          "params": [{ "name": "source", "type": "string" }],
+          "returns": {
+            "named": {
+              "name": "Database.Statement",
+              "args": [{ "param": "BindParameters" }, { "param": "Result" }]
+            }
+          }
+        },
+        {
+          "name": "exec",
+          "params": [{ "name": "source", "type": "string" }],
+          "returns": "this"
+        },
+        {
+          "name": "pragma",
+          "params": [
+            { "name": "source", "type": "string" },
+            { "name": "options", "type": { "named": { "name": "Database.PragmaOptions" } }, "optional": true }
+          ],
+          "returns": "unknown"
+        },
+        { "name": "close", "params": [], "returns": "this" },
+        {
+          "name": "backup",
+          "params": [{ "name": "destinationFile", "type": "string" }],
+          "returns": {
+            "named": {
+              "name": "Promise",
+              "args": [{ "named": { "name": "Database.BackupMetadata" } }]
+            }
+          }
+        }
+      ]
+    },
+    "Database.Statement": {
+      "typeParams": [
+        { "name": "BindParameters", "limit": { "named": { "name": "Array", "args": ["unknown"] } } },
+        { "name": "Result", "default": "unknown" }
+      ],
+      "fields": [
+        { "name": "database", "type": { "named": { "name": "Database" } } },
+        { "name": "source", "type": "string" },
+        { "name": "reader", "type": "boolean" },
+        { "name": "readonly", "type": "boolean" },
+        { "name": "busy", "type": "boolean" }
+      ],
+      "functions": [
+        {
+          "name": "run",
+          "params": [{ "name": "params", "type": { "param": "BindParameters" }, "rest": true }],
+          "returns": { "named": { "name": "Database.RunResult" } }
+        },
+        {
+          "name": "get",
+          "params": [{ "name": "params", "type": { "param": "BindParameters" }, "rest": true }],
+          "returns": { "union": [{ "param": "Result" }, "undefined"] }
+        },
+        {
+          "name": "all",
+          "params": [{ "name": "params", "type": { "param": "BindParameters" }, "rest": true }],
+          "returns": { "named": { "name": "Array", "args": [{ "param": "Result" }] } }
+        },
+        {
+          "name": "pluck",
+          "params": [{ "name": "toggleState", "type": "boolean", "optional": true }],
+          "returns": "this"
+        },
+        {
+          "name": "bind",
+          "params": [{ "name": "params", "type": { "param": "BindParameters" }, "rest": true }],
+          "returns": "this"
+        }
+      ]
+    },
+    "Database.RunResult": {
+      "fields": [
+        { "name": "changes", "type": "number" },
+        { "name": "lastInsertRowid", "type": { "union": ["number", "unknown"] } }
+      ]
+    },
+    "Database.Options": {
+      "fields": [
+        { "name": "readonly", "type": "boolean", "optional": true },
+        { "name": "fileMustExist", "type": "boolean", "optional": true },
+        { "name": "timeout", "type": "number", "optional": true },
+        { "name": "nativeBinding", "type": "string", "optional": true }
+      ]
+    },
+    "Database.PragmaOptions": {
+      "fields": [{ "name": "simple", "type": "boolean", "optional": true }]
+    },
+    "Database.BackupMetadata": {
+      "fields": [
+        { "name": "totalPages", "type": "number" },
+        { "name": "remainingPages", "type": "number" }
+      ]
+    }
+  }
+}

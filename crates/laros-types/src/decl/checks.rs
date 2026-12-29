@@ -365,7 +365,8 @@ fn check_type_impl_members(db: &dyn DeclDb, key: &ItemKey, out: &mut Vec<Diagnos
             | TypeDeclKind::Newtype { .. }
             | TypeDeclKind::Interface { .. }
             | TypeDeclKind::Collection { .. }
-            | TypeDeclKind::Store { .. },
+            | TypeDeclKind::Store { .. }
+            | TypeDeclKind::Foreign { .. },
         )
         | None => Vec::new(),
     };

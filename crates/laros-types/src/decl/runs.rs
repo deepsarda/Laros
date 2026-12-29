@@ -16,6 +16,11 @@ pub enum Runs {
     Caller,
     /// Where it's called too, but it's a function of the standard library.
     Library,
+    /// In JavaScript, where it's called. It may throw.
+    Foreign {
+        /// Whether it returns a promise.
+        waits: bool,
+    },
 }
 
 impl Runs {

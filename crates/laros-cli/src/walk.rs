@@ -58,7 +58,8 @@ fn walk_dir(root: &Path, dir: &Path, db: &mut LarosDb) -> Result<(), String> {
     Ok(())
 }
 
-/// Loads only `<root>/.laros/npm/*.json` (skipping all other files and folders under `.laros/`).
+/// Loads only the `.json` files of `<root>/.laros/npm/` and of its folders, one for each scope:
+/// `.laros/npm/@stripe/stripe-js.json`.
 fn walk_laros_npm(root: &Path, npm_dir: &Path, db: &mut LarosDb) -> Result<(), String> {
     if !npm_dir.is_dir() {
         return Ok(());
@@ -75,7 +76,9 @@ fn walk_laros_npm(root: &Path, npm_dir: &Path, db: &mut LarosDb) -> Result<(), S
         let file_type = entry
             .file_type()
             .map_err(|err| format!("could not inspect `{}`: {err}", path.display()))?;
-        if file_type.is_file() && path.extension().and_then(|e| e.to_str()) == Some("json") {
+        if file_type.is_dir() && entry.file_name().to_string_lossy().starts_with('@') {
+            walk_laros_npm(root, &path, db)?;
+        } else if file_type.is_file() && path.extension().and_then(|e| e.to_str()) == Some("json") {
             load_file(root, &path, db)?;
         }
     }

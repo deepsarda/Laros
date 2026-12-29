@@ -202,12 +202,18 @@ impl InferCtx<'_> {
                 }
             }
             TypeDeclKind::Interface { .. } => Vec::new(),
+            TypeDeclKind::Foreign { fields, functions } => {
+                let fields = fields.iter().map(|field| field.name.clone());
+                let functions = functions.iter().filter(|function| function.on_a_value);
+                let functions = functions.filter_map(|it| it.key.name.ident().cloned());
+                fields.chain(functions).collect()
+            }
         }
     }
 }
 
 /// The text of a name with dots, `content.Recipe`.
-fn written_path(body: &Body, expr: ExprId) -> Option<String> {
+pub(in crate::infer) fn written_path(body: &Body, expr: ExprId) -> Option<String> {
     if let Expr::Field { base, name, .. } = &body.exprs[expr] {
         Some(format!("{}.{name}", written_path(body, *base)?))
     } else if let Expr::Path(path) = &body.exprs[expr] {

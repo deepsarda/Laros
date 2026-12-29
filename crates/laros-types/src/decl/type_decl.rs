@@ -4,7 +4,8 @@
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::Diagnostic;
 use laros_hir::{
-    Body, CallArg, Expr, Item, ItemKind, Literal, Signature, UnionAttrArgs, ValueKind,
+    Body, CallArg, Expr, Item, ItemKind, LibraryFunction, Literal, Signature, UnionAttrArgs,
+    ValueKind,
 };
 
 use crate::library::entry_of_a_collection;
@@ -102,6 +103,12 @@ pub enum TypeDeclKind {
         values: Vec<StoreValueDecl>,
         functions: Vec<StoreFunctionDecl>,
     },
+    /// A class, an interface or an object type of a package. Its functions that aren't called on a value are
+    /// those that the type is called by itself, as a class is: `Stripe(env.stripeKey)`.
+    Foreign {
+        fields: Vec<FieldDecl>,
+        functions: Vec<LibraryFunction>,
+    },
 }
 
 /// Complete cached result of `type_decl(item)`.
@@ -134,6 +141,7 @@ pub fn compute_type_decl(db: &dyn DeclDb, key: &ItemKey) -> Option<TypeDecl> {
         .map(|(i, name)| TypeParamSig {
             id: TypeParamId(i as u32),
             name: name.clone(),
+            left_open: None,
         })
         .collect();
 

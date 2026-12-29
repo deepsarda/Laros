@@ -59,8 +59,8 @@ pub enum LibraryOwner {
     Types(&'static str),
 }
 
-/// One function of a library file.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// One function of a library file, or one signature of a function of an npm package.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct LibraryFunction {
     pub key: ItemKey,
     /// Whether its first parameter is the value before the dot.
@@ -197,17 +197,13 @@ impl LibraryFile {
     /// The declarations of the function that a call writes as `name`, on a value of the type `owner` or
     /// on its name, one for each form. `append` has those of `appended`, which updates.
     #[must_use]
-    pub fn forms(
-        owner: LibraryOwner,
-        name: &Name,
-        on_a_value: bool,
-    ) -> Vec<&'static LibraryFunction> {
+    pub fn forms(owner: LibraryOwner, name: &Name, on_a_value: bool) -> Vec<LibraryFunction> {
         let functions = Self::of(owner).map_or(&[][..], Self::functions);
         let is_called = |it: &&LibraryFunction| {
             it.on_a_value == on_a_value
                 && (it.key.name.ident() == Some(name) || it.updates.as_ref() == Some(name))
         };
-        functions.iter().filter(is_called).collect()
+        functions.iter().filter(is_called).cloned().collect()
     }
 
     /// Every name that [`forms`](Self::forms) finds a function by, in written order.

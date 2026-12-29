@@ -11,15 +11,17 @@ use laros_hir::{
     compute_body_kinds,
 };
 use laros_types::{
-    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MatchReport, Provided, ReadBody,
-    TypeDecl, TypeDefId, check_matches, compute_decl_checks, compute_impls_of, compute_inhabited,
-    compute_signature, compute_store_decl, compute_type_decl, infer_body, provided_by,
+    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MatchReport, PackageExports,
+    PackageTypes, Provided, ReadBody, TypeDecl, TypeDefId, check_matches, compute_decl_checks,
+    compute_impls_of, compute_inhabited, compute_signature, compute_store_decl, compute_type_decl,
+    infer_body, is_saved_file, provided_by, saved_file_of,
 };
 
 use crate::Db;
-use crate::inputs::{ItemId, TypeDefKeyId};
+use crate::inputs::{FilePathId, ItemId, SourceFile, TypeDefKeyId};
 use crate::laros_file as laros;
 
+use super::files::file_at;
 use super::hir::{
     body, body_kinds, body_resolution, kind_of_file, laros_file_at, signature_body,
     signature_resolution,
@@ -81,6 +83,11 @@ impl DeclDb for DbDecl<'_> {
         impls_of(self.db, TypeDefKeyId::new(self.db, def.clone()))
     }
 
+    fn package_exports(&self, path: &str) -> Option<Arc<PackageExports>> {
+        let file = saved_file_of(path)?;
+        package_exports(self.db, file_at(self.db, FilePathId::new(self.db, file))?)
+    }
+
     fn inhabited(&self, def: &TypeDefId) -> InhabitedFn {
         inhabited(self.db, TypeDefKeyId::new(self.db, def.clone()))
     }
@@ -90,6 +97,26 @@ impl DeclDb for DbDecl<'_> {
     }
 }
 
+/// The types of the package whose saved file is `file`. `None` for a file that can't be read as one.
+#[salsa::tracked(returns(clone))]
+fn package_types(db: &dyn Db, file: SourceFile) -> Option<Arc<PackageTypes>> {
+    PackageTypes::read(file.path(db), &file.text(db)).map(Arc::new)
+}
+
+/// What the package whose saved file is `file` exports.
+///
+/// Firewall: it names types and doesn't say what they have, so a new field in one doesn't change it.
+#[salsa::tracked(returns(clone))]
+pub fn package_exports(db: &dyn Db, file: SourceFile) -> Option<Arc<PackageExports>> {
+    Some(package_types(db, file)?.exports().clone())
+}
+
+/// The types of the package that declares `key`, if a package does.
+fn package_of_key(db: &dyn Db, key: &ItemKey) -> Option<Arc<PackageTypes>> {
+    let file = is_saved_file(&key.file).then(|| key.file.clone())?;
+    package_types(db, file_at(db, FilePathId::new(db, file))?)
+}
+
 /// Declaration signature query (Compiler → 11. Type checking → What it takes, and what it gives).
 ///
 /// Firewall: references other types strictly by [`TypeDefId`], never expanding their fields or
@@ -97,6 +124,9 @@ impl DeclDb for DbDecl<'_> {
 #[salsa::tracked(returns(clone))]
 pub fn signature<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<ItemSignature> {
     let key = item.key(db);
+    if let Some(signature) = package_of_key(db, key).and_then(|types| types.signature(key)) {
+        return signature;
+    }
     Arc::new(compute_signature(
         &DbDecl { db },
         key,
@@ -112,6 +142,9 @@ pub fn signature<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<ItemSignature> 
 #[salsa::tracked(returns(clone))]
 pub fn type_decl<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<Arc<TypeDecl>> {
     let key = item.key(db);
+    if let Some(types) = package_of_key(db, key) {
+        return types.type_decl(key);
+    }
     let decls = DbDecl { db };
     let decl = if key.kind == ItemKind::Store {
         compute_store_decl(&decls, key, &body(db, item), &body_resolution(db, item))

@@ -20,6 +20,9 @@ use super::runs::Runs;
 pub struct TypeParamSig {
     pub id: TypeParamId,
     pub name: Name,
+    /// What it is where nothing in a call says it. `None` in Laros, which wants to be told then; a package's
+    /// always has one.
+    pub left_open: Option<Ty>,
 }
 
 /// A `where T is Interface` constraint in a function's signature.
@@ -386,6 +389,7 @@ fn numbered(names: &[Name]) -> Vec<TypeParamSig> {
     ids.map(|(id, name)| TypeParamSig {
         id,
         name: name.clone(),
+        left_open: None,
     })
     .collect()
 }

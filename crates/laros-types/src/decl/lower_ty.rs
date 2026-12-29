@@ -1,5 +1,7 @@
 //! Lowering syntactic `TypeRef` nodes from a signature body into Salsa-free [`Ty`] values.
 
+use std::iter;
+
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, BodyRef, Diagnostic,
@@ -51,6 +53,27 @@ pub(super) fn resolve_namespace_item(
 impl TyLowerCtx<'_> {
     pub(super) fn lower(&mut self, ty_id: TypeRefId) -> Ty {
         laros_base::maybe_grow(|| self.lower_inner(ty_id))
+    }
+
+    /// The type that a package exports by these `names`, from the import path `path`: `Stripe.Checkout.Session`.
+    /// `Unknown` where nobody has saved its types.
+    fn lower_import<'n>(
+        &mut self,
+        path: &str,
+        names: impl IntoIterator<Item = &'n Name>,
+        args: &[TypeRefId],
+    ) -> Ty {
+        let args: Vec<Ty> = args.iter().map(|&arg| self.lower(arg)).collect();
+        let names: Vec<&str> = names.into_iter().map(Name::as_str).collect();
+        let exports = self.db.package_exports(path);
+        let export = exports.as_ref();
+        let export = export.and_then(|exports| exports.get(path, &names.join(".")));
+        match export.and_then(|export| export.ty.as_ref()) {
+            Some(Ty::Adt(adt)) if !args.is_empty() && adt.args.len() == args.len() => {
+                Ty::adt(adt.def.clone(), args)
+            }
+            ty => ty.cloned().unwrap_or(Ty::Unknown),
+        }
     }
 
     fn lower_inner(&mut self, ty_id: TypeRefId) -> Ty {
@@ -125,12 +148,23 @@ impl TyLowerCtx<'_> {
                         );
                         Ty::Unknown
                     }
-                    // No package's types are read yet, and no binding file's.
+                    FileBinding::PackageImport {
+                        package,
+                        export_name,
+                    } => {
+                        let name = export_name.clone();
+                        let name = name.unwrap_or_else(|| Name::new("default"));
+                        let names = iter::once(&name).chain(&segments[1..]);
+                        self.lower_import(package, names, args)
+                    }
+                    FileBinding::ImportedNamespace {
+                        target: ImportTarget::Package(package),
+                    } => self.lower_import(package, &segments[1..], args),
+                    // No binding file's types are read yet.
                     FileBinding::LocalItem(_)
                     | FileBinding::ImportedItem(_)
                     | FileBinding::ImportedNamespace { .. }
                     | FileBinding::BindingFileExport { .. }
-                    | FileBinding::PackageImport { .. }
                     | FileBinding::ImportError => Ty::Unknown,
                 }
             }

@@ -5,9 +5,10 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use laros_db::{LarosDb, LarosFile, file_scope};
+use laros_db::{LarosDb, LarosFile, file_scope, package_exports};
 use laros_hir::{FileBinding, ImportTarget};
 use laros_test_support::programs;
+use laros_types::{package_of, saved_file_of};
 
 /// Asserts that `found` are just those on the list, which only gets shorter.
 #[track_caller]
@@ -24,6 +25,12 @@ pub(super) fn assert_on_the_list(found: &BTreeSet<String>) {
     });
 }
 
+/// Whether the types of the package that an import's path is in are saved.
+fn has_types(db: &LarosDb, path: &str) -> bool {
+    let file = saved_file_of(path).and_then(|file| db.source_file(&file));
+    file.is_some_and(|file| package_exports(db, file).is_some())
+}
+
 /// Those that `file` imports: a package by its name, and a binding file by its path behind the name of
 /// the `program`, since each program has files of its own.
 pub(super) fn of_file(db: &LarosDb, file: LarosFile, program: &str) -> BTreeSet<String> {
@@ -32,7 +39,7 @@ pub(super) fn of_file(db: &LarosDb, file: LarosFile, program: &str) -> BTreeSet<
         FileBinding::PackageImport { package: path, .. }
         | FileBinding::ImportedNamespace {
             target: ImportTarget::Package(path),
-        } => Some(package_of(path).to_owned()),
+        } => (!has_types(db, path)).then(|| package_of(path).to_owned()),
         FileBinding::BindingFileExport { file, .. }
         | FileBinding::ImportedNamespace {
             target: ImportTarget::BindingFile(file),
@@ -44,11 +51,4 @@ pub(super) fn of_file(db: &LarosDb, file: LarosFile, program: &str) -> BTreeSet<
         | FileBinding::ImportError => None,
     };
     scope.bindings.values().filter_map(of_binding).collect()
-}
-
-/// The package that an import's path is in: `@scope/name` for `@scope/name/part`.
-fn package_of(path: &str) -> &str {
-    let names = if path.starts_with('@') { 2 } else { 1 };
-    let end = path.match_indices('/').nth(names - 1);
-    end.map_or(path, |(at, _)| &path[..at])
 }

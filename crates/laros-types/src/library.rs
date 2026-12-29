@@ -1,8 +1,9 @@
 //! What the standard library's declarations say about its types ([`LibraryFile`]).
 
 use laros_base::Name;
-use laros_hir::{Item, LibraryFile, LibraryOwner, StdId};
+use laros_hir::{Item, LibraryFile, LibraryFunction, LibraryOwner, StdId};
 
+use crate::decl::{DeclDb, TypeDeclKind};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 /// The type parameters of a library's type, in order. `None` for a name with no declaration: one that
@@ -57,7 +58,6 @@ pub(crate) fn members_of(ty: &Ty) -> Option<(TypeDefId, &[Ty])> {
         | Ty::SelfTy
         | Ty::Param(_)
         | Ty::Var(_)
-        | Ty::Package(_)
         | Ty::CatchErr(_)
         | Ty::Nullable(_)
         | Ty::Fn(_)
@@ -78,6 +78,28 @@ pub(crate) fn functions_of(def: &TypeDefId) -> Option<LibraryOwner> {
         }
         TypeDefId::Currency(_) => None,
     }
+}
+
+/// Each form of the function `name` of the type `def`, the library's or a package's: one that's called
+/// `on_a_value` of it, or on its name. A package's type that is called itself has a function of its own name.
+#[must_use]
+pub(crate) fn forms_of(
+    db: &dyn DeclDb,
+    def: &TypeDefId,
+    name: &Name,
+    on_a_value: bool,
+) -> Vec<LibraryFunction> {
+    if let Some(owner) = functions_of(def) {
+        return LibraryFile::forms(owner, name, on_a_value);
+    }
+    let decl = def.key().and_then(|key| db.type_decl(key));
+    let Some(TypeDeclKind::Foreign { functions, .. }) = decl.as_ref().map(|decl| &decl.kind) else {
+        return Vec::new();
+    };
+    let is_meant = |function: &&LibraryFunction| {
+        function.on_a_value == on_a_value && function.key.name.ident() == Some(name)
+    };
+    functions.iter().filter(is_meant).cloned().collect()
 }
 
 /// The type `name<of>` that a declaration of a project has where code uses its name: `cookie string theme`

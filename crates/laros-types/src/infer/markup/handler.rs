@@ -6,7 +6,7 @@ use laros_diagnostics::messages::T026;
 use laros_hir::{AttrValue, Expr, ExprId, Stmt};
 
 use crate::fits::FitSite;
-use crate::ty::{PkgTypeId, Prim, Ty};
+use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::attribute::At;
@@ -23,14 +23,14 @@ impl InferCtx<'_> {
         } else {
             false
         };
-        let handler = |event: Option<Ty>| Ty::func(Vec::from_iter(event), Ty::Void);
-        let mut expected = handler(takes_event.then(event));
-        let ty = self.type_expr(value, Some(&expected));
         // Which of the browser's events it is comes with the types of `dom`.
+        let event = [Ty::JsValue];
+        let mut expected = Ty::func(event[..usize::from(takes_event)].to_vec(), Ty::Void);
+        let ty = self.type_expr(value, Some(&expected));
         if let Ty::Fn(function) = self.unifier.resolve_deep(&ty)
-            && let [Ty::JsValue | Ty::Package(_)] = &function.params[..]
+            && function.params[..] == event
         {
-            expected = handler(function.params.first().cloned());
+            expected = Ty::func(event, Ty::Void);
         }
         self.check_function(value, &at.attr.name, &ty, &expected);
     }
@@ -77,12 +77,4 @@ impl InferCtx<'_> {
 /// The event `name` as a tag writes it: `on:click`.
 fn written(name: &Name) -> Name {
     Name::new(&format!("on:{name}"))
-}
-
-/// The type of every event of the browser.
-fn event() -> Ty {
-    Ty::Package(PkgTypeId {
-        package: "dom".into(),
-        name: "Event".into(),
-    })
 }

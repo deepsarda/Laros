@@ -31,5 +31,6 @@ pub use project::{destination_names, env_names, project_modules};
 pub use syntax::file_kind;
 pub(crate) use syntax::{parse, token_list, validate};
 pub use types::{
-    decl_checks, impls_of, infer, inhabited, match_report, provided, signature, type_decl,
+    decl_checks, impls_of, infer, inhabited, match_report, package_exports, provided, signature,
+    type_decl,
 };

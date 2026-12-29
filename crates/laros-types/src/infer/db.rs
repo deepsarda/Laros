@@ -11,6 +11,7 @@ use laros_base::{FilePath, ItemKey};
 use laros_hir::{Body, BodyResolution, FileExports, Item, ItemTree, LibraryFile};
 
 use crate::decl::{DeclDb, ImplsOf, InhabitedFn, ItemSignature, Provided, TypeDecl};
+use crate::packages::PackageExports;
 use crate::ty::TypeDefId;
 
 /// Narrow read-only query view for body type inference (`infer`).
@@ -88,6 +89,10 @@ impl DeclDb for TrackingInferDb<'_> {
             self.record(key);
         }
         self.inner.impls_of(def)
+    }
+
+    fn package_exports(&self, path: &str) -> Option<Arc<PackageExports>> {
+        self.inner.package_exports(path)
     }
 
     fn inhabited(&self, def: &TypeDefId) -> InhabitedFn {

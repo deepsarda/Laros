@@ -90,7 +90,7 @@ impl<'a> Lowering<'a> {
         }
         let ty = self.types[number].0.clone();
         let (kind, values) = match &ty {
-            Ty::Unknown | Ty::Var(_) | Ty::Package(_) | Ty::JsValue | Ty::CatchErr(_) => {
+            Ty::Unknown | Ty::Var(_) | Ty::JsValue | Ty::CatchErr(_) => {
                 return None;
             }
             Ty::Nullable(inner) => {

@@ -35,13 +35,6 @@ fn write_ty(out: &mut String, ty: &Ty, param_name: &dyn Fn(TypeParamId) -> Box<s
         Ty::Var(var) => {
             let _ = write!(out, "?{}", var.0);
         }
-        Ty::Package(pkg) => {
-            if pkg.package.is_empty() {
-                out.push_str(&pkg.name);
-            } else {
-                let _ = write!(out, "{}.{}", pkg.package, pkg.name);
-            }
-        }
         Ty::CatchErr(id) => {
             let _ = write!(out, "CatchErr#{}", id.0);
         }

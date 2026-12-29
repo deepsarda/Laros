@@ -48,6 +48,7 @@ impl InferCtx<'_> {
     pub(super) fn type_expr(&mut self, expr_id: ExprId, expected: Option<&Ty>) -> Ty {
         laros_base::maybe_grow(|| {
             let ty = self.type_expr_inner(expr_id, expected);
+            let ty = self.with_throw(expr_id, ty);
             let ty = self.read_field(expr_id, ty, expected);
             self.record_expr_ty(expr_id, ty)
         })
@@ -158,7 +159,7 @@ impl InferCtx<'_> {
     fn type_null(&mut self, expr_id: ExprId, expected: Option<&Ty>) -> Ty {
         if let Some(exp) = expected {
             let resolved = self.unifier.resolve_deep(exp);
-            if matches!(resolved, Ty::Nullable(_))
+            if matches!(resolved, Ty::Nullable(_) | Ty::JsValue)
                 || resolved.contains_unknown()
                 || resolved.contains_var()
             {
@@ -214,10 +215,8 @@ impl InferCtx<'_> {
                 }
                 Ty::Unknown
             }
-            Resolution::External(_)
-            | Resolution::TypeParam(_)
-            | Resolution::SelfType
-            | Resolution::Unknown => {
+            Resolution::External(binding) => self.type_of_import(&binding),
+            Resolution::TypeParam(_) | Resolution::SelfType | Resolution::Unknown => {
                 if let Some(seg) = path.segments.last()
                     && seg.as_str() == "None"
                     && let Some(exp) = expected
@@ -247,7 +246,6 @@ impl InferCtx<'_> {
             | Ty::SelfTy
             | Ty::Param(_)
             | Ty::Var(_)
-            | Ty::Package(_)
             | Ty::CatchErr(_)
             | Ty::Adt(_)
             | Ty::Fn(_)
@@ -331,6 +329,9 @@ impl InferCtx<'_> {
     fn type_index(&mut self, expr_id: ExprId, base: ExprId, index: ExprId) -> Ty {
         let base_ty = self.type_expr(base, None);
         let base_r = self.unifier.resolve_deep(&base_ty);
+        let base_r = self.go_on_with_chain(expr_id, base, base_r, |_, value| {
+            as_list_ty(value.behind_null()).is_some()
+        });
         let (base_r, _) = self.start_of_step(base, base_r, false);
         let step_use = self.target_steps.get(&expr_id).copied();
         // An item has the label of its list.

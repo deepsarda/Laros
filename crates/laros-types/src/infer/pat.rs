@@ -8,7 +8,7 @@ use laros_diagnostics::messages::{T010, T025};
 use laros_hir::{ExprId, Literal, LocalId, Pat, PatId, Path, TypeRefId};
 
 use crate::cases::{Way, way_to};
-use crate::fits::{apply_pii, std_adt_named};
+use crate::fits::{apply_pii, crosses, std_adt_named};
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
@@ -56,7 +56,7 @@ impl Matched {
     pub(super) const fn is_unknown(&self) -> bool {
         matches!(
             self.ty,
-            Ty::Unknown | Ty::Var(_) | Ty::Package(_) | Ty::JsValue | Ty::CatchErr(_)
+            Ty::Unknown | Ty::Var(_) | Ty::JsValue | Ty::CatchErr(_)
         )
     }
 }
@@ -200,6 +200,10 @@ impl InferCtx<'_> {
         }
         if matched.is_unknown() || ty.contains_unknown() || matched.ty.contains_unknown() {
             return None;
+        }
+        // What a package gave is decoded where a pattern holds it too: `Ok(List<Doctor> found)`.
+        if crosses(&matched.ty, &ty, false) {
+            return Some(ty);
         }
         let is_member = self.record_way(pat_id, &matched.ty, &ty)?;
         if !is_member {

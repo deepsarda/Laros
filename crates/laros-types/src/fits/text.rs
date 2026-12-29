@@ -54,7 +54,6 @@ fn is_text_value_inner(db: &dyn DeclDb, ty: &Ty, visited: &mut Vec<TypeDefId>) -
         | Ty::SelfTy
         | Ty::Param(_)
         | Ty::Var(_)
-        | Ty::Package(_)
         | Ty::CatchErr(_)
         | Ty::Nullable(_)
         | Ty::Fn(_)
@@ -99,7 +98,8 @@ fn has_text_form_inner(db: &dyn DeclDb, ty: &Ty, visited: &mut Vec<TypeDefId>) -
                 TypeDeclKind::Record { .. }
                 | TypeDeclKind::Interface { .. }
                 | TypeDeclKind::Collection { .. }
-                | TypeDeclKind::Store { .. } => false,
+                | TypeDeclKind::Store { .. }
+                | TypeDeclKind::Foreign { .. } => false,
             }
         }
         Ty::Void
@@ -109,7 +109,6 @@ fn has_text_form_inner(db: &dyn DeclDb, ty: &Ty, visited: &mut Vec<TypeDefId>) -
         | Ty::SelfTy
         | Ty::Param(_)
         | Ty::Var(_)
-        | Ty::Package(_)
         | Ty::CatchErr(_)
         | Ty::Fn(_)
         | Ty::Pii(_) => false,

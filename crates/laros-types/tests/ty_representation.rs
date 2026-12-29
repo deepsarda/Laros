@@ -2,9 +2,7 @@
 
 use laros_base::{FilePath, ItemKey, ItemKind, ItemName, Name};
 use laros_hir::{CurrencyId, StdId, StdKind};
-use laros_types::{
-    CatchId, InferVar, PkgTypeId, Prim, Ty, TypeDefId, TypeParamId, print_ty, print_ty_with,
-};
+use laros_types::{CatchId, InferVar, Prim, Ty, TypeDefId, TypeParamId, print_ty, print_ty_with};
 
 fn std_id(name: &str) -> StdId {
     StdId::of(name, StdKind::Type)
@@ -43,20 +41,6 @@ fn print_ty_formats_every_variant_deterministically() {
         (Ty::Param(TypeParamId(2)), "#3"),
         (Ty::Var(InferVar(0)), "?0"),
         (Ty::Var(InferVar(42)), "?42"),
-        (
-            Ty::Package(PkgTypeId {
-                package: "chart.js".into(),
-                name: "Chart".into(),
-            }),
-            "chart.js.Chart",
-        ),
-        (
-            Ty::Package(PkgTypeId {
-                package: "".into(),
-                name: "Router".into(),
-            }),
-            "Router",
-        ),
         (Ty::CatchErr(CatchId(7)), "CatchErr#7"),
         (Ty::nullable(Ty::STRING), "string?"),
         (

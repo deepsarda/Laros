@@ -41,13 +41,6 @@ pub struct TypeParamId(pub u32);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct InferVar(pub u32);
 
-/// Identifier for a type imported from an npm package or TypeScript binding file.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct PkgTypeId {
-    pub package: Box<str>,
-    pub name: Box<str>,
-}
-
 /// Identifier for a `<Boundary>` `@catch` error union (populated in Phase 3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct CatchId(pub u32);
@@ -87,11 +80,11 @@ pub enum Ty {
     Void,
     Never,
     Unknown,
+    /// A value from JavaScript that Laros doesn't know the shape of (API reference → 7.3 → `JsValue`).
     JsValue,
     SelfTy,
     Param(TypeParamId),
     Var(InferVar),
-    Package(PkgTypeId),
     CatchErr(CatchId),
     /// Always constructed via [`Ty::nullable`], which flattens `T??` to `T?` and preserves
     /// `Unknown` and `Never`.
@@ -121,7 +114,6 @@ impl Ty {
             | Self::SelfTy
             | Self::Param(_)
             | Self::Var(_)
-            | Self::Package(_)
             | Self::CatchErr(_)
             | Self::Adt(_)
             | Self::Fn(_)
@@ -174,7 +166,6 @@ impl Ty {
             | Self::SelfTy
             | Self::Param(_)
             | Self::Var(_)
-            | Self::Package(_)
             | Self::CatchErr(_)
             | Self::Nullable(_)
             | Self::Adt(_)
@@ -200,12 +191,7 @@ impl Ty {
             Self::Param(_) => PARAM,
             Self::Var(_) => VAR,
             Self::SelfTy => SELF_TY,
-            Self::Prim(_)
-            | Self::Void
-            | Self::Never
-            | Self::JsValue
-            | Self::Package(_)
-            | Self::CatchErr(_) => 0,
+            Self::Prim(_) | Self::Void | Self::Never | Self::JsValue | Self::CatchErr(_) => 0,
         }
     }
 
@@ -223,7 +209,6 @@ impl Ty {
                 | Self::SelfTy
                 | Self::Param(_)
                 | Self::Var(_)
-                | Self::Package(_)
                 | Self::CatchErr(_) => false,
                 Self::Nullable(inner) | Self::Pii(inner) | Self::Owned(inner) => {
                     inner.any_node(pred)
@@ -312,7 +297,6 @@ impl Ty {
             | Self::JsValue
             | Self::SelfTy
             | Self::Var(_)
-            | Self::Package(_)
             | Self::CatchErr(_) => self.clone(),
         })
     }
@@ -371,7 +355,6 @@ impl Ty {
             | Self::JsValue
             | Self::Param(_)
             | Self::Var(_)
-            | Self::Package(_)
             | Self::CatchErr(_) => self.clone(),
         })
     }
@@ -415,7 +398,6 @@ impl Ty {
             | Self::JsValue
             | Self::SelfTy
             | Self::Param(_)
-            | Self::Package(_)
             | Self::CatchErr(_) => self.clone(),
         })
     }
@@ -433,7 +415,6 @@ impl Ty {
             | Self::SelfTy
             | Self::Param(_)
             | Self::Var(_)
-            | Self::Package(_)
             | Self::CatchErr(_) => 0,
             Self::Nullable(inner) | Self::Pii(inner) | Self::Owned(inner) => inner.depth() + 1,
             Self::Adt(adt) => adt.args.iter().map(Self::depth).max().map_or(0, |d| d + 1),

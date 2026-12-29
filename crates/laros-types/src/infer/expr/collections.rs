@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use laros_base::Name;
-use laros_diagnostics::messages::{T010, T015};
+use laros_diagnostics::messages::T010;
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, Message};
 use laros_hir::{BinaryOp, Expr, ExprId, MapKey, MatchArmBody, Resolution, TypeRefId};
 
@@ -270,6 +270,10 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         let expected = expected.map(|e| self.unifier.resolve_deep(e));
+        let object = expected.as_ref();
+        if let Some(object) = object.and_then(|ty| self.object_of_braces(ty)) {
+            return self.build_object(expr_id, entries, &object);
+        }
         let (key_exp, val_exp) = match expected.as_ref().map(Ty::behind_null) {
             Some(Ty::Adt(adt)) if adt.def.is_std_named("Map") && adt.args.len() == 2 => {
                 (Some(adt.args[0].clone()), Some(adt.args[1].clone()))
@@ -286,10 +290,8 @@ impl InferCtx<'_> {
 
         // A type that isn't known may be a package's, and then braces with a bare name are its object.
         let has_names = keys.len() < entries.len();
-        let object = expected.as_ref().filter(|ty| {
-            let ty = ty.behind_null();
-            matches!(ty, Ty::Package(_)) || (has_names && ty.is_unknown())
-        });
+        let object = expected.as_ref();
+        let object = object.filter(|ty| has_names && ty.behind_null().is_unknown());
         if object.is_some() || has_names {
             let value_ty = val_exp.or_else(|| expected.as_ref().map(|_| Ty::Unknown));
             // One error is enough, also where a part of the braces was lost to an error.
@@ -354,7 +356,7 @@ impl InferCtx<'_> {
             ty = inner.as_ref().clone();
         }
         matches!(&ty, Ty::Adt(adt) if adt.def.is_std_named("Map"))
-            || matches!(ty, Ty::Package(_))
+            || self.object_of_braces(&ty).is_some()
             || ty.contains_unknown()
             || ty.contains_var()
     }
@@ -384,6 +386,9 @@ impl InferCtx<'_> {
     ) -> Ty {
         if let Some(exp) = expected {
             let r = self.unifier.resolve_deep(exp);
+            if let Some(object) = self.object_of_braces(&r) {
+                return self.build_object(expr_id, &[], &object);
+            }
             if self.takes_braces(&r) {
                 return r;
             }
@@ -450,45 +455,8 @@ impl InferCtx<'_> {
                 self.emit_expr(expr_id, mistake);
             }
 
-            let mut provided = Vec::new();
-            let has_lost = fields.iter().any(|(name, _)| name.is_missing());
-            for (fname, fval) in fields {
-                provided.push(fname.as_str());
-                if let Some(ty) = type_of(fname) {
-                    self.check_value(*fval, &ty, &read);
-                } else {
-                    let anchor_expr = if matches!(self.body.exprs[*fval], Expr::Missing) {
-                        expr_id
-                    } else {
-                        *fval
-                    };
-                    if !fname.is_missing() && !decl.has_lost_part {
-                        self.emit_expr(
-                            anchor_expr,
-                            T015::UnknownField {
-                                record: Arg::Ty(self.print_ty(&rec_r)),
-                                field: fname.clone(),
-                            },
-                        );
-                    }
-                    let _ = self.type_expr(*fval, None);
-                }
-            }
-            for df in decl_fields {
-                if !has_lost
-                    && !df.has_default
-                    && !df.name.is_missing()
-                    && !provided.contains(&df.name.as_str())
-                {
-                    self.emit_expr(
-                        expr_id,
-                        T015::MissingField {
-                            record: Arg::Ty(self.print_ty(&rec_r)),
-                            field: df.name.clone(),
-                        },
-                    );
-                }
-            }
+            let has_lost_part = decl.has_lost_part;
+            self.check_fields(expr_id, &rec_r, decl_fields, fields, &read, has_lost_part);
             return rec_r;
         }
         for (_, fval) in fields {

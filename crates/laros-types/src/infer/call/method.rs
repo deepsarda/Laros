@@ -85,7 +85,7 @@ impl InferCtx<'_> {
             }
             let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
             if let Some(ret) = self.call_library(
-                expr_id, callee, name, &forms, None, type_args, args, expected,
+                expr_id, callee, name, forms, None, type_args, args, expected,
             ) {
                 return ret;
             }
@@ -95,6 +95,13 @@ impl InferCtx<'_> {
         // Instance method call: `base.name(args)`.
         let base_ty = self.type_receiver(base, name);
         let base_resolved = self.unifier.resolve_deep(&base_ty);
+        let base_resolved = if optional {
+            self.behind_question_dot(callee, expr_id, base, base_resolved)
+        } else {
+            self.go_on_with_chain(expr_id, base, base_resolved, |this, value| {
+                this.has_member(value, name)
+            })
+        };
         if base_resolved.contains_unknown() {
             self.read_args(args);
             return Ty::Unknown;
@@ -112,7 +119,7 @@ impl InferCtx<'_> {
                 expr_id,
                 callee,
                 name,
-                &forms,
+                forms,
                 Some(on),
                 type_args,
                 args,
@@ -158,7 +165,7 @@ impl InferCtx<'_> {
         let updating = updating.map(|form| UpdatingCall {
             call: expr_id,
             name,
-            twin: form.key.name.ident().map_or("copy", Name::as_str),
+            twin: form.key.name.ident().cloned().unwrap_or_else(Name::missing),
         });
         self.check_receiver(callee, base, updating.as_ref());
 
@@ -173,7 +180,7 @@ impl InferCtx<'_> {
                     expr_id,
                     callee,
                     name,
-                    &forms,
+                    forms,
                     Some(on),
                     type_args,
                     args,
@@ -214,7 +221,8 @@ impl InferCtx<'_> {
             // Only a field that holds a function can be called.
             Member::Value { member, ty } => {
                 self.members.insert(callee, member);
-                self.call_fn_value(expr_id, name.as_str(), &ty, args)
+                let name = name.as_str();
+                self.call_value(expr_id, callee, name, &ty, type_args, args, expected)
             }
         };
 

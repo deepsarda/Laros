@@ -47,7 +47,6 @@ impl Ty {
             | Self::SelfTy
             | Self::Param(_)
             | Self::Var(_)
-            | Self::Package(_)
             | Self::CatchErr(_)
             | Self::Fn(_) => self.clone(),
         })

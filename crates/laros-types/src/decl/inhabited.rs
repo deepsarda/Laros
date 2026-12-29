@@ -226,6 +226,7 @@ pub fn compute_inhabited(db: &dyn DeclDb, def: &TypeDefId) -> InhabitedFn {
                 }
                 TypeDeclKind::Newtype { inner, .. } => ty_inhabited(db, inner),
                 TypeDeclKind::Interface { .. }
+                | TypeDeclKind::Foreign { .. }
                 | TypeDeclKind::Collection { .. }
                 | TypeDeclKind::Store { .. } => InhabitedFn::always_true(),
             }
@@ -261,7 +262,6 @@ fn ty_inhabited(db: &dyn DeclDb, ty: &Ty) -> InhabitedFn {
         | Ty::JsValue
         | Ty::SelfTy
         | Ty::Var(_)
-        | Ty::Package(_)
         | Ty::CatchErr(_)
         | Ty::Nullable(_)
         | Ty::Fn(_) => InhabitedFn::always_true(),

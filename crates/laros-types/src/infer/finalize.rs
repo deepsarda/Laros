@@ -5,7 +5,7 @@ use laros_diagnostics::messages::{T010, T017};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
 use laros_hir::{ElementId, Expr, ExprId, InnerBodyId, PatId, StmtId, TypeRef};
 
-use crate::fits::{FitResult, FitSite, fits, is_std_named, needed_of};
+use crate::fits::{FitResult, FitSite, crosses, fits, is_std_named, needed_of, peel_pii};
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -44,6 +44,7 @@ impl InferCtx<'_> {
             conversions,
             error_conversions,
             read_out_of,
+            crossings,
             narrowings,
             generic_uses: _,
             tag_type_args,
@@ -54,6 +55,9 @@ impl InferCtx<'_> {
             assigned: _,
             failing_calls: _,
             field_reads,
+            may_throw: _,
+            joined: _,
+            handlers: _,
             scope: _,
             choice: _,
             unused: _,
@@ -73,6 +77,10 @@ impl InferCtx<'_> {
         for (id, ty) in local_ty.iter() {
             final_local_ty.insert(id, unifier.finalize_ty(ty));
         }
+        let crossings = crossings.into_iter();
+        let final_crossings = crossings
+            .map(|(id, ty)| (id, unifier.finalize_ty(&ty)))
+            .collect();
         let final_narrowings = narrowings
             .into_iter()
             .map(|(id, n)| {
@@ -132,6 +140,7 @@ impl InferCtx<'_> {
             conversions,
             error_conversions,
             read_out_of,
+            crossings: final_crossings,
             narrowings: final_narrowings,
             instantiations,
             tag_type_args: final_tag_type_args,
@@ -239,6 +248,17 @@ impl InferCtx<'_> {
             // How many parameters it has is known, whatever their types are.
             return !self.emit_lambda_count(expr_id, &a, &e);
         }
+        // A database's package may read a `Pii`.
+        let takes_labels = self.goes_to_the_database(expr_id);
+        let a = if takes_labels {
+            peel_pii(&a).0.clone()
+        } else {
+            a
+        };
+        if crosses(&a, &e, takes_labels) {
+            self.crossings.insert(expr_id, e);
+            return true;
+        }
         match fits(self.db, &a, &e, site) {
             FitResult::Exact | FitResult::Narrowed | FitResult::Unknown => true,
             FitResult::IntoUnion(path) => {
@@ -329,7 +349,7 @@ impl InferCtx<'_> {
 
     fn emit_fit_error(&mut self, expr_id: ExprId, actual: &Ty, expected: &Ty, site: FitSite) {
         if let Ty::Pii(inner) = actual
-            && fits(self.db, inner, expected, site).is_ok()
+            && (fits(self.db, inner, expected, site).is_ok() || crosses(inner, expected, false))
         {
             self.emit_expr(
                 expr_id,
@@ -386,7 +406,7 @@ impl InferCtx<'_> {
         }
 
         if self.emit_not_yet_open(expr_id, actual, |this, value| {
-            fits(this.db, value, expected, site).is_ok()
+            fits(this.db, value, expected, site).is_ok() || crosses(value, expected, false)
         }) {
             return;
         }

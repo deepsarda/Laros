@@ -42,7 +42,7 @@ pub enum MemberRef {
         method_key: ItemKey,
         name: Name,
     },
-    /// A function or a constant of the standard library.
+    /// A function or a constant of the standard library, or a function of the package whose saved file its key names.
     StdMember {
         /// The constant, or the form that the call means. A table finds the function's inline code by it.
         key: ItemKey,
@@ -155,6 +155,9 @@ pub struct BodyTypes {
     /// Each name and field path that a test made a member of its union, with the cases it's read out of,
     /// outermost first: the `who` of `who.name` behind `who is Admin`. Its type is the member's.
     pub read_out_of: BTreeMap<ExprId, Vec<(TypeDefId, usize)>>,
+    /// Each value that goes into JavaScript in its JSON form, or comes out of it and is decoded, with the type of its
+    /// place. One of the two types is a `JsValue`, or a list or a set of them.
+    pub crossings: BTreeMap<ExprId, Ty>,
     /// Flow-sensitive narrowing facts computed for condition/test expressions.
     pub narrowings: BTreeMap<ExprId, Narrowing>,
     /// Each call of a generic function, and each one used as a value, like `label` in `names.map(label)`. A case of

@@ -61,10 +61,12 @@ fn signature_lowers_functions_components_generics_clauses_and_default_type_args(
             TypeParamSig {
                 id: TypeParamId(0),
                 name: Name::new("T"),
+                left_open: None,
             },
             TypeParamSig {
                 id: TypeParamId(1),
                 name: Name::new("U"),
+                left_open: None,
             },
         ]
     );
@@ -158,6 +160,7 @@ fn signature_lowers_functions_components_generics_clauses_and_default_type_args(
             type_params: vec![TypeParamSig {
                 id: TypeParamId(0),
                 name: Name::new("T"),
+                left_open: None,
             }],
             params: vec![
                 ParamSig {
@@ -217,6 +220,7 @@ fn type_decl_lowers_record_union_tags_newtype_interface_and_collection_in_full()
             type_params: vec![TypeParamSig {
                 id: TypeParamId(0),
                 name: Name::new("T"),
+                left_open: None,
             }],
             fields: vec![
                 FieldDecl {
@@ -264,6 +268,7 @@ fn type_decl_lowers_record_union_tags_newtype_interface_and_collection_in_full()
             type_params: vec![TypeParamSig {
                 id: TypeParamId(0),
                 name: Name::new("T"),
+                left_open: None,
             }],
             members: vec![
                 UnionMemberDecl {

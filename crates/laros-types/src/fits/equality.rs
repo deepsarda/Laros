@@ -71,7 +71,7 @@ pub(crate) fn no_equality(db: &dyn DeclDb, ty: &Ty) -> Option<NoEquality> {
 
 fn first_in(db: &dyn DeclDb, ty: &Ty, reading: Option<&Reading<'_>>) -> Option<NoEquality> {
     laros_base::maybe_grow(|| match ty {
-        Ty::Fn(_) | Ty::JsValue | Ty::Package(_) => Some(NoEquality::Whole(as_used(ty, reading))),
+        Ty::Fn(_) | Ty::JsValue => Some(NoEquality::Whole(as_used(ty, reading))),
         Ty::Param(param) => match reading {
             None => Some(NoEquality::Param(ty.clone())),
             Some(reading) => {
@@ -143,6 +143,7 @@ fn first_in_fields(
             })
         }
         TypeDeclKind::Newtype { inner, .. } => first_in(db, inner, Some(reading)),
+        TypeDeclKind::Foreign { .. } => Some(NoEquality::Whole(whole())),
         TypeDeclKind::Interface { .. } | TypeDeclKind::Store { .. } => None,
     }
 }

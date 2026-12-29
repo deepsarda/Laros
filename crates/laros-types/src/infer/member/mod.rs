@@ -4,6 +4,8 @@
 mod special;
 mod unknown;
 
+pub(in crate::infer) use unknown::written_path;
+
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T014;
@@ -15,7 +17,7 @@ use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind};
 use crate::fits::{
     FitResult, FitSite, apply_pii, as_field_ty, fits, method_of_a_labeled, peel_pii,
 };
-use crate::library::{functions_of, is_written_with_braces, members_of};
+use crate::library::{forms_of, is_written_with_braces, members_of};
 use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::InferCtx;
@@ -46,9 +48,9 @@ pub(super) enum Member {
         member: MemberRef,
         function: InnerFunction,
     },
-    /// A function of the library, on the value `on`.
+    /// A function of the library or of a package, on the value `on`.
     Library {
-        forms: Vec<&'static LibraryFunction>,
+        forms: Vec<LibraryFunction>,
         on: Ty,
         /// Whether it stands behind a `Pii`, which the result then has too.
         is_pii: bool,
@@ -99,7 +101,7 @@ impl InferCtx<'_> {
         // A function or a fact on a type's or a module's name: `List.range`, `math.pi`.
         if let Some(&Resolution::Std(std_id)) = self.res.expr_resolutions.get(base) {
             let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
-            if let Some((member, ty)) = self.type_of_library_function(expr_id, &forms, None) {
+            if let Some((member, ty)) = self.type_of_library_function(expr_id, forms, None) {
                 self.members.insert(expr_id, member);
                 return self.record_expr_ty(expr_id, ty);
             }
@@ -130,6 +132,13 @@ impl InferCtx<'_> {
         // Instance member lookup.
         let base_ty = self.type_base(expr_id, base, name);
         let base_resolved = self.unifier.resolve_deep(&base_ty);
+        let base_resolved = if optional {
+            self.behind_question_dot(expr_id, expr_id, base, base_resolved)
+        } else {
+            self.go_on_with_chain(expr_id, base, base_resolved, |this, value| {
+                this.has_member(value, name)
+            })
+        };
         if base_resolved.contains_unknown() {
             self.members.insert(expr_id, MemberRef::Unknown);
             return self.record_expr_ty(expr_id, Ty::Unknown);
@@ -182,7 +191,7 @@ impl InferCtx<'_> {
                 (member, self.type_as_value(expr_id, &called))
             }
             Member::Library { forms, on, is_pii } => {
-                let function = self.type_of_library_function(expr_id, &forms, Some(&on));
+                let function = self.type_of_library_function(expr_id, forms, Some(&on));
                 let (member, ty) = function.unwrap_or((MemberRef::Unknown, Ty::Unknown));
                 (member, if is_pii { method_of_a_labeled(&ty) } else { ty })
             }
@@ -276,13 +285,19 @@ impl InferCtx<'_> {
                 return Some(member);
             }
         }
-        let owner = members_of.as_ref().and_then(|(def, _)| functions_of(def));
-        for owner in owner.into_iter().chain([LibraryOwner::AnyValue]) {
-            let forms = LibraryFile::forms(owner, name, true);
-            if !forms.is_empty() {
-                let on = base_ty.clone();
-                return Some(Member::Library { forms, on, is_pii });
-            }
+        let forms = members_of.as_ref();
+        let mut forms = forms.map_or_else(Vec::new, |(def, _)| forms_of(self.db, def, name, true));
+        if forms.is_empty() {
+            forms = LibraryFile::forms(LibraryOwner::AnyValue, name, true);
+        }
+        if !forms.is_empty() {
+            let on = base_ty.clone();
+            return Some(Member::Library { forms, on, is_pii });
+        }
+        if *base_ty == Ty::JsValue {
+            let name = name.clone();
+            self.emit_expr(expr_id, T014::InsideJsValue { name });
+            return None;
         }
         if self.report_member_word(expr_id, base_expr, base_ty, name) {
             return None;
@@ -337,8 +352,7 @@ impl InferCtx<'_> {
             self.declared_member(&def, args, None, name, false)
                 .is_some()
                 || self.impl_method(&def, ty, name, false).is_some()
-                || functions_of(&def)
-                    .is_some_and(|owner| !LibraryFile::forms(owner, name, true).is_empty())
+                || !forms_of(self.db, &def, name, true).is_empty()
         })
     }
 
@@ -358,7 +372,9 @@ impl InferCtx<'_> {
             Some(Member::Value { member, ty })
         };
         match &decl.kind {
-            TypeDeclKind::Record { fields, .. } | TypeDeclKind::Collection { fields } => {
+            TypeDeclKind::Record { fields, .. }
+            | TypeDeclKind::Collection { fields }
+            | TypeDeclKind::Foreign { fields, .. } => {
                 let is_record = matches!(decl.kind, TypeDeclKind::Record { .. });
                 if is_record && name.as_str() == "with" && is_written_with_braces(def) {
                     let fields = fields.iter();

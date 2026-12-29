@@ -57,6 +57,7 @@ impl InferCtx<'_> {
     /// has the type that it has everywhere.
     pub(super) fn type_unread(&mut self, expr: ExprId) -> Ty {
         let ty = laros_base::maybe_grow(|| self.type_expr_inner(expr, None));
+        let ty = self.with_throw(expr, ty);
         self.field_reads.remove(&expr);
         self.record_expr_ty(expr, ty)
     }

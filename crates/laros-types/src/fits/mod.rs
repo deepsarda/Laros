@@ -168,8 +168,7 @@ fn fits_inner(
             return FitResult::Exact;
         }
 
-        // Rule 11: package class hierarchy (once there's package metadata,
-        // subclass relations plug in here). Exact equality is already handled by rule 1.
+        // Rule 11, a package's class where its parent is expected, isn't here yet: no saved file says a parent.
 
         // Rule 9: `expected` is a union and `actual` fits one of its type-case members.
         if site == FitSite::Normal
@@ -225,6 +224,28 @@ fn fits_inner(
         }
 
         FitResult::Mismatch
+    })
+}
+
+/// Whether an `actual` is written for JavaScript, or decoded from it, where an `expected` is: one of the two is a
+/// `JsValue`, or a list or a set of them, also behind a `?` (API reference → 7.3 → `JsValue`). Only a place that
+/// `takes_labels` takes a `Pii`; one is always read into a type that has it.
+#[must_use]
+pub(crate) fn crosses(actual: &Ty, expected: &Ty, takes_labels: bool) -> bool {
+    laros_base::maybe_grow(|| match (actual, expected) {
+        (Ty::JsValue, Ty::JsValue | Ty::Void) | (Ty::Void | Ty::Never, _) => false,
+        (Ty::JsValue, _) => true,
+        (_, Ty::JsValue) => takes_labels || !actual.any_node(&|part| matches!(part, Ty::Pii(_))),
+        (Ty::Nullable(actual), Ty::Nullable(expected)) => crosses(actual, expected, takes_labels),
+        (_, Ty::Nullable(expected)) => crosses(actual, expected, takes_labels),
+        (Ty::Adt(from), Ty::Adt(to)) if from.def == to.def => {
+            let holds_values = ["List", "Set", "Map", "Result"];
+            let mut args = from.args.iter().zip(&to.args);
+            holds_values.iter().any(|name| from.def.is_std_named(name))
+                && from.args != to.args
+                && args.all(|(from, to)| from == to || crosses(from, to, takes_labels))
+        }
+        _ => false,
     })
 }
 

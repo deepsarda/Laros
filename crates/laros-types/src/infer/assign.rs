@@ -12,6 +12,7 @@ use crate::ty::Ty;
 
 use super::InferCtx;
 use super::narrow::{ChangedPlace, NarrowEnv};
+use super::packages::is_of_a_package;
 use super::result::MemberRef;
 
 /// What an assignment does to a variable, a field or an item on the way to what it assigns.
@@ -24,7 +25,7 @@ pub(in crate::infer) enum StepUse {
 }
 
 /// Code with variables of its own.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::infer) enum Code {
     /// What the declaration itself holds.
     Item,
@@ -59,7 +60,7 @@ pub(in crate::infer) struct UpdatingCall<'a> {
     pub(in crate::infer) call: ExprId,
     pub(in crate::infer) name: &'a Name,
     /// The method that returns a new value instead.
-    pub(in crate::infer) twin: &'static str,
+    pub(in crate::infer) twin: Name,
 }
 
 /// `target` and what it's a part of, from the inside out: `todos[i].done`, `todos[i]`, `todos`.
@@ -215,11 +216,10 @@ impl InferCtx<'_> {
         steps(self.body, target)
             .skip(1)
             .filter_map(|step| self.expr_ty.get(step))
+            .map(|ty| self.unifier.resolve_deep(ty))
             .any(|ty| {
-                matches!(
-                    self.unifier.resolve_deep(ty),
-                    Ty::JsValue | Ty::Package(_) | Ty::Unknown
-                )
+                matches!(ty, Ty::JsValue | Ty::Unknown)
+                    || matches!(&ty, Ty::Adt(adt) if is_of_a_package(&adt.def))
             })
     }
 
@@ -304,9 +304,9 @@ impl InferCtx<'_> {
     ) {
         match refused {
             Refused::NotMut(variable) => match (updating, variable) {
-                (Some(&UpdatingCall { call, name, twin }), _) => {
-                    let name = name.clone();
-                    self.emit_expr(call, T015::NeedsMutReceiver { name, twin });
+                (Some(UpdatingCall { call, name, twin }), _) => {
+                    let (name, twin) = ((*name).clone(), twin.clone());
+                    self.emit_expr(*call, T015::NeedsMutReceiver { name, twin });
                 }
                 (None, Some(name)) => self.emit_expr(target, T016::NotMutable { name }),
                 // A name that nothing declares has its own error.

@@ -9,7 +9,7 @@ use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T013, T014};
 use laros_hir::{CallArg, ExprId, StdId, TypeRefId};
 
-use crate::decl::{DeclDb, FnSig, ItemSignatureKind, TypeParamSig};
+use crate::decl::{DeclDb, FnSig, ItemSignatureKind, Runs, TypeParamSig};
 use crate::fits::{as_list_ty, for_a_labeled, with_labeled_answer};
 use crate::keys::has_open_key;
 use crate::ty::Ty;
@@ -132,23 +132,23 @@ impl InferCtx<'_> {
             return Ty::Unknown;
         }
 
-        let mut params: Vec<(Name, Ty, bool)> = sig
-            .params
-            .iter()
-            .skip(usize::from(called.on.is_some()))
-            .map(|p| {
-                (
-                    p.name.clone(),
-                    called.in_this_call(&p.ty, &targs),
-                    p.has_default,
-                )
-            })
-            .collect();
+        let by_position = args.iter().filter(|arg| arg.name.is_none()).count();
+        // JavaScript's options go by their place, like everything that it passes.
+        let is_of_package = matches!(sig.runs, Runs::Foreign { .. });
+        let options_from = if is_of_package { by_position } else { 0 };
+        let params = sig.params.iter().skip(usize::from(called.on.is_some()));
+        let params = params.enumerate().map(|(at, param)| {
+            let ty = called.in_this_call(&param.ty, &targs);
+            let is_option = param.has_default && at >= options_from;
+            (param.name.clone(), ty, is_option)
+        });
+        let mut params: Vec<(Name, Ty, bool)> = params.collect();
         if called.takes_many
             && let Some((name, list, _)) = params.pop()
-            && let Some(item) = as_list_ty(&list)
         {
-            let by_position = args.iter().filter(|arg| arg.name.is_none()).count();
+            // What a package's takes may be a `JsValue` as a whole, and then each of them is one.
+            let list = self.unifier.resolve_deep(&list);
+            let item = as_list_ty(&list).unwrap_or(&list);
             let further = by_position.saturating_sub(params.len());
             params.extend(iter::repeat_n((name, item.clone(), false), further));
         }
@@ -172,7 +172,7 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, mistake);
         }
         // The expected type says what they leave open.
-        if let Some(expected) = expected {
+        if let Some(expected) = expected.and_then(|ty| self.expected_inside(expr_id, ty)) {
             self.unifier.solve_vars(&ret, expected);
         }
         let asked = params.iter().map(|(name, ty, has_default)| {
@@ -202,6 +202,10 @@ impl InferCtx<'_> {
 
         for ((targ, param), was_open) in targs.iter().zip(&sig.type_params).zip(open) {
             let found = self.unifier.resolve_deep(targ);
+            if let (Ty::Var(var), Some(ty)) = (&found, &param.left_open) {
+                self.unifier.bind(*var, called.in_this_call(ty, &targs));
+                continue;
+            }
             let is_known = !was_open || !(found.contains_var() || found.contains_unknown());
             // Otherwise that mistake is the reason, and it has its error.
             if !is_known && !has_mistake && !called.is_of_the_receiver(param) {

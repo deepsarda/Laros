@@ -1434,6 +1434,9 @@ T013.constraint-not-met: `«ty»` doesn't implement `«interface»`
 T013.amounts-without-order: These amounts may be in different currencies, so nothing says which is larger
     - If they're all in one, say which, for example: `List<Money<Inr>>`.
     - Otherwise sort by a converted amount, for example: `amounts.sortedBy((Money<Currency> a) => a.converted(to: Inr, rate: rateOf(a.currency), rounding: Nearest))`.
+T014.inside-js-value: Laros doesn't know what's in a `JsValue`, so it can't read `«name»` from it
+    - Hold it as a type of yours first, for example: `Order order = answer`.
+    - If it can be several things, test it: `if (answer is string) { ... }`.
 T014.no-such-member: `«ty»` has no member called `«name»`
     - Check the spelling of `«name»` and the type of the value before the `.`.
 T014.near: `«ty»` has no member called `«name»`
@@ -1459,6 +1462,8 @@ T014.field-not-on-union: `«name»` isn't a member of `«type»`
     - Check which case of `«type»` you meant with `is` or `match` first.
 T015.not-callable: This is a `«found»`, so it can't be called
     - Remove the `( )`, or call a function or method instead.
+T015.js-value-call: Laros doesn't know what a `JsValue` is, so it can't be called
+    - Hold it as a type of yours first, for example: `Order order = answer`.
 T015.wrong-arg-count: `«callee»` takes «expected», and «found» were given
     - Pass «expected» to `«callee»`.
 T015.unknown-arg-name: `«callee»` has no parameter called `«name»`
@@ -1539,6 +1544,10 @@ T018.all-of-list-in-component: `Async.all` can't run a function for each item he
     - Load the values for the whole list on the server, in one read.
 T018.send-together: Chunks sent from calls started together would arrive in whatever order they finish
     - Send them after the `«callee»`.
+T018.promise-where-nothing-waits: This call returns a promise, and nothing here can wait for it
+    - Load it in a `mount` instead. That gives an `Async`.
+T018.promise-in-handler: `«call»` returns a promise, and nothing here can wait for it
+    - Run it as an action, for example: `Action<void, void, JsError> start = action(() => «call»())`.
 T018.raise-outside-component: `raise` and `notFound` work only in components, pages, and layouts
     - Return a `Result` instead in a function.
 T018.raise-outside-failed: `raise` on its own passes on the failure of a `Failed` arm, and this isn't in one
