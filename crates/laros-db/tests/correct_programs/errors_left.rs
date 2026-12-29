@@ -26,12 +26,12 @@ use crate::printed::whole_files::{WholeFile, marked_lines, whole_files};
 use crate::{markup_and_top_level, names_and_statements, values_and_calls, whole_apps};
 
 /// A correct program, and what the list calls it.
-struct Program<'d> {
-    name: String,
-    code: Code<'d>,
+pub(crate) struct Program<'d> {
+    pub(crate) name: String,
+    pub(crate) code: Code<'d>,
 }
 
-enum Code<'d> {
+pub(crate) enum Code<'d> {
     /// A project's files, each a path and its text.
     Project(Vec<(String, String)>),
     /// A file that the document prints. The files around it are programs of their own.
@@ -44,13 +44,7 @@ fn correct_programs_have_no_errors_but_those_on_the_list() {
     let document = laros_docs::design_doc_examples(&root).unwrap_or_else(|e| panic!("{e}"));
     let (printed, _) = whole_files(&document);
 
-    let mut programs = programs_of_this_folder();
-    programs.extend(programs_beside_wrong_ones());
-    programs.extend(printed.iter().map(|file| Program {
-        name: format!("design.md/{}/{} {}", file.under(), file.path, file.nth + 1),
-        code: Code::Printed(file),
-    }));
-
+    let programs = all_programs(&printed);
     let found = side_by_side(&programs, |program| {
         (program.name.clone(), errors_of(&program.code, &printed))
     });
@@ -62,6 +56,17 @@ fn correct_programs_have_no_errors_but_those_on_the_list() {
         "{left} errors left in {programs} correct programs"
     )
     .expect("stderr");
+}
+
+/// Every correct program. `printed` are the document's files.
+pub(crate) fn all_programs<'d>(printed: &'d [WholeFile<'d>]) -> Vec<Program<'d>> {
+    let mut programs = programs_of_this_folder();
+    programs.extend(programs_beside_wrong_ones());
+    programs.extend(printed.iter().map(|file| Program {
+        name: format!("design.md/{}/{} {}", file.under(), file.path, file.nth + 1),
+        code: Code::Printed(file),
+    }));
+    programs
 }
 
 fn programs_of_this_folder() -> Vec<Program<'static>> {
@@ -173,7 +178,7 @@ fn placed(db: &LarosDb, mut errors: Vec<Diagnostic>) -> Vec<PlacedDiagnostic> {
 }
 
 /// What `work` gives for each of `programs`, in their order, with a few of them at a time.
-fn side_by_side<T: Send>(
+pub(crate) fn side_by_side<T: Send>(
     programs: &[Program<'_>],
     work: impl Fn(&Program<'_>) -> T + Sync,
 ) -> Vec<T> {

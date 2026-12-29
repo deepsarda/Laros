@@ -36,6 +36,7 @@ mod printed {
 mod bodies_with_nothing_lost;
 mod errors_left;
 mod markup_and_top_level;
+mod markup_as_written;
 mod names_and_statements;
 mod values_and_calls;
 mod whole_apps;

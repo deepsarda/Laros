@@ -21,7 +21,13 @@ use laros_hir::{
     Body, BodyKinds, BodyResolution, BodySourceMap, EnvVarInfo, FileExports, FileKindResult,
     FileScope, ItemSourceMap, ItemTree, ProjectModules, StyleCss,
 };
+use laros_parse_back::{MarkupShape, Misfit, ShapeOrigins, misfits};
 use laros_types::{ImplsOf, InferenceResult, InhabitedFn, ItemSignature, TypeDecl, TypeDefId};
+
+use shapes::shapes_of;
+
+#[path = "../markup_as_written/shapes.rs"]
+mod shapes;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Answers {
@@ -59,6 +65,9 @@ struct DeclarationAnswers {
     inhabited: Option<InhabitedFn>,
     decl_checks: Arc<[Diagnostic]>,
     infer: Arc<InferenceResult>,
+    /// Those of the body's markup, then those of the signature's.
+    shapes: [(MarkupShape, ShapeOrigins); 2],
+    misfits: [Vec<Misfit>; 2],
     docs: Option<Arc<str>>,
     style: Option<Arc<StyleCss>>,
 }
@@ -159,7 +168,10 @@ fn file_answers(db: &LarosDb, path: &FilePath, file: LarosFile) -> FileAnswers {
             } else {
                 (None, None)
             };
+            let shapes = shapes_of(db, id);
             DeclarationAnswers {
+                misfits: shapes.each_ref().map(|(shape, _)| misfits(shape)),
+                shapes,
                 key: item.key.clone(),
                 body: body(db, id),
                 body_places: body_source_map(db, id),
@@ -267,6 +279,8 @@ impl Finder {
             &b.decl_checks,
         );
         self.compare("a body's inferred types", whose, &a.infer, &b.infer);
+        self.compare("the shape of a markup", whose, &a.shapes, &b.shapes);
+        self.compare("a markup's misfits", whose, &a.misfits, &b.misfits);
         match self.comparing {
             Comparing::Everything => {
                 self.compare("a body's source map", whose, &a.body_places, &b.body_places);

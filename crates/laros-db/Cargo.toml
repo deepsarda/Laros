@@ -17,6 +17,7 @@ salsa.workspace = true
 
 [dev-dependencies]
 laros-docs.workspace = true
+laros-parse-back.workspace = true
 laros-test-support.workspace = true
 
 [lints]

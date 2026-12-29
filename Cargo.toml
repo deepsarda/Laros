@@ -28,6 +28,7 @@ laros-db = { path = "crates/laros-db" }
 laros-diagnostics = { path = "crates/laros-diagnostics" }
 laros-docs = { path = "crates/laros-docs" }
 laros-hir = { path = "crates/laros-hir" }
+laros-parse-back = { path = "crates/laros-parse-back" }
 laros-syntax = { path = "crates/laros-syntax" }
 laros-test-support = { path = "crates/laros-test-support" }
 laros-types = { path = "crates/laros-types" }

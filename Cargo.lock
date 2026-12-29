@@ -439,6 +439,7 @@ dependencies = [
  "laros-diagnostics",
  "laros-docs",
  "laros-hir",
+ "laros-parse-back",
  "laros-syntax",
  "laros-test-support",
  "laros-types",
