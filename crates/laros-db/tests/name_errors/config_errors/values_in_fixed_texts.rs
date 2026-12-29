@@ -242,6 +242,8 @@ fn a_plural_that_lacks_a_part_or_stands_in_a_checks_message_has_an_error() {
         config("plural(other: \"a\")"),
         config("plural(\"min\", other: \"a\")"),
         config("plural(min, \"a\")"),
+        // The count may be written with its name too.
+        config("plural(count: max, other: \"a\")"),
         config("plural(min, other: 5)"),
         config("\"At least @{}.\""),
         // The form that ICU MessageFormat has.

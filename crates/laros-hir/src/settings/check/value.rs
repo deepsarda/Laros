@@ -162,7 +162,11 @@ impl<'a> Check<'a> {
                 .extend(text.wrong_value(body, place, at, write));
         };
         if let Expr::Call { args, .. } = &body.exprs[id] {
-            if let Some(count) = args.first().filter(|arg| arg.name.is_none()) {
+            let is_count = |name: &Name| name.as_str() == "count";
+            let count = args
+                .iter()
+                .find(|arg| arg.name.as_ref().is_none_or(is_count));
+            if let Some(count) = count {
                 check(count.value, str::to_owned);
             }
             for form in args {
