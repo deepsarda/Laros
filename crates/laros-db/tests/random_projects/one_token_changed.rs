@@ -22,7 +22,7 @@ use std::sync::{Arc, LazyLock};
 
 use laros_base::{FilePath, TextRange, TextSize};
 use laros_db::{ItemId, LarosDb, body, file_items, signature_body, style_css};
-use laros_hir::{Body, ItemTree};
+use laros_hir::{Body, ItemTree, SignatureTypes, TypeRef, TypeRefId};
 use laros_syntax::ast::{self, AstNode};
 use laros_syntax::{SyntaxKind, SyntaxNode, SyntaxToken, parse_file};
 use laros_test_support::files_below;
@@ -256,6 +256,29 @@ fn is_code(node: &SyntaxNode) -> bool {
         || (ast::Expr::can_cast(node.kind()) && !is_a_name_or_a_path)
 }
 
+/// The types that a signature writes: where its body holds each, and what each one says. A type that's in the
+/// body and held nowhere isn't among them, since no later stage would find it.
+fn written_types(body: &Body) -> (SignatureTypes, Vec<String>) {
+    let types = body.signature_types.clone();
+    let texts = types.roots().map(|ty| text_of(body, ty)).collect();
+    (types, texts)
+}
+
+fn text_of(body: &Body, ty: TypeRefId) -> String {
+    let texts = |types: &[TypeRefId]| -> String {
+        let texts = types.iter().map(|&ty| text_of(body, ty));
+        texts.collect::<Vec<_>>().join(", ")
+    };
+    match &body.types[ty] {
+        TypeRef::Named { path, args } => format!("{path:?}<{}>", texts(args)),
+        TypeRef::Nullable(inner) => format!("{}?", text_of(body, *inner)),
+        TypeRef::Function { params, ret } => {
+            format!("({}) => {}", texts(params), text_of(body, *ret))
+        }
+        TypeRef::Missing => "nothing".to_owned(),
+    }
+}
+
 /// The text before the changed token, what it was, what it is, and the text after it.
 fn read_back(both: &str) -> Option<[&str; 4]> {
     let (before, rest) = both.split_once('⟦')?;
@@ -283,9 +306,11 @@ fn check_it_differs(input: &Input) -> Result<Exercised, Failure> {
     let [Some(one), Some(other)] = texts.map(|text| hir(&path, &text)) else {
         return Ok(vec![]);
     };
-    let signatures = |(_, bodies): &Hir| -> Vec<Arc<Body>> {
-        let signatures = bodies.iter().map(|([signature, _], _)| signature.clone());
-        signatures.collect()
+    let signatures = |(_, bodies): &Hir| -> Vec<_> {
+        let signatures = bodies.iter();
+        signatures
+            .map(|([signature, _], _)| written_types(signature))
+            .collect()
     };
     let (stays, what) = match held_in(&token) {
         HeldIn::ABody => (one == other, "HIR"),
