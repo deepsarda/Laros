@@ -14,7 +14,7 @@ function string greet(string name) {
 --- lookalike, ui/price.component.lr
 component Price(number price) {
   string from = "$5"
-  string exact = "$@{price}"
+  derived string exact = "$@{price}"
   <p title=@{from}>More than $5, so $@{price} or @{exact}</p>
 }
 

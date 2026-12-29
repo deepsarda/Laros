@@ -247,6 +247,6 @@ component Panel(List<string> tags, boolean open) {
 }
 --- lookalike
 component Panel(string title) {
-  Map<string, string> texts = { "title": title }
+  derived Map<string, string> texts = { "title": title }
   <p>@{texts.length}</p>
 }

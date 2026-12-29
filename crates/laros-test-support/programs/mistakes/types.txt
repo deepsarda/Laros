@@ -255,7 +255,7 @@ component Card(User user) {
 --- lookalike
 record User { string name }
 component Card(string name) {
-  User user = User { name: name }
+  derived User user = User { name: name }
   <p>@{user.name}</p>
 }
 

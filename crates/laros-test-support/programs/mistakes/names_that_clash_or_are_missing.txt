@@ -359,7 +359,7 @@ component First<T>(T first, Duration duration, string label(T item)) {
   mut number count = 1
   derived number twice = count * 2
   ref dom.HTMLInputElement? box
-  T todo = first
+  derived T todo = first
   mut T shown = todo
   <input ref=@{box}>
   <button on:click=@{() => { shown = first }}>@{twice}@{format.duration(duration)}@{label(shown)}</button>

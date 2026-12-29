@@ -264,7 +264,7 @@ component Card() {
 }
 --- corrected
 component Card(number price) {
-  number total = price * 2
+  derived number total = price * 2
   <p>@{total}</p>
 }
 --- lookalike
@@ -302,7 +302,7 @@ component Card() {
 }
 --- corrected
 component Card(number price) {
-  number total = price * 2
+  derived number total = price * 2
   <p>@{total}</p>
 }
 --- lookalike

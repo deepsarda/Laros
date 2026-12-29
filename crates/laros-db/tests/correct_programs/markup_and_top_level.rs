@@ -11,7 +11,7 @@ correct! {
 component A(Todo todo, List<Todo> todos, number a, number b, string name) {
   mut number count = 0
   mut boolean open = false
-  Todo made = Todo { title: "a", done: a < b }
+  derived Todo made = Todo { title: "a", done: a < b }
   <div class="a > b, x = 1, new Foo()" hidden=@{a > b}>
     <button on:click=@{() => count = 1}>+</button>
     <button on:click=@{() => { count = 1 }}>+</button>
@@ -105,7 +105,7 @@ component Plans(boolean paid) {
   Plan best =
     Plan.Pro
   <Button>save</Button>
-  Plan shown = if (paid) best else
+  derived Plan shown = if (paid) best else
     Plan.Free
   <Button>cancel</Button>
   match (shown) {

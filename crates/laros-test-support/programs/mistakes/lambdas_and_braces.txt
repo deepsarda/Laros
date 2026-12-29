@@ -162,7 +162,7 @@ component Prices(List<number> prices, boolean down) {
   }
   derived number first = { const f = shown[0]; f ?? 0 }
 !! S197.steps-of-a-value
-  number many = { if (prices.length > 9) { 1 } else { 2 } }
+  derived number many = { if (prices.length > 9) { 1 } else { 2 } }
 !! S197.steps-of-a-value
   <p>@{shown.length} @{first} @{many}</p>
 }
@@ -174,7 +174,7 @@ function List<number> inOrder(List<number> prices, boolean down) {
 component Prices(List<number> prices, boolean down) {
   derived List<number> shown = inOrder(prices, down)
   derived number first = shown[0] ?? 0
-  number many = if (prices.length > 9) { 1 } else { 2 }
+  derived number many = if (prices.length > 9) { 1 } else { 2 }
   <p>@{shown.length} @{first} @{many}</p>
 }
 --- lookalike
