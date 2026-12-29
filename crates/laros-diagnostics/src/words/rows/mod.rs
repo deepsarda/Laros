@@ -57,6 +57,7 @@ const TEST: &str =
     "Put the code in a `test` and give it a name, for example: `test \"adds two numbers\" { … }`.";
 const PLAIN_TEXT: &str =
     "Take it out, and put an `@` before each `{`, for example: `\"hi @{name}\"`.";
+const REGEX: &str = "Use `regex` with the pattern in quotes, for example: `regex(\"[0-9]+\")`. The pattern has to be written out, so it can't come from a variable. To ignore uppercase and lowercase, add `ignoreCase: true`.";
 const UNSAFE: &str = "If you made the HTML yourself, say so, for example: `@{html.unsafe(text, \"made by our own build\")}`.";
 
 /// Every row. A word stands once in a place.

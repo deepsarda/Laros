@@ -89,6 +89,28 @@ fn laros_form_of_each_operator_of_javascript_is_correct_as_a_statement() {
     assert_no_error(Entry::Body, &IN_A_BODY, &lines);
 }
 
+/// JavaScript's pattern between slashes, as in `(/ b /)`, stands only behind a sign that a value has to follow.
+/// A member may be called `return`, as each reserved word may (Language specification → Expressions → Grammar).
+#[test]
+fn two_slashes_behind_a_value_divide_twice() {
+    assert_parse(
+        "divisions_in_a_row",
+        Entry::Body,
+        concat!(
+            "a / b / 2\n",
+            "x = [(a) / 2 / b, xs[0] / 2 / a, h()? / 2 / a]\n",
+            "x = it.return / 2 / b\n",
+            "x = it. return / 2 / b\n",
+            "x = it.\n",
+            "    return / 2 / b\n",
+            "x = a <!-- (or b, -->\n",
+            "    / b\n",
+            "    / 2\n",
+        ),
+        &[],
+    );
+}
+
 /// "`|` … separates the members of a union's declaration and the alternatives of a pattern."
 #[test]
 fn a_bar_between_the_members_of_a_union_or_of_a_pattern_is_correct() {

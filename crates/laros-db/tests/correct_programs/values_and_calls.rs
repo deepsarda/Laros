@@ -234,6 +234,47 @@ function void f(number a, number b, number c, number d, List<number> l) {
     )]);
 }
 
+/// Two divisions on a line, with each kind of value in front, look like JavaScript's pattern between slashes.
+#[test]
+fn divisions_in_a_row_have_no_error() {
+    assert_correct(&[(
+        "lib/a.server.lr",
+        r#"import { steps } from "step-counter"
+record Box { number width }
+function Result<number, string> load() { return Ok(1) }
+function Result<number, string> f(number a, number b, List<number> l, Box box, Duration t) {
+  number c = a / b / 2
+  number d = (a) / 2 / b
+  number e = (a + b) / 2 / (b / 2)
+  number g = -a / 2 / b
+  number h = l[0] / 2 / a
+  number i = f2(a) / 2 / f2(b / 2)
+  number j = load()? / 2 / a
+  number k = box.width / 2 / box.width
+  number m = 100 / 2 / 5
+  Duration n = 6s / 2 / 3
+  number o = 10pct / 2pct / 3
+  number p = "a, b".length / 2 / a
+  number q = Box { width: 1 }.width / 2 / a
+  number r = match (a) { 1 => a / 2 / b; _ => b / 2 / a }
+  number s = steps.return / 2 / b
+  number u = steps. return / 2 / b
+  number w = a <!-- (or b, --> / 2 / b
+  number x = a
+    / 2
+    / b
+  List<number> y = [a / 2 / b, a/2/b, a /2/ b]
+  Map<string, number> z = { "a": a / 2 / b, "/": b / 2 / a }
+  if (a / 2 / b > 1 && b / 2 / a > 1) { log.info("@{a / 2 / b} of /a/b") }
+  log.info("a", c: c / 2 / a, d: d, e: e, g: g, h: h, i: i, j: j, k: k, m: m, n: n, o: o, p: p, q: q, r: r)
+  log.info("b", s: s, u: u, w: w, x: x, y: y, z: z, t: t / 2 / 3)
+  return Ok(a / 2 / b)
+}
+function number f2(number n) { return n }
+"#,
+    )]);
+}
+
 /// A named argument's `:` stands beside comparisons, texts that hold a `:`, and lambdas.
 #[test]
 fn named_arguments_have_no_error() {

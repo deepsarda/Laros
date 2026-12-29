@@ -261,5 +261,11 @@ messages! {
             help: ["Write an arrow in front, for example: `() => { open = true }`."],
             quick_fix: 0 => "writes `() =>` in front of the inner brace",
         }
+        // Behind a `=`, where an arrow would make the variable a function.
+        StepsOfAValue {
+            holes: [],
+            text: "These braces make a map, not steps that work something out",
+            help: ["Put the steps in a function and call it, for example: `derived number total = sum(prices)`."],
+        }
     }
 }

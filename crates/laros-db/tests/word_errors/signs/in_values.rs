@@ -136,6 +136,14 @@ const BEFORE: [Sign<'_>; 7] = [
     (Before, "$", "«$»\"hi\".length"),
 ];
 
+/// JavaScript's pattern between slashes, with what stands around one.
+const PATTERNS: [Sign<'_>; 4] = [
+    (Before, "/…/", "«/^[0-9]{5}$/».test(user.name)"),
+    (Before, "/…/", "!«/[\"'`]/i».test(user.name)"),
+    (Before, "/…/", "user.name.includes(«/[/\\]]{2}/»)"),
+    (Before, "/…/", "open && «/[(]\\/\"/g».test(user.name)"),
+];
+
 /// The first form of each word.
 fn first_of_each<'s>(signs: &[Sign<'s>]) -> Vec<Sign<'s>> {
     let mut first: Vec<Sign<'s>> = signs.to_vec();
@@ -189,6 +197,29 @@ fn a_sign_before_a_value_is_one_error_wherever_a_value_stands() {
             check_sign(wrong, &WHOLE, sign);
         }
         for (place, word, code) in first_of_each(&BEFORE) {
+            check_sign(wrong, &VALUES, (place, word, &format!("({code})")));
+        }
+    });
+}
+
+/// Only a sign in front of the `/` tells, so in `@{ }` and behind a condition a pattern by itself counts as a
+/// division.
+#[test]
+fn a_pattern_between_slashes_is_one_error_behind_each_sign_that_a_value_follows() {
+    let behind_a_sign: Vec<File<'_>> = WHOLE
+        .into_iter()
+        .filter(|(_, file)| {
+            let (before, _) = file.split_once('§').expect("a place");
+            ["= ", "(", ": ", ", ", "return "]
+                .iter()
+                .any(|sign| before.ends_with(sign))
+        })
+        .collect();
+    assert_eq!(behind_a_sign.len(), 18);
+    assert_all(|wrong| {
+        for sign in PATTERNS {
+            check_sign(wrong, &behind_a_sign, sign);
+            let (place, word, code) = sign;
             check_sign(wrong, &VALUES, (place, word, &format!("({code})")));
         }
     });

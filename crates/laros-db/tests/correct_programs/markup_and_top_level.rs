@@ -44,6 +44,36 @@ component B(Todo todo, (() => void) on, number max) {
     ]);
 }
 
+/// Behind a `(`, a `:` or a `,` two slashes are JavaScript's pattern in code only. In a text, in the end of a
+/// tag, in a path and in a style they're what they always were.
+#[test]
+fn slashes_outside_of_code_have_no_error() {
+    assert_correct(&[
+        (
+            "components/A.component.lr",
+            r#"component A(number a, number b, string href) {
+  <p title="(/a/b, /c/)">Open (/a/b/) or [/a/], as in: /etc/hosts, /usr/bin = /bin/ && /lib/ => /a/</p>
+  <p>(/day: @{a / b / 2}, @{b}/@{a}/)</p>
+  <p><a href="/a/b">km/h, 24/7/365</a><br /><img src="/a/b.png" alt="/" /><a href=@{"/a/@{b}/"}>c</a></p>
+  <div>@if (a / b / 2 > 1) { <p>(/a/)<br />, /b/</p> } else { <p>/</p> }</div>
+  style {
+    .a { background: url(/a/b.png); grid-area: 1 / 2 / 3; aspect-ratio: 16 / 9; }
+    .b { mask: url("/a/b.svg"), url(/c/d.svg); font: 1rem/1.5 serif; }
+  }
+}
+"#,
+        ),
+        (
+            "routes/users/page.lr",
+            r#"<!-- (/users/) -->
+page Users() {
+  <p>/users/</p>
+}
+"#,
+        ),
+    ]);
+}
+
 /// "None of the words is a keyword, so a value or a function of yours may have the name" (Language
 /// specification → Lexical structure → Operators and punctuation). So the `<Duration>` behind `not` is no tag,
 /// in an attribute over several lines too, whose end is found by reading ahead.

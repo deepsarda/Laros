@@ -276,6 +276,60 @@ function string f() {
     """
 }
 
+=== A pattern between slashes
+From: JS.
+The pattern goes into quotes, where a `\` is written twice. A `Regex` has no `test`, so a method of the text
+takes it.
+--- wrong
+record Order { string zip }
+impl Order {
+  @validate
+  function List<FieldError> zipHasFiveDigits() {
+    if (!«/^[0-9]{5}$/».test(self.zip)) {
+!! before: /…/
+      return [FieldError { field: zip, message: "Five digits" }]
+    }
+    return []
+  }
+}
+function boolean isQuoted(string text) { return «/["'`]/».test(text) }
+!! before: /…/
+function string slug(string text) {
+  string path = text.trim().replaceAll(«/[/\]]+\/x/gi», "")
+!! before: /…/
+  return path.toLowerCase().replaceAll(«/\s+/g», "-")
+!! before: /…/
+}
+function List<string> words(List<string> all, boolean short) {
+  return all.filter((string s) => «/^[a-z]+$/i».test(s) && !short)
+!! before: /…/
+}
+function boolean isShort(string text) { return text.length < 9 && «/^\S+$/».test(text) }
+!! before: /…/
+--- corrected
+record Order { string zip }
+impl Order {
+  @validate
+  function List<FieldError> zipHasFiveDigits() {
+    if (!self.zip.includes(regex("^[0-9]{5}$"))) {
+      return [FieldError { field: zip, message: "Five digits" }]
+    }
+    return []
+  }
+}
+function boolean isQuoted(string text) { return text.includes(regex("[\"'`]")) }
+function string slug(string text) {
+  string path = text.trim().replaceAll(regex("[/\\]]+/x", ignoreCase: true), with: "")
+  return path.toLowerCase().replaceAll(regex("\\s+"), with: "-")
+}
+function List<string> words(List<string> all, boolean short) {
+  return all.filter((string s) => s.includes(regex("^[a-z]+$", ignoreCase: true)) && !short)
+}
+function boolean isShort(string text) { return text.length < 9 && text.includes(regex("^\\S+$")) }
+--- lookalike
+function number half(number total, number parts) { return (total) / parts / 2 }
+string path = "/^[a-z]+$/i"
+
 === An address with a space in it, in a style
 --- wrong, ui/card.component.lr
 component Card() {

@@ -150,6 +150,43 @@ component Menu() {
   }} />
 }
 
+=== Steps in the braces behind a `=`
+From: Rust, Kotlin, Svelte.
+An arrow in front would make a function of the variable, so there's no quick fix.
+--- wrong, ui/prices.component.lr
+component Prices(List<number> prices, boolean down) {
+  derived List<number> shown = {
+!! S197.steps-of-a-value
+    List<number> sorted = prices.sorted()
+    if (down) sorted.reversed() else sorted
+  }
+  derived number first = { const f = shown[0]; f ?? 0 }
+!! S197.steps-of-a-value
+  number many = { if (prices.length > 9) { 1 } else { 2 } }
+!! S197.steps-of-a-value
+  <p>@{shown.length} @{first} @{many}</p>
+}
+--- corrected
+function List<number> inOrder(List<number> prices, boolean down) {
+  List<number> sorted = prices.sorted()
+  return if (down) sorted.reversed() else sorted
+}
+component Prices(List<number> prices, boolean down) {
+  derived List<number> shown = inOrder(prices, down)
+  derived number first = shown[0] ?? 0
+  number many = if (prices.length > 9) { 1 } else { 2 }
+  <p>@{shown.length} @{first} @{many}</p>
+}
+--- lookalike
+record Todo { string title }
+component Prices(string first, boolean down) {
+  derived Map<string, number> shown = { first: 1, "second": 2 }
+  derived Map<number, string> many = { (if (down) 1 else 2): first }
+  derived Todo todo = { title: first }
+  Map<string, List<number>> none = {}
+  <p>@{shown.size} @{many.size} @{todo.title} @{none.size}</p>
+}
+
 === Names alone in braces
 From: JS, TS.
 Such braces make a map in Laros, whose key is the variable's value. The reader means a record, a map or

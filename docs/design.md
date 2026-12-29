@@ -13896,7 +13896,7 @@ A package's `Buffer`, `Uint8Array` and `ArrayBuffer` cross into Laros as `Bytes`
 
 | API | Does | Options · default | Example | Status | Replaces |
 | --- | --- | --- | --- | --- | --- |
-| `Regex regex(string pattern, ignoreCase: boolean = false, multiline: boolean = false, dotAll: boolean = false)` | A pattern checked when you compile, **in Unicode mode (`u`)**, so `\p{L}` means a letter. The pattern and every flag are literals | each `false` | `regex("^hello", ignoreCase: true)` | v1 | `new RegExp`, `/…/i`; `laros fix` converts |
+| `Regex regex(string pattern, ignoreCase: boolean = false, multiline: boolean = false, dotAll: boolean = false)` | A pattern checked when you compile, **in Unicode mode (`u`)**, so `\p{L}` means a letter. The pattern and every flag are literals | each `false` | `regex("^hello", ignoreCase: true)` | v1 | `new RegExp`, `/…/i` |
 
 JavaScript's `g` and `y` flags have no form: `findAll`, `replaceAll` and `split` do their job. `d` isn't needed: a `RegexMatch` always says where it starts. A `Regex` has no methods: you pass it to a string's.
 

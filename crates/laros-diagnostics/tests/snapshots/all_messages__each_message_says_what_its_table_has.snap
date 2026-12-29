@@ -785,6 +785,8 @@ S196.body-behind-a-sign: The code of a «kind» goes in braces, not behind a `«
 S197.statements-in-braces: These braces make a map, not something to do
     - Write an arrow in front, for example: `() => { open = true }`.
       laros fix writes `() =>` in front of the inner brace
+S197.steps-of-a-value: These braces make a map, not steps that work something out
+    - Put the steps in a function and call it, for example: `derived number total = sum(prices)`.
 S198.limit: What `«name»` can be goes behind the parentheses
     - To allow only the types that have certain functions, write their `interface` there, for example: `function T? largest<T>(List<T> items) where T is Comparable { … }`.
       laros fix writes it there and takes it out here, where it's only a name

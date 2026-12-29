@@ -351,9 +351,9 @@ impl Ahead {
 }
 
 /// Whether `string`, the text of a `BAD_STRING`, has no quote at its end that closes the one it
-/// starts with. An [address](is_address) has none to close.
+/// starts with. An [address](is_address) and a pattern between slashes have none to close.
 pub(crate) fn is_left_open(string: &str) -> bool {
-    if is_address(string) {
+    if is_address(string) || string.starts_with('/') {
         return false;
     }
     let mut inside = string.chars();

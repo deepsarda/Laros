@@ -14,7 +14,7 @@ use crate::words::WordRow;
 
 use super::{
     COPY, COUNT, DERIVED, DOM, ELEMENT, FIELDS, HAND_ON, ITEMS, KEYS, LACKS, LONG_ID, NOT_NEEDED,
-    ON_CHANGE, PRINT, RETURN, TRUNC, UNION, WHOLE,
+    ON_CHANGE, PRINT, REGEX, RETURN, TRUNC, UNION, WHOLE,
 };
 
 const NOT_BY_ITSELF: &str = "Laros doesn't have `«word»` by itself";
@@ -181,9 +181,7 @@ pub(super) const ROWS: &[WordRow] = &[
         "In server code, use `Async.settled`, for example: `Async.settled(first(), second())`. You get every result, the failed ones too.",
         "In a component, call each one by itself. Then you can show with a `match` which of them failed.",
     ]),
-    name(&["RegExp"], LACKS, Texts, &[
-        "Use `regex` with the pattern in quotes, for example: `regex(\"[0-9]+\")`. The pattern has to be written out, so it can't come from a variable. To ignore uppercase and lowercase, add `ignoreCase: true`.",
-    ]),
+    name(&["RegExp"], LACKS, Texts, &[REGEX]),
     name(&["TextDecoder"], LACKS, Texts, &[
         "To turn bytes into text, use `string.from`, for example: `string.from(bytes)`.",
     ]),

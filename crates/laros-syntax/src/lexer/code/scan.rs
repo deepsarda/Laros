@@ -3,6 +3,7 @@
 use laros_diagnostics::{
     Diagnostic, Edit, Message, NoteId,
     messages::{S006, S037, S186},
+    words,
 };
 use logos::Logos;
 use smallvec::SmallVec;
@@ -14,11 +15,17 @@ use crate::lexer::code::joined_names::{self, JOINT, joins_names};
 use crate::lexer::code::js_string;
 use crate::lexer::code::tagging_value::ends_untagged_value;
 use crate::lexer::code::{CodeToken, map_simple_code_token};
-use crate::lexer::name::{NameChars, scan_name};
+use crate::lexer::name::{NameChars, is_in_name, scan_name};
 use crate::lexer::{
     Lexed, Piece, Src, Token, number, run_of, scan_nested_comment, scan_refused_comment, ts,
     unexpected_char_error,
 };
+
+/// The signs that a value has to follow, so that a `/` behind one divides nothing.
+const BEFORE_A_VALUE: [&str; 9] = ["(", "[", ",", ":", "=", "!", "&&", "||", "=>"];
+
+/// How many bytes a pattern may have. Otherwise each `/` of a long line could be read through all of it.
+const MOST_OF_A_PATTERN: usize = 500;
 
 pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
     let text = src.text;
@@ -84,6 +91,11 @@ pub(crate) fn lex_code(src: Src<'_>, mut offset: usize) -> Lexed {
                 let (len, error) = scan_refused_string(src, offset);
                 errors.push(error);
                 break (SyntaxKind::BAD_STRING, len);
+            }
+            Ok(CodeToken::Slash) if let Some(end) = pattern_end(text, offset) => {
+                let at = src.at(offset, end);
+                errors.push(Diagnostic::of_known_word("/…/", words::Place::Before, at));
+                break (SyntaxKind::BAD_STRING, end - offset);
             }
             Ok(token) => {
                 if let Some((kind, error)) = map_simple_code_token(src, token, offset, raw_len) {
@@ -164,6 +176,22 @@ fn scan_word(
         return (SyntaxKind::TAGGED_STRING_NAME, len);
     }
     (kind, len)
+}
+
+/// Where the regular expression ends that the `/` at byte `start` opens, as JavaScript writes one: `/[a-z]+/gi`.
+/// No value of Laros starts with a `/`, so it's one token with one error, whatever brackets and quotes it holds.
+/// `None` where the `/` divides, as behind the field in `item.return / 2`, and where nothing on its line closes
+/// it.
+fn pattern_end(text: &str, start: usize) -> Option<usize> {
+    let before = text[..start].trim_end();
+    let most = text.len().min(start + MOST_OF_A_PATTERN);
+    let (end, closed) = js_string::scan_js_string(&text.as_bytes()[..most], start);
+    let behind = text.get(end..)?.trim_start_matches(char::is_alphabetic);
+    let returns = before
+        .strip_suffix("return")
+        .is_some_and(|before| !before.ends_with(is_in_name) && !before.trim_end().ends_with('.'));
+    let is_value = returns || BEFORE_A_VALUE.iter().any(|sign| before.ends_with(sign));
+    (is_value && closed).then_some(text.len() - behind.len())
 }
 
 /// Whether a comment as another language writes one starts at byte `at`: a `//`, a `/*`, or Python's `#`, which

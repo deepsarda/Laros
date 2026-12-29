@@ -35,6 +35,15 @@ import { b } from "~/lib/b"
 --- with lib/b.lr
 number b = 1
 
+=== before: /…/
+--- wrong, in a function
+if (!«/^[0-9]{5}$/».test(text)) { log.info("a") }
+--- corrected
+if (!text.includes(regex("^[0-9]{5}$"))) { log.info("a") }
+--- lookalike
+number c = (a) / 2 / b
+log.info("a", c: c / a / b, d: "/^[0-9]{5}$/")
+
 === before: $
 --- wrong, in a function
 string s = «$»"hi {text}"

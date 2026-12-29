@@ -12,16 +12,22 @@ use crate::lexer::{line_break_at, starts_hole};
 /// quote ends it. It ends at its line's end at the latest (Language specification → Lexical
 /// structure → Literals → Strings): [`backticks`](super::backticks) reads on. In a backtick string, a
 /// `${…}` is skipped whole, with the braces and strings its code holds, so a backtick inside it
-/// doesn't end the string.
+/// doesn't end the string. A regular expression between slashes is read the same way, and a `/` in its `[ ]`
+/// doesn't end it.
 pub(super) fn scan_js_string(bytes: &[u8], start: usize) -> (usize, bool) {
     laros_base::maybe_grow(|| {
         let delim = bytes[start];
         let mut i = start + 1;
+        let mut in_brackets = false;
         while i < bytes.len() && !line_break_at(bytes, i) {
             match bytes[i] {
                 // An escape takes the character after it, but never a line break.
                 b'\\' if i + 1 < bytes.len() && !line_break_at(bytes, i + 1) => i += 2,
-                b if b == delim => return (i + 1, true),
+                b if b == delim && !in_brackets => return (i + 1, true),
+                sign @ (b'[' | b']') if delim == b'/' => {
+                    in_brackets = sign == b'[';
+                    i += 1;
+                }
                 b'$' if delim == b'`' && bytes.get(i + 1) == Some(&b'{') => {
                     i = skip_code(bytes, i + 2).0;
                 }

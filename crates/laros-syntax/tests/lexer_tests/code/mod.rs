@@ -3,6 +3,7 @@
 
 mod characters_nobody_can_see;
 mod numbers;
+mod patterns_between_slashes;
 mod refused;
 mod strings_in_other_quotes;
 mod two_colons;

@@ -12,7 +12,8 @@ use crate::words::Topic::{
 use crate::words::WordRow;
 
 use super::{
-    ARROW, COPY, IN_BROWSER, IS, ITEMS, LACKS, NO_VALUE, NOT, NOT_NEEDED, PLAIN_TEXT, TRUNC, WAITS,
+    ARROW, COPY, IN_BROWSER, IS, ITEMS, LACKS, NO_VALUE, NOT, NOT_NEEDED, PLAIN_TEXT, REGEX, TRUNC,
+    WAITS,
 };
 
 const IS_FOR_TYPES: &str = "`is` checks for a type or for a case of a union";
@@ -84,6 +85,7 @@ pub(super) const ROWS: &[WordRow] = &[
     before(&["move", "||"], "Laros puts a function's parameters in parentheses, even when there are none", Lambdas, &[
         "Write `()`, an arrow and what it does, for example: `() => save()`.",
     ]),
+    before(&["/…/"], "Laros doesn't write a pattern between slashes", Texts, &[REGEX]),
     // C#'s `$"hi {name}"`.
     before(&["$"], "A string doesn't need a `$` in front", Texts, &[PLAIN_TEXT]),
     before(&["&"], NOT_NEEDED, Values, &["Take it out, and use the value itself."]).swap(""),

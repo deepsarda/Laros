@@ -2,8 +2,11 @@
 //! `on:click=@{{ if (open) { close() } }}`. Nothing in a map's braces can run, so what was meant is a
 //! lambda whose body is that block: `() => { … }` (Language specification → Expressions → Lambdas).
 //! It's one error at the brace, and the braces are read as that block.
+//!
+//! Behind a `=` the steps work out a variable's value, and an arrow would make a function of the variable. So
+//! there the advice is a function that's called, and no quick fix can write that.
 
-use laros_diagnostics::messages::{S020, S095, S197};
+use laros_diagnostics::messages::{S020, S095, S173, S197};
 use laros_syntax::SyntaxKind;
 
 use crate::{Diag, Entry, assert_errors, assert_parse, at, check, diag};
@@ -18,6 +21,8 @@ fn statements_in_a_values_braces_are_in_a_lambda() {
         "}\n",
         "function void f() {\n",
         "  todos.each({ for (Tag t of tags) { save(t) }; return })\n",
+        "  go({ number b = 1; save(b) })\n",
+        "  go({ const b = 1; save(b) })\n",
         "  Handler h = { while (a) { b() } }\n",
         "}\n",
         "record R { string s }\n",
@@ -34,12 +39,54 @@ fn statements_in_a_values_braces_are_in_a_lambda() {
             no_map("{ if (count > 3) { stop() } }"),
             no_map("{ count++ }"),
             no_map("{ for (Tag t of tags) { save(t) }; return }"),
-            no_map("{ while (a) { b() } }"),
+            no_map("{ number b = 1; save(b) }"),
+            no_map("{ const b = 1; save(b) }"),
+            steps(input, "{ while (a) { b() } }"),
         ],
     );
-    assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 4);
+    assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 6);
     assert_eq!(checked.count(SyntaxKind::MAP_EXPR), 0);
     assert_eq!(checked.count(SyntaxKind::BRACES_EXPR), 0);
+}
+
+/// The error of `braces`, which hold the steps to a variable's value.
+fn steps(input: &str, braces: &str) -> Diag {
+    diag(S197::StepsOfAValue {}, at(input, braces, 0), braces)
+}
+
+/// In each place where a `=` stands before a value. What's wrong in the braces, like the `const`, isn't shown:
+/// the steps have to move first.
+#[test]
+fn steps_in_the_braces_behind_an_equals_sign_are_one_error_with_no_quick_fix() {
+    for braces in [
+        "{\n    List<number> s = xs.sorted()\n    if (down) s.reversed() else s\n  }",
+        "{\n    const s = xs.sorted()\n    s.reversed()\n  }",
+        "{\n    mut number k = 0\n    k += 1\n    k\n  }",
+        "{ number? half = find(1); half ?? 0 }",
+        "{\n    if (down) { 1 } else { 2 }\n  }",
+        "{ return 1 }",
+    ] {
+        for file in [
+            "component C() {\n  derived List<number> up = §\n  <p>@{up.length}</p>\n}\n",
+            "function void f() {\n  number a = §\n  log.info(a)\n}\n",
+            "function void f() {\n  mut number a = 1\n  a = §\n  log.info(a)\n}\n",
+            "number a = §\nrecord R { string s }\n",
+        ] {
+            let input = file.replace('§', braces);
+            let checked = assert_errors(Entry::File, &input, &[steps(&input, braces)]);
+            assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 1, "{input:?}");
+        }
+    }
+}
+
+/// `x = { a = 1 }` may be meant for a field, so it's the second `=` that's wrong there, and no step.
+#[test]
+fn an_equals_sign_for_a_colon_in_a_maps_braces_makes_no_steps() {
+    let input = "x = { a = 1 }\ny = 2\n";
+    let sign = at(input, "=", 1);
+    let field = diag(S173::Field { kind: "field" }, sign, "=").not_safe(":");
+    let checked = assert_errors(Entry::Body, input, &[field]);
+    assert_eq!(checked.count(SyntaxKind::LAMBDA_EXPR), 0);
 }
 
 /// An `if` in parentheses may be a map's key, a word may start with a keyword, and the braces
