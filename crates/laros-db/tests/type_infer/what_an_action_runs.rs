@@ -126,6 +126,14 @@ fn its_status_is_an_async_or_a_stream_with_the_same_types() {
                 "importing.status: Async<number, SaveError, Progress>?",
             ],
         ),
+        (
+            "Action<string, Stream<string>, SaveError> asking = action(ask)\nderived Stream<string, SaveError>? now = asking.status",
+            &[
+                "action(ask): Action<string, Stream<string>, SaveError>",
+                "asking: Action<string, Stream<string>, SaveError>",
+                "asking.status: Stream<string, SaveError>?",
+            ],
+        ),
     ]);
 }
 

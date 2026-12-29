@@ -315,7 +315,7 @@ impl Ty {
                     .iter()
                     .map(|a| a.subst_params_inner(args))
                     .collect();
-                Self::adt(adt.def.clone(), new_args)
+                Self::adt(adt.def.clone(), new_args).or_its_stream()
             }
             Self::Fn(fn_ty) => {
                 let params: Box<[Self]> = fn_ty
@@ -337,6 +337,20 @@ impl Ty {
             | Self::Package(_)
             | Self::CatchErr(_) => self.clone(),
         })
+    }
+
+    /// The state of a run that gives a stream is that stream, with the run's errors: a `Stream<C, E>` for the
+    /// `Async<T, E, S>` that the library declares, where `T` is a `Stream<C>` (API reference → 10.2).
+    fn or_its_stream(self) -> Self {
+        if let Self::Adt(state) = &self
+            && state.def.is_std_named("Async")
+            && let [Self::Adt(value), error, ..] = &state.args[..]
+            && value.def.is_std_named("Stream")
+            && let [chunk, ..] = &value.args[..]
+        {
+            return Self::adt(value.def.clone(), [chunk.clone(), error.clone()]);
+        }
+        self
     }
 
     /// Substitutes every occurrence of [`Self::SelfTy`] with `self_ty`.
