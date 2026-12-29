@@ -9,6 +9,7 @@ use laros_syntax::{
     ast::{self, AstNode},
 };
 
+use crate::item_tree::{has_token, is_extra_comma};
 use crate::literal::{Literal, decode_number_token};
 
 use super::LowerCtx;
@@ -282,10 +283,17 @@ impl LowerCtx {
             (None, Vec::new())
         };
         let value = self.lower_child_expr(scrutinee, BlockRole::Value);
-        let arms = arms
+        let has_lost_arms = has_lost_arms(node, &arms);
+        let mut arms: Vec<MatchArm> = arms
             .iter()
             .map(|arm| self.lower_match_arm(arm, role))
             .collect();
+        if has_lost_arms {
+            arms.push(MatchArm {
+                pat: self.alloc_pat(Pat::Missing, None),
+                body: MatchArmBody::Expr(self.alloc_expr(Expr::Missing, None)),
+            });
+        }
         self.alloc_expr(Expr::Match { value, arms, role }, Some(node))
     }
 
@@ -429,4 +437,15 @@ fn is_optional(field: &ast::FieldExpr) -> bool {
         .syntax()
         .children_with_tokens()
         .any(|element| element.kind() == SyntaxKind::QUESTION_DOT)
+}
+
+/// Whether an error may have taken arms out of the `match` at `node`: it has no `}`, something in it is no
+/// arm, or an arm without a `=>` broke off, like `Pro -> "b"`, with those behind it.
+fn has_lost_arms(node: &SyntaxNode, arms: &[ast::MatchArm]) -> bool {
+    let is_no_arm = |part: SyntaxNode| part.kind() == SyntaxKind::ERROR && !is_extra_comma(&part);
+    !has_token(node, SyntaxKind::R_BRACE)
+        || node.children().any(is_no_arm)
+        || arms
+            .iter()
+            .any(|arm| !has_token(arm.syntax(), SyntaxKind::FAT_ARROW))
 }

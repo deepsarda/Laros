@@ -7,9 +7,9 @@ use laros_base::{FilePath, ItemKey, ItemKind};
 use laros_diagnostics::Diagnostic;
 use laros_hir::{Body, BodyResolution, FileExports, ItemTree, LibraryFile, compute_body_kinds};
 use laros_types::{
-    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, ReadBody, TypeDecl, TypeDefId,
-    compute_decl_checks, compute_impls_of, compute_inhabited, compute_signature,
-    compute_store_decl, compute_type_decl, infer_body,
+    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MatchReport, ReadBody, TypeDecl,
+    TypeDefId, check_matches, compute_decl_checks, compute_impls_of, compute_inhabited,
+    compute_signature, compute_store_decl, compute_type_decl, infer_body,
 };
 
 use crate::Db;
@@ -193,4 +193,17 @@ pub fn infer<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<InferenceResult> {
             kinds,
         });
     Arc::new(infer_body(&DbDecl { db }, key, block, of_signature))
+}
+
+/// The check of every `match` in the body of `item`: what its arms leave out, and which can never match
+/// (Compiler → 11. Type checking → The match check).
+///
+/// Firewall: reads `body` and `infer` for `item` itself, and the declarations of the matched types. Its
+/// diagnostics aren't part of `file_diagnostics` yet, as those of [`infer`].
+#[salsa::tracked(returns(clone))]
+pub fn match_report<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<MatchReport> {
+    let item_body = body(db, item);
+    let inferred = infer(db, item);
+    let report = check_matches(&DbDecl { db }, item.key(db), &item_body, &inferred.block);
+    Arc::new(report)
 }

@@ -180,6 +180,11 @@ const CURRENCIES: &[(&str, bool)] = &[
 pub struct CurrencyId(u8);
 
 impl CurrencyId {
+    /// Every currency, sorted by its name.
+    pub fn all() -> impl ExactSizeIterator<Item = Self> {
+        (0..CURRENCIES.len() as u8).map(Self)
+    }
+
     /// The currency named `name`, like `Inr`.
     #[must_use]
     pub fn of(name: &str) -> Option<Self> {

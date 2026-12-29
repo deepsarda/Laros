@@ -82,6 +82,7 @@ fn a_match_on_a_live_value_has_what_each_state_holds() {
                 "match (openNote(\"1\")) {
                    Pending => <p>wait</p>
                    Failed(App(Taken(by))) => <p>@{by}</p>
+                   Failed(App(Empty)) => <p>empty</p>
                    Failed(e) => raise e
                    Done(note) => <p>@{note.text}</p>
                  }",
@@ -91,12 +92,13 @@ fn a_match_on_a_live_value_has_what_each_state_holds() {
                     "<p>wait</p>: Markup",
                     "by: string",
                     "<p>@{by}</p>: Markup",
+                    "<p>empty</p>: Markup",
                     "e: RequestError<NoteError>",
                     "raise e: never",
                     "note: Note",
                     "note.text: string",
                     "<p>@{note.text}</p>: Markup",
-                    "match (openNote(\"1\")) { Pending => <p>wait</p> Failed(App(Taken(by))) => <p>@{by}</p> Failed(e) => raise e Done(note) => <p>@{note.text}</p> }: Markup",
+                    "match (openNote(\"1\")) { Pending => <p>wait</p> Failed(App(Taken(by))) => <p>@{by}</p> Failed(App(Empty)) => <p>empty</p> Failed(e) => raise e Done(note) => <p>@{note.text}</p> }: Markup",
                 ],
             ),
             (
@@ -128,7 +130,6 @@ fn a_match_on_a_live_value_has_what_each_state_holds() {
 }
 
 #[test]
-#[ignore = "waits for the match check: the type of `p.partial`"]
 fn a_match_on_a_live_value_has_the_progress_that_its_function_reports() {
     assert_types(
         &[COMPONENT, PAGE],
@@ -155,7 +156,6 @@ fn a_match_on_a_live_value_has_the_progress_that_its_function_reports() {
 
 /// `Failed` is always the platform's failure there, so the function's own errors are arms of their own.
 #[test]
-#[ignore = "waits for the match check: the type of `why`, and a `raise` alone in a `Failed` arm"]
 fn a_match_on_a_call_that_is_waited_for_has_the_arms_of_its_value_and_failed() {
     assert_types(
         &[EXPOSED],
@@ -266,7 +266,6 @@ fn a_test_looks_into_the_result_of_its_call() {
 }
 
 #[test]
-#[ignore = "waits for the match check: a case of a library's union behind `is`"]
 fn a_test_asks_which_failure_it_is() {
     assert_types(
         &[TEST],
@@ -274,6 +273,7 @@ fn a_test_asks_which_failure_it_is() {
             "string x = match (openNote(\"1\")) {
                    Ok(note) => note.text
                    Err(App(Taken(by))) => by
+                   Err(App(Empty)) => \"empty\"
                    Err(e) => if (e is Bug) \"bug\" else \"no\"
                  }",
             &[
@@ -282,12 +282,13 @@ fn a_test_asks_which_failure_it_is() {
                 "note: Note",
                 "note.text: string",
                 "by: string",
+                "\"empty\": string",
                 "e: RequestError<NoteError>",
                 "e is Bug: boolean",
                 "\"bug\": string",
                 "\"no\": string",
                 "if (e is Bug) \"bug\" else \"no\": string",
-                "match (openNote(\"1\")) { Ok(note) => note.text Err(App(Taken(by))) => by Err(e) => if (e is Bug) \"bug\" else \"no\" }: string",
+                "match (openNote(\"1\")) { Ok(note) => note.text Err(App(Taken(by))) => by Err(App(Empty)) => \"empty\" Err(e) => if (e is Bug) \"bug\" else \"no\" }: string",
             ],
         )],
     );

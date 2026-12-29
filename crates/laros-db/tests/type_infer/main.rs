@@ -2,6 +2,7 @@
 //! - `fits.rs`: all 12 `fits` rules & `join_types` order-independence.
 //! - `infer_core.rs`: complete `InferenceResult` structural assertions & zero leaked `Ty::Var`.
 //! - `into_a_union_and_back.rs`: the cases that a value or an error is put in, and those it's read out of.
+//! - `matches`: which values the arms of a `match` have to cover, and what their patterns may say.
 //! - `narrowing.rs`: flow-sensitive narrowing, combinators, loop invalidation, reactive lifetimes.
 //! - `how_long_a_narrowing_lasts.rs`: what a test still says after a branch with an assignment in it.
 //! - `narrowing_of_state_and_constants.rs`: what a test says about state, which can change meanwhile, and a constant.
@@ -35,6 +36,7 @@ mod infer_core;
 mod into_a_union_and_back;
 mod keys_in_braces;
 mod lost_parts;
+mod matches;
 mod members_of_declarations;
 mod names_declared_further_down;
 mod names_of_modules;

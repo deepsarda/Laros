@@ -1,0 +1,17 @@
+//! The notes of the T area: types.
+//!
+//! One link of the chain `note/mod.rs` calls `define_notes!` through: this file's notes are
+//! appended to the ones before them and handed to the next macro named.
+
+macro_rules! type_notes {
+    ($next:ident $(, $rest:ident)* ; $($notes:tt)*) => {
+        $next! {
+            $($rest),* ;
+            $($notes)*
+            // What a `match` leaves out.
+
+            /// The numbers or texts that no arm names, `«0»` being `number` or `string`.
+            AnyOther => "any other `«0»`",
+        }
+    };
+}

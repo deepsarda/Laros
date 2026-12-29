@@ -6,6 +6,7 @@ use laros_base::{ArenaMap, ItemKey, Name};
 use laros_diagnostics::{BodyPart, Diagnostic};
 use laros_hir::{BlockId, ElementId, ExprId, LocalId, PatId, StmtId};
 
+use crate::cases::CasePath;
 use crate::ty::{Ty, TypeDefId};
 
 use super::narrow::Narrowing;
@@ -137,11 +138,16 @@ impl InferenceResult {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct BodyTypes {
     pub expr_ty: ArenaMap<ExprId, Ty>,
+    /// The type of each pattern: its own for `User u` and `42`, and otherwise the matched one.
+    /// `Unknown` for one that can't be right.
     pub pat_ty: ArenaMap<PatId, Ty>,
     pub local_ty: ArenaMap<LocalId, Ty>,
-    /// Resolved union case `(union_def, member_index)` for bare/qualified case expressions and
-    /// patterns.
+    /// Resolved union case `(union_def, member_index)` for bare/qualified case expressions.
     pub cases: BTreeMap<ExprId, (TypeDefId, usize)>,
+    /// The way from the matched value to the case that a pattern means: one step for `Circle(r)`,
+    /// two for `User u` on an `Actor`. A pattern that takes the value itself, like `User u` on a
+    /// `User?`, has none.
+    pub pat_cases: BTreeMap<PatId, CasePath>,
     /// Concrete resolved member for every field/method expression.
     pub members: BTreeMap<ExprId, MemberRef>,
     /// Each value that enters a union where it stands. The error that a `?` passes on and a tested name have

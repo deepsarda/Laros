@@ -30,4 +30,4 @@ pub use names_elsewhere::{declared_names, diagnostics_in_project, files_with_nam
 pub use project::{destination_names, env_names, project_modules};
 pub use syntax::file_kind;
 pub(crate) use syntax::{parse, token_list, validate};
-pub use types::{decl_checks, impls_of, infer, inhabited, signature, type_decl};
+pub use types::{decl_checks, impls_of, infer, inhabited, match_report, signature, type_decl};

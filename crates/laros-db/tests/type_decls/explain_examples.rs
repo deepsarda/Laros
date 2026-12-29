@@ -1,13 +1,13 @@
-//! Automated `explain` compilation checks for all `T001`–`T024` and `L001` codes.
+//! Automated `explain` compilation checks for all `T001`–`T025` and `L001` codes.
 //!
-//! For every code in `T001`–`T024` and `L001`, verifies:
+//! For every code in `T001`–`T025` and `L001`, verifies:
 //! 1. Its `explain` text is non-empty.
 //! 2. A breaking example emits that exact code (and nothing else) across declaration/inference
 //!    checks.
 //! 3. Its corrected passing example emits zero diagnostics across both declaration and inference
 //!    checks.
 
-use laros_db::{ItemId, LarosDb, file_items, infer};
+use laros_db::{ItemId, LarosDb, file_items, infer, match_report};
 use laros_diagnostics::Code;
 
 use crate::{fp, make_db, placed_codes};
@@ -19,12 +19,14 @@ struct ExplainCase {
     passing: &'static str,
 }
 
-fn infer_codes(db: &LarosDb, path: &str) -> Vec<Code> {
+/// What the checks of the bodies find: their types, and what each `match` covers.
+fn body_codes(db: &LarosDb, path: &str) -> Vec<Code> {
     let mut codes = Vec::new();
     if let Some(lf) = db.laros_file(&fp(path)) {
         for item in file_items(db, lf).all_items() {
-            let res = infer(db, ItemId::new(db, item.key.clone()));
-            codes.extend(res.diagnostics.iter().map(|d| d.code()));
+            let item = ItemId::new(db, item.key.clone());
+            codes.extend(infer(db, item).diagnostics.iter().map(|d| d.code()));
+            codes.extend(match_report(db, item).diagnostics.iter().map(|d| d.code()));
         }
     }
     codes
@@ -32,7 +34,7 @@ fn infer_codes(db: &LarosDb, path: &str) -> Vec<Code> {
 
 fn all_codes(db: &LarosDb, path: &str) -> Vec<Code> {
     let mut codes = placed_codes(db);
-    codes.extend(infer_codes(db, path));
+    codes.extend(body_codes(db, path));
     codes
 }
 
@@ -248,6 +250,28 @@ const CASES: &[ExplainCase] = &[
         passing: "function number? f(Map<string, number> m) { return m.get(\"a\") }\n",
     },
     ExplainCase {
+        code: Code::T025,
+        path: "lib/a.lr",
+        breaking: concat!(
+            "union Plan = Free | Pro | Team\n",
+            "function number f(Plan plan) {\n",
+            "  return match (plan) {\n",
+            "    Free => 0\n",
+            "    Pro  => 5\n",
+            "  }\n",
+            "}\n",
+        ),
+        passing: concat!(
+            "union Plan = Free | Pro | Team\n",
+            "function number f(Plan plan) {\n",
+            "  return match (plan) {\n",
+            "    Free       => 0\n",
+            "    Pro | Team => 5\n",
+            "  }\n",
+            "}\n",
+        ),
+    },
+    ExplainCase {
         code: Code::L001,
         path: "lib/a.lr",
         breaking: "function void f(Pii<string?> email) {}\n",
@@ -277,7 +301,7 @@ fn every_t_and_l_code_has_explain_text_exact_breaking_example_and_clean_passing_
 
         let broken_db = make_db(&[(case.path, case.breaking)]);
         let broken_codes = if case.code == Code::T021 {
-            infer_codes(&broken_db, case.path)
+            body_codes(&broken_db, case.path)
         } else {
             all_codes(&broken_db, case.path)
         };

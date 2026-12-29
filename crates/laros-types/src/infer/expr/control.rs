@@ -68,9 +68,13 @@ impl InferCtx<'_> {
             }
         }
         let bodies: Vec<MatchArmBody> = arms.iter().map(|arm| arm.body.clone()).collect();
-        self.type_branches(expr_id, &bodies, role, expected, |this, at| {
-            this.check_pat(arms[at].pat, &reaches[at]);
-        })
+        let in_failed_arm = self.scope.in_failed_arm;
+        let ty = self.type_branches(expr_id, &bodies, role, expected, |this, at| {
+            let is_failed_arm = this.check_arm_pat(arms[at].pat, value, &scrut_ty, &reaches[at]);
+            this.scope.in_failed_arm = in_failed_arm || is_failed_arm;
+        });
+        self.scope.in_failed_arm = in_failed_arm;
+        ty
     }
 
     /// Types the branches of an `if` or the arms of a `match`, each as if no other had run. `enter` sets what holds

@@ -1,0 +1,234 @@
+//! The cases of a union, as a pattern names them (Language specification → Patterns → Pattern
+//! forms). A type case, like `type Admin`, is a case with one field: its value.
+
+use std::sync::Arc;
+
+use laros_base::Name;
+use laros_hir::CurrencyId;
+
+use crate::decl::{DeclDb, TypeDecl, TypeDeclKind, UnionMemberDecl, UnionMemberKind};
+use crate::fits::{FitResult, FitSite, fits};
+use crate::ty::{AdtTy, Ty, TypeDefId, print_ty};
+
+/// The way from a value to one of its cases, outermost first: the union, and which of its
+/// members. `User` in an `Actor` takes two steps, `Account` and then `User`.
+pub type CasePath = Vec<(TypeDefId, usize)>;
+
+/// One case of a union.
+#[derive(Debug, Clone)]
+pub(crate) struct Case {
+    /// The name that a pattern gives it: `Circle`, or `Admin` for `type Admin`.
+    pub(crate) name: Name,
+    /// The type, when it's a type case.
+    pub(crate) member: Option<Ty>,
+    pub(crate) fields: Vec<(Name, Ty)>,
+    /// Whether it's a state of a live value. A pattern of one may leave off its last fields, and the last of
+    /// all is what the platform tells about the state (The states of live values).
+    pub(crate) is_state: bool,
+}
+
+impl Case {
+    /// Whether it says all by its name, so that a pattern has nothing to bind: `Free`, or `type Guest`
+    /// where `Guest` is a record without fields.
+    pub(crate) fn holds_nothing(&self, db: &dyn DeclDb) -> bool {
+        self.member
+            .as_ref()
+            .map_or(self.fields.is_empty(), |ty| is_empty_record(db, ty))
+    }
+
+    /// The pattern that takes the whole case and names what it holds: `Rect(width, height)`,
+    /// `Admin value` or `Free`.
+    pub(crate) fn as_pattern(&self, db: &dyn DeclDb, print_ty: &dyn Fn(&Ty) -> Box<str>) -> String {
+        if self.holds_nothing(db) {
+            return self.name.to_string();
+        }
+        if let Some(ty) = &self.member {
+            return format!("{} value", print_ty(ty));
+        }
+        let mut names: Vec<&str> = self.fields.iter().map(|(name, _)| name.as_str()).collect();
+        if self.is_state {
+            names.pop();
+        }
+        if names.is_empty() {
+            return self.name.to_string();
+        }
+        format!("{}({})", self.name, names.join(", "))
+    }
+}
+
+fn is_empty_record(db: &dyn DeclDb, ty: &Ty) -> bool {
+    let Ty::Adt(adt) = ty else {
+        return false;
+    };
+    match &adt.def {
+        TypeDefId::Currency(_) => true,
+        TypeDefId::Std(_) => false,
+        TypeDefId::Item(key) => db.type_decl(key).is_some_and(|decl| {
+            matches!(&decl.kind, TypeDeclKind::Record { fields, .. } if fields.is_empty())
+                && !decl.has_lost_part
+        }),
+    }
+}
+
+/// A union and what its type parameters stand for.
+#[derive(Debug, Clone)]
+pub(crate) struct Union {
+    adt: Arc<AdtTy>,
+    members: Members,
+}
+
+#[derive(Debug, Clone)]
+enum Members {
+    Declared(Arc<TypeDecl>),
+    /// `Currency`: a type case for each currency.
+    Currencies,
+}
+
+impl Union {
+    /// The union that `ty` is. `None` for any other type.
+    pub(crate) fn of(db: &dyn DeclDb, ty: &Ty) -> Option<Self> {
+        let Ty::Adt(adt) = ty else {
+            return None;
+        };
+        let members = if adt.def.is_std_named("Currency") {
+            Members::Currencies
+        } else {
+            let decl = db.type_decl(adt.def.key()?)?;
+            if !matches!(decl.kind, TypeDeclKind::Union { .. }) {
+                return None;
+            }
+            Members::Declared(decl)
+        };
+        let adt = adt.clone();
+        Some(Self { adt, members })
+    }
+
+    pub(crate) fn def(&self) -> &TypeDefId {
+        &self.adt.def
+    }
+
+    /// Whether its cases are the states of a live value.
+    fn is_live(&self) -> bool {
+        matches!(self.adt.def, TypeDefId::Std(id) if id.is_live())
+    }
+
+    /// Whether an error took a case out of the declaration, so that nobody knows them all.
+    pub(crate) fn has_lost_case(&self) -> bool {
+        match &self.members {
+            Members::Declared(decl) => decl.has_lost_part,
+            Members::Currencies => false,
+        }
+    }
+
+    /// Whether an arm that names one of its cases asks for the others too (Patterns → Name every case).
+    pub(crate) fn has_to_be_named_whole(&self) -> bool {
+        !matches!(self.adt.def, TypeDefId::Std(id) if id.may_end_with_a_catch_all())
+    }
+
+    pub(crate) fn len(&self) -> usize {
+        match &self.members {
+            Members::Declared(_) => self.declared().len(),
+            Members::Currencies => CurrencyId::all().len(),
+        }
+    }
+
+    fn declared(&self) -> &[UnionMemberDecl] {
+        if let Members::Declared(decl) = &self.members
+            && let TypeDeclKind::Union { members, .. } = &decl.kind
+        {
+            members
+        } else {
+            &[]
+        }
+    }
+
+    /// The case at `index`, in the union's order.
+    pub(crate) fn case(&self, index: usize) -> Option<Case> {
+        let member = match &self.members {
+            Members::Declared(_) => match &self.declared().get(index)?.kind {
+                UnionMemberKind::NewCase { name, fields } => {
+                    let fields = fields
+                        .iter()
+                        .map(|field| (field.name.clone(), field.ty.subst_params(&self.adt.args)))
+                        .collect();
+                    return Some(Case {
+                        name: name.clone(),
+                        member: None,
+                        fields,
+                        is_state: self.is_live(),
+                    });
+                }
+                UnionMemberKind::TypeCase { ty } => ty.subst_params(&self.adt.args),
+            },
+            Members::Currencies => Ty::adt(TypeDefId::Currency(CurrencyId::all().nth(index)?), []),
+        };
+        Some(Case {
+            name: type_case_name(&member),
+            fields: vec![(Name::new("value"), member.clone())],
+            member: Some(member),
+            is_state: false,
+        })
+    }
+
+    /// The case that a pattern names `name`, and where it stands in the union.
+    pub(crate) fn case_named(&self, name: &str) -> Option<(usize, Case)> {
+        let index = match &self.members {
+            Members::Declared(_) => {
+                self.declared()
+                    .iter()
+                    .position(|member| match &member.kind {
+                        UnionMemberKind::NewCase { name: case, .. } => case.as_str() == name,
+                        UnionMemberKind::TypeCase { ty: Ty::Adt(adt) } => adt.def.name() == name,
+                        UnionMemberKind::TypeCase { ty } => &*print_ty(ty) == name,
+                    })?
+            }
+            Members::Currencies => {
+                CurrencyId::all().position(|currency| currency.name() == name)?
+            }
+        };
+        Some((index, self.case(index)?))
+    }
+
+    pub(crate) fn cases(&self) -> impl Iterator<Item = Case> {
+        (0..self.len()).filter_map(|index| self.case(index))
+    }
+}
+
+fn type_case_name(ty: &Ty) -> Name {
+    if let Ty::Adt(adt) = ty {
+        Name::new(adt.def.name())
+    } else {
+        Name::new(&print_ty(ty))
+    }
+}
+
+/// Whether a type is a member of another one, as far down as a fit reaches (rule 7).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Way {
+    /// It's the type itself when the path is empty.
+    Of(CasePath),
+    NoMember,
+    /// An error somewhere in a declaration leaves it open.
+    Unknown,
+}
+
+/// The way from a value of the type `from` to its member `to`.
+pub(crate) fn way_to(db: &dyn DeclDb, from: &Ty, to: &Ty) -> Way {
+    if from == to {
+        return Way::Of(CasePath::new());
+    }
+    let path = match fits(db, to, from, FitSite::Normal) {
+        FitResult::IntoUnion(path) => path,
+        FitResult::Unknown => return Way::Unknown,
+        FitResult::Exact | FitResult::Narrowed | FitResult::Mismatch => return Way::NoMember,
+    };
+    // A type may also fit a member that it isn't, like a `Money<Usd>` and `Money<Currency>`.
+    let last = path.iter().try_fold(from.clone(), |ty, (_, index)| {
+        Union::of(db, &ty)?.case(*index)?.member
+    });
+    if last.as_ref() == Some(to) {
+        Way::Of(path)
+    } else {
+        Way::NoMember
+    }
+}

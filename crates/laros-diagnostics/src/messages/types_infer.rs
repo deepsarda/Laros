@@ -1,4 +1,4 @@
-//! Type inference, `fits`, member lookup, control flow, and call diagnostics (`T010`–`T024`).
+//! Type inference, `fits`, member lookup, control flow, and call diagnostics (`T010`–`T025`).
 
 messages! {
     T010 {
@@ -180,6 +180,16 @@ messages! {
             text: "`«target»` isn't a member or case of `«found»`",
             help: ["Write one of the members or cases declared on `«found»`."],
         }
+        NotMemberNear {
+            holes: [target, found, near],
+            text: "`«target»` isn't a member or case of `«found»`",
+            help: ["Did you mean `«near»`?"],
+        }
+        CaseOfAMember {
+            holes: [case, member, found, right],
+            text: "`«case»` is a case of `«member»`, not of `«found»` itself",
+            help: ["Write `«right»`."],
+        }
         ValueOnRight {
             holes: [name],
             text: "`«name»` is a value, not a type or union case",
@@ -293,6 +303,11 @@ messages! {
             holes: [case],
             text: "`«case»` has no fields, so write it without `( )`",
             help: ["Remove the empty parentheses and write just `«case»`."],
+        }
+        WrongValueCount {
+            holes: [case, holds, found, example],
+            text: "`«case»` holds «holds», and this pattern has «found»",
+            help: ["Write a name for each, in their order, and `_` for one you don't need, for example: `«example»`."],
         }
         MapCall {
             holes: [],
@@ -439,6 +454,11 @@ messages! {
             text: "`raise` and `notFound` work only in components, pages, and layouts",
             help: ["Return a `Result` instead in a function."],
         }
+        RaiseOutsideFailed {
+            holes: [],
+            text: "`raise` on its own passes on the failure of a `Failed` arm, and this isn't in one",
+            help: ["Write what to raise, for example: `raise e`."],
+        }
         RaiseWrongType {
             holes: [found],
             text: "`raise` takes a `RequestError`, and this is a `«found»`",
@@ -573,6 +593,36 @@ messages! {
             holes: [found],
             text: "A list index must be a `number`, and this is a `«found»`",
             help: ["Pass a `number` inside `[ ]`."],
+        }
+    }
+    T025 {
+        LeftOut {
+            holes: [cases, example],
+            text: "This `match` has no arm for «cases»",
+            help: ["Add an arm for what's missing, for example: `«example» => …`."],
+        }
+        AlsoCatches {
+            holes: [cases, example],
+            text: "This arm also catches «cases», which no arm names",
+            help: ["Name what it catches, so that a case added later isn't caught by mistake, for example: `«example» => …`."],
+        }
+        NeverMatches {
+            holes: [],
+            text: "This arm can never match",
+            help: [
+                "If an arm above it takes these values first, move this one in front of it.",
+                "Otherwise, take it out.",
+            ],
+        }
+        TwoTypes {
+            holes: [name, first, second],
+            text: "`«name»` would be a `«first»` in one case and a `«second»` in the other",
+            help: ["Give each case an arm of its own."],
+        }
+        TooComplex {
+            holes: [],
+            text: "This `match` is too complex to check that it covers every case",
+            help: ["Split it: match on one part first, then on the rest inside its arms."],
         }
     }
 }

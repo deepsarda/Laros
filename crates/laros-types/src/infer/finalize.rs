@@ -3,7 +3,7 @@
 use laros_base::ArenaMap;
 use laros_diagnostics::messages::{T010, T017};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
-use laros_hir::{ElementId, Expr, ExprId, InnerBodyId, StmtId};
+use laros_hir::{ElementId, Expr, ExprId, InnerBodyId, PatId, StmtId};
 
 use crate::fits::{FitResult, FitSite, fits, is_std_named};
 use crate::ty::Ty;
@@ -37,6 +37,7 @@ impl InferCtx<'_> {
             unknown_exprs: _,
             pat_ty,
             cases,
+            pat_cases,
             members,
             conversions,
             error_conversions,
@@ -154,6 +155,7 @@ impl InferCtx<'_> {
             pat_ty: final_pat_ty,
             local_ty: final_local_ty,
             cases,
+            pat_cases,
             members,
             conversions,
             error_conversions,
@@ -178,6 +180,16 @@ impl InferCtx<'_> {
             Anchor::Body {
                 body: self.body_ref.clone(),
                 node: BodyNode::Expr(expr_id.into_raw()),
+            },
+        ));
+    }
+
+    pub(in crate::infer) fn emit_pat(&mut self, pat_id: PatId, msg: impl Into<Message>) {
+        self.diagnostics.push(Diagnostic::new(
+            msg,
+            Anchor::Body {
+                body: self.body_ref.clone(),
+                node: BodyNode::Pat(pat_id.into_raw()),
             },
         ));
     }

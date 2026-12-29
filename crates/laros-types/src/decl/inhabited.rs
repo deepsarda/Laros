@@ -246,6 +246,12 @@ fn std_inhabited(std_id: StdId) -> InhabitedFn {
     }
 }
 
+/// Whether there can be a value of the type `ty`. There's none of `never`, and none of a record that
+/// holds one.
+pub(crate) fn can_have_a_value(db: &dyn DeclDb, ty: &Ty) -> bool {
+    !ty_inhabited(db, ty).is_trivially_false()
+}
+
 fn ty_inhabited(db: &dyn DeclDb, ty: &Ty) -> InhabitedFn {
     laros_base::maybe_grow(|| match ty {
         Ty::Never => InhabitedFn::FALSE,

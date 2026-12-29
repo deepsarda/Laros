@@ -77,7 +77,7 @@ impl InferCtx<'_> {
         } else if matches!(written, Expr::EmptyBraces) {
             self.takes_braces(joined)
         } else {
-            self.is_user_union(joined)
+            self.is_declared_union(joined)
         };
         if can_be_one {
             joined.clone()

@@ -1,15 +1,16 @@
 //! Tables of small programs: the type of every expression of a right one, the exact errors of a wrong one.
 
+use std::cmp::Reverse;
 use std::ops::Range;
 
-use laros_db::{DbLocate, ItemId, LarosDb, body, infer, placed_diagnostics};
+use laros_db::{DbLocate, ItemId, LarosDb, body, infer, match_report, placed_diagnostics};
 use laros_diagnostics::{
     Anchor, BodyNode, BodyPart, BodyRef, Code, CommandKind, Locate, Message, NoSource,
 };
 use laros_hir::{Expr, ExprId};
 use laros_types::{Ty, print_ty_with};
 
-use crate::{assert_no_leaked_vars, item_key, make_db, render_diags};
+use crate::{RenderedDiag, assert_no_leaked_vars, item_key, make_db, render_diags};
 
 /// The declaration that a row is about, with its file.
 #[derive(Debug, Clone, Copy)]
@@ -44,6 +45,15 @@ impl<M: Into<Message>> From<M> for Says {
     }
 }
 
+/// The checker's errors on a declaration, in the order of their places. Of two that begin at one place, the longer
+/// comes first.
+fn errors_of(db: &LarosDb, item: ItemId<'_>) -> Vec<RenderedDiag> {
+    let mut found = render_diags(db, &infer(db, item).diagnostics);
+    found.extend(render_diags(db, &match_report(db, item).diagnostics));
+    found.sort_by_key(|e| e.range.clone().map(|r| (r.start, Reverse(r.end))));
+    found
+}
+
 /// Every expression of the declaration with its type, in the order in which they're worked out: `n + 1: number`
 /// comes after `n: number` and `1: number`. Text over several lines stands on one. A name in front of a call's `(`,
 /// like `pair` or `xs.append`, isn't here: it says what's called, and only the call has a value.
@@ -61,7 +71,7 @@ pub(crate) fn types_of_all_expressions(program: Program<'_>) -> Result<Vec<Strin
     let item = ItemId::new(&db, key.clone());
     let result = infer(&db, item);
     assert_no_leaked_vars(&result);
-    let errors = render_diags(&db, &result.diagnostics);
+    let errors = errors_of(&db, item);
     if !errors.is_empty() {
         let lines = errors.iter().map(|e| {
             let place = e.text.as_deref().unwrap_or("no place");
@@ -112,20 +122,24 @@ pub(crate) fn types_of_all_expressions(program: Program<'_>) -> Result<Vec<Strin
             (range, format!("{}: {ty}", words.join(" ")))
         })
         .collect();
-    typed.sort_by_key(|(range, _)| (range.end, std::cmp::Reverse(range.start)));
+    typed.sort_by_key(|(range, _)| (range.end, Reverse(range.start)));
     Ok(typed.into_iter().map(|(_, line)| line).collect())
 }
 
-/// Takes the marks out of a program that shows the place of each error, like `«p.name» = 1`.
+/// Takes the marks out of a program that shows the place of each error, like `«p.name» = 1`. The places come in the
+/// order in which they begin, and one mark may stand inside another.
 pub(crate) fn unmarked(marked: &str) -> (String, Vec<Range<u32>>) {
     let mut source = String::new();
-    let mut places = Vec::new();
+    let mut places: Vec<Range<u32>> = Vec::new();
     let mut open = Vec::new();
     for c in marked.chars() {
         let here = u32::try_from(source.len()).expect("a short program");
         match c {
-            '«' => open.push(here),
-            '»' => places.push(open.pop().expect("a `«` in front")..here),
+            '«' => {
+                open.push(places.len());
+                places.push(here..here);
+            }
+            '»' => places[open.pop().expect("a `«` in front")].end = here,
             _ => source.push(c),
         }
     }
@@ -142,14 +156,9 @@ pub(crate) fn wrong_errors(program: Program<'_>, says: &[Says]) -> Option<String
         "a place for each error:\n{source}"
     );
     let db = program.db(&source);
-    let result = infer(
-        &db,
-        ItemId::new(&db, item_key(&db, program.path, program.item)),
-    );
-    assert_no_leaked_vars(&result);
-    // The checker comes to them in an order of its own, and people see them by their place.
-    let mut found = render_diags(&db, &result.diagnostics);
-    found.sort_by_key(|e| e.range.as_ref().map(|range| (range.start, range.end)));
+    let item = ItemId::new(&db, item_key(&db, program.path, program.item));
+    assert_no_leaked_vars(&infer(&db, item));
+    let found = errors_of(&db, item);
 
     let fits = found.len() == says.len()
         && found

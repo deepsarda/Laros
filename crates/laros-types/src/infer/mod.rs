@@ -3,6 +3,7 @@
 
 mod assign;
 mod call;
+mod case_pat;
 mod db;
 mod declare;
 mod expr;
@@ -26,6 +27,7 @@ use laros_hir::{
     PatId, Resolution, StdId, TypeRefId,
 };
 
+use crate::cases::CasePath;
 use crate::decl::{
     ConstraintSig, DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind, lower_body_type_ref,
 };
@@ -231,6 +233,8 @@ pub(in crate::infer) struct ScopeState {
     /// value.
     pub(in crate::infer) sends: bool,
     pub(in crate::infer) in_loop: usize,
+    /// Whether a `raise` on its own has a failure to pass on: that of the `Failed` arm around it.
+    pub(in crate::infer) in_failed_arm: bool,
     pub(in crate::infer) in_derived_init: bool,
     pub(in crate::infer) in_component: bool,
     pub(in crate::infer) in_markup_or_init: bool,
@@ -263,6 +267,7 @@ pub(in crate::infer) struct InferCtx<'a> {
     unknown_exprs: usize,
     pat_ty: ArenaMap<PatId, Ty>,
     cases: BTreeMap<ExprId, (TypeDefId, usize)>,
+    pat_cases: BTreeMap<PatId, CasePath>,
     members: BTreeMap<ExprId, MemberRef>,
     conversions: BTreeMap<ExprId, Conversion>,
     error_conversions: BTreeMap<ExprId, Conversion>,
@@ -323,6 +328,7 @@ impl<'a> InferCtx<'a> {
             unknown_exprs: 0,
             pat_ty: ArenaMap::new(),
             cases: BTreeMap::new(),
+            pat_cases: BTreeMap::new(),
             members: BTreeMap::new(),
             conversions: BTreeMap::new(),
             error_conversions: BTreeMap::new(),
@@ -347,6 +353,7 @@ impl<'a> InferCtx<'a> {
                 expected_ret: None,
                 sends: false,
                 in_loop: 0,
+                in_failed_arm: false,
                 in_derived_init: false,
                 in_component: false,
                 in_markup_or_init: false,
@@ -387,6 +394,7 @@ impl InferCtx<'_> {
             expected_ret,
             sends: false,
             in_loop: 0,
+            in_failed_arm: false,
             in_derived_init: false,
             in_component: self.scope.in_component,
             in_markup_or_init,

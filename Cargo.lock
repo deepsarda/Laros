@@ -513,6 +513,7 @@ dependencies = [
  "laros-base",
  "laros-diagnostics",
  "laros-hir",
+ "laros-test-support",
  "smallvec",
 ]
 

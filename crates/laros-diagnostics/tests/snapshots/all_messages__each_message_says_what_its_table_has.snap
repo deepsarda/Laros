@@ -1369,6 +1369,10 @@ T012.not-testable: `is` tests a nullable, a union, or a package class, and this 
     - Use `==` to compare values instead of `is`.
 T012.not-member: `«target»` isn't a member or case of `«found»`
     - Write one of the members or cases declared on `«found»`.
+T012.not-member-near: `«target»` isn't a member or case of `«found»`
+    - Did you mean `«near»`?
+T012.case-of-a-member: `«case»` is a case of `«member»`, not of `«found»` itself
+    - Write `«right»`.
 T012.value-on-right: `«name»` is a value, not a type or union case
     - Use `==` to compare against a value, or write a type or union case after `is`.
 T013.no-one-type: `«callee»` needs one type for `«param»`, and this call gives it a `«first»` and a `«second»`
@@ -1413,6 +1417,8 @@ T015.record-call: Records are built with `{ }`, not `( )`
     - Write the record's fields in braces, for example: `Point { x: 1, y: 2 }`.
 T015.fieldless-case-call: `«case»` has no fields, so write it without `( )`
     - Remove the empty parentheses and write just `«case»`.
+T015.wrong-value-count: `«case»` holds «holds», and this pattern has «found»
+    - Write a name for each, in their order, and `_` for one you don't need, for example: `«example»`.
 T015.map-call: Maps are written with `{ }`, not `Map()`
     - Write `{}` for an empty map, or `{ "key": value }` with entries.
 T015.log-unnamed-arg: `log` calls take named fields after the message
@@ -1468,6 +1474,8 @@ T018.not-here-yet: This is an `Async`, so its `«value»` isn't here yet
     - To show something else in the meantime, keep the `Async` and use `match`, with the arms `Pending`, `Failed(e)` and `Done(value)`.
 T018.raise-outside-component: `raise` and `notFound` work only in components, pages, and layouts
     - Return a `Result` instead in a function.
+T018.raise-outside-failed: `raise` on its own passes on the failure of a `Failed` arm, and this isn't in one
+    - Write what to raise, for example: `raise e`.
 T018.raise-wrong-type: `raise` takes a `RequestError`, and this is a `«found»`
     - Pass a `RequestError` such as `App(err)`.
 T019.on-nullable: `?` passes on failures, not `null`. This is a `«inner»?`
@@ -1517,5 +1525,16 @@ T024.not-indexable: Can't index a `«found»` with `[ ]`
     - Use `[ ]` only on a `List`.
 T024.index-not-number: A list index must be a `number`, and this is a `«found»`
     - Pass a `number` inside `[ ]`.
+T025.left-out: This `match` has no arm for «cases»
+    - Add an arm for what's missing, for example: `«example» => …`.
+T025.also-catches: This arm also catches «cases», which no arm names
+    - Name what it catches, so that a case added later isn't caught by mistake, for example: `«example» => …`.
+T025.never-matches: This arm can never match
+    - If an arm above it takes these values first, move this one in front of it.
+    - Otherwise, take it out.
+T025.two-types: `«name»` would be a `«first»` in one case and a `«second»` in the other
+    - Give each case an arm of its own.
+T025.too-complex: This `match` is too complex to check that it covers every case
+    - Split it: match on one part first, then on the rest inside its arms.
 L001: `Pii<«inner»?>` puts the `?` inside `Pii`
     - Put the `?` outside: `Pii<«inner»>?`. That way a missing value is `null`, not a hidden `null`.

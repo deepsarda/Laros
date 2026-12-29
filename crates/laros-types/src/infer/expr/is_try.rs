@@ -9,7 +9,7 @@ use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::fits::{
     FitResult, FitSite, as_async_ty, as_result_ty, as_stream_ty, fits, std_adt_named,
 };
-use crate::ty::{Prim, Ty, TypeDefId};
+use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::super::narrow::{NarrowEnv, Narrowed, Narrowing};
@@ -78,65 +78,6 @@ impl InferCtx<'_> {
             return Ty::Prim(Prim::Boolean);
         }
 
-        // Case 2a: Built-in sum types (`Result`, `Async`, `Stream`, `RequestError`).
-        if let Ty::Adt(adt) = &val_r
-            && let TypeDefId::Std(std_id) = adt.def
-            && let Some(tname) = self.member_name_of_type_ref(target)
-        {
-            let valid_cases: &[&str] = match std_id.name() {
-                "Result" => &["Ok", "Err"],
-                "Async" => &["Pending", "Done", "Failed"],
-                "Stream" => &["Streaming", "Done", "Failed"],
-                "RequestError" => &[
-                    "App",
-                    "Denied",
-                    "NotFound",
-                    "Gone",
-                    "Conflict",
-                    "Unprocessable",
-                    "Limited",
-                    "GaveUp",
-                    "Offline",
-                ],
-                _ => &[],
-            };
-            if !valid_cases.is_empty() {
-                if let Some(idx) = valid_cases.iter().position(|&c| c == tname) {
-                    if let Some(p) = place {
-                        let if_true = vec![(
-                            p.clone(),
-                            Narrowed {
-                                ty: val_r.clone(),
-                                case: Some(idx),
-                            },
-                        )];
-                        let if_false = if valid_cases.len() == 2 {
-                            vec![(
-                                p,
-                                Narrowed {
-                                    ty: val_r.clone(),
-                                    case: Some(1 - idx),
-                                },
-                            )]
-                        } else {
-                            Vec::new()
-                        };
-                        self.narrowings
-                            .insert(expr_id, Narrowing { if_true, if_false });
-                    }
-                } else {
-                    self.emit_expr(
-                        expr_id,
-                        T012::NotMember {
-                            target: Arg::Ty(tname.into()),
-                            found: Arg::Ty(self.print_ty(&val_r)),
-                        },
-                    );
-                }
-                return Ty::Prim(Prim::Boolean);
-            }
-        }
-
         // `Currency`, the union of all currencies, against one of them.
         if let Ty::Adt(adt) = &val_r
             && adt.def.is_std(StdId::CURRENCY)
@@ -152,19 +93,14 @@ impl InferCtx<'_> {
                     },
                 );
             } else {
-                self.emit_expr(
-                    expr_id,
-                    T012::NotMember {
-                        target: Arg::Ty(name.into()),
-                        found: Arg::Ty(self.print_ty(&val_r)),
-                    },
-                );
+                let message = self.not_a_member(name, &val_r);
+                self.emit_expr(expr_id, message);
             }
             return Ty::Prim(Prim::Boolean);
         }
 
-        // Case 2b: User union tested against a member type or new case.
-        if self.is_user_union(&val_r)
+        // Case 2: Union tested against a member type or new case.
+        if self.is_declared_union(&val_r)
             && let Ty::Adt(adt) = &val_r
             && let Some(key) = adt.def.key()
             && let Some(decl) = self.db.type_decl(key)
@@ -221,6 +157,14 @@ impl InferCtx<'_> {
                 return Ty::Prim(Prim::Boolean);
             }
 
+            let is_no_case = matches!(
+                self.res.type_resolutions.get(target),
+                Some(Resolution::CaseWaiting)
+            );
+            if is_no_case && !self.has_lost_part(&val_r) {
+                let message = self.not_a_member(tname, &val_r);
+                self.emit_expr(expr_id, message);
+            }
             let target_ty = self.lower_type_ref(target);
             if !target_ty.contains_unknown() {
                 if matches!(
@@ -267,13 +211,8 @@ impl InferCtx<'_> {
                             .insert(expr_id, Narrowing { if_true, if_false });
                     }
                 } else {
-                    self.emit_expr(
-                        expr_id,
-                        T012::NotMember {
-                            target: Arg::Ty(self.print_ty(&target_ty)),
-                            found: Arg::Ty(self.print_ty(&val_r)),
-                        },
-                    );
+                    let message = self.not_a_member(&self.print_ty(&target_ty), &val_r);
+                    self.emit_expr(expr_id, message);
                 }
             }
             return Ty::Prim(Prim::Boolean);

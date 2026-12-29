@@ -110,3 +110,4 @@ HexDigits: the digits 0 to 9 and a to f
 BinaryDigits: the digits 0 and 1
 OctalDigits: the digits 0 to 7
 ATheme: a theme
+AnyOther: any other `«0»`

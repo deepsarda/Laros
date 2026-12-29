@@ -64,9 +64,9 @@ macro_rules! type_codes {
                 explain: "Each operator accepts specific types: arithmetic takes numbers, conditions and logical operators take `boolean`, and text interpolation `@{ }` takes a `string`, a `number`, or a newtype of one.",
             }
             T012 {
-                meaning: "invalid `is` test",
+                meaning: "invalid `is` test or pattern",
                 severity: Error,
-                explain: "`is` tests a nullable value against its inner type, a union against one of its member types or new cases, or a package class handle against a class it can be. It never tests a value against another value.",
+                explain: "`is` tests a nullable value against its inner type, a union against one of its member types or new cases, or a package class handle against a class it can be. It never tests a value against another value. A pattern of a `match` names a case of the matched union itself, or a type that is a member of it.",
             }
             T013 {
                 meaning: "generic call type argument or constraint failed",
@@ -96,7 +96,7 @@ macro_rules! type_codes {
             T018 {
                 meaning: "control-flow keyword or `await` used in the wrong place",
                 severity: Error,
-                explain: "`break` and `continue` belong inside loops. `await` belongs only in a `derived` initializer of a component, page, or layout and takes an `Async` value. `raise` and `notFound` belong only in components, pages, and layouts.",
+                explain: "`break` and `continue` belong inside loops. `await` belongs only in a `derived` initializer of a component, page, or layout and takes an `Async` value. `raise` and `notFound` belong only in components, pages, and layouts. A `raise` on its own passes on the failure of the `Failed` arm around it.",
             }
             T019 {
                 meaning: "invalid use of postfix `?`",
@@ -127,6 +127,11 @@ macro_rules! type_codes {
                 meaning: "invalid indexing with `[ ]`",
                 severity: Error,
                 explain: "Lists are indexed with a `number` and return `T?`. Maps are read with `.get(key)` instead of `[key]`.",
+            }
+            T025 {
+                meaning: "arms of a `match` that don't fit its value or each other",
+                severity: Error,
+                explain: "The arms of a `match` have to take every value: each case of a union, `null`, `true` and `false`, and any other number or text. An arm that only gets what an arm above it takes already can never match. Where one arm names a case of a union, the others need a name too, so that `_` doesn't catch a case that's added later. The names that two cases joined with `|` make have to have the same types, since the arm runs for either case.",
             }
         }
     };

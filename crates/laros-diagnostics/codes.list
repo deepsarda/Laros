@@ -281,7 +281,7 @@ T008  recursive type has no finite value
 T009  `impl` block is missing a function listed by its interface
 T010  value of one type used where another is expected
 T011  operator given operands of the wrong type
-T012  invalid `is` test
+T012  invalid `is` test or pattern
 T013  generic call type argument or constraint failed
 T014  member not found, nullable receiver, or foreign member name
 T015  invalid call or argument list
@@ -294,6 +294,7 @@ T021  invalid `setup` statement value
 T022  `None` or `True` written where Laros uses `null` or `true`
 T023  invalid component prop
 T024  invalid indexing with `[ ]`
+T025  arms of a `match` that don't fit its value or each other
 
 # L — Labels (personal data)
 L001  `Pii<T?>` written with `?` inside `Pii` instead of outside

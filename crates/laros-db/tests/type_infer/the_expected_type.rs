@@ -2,7 +2,7 @@
 //! a name after a `null` arm, a chain with `?.`, a text with a label (Language specification →
 //! Types, under The expected type).
 
-use laros_diagnostics::messages::{T010, T011, T014, T020};
+use laros_diagnostics::messages::{T010, T011, T012, T014, T020};
 
 use crate::programs::{
     Program, Says, assert_no_row_is_wrong, types_of_all_expressions, wrong_errors,
@@ -124,6 +124,14 @@ fn a_bare_case_is_read_by_the_other_side_of_a_comparison() {
 
 #[test]
 fn a_bare_currency_is_read_where_a_currency_is_expected() {
+    let near = || {
+        T012::NotMemberNear {
+            target: "Eurr",
+            found: "Currency",
+            near: "Eur",
+        }
+        .into()
+    };
     assert_read(
         &[
             // The design's own line.
@@ -164,7 +172,18 @@ fn a_bare_currency_is_read_where_a_currency_is_expected() {
                 ],
             ),
         ],
-        vec![],
+        vec![
+            ("Currency chosen = «Eurr»", near()),
+            ("string shown = code(«Eurr»)", near()),
+            ("Fee fee = Fee { paid: «Eurr», minor: 500 }", near()),
+            ("boolean isEur = currency == «Eurr»", near()),
+            ("boolean isEur = «Eurr» == currency", near()),
+            ("boolean isEur = «currency is Eurr»", near()),
+            (
+                "string sign = match (currency) {\n  «Eurr» => \"€\"\n  _ => \"\"\n}",
+                near(),
+            ),
+        ],
     );
 }
 

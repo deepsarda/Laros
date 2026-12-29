@@ -98,11 +98,18 @@ impl LowerCtx {
                 self.alloc_pat(literal.map_or(Pat::Missing, Pat::Lit), Some(node))
             }
             ast::Pat::OrPat(_) => {
-                let pats = node
+                let mut pats: Vec<PatId> = node
                     .children()
                     .filter(|c| is_pat_node(c.kind()) || c.kind() == SyntaxKind::ERROR)
                     .map(|p| self.lower_pat(&p))
                     .collect();
+                // `Free |` broke off.
+                if node
+                    .last_token()
+                    .is_some_and(|it| it.kind() == SyntaxKind::PIPE)
+                {
+                    pats.push(self.alloc_pat(Pat::Missing, Some(node)));
+                }
                 self.alloc_pat(Pat::Or(pats), Some(node))
             }
         }

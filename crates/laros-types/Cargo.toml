@@ -15,3 +15,6 @@ laros-base.workspace = true
 laros-diagnostics.workspace = true
 laros-hir.workspace = true
 smallvec = { workspace = true, features = ["const_new"] }
+
+[dev-dependencies]
+laros-test-support.workspace = true

@@ -378,7 +378,9 @@ pub enum StrPart {
     Interp(ExprId),
 }
 
-/// One arm of a `match` or `@match` expression.
+/// One arm of a `match` or `@match` expression. The last one has a missing pattern and a missing value
+/// where an error may have taken arms out, like the second one of `{ Free => "a"; Pro -> "b" }` and those behind
+/// it, so that a check doesn't report them as left out.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MatchArm {
     pub pat: PatId,

@@ -1,4 +1,4 @@
-Errors left in correct programs: 456
+Errors left in correct programs: 454
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
@@ -8,7 +8,7 @@ apps/album  T010  2
 apps/album  T014  16
 apps/board  T001  1
 apps/board  T010  3
-apps/board  T014  20
+apps/board  T014  19
 apps/board  T015  5
 apps/chat  T010  3
 apps/chat  T014  16
@@ -16,7 +16,7 @@ apps/clinic  T010  2
 apps/clinic  T014  26
 apps/clinic  T023  1
 apps/desk  T010  13
-apps/desk  T014  45
+apps/desk  T014  44
 apps/docs  T010  2
 apps/docs  T014  19
 apps/expenses  T010  2

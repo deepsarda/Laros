@@ -205,6 +205,25 @@ impl StdId {
         LIVE.contains(&self)
     }
 
+    /// Whether it's a union that a `_` may end after an arm that names a case, since catching the rest is its
+    /// job there: a new case of the platform comes with a major version, and `Currency` is a list from a
+    /// standard (Language specification → Patterns → Name every case). What the `App` of a `RequestError`
+    /// holds is a union of the project's, and isn't one.
+    #[must_use]
+    pub fn may_end_with_a_catch_all(self) -> bool {
+        const CATCHING_THE_REST: [StdId; 8] = [
+            StdId::must("BugKind"),
+            StdId::must("Currency"),
+            StdId::must("Denial"),
+            StdId::must("FailureGroup"),
+            StdId::must("Freshness"),
+            StdId::must("GiveUp"),
+            StdId::must("RequestError"),
+            StdId::must("WaitReason"),
+        ];
+        CATCHING_THE_REST.contains(&self)
+    }
+
     /// Every entry, sorted by name.
     pub fn all() -> impl ExactSizeIterator<Item = Self> {
         (0..STD_TABLE.len())

@@ -27,6 +27,7 @@ mod laros_source_only;
 mod lines_and_quotes;
 mod links_of_an_error;
 mod long_quotes;
+mod matches_checked_again;
 mod members_of_declarations;
 mod members_of_self;
 mod name_errors_after_an_edit;

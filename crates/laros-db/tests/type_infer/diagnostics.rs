@@ -409,7 +409,7 @@ fn t017_t018_t019_t020_t021_t022_t023_t024_cover_statements_control_flow_and_mar
                 0,
             ),
             RenderedDiag::expected(
-                T018::RaiseOutsideComponent {},
+                T018::RaiseOutsideFailed {},
                 "lib/a.lr",
                 stmt_src,
                 "raise",

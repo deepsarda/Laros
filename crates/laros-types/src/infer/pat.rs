@@ -1,20 +1,87 @@
-//! Pattern typing for `match` arms (bindings, typed patterns, union cases, literals, `null`,
-//! or-patterns).
+//! What a pattern of a `match` gives its names (Language specification → Patterns → Pattern forms).
+//! A pattern that can't be right has an error and the type `Unknown`, so that the check of the
+//! whole `match` stays silent about it.
 
-use laros_hir::{Pat, PatId, Resolution};
+use laros_base::Name;
+use laros_diagnostics::Arg;
+use laros_diagnostics::messages::{T010, T025};
+use laros_hir::{ExprId, Literal, LocalId, Pat, PatId, Path, TypeRefId};
 
-use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
-use crate::fits::std_adt_named;
-use crate::ty::{Prim, Ty};
+use crate::cases::{Way, way_to};
+use crate::fits::{apply_pii, std_adt_named};
+use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
 use super::narrow::NarrowLifetime;
 
+/// What a bare `Failed` names where an arm begins.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BareFailed {
+    /// The case of the matched union.
+    Case,
+    /// The platform's failure of the matched call (Errors → The ? operator, rule 4). Whether the call does
+    /// fail is a fact of the graph, so the check of the whole `match` waits for it.
+    OfTheCall,
+}
+
+/// The value that a pattern is held against.
+#[derive(Clone, Copy)]
+struct Held<'t> {
+    ty: &'t Ty,
+    /// What the arms above leave of it, which is what a name gets: `T` for a `T?` behind `null => …`.
+    left: &'t Ty,
+    failed: BareFailed,
+}
+
+/// The type a pattern is held against, without what it looks through: `?`, `Owned` and the label
+/// `Pii`, which the names it binds keep.
+pub(super) struct Matched {
+    pub(super) ty: Ty,
+    pub(super) is_labeled: bool,
+}
+
+impl Matched {
+    pub(super) fn of(ty: &Ty) -> Self {
+        let mut inner = ty;
+        let mut is_labeled = false;
+        while let Ty::Nullable(next) | Ty::Owned(next) | Ty::Pii(next) = inner {
+            is_labeled |= matches!(inner, Ty::Pii(_));
+            inner = next;
+        }
+        let ty = inner.clone();
+        Self { ty, is_labeled }
+    }
+
+    /// Whether its values aren't known here: an error came before, or they're a package's.
+    pub(super) const fn is_unknown(&self) -> bool {
+        matches!(
+            self.ty,
+            Ty::Unknown | Ty::Var(_) | Ty::Package(_) | Ty::JsValue | Ty::CatchErr(_)
+        )
+    }
+}
+
 impl InferCtx<'_> {
-    /// Types pattern `pat_id` against the matched value type `scrutinee_ty`, recording `pat_ty`
-    /// and binding any pattern locals in `self.local_ty`.
-    pub(super) fn check_pat(&mut self, pat_id: PatId, scrutinee_ty: &Ty) {
-        laros_base::maybe_grow(|| self.check_pat_inner(pat_id, scrutinee_ty));
+    /// Types the pattern of an arm that `value`, of the type `scrutinee_ty`, is held against, where the arms
+    /// above leave `left` of it. Gives whether it's a `Failed` arm, where a `raise` on its own passes the
+    /// failure on.
+    pub(super) fn check_arm_pat(
+        &mut self,
+        pat_id: PatId,
+        value: ExprId,
+        scrutinee_ty: &Ty,
+        left: &Ty,
+    ) -> bool {
+        let ty = &self.unifier.resolve_deep(scrutinee_ty);
+        let matched = Matched::of(ty);
+        let is_live = matches!(&matched.ty, Ty::Adt(adt) if matches!(adt.def, TypeDefId::Std(id) if id.is_live()));
+        let failed = if !is_live && self.may_fail(value) {
+            BareFailed::OfTheCall
+        } else {
+            BareFailed::Case
+        };
+        self.check_pat(pat_id, Held { ty, left, failed });
+        self.is_failed_arm(pat_id)
     }
 
     /// Whether every `null` matches the pattern.
@@ -31,199 +98,221 @@ impl InferCtx<'_> {
         }
     }
 
-    fn check_pat_inner(&mut self, pat_id: PatId, scrutinee_ty: &Ty) {
-        let scrut = self.unifier.resolve_deep(scrutinee_ty);
-        self.pat_ty.insert(pat_id, scrut.clone());
-
-        let pat = self.body.pats[pat_id].clone();
-        match pat {
-            Pat::Missing | Pat::Wildcard => {}
-            Pat::Null => {}
-            Pat::Bind(local_id) => {
-                self.local_ty.insert(local_id, scrut);
-                let lifetime = if self.scope.in_markup_or_init && self.scope.in_component {
-                    NarrowLifetime::Reactive
-                } else {
-                    NarrowLifetime::Immutable
-                };
-                self.local_lifetime.insert(local_id, lifetime);
-            }
-            Pat::Typed { ty, local } => {
-                let lowered = self.lower_type_ref(ty);
-                self.pat_ty.insert(pat_id, lowered.clone());
-                self.local_ty.insert(local, lowered);
-                let lifetime = if self.scope.in_markup_or_init && self.scope.in_component {
-                    NarrowLifetime::Reactive
-                } else {
-                    NarrowLifetime::Immutable
-                };
-                self.local_lifetime.insert(local, lifetime);
-            }
-            Pat::Lit(lit) => {
-                let lit_ty = match lit {
-                    laros_hir::Literal::String(_) => Ty::Prim(Prim::String),
-                    laros_hir::Literal::Number(_) => Ty::Prim(Prim::Number),
-                    laros_hir::Literal::Bool(_) => Ty::Prim(Prim::Boolean),
-                    laros_hir::Literal::Duration { .. } => std_adt_named("Duration", []),
-                    laros_hir::Literal::Size { .. } => std_adt_named("Size", []),
-                    laros_hir::Literal::Percent(_) => std_adt_named("Percent", []),
-                    laros_hir::Literal::Rate { .. } => std_adt_named("Rate", []),
-                };
-                self.pat_ty.insert(pat_id, lit_ty);
-            }
-            Pat::Or(alts) => {
-                for alt in alts {
-                    self.check_pat(alt, &scrut);
+    /// Whether every way into the arm is a `Failed` that's no case of a union of the project's.
+    fn is_failed_arm(&self, pat_id: PatId) -> bool {
+        laros_base::maybe_grow(|| match &self.body.pats[pat_id] {
+            Pat::Or(alternatives) => alternatives.iter().all(|&alt| self.is_failed_arm(alt)),
+            Pat::Case { path, .. } => match self.pat_cases.get(&pat_id) {
+                Some(way) => {
+                    let of_the_project =
+                        way.first().is_some_and(|(def, _)| def.as_item().is_some());
+                    is_bare_failed(path) && !of_the_project
                 }
+                None => true,
+            },
+            Pat::Missing => true,
+            Pat::Wildcard | Pat::Bind(_) | Pat::Typed { .. } | Pat::Lit(_) | Pat::Null => false,
+        })
+    }
+
+    fn check_pat(&mut self, pat_id: PatId, held: Held<'_>) {
+        laros_base::maybe_grow(|| {
+            let ty = self.type_pat(pat_id, held);
+            self.pat_ty.insert(pat_id, ty.unwrap_or(Ty::Unknown));
+        });
+    }
+
+    /// Types the patterns inside another one, each against the type at its place. One without a place has
+    /// none.
+    pub(super) fn check_inner_pats(&mut self, pats: &[PatId], tys: impl IntoIterator<Item = Ty>) {
+        let mut tys = tys.into_iter();
+        for &pat in pats {
+            let ty = &self
+                .unifier
+                .resolve_deep(&tys.next().unwrap_or(Ty::Unknown));
+            let failed = BareFailed::Case;
+            let left = ty;
+            self.check_pat(pat, Held { ty, left, failed });
+        }
+    }
+
+    /// The type of a pattern: its own for `User u` and `42`, and otherwise the matched one. `None`
+    /// when it can't be right or isn't known.
+    fn type_pat(&mut self, pat_id: PatId, held: Held<'_>) -> Option<Ty> {
+        let body = self.body;
+        let scrutinee = held.ty;
+        match &body.pats[pat_id] {
+            Pat::Missing => None,
+            Pat::Wildcard => Some(held.left.clone()),
+            Pat::Null => self.type_null_pat(pat_id, scrutinee),
+            Pat::Bind(local) => {
+                self.bind(*local, held.left.clone());
+                Some(held.left.clone())
             }
+            Pat::Typed { ty, local } => self.type_typed_pat(pat_id, *ty, *local, scrutinee),
+            Pat::Lit(literal) => self.type_literal_pat(pat_id, literal, scrutinee),
             Pat::Case { path, args } => {
-                let Some(case_name) = path.segments.last() else {
-                    return;
-                };
-                let base_scrut = match &scrut {
-                    Ty::Nullable(inner) => inner.as_ref(),
-                    other @ (Ty::Prim(_)
-                    | Ty::Void
-                    | Ty::Never
-                    | Ty::Unknown
-                    | Ty::JsValue
-                    | Ty::SelfTy
-                    | Ty::Param(_)
-                    | Ty::Var(_)
-                    | Ty::Package(_)
-                    | Ty::CatchErr(_)
-                    | Ty::Adt(_)
-                    | Ty::Fn(_)
-                    | Ty::Pii(_)
-                    | Ty::Owned(_)) => other,
-                };
-
-                // Built-in `Result` cases: `Ok(v)` / `Err(e)`.
-                if let Ty::Adt(adt) = base_scrut
-                    && adt.def.is_std_named("Result")
-                    && adt.args.len() == 2
-                {
-                    match case_name.as_str() {
-                        "Ok" => {
-                            if let Some(&arg) = args.first() {
-                                self.check_pat(arg, &adt.args[0]);
-                            }
-                            return;
-                        }
-                        "Err" => {
-                            if let Some(&arg) = args.first() {
-                                self.check_pat(arg, &adt.args[1]);
-                            }
-                            return;
-                        }
-                        _ => {}
-                    }
+                if held.failed == BareFailed::OfTheCall && is_bare_failed(path) {
+                    self.check_inner_pats(args, [std_adt_named("RequestError", [Ty::Never])]);
+                    return None;
                 }
-
-                // Built-in `Async` / `Stream` live states: `Pending`, `Done(v)`, `Failed(e, ...)`
-                if let Ty::Adt(adt) = base_scrut
-                    && adt.def.is_std_named("Async")
-                    && !adt.args.is_empty()
-                {
-                    match case_name.as_str() {
-                        "Pending" => return,
-                        "Done" => {
-                            if let Some(&arg) = args.first() {
-                                self.check_pat(arg, &adt.args[0]);
-                            }
-                            return;
-                        }
-                        "Failed" => {
-                            let err_arg = adt.args.get(1).cloned().unwrap_or(Ty::Never);
-                            let req_err = std_adt_named("RequestError", [err_arg]);
-                            if let Some(&arg) = args.first() {
-                                self.check_pat(arg, &req_err);
-                            }
-                            if let Some(&arg) = args.get(1) {
-                                let info = std_adt_named("FailureGroup", []);
-                                self.check_pat(arg, &info);
-                            }
-                            return;
-                        }
-                        _ => {}
-                    }
+                let matched = Matched::of(scrutinee);
+                if matched.is_unknown() {
+                    self.check_inner_pats(args, []);
+                    return None;
                 }
-
-                // Built-in `RequestError` cases: `App(e)`, `Denied(...)`, `NotFound`, `Gone`, etc.
-                if let Ty::Adt(adt) = base_scrut
-                    && adt.def.is_std_named("RequestError")
-                {
-                    if case_name.as_str() == "App"
-                        && let Some(&arg) = args.first()
-                    {
-                        let inner = adt.args.first().cloned().unwrap_or(Ty::Unknown);
-                        self.check_pat(arg, &inner);
-                        return;
-                    }
-                    for arg in args {
-                        self.check_pat(arg, &Ty::Unknown);
-                    }
-                    return;
+                self.check_case_pat(pat_id, path, args, &matched)
+                    .then(|| scrutinee.clone())
+            }
+            Pat::Or(alternatives) => {
+                for &alternative in alternatives {
+                    self.check_pat(alternative, held);
                 }
-
-                // User-declared union case matching.
-                if let Ty::Adt(adt) = base_scrut
-                    && let Some(key) = adt.def.key()
-                    && let Some(decl) = self.db.type_decl(key)
-                    && let TypeDeclKind::Union { members, .. } = &decl.kind
-                {
-                    for member in members {
-                        match &member.kind {
-                            UnionMemberKind::NewCase { name, fields }
-                                if name.as_str() == case_name.as_str() =>
-                            {
-                                for (idx, &arg) in args.iter().enumerate() {
-                                    let f_ty = fields
-                                        .get(idx)
-                                        .map_or(Ty::Unknown, |f| f.ty.subst_params(&adt.args));
-                                    self.check_pat(arg, &f_ty);
-                                }
-                                return;
-                            }
-                            UnionMemberKind::TypeCase { ty } => {
-                                let inst = ty.subst_params(&adt.args);
-                                if let Ty::Adt(m_adt) = &inst
-                                    && m_adt.def.name() == case_name.as_str()
-                                {
-                                    if let Some(&arg) = args.first() {
-                                        self.check_pat(arg, &inst);
-                                    }
-                                    return;
-                                }
-                            }
-                            UnionMemberKind::NewCase { .. } => {}
-                        }
-                    }
-                }
-
-                // Qualified case via resolution (`Shape.Circle(r)`).
-                if let Some(Resolution::Item(union_key)) = self.res.pat_resolutions.get(pat_id)
-                    && let Some(decl) = self.db.type_decl(union_key)
-                    && let TypeDeclKind::Union { members, .. } = &decl.kind
-                {
-                    for member in members {
-                        if let UnionMemberKind::NewCase { name, fields } = &member.kind
-                            && name.as_str() == case_name.as_str()
-                        {
-                            for (idx, &arg) in args.iter().enumerate() {
-                                let f_ty = fields.get(idx).map_or(Ty::Unknown, |f| f.ty.clone());
-                                self.check_pat(arg, &f_ty);
-                            }
-                            return;
-                        }
-                    }
-                }
-
-                // Unknown/unmatched case: still type sub-patterns to avoid cascading.
-                for arg in args {
-                    self.check_pat(arg, &Ty::Unknown);
-                }
+                self.names_have_one_type(alternatives)
+                    .then(|| scrutinee.clone())
             }
         }
     }
+
+    fn bind(&mut self, local: LocalId, ty: Ty) {
+        self.local_ty.insert(local, ty);
+        let lifetime = if self.scope.in_markup_or_init && self.scope.in_component {
+            NarrowLifetime::Reactive
+        } else {
+            NarrowLifetime::Immutable
+        };
+        self.local_lifetime.insert(local, lifetime);
+    }
+
+    /// `User u`: the value itself, without its `null`, or a member of it as far down as a fit reaches.
+    fn type_typed_pat(
+        &mut self,
+        pat_id: PatId,
+        written: TypeRefId,
+        local: LocalId,
+        scrutinee: &Ty,
+    ) -> Option<Ty> {
+        let ty = self.lower_type_ref(written);
+        let matched = Matched::of(scrutinee);
+        self.bind(local, apply_pii(ty.clone(), matched.is_labeled));
+        if ty == *scrutinee {
+            return Some(ty);
+        }
+        if matched.is_unknown() || ty.contains_unknown() || matched.ty.contains_unknown() {
+            return None;
+        }
+        let is_member = self.record_way(pat_id, &matched.ty, &ty)?;
+        if !is_member {
+            let message = self.not_a_member(&self.print_ty(&ty), &matched.ty);
+            self.emit_pat(pat_id, message);
+        }
+        is_member.then_some(ty)
+    }
+
+    fn type_null_pat(&mut self, pat_id: PatId, scrutinee: &Ty) -> Option<Ty> {
+        let mut inner = scrutinee;
+        while let Ty::Owned(next) | Ty::Pii(next) = inner {
+            inner = next;
+        }
+        if matches!(inner, Ty::Nullable(_)) {
+            return Some(scrutinee.clone());
+        }
+        let matched = Matched::of(scrutinee);
+        if !matched.is_unknown() && !matched.ty.contains_unknown() {
+            let mismatch = T010::Mismatch {
+                found: Arg::Ty("null".into()),
+                expected: Arg::Ty(self.print_ty(&matched.ty)),
+            };
+            self.emit_pat(pat_id, mismatch);
+        }
+        None
+    }
+
+    /// `42`: a value of the matched type, or of a member of it.
+    fn type_literal_pat(&mut self, pat_id: PatId, literal: &Literal, scrutinee: &Ty) -> Option<Ty> {
+        let matched = Matched::of(scrutinee);
+        let ty = self.type_lit(literal.clone(), Some(&matched.ty));
+        if matched.is_unknown() || matched.ty.contains_unknown() {
+            return None;
+        }
+        let is_member = self.record_way(pat_id, &matched.ty, &ty)?;
+        if !is_member {
+            let mismatch = T010::Mismatch {
+                found: Arg::Ty(self.print_ty(&ty)),
+                expected: Arg::Ty(self.print_ty(&matched.ty)),
+            };
+            self.emit_pat(pat_id, mismatch);
+        }
+        is_member.then_some(ty)
+    }
+
+    /// Keeps the way from `matched` to its member `ty`. Gives whether there's one, and `None` when an
+    /// error in a declaration leaves it open.
+    fn record_way(&mut self, pat_id: PatId, matched: &Ty, ty: &Ty) -> Option<bool> {
+        match way_to(self.db, matched, ty) {
+            Way::Of(way) => {
+                if !way.is_empty() {
+                    self.pat_cases.insert(pat_id, way);
+                }
+                Some(true)
+            }
+            Way::NoMember if self.has_lost_part(matched) => None,
+            Way::NoMember => Some(false),
+            Way::Unknown => None,
+        }
+    }
+
+    /// Whether each side of a `|` makes the same names, each with the same type (rule 3). Other names
+    /// have their error already (`F011`).
+    fn names_have_one_type(&mut self, alternatives: &[PatId]) -> bool {
+        let Some((&first, others)) = alternatives.split_first() else {
+            return true;
+        };
+        let first = self.names_of(first);
+        let mut is_right = true;
+        for &alternative in others {
+            let names = self.names_of(alternative);
+            is_right &= names.len() == first.len();
+            for (name, local, pat_id) in names {
+                let Some((_, same, _)) = first.iter().find(|(other, ..)| *other == name) else {
+                    is_right = false;
+                    continue;
+                };
+                let ty_of = |local| self.local_ty.get(local).cloned().unwrap_or(Ty::Unknown);
+                let (first, second) = (ty_of(*same), ty_of(local));
+                if first == second || first.contains_unknown() || second.contains_unknown() {
+                    continue;
+                }
+                is_right = false;
+                let two_types = T025::TwoTypes {
+                    name,
+                    first: Arg::Ty(self.print_ty(&first)),
+                    second: Arg::Ty(self.print_ty(&second)),
+                };
+                self.emit_pat(pat_id, two_types);
+            }
+        }
+        is_right
+    }
+
+    /// The names a pattern makes, each with its own pattern. A `|` in it has those of its first side.
+    fn names_of(&self, pat_id: PatId) -> Vec<(Name, LocalId, PatId)> {
+        let mut names = Vec::new();
+        let mut pats = vec![pat_id];
+        while let Some(pat) = pats.pop() {
+            match &self.body.pats[pat] {
+                Pat::Bind(local) | Pat::Typed { local, .. } => {
+                    names.push((self.body.locals[*local].name.clone(), *local, pat));
+                }
+                Pat::Case { args, .. } => pats.extend(args.iter().rev()),
+                Pat::Or(alternatives) => pats.extend(alternatives.first()),
+                Pat::Missing | Pat::Wildcard | Pat::Lit(_) | Pat::Null => {}
+            }
+        }
+        names
+    }
+}
+
+fn is_bare_failed(path: &Path) -> bool {
+    matches!(&*path.segments, [name] if name.as_str() == "Failed")
 }

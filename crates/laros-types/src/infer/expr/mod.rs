@@ -9,15 +9,18 @@ mod units;
 
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T011, T014, T018, T022, T024};
+use laros_diagnostics::messages::{T010, T011, T018, T022, T024};
 use laros_hir::{Expr, ExprId, Literal, Resolution, StrPart, TimerKind};
 
+use crate::cases::Union;
 use crate::fits::{FitSite, as_list_ty, is_text_value, peel_pii, std_adt_named};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::InferCtx;
 use super::assign::{Code, StepUse};
+use super::case_pat::{Written, null_of_another_language};
 use super::narrow::{NarrowLifetime, Place};
+use super::pat::Matched;
 
 impl InferCtx<'_> {
     /// Checks `expr_id` against `expected` at `site`, propagating `expected` downward and
@@ -59,23 +62,27 @@ impl InferCtx<'_> {
                 }
                 Ty::Never
             }
-            Expr::Raise(opt_val) => {
+            Expr::Raise(None) => {
+                if !self.scope.in_failed_arm {
+                    self.emit_expr(expr_id, T018::RaiseOutsideFailed {});
+                }
+                Ty::Never
+            }
+            Expr::Raise(Some(val)) => {
                 if !self.scope.in_component {
                     self.emit_expr(expr_id, T018::RaiseOutsideComponent {});
                 }
-                if let Some(val) = opt_val {
-                    let vty = self.type_expr(val, None);
-                    let vr = self.unifier.resolve_deep(&vty);
-                    if !vr.contains_unknown()
-                        && !matches!(&vr, Ty::Adt(adt) if adt.def.is_std_named("RequestError"))
-                    {
-                        self.emit_expr(
-                            val,
-                            T018::RaiseWrongType {
-                                found: Arg::Ty(self.print_ty(&vr)),
-                            },
-                        );
-                    }
+                let vty = self.type_expr(val, None);
+                let vr = self.unifier.resolve_deep(&vty);
+                if !vr.contains_unknown()
+                    && !matches!(&vr, Ty::Adt(adt) if adt.def.is_std_named("RequestError"))
+                {
+                    self.emit_expr(
+                        val,
+                        T018::RaiseWrongType {
+                            found: Arg::Ty(self.print_ty(&vr)),
+                        },
+                    );
                 }
                 Ty::Never
             }
@@ -264,20 +271,18 @@ impl InferCtx<'_> {
             {
                 return Ty::Unknown;
             }
-            if matches!(resolved, Ty::Nullable(_)) && case_name.as_str() == "None" {
-                self.emit_expr(expr_id, T022::NoneOnNullable {});
+            if let Some(message) = null_of_another_language(case_name.as_str()) {
+                self.emit_expr(expr_id, message);
                 return Ty::Unknown;
             }
-            if matches!(resolved, Ty::Nullable(_)) && case_name.as_str() == "Some" {
-                self.emit_expr(expr_id, T014::UseSomeNull {});
-                return Ty::Unknown;
-            }
-            if case_name.as_str() == "None" {
-                self.emit_expr(expr_id, T022::NoneOnNullable {});
-                return Ty::Unknown;
-            }
-            if case_name.as_str() == "Some" {
-                self.emit_expr(expr_id, T014::UseSomeNull {});
+            let matched = Matched::of(&resolved).ty;
+            let better = Union::of(self.db, &matched)
+                .and_then(|union| {
+                    self.case_of_a_member(case_name.as_str(), &union, Written::AsAValue)
+                })
+                .or_else(|| self.misspelled_case(case_name.as_str(), &matched));
+            if let Some(message) = better {
+                self.emit_expr(expr_id, message);
                 return Ty::Unknown;
             }
             // Concrete non-matching expected type (e.g. `number x = Circle`).
@@ -290,12 +295,8 @@ impl InferCtx<'_> {
             );
             return Ty::Unknown;
         }
-        if case_name.as_str() == "None" {
-            self.emit_expr(expr_id, T022::NoneOnNullable {});
-            return Ty::Unknown;
-        }
-        if case_name.as_str() == "Some" {
-            self.emit_expr(expr_id, T014::UseSomeNull {});
+        if let Some(message) = null_of_another_language(case_name.as_str()) {
+            self.emit_expr(expr_id, message);
             return Ty::Unknown;
         }
         self.emit_expr(
@@ -409,7 +410,7 @@ impl InferCtx<'_> {
         std_adt_named("Timer", [])
     }
 
-    pub(in crate::infer::expr) fn is_user_union(&self, ty: &Ty) -> bool {
+    pub(in crate::infer::expr) fn is_declared_union(&self, ty: &Ty) -> bool {
         matches!(ty, Ty::Adt(adt) if adt.def.key().is_some_and(|key| key.kind == ItemKind::Union))
     }
 

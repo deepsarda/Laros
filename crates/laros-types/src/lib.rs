@@ -6,12 +6,15 @@
 //! - Every type is `'static + Clone + Eq + Hash + Ord + Debug` with zero byte offsets/spans.
 //! - Uses deterministic collections only (`BTreeMap`, `BTreeSet`, `SmallVec`, `Vec`).
 
+mod cases;
 pub mod decl;
 pub mod fits;
 pub mod infer;
 mod library;
+pub mod match_check;
 pub mod ty;
 
+pub use cases::CasePath;
 pub use decl::{
     CallableSig, CaseFieldDecl, ConstraintSig, DeclDb, FieldDecl, FnSig, ImplBlockInfo,
     ImplMethodInfo, ImplsOf, InhabitedFn, InterfaceMethodDecl, ItemSignature, ItemSignatureKind,
@@ -29,6 +32,7 @@ pub use infer::{
     MemberRef, Narrowed, Narrowing, Obligation, Place, PlaceRoot, PlainTrySite, ReadBody,
     infer_body,
 };
+pub use match_check::{MatchReport, check_matches};
 pub use ty::{
     AdtTy, CatchId, FnTy, InferVar, PkgTypeId, Prim, Ty, TypeDefId, TypeParamId, print_ty,
     print_ty_with,

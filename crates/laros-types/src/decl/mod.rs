@@ -17,6 +17,7 @@ mod type_decl;
 pub use checks::compute_decl_checks;
 pub use db::DeclDb;
 pub use impls::{ImplBlockInfo, ImplMethodInfo, ImplsOf, compute_impls_of};
+pub(crate) use inhabited::can_have_a_value;
 pub use inhabited::{InhabitedFn, compute_inhabited};
 pub use lower_ty::{generic_record_of_literal, lower_body_type_ref};
 pub use runs::Runs;
