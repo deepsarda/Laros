@@ -51,13 +51,26 @@ impl InferCtx<'_> {
     /// Whether `expr` can be read by itself, so that nothing has to expect a type of it (Language specification →
     /// Types → The expected type). A `null`, `{}`, a lambda, and a bare case or field can't, and neither can what
     /// holds nothing else, like `[]` and `if (a) Low else High`.
+    ///
+    /// Each value that holds others asks it of them, so an answer is kept: `if (a) if (b) if (c) 1` would be walked
+    /// again at each level.
     pub(in crate::infer) fn is_read_alone(&self, expr: ExprId) -> bool {
+        let kept = self.read_alone.borrow().get(expr).copied();
+        kept.unwrap_or_else(|| {
+            let answer = laros_base::maybe_grow(|| self.can_be_read_alone(expr));
+            self.read_alone.borrow_mut().insert(expr, answer);
+            answer
+        })
+    }
+
+    /// The answer of [`Self::is_read_alone`], from the parts of `expr`.
+    fn can_be_read_alone(&self, expr: ExprId) -> bool {
         let is_any = |parts: &[ExprId]| parts.iter().any(|&part| self.is_read_alone(part));
         let of_block = |block| {
             let value = self.last_stmt_expr(block);
             value.is_none_or(|value| self.is_read_alone(value))
         };
-        laros_base::maybe_grow(|| match &self.body.exprs[expr] {
+        match &self.body.exprs[expr] {
             Expr::Null | Expr::EmptyBraces | Expr::Lambda(_) => false,
             Expr::Call { callee, .. } => self.is_read_alone(*callee),
             Expr::List(items) => is_any(items),
@@ -102,7 +115,7 @@ impl InferCtx<'_> {
             | Expr::NotFound
             | Expr::Nothing
             | Expr::SelfValue => true,
-        })
+        }
     }
 
     /// The type that `expr`, which can't say its own, takes from the values beside it, which are `joined`. It's for a
@@ -144,7 +157,7 @@ impl InferCtx<'_> {
             }
             return Ok(expected.clone());
         }
-        // One that has nothing beside it isn't asked, since `[[[1]]]` would be walked again at each level.
+        // One that has nothing beside it has nothing to wait for.
         let is_last =
             |at: &usize| count > 1 && value(*at).is_some_and(|value| !self.is_read_alone(value));
         let (last, first): (Vec<usize>, Vec<usize>) = (0..count).partition(is_last);

@@ -35,6 +35,7 @@ impl InferCtx<'_> {
             local_lifetime: _,
             local_task_uses: _,
             expr_ty,
+            read_alone: _,
             unknown_exprs: _,
             pat_ty,
             cases,

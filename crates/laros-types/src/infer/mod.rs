@@ -23,6 +23,7 @@ mod signature;
 mod stmt;
 mod unify;
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{ArenaMap, ItemKey, ItemKind, Name};
@@ -271,6 +272,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     local_lifetime: BTreeMap<LocalId, NarrowLifetime>,
     local_task_uses: BTreeMap<LocalId, usize>,
     expr_ty: ArenaMap<ExprId, Ty>,
+    /// What [`Self::is_read_alone`] answered for an expression.
+    read_alone: RefCell<ArenaMap<ExprId, bool>>,
     /// How often an expression's type was unknown.
     unknown_exprs: usize,
     pat_ty: ArenaMap<PatId, Ty>,
@@ -333,6 +336,7 @@ impl<'a> InferCtx<'a> {
             local_lifetime: BTreeMap::new(),
             local_task_uses: BTreeMap::new(),
             expr_ty: ArenaMap::new(),
+            read_alone: RefCell::new(ArenaMap::new()),
             unknown_exprs: 0,
             pat_ty: ArenaMap::new(),
             cases: BTreeMap::new(),
