@@ -4,6 +4,7 @@
 //! - `into_a_union_and_back.rs`: the cases that a value or an error is put in, and those it's read out of.
 //! - `matches`: which values the arms of a `match` have to cover, and what their patterns may say.
 //! - `narrowing.rs`: flow-sensitive narrowing, combinators, loop invalidation, reactive lifetimes.
+//! - `an_if_that_ends_a_block.rs`: an `if` with an `else` as the value of a function, a lambda, an arm or a branch.
 //! - `how_long_a_narrowing_lasts.rs`: what a test still says after a branch with an assignment in it.
 //! - `narrowing_of_state_and_constants.rs`: what a test says about state, which can change meanwhile, and a constant.
 //! - `lost_parts/`: no type error about a part that the parser lost, and every other one stays.
@@ -42,6 +43,7 @@
 mod a_test_with_is;
 mod a_visitor_who_may_be_missing;
 mod an_entry_of_a_map;
+mod an_if_that_ends_a_block;
 mod an_item_by_its_index;
 mod attributes_and_bindings;
 mod code_that_never_goes_on;
