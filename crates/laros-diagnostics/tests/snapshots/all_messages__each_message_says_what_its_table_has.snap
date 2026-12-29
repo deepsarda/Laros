@@ -1407,6 +1407,8 @@ T014.nullable-receiver: This is a `«inner»?`, so it may be `null` before `.«n
     - Use `?.«name»`, or check `!= null` first.
 T014.foreign-member: `«owner»` has no `«foreign»`; in Laros it's called `«member»`
     - Write `.«member»` instead of `.«foreign»`.
+T014.foreign-on-type: `«owner»` has no `«foreign»`; in Laros it's called `«owner».«member»`
+    - Write the name of the type in front of the `.`, and not a value: `«owner».«member»( … )`.
 T014.foreign-guidance: `«owner»` has no `«foreign»`. «guidance»
     - Follow the Laros form described above.
 T014.use-some-null: Laros uses `null` instead of `Some`/`None` for missing values

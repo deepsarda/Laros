@@ -87,6 +87,7 @@ impl InferCtx<'_> {
                 return ret;
             }
         }
+        self.report_on_library_name(callee, base, name);
 
         // Instance method call: `base.name(args)`.
         let base_ty = self.type_receiver(base, name);

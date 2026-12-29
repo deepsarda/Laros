@@ -118,6 +118,7 @@ impl InferCtx<'_> {
             self.members.insert(expr_id, MemberRef::Unknown);
             return self.record_expr_ty(expr_id, Ty::Unknown);
         }
+        self.report_on_library_name(expr_id, base, name);
 
         // Instance member lookup.
         let base_ty = self.type_expr(base, None);

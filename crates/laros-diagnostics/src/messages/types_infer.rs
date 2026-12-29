@@ -268,6 +268,11 @@ messages! {
             text: "`«owner»` has no `«foreign»`; in Laros it's called `«member»`",
             help: ["Write `.«member»` instead of `.«foreign»`."],
         }
+        ForeignOnType {
+            holes: [owner, foreign, member],
+            text: "`«owner»` has no `«foreign»`; in Laros it's called `«owner».«member»`",
+            help: ["Write the name of the type in front of the `.`, and not a value: `«owner».«member»( … )`."],
+        }
         ForeignGuidance {
             holes: [owner, foreign, guidance],
             text: "`«owner»` has no `«foreign»`. «guidance»",

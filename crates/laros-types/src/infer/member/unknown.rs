@@ -5,7 +5,7 @@ use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::T014;
 use laros_diagnostics::words::{MemberWord, member_word};
 use laros_diagnostics::{Arg, nearest_name};
-use laros_hir::{Body, Expr, ExprId, LibraryFile, LibraryOwner, Resolution};
+use laros_hir::{Body, Expr, ExprId, LibraryFile, LibraryOwner, Resolution, StdKind};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::library::{functions_of, is_written_with_braces, members_of};
@@ -23,7 +23,7 @@ impl InferCtx<'_> {
         narrowed_case: Option<usize>,
         name: &Name,
     ) {
-        let members = self.names_of_members(base, ty, narrowed_case);
+        let members = self.names_of_members(ty, narrowed_case);
         let near = nearest_name(name.as_str(), members.iter().map(Name::as_str)).map(Name::new);
         let def = members_of(ty).map(|(def, _)| def);
         let key = def.as_ref().and_then(TypeDefId::key);
@@ -60,7 +60,70 @@ impl InferCtx<'_> {
         };
         let owner = self.as_written(base, ty);
         let owner = owner.unwrap_or_else(|| def.name().to_owned());
-        let foreign = name.as_str().to_owned();
+        // `Map.from` for `ages.fromEntries(pairs)`: it stands behind the name of the type only.
+        if let MemberWord::Member(member) = laros
+            && let Some(functions) = functions_of(&def)
+            && !LibraryFile::forms(functions, &Name::new(member), false).is_empty()
+        {
+            let foreign = name.as_str().to_owned();
+            let message = T014::ForeignOnType {
+                owner,
+                foreign,
+                member,
+            };
+            self.emit_expr(expr_id, message);
+        } else {
+            self.emit_member_word(expr_id, owner, name, laros);
+        }
+        true
+    }
+
+    /// Says at `expr_id` that the type or module `base` of the library has no `name` behind its own name:
+    /// `Map.fromEntries(pairs)`, `List.rang(0, 5)`. A library file without functions doesn't say what there is, so
+    /// nothing is said there.
+    pub(in crate::infer) fn report_on_library_name(
+        &mut self,
+        expr_id: ExprId,
+        base: ExprId,
+        name: &Name,
+    ) {
+        let Some(&Resolution::Std(id)) = self.res.expr_resolutions.get(base) else {
+            return;
+        };
+        let owner = LibraryOwner::Std(id);
+        let file = LibraryFile::of(owner);
+        if name.is_missing() || file.is_none_or(|file| file.functions().is_empty()) {
+            return;
+        }
+        if let Some(laros) = member_word(id.name(), name.as_str()) {
+            self.emit_member_word(expr_id, id.name().to_owned(), name, laros);
+            return;
+        }
+        // The facts of a type belong to its values.
+        let mut names = if id.kind() == StdKind::Module {
+            self.declared_names(&TypeDefId::Std(id), None)
+        } else {
+            Vec::new()
+        };
+        names.extend(LibraryFile::names_of_functions(owner, false).cloned());
+        let near = nearest_name(name.as_str(), names.iter().map(Name::as_str)).map(Name::new);
+        let ty = Arg::Ty(id.name().into());
+        let name = name.clone();
+        if let Some(near) = near {
+            self.emit_expr(expr_id, T014::Near { ty, name, near });
+        } else {
+            self.emit_expr(expr_id, T014::NoSuchMember { ty, name });
+        }
+    }
+
+    fn emit_member_word(
+        &mut self,
+        expr_id: ExprId,
+        owner: String,
+        foreign: &Name,
+        laros: MemberWord,
+    ) {
+        let foreign = foreign.as_str().to_owned();
         match laros {
             MemberWord::Member(member) => self.emit_expr(
                 expr_id,
@@ -79,7 +142,6 @@ impl InferCtx<'_> {
                 },
             ),
         }
-        true
     }
 
     /// The text of `base`, where its type has no name that code can write: of the cookie `currency`, and of the
@@ -91,10 +153,7 @@ impl InferCtx<'_> {
     }
 
     /// Every name that `resolve_instance_member` finds a member by.
-    fn names_of_members(&self, base: ExprId, ty: &Ty, narrowed_case: Option<usize>) -> Vec<Name> {
-        // `List.range` belongs to the name of the type, and `names.map` to a value of it.
-        let named = self.res.expr_resolutions.get(base);
-        let on_a_value = !matches!(named, Some(Resolution::Std(_)));
+    fn names_of_members(&self, ty: &Ty, narrowed_case: Option<usize>) -> Vec<Name> {
         let def = members_of(ty).map(|(def, _)| def);
 
         let mut names = Vec::new();
@@ -105,10 +164,8 @@ impl InferCtx<'_> {
             names.extend(methods.map(|method| method.name.clone()));
         }
         let owner = def.as_ref().and_then(functions_of);
-        let owners = owner
-            .into_iter()
-            .chain(on_a_value.then_some(LibraryOwner::AnyValue));
-        let functions = owners.flat_map(|owner| LibraryFile::names_of_functions(owner, on_a_value));
+        let owners = owner.into_iter().chain([LibraryOwner::AnyValue]);
+        let functions = owners.flat_map(|owner| LibraryFile::names_of_functions(owner, true));
         names.extend(functions.cloned());
         names
     }

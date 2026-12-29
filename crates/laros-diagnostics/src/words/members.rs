@@ -21,6 +21,9 @@ pub fn member_word(owner: &str, word: &str) -> Option<MemberWord> {
 
 const IN_TEXT: MemberWord = MemberWord::Guidance("string interpolation `\"@{value}\"`");
 const NO_COPY: MemberWord = MemberWord::Guidance("values are immutable in Laros");
+const NOT_NEEDED: MemberWord = MemberWord::Guidance(
+    "`map` and `filter` work on the list itself and give a new one, so leave this out",
+);
 
 /// The type, the names of other languages, and what Laros has for them.
 #[rustfmt::skip]
@@ -37,7 +40,7 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("List", &["findIndex"], MemberWord::Member("indexWhere")),
     ("List", &["some"], MemberWord::Member("any")),
     ("List", &["every"], MemberWord::Member("all")),
-    ("List", &["iter", "collect"], MemberWord::Member("map")),
+    ("List", &["iter", "collect"], NOT_NEEDED),
     ("List", &["slice"], MemberWord::Member("take")),
     ("List", &["groupBy"], MemberWord::Member("groupedBy")),
     ("List", &["clone"], NO_COPY),
