@@ -1,19 +1,20 @@
 import { Cart } from "~/ui/cart.store"
 import { checkout, PlaceOrder, PayError } from "~/shop/checkout.server"
 import { Line } from "~/shop/catalog"
-import { Viewer } from "~/identity.server"
+import { Viewer, getMe } from "~/identity.server"
 
-page CartPage() uses Viewer? {
+page CartPage() {
   head { title: "Cart" }
   <h1>Cart</h1>
-  <CartLines name=@{Viewer?.name} />
+  <CartLines />
 }
 
-component CartLines(string? name) uses Cart {
+component CartLines() uses Cart {
+  derived Viewer? me = await getMe()
   Action<PlaceOrder, Link, PayError> pay = action(checkout, by: (PlaceOrder p) => p.id, onDone: (Link to) => navigate(to))
 
   if (Cart.lines.isEmpty) {
-    <p>Your cart is empty@{if (name is string) ", @{name}" else ""}.</p>
+    <p>Your cart is empty@{if (me is Viewer) ", @{me.name}" else ""}.</p>
   } else {
     <table>
       <tbody>

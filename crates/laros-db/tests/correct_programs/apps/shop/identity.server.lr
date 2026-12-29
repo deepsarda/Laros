@@ -23,6 +23,9 @@ function Result<Staff, Denial> staff() requires Viewer {
 }
 
 @public
+expose function Viewer? getMe() uses Viewer? { return Viewer }
+
+@public
 expose function void signOut() {
   SessionData? ended = session.clear()
   if (ended is SessionData) { log.info("signed out", session: ended.id) }
