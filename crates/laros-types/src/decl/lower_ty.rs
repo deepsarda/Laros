@@ -10,7 +10,7 @@ use laros_hir::{
     TypeRef, TypeRefId,
 };
 
-use crate::library::{left_off, type_params_of};
+use crate::library::{is_written_with_braces, left_off, type_params_of};
 use crate::ty::{Prim, Ty, TypeDefId, TypeParamId};
 
 use super::DeclDb;
@@ -322,20 +322,29 @@ pub fn generic_record_of_literal(
     body: &Body,
     resolution: &BodyResolution,
     ty_id: TypeRefId,
-) -> Option<ItemKey> {
+) -> Option<TypeDefId> {
     let TypeRef::Named { path, args } = &body.types[ty_id] else {
         return None;
     };
     let named = resolution.type_resolutions.get(ty_id)?;
-    let key = if let Resolution::Item(key) = named {
-        key.clone()
-    } else if let Resolution::External(binding) = named {
-        resolve_namespace_item(db, binding, &path.segments)?
-    } else {
-        return None;
+    let def = match named {
+        Resolution::Item(key) => TypeDefId::Item(key.clone()),
+        Resolution::Std(id) => TypeDefId::Std(*id),
+        Resolution::External(binding) => {
+            TypeDefId::Item(resolve_namespace_item(db, binding, &path.segments)?)
+        }
+        Resolution::Local(_)
+        | Resolution::TypeParam(_)
+        | Resolution::SelfType
+        | Resolution::Currency(_)
+        | Resolution::CaseWaiting
+        | Resolution::FieldWaiting
+        | Resolution::Unknown => return None,
     };
-    let is_generic = key.kind == ItemKind::Record && !db.signature(&key).type_params().is_empty();
-    (args.is_empty() && is_generic).then_some(key)
+    let key = def.key()?;
+    let is_record = key.kind == ItemKind::Record && is_written_with_braces(&def);
+    let is_generic = is_record && !db.signature(key).type_params().is_empty();
+    (args.is_empty() && is_generic).then_some(def)
 }
 
 /// Lowers a single [`TypeRefId`] inside a declaration's block body using the shared `TyLowerCtx`.

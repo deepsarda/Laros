@@ -10,7 +10,7 @@ use laros_hir::{BinaryOp, Expr, ExprId, MapKey, MatchArmBody, Resolution, TypeRe
 use crate::decl::{DeclDb, TypeDeclKind, generic_record_of_literal};
 use crate::fits::{FitSite, as_list_ty, join_types, std_adt_named};
 use crate::library::is_written_with_braces;
-use crate::ty::{Ty, TypeDefId};
+use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::call::TypeParams;
@@ -389,9 +389,10 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         let left_open = generic_record_of_literal(self.db, self.body, self.res, ty_ref);
-        let rec_ty = if let Some(key) = left_open {
-            let targs = self.fresh_type_args(self.db.signature(&key).type_params());
-            let record = Ty::adt(TypeDefId::Item(key), targs);
+        let rec_ty = if let Some(def) = left_open {
+            let signature = def.key().map(|key| self.db.signature(key));
+            let targs = self.fresh_type_args(signature.as_ref().map_or(&[], |it| it.type_params()));
+            let record = Ty::adt(def, targs);
             if let Some(expected) = said_by(expected) {
                 self.unifier.solve_vars(&record, expected);
             }

@@ -1,91 +1,58 @@
-Errors left in correct programs: 365
+Errors left in correct programs: 305
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
 and run the test.
 
-apps/album  T010  2
 apps/album  T014  12
-apps/board  T010  3
 apps/board  T014  22
 apps/board  T015  4
-apps/chat  T010  1
 apps/chat  T014  13
-apps/clinic  T010  2
 apps/clinic  T014  17
 apps/clinic  T023  1
-apps/desk  T010  13
+apps/desk  T010  8
 apps/desk  T014  39
-apps/docs  T010  2
 apps/docs  T014  14
-apps/expenses  T010  2
 apps/expenses  T014  12
 apps/formula  T014  2
-apps/habits  T010  2
 apps/habits  T014  24
 apps/journal  T014  4
-apps/journal  T023  8
-apps/notes  T010  1
 apps/notes  T014  14
-apps/notes  T015  1
-apps/shop  T010  3
 apps/shop  T014  10
 apps/snake  T014  13
 apps/studio  T014  11
-apps/team  T001  1
-apps/team  T010  1
-apps/team  T014  8
-apps/weather  T001  2
-apps/weather  T010  3
+apps/team  T014  9
+apps/weather  T010  1
 apps/weather  T011  1
 apps/weather  T014  7
-apps/weather  T023  1
-design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T010  1
 design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T014  8
-design.md/13. Pages, navigation, the head, and files/routes/login/page.lr 1  T010  1
 design.md/13. Pages, navigation, the head, and files/routes/login/page.lr 1  T014  2
-design.md/15.3 Web Workers: `*.worker.lr`/sentiment.worker.lr 1  T015  1
-design.md/15.5 Web push/settings/notifications.component.lr 1  T010  1
 design.md/15.5 Web push/settings/notifications.component.lr 1  T014  2
-design.md/6. The page/routes/(app)/todos/page.lr 1  T010  1
 design.md/6. The page/routes/(app)/todos/page.lr 1  T014  6
 design.md/6.4 Webhooks/routes/webhooks/stripe/stripe-hook.server.lr 1  T014  2
-design.md/A row per session/routes/(app)/account/page.lr 1  T010  1
 design.md/A row per session/routes/(app)/account/page.lr 1  T014  1
-design.md/A save sent again/shop/pay-button.component.lr 1  T010  1
 design.md/A save sent again/shop/pay-button.component.lr 1  T014  3
-design.md/A service's own package/shop/cart.server.lr 1  T010  1
-design.md/A service's own package/shop/cart.server.lr 1  T011  2
 design.md/Browser tests/sign-out.test.lr 1  T014  1
-design.md/Clauses/greeting.server.lr 1  T010  1
-design.md/Code that runs only in the browser/share.component.lr 1  T010  1
 design.md/Code that runs only in the browser/share.component.lr 1  T014  1
-design.md/Content passed in: `children`, slots and `Markup` props/routes/help/page.lr 1  T023  2
 design.md/Example: a dashboard/card.component.lr 1  T010  1
 design.md/Example: a weather card with a masked key/weather.server.lr 1  T014  1
-design.md/Fake data, states, time and users/routes/(app)/todos/page.test.lr 1  T010  2
 design.md/Fake data, states, time and users/routes/(app)/todos/page.test.lr 1  T014  5
 design.md/Installing the app/ui/install-button.component.lr 1  T014  1
 design.md/Signing out/ui/sign-out-button.component.lr 1  T014  2
 design.md/State in the URL/routes/search/page.lr 1  T010  3
 design.md/The outbox/ui/outbox-notice.component.lr 1  T014  2
-design.md/The starter's sign-up/routes/signup/page.lr 1  T010  1
 design.md/The starter's sign-up/routes/signup/page.lr 1  T014  8
 design.md/Web Workers/notes-search.component.lr 1  T014  1
 design.md/`Upload`/csv.worker.lr 1  T014  1
 design.md/`sources.appUpdate()` and `AppUpdate`/ui/update-notice.component.lr 1  T014  2
-markup_and_top_level/an_element_below_a_value_on_a_line_of_its_own_has_no_error  T023  2
-mistakes/A `.` in a tag's name/corrected  T023  1
 mistakes/A `ref` used above its declaration/corrected  T014  1
 mistakes/A `ref` used above its declaration/lookalike  T014  1
-mistakes/A component as a function, whose header goes over several lines/corrected  T023  1
 mistakes/A value alone in a tag/corrected  T010  1
 mistakes/An `await` in what a click does/corrected  T014  2
 mistakes/An `await` in what a click does/lookalike  T014  1
 mistakes/An event's type from React/corrected  T014  1
 mistakes/An event's type from React/lookalike  T014  1
 mistakes/Timers without braces/lookalike  T014  1
-mistakes/`@Authorize`/lookalike  T011  1
 names_and_statements/tests_with_is_has_and_null_have_no_error  T014  1
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T014  1
 words/name: btoa/corrected  T014  1
