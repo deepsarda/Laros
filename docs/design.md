@@ -8659,7 +8659,7 @@ A **label** wraps a type and follows the value through your code. **`Pii<T>` is 
 | --- | --- |
 | `Pii<T>` | Personal data, like an email. Where it may go, and where it's refused, is in API reference → **4.1 `Pii<T>`** |
 
-1. **A label sticks through everything the base type can do.** The methods and operators of the base type apply to a labeled value, and the result carries the label: `user.email.toLowerCase()` is a `Pii<string>`, `user.email.length` a `Pii<number>`, and a record with a labeled field carries it as a whole. An argument, or the other operand, takes the label: `user.email == typed` is a `Pii<boolean>`. A lambda passed to such a method takes the label on its parameters: on a `Pii<List<string>>`, `emails.filter((Pii<string> e) => e.endsWith("@example.com"))` is a `Pii<List<string>>`.
+1. **A label sticks through everything the base type can do.** The methods and operators of the base type apply to a labeled value, and the result carries the label: `user.email.toLowerCase()` is a `Pii<string>`, `user.email.length` a `Pii<number>`, and a record with a labeled field carries it as a whole. An argument, or the other operand, takes the label: `user.email == typed` is a `Pii<boolean>`. A lambda passed to such a method takes the label on its parameters: on a `Pii<List<string>>`, `emails.filter((Pii<string> e) => e.endsWith("@example.com"))` is a `Pii<List<string>>`. A method from an `impl` of your own is called on a labeled value only if it does nothing but work out its result (`pure`). Inside the method the value has no label, so one that logs, saves or sends could let it out, and calling it is an error.
 2. **A label follows text built from the value.** A string with a `Pii` inserted by `@{}`, the result of `html.render` on markup that shows one, `text.csv` with one in a field, and `json.stringify` of a value that holds one are each a `Pii<string>`. So a label can't be lost by passing the value through a helper that builds text.
 3. **A plain value can be used where a labeled one is expected**, and it takes the label: `Pii<string> email = "asha@example.com"`. The reverse never holds. See **Using one type where another is expected**.
 4. **`value.reveal("reason")` removes the label** and gives the plain value. The reason is a string literal, and `laros inspect` lists every one.
@@ -8776,7 +8776,7 @@ error: Async.all would give a list of a User and a List<Order>, and a list holds
        Load them together on the server, in one read.
 ```
 
-`Async.settled` exists only where calls are waited for: a component matches each read on its own. `Async.race` is *later* everywhere. All three entries are in API reference → **9.3 Combining calls**.
+`Async.settled` exists only in server code and in tests: a component matches each read on its own. `Async.race` is *later* everywhere. All three entries are in API reference → **9.3 Combining calls**.
 
 #### Handles
 
