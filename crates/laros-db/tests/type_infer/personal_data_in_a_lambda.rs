@@ -1,0 +1,402 @@
+//! Lambdas and functions that read personal data, as arguments, and the items of a labeled list (Language
+//! specification → Types → Labels).
+
+use laros_diagnostics::Code;
+use laros_diagnostics::messages::{T010, T020};
+
+use crate::programs::{Around, Says, assert_rows};
+
+const IN_SHOW: Around = Around {
+    path: "lib/a.lr",
+    item: "show",
+    before: "\
+record User { string name; Pii<string> email }
+function boolean isAsha(User u) { return u.name == \"Asha\" }
+function Pii<boolean> isMine(User u) { return u.email == \"asha@example.com\" }
+function string nameOf(User u) { return u.name }
+function List<User> pick(List<User> users, boolean test(User u)) { return users }
+function List<User> pickLabeled(List<User> users, Pii<boolean> test(User u)) { return users }
+function void show(List<User> users, Map<string, User> byName, Pii<string> email, string name, Pii<List<string>> emails, List<string> names) {
+  ",
+    after: "\n}\n",
+};
+
+/// A label comes off only with `reveal`.
+fn labeled(inner: &str) -> Vec<Says> {
+    vec![T010::LabelNeedsReveal { inner }.into()]
+}
+
+fn mismatch(expected: &str, found: &str) -> Vec<Says> {
+    vec![T010::Mismatch { found, expected }.into()]
+}
+
+/// "The test that a function of the library takes is a branch too: it may give a `Pii<boolean>`, and the result has no
+/// label from it" (rule 6).
+#[test]
+fn a_test_of_the_library_may_compare_personal_data_and_its_result_is_plain() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "User? one = users.find((User u) => u.email == email)",
+                &[
+                    "users: List<User>",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "email: Pii<string>",
+                    "u.email == email: Pii<boolean>",
+                    "(User u) => u.email == email: (User) => Pii<boolean>",
+                    "users.find((User u) => u.email == email): User?",
+                ],
+            ),
+            (
+                "boolean all = users.all((User u) => u.email.endsWith(\"@example.com\"))",
+                &[
+                    "users: List<User>",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "\"@example.com\": string",
+                    "u.email.endsWith(\"@example.com\"): Pii<boolean>",
+                    "(User u) => u.email.endsWith(\"@example.com\"): (User) => Pii<boolean>",
+                    "users.all((User u) => u.email.endsWith(\"@example.com\")): boolean",
+                ],
+            ),
+            (
+                "number n = users.count((User u, number at) => at > 1 && !u.email.isEmpty)",
+                &[
+                    "users: List<User>",
+                    "at: number",
+                    "1: number",
+                    "at > 1: boolean",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "u.email.isEmpty: Pii<boolean>",
+                    "!u.email.isEmpty: Pii<boolean>",
+                    "at > 1 && !u.email.isEmpty: Pii<boolean>",
+                    "(User u, number at) => at > 1 && !u.email.isEmpty: (User, number) => Pii<boolean>",
+                    "users.count((User u, number at) => at > 1 && !u.email.isEmpty): number",
+                ],
+            ),
+            // One `return` is plain, and the other isn't.
+            (
+                "\
+List<User> some = users.filter((User u) => {
+    if (u.name == name) { return false }
+    return u.email == email
+  })",
+                &[
+                    "users: List<User>",
+                    "u: User",
+                    "u.name: string",
+                    "name: string",
+                    "u.name == name: boolean",
+                    "false: boolean",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "email: Pii<string>",
+                    "u.email == email: Pii<boolean>",
+                    "(User u) => { if (u.name == name) { return false } return u.email == email }: (User) => Pii<boolean>",
+                    "users.filter((User u) => { if (u.name == name) { return false } return u.email == email }): List<User>",
+                ],
+            ),
+            (
+                "List<User> some = users.filter(isMine)",
+                &[
+                    "users: List<User>",
+                    "isMine: (User) => Pii<boolean>",
+                    "users.filter(isMine): List<User>",
+                ],
+            ),
+            (
+                "mut List<User> left = users\n  left.removeWhere((User u) => u.email == email)",
+                &[
+                    "users: List<User>",
+                    "left: List<User>",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "email: Pii<string>",
+                    "u.email == email: Pii<boolean>",
+                    "(User u) => u.email == email: (User) => Pii<boolean>",
+                    "left.removeWhere((User u) => u.email == email): void",
+                ],
+            ),
+            (
+                "Map<string, User> some = byName.filter((MapEntry<string, User> e) => e.value.email == email)",
+                &[
+                    "byName: Map<string, User>",
+                    "e: MapEntry<string, User>",
+                    "e.value: User",
+                    "e.value.email: Pii<string>",
+                    "email: Pii<string>",
+                    "e.value.email == email: Pii<boolean>",
+                    "(MapEntry<string, User> e) => e.value.email == email: (MapEntry<string, User>) => Pii<boolean>",
+                    "byName.filter((MapEntry<string, User> e) => e.value.email == email): Map<string, User>",
+                ],
+            ),
+            // A test that reads nothing personal gives a plain `boolean`.
+            (
+                "User? one = users.find((User u) => u.name == name)",
+                &[
+                    "users: List<User>",
+                    "u: User",
+                    "u.name: string",
+                    "name: string",
+                    "u.name == name: boolean",
+                    "(User u) => u.name == name: (User) => boolean",
+                    "users.find((User u) => u.name == name): User?",
+                ],
+            ),
+        ],
+        // It still has to be a test, and a plain `boolean` is enough.
+        vec![
+            (
+                "List<User> some = users.filter((User u) => «u.name»)",
+                mismatch("boolean", "string"),
+            ),
+            (
+                "List<User> some = users.filter((User u) => «u.email»)",
+                vec![Says::Something(Code::T010)],
+            ),
+            (
+                "List<User> some = users.filter(«nameOf»)",
+                mismatch("(User) => boolean", "(User) => string"),
+            ),
+        ],
+    );
+}
+
+/// "A labeled value is never used where its base type is expected" (rule 5). A function of the project holds the answer
+/// of its test as a value, so nothing says that it only branches by it.
+#[test]
+fn a_function_of_the_project_that_asks_for_a_boolean_takes_no_labeled_one() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "List<User> some = pickLabeled(users, (User u) => u.email == email)",
+                &[
+                    "users: List<User>",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "email: Pii<string>",
+                    "u.email == email: Pii<boolean>",
+                    "(User u) => u.email == email: (User) => Pii<boolean>",
+                    "pickLabeled(users, (User u) => u.email == email): List<User>",
+                ],
+            ),
+            (
+                "(User) => Pii<boolean> test = (User u) => u.email == email",
+                &[
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "email: Pii<string>",
+                    "u.email == email: Pii<boolean>",
+                    "(User u) => u.email == email: (User) => Pii<boolean>",
+                ],
+            ),
+            (
+                "List<User> some = pick(users, isAsha)",
+                &[
+                    "users: List<User>",
+                    "isAsha: (User) => boolean",
+                    "pick(users, isAsha): List<User>",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "List<User> some = pick(users, (User u) => «u.email == email»)",
+                labeled("boolean"),
+            ),
+            (
+                "(User) => boolean test = (User u) => «u.email == email»",
+                labeled("boolean"),
+            ),
+            (
+                "List<User> some = pick(users, «isMine»)",
+                mismatch("(User) => boolean", "(User) => Pii<boolean>"),
+            ),
+        ],
+    );
+}
+
+/// `map` keeps what its lambda gives, and `sortedBy` only compares it.
+#[test]
+fn a_list_of_what_a_lambda_gives_keeps_the_label() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "List<Pii<boolean>> same = users.map((User u) => u.email == email)",
+                &[
+                    "users: List<User>",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "email: Pii<string>",
+                    "u.email == email: Pii<boolean>",
+                    "(User u) => u.email == email: (User) => Pii<boolean>",
+                    "users.map((User u) => u.email == email): List<Pii<boolean>>",
+                ],
+            ),
+            (
+                "List<User> sorted = users.sortedBy((User u) => u.email)",
+                &[
+                    "users: List<User>",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "(User u) => u.email: (User) => Pii<string>",
+                    "users.sortedBy((User u) => u.email): List<User>",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "List<boolean> same = users.map((User u) => «u.email == email»)",
+                labeled("boolean"),
+            ),
+            (
+                "List<string> emails = users.map((User u) => «u.email»)",
+                labeled("string"),
+            ),
+        ],
+    );
+}
+
+/// "A lambda passed to such a method takes the label on its parameters", and what the method gives has it too
+/// (rule 1).
+#[test]
+fn a_lambda_on_a_labeled_list_has_labeled_parameters() {
+    let written_plain = || -> Vec<Says> {
+        vec![
+            T010::LambdaParam {
+                name: "e",
+                written: "string",
+                given: "Pii<string>",
+            }
+            .into(),
+        ]
+    };
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "Pii<List<string>> some = emails.filter((Pii<string> e) => e.endsWith(\"@example.com\"))",
+                &[
+                    "emails: Pii<List<string>>",
+                    "e: Pii<string>",
+                    "\"@example.com\": string",
+                    "e.endsWith(\"@example.com\"): Pii<boolean>",
+                    "(Pii<string> e) => e.endsWith(\"@example.com\"): (Pii<string>) => Pii<boolean>",
+                    "emails.filter((Pii<string> e) => e.endsWith(\"@example.com\")): Pii<List<string>>",
+                ],
+            ),
+            // The `?` goes outside the label (rule 8).
+            (
+                "Pii<string>? one = emails.find((Pii<string> e) => e == email)",
+                &[
+                    "emails: Pii<List<string>>",
+                    "e: Pii<string>",
+                    "email: Pii<string>",
+                    "e == email: Pii<boolean>",
+                    "(Pii<string> e) => e == email: (Pii<string>) => Pii<boolean>",
+                    "emails.find((Pii<string> e) => e == email): Pii<string>?",
+                ],
+            ),
+            (
+                "Pii<boolean> all = emails.all((Pii<string> e) => e != name)",
+                &[
+                    "emails: Pii<List<string>>",
+                    "e: Pii<string>",
+                    "name: string",
+                    "e != name: Pii<boolean>",
+                    "(Pii<string> e) => e != name: (Pii<string>) => Pii<boolean>",
+                    "emails.all((Pii<string> e) => e != name): Pii<boolean>",
+                ],
+            ),
+            // No label on the list, and none on the parameter.
+            (
+                "List<string> some = names.filter((string e) => e.endsWith(\"a\"))",
+                &[
+                    "names: List<string>",
+                    "e: string",
+                    "\"a\": string",
+                    "e.endsWith(\"a\"): boolean",
+                    "(string e) => e.endsWith(\"a\"): (string) => boolean",
+                    "names.filter((string e) => e.endsWith(\"a\")): List<string>",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "Pii<List<string>> some = emails.filter((string «e») => e.endsWith(\"a\"))",
+                written_plain(),
+            ),
+            (
+                "Pii<string>? one = emails.find((string «e») => e == name)",
+                written_plain(),
+            ),
+            (
+                "List<string> some = «emails.filter((Pii<string> e) => e.endsWith(\"a\"))»",
+                labeled("List<string>"),
+            ),
+            (
+                "boolean all = «emails.all((Pii<string> e) => e != name)»",
+                labeled("boolean"),
+            ),
+        ],
+    );
+}
+
+/// "A label sticks through everything the base type can do" (rule 1), and a list can be looped over and read at an
+/// index.
+#[test]
+fn an_item_of_a_labeled_list_has_its_label() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "for (Pii<string> e of emails) { Pii<number> n = e.length }",
+                &[
+                    "emails: Pii<List<string>>",
+                    "e: Pii<string>",
+                    "e.length: Pii<number>",
+                ],
+            ),
+            (
+                "Pii<string> first = emails[0] ?? \"\"",
+                &[
+                    "emails: Pii<List<string>>",
+                    "0: number",
+                    "emails[0]: Pii<string>?",
+                    "\"\": string",
+                    "emails[0] ?? \"\": Pii<string>",
+                ],
+            ),
+            // A plain item takes the label (rule 3).
+            (
+                "for (Pii<string> each of names) { Pii<number> n = each.length }",
+                &[
+                    "names: List<string>",
+                    "each: Pii<string>",
+                    "each.length: Pii<number>",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "for (string e of «emails») {}",
+                vec![
+                    T020::ElementMismatch {
+                        declared: "string",
+                        actual: "Pii<string>",
+                    }
+                    .into(),
+                ],
+            ),
+            (
+                "for (Pii<string> e of emails) { string plain = «e» }",
+                labeled("string"),
+            ),
+        ],
+    );
+}

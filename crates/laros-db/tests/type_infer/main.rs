@@ -34,6 +34,8 @@
 //! - `an_entry_of_a_map.rs`: the types of a `MapEntry`, by its key and its value.
 //! - `parts_of_personal_data.rs`: the label `Pii` on an entry, a match or an item of a labeled value.
 //! - `what_a_test_of_personal_data_gives.rs`: what `<`, `==` and `is` give on a `Pii`.
+//! - `personal_data_in_a_lambda.rs`: a `Pii` in the test of `filter`, `find` and the like, in your own functions, and in
+//!   the items of a labeled list.
 //! - `what_an_action_runs.rs`: the types of an `Action` and a `Form`, by the function that they run.
 //! - `what_a_mock_gives.rs`: the value and the states that a `mock` takes.
 //! - `everyday_mistakes.rs`: mistakes that look like right code.
@@ -70,6 +72,7 @@ mod narrowing;
 mod narrowing_of_state_and_constants;
 mod parts_of_a_mut;
 mod parts_of_personal_data;
+mod personal_data_in_a_lambda;
 mod programs;
 mod props_left_out;
 mod regressions;
