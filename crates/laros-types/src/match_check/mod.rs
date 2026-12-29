@@ -29,11 +29,12 @@ pub struct MatchReport {
     pub diagnostics: Vec<Diagnostic>,
 }
 
-/// Checks every `match` in the body of `item`.
+/// Checks every `match` in the body `part` of `item`.
 #[must_use]
 pub fn check_matches(
     db: &dyn DeclDb,
     item: &ItemKey,
+    part: BodyPart,
     body: &Body,
     inferred: &BodyTypes,
 ) -> MatchReport {
@@ -46,7 +47,7 @@ pub fn check_matches(
             let anchor = Anchor::Body {
                 body: BodyRef {
                     item: item.clone(),
-                    part: BodyPart::Block,
+                    part,
                 },
                 node,
             };

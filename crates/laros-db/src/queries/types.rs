@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKey, ItemKind};
-use laros_diagnostics::Diagnostic;
+use laros_diagnostics::{BodyPart, Diagnostic};
 use laros_hir::{Body, BodyResolution, FileExports, ItemTree, LibraryFile, compute_body_kinds};
 use laros_types::{
     DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MatchReport, ReadBody, TypeDecl,
@@ -195,15 +195,22 @@ pub fn infer<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<InferenceResult> {
     Arc::new(infer_body(&DbDecl { db }, key, block, of_signature))
 }
 
-/// The check of every `match` in the body of `item`: what its arms leave out, and which can never match
-/// (Compiler → 11. Type checking → The match check).
+/// The check of every `match` in `item`, one in a default too: what its arms leave out, and which can never
+/// match (Compiler → 11. Type checking → The match check).
 ///
-/// Firewall: reads `body` and `infer` for `item` itself, and the declarations of the matched types. Its
-/// diagnostics aren't part of `file_diagnostics` yet, as those of [`infer`].
+/// Firewall: reads `body`, `infer` and, where the signature has code, `signature_body` for `item` itself, and
+/// the declarations of the matched types. Its diagnostics aren't part of `file_diagnostics` yet, as those of
+/// [`infer`].
 #[salsa::tracked(returns(clone))]
 pub fn match_report<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<MatchReport> {
-    let item_body = body(db, item);
     let inferred = infer(db, item);
-    let report = check_matches(&DbDecl { db }, item.key(db), &item_body, &inferred.block);
+    let check = |part, body: &Body| {
+        check_matches(&DbDecl { db }, item.key(db), part, body, inferred.of(part))
+    };
+    let mut report = check(BodyPart::Block, &body(db, item));
+    if !inferred.signature.expr_ty.is_empty() {
+        let of_signature = check(BodyPart::Signature, &signature_body(db, item));
+        report.diagnostics.extend(of_signature.diagnostics);
+    }
     Arc::new(report)
 }
