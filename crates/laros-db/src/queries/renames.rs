@@ -197,6 +197,8 @@ impl Renames {
     }
 
     /// The nodes of the body `of` that use one of the names, each with which.
+    ///
+    /// The name in `<Card>` is none: only a component goes there, and no component is renamed to a small letter.
     fn nodes_that_use_one(
         &self,
         of: &BodyRef,
@@ -224,10 +226,6 @@ impl Renames {
         for (id, found) in resolution.pat_resolutions.iter() {
             let (pat, segment) = (id.into_raw(), 0);
             add(found, BodyNode::PatSegment { pat, segment });
-        }
-        for (id, found) in resolution.element_resolutions.iter() {
-            add(found, BodyNode::ElementName(id.into_raw()));
-            add(found, BodyNode::ElementEndName(id.into_raw()));
         }
         for (id, found) in resolution.member_resolutions.iter() {
             if let ProjectMember::DbFunction(item)
