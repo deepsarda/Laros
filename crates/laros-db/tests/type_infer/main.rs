@@ -1,6 +1,7 @@
 //! The types that `infer` gives a body, and its errors:
 //! - `fits.rs`: all 12 `fits` rules & `join_types` order-independence.
 //! - `infer_core.rs`: complete `InferenceResult` structural assertions & zero leaked `Ty::Var`.
+//! - `into_a_union_and_back.rs`: the cases that a value or an error is put in, and those it's read out of.
 //! - `narrowing.rs`: flow-sensitive narrowing, combinators, loop invalidation, reactive lifetimes.
 //! - `how_long_a_narrowing_lasts.rs`: what a test still says after a branch with an assignment in it.
 //! - `lost_parts/`: no type error about a part that the parser lost, and every other one stays.
@@ -25,6 +26,7 @@ mod diagnostics;
 mod fits;
 mod how_long_a_narrowing_lasts;
 mod infer_core;
+mod into_a_union_and_back;
 mod keys_in_braces;
 mod lost_parts;
 mod names_of_modules;

@@ -117,7 +117,7 @@ pub(crate) fn types_of_all_expressions(program: Program<'_>) -> Result<Vec<Strin
 }
 
 /// Takes the marks out of a program that shows the place of each error, like `«p.name» = 1`.
-fn unmarked(marked: &str) -> (String, Vec<Range<u32>>) {
+pub(crate) fn unmarked(marked: &str) -> (String, Vec<Range<u32>>) {
     let mut source = String::new();
     let mut places = Vec::new();
     let mut open = Vec::new();

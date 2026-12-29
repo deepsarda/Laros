@@ -27129,7 +27129,7 @@ Lowering is **six passes**, then **four emitters**. Each pass takes a tree and g
 
 #### 1. core: one tree with nothing implicit
 
-**What it does.** It walks each body of the item, in written order, the way type checking's walk does, and reads every answer type checking recorded: `expr_ty` and `pat_ty` for each type, `members` for what each `.` names, `conversions` and `crossings` for the code a fit or a boundary writes, `narrowings`, and `instantiations` for type arguments, overloads and each constraint's `impl` (**Type checking**, under **Queries, and what an edit rebuilds**). It gives the **core tree**, in which every operation is one of a small fixed set, and no later pass reads a type.
+**What it does.** It walks each body of the item, in written order, the way type checking's walk does, and reads every answer type checking recorded: `expr_ty` and `pat_ty` for each type, `members` for what each `.` names, `conversions`, `error_conversions`, `read_out_of` and `crossings` for the code a fit or a boundary writes, `narrowings`, and `instantiations` for type arguments, overloads and each constraint's `impl` (**Type checking**, under **Queries, and what an edit rebuilds**). It gives the **core tree**, in which every operation is one of a small fixed set, and no later pass reads a type.
 
 ```rust
 // mod lower::core
@@ -27206,9 +27206,9 @@ pub enum CallTarget {
 | **Named arguments and options** | Arguments by position, in declared order. A left-out option is left out, and the callee's own default fills it, so a default sees the parameters before it as the spec says | Language specification → **Expressions**, under **Calls**, rules 1 to 3; **Declarations**, under **Scope** |
 | **A record built** with a field left out | The field's default: **a literal default is written in place; any other default is a call of its function in the type's own module**, as the spec's own line has it (Language specification → **Modules**, under **Imports**, rule 15: computed against literal) (above, under **What each kind of declaration becomes**) | Language specification → **Declarations**, under **Scope**, rule 7; **Modules**, under **Imports**, rule 15 |
 | **A value entering a union**, at each spot `conversions` recorded | `Case { tag, … }`, built behind a test for `null` where the fit was under a `?` | Language specification → **Types**, under **What a union compiles to**; **Type checking**, under **The fits test, and the conversions it records** |
-| **A narrowed value used as its member** | `Unwrap`: `.value` | Language specification → **Types**, under **What a union compiles to**, rule 3 |
+| **A narrowed value used as its member**, at each spot `read_out_of` recorded | `Unwrap`: `.value` | Language specification → **Types**, under **What a union compiles to**, rule 3 |
 | **A crossing** into or out of a package or a binding file | `Decode { pair }` around the value that comes back, `Encode { pair }` around the value that goes in | **Type checking**, under **At a package's and a binding file's boundary** |
-| **`?` on a `Result`** | The call into a slot, then `ReturnIfErr`, with the conversion recorded at the `?` when the error enters the function's error union, then the slot's `.value` | Language specification → **Errors**, under **The ? operator** |
+| **`?` on a `Result`** | The call into a slot, then `ReturnIfErr`, with the conversion that `error_conversions` recorded at the `?` when the error enters the function's error union, then the slot's `.value` | Language specification → **Errors**, under **The ? operator** |
 | **`?` on a package call's `Err(JsError)` inside a `db/` function** | `ThrowIfErr`: the error is **thrown**, not returned, so it reaches the function's `$db` wrapper, whose recognizers sort it. `.orBug(…)` in place of the `?`, and a `match` on the call, lower as anywhere else | **17. The server runtime: how a server builds and sends a page**, under **`$db`: the wrapper of a `db/` function**, step 5 |
 | **`?` on a platform failure** | Nothing at all. A platform failure (a `Timeout`, an `Unavailable`, a `Bug`) travels as the runtime's own exception, so it passes up every JavaScript frame by itself, and the runtime turns it into `Failed` where a body has a lifetime, or into the call's failure where a request ends. A call that has both kinds gets both: the exception passes on, and the `Err` returns | Same section; Runtime → **Failures and retries** |
 | **A `match` in code** | `Switch`. On a union it switches on `$`; on a `Result` on `ok`; on a nullable on `null`; on literals with `===`. **Arms are grouped by the tag they test, in the order each tag first appears, and keep their written order inside a group**: two different tags never both match, so the groups may be reordered, and the match check has already refused an arm that comes after one covering it. A type case's binding reads `.value` | Language specification → **Patterns**; **Type checking**, under **The match check** |
@@ -30199,7 +30199,7 @@ pub enum FitSite { Top, InsideFunctionType, InsidePackageTypeArg }
 2. **Rule 9 follows chains**: a `CartError` that enters an `AppError` through `CheckoutError` records both cases. The search goes member by member, through type members. The overlap check leaves at most one path; a union that failed it gives `Unknown` here, so it isn't reported twice.
 3. **Rule 9 applies only at `Top`**, and through `?` (rule 8). Inside a function's type or a package's type argument, nothing is ever put in a union out of sight.
 4. **The `Money` fit holds through `List`, `Set`, `Map`, `Result` and `Async`, at any depth, and through nothing else** (rule 12).
-5. **The way back is recorded too.** Where a narrowed value is used as its member, the walk records the case it's read out of, since reading a narrowed value reads `.value` (Language specification → **Types**, under **What a union compiles to**).
+5. **The way back is recorded too.** Where a narrowed value is used as its member, the walk records the case it's read out of, since reading a narrowed value reads `.value` (Language specification → **Types**, under **What a union compiles to**). **The result keeps these in three maps**, a value's way into a union, the way of a `?`'s error and the way back, because one expression can have more than one of them: in `Account a = load()?`, the value enters `Account` and the error enters the function's error union.
 
 **Four traces**, each step naming its rule:
 
@@ -30326,7 +30326,7 @@ The result keeps each test's `Narrowing` by expression, and each narrowed use's 
 | --- | --- | --- |
 | **Labels** | `Pii<string> e = user.email` then `Pii<string> d = e.trim()`: `trim` is looked up on `string`, and its result gets the label | `string d = e.trim()`: a `Pii<string>` where a `string` is expected. And `Pii<string?> phone` as a field's type: the `?` goes outside the label |
 | **Live values** | `derived Product p = await getProduct(id)`: `await` on an `Async<Product, E>` gives a `Product` | `await` on a `List<Product>`: `await` takes only an `Async`. `f.partial` in a read's `Failed(e, f)` arm: `partial` exists only on a stream, with the message of **Types**, under **Streams** |
-| **`?` and `Result`** | `Note note = saveDraft(title)?`, with `saveDraft`'s `SaveError` a member of the function's `NoteError`: it fits by rule 9, and the conversion into `NoteError` is recorded | `string n = a.name?`, with `a` a `User`: a `?` on a field, which is no call and no `Result`, so the `?` table has no row for it. (A `?` on a plain-valued call, like `label(a)?`, is the fact engine's to decide) |
+| **`?` and `Result`** | `Note note = saveDraft(title)?`, with `saveDraft`'s `SaveError` a member of the function's `NoteError`: it fits by rule 9, and the conversion into `NoteError` is recorded in `error_conversions` | `string n = a.name?`, with `a` a `User`: a `?` on a field, which is no call and no `Result`, so the `?` table has no row for it. (A `?` on a plain-valued call, like `label(a)?`, is the fact engine's to decide) |
 | **Markup** | `<input checked=@{todo.done} />`: a boolean attribute takes a `boolean` | `<input checked=@{"yes"} />`: a boolean attribute given a `string`. `<TodoItem todo=@{title} />`, with `title` a `string`: the prop is a `Todo` |
 
 **`inhabited`, worked.** `inhabited(def)` answers "does this type have a finite value?". It's solved in rounds by salsa's fixed-point iteration, **starting from "no" for every type in the group** and turning a "no" into a "yes" when the type's rule holds with the answers so far: a record has a value when each field's type does; a union when one of its cases does; a nullable, a collection, a function type and every built-in type but `never` always do. Answers only go from "no" to "yes", so the rounds stop.
@@ -30623,7 +30623,9 @@ pub struct InferenceResult {
     expr_ty: ArenaMap<ExprId, Ty>, pat_ty: ArenaMap<PatId, Ty>, local_ty: ArenaMap<LocalId, Ty>,
     cases: FxHashMap<ExprOrPatId, CaseRef>,         // each case? the front end left
     members: FxHashMap<ExprId, MemberRef>,          // a field, an API entry, a prop, an event
-    conversions: FxHashMap<ExprId, Conversion>,     // into a union, or out of a narrowed one
+    conversions: FxHashMap<ExprId, Conversion>,     // a value that enters a union
+    error_conversions: FxHashMap<ExprId, Conversion>, // the error of a `?` that enters the function's error union
+    read_out_of: FxHashMap<ExprId, Vec<CaseRef>>,   // a narrowed value read as its member
     crossings: FxHashMap<ExprId, Crossing>,         // a value to or from JavaScript
     narrowings: FxHashMap<ExprId, Narrowing>,
     instantiations: FxHashMap<ExprId, Instantiation>, // type arguments, the impl for each constraint, the overload

@@ -164,11 +164,9 @@ impl InferCtx<'_> {
         };
         match res {
             Resolution::Local(local_id) => {
-                let place = Place::local(local_id);
-                if let Some(n) = self.narrow.get(&place) {
-                    return n.ty.clone();
-                }
-                self.local_ty.get(local_id).cloned().unwrap_or(Ty::Unknown)
+                let declared = self.local_ty.get(local_id).cloned();
+                let declared = declared.unwrap_or(Ty::Unknown);
+                self.type_of_place(expr_id, &Place::local(local_id), declared)
             }
             Resolution::Item(key) => match &self.db.signature(&key).kind {
                 ItemSignatureKind::Constant { ty } => ty.clone(),

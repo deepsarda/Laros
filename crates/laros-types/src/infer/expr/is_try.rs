@@ -397,7 +397,7 @@ impl InferCtx<'_> {
         {
             match fits(self.db, &err_r, &exp_r, FitSite::Normal) {
                 FitResult::IntoUnion(path) => {
-                    self.conversions.insert(
+                    self.error_conversions.insert(
                         expr_id,
                         Conversion {
                             path,

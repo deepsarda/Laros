@@ -10,12 +10,12 @@ use laros_diagnostics::words::{MemberWord, member_word};
 use laros_hir::{ExprId, LibraryFile, LibraryFunction, LibraryOwner, Resolution, StdId, StdKind};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
-use crate::fits::{apply_pii, peel_pii};
+use crate::fits::{FitResult, FitSite, apply_pii, fits, peel_pii};
 use crate::library::{is_written_with_braces, members_of};
 use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::InferCtx;
-use super::narrow::NarrowEnv;
+use super::narrow::{NarrowEnv, Place};
 use super::result::MemberRef;
 
 /// What a name behind a `.` is.
@@ -165,15 +165,11 @@ impl InferCtx<'_> {
         // Record the concrete member reference even when this exact field place is narrowed.
         self.members.insert(expr_id, member);
 
-        if !optional
-            && let Some(place) = NarrowEnv::expr_place(self.body, self.res, expr_id)
-            && let Some(narrowed) = self.narrow.get(&place)
-        {
-            return self.record_expr_ty(expr_id, narrowed.ty.clone());
+        let mut ty = self.end_of_step(expr_id, ty, null_skips_it);
+        if !optional && let Some(place) = NarrowEnv::expr_place(self.body, self.res, expr_id) {
+            ty = self.type_of_place(expr_id, &place, ty);
         }
-
-        let out_ty = self.end_of_step(expr_id, ty, null_skips_it);
-        self.record_expr_ty(expr_id, out_ty)
+        self.record_expr_ty(expr_id, ty)
     }
 
     /// What a step behind `base` works on, and whether a `null` skips the step. One does behind `?.`, and in the
@@ -199,6 +195,22 @@ impl InferCtx<'_> {
             self.nulls_of_chain.insert(step);
         }
         Ty::nullable(ty)
+    }
+
+    /// The type of the name or the field path `expr_id`, which code reads at `place`: the `declared` one, or what a
+    /// test made of it. Where that's a member of the declared union, it notes the cases that the value is read out of.
+    pub(super) fn type_of_place(&mut self, expr_id: ExprId, place: &Place, declared: Ty) -> Ty {
+        // It may have been read before, by another type.
+        self.read_out_of.remove(&expr_id);
+        let Some(tested) = self.narrow.get(place) else {
+            return declared;
+        };
+        let ty = self.unifier.resolve_deep(&tested.ty);
+        let declared = self.unifier.resolve_deep(&declared);
+        if let FitResult::IntoUnion(cases) = fits(self.db, &ty, &declared, FitSite::Normal) {
+            self.read_out_of.insert(expr_id, cases);
+        }
+        ty
     }
 
     /// Finds the member `name` of a value of type `receiver`, or gives an error at `expr_id`.

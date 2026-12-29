@@ -50,7 +50,7 @@ pub enum MemberRef {
     Unknown,
 }
 
-/// Implicit union conversion recorded at an expression (rule 9 of `fits`).
+/// A value that enters a union (rule 9 of `fits`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Conversion {
     /// Outermost-first union wrapping path `(union_def, member_index)`.
@@ -115,8 +115,14 @@ pub struct InferenceResult {
     pub cases: BTreeMap<ExprId, (TypeDefId, usize)>,
     /// Concrete resolved member for every field/method expression.
     pub members: BTreeMap<ExprId, MemberRef>,
-    /// Implicit rule-9 union conversions (and null-guarded conversions) keyed by expression.
+    /// Each value that enters a union where it stands. The error that a `?` passes on and a tested name have
+    /// maps of their own below, since in `Account a = load()?` the value enters one union and the error another.
     pub conversions: BTreeMap<ExprId, Conversion>,
+    /// Each `?` whose error enters the union that the function's errors are.
+    pub error_conversions: BTreeMap<ExprId, Conversion>,
+    /// Each name and field path that a test made a member of its union, with the cases it's read out of,
+    /// outermost first: the `who` of `who.name` behind `who is Admin`. Its type is the member's.
+    pub read_out_of: BTreeMap<ExprId, Vec<(TypeDefId, usize)>>,
     /// Package/binding boundary crossings (used by lowering in later phases).
     pub crossings: BTreeMap<ExprId, Crossing>,
     /// Flow-sensitive narrowing facts computed for condition/test expressions.
