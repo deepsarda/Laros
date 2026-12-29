@@ -66,9 +66,10 @@ const PROJECTS: [(Shape, Told); 6] = [
     ),
     (
         project(
-            "files that miss a name many others share",
-            "",
-            "a#|function number cart() { return 1 }\nb#|function number f() { return cart() }\n",
+            // Each error goes through the files that share its name, so there's a fixed number of those.
+            "files that all miss a name three others share",
+            "x|function number cart() { return 1 }\ny|function number cart() { return 1 }\nz|function number cart() { return 1 }\n",
+            "b#|function number f() { return cart() }\n",
         ),
         Told::AFile,
     ),

@@ -125,7 +125,7 @@ fn collect_bound_names(body: &Body, pat_id: PatId, names: &mut BTreeSet<Name>) {
     laros_base::maybe_grow(|| match &body.pats[pat_id] {
         Pat::Bind(local) | Pat::Typed { local, .. } => {
             let name = &body.locals[*local].name;
-            if !name.is_missing() && name.as_str() != "_" {
+            if !name.is_missing() {
                 names.insert(name.clone());
             }
         }

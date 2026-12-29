@@ -656,7 +656,7 @@ This only makes the name *known*.
 
 1. A row in [settings/table.rs](../crates/laros-hir/src/settings/table.rs), under its block: what it takes, its default, `V1` or `Later`, an example, what it's for, and other tools' names for it. The check of `app.config.lr` reads the table.
 2. A row in the spec's tables (API reference → 17. Configuration). [doc_examples/settings.rs](../crates/laros-db/tests/doc_examples/settings.rs) compares the two.
-3. The values it takes and doesn't, in [config_errors/each_setting.rs](../crates/laros-db/tests/name_errors/config_errors/each_setting.rs). No test tells you if you leave this out.
+3. The values it takes and doesn't, in [config_errors/each_setting.rs](../crates/laros-db/tests/name_errors/config_errors/each_setting.rs). A test names each setting that has no row.
 4. If it has a message of its own, add it to the list in [code_in_the_messages/mod.rs](../crates/laros-db/tests/name_errors/code_in_the_messages/mod.rs), and a row beside it in `settings.rs`, which tries the code that the message says to write.
 
 ### Add a check

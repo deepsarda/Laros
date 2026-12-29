@@ -56,6 +56,12 @@ target: Custom(preset: "bun", cdn: NoCdn, stream: true, timeLimit: null, request
   takes a whole number, 1 or more, or `Many`
   like CUSTOM
 
+target: Custom(preset: "bun", instances: 1, cdn: NoCdn, stream: true, timeLimit: null, requestBody: null, nodeApis: true, scheduledJobs: true, proxies: §)
+  right 0 | 2 | "Fly-Client-IP"
+  wrong -1 | 0.5 | true
+  takes a whole number, 0 or more, or text in quotes
+  like target: Custom(preset: "./my-host", instances: Many, proxies: 1, cdn: Cdn(purgeByTag: true), stream: true, timeLimit: 60s, requestBody: 10MB, nodeApis: true, scheduledJobs: false)
+
 target: Custom(preset: "bun", instances: 1, stream: true, timeLimit: null, requestBody: null, nodeApis: true, scheduledJobs: true, cdn: §)
   right NoCdn | Cdn(purgeByTag: true) | Cdn(purgeByTag: false)
   wrong true | false | null | "cloudfront"

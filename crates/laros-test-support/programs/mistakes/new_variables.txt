@@ -377,6 +377,32 @@ component Card() {
   <button type="button" on:click=@{show}>Open</button>
 }
 
+=== A new variable with no type in an `effect`
+--- wrong, ui/card.component.lr
+component Card(number width) {
+  effect {
+    «wide» = width > 100
+!! F007.new-variable-in-a-component  name: wide, type: number, value: 0, kind: component
+  }
+  <p>@{width}</p>
+}
+--- corrected
+component Card(number width) {
+  mut boolean wide = false
+  effect {
+    wide = width > 100
+  }
+  <p class:wide=@{wide}>@{width}</p>
+}
+--- lookalike
+component Card(number width) {
+  effect {
+    boolean wide = width > 100
+    log.info("width", wide: wide)
+  }
+  <p>@{width}</p>
+}
+
 === A new variable with no type as all that a handler does
 A function without braces has room for one thing to do and for no new variable, so there's no quick fix.
 --- wrong, ui/card.component.lr

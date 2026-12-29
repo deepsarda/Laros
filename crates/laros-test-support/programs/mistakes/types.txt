@@ -149,9 +149,12 @@ record Row { «names: string[]» }
 !! S104.variable-with-a-longer-type
 function void show(«note: string | null») { log.info(note ?? "") }
 !! S104.variable-with-a-longer-type
+function void tell(«note: string | undefined») { log.info(note ?? "") }
+!! S104.variable-with-a-longer-type
 --- corrected
 record Row { List<string> names }
 function void show(string? note) { log.info(note ?? "") }
+function void tell(string? note) { log.info(note ?? "") }
 
 === A longer type behind the name that's one in Laros too
 From: TS.
@@ -189,6 +192,8 @@ record Todo {
   string title
   status?: "open" «|» "closed"
 !! behind type: |
+  size: 1 «|» 2
+!! behind type: |
 }
 function void show(value: string «|» number) {
 !! behind type: |
@@ -199,6 +204,7 @@ union Status = Open | Closed
 record Todo {
   string title
   Status? status
+  number size
 }
 union Value = string | number
 function void show(Value value) {

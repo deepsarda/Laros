@@ -154,6 +154,8 @@ fn an_undeclared_name_in_a_component_is_one_error_wherever_it_stands() {
             "source number x = «zzz»",
             "url mut number x = «zzz»",
             "local mut number x = «zzz»",
+            "mount string x = «word»",
+            "mount number x = «zzz»",
             "mount number x = «zzz» cleanup { g(«word») }",
             "effect { g(«word») } cleanup { g(«word») }",
             "function void h() { g(«word») }",

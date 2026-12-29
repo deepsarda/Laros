@@ -160,6 +160,29 @@ component Counter() {
   <button on:click=@{() => likes += 1}>@{likes}</button>
 }
 
+=== An event's type from React
+From: React with TypeScript.
+--- wrong, ui/search.component.lr
+import { FormEvent } from "react"
+!! import: react
+
+component Search() {
+  function void send(FormEvent event) { event.preventDefault() }
+!! type: FormEvent
+  <form on:submit=@{send}><button>Search</button></form>
+}
+--- after the quick fix
+component Search() {
+  function void send(dom.SubmitEvent event) { event.preventDefault() }
+  <form on:submit=@{send}><button>Search</button></form>
+}
+--- lookalike
+import { FormEvent } from "our-events"
+component Search() {
+  function void send(FormEvent event) { log.info("sent") }
+  <form on:submit=@{(dom.SubmitEvent event) => event.preventDefault()}><button>Search</button></form>
+}
+
 === `useEffect`
 From: React.
 --- wrong, ui/title.component.lr

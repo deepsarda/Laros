@@ -334,9 +334,6 @@ impl<'a> ResolveCtx<'a> {
             self.lose_name_of(local);
             return None;
         }
-        if name.as_str() == "_" {
-            return None;
-        }
         self.scopes.reached(name);
 
         let first = match self.scopes.in_current(name) {

@@ -158,7 +158,7 @@ impl<'a> ResolveCtx<'a> {
                 self.resolve_type_ref(*ty);
                 self.with_enclosing(later, |ctx| {
                     ctx.first_value = Some((*init, *ty));
-                    ctx.resolve_first_value(*local, |ctx| ctx.resolve_expr(*init));
+                    ctx.resolve_first_value(*local, |ctx| ctx.resolve_whole(*init));
                 });
                 self.declare_local(*local);
                 if let Some(cl) = cleanup {

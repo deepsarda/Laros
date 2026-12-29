@@ -301,3 +301,18 @@ function string headline(Page page) {
 "#,
     )]);
 }
+
+/// "An attribute's arguments see the file's scope plus the declaration's parameters" (Compiler → 10. The front
+/// end → Name resolution → Scopes inside a body), wherever the function stands.
+#[test]
+fn an_attribute_of_a_function_inside_another_one_names_its_parameter() {
+    assert_correct(&[(
+        "lib/todos.server.lr",
+        r#"tag Todos(string owner)
+function string all(string who) {
+  @reads(Todos(owner: owner)) function string load(string owner) { return owner }
+  return load(who)
+}
+"#,
+    )]);
+}

@@ -1,6 +1,7 @@
 //! What each setting takes, with its limits: every value of [`super::each_setting`] is tried.
 
 use laros_diagnostics::messages::{G003, G005};
+use laros_hir::{SETTINGS as SETTINGS_TABLE, SettingDefault, SettingRow};
 
 use super::BESIDE;
 use super::each_setting::{CUSTOM, SETTINGS};
@@ -170,4 +171,36 @@ fn a_variable_is_an_error_for_each_setting_that_is_read_when_you_build() {
         });
         row.difference("«env.siteUrl»", &[e])
     }));
+}
+
+/// What stands inside a setting's block or call counts too, when a row writes it or takes it.
+#[test]
+fn each_setting_of_this_version_is_tried() {
+    let has = |text: &str, setting: &SettingRow| {
+        if setting.block == "config" {
+            return text.split([':', ' ']).next() == Some(setting.name);
+        }
+        let opened = ["(", " { "].map(|open| format!("{}{open}", setting.block));
+        let inside = opened
+            .iter()
+            .find_map(|opened| Some(text.split_once(opened)?.1));
+        inside.is_some_and(|inside| {
+            if setting.default == SettingDefault::Leading {
+                return inside.starts_with('§');
+            }
+            let mut words = inside.split(' ');
+            words.any(|word| word.strip_suffix(':') == Some(setting.name))
+        })
+    };
+    let is_tried = |setting: &SettingRow| {
+        rows().any(|row| {
+            let mut texts = row.all("right").chain([row.written]);
+            texts.any(|text| has(text, setting))
+        })
+    };
+    let of_this_version = SETTINGS_TABLE.iter().filter(|setting| !setting.is_later());
+    let not_tried = of_this_version.filter(|setting| !is_tried(setting));
+    let not_tried: Vec<_> = not_tried.map(|it| (it.block, it.name)).collect();
+    // What stands in `env` is a variable, and `variables.rs` tries those.
+    assert_eq!(not_tried, [("config", "env")]);
 }

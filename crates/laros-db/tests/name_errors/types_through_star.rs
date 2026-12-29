@@ -271,6 +271,13 @@ fn a_dotted_type_whose_name_the_file_has_already_has_no_quick_fix() {
         "record Todo { string id }\nfunction void f(«lib.Todo» t) { }\n",
         &[taken("Todo")],
     );
+    let other = ("lib/other.lr", "record Todo { string id }\n");
+    let both = concat!(
+        "import * as lib from \"./lib\"\n",
+        "import { Todo } from \"./other\"\n",
+        "function void f(Todo own, «lib.Todo» t) { }\n",
+    );
+    assert_errors(&[LIB, other, ("lib/use.lr", both)], &[taken("Todo")]);
 }
 
 /// A name the file doesn't declare, or keeps to itself, is that error instead, at the name.

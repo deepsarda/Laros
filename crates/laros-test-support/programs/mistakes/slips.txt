@@ -279,6 +279,30 @@ function number price(number net) {
   return total
 }
 
+=== A `ref` used above its declaration
+From: React.
+--- wrong, ui/search.component.lr
+component Search() {
+  function void show() { box.focus() }
+!! F006  name: box, line: 3
+  ref dom.HTMLInputElement box
+  <input ref=@{box} aria-label="Search">
+  <button type="button" on:click=@{show}>Search</button>
+}
+--- corrected
+component Search() {
+  ref dom.HTMLInputElement box
+  function void show() { box.focus() }
+  <input ref=@{box} aria-label="Search">
+  <button type="button" on:click=@{show}>Search</button>
+}
+--- lookalike
+component Search() {
+  ref dom.HTMLInputElement box
+  <input ref=@{box} aria-label="Search">
+  <button type="button" on:click=@{() => box.focus()}>Search</button>
+}
+
 === A field with `=` and not `:`
 From: all.
 --- wrong

@@ -69,6 +69,42 @@ function string f() {
   return totals
 }
 
+=== A second variable with the same name, where the first one can't get a new value
+A component's own lines give none, and nothing gives one to a `derived`.
+--- wrong, ui/card.component.lr
+component Price() {
+  number total = 1
+  number «total» = 2
+!! F005.anything-else  name: total, first: the variable on line 2
+  <p>@{total}</p>
+}
+component Clicks() {
+  mut number count = 1
+  derived number twice = count * 2
+  function void add() {
+    number «twice» = 4
+!! F005.anything-else  name: twice, first: the variable on line 8
+    count += twice
+  }
+  <button type="button" on:click=@{add}>@{twice}</button>
+}
+--- corrected
+component Price() {
+  number total = 1
+  number sum = 2
+  <p>@{total + sum}</p>
+}
+--- lookalike
+component Clicks() {
+  mut number count = 1
+  derived number twice = count * 2
+  function void add() {
+    number step = 4
+    count += step
+  }
+  <button type="button" on:click=@{add}>@{twice}</button>
+}
+
 === A function called like an import
 --- wrong
 import { greet } from "~/lib/greetings"
