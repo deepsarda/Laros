@@ -1,7 +1,5 @@
 //! Value `if`, value `match`, and lambda typing.
 
-use std::collections::BTreeSet;
-
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T019};
 use laros_hir::{BlockRole, ExprId, InnerBodyId, MatchArm, MatchArmBody};
@@ -10,9 +8,7 @@ use crate::fits::{FitSite, as_result_ty, is_result_ty, peel_pii, std_adt_named};
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
-use super::super::narrow::{
-    NarrowLifetime, collect_assigned_expr_resolved, collect_assigned_locals_resolved,
-};
+use super::super::narrow::NarrowLifetime;
 
 impl InferCtx<'_> {
     pub(in crate::infer::expr) fn type_if_expr(
@@ -37,16 +33,14 @@ impl InferCtx<'_> {
         let narrowing = self.narrowings.get(&cond).cloned().unwrap_or_default();
 
         let saved = self.narrow.clone();
-        let mut invalidated = BTreeSet::new();
+        let assigned_before = std::mem::take(&mut self.assigned);
         self.narrow.apply(&narrowing.if_true);
         let then_ty = if let Some(exp) = expected {
             self.check_expr(then_expr, exp, FitSite::Normal)
         } else {
             self.type_expr(then_expr, None)
         };
-        if !matches!(then_ty, Ty::Never) {
-            collect_assigned_expr_resolved(self.body, self.res, then_expr, &mut invalidated);
-        }
+        let assigned_in_then = std::mem::take(&mut self.assigned);
         self.narrow = saved.clone();
         self.narrow.apply(&narrowing.if_false);
         let else_ty = if let Some(exp) = expected {
@@ -54,11 +48,10 @@ impl InferCtx<'_> {
         } else {
             self.type_expr(else_expr, None)
         };
-        if !matches!(else_ty, Ty::Never) {
-            collect_assigned_expr_resolved(self.body, self.res, else_expr, &mut invalidated);
-        }
+        let assigned_in_else = std::mem::replace(&mut self.assigned, assigned_before);
         self.narrow = saved;
-        self.narrow.invalidate_locals(&invalidated);
+        self.leave_branch(assigned_in_then, matches!(then_ty, Ty::Never));
+        self.leave_branch(assigned_in_else, matches!(else_ty, Ty::Never));
 
         if let Some(exp) = expected {
             return exp.clone();
@@ -94,22 +87,19 @@ impl InferCtx<'_> {
         };
 
         let saved = self.narrow.clone();
-        let mut invalidated = BTreeSet::new();
+        let assigned_before = std::mem::take(&mut self.assigned);
+        let mut assigned_in_arms = Vec::with_capacity(arms.len());
         let mut arm_tys = Vec::with_capacity(arms.len());
         for arm in arms {
             self.narrow = saved.clone();
             self.check_pat(arm.pat, &scrut_ty);
             let aty = match arm.body {
                 MatchArmBody::Expr(e) => {
-                    let t = if let Some(exp) = &arm_expected {
+                    if let Some(exp) = &arm_expected {
                         self.check_expr(e, exp, FitSite::Normal)
                     } else {
                         self.type_expr(e, None)
-                    };
-                    if !matches!(t, Ty::Never) {
-                        collect_assigned_expr_resolved(self.body, self.res, e, &mut invalidated);
                     }
-                    t
                 }
                 MatchArmBody::Block(b) => {
                     let t = self.check_block(b, arm_expected.as_ref());
@@ -123,16 +113,17 @@ impl InferCtx<'_> {
                             self.check_fit_and_record(expr_id, &t, exp, FitSite::Normal);
                         }
                     }
-                    if !matches!(t, Ty::Never) {
-                        collect_assigned_locals_resolved(self.body, self.res, b, &mut invalidated);
-                    }
                     t
                 }
             };
+            assigned_in_arms.push(std::mem::take(&mut self.assigned));
             arm_tys.push(aty);
         }
         self.narrow = saved;
-        self.narrow.invalidate_locals(&invalidated);
+        self.assigned = assigned_before;
+        for (assigned, arm_ty) in assigned_in_arms.into_iter().zip(&arm_tys) {
+            self.leave_branch(assigned, matches!(arm_ty, Ty::Never));
+        }
 
         if let Some(exp) = arm_expected {
             return exp;

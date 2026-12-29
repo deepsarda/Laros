@@ -136,6 +136,7 @@ pub fn infer_body(
         plain_try_sites: Vec::new(),
         unifier: Unifier::new(),
         narrow: NarrowEnv::default(),
+        assigned: BTreeSet::new(),
         scope: ScopeState {
             expected_ret,
             in_loop: 0,
@@ -252,6 +253,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     plain_try_sites: Vec<PlainTrySite>,
     unifier: Unifier,
     narrow: NarrowEnv,
+    /// The locals assigned since the innermost branch began, but not those a closure in it assigns.
+    assigned: BTreeSet<LocalId>,
     scope: ScopeState,
     self_ty: Option<Ty>,
     diagnostics: Vec<Diagnostic>,
@@ -288,10 +291,20 @@ impl InferCtx<'_> {
         };
         let saved_narrow = std::mem::replace(&mut self.narrow, next_narrow);
         let saved_scope = std::mem::replace(&mut self.scope, next_scope);
+        let saved_assigned = std::mem::take(&mut self.assigned);
         let out = f(self);
+        self.assigned = saved_assigned;
         let inner_scope = std::mem::replace(&mut self.scope, saved_scope);
         self.narrow = saved_narrow;
         (out, inner_scope)
+    }
+
+    /// Ends what's narrowed on the locals that a branch `assigned`, unless nothing after it runs.
+    pub(in crate::infer) fn leave_branch(&mut self, assigned: BTreeSet<LocalId>, diverges: bool) {
+        if !diverges {
+            self.narrow.invalidate_locals(&assigned);
+        }
+        self.assigned.extend(assigned);
     }
 
     pub(in crate::infer) fn lower_type_ref(&mut self, ty_id: TypeRefId) -> Ty {

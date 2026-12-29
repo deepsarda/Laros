@@ -181,6 +181,9 @@ impl InferCtx<'_> {
                     op: _,
                     value,
                 } => {
+                    let assigned = &mut self.assigned;
+                    collect_assigned_stmt_resolved(self.body, self.res, stmt_id, assigned);
+
                     // Reject direct record field assignment (`user.name = "x"`).
                     if let Expr::Field { name, base, .. } = self.body.exprs[target].clone() {
                         let base_ty = self.type_expr(base, None);
@@ -374,9 +377,11 @@ impl InferCtx<'_> {
         let narrowing = self.narrowings.get(&cond).cloned().unwrap_or_default();
 
         let saved = self.narrow.clone();
+        let assigned_before = std::mem::take(&mut self.assigned);
         self.narrow.apply(&narrowing.if_true);
         let then_ty = self.check_block(then_block, expected);
         let then_diverges = matches!(then_ty, Ty::Never);
+        let assigned_in_then = std::mem::take(&mut self.assigned);
 
         self.narrow = saved.clone();
         self.narrow.apply(&narrowing.if_false);
@@ -386,22 +391,7 @@ impl InferCtx<'_> {
             None => Ty::Void,
         };
         let else_diverges = matches!(else_ty, Ty::Never);
-
-        // Compute locals mutated in non-diverging branches so we never resurrect stale narrowings.
-        let mut invalidated = BTreeSet::new();
-        if !then_diverges {
-            collect_assigned_locals_resolved(self.body, self.res, then_block, &mut invalidated);
-        }
-        if !else_diverges && let Some(eb) = else_branch {
-            match eb {
-                ElseBranch::Block(b) => {
-                    collect_assigned_locals_resolved(self.body, self.res, *b, &mut invalidated);
-                }
-                ElseBranch::ElseIf(s) => {
-                    collect_assigned_stmt_resolved(self.body, self.res, *s, &mut invalidated);
-                }
-            }
-        }
+        let assigned_in_else = std::mem::replace(&mut self.assigned, assigned_before);
 
         self.narrow = saved;
         // Apply early-exit narrowing FIRST, then invalidate locals mutated in any non-diverging
@@ -411,7 +401,8 @@ impl InferCtx<'_> {
         } else if else_diverges && !then_diverges {
             self.narrow.apply(&narrowing.if_true);
         }
-        self.narrow.invalidate_locals(&invalidated);
+        self.leave_branch(assigned_in_then, then_diverges);
+        self.leave_branch(assigned_in_else, else_diverges);
 
         if then_diverges && else_diverges {
             Ty::Never

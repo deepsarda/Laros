@@ -44,6 +44,7 @@ impl InferCtx<'_> {
             plain_try_sites,
             unifier,
             narrow: _,
+            assigned: _,
             scope: _,
             self_ty: _,
             diagnostics,

@@ -51,11 +51,20 @@ pub struct PkgTypeId {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct CatchId(pub u32);
 
+/// What a type holds at any depth, as bits. Inference asks for it at each level it builds a type up by, so
+/// [`AdtTy`] and [`FnTy`] keep the answer. Walking the type each time takes time quadratic in its depth.
+type Holds = u8;
+const UNKNOWN: Holds = 1;
+const PARAM: Holds = 1 << 1;
+const VAR: Holds = 1 << 2;
+const SELF_TY: Holds = 1 << 3;
+
 /// Applied nominal type (`List<string>`, `User`, `Money<Inr>`, `Result<T, E>`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct AdtTy {
     pub def: TypeDefId,
     pub args: Box<[Ty]>,
+    holds: Holds,
 }
 
 /// Function type (`(number, string) => boolean`).
@@ -63,6 +72,7 @@ pub struct AdtTy {
 pub struct FnTy {
     pub params: Box<[Ty]>,
     pub ret: Ty,
+    holds: Holds,
 }
 
 /// Position-free, Salsa-free Laros type.
@@ -120,10 +130,9 @@ impl Ty {
     /// Constructs an applied nominal type.
     #[must_use]
     pub fn adt(def: TypeDefId, args: impl Into<Box<[Self]>>) -> Self {
-        Self::Adt(Arc::new(AdtTy {
-            def,
-            args: args.into(),
-        }))
+        let args: Box<[Self]> = args.into();
+        let holds = args.iter().fold(0, |held, arg| held | arg.holds());
+        Self::Adt(Arc::new(AdtTy { def, args, holds }))
     }
 
     /// Constructs a standard library nominal type with arguments.
@@ -135,10 +144,9 @@ impl Ty {
     /// Constructs a function type.
     #[must_use]
     pub fn func(params: impl Into<Box<[Self]>>, ret: Self) -> Self {
-        Self::Fn(Arc::new(FnTy {
-            params: params.into(),
-            ret,
-        }))
+        let params: Box<[Self]> = params.into();
+        let holds = params.iter().fold(ret.holds(), |held, p| held | p.holds());
+        Self::Fn(Arc::new(FnTy { params, ret, holds }))
     }
 
     /// Wraps a type in the `Pii<T>` personal-data label.
@@ -193,6 +201,26 @@ impl Ty {
         matches!(self, Self::Unknown)
     }
 
+    fn holds(&self) -> Holds {
+        match self {
+            Self::Adt(adt) => adt.holds,
+            Self::Fn(fn_ty) => fn_ty.holds,
+            Self::Nullable(inner) | Self::Pii(inner) | Self::Owned(inner) => {
+                laros_base::maybe_grow(|| inner.holds())
+            }
+            Self::Unknown => UNKNOWN,
+            Self::Param(_) => PARAM,
+            Self::Var(_) => VAR,
+            Self::SelfTy => SELF_TY,
+            Self::Prim(_)
+            | Self::Void
+            | Self::Never
+            | Self::JsValue
+            | Self::Package(_)
+            | Self::CatchErr(_) => 0,
+        }
+    }
+
     pub(crate) fn any_node(&self, pred: &impl Fn(&Self) -> bool) -> bool {
         laros_base::maybe_grow(|| {
             if pred(self) {
@@ -224,25 +252,25 @@ impl Ty {
     /// (Compiler → 11. Type checking → Types, as data: no mismatch is reported when either side holds `Unknown`).
     #[must_use]
     pub fn contains_unknown(&self) -> bool {
-        self.any_node(&Self::is_unknown)
+        self.holds() & UNKNOWN != 0
     }
 
     /// Returns `true` if this type mentions any generic `TypeParamId` at any depth.
     #[must_use]
     pub fn contains_param(&self) -> bool {
-        self.any_node(&|t| matches!(t, Self::Param(_)))
+        self.holds() & PARAM != 0
     }
 
     /// Returns `true` if this type mentions any body-local `InferVar` at any depth.
     #[must_use]
     pub fn contains_var(&self) -> bool {
-        self.any_node(&|t| matches!(t, Self::Var(_)))
+        self.holds() & VAR != 0
     }
 
     /// Returns `true` if this type mentions any `SelfTy` at any depth.
     #[must_use]
     pub fn contains_self(&self) -> bool {
-        self.any_node(&|t| matches!(t, Self::SelfTy))
+        self.holds() & SELF_TY != 0
     }
 
     /// Returns `true` if a mismatch check between `self` and `other` should be suppressed because

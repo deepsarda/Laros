@@ -286,7 +286,7 @@ pub(super) fn collect_assigned_locals_resolved(
     });
 }
 
-pub(super) fn collect_assigned_expr_resolved(
+fn collect_assigned_expr_resolved(
     body: &Body,
     res: &laros_hir::BodyResolution,
     expr_id: ExprId,
