@@ -11,11 +11,13 @@ use crate::body::{Body, CallArg, Expr, ExprId, MapKey, Stmt, TypeRef, TypeRefId}
 use crate::filled_text::{FilledText, holes_of, in_a_hole};
 use crate::literal::{DurationUnit, Literal};
 use crate::resolve::Resolution;
+use crate::scope::FileBinding;
 use crate::settings::table::{LEVELS, NOT_PUBLIC};
 use crate::settings::written::text_fits;
 use crate::settings::{Default, SettingRow, Takes};
 
 use super::report::At;
+use super::together::Written;
 use super::{Check, For};
 
 impl<'a> Check<'a> {
@@ -92,10 +94,7 @@ impl<'a> Check<'a> {
             (Takes::Plugins, _) if !is_written_out(expr) && !self.is_unfound(At::Expr(id)) => {
                 return None;
             }
-            (Takes::Image, Expr::Path(_)) => {
-                self.explain(id, |name| F007::Image { name }.into(), || false);
-                return None;
-            }
+            (Takes::Image, Expr::Path(_)) => return self.icon(to, id),
             (Takes::Whole(from, to), Expr::Lit(Literal::Number(n))) => n.to_f64().is_none_or(|n| {
                 let is_under = to.is_none_or(|to| n <= f64::from(to));
                 n.fract() == 0.0 && n >= f64::from(from) && is_under
@@ -246,13 +245,17 @@ impl<'a> Check<'a> {
                 self.settle_all(arg.value);
                 return;
             };
-            written.push(row.map_or(name, |row| row.name));
+            written.push(Written {
+                name: row.map_or(name, |row| row.name),
+                at: At::Expr(arg.value),
+                value: Some(arg.value),
+            });
             match row {
                 Some(row) => self.value(For { row, name }, row.takes, arg.value),
                 None => self.settle_all(arg.value),
             }
         }
-        self.required(case, &written, At::Expr(callee));
+        self.together(case, &written, At::Expr(callee));
     }
 
     /// Checks the record `id`, where a `ty` goes: the type it's `written` with, and its fields.
@@ -271,24 +274,48 @@ impl<'a> Check<'a> {
             // A type that isn't declared has its error, which may know the right name.
             return (!self.is_unfound(At::Type(type_ref))).then_some(false);
         }
+        let mut all = Vec::new();
         for (n, (name, value)) in (0..).zip(fields) {
+            let at = At::Name(id, n);
             // A field with no name has its error from the parser.
             let row = (!name.is_missing())
-                .then(|| self.row(ty, name.as_str(), At::Name(id, n)))
+                .then(|| self.row(ty, name.as_str(), at))
                 .flatten();
-            let name = name.as_str();
+            let (name, value) = (name.as_str(), *value);
             match row {
-                Some(row) => self.value(For { row, name }, row.takes, *value),
-                None => self.settle_all(*value),
+                Some(row) => self.value(For { row, name }, row.takes, value),
+                None => self.settle_all(value),
             }
+            let value = Some(value);
+            all.push(Written { name, at, value });
         }
-        let names: Vec<&str> = fields.iter().map(|(name, _)| name.as_str()).collect();
-        self.required(ty, &names, At::Type(type_ref));
+        self.together(ty, &all, At::Type(type_ref));
         Some(true)
     }
 
+    /// Whether the name `id` is an imported PNG, which an app's icon is. How large it is, the build sees.
+    fn icon(&mut self, to: For<'a>, id: ExprId) -> Option<bool> {
+        match self.resolution.expr_resolutions.get(id) {
+            Some(Resolution::External(FileBinding::Asset { file, .. })) => {
+                let file = file.file_name();
+                let ending = file.rsplit_once('.').map(|(_, ending)| ending);
+                if !ending.is_some_and(|ending| ending.eq_ignore_ascii_case("png")) {
+                    let name = to.name;
+                    self.report(G003::NoPng { name, file }, At::Expr(id));
+                    return None;
+                }
+                Some(true)
+            }
+            Some(Resolution::Item(_)) => Some(false),
+            _ => {
+                self.explain(id, |name| F007::Image { name }.into(), || false);
+                None
+            }
+        }
+    }
+
     /// The `x` of the value `id` when it's `env.x`.
-    fn name_in_env(&self, id: ExprId) -> Option<&'a Name> {
+    pub(super) fn name_in_env(&self, id: ExprId) -> Option<&'a Name> {
         let body = self.body;
         let Expr::Field { base, name, .. } = &body.exprs[id] else {
             return None;

@@ -150,6 +150,11 @@ messages! {
             text: "`«name»` needs the picture itself, not its path",
             help: ["Import the picture at the top of the file, for example: `import appIcon from \"./app-icon.png\"`. Then write the name you gave it here, without quotes: `appIcon`."],
         }
+        NoPng {
+            holes: [name, file],
+            text: "`«name»` needs a PNG picture, and `«file»` isn't one",
+            help: ["Save your icon as a square PNG, at least 512 pixels wide, and import that file, for example: `import appIcon from \"./app-icon.png\"`."],
+        }
     }
     G004 {
         Setting {
@@ -240,6 +245,34 @@ messages! {
                 "For a value of its own, use a type like `string`, `number` or `boolean`, for example: `string host`. You can turn it into something else where you need it.",
                 "For one of a few fixed words, make a `union` in another file, and import it here, for example: `union Mode = Dev | Prod`.",
             ],
+        }
+    }
+    G009 {
+        NoFallback {
+            holes: [],
+            text: "`offline` needs a `fallback` when it's on",
+            help: ["Some pages can't open without a connection, and people see this page instead. Add it, for example: `offline { enabled: true, fallback: \"/offline\" }`."],
+        }
+        NoServer {
+            holes: [name],
+            text: "`«name»` only works on a server, and `target: Static` doesn't have one",
+            help: [
+                "To host your app without a server, take `«name»` out.",
+                "To keep `«name»`, choose a target with a server, for example: `target: Node(port: 3000)`.",
+            ],
+        }
+        KeyAndPackages {
+            holes: [],
+            text: "`credentials` and `packages` don't go together, because a package makes its own calls, and Laros can't add your key to them",
+            help: [
+                "If the package calls this service, take `credentials` out, and give the key to the package, for example: `Stripe(env.stripeKey)`.",
+                "If you call it yourself with `http`, take `packages` out.",
+            ],
+        }
+        OneRedis {
+            holes: [],
+            text: "`storage` and `coordination` can't share one Redis",
+            help: ["A cache may throw things away when it's full, and what `coordination` keeps must never get lost. Give each its own, for example: `storage: Redis(env.cacheRedisUrl)` and `coordination: Redis(env.coordinationRedisUrl)`."],
         }
     }
     S190 {

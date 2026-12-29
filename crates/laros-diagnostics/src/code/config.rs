@@ -48,6 +48,11 @@ macro_rules! config_codes {
                 severity: Error,
                 explain: "The environment holds only text, and Laros reads a variable's value from it: `3000` for a `number`, `10pct` for a `Percent`, `Warn` for a `LogLevel`. A list, a map or an amount of money has no such form. `env { List<string> hosts }` is wrong, and `env { string host }` is right.",
             }
+            G009 {
+                meaning: "settings that don't go together, or one that needs another",
+                severity: Error,
+                explain: "Each setting may be right by itself, and still not work beside another. `target: Static` builds an app with no server, so `storage`, which only a server reads, would do nothing there. And an app that starts offline needs a page to show where another can't open: `offline { enabled: true }` is wrong, and `offline { enabled: true, fallback: \"/offline\" }` is right.",
+            }
         }
     };
 }

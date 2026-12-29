@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     Anchor, Arg, Code, Diagnostic, Edit, ItemPart, Message, NoteId,
-    messages::{G001, G002, G003, G004, G007},
+    messages::{G001, G002, G003, G004},
     nearest_name,
 };
 
@@ -115,33 +115,6 @@ impl<'a> Check<'a> {
         };
         self.report_with(message, at, edit);
         None
-    }
-
-    /// Reports what `block` needs and what isn't among the `written` names. Where one of those is no
-    /// setting of the block, it may be the one that's missing, and has its error.
-    pub(super) fn required(&mut self, block: &str, written: &[&str], at: At) {
-        if written
-            .iter()
-            .any(|name| SettingRow::find(block, name).is_none())
-        {
-            return;
-        }
-        let missing = SettingRow::of_block(block).filter(|row| {
-            matches!(row.default, Default::Required | Default::Leading)
-                && !written.contains(&row.name)
-        });
-        let missing: Vec<&SettingRow> = missing.collect();
-        if let [first, ..] = missing.as_slice() {
-            let missing = NoteId::Names.with(missing.iter().map(|row| row.name));
-            self.report(
-                G007 {
-                    name: block,
-                    missing,
-                    example: first.example,
-                },
-                at,
-            );
-        }
     }
 
     /// Reports that `row` ships later, which is written as `name`.

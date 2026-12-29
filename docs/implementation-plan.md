@@ -222,7 +222,7 @@ This was written before the work began, and it doesn't move.
 - **`Some(x)`, `None` and `True`** where the type has no such case. `x is not None` may only suggest `!= null` when the union has no `None` of its own.
 - **`Map()`** called to make an empty map: write `{}`.
 - **A value that nothing uses**: `a == b`, `number` or a call without effect, alone on a line. The last line of a function is its value, so `a + 1` is right there.
-- **Settings that depend on each other**: `offline { enabled: true }` without `fallback`; `Static` with `storage`, `redirects` or `serverFiles`; `databases` that aren't in `packages`; `credentials` with `packages`; `cookies` missing in an app with sessions; `publicUrl` missing in a build; `public` together with `@masked`; the same Redis twice; two destinations with one `url`; two names in `env` that read one variable. The settings themselves are checked today (G001 to G008).
+- **Settings that depend on each other**: `databases` that aren't in `packages`; `cookies` missing in an app with sessions; `publicUrl` missing in a build; `public` together with `@masked`; two destinations with one `url`; two names in `env` that read one variable. The settings themselves are checked today (G001 to G008), and those that don't work beside each other in one block (G009).
 - **An attribute where it doesn't belong**: `@get` on a component, `@sameSite` on a session. The spec's attribute tables say where each one goes. Nothing checks it today.
 - **Values given to `log.info` without a name**: `log.info("total", total)`. Write `log.info("total", total: total)`.
 - **`derived … = await …` in a store**: a store can't wait (Stores, rule 5). Everywhere else, an `await` in the wrong place is an error already.
@@ -253,7 +253,7 @@ This was written before the work began, and it doesn't move.
 - A parameter where none may be: of a `forbidden.lr` (Parameters, rule 6), and of a function with `@schedule`.
 - A store read without `uses`, `Theme.mode` in a component that doesn't say `uses Theme`, and a store's field assigned from outside of it, `Theme.mode = "dark"` (Declarations, under Stores, rules 3 and 4).
 - A loop's key that reads Laros's `todo` where the row's name is meant, `@for (Todo t of todos; key todo.id)`: only types can tell. Say to write `t.id`.
-- In `app.config.lr`: whether an imported icon is an image, what the plugins of `vite { }` are, settings that depend on each other, such as `offline { enabled: true }` without `fallback`, and a variable that's both `public` and `@masked`.
+- In `app.config.lr`: what the plugins of `vite { }` are, and a variable that's both `public` and `@masked`.
 - The example type in a loop's message, `for (string x of xs)`, becomes the list's own type.
 
 **To settle before type checking starts:**

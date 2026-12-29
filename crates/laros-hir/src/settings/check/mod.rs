@@ -1,9 +1,10 @@
 //! The check of a config against the [table](super::SETTINGS), without types: its names and its values
 //! (`docs/errors.md`, "The config file"). "A setting is a value, not code" (Guide → Rules for the config
-//! file), so little waits for type checking: whether an imported file is an image, what Vite's plugins
-//! are, and whether a type of the app's fits where its variable goes.
+//! file), so little waits for type checking: what Vite's plugins are, and whether a type of the app's fits where
+//! its variable goes.
 
 mod report;
+mod together;
 mod value;
 
 use std::collections::HashMap;
@@ -19,6 +20,7 @@ use crate::item_tree::{ConfigItem, EnvEntry, Item, SettingKey, Signature};
 use crate::resolve::BodyResolution;
 
 use self::report::{At, setting};
+use self::together::Written;
 use super::{SettingRow, Takes};
 
 /// What the check of a config found.
@@ -57,7 +59,8 @@ pub fn check_config(
         next: 0,
         out: ConfigCheck::default(),
     };
-    check.settings(&body.blocks[body.root].stmts, "config");
+    let written = check.settings(&body.blocks[body.root].stmts, "config");
+    check.together("config", &written, At::Part(ItemPart::Word));
     if let Signature::Config { items } = &item.signature {
         check.variables(items, Some(("config", Takes::Block)), &mut 0);
     }
@@ -92,8 +95,8 @@ struct For<'a> {
 }
 
 impl<'a> Check<'a> {
-    /// Checks the settings `stmts`, which stand in `block`, and gives back their names.
-    fn settings(&mut self, stmts: &'a [StmtId], block: &str) -> Vec<&'a str> {
+    /// Checks the settings `stmts`, which stand in `block`, each by itself, and gives them back.
+    fn settings(&mut self, stmts: &'a [StmtId], block: &str) -> Vec<Written<'a>> {
         let body = self.body;
         let mut written = Vec::new();
         for &stmt in stmts {
@@ -104,15 +107,16 @@ impl<'a> Check<'a> {
                 continue; // the default of a variable of `env`
             };
             let n = self.count();
-            written.extend(key.text());
+            let (at, value) = (setting(n), *value);
+            written.extend(key.text().map(|name| Written { name, at, value }));
             let row = key
                 .text()
-                .and_then(|name| Some((name, self.row(block, name, setting(n))?)));
+                .and_then(|name| Some((name, self.row(block, name, at)?)));
             match row {
                 Some((name, row)) => {
-                    self.setting(For { row, name }, row.takes, (n, key), *value, nested);
+                    self.setting(For { row, name }, row.takes, (n, key), value, nested);
                 }
-                None => self.pass(*value, nested),
+                None => self.pass(value, nested),
             }
         }
         written
@@ -174,7 +178,7 @@ impl<'a> Check<'a> {
         match (takes, value) {
             (Takes::Block, None) => {
                 let written = self.settings(nested, to.row.name);
-                self.required(to.row.name, &written, setting(n));
+                self.together(to.row.name, &written, setting(n));
             }
             (Takes::WithNames(each), None) => {
                 for &stmt in nested {

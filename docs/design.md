@@ -19341,7 +19341,8 @@ warning: /board polls buildStatus into a part a server renders (routes/board/pag
 The build report lists the routes that can't start offline, naming the part that stops each.
 
 ```
-error: offline { enabled: true } needs a fallback: the page shown where a page can't start offline. Write fallback: "/offline".
+error: `offline` needs a `fallback` when it's on
+       Some pages can't open without a connection, and people see this page instead. Add it, for example: `offline { enabled: true, fallback: "/offline" }`.
 error: the offline fallback /offline can't start offline for every visitor: it requires Viewer (routes/offline/page.lr:3).
        It's shown to anyone with no connection, signed in or not. Use a page with no gate.
 error: the offline fallback /offline can't start offline: it awaits getTips (routes/offline/page.lr:5), and a shell can't fill that.
@@ -20004,7 +20005,7 @@ warning: LAROS_DEPLOYED_AT is 2026-11-18T11:00:00Z, which is after this server's
 | **`packagePlaces { "name": [places] }`** | **Overrides where `laros add` says a package can run** (chapter 7.4), for one package whose builds it can't read | Each entry a package name and a list of places, `Server`, `Browser` (a page), `Worker`; never "both" | empty: `laros add` decides | `packagePlaces { "tiny-id": [Browser, Worker] }` | v1 |
 | `destinations { name: Destination { … } }` | Each outside service server code calls. For your own `http` calls, the allowlist that carries the credentials; for a package, `packages` names it, so its calls need `@reads` or `@writes` | named `Destination` values | empty | below | v1 |
 | `storage` | **The server's cache**: cached reads, the copies of pages a server answers (each for **24 hours at most**, *Proposed*), the identity provider's held answers. **Everything in it can be made again**: an entry may be dropped at any moment; a read that fails is a miss, and a write that fails is skipped | **`Memory`**, or **`Memory(limit:)`**: in each instance, lost on restart. `limit:` is a `Size`, `64MB` (*Proposed*) when left out, so `Memory` is `Memory(limit: 64MB)`; when an entry doesn't fit, the entries used longest ago are dropped. **`Redis(url)`**: bounded by that Redis's own size limit, set with a policy that drops entries. Its address comes from a variable of `env` that's `@masked`, since it mostly holds a password. One without a user name or a password, like `"redis://localhost:6379"`, may be written out | `Memory`; **must be written** on a target that can run more than one instance | `storage: Redis(env.cacheRedisUrl)` | v1 |
-| `coordination` | **The store with atomic updates, which must not drop what it holds**: each save's lease and record (its result, or that it's running), webhooks' event ids, each schedule's lease and last run, which pages built ahead a save has retired (The graph → **4. Pages: copies and the two answers**, under **Pages built ahead of time**), **and the counts of `@rateLimit` and of browser logs**, shared when this store is and per instance when it's `Memory` (chapter 5.3). **It holds nothing of a session** | **`Memory`**: in each instance. **A restart forgets it**: a save sent again then runs again from its first line, on whatever build answers; a webhook delivered again runs again; a scheduled time inside the restart can run twice or not at all. **Every start counts as a restart**, a deploy's first one included, since a process can't tell its first start from a restart after a crash: **so under `Memory` a page built ahead is never served as the build made it**. Each one is made on its first visit in each process, then kept, since the server can't tell which ones a save retired, so it never serves one older than a save. **`Redis(url)`**: one that never drops entries (`noeviction`); the server warns as it starts when it may | `Memory`; **must be written** on a target that can run more than one instance | `coordination: Redis(env.coordinationRedisUrl)` | v1 |
+| `coordination` | **The store with atomic updates, which must not drop what it holds**: each save's lease and record (its result, or that it's running), webhooks' event ids, each schedule's lease and last run, which pages built ahead a save has retired (The graph → **4. Pages: copies and the two answers**, under **Pages built ahead of time**), **and the counts of `@rateLimit` and of browser logs**, shared when this store is and per instance when it's `Memory` (chapter 5.3). **It holds nothing of a session** | **`Memory`**: in each instance. **A restart forgets it**: a save sent again then runs again from its first line, on whatever build answers; a webhook delivered again runs again; a scheduled time inside the restart can run twice or not at all. **Every start counts as a restart**, a deploy's first one included, since a process can't tell its first start from a restart after a crash: **so under `Memory` a page built ahead is never served as the build made it**. Each one is made on its first visit in each process, then kept, since the server can't tell which ones a save retired, so it never serves one older than a save. **`Redis(url)`**: one that never drops entries (`noeviction`); the server warns as it starts when it may. On `Static`, writing it is an error, as for `storage` | `Memory`; **must be written** on a target that can run more than one instance | `coordination: Redis(env.coordinationRedisUrl)` | v1 |
 | `idempotency { retention }` | **How long a save's answer is kept, and how late a save sent again may still run its code.** A save's record is kept an hour past it. Above `24h`, a late rerun can meet a service that has forgotten its key (Stripe keeps one at least 24 hours: Stripe's docs, December 2026) | a `Duration` from `1h` | `{ retention: 24h }` | `idempotency { retention: 48h }` | v1 |
 | `cookies { passphrases }` | **What seals every cookie of yours**, the session's included, and a person's drafts and saved forms (chapter 6.1). **The first seals; every one opens.** A cookie sealed with one no longer listed doesn't open, and its request is a guest's: nothing is removed from the browser | From `env`, each `@masked` and at least 32 characters (shorter stops the server) | **Required** once the app declares a `session` or a `cookie` | `cookies { passphrases: [env.cookiePassphrase, env.oldCookiePassphrase] }` | v1 |
 
@@ -20014,9 +20015,11 @@ warning: LAROS_DEPLOYED_AT is 2026-11-18T11:00:00Z, which is after this server's
 - **Changing a passphrase takes two deploys, and a third to take the old one off.** (1) Add the new one last, and deploy: every instance opens cookies sealed with either. (2) Move it first, and deploy: every instance seals with the new one. (3) Take the old one off when nothing sealed with it can still be waiting. A mistake in steps 1 and 2 costs a visit to the sign-in page; step 3 too early loses the drafts the old one sealed.
 
 ```
-error: storage and coordination are both Redis(env.redisUrl). A cache may drop entries, and coordination's leases must not be dropped.
-       Give each its own: storage: Redis(env.cacheRedisUrl), coordination: Redis(env.coordinationRedisUrl).
-error: storage is read only by a server, and target: Static has none. Remove it.
+error: `storage` and `coordination` can't share one Redis
+       A cache may throw things away when it's full, and what `coordination` keeps must never get lost. Give each its own, for example: `storage: Redis(env.cacheRedisUrl)` and `coordination: Redis(env.coordinationRedisUrl)`.
+error: `storage` only works on a server, and `target: Static` doesn't have one
+       - To host your app without a server, take `storage` out.
+       - To keep `storage`, choose a target with a server, for example: `target: Node(port: 3000)`.
 error: databases names "stripe", and it isn't in db { packages }. A database package is one only db/ files may call.
 warning: cookies { passphrases } no longer lists env.oldCookiePassphrase.
          Every session it sealed is over, and drafts kept sealed with it can't be opened again.
@@ -20048,7 +20051,9 @@ Every call the destination covers gets `?appid=…` added; your code never names
 
 ```
 error: a Query credential's value comes from env, never from a literal: write value: env.mapsKey.
-error: maps names packages, and a package builds its own requests, so a Query credential can't be added to them. Pass the key to the package.
+error: `credentials` and `packages` don't go together, because a package makes its own calls, and Laros can't add your key to them
+       - If the package calls this service, take `credentials` out, and give the key to the package, for example: `Stripe(env.stripeKey)`.
+       - If you call it yourself with `http`, take `packages` out.
 ```
 
 ### 17.4 Sign-in and pages

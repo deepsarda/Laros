@@ -265,6 +265,7 @@ G005  `env.x` for a setting that can't come from a variable
 G006  a setting's variable that isn't declared as the setting needs
 G007  a block or a value of the config without something that it needs
 G008  an environment variable with a type that has no text form
+G009  settings that don't go together, or one that needs another
 
 # H — Markup and accessibility
 H002  an <img> has no alt (useAltText)
