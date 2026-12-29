@@ -1,2 +1,11 @@
 <!-- `Request` (API reference → 5.4). -->
 record Request { HttpMethod method; Url url; string path; string host; Pii<string> ip }
+
+function string? query(Request req, string name) {}
+function List<string> queryAll(Request req, string name) {}
+function string? header(Request req, string name) {}
+function string text(Request req) {}
+function Bytes bytes(Request req) {}
+<!-- A body that doesn't fit is answered with `400` by the `?`, so there's no error to handle. -->
+function Result<T, never> json<T>(Request req) {}
+function Result<T, never> form<T>(Request req) {}

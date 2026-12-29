@@ -1,2 +1,10 @@
 <!-- `Screen` (API reference → 19.2). -->
 record Screen { Link? location; string? title }
+
+function Locator getByRole(Screen screen, AriaRole role, string? name = null, boolean exact = false) {}
+function Locator getByLabel(Screen screen, string text, boolean exact = false) {}
+function Locator getByText(Screen screen, string text, boolean exact = false) {}
+function Locator getByPlaceholder(Screen screen, string text, boolean exact = false) {}
+function Locator getByAltText(Screen screen, string text, boolean exact = false) {}
+function Locator getByTitle(Screen screen, string text, boolean exact = false) {}
+function Locator getByTestId(Screen screen, string id) {}

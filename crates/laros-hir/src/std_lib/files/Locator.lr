@@ -1,2 +1,37 @@
 <!-- `Locator` (API reference → 19.2). -->
 record Locator {}
+
+function Locator getByRole(Locator locator, AriaRole role, string? name = null, boolean exact = false) {}
+function Locator getByLabel(Locator locator, string text, boolean exact = false) {}
+function Locator getByText(Locator locator, string text, boolean exact = false) {}
+function Locator getByPlaceholder(Locator locator, string text, boolean exact = false) {}
+function Locator getByAltText(Locator locator, string text, boolean exact = false) {}
+function Locator getByTitle(Locator locator, string text, boolean exact = false) {}
+function Locator getByTestId(Locator locator, string id) {}
+
+function void click(Locator locator) {}
+function void hover(Locator locator) {}
+function void focus(Locator locator) {}
+function void blur(Locator locator) {}
+function void tap(Locator locator) {}
+function void fill(Locator locator, string text) {}
+function void clear(Locator locator) {}
+function void press(Locator locator, string key) {}
+function void check(Locator locator) {}
+function void uncheck(Locator locator) {}
+function void selectOption(Locator locator, string label) {}
+function void setInputFiles(Locator locator, List<Upload> files) {}
+function void dragTo(Locator locator, Locator target) {}
+
+function boolean isVisible(Locator locator) {}
+function boolean isEnabled(Locator locator) {}
+function boolean isChecked(Locator locator) {}
+function string textContent(Locator locator) {}
+function string inputValue(Locator locator) {}
+function string? getAttribute(Locator locator, string name) {}
+function number count(Locator locator) {}
+
+function Locator first(Locator locator) {}
+function Locator last(Locator locator) {}
+function Locator nth(Locator locator, number index) {}
+function Locator filter(Locator locator, string hasText) {}

@@ -495,6 +495,7 @@ pub(super) fn type_of_text(expected: Option<&Ty>, has_values: bool) -> Ty {
             | "Size"
             | "Percent"
             | "Regex"
+            | "AriaRole"
     );
     // Only an address may have values in it.
     if is_address || (is_checked_text && !has_values) {

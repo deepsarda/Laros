@@ -1,2 +1,4 @@
 <!-- `Timer` (API reference → 12.4). -->
 record Timer {}
+
+function void cancel(Timer timer) {}

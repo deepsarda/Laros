@@ -1,2 +1,15 @@
 <!-- `BrowserTab` (API reference → 19.4, and 19.2 for what finds elements). -->
 record BrowserTab { Link url }
+
+function Locator getByRole(BrowserTab tab, AriaRole role, string? name = null, boolean exact = false) {}
+function Locator getByLabel(BrowserTab tab, string text, boolean exact = false) {}
+function Locator getByText(BrowserTab tab, string text, boolean exact = false) {}
+function Locator getByPlaceholder(BrowserTab tab, string text, boolean exact = false) {}
+function Locator getByAltText(BrowserTab tab, string text, boolean exact = false) {}
+function Locator getByTitle(BrowserTab tab, string text, boolean exact = false) {}
+function Locator getByTestId(BrowserTab tab, string id) {}
+
+function void goto(BrowserTab tab, Link path) {}
+function void goBack(BrowserTab tab) {}
+function void reload(BrowserTab tab) {}
+function void close(BrowserTab tab) {}

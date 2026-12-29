@@ -1,34 +1,29 @@
-Errors left in correct programs: 184
+Errors left in correct programs: 133
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
 and run the test.
 
 apps/album  T014  6
-apps/board  T014  13
+apps/board  T014  7
 apps/chat  T014  10
-apps/clinic  T014  10
+apps/clinic  T014  9
 apps/desk  T010  3
-apps/desk  T014  23
+apps/desk  T014  8
 apps/docs  T014  10
-apps/expenses  T014  4
+apps/expenses  T014  3
 apps/formula  T014  1
-apps/habits  T014  15
-apps/journal  T014  4
-apps/notes  T014  13
-apps/shop  T014  5
-apps/snake  T014  13
+apps/habits  T014  13
+apps/notes  T014  12
+apps/snake  T014  10
 apps/studio  T014  11
 apps/team  T014  4
 apps/weather  T010  1
 apps/weather  T011  1
-apps/weather  T014  7
+apps/weather  T014  5
 design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T014  5
 design.md/6. The page/routes/(app)/todos/page.lr 1  T014  1
-design.md/6.4 Webhooks/routes/webhooks/stripe/stripe-hook.server.lr 1  T014  2
-design.md/Browser tests/sign-out.test.lr 1  T014  1
 design.md/Example: a dashboard/card.component.lr 1  T010  1
-design.md/Fake data, states, time and users/routes/(app)/todos/page.test.lr 1  T014  5
 design.md/Installing the app/ui/install-button.component.lr 1  T014  1
 design.md/The outbox/ui/outbox-notice.component.lr 1  T014  2
 design.md/Web Workers/notes-search.component.lr 1  T014  1
@@ -38,7 +33,4 @@ mistakes/A `ref` used above its declaration/corrected  T014  1
 mistakes/A `ref` used above its declaration/lookalike  T014  1
 mistakes/An event's type from React/corrected  T014  1
 mistakes/An event's type from React/lookalike  T014  1
-mistakes/Timers without braces/lookalike  T014  1
 words/name: btoa/corrected  T014  1
-words/name: clearInterval/corrected  T014  1
-words/name: clearTimeout/corrected  T014  1
