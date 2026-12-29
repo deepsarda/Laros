@@ -253,9 +253,9 @@ impl InferCtx<'_> {
                 let lhs_narrow = self.narrowings.get(&lhs).cloned().unwrap_or_default();
                 let saved = self.narrow.clone();
                 if op == BinaryOp::And {
-                    self.narrow.apply(&lhs_narrow.if_true);
+                    self.narrow_by(&lhs_narrow.if_true);
                 } else {
-                    self.narrow.apply(&lhs_narrow.if_false);
+                    self.narrow_by(&lhs_narrow.if_false);
                 }
                 let rt = self.type_expr(rhs, Some(&Ty::Prim(Prim::Boolean)));
                 self.narrow = saved;

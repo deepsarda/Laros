@@ -196,6 +196,15 @@ impl InferCtx<'_> {
                 };
                 apply_pii(ret, is_pii)
             }
+            Member::StoreFunction {
+                member,
+                params,
+                ret,
+            } => {
+                self.members.insert(callee, member);
+                self.check_args_simple(expr_id, name.as_str(), &params, args);
+                ret
+            }
             // Only a field that holds a function can be called.
             Member::Value { member, ty } => {
                 self.members.insert(callee, member);

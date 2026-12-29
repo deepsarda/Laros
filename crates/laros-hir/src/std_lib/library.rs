@@ -12,7 +12,8 @@
 //! 4. The type parameters `E` and `S` of a live type ([`StdId::is_live`]) may be left off:
 //!    `Async<Stats>` is an `Async<Stats, never, void>`.
 //! 5. A type that isn't in the library's table, like the `PendingFacts` of an `Async`, is known
-//!    in its own file only: no code can write its name.
+//!    in its own file only: no code can write its name. `Cookie` and `Collection` have a file for such a
+//!    type: it's what a declaration of the project is where code uses its name.
 //!
 //! `@updates("append")` on `appended` declares both: `append` takes the same arguments, changes
 //! the `mut` it's called on, and gives nothing back. A last parameter with `@many`, a list, takes its
@@ -45,8 +46,13 @@ const FOLDER: &str = ".laros/std/";
 pub enum LibraryOwner {
     /// A name of the library's table: the type `List`.
     Std(StdId),
+    /// What a declaration of a project is where code uses its name: the `Cookie` that `cookie string theme`
+    /// declares. The table doesn't have it, so a project can still declare a `record Cookie`.
+    Declaration(&'static str),
     /// Every `T?`.
     Nullable,
+    /// A value of any type.
+    AnyValue,
     /// Nothing: they're called by their name alone, `redirect("/blog")`.
     Everywhere,
     /// The file has none. It declares several types of one topic, its name: `failures`.
@@ -102,7 +108,7 @@ macro_rules! sources {
     };
 }
 
-static SOURCES: [Source; 70] = sources! {
+static SOURCES: [Source; 73] = sources! {
     types: {
         Action AppUpdate AriaRole Async BoundaryContext BrowserTab Bytes Counter Currency Draft
         Duration Field FieldName Form Gauge Histogram HttpResponse InstallPrompt Instant JsValue
@@ -111,6 +117,9 @@ static SOURCES: [Source; 70] = sources! {
         SafeHtml Screen Set Size Stream TimeZone Timer Upload Url WorkerValue ZonedDateTime
     }
     others: {
+        "Collection": LibraryOwner::Declaration("Collection"),
+        "Cookie": LibraryOwner::Declaration("Cookie"),
+        "any": LibraryOwner::AnyValue,
         "browser": LibraryOwner::Types("browser"),
         "config": LibraryOwner::Types("config"),
         "everywhere": LibraryOwner::Everywhere,
@@ -183,6 +192,18 @@ impl LibraryFile {
                 && (it.key.name.ident() == Some(name) || it.updates.as_ref() == Some(name))
         };
         functions.iter().filter(is_called).collect()
+    }
+
+    /// Every name that [`forms`](Self::forms) finds a function by, in written order.
+    pub fn names_of_functions(
+        owner: LibraryOwner,
+        on_a_value: bool,
+    ) -> impl Iterator<Item = &'static Name> {
+        let functions = Self::of(owner).map_or(&[][..], Self::functions);
+        let functions = functions
+            .iter()
+            .filter(move |it| it.on_a_value == on_a_value);
+        functions.flat_map(|it| it.key.name.ident().into_iter().chain(&it.updates))
     }
 
     /// Whether a function of some type changes the value it's called on under this name, as `append` does.
@@ -275,7 +296,9 @@ impl LibraryFile {
         &self.functions
     }
 
-    fn type_named(&self, name: &str) -> Option<&Item> {
+    /// The type that the file declares under `name`.
+    #[must_use]
+    pub fn type_named(&self, name: &str) -> Option<&Item> {
         let mut items = self.items.items.iter();
         items.find(|item| item.name.as_str() == name && item.kind().is_type())
     }
@@ -308,7 +331,12 @@ fn is_on_a_value(owner: LibraryOwner, body: &Body, resolution: &BodyResolution) 
         LibraryOwner::Std(id) => {
             resolution.type_resolutions.get(first) == Some(&Resolution::Std(id))
         }
+        LibraryOwner::Declaration(name) => {
+            let first = resolution.type_resolutions.get(first);
+            matches!(first, Some(Resolution::Item(key)) if key.name.ident().is_some_and(|it| it.as_str() == name))
+        }
         LibraryOwner::Nullable => matches!(body.types[first], TypeRef::Nullable(_)),
+        LibraryOwner::AnyValue => true,
         LibraryOwner::Everywhere | LibraryOwner::Types(_) => false,
     }
 }

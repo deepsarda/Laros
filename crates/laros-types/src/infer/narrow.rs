@@ -4,20 +4,23 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use laros_base::Name;
+use laros_base::{ItemKey, ItemKind, Name};
 use laros_hir::{BlockId, Body, Expr, ExprId, LocalId, MapKey, Resolution, Stmt};
 
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, join_types};
 use crate::ty::{Ty, TypeDefId};
 
-use super::assign::steps;
+use super::InferCtx;
+use super::assign::{Code, steps};
 
-/// Root of a narrowable path (`local` variable/parameter or provided value).
+/// Root of a narrowable path (`local` variable/parameter, provided value, or declaration).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum PlaceRoot {
     Local(LocalId),
     Provided(TypeDefId),
+    /// A file's constant, or a store. A cookie isn't here: the code that tests it can also set it.
+    Item(ItemKey),
 }
 
 /// A narrowable variable or field path (`user`, `d.conflict`).
@@ -36,11 +39,20 @@ impl Place {
         }
     }
 
+    #[must_use]
+    pub fn item(key: ItemKey) -> Self {
+        Self {
+            root: PlaceRoot::Item(key),
+            fields: Vec::new(),
+        }
+    }
+
     /// The place as it's written, like `user.address`.
     pub(super) fn text(&self, body: &Body) -> String {
         let root = match &self.root {
             PlaceRoot::Local(local) => body.locals[*local].name.as_str(),
             PlaceRoot::Provided(def) => def.name(),
+            PlaceRoot::Item(key) => key.name.ident().map_or("the value", Name::as_str),
         };
         let fields = self.fields.iter().map(Name::as_str);
         let path: Vec<&str> = std::iter::once(root).chain(fields).collect();
@@ -167,7 +179,7 @@ fn intersect_lists(
 /// narrowing lasts).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum NarrowLifetime {
-    /// Constants, parameters, provided values, loop vars outside markup.
+    /// Constants, a file's too, parameters, provided values, loop vars outside markup.
     Immutable,
     /// `mut` variable of the current function (invalidated on assign, loop-assign, or closure).
     FunctionMut,
@@ -187,12 +199,17 @@ pub(super) struct NarrowEnv {
 }
 
 impl NarrowEnv {
-    pub(super) fn apply(&mut self, items: &[(Place, Narrowed)]) {
-        for (place, narrowed) in items {
-            self.active.insert(place.clone(), narrowed.clone());
-            self.ended_by_loop.remove(place);
-            self.ended_by_handler.remove(place);
-        }
+    pub(super) fn apply(&mut self, place: Place, narrowed: Narrowed) {
+        self.ended_by_loop.remove(&place);
+        self.ended_by_handler.remove(&place);
+        self.active.insert(place, narrowed);
+    }
+
+    /// Remembers that a test says nothing about `place` here, so that reading a field of it says
+    /// `T016::NarrowingEndedByHandler`.
+    fn end_by_handler(&mut self, place: Place) {
+        self.active.remove(&place);
+        self.ended_by_handler.insert(place);
     }
 
     pub(super) fn get(&self, place: &Place) -> Option<&Narrowed> {
@@ -228,28 +245,26 @@ impl NarrowEnv {
     }
 
     /// Builds the narrowing environment visible inside a lambda, nested function, or timer block:
-    /// immutable locals stay narrowed; `mut` and reactive locals revert to their declared types.
-    pub(super) fn for_closure(&self, lifetime_of: impl Fn(LocalId) -> NarrowLifetime) -> Self {
-        let mut child = Self::default();
+    /// what never changes stays narrowed; a `mut` and a reactive value have their declared types again.
+    pub(super) fn for_closure(&self, lifetime_of: impl Fn(&Place) -> NarrowLifetime) -> Self {
+        let mut child = Self {
+            ended_by_handler: self.ended_by_handler.clone(),
+            ..Self::default()
+        };
         for (place, narrowed) in &self.active {
-            match place.root {
-                PlaceRoot::Provided(_) => {
+            match lifetime_of(place) {
+                NarrowLifetime::Immutable => {
                     child.active.insert(place.clone(), narrowed.clone());
                 }
-                PlaceRoot::Local(id) => match lifetime_of(id) {
-                    NarrowLifetime::Immutable => {
-                        child.active.insert(place.clone(), narrowed.clone());
-                    }
-                    NarrowLifetime::FunctionMut | NarrowLifetime::Reactive => {
-                        child.ended_by_handler.insert(place.clone());
-                    }
-                },
+                NarrowLifetime::FunctionMut | NarrowLifetime::Reactive => {
+                    child.end_by_handler(place.clone());
+                }
             }
         }
         child
     }
 
-    /// Extracts a [`Place`] from a bare local or field-access chain (`x`, `d.conflict`).
+    /// Extracts a [`Place`] from a bare local or field-access chain (`x`, `d.conflict`, `Shop.cart`).
     pub(super) fn expr_place(
         body: &Body,
         res: &laros_hir::BodyResolution,
@@ -260,15 +275,17 @@ impl NarrowEnv {
         loop {
             match &body.exprs[cur] {
                 Expr::Path(path) if path.segments.len() == 1 => {
-                    let Some(laros_hir::Resolution::Local(local)) = res.expr_resolutions.get(cur)
-                    else {
-                        return None;
+                    let root = match res.expr_resolutions.get(cur) {
+                        Some(Resolution::Local(local)) => PlaceRoot::Local(*local),
+                        Some(Resolution::Item(key))
+                            if matches!(key.kind, ItemKind::Constant | ItemKind::Store) =>
+                        {
+                            PlaceRoot::Item(key.clone())
+                        }
+                        _ => return None,
                     };
                     fields.reverse();
-                    return Some(Place {
-                        root: PlaceRoot::Local(*local),
-                        fields,
-                    });
+                    return Some(Place { root, fields });
                 }
                 Expr::Field {
                     base,
@@ -306,6 +323,33 @@ impl NarrowEnv {
                 | Expr::Nothing
                 | Expr::Null
                 | Expr::SelfValue => return None,
+            }
+        }
+    }
+}
+
+impl InferCtx<'_> {
+    pub(super) fn lifetime_of(&self, place: &Place) -> NarrowLifetime {
+        match &place.root {
+            PlaceRoot::Local(local) => {
+                let lifetime = self.local_lifetime.get(local).copied();
+                lifetime.unwrap_or(NarrowLifetime::Immutable)
+            }
+            PlaceRoot::Item(key) if key.kind == ItemKind::Store => NarrowLifetime::Reactive,
+            PlaceRoot::Item(_) | PlaceRoot::Provided(_) => NarrowLifetime::Immutable,
+        }
+    }
+
+    /// Takes in what a test says, for the code that it covers. A function, a lambda or an effect of a component
+    /// runs later than the page is drawn, or for longer, so there it says nothing about what can change while
+    /// the page is open (Language specification → Expressions → How long a narrowing lasts, rule 3).
+    pub(super) fn narrow_by(&mut self, tested: &[(Place, Narrowed)]) {
+        let runs_later = !matches!(self.scope.running.code, Code::Item);
+        for (place, narrowed) in tested {
+            if runs_later && self.lifetime_of(place) == NarrowLifetime::Reactive {
+                self.narrow.end_by_handler(place.clone());
+            } else {
+                self.narrow.apply(place.clone(), narrowed.clone());
             }
         }
     }

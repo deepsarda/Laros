@@ -1,0 +1,7 @@
+<!-- What `content.Recipe` is, for a `collection Recipe` (API reference → 3.9). -->
+record Collection<C> {}
+
+function List<C> all<C>(Collection<C> collection) {}
+
+<!-- What every entry has besides the fields that its collection declares. -->
+record Entry { string slug; SafeHtml body; string bodyText }

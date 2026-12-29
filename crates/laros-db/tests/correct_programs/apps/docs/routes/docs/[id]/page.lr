@@ -61,7 +61,7 @@ component Talk(DocId doc, List<Comment> all, Async<List<Comment>, DocError> sour
     if (text.trim().isEmpty) { return }
     NewComment added = NewComment { doc: doc, to: to, id: random.uuid(), text: text }
     Comment shown = Comment { id: added.id, by: Viewer.userId, text: text, at: time.now() }
-    send.run(added).optimistic(source, (List<Comment> now) => if (to is string) withReply(now, to, shown) else now.appended(shown))
+    send.run(added).optimistic(source, (List<Comment> now) => if (added.to is string) withReply(now, added.to, shown) else now.appended(shown))
     text = ""
     to = null
   }

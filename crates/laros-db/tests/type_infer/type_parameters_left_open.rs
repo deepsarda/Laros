@@ -58,9 +58,10 @@ fn a_type_parameter_that_nothing_gives_has_one_error_also_inside_another_call() 
 #[test]
 fn an_argument_with_a_mistake_of_its_own_has_that_error_alone() {
     let nmae = || {
-        T014::NoSuchMember {
+        T014::Near {
             ty: "User",
             name: "nmae",
+            near: "name",
         }
         .into()
     };

@@ -13,7 +13,7 @@ use super::narrow::Narrowing;
 /// Concrete member selected for a field access or method call.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum MemberRef {
-    /// A field of a `record` or `collection`.
+    /// A field of a `record` or `collection`, or a value of a `store`.
     Field { owner: TypeDefId, index: usize },
     /// A field of a narrowed union new case (`shape.radius` after `shape is Circle`).
     CaseField {
@@ -28,6 +28,8 @@ pub enum MemberRef {
         method_key: ItemKey,
         name: Name,
     },
+    /// A function of a `store`, by its name: `pickUp` of `Selection.pickUp(drag)`.
+    StoreFunction { owner: TypeDefId, name: Name },
     /// A function of the standard library.
     StdMember {
         /// The form that the call means. A table finds the function's inline code by it.

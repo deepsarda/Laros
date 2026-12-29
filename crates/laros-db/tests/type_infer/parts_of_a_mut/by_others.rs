@@ -124,7 +124,6 @@ fn a_component_changes_no_part_of_a_prop() {
 }
 
 #[test]
-#[ignore = "a store's state has no type yet, so each row has a second error"]
 fn only_a_store_changes_its_state() {
     use In::UsesStore;
     let store = || -> Says { T016::Store { name: "Theme" }.into() };

@@ -214,6 +214,11 @@ messages! {
             text: "`«ty»` has no member called `«name»`",
             help: ["Check the spelling of `«name»` and the type of the value before the `.`."],
         }
+        Near {
+            holes: [ty, name, near],
+            text: "`«ty»` has no member called `«name»`",
+            help: ["Did you mean `«near»`?"],
+        }
         NullableTarget {
             holes: [inner, name],
             text: "This is a `«inner»?`, so it may be `null`, and then it has no `«name»` to change",
@@ -352,7 +357,10 @@ messages! {
         NotAField {
             holes: [name],
             text: "`«name»` isn't a field, so nothing can be assigned to it",
-            help: ["Assign the variable itself, for example: `names = []`."],
+            help: [
+                "Assign the variable itself, for example: `names = []`.",
+                "If it has a function that changes it, call that, for example: `currency.set(Usd)`.",
+            ],
         }
         NarrowingEndedByLoop {
             holes: [name],
@@ -535,6 +543,14 @@ messages! {
             holes: [component, prop],
             text: "`«component»` has no prop called `«prop»`",
             help: ["Check the prop names declared on `«component»`."],
+        }
+        NotAStartingValue {
+            holes: [store, name],
+            text: "`«store»` has no plain `mut` called `«name»`, so an attribute can't set it",
+            help: [
+                "An attribute gives a `mut` of the store its first value, for example: `<Theme mode=\"dark\">`.",
+                "To give the store something else, add a `mut` for it to the store.",
+            ],
         }
         MissingProp {
             holes: [component, prop],

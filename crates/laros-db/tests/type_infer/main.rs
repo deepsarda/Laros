@@ -4,9 +4,12 @@
 //! - `into_a_union_and_back.rs`: the cases that a value or an error is put in, and those it's read out of.
 //! - `narrowing.rs`: flow-sensitive narrowing, combinators, loop invalidation, reactive lifetimes.
 //! - `how_long_a_narrowing_lasts.rs`: what a test still says after a branch with an assignment in it.
+//! - `narrowing_of_state_and_constants.rs`: what a test says about state, which can change meanwhile, and a constant.
 //! - `lost_parts/`: no type error about a part that the parser lost, and every other one stays.
 //! - `type_parameters_left_open.rs`: `T013` where nothing gives a type argument, and nowhere else.
 //! - `diagnostics.rs`: exact `T010`–`T024` & `L001` diagnostics, triaged mistakes, zero cascades.
+//! - `members_of_declarations/`: what a store, a collection, a metric, a cookie and an owned id have behind the `.`.
+//! - `names_declared_further_down.rs`: a function called, and a value read by `head`, above the declaration.
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
 //! - `the_expected_type.rs`: the places that say which type they want.
@@ -18,6 +21,7 @@
 //! - `a_test_with_is.rs`: what a second `is` may ask behind a first one.
 //! - `an_item_by_its_index.rs`: what `[0]` gives, and on what it works.
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
+//! - `rows_in_a_project.rs`: the same, for rows that need other files beside them.
 
 mod a_test_with_is;
 mod an_item_by_its_index;
@@ -29,11 +33,15 @@ mod infer_core;
 mod into_a_union_and_back;
 mod keys_in_braces;
 mod lost_parts;
+mod members_of_declarations;
+mod names_declared_further_down;
 mod names_of_modules;
 mod narrowing;
+mod narrowing_of_state_and_constants;
 mod parts_of_a_mut;
 mod programs;
 mod regressions;
+mod rows_in_a_project;
 mod soundness;
 mod the_expected_type;
 mod type_arguments;

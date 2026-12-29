@@ -15,9 +15,9 @@ pub mod ty;
 pub use decl::{
     CallableSig, CaseFieldDecl, ConstraintSig, DeclDb, FieldDecl, FnSig, ImplBlockInfo,
     ImplMethodInfo, ImplsOf, InhabitedFn, InterfaceMethodDecl, ItemSignature, ItemSignatureKind,
-    ParamSig, TypeDecl, TypeDeclKind, TypeParamSig, UnionMemberDecl, UnionMemberKind,
-    compute_decl_checks, compute_impls_of, compute_inhabited, compute_signature, compute_type_decl,
-    lower_body_type_ref,
+    ParamSig, StoreFunctionDecl, StoreValueDecl, TypeDecl, TypeDeclKind, TypeParamSig,
+    UnionMemberDecl, UnionMemberKind, compute_decl_checks, compute_impls_of, compute_inhabited,
+    compute_signature, compute_store_decl, compute_type_decl, lower_body_type_ref,
 };
 pub use fits::{
     FitResult, FitSite, apply_pii, as_async_ty, as_list_ty, as_result_ty, fits,

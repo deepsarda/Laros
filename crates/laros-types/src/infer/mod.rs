@@ -4,6 +4,7 @@
 mod assign;
 mod call;
 mod db;
+mod declare;
 mod expr;
 mod finalize;
 mod given;
@@ -323,12 +324,7 @@ impl InferCtx<'_> {
         in_markup_or_init: bool,
         f: impl FnOnce(&mut Self) -> R,
     ) -> (R, ScopeState) {
-        let next_narrow = self.narrow.for_closure(|id| {
-            self.local_lifetime
-                .get(&id)
-                .copied()
-                .unwrap_or(NarrowLifetime::Immutable)
-        });
+        let next_narrow = self.narrow.for_closure(|place| self.lifetime_of(place));
         let in_lambda = matches!(code, Code::Lambda);
         let next_scope = ScopeState {
             running: RunningCode {

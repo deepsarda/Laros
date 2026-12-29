@@ -165,7 +165,9 @@ impl InferCtx<'_> {
         let tested = NarrowEnv::expr_place(self.body, self.res, target)
             .and_then(|place| self.narrow.take(&place));
         let ty = self.type_expr(target, None);
-        self.narrow.apply(tested.as_slice());
+        if let Some((place, narrowed)) = tested {
+            self.narrow.apply(place, narrowed);
+        }
         ty
     }
 
@@ -190,6 +192,7 @@ impl InferCtx<'_> {
             }
             MemberRef::CaseField { .. } | MemberRef::Unknown => true,
             MemberRef::ImplMethod { .. }
+            | MemberRef::StoreFunction { .. }
             | MemberRef::StdMember { .. }
             | MemberRef::RecordWith { .. }
             | MemberRef::NewtypeValue { .. }

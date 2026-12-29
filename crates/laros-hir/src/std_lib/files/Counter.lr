@@ -1,2 +1,4 @@
 <!-- `Counter<L>` (API reference → 16.2). -->
 record Counter<L> {}
+
+function void add<L>(Counter<L> counter, L labels, number by = 1) {}

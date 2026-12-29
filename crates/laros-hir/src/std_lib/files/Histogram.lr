@@ -1,2 +1,4 @@
 <!-- `Histogram<L, V>` (API reference → 16.2). -->
 record Histogram<L, V> {}
+
+function void record<L, V>(Histogram<L, V> histogram, V value, L labels) {}

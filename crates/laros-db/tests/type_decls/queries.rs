@@ -322,7 +322,7 @@ fn type_decl_lowers_record_union_tags_newtype_interface_and_collection_in_full()
         }
     );
 
-    // Collection.
+    // Collection: its own fields, and then the three that every entry has.
     let recipe =
         type_decl(&db, item_id_by_name(&db, "recipes.content.lr", "Recipe")).expect("Recipe decl");
     assert_eq!(recipe.diagnostics, vec![]);
@@ -339,6 +339,24 @@ fn type_decl_lowers_record_union_tags_newtype_interface_and_collection_in_full()
                 FieldDecl {
                     name: Name::new("minutes"),
                     ty: Ty::NUMBER,
+                    has_default: false,
+                    attrs: vec![],
+                },
+                FieldDecl {
+                    name: Name::new("slug"),
+                    ty: Ty::STRING,
+                    has_default: false,
+                    attrs: vec![],
+                },
+                FieldDecl {
+                    name: Name::new("body"),
+                    ty: Ty::std_adt(std_id("SafeHtml"), []),
+                    has_default: false,
+                    attrs: vec![],
+                },
+                FieldDecl {
+                    name: Name::new("bodyText"),
+                    ty: Ty::STRING,
                     has_default: false,
                     attrs: vec![],
                 },

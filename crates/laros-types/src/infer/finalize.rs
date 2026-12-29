@@ -346,6 +346,14 @@ impl InferCtx<'_> {
             return;
         }
 
+        // A test took the `null` away, but it says nothing here any more.
+        if let Ty::Nullable(inner) = actual
+            && fits(self.db, inner, expected, site).is_ok()
+            && self.check_narrowing_ended_diagnostic(expr_id, expr_id)
+        {
+            return;
+        }
+
         if let (Ty::Fn(a), Ty::Fn(b)) = (actual, expected)
             && a.params == b.params
             && let FitResult::IntoUnion(path) = fits(self.db, &a.ret, &b.ret, FitSite::Normal)

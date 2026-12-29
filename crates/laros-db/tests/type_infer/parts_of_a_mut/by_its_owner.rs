@@ -313,9 +313,10 @@ fn a_part_of_a_mut_takes_only_a_value_of_its_type() {
         (
             Function,
             "mut Profile p = who\n«p.nmae» = \"Asha\"",
-            T014::NoSuchMember {
+            T014::Near {
                 ty: "Profile",
                 name: "nmae",
+                near: "name",
             }
             .into(),
         ),

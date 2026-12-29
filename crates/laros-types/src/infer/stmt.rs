@@ -33,6 +33,7 @@ impl InferCtx<'_> {
         let len = block.stmts.len();
         let mut last_ty = Ty::Void;
 
+        self.declare_names(&block.stmts);
         for (idx, stmt_id) in block.stmts.into_iter().enumerate() {
             let is_last = idx + 1 == len;
             let stmt_is_used =
@@ -54,6 +55,7 @@ impl InferCtx<'_> {
 
     pub(super) fn check_setup_block(&mut self, block_id: BlockId) {
         let stmts = self.body.blocks[block_id].stmts.clone();
+        self.declare_names(&stmts);
         for stmt_id in stmts {
             match self.body.stmts[stmt_id].clone() {
                 Stmt::Assign { target, op, value } => self.check_assign(stmt_id, target, op, value),
@@ -107,36 +109,9 @@ impl InferCtx<'_> {
             let stmt = self.body.stmts[stmt_id].clone();
             match stmt {
                 Stmt::Value {
-                    kind,
-                    ty,
-                    local,
-                    init,
-                    ..
+                    kind, local, init, ..
                 } => {
-                    let lowered = self.lower_type_ref(ty);
-                    if matches!(
-                        kind,
-                        ValueKind::Mut | ValueKind::UrlMut | ValueKind::LocalMut
-                    ) {
-                        self.local_mut.insert(local, self.scope.running.clone());
-                    }
-                    let lifetime = match kind {
-                        ValueKind::Const => NarrowLifetime::Immutable,
-                        ValueKind::Mut => {
-                            if self.scope.in_component {
-                                NarrowLifetime::Reactive
-                            } else {
-                                NarrowLifetime::FunctionMut
-                            }
-                        }
-                        ValueKind::Derived
-                        | ValueKind::Source
-                        | ValueKind::UrlMut
-                        | ValueKind::LocalMut => NarrowLifetime::Reactive,
-                    };
-                    self.local_lifetime.insert(local, lifetime);
-                    self.local_ty.insert(local, lowered.clone());
-
+                    let lowered = self.declared_ty(local);
                     if let Some(init_expr) = init {
                         let saved_derived = std::mem::replace(
                             &mut self.scope.in_derived_init,
@@ -147,21 +122,14 @@ impl InferCtx<'_> {
                     }
                     Ty::Void
                 }
-                Stmt::Ref { ty, local } => {
-                    let lowered = self.lower_type_ref(ty);
-                    self.local_ty.insert(local, lowered);
-                    self.local_lifetime.insert(local, NarrowLifetime::Reactive);
-                    Ty::Void
-                }
+                Stmt::Ref { .. } => Ty::Void,
                 Stmt::Mount {
-                    ty,
                     local,
                     init,
                     cleanup,
+                    ..
                 } => {
-                    let lowered = self.lower_type_ref(ty);
-                    self.local_ty.insert(local, lowered.clone());
-                    self.local_lifetime.insert(local, NarrowLifetime::Reactive);
+                    let lowered = self.declared_ty(local);
                     let _ = self.check_expr(init, &lowered, FitSite::Normal);
                     if let Some(cb) = cleanup {
                         let _ = self.with_closure_scope(Code::Block, None, false, |this| {
@@ -278,23 +246,12 @@ impl InferCtx<'_> {
 
     fn check_nested_function(&mut self, stmt_id: StmtId, ib_id: laros_hir::InnerBodyId) {
         let inner = self.body.inner[ib_id].clone();
-        let mut param_tys = Vec::with_capacity(inner.params.len());
-        for (local_id, ty_ref) in &inner.params {
-            let pty = self.lower_type_ref(*ty_ref);
-            self.local_ty.insert(*local_id, pty.clone());
-            self.local_lifetime
-                .insert(*local_id, NarrowLifetime::Immutable);
-            param_tys.push(pty);
-        }
-        let ret_ty = inner
-            .return_type
-            .map_or(Ty::Void, |r| self.lower_type_ref(r));
-        if let Some(fn_local) = inner.local {
-            self.local_ty
-                .insert(fn_local, Ty::func(param_tys, ret_ty.clone()));
-            self.local_lifetime
-                .insert(fn_local, NarrowLifetime::Immutable);
-        }
+        let declared = inner.local.map(|local| self.declared_ty(local));
+        let ret_ty = if let Some(Ty::Fn(function)) = declared {
+            function.ret.clone()
+        } else {
+            Ty::Unknown
+        };
 
         let code = Code::Function(inner.name.clone().unwrap_or_else(Name::missing));
         let (body_ty, _) = self.with_closure_scope(code, Some(ret_ty.clone()), false, |this| {
@@ -350,13 +307,13 @@ impl InferCtx<'_> {
 
         let saved = self.narrow.clone();
         let assigned_before = std::mem::take(&mut self.assigned);
-        self.narrow.apply(&narrowing.if_true);
+        self.narrow_by(&narrowing.if_true);
         let then_ty = self.check_block(then_block, expected);
         let then_diverges = matches!(then_ty, Ty::Never);
         let assigned_in_then = std::mem::take(&mut self.assigned);
 
         self.narrow = saved.clone();
-        self.narrow.apply(&narrowing.if_false);
+        self.narrow_by(&narrowing.if_false);
         let else_ty = match else_branch {
             Some(ElseBranch::Block(b)) => self.check_block(*b, expected),
             Some(ElseBranch::ElseIf(s)) => self.check_stmt(*s, expected),
@@ -369,9 +326,9 @@ impl InferCtx<'_> {
         // Apply early-exit narrowing FIRST, then invalidate locals mutated in any non-diverging
         // branch so `if (s == null) { return 0 } else { s = null }; s.length` never resurrects `s`.
         if then_diverges && !else_diverges {
-            self.narrow.apply(&narrowing.if_false);
+            self.narrow_by(&narrowing.if_false);
         } else if else_diverges && !then_diverges {
-            self.narrow.apply(&narrowing.if_true);
+            self.narrow_by(&narrowing.if_true);
         }
         self.leave_branch(assigned_in_then, then_diverges);
         self.leave_branch(assigned_in_else, else_diverges);
@@ -489,7 +446,7 @@ impl InferCtx<'_> {
         }
         let narrowing = self.narrowings.get(&cond).cloned().unwrap_or_default();
         let saved = self.narrow.clone();
-        self.narrow.apply(&narrowing.if_true);
+        self.narrow_by(&narrowing.if_true);
         self.scope.in_loop += 1;
         let _ = self.check_block(body, None);
         self.scope.in_loop -= 1;

@@ -176,7 +176,8 @@ pub(crate) fn wrong_errors(program: Program<'_>, says: &[Says]) -> Option<String
         let place = &source[place.start as usize..place.end as usize];
         lines.push(match says {
             Says::Sentence(m) => {
-                format!("    {} at `{place}`: {}", m.code(), m.text(&NoSource))
+                let (text, help) = (m.text(&NoSource), m.help(&NoSource));
+                format!("    {} at `{place}`: {text}\n      {help}", m.code())
             }
             Says::Something(code) => format!("    {code} at `{place}`"),
         });
@@ -184,7 +185,10 @@ pub(crate) fn wrong_errors(program: Program<'_>, says: &[Says]) -> Option<String
     lines.push("  found:".to_owned());
     for e in &found {
         let place = e.text.as_deref().unwrap_or("no place");
-        lines.push(format!("    {} at `{place}`: {}", e.code, e.message));
+        lines.push(format!(
+            "    {} at `{place}`: {}\n      {}",
+            e.code, e.message, e.fix
+        ));
     }
     Some(lines.join("\n"))
 }

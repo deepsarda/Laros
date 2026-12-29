@@ -225,9 +225,9 @@ pub fn compute_inhabited(db: &dyn DeclDb, def: &TypeDefId) -> InhabitedFn {
                     acc
                 }
                 TypeDeclKind::Newtype { inner, .. } => ty_inhabited(db, inner),
-                TypeDeclKind::Interface { .. } | TypeDeclKind::Collection { .. } => {
-                    InhabitedFn::always_true()
-                }
+                TypeDeclKind::Interface { .. }
+                | TypeDeclKind::Collection { .. }
+                | TypeDeclKind::Store { .. } => InhabitedFn::always_true(),
             }
         }
     }

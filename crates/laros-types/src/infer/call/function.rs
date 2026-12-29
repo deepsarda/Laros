@@ -116,6 +116,8 @@ impl InferCtx<'_> {
             let further = args.len().saturating_sub(params.len());
             params.extend(iter::repeat_n((name, item.clone(), true), further));
         }
+        // Nothing can be passed for a `void`: `signups.add()` of a `Counter<void>`.
+        params.retain(|(_, ty, _)| self.unifier.resolve_deep(ty) != Ty::Void);
         let returns = called.in_this_call(&sig.return_ty, &targs);
         let reports = sig.reports.first();
         let reports = reports.map_or(Ty::Void, |ty| called.in_this_call(ty, &targs));

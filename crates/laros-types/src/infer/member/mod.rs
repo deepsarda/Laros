@@ -2,16 +2,16 @@
 //! library's functions, names of other languages, and nullable receiver diagnostics.
 
 mod special;
+mod unknown;
 
-use laros_base::{ItemKey, ItemKind, Name};
+use laros_base::{ItemKey, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T014;
-use laros_diagnostics::words::{MemberWord, member_word};
 use laros_hir::{ExprId, LibraryFile, LibraryFunction, LibraryOwner, Resolution, StdId, StdKind};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::fits::{FitResult, FitSite, apply_pii, fits, peel_pii};
-use crate::library::{is_written_with_braces, members_of};
+use crate::library::{functions_of, is_written_with_braces, members_of};
 use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::InferCtx;
@@ -36,6 +36,12 @@ pub(super) enum Member {
         /// Whether it stands behind a `Pii`, which the result then has too.
         is_pii: bool,
     },
+    /// A function of a store: each parameter with its type, and whether it has a default.
+    StoreFunction {
+        member: MemberRef,
+        params: Vec<(Name, Ty, bool)>,
+        ret: Ty,
+    },
     /// A function of the library, on the value `on`.
     Library {
         forms: Vec<&'static LibraryFunction>,
@@ -58,7 +64,7 @@ impl InferCtx<'_> {
         // Check project modules (`db.file.fn`, `content.col`, `env.KEY`) resolved by front end.
         if let Some(proj) = self.res.member_resolutions.get(expr_id) {
             self.members.insert(expr_id, MemberRef::ProjectMember);
-            let ty = self.type_project_member(proj);
+            let ty = self.type_project_member(expr_id, proj);
             return self.record_expr_ty(expr_id, ty);
         }
 
@@ -157,6 +163,14 @@ impl InferCtx<'_> {
             Member::Method {
                 member, key, on, ..
             } => (member, self.type_of_function(expr_id, &key, Some(&on))),
+            Member::StoreFunction {
+                member,
+                params,
+                ret,
+            } => {
+                let params: Vec<Ty> = params.into_iter().map(|(_, ty, _)| ty).collect();
+                (member, Ty::func(params, ret))
+            }
             Member::Library { forms, on, .. } => self
                 .type_of_library_function(&forms, Some(&on))
                 .unwrap_or((MemberRef::Unknown, Ty::Unknown)),
@@ -238,20 +252,17 @@ impl InferCtx<'_> {
             if let Some(member) = self.impl_method(def, base_ty, name, is_pii) {
                 return Some(member);
             }
-            if let TypeDefId::Std(id) = def {
-                let forms = LibraryFile::forms(LibraryOwner::Std(*id), name, true);
-                if !forms.is_empty() {
-                    return Some(Member::Library {
-                        forms,
-                        on: base_ty.clone(),
-                        is_pii,
-                    });
-                }
-                if let Some(laros) = member_word(id.name(), name.as_str()) {
-                    self.emit_member_word(expr_id, id.name(), name, laros);
-                    return None;
-                }
+        }
+        let owner = members_of.as_ref().and_then(|(def, _)| functions_of(def));
+        for owner in owner.into_iter().chain([LibraryOwner::AnyValue]) {
+            let forms = LibraryFile::forms(owner, name, true);
+            if !forms.is_empty() {
+                let on = base_ty.clone();
+                return Some(Member::Library { forms, on, is_pii });
             }
+        }
+        if self.report_member_word(expr_id, base_expr, base_ty, name) {
+            return None;
         }
 
         if let Ty::Param(param) = base_ty
@@ -279,14 +290,7 @@ impl InferCtx<'_> {
             return None;
         }
 
-        let ty = Arg::Ty(self.print_ty(base_ty));
-        let name = name.clone();
-        let key = members_of.as_ref().and_then(|(def, _)| def.key());
-        if key.is_some_and(|key| key.kind == ItemKind::Union) {
-            self.emit_expr(expr_id, T014::FieldNotOnUnion { r#type: ty, name });
-        } else {
-            self.emit_expr(expr_id, T014::NoSuchMember { ty, name });
-        }
+        self.report_no_member(expr_id, base_expr, base_ty, narrowed_case, name);
         None
     }
 
@@ -309,46 +313,16 @@ impl InferCtx<'_> {
     fn has_member(&self, ty: &Ty, name: &Name) -> bool {
         let ty = ty.behind_null();
         members_of(ty).is_some_and(|(def, args)| {
-            let is_of_the_library =
-                |id| !LibraryFile::forms(LibraryOwner::Std(id), name, true).is_empty();
             self.declared_member(&def, args, None, name, false)
                 .is_some()
                 || self.impl_method(&def, ty, name, false).is_some()
-                || matches!(def, TypeDefId::Std(id) if is_of_the_library(id))
+                || functions_of(&def)
+                    .is_some_and(|owner| !LibraryFile::forms(owner, name, true).is_empty())
         })
     }
 
-    /// The error for a member called as in another language, `names.push(x)`.
-    fn emit_member_word(
-        &mut self,
-        expr_id: ExprId,
-        owner: &'static str,
-        foreign: &Name,
-        laros: MemberWord,
-    ) {
-        let foreign = foreign.as_str().to_owned();
-        match laros {
-            MemberWord::Member(member) => self.emit_expr(
-                expr_id,
-                T014::ForeignMember {
-                    owner,
-                    foreign,
-                    member,
-                },
-            ),
-            MemberWord::Guidance(guidance) => self.emit_expr(
-                expr_id,
-                T014::ForeignGuidance {
-                    owner,
-                    foreign,
-                    guidance,
-                },
-            ),
-        }
-    }
-
-    /// The member `name` that the declaration of the type `def` gives it: a field, a fact, `.with(…)` or
-    /// `.value`.
+    /// The member `name` that the declaration of the type `def` gives it: a field, a fact, `.with(…)`,
+    /// `.value`, or a function of a store.
     fn declared_member(
         &self,
         def: &TypeDefId,
@@ -381,6 +355,24 @@ impl InferCtx<'_> {
                     MemberRef::Field { owner, index },
                     fields[index].ty.subst_params(args),
                 )
+            }
+            TypeDeclKind::Store { values, functions } => {
+                if let Some(index) = values.iter().position(|value| value.name == *name) {
+                    let owner = def.clone();
+                    return value(MemberRef::Field { owner, index }, values[index].ty.clone());
+                }
+                let function = functions.iter().find(|function| function.name == *name)?;
+                let params = function.params.iter();
+                Some(Member::StoreFunction {
+                    member: MemberRef::StoreFunction {
+                        owner: def.clone(),
+                        name: name.clone(),
+                    },
+                    params: params
+                        .map(|p| (p.name.clone(), p.ty.clone(), p.has_default))
+                        .collect(),
+                    ret: function.return_ty.clone(),
+                })
             }
             TypeDeclKind::Newtype { inner, .. } if name.as_str() == "value" => value(
                 MemberRef::NewtypeValue { owner: def.clone() },

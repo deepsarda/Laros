@@ -1,0 +1,159 @@
+//! The errors for a name behind a `.` that isn't a member of the value: what Laros calls it, where it's a name of
+//! another language, or the nearest of the members that there are.
+
+use laros_base::{ItemKind, Name};
+use laros_diagnostics::messages::T014;
+use laros_diagnostics::words::{MemberWord, member_word};
+use laros_diagnostics::{Arg, nearest_name};
+use laros_hir::{Body, Expr, ExprId, LibraryFile, LibraryOwner, Resolution};
+
+use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
+use crate::library::{functions_of, is_written_with_braces, members_of};
+use crate::ty::{Ty, TypeDefId};
+
+use super::super::InferCtx;
+
+impl InferCtx<'_> {
+    /// Says at `expr_id` that `base`, of the type `ty`, has no member `name`.
+    pub(super) fn report_no_member(
+        &mut self,
+        expr_id: ExprId,
+        base: ExprId,
+        ty: &Ty,
+        narrowed_case: Option<usize>,
+        name: &Name,
+    ) {
+        let members = self.names_of_members(base, ty, narrowed_case);
+        let near = nearest_name(name.as_str(), members.iter().map(Name::as_str)).map(Name::new);
+        let def = members_of(ty).map(|(def, _)| def);
+        let key = def.as_ref().and_then(TypeDefId::key);
+        let is_union = key.is_some_and(|key| key.kind == ItemKind::Union);
+
+        let written = self.as_written(base, ty).map(String::into_boxed_str);
+        let ty = Arg::Ty(written.unwrap_or_else(|| self.print_ty(ty)));
+        let name = name.clone();
+        if let Some(near) = near {
+            self.emit_expr(expr_id, T014::Near { ty, name, near });
+        } else if is_union {
+            self.emit_expr(expr_id, T014::FieldNotOnUnion { r#type: ty, name });
+        } else {
+            self.emit_expr(expr_id, T014::NoSuchMember { ty, name });
+        }
+    }
+
+    /// Says at `expr_id` what Laros has for a member of `base` with a name of another language, `names.push(x)`.
+    /// Returns whether `name` is one.
+    pub(super) fn report_member_word(
+        &mut self,
+        expr_id: ExprId,
+        base: ExprId,
+        ty: &Ty,
+        name: &Name,
+    ) -> bool {
+        // The table is about the library's types, and a project may have a `record Cookie` of its own.
+        let def = members_of(ty).map(|(def, _)| def);
+        let Some(def) = def.filter(|def| functions_of(def).is_some()) else {
+            return false;
+        };
+        let Some(laros) = member_word(def.name(), name.as_str()) else {
+            return false;
+        };
+        let owner = self.as_written(base, ty);
+        let owner = owner.unwrap_or_else(|| def.name().to_owned());
+        let foreign = name.as_str().to_owned();
+        match laros {
+            MemberWord::Member(member) => self.emit_expr(
+                expr_id,
+                T014::ForeignMember {
+                    owner,
+                    foreign,
+                    member,
+                },
+            ),
+            MemberWord::Guidance(guidance) => self.emit_expr(
+                expr_id,
+                T014::ForeignGuidance {
+                    owner,
+                    foreign,
+                    guidance,
+                },
+            ),
+        }
+        true
+    }
+
+    /// The text of `base`, where its type has no name that code can write: of the cookie `currency`, and of the
+    /// collection `content.Recipe`.
+    fn as_written(&self, base: ExprId, ty: &Ty) -> Option<String> {
+        let owner = members_of(ty).and_then(|(def, _)| functions_of(&def))?;
+        let has_no_name = matches!(owner, LibraryOwner::Declaration(_));
+        has_no_name.then(|| written_path(self.body, base)).flatten()
+    }
+
+    /// Every name that `resolve_instance_member` finds a member by.
+    fn names_of_members(&self, base: ExprId, ty: &Ty, narrowed_case: Option<usize>) -> Vec<Name> {
+        // `List.range` belongs to the name of the type, and `names.map` to a value of it.
+        let named = self.res.expr_resolutions.get(base);
+        let on_a_value = !matches!(named, Some(Resolution::Std(_)));
+        let def = members_of(ty).map(|(def, _)| def);
+
+        let mut names = Vec::new();
+        if let Some(def) = &def {
+            names = self.declared_names(def, narrowed_case);
+            let impls = self.db.impls_of(def);
+            let methods = impls.blocks.iter().flat_map(|block| &block.methods);
+            names.extend(methods.map(|method| method.name.clone()));
+        }
+        let owner = def.as_ref().and_then(functions_of);
+        let owners = owner
+            .into_iter()
+            .chain(on_a_value.then_some(LibraryOwner::AnyValue));
+        let functions = owners.flat_map(|owner| LibraryFile::names_of_functions(owner, on_a_value));
+        names.extend(functions.cloned());
+        names
+    }
+
+    /// Every name that `declared_member` finds a member by.
+    fn declared_names(&self, def: &TypeDefId, narrowed_case: Option<usize>) -> Vec<Name> {
+        let Some(decl) = def.key().and_then(|key| self.db.type_decl(key)) else {
+            return Vec::new();
+        };
+        match &decl.kind {
+            TypeDeclKind::Record { fields, .. } => {
+                let with = is_written_with_braces(def).then(|| Name::new("with"));
+                let fields = fields.iter().map(|field| field.name.clone());
+                fields.chain(with).collect()
+            }
+            TypeDeclKind::Collection { fields } => {
+                fields.iter().map(|field| field.name.clone()).collect()
+            }
+            TypeDeclKind::Store { values, functions } => {
+                let values = values.iter().map(|value| value.name.clone());
+                let functions = functions.iter().map(|function| function.name.clone());
+                values.chain(functions).collect()
+            }
+            TypeDeclKind::Newtype { .. } => vec![Name::new("value")],
+            TypeDeclKind::Union { members, .. } => {
+                let case = narrowed_case.and_then(|case| members.get(case));
+                if let Some(UnionMemberKind::NewCase { fields, .. }) = case.map(|case| &case.kind) {
+                    fields.iter().map(|field| field.name.clone()).collect()
+                } else {
+                    Vec::new()
+                }
+            }
+            TypeDeclKind::Interface { .. } => Vec::new(),
+        }
+    }
+}
+
+/// The text of a name with dots, `content.Recipe`.
+fn written_path(body: &Body, expr: ExprId) -> Option<String> {
+    if let Expr::Field { base, name, .. } = &body.exprs[expr] {
+        Some(format!("{}.{name}", written_path(body, *base)?))
+    } else if let Expr::Path(path) = &body.exprs[expr] {
+        let segments: Vec<&str> = path.segments.iter().map(Name::as_str).collect();
+        Some(segments.join("."))
+    } else {
+        None
+    }
+}

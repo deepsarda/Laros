@@ -1,50 +1,60 @@
-//! Project-module member typing, and the errors for a narrowing that ended.
+//! What the names of a project's declarations and modules are as values, and the errors for a narrowing that ended.
 
+use laros_base::ItemKey;
 use laros_diagnostics::messages::T016;
 use laros_hir::{ExprId, ProjectMember};
 
 use crate::decl::{DeclDb, ItemSignatureKind};
+use crate::library::declared_as;
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::super::InferCtx;
 use super::super::narrow::NarrowEnv;
 
 impl InferCtx<'_> {
-    pub(in crate::infer) fn type_project_member(&self, member: &ProjectMember) -> Ty {
+    /// The type of `db.trips`, `content.Recipe` or `env.KEY` at `expr_id`.
+    pub(in crate::infer) fn type_project_member(
+        &mut self,
+        expr_id: ExprId,
+        member: &ProjectMember,
+    ) -> Ty {
         match member {
             ProjectMember::DbFunction(key) | ProjectMember::Shared(key) => {
-                match &self.db.signature(key).kind {
-                    ItemSignatureKind::Function(fn_sig) => {
-                        let params: Box<[Ty]> =
-                            fn_sig.params.iter().map(|p| p.ty.clone()).collect();
-                        Ty::func(params, fn_sig.return_ty.clone())
-                    }
-                    ItemSignatureKind::Constant { ty } => ty.clone(),
-                    ItemSignatureKind::Component(_)
-                    | ItemSignatureKind::Page(_)
-                    | ItemSignatureKind::Layout(_)
-                    | ItemSignatureKind::Record { .. }
-                    | ItemSignatureKind::Union { .. }
-                    | ItemSignatureKind::Newtype
-                    | ItemSignatureKind::Interface
-                    | ItemSignatureKind::Collection
-                    | ItemSignatureKind::Tag { .. }
-                    | ItemSignatureKind::Impl { .. }
-                    | ItemSignatureKind::Cookie { .. }
-                    | ItemSignatureKind::Metric { .. }
-                    | ItemSignatureKind::Session { .. }
-                    | ItemSignatureKind::Store
-                    | ItemSignatureKind::Config
-                    | ItemSignatureKind::Tokens
-                    | ItemSignatureKind::Theme
-                    | ItemSignatureKind::Test
-                    | ItemSignatureKind::Setup
-                    | ItemSignatureKind::Missing => Ty::Unknown,
-                }
+                self.type_of_item(expr_id, key)
             }
-            ProjectMember::Collection(key) => Ty::adt(TypeDefId::Item(key.clone()), []),
+            ProjectMember::Collection(key) => {
+                declared_as("Collection", Ty::adt(TypeDefId::Item(key.clone()), []))
+            }
             ProjectMember::EnvVar(_) => Ty::Prim(Prim::String),
             ProjectMember::DbFile(_) | ProjectMember::Unknown => Ty::Unknown,
+        }
+    }
+
+    /// The type of the name of a declaration of the project, where `expr_id` uses it as a value.
+    pub(in crate::infer) fn type_of_item(&mut self, expr_id: ExprId, key: &ItemKey) -> Ty {
+        match &self.db.signature(key).kind {
+            ItemSignatureKind::Function(_) => self.type_of_function(expr_id, key, None),
+            ItemSignatureKind::Constant { ty } | ItemSignatureKind::Metric { ty } => ty.clone(),
+            ItemSignatureKind::Cookie { ty } => declared_as("Cookie", ty.clone()),
+            // A type's name stands before its cases, and a store's before its members.
+            ItemSignatureKind::Record { .. }
+            | ItemSignatureKind::Component(_)
+            | ItemSignatureKind::Page(_)
+            | ItemSignatureKind::Layout(_)
+            | ItemSignatureKind::Union { .. }
+            | ItemSignatureKind::Newtype
+            | ItemSignatureKind::Interface
+            | ItemSignatureKind::Collection
+            | ItemSignatureKind::Tag { .. }
+            | ItemSignatureKind::Impl { .. }
+            | ItemSignatureKind::Session { .. }
+            | ItemSignatureKind::Store
+            | ItemSignatureKind::Config
+            | ItemSignatureKind::Tokens
+            | ItemSignatureKind::Theme
+            | ItemSignatureKind::Test
+            | ItemSignatureKind::Setup
+            | ItemSignatureKind::Missing => Ty::adt(TypeDefId::Item(key.clone()), []),
         }
     }
 

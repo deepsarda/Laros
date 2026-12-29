@@ -3,13 +3,13 @@
 
 use std::sync::Arc;
 
-use laros_base::{FilePath, ItemKey};
+use laros_base::{FilePath, ItemKey, ItemKind};
 use laros_diagnostics::Diagnostic;
 use laros_hir::{Body, BodyResolution, FileExports, ItemTree, LibraryFile};
 use laros_types::{
     DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, TypeDecl, TypeDefId,
-    compute_decl_checks, compute_impls_of, compute_inhabited, compute_signature, compute_type_decl,
-    infer_body,
+    compute_decl_checks, compute_impls_of, compute_inhabited, compute_signature,
+    compute_store_decl, compute_type_decl, infer_body,
 };
 
 use crate::Db;
@@ -97,11 +97,20 @@ pub fn signature<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<ItemSignature> 
 }
 
 /// Type declaration body query (record fields, union cases + tags, newtype base, interface
-/// methods, collection fields).
+/// methods, collection fields, a store's values and functions).
+///
+/// Firewall: a store's members are written in its block, so this reads the block of that store. It comes out
+/// equal after an edit inside one of its functions, and what uses the store doesn't run again.
 #[salsa::tracked(returns(clone))]
 pub fn type_decl<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<Arc<TypeDecl>> {
     let key = item.key(db);
-    compute_type_decl(&DbDecl { db }, key).map(Arc::new)
+    let decls = DbDecl { db };
+    let decl = if key.kind == ItemKind::Store {
+        compute_store_decl(&decls, key, &body(db, item), &body_resolution(db, item))
+    } else {
+        compute_type_decl(&decls, key)
+    };
+    decl.map(Arc::new)
 }
 
 /// Local `impl` blocks for `def` (Language specification → Types → Where an impl block goes).

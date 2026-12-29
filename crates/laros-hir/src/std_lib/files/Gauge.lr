@@ -1,2 +1,4 @@
 <!-- `Gauge<L, V>` (API reference → 16.2). -->
 record Gauge<L, V> {}
+
+function void set<L, V>(Gauge<L, V> gauge, V value, L labels) {}

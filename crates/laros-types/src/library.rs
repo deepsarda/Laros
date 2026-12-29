@@ -1,7 +1,7 @@
 //! What the standard library's declarations say about its types ([`LibraryFile`]).
 
 use laros_base::Name;
-use laros_hir::{LibraryFile, LibraryOwner, StdId};
+use laros_hir::{Item, LibraryFile, LibraryOwner, StdId};
 
 use crate::ty::{Prim, Ty, TypeDefId};
 
@@ -66,12 +66,43 @@ pub(crate) fn members_of(ty: &Ty) -> Option<(TypeDefId, &[Ty])> {
     }
 }
 
+/// Where the functions are that the library gives a value of the type `def`: `add` of a `List` and of a
+/// `Counter`, `set` of a cookie.
+#[must_use]
+pub(crate) fn functions_of(def: &TypeDefId) -> Option<LibraryOwner> {
+    match def {
+        TypeDefId::Std(id) => Some(LibraryOwner::Std(*id)),
+        TypeDefId::Item(key) => {
+            let owner = LibraryFile::at(&key.file)?.owner();
+            matches!(owner, LibraryOwner::Declaration(name) if name == def.name()).then_some(owner)
+        }
+        TypeDefId::Currency(_) => None,
+    }
+}
+
+/// The type `name<of>` that a declaration of a project has where code uses its name: `cookie string theme`
+/// is a `Cookie<string>`, and `content.Recipe` a `Collection<Recipe>`.
+#[must_use]
+pub(crate) fn declared_as(name: &'static str, of: Ty) -> Ty {
+    let file = LibraryFile::of(LibraryOwner::Declaration(name));
+    let Some(declared) = file.and_then(|file| file.type_named(name)) else {
+        return Ty::Unknown;
+    };
+    Ty::adt(TypeDefId::Item(declared.key.clone()), [of])
+}
+
+/// The record with the fields that every entry of a collection has.
+#[must_use]
+pub(crate) fn entry_of_a_collection() -> Option<&'static Item> {
+    LibraryFile::of(LibraryOwner::Declaration("Collection"))?.type_named("Entry")
+}
+
 /// Whether code may write a record of type `def` with `{ }`, and copy one with `.with(…)`: each of a
 /// project, and each of the library that has no file of its own.
 #[must_use]
 pub(crate) fn is_written_with_braces(def: &TypeDefId) -> bool {
     match def {
-        TypeDefId::Item(_) => true,
+        TypeDefId::Item(key) => LibraryFile::at(&key.file).is_none(),
         TypeDefId::Std(id) => LibraryFile::of(LibraryOwner::Std(*id)).is_none(),
         TypeDefId::Currency(_) => false,
     }

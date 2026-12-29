@@ -286,10 +286,10 @@ impl InferCtx<'_> {
 
         // A test before this one may have said it all, as in `item is Todo || item is Tag`. It takes nothing away
         // that `is` may ask, so this one asks the declared type, and learns nothing new.
-        if let Some(tested) = place.and_then(|place| self.narrow.take(&place)) {
+        if let Some((place, tested)) = place.and_then(|place| self.narrow.take(&place)) {
             let answer = self.type_is(expr_id, value, target);
             self.narrowings.remove(&expr_id);
-            self.narrow.apply(&[tested]);
+            self.narrow.apply(place, tested);
             return answer;
         }
 

@@ -1382,6 +1382,8 @@ T013.constraint-not-met: `«ty»` doesn't implement `«interface»`
     - Use a type that implements `«interface»`, or add `impl «interface» for «ty»`.
 T014.no-such-member: `«ty»` has no member called `«name»`
     - Check the spelling of `«name»` and the type of the value before the `.`.
+T014.near: `«ty»` has no member called `«name»`
+    - Did you mean `«near»`?
 T014.nullable-target: This is a `«inner»?`, so it may be `null`, and then it has no `«name»` to change
     - Test it first, for example: `if (user != null) { user.age = 1 }`.
     - State stays nullable inside a function, so copy it there, for example: `User? now = user`, then `if (now != null) { user = now.with(age: 1) }`.
@@ -1436,6 +1438,7 @@ T016.store: `«name»` is a store, so only its own functions can change it
     - Give `«name»` a function that makes the change, and call it here, for example: `Theme.toggle()`.
 T016.not-a-field: `«name»` isn't a field, so nothing can be assigned to it
     - Assign the variable itself, for example: `names = []`.
+    - If it has a function that changes it, call that, for example: `currency.set(Usd)`.
 T016.narrowing-ended-by-loop: `«name»` is assigned inside a loop here, so its narrowing ended where the loop started
     - Copy `«name»` into a constant before or after the loop and test that constant.
 T016.narrowing-ended-by-handler: `«name»` may have changed by the time this code runs, so it has its wider type again
@@ -1503,6 +1506,9 @@ T022.true-capitalized: Booleans are lowercase in Laros: `true` and `false`
     - Write `true` instead of `True`.
 T023.unknown-prop: `«component»` has no prop called `«prop»`
     - Check the prop names declared on `«component»`.
+T023.not-a-starting-value: `«store»` has no plain `mut` called `«name»`, so an attribute can't set it
+    - An attribute gives a `mut` of the store its first value, for example: `<Theme mode="dark">`.
+    - To give the store something else, add a `mut` for it to the store.
 T023.missing-prop: `«component»` requires prop `«prop»`
     - Pass `«prop»=@{...}` on the `<«component»>` tag.
 T024.map-index: Maps are read with `.get(key)`, not `[key]`

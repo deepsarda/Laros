@@ -1,0 +1,5 @@
+<!-- What a `cookie T name` is where code reads it (API reference → 6.3). -->
+record Cookie<T> { T? value }
+
+function void set<T>(Cookie<T> cookie, T value) {}
+function void clear<T>(Cookie<T> cookie) {}

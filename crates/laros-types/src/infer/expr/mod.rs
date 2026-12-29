@@ -12,7 +12,6 @@ use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T014, T018, T022, T024};
 use laros_hir::{Expr, ExprId, Literal, Resolution, StrPart, TimerKind};
 
-use crate::decl::{DeclDb, ItemSignatureKind};
 use crate::fits::{FitSite, as_list_ty, is_text_value, peel_pii, std_adt_named};
 use crate::ty::{Prim, Ty, TypeDefId};
 
@@ -168,30 +167,10 @@ impl InferCtx<'_> {
                 let declared = declared.unwrap_or(Ty::Unknown);
                 self.type_of_place(expr_id, &Place::local(local_id), declared)
             }
-            Resolution::Item(key) => match &self.db.signature(&key).kind {
-                ItemSignatureKind::Constant { ty } => ty.clone(),
-                ItemSignatureKind::Function(_) => self.type_of_function(expr_id, &key, None),
-                ItemSignatureKind::Record { .. }
-                | ItemSignatureKind::Component(_)
-                | ItemSignatureKind::Page(_)
-                | ItemSignatureKind::Layout(_)
-                | ItemSignatureKind::Union { .. }
-                | ItemSignatureKind::Newtype
-                | ItemSignatureKind::Interface
-                | ItemSignatureKind::Collection
-                | ItemSignatureKind::Tag { .. }
-                | ItemSignatureKind::Impl { .. }
-                | ItemSignatureKind::Cookie { .. }
-                | ItemSignatureKind::Metric { .. }
-                | ItemSignatureKind::Session { .. }
-                | ItemSignatureKind::Store
-                | ItemSignatureKind::Config
-                | ItemSignatureKind::Tokens
-                | ItemSignatureKind::Theme
-                | ItemSignatureKind::Test
-                | ItemSignatureKind::Setup
-                | ItemSignatureKind::Missing => Ty::adt(TypeDefId::Item(key), []),
-            },
+            Resolution::Item(key) => {
+                let declared = self.type_of_item(expr_id, &key);
+                self.type_of_place(expr_id, &Place::item(key), declared)
+            }
             Resolution::Currency(c) => Ty::adt(TypeDefId::Currency(c), []),
             Resolution::CaseWaiting => self.type_bare_case(expr_id, path, expected),
             Resolution::FieldWaiting => expected.cloned().unwrap_or(Ty::Unknown),

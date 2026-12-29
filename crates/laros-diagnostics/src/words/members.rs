@@ -25,6 +25,8 @@ const NO_COPY: MemberWord = MemberWord::Guidance("values are immutable in Laros"
 /// The type, the names of other languages, and what Laros has for them.
 #[rustfmt::skip]
 const ROWS: &[(&str, &[&str], MemberWord)] = &[
+    ("Cookie", &["get"], MemberWord::Member("value")),
+    ("Cookie", &["delete", "remove"], MemberWord::Member("clear")),
     ("List", &["len", "size"], MemberWord::Member("length")),
     ("List", &["push"], MemberWord::Member("append")),
     ("List", &["concat"], MemberWord::Member("appendedAll")),

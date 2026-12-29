@@ -3,8 +3,11 @@
 
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::Diagnostic;
-use laros_hir::{Body, CallArg, Expr, Item, ItemKind, Literal, Signature, UnionAttrArgs};
+use laros_hir::{
+    Body, CallArg, Expr, Item, ItemKind, Literal, Signature, UnionAttrArgs, ValueKind,
+};
 
+use crate::library::entry_of_a_collection;
 use crate::ty::{Ty, TypeParamId, print_ty};
 
 use super::DeclDb;
@@ -57,8 +60,25 @@ pub struct InterfaceMethodDecl {
     pub return_ty: Ty,
 }
 
-/// Position-free, Salsa-free body of a type declaration (`record`, `union`, `newtype`,
-/// `interface`, `collection`).
+/// One value of a `store`: `mut string mode`, or `derived boolean isDark`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct StoreValueDecl {
+    pub name: Name,
+    pub kind: ValueKind,
+    pub ty: Ty,
+}
+
+/// One function of a `store`, which has no [`ItemKey`]: its body is a part of the store's.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct StoreFunctionDecl {
+    pub name: Name,
+    pub params: Vec<ParamSig>,
+    /// [`Ty::Unknown`] where none is written, as in a function's signature.
+    pub return_ty: Ty,
+}
+
+/// Position-free, Salsa-free body of a declaration with members (`record`, `union`, `newtype`,
+/// `interface`, `collection`, `store`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TypeDeclKind {
     Record {
@@ -76,8 +96,13 @@ pub enum TypeDeclKind {
     Interface {
         methods: Vec<InterfaceMethodDecl>,
     },
+    /// Its own fields, and then those that every entry has: `slug`, `body` and `bodyText`.
     Collection {
         fields: Vec<FieldDecl>,
+    },
+    Store {
+        values: Vec<StoreValueDecl>,
+        functions: Vec<StoreFunctionDecl>,
     },
 }
 
@@ -91,7 +116,8 @@ pub struct TypeDecl {
     pub diagnostics: Vec<Diagnostic>,
 }
 
-/// Computes the Salsa-free [`TypeDecl`] for `key` (`None` for non-type items).
+/// Computes the Salsa-free [`TypeDecl`] for `key` (`None` for non-type items). A store's is
+/// [`compute_store_decl`](super::compute_store_decl)'s.
 #[must_use]
 pub fn compute_type_decl(db: &dyn DeclDb, key: &ItemKey) -> Option<TypeDecl> {
     if !key.kind.is_type() {
@@ -131,7 +157,8 @@ pub fn compute_type_decl(db: &dyn DeclDb, key: &ItemKey) -> Option<TypeDecl> {
             }
         }
         ItemKind::Collection => {
-            let fields = lower_fields(&item, &mut ctx);
+            let mut fields = lower_fields(&item, &mut ctx);
+            fields.extend(fields_of_every_entry(db));
             TypeDeclKind::Collection { fields }
         }
         ItemKind::Union => {
@@ -189,6 +216,15 @@ pub fn compute_type_decl(db: &dyn DeclDb, key: &ItemKey) -> Option<TypeDecl> {
         has_lost_part: item.has_lost_part,
         diagnostics,
     })
+}
+
+fn fields_of_every_entry(db: &dyn DeclDb) -> Vec<FieldDecl> {
+    let entry = entry_of_a_collection().and_then(|entry| db.type_decl(&entry.key));
+    if let Some(TypeDeclKind::Record { fields, .. }) = entry.as_ref().map(|entry| &entry.kind) {
+        fields.clone()
+    } else {
+        Vec::new()
+    }
 }
 
 fn lower_fields(item: &Item, ctx: &mut TyLowerCtx<'_>) -> Vec<FieldDecl> {

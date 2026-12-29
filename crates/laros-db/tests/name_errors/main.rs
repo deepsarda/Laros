@@ -90,6 +90,7 @@ mod types_of_other_languages;
 mod types_of_other_languages_before_a_value;
 mod types_of_react_and_the_browser;
 mod types_through_star;
+mod types_without_a_name;
 mod undeclared_names_in_every_place;
 mod undefined_as_a_variables_value;
 mod unions_with_no_members;

@@ -1,7 +1,8 @@
 //! Declaration-level type queries (Salsa-free core driven by [`DeclDb`]).
 //!
 //! Architectural invariant: NONE of these functions ever read a declaration's block `body` or
-//! `body_resolution`. Only `ItemTree`, `signature_body`, and `signature_resolution` are consulted.
+//! `body_resolution`. Only `ItemTree`, `signature_body`, and `signature_resolution` are consulted. The one
+//! exception is [`compute_store_decl`], which is handed the block of the store itself.
 
 mod checks;
 mod db;
@@ -10,6 +11,7 @@ mod inhabited;
 mod lower_ty;
 mod runs;
 mod signature;
+mod store_decl;
 mod type_decl;
 
 pub use checks::compute_decl_checks;
@@ -22,7 +24,8 @@ pub use signature::{
     CallableSig, ConstraintSig, FnSig, ItemSignature, ItemSignatureKind, ParamSig, TypeParamSig,
     compute_signature,
 };
+pub use store_decl::compute_store_decl;
 pub use type_decl::{
-    CaseFieldDecl, FieldDecl, InterfaceMethodDecl, TypeDecl, TypeDeclKind, UnionMemberDecl,
-    UnionMemberKind, compute_type_decl,
+    CaseFieldDecl, FieldDecl, InterfaceMethodDecl, StoreFunctionDecl, StoreValueDecl, TypeDecl,
+    TypeDeclKind, UnionMemberDecl, UnionMemberKind, compute_type_decl,
 };

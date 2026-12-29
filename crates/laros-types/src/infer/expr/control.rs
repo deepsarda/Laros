@@ -42,7 +42,7 @@ impl InferCtx<'_> {
             BlockRole::Value,
             expected,
             |this, at| {
-                this.narrow.apply(&holds[at]);
+                this.narrow_by(&holds[at]);
             },
         )
     }
