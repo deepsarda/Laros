@@ -4,11 +4,13 @@
 //! error is at the `@{`, and what follows the quote reads as usual" (Language specification → Lexical
 //! structure → Literals → Strings, rule 5).
 
-use laros_diagnostics::messages::S021;
+use laros_diagnostics::messages::{S021, S108};
 
 use crate::around::{assert_none, differs};
 use crate::correct_holes::left_open::never_closed;
 use crate::{Entry, assert_errors, at, check, diag};
+
+use super::mistakes;
 
 /// Code that ends with a finished value, for a hole.
 const VALUES: [&str; 21] = [
@@ -120,6 +122,27 @@ fn the_errors_of_strings_with_a_hole_left_open_in_a_call_and_in_a_list() {
             diag(S021::Value {}, at(input, "@{", 2), "@{").not_safe_over(30..30, "\\"),
         ],
     );
+}
+
+/// The string is in the hole of another one, and that's in a parameter's braces, whose end is looked for before
+/// they're read. "What follows the quote reads as usual" there too, so the end is found, and the braces have
+/// their own error. It's the one that people see, as the first on its line.
+#[test]
+fn the_end_of_a_parameters_braces_is_found_behind_a_hole_left_open_in_their_default() {
+    let parameter = "{ title = \"@{if (a) \"b @{c\" else \"d\"}\" }";
+    let input =
+        &format!("component A(boolean a, string c) {{\n  xs.map(({parameter}) => title)\n}}\n");
+    let open = at(input, "@{", 1);
+    let errors = [
+        diag(
+            S108::ParameterWithBraces {},
+            at(input, parameter, 0),
+            parameter,
+        ),
+        diag(S021::Value {}, open.clone(), "@{").not_safe_over(open.start..open.start, "\\"),
+    ];
+    let checked = assert_errors(Entry::File, input, &errors[..1]);
+    assert_eq!(mistakes(&checked), errors);
 }
 
 /// "After an operator, a `(` or a `,`, a quote starts a string, and a hole that's closed on its line reads

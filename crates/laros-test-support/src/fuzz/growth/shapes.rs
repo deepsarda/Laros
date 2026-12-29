@@ -37,6 +37,7 @@ pub fn shapes() -> Vec<Shape> {
         .chain(OPEN_IN_A_HOLE)
         .chain(BEHIND_A_STATEMENTS_WORD)
         .chain(TOO_MANY_IN_A_CALLBACK)
+        .chain(LOOKED_AT_FROM_EACH_LEVEL)
         .chain(REPEATED)
         .copied()
         .collect()
@@ -377,6 +378,17 @@ const BEHIND_A_STATEMENTS_WORD: &[Shape] = &[
 const TOO_MANY_IN_A_CALLBACK: &[Shape] = &[
     row("parentheses too many in a callback", ["function void f() {\ng(() => {\n", "  h(1))\n\n", "})\n}\n"]),
     nest("callbacks in each other with a parenthesis too many", 2, [BODY, "g(() => {\n", "h(1)", "\nh(1))\n})", "\n}\n"]),
+];
+
+/// What's looked at from each level, for 1,000 bytes or so at most. If no look used what another one has found,
+/// the time would grow with the square of the text up to that length, and no further. So that shows only where
+/// the smaller text is shorter. With 4 levels each, there are 30 of them in it, and 240 in the larger one.
+///
+/// The strings nest no deeper, however many there are. They say 4 only for that length.
+#[rustfmt::skip]
+const LOOKED_AT_FROM_EACH_LEVEL: &[Shape] = &[
+    nest("callbacks in lists in each other with a parenthesis too many", 4, [BODY, "g([[() => {\n", "h(1)", "\nh(1))\n}]])", "\n}\n"]),
+    nest("strings in holes left open in each other", 4, ["component A() {\n", "{@{ \"\"\"\" ", "", "", ""]),
 ];
 
 /// The same name again and again in one declaration. Each but the first has an error, whose place was

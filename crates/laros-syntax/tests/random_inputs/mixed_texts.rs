@@ -22,6 +22,11 @@ const TEXTS_IN_A_CASE: usize = 10;
 /// How deep one text stands in others' places.
 const DEEPEST: usize = 3;
 
+/// How long a text may get, in bytes, by standing in each place of another. One of the tests' texts is a table
+/// of 22 KB with 75 places. In its own places it's 1.6 MB, and reading that a few times takes a large part of
+/// the time that a case has.
+const LONGEST: usize = 100_000;
+
 pub(crate) fn mixed(rng: &mut Rng) -> Input {
     let files = (0..TEXTS_IN_A_CASE).map(|_| {
         if rng.one_in(5) {
@@ -64,8 +69,10 @@ fn piece(rng: &mut Rng, depth: usize) -> String {
     if depth < DEEPEST && rng.one_in(2) {
         let around = rng.pick(&tests.places);
         let inside = piece(rng, depth + 1);
+        let in_each = around.len() + around.matches(PLACE).count() * inside.len();
         return match around.split_once(PLACE) {
             Some((before, _)) if rng.one_in(3) => format!("{before}{inside}"),
+            _ if in_each > LONGEST => inside,
             _ => around.replace(PLACE, &inside),
         };
     }
