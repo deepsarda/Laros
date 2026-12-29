@@ -642,6 +642,8 @@ Map<string, number> ages = { "Asha": 21, "Ravi": 22 }
 Set<string> tags = Set("rust", "web")
 ```
 
+A map's key is a value: a text stands in quotes, and what a variable holds in parentheses, as in `{ (name): 21 }`.
+
 Looking up something that isn't there gives you `null`, never an exception or `undefined`:
 
 ```
@@ -9842,7 +9844,7 @@ RecordLit  = TypeName "{" Fields(FieldInit) "}" .
 FieldInit  = identifier ":" Expression .
 ```
 
-`TypeName` is the name of a type: a primitive type, or a name that starts **uppercase**, after any dotted prefix (**Types**, under **Writing types**). So `head { … }` is never a record literal. **`Primary` starts with a plain `identifier`**, whatever its case: `Err(Empty)`, `Set("a", "b")` and `Theme.toggle()` each parse as a name followed by a call or a member, and a dotted name like `Stripe.Checkout.Session` is reached through `Selector`. What the name stands for is worked out afterwards.
+`TypeName` is the name of a type: a primitive type, or a name that starts **uppercase**, after any dotted prefix (**Types**, under **Writing types**). So `head { … }` is never a record literal. **`Primary` starts with a plain `identifier`**, whatever its case: `Err(Empty)`, `Set("a", "b")` and `Theme.toggle()` each parse as a name followed by a call or a member, and a dotted name like `Stripe.Checkout.Session` is reached through `Selector`. What the name stands for is worked out afterwards. **A map's key that's one bare name is refused** (**Expressions**, under **Literals**). `MapEntry` still reads it, since only the expected type tells a map from a package's object.
 
 `MatchExpr` is defined in **Patterns**, `Element` in **Markup**, `TimerExpr` in **Statements**, and `tagged_string` in **Lexical structure**.
 
@@ -10106,9 +10108,10 @@ error: Async.all would give a list of a Receipt and a Hold, and a list holds one
 - **Record literals** name the type, then set fields by name: `User { name: "Asha", email: "asha@example.com" }`.
 - **A record with no fields is written by its name alone**: `NotFound`, as in `Err(NotFound)`, and `Usd`, as in `Money(500, Usd)`. See **Types**, under **Records**.
 - **List literals**: `[1, 2, 3]`. **Map literals**: `{ "Asha": 21 }`. Sets are built with a call: `Set("a", "b")`.
+- **In braces, a bare name in front of a `:` is always a name, never a variable.** Where a type's fields are meant, as in a record literal, a package's object or a form's `start:`, `id: 1` sets the field `id`. **Where a map is meant, a key is a value**, so a bare name there is an error, also when a variable has that name: a text is written `"id"`, and what a variable holds `(id)`. A case written bare is the same: write `{ Color.Red: 1 }` or `{ (Red): 1 }`. Every other key is written as it is, like `"a"`, `1`, `-1`, `Color.Red` or `UserId("u_1")`. With no expected type, the braces are a map's.
 - Number, string and unit literals are in **Lexical structure**. So is the rule that **a string literal is another type's literal where that type is expected**, as in `PlainDate due = "2026-10-03"`: see **A string literal as another type's literal**.
 - A `{` after a type name starts a record literal. Any other `{` in an expression starts a map literal, with three exceptions.
-- **Where a type from an npm package is expected, braces build that package's object**: `{ mode: Payment, quantity: 1 }`. The keys are the object's field names, written bare, and each value is checked against its field. No type name is written. A member of a package's tagged union is built by its case name, in the shape of a record literal: `System { content: "Answer briefly." }`. **A field whose name is a reserved word is written quoted** there, beside the bare ones: `{ mode: Payment, "function": tool }`. So where a key is a string with no `@{ }` in it, a bare key that names nothing in scope is an error only once the expected type is known to be a map. See API reference → **7.3 npm packages and JavaScript**.
+- **Where a type from an npm package is expected, braces build that package's object**: `{ mode: Payment, quantity: 1 }`. The keys are the object's field names, written bare, and each value is checked against its field. No type name is written. A member of a package's tagged union is built by its case name, in the shape of a record literal: `System { content: "Answer briefly." }`. **A field whose name is a reserved word is written quoted** there, beside the bare ones: `{ mode: Payment, "function": tool }`. See API reference → **7.3 npm packages and JavaScript**.
 - **Where either an expression or a block may follow**, directly after `=>`, after the condition of an `if` and after `else`, a `{` opens a block, unless what's inside it is a map's entries. An entry, `key: value`, can't start a statement, so the compiler knows which it's reading by the first `:`. A key there that starts with `if` goes in parentheses, since an `if` there starts a statement: `() => { (if (a) 1 else 2): 1 }`. An empty `{}` is a map where a `Map` is expected, and an empty block anywhere else.
 - **Where a form's `start:` expects its input, braces set some of its fields by name**, also as a lambda's value: `start: () => { id: random.uuid(), title: "" }`. See API reference → **11.1 Forms**.
 
@@ -10117,6 +10120,21 @@ error: Async.all would give a list of a Receipt and a Hold, and a list holds one
 (Task t) => { "id": t.id }       <!-- a map with one entry -->
 Map<string, number> ages = if (known) { "Asha": 21 } else {}
 ```
+
+A bare name as a map's key is one error, at the name:
+
+```
+Map<string, number> ages = { asha: 21 }      <!-- error -->
+```
+
+```
+error: `asha` is only a name here, and a map's key has to be a value.
+       - For the text, put it in quotes: `"asha": 21`.
+       - For what's in your variable `asha`, put it in parentheses: `(asha): 21`.
+       - For a record, write its type in front, for example: `User { name: "Asha" }`.
+```
+
+For a name that starts uppercase, like `Red`, the second line is for a case instead, and says to write its union in front: `Color.Red`.
 
 A `{` at the start of a statement isn't one of those places. Laros has no bare blocks, so after a complete statement it starts a map literal there too. Below a type's name, it may be that type's record. A map literal that follows a header's line goes in parentheses, because a line that starts with `{` continues the line above: see **Lexical structure**, under **Statements and line breaks**.
 
@@ -14563,6 +14581,7 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `new Set()`, `new Set([a, b])`, `new Set(list)` | `Set()`, `Set(a, b)`, `Set.from(list)` | yes |
 | `RegExp`, `new RegExp("a", "i")` | `regex("a", ignoreCase: true)` | yes, with a literal pattern |
 | `[...a, ...b]`, `{ ...o }` | `appendedAll`, `.with(…)` | no |
+| `{ id: 1 }` and `{ [id]: 1 }` for a map | `{ "id": 1 }` and `{ (id): 1 }`: a bare name is never a key | no |
 | `Promise`, `async`, `await` on a promise | line order in server code, browser functions and worker functions; an `Async` in components | no |
 | `throw`, `try`, `catch`, `Error` | `Result`, `?`, `panic` | no |
 | `console.*` | `log.*`: `log.info("saved")`, `log.info("count", count: count)` | yes, with one text |
@@ -16778,7 +16797,7 @@ CreatedBucket made = storage.createBucket(name)?            <!-- the package han
 
 | You write | Rule |
 | --- | --- |
-| `{ field: value, … }` | Builds the package's object, **checked field by field, with no type name**: a field it doesn't declare is an error, and so is a required field left out. A misspelled field or case lists the right ones |
+| `{ field: value, … }` | Builds the package's object, **checked field by field, with no type name**: a field it doesn't declare is an error, and so is a required field left out. A misspelled field or case lists the right ones. A bare name in front of a `:` is the field's name, never a variable |
 | A case's name, or the string itself | A string-literal union's member is a case: `mode: Payment`, or `mode: "payment"`. A member of a tagged union is built by its case name, `System { content: "Answer briefly." }`, and the compiler writes the tag |
 | A field whose name is a reserved word | Written quoted: `{ "function": tool }`. Reading one needs nothing: a reserved word may follow a `.` |
 | A field typed as one literal, outside a tag | May be written, must match, and takes part in choosing an overload: `stream: true` |
@@ -19546,7 +19565,7 @@ error: saveDevice and rememberDevice are both @pushDevice. Keep one.
 
 | | |
 | --- | --- |
-| **Signature** | `Result<PushSubscription, PushRefusal> push.subscribe()`, with `union PushRefusal = Refused \| NeedsInstall \| Unsupported`, **whose cases are `PushStatus`'s own** (each names that case's type); `void push.unsubscribe()` |
+| **Signature** | `Result<PushSubscription, PushRefusal> push.subscribe()`, with `union PushRefusal = Refused \| NeedsInstall \| Unsupported`, **cases of its own**, with the same names as three of `PushStatus`'s; `void push.unsubscribe()` |
 | **Runs** | browser, in a browser function an action runs |
 | **Reads · writes · fails** | `subscribe` asks for permission and subscribes **in the same click**, with your public key and `userVisibleOnly`, as Safari requires; then the runtime calls your `@pushDevice` write. A refusal is the `Err`; nothing is retried. **When the push service can't be reached, it's a failed call, not a refusal**: the action ends `Failed(GaveUp(Unavailable))`, nothing is saved, and `sources.pushStatus()` stays `Off`. **`unsubscribe` never fails**: the device stops getting messages at once, and the browser tells the push service in the background, as the Push API specifies; your next `push.send` to it gets `Err(Gone)` |
 | **Pulls in** | Nothing more: every page already registers the worker (above) |
@@ -20594,7 +20613,7 @@ error at test "adds a todo": getByRole("button", name: "Add") matches 2 elements
 | `clock.advance(Duration d)`, `clock.setTo(Instant t)` | Moves the fake clock; timers, retries, waits, deadlines and `sources.clock` run as time moves, **and so does a session's `@maxAge`**, so `clock.advance(31d)` runs a 30-day session out: the next request that needs someone is refused `Unauthenticated`, and its answer says the session is over (chapter 6.1). `setTo` a time before now fails: time doesn't go back | tooling | `clock.advance(30s)` | v1 | `vi.advanceTimersByTime` |
 | `device.install(InstallState state)` | **Sets what `sources.install()` gives** in a component test, from that line on. A `Ready` takes `InstallPrompt.forTest(accept: boolean = true)`, whose `show()` turns the source `Installed` when it accepts, `Instructions(FromBrowserMenu)` when it doesn't | tooling | `device.install(Ready(InstallPrompt.forTest()))` | v1 | |
 | `device.appUpdate(boolean required)` | **Sets what `sources.appUpdate()` gives** in a component test, from that line on: a newer build is live, and with `true`, something on the page was refused (chapter 15.1) | tooling | `device.appUpdate(required: false)` | v1 | |
-| `device.pushStatus(PushStatus status)` | **Sets what `sources.pushStatus()` gives**, from that line on. `push.subscribe()` then succeeds from `Off`, with a test subscription, and fails with the status's own case from `Refused`, `NeedsInstall` or `Unsupported` | tooling | `device.pushStatus(Off)` | v1 | |
+| `device.pushStatus(PushStatus status)` | **Sets what `sources.pushStatus()` gives**, from that line on. `push.subscribe()` then succeeds from `Off`, with a test subscription, and fails with the case of the same name from `Refused`, `NeedsInstall` or `Unsupported` | tooling | `device.pushStatus(Off)` | v1 | |
 | `device.zone(TimeZone zone)` | Sets the visitor's time zone, in the browser and in what the server reads from `laros-zone`. Without it, `"UTC"` | tooling | `device.zone(TimeZone("Asia/Kolkata"))` | v1 | |
 | `List<OutboxEntry> outbox.entries()` | The saves waiting in the outbox, as the app's layout reads them | tooling | `outbox.entries().length` | v1 | |
 | `void identity.change(to: T?)` | Signs a different person in, or out with `null`, mid-test: identity-keyed parts go back to `Pending`, kept pages are dropped, other tabs hear it, and **a sign-out wipes the device** as a real one does (chapter 6) | tooling | `identity.change(to: null)` | v1 | |
@@ -29178,7 +29197,7 @@ These are the spots where the productions alone can't choose. For each, what the
 | **`<`: a tag, type arguments or less-than** | By Language specification → **Markup**, under **Where a tag can start**. In an expression after a name, it **looks ahead without writing events** and runs rule 3's test there. If the test fails, it's less-than | `<p>Hi</p>` after `=`: `ELEMENT`. `http.get<Rate>(url)`: `CALL_EXPR` with `TYPE_ARG_LIST`. `if (a < b)`: `BIN_EXPR`. Fails: `if (count < ) {`: `<` is less-than (nothing after it reads as a type), and its right side is missing: one error |
 | **A statement that starts with a type** | The same lookahead: a type, then a lowercase name, starts a declaration (`List<Task> tasks = []`). **An uppercase name followed by `<` always opens type arguments here** (rule 2), so `High < task.priority` is a declaration with mistakes, never a comparison. The one exception is a statement of an insertion's own `@{ }`: there it's a comparison unless a constant's declaration follows. Anything else is an expression or an assignment | `List<Task> tasks = []`: `VALUE_DECL`. `count = count + 1`: `ASSIGN_STMT`. `log.info("x")`: `EXPR_STMT`. Fails: `High < task.priority` at a statement's start: `VALUE_DECL` with an error at its `<`, which nothing closes |
 | **`(`: a lambda, a parenthesised value, or a type** | At a statement's start, the type lookahead above runs first, so `((number) => void)? cb = null` is a declaration. Otherwise a lambda's parameters are recognised by their first tokens, since every parameter is a type and a name (Language specification → **Expressions**, under **Lambdas**): `(` then `)`, or `(` then a type then a lowercase name then `,` or `)`, is a lambda. Anything else is a value in parentheses | `() => save()`: `LAMBDA_EXPR`. `(number n) => n * 2`: `LAMBDA_EXPR`. `(a + b) * 2`: `PAREN_EXPR`. Fails: `(number n) n * 2`, a lambda with no `=>`: one error behind the `)`, where the arrow goes, and the lambda's body is `Missing` |
-| **`{`: a block or a map** | Where a branch may follow, a block, unless its first item is followed by `:`: then `precede` makes it a map's first key. An `if` there starts a statement, so a key that starts with one has parentheses. **An empty `{}` there gets a node of its own**, which type checking decides (Language specification → **Expressions**, under **Literals**) | `if (x) { save() }`: `BLOCK`. `(Task t) => { "id": t.id }`: `MAP_EXPR`. `() => {}`: `EMPTY_BRACES_EXPR`. Fails: `() => { "id": t.id; save() }`: a map entry, then a statement where an entry must be: one error, and the rest of the braces is one error node |
+| **`{`: a block or a map** | Where a branch may follow, a block, unless its first item is followed by `:`: then `precede` makes it a map's first key. A key that's a bare name is read like any other: whether the braces are a map or a package's object is for type checking. An `if` there starts a statement, so a key that starts with one has parentheses. **An empty `{}` there gets a node of its own**, which type checking decides (Language specification → **Expressions**, under **Literals**) | `if (x) { save() }`: `BLOCK`. `(Task t) => { "id": t.id }`: `MAP_EXPR`. `() => {}`: `EMPTY_BRACES_EXPR`. Fails: `() => { "id": t.id; save() }`: a map entry, then a statement where an entry must be: one error, and the rest of the braces is one error node |
 | **`if` at a statement's start** | An `IfStmt`, always (Language specification → **Statements**, under **Grammar**) | `if (a) { 1 } else { 2 }` as a block's last line: `IF_STMT`, whose value is its branches' |
 | **`if` after an arm's `=>`** | An `IfStmt`, the arm's `ArmStatement`, when every branch is a block, an empty `{}` included; an `IfExpr` when any branch is a value, a map's entries in braces included, so `if (b) { "x" } else ""` is one. With no `else`, it's an `IfStmt`, so its branch needs its braces. The choice never depends on how long the condition is. Either way the arm's value is the same (Language specification → **Patterns**, under **Grammar**; **Statements**, under **Grammar**) | `Done(p) => if (p.ok) { "yes" } else { "no" }`: `IF_STMT`. `Done(p) => if (p.ok) "yes" else "no"`: `IF_EXPR` |
 | **`after(`, `every(`, `everyFrame(`** | A timer when a `{` follows the matching `)`, and a call otherwise (Language specification → **Statements**, under **Grammar**) | `after(5s) { shown = false }`: `TIMER_EXPR`. `after(5s)`, a function of yours called `after`: `CALL_EXPR` |
@@ -29487,6 +29506,7 @@ Three more failing cases, each one error at one anchor:
 | **A member**: a field, a method, a named argument, a prop set by an attribute, an `on:` event | Members aren't names in scope: the value's type finds them |
 | **A capitalized name that is no type in scope**, like `Pending` | It's a union case (Language specification → **Patterns**, under **Pattern forms**, rule 1), and the expected type says which union (**Types**, under **The expected type**) |
 | **A field's bare name**, in `FieldError`'s `field:` and `itemField:` and as `@field`'s first argument (Language specification → **Expressions**, under **Type names as values**) | The record it's a field of comes from around it: the method's own record, the item record of `field:`'s list, or the form's input. A constant or function of that name isn't meant |
+| **A bare name as a key in braces** | It's a field's name where a type's fields are meant, and an error where a map is (Language specification → **Expressions**, under **Literals**). Only the expected type says which, so no variable of that name is meant |
 | **A type's name used as a value**, like `Viewer.userId` | Which meaning it has depends on what follows and on the clauses (Language specification → **Expressions**, under **Type names as values**). Name resolution gives the type |
 
 A dotted package type, like `Stripe.Checkout.Session`, doesn't wait: name resolution walks the package's namespaces. A lowercase tag is an element, checked against HTML's and SVG's (Language specification → **Markup**, under **Tags**, rule 1).
@@ -29503,7 +29523,7 @@ A dotted package type, like `Stripe.Checkout.Session`, doesn't wait: name resolu
 | `External(…)` | A name from a package, a binding file or an asset | `Stripe` in `Stripe.Checkout.Session` |
 | `Currency(…)` | A currency written bare where one is expected | `Inr` in `Money<Inr>` |
 | `CaseWaiting` | A capitalized name that is no type in scope, where a case can stand. Never before a `.` or a `[`, as the tag of a string or of a `@reads` or a `@writes`, at the start of a setup statement, nor where an assignment or a `mock` names what it changes: no case can stand there, so an unknown name is an error at once. Only a case of a union the file declares or imports still waits there, like `Circle.r`: the name is declared, so type checking says that it needs its union's name. A case with a built-in type's name is found as that type, and type checking looks at the union's cases first | `Pending` in the example's `@match`; `Free` in `plan is Free` |
-| `FieldWaiting` | A field's bare name, in one of its three places | `confirm` in `FieldError { field: confirm, … }` |
+| `FieldWaiting` | A field's bare name, in one of its three places, and a bare name as a key in braces | `confirm` in `FieldError { field: confirm, … }` |
 | `Unknown` | A name that resolves to nothing, after its one error | `Tod` after the failed import above |
 
 **A name found nowhere may be one that another file shares**, and its error then gives the import (Language specification → **Declarations**, under **Scope**). `body_resolution` reads no file for that: it only notes the name, and what it's used as. **What shows the errors asks `files_with_name`,** and puts the import into them. So a new declaration resolves no body of another file again, and the editor shows a file's errors before it has read the others.
