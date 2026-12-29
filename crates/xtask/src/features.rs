@@ -107,7 +107,7 @@ fn features(
     let output = Command::new(cargo)
         .current_dir(workspace_root)
         .args([
-            "tree", "--locked", "--prefix", "none", "--format", "{p}|{f}",
+            "tree", "--locked", "--color", "never", "--prefix", "none", "--format", "{p}|{f}",
         ])
         .args(["--target", target, "--edges", edges])
         .args(selection)
