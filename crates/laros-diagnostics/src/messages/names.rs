@@ -118,6 +118,15 @@ messages! {
                 "To use one from another file, import it at the top, for example: `import { Todos } from \"~/lib/tags\"`.",
             ],
         }
+        // The same with a small first letter, as an outside service of the config file has.
+        Destination {
+            holes: [name],
+            text: "There's no tag called `«name»` here",
+            help: [
+                "To name an outside service, list it in the `config` of `app.config.lr`, for example: `destinations { «name»: Destination { url: \"https://api.example.com\" } }`.",
+                "To name your own data, make a tag in this file. Its name starts with a capital letter, for example: `tag Todos`.",
+            ],
+        }
         Function {
             holes: [name],
             text: "There's no function called `«name»` here",

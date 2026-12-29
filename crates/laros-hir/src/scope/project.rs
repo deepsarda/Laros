@@ -1,13 +1,14 @@
 //! Project-generated standard modules (`db`, `content`, `env`) (Compiler → 10. The front end → Name resolution → Imports, item 3).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Bound;
 
 use laros_base::{FilePath, Name};
 
 use crate::database_name::{database_name, is_plain_name, reached_as, starts_name};
 use crate::file_kind::{FileKind, classify_file_kind};
-use crate::item_tree::{ItemKey, ItemKind, ItemTree};
+use crate::item_tree::{ConfigItem, ItemKey, ItemKind, ItemTree, Setting, Signature};
+use crate::settings::SettingRow;
 
 /// Information about one `db/<stem>.lr` module for `db.<stem>.<fn>`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -89,6 +90,28 @@ impl ProjectModules {
             });
         }
         by_name.into_values().collect()
+    }
+
+    /// The names in the `destinations` of the config file `config`, each of which is a tag, as in
+    /// `@writes(stripe)`. `None` where one or all of them are missing, or a setting is none that Laros has.
+    #[must_use]
+    pub fn destination_names(config: &ItemTree) -> Option<BTreeSet<Name>> {
+        let mut names = BTreeSet::new();
+        for item in &config.items {
+            let Signature::Config { items } = &item.signature else {
+                continue;
+            };
+            for block in settings(items) {
+                if SettingRow::find("config", block.key.text()?)?.name == "destinations" {
+                    // With a `:` in front, which is an error, it's a value and holds none of its names.
+                    block.items.first()?;
+                    for destination in settings(&block.items) {
+                        names.insert(Name::new(destination.key.text()?));
+                    }
+                }
+            }
+        }
+        Some(names)
     }
 
     /// The project's modules, from its database and content files, sorted by path, each with its
@@ -196,6 +219,14 @@ impl ProjectModules {
             .take_while(|name| name.starts_with(written))
             .any(|name| starts_name(written, name) && !is_plain_name(name))
     }
+}
+
+/// The settings among `items`.
+fn settings(items: &[ConfigItem]) -> impl Iterator<Item = &Setting> {
+    items.iter().filter_map(|item| match item {
+        ConfigItem::Setting(setting) => Some(setting),
+        ConfigItem::Env(_) | ConfigItem::StrayEnv(_) => None,
+    })
 }
 
 /// The declarations of `kind` at the top of `tree`, each the first of its name.

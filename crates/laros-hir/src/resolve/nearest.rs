@@ -178,7 +178,12 @@ impl ResolveCtx<'_> {
         if self.names_compared >= MOST_COMPARED {
             return None;
         }
-        let of_body = self.names_of_body(wanted);
+        let mut of_body = self.names_of_body(wanted);
+        if wanted == Wanted::Tag {
+            // A destination of the config file is a tag too.
+            let destinations = self.project.destination_names();
+            of_body.extend(destinations.iter().flat_map(|names| names.iter().cloned()));
+        }
         let found = {
             let mut search = NearestName::to(name.as_str());
             search.look_at(of_body.iter().map(Name::as_str));
@@ -266,7 +271,8 @@ fn refused_sort(name: &Name) -> Sort {
     }
 }
 
-fn binding_sort(binding: &FileBinding) -> Option<Sort> {
+/// What the name that `binding` stands for is.
+pub(super) fn binding_sort(binding: &FileBinding) -> Option<Sort> {
     match binding {
         FileBinding::LocalItem(key) | FileBinding::ImportedItem(key) => item_sort(key.kind),
         FileBinding::ImportedNamespace { .. } => Some(Sort::Module),

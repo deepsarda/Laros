@@ -18,7 +18,7 @@ use crate::inputs::{FilePathId, ItemId, SourceFile};
 use crate::laros_file::{self as laros, LarosFile};
 
 use super::files::file_at;
-use super::project::project_modules;
+use super::project::{destination_names, project_modules};
 use super::syntax::{file_kind, parse};
 
 /// The Laros file an item's key names, if it's still in the project (a stale [`ItemId`]
@@ -181,6 +181,10 @@ struct ProjectOf<'db> {
 impl ProjectNames for ProjectOf<'_> {
     fn modules(&self) -> Arc<ProjectModules> {
         project_modules(self.db)
+    }
+
+    fn destination_names(&self) -> Option<Arc<BTreeSet<Name>>> {
+        destination_names(self.db)
     }
 
     fn shared_by(&self, path: &FilePath) -> Option<Arc<FileExports>> {

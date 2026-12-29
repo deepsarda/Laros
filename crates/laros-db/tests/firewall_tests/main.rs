@@ -10,6 +10,7 @@ mod broken_edits;
 mod bytes_from_disk;
 mod collections;
 mod config_env_types;
+mod destinations;
 mod diagnostics;
 mod dirty_paths;
 mod edits;
@@ -165,6 +166,7 @@ const KEYLESS: &[&str] = &[
     "project_modules",
     "content_files",
     "env_names",
+    "destination_names",
     "declared_names",
 ];
 

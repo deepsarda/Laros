@@ -1,9 +1,10 @@
 //! The modules made from the project, `db`, `content` and `env`, and the config file's `env`
 //! names they read.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use laros_base::FilePath;
+use laros_base::{FilePath, Name};
 use laros_hir::{EnvVarInfo, ItemTree, ProjectModules};
 
 use crate::Db;
@@ -43,6 +44,22 @@ pub fn env_names(db: &dyn Db) -> Arc<[EnvVarInfo]> {
         .map(|file| ProjectModules::env_names(&laros::file_items(db, file)))
         .unwrap_or_default()
         .into()
+}
+
+/// The names of the config file's `destinations`, read from its syntax alone like [`env_names`].
+///
+/// Where the config can't tell, it's `None` and such a tag gets no error: the file has a syntax error, a
+/// destination without a name, `destinations` with nothing in it, or a setting that Laros doesn't have, which
+/// may be a misspelled `destinations`.
+#[salsa::tracked(returns(clone))]
+pub fn destination_names(db: &dyn Db) -> Option<Arc<BTreeSet<Name>>> {
+    let Some(file) = config_file(db) else {
+        return Some(Arc::default());
+    };
+    if !laros::parse(db, file).errors().is_empty() {
+        return None;
+    }
+    ProjectModules::destination_names(&laros::file_items(db, file)).map(Arc::new)
 }
 
 /// The project's config file. The whole file list is read only when no file has its exact name,

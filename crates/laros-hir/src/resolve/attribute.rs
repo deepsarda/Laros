@@ -5,9 +5,11 @@ use laros_base::Name;
 
 use crate::body::{AttrArgs, Body, CallArg, Expr, ExprId, LocalId};
 
+use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
 use super::field_name::bare_value_name;
-use super::lookup::Place;
+use super::lookup::{Namespace, Next, Place};
+use super::nearest::{Sort, Wanted, binding_sort};
 
 impl ResolveCtx<'_> {
     /// Resolves the attribute arguments of a declaration with `params`, which `resolve` goes
@@ -45,9 +47,30 @@ impl ResolveCtx<'_> {
                 } else if !names_no_value(ctx.body, attr, position, arg) {
                     ctx.caseless = caseless_name(ctx.body, attr, arg);
                     ctx.resolve_expr(arg.value);
+                } else if matches!(attr.as_str(), "reads" | "writes") {
+                    ctx.check_destination(arg.value);
                 }
             }
         });
+    }
+
+    /// Checks the name `value`, a destination's: one that the config file declares, or `push`, which Laros
+    /// has itself (API reference → 8. Data: the database, tags and freshness). A `tag orders`, or an import that
+    /// finds none, has its error there.
+    fn check_destination(&mut self, value: ExprId) {
+        if let Some(name) = bare_value_name(self.body, value)
+            && let Some(destinations) = self.project.destination_names()
+            && !destinations.contains(name)
+            && name.as_str() != "push"
+            && !matches!(
+                self.file_scope.bindings.get(name).map(binding_sort),
+                Some(None | Some(Sort::Tag))
+            )
+        {
+            let (next, place) = (Next::Other, Place::Tag);
+            let written = (Namespace::Value { next, place }, Wanted::Tag);
+            self.report_missing(name, written, ResolveAnchor::Expr(value));
+        }
     }
 }
 
@@ -75,7 +98,8 @@ fn caseless_name(body: &Body, attr: &Name, arg: &CallArg) -> Option<(ExprId, Pla
 }
 
 /// Whether the argument at `position` of `@attr` is a bare name of something no scope holds.
-/// Such a name is left out of the resolutions, for the check that knows those names to read:
+/// Such a name is left out of the resolutions, for the check that knows those names to read
+/// (a destination's is [`ResolveCtx::check_destination`]):
 ///
 /// - a lint's name, `@allow(unusedSelector, "…")` (Attributes → Silencing a lint, rule 1);
 /// - the field of the function's result that holds the user's id, `@identity(user: userId)`,

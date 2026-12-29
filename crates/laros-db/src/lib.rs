@@ -35,8 +35,8 @@ pub use laros_file::{
 pub use locate::DbLocate;
 pub use queries::{
     body, body_kinds, body_resolution, body_source_map, content_files, declared_names,
-    diagnostics_in_project, docs, env_names, file_at, file_kind, files_in, files_with_name,
-    placed_diagnostics, project_modules, shown_diagnostics, signature_body,
+    destination_names, diagnostics_in_project, docs, env_names, file_at, file_kind, files_in,
+    files_with_name, placed_diagnostics, project_modules, shown_diagnostics, signature_body,
     signature_body_source_map, signature_resolution, style_css,
 };
 

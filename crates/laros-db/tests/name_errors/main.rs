@@ -63,6 +63,7 @@ mod names_written_after_react;
 mod near_names_of_each_kind;
 mod new_before_a_class;
 mod new_with_no_class_behind_it;
+mod outside_services;
 mod project_members;
 mod records_and_maps_in_every_place;
 mod refused_declarations;

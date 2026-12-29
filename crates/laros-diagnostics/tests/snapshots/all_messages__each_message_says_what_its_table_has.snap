@@ -909,6 +909,9 @@ F007.from-a-package: There's nothing called `«name»` here
 F007.tag: There's no tag called `«name»` here
     - To make it, write it in this file, for example: `tag Todos`.
     - To use one from another file, import it at the top, for example: `import { Todos } from "~/lib/tags"`.
+F007.destination: There's no tag called `«name»` here
+    - To name an outside service, list it in the `config` of `app.config.lr`, for example: `destinations { «name»: Destination { url: "https://api.example.com" } }`.
+    - To name your own data, make a tag in this file. Its name starts with a capital letter, for example: `tag Todos`.
 F007.function: There's no function called `«name»` here
     - To make it, write it in this file, for example: `function void «name»() { … }`.
     - To use one from another file or a package, import it at the top, for example: `import { «name» } from "~/lib/words"`.

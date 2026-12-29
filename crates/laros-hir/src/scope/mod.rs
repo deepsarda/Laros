@@ -178,6 +178,12 @@ pub trait ProjectNames {
     /// The modules made from the project, for a member of `db`, `content` or `env`.
     fn modules(&self) -> Arc<ProjectModules>;
 
+    /// The config file's [`ProjectModules::destination_names`]: asked for only at a tag that's none of the
+    /// project's own. `None` when they aren't known.
+    fn destination_names(&self) -> Option<Arc<BTreeSet<Name>>> {
+        None
+    }
+
     /// What the `.lr` file at `path` shares, for a name read through `import * as` or
     /// `db.<file>`. `None` when it isn't one of the project's.
     fn shared_by(&self, path: &FilePath) -> Option<Arc<FileExports>>;

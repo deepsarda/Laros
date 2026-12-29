@@ -118,6 +118,8 @@ impl ResolveCtx<'_> {
         };
         if let Some(assigned) = self.assigned_at(at, next) {
             self.report_new_variable(name, assigned, at);
+        } else if place == Place::Tag && !name.is_capitalized() {
+            self.report(F007::Destination { name: shown }, at);
         } else if place == Place::Tag {
             self.report(F007::Tag { name: shown }, at);
         } else if self.at.item.kind == ItemKind::Config

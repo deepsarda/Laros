@@ -4,14 +4,15 @@
 //! must give all of it alike, and an edit that only moves code must leave alone what holds no
 //! position.
 
+use std::collections::BTreeSet;
 use std::fmt::Debug;
 use std::sync::Arc;
 
-use laros_base::{FilePath, ItemKey};
+use laros_base::{FilePath, ItemKey, Name};
 use laros_db::{
     ItemId, LarosDb, LarosFile, body, body_kinds, body_resolution, body_source_map, content_files,
-    docs, env_names, file_exports, file_item_source_map, file_items, file_kind, file_scope,
-    file_scope_errors, project_modules, signature_body, signature_body_source_map,
+    destination_names, docs, env_names, file_exports, file_item_source_map, file_items, file_kind,
+    file_scope, file_scope_errors, project_modules, signature_body, signature_body_source_map,
     signature_resolution, style_css,
 };
 use laros_diagnostics::Diagnostic;
@@ -58,6 +59,7 @@ struct DeclarationAnswers {
 struct ProjectAnswers {
     modules: Arc<ProjectModules>,
     env_names: Arc<[EnvVarInfo]>,
+    destination_names: Option<Arc<BTreeSet<Name>>>,
     content_files: Arc<[FilePath]>,
 }
 
@@ -93,6 +95,7 @@ impl Answers {
             project: ProjectAnswers {
                 modules: project_modules(db),
                 env_names: env_names(db),
+                destination_names: destination_names(db),
                 content_files: content_files(db),
             },
         }
@@ -124,6 +127,12 @@ impl Answers {
             "",
             &a.env_names,
             &b.env_names,
+        );
+        finder.compare(
+            "the destinations' names",
+            "",
+            &a.destination_names,
+            &b.destination_names,
         );
         finder.compare("the content files", "", &a.content_files, &b.content_files);
         finder.found

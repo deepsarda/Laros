@@ -69,8 +69,9 @@ pub(crate) const NOT_PRINTED: &[(&str, &str)] = &[
     ),
 ];
 
-/// The config file of an app that has every variable the examples read. Each section prints
-/// the part of its config that it's about, so none of them declares them all.
+/// The config file of an app that has every variable the examples read, and every outside service
+/// they name. Each section prints the part of its config that it's about, so none of them declares
+/// them all.
 const CONFIG: (&str, &str) = (
     "app.config.lr",
     concat!(
@@ -84,6 +85,14 @@ const CONFIG: (&str, &str) = (
         "    @masked string stripeKey\n",
         "    @masked string stripeWebhookSecret\n",
         "    @masked string weatherKey\n",
+        "  }\n",
+        "  destinations {\n",
+        "    blog: Destination { url: \"https://blog.example.com\" }\n",
+        "    openai: Destination { url: \"https://api.openai.com\", packages: [\"openai\"] }\n",
+        "    rates: Destination { url: \"https://api.rates.example\" }\n",
+        "    resend: Destination { url: \"https://api.resend.com\", packages: [\"resend\"] }\n",
+        "    stripe: Destination { url: \"https://api.stripe.com\", packages: [\"stripe\"] }\n",
+        "    weather: Destination { url: \"https://api.weather.example\" }\n",
         "  }\n",
         "}\n",
     ),
