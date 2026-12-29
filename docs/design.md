@@ -8030,7 +8030,7 @@ expose function Result<void, RemoveError> removeTodo(string id) requires Viewer 
 Action<string, void, RemoveError> remove = action(removeTodo)   <!-- its Done arm is Done(_, d) -->
 ```
 
-A call to an npm function that returns nothing gives a `Result<void, JsError>`, and a test's call to a server function that returns nothing gives a `Result<void, RequestError<E>>`. Both are used like any other `Result`: `match` it, pass the error up with `?`, or end the call with `.orBug("reason")`.
+A call to an npm function that returns nothing gives a `Result<void, JsError>`, and a test's call to a server function that returns nothing gives a `Result<void, RequestError<E>>`. Both are used like any other `Result`: `match` it, pass the error up with `?`, or end the call with `.orBug("reason")`. Only in a test's own body there's no `?`, since a test returns nothing.
 
 A `never` expression fits **wherever any type is expected**. That's why `raise e` can be a `match` arm whose siblings return `Markup`.
 
