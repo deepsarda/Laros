@@ -23,7 +23,9 @@ pub enum AttrValue {
     Missing,
 }
 
-/// One sorted markup attribute (`on:`, `class:`, `style:`, or plain).
+/// One sorted markup attribute (`on:`, `class:`, `style:`, or plain). One lost to an error, like the
+/// `{...todo}` of `<Row {...todo} />`, has the missing name and [`AttrValue::Missing`], and may have stood for
+/// several.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Attr {
     pub prefix: AttrPrefix,

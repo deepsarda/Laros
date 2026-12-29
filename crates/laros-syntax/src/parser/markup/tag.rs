@@ -191,10 +191,8 @@ fn parse_junk(p: &mut Parser<'_>, before: AttrEnd) -> bool {
         }
     }
     if let Some(span) = run.span(p) {
-        if matches!(before, AttrEnd::Refused | AttrEnd::Missing) || unfinished {
-            p.cover(span);
-        } else {
-            p.cover(span);
+        p.cover(span);
+        if !(matches!(before, AttrEnd::Refused | AttrEnd::Missing) || unfinished) {
             if matches!(&p.text()[span], "," | ";") {
                 p.error_with_unsafe_fix(S078 {}, span, span, "");
             } else {

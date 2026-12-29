@@ -5,7 +5,7 @@ use laros_base::Name;
 use laros_syntax::ast::{self, AstNode};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
-use crate::item_tree::{first_identifier_text, has_token, refused_names};
+use crate::item_tree::{first_identifier_text, has_token, is_extra_comma, refused_names};
 
 use super::LowerCtx;
 use super::model::{AttrArgs, BlockId, BlockRole, CallArg, Expr, ExprId, TypeRef, TypeRefId};
@@ -82,10 +82,12 @@ impl LowerCtx {
 
 /// The parts of the kind `N` that `list` holds, in written order. `None` stands for an error node, like
 /// the `...todo` of `{ ...todo, done: true }`. The body keeps a part with no name and no value there, so
-/// type checking doesn't report what was lost as missing.
+/// type checking doesn't report what was lost as missing. [A `,` too many](is_extra_comma) is none.
 pub(in crate::body) fn parts_of<N: AstNode>(list: &SyntaxNode) -> impl Iterator<Item = Option<N>> {
     list.children()
-        .filter(|part| N::can_cast(part.kind()) || part.kind() == SyntaxKind::ERROR)
+        .filter(|part| {
+            N::can_cast(part.kind()) || (part.kind() == SyntaxKind::ERROR && !is_extra_comma(part))
+        })
         .map(N::cast)
 }
 
@@ -145,10 +147,7 @@ pub(super) fn types_by_place(list: &SyntaxNode) -> Vec<SyntaxNode> {
         } else if ast::Type::can_cast(kind) {
             types.extend(element.into_node());
         } else if kind == SyntaxKind::ERROR && refused.is_none() {
-            refused = element.into_node().filter(|error| {
-                // Commas too many take up no place.
-                error.first_token().map(|token| token.kind()) != Some(SyntaxKind::COMMA)
-            });
+            refused = element.into_node().filter(|error| !is_extra_comma(error));
         }
     }
     types.extend(refused.filter(|_| types.len() == before));

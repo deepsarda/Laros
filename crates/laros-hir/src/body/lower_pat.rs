@@ -6,7 +6,7 @@ use laros_syntax::{
     ast::{self, AstNode},
 };
 
-use crate::item_tree::{first_identifier_text, has_token};
+use crate::item_tree::{first_identifier_text, has_token, is_extra_comma};
 use crate::literal::Literal;
 
 use super::model::{Local, LocalOrigin, Pat, PatId, Path};
@@ -65,7 +65,10 @@ impl LowerCtx {
                 let segments = case_segments(node).map(|(name, _)| name).collect();
                 let mut args: Vec<PatId> = node
                     .children()
-                    .filter(|c| is_pat_node(c.kind()) || c.kind() == SyntaxKind::ERROR)
+                    .filter(|c| {
+                        is_pat_node(c.kind())
+                            || (c.kind() == SyntaxKind::ERROR && !is_extra_comma(c))
+                    })
                     .map(|p| self.lower_pat(&p))
                     .collect();
                 // Design doc (Compiler → 10. The front end → Bodies): `Failed( => raise` has

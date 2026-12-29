@@ -56,6 +56,16 @@ pub(crate) fn refused_names(error: &SyntaxNode) -> impl Iterator<Item = Name> {
         .filter_map(|name| decl::spelled(&name))
 }
 
+/// Whether the error node `error` holds nothing but `,`s too many, as in `save(1,, 2)`. Nothing was lost
+/// there, so it takes up no place among the parts of its list. It asks for the text, because a `,` in a tag,
+/// as in `<Row a="1", b="2" />`, is no token of its own kind.
+pub(crate) fn is_extra_comma(error: &SyntaxNode) -> bool {
+    error.children_with_tokens().all(|part| {
+        part.as_token()
+            .is_some_and(|it| it.kind().is_trivia() || it.text().bytes().all(|byte| byte == b','))
+    })
+}
+
 pub(crate) fn extract_plain_string_text(node: &SyntaxNode) -> String {
     node.descendants()
         .find_map(laros_syntax::ast::StringExpr::cast)

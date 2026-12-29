@@ -6,7 +6,7 @@ use laros_base::Name;
 use laros_syntax::ast::{self, AstNode};
 use laros_syntax::{SyntaxKind, SyntaxNode};
 
-use super::refused_names;
+use super::{has_token, is_extra_comma, refused_names};
 
 /// What stands at one place of a parameter list.
 #[derive(Debug)]
@@ -61,7 +61,5 @@ pub(crate) fn param_places(list: Option<&ast::ParamList>) -> Vec<ParamPlace> {
 
 /// Whether `error` stands for no parameter: it holds a `self`, or nothing but `,`s.
 fn is_no_place(error: &SyntaxNode) -> bool {
-    let kinds = || error.children_with_tokens().map(|element| element.kind());
-    kinds().any(|kind| kind == SyntaxKind::KW_SELF)
-        || kinds().all(|kind| kind == SyntaxKind::COMMA || kind.is_trivia())
+    has_token(error, SyntaxKind::KW_SELF) || is_extra_comma(error)
 }

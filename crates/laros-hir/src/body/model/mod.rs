@@ -315,7 +315,9 @@ pub enum Stmt {
     Missing,
 }
 
-/// One argument in a call or attribute argument list.
+/// One argument in a call or attribute argument list. One lost to an error, like the `...rest` of
+/// `save(...rest, todo)`, has the missing name and the value [`Expr::Missing`]. It may have stood for several,
+/// so the places of the ones behind it aren't certain.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CallArg {
     pub name: Option<Name>,
@@ -346,6 +348,9 @@ pub enum MatchArmBody {
 /// One HIR expression (Compiler → 10. The front end → Bodies).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Expr {
+    /// A value lost to an error. A part of a list, a map, a record or braces that was lost as a whole, like
+    /// the `...todo` of `Todo { ...todo, done: true }`, is `Missing`, with the missing name where parts have
+    /// names, or `Missing` as its key. It may have stood for several, so what isn't there may be what was lost.
     Missing,
     /// A declaration where a value stands, like `let user = find()` in an `if`'s condition or
     /// `user := find()` in any value: the names it would have declared, and its value. As with

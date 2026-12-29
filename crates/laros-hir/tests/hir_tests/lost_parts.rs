@@ -2,20 +2,20 @@
 //! written order: "Among a call's arguments, a record's fields, a map's entries, a list's items and a tag's
 //! attributes, it leaves one with no name and no value, so type checking doesn't say that what was lost
 //! there is missing" (Compiler → 10. The front end → Bodies, its table). Each body here is printed whole,
-//! with a lost part first, in the middle and last.
+//! with a lost part first, in the middle and last. A comma too many leaves none.
 
 use laros_diagnostics::Code;
 use laros_hir::{BodyOwner, lower_item_tree};
 use laros_syntax::parse_file;
 
-use crate::alone::lower_body_alone;
+use crate::alone::{lower_body_alone, lower_signature_alone};
 use crate::same_lines::assert_same_lines;
 use crate::{fp, shown_errors, syntax_range, unmarked};
 
-/// The block body of the one declaration of `marked`, printed whole. At each `«…»` stands a syntax error
-/// with the code of `codes` for it, and there's no other error.
+/// The first declaration of `marked`. At each `«…»` stands a syntax error with the code of `codes` for it,
+/// and there's no other error.
 #[track_caller]
-fn body_of(path: &str, marked: &str, codes: &[Code]) -> String {
+fn declaration_of(path: &str, marked: &str, codes: &[Code]) -> BodyOwner {
     let (src, places) = unmarked(marked);
     let parsed = parse_file(&fp(path), &src);
     assert_eq!(parsed.syntax().text(), src.as_str());
@@ -27,11 +27,18 @@ fn body_of(path: &str, marked: &str, codes: &[Code]) -> String {
     assert_eq!(errors, expected, "{src}");
     let (tree, map) = lower_item_tree(&fp(path), &parsed.syntax());
     let decl = map.item_ptr(&tree.items[0].key).expect("a declaration");
-    let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
+    BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration")
+}
+
+/// The block body of that declaration, printed whole.
+#[track_caller]
+fn body_of(path: &str, marked: &str, codes: &[Code]) -> String {
+    let owner = declaration_of(path, marked, codes);
     lower_body_alone(&owner).0.dump()
 }
 
-/// The `2` below the `1` lacks its comma, so it's lost too, and the `3` behind it isn't.
+/// The `2` below the `1` lacks its comma, so it's lost too, and the `3` behind it isn't. In
+/// the last call the `*` is lost, behind a comma too many.
 #[test]
 fn a_lost_argument_of_a_call_has_no_name_and_no_value() {
     let marked = concat!(
@@ -41,16 +48,18 @@ fn a_lost_argument_of_a_call_has_no_name_and_no_value() {
         "  three(1, two: 2, «...»rest)\n",
         "  three(1«»\n",
         "    2, 3)\n",
+        "  three(1,«, *» \"b\")\n",
         "}\n",
     );
     let body = r#"root: b0
 blocks:
-  b0: Block { stmts: [Idx(0), Idx(1), Idx(2), Idx(3)], role: Unused }
+  b0: Block { stmts: [Idx(0), Idx(1), Idx(2), Idx(3), Idx(4)], role: Unused }
 stmts:
   s0: Expr(Idx(4))
   s1: Expr(Idx(9))
   s2: Expr(Idx(14))
   s3: Expr(Idx(19))
+  s4: Expr(Idx(24))
 exprs:
   e0: Path(Path { segments: [Name("three")] })
   e1: Missing
@@ -72,12 +81,17 @@ exprs:
   e17: Missing
   e18: Lit(Number(3))
   e19: Call { callee: Idx(15), type_args: [], args: [CallArg { name: None, value: Idx(16) }, CallArg { name: Some(Name(<missing>)), value: Idx(17) }, CallArg { name: None, value: Idx(18) }] }
+  e20: Path(Path { segments: [Name("three")] })
+  e21: Lit(Number(1))
+  e22: Missing
+  e23: Lit(String("b"))
+  e24: Call { callee: Idx(20), type_args: [], args: [CallArg { name: None, value: Idx(21) }, CallArg { name: Some(Name(<missing>)), value: Idx(22) }, CallArg { name: None, value: Idx(23) }] }
 "#;
     assert_same_lines!(
         body_of(
             "lib/a.lr",
             marked,
-            &[Code::S159, Code::S159, Code::S159, Code::S020]
+            &[Code::S159, Code::S159, Code::S159, Code::S020, Code::S020]
         ),
         body
     );
@@ -262,4 +276,43 @@ elements:
         body_of("lib/c.component.lr", marked, &[Code::S159; 3]),
         body
     );
+}
+
+/// Nothing was lost at a comma too many, so the bodies are those of the code without it.
+#[test]
+fn a_comma_too_many_leaves_no_mark() {
+    let in_a_function = [
+        r#"save(1,«,» "b")"#,
+        r#"save(«,»1, "b")"#,
+        r#"save(1, "b",«,»)"#,
+        "save(«,»)",
+        "save([1,«,» 2])",
+        "save({ a: 1,«,» b: 2 })",
+        r#"save({ "a": 1,«,» "b": 2 })"#,
+        r#"save(Todo { title: "x",«,» done: true })"#,
+        "match (shape) { Circle(r,«,» s) => { } }",
+    ];
+    let in_a_component = [
+        ("@limit(5,«,» per: 1m)\n  function void f() { }", Code::S020),
+        (r#"<Row a="1"«,» b="2" />"#, Code::S078),
+    ];
+    let declarations = [
+        "function void f(number a,«,» number b) { }",
+        "function void f(Map<string,«,» number> a) { }",
+        "@limit(5,«,» per: 1m)\nfunction void f() { }",
+    ];
+    let functions =
+        in_a_function.map(|line| (format!("function void f() {{ {line} }}"), Code::S020));
+    let components =
+        in_a_component.map(|(line, code)| (format!("component C() {{\n  {line}\n}}"), code));
+    let declarations = declarations.map(|text| (text.to_owned(), Code::S020));
+    for (marked, code) in functions.into_iter().chain(components).chain(declarations) {
+        let without = marked.replace("«,»", "");
+        let [found, expected] = [(&marked, &[code][..]), (&without, &[])].map(|(text, codes)| {
+            let owner = declaration_of("lib/c.component.lr", text, codes);
+            let [body, signature] = [lower_body_alone(&owner), lower_signature_alone(&owner)];
+            format!("{}{}", body.0.dump(), signature.0.dump())
+        });
+        assert_same_lines!(found, expected, "{marked}");
+    }
 }
