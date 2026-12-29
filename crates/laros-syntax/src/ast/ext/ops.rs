@@ -1,8 +1,9 @@
 //! The operator of an expression or a statement, and the modifier of a value declaration,
 //! each read from its one token into a typed enum.
 
+use crate::ast::support::own_tokens;
 use crate::ast::{AssignStmt, AstNode, BinExpr, IsExpr, PrefixExpr, SetupStmt, ValueDecl};
-use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
+use crate::{SyntaxKind, SyntaxToken};
 
 /// A binary operator (Language specification → Expressions → Precedence).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -156,13 +157,6 @@ impl ValueModifier {
             _ => return None,
         })
     }
-}
-
-/// The tokens directly under `node`, trivia left out.
-fn own_tokens(node: &SyntaxNode) -> impl Iterator<Item = SyntaxToken> + use<> {
-    node.children_with_tokens()
-        .filter_map(SyntaxElement::into_token)
-        .filter(|token| !token.kind().is_trivia())
 }
 
 impl BinExpr {

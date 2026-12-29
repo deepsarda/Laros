@@ -2,6 +2,7 @@
 
 use crate::item_tree::ItemKind;
 use crate::resolve::lookup::{Namespace, Next, Place};
+use crate::resolve::member::is_a_type;
 use crate::resolve::nearest::Wanted;
 
 /// What a name found nowhere is used as, as far as that says which declaration it can mean.
@@ -55,7 +56,7 @@ impl UsedAs {
                         ItemKind::Function | ItemKind::Constant | ItemKind::Tag | ItemKind::Store
                     )
             }
-            Self::Type => kind.is_type() || kind == ItemKind::Store,
+            Self::Type => is_a_type(kind),
             Self::Element => kind.has_component_body(),
             Self::Implemented => takes_an_impl(kind),
         }

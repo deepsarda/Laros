@@ -467,7 +467,7 @@ impl ResolveCtx<'_> {
 /// Whether the name of a declaration of the kind `kind` is a type's. A type of a Laros file is
 /// imported by its own name, also where the rest of the file is reached through `import * as`
 /// (Modules → Imports, rule 7). A store's name is the store's type, as in `uses Theme`.
-fn is_a_type(kind: ItemKind) -> bool {
+pub(super) fn is_a_type(kind: ItemKind) -> bool {
     matches!(item_sort(kind), Some(Sort::Type | Sort::Store))
 }
 

@@ -53,7 +53,8 @@ impl<N: AstNode> Iterator for AstChildren<N> {
 }
 
 pub(crate) mod support {
-    use super::{AstChildren, AstNode, SyntaxNode};
+    use super::{AstChildren, AstNode, SyntaxKind, SyntaxNode};
+    use crate::{SyntaxElement, SyntaxToken};
 
     pub(crate) fn child<N: AstNode>(parent: &SyntaxNode) -> Option<N> {
         parent.children().find_map(N::cast)
@@ -61,6 +62,20 @@ pub(crate) mod support {
 
     pub(crate) fn children<N: AstNode>(parent: &SyntaxNode) -> AstChildren<N> {
         AstChildren::new(parent)
+    }
+
+    /// The tokens directly under `node`, trivia left out.
+    pub(crate) fn own_tokens(node: &SyntaxNode) -> impl Iterator<Item = SyntaxToken> + use<> {
+        node.children_with_tokens()
+            .filter_map(SyntaxElement::into_token)
+            .filter(|token| !token.kind().is_trivia())
+    }
+
+    /// The first token of `kind` directly under `node`.
+    pub(crate) fn token_of(node: &SyntaxNode, kind: SyntaxKind) -> Option<SyntaxToken> {
+        node.children_with_tokens()
+            .filter_map(SyntaxElement::into_token)
+            .find(|token| token.kind() == kind)
     }
 }
 

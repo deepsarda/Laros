@@ -7,10 +7,11 @@ use laros_base::TextRange;
 use laros_diagnostics::messages::{S065, S126, S127, S128, S129};
 
 use super::Errors;
+use crate::ast::support::token_of;
 use crate::ast::{self, AstNode};
 use crate::name_case::starts_uppercase;
 use crate::parser::{CATCH_NAMES, is_boundary};
-use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
+use crate::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 /// Checks `node`, if it's one of markup's: a tag's attributes (`S129`), an insertion (`S065`), an
 /// `@for` (`S126`) and a `@catch` (`S127`, `S128`).
@@ -195,11 +196,4 @@ fn validate_catch_names(catch: &SyntaxNode, errors: &mut Errors<'_>) {
 /// Whether the construct at `node` has its block.
 fn has_block(node: &SyntaxNode) -> bool {
     node.children().any(|part| part.kind() == SyntaxKind::BLOCK)
-}
-
-/// The first token of `kind` directly in `node`.
-fn token_of(node: &SyntaxNode, kind: SyntaxKind) -> Option<SyntaxToken> {
-    node.children_with_tokens()
-        .filter_map(SyntaxElement::into_token)
-        .find(|token| token.kind() == kind)
 }

@@ -3,7 +3,8 @@
 use laros_diagnostics::messages::{S154, S155};
 
 use super::Errors;
-use crate::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken};
+use crate::ast::support::own_tokens;
+use crate::{SyntaxKind, SyntaxNode};
 
 /// The target of `assign`, a statement's or a lambda's body: a name, then its fields and items,
 /// `Target = identifier { "." identifier | "[" Expression "]" }` (Language specification →
@@ -35,7 +36,7 @@ pub(super) fn validate_assignment(
                 let Some(owner) = part.children().next() else {
                     return;
                 };
-                if tokens(&part).any(|token| token.kind() == SyntaxKind::QUESTION_DOT) {
+                if own_tokens(&part).any(|token| token.kind() == SyntaxKind::QUESTION_DOT) {
                     errors.push(S155 {}, whole);
                     return;
                 }
@@ -49,7 +50,7 @@ pub(super) fn validate_assignment(
             }
             // `...` stands for the code an example leaves out.
             SyntaxKind::PATH_EXPR | SyntaxKind::LITERAL_EXPR
-                if tokens(&part).any(|token| {
+                if own_tokens(&part).any(|token| {
                     matches!(token.kind(), SyntaxKind::NAME | SyntaxKind::PLACEHOLDER)
                 }) =>
             {
@@ -63,11 +64,4 @@ pub(super) fn validate_assignment(
             }
         }
     }
-}
-
-/// The tokens directly in `node`, blanks and comments left out.
-fn tokens(node: &SyntaxNode) -> impl Iterator<Item = SyntaxToken> + use<> {
-    node.children_with_tokens()
-        .filter_map(SyntaxElement::into_token)
-        .filter(|token| !token.kind().is_trivia())
 }
