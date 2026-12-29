@@ -75,7 +75,7 @@ fn a_header_without_its_parentheses_is_one_error_whose_quick_fix_writes_them() {
 }
 
 /// Conditions that start with parentheses around a part of them.
-const PARTS_IN_PARENTHESES: [&str; 16] = [
+const PARTS_IN_PARENTHESES: [&str; 21] = [
     "(a || b) && c",
     "(a) && b",
     "(n < 3) || ready",
@@ -92,6 +92,12 @@ const PARTS_IN_PARENTHESES: [&str; 16] = [
     "(a and b) or c",
     "(a\n    || b) && c",
     "(a)\n    && b",
+    "(a) >= b",
+    "(a + 1) >= b",
+    "(a) >= b && c",
+    // Laros has none of these two, which shows once the parentheses are there.
+    "(a) | b",
+    "(a) & b",
 ];
 
 #[test]
@@ -142,9 +148,12 @@ fn a_value_right_after_a_condition_is_no_part_of_it() {
         "x = if (a) (b) else c\n",
         "x = if (a) !b else c\n",
         "x = if (a) -b.c + 1 else -(d)\n",
+        "x = if (a) <b>x</b> else <i>y</i>\n",
+        "x = if ((a + 1) >= b) -1 else 1\n",
+        "while (a >= b) { a += 1 }\n",
     );
     let checked = assert_parse("values_right_after_a_condition", Entry::Body, input, &[]);
-    assert_eq!(checked.root().children().count(), 5);
+    assert_eq!(checked.root().children().count(), 8);
 }
 
 /// The lines indented further are the block, and Python's `else:` goes on with the `if`.

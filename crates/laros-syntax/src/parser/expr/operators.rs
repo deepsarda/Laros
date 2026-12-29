@@ -10,7 +10,7 @@ pub(super) const COMPARISON: u8 = 9;
 
 /// The infix operator at the cursor and its binding power. `>` `=` that touch are `>=`, one token
 /// once bumped. Another language's that has the same meaning is the operator it stands for.
-pub(super) fn peek_infix_op(p: &mut Parser<'_>) -> Option<(SyntaxKind, u8)> {
+pub(crate) fn peek_infix_op(p: &mut Parser<'_>) -> Option<(SyntaxKind, u8)> {
     let foreign = foreign_infix_at(p);
     let kind = match foreign {
         Some(foreign) => foreign.counterpart()?,

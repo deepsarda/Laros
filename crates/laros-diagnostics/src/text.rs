@@ -57,7 +57,7 @@ impl Arg {
     /// `<missing>`), a type and other text as they are, and quoted code from `source`, each as far
     /// as the line shows code; a count as a number, a duration in seconds or milliseconds, a place
     /// or its line from `source`, a note from the catalogue with its own holes filled, or its items joined
-    /// as its list says, and a word's row as the whole message or fix.
+    /// as its list says.
     #[must_use]
     pub fn print(&self, source: &dyn Source, line: MessageLine) -> String {
         match self {

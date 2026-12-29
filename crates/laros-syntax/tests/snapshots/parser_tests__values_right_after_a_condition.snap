@@ -2,14 +2,17 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (118 bytes, trailing-lf) ===
+=== SOURCE (210 bytes, trailing-lf) ===
 x = if (a) -1 else 1
 x = if (a) [1] else [2]
 x = if (a) (b) else c
 x = if (a) !b else c
 x = if (a) -b.c + 1 else -(d)
+x = if (a) <b>x</b> else <i>y</i>
+x = if ((a + 1) >= b) -1 else 1
+while (a >= b) { a += 1 }
 === OUTPUT ===
-SOURCE_FILE@0..118
+SOURCE_FILE@0..210
   ASSIGN_STMT@0..20
     PATH_EXPR@0..1
       NAME@0..1 "x"
@@ -159,5 +162,117 @@ SOURCE_FILE@0..118
               NAME@115..116 "d"
             R_PAREN@116..117 ")"
   NEWLINE@117..118 "\n"
+  ASSIGN_STMT@118..151
+    PATH_EXPR@118..119
+      NAME@118..119 "x"
+    WHITESPACE@119..120 " "
+    EQ@120..121 "="
+    WHITESPACE@121..122 " "
+    IF_EXPR@122..151
+      KW_IF@122..124 "if"
+      WHITESPACE@124..125 " "
+      CONDITION@125..128
+        L_PAREN@125..126 "("
+        PATH_EXPR@126..127
+          NAME@126..127 "a"
+        R_PAREN@127..128 ")"
+      WHITESPACE@128..129 " "
+      ELEMENT@129..137
+        START_TAG@129..132
+          LT@129..130 "<"
+          TAG_NAME@130..131 "b"
+          GT@131..132 ">"
+        CONTENT@132..133
+          MARKUP_TEXT@132..133 "x"
+        END_TAG@133..137
+          LT_SLASH@133..135 "</"
+          TAG_NAME@135..136 "b"
+          GT@136..137 ">"
+      WHITESPACE@137..138 " "
+      ELSE_BRANCH@138..151
+        KW_ELSE@138..142 "else"
+        WHITESPACE@142..143 " "
+        ELEMENT@143..151
+          START_TAG@143..146
+            LT@143..144 "<"
+            TAG_NAME@144..145 "i"
+            GT@145..146 ">"
+          CONTENT@146..147
+            MARKUP_TEXT@146..147 "y"
+          END_TAG@147..151
+            LT_SLASH@147..149 "</"
+            TAG_NAME@149..150 "i"
+            GT@150..151 ">"
+  NEWLINE@151..152 "\n"
+  ASSIGN_STMT@152..183
+    PATH_EXPR@152..153
+      NAME@152..153 "x"
+    WHITESPACE@153..154 " "
+    EQ@154..155 "="
+    WHITESPACE@155..156 " "
+    IF_EXPR@156..183
+      KW_IF@156..158 "if"
+      WHITESPACE@158..159 " "
+      CONDITION@159..173
+        L_PAREN@159..160 "("
+        BIN_EXPR@160..172
+          PAREN_EXPR@160..167
+            L_PAREN@160..161 "("
+            BIN_EXPR@161..166
+              PATH_EXPR@161..162
+                NAME@161..162 "a"
+              WHITESPACE@162..163 " "
+              PLUS@163..164 "+"
+              WHITESPACE@164..165 " "
+              LITERAL_EXPR@165..166
+                NUMBER@165..166 "1"
+            R_PAREN@166..167 ")"
+          WHITESPACE@167..168 " "
+          GT_EQ@168..170 ">="
+          WHITESPACE@170..171 " "
+          PATH_EXPR@171..172
+            NAME@171..172 "b"
+        R_PAREN@172..173 ")"
+      WHITESPACE@173..174 " "
+      PREFIX_EXPR@174..176
+        MINUS@174..175 "-"
+        LITERAL_EXPR@175..176
+          NUMBER@175..176 "1"
+      WHITESPACE@176..177 " "
+      ELSE_BRANCH@177..183
+        KW_ELSE@177..181 "else"
+        WHITESPACE@181..182 " "
+        LITERAL_EXPR@182..183
+          NUMBER@182..183 "1"
+  NEWLINE@183..184 "\n"
+  WHILE_STMT@184..209
+    KW_WHILE@184..189 "while"
+    WHITESPACE@189..190 " "
+    CONDITION@190..198
+      L_PAREN@190..191 "("
+      BIN_EXPR@191..197
+        PATH_EXPR@191..192
+          NAME@191..192 "a"
+        WHITESPACE@192..193 " "
+        GT_EQ@193..195 ">="
+        WHITESPACE@195..196 " "
+        PATH_EXPR@196..197
+          NAME@196..197 "b"
+      R_PAREN@197..198 ")"
+    WHITESPACE@198..199 " "
+    BLOCK@199..209
+      L_BRACE@199..200 "{"
+      WHITESPACE@200..201 " "
+      ASSIGN_STMT@201..207
+        PATH_EXPR@201..202
+          NAME@201..202 "a"
+        WHITESPACE@202..203 " "
+        PLUS_EQ@203..205 "+="
+        WHITESPACE@205..206 " "
+        LITERAL_EXPR@206..207
+          NUMBER@206..207 "1"
+      WHITESPACE@207..208 " "
+      R_BRACE@208..209 "}"
+  NEWLINE@209..210 "\n"
 === DIAGNOSTICS ===
 (none)

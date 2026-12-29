@@ -8,7 +8,7 @@ use laros_diagnostics::{Code, Message, messages::S194};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
-use crate::parser::closes::is_close;
+use crate::parser::closes::{continues_value, is_close};
 use crate::parser::expr;
 use crate::parser::stmt::{at_stmt_start, parens};
 use crate::parser::{Checkpoint, HeaderEnd, Parser, decls};
@@ -17,23 +17,6 @@ use crate::parser::{Checkpoint, HeaderEnd, Parser, decls};
 /// starts no value, since that would be the body, as in `if (a) -1 else 1` and `if (a) <b>…</b>`.
 fn goes_on_at(p: &mut Parser<'_>, n: usize) -> bool {
     match p.nth(n) {
-        SyntaxKind::AMP_AMP
-        | SyntaxKind::PIPE_PIPE
-        | SyntaxKind::EQ_EQ
-        | SyntaxKind::BANG_EQ
-        | SyntaxKind::LT_EQ
-        | SyntaxKind::GT
-        | SyntaxKind::GT_EQ
-        | SyntaxKind::QUESTION_QUESTION
-        | SyntaxKind::QUESTION_DOT
-        | SyntaxKind::KW_IS
-        | SyntaxKind::DOT
-        | SyntaxKind::PLUS
-        | SyntaxKind::STAR
-        | SyntaxKind::SLASH
-        | SyntaxKind::PERCENT
-        | SyntaxKind::REFUSED_EQ_EQ_EQ
-        | SyntaxKind::REFUSED_BANG_EQ_EQ => true,
         // A tag has no blank behind its `<`.
         SyntaxKind::LT => {
             let sign = usize::from(p.nth_range(n).end());
@@ -47,7 +30,8 @@ fn goes_on_at(p: &mut Parser<'_>, n: usize) -> bool {
                 && (matches!(p.nth(n + 1), SyntaxKind::NAME | SyntaxKind::BANG)
                     || parens::parens_then_brace(p, n + 1))
         }
-        _ => false,
+        // Asked as at a line's start, where no sign counts that may start a value.
+        kind => continues_value(kind, true),
     }
 }
 
@@ -171,7 +155,10 @@ pub(in crate::parser) fn read_past_parens(
 /// Reads the operator at the cursor and the value after it. Gives back whether one stood there.
 fn read_operand(p: &mut Parser<'_>) -> bool {
     let is_type_test = p.at(SyntaxKind::KW_IS);
-    p.bump();
+    match expr::peek_infix_op(p) {
+        Some((SyntaxKind::GT_EQ, _)) => p.bump_joined(SyntaxKind::GT_EQ, 2),
+        _ => p.bump(),
+    }
     if is_type_test {
         decls::parse_type(p);
         return true;
