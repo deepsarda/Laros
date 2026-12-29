@@ -10960,9 +10960,15 @@ if (event is CheckoutSessionAsyncPaymentSucceeded) {
 }
 ```
 
+5. **Each field of a case is a position of its own.** With `Both(Operator by, Formula left, Formula right)`, an arm `Both(Times, Constant(1), right)` names a case of `by` and one of `left`, so a later `Both(by, left, right)` is an error: it catches the other operators, and the other formulas. To look for one such value, bind the fields and test them with `is` and `==` in the arm:
+
+```
+Both(by, left, right) => if (by is Times && left == Constant(1)) right else self
+```
+
 Three exceptions, because catching the rest is their job:
 
-- **The platform's own unions:** the cases of `RequestError` outside `App`, with what's inside `Denied`, `GaveUp` and `Bug`, and `WaitReason` and `Freshness`. They gain cases only with a **major version of the toolchain**, and then `laros fix` lists every `match` whose catch-all would take a new case. So `Failed(e) => raise e` handles every failure the same way, and a new one too. **Naming one of the platform's cases never asks for another**: `Failed(GaveUp(_)) => …` followed by `Failed => raise` is complete where the function has no errors of its own and, on an action's status, once the refusals of **The states of live values**, rule 4, are named. What's inside `App` is the called function's own union, and the rule applies there as anywhere else. See API reference → **20.1 Commands**.
+- **The platform's own unions:** the cases of `RequestError` outside `App`, with what's inside `Denied`, `GaveUp` and `Bug`, and `WaitReason`, `Freshness` and `FailureGroup`. They gain cases only with a **major version of the toolchain**, and then `laros fix` lists every `match` whose catch-all would take a new case. So `Failed(e) => raise e` handles every failure the same way, and a new one too. **Naming one of the platform's cases never asks for another**: `Failed(GaveUp(_)) => …` followed by `Failed => raise` is complete where the function has no errors of its own and, on an action's status, once the refusals of **The states of live values**, rule 4, are named. What's inside `App` is the called function's own union, and the rule applies there as anywhere else. See API reference → **20.1 Commands**.
 - **`Currency`**, whose members are a list from a standard: `Inr => "₹"` may be followed by `_ => …`.
 - **A `@catch` block** in an error boundary may use `_` freely.
 
