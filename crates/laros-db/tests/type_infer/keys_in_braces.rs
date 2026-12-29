@@ -87,7 +87,6 @@ fn a_maps_key_is_a_value() {
             (
                 "Map<UserId, number> m = { UserId(\"u_1\"): 1 }",
                 &[
-                    "UserId: no type",
                     "\"u_1\": string",
                     "UserId(\"u_1\"): UserId",
                     "1: number",
@@ -317,7 +316,6 @@ fn a_record_without_its_type_in_front_is_one_error_at_its_first_name() {
             (
                 "add(User { name: id, age: n })",
                 &[
-                    "add: (User) => void",
                     "id: string",
                     "n: number",
                     "User { name: id, age: n }: User",

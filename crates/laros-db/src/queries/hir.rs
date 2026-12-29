@@ -6,11 +6,11 @@ use std::sync::Arc;
 use laros_base::{Container, FilePath, Name};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic, NoteId};
 use laros_hir::{
-    Body, BodyKinds, BodyOwner, BodyResolution, BodySourceMap, FileExports, FileScope, ItemKey,
-    ItemSourceMap, ItemTree, NamesToOffer, ProjectModules, ProjectNames, ProjectView, Signature,
-    StyleCss, classify_file_kind, compute_body_kinds, compute_file_exports, docs_for_item,
-    lower_body, lower_item_tree, lower_signature_body, resolve_body, resolve_file_scope,
-    resolve_signature_body,
+    Body, BodyKinds, BodyOwner, BodyResolution, BodySourceMap, FileExports, FileKind, FileScope,
+    ItemKey, ItemSourceMap, ItemTree, NamesToOffer, ProjectModules, ProjectNames, ProjectView,
+    Signature, StyleCss, classify_file_kind, compute_body_kinds, compute_file_exports,
+    docs_for_item, lower_body, lower_item_tree, lower_signature_body, resolve_body,
+    resolve_file_scope, resolve_signature_body,
 };
 
 use crate::Db;
@@ -25,6 +25,15 @@ use super::syntax::{file_kind, parse};
 /// outlives the file it named when that file is removed).
 fn source_of(db: &dyn Db, key: &ItemKey) -> Option<LarosFile> {
     laros_file_at(db, &key.file)
+}
+
+/// The kind of the file an item's key names. It comes from the path alone, so a stale item's is still
+/// its file's.
+pub(super) fn kind_of_file(db: &dyn Db, key: &ItemKey) -> FileKind {
+    source_of(db, key).map_or_else(
+        || classify_file_kind(&key.file).kind,
+        |file| file_kind(db, file.source()).kind,
+    )
 }
 
 /// The file at `path`, when it's in the project and is Laros source.
@@ -356,11 +365,7 @@ pub(super) fn bodies_of<'db>(db: &'db dyn Db, item: &ItemKey) -> [ItemBody<'db>;
 #[salsa::tracked(returns(clone))]
 pub fn body_kinds<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<BodyKinds> {
     let key = item.key(db);
-    // A file's kind comes from its path alone, so a stale item's kind is still its file's.
-    let fk = source_of(db, key).map_or_else(
-        || classify_file_kind(&key.file).kind,
-        |file| file_kind(db, file.source()).kind,
-    );
+    let fk = kind_of_file(db, key);
     let b = body(db, item);
     let res = body_resolution(db, item);
 

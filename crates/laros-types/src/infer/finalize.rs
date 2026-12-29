@@ -7,7 +7,7 @@ use laros_diagnostics::messages::{T010, T017};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
 use laros_hir::{ElementId, Expr, ExprId, StmtId};
 
-use crate::fits::{FitResult, FitSite, fits};
+use crate::fits::{FitResult, FitSite, fits, is_std_named};
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -26,6 +26,7 @@ impl InferCtx<'_> {
             body_ref: _,
             body: _,
             res: _,
+            body_kinds: _,
             type_params: _,
             local_ty,
             local_mut: _,
@@ -48,6 +49,7 @@ impl InferCtx<'_> {
             unifier,
             narrow: _,
             assigned: _,
+            failing_calls: _,
             scope: _,
             self_ty: _,
             diagnostics,
@@ -307,6 +309,17 @@ impl InferCtx<'_> {
                     expected: Arg::Ty(self.print_ty(expected)),
                 },
             );
+            return;
+        }
+
+        if self.emit_not_yet_open(expr_id, actual, |this, value| {
+            fits(this.db, value, expected, site).is_ok()
+        }) {
+            return;
+        }
+
+        if *actual == Ty::STRING && is_std_named(expected.behind_null(), "Link") {
+            self.emit_expr(expr_id, T010::StringForLink {});
             return;
         }
 

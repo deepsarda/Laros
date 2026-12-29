@@ -25,6 +25,21 @@ pub(crate) fn left_off(param: &Name) -> Option<Ty> {
     }
 }
 
+/// The type arguments of the library's type `id` that code writes: all but those at the end that mean
+/// the same when they're left off.
+#[must_use]
+pub(crate) fn written_args(id: StdId, args: &[Ty]) -> &[Ty] {
+    let params = type_params_of(id).filter(|_| id.is_live());
+    let params = params.unwrap_or_default();
+    let mut written = args;
+    while let [before @ .., last] = written
+        && params.get(before.len()).and_then(left_off).as_ref() == Some(last)
+    {
+        written = before;
+    }
+    written
+}
+
 /// The type whose members a value of type `ty` has, with its type arguments: `string`, whose facts and
 /// functions are in the library's file for it, as well as `List<T>` and a project's record. `None` for
 /// what has no members, like a `boolean`.

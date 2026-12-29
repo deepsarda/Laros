@@ -1,12 +1,14 @@
 //! `is` type/case tests and postfix `?` operator checking.
 
-use laros_base::Name;
+use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T012, T019};
-use laros_hir::{Expr, ExprId, Resolution, StdId, TypeRefId};
+use laros_hir::{BodyKind, Expr, ExprId, Resolution, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
-use crate::fits::{FitResult, FitSite, as_result_ty, fits, std_adt_named};
+use crate::fits::{
+    FitResult, FitSite, as_async_ty, as_result_ty, as_stream_ty, fits, std_adt_named,
+};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::super::InferCtx;
@@ -299,29 +301,14 @@ impl InferCtx<'_> {
         Ty::Prim(Prim::Boolean)
     }
 
+    /// Types `operand?`. What a call gives says what its `?` may pass on, also where members and methods
+    /// stand between the two: `listNotes().length?` (Errors → The ? operator).
     pub(in crate::infer::expr) fn type_try(
         &mut self,
         expr_id: ExprId,
         operand: ExprId,
         expected: Option<&Ty>,
     ) -> Ty {
-        if matches!(self.body.exprs[operand], Expr::Field { .. })
-            && !matches!(
-                self.res.expr_resolutions.get(operand),
-                Some(Resolution::Std(_))
-            )
-        {
-            let op_ty = self.type_expr(operand, None);
-            let op_r = self.unifier.resolve_deep(&op_ty);
-            if let Some((ok, err)) = as_result_ty(&op_r) {
-                return self.check_result_try(expr_id, ok.clone(), err.clone());
-            }
-            if !op_r.contains_unknown() {
-                self.emit_expr(expr_id, T019::OnField {});
-            }
-            return Ty::Unknown;
-        }
-
         let op_expected = self.scope.expected_ret.as_ref().and_then(|encl| {
             let (_, encl_err) = as_result_ty(encl)?;
             let ok_ty = expected
@@ -335,37 +322,40 @@ impl InferCtx<'_> {
             return Ty::Unknown;
         }
 
-        let (op_r, null_skips_it) = self.start_of_step(operand, op_r, false);
-        if let Some((ok, err)) = as_result_ty(&op_r) {
+        let (value, null_skips_it) = self.start_of_step(operand, op_r.clone(), false);
+        if let Some((ok, err)) = as_result_ty(&value) {
             let ok = self.check_result_try(expr_id, ok.clone(), err.clone());
             return self.end_of_step(expr_id, ok, null_skips_it);
         }
-
-        if let Ty::Nullable(inner) = &op_r {
-            self.emit_expr(
-                expr_id,
-                T019::OnNullable {
-                    inner: Arg::Ty(self.print_ty(inner)),
-                },
-            );
-            return Ty::Unknown;
-        }
-
-        if matches!(self.body.exprs[operand], Expr::Call { .. }) {
+        if self.may_fail(operand) {
             self.plain_try_sites.push(PlainTrySite {
                 try_expr: expr_id,
                 operand_expr: operand,
-                value_ty: op_r.clone(),
+                value_ty: value.clone(),
             });
-            return op_r;
+            return self.end_of_step(expr_id, value, null_skips_it);
+        }
+        if let Some((_, err)) = as_stream_ty(&op_r)
+            && self.scope.kind != BodyKind::Lifetime
+        {
+            // `for (Chunk c of chunks?)`: the stream stays, and its error leaves the function.
+            let err = err.clone();
+            return self.check_result_try(expr_id, op_r, err);
         }
 
-        self.emit_expr(
-            expr_id,
-            T019::OnPlainValue {
-                found: Arg::Ty(self.print_ty(&op_r)),
-            },
-        );
+        let is_live = as_async_ty(&op_r).is_some() || as_stream_ty(&op_r).is_some();
+        let is_field = matches!(self.body.exprs[operand], Expr::Field { .. });
+        if is_live {
+            self.emit_expr(expr_id, T019::OnAsync {});
+        } else if is_field {
+            self.emit_expr(expr_id, T019::OnField {});
+        } else if let Ty::Nullable(inner) = &op_r {
+            let inner = Arg::Ty(self.print_ty(inner));
+            self.emit_expr(expr_id, T019::OnNullable { inner });
+        } else {
+            let found = Arg::Ty(self.print_ty(&op_r));
+            self.emit_expr(expr_id, T019::OnPlainValue { found });
+        }
         Ty::Unknown
     }
 
@@ -377,14 +367,21 @@ impl InferCtx<'_> {
         }
 
         let Some(enclosing_ret) = self.scope.expected_ret.clone() else {
-            self.emit_expr(expr_id, T019::OutsideResultFn {});
+            if self.item.kind == ItemKind::Test {
+                self.emit_expr(expr_id, T019::InTest {});
+            } else {
+                self.emit_expr(expr_id, T019::OutsideResultFn {});
+            }
             return ok;
         };
         if enclosing_ret.contains_unknown() {
             return ok;
         }
         let Some((_, expected_err)) = as_result_ty(&enclosing_ret) else {
-            self.emit_expr(expr_id, T019::OutsideResultFn {});
+            // `sent.orUnavailable("…")?` returns no `Err`. What it passes on is the platform's.
+            if err != Ty::Never || self.scope.kind != BodyKind::WaitedCalls {
+                self.emit_expr(expr_id, T019::OutsideResultFn {});
+            }
             return ok;
         };
 

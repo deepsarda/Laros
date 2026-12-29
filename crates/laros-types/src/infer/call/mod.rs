@@ -13,7 +13,7 @@ use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T015};
 use laros_hir::{CallArg, Expr, ExprId, Resolution, TypeRefId};
 
-use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind};
+use crate::decl::{DeclDb, ItemSignatureKind, Runs, TypeDeclKind};
 use crate::fits::{FitSite, fits};
 use crate::ty::{Ty, TypeDefId};
 
@@ -83,7 +83,7 @@ impl InferCtx<'_> {
         self.call_fn_value(expr_id, "value", &callee_ty, args)
     }
 
-    fn call_item(
+    pub(in crate::infer::call) fn call_item(
         &mut self,
         expr_id: ExprId,
         callee: ExprId,
@@ -228,7 +228,7 @@ impl InferCtx<'_> {
                     .map(|(i, t)| (Name::new(&format!("arg{}", i + 1)), t.clone(), false))
                     .collect();
                 self.check_args_simple(expr_id, callee_name, &params, args);
-                fn_ty.ret.clone()
+                self.type_given_by(expr_id, Runs::Caller, args, fn_ty.ret.clone(), Ty::Void)
             }
             other @ (Ty::Prim(_)
             | Ty::Void

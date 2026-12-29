@@ -4,9 +4,9 @@
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T014, T015};
-use laros_hir::{CallArg, ExprId, LibraryFile, LibraryOwner, Resolution, TypeRefId};
+use laros_hir::{CallArg, ExprId, LibraryFile, LibraryOwner, ProjectMember, Resolution, TypeRefId};
 
-use crate::decl::DeclDb;
+use crate::decl::{DeclDb, Runs};
 use crate::fits::{FitSite, apply_pii};
 use crate::ty::{Ty, TypeDefId};
 
@@ -43,6 +43,13 @@ impl InferCtx<'_> {
             }
             self.members.insert(expr_id, MemberRef::ProjectMember);
             return Ty::Void;
+        }
+
+        // `db.trips.add(trip)`, and `lib.parse(text)` of a file that's imported whole.
+        let member = self.res.member_resolutions.get(callee).cloned();
+        if let Some(ProjectMember::DbFunction(key) | ProjectMember::Shared(key)) = member {
+            self.members.insert(callee, MemberRef::ProjectMember);
+            return self.call_item(expr_id, callee, &key, type_args, args, expected);
         }
 
         // Static call on `List.range`, `number.parse`, `Shape.Circle(1)`, etc.
@@ -201,7 +208,7 @@ impl InferCtx<'_> {
             } => {
                 self.members.insert(callee, member);
                 self.check_args_simple(expr_id, name.as_str(), &params, args);
-                ret
+                self.type_given_by(expr_id, Runs::Caller, args, ret, Ty::Void)
             }
             // Only a field that holds a function can be called.
             Member::Value { member, ty } => {

@@ -113,7 +113,7 @@ impl InferCtx<'_> {
             self.leave_branch(assigned, diverges);
         }
         match joined {
-            Ok(Ty::Void) if none_goes_on => Ty::Never,
+            Ok(_) if none_goes_on => Ty::Never,
             Ok(joined) => joined,
             Err((first, second)) => {
                 let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
@@ -197,8 +197,12 @@ impl InferCtx<'_> {
 
         let (body_ty, inner_scope) =
             self.with_closure_scope(Code::Lambda, expected_ret.clone(), false, |this| {
+                this.enter(ib_id);
                 this.check_block(inner.block, expected_ret.as_ref())
             });
+        if inner_scope.may_fail {
+            self.failing_calls.insert(expr_id);
+        }
 
         let ret_ty = if let Some(exp_ret) = expected_ret.filter(|ty| !ty.is_unknown()) {
             if !matches!(exp_ret, Ty::Void)

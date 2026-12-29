@@ -6,6 +6,7 @@ mod call;
 mod db;
 mod expr;
 mod finalize;
+mod given;
 mod markup;
 mod member;
 mod narrow;
@@ -19,12 +20,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use laros_base::{ArenaMap, ItemKey, ItemKind, Name};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
 use laros_hir::{
-    Body, BodyKinds, BodyResolution, Container, CurrencyId, ExprId, LocalId, PatId, StdId,
-    TypeRefId,
+    Body, BodyKind, BodyKinds, BodyResolution, Container, CurrencyId, ExprId, InnerBodyId, LocalId,
+    PatId, StdId, TypeRefId,
 };
 
 use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind, lower_body_type_ref};
-use crate::fits::FitSite;
+use crate::fits::{as_stream_ty, std_adt_named};
 use crate::ty::{Ty, TypeDefId, print_ty_with};
 
 pub use db::InferDb;
@@ -88,6 +89,14 @@ pub fn infer_body(
         | ItemSignatureKind::Missing => (None, &[][..], false),
     };
 
+    // The body of a function that sends chunks is checked as if it returned a `Result<void, E>`
+    // (Types → Streams, rule 5).
+    let sends = expected_ret
+        .as_ref()
+        .filter(|_| item.kind == ItemKind::Function)
+        .and_then(as_stream_ty)
+        .map(|(_, error)| std_adt_named("Result", [Ty::Void, error.clone()]));
+
     // Resolve `self` inside `impl` methods from the enclosing `impl` declaration's signature.
     let self_ty = match &item.container {
         Some(Container::Impl(impl_name)) => db
@@ -115,7 +124,6 @@ pub fn infer_body(
         Some(Container::Interface(_)) | None => None,
     };
 
-    let _ = body_kinds;
     let in_component = is_component || matches!(item.kind, ItemKind::Store);
     let mut ctx = InferCtx {
         db: &db,
@@ -123,6 +131,7 @@ pub fn infer_body(
         body_ref,
         body,
         res: resolution,
+        body_kinds,
         type_params: body.type_params.clone(),
         local_ty: ArenaMap::new(),
         local_mut: BTreeMap::new(),
@@ -145,12 +154,16 @@ pub fn infer_body(
         unifier: Unifier::new(),
         narrow: NarrowEnv::default(),
         assigned: BTreeSet::new(),
+        failing_calls: BTreeSet::new(),
         scope: ScopeState {
             running: RunningCode {
                 code: Code::Item,
                 depth: 0,
             },
-            expected_ret,
+            kind: body_kinds.root,
+            may_fail: false,
+            expected_ret: sends.clone().or(expected_ret),
+            sends: sends.is_some(),
             in_loop: 0,
             in_derived_init: false,
             in_component,
@@ -181,16 +194,13 @@ pub fn infer_body(
         ItemKind::Function if matches!(item.container, Some(Container::Interface(_))) => {}
         ItemKind::Function | ItemKind::Constant => {
             let ret_expected = ctx.scope.expected_ret.clone();
+            let ret_expected = ret_expected.filter(|_| !ctx.scope.sends);
             let block_ty = ctx.check_block(body.root, ret_expected.as_ref());
             if let Some(ret) = ret_expected
-                && !matches!(ret, Ty::Void | Ty::Unknown | Ty::Never)
-                && !matches!(block_ty, Ty::Never | Ty::Unknown)
+                && !ctx.check_end(body.root, &block_ty, &ret)
+                && item.kind == ItemKind::Function
             {
-                if let Some(expr_id) = ctx.last_stmt_expr(body.root) {
-                    ctx.check_fit_and_record(expr_id, &block_ty, &ret, FitSite::Normal);
-                } else if item.kind == ItemKind::Function {
-                    ctx.emit_item_missing_return(&ret);
-                }
+                ctx.emit_item_missing_return(&ret);
             }
         }
         ItemKind::Component
@@ -231,7 +241,13 @@ pub fn infer_body(
 #[derive(Debug, Clone)]
 pub(in crate::infer) struct ScopeState {
     pub(in crate::infer) running: RunningCode,
+    pub(in crate::infer) kind: BodyKind,
+    /// Whether a call in it may fail for reasons of the platform.
+    pub(in crate::infer) may_fail: bool,
     pub(in crate::infer) expected_ret: Option<Ty>,
+    /// Whether it's a function's that sends chunks. It may end, and `return` stand alone, without a
+    /// value.
+    pub(in crate::infer) sends: bool,
     pub(in crate::infer) in_loop: usize,
     pub(in crate::infer) in_derived_init: bool,
     pub(in crate::infer) in_component: bool,
@@ -247,6 +263,7 @@ pub(in crate::infer) struct InferCtx<'a> {
     body_ref: BodyRef,
     body: &'a Body,
     res: &'a BodyResolution,
+    body_kinds: &'a BodyKinds,
     type_params: Vec<Name>,
     local_ty: ArenaMap<LocalId, Ty>,
     /// Every `mut` of the body, with the code that declares it.
@@ -274,6 +291,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     narrow: NarrowEnv,
     /// What was assigned since the innermost branch began, but not what a closure in it assigns.
     assigned: BTreeSet<ChangedPlace>,
+    /// The calls that may fail for reasons of the platform, and the lambdas that have one.
+    failing_calls: BTreeSet<ExprId>,
     scope: ScopeState,
     self_ty: Option<Ty>,
     diagnostics: Vec<Diagnostic>,
@@ -303,7 +322,10 @@ impl InferCtx<'_> {
                 code,
                 depth: self.scope.running.depth + 1,
             },
+            kind: self.scope.kind,
+            may_fail: false,
             expected_ret,
+            sends: false,
             in_loop: 0,
             in_derived_init: false,
             in_component: self.scope.in_component,
@@ -320,6 +342,11 @@ impl InferCtx<'_> {
         let inner_scope = std::mem::replace(&mut self.scope, saved_scope);
         self.narrow = saved_narrow;
         (out, inner_scope)
+    }
+
+    /// Says that what's read from here on, up to the end of the closure, is in the body `inner`.
+    fn enter(&mut self, inner: InnerBodyId) {
+        self.scope.kind = self.body_kinds.inner[&inner];
     }
 
     /// Ends what's narrowed on the places that a branch `assigned`, unless nothing after it runs.

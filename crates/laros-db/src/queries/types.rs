@@ -17,7 +17,8 @@ use crate::inputs::{ItemId, TypeDefKeyId};
 use crate::laros_file as laros;
 
 use super::hir::{
-    body, body_kinds, body_resolution, laros_file_at, signature_body, signature_resolution,
+    body, body_kinds, body_resolution, kind_of_file, laros_file_at, signature_body,
+    signature_resolution,
 };
 
 /// Maximum Salsa fixed-point rounds for `inhabited` before conservatively widening to `TRUE`
@@ -88,7 +89,11 @@ impl DeclDb for DbDecl<'_> {
 #[salsa::tracked(returns(clone))]
 pub fn signature<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<ItemSignature> {
     let key = item.key(db);
-    Arc::new(compute_signature(&DbDecl { db }, key))
+    Arc::new(compute_signature(
+        &DbDecl { db },
+        key,
+        kind_of_file(db, key),
+    ))
 }
 
 /// Type declaration body query (record fields, union cases + tags, newtype base, interface

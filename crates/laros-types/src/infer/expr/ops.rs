@@ -5,7 +5,8 @@ use laros_diagnostics::messages::{T010, T011, T018};
 use laros_hir::{BinaryOp, Expr, ExprId, Literal, UnaryOp};
 
 use crate::fits::{
-    FitSite, apply_pii, as_async_ty, implements_comparable, peel_pii, supports_equality,
+    FitSite, apply_pii, as_async_ty, as_stream_ty, implements_comparable, peel_pii,
+    supports_equality,
 };
 use crate::ty::{Prim, Ty};
 
@@ -70,6 +71,10 @@ impl InferCtx<'_> {
                 }
                 if let Some(done_ty) = as_async_ty(&resolved) {
                     return done_ty.clone();
+                }
+                if as_stream_ty(&resolved).is_some() {
+                    self.emit_expr(operand, T018::AwaitStream {});
+                    return Ty::Unknown;
                 }
                 self.emit_expr(
                     operand,

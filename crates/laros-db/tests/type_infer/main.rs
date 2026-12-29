@@ -9,9 +9,12 @@
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
 //! - `the_expected_type.rs`: the places that say which type they want.
+//! - `what_a_call_gives`: the value, an `Async` or a `Result`, by the body that calls, and how it's used.
+//! - `code_that_never_goes_on.rs`: `panic`, `redirect` and the like, and the code behind them.
 //! - `keys_in_braces.rs`: what stands in front of a `:` in braces, a field's name or a map's key.
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
 
+mod code_that_never_goes_on;
 mod diagnostics;
 mod fits;
 mod how_long_a_narrowing_lasts;
@@ -26,11 +29,12 @@ mod soundness;
 mod the_expected_type;
 mod type_parameters_left_open;
 mod units;
+mod what_a_call_gives;
 
 use std::ops::Range;
 use std::sync::Arc;
 
-use laros_base::{FilePath, ItemKey};
+use laros_base::{FilePath, ItemKey, ItemName};
 use laros_db::{
     DbLocate, ItemId, LarosDb, TypeDefKeyId, file_exports, file_items, impls_of, infer, inhabited,
     signature, signature_body, signature_resolution, type_decl,
@@ -61,11 +65,12 @@ pub fn std_id(name: &str) -> StdId {
         .unwrap_or_else(|| panic!("missing StdId `{name}`"))
 }
 
+/// The declaration of this name, or the `test` with this title.
 pub fn item_key(db: &LarosDb, path: &str, name: &str) -> ItemKey {
     let lf = db.laros_file(&fp(path)).expect("Laros file");
     file_items(db, lf)
         .all_items()
-        .find(|i| i.name.as_str() == name)
+        .find(|i| i.name.as_str() == name || i.key.name == ItemName::Test(name.into()))
         .unwrap_or_else(|| panic!("no item `{name}` in `{path}`"))
         .key
         .clone()

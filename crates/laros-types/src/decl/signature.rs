@@ -3,13 +3,14 @@
 
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::Diagnostic;
-use laros_hir::{ClauseTypes, Item, ItemKind, Resolution, Signature, TypeRefId};
+use laros_hir::{ClauseTypes, FileKind, Item, ItemKind, Resolution, Signature, TypeRefId};
 
 use crate::library::type_params_of;
 use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::DeclDb;
 use super::lower_ty::{TyLowerCtx, resolve_namespace_item, signature_body_ref};
+use super::runs::Runs;
 
 /// A generic type parameter declared on a function, record, union, or component.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -41,6 +42,7 @@ pub struct ParamSig {
 /// Signature of a `function`, `impl` method, or `interface` method.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FnSig {
+    pub runs: Runs,
     pub type_params: Vec<TypeParamSig>,
     pub params: Vec<ParamSig>,
     pub return_ty: Ty,
@@ -173,9 +175,9 @@ impl ItemSignature {
     }
 }
 
-/// Computes the Salsa-free [`ItemSignature`] for `key`.
+/// Computes the Salsa-free [`ItemSignature`] for `key`, whose file is of the kind `file`.
 #[must_use]
-pub fn compute_signature(db: &dyn DeclDb, key: &ItemKey) -> ItemSignature {
+pub fn compute_signature(db: &dyn DeclDb, key: &ItemKey, file: FileKind) -> ItemSignature {
     let Some(item) = db.item(key) else {
         return ItemSignature {
             kind: ItemSignatureKind::Missing,
@@ -217,6 +219,7 @@ pub fn compute_signature(db: &dyn DeclDb, key: &ItemKey) -> ItemSignature {
             let (constraints, requires, uses, reports) =
                 lower_clauses(&sig_body.signature_types.clauses, &mut ctx);
             ItemSignatureKind::Function(FnSig {
+                runs: Runs::of(file, &item),
                 type_params,
                 params,
                 return_ty,

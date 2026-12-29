@@ -16,6 +16,17 @@ use super::InferCtx;
 use super::assign::Code;
 use super::narrow::{NarrowLifetime, collect_assigned_locals_resolved};
 
+/// The type of what a `for` over a `ty` takes one by one: the items of a list or a set, the chunks of a
+/// stream.
+fn element_of(ty: &Ty) -> Option<&Ty> {
+    let Ty::Adt(adt) = ty else {
+        return None;
+    };
+    let holds_many = ["List", "Set", "Stream"];
+    let is_one = holds_many.iter().any(|name| adt.def.is_std_named(name));
+    adt.args.first().filter(|_| is_one)
+}
+
 impl InferCtx<'_> {
     pub(super) fn check_block(&mut self, block_id: BlockId, expected: Option<&Ty>) -> Ty {
         let block = self.body.blocks[block_id].clone();
@@ -33,7 +44,8 @@ impl InferCtx<'_> {
             }
         }
 
-        if block.role == BlockRole::Markup {
+        // Markup that ends in `notFound` gives none, and nothing after it runs.
+        if block.role == BlockRole::Markup && last_ty != Ty::Never {
             std_adt_named("Markup", [])
         } else {
             last_ty
@@ -286,23 +298,34 @@ impl InferCtx<'_> {
 
         let code = Code::Function(inner.name.clone().unwrap_or_else(Name::missing));
         let (body_ty, _) = self.with_closure_scope(code, Some(ret_ty.clone()), false, |this| {
+            this.enter(ib_id);
             this.check_block(inner.block, Some(&ret_ty))
         });
 
-        if !matches!(ret_ty, Ty::Void | Ty::Unknown | Ty::Never)
-            && !matches!(body_ty, Ty::Never | Ty::Unknown)
+        if !self.check_end(inner.block, &body_ty, &ret_ty)
+            && inner.name.as_ref().is_some_and(|n| !n.is_missing())
         {
-            if let Some(last_e) = self.last_stmt_expr(inner.block) {
-                self.check_fit_and_record(last_e, &body_ty, &ret_ty, FitSite::Normal);
-            } else if inner.name.as_ref().is_some_and(|n| !n.is_missing()) {
-                self.emit_stmt(
-                    stmt_id,
-                    T017::MissingReturn {
-                        expected: Arg::Ty(self.print_ty(&ret_ty)),
-                    },
-                );
-            }
+            self.emit_stmt(
+                stmt_id,
+                T017::MissingReturn {
+                    expected: Arg::Ty(self.print_ty(&ret_ty)),
+                },
+            );
         }
+    }
+
+    /// Checks the end of `block`, the body of a function that returns `ret`, where its last statement
+    /// has the type `last`. Gives `false` if code that gets there gives no value, though it should.
+    pub(super) fn check_end(&mut self, block: BlockId, last: &Ty, ret: &Ty) -> bool {
+        if matches!(ret, Ty::Void | Ty::Unknown) || matches!(last, Ty::Never | Ty::Unknown) {
+            return true;
+        }
+        // A function that returns `never` must not get there at all.
+        let value = self.last_stmt_expr(block).filter(|_| *ret != Ty::Never);
+        if let Some(value) = value {
+            self.check_fit_and_record(value, last, ret, FitSite::Normal);
+        }
+        value.is_some()
     }
 
     fn check_if_stmt(
@@ -393,23 +416,20 @@ impl InferCtx<'_> {
 
         let actual_elem = if items_r.contains_unknown() {
             Ty::Unknown
-        } else if let Some(elem) = crate::fits::as_list_ty(&items_r) {
+        } else if let Some(elem) = element_of(&items_r) {
             elem.clone()
-        } else if let Ty::Adt(adt) = &items_r
-            && (adt.def.is_std_named("Set") || adt.def.is_std_named("Stream"))
-            && !adt.args.is_empty()
-        {
-            adt.args[0].clone()
         } else if matches!(&items_r, Ty::Adt(adt) if adt.def.is_std_named("Map")) {
             self.emit_expr(items, T020::ForOnMap {});
             Ty::Unknown
         } else {
-            self.emit_expr(
-                items,
-                T020::NotIterable {
-                    found: Arg::Ty(self.print_ty(&items_r)),
-                },
-            );
+            if !self.emit_not_yet_open(items, &items_r, |_, value| element_of(value).is_some()) {
+                self.emit_expr(
+                    items,
+                    T020::NotIterable {
+                        found: Arg::Ty(self.print_ty(&items_r)),
+                    },
+                );
+            }
             Ty::Unknown
         };
 
@@ -496,7 +516,9 @@ impl InferCtx<'_> {
                     self.scope.lambda_return_tys.push(vty);
                 }
             }
-            (None, Some(exp)) if !matches!(exp, Ty::Void | Ty::Unknown | Ty::Never) => {
+            (None, Some(exp))
+                if !self.scope.sends && !matches!(exp, Ty::Void | Ty::Unknown | Ty::Never) =>
+            {
                 self.emit_stmt(
                     stmt_id,
                     T017::ReturnMissingValue {

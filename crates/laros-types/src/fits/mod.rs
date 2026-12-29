@@ -427,6 +427,19 @@ pub fn as_list_ty(ty: &Ty) -> Option<&Ty> {
     }
 }
 
+/// The chunk and the error of a `Stream<C, E>`.
+#[must_use]
+pub(crate) fn as_stream_ty(ty: &Ty) -> Option<(&Ty, &Ty)> {
+    if let Ty::Adt(adt) = ty
+        && adt.def.is_std_named("Stream")
+        && let [chunk, error] = &adt.args[..]
+    {
+        Some((chunk, error))
+    } else {
+        None
+    }
+}
+
 /// Returns `Some(inner)` if `ty` is `Async<T, E, S>`.
 #[must_use]
 pub fn as_async_ty(ty: &Ty) -> Option<&Ty> {

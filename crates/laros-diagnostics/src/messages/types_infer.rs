@@ -7,6 +7,14 @@ messages! {
             text: "Expected `«expected»`, and this is a `«found»`",
             help: ["Pass a value of type `«expected»`, or change the expected type."],
         }
+        StringForLink {
+            holes: [],
+            text: "This is a `string`, and a `Link` is expected",
+            help: [
+                "For a path in this app, write `Link.parse(…)`, which is `null` when it isn't one.",
+                "For another site, write `Link.from(…)` with a `Url`.",
+            ],
+        }
         FnReturnUnion {
             holes: [found, expected, r#union],
             text: "`«found»` isn't a `«expected»` inside a function type. Putting it into `«union»` builds a case, so the function can't be used as it is",
@@ -390,6 +398,19 @@ messages! {
             text: "`await` takes an `Async`, and this is a `«found»`",
             help: ["Remove `await` if this is already the value you want."],
         }
+        AwaitStream {
+            holes: [],
+            text: "A `Stream` can't be awaited, because its end might never come",
+            help: ["Use `match`, and show `p.partial` while it's open."],
+        }
+        NotHereYet {
+            holes: [value],
+            text: "This is an `Async`, so its `«value»` isn't here yet",
+            help: [
+                "To wait for it, declare it with `derived` and `await`, for example: `derived «value» loaded = await listNotes()`.",
+                "To show something else in the meantime, keep the `Async` and use `match`, with the arms `Pending`, `Failed(e)` and `Done(value)`.",
+            ],
+        }
         RaiseOutsideComponent {
             holes: [],
             text: "`raise` and `notFound` work only in components, pages, and layouts",
@@ -422,10 +443,35 @@ messages! {
             text: "`?` on a `Result` works only in a function or lambda that returns a `Result`",
             help: ["Handle the `Result` with `match`, or change the function's return type to `Result<T, E>`."],
         }
+        InTest {
+            holes: [],
+            text: "A `test` returns nothing, so its `?` has nowhere to pass the error",
+            help: [
+                "If it has to work for this test, write `.orBug(\"why it works\")`.",
+                "If the error is what you're testing, compare it, for example: `assert openNote(\"1\") == Err(App(Empty))`.",
+            ],
+        }
+        OnAsync {
+            holes: [],
+            text: "`?` can't pass this failure up, because an `Async` fails later, when its answer comes",
+            help: [
+                "To wait for the value, use `await` in a `derived` instead of the `?`.",
+                "To handle the failure, use `match`, with a `Failed(e)` arm.",
+            ],
+        }
+        StillInResult {
+            holes: [value],
+            text: "This is a `Result`, so it holds a `«value»` or an error",
+            help: [
+                "To pass the error up, write `?` behind it.",
+                "To handle the error here, use `match`, with the arms `Ok(value)` and `Err(e)`.",
+                "If it can't fail here, say why: `.orBug(\"the note was just saved\")`.",
+            ],
+        }
         ErrMismatch {
             holes: [found, expected],
             text: "This `?` can return a `«found»`, and this function's error type is `«expected»`",
-            help: ["Convert the error with `.mapErr(...)`, or change this function's error type."],
+            help: ["Convert the error with `.mapError(...)`, or change this function's error type."],
         }
         LambdaMixedResult {
             holes: [ok],

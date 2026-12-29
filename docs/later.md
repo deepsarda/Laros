@@ -34,10 +34,17 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `[]string hosts` in `env` still gets a second error at `env.hosts`, because the lookup only has the names.
 - A parameter list that an open string cuts short has no mark that something is lost.
 - `{/* a note */}` in a component's body: the error is about the comment. Once it's mended, an empty `{ }` is left, a map shown as markup.
+- `if (user == null) { user = load(); return }` inside a loop ends what the test says about `user` behind the loop too, though that path never gets there. Put the value into a constant.
+- `pair(firstOr([], null), scores)`, a generic call as an argument whose own type is open, asks for a type argument, though the other argument would say it.
+- Two values without a type of their own in one place, like `if (a) [] else []`, have one error for each.
+- In a table, a lone `<` in the text has two errors.
+- `<hr>` in an `<option>` whose `<select>` is in another component isn't found by the check of the HTML, and neither is a plain text for a prop of the type `Markup`.
 
 ## Later phases
 
 - Tests (phase 7): the spec doesn't say how to mock a `db/` function that returns `void`.
+- The graph (phase 3): `names.sorted()` alone on a line does nothing, and has no error until the graph knows which functions only give a value.
+- Packages (phase 2, or when an app needs it): a package's tagged strings other than `sql`, and types like `K extends keyof M`, are read as a `JsValue`.
 
 ## Code
 

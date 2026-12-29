@@ -87,12 +87,15 @@ impl InferCtx<'_> {
             let further = args.len().saturating_sub(params.len());
             params.extend(iter::repeat_n((name, item.clone(), true), further));
         }
-        let ret = sig.return_ty.subst_params(&targs);
+        let returns = sig.return_ty.subst_params(&targs);
 
         let mistakes_before = self.mistakes_so_far();
         self.check_args(expr_id, called.name, &params, args, &called.read);
         let has_mistake = self.mistakes_so_far() > mistakes_before;
 
+        let reports = sig.reports.first();
+        let reports = reports.map_or(Ty::Void, |ty| ty.subst_params(&targs));
+        let ret = self.type_given_by(expr_id, sig.runs, args, returns.clone(), reports);
         if let Some(exp) = expected
             && !ret.is_unknown()
             && ret.contains_var()
@@ -130,7 +133,7 @@ impl InferCtx<'_> {
         }
 
         let params: Vec<Ty> = params.into_iter().map(|(_, ty, _)| ty).collect();
-        self.record_expr_ty(callee, Ty::func(params, ret.clone()));
+        self.record_expr_ty(callee, Ty::func(params, returns));
         ret
     }
 

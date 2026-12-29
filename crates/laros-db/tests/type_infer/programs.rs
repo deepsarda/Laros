@@ -7,7 +7,7 @@ use laros_diagnostics::{
     Anchor, BodyNode, BodyPart, BodyRef, Code, CommandKind, Locate, Message, NoSource,
 };
 use laros_hir::{Expr, ExprId};
-use laros_types::print_ty;
+use laros_types::{Ty, print_ty_with};
 
 use crate::{assert_no_leaked_vars, item_key, make_db, render_diags};
 
@@ -45,8 +45,8 @@ impl<M: Into<Message>> From<M> for Says {
 }
 
 /// Every expression of the declaration with its type, in the order in which they're worked out: `n + 1: number`
-/// comes after `n: number` and `1: number`. Text over several lines stands on one. `xs.append` in front of its `(`
-/// isn't here: it names a method, and only the call has a value.
+/// comes after `n: number` and `1: number`. Text over several lines stands on one. A name in front of a call's `(`,
+/// like `pair` or `xs.append`, isn't here: it says what's called, and only the call has a value.
 ///
 /// # Errors
 ///
@@ -80,7 +80,7 @@ pub(crate) fn types_of_all_expressions(program: Program<'_>) -> Result<Vec<Strin
         range.map(|r| usize::from(r.start())..usize::from(r.end()))
     };
     let body = body(&db, item);
-    let methods: Vec<ExprId> = body
+    let called: Vec<ExprId> = body
         .exprs
         .iter()
         .filter_map(|(_, expr)| {
@@ -90,17 +90,25 @@ pub(crate) fn types_of_all_expressions(program: Program<'_>) -> Result<Vec<Strin
                 None
             }
         })
-        .filter(|callee| matches!(body.exprs[*callee], Expr::Field { .. }))
+        .filter(|callee| matches!(body.exprs[*callee], Expr::Field { .. } | Expr::Path(_)))
         .collect();
+    let print = |ty: &Ty| {
+        print_ty_with(ty, |param| {
+            let of_inner = body.inner.iter().flat_map(|(_, inner)| &inner.type_params);
+            let mut names = body.type_params.iter().chain(of_inner);
+            let name = names.nth(param.0 as usize);
+            name.expect("a type parameter of this body").as_str().into()
+        })
+    };
     let mut typed: Vec<(Range<usize>, String)> = body
         .exprs
         .iter()
-        .filter(|(id, _)| !methods.contains(id))
+        .filter(|(id, _)| !called.contains(id))
         .map(|(id, expr)| {
             let range = place_of(BodyNode::Expr(id.into_raw()))
                 .unwrap_or_else(|| panic!("no place for {expr:?}"));
             let words: Vec<&str> = program.source[range.clone()].split_whitespace().collect();
-            let ty = result.expr_ty.get(id).map_or("no type".into(), print_ty);
+            let ty = result.expr_ty.get(id).map_or("no type".into(), print);
             (range, format!("{}: {ty}", words.join(" ")))
         })
         .collect();

@@ -8,6 +8,7 @@ mod db;
 mod impls;
 mod inhabited;
 mod lower_ty;
+mod runs;
 mod signature;
 mod type_decl;
 
@@ -16,6 +17,7 @@ pub use db::DeclDb;
 pub use impls::{ImplBlockInfo, ImplMethodInfo, ImplsOf, compute_impls_of};
 pub use inhabited::{InhabitedFn, compute_inhabited};
 pub use lower_ty::lower_body_type_ref;
+pub use runs::Runs;
 pub use signature::{
     CallableSig, ConstraintSig, FnSig, ItemSignature, ItemSignatureKind, ParamSig, TypeParamSig,
     compute_signature,

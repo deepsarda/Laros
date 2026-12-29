@@ -131,11 +131,7 @@ fn a_bare_currency_is_read_where_a_currency_is_expected() {
             ("Currency? chosen = Inr", &["Inr: Inr"]),
             (
                 "string shown = code(Inr)",
-                &[
-                    "code: (Currency) => string",
-                    "Inr: Inr",
-                    "code(Inr): string",
-                ],
+                &["Inr: Inr", "code(Inr): string"],
             ),
             (
                 "Fee fee = Fee { paid: Inr, minor: 500 }",

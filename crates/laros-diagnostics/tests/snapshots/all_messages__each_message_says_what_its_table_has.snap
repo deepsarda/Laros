@@ -1301,6 +1301,9 @@ T009: This `impl` of `«interface»` for `«type»` is missing `«method»`
     - Add the function `«method»`, with the types that `«interface»` lists.
 T010.mismatch: Expected `«expected»`, and this is a `«found»`
     - Pass a value of type `«expected»`, or change the expected type.
+T010.string-for-link: This is a `string`, and a `Link` is expected
+    - For a path in this app, write `Link.parse(…)`, which is `null` when it isn't one.
+    - For another site, write `Link.from(…)` with a `Url`.
 T010.fn-return-union: `«found»` isn't a `«expected»` inside a function type. Putting it into `«union»` builds a case, so the function can't be used as it is
     - Write the conversion where it happens, with a lambda that calls `«union»(...)`.
 T010.pkg-type-arg-union: A `«found»` can't be passed where a package takes a `«expected»`: putting each value into a union is a conversion
@@ -1448,6 +1451,11 @@ T018.await-not-in-derived: `await` appears only in a `derived` initializer of a 
     - Write `derived Type name = await ...`, or handle the `Async` with `match`.
 T018.await-not-async: `await` takes an `Async`, and this is a `«found»`
     - Remove `await` if this is already the value you want.
+T018.await-stream: A `Stream` can't be awaited, because its end might never come
+    - Use `match`, and show `p.partial` while it's open.
+T018.not-here-yet: This is an `Async`, so its `«value»` isn't here yet
+    - To wait for it, declare it with `derived` and `await`, for example: `derived «value» loaded = await listNotes()`.
+    - To show something else in the meantime, keep the `Async` and use `match`, with the arms `Pending`, `Failed(e)` and `Done(value)`.
 T018.raise-outside-component: `raise` and `notFound` work only in components, pages, and layouts
     - Return a `Result` instead in a function.
 T018.raise-wrong-type: `raise` takes a `RequestError`, and this is a `«found»`
@@ -1460,8 +1468,18 @@ T019.on-plain-value: `?` works on a `Result` or a call that can fail, and this i
     - Remove the `?`.
 T019.outside-result-fn: `?` on a `Result` works only in a function or lambda that returns a `Result`
     - Handle the `Result` with `match`, or change the function's return type to `Result<T, E>`.
+T019.in-test: A `test` returns nothing, so its `?` has nowhere to pass the error
+    - If it has to work for this test, write `.orBug("why it works")`.
+    - If the error is what you're testing, compare it, for example: `assert openNote("1") == Err(App(Empty))`.
+T019.on-async: `?` can't pass this failure up, because an `Async` fails later, when its answer comes
+    - To wait for the value, use `await` in a `derived` instead of the `?`.
+    - To handle the failure, use `match`, with a `Failed(e)` arm.
+T019.still-in-result: This is a `Result`, so it holds a `«value»` or an error
+    - To pass the error up, write `?` behind it.
+    - To handle the error here, use `match`, with the arms `Ok(value)` and `Err(e)`.
+    - If it can't fail here, say why: `.orBug("the note was just saved")`.
 T019.err-mismatch: This `?` can return a `«found»`, and this function's error type is `«expected»`
-    - Convert the error with `.mapErr(...)`, or change this function's error type.
+    - Convert the error with `.mapError(...)`, or change this function's error type.
 T019.lambda-mixed-result: This lambda's value is a `«ok»`, and its `?` can return an `Err`, so it has no one return type
     - Wrap the value in `Ok(...)`, or remove `?` to return the `Result` itself.
 T020.for-on-map: Can't loop straight over a `Map`. Loop over `.entries`, `.keys`, or `.values`

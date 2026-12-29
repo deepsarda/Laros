@@ -206,7 +206,8 @@ impl InferCtx<'_> {
         {
             return (inner.as_ref().clone(), true);
         }
-        (ty, optional)
+        // Without a `null` in front, `?.` skips nothing: `findAll()?.length`.
+        (ty, false)
     }
 
     /// The type of a step that gives a `ty`, or `null` where one skips it.
@@ -273,7 +274,11 @@ impl InferCtx<'_> {
         }
 
         // Only report `T016` (ended narrowing) here when lookup actually failed on the wide type.
-        if self.check_narrowing_ended_diagnostic(expr_id, base_expr) {
+        if self.check_narrowing_ended_diagnostic(expr_id, base_expr)
+            || self.emit_not_yet_open(base_expr, base_ty, |this, value| {
+                this.has_member(value, name)
+            })
+        {
             return None;
         }
 
@@ -301,6 +306,19 @@ impl InferCtx<'_> {
                 .declared_member(&TypeDefId::Std(id), &[], None, name, false)
                 .is_some();
         has_member.then(|| module.clone())
+    }
+
+    /// Whether a value of the type `ty`, or what a `T?` holds, has a member `name`.
+    fn has_member(&self, ty: &Ty, name: &Name) -> bool {
+        let ty = ty.behind_null();
+        members_of(ty).is_some_and(|(def, args)| {
+            let is_of_the_library =
+                |id| !LibraryFile::forms(LibraryOwner::Std(id), name, true).is_empty();
+            self.declared_member(&def, args, None, name, false)
+                .is_some()
+                || self.impl_method(&def, ty, name, false).is_some()
+                || matches!(def, TypeDefId::Std(id) if is_of_the_library(id))
+        })
     }
 
     /// The error for a member called as in another language, `names.push(x)`.

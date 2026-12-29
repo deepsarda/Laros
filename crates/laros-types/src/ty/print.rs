@@ -3,10 +3,12 @@
 
 use std::fmt::Write as _;
 
-use super::{Ty, TypeParamId};
+use super::{Ty, TypeDefId, TypeParamId};
+use crate::library::written_args;
 
 /// Formats `ty` using canonical Laros type spelling (e.g. `List<string>`, `Map<string, number>`,
-/// `(number) => void`, `Pii<string>?`).
+/// `(number) => void`, `Pii<string>?`). A live type is written as short as code writes it:
+/// `Async<Stats>`.
 #[must_use]
 pub fn print_ty(ty: &Ty) -> Box<str> {
     print_ty_with(ty, |id| format!("#{}", id.0 + 1).into_boxed_str())
@@ -56,9 +58,13 @@ fn write_ty(out: &mut String, ty: &Ty, param_name: &dyn Fn(TypeParamId) -> Box<s
         }
         Ty::Adt(adt) => {
             out.push_str(adt.def.name());
-            if !adt.args.is_empty() {
+            let args = match adt.def {
+                TypeDefId::Std(id) => written_args(id, &adt.args),
+                TypeDefId::Item(_) | TypeDefId::Currency(_) => &adt.args,
+            };
+            if !args.is_empty() {
                 out.push('<');
-                for (i, arg) in adt.args.iter().enumerate() {
+                for (i, arg) in args.iter().enumerate() {
                     if i > 0 {
                         out.push_str(", ");
                     }
