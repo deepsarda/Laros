@@ -2,10 +2,10 @@
 //! the program has no error, and it does what the reader meant: `console.log` with two values, or
 //! `this.count` where nothing is called `count`, can't be fixed by a swap, so there's none.
 
-use laros_diagnostics::words::Place;
+use laros_diagnostics::words::{Place, row};
 
 use super::places::type_args_behind;
-use super::{File, Fixed, assert_all, errors_of, unmarked, words_at};
+use super::{File, Fixed, Found, assert_all, errors_of, unmarked, without_fix, words_at};
 
 const LR: &str = "lib/a.lr";
 const COMPONENT: &str = "components/a.component.lr";
@@ -331,6 +331,50 @@ fn undefined_is_swapped_where_it_stands_for_a_value() {
     for code in ["log.info(«None».size)", "log.info(«None»?.size)"] {
         assert_not_fixed(LR, &in_a_function(code));
     }
+}
+
+/// `notFound` ends the page by itself. The empty `()` go, and what a call is given is for the reader to
+/// take out.
+#[test]
+fn not_found_is_no_call_and_loses_only_parentheses_with_nothing_in_them() {
+    let component = |code: &str| {
+        format!("component C(string? maybe, number n) {{\n  {code}\n  <p>@{{n}}</p>\n}}\n")
+    };
+    let error = row("notFound", Place::CalledWord).expect("a row");
+    assert_all(|wrong| {
+        for (path, marked, fixed) in [
+            (
+                COMPONENT,
+                component("if (n == 0) { «notFound»() }"),
+                Some(component("if (n == 0) { notFound }")),
+            ),
+            (
+                COMPONENT,
+                component("string name = maybe ?? «notFound»()"),
+                Some(component("string name = maybe ?? notFound")),
+            ),
+            (
+                LR,
+                in_a_function("return «notFound»()"),
+                Some(in_a_function("return notFound")),
+            ),
+            (
+                COMPONENT,
+                component("if (n == 0) { «notFound»(\"gone\") }"),
+                None,
+            ),
+        ] {
+            let (text, marks) = unmarked(&marked);
+            if let Some(fixed) = &fixed {
+                wrong.check_correct(&[(path, fixed)]);
+            }
+            let expected = Found {
+                fixed: fixed.map(|text| Fixed { text, safe: true }),
+                ..without_fix(error, "notFound", marks[0].clone())
+            };
+            wrong.check(&[(path, &text)], &[expected]);
+        }
+    });
 }
 
 /// `this.count` is `count` where something's called so.

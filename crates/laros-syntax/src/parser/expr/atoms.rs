@@ -1,6 +1,6 @@
 //! Primary expressions.
 
-use laros_base::TextRange;
+use laros_base::{TextRange, TextSize};
 use laros_diagnostics::{Diagnostic, messages::S062, words::Place};
 
 use crate::SyntaxKind;
@@ -12,6 +12,18 @@ use crate::parser::expr::{
 };
 use crate::parser::stmt::stray_at_keyword;
 use crate::parser::{CompletedMarker, Nest, Parser, decls, markup, parts, stmt};
+
+/// Refuses the call of the `notFound` at `word`, whose `(` is at the cursor: it's a word and no function. The quick
+/// fix takes out a `()` with nothing in it.
+fn refuse_call_of_not_found(p: &mut Parser<'_>, word: TextRange) {
+    let parens = TextRange::at(p.current_range().start(), TextSize::of("()"));
+    if p.text()[parens.start().into()..].starts_with("()") {
+        let without = (parens, String::new());
+        p.error_of_word_with_changes("notFound", Place::CalledWord, word, [without]);
+    } else {
+        p.error_of_word("notFound", Place::CalledWord, word);
+    }
+}
 
 /// `@{ … }` in code, which is an error and read as the value it holds, with its statements parsed so
 /// `validate` adds no `S031`. The quick fix leaves a value on one line without its `@{` and `}`.
@@ -155,8 +167,11 @@ fn parse_primary_inner(p: &mut Parser<'_>) -> Option<CompletedMarker> {
             Some(m.complete(p, SyntaxKind::NOTHING_EXPR))
         }
         SyntaxKind::KW_NOT_FOUND => {
-            let m = p.start();
+            let (m, word) = (p.start(), p.current_range());
             p.bump();
+            if p.at(SyntaxKind::L_PAREN) && !p.current_break_before() {
+                refuse_call_of_not_found(p, word);
+            }
             Some(m.complete(p, SyntaxKind::NOT_FOUND_EXPR))
         }
         SyntaxKind::KW_SELF => {

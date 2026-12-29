@@ -6,7 +6,7 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::messages::S181;
-use laros_diagnostics::words::{self, Place};
+use laros_diagnostics::words::Place;
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -43,8 +43,7 @@ pub(super) fn parse_two_imports(p: &mut Parser<'_>) {
 /// Reports the two imports whose names stand before the cursor, from the one at `first` on. The quick fix writes
 /// both, where nothing but a `,` stands between that and the `second`.
 ///
-/// From a file of one's own, the first name only lacks its braces, and nobody needs `react`. The import has
-/// an error for that, so this one is no longer than it, or it would be the one shown.
+/// From a file of one's own, the first name only lacks its braces.
 fn report(p: &mut Parser<'_>, first: TextRange, second: TextRange) {
     let names = first.cover(p.last_token_range().unwrap_or(second));
     let Some(path) = path_ahead(p) else {
@@ -55,8 +54,6 @@ fn report(p: &mut Parser<'_>, first: TextRange, second: TextRange) {
     let between = &p.text()[TextRange::new(first.end(), second.start())];
     if inside.starts_with(['.', '~']) {
         p.error_of_word("import X from", Place::Import, first);
-    } else if words::row(inside, Place::Package).is_some() {
-        p.error_at(S181 {}, path);
     } else if between.trim() == "," {
         let is_crlf = p.text().contains("\r\n");
         let line_break = if is_crlf { "\r\n" } else { "\n" };

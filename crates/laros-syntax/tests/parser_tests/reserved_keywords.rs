@@ -81,8 +81,10 @@ fn a_keyword_as_a_record_name_and_one_as_a_field_name_are_an_error_each() {
 /// is the one error a keyword where a name goes is, and the rest of the import reads on.
 #[test]
 fn a_keyword_as_an_imported_name_is_one_error() {
-    let input = "import { if } from \"./a\"\n";
-    assert_errors(Entry::File, input, &[keyword_as_name(input, "if", 0)]);
+    for (keyword, path) in [("if", "./a"), ("notFound", "~/lib/a")] {
+        let input = format!("import {{ {keyword} }} from \"{path}\"\n");
+        assert_errors(Entry::File, &input, &[keyword_as_name(&input, keyword, 0)]);
+    }
 }
 
 /// The same in a list written one name to a line: the names around it read as they are.

@@ -1,13 +1,14 @@
 //! "A word of Laros's own that isn't a function can't be called: `effect(…)`, `mount(…)`,
-//! `after(…)`, `every(…)`, `everyFrame(…)`, `derived(…)` and `ref(…)`. Each is one compile error at
-//! the word, which shows how it's written" (API reference → 3.10 JavaScript globals and what
-//! replaces them).
+//! `after(…)`, `every(…)`, `everyFrame(…)`, `derived(…)`, `ref(…)` and `notFound(…)`. Each is one
+//! compile error at the word, which shows how it's written" (API reference → 3.10 JavaScript globals
+//! and what replaces them).
 
 use crate::{assert_errors, assert_no_errors, no_function, unknown, unknown_or_text};
 
 const COMPONENT: &str = "components/a.component.lr";
 const LR: &str = "lib/a.lr";
 
+/// All but `notFound`, a reserved word that's right without the call: `word_errors` tests that one.
 const WORDS: [&str; 7] = [
     "effect",
     "mount",

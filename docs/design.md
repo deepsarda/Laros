@@ -14596,11 +14596,11 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `super` | nothing: a union of the types, or a record inside a record |
 | `Fragment` | nothing: write its children by themselves |
 
-**Importing one of the packages that do what Laros does itself is an error too**, at its path: `react`, `react-dom`, `next`, `next/head`, `next/image`, `next/link`, `svelte` and `vue`. The names it brings in aren't declared, so `useState` below such an import keeps the error above, and a name with no error of its own gets none. Every other package is one like any other, `react-markdown` too.
+**Importing one of the packages that do what Laros does itself is an error too**, at its path: `react`, `react-dom`, `next`, `svelte` and `vue`, and everything below them, like `next/link` or `next/navigation`. The names it brings in aren't declared, so `useState` below such an import keeps the error above, and a name with no error of its own gets none. Every other package is one like any other, `react-markdown` too.
 
 **After `React.` these names get the same error**, at the whole `React.useState`. Before any other member the error is "You don't need `React` in Laros". Neither says to import it.
 
-**A word of Laros's own that isn't a function** can't be called: `effect(…)`, `mount(…)`, `after(…)`, `every(…)`, `everyFrame(…)`, `derived(…)` and `ref(…)`. Each is one compile error at the word, which shows how it's written:
+**A word of Laros's own that isn't a function** can't be called: `effect(…)`, `mount(…)`, `after(…)`, `every(…)`, `everyFrame(…)`, `derived(…)`, `ref(…)` and `notFound(…)`. Each is one compile error at the word, which shows how it's written:
 
 ```
 error: `effect` isn't a function.
