@@ -13,6 +13,7 @@ mod given;
 mod keys;
 mod markup;
 mod member;
+mod mock;
 mod narrow;
 mod pat;
 mod result;

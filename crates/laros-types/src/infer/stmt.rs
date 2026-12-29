@@ -215,8 +215,7 @@ impl InferCtx<'_> {
                     Ty::Void
                 }
                 Stmt::Mock { target, value } => {
-                    let t_ty = self.type_expr(target, None);
-                    let _ = self.type_expr(value, Some(&t_ty));
+                    self.check_mock(target, value);
                     Ty::Void
                 }
                 Stmt::Provide(e) => {

@@ -65,7 +65,7 @@ fn given(runs: Runs, caller: BodyKind, returns: Ty, reports: Ty) -> Given {
 
 /// `Async<T, E, S>` for a function that returns a `Result<T, E>`, and the `Stream` itself for one that
 /// returns a `Stream`.
-fn live(returns: Ty, reports: Ty) -> Ty {
+pub(super) fn live(returns: Ty, reports: Ty) -> Ty {
     if as_stream_ty(&returns).is_some() {
         return returns;
     }

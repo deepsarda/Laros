@@ -50,7 +50,7 @@ impl InferCtx<'_> {
 
     /// Checks `args` against `params`: a name, a type, and whether it has a default. An argument in
     /// `read` was typed already.
-    pub(in crate::infer::call) fn check_args(
+    pub(in crate::infer) fn check_args(
         &mut self,
         expr_id: ExprId,
         callee: &str,
