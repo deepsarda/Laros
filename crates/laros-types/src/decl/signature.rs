@@ -60,6 +60,8 @@ pub struct FnSig {
 pub struct CallableSig {
     pub type_params: Vec<TypeParamSig>,
     pub params: Vec<ParamSig>,
+    pub requires: Vec<Ty>,
+    pub uses: Vec<Ty>,
 }
 
 /// Position-free, Salsa-free signature of one declaration.
@@ -157,6 +159,21 @@ impl ItemSignature {
         }
     }
 
+    /// What its `requires` names, and what its `uses` does.
+    #[must_use]
+    pub fn requires_and_uses(&self) -> (&[Ty], &[Ty]) {
+        if let ItemSignatureKind::Function(sig) = &self.kind {
+            (&sig.requires, &sig.uses)
+        } else if let ItemSignatureKind::Component(sig)
+        | ItemSignatureKind::Page(sig)
+        | ItemSignatureKind::Layout(sig) = &self.kind
+        {
+            (&sig.requires, &sig.uses)
+        } else {
+            (&[], &[])
+        }
+    }
+
     /// If this is an `impl` item, returns its resolved target [`TypeDefId`].
     #[must_use]
     pub fn impl_target(&self) -> Option<&TypeDefId> {
@@ -236,18 +253,11 @@ pub fn compute_signature(db: &dyn DeclDb, key: &ItemKey, file: FileKind) -> Item
                 reports,
             })
         }
-        ItemKind::Component => ItemSignatureKind::Component(CallableSig {
-            type_params,
-            params: lower_params(&item, &mut ctx),
-        }),
-        ItemKind::Page => ItemSignatureKind::Page(CallableSig {
-            type_params,
-            params: lower_params(&item, &mut ctx),
-        }),
-        ItemKind::Layout => ItemSignatureKind::Layout(CallableSig {
-            type_params,
-            params: lower_params(&item, &mut ctx),
-        }),
+        ItemKind::Component => {
+            ItemSignatureKind::Component(lower_callable(&item, type_params, &mut ctx))
+        }
+        ItemKind::Page => ItemSignatureKind::Page(lower_callable(&item, type_params, &mut ctx)),
+        ItemKind::Layout => ItemSignatureKind::Layout(lower_callable(&item, type_params, &mut ctx)),
         ItemKind::Record => ItemSignatureKind::Record { type_params },
         ItemKind::Union => ItemSignatureKind::Union { type_params },
         ItemKind::Newtype => ItemSignatureKind::Newtype,
@@ -435,6 +445,22 @@ fn lower_params(item: &Item, ctx: &mut TyLowerCtx<'_>) -> Vec<ParamSig> {
             param
         })
         .collect()
+}
+
+fn lower_callable(
+    item: &Item,
+    type_params: Vec<TypeParamSig>,
+    ctx: &mut TyLowerCtx<'_>,
+) -> CallableSig {
+    let params = lower_params(item, ctx);
+    let clauses = &ctx.body.signature_types.clauses;
+    let (_, requires, uses, _) = lower_clauses(clauses, ctx);
+    CallableSig {
+        type_params,
+        params,
+        requires,
+        uses,
+    }
 }
 
 fn lower_clauses(

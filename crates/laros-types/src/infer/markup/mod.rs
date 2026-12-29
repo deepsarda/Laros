@@ -253,6 +253,8 @@ impl InferCtx<'_> {
         Some(CallableSig {
             type_params: Vec::new(),
             params: starting.collect(),
+            requires: Vec::new(),
+            uses: Vec::new(),
         })
     }
 

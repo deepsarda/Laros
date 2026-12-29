@@ -1,15 +1,19 @@
 //! Tracked declaration-level type queries (`signature`, `type_decl`, `impls_of`, `inhabited`,
-//! `decl_checks`) backed by the Salsa-free core in `laros-types`.
+//! `provided`, `decl_checks`) backed by the Salsa-free core in `laros-types`.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKey, ItemKind};
 use laros_diagnostics::{BodyPart, Diagnostic};
-use laros_hir::{Body, BodyResolution, FileExports, ItemTree, LibraryFile, compute_body_kinds};
+use laros_hir::{
+    Body, BodyResolution, FileExports, FileKind, ItemTree, LibraryFile, classify_file_kind,
+    compute_body_kinds,
+};
 use laros_types::{
-    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MatchReport, ReadBody, TypeDecl,
-    TypeDefId, check_matches, compute_decl_checks, compute_impls_of, compute_inhabited,
-    compute_signature, compute_store_decl, compute_type_decl, infer_body,
+    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MatchReport, Provided, ReadBody,
+    TypeDecl, TypeDefId, check_matches, compute_decl_checks, compute_impls_of, compute_inhabited,
+    compute_signature, compute_store_decl, compute_type_decl, infer_body, provided_by,
 };
 
 use crate::Db;
@@ -79,6 +83,10 @@ impl DeclDb for DbDecl<'_> {
 
     fn inhabited(&self, def: &TypeDefId) -> InhabitedFn {
         inhabited(self.db, TypeDefKeyId::new(self.db, def.clone()))
+    }
+
+    fn provided(&self, def: &TypeDefId) -> Option<Provided> {
+        provided(self.db, TypeDefKeyId::new(self.db, def.clone()))
     }
 }
 
@@ -154,6 +162,32 @@ fn inhabited_cycle_fn<'db>(
     } else {
         next
     }
+}
+
+/// What the project's one provider of `def` gives, or `None` if it has none. Comes out equal when another
+/// provider comes, goes or changes.
+#[salsa::tracked(returns(clone))]
+pub fn provided<'db>(db: &'db dyn Db, def: TypeDefKeyId<'db>) -> Option<Provided> {
+    providers(db).get(def.def(db)).copied()
+}
+
+/// Each type that a function of a server file provides. Reads the declarations of those files, and the
+/// signatures of the providers alone.
+#[salsa::tracked(returns(clone))]
+fn providers(db: &dyn Db) -> Arc<BTreeMap<TypeDefId, Provided>> {
+    let is_server = |file: &laros::LarosFile| {
+        classify_file_kind(file.source().path(db)).kind == FileKind::Server
+    };
+    let decls = DbDecl { db };
+    let mut all = BTreeMap::new();
+    for file in laros::laros_files(db).filter(is_server) {
+        for item in &laros::file_items(db, file).items {
+            if let Some((def, provided)) = provided_by(&decls, item) {
+                all.entry(def).or_insert(provided);
+            }
+        }
+    }
+    Arc::new(all)
 }
 
 /// Declaration-level checks for `item` (strictly never reads block bodies or `body_resolution`).

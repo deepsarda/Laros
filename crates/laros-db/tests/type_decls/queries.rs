@@ -173,6 +173,8 @@ fn signature_lowers_functions_components_generics_clauses_and_default_type_args(
                     is_lost: false,
                 },
             ],
+            requires: vec![],
+            uses: vec![],
         })
     );
 }

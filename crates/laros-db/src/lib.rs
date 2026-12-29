@@ -37,8 +37,9 @@ pub use queries::{
     body, body_kinds, body_resolution, body_source_map, content_files, decl_checks, declared_names,
     destination_names, diagnostics_in_project, docs, env_names, file_at, file_kind, files_in,
     files_with_name, impls_of, infer, inhabited, match_report, placed_diagnostics,
-    project_and_route_diagnostics, project_modules, shown_diagnostics, signature, signature_body,
-    signature_body_source_map, signature_resolution, style_css, suppress_allowed, type_decl,
+    project_and_route_diagnostics, project_modules, provided, shown_diagnostics, signature,
+    signature_body, signature_body_source_map, signature_resolution, style_css, suppress_allowed,
+    type_decl,
 };
 
 /// Execution event recorded by [`LarosDb::with_event_logging`] for Salsa firewall tests.

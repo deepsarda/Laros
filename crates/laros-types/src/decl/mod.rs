@@ -10,6 +10,7 @@ mod implements;
 mod impls;
 mod inhabited;
 mod lower_ty;
+mod provided;
 mod runs;
 mod signature;
 mod store_decl;
@@ -21,6 +22,7 @@ pub use impls::{ImplBlockInfo, ImplMethodInfo, ImplsOf, compute_impls_of};
 pub(crate) use inhabited::can_have_a_value;
 pub use inhabited::{InhabitedFn, compute_inhabited};
 pub use lower_ty::{generic_record_of_literal, lower_body_type_ref};
+pub use provided::{Provided, provided_by};
 pub use runs::Runs;
 pub use signature::{
     CallableSig, ConstraintSig, FnSig, ItemSignature, ItemSignatureKind, ParamSig, TypeParamSig,

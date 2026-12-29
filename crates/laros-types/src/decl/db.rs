@@ -9,7 +9,7 @@ use laros_hir::{Body, BodyResolution, FileExports, Item, ItemTree};
 
 use crate::ty::TypeDefId;
 
-use super::{ImplsOf, InhabitedFn, ItemSignature, TypeDecl};
+use super::{ImplsOf, InhabitedFn, ItemSignature, Provided, TypeDecl};
 
 /// Narrow read-only view for declaration-level queries (`signature`, `type_decl`, `impls_of`,
 /// `inhabited`, `decl_checks`).
@@ -46,4 +46,7 @@ pub trait DeclDb {
 
     /// Returns the cached `inhabited` DNF antichain for `def`.
     fn inhabited(&self, def: &TypeDefId) -> InhabitedFn;
+
+    /// Returns what the project's provider of `def` gives. `None` if there's none.
+    fn provided(&self, def: &TypeDefId) -> Option<Provided>;
 }
