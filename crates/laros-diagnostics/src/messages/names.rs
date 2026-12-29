@@ -80,6 +80,16 @@ messages! {
             ],
             quick_fix: 0 => "writes the quotes",
         }
+        // In a default of the config's `env`, which takes a value and no name.
+        EnvDefault {
+            holes: [name],
+            text: "There's nothing called `«name»` here",
+            help: [
+                "To use the text itself, put it in quotes: `\"«name»\"`.",
+                "For anything else, write the value itself, for example: `3`.",
+            ],
+            quick_fix: 0 => "writes the quotes, where the variable is a `string`",
+        }
         // In the config file, which makes nothing: the whole value of a setting.
         Image {
             holes: [name],

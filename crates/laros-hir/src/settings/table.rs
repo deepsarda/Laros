@@ -387,26 +387,26 @@ settings! {
     Allow {
         connections: List(&Host(&[]), HOSTS), Is("[]"), V1, env "string";
             "contentPolicy { stripe: Allow { connections: [\"https://api.stripe.com\"] } }",
-            "The hosts that code in the page may call.", ["connect", "connectSrc", "connect-src"];
+            "The hosts that code in the page may call.", ["connect", "connectSrc"];
         frames: List(&Host(&[]), HOSTS), Is("[]"), V1, env "string";
             "contentPolicy { stripe: Allow { frames: [\"https://js.stripe.com\"] } }",
-            "The hosts that a frame may show.", ["frameSrc", "frame-src"];
+            "The hosts that a frame may show.", ["frameSrc"];
         forms: List(&Host(&[]), HOSTS), Is("[]"), V1, env "string";
             "contentPolicy { pay: Allow { forms: [\"https://secure.payments.example\"] } }",
-            "The hosts that a form may post to.", ["formAction", "form-action"];
+            "The hosts that a form may post to.", ["formAction"];
         images: List(&Host(&["data:", "blob:"]), HOSTS_AND_FILES), Is("[]"), V1, env "string";
             "contentPolicy { tiles: Allow { images: [\"https://tile.openstreetmap.org\"] } }",
             "The hosts that a picture may come from.",
-            ["imgSrc", "img-src", "remotePatterns", "domains"];
+            ["imgSrc", "remotePatterns", "domains"];
         media: List(&Host(&["data:", "blob:"]), HOSTS_AND_FILES), Is("[]"), V1, env "string";
             "contentPolicy { clips: Allow { media: [\"blob:\"] } }",
-            "The hosts that sound and video may come from.", ["mediaSrc", "media-src"];
+            "The hosts that sound and video may come from.", ["mediaSrc"];
         fonts: List(&Host(&["data:"]), HOSTS_AND_DATA), Is("[]"), V1, env "string";
             "contentPolicy { type: Allow { fonts: [\"https://fonts.gstatic.com\"] } }",
-            "The hosts that a font may come from.", ["fontSrc", "font-src"];
+            "The hosts that a font may come from.", ["fontSrc"];
         styles: List(&Host(&["sha256-"]), HOSTS_AND_HASHES), Is("[]"), V1, env "string";
             "contentPolicy { type: Allow { styles: [\"https://fonts.googleapis.com\"] } }",
-            "The hosts that a style sheet may come from.", ["styleSrc", "style-src"];
+            "The hosts that a style sheet may come from.", ["styleSrc"];
         wasm: Boolean, Is("false"), V1;
             "contentPolicy { video: Allow { wasm: true } }", "Whether WebAssembly may run.";
         packages: List(&Text, NAMES), Is("[]"), V1;

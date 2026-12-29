@@ -1,0 +1,667 @@
+---
+source: crates/laros-hir/tests/hir_tests/names_of_settings.rs
+expression: text
+---
+What the compiler says about a name in `app.config.lr` that isn't a setting where it stands, by its place:
+
+  the names
+    What's wrong, here for the first name.
+    - What to do: a line for each thing that the reader could have meant.
+
+=== names of other tools in `config`
+
+  adapter, platform, preset, deploy
+    Laros calls this setting `target`, not `adapter`.
+    - Use that name instead, for example: `target: Vercel(plan: Hobby)`.
+
+  site, siteUrl, baseUrl, baseURL, metadataBase, origin
+    Laros calls this setting `publicUrl`, not `site`.
+    - Use that name instead, for example: `publicUrl: "https://todos.example"`.
+
+  i18n, locale, lang, language
+    Laros calls this setting `locales`, not `i18n`.
+    - Use that name instead, for example: `locales { default: "en" }`.
+
+  messages
+    Laros calls this setting `runtimeText`, not `messages`.
+    - Use that name instead, for example: `runtimeText { failed: "Something broke." }`.
+
+  manifest, pwa, webmanifest
+    Laros calls this setting `app`, not `manifest`.
+    - Use that name instead, for example: `app { name: "Asha's Shop", icon: appIcon }`.
+
+  vapid, webPush
+    Laros calls this setting `push`, not `vapid`.
+    - Use that name instead, for example: `push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }`.
+
+  runtimeConfig, environment, variables, envSchema
+    Laros calls this setting `env`, not `runtimeConfig`.
+    - Use that name instead, for example: `env { string databaseUrl }`.
+
+  database, datasource
+    Laros calls this setting `db`, not `database`.
+    - Use that name instead, for example: `db { packages: ["drizzle-orm"] }`.
+
+  transpilePackages, optimizeDeps
+    Laros doesn't have a setting called `transpilePackages`.
+    - What comes closest is `packagePlaces`, for example: `packagePlaces { "tiny-id": [Browser, Worker] }`.
+
+  services, remotes
+    Laros calls this setting `destinations`, not `services`.
+    - Use that name instead, for example: `destinations { stripe: Destination { url: "https://api.stripe.com" } }`.
+
+  cache, cacheHandler, kv
+    Laros calls this setting `storage`, not `cache`.
+    - Use that name instead, for example: `storage: Redis(env.cacheRedisUrl)`.
+
+  queue, rateLimit
+    Laros doesn't have a setting called `queue`.
+    - What comes closest is `coordination`, for example: `coordination: Redis(env.coordinationRedisUrl)`.
+
+  cookie
+    Laros calls this setting `cookies`, not `cookie`.
+    - Use that name instead, for example: `cookies { passphrases: [env.cookiePassphrase] }`.
+
+  session, sessions
+    Laros doesn't have a setting called `session`.
+    - What comes closest is `cookies`, for example: `cookies { passphrases: [env.cookiePassphrase] }`.
+
+  authentication
+    Laros calls this setting `auth`, not `authentication`.
+    - Use that name instead, for example: `auth { login: "/login" }`.
+
+  redirect
+    Laros calls this setting `redirects`, not `redirect`.
+    - Use that name instead, for example: `redirects { "/old-blog/[slug]": "/blog/[slug]" }`.
+
+  rewrites
+    Laros doesn't have a setting called `rewrites`.
+    - What comes closest is `redirects`, for example: `redirects { "/old-blog/[slug]": "/blog/[slug]" }`.
+
+  router
+    Laros doesn't have a setting called `router`.
+    - What comes closest is `navigation`, for example: `navigation { keptPages: 5 }`.
+
+  serviceWorker, workbox
+    Laros calls this setting `offline`, not `serviceWorker`.
+    - Use that name instead, for example: `offline { enabled: true, fallback: "/offline" }`.
+
+  csp, contentSecurityPolicy
+    Laros calls this setting `contentPolicy`, not `csp`.
+    - Use that name instead, for example: `contentPolicy { tiles: Allow { images: ["https://tile.openstreetmap.org"] } }`.
+
+  headers, security
+    Laros doesn't have a setting called `headers`.
+    - What comes closest is `contentPolicy`, for example: `contentPolicy { tiles: Allow { images: ["https://tile.openstreetmap.org"] } }`.
+
+  logging, logger, telemetry, tracing
+    Laros calls this setting `observability`, not `logging`.
+    - Use that name instead, for example: `observability { sampling: 10pct }`.
+
+  vitePlugins
+    Laros calls this setting `vite`, not `vitePlugins`.
+    - Use that name instead, for example: `vite { plugins: [tailwindcss()] }`.
+
+  webpack, rollupOptions
+    Laros doesn't have a setting called `webpack`.
+    - What comes closest is `vite`, for example: `vite { plugins: [tailwindcss()] }`.
+
+  includeFiles, outputFileTracingIncludes
+    Laros calls this setting `serverFiles`, not `includeFiles`.
+    - Use that name instead, for example: `serverFiles: ["drizzle"]`.
+
+=== names of other tools in `Node`
+
+  PORT
+    Laros calls this setting `port`, not `PORT`.
+    - Use that name instead, for example: `target: Node(port: 3000)`.
+
+  replicas
+    Laros calls this setting `instances`, not `replicas`.
+    - Use that name instead, for example: `target: Node(instances: 3)`.
+
+  trustProxy
+    Laros calls this setting `proxies`, not `trustProxy`.
+    - Use that name instead, for example: `target: Node(proxies: 1)`.
+
+=== names of other tools in `Custom`
+
+  maxDuration
+    Laros calls this setting `timeLimit`, not `maxDuration`.
+    - Use that name instead, for example: `target: Custom(preset: "./my-host", instances: Many, cdn: Cdn(purgeByTag: true), stream: true, timeLimit: 60s, requestBody: 10MB, nodeApis: true, scheduledJobs: false)`.
+
+  bodySizeLimit, bodyLimit
+    Laros calls this setting `requestBody`, not `bodySizeLimit`.
+    - Use that name instead, for example: `target: Custom(preset: "./my-host", instances: Many, cdn: Cdn(purgeByTag: true), stream: true, timeLimit: 60s, requestBody: 10MB, nodeApis: true, scheduledJobs: false)`.
+
+=== names of other tools in `locales`
+
+  defaultLocale, fallbackLng, fallback
+    Laros calls this setting `default`, not `defaultLocale`.
+    - Use that name instead, for example: `locales { default: "hi" }`.
+
+  locales, languages
+    `locales` isn't in this version of Laros yet.
+    - It's planned for a later one. For now, an app has one language.
+
+=== names of other tools in `app`
+
+  short_name
+    Laros calls this setting `shortName`, not `short_name`.
+    - Use that name instead, for example: `app { name: "Asha's Shop", icon: appIcon, shortName: "Shop" }`.
+
+  icons, favicon
+    Laros calls this setting `icon`, not `icons`.
+    - Use that name instead, for example: `app { name: "Asha's Shop", icon: appIcon }`.
+
+  theme_color
+    Laros calls this setting `themeColor`, not `theme_color`.
+    - Use that name instead, for example: `app { name: "Asha's Shop", icon: appIcon, themeColor: "#1a1a1a" }`.
+
+  background_color
+    Laros calls this setting `backgroundColor`, not `background_color`.
+    - Use that name instead, for example: `app { name: "Asha's Shop", icon: appIcon, backgroundColor: "#ffffff" }`.
+
+  start_url, startUrl
+    Laros calls this setting `start`, not `start_url`.
+    - Use that name instead, for example: `app { name: "Asha's Shop", icon: appIcon, start: "/todos" }`.
+
+=== names of other tools in `push`
+
+  subject, email, mailto
+    Laros calls this setting `contact`, not `subject`.
+    - Use that name instead, for example: `push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }`.
+
+  vapidPublicKey, applicationServerKey
+    Laros calls this setting `publicKey`, not `vapidPublicKey`.
+    - Use that name instead, for example: `push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }`.
+
+  vapidPrivateKey
+    Laros calls this setting `privateKey`, not `vapidPrivateKey`.
+    - Use that name instead, for example: `push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }`.
+
+=== names of other tools in `Destination`
+
+  baseUrl, baseURL
+    Laros calls this setting `url`, not `baseUrl`.
+    - Use that name instead, for example: `destinations { stripe: Destination { url: "https://api.stripe.com" } }`.
+
+  auth, authorization, apiKey, token
+    Laros calls this setting `credentials`, not `auth`.
+    - Use that name instead, for example: `destinations { rates: Destination { url: "https://api.rates.example", credentials: Bearer(env.ratesKey) } }`.
+
+=== names of other tools in `idempotency`
+
+  ttl
+    Laros calls this setting `retention`, not `ttl`.
+    - Use that name instead, for example: `idempotency { retention: 48h }`.
+
+=== names of other tools in `cookies`
+
+  secret, secrets, sessionSecret
+    Laros calls this setting `passphrases`, not `secret`.
+    - Use that name instead, for example: `cookies { passphrases: [env.cookiePassphrase] }`.
+
+=== names of other tools in `auth`
+
+  signIn, loginUrl, loginPath
+    Laros calls this setting `login`, not `signIn`.
+    - Use that name instead, for example: `auth { login: "/login" }`.
+
+=== names of other tools in `navigation`
+
+  keepAlive
+    Laros calls this setting `keptPages`, not `keepAlive`.
+    - Use that name instead, for example: `navigation { keptPages: 5 }`.
+
+  viewTransition
+    `viewTransition` isn't in this version of Laros yet.
+    - Take it out for now. It's planned for a later one.
+
+=== names of other tools in `Allow`
+
+  connect, connectSrc
+    Laros calls this setting `connections`, not `connect`.
+    - Use that name instead, for example: `contentPolicy { stripe: Allow { connections: ["https://api.stripe.com"] } }`.
+
+  frameSrc
+    Laros calls this setting `frames`, not `frameSrc`.
+    - Use that name instead, for example: `contentPolicy { stripe: Allow { frames: ["https://js.stripe.com"] } }`.
+
+  formAction
+    Laros calls this setting `forms`, not `formAction`.
+    - Use that name instead, for example: `contentPolicy { pay: Allow { forms: ["https://secure.payments.example"] } }`.
+
+  imgSrc, remotePatterns, domains
+    Laros calls this setting `images`, not `imgSrc`.
+    - Use that name instead, for example: `contentPolicy { tiles: Allow { images: ["https://tile.openstreetmap.org"] } }`.
+
+  mediaSrc
+    Laros calls this setting `media`, not `mediaSrc`.
+    - Use that name instead, for example: `contentPolicy { clips: Allow { media: ["blob:"] } }`.
+
+  fontSrc
+    Laros calls this setting `fonts`, not `fontSrc`.
+    - Use that name instead, for example: `contentPolicy { type: Allow { fonts: ["https://fonts.gstatic.com"] } }`.
+
+  styleSrc
+    Laros calls this setting `styles`, not `styleSrc`.
+    - Use that name instead, for example: `contentPolicy { type: Allow { styles: ["https://fonts.googleapis.com"] } }`.
+
+=== names of other tools in `observability`
+
+  tracesSampleRate, sampleRate
+    Laros calls this setting `sampling`, not `tracesSampleRate`.
+    - Use that name instead, for example: `observability { sampling: 10pct }`.
+
+  level, logging
+    Laros calls this setting `logLevel`, not `level`.
+    - Use that name instead, for example: `observability { logLevel: Warn }`.
+
+  dropConsole, removeConsole
+    Laros calls this setting `stripBelow`, not `dropConsole`.
+    - Use that name instead, for example: `observability { stripBelow: Debug }`.
+
+  exporter, endpoint
+    Laros calls this setting `export`, not `exporter`.
+    - Use that name instead, for example: `observability { export: tracing }`.
+
+  webVitals, analytics
+    Laros calls this setting `reactionMetrics`, not `webVitals`.
+    - Use that name instead, for example: `observability { reactionMetrics: false }`.
+
+=== settings of other blocks in `config`
+
+  port
+    `port` goes inside `Node`.
+    - Move it there, for example: `target: Node(port: 3000)`.
+
+  instances
+    `instances` goes inside another block, and several of them have it.
+    - To run several copies on your own server, put it in `Node`, for example: `target: Node(instances: 3)`.
+    - To describe a host that Laros doesn't know, put it in `Custom` with the host's other settings, for example: `instances: Many`.
+
+  proxies
+    `proxies` goes inside another block, and several of them have it.
+    - For your own server, put it in `Node`, for example: `target: Node(proxies: 1)`.
+    - For a host that Laros doesn't know, put it in `Custom`, with the host's other settings, for example: `proxies: 1`.
+
+  plan
+    `plan` goes inside `Vercel`.
+    - Move it there, for example: `target: Vercel(plan: Hobby)`.
+
+  preset
+    Laros calls this setting `target`, not `preset`.
+    - Use that name instead, for example: `target: Vercel(plan: Hobby)`.
+
+  cdn, stream, timeLimit, requestBody, nodeApis, scheduledJobs
+    `cdn` goes inside `Custom`.
+    - Move it there, for example: `target: Custom(preset: "./my-host", instances: Many, cdn: Cdn(purgeByTag: true), stream: true, timeLimit: 60s, requestBody: 10MB, nodeApis: true, scheduledJobs: false)`.
+
+  purgeByTag
+    `purgeByTag` goes inside `Cdn`.
+    - Move it there, for example: `target: Custom(preset: "./my-host", instances: Many, cdn: Cdn(purgeByTag: true), stream: true, timeLimit: 60s, requestBody: 10MB, nodeApis: true, scheduledJobs: false)`.
+
+  default
+    `default` goes inside `locales`.
+    - Move it there, for example: `locales { default: "hi" }`.
+
+  supported, missing, breaker, failures, cooldown, user, password, viewTransitions, window, revoked
+    `config` doesn't have a setting called `supported`.
+    - To set something about your app, pick one of the settings that Laros has: `target`, `publicUrl`, `locales`, `runtimeText`, `app`, `push`, `env`, `db`, `packagePlaces`, `destinations`, `storage`, `coordination`, `idempotency`, `cookies`, `auth`, `redirects`, `navigation`, `offline`, `contentPolicy`, `budgets`, `observability`, `vite` and `serverFiles`.
+    - To read a value of your own from the environment, list it in the `env` block with its type, for example: `env { string databaseUrl }`.
+    - To keep a value that never changes, like a text or a price, put it in the file that uses it.
+
+  failed
+    `failed` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { failed: "Something broke." }`.
+
+  reference
+    `reference` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { reference: "Reference" }`.
+
+  notFound
+    `notFound` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { notFound: "No such page." }`.
+
+  forbidden
+    `forbidden` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { forbidden: "This page isn't yours." }`.
+
+  serverError
+    `serverError` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { serverError: "Try again soon." }`.
+
+  formNotSent
+    `formNotSent` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { formNotSent: "Nothing was saved." }`.
+
+  recoverNotice
+    `recoverNotice` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { recoverNotice: "This signs you out." }`.
+
+  recover
+    `recover` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { recover: "Clear this browser" }`.
+
+  recovered
+    `recovered` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { recovered: "Cleared." }`.
+
+  conflict
+    `conflict` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { conflict: "Someone changed this." }`.
+
+  tooShort
+    `tooShort` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { tooShort: "Write more." }`.
+
+  tooLong
+    `tooLong` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { tooLong: "Write less." }`.
+
+  tooFew
+    `tooFew` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { tooFew: "Choose more." }`.
+
+  tooMany
+    `tooMany` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { tooMany: "Choose fewer." }`.
+
+  notAnEmail
+    `notAnEmail` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { notAnEmail: "Write an email address." }`.
+
+  notAnId
+    `notAnId` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { notAnId: "This isn't an id." }`.
+
+  fileTooLarge
+    `fileTooLarge` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { fileTooLarge: "Choose a smaller file." }`.
+
+  wrongFileType
+    `wrongFileType` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { wrongFileType: "Choose a picture." }`.
+
+  filesTooLarge
+    `filesTooLarge` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { filesTooLarge: "Choose fewer files." }`.
+
+  tooLarge
+    `tooLarge` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { tooLarge: "This is too much to send." }`.
+
+  notReadable
+    `notReadable` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { notReadable: "Check this field." }`.
+
+  required
+    `required` goes inside `runtimeText`.
+    - Move it there, for example: `runtimeText { required: "Fill this in." }`.
+
+  name
+    `name` goes inside another block, and several of them have it.
+    - To name your app, put it in `app`, for example: `app { name: "Asha's Shop", icon: appIcon }`.
+    - To send a service its key in a header, put it in `Header`, for example: `credentials: Header(name: "X-Api-Key", value: env.ratesKey)`.
+    - To send a service its key in the address, put it in `Query`, for example: `credentials: Query(name: "key", value: env.mapsKey)`.
+
+  shortName
+    `shortName` goes inside `app`.
+    - Move it there, for example: `app { name: "Asha's Shop", icon: appIcon, shortName: "Shop" }`.
+
+  description
+    `description` goes inside `app`.
+    - Move it there, for example: `app { name: "Asha's Shop", icon: appIcon, description: "Fresh bread, every day." }`.
+
+  icon
+    `icon` goes inside `app`.
+    - Move it there, for example: `app { name: "Asha's Shop", icon: appIcon }`.
+
+  themeColor
+    `themeColor` goes inside `app`.
+    - Move it there, for example: `app { name: "Asha's Shop", icon: appIcon, themeColor: "#1a1a1a" }`.
+
+  backgroundColor
+    `backgroundColor` goes inside `app`.
+    - Move it there, for example: `app { name: "Asha's Shop", icon: appIcon, backgroundColor: "#ffffff" }`.
+
+  display
+    `display` goes inside `app`.
+    - Move it there, for example: `app { name: "Asha's Shop", icon: appIcon, display: MinimalUi }`.
+
+  start
+    `start` goes inside `app`.
+    - Move it there, for example: `app { name: "Asha's Shop", icon: appIcon, start: "/todos" }`.
+
+  maskableIcon
+    `maskableIcon` goes inside `app`.
+    - Move it there, for example: `app { name: "Asha's Shop", icon: appIcon, maskableIcon: roundIcon }`.
+
+  contact, publicKey, privateKey
+    `contact` goes inside `push`.
+    - Move it there, for example: `push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }`.
+
+  services
+    Laros calls this setting `destinations`, not `services`.
+    - Use that name instead, for example: `destinations { stripe: Destination { url: "https://api.stripe.com" } }`.
+
+  packages
+    `packages` goes inside another block, and several of them have it.
+    - To name the packages that talk to your database, put it in `db`, for example: `db { packages: ["drizzle-orm"] }`.
+    - To name the packages that call an outside service, put it in that `Destination`, for example: `Destination { url: "https://api.stripe.com", packages: ["stripe"] }`.
+    - To allow an outside address only on pages with a certain package, put it in that `Allow`, for example: `Allow { images: ["https://tile.openstreetmap.org"], packages: ["leaflet"] }`.
+
+  databases
+    `databases` goes inside `db`.
+    - Move it there, for example: `db { databases: { "pg": "our own server" } }`.
+
+  url
+    `url` goes inside another block, and several of them have it.
+    - To say where your own app is, use `publicUrl`, for example: `publicUrl: "https://todos.example"`.
+    - To say where an outside service is, put it in a `Destination`, for example: `Destination { url: "https://api.stripe.com" }`.
+    - To say where your Redis server is, put it in `Redis`, for example: `storage: Redis(env.cacheRedisUrl)`.
+
+  credentials
+    `credentials` goes inside `Destination`.
+    - Move it there, for example: `destinations { rates: Destination { url: "https://api.rates.example", credentials: Bearer(env.ratesKey) } }`.
+
+  timeout
+    `timeout` goes inside `Destination`.
+    - Move it there, for example: `destinations { rates: Destination { url: "https://api.rates.example", timeout: 5s } }`.
+
+  idempotencyHeader
+    `idempotencyHeader` goes inside `Destination`.
+    - Move it there, for example: `destinations { rates: Destination { url: "https://api.rates.example", idempotencyHeader: "Idempotency-Key" } }`.
+
+  value
+    `value` goes inside another block, and several of them have it.
+    - To send a service its key as a bearer token, use `Bearer`, for example: `credentials: Bearer(env.ratesKey)`.
+    - To send it in another header, use `Header`, for example: `credentials: Header(name: "X-Api-Key", value: env.ratesKey)`.
+    - To send it in the address, use `Query`, for example: `credentials: Query(name: "key", value: env.mapsKey)`.
+
+  limit
+    `limit` goes inside `Memory`.
+    - Move it there, for example: `storage: Memory(limit: 128MB)`.
+
+  retention
+    `retention` goes inside `idempotency`.
+    - Move it there, for example: `idempotency { retention: 48h }`.
+
+  passphrases
+    `passphrases` goes inside `cookies`.
+    - Move it there, for example: `cookies { passphrases: [env.cookiePassphrase] }`.
+
+  login
+    `login` goes inside `auth`.
+    - Move it there, for example: `auth { login: "/login" }`.
+
+  keptPages
+    `keptPages` goes inside `navigation`.
+    - Move it there, for example: `navigation { keptPages: 5 }`.
+
+  enabled, fallback
+    `enabled` goes inside `offline`.
+    - Move it there, for example: `offline { enabled: true, fallback: "/offline" }`.
+
+  connections
+    `connections` goes inside `Allow`.
+    - Move it there, for example: `contentPolicy { stripe: Allow { connections: ["https://api.stripe.com"] } }`.
+
+  frames
+    `frames` goes inside `Allow`.
+    - Move it there, for example: `contentPolicy { stripe: Allow { frames: ["https://js.stripe.com"] } }`.
+
+  forms
+    `forms` goes inside `Allow`.
+    - Move it there, for example: `contentPolicy { pay: Allow { forms: ["https://secure.payments.example"] } }`.
+
+  images
+    `images` goes inside `Allow`.
+    - Move it there, for example: `contentPolicy { tiles: Allow { images: ["https://tile.openstreetmap.org"] } }`.
+
+  media
+    `media` goes inside `Allow`.
+    - Move it there, for example: `contentPolicy { clips: Allow { media: ["blob:"] } }`.
+
+  fonts
+    `fonts` isn't in this version of Laros yet.
+    - It's planned for a later one. Until then, put the files in `static/`, and write an `@font-face` for each in `app.css`.
+
+  styles
+    `styles` goes inside `Allow`.
+    - Move it there, for example: `contentPolicy { type: Allow { styles: ["https://fonts.googleapis.com"] } }`.
+
+  wasm
+    `wasm` goes inside `Allow`.
+    - Move it there, for example: `contentPolicy { video: Allow { wasm: true } }`.
+
+  labelCombinations
+    `labelCombinations` goes inside `budgets`.
+    - Move it there, for example: `budgets { labelCombinations: 200 }`.
+
+  sampling
+    `sampling` goes inside `observability`.
+    - Move it there, for example: `observability { sampling: 10pct }`.
+
+  logLevel
+    `logLevel` goes inside `observability`.
+    - Move it there, for example: `observability { logLevel: Warn }`.
+
+  stripBelow
+    `stripBelow` goes inside `observability`.
+    - Move it there, for example: `observability { stripBelow: Debug }`.
+
+  export
+    `export` goes inside `observability`.
+    - Move it there, for example: `observability { export: tracing }`.
+
+  reactionMetrics
+    `reactionMetrics` goes inside `observability`.
+    - Move it there, for example: `observability { reactionMetrics: false }`.
+
+  plugins
+    `plugins` goes inside `vite`.
+    - Move it there, for example: `vite { plugins: [tailwindcss()] }`.
+
+=== settings of `config` in `auth`
+
+  target
+    `target` goes inside `config`.
+    - Move it there, for example: `target: Vercel(plan: Hobby)`.
+
+  publicUrl
+    `publicUrl` goes inside `config`.
+    - Move it there, for example: `publicUrl: "https://todos.example"`.
+
+  locales
+    `locales` goes inside `config`.
+    - Move it there, for example: `locales { default: "en" }`.
+
+  runtimeText
+    `runtimeText` goes inside `config`.
+    - Move it there, for example: `runtimeText { failed: "Something broke." }`.
+
+  app
+    `app` goes inside `config`.
+    - Move it there, for example: `app { name: "Asha's Shop", icon: appIcon }`.
+
+  push
+    `push` goes inside `config`.
+    - Move it there, for example: `push { contact: "mailto:ops@shop.example", publicKey: env.pushPublicKey, privateKey: env.pushPrivateKey }`.
+
+  env
+    `env` goes inside `config`.
+    - Move it there, for example: `env { string databaseUrl }`.
+
+  db
+    `db` goes inside `config`.
+    - Move it there, for example: `db { packages: ["drizzle-orm"] }`.
+
+  packagePlaces
+    `packagePlaces` goes inside `config`.
+    - Move it there, for example: `packagePlaces { "tiny-id": [Browser, Worker] }`.
+
+  destinations
+    `destinations` goes inside `config`.
+    - Move it there, for example: `destinations { stripe: Destination { url: "https://api.stripe.com" } }`.
+
+  storage
+    `storage` goes inside `config`.
+    - Move it there, for example: `storage: Redis(env.cacheRedisUrl)`.
+
+  coordination
+    `coordination` goes inside `config`.
+    - Move it there, for example: `coordination: Redis(env.coordinationRedisUrl)`.
+
+  idempotency
+    `idempotency` goes inside `config`.
+    - Move it there, for example: `idempotency { retention: 48h }`.
+
+  cookies
+    `cookies` goes inside `config`.
+    - Move it there, for example: `cookies { passphrases: [env.cookiePassphrase] }`.
+
+  auth
+    `auth` goes inside `config`.
+    - Move it there, for example: `auth { login: "/login" }`.
+
+  redirects
+    `redirects` goes inside `config`.
+    - Move it there, for example: `redirects { "/old-blog/[slug]": "/blog/[slug]" }`.
+
+  navigation
+    `navigation` goes inside `config`.
+    - Move it there, for example: `navigation { keptPages: 5 }`.
+
+  offline
+    `offline` goes inside `config`.
+    - Move it there, for example: `offline { enabled: true, fallback: "/offline" }`.
+
+  contentPolicy
+    `contentPolicy` goes inside `config`.
+    - Move it there, for example: `contentPolicy { tiles: Allow { images: ["https://tile.openstreetmap.org"] } }`.
+
+  budgets
+    `budgets` goes inside `config`.
+    - Move it there, for example: `budgets { labelCombinations: 200 }`.
+
+  observability
+    `observability` goes inside `config`.
+    - Move it there, for example: `observability { sampling: 10pct }`.
+
+  vite
+    `vite` goes inside `config`.
+    - Move it there, for example: `vite { plugins: [tailwindcss()] }`.
+
+  serverFiles
+    `serverFiles` goes inside `config`.
+    - Move it there, for example: `serverFiles: ["drizzle"]`.
+
+  versioning, production, development
+    `auth` doesn't have a setting called `versioning`.
+    - The only one you can use here is `login`.
+
+  fonts
+    `fonts` goes inside `Allow`.
+    - Move it there, for example: `contentPolicy { type: Allow { fonts: ["https://fonts.gstatic.com"] } }`.

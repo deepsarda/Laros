@@ -151,6 +151,17 @@ impl fmt::Debug for Name {
     }
 }
 
+/// Whether the variable `name` of the environment is called like a secret, `apiKey` as well as `API_KEY`, so it's
+/// declared with `@masked`: the names that the lint `unmaskedKey` asks it for (API reference → 20.3
+/// Diagnostics → Lints).
+#[must_use]
+pub fn looks_like_a_secret(name: &str) -> bool {
+    let lowercase = name.to_ascii_lowercase();
+    ["key", "secret", "token", "password", "passphrase"]
+        .iter()
+        .any(|word| lowercase.contains(word))
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::{BTreeMap, HashSet};

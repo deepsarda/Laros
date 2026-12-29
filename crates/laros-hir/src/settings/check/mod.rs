@@ -6,7 +6,7 @@
 mod report;
 mod value;
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use laros_diagnostics::words::Topic;
 use laros_diagnostics::{
@@ -43,7 +43,7 @@ pub fn check_config(item: &Item, body: &Body, resolution: &BodyResolution) -> Co
             .diagnostics
             .iter()
             .filter(|error| !says_where_a_setting_goes(error))
-            .map(|error| &error.anchor)
+            .map(|error| (&error.anchor, error))
             .collect(),
         body,
         resolution,
@@ -68,7 +68,7 @@ struct Check<'a> {
     block: BodyRef,
     variables: Vec<&'a EnvEntry>,
     /// Where name lookup has an error that the check may take the place of.
-    unfound: HashSet<&'a Anchor>,
+    unfound: HashMap<&'a Anchor, &'a Diagnostic>,
     body: &'a Body,
     resolution: &'a BodyResolution,
     /// The number of the next setting, as [`ItemPart::Setting`] counts them.
@@ -89,6 +89,9 @@ impl<'a> Check<'a> {
         let body = self.body;
         let mut written = Vec::new();
         for &stmt in stmts {
+            if let Stmt::EnvDefault { name, value } = &body.stmts[stmt] {
+                self.env_default(name, *value);
+            }
             let Stmt::Setting { key, value, nested } = &body.stmts[stmt] else {
                 continue; // the default of a variable of `env`
             };

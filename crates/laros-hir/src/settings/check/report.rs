@@ -1,7 +1,7 @@
 //! What the check of a config reports, and where.
 
 use laros_diagnostics::{
-    Anchor, Diagnostic, Edit, ItemPart, Message, NoteId,
+    Anchor, Arg, Code, Diagnostic, Edit, ItemPart, Message, NoteId,
     messages::{G001, G002, G003, G004, G007},
     nearest_name,
 };
@@ -32,11 +32,15 @@ pub(super) enum At {
 impl<'a> Check<'a> {
     /// The row of `name` in `block`. Where it has none, or one that ships later, that's the error at `at`.
     pub(super) fn row(&mut self, block: &str, name: &str, at: At) -> Option<&'static SettingRow> {
+        // Another tool's name for one that ships later is that one too, wherever else the name could go.
+        let is_later = |row: &&SettingRow| {
+            row.is_later() && (row.name == name || row.elsewhere.contains(&name))
+        };
+        if let Some(row) = SettingRow::of_block(block).find(is_later) {
+            self.later(row, name, at);
+            return None;
+        }
         if let Some(row) = SettingRow::find(block, name) {
-            if row.is_later() {
-                self.later(row, at);
-                return None;
-            }
             return Some(row);
         }
         if let Some((_, message)) = IN_SEVERAL_BLOCKS.iter().find(|(it, _)| *it == name) {
@@ -136,11 +140,11 @@ impl<'a> Check<'a> {
         }
     }
 
-    pub(super) fn later(&mut self, row: &SettingRow, at: At) {
-        let name = row.name;
+    /// Reports that `row` ships later, which is written as `name`.
+    pub(super) fn later(&mut self, row: &SettingRow, name: &str, at: At) {
         let own = UNTIL_THEN
             .iter()
-            .find(|(block, names, _)| *block == row.block && names.contains(&name));
+            .find(|(block, names, _)| *block == row.block && names.contains(&row.name));
         let message = own.map_or_else(
             || G004::Setting { name }.into(),
             |(.., message)| message(name),
@@ -222,7 +226,29 @@ impl<'a> Check<'a> {
 
     /// Whether name lookup found nothing at `at`, and says so there.
     pub(super) fn is_unfound(&self, at: At) -> bool {
-        self.unfound.contains(&self.anchor(at))
+        self.unfound.contains_key(&self.anchor(at))
+    }
+
+    /// Says `message` of each name in the value `id` of which name lookup only knows that nothing has it. The
+    /// quick fix that writes quotes stays where a text goes, which `is_text` tells.
+    pub(super) fn explain(
+        &mut self,
+        id: ExprId,
+        message: fn(Arg) -> Message,
+        is_text: impl Fn() -> bool,
+    ) {
+        for at in self.names_in(id) {
+            if let Some(error) = self.unfound.get(&self.anchor(at)).copied()
+                && error.code() == Code::F007
+                && error.message.row().is_none()
+                && error.message.word("near").is_none()
+                && let Some(name) = error.message.word("name")
+            {
+                let edit = error.edit.clone().filter(|_| is_text());
+                self.out.settled.push(self.anchor(at));
+                self.report_with(message(name.clone()), at, edit);
+            }
+        }
     }
 
     /// Every place in the value `id` where name lookup may have an error.

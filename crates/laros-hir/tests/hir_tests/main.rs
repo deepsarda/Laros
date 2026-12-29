@@ -25,6 +25,7 @@ mod keyword_imports;
 mod lost_params;
 mod multiline_string_patterns;
 mod names_declared_in_a_values_place;
+mod names_of_settings;
 mod number_literals;
 mod places_of_a_declarations_parts;
 mod project_modules;

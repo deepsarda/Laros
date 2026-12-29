@@ -265,16 +265,14 @@ impl<'a> ResolveCtx<'a> {
                 self.resolve_expr(*value);
             }
             Stmt::Setting { value, nested, .. } => {
-                self.setting = *value;
                 if let Some(value) = value {
                     self.resolve_expr(*value);
                 }
-                self.setting = None;
                 for &stmt in nested {
                     self.resolve_stmt(stmt);
                 }
             }
-            Stmt::EnvDefault { value, .. } => self.resolve_expr(*value),
+            Stmt::EnvDefault { value, .. } => self.resolve_whole(*value),
             Stmt::Catch {
                 error_local,
                 retry_local,

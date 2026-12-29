@@ -237,8 +237,9 @@ fn assert_code_is_right(rows: &[&[Row]], sentences: &[String]) {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// The sentences of the errors about the files with one block, `app.config.lr` and `tokens.lr`.
-const OF_THE_SETTINGS: [&str; 40] = [
+/// The sentences of the errors about the files with one block, `app.config.lr` and `tokens.lr`, and of
+/// names in the config.
+const OF_THE_SETTINGS: [&str; 43] = [
     "S190.config",
     "S190.config-with-a-sign",
     "S190.config-and-something-else",
@@ -279,6 +280,9 @@ const OF_THE_SETTINGS: [&str; 40] = [
     "G006.type",
     "G008.list",
     "G008.other",
+    "F007.env-default",
+    "F007.from-a-package",
+    "S103.server-name",
 ];
 
 #[test]

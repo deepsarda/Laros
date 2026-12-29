@@ -6,7 +6,7 @@
 //! [`join_type_errors`] makes one error of them, and [`join_type_errors_of_function`] one of a function's
 //! whole header.
 
-use laros_base::TextRange;
+use laros_base::{TextRange, looks_like_a_secret};
 use laros_diagnostics::{
     Diagnostic, Message,
     messages::{S103, S104, S172},
@@ -34,10 +34,11 @@ pub(crate) fn report_no_type(p: &mut Parser<'_>, name: TextRange, takes: Takes) 
         (Takes::AnyType, _) => S103::VariableOrParameter { name: quoted }.into(),
         (Takes::TextForm, None) => S103::Variable { name: quoted }.into(),
         (Takes::TextForm, Some(ours)) => {
-            let is_secret = ["KEY", "PASSWORD", "SECRET", "TOKEN"]
-                .iter()
-                .any(|word| written.contains(word));
-            let masked = if is_secret { "@masked " } else { "" };
+            let masked = if looks_like_a_secret(written) {
+                "@masked "
+            } else {
+                ""
+            };
             let line = format!("{masked}string {ours}");
             Message::from(S103::ServerName {
                 name: quoted,

@@ -876,6 +876,10 @@ F007.unknown-or-a-text: There's nothing called `«name»` here
     - To use a variable, make it on a line above, for example: `string «name» = "tea"`.
     - To get it from outside, write it in the parentheses of the function or the component, for example: `(string «name»)`.
     - To use something from another file or a package, import it at the top, for example: `import { «name» } from "~/lib/words"`.
+F007.env-default: There's nothing called `«name»` here
+    - To use the text itself, put it in quotes: `"«name»"`.
+      laros fix writes the quotes, where the variable is a `string`
+    - For anything else, write the value itself, for example: `3`.
 F007.image: There's nothing called `«name»` here
     - To use an image, import it at the top, for example: `import «name» from "./app-icon.png"`.
 F007.from-a-package: There's nothing called `«name»` here

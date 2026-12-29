@@ -10,7 +10,7 @@
 //! `dom.window.fetch` gets the bare name's error (Modules → Replaced JavaScript built-ins, rule
 //! 3). Any other member of `dom` waits for its types.
 
-use laros_base::{FilePath, Name};
+use laros_base::{FilePath, Name, looks_like_a_secret};
 use laros_diagnostics::{
     Anchor, Arg, Change, Diagnostic, Edit, ImportPart, Message, NoteId, Place,
     messages::{F003, F034, F039, F043, F045, F046, F047},
@@ -487,10 +487,6 @@ fn not_a_function(exports: &FileExports, info: &DbModuleInfo, name: &Name) -> Op
 /// reads. A file whose code runs in the browser only reads a `public` one, and a name like a key's gets
 /// the `@masked` that the lint `unmaskedKey` asks for.
 fn env_line(name: &str, file: FileKind) -> String {
-    let lowercase = name.to_ascii_lowercase();
-    let is_secret = ["key", "secret", "token", "password", "passphrase"]
-        .iter()
-        .any(|word| lowercase.contains(word));
     let runs_in_a_browser = match file {
         FileKind::Page
         | FileKind::Layout
@@ -510,7 +506,7 @@ fn env_line(name: &str, file: FileKind) -> String {
         | FileKind::Ordinary
         | FileKind::Ignored => false,
     };
-    let word = if is_secret {
+    let word = if looks_like_a_secret(name) {
         "@masked "
     } else if runs_in_a_browser {
         "public "

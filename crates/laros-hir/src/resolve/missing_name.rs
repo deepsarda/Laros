@@ -100,15 +100,12 @@ impl ResolveCtx<'_> {
             self.report_new_variable(name, assigned, at);
         } else if place == Place::Tag {
             self.report(F007::Tag { name: shown }, at);
-        } else if let Some(setting) = self.setting
+        } else if self.at.item.kind == ItemKind::Config
+            && !name.is_capitalized()
             && !self.may_be_a_text(at, next, place)
         {
-            // Any other setting that takes no name alone has its error from the config's check.
-            if at == ResolveAnchor::Expr(setting) {
-                self.report(F007::Image { name: shown }, at);
-            } else {
-                self.report(F007::FromAPackage { name: shown }, at);
-            }
+            // Where no package's value goes, the config's check says what does.
+            self.report(F007::FromAPackage { name: shown }, at);
         } else if next == Next::Arguments {
             self.report(F007::Function { name: shown }, at);
         } else if name.is_capitalized() {

@@ -1,13 +1,12 @@
 //! The names in a setting's value (API reference → 17. Configuration, setting by setting). A setting takes
 //! no code, so a name in one is told what the setting takes ([`super::config_errors`]). Where code may
-//! stand, in `vite { }` and in a default of `env`, a name is looked up like any other. The records only a
-//! setting takes, `Destination`, `Allow` and `Breaker`, are known in the config alone.
+//! stand, in `vite { }` and in a default of `env`, a name is looked up like any other, and the config makes
+//! none itself. The records only a setting takes, `Destination`, `Allow` and `Breaker`, are known in the
+//! config alone.
 
 use laros_diagnostics::messages::{F007, F046, G003};
 
-use crate::{
-    assert_errors, assert_no_errors, error, no_type, no_type_near, unknown, unknown_or_text,
-};
+use crate::{assert_errors, assert_no_errors, error, no_type, no_type_near, unknown_or_text};
 
 /// "A `config`'s values are code too" (Compiler → 10. The front end → Bodies), at every depth: a plugin
 /// and what it's given, also in a text's `@{}`, a variable of `env`, and the default of an entry of `env`.
@@ -42,8 +41,8 @@ fn a_wrong_name_inside_a_settings_value_and_in_a_default_is_an_error() {
             error(F007::FromAPackage { name: "wrong1" }),
             unknown_or_text("wrong2"),
             error(F007::FromAPackage { name: "wrong3" }),
-            unknown("wrong4", None),
-            unknown_or_text("wrong5"),
+            error(F007::EnvDefault { name: "wrong4" }).rewritten_to_do("\"wrong4\""),
+            error(F007::EnvDefault { name: "wrong5" }),
             error(F046::Near {
                 name: "stripeKye",
                 near: "stripeKey",

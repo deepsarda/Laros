@@ -89,6 +89,25 @@ config {
   vite { plugins: [report()] }
 }
 
+=== A plugin of Vite by itself, without its import
+From: Vite.
+--- wrong, app.config.lr
+config {
+  vite { plugins: [«tailwindcss»] }
+!! F007.from-a-package  name: tailwindcss
+}
+--- corrected
+import tailwindcss from "@tailwindcss/vite"
+config {
+  vite { plugins: [tailwindcss()] }
+}
+--- lookalike
+import tailwindcss from "@tailwindcss/vite"
+import { offlineFonts } from "our-vite-plugins"
+config {
+  vite { plugins: [offlineFonts, tailwindcss()] }
+}
+
 === A target that ships later
 From: all.
 --- wrong, app.config.lr
@@ -99,6 +118,27 @@ config {
 --- corrected
 config {
   target: Node()
+}
+
+=== The languages of an app, which ship later
+From: Next.js.
+--- wrong, app.config.lr
+config {
+  locales {
+    «locales»: ["en", "hi"]
+!! G004.languages  name: locales
+    «defaultLocale»: "en"
+!! G001.other-tools-name  name: defaultLocale, ours: default, example: locales { default: "hi" }
+  }
+}
+--- corrected
+config {
+  locales { default: "en" }
+}
+--- lookalike
+config {
+  locales { default: "en" }
+  env { string locales = "en, hi" }
 }
 
 === A setting with `=`
@@ -166,6 +206,57 @@ config {
 config {
   env {
     string databaseUrl
+  }
+}
+
+=== A secret written the way servers write it
+From: dotenv.
+A cookie's passphrase needs `@masked`, so an answer without it leads to the next error.
+--- wrong, app.config.lr
+config {
+  cookies { passphrases: [env.«cookiePassphrase»] }
+!! F046.unknown  name: cookiePassphrase, line: @masked string cookiePassphrase
+  env {
+    «COOKIE_PASSPHRASE»
+!! S103.server-name  name: COOKIE_PASSPHRASE, ours: cookiePassphrase
+!!   line: @masked string cookiePassphrase
+  }
+}
+--- corrected
+config {
+  cookies { passphrases: [env.cookiePassphrase] }
+  env {
+    @masked string cookiePassphrase
+  }
+}
+--- lookalike
+config {
+  env {
+    string keyboard = "qwerty"
+    string passenger
+  }
+}
+
+=== A default in `env` without its quotes
+From: dotenv, YAML.
+--- wrong, app.config.lr
+config {
+  env {
+    string region = «frankfurt»
+!! F007.env-default  name: frankfurt
+  }
+}
+--- after the quick fix
+config {
+  env {
+    string region = "frankfurt"
+  }
+}
+--- lookalike
+config {
+  env {
+    LogLevel logLevel = Info
+    number port = 3000
   }
 }
 

@@ -255,6 +255,15 @@ pub(crate) fn maybe_a_text(at: &str, name: &str) -> Found {
     }
 }
 
+/// `F007` at `at`, in the config: it makes nothing, so `name` can only come from a package.
+pub(crate) fn from_a_package(at: &str, name: &str) -> Found {
+    Found {
+        at: String::from(at),
+        text: String::from(name),
+        ..Found::saying(F007::FromAPackage { name })
+    }
+}
+
 /// `F034` at `at`, the type written `text`: no type is named `name`, and `near` is the nearest
 /// one.
 pub(crate) fn no_type_named(at: &str, text: &str, name: &str, near: Option<&str>) -> Found {

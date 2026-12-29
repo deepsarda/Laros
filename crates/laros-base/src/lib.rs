@@ -17,7 +17,7 @@ pub use arena::{Arena, Idx};
 pub use arena_map::ArenaMap;
 pub use file_path::{FilePath, FilePathError};
 pub use item::{Container, ImplKey, ImportKey, ItemKey, ItemKind, ItemName};
-pub use name::Name;
+pub use name::{Name, looks_like_a_secret};
 pub use source_char::is_invisible_char;
 pub use source_text::{BadUtf8, SourceText, decode_source};
 pub use text_size::{TextLen, TextRange, TextSize};

@@ -202,6 +202,22 @@ config {
 ! S103.server-name  line: @masked string stripeKey, name: STRIPE_KEY, ours: stripeKey
 ! S103.server-name  line: string siteUrl, name: SITE_URL, ours: siteUrl
 
+== secrets, and a name that only starts like one
+config {
+  env {
+    «COOKIE_PASSPHRASE»
+    «MAIL_PASSWORD»
+    «WEBHOOK_SECRET»
+    «GITHUB_TOKEN»
+    «PASSENGER_LIMIT»
+  }
+}
+! S103.server-name  line: @masked string cookiePassphrase, name: COOKIE_PASSPHRASE, ours: cookiePassphrase
+! S103.server-name  line: @masked string mailPassword, name: MAIL_PASSWORD, ours: mailPassword
+! S103.server-name  line: @masked string webhookSecret, name: WEBHOOK_SECRET, ours: webhookSecret
+! S103.server-name  line: @masked string githubToken, name: GITHUB_TOKEN, ours: githubToken
+! S103.server-name  line: string passengerLimit, name: PASSENGER_LIMIT, ours: passengerLimit
+
 == under Laros's names
 config {
   env {
@@ -227,6 +243,39 @@ config {
 ! S103.server-name  line: string port, name: PORT, ours: port
 ! S103.variable  name: apiKey
 ! S103.variable  name: serverPort
+"##,
+    );
+}
+
+/// The quotes only help where the whole default is a text.
+#[test]
+fn a_default_without_quotes_gets_them_only_as_the_whole_default_of_a_string() {
+    assert_files(
+        r##"
+== texts
+config {
+  env {
+    string region = «frankfurt»
+    string? nearest = «mumbai»
+    public string theme = «dark»
+  }
+}
+! F007.env-default  name: frankfurt [writes "frankfurt"] [changes what the code does]
+! F007.env-default  name: mumbai [writes "mumbai"] [changes what the code does]
+! F007.env-default  name: dark [writes "dark"] [changes what the code does]
+
+== a part of a text, and values of other types
+config {
+  env {
+    string region = «eu»-«west»-1
+    boolean debug = «yes»
+    number retries = «three»
+  }
+}
+! F007.env-default  name: eu
+! F007.env-default  name: west
+! F007.env-default  name: yes
+! F007.env-default  name: three
 "##,
     );
 }

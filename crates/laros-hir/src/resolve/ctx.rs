@@ -114,8 +114,6 @@ pub(super) struct ResolveCtx<'a> {
     /// The value resolved last that a text could stand for: all that's returned, handed to a call or
     /// kept somewhere.
     pub(super) whole_value: Option<ExprId>,
-    /// The value of the config's setting that's being resolved.
-    pub(super) setting: Option<ExprId>,
     /// The first value resolved last that a type is declared for, and that type.
     pub(super) first_value: Option<(ExprId, TypeRefId)>,
     /// The function that the call resolved last calls, and its value, when that's the only one and has no
@@ -164,7 +162,6 @@ impl<'a> ResolveCtx<'a> {
             assigned: None,
             new_variables: BTreeMap::new(),
             whole_value: None,
-            setting: None,
             first_value: None,
             called_with_one: None,
             standing_alone: None,

@@ -557,4 +557,41 @@ pub(super) const ROWS: &[Row] = &[
             Write("union Mode = Dev | Prod", FILE, "union Mode = Dev | Prod"),
         ],
     ),
+    row(
+        Code::F007,
+        IN_CONFIG,
+        "env { string region = frankfurt }",
+        &[
+            Write(
+                "\"frankfurt\"",
+                IN_CONFIG,
+                "env { string region = \"frankfurt\" }",
+            ),
+            Write("3", IN_CONFIG, "env { number retries = 3 }"),
+        ],
+    ),
+    row(
+        Code::F007,
+        IN_CONFIG,
+        "vite { plugins: [tailwindcss] }",
+        &[Write(
+            "import { tailwindcss } from \"some-package\"",
+            CONFIG,
+            "import { tailwindcss } from \"some-package\"\nconfig { vite { plugins: [tailwindcss] } }",
+        )],
+    ),
+    row(
+        Code::S103,
+        IN_CONFIG,
+        "env { COOKIE_PASSPHRASE }",
+        &[
+            Write(
+                "@masked string cookiePassphrase",
+                IN_CONFIG,
+                "cookies { passphrases: [env.cookiePassphrase] }\n  env { @masked string cookiePassphrase }",
+            ),
+            Theirs("COOKIE_PASSPHRASE"),
+            Theirs(".env"),
+        ],
+    ),
 ];

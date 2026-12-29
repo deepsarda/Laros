@@ -3,7 +3,7 @@
 use laros_base::Name;
 use laros_diagnostics::{
     Edit, ItemPart, Message,
-    messages::{G003, G005, G006},
+    messages::{F007, G003, G005, G006},
 };
 
 use crate::body::{CallArg, Expr, ExprId, Stmt, TypeRef, TypeRefId};
@@ -23,6 +23,14 @@ impl<'a> Check<'a> {
         if self.fits(to, takes, id) == Some(false) {
             self.wrong(to, takes, takes, id);
         }
+    }
+
+    /// Checks the default `value` of the variable `name`: a name in it that nothing declares is a value.
+    pub(super) fn env_default(&mut self, name: &Name, value: ExprId) {
+        let ty = self.variables.iter().find(|it| it.name == *name);
+        let ty = ty.and_then(|entry| entry.ty.as_ref());
+        let is_text = || ty.is_some_and(|ty| ty.as_str().trim_end_matches([' ', '?']) == "string");
+        self.explain(value, |name| F007::EnvDefault { name }.into(), is_text);
     }
 
     /// Whether `takes` takes the value `id`. `None` when that waits for type checking, or when what's
@@ -53,13 +61,23 @@ impl<'a> Check<'a> {
             (Takes::Boolean, Expr::Lit(Literal::Bool(_)))
             | (Takes::Size, Expr::Lit(Literal::Size { .. }))
             | (Takes::Null, Expr::Null)
-            | (Takes::Plugins, Expr::List(_))
             | (Takes::Reasons, Expr::EmptyBraces) => true,
+            (Takes::Plugins, Expr::List(items)) => {
+                for &item in items {
+                    if let Expr::Path(_) = body.exprs[item] {
+                        self.explain(item, |name| F007::FromAPackage { name }.into(), || false);
+                    }
+                }
+                true
+            }
             // What a package gives, or an imported file, waits for type checking.
             (Takes::Plugins, _) if !is_written_out(expr) && !self.is_unfound(At::Expr(id)) => {
                 return None;
             }
-            (Takes::Image, Expr::Path(_)) => return None,
+            (Takes::Image, Expr::Path(_)) => {
+                self.explain(id, |name| F007::Image { name }.into(), || false);
+                return None;
+            }
             (Takes::Whole(from, to), Expr::Lit(Literal::Number(n))) => n.to_f64().is_none_or(|n| {
                 let is_under = to.is_none_or(|to| n <= f64::from(to));
                 n.fract() == 0.0 && n >= f64::from(from) && is_under
@@ -147,7 +165,7 @@ impl<'a> Check<'a> {
             return Some(true);
         }
         if let Some(later) = SettingRow::find(to.row.name, name.as_str()) {
-            self.later(later, At::Expr(callee));
+            self.later(later, later.name, At::Expr(callee));
             return None;
         }
         Some(false)
