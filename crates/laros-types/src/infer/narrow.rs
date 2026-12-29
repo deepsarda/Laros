@@ -9,17 +9,17 @@ use laros_hir::{BlockId, Body, Expr, ExprId, LocalId, MapKey, Resolution, Stmt};
 
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, join_types};
-use crate::ty::{Ty, TypeDefId};
+use crate::ty::Ty;
 
 use super::InferCtx;
 use super::assign::{Code, steps};
 
-/// Root of a narrowable path (`local` variable/parameter, provided value, or declaration).
+/// Root of a narrowable path (`local` variable/parameter, or a declaration's name).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum PlaceRoot {
     Local(LocalId),
-    Provided(TypeDefId),
-    /// A file's constant, or a store. A cookie isn't here: the code that tests it can also set it.
+    /// A file's constant, a store, or the type of a provided value (`Viewer`). A cookie isn't here: the code that
+    /// tests it can also set it.
     Item(ItemKey),
 }
 
@@ -51,7 +51,6 @@ impl Place {
     pub(super) fn text(&self, body: &Body) -> String {
         let root = match &self.root {
             PlaceRoot::Local(local) => body.locals[*local].name.as_str(),
-            PlaceRoot::Provided(def) => def.name(),
             PlaceRoot::Item(key) => key.name.ident().map_or("the value", Name::as_str),
         };
         let fields = self.fields.iter().map(Name::as_str);
@@ -277,9 +276,7 @@ impl NarrowEnv {
                 Expr::Path(path) if path.segments.len() == 1 => {
                     let root = match res.expr_resolutions.get(cur) {
                         Some(Resolution::Local(local)) => PlaceRoot::Local(*local),
-                        Some(Resolution::Item(key))
-                            if matches!(key.kind, ItemKind::Constant | ItemKind::Store) =>
-                        {
+                        Some(Resolution::Item(key)) if key.kind != ItemKind::Cookie => {
                             PlaceRoot::Item(key.clone())
                         }
                         _ => return None,
@@ -336,7 +333,7 @@ impl InferCtx<'_> {
                 lifetime.unwrap_or(NarrowLifetime::Immutable)
             }
             PlaceRoot::Item(key) if key.kind == ItemKind::Store => NarrowLifetime::Reactive,
-            PlaceRoot::Item(_) | PlaceRoot::Provided(_) => NarrowLifetime::Immutable,
+            PlaceRoot::Item(_) => NarrowLifetime::Immutable,
         }
     }
 

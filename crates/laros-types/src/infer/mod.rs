@@ -16,6 +16,7 @@ mod member;
 mod mock;
 mod narrow;
 mod pat;
+mod provided;
 mod result;
 mod signature;
 mod stmt;

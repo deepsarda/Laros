@@ -299,6 +299,9 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, message);
             return Ty::Unknown;
         }
+        if self.uses_an_unknown_type() {
+            return Ty::Unknown;
+        }
         self.emit_expr(
             expr_id,
             T010::UnreadableBareCase {
