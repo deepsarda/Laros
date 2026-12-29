@@ -2,10 +2,10 @@
 
 use laros_diagnostics::{
     Message,
-    messages::{L001, S020, S198, S204, T008, T009, T014, T015},
+    messages::{L001, S020, S095, S108, S198, S204, T008, T009, T014, T015, T023},
 };
 
-use super::{LR, LostPart, USER, mismatch, unknown_field};
+use super::{COMPONENT, LR, LostPart, USER, mismatch, unknown_field};
 
 const NAMED: &str =
     "interface Named { function string name(); function string label() }\nrecord A { string x }\n";
@@ -21,6 +21,9 @@ pub(super) fn rows() -> Vec<LostPart> {
             r#type,
             method,
         })
+    };
+    let taken_apart = || S108::Component {
+        example: "component Card(string title, number price)",
     };
     vec![
         LostPart {
@@ -83,6 +86,128 @@ pub(super) fn rows() -> Vec<LostPart> {
                     }
                     .into(),
                 ],
+            )],
+        },
+        LostPart {
+            what: "the name of a field",
+            path: LR,
+            head: "",
+            lost: vec![(
+                concat!(
+                    "record Job { string title; boolean «async» }\n",
+                    "function Job f() { return Job { title: \"x\" } }\n",
+                    "function boolean g(Job job) { return job.async }\n",
+                ),
+                vec![S095 { name: "async" }.into()],
+            )],
+            there_and_wrong: vec![(
+                concat!(
+                    "record Job { string title; boolean waits }\n",
+                    "function Job f() { return Job { title: \"x\", waits: «1» } }\n",
+                    "function string g(Job job) { return «job.waits» }\n",
+                ),
+                vec![mismatch("boolean", "number"), mismatch("string", "boolean")],
+            )],
+            left_out: vec![(
+                concat!(
+                    "record Job { string title }\n",
+                    "function boolean g(Job job) { return «job.async» }\n",
+                ),
+                vec![
+                    T014::NoSuchMember {
+                        ty: "Job",
+                        name: "async",
+                    }
+                    .into(),
+                ],
+            )],
+            lost_beside_another_mistake: vec![(
+                concat!(
+                    "record Job { string title; boolean «async» }\n",
+                    "function Job f() { return Job { title: «1» } }\n",
+                ),
+                vec![S095 { name: "async" }.into(), mismatch("string", "number")],
+            )],
+        },
+        LostPart {
+            what: "a parameter of a function",
+            path: LR,
+            head: "record Size { number width }\n",
+            lost: vec![(
+                concat!(
+                    "function number area(«{ width }»: Size, number height) { return height }\n",
+                    "function number f() { return area(width: 1, height: 2) }\n",
+                ),
+                vec![S108::ParameterWithBraces {}.into()],
+            )],
+            there_and_wrong: vec![(
+                concat!(
+                    "function number area(number width, number height) { return height }\n",
+                    "function number f() { return area(width: «\"a\"», height: 2) }\n",
+                ),
+                vec![mismatch("number", "string")],
+            )],
+            left_out: vec![(
+                concat!(
+                    "function number area(number height) { return height }\n",
+                    "function number f() { return area(width: «1», height: 2) }\n",
+                ),
+                vec![
+                    T015::UnknownArgName {
+                        callee: "area",
+                        name: "width",
+                    }
+                    .into(),
+                ],
+            )],
+            lost_beside_another_mistake: vec![(
+                concat!(
+                    "function number area(«{ width }»: Size, number height) { return height }\n",
+                    "function number f() { return area(width: 1, height: «\"b\"») }\n",
+                ),
+                vec![
+                    S108::ParameterWithBraces {}.into(),
+                    mismatch("number", "string"),
+                ],
+            )],
+        },
+        LostPart {
+            what: "a parameter of a component",
+            path: COMPONENT,
+            head: "record Props { string title }\n",
+            lost: vec![(
+                concat!(
+                    "component Card(«{ title }»: Props) { <p>@{title}</p> }\n",
+                    "component Page() { <Card title=\"a\" /> }\n",
+                ),
+                vec![taken_apart().into()],
+            )],
+            there_and_wrong: vec![(
+                concat!(
+                    "component Card(string title) { <p>@{title}</p> }\n",
+                    "component Page() { <Card title=@{«1»} /> }\n",
+                ),
+                vec![mismatch("string", "number")],
+            )],
+            left_out: vec![(
+                concat!(
+                    "component Card() { <p>a</p> }\n",
+                    "component Page() { <Card «title»=\"a\" /> }\n",
+                ),
+                vec![
+                    T023::UnknownProp {
+                        component: "Card",
+                        prop: "title",
+                    }
+                    .into(),
+                ],
+            )],
+            lost_beside_another_mistake: vec![(
+                concat!(
+                    "component Card(«{ title }»: Props, number size) { <p>@{title} @{size}</p> }\n",
+                    "component Page() { <Card title=\"a\" size=@{«\"big\"»} /> }\n",
+                ),
+                vec![taken_apart().into(), mismatch("number", "string")],
             )],
         },
         LostPart {
