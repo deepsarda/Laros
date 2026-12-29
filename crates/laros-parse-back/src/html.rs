@@ -203,6 +203,8 @@ struct State {
     /// a lower one is a copy.
     next_number: usize,
     selected_contents: Vec<NodeId>,
+    /// The MathML elements that hold HTML: each `<annotation-xml>` whose `encoding` says so.
+    html_in_math: Vec<NodeId>,
 }
 
 impl<W: FnMut(&Tree, Event<'_>)> PbSink<W> {
@@ -308,7 +310,7 @@ impl<W: FnMut(&Tree, Event<'_>)> TreeSink for PbSink<W> {
         })
     }
 
-    fn create_element(&self, name: QualName, attrs: Vec<Attribute>, _: ElementFlags) -> NodeId {
+    fn create_element(&self, name: QualName, attrs: Vec<Attribute>, flags: ElementFlags) -> NodeId {
         let is_selected_content = name.local == local_name!("selectedcontent");
         let written = attrs.iter().find(|attr| &*attr.name.local == NUMBER_ATTR);
         let written = written.and_then(|attr| attr.value.parse::<usize>().ok());
@@ -320,6 +322,9 @@ impl<W: FnMut(&Tree, Event<'_>)> TreeSink for PbSink<W> {
         let node = self.add(NodeKind::Element(Element { name, number }));
         if is_selected_content {
             state.selected_contents.push(node);
+        }
+        if flags.mathml_annotation_xml_integration_point {
+            state.html_in_math.push(node);
         }
         node
     }
@@ -381,6 +386,10 @@ impl<W: FnMut(&Tree, Event<'_>)> TreeSink for PbSink<W> {
             tree.nodes[child].parent = Some(*to);
         }
         tree.nodes[*to].children.extend(moved);
+    }
+
+    fn is_mathml_annotation_xml_integration_point(&self, node: &NodeId) -> bool {
+        self.state.borrow().html_in_math.contains(node)
     }
 
     fn attach_declarative_shadow(&self, _: &NodeId, template: &NodeId, _: &[Attribute]) -> bool {
