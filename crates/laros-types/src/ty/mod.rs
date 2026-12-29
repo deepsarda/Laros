@@ -2,6 +2,7 @@
 //! (Compiler → 11. Type checking → Types, as data).
 
 mod def_id;
+mod label;
 mod print;
 
 use std::sync::Arc;
@@ -58,6 +59,7 @@ const UNKNOWN: Holds = 1;
 const PARAM: Holds = 1 << 1;
 const VAR: Holds = 1 << 2;
 const SELF_TY: Holds = 1 << 3;
+const LABEL: Holds = 1 << 4;
 
 /// Applied nominal type (`List<string>`, `User`, `Money<Inr>`, `Result<T, E>`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -96,6 +98,7 @@ pub enum Ty {
     Nullable(Arc<Ty>),
     Adt(Arc<AdtTy>),
     Fn(Arc<FnTy>),
+    /// Always constructed via [`Ty::pii`], which writes each labeled type in one way.
     Pii(Arc<Ty>),
     Owned(Arc<Ty>),
 }
@@ -159,30 +162,6 @@ impl Ty {
         Self::Fn(Arc::new(FnTy { params, ret, holds }))
     }
 
-    /// Wraps a type in the `Pii<T>` personal-data label.
-    ///
-    /// If `inner` is `Unknown`, returns `Unknown` to prevent cascading errors.
-    #[must_use]
-    pub fn pii(inner: Self) -> Self {
-        match inner {
-            Self::Unknown => Self::Unknown,
-            other @ (Self::Prim(_)
-            | Self::Void
-            | Self::Never
-            | Self::JsValue
-            | Self::SelfTy
-            | Self::Param(_)
-            | Self::Var(_)
-            | Self::Package(_)
-            | Self::CatchErr(_)
-            | Self::Nullable(_)
-            | Self::Adt(_)
-            | Self::Fn(_)
-            | Self::Pii(_)
-            | Self::Owned(_)) => Self::Pii(Arc::new(other)),
-        }
-    }
-
     /// Wraps a type in `Owned<T>`.
     #[must_use]
     pub fn owned(inner: Self) -> Self {
@@ -215,9 +194,8 @@ impl Ty {
         match self {
             Self::Adt(adt) => adt.holds,
             Self::Fn(fn_ty) => fn_ty.holds,
-            Self::Nullable(inner) | Self::Pii(inner) | Self::Owned(inner) => {
-                laros_base::maybe_grow(|| inner.holds())
-            }
+            Self::Nullable(inner) | Self::Owned(inner) => laros_base::maybe_grow(|| inner.holds()),
+            Self::Pii(inner) => laros_base::maybe_grow(|| inner.holds() | LABEL),
             Self::Unknown => UNKNOWN,
             Self::Param(_) => PARAM,
             Self::Var(_) => VAR,

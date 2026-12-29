@@ -16,7 +16,9 @@ use crate::ty::{Prim, Ty, TypeDefId};
 pub(crate) use equality::{NoEquality, no_equality, one_of};
 pub use impls::{ImplOf, impl_of};
 pub use labels::{apply_pii, peel_pii};
-pub(crate) use labels::{holds_label, needed_of, with_labeled_answer};
+pub(crate) use labels::{
+    for_a_labeled, holds_label, method_of_a_labeled, needed_of, with_labeled_answer,
+};
 pub use text::{has_text_form, is_text_value};
 
 /// Where a [`fits`] check takes place.
@@ -116,25 +118,9 @@ fn fits_inner(
         }
 
         // Rule 6: plain `A` fits `Pii<A>` (and composes: `A` fits `Pii<B>` when `A` fits `B`).
+        // The label is on all of it, so one inside `A` is no difference.
         if let Ty::Pii(b) = expected {
-            let a_inner = match actual {
-                Ty::Pii(a) => a.as_ref(),
-                other @ (Ty::Prim(_)
-                | Ty::Void
-                | Ty::Never
-                | Ty::Unknown
-                | Ty::JsValue
-                | Ty::SelfTy
-                | Ty::Param(_)
-                | Ty::Var(_)
-                | Ty::Package(_)
-                | Ty::CatchErr(_)
-                | Ty::Nullable(_)
-                | Ty::Adt(_)
-                | Ty::Fn(_)
-                | Ty::Owned(_)) => other,
-            };
-            return fits_inner(db, a_inner, b, site, visited);
+            return fits_inner(db, &actual.without_labels(), b, site, visited);
         }
 
         // Rule 4: `Markup` accepts a text value or a `List` of text values.

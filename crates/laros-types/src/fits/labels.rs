@@ -4,26 +4,20 @@
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::ty::{Prim, Ty, TypeDefId};
 
-/// Strips outer `Pii` wrappers while reporting whether any `Pii` layer was present.
+/// `ty` without its label, and whether it had one.
 #[must_use]
 pub fn peel_pii(ty: &Ty) -> (&Ty, bool) {
-    let mut cur = ty;
-    let mut was_pii = false;
-    while let Ty::Pii(inner) = cur {
-        was_pii = true;
-        cur = inner;
+    if let Ty::Pii(inner) = ty {
+        (inner, true)
+    } else {
+        (ty, false)
     }
-    (cur, was_pii)
 }
 
-/// Re-wraps `ty` in `Pii` if `labeled` is `true` (and `ty` is not `Unknown`/`Never`/`Void`).
+/// `ty` with the label, if it's `labeled`.
 #[must_use]
 pub fn apply_pii(ty: Ty, labeled: bool) -> Ty {
-    if labeled && !matches!(ty, Ty::Unknown | Ty::Never | Ty::Void | Ty::Pii(_)) {
-        Ty::pii(ty)
-    } else {
-        ty
-    }
+    if labeled { Ty::pii(ty) } else { ty }
 }
 
 /// What may be given for a parameter of the library, which its file `declares` like this and which is a `ty` in this
@@ -39,6 +33,35 @@ pub(crate) fn with_labeled_answer(declares: &Ty, ty: &Ty) -> Ty {
         }
         _ => ty.clone(),
     }
+}
+
+/// What may be given for a parameter of a method that's called on a labeled value, which the method `declares` like
+/// this and which is a `ty` in this call. The result has the label, so whatever stands for a part of the value may have
+/// it too, as in `emails.has(email)`. A function gets the label on each of its parameters, and may give it back
+/// (Types → Labels, rule 1).
+pub(crate) fn for_a_labeled(declares: &Ty, ty: &Ty) -> Ty {
+    match (declares, ty) {
+        (Ty::Nullable(declares), Ty::Nullable(ty)) => Ty::nullable(for_a_labeled(declares, ty)),
+        (Ty::Fn(_), Ty::Fn(function)) => {
+            let params: Vec<Ty> = function.params.iter().cloned().map(Ty::pii).collect();
+            Ty::func(params, Ty::pii(function.ret.clone()))
+        }
+        _ => apply_pii(ty.clone(), declares.contains_param()),
+    }
+}
+
+/// The type of a method of a labeled value where it isn't called, like `email.toLowerCase`. It's a `method` of a plain
+/// one.
+pub(crate) fn method_of_a_labeled(method: &Ty) -> Ty {
+    let Ty::Fn(method) = method else {
+        return method.clone();
+    };
+    let params = method
+        .params
+        .iter()
+        .map(|param| for_a_labeled(param, param));
+    let params: Vec<Ty> = params.collect();
+    Ty::func(params, Ty::pii(method.ret.clone()))
 }
 
 /// What a `found` has to be to fit `expected`. A value without a label needs none, so one in `expected` isn't what's

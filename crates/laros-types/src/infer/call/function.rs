@@ -10,7 +10,7 @@ use laros_diagnostics::messages::{T010, T013, T014};
 use laros_hir::{CallArg, ExprId, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignatureKind, TypeParamSig};
-use crate::fits::{as_list_ty, with_labeled_answer};
+use crate::fits::{as_list_ty, for_a_labeled, with_labeled_answer};
 use crate::keys::has_open_key;
 use crate::ty::Ty;
 
@@ -31,6 +31,8 @@ pub(in crate::infer) struct Called<'a> {
     pub(in crate::infer) self_ty: Option<&'a Ty>,
     /// Whether the library declares it.
     pub(in crate::infer) is_of_library: bool,
+    /// Whether the value it's called on has the label, which `on` and `self_ty` are without.
+    pub(in crate::infer) on_a_labeled: bool,
     /// Whether the last parameter, a list, takes its items one by one: `math.max(a, b, c)`.
     pub(in crate::infer) takes_many: bool,
     /// The arguments that were read to find out which form is meant.
@@ -48,7 +50,9 @@ pub(in crate::infer) struct InnerFunction {
 /// The value before the `.` of a call.
 pub(in crate::infer) struct Receiver {
     pub(in crate::infer) expr: ExprId,
+    /// Without its label.
     pub(in crate::infer) ty: Ty,
+    pub(in crate::infer) is_labeled: bool,
 }
 
 impl<'a> Called<'a> {
@@ -60,6 +64,7 @@ impl<'a> Called<'a> {
             on: None,
             self_ty: None,
             is_of_library: false,
+            on_a_labeled: false,
             takes_many: false,
             read: BTreeMap::new(),
         }
@@ -84,9 +89,12 @@ impl<'a> Called<'a> {
 
     /// What the argument for the parameter `name` has to fit, which is a `ty` in this call.
     fn asks_for(&self, name: &Name, ty: &Ty) -> Ty {
-        let mut params = self.sig.params.iter().filter(|_| self.is_of_library);
-        let declared = params.find(|param| param.name == *name);
-        declared.map_or_else(|| ty.clone(), |param| with_labeled_answer(&param.ty, ty))
+        let mut params = self.sig.params.iter();
+        match params.find(|param| param.name == *name) {
+            Some(param) if self.on_a_labeled => for_a_labeled(&param.ty, ty),
+            Some(param) if self.is_of_library => with_labeled_answer(&param.ty, ty),
+            _ => ty.clone(),
+        }
     }
 
     /// The type of the first parameter, where the value before the `.` is its argument.

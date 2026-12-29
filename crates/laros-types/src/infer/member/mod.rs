@@ -10,7 +10,9 @@ use laros_diagnostics::messages::T014;
 use laros_hir::{ExprId, LibraryFile, LibraryFunction, LibraryOwner, Resolution, StdId, StdKind};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
-use crate::fits::{FitResult, FitSite, apply_pii, as_field_ty, fits, peel_pii};
+use crate::fits::{
+    FitResult, FitSite, apply_pii, as_field_ty, fits, method_of_a_labeled, peel_pii,
+};
 use crate::library::{functions_of, is_written_with_braces, members_of};
 use crate::ty::{Ty, TypeDefId, TypeParamId};
 
@@ -162,15 +164,23 @@ impl InferCtx<'_> {
         let (member, ty) = match member {
             Member::Value { member, ty } | Member::With { member, ty, .. } => (member, ty),
             Member::Method {
-                member, key, on, ..
-            } => (member, self.type_of_function(expr_id, &key, Some(&on))),
+                member,
+                key,
+                on,
+                is_pii,
+            } => {
+                let ty = self.type_of_function(expr_id, &key, Some(&on));
+                (member, if is_pii { method_of_a_labeled(&ty) } else { ty })
+            }
             Member::StoreFunction { member, function } => {
                 let called = Called::of_inner(&function, "");
                 (member, self.type_as_value(expr_id, &called))
             }
-            Member::Library { forms, on, .. } => self
-                .type_of_library_function(expr_id, &forms, Some(&on))
-                .unwrap_or((MemberRef::Unknown, Ty::Unknown)),
+            Member::Library { forms, on, is_pii } => {
+                let function = self.type_of_library_function(expr_id, &forms, Some(&on));
+                let (member, ty) = function.unwrap_or((MemberRef::Unknown, Ty::Unknown));
+                (member, if is_pii { method_of_a_labeled(&ty) } else { ty })
+            }
         };
 
         // Record the concrete member reference even when this exact field place is narrowed.

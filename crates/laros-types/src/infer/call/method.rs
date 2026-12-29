@@ -106,6 +106,7 @@ impl InferCtx<'_> {
             let on = Receiver {
                 expr: base,
                 ty: base_resolved.clone(),
+                is_labeled: false,
             };
             if let Some(ret) = self.call_library(
                 expr_id,
@@ -163,7 +164,11 @@ impl InferCtx<'_> {
 
         let ret = match member {
             Member::Library { forms, on, is_pii } => {
-                let on = Receiver { expr: base, ty: on };
+                let on = Receiver {
+                    expr: base,
+                    ty: on,
+                    is_labeled: is_pii,
+                };
                 let ret = self.call_library(
                     expr_id,
                     callee,
@@ -192,6 +197,7 @@ impl InferCtx<'_> {
                 let ret = if let ItemSignatureKind::Function(sig) = &signature.kind {
                     let called = Called {
                         self_ty: Some(&on),
+                        on_a_labeled: is_pii,
                         ..Called::new(sig, name.as_str())
                     };
                     self.call_function(expr_id, callee, &called, type_args, args, expected)

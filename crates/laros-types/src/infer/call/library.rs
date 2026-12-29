@@ -8,7 +8,7 @@ use laros_base::Name;
 use laros_hir::{CallArg, Expr, ExprId, LibraryFunction, Literal, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
-use crate::fits::{FitSite, fits, with_labeled_answer};
+use crate::fits::{FitSite, fits, for_a_labeled, with_labeled_answer};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -123,7 +123,8 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Option<Ty> {
         let mut forms: Vec<Form> = forms.iter().map(|&function| self.form(function)).collect();
-        let read = self.find_form(&mut forms, on.as_ref().map(|on| &on.ty), args);
+        let on_a_labeled = on.as_ref().is_some_and(|on| on.is_labeled);
+        let read = self.find_form(&mut forms, on.as_ref().map(|on| &on.ty), on_a_labeled, args);
         let form = forms.first()?;
         let updates = form.function.updates.as_ref() == Some(name);
         let key = &form.function.key;
@@ -137,6 +138,7 @@ impl InferCtx<'_> {
         let called = Called {
             on,
             is_of_library: true,
+            on_a_labeled,
             takes_many: form.function.takes_many,
             read,
             ..Called::new(form.sig(), name.as_str())
@@ -154,7 +156,7 @@ impl InferCtx<'_> {
         on: Option<&Ty>,
     ) -> Option<(MemberRef, Ty)> {
         let mut forms: Vec<Form> = forms.iter().map(|&function| self.form(function)).collect();
-        self.find_form(&mut forms, on, &[]);
+        self.find_form(&mut forms, on, false, &[]);
         let form = forms.into_iter().next()?;
         let targs: Vec<Ty> = form
             .given
@@ -197,6 +199,7 @@ impl InferCtx<'_> {
         &mut self,
         forms: &mut Vec<Form>,
         on: Option<&Ty>,
+        on_a_labeled: bool,
         args: &[CallArg],
     ) -> BTreeMap<ExprId, Ty> {
         let mut read = BTreeMap::new();
@@ -249,7 +252,11 @@ impl InferCtx<'_> {
                 let Some(wanted) = form.param(at, arg).map(|param| &param.ty) else {
                     return false;
                 };
-                let wanted = with_labeled_answer(wanted, wanted);
+                let wanted = if on_a_labeled {
+                    for_a_labeled(wanted, wanted)
+                } else {
+                    with_labeled_answer(wanted, wanted)
+                };
                 has_shape(&wanted, &ty, &mut form.given)
                     || fits(db, &ty, &wanted, FitSite::Normal).is_ok()
             });
