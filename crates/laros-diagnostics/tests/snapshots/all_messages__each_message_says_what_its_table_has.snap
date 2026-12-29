@@ -1090,6 +1090,8 @@ F052.whole-name: A file in `db/` can't be called `«file»`, because that's the 
 F055.directly: `«name»` can't use itself in its first value, because it doesn't have one yet
     - If it's a function that calls itself, write it with `function`, for example: `function void «name»() { … }`.
     - Otherwise, give it something else to start with.
+F055.standard-name: `«name»` can't use itself in its first value, because it doesn't have one yet
+    - To use Laros's own `«name»` here, give yours another name, for example: `«name»Value`.
 F055.through-a-function: `«name»` calls `«function»`, and that uses `«name»`, which doesn't have a value yet
     - Give it something else to start with.
 F057.ending: A «kind» needs a file that ends in `«ending»`

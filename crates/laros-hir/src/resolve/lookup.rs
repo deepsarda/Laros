@@ -156,10 +156,10 @@ impl ResolveCtx<'_> {
                 // A nearer declaration of the name that an error refused is what the use means, and
                 // that error is the only one.
                 if !self.scopes.refuses(name) {
-                    let used = Arg::Name(name.clone());
                     if self.in_first_value_of.contains(&local) {
-                        self.report(F055::Directly { name: used }, anchor);
+                        self.report_reading_itself(name.clone(), anchor);
                     } else {
+                        let used = Arg::Name(name.clone());
                         let line = Arg::Line(self.anchor(ResolveAnchor::Local(local)));
                         self.report(F006 { name: used, line }, anchor);
                     }
@@ -174,6 +174,15 @@ impl ResolveCtx<'_> {
 
         let namespace = Namespace::Value { next, place };
         ValueLookup::found(self.resolve_global(name, namespace, anchor))
+    }
+
+    /// Reports that the first value or the default of `name` names it (`F055`).
+    pub(super) fn report_reading_itself(&mut self, name: Name, anchor: ResolveAnchor) {
+        if lookup_std(name.as_str(), self.std_scope).is_some() {
+            self.report(F055::StandardName { name }, anchor);
+        } else {
+            self.report(F055::Directly { name }, anchor);
+        }
     }
 
     /// The lookup outside a body's own scopes: the file's scope, then the standard library

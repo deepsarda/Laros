@@ -73,16 +73,17 @@ fn the_arguments_of_an_attribute_inside_a_body_are_looked_up() {
 /// its alternatives does, so it counts once, wherever it stands in the alternatives around it.
 #[test]
 fn an_or_pattern_nested_in_an_alternative_binds_its_names_for_that_one() {
+    const SHAPE: &str = "union Shape = A(number x, number y) | B(number x, number y) | C(Shape a, Shape b) | D(Shape a)\n";
     let f = |pattern: &str| {
         format!(
-            "function number f(Shape s) {{\n  return match (s) {{\n    {pattern} => x\n    _ => 0\n  }}\n}}\n"
+            "{SHAPE}function number f(Shape s) {{\n  return match (s) {{\n    {pattern} => x\n    _ => 0\n  }}\n}}\n"
         )
     };
     for pattern in [
         "C(A(x, _) | B(x, _), _) | A(x, _)",
         "A(x, _) | C(A(x, _) | B(x, _), _)",
         "C(A(x, _) | B(x, _), _) | C(B(x, _) | A(x, _), _)",
-        "C(D(A(x) | B(x)) | A(x), _) | A(x, _)",
+        "C(D(A(x, _) | B(x, _)) | A(x, _), _) | A(x, _)",
     ] {
         assert_eq!(errors("lib/a.lr", &f(pattern)), [], "{pattern}");
     }

@@ -29,6 +29,12 @@ messages! {
                 "Otherwise, give it something else to start with.",
             ],
         }
+        // `Instant time = time.now()` means the standard library's `time`.
+        StandardName {
+            holes: [name],
+            text: "`«name»` can't use itself in its first value, because it doesn't have one yet",
+            help: ["To use Laros's own `«name»` here, give yours another name, for example: `«name»Value`."],
+        }
         ThroughAFunction {
             holes: [name, function],
             text: "`«name»` calls `«function»`, and that uses `«name»`, which doesn't have a value yet",
