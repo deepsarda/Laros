@@ -45,7 +45,7 @@ const COMPONENT: &str = "components/a.component.lr";
 const SHARED: &[Shared] = &[
     // By name.
     shared("a record", (B, "record «§» { string id }\n"), (A, "import { § } from \"./b\"\nfunction List<§> all(§ one) { return [one] }\n"), ["todo", "Todo"]),
-    shared("a union", (B, "union «§» = Open | Shut\n"), (A, "import { § } from \"./b\"\nfunction § f() { return §.Open }\n"), ["state", "State"]),
+    shared("a union", (B, "union «§» = Open | Shut\n"), (A, "import { § } from \"./b\"\nfunction § f() { return §.Open }\nfunction number g(§ s) {\n  return match (s) {\n    §.Open => 1\n    §.Shut => 2\n  }\n}\n"), ["state", "State"]),
     shared("a case", (B, "union Shape = «§» | Square\n"), (A, "import { Shape } from \"./b\"\nfunction List<Shape> f() { return [§, Shape.§] }\n"), ["date", "Date"]),
     shared("a newtype", (B, "newtype «§»(string)\n"), (A, "import { § } from \"./b\"\nfunction § f() { return §(\"a\") }\n"), ["email", "Email"]),
     shared("an interface", (B, "interface «§» { function string label() }\n"), (A, "import { § } from \"./b\"\nrecord R { string s }\nimpl § for R { function string label() { return self.s } }\n"), ["labeled", "Labeled"]),
@@ -151,6 +151,37 @@ fn laros_fix_writes_the_right_name_in_each_file_that_uses_it() {
             assert_eq!(with_changes(&db, &edit.changes, path, wrong), right);
         }
     }
+}
+
+/// The error has no quick fix where the right name stands for something else already: `laros fix` would give
+/// both the same one, here a record and the component that shows it, and a parameter and a variable.
+#[test]
+fn a_misnamed_declaration_whose_right_name_is_taken_where_its_used_has_no_quick_fix() {
+    assert_errors(
+        &[
+            ("lib/types.lr", "record «todo» { string title }\n"),
+            (
+                "ui/todo.component.lr",
+                concat!(
+                    "import { todo } from \"../lib/types\"\n",
+                    "component Todo(todo item) { <li>@{item.title}</li> }\n",
+                ),
+            ),
+        ],
+        &[wrong_letter("a record", "Todo")],
+    );
+    assert_errors(
+        &[(
+            A,
+            concat!(
+                "function string greeting(string «Name») {\n",
+                "  string name = \"Asha\"\n",
+                "  return Name + name\n",
+                "}\n",
+            ),
+        )],
+        &[wrong_letter("a parameter", "name")],
+    );
 }
 
 #[test]
