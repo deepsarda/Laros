@@ -1,0 +1,46 @@
+<!-- The built-in components, which no code imports. `@events` in front of one says that its tag takes `on:` with
+     every event of the browser. -->
+
+<!-- 12.5 Events -->
+@events component Window() {}
+@events component Document() {}
+
+<!-- 13.3 Files, folders and routes: what `import SearchIcon from "./search.svg"` gives -->
+component Drawing(string alt, string? class = null) {}
+
+<!-- 14.2 Error boundaries -->
+component Boundary(Markup children, FallbackPlace show = Replace) {}
+
+<!-- 14.3 Built-in components -->
+component Modal(
+  boolean open,
+  string label,
+  Markup children,
+  void close(),
+  boolean closeOnBackdrop = false,
+  string? class = null,
+) {}
+component VirtualList<T, K>(
+  List<T> items,
+  K rowKey(T item),
+  Markup row(T item),
+  number estimatedRowHeight = 40,
+  number overscan = 5,
+  number gap = 0,
+  boolean horizontal = false,
+  string? class = null,
+) {}
+component FollowBottom(
+  Markup children,
+  void atBottomChanged(boolean atBottom),
+  number threshold = 80,
+  string? class = null,
+) {}
+component Markdown(MarkdownText text, string? class = null) {}
+component Image(
+  ImageAsset src,
+  string alt,
+  string sizes = "100vw",
+  ImageLoading loading = Lazy,
+  string? class = null,
+) {}

@@ -19,7 +19,8 @@
 //! `@updates("append")` on `appended` declares both: `append` takes the same arguments, changes
 //! the `mut` it's called on, and gives nothing back. With `@many` in front of a function, its last
 //! parameter, a list, takes its items one by one: `math.max(a, b, c)`. A function's name can be a word of
-//! the language here, like the `number` of `format.number`.
+//! the language here, like the `number` of `format.number`. With `@events` in front of a component, its tag
+//! takes `on:` with every event of the browser, as an element's does.
 //!
 //! A file is read once per process, when it's first asked for, and it's no input of a query, so
 //! no edit reads it again.
@@ -53,7 +54,8 @@ pub enum LibraryOwner {
     AnyValue,
     /// Nothing: they're called by their name alone, `redirect("/blog")`.
     Everywhere,
-    /// The file has none. It declares several types of one topic, its name: `failures`.
+    /// The file has none. It declares several types of one topic, its name: `failures`, or the built-in
+    /// `components`.
     Types(&'static str),
 }
 
@@ -106,7 +108,7 @@ macro_rules! sources {
     };
 }
 
-static SOURCES: [Source; 74] = sources! {
+static SOURCES: [Source; 75] = sources! {
     types: {
         Action AppUpdate AriaRole Async BoundaryContext BrowserTab Bytes Counter Currency Draft
         Duration Field FieldName Form Gauge Histogram HttpResponse InstallPrompt Instant JsValue
@@ -119,6 +121,7 @@ static SOURCES: [Source; 74] = sources! {
         "Cookie": LibraryOwner::Declaration("Cookie"),
         "any": LibraryOwner::AnyValue,
         "browser": LibraryOwner::Types("browser"),
+        "components": LibraryOwner::Types("components"),
         "config": LibraryOwner::Types("config"),
         "everywhere": LibraryOwner::Everywhere,
         "failures": LibraryOwner::Types("failures"),
@@ -174,6 +177,21 @@ impl LibraryFile {
             let mut files = Self::of(LibraryOwner::Std(id)).into_iter().chain(several);
             files.find_map(|file| file.type_named(id.name()))
         })
+    }
+
+    /// The declaration of the built-in component `name`. `Drawing` is what an import of an SVG gives.
+    #[must_use]
+    pub fn component(name: &str) -> Option<&'static Item> {
+        let file = Self::of(LibraryOwner::Types("components"))?;
+        let mut items = file.items.items.iter();
+        items.find(|item| item.kind() == ItemKind::Component && item.name.as_str() == name)
+    }
+
+    /// Whether the tag of the component `key` takes every event of the browser, as `<Window>` does.
+    #[must_use]
+    pub fn takes_events(key: &ItemKey) -> bool {
+        let item = Self::at(&key.file).and_then(|file| file.items.find_item(key));
+        item.is_some_and(|item| item.attrs.iter().any(|attr| attr.as_str() == "events"))
     }
 
     /// The declarations of the function that a call writes as `name`, on a value of the type `owner` or

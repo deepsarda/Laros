@@ -19156,7 +19156,7 @@ A content entry's body is already rendered: write `@{post.body}`, not `<Markdown
 | `src` | The image | an `ImageAsset` | Required | `src=@{hero}` |
 | `alt` | Its text | `string`; `""` marks it decorative | **Required**: a missing `alt` stops the build (`H002`) | `alt="Our office"` |
 | `sizes` | Which width the browser picks | A `sizes` attribute | `"100vw"` | `sizes="(max-width: 600px) 100vw, 50vw"` |
-| `loading` | When it loads | `Lazy` (as it nears the screen), `Eager` (at once), `Priority` (at once, first, with a preload hint) | `Lazy` | `loading=@{Priority}` |
+| `loading` | When it loads | `union ImageLoading = Lazy \| Eager \| Priority`: `Lazy` as it nears the screen, `Eager` at once, `Priority` at once, first, with a preload hint | `Lazy` | `loading=@{Priority}` |
 | `class` | On the `<img>` | `string?` | `null` | `class="hero"` |
 
 **WebP only**, made with sharp when you build, at 640, 1280 and 1920 pixels narrower than the image and its own width: one format, one file per width, and the fastest build. An image whose address is known only at run time uses `<img>`; resizing those is wanted later, with no design yet.
@@ -21720,7 +21720,6 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 
 | Name | Kind | Runs | In a worker | Pulls in | Status | Defined in |
 | --- | --- | --- | --- | --- | --- | --- |
-| `Eager` | value of `loading` | both | no | nothing |  | 14.3 Built-in components |
 | `effect` | declaration | browser | no | alien-signals 3.2.1, 1.9 kB, in the runtime's core |  | 12.1 Where browser code runs: contexts |
 | `@email` | attribute | both | no | nothing |  | 11.1 Forms → Field checks |
 | `End` | value of `ListEnd` | browser | no | nothing |  | 10.6 Showing a change before the server confirms → `Optimistic.create`, `Optimistic.update`, `Optimistic.remove` |
@@ -21914,6 +21913,9 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `ImageAsset.height` | field | both | no | nothing |  | 13.3 Files, folders and routes → Imported files, and their types |
 | `ImageAsset.url` | field | both | no | nothing |  | 13.3 Files, folders and routes → Imported files, and their types |
 | `ImageAsset.width` | field | both | no | nothing |  | 13.3 Files, folders and routes → Imported files, and their types |
+| `ImageLoading.Eager` | case of `ImageLoading` | both | no | nothing |  | 14.3 Built-in components |
+| `ImageLoading.Lazy` | case of `ImageLoading` | both | no | nothing |  | 14.3 Built-in components |
+| `ImageLoading.Priority` | case of `ImageLoading` | both | no | nothing |  | 14.3 Built-in components |
 | `import` | api | build | no |  |  | 14.5 Styling |
 | `in` | member | both | yes | Temporal, on a date value |  | 1.10 Dates and times |
 | `Inline` | value of `HtmlProfile` | both | yes | nothing |  | 3.8 `html` |
@@ -22015,7 +22017,6 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `_laros_reload` | wire | both | no | nothing |  | 18.4 What's on the wire |
 | `latest` | api | browser | no | nothing | later | 9.2 Shaping and steering a read |
 | `layout.lr` | file | build | no |  |  | 13.3 Files, folders and routes |
-| `Lazy` | value of `loading` | both | no | nothing |  | 14.3 Built-in components |
 | `@length` | attribute | both | no | nothing |  | 11.1 Forms → Field checks |
 | `Link` | type | both | yes | nothing |  | 1.15 `Link` |
 | `link` | api | both | no | nothing |  | 13.1 Going somewhere; 13.2 The head and the document → `head { … }` |
@@ -22406,7 +22407,6 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `prefetch` | api | browser | no | the runtime's router, on the Navigation API |  | 13.1 Going somewhere |
 | `prefetch="none"` | attribute | browser | no | nothing |  | 13.1 Going somewhere |
 | `preset` | option | server | no |  |  | 18.1 Targets |
-| `Priority` | value of `loading` | both | no | nothing |  | 14.3 Built-in components |
 | `priority` | wire | both | no | nothing |  | 18.4 What's on the wire |
 | `privacy.compare` | api | tooling | no |  |  | 19.4 Browser tests → `privacy.compare(first, second, paths:)` |
 | `production` | setting | build | no |  | later | 17.6 Later settings |

@@ -12,3 +12,4 @@ union FallbackPlace = Replace | Above
 
 <!-- 14.3 Built-in components -->
 union MarkdownText = string | List<string>
+union ImageLoading = Lazy | Eager | Priority

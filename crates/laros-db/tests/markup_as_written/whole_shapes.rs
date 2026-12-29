@@ -204,12 +204,12 @@ component Contacts(List<string> names, ((string) => Markup) row, Markup? none = 
   none ?? <i>None</i>
 }
 
-component Hands(List<string> names, boolean open) {
+component Hands(List<string> names, boolean open, ImageAsset plans) {
   <Contacts names=@{names} row=@{(string name) => <li>@{name}</li>}><slot none><b>No one</b></slot></Contacts>
   framed("Hello", <u>you</u>)
   <Cart><hr /></Cart>
   <Modal open=@{open} label="Plans">Pro</Modal>
-  <Image src="/plans.png" alt="" />
+  <Image src=@{plans} alt="" />
 }
 "#;
     assert_outline(
@@ -237,7 +237,7 @@ template 0
     hr Html: <hr />
   dialog Html: <Modal open=@{open} label="Plans">
     Text { blank: false }: "Pro"
-  img Html: <Image src="/plans.png" alt="" />
+  img Html: <Image src=@{plans} alt="" />
 template 1
   li Html: <li>
     TextHole: @{name}

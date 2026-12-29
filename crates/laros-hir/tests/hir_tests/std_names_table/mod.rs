@@ -189,6 +189,7 @@ const CHAPTER_NAMES: &[&str] = &[
     "HashAlgorithm",
     "HtmlProfile",
     "HttpMethod",
+    "ImageLoading",
     "InstallSteps",
     "LinkRel",
     "ListEnd",

@@ -112,6 +112,7 @@ pub(super) const STD_TABLE: &[StdEntry] = &[
     entry("Idempotency", Type, Everywhere, V1, MemberRows),
     entry("Image", Component, Everywhere, V1, Row),
     entry("ImageAsset", Type, Everywhere, V1, Row),
+    entry("ImageLoading", Type, Everywhere, V1, Chapter),
     entry("InstallPrompt", Type, Everywhere, V1, Row),
     entry("InstallState", Api, Everywhere, V1, Row),
     entry("InstallSteps", Type, Everywhere, V1, Chapter),

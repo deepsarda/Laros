@@ -78,12 +78,15 @@ import { readFile } from "node:fs/promises"
 === import: next/image
 --- wrong, ui/a.component.lr
 import Image from «"next/image"»
+import hero from "./hero.png"
 component A() {
-  <Image src="/a.png" alt="" />
+  <Image src=@{hero} alt="" />
 }
+--- with ui/hero.png
 --- after the quick fix
+import hero from "./hero.png"
 component A() {
-  <Image src="/a.png" alt="" />
+  <Image src=@{hero} alt="" />
 }
 --- lookalike, lib/a.server.lr
 import { readFile } from "node:fs/promises"

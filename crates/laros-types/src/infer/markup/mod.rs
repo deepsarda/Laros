@@ -1,5 +1,5 @@
 //! Markup: an element's attributes, the props of a component, what's between the tags, and the `@catch` of a
-//! `<Boundary>`, which waits (the check of the built-in components isn't here yet).
+//! `<Boundary>`, which waits.
 
 mod attribute;
 mod control;
@@ -13,8 +13,8 @@ use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::messages::{T010, T023};
 use laros_diagnostics::{Arg, Message};
 use laros_hir::{
-    AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId, MarkupChild, Resolution, Stmt,
-    ValueKind,
+    AssetKind, AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId, FileBinding, LibraryFile,
+    MarkupChild, Resolution, Stmt, ValueKind,
 };
 
 use crate::decl::{CallableSig, DeclDb, ItemSignatureKind, ParamSig, TypeDeclKind};
@@ -45,9 +45,8 @@ impl InferCtx<'_> {
         };
 
         // Component prop checks (unknown prop names, prop value types, missing required props).
-        let component = if elem.is_component
-            && let Some(Resolution::Item(comp_key)) = self.res.element_resolutions.get(elem_id)
-        {
+        let key = self.component_of(elem_id).filter(|_| elem.is_component);
+        let component = if let Some(comp_key) = &key {
             match &self.db.signature(comp_key).kind {
                 ItemSignatureKind::Component(sig)
                 | ItemSignatureKind::Page(sig)
@@ -75,9 +74,8 @@ impl InferCtx<'_> {
         } else {
             None
         };
-        let element = self.res.element_resolutions.get(elem_id);
-        let is_store =
-            matches!(element, Some(Resolution::Item(key)) if key.kind == ItemKind::Store);
+        let is_store = key.as_ref().is_some_and(|key| key.kind == ItemKind::Store);
+        let takes_events = key.as_ref().is_some_and(LibraryFile::takes_events);
 
         // A generic component's tag is a call with its attributes as named arguments.
         let mut read = BTreeMap::new();
@@ -127,6 +125,15 @@ impl InferCtx<'_> {
                 }
                 continue;
             }
+            let at = At {
+                element: elem_id,
+                index: attr_idx,
+                attr,
+            };
+            if takes_events && attr.prefix == AttrPrefix::On {
+                self.check_handler(&at);
+                continue;
+            }
             let expected_prop_ty = component_params.as_ref().and_then(|params| {
                 params
                     .iter()
@@ -156,11 +163,7 @@ impl InferCtx<'_> {
                 if attr.prefix == AttrPrefix::Plain {
                     self.check_prop_without_code(elem_id, attr_idx as u32, &elem, expected);
                 } else if attr.prefix == AttrPrefix::On {
-                    self.check_event_without_code(&At {
-                        element: elem_id,
-                        index: attr_idx,
-                        attr,
-                    });
+                    self.check_event_without_code(&at);
                 }
             }
             match &attr.value {
@@ -234,6 +237,28 @@ impl InferCtx<'_> {
             self.choice = around;
         }
         crate::fits::std_adt_named("Markup", [])
+    }
+
+    /// The declaration that the tag `elem` of a component names. The built-in ones and what an imported SVG gives have
+    /// theirs in the library.
+    fn component_of(&self, elem: ElementId) -> Option<ItemKey> {
+        let item = match self.res.element_resolutions.get(elem)? {
+            Resolution::Item(key) => return Some(key.clone()),
+            Resolution::Std(id) => LibraryFile::component(id.name()),
+            Resolution::External(FileBinding::Asset {
+                kind: AssetKind::Svg,
+                ..
+            }) => LibraryFile::component("Drawing"),
+            Resolution::Local(_)
+            | Resolution::TypeParam(_)
+            | Resolution::SelfType
+            | Resolution::External(_)
+            | Resolution::Currency(_)
+            | Resolution::CaseWaiting
+            | Resolution::FieldWaiting
+            | Resolution::Unknown => None,
+        };
+        Some(item?.key.clone())
     }
 
     /// What `<Theme mode="dark">` may give the store `key`: the first value of each plain `mut` (Language
