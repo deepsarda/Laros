@@ -2,6 +2,7 @@
 //! `Stream`, or a `Result<…, RequestError<E>>` (Language specification → Expressions → Calls, rule 6).
 
 mod by_the_calling_body;
+mod calls_started_together;
 mod mistakes_with_its_value;
 mod project;
 mod using_its_value;
@@ -18,9 +19,9 @@ struct Body {
     source: &'static str,
 }
 
-/// `db.notes` names a file, and is no value. The details of a live value's state "have no type to write" (API
-/// reference → 9.1), so a row has their members only.
-const WITHOUT_A_TYPE: &[&str] = &["db", "db.notes", "p", "f"];
+/// `db.notes` names a file and `Async` a type, so they aren't values. The details of a live value's state "have no type
+/// to write" (API reference → 9.1), so a row has their members only.
+const WITHOUT_A_TYPE: &[&str] = &["db", "db.notes", "Async", "p", "f"];
 
 impl Body {
     fn source(self, line: &str) -> String {

@@ -58,6 +58,12 @@ expose function Result<Note, NoteError> saveNote(string text) {
 }
 
 @public
+expose function Note newestNote() { return db.notes.all()?.first.orBug("there's always one") }
+
+@public
+expose function Result<Note, Conflict> addNote(Note note) { return db.notes.add(note) }
+
+@public
 expose function void clearNotes() { db.notes.clear()? }
 
 @public
@@ -112,6 +118,8 @@ const IMPORTS: &[(&str, &str)] = &[
     ("findNote", "~/routes/notes.server"),
     ("openNote", "~/routes/notes.server"),
     ("saveNote", "~/routes/notes.server"),
+    ("newestNote", "~/routes/notes.server"),
+    ("addNote", "~/routes/notes.server"),
     ("clearNotes", "~/routes/notes.server"),
     ("countWords", "~/routes/notes.server"),
     ("readAloud", "~/routes/notes.server"),
