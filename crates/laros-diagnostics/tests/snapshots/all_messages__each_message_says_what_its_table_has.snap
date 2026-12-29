@@ -1317,6 +1317,14 @@ T010.lambda-param-count: This function takes «found», and it's called with «g
     - List each one with its type, also one that you don't use, for example: `(string name) => 1`.
 T010.mismatch: Expected `«expected»`, and this is a `«found»`
     - Pass a value of type `«expected»`, or change the expected type.
+T010.reads-of-two-types: `Async.all` would give a list of a `«first»` and a `«second»`, and a list holds one type
+    - Load them together on the server, in one read.
+T010.calls-of-two-types: `Async.all` would give a list of a `«first»` and a `«second»`, and a list holds one type
+    - Use calls of one result type, or write the `Async.all` on a line of its own and don't keep its value.
+T010.settled-of-two-types: `Async.settled` would give a list of a `«first»` and a `«second»`, and a list holds one type
+    - Use calls of one result type.
+T010.calls-of-two-errors: `«callee»` has one error type, and these calls fail with a `«first»` and a `«second»`
+    - Let the functions that you call return the same error type.
 T010.string-for-link: This is a `«found»`, and a `Link` is expected
     - For a path in this app, write `Link.parse(…)`, which is `null` when it isn't one.
     - For another site, write `Link.from(…)` with a `Url`.
@@ -1483,6 +1491,9 @@ T016.narrowing-ended-by-handler: `«name»` may have changed by the time this co
     - Unpack it with `match`, or copy it into a constant and test the constant.
 T017.dropped-result: This `Result` isn't used or handled
     - Add `?` to pass its error on, or inspect it with `match`.
+T017.dropped-settled: Nothing looks at the list that `Async.settled` gives, so nobody would notice a failure
+    - To look at each `Result`, keep the list in a variable.
+    - To leave when a call fails, use `Async.all`, with a `?` behind each call.
 T017.unused-value: This `«found»` isn't used
     - Save it in a variable, return it, or remove the expression if it isn't needed.
 T017.missing-return: This function returns `«expected»`, and not every path gives one
@@ -1504,6 +1515,12 @@ T018.await-stream: A `Stream` can't be awaited, because its end might never come
 T018.not-here-yet: This is an `Async`, so its `«value»` isn't here yet
     - To wait for it, declare it with `derived` and `await`, for example: `derived «value» loaded = await listNotes()`.
     - To show something else in the meantime, keep the `Async` and use `match`, with the arms `Pending`, `Failed(e)` and `Done(value)`.
+T018.settled-in-component: `Async.settled` waits for its calls, and nothing waits in a component
+    - Keep each read as an `Async` of its own, and use `match` on each one.
+T018.all-of-list-in-component: `Async.all` can't run a function for each item here, because nothing waits in a component
+    - Load the values for the whole list on the server, in one read.
+T018.send-together: Chunks sent from calls started together would arrive in whatever order they finish
+    - Send them after the `«callee»`.
 T018.raise-outside-component: `raise` and `notFound` work only in components, pages, and layouts
     - Return a `Result` instead in a function.
 T018.raise-outside-failed: `raise` on its own passes on the failure of a `Failed` arm, and this isn't in one
@@ -1524,6 +1541,10 @@ T019.in-test: A `test` returns nothing, so its `?` has nowhere to pass the error
 T019.on-async: `?` can't pass this failure up, because an `Async` fails later, when its answer comes
     - To wait for the value, use `await` in a `derived` instead of the `?`.
     - To handle the failure, use `match`, with a `Failed(e)` arm.
+T019.in-settled: `Async.settled` keeps every failure in its list, and this `?` would leave at the first one
+    - Remove the `?`. A call that fails is an `Err` in the list.
+T019.behind-all: `Async.all` doesn't fail itself, only the calls in it do
+    - Write a `?` behind each call instead, for example: `Async.all(charge(a)?, charge(b)?)`.
 T019.still-in-result: This is a `Result`, so it holds a `«value»` or an error
     - To pass the error up, write `?` behind it.
     - To handle the error here, use `match`, with the arms `Ok(value)` and `Err(e)`.

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use laros_base::Name;
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T014, T015};
+use laros_diagnostics::messages::{T010, T014, T015, T018};
 use laros_hir::{CallArg, ExprId, LibraryFile, LibraryOwner, Path, StdId, TypeRefId};
 
 use crate::decl::DeclDb;
@@ -28,6 +28,13 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         let name = std_id.name();
+
+        if name == "send"
+            && let Some(together) = &self.scope.together
+        {
+            let callee = together.callee().to_owned();
+            self.emit_expr(expr_id, T018::SendTogether { callee });
+        }
 
         if name == "Map" {
             self.emit_expr(expr_id, T015::MapCall {});

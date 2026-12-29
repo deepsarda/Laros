@@ -39,6 +39,8 @@ use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind, lowe
 use crate::fits::{as_stream_ty, std_adt_named};
 use crate::ty::{Ty, TypeDefId, print_ty_with};
 
+use call::Together;
+
 pub use db::InferDb;
 pub use narrow::{Narrowed, Narrowing, Place, PlaceRoot};
 pub use result::{
@@ -253,6 +255,17 @@ pub(in crate::infer) struct ScopeState {
     pub(in crate::infer) lambda_return_tys: Vec<Ty>,
     /// The attribute whose address the code gives, `src` in `src=@{photo ?? "/none.png"}`.
     pub(in crate::infer) address: Option<AddressOf>,
+    /// What starts this code together with other code, if anything does.
+    pub(in crate::infer) together: Option<Together>,
+    /// What a `?` leaves, where that's the code around this lambda and not the lambda.
+    pub(in crate::infer) left_by_try: Option<LeftByTry>,
+}
+
+/// The function or the lambda that a `?` leaves.
+#[derive(Debug, Clone)]
+pub(in crate::infer) struct LeftByTry {
+    pub(in crate::infer) is_lambda: bool,
+    pub(in crate::infer) returns: Option<Ty>,
 }
 
 pub(in crate::infer) struct InferCtx<'a> {
@@ -301,6 +314,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     scope: ScopeState,
     /// What an `<option>` here chooses: the type that the `field` of the `<select>` around it holds.
     choice: Option<Ty>,
+    /// The expression on a line of its own that was read last. Nothing takes its value.
+    unused: Option<ExprId>,
     self_ty: Option<Ty>,
     diagnostics: Vec<Diagnostic>,
 }
@@ -382,8 +397,11 @@ impl<'a> InferCtx<'a> {
                 lambda_result_err: None,
                 lambda_return_tys: Vec::new(),
                 address: None,
+                together: None,
+                left_by_try: None,
             },
             choice: None,
+            unused: None,
             self_ty,
             diagnostics: Vec::new(),
         };
@@ -425,6 +443,8 @@ impl InferCtx<'_> {
             lambda_result_err: None,
             lambda_return_tys: Vec::new(),
             address: None,
+            together: None,
+            left_by_try: None,
         };
         let saved_narrow = std::mem::replace(&mut self.narrow, next_narrow);
         let saved_scope = std::mem::replace(&mut self.scope, next_scope);
@@ -434,6 +454,15 @@ impl InferCtx<'_> {
         let inner_scope = std::mem::replace(&mut self.scope, saved_scope);
         self.narrow = saved_narrow;
         (out, inner_scope)
+    }
+
+    /// What a `?` here leaves: the function or the lambda it stands in, except in the lambda that `Async.all` or
+    /// `Async.settled` takes over a list (Errors → The ? operator, rule 6).
+    pub(in crate::infer) fn left_by_try(&self) -> LeftByTry {
+        self.scope.left_by_try.clone().unwrap_or_else(|| LeftByTry {
+            is_lambda: self.scope.in_lambda,
+            returns: self.scope.expected_ret.clone(),
+        })
     }
 
     /// Says that what's read from here on, up to the end of the closure, is in the body `inner`.

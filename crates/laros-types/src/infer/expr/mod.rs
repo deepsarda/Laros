@@ -124,7 +124,7 @@ impl InferCtx<'_> {
             Expr::Match { value, arms, role } => {
                 self.type_match_expr(expr_id, value, &arms, role, expected)
             }
-            Expr::Lambda(ib_id) => self.type_lambda(expr_id, ib_id, expected),
+            Expr::Lambda(ib_id) => self.type_lambda(expr_id, ib_id, expected, None),
             Expr::Block(block_id) => self.check_block(block_id, expected),
             Expr::List(items) => self.type_list(expr_id, &items, expected),
             Expr::Map(entries) => self.type_map(expr_id, &entries, expected),

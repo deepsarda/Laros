@@ -113,13 +113,13 @@ impl InferCtx<'_> {
         }
     }
 
-    fn note_failing(&mut self, call: ExprId) {
+    pub(super) fn note_failing(&mut self, call: ExprId) {
         self.failing_calls.insert(call);
         self.scope.may_fail = true;
     }
 
     /// Whether calling the argument `arg` may fail for reasons of the platform.
-    fn may_fail_inside(&self, arg: ExprId) -> bool {
+    pub(super) fn may_fail_inside(&self, arg: ExprId) -> bool {
         if matches!(self.body.exprs[arg], Expr::Lambda(_)) {
             return self.failing_calls.contains(&arg);
         }

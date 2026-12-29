@@ -13,6 +13,7 @@ use crate::fits::{
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
+use super::super::call::Together;
 use super::super::narrow::{NarrowEnv, Narrowed, Narrowing};
 use super::super::result::{Conversion, PlainTrySite};
 use super::said_by;
@@ -260,7 +261,14 @@ impl InferCtx<'_> {
         operand: ExprId,
         expected: Option<&Ty>,
     ) -> Ty {
-        let op_expected = self.scope.expected_ret.as_ref().and_then(|encl| {
+        if let Some(Together::Settled(held)) = &self.scope.together
+            && held.contains(&expr_id)
+        {
+            self.emit_expr(expr_id, T019::InSettled {});
+            self.type_expr(operand, None);
+            return Ty::Unknown;
+        }
+        let op_expected = self.left_by_try().returns.as_ref().and_then(|encl| {
             let (_, encl_err) = as_result_ty(encl)?;
             let ok_ty = said_by(expected)
                 .cloned()
@@ -300,6 +308,8 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, T019::OnAsync {});
         } else if is_field {
             self.emit_expr(expr_id, T019::OnField {});
+        } else if self.is_async_all(operand) {
+            self.emit_expr(expr_id, T019::BehindAll {});
         } else if let Ty::Nullable(inner) = &op_r {
             let inner = Arg::Ty(self.print_ty(inner));
             self.emit_expr(expr_id, T019::OnNullable { inner });
@@ -311,12 +321,13 @@ impl InferCtx<'_> {
     }
 
     fn check_result_try(&mut self, expr_id: ExprId, ok: Ty, err: Ty) -> Ty {
-        if self.scope.in_lambda && said_by(self.scope.expected_ret.as_ref()).is_none() {
+        let left = self.left_by_try();
+        if left.is_lambda && said_by(left.returns.as_ref()).is_none() {
             self.scope.lambda_result_err = Some(err);
             return ok;
         }
 
-        let Some(enclosing_ret) = self.scope.expected_ret.clone() else {
+        let Some(enclosing_ret) = left.returns else {
             if self.item.kind == ItemKind::Test {
                 self.emit_expr(expr_id, T019::InTest {});
             } else {

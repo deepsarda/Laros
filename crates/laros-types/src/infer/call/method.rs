@@ -80,6 +80,9 @@ impl InferCtx<'_> {
 
         // A function on a type's or a module's name: `List.range(0, 5)`, `number.parse(text)`.
         if let Some(&Resolution::Std(std_id)) = self.res.expr_resolutions.get(base) {
+            if let Some(ty) = self.call_together(expr_id, std_id, name, args, expected) {
+                return ty;
+            }
             let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
             if let Some(ret) = self.call_library(
                 expr_id, callee, name, &forms, None, type_args, args, expected,

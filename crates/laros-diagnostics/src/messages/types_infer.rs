@@ -17,6 +17,26 @@ messages! {
             text: "Expected `«expected»`, and this is a `«found»`",
             help: ["Pass a value of type `«expected»`, or change the expected type."],
         }
+        ReadsOfTwoTypes {
+            holes: [first, second],
+            text: "`Async.all` would give a list of a `«first»` and a `«second»`, and a list holds one type",
+            help: ["Load them together on the server, in one read."],
+        }
+        CallsOfTwoTypes {
+            holes: [first, second],
+            text: "`Async.all` would give a list of a `«first»` and a `«second»`, and a list holds one type",
+            help: ["Use calls of one result type, or write the `Async.all` on a line of its own and don't keep its value."],
+        }
+        SettledOfTwoTypes {
+            holes: [first, second],
+            text: "`Async.settled` would give a list of a `«first»` and a `«second»`, and a list holds one type",
+            help: ["Use calls of one result type."],
+        }
+        CallsOfTwoErrors {
+            holes: [callee, first, second],
+            text: "`«callee»` has one error type, and these calls fail with a `«first»` and a `«second»`",
+            help: ["Let the functions that you call return the same error type."],
+        }
         StringForLink {
             holes: [found],
             text: "This is a `«found»`, and a `Link` is expected",
@@ -447,6 +467,14 @@ messages! {
             text: "This `Result` isn't used or handled",
             help: ["Add `?` to pass its error on, or inspect it with `match`."],
         }
+        DroppedSettled {
+            holes: [],
+            text: "Nothing looks at the list that `Async.settled` gives, so nobody would notice a failure",
+            help: [
+                "To look at each `Result`, keep the list in a variable.",
+                "To leave when a call fails, use `Async.all`, with a `?` behind each call.",
+            ],
+        }
         UnusedValue {
             holes: [found],
             text: "This `«found»` isn't used",
@@ -502,6 +530,21 @@ messages! {
                 "To show something else in the meantime, keep the `Async` and use `match`, with the arms `Pending`, `Failed(e)` and `Done(value)`.",
             ],
         }
+        SettledInComponent {
+            holes: [],
+            text: "`Async.settled` waits for its calls, and nothing waits in a component",
+            help: ["Keep each read as an `Async` of its own, and use `match` on each one."],
+        }
+        AllOfListInComponent {
+            holes: [],
+            text: "`Async.all` can't run a function for each item here, because nothing waits in a component",
+            help: ["Load the values for the whole list on the server, in one read."],
+        }
+        SendTogether {
+            holes: [callee],
+            text: "Chunks sent from calls started together would arrive in whatever order they finish",
+            help: ["Send them after the `«callee»`."],
+        }
         RaiseOutsideComponent {
             holes: [],
             text: "`raise` and `notFound` work only in components, pages, and layouts",
@@ -554,6 +597,16 @@ messages! {
                 "To wait for the value, use `await` in a `derived` instead of the `?`.",
                 "To handle the failure, use `match`, with a `Failed(e)` arm.",
             ],
+        }
+        InSettled {
+            holes: [],
+            text: "`Async.settled` keeps every failure in its list, and this `?` would leave at the first one",
+            help: ["Remove the `?`. A call that fails is an `Err` in the list."],
+        }
+        BehindAll {
+            holes: [],
+            text: "`Async.all` doesn't fail itself, only the calls in it do",
+            help: ["Write a `?` behind each call instead, for example: `Async.all(charge(a)?, charge(b)?)`."],
         }
         StillInResult {
             holes: [value],

@@ -6,6 +6,7 @@ mod function;
 mod library;
 mod method;
 mod task;
+mod together;
 mod type_params;
 
 use laros_base::Name;
@@ -20,6 +21,7 @@ use crate::ty::{Ty, TypeDefId};
 use super::InferCtx;
 
 pub(in crate::infer) use function::{Called, InnerFunction};
+pub(in crate::infer) use together::Together;
 pub(in crate::infer) use type_params::TypeParams;
 
 impl InferCtx<'_> {

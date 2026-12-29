@@ -15,6 +15,7 @@ use crate::ty::{Prim, Ty};
 
 use super::InferCtx;
 use super::assign::Code;
+use super::call::Together;
 use super::constraints::Around;
 use super::narrow::{NarrowLifetime, collect_assigned_locals_resolved};
 
@@ -472,6 +473,9 @@ impl InferCtx<'_> {
                 let _ = self.type_expr(val, None);
             }
             (Some(val), expected) => {
+                if let Some(Together::Settled(held)) = &mut self.scope.together {
+                    held.insert(val);
+                }
                 let vty = self.type_or_check(val, expected.as_ref());
                 if self.scope.in_lambda {
                     self.scope.lambda_return_tys.push(vty);
@@ -495,6 +499,7 @@ impl InferCtx<'_> {
     /// Types an expression whose value nothing takes, and says so where giving that value is all it can do. A call
     /// may do more: that isn't known before the facts of what it calls.
     pub(super) fn type_unused(&mut self, expr_id: ExprId) -> Ty {
+        self.unused = Some(expr_id);
         let ty = self.type_expr(expr_id, None);
         let resolved = self.unifier.resolve_deep(&ty);
         let (value, _) = self.start_of_step(expr_id, resolved, false);

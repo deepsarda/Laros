@@ -144,7 +144,7 @@ impl InferCtx<'_> {
     /// Reads several values that have one type: the `expected` one, or the one of their own types that each of them
     /// fits (the same section, rule 3). `value` gives the expression of one, or the last one of a block that has one.
     /// Those that can't say their own type are read last, by the others' type.
-    pub(in crate::infer::expr) fn type_as_one(
+    pub(in crate::infer) fn type_as_one(
         &mut self,
         count: usize,
         expected: Option<&Ty>,
@@ -194,20 +194,22 @@ impl InferCtx<'_> {
         self.join_with_unify(&types, FitSite::Normal)
     }
 
+    /// The type of an item where the list `expected` is wanted, if it's one or unknown.
+    pub(in crate::infer) fn expected_item(&self, expected: Option<&Ty>) -> Option<Ty> {
+        let list = self.unifier.resolve_deep(expected?);
+        if list.is_unknown() {
+            return Some(list);
+        }
+        as_list_ty(list.behind_null()).cloned()
+    }
+
     pub(in crate::infer::expr) fn type_list(
         &mut self,
         expr_id: ExprId,
         items: &[ExprId],
         expected: Option<&Ty>,
     ) -> Ty {
-        let elem_exp = expected.and_then(|e| {
-            let r = self.unifier.resolve_deep(e);
-            if r.is_unknown() {
-                Some(r)
-            } else {
-                as_list_ty(r.behind_null()).cloned()
-            }
-        });
+        let elem_exp = self.expected_item(expected);
 
         if items.is_empty() {
             if let Some(elem) = elem_exp {

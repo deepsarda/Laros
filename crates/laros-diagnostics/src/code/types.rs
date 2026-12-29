@@ -96,7 +96,7 @@ macro_rules! type_codes {
             T018 {
                 meaning: "control-flow keyword or `await` used in the wrong place",
                 severity: Error,
-                explain: "`break` and `continue` belong inside loops. `await` belongs only in a `derived` initializer of a component, page, or layout and takes an `Async` value. `raise` and `notFound` belong only in components, pages, and layouts. A `raise` on its own passes on the failure of the `Failed` arm around it.",
+                explain: "`break` and `continue` belong inside loops. `await` belongs only in a `derived` initializer of a component, page, or layout and takes an `Async` value. `raise` and `notFound` belong only in components, pages, and layouts. A `raise` on its own passes on the failure of the `Failed` arm around it. `Async.settled`, and `Async.all` over a list, belong only where calls are waited for, and no `send` belongs in them.",
             }
             T019 {
                 meaning: "invalid use of postfix `?`",

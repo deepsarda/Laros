@@ -50,7 +50,7 @@ expose function void note(NewNote n) requires Staff {
 record Settled { number closed; number failed }
 
 expose function Settled closeAll(List<TicketId> ids) requires Staff {
-  List<Result<Ticket, TicketError>> done = Async.settled(ids, (TicketId id) => change(Change { id: id, state: Closed(by: Staff.userId, why: "closed together") }))
-  number closed = done.count((Result<Ticket, TicketError> r) => r is Ok)
+  List<Result<Ticket, RequestError<TicketError>>> done = Async.settled(ids, (TicketId id) => change(Change { id: id, state: Closed(by: Staff.userId, why: "closed together") }))
+  number closed = done.count((Result<Ticket, RequestError<TicketError>> r) => r is Ok)
   return Settled { closed: closed, failed: done.length - closed }
 }

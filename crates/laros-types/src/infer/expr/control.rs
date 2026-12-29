@@ -9,6 +9,7 @@ use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::super::assign::Code;
+use super::super::call::Together;
 use super::super::narrow::NarrowLifetime;
 use super::said_by;
 
@@ -167,11 +168,14 @@ impl InferCtx<'_> {
         ty
     }
 
+    /// Types a lambda. Its `?` leaves the code around it if `together` says that it's the one that `Async.all` or
+    /// `Async.settled` runs for each item of a list.
     pub(in crate::infer) fn type_lambda(
         &mut self,
         expr_id: ExprId,
         ib_id: InnerBodyId,
         expected: Option<&Ty>,
+        together: Option<Together>,
     ) -> Ty {
         let inner = self.body.inner[ib_id].clone();
         let expected_r = expected.map(|expected| self.unifier.resolve_deep(expected));
@@ -203,12 +207,21 @@ impl InferCtx<'_> {
             param_tys.push(pty);
         }
 
-        let (body_ty, inner_scope) =
+        let left_by_try = together.is_some().then(|| self.left_by_try());
+        let is_around = left_by_try.is_some();
+        let (body_ty, mut inner_scope) =
             self.with_closure_scope(Code::Lambda, expected_ret.clone(), false, |this| {
                 this.enter(ib_id);
+                this.scope.together = together;
+                this.scope.left_by_try = left_by_try;
                 this.check_block(inner.block, expected_ret.as_ref())
             });
-        if inner_scope.may_fail {
+        if is_around {
+            self.scope.may_fail |= inner_scope.may_fail;
+            if let Some(error) = inner_scope.lambda_result_err.take() {
+                self.scope.lambda_result_err = Some(error);
+            }
+        } else if inner_scope.may_fail {
             self.failing_calls.insert(expr_id);
         }
 

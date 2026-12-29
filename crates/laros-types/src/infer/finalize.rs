@@ -56,6 +56,7 @@ impl InferCtx<'_> {
             field_reads,
             scope: _,
             choice: _,
+            unused: _,
             self_ty: _,
             diagnostics,
         } = self;
