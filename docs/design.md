@@ -4603,7 +4603,7 @@ move.run(TodoMove { id: t.id, to: 0 }).optimistic(todos, (List<Todo> list) => mo
 ```
 
 - **`.optimistic(value, change)`** is the one building block: one of the three `Optimistic` helpers, which add, change or remove the items that pass `where`, or a pure function from the old value to the new one. **The target is one read**; a save that changes several chains it, and a failed save undoes every change it made.
-- **The change comes from the input**, never from the screen: `done: true` is what the save says, so the screen and the server agree whatever arrives first. **`.optimistic` chained on a run that was already on its way adds nothing.**
+- **The change comes from the input**, never from the screen: `done: true` is what the save says, so the screen and the server agree whatever arrives first. It runs again whenever the list changes before the save confirms, so a function in it that reads a `mut` or a store's field is an error: by then you may have cleared the text box. **`.optimistic` chained on a run that was already on its way adds nothing.**
 - **`Optimistic.create`** takes the new item with an id made in the browser, the one sent with the save, so the item never jumps when the save confirms.
 - Only the **owner** of a read changes it optimistically, and **every part that shows that read sees the change**: an **Add to cart** button declares `getMyCart()` itself and changes that, and the cart badge in the layout follows. It shows at once on the pages where this visitor could start it; elsewhere the part refreshes when the run ends. *Settle while building:* `getMyCart()` follows an earlier shop: the example app's shop, in **The database**, reads its cart with `myCart()` (Roadmap and open questions → **Settle while building**).
 - **A change that would snap back gets a warning**: one to a read whose tags the save doesn't write. A signed-out visitor's change is removed when the run is refused, and a change made before the read has a value waits for it.
@@ -12460,7 +12460,7 @@ A function is a value, so it can travel: into a call, into a constant, into a re
 **1. A function handed straight to the code that calls it is checked there.** This is the usual case: a lambda written as an argument, a prop or an event handler. A function's name works the same way. So does a constant, declared in the same body, that's set directly to a lambda or to a function's name, though it can't be an action's task (**Expressions**, under **Calls**, rule 7).
 
 - **Some built-ins fix the context** of the function they're given. `on:click` and the other event attributes make it a `handler`, and so do the timers and `onDone:`. A package's function makes it a handler too when the code that hands it over runs in `mount` or a handler, and `foreign` everywhere else, by rule 12 above. The API reference gives the context of each function a built-in takes, by the rules in this list.
-- **A function that only answers a question about a value is `pure`.** That's the test given to `.filter` or `.count`, the key given to `.sortedBy`, and every other test or sort order a collection's method takes. The `by:` of an action and an optimistic change are `pure` too.
+- **A function that only answers a question about a value is `pure`.** That's the test given to `.filter` or `.count`, the key given to `.sortedBy`, and every other test or sort order a collection's method takes. The `by:` of an action and an optimistic change are `pure` too. A change runs again later, so it can't read state either (API reference → **10.6 Showing a change before the server confirms**).
 - **Every other function, yours included, calls its callback as part of its own work.** That includes the built-ins not named above, like `.map` and `.forEach` on a list, `.mapError`, and `Async.all` in server code. The lambda must be allowed **where it's called inside that function**. Usually that spot has the caller's context. So `todos.forEach(...)` may write state in a handler, and may not in a `derived` initializer.
 - **A function can call its callback from a place with a fixed context**, like inside a `.filter` lambda. Then the lambda must fit that context, whoever calls the function:
 
@@ -17659,10 +17659,26 @@ error: after response runs once the answer has gone, so it can't set a cookie. S
 
 The target is **one read**: a call, or an `if` or `match` of calls; `Async.all` as a target is an error. It chains, and only the read's owner calls it.
 
+**A function in a change can't read what may have changed by the time it runs again**: a `mut` (`url` and `local` ones too), a store's field, or a `derived` worked out from one. It runs once at the call, and again whenever the read's value changes before the run ends. That holds for the change itself, for the functions given to an `Optimistic` helper, and through every function they call. What the run was given never changes, and neither does a constant of the handler. A row's `t.id` is fine too.
+
 ```
 derived Async<List<Todo>> todos = listTodos()
 Form<NewTodo, Todo, AddError> add = formFor(addTodo, start: () => { id: random.uuid(), title: "" }, afterSubmit: Reset)
   .optimistic(todos, (NewTodo n) => Optimistic.create(Todo { id: n.id, title: n.title }))
+```
+
+```
+NewComment added = NewComment { id: random.uuid(), text: text }
+
+send.run(added).optimistic(comments, (List<Comment> now) => now.appended(Comment { id: added.id, text: text }))         <!-- error: text -->
+send.run(added).optimistic(comments, (List<Comment> now) => now.appended(Comment { id: added.id, text: added.text }))   <!-- right -->
+text = ""
+```
+
+```
+error: `text` may have changed when this runs again, so an optimistic change can't read it
+       Take it from what you sent, for example: `added.text`.
+       Or copy it into a constant before the call, and read that.
 ```
 
 #### `Optimistic.create`, `Optimistic.update`, `Optimistic.remove`
@@ -31104,7 +31120,7 @@ pub struct ItemSourceMap { item_ptrs: BTreeMap<ItemKey, SyntaxNodePtr>, item_par
 | `CantTravel` | 1, a value whose type can't travel | Key, along `Uses` from the value to where it's read | The plan (**The page plan, the schedule, and markers and ids in the HTML**) |
 | `ServerCantFinish` | 2, a first-byte sink, an `await` or a cookie a server can't settle; `time.zone()` where no browser sent the request | Key | **Keys and the route graph**; **The fact engine** for the zone |
 | `WrongPlace` | 3, code that must run where it can't | Runs on | **The fact engine**; the plan for a client file's function in a part a server fills |
-| `Context` | 4, a context's refusal, the click rules, a `@get` that writes, a provider that knows through a call, a kept function that isn't pure | Does; Knows for the `@get` and the provider | **The fact engine** |
+| `Context` | 4, a context's refusal, the click rules, a `@get` that writes, a provider that knows through a call, a kept function that isn't pure, an optimistic change that reads state | Does; Knows for the `@get` and the provider; what it reads, for the change | **The fact engine** |
 | `IntoSink` | 5, a label at a sink inside one body: a URL, a `local` field, a metric label, a response | Labels | **The fact engine** |
 | `IntoPackage` | 5, a label sent into a package or a service | Labels | **The fact engine** |
 | `WiderScope` | 5, a value keyed by who is signed in at a sink of wider scope | Key | **The fact engine** |
@@ -31937,7 +31953,7 @@ Every error of the graph is a link whose facts need a mechanism the language doe
 | --- | --- | --- | --- |
 | **Case 3**, code that must run where it can't, where the call's region fixes its places: a handler, an `effect`, a task, a worker, a server function, and render code, which must be able to run in a browser page (The graph's own examples: `http.get` or `env.weatherKey` in a component; Language specification → **Types**, under **What a call through a constraint runs**, item 3) | Runs on | Per body | Here |
 | **Case 3**, where whether a server or the browser fills the part decides it: a client file's function called by render code a server fills | Runs on, and the plan's two answers | Per route | **The page plan, the schedule, and markers and ids in the HTML**, under **The other checks that read the plan** |
-| **Case 4**, a context's refusal; the click rules; a `@get` that writes; a provider that knows through a call; a kept function that isn't pure | Context and Does; Knows | Per body | Here |
+| **Case 4**, a context's refusal; the click rules; a `@get` that writes; a provider that knows through a call; a kept function that isn't pure; an optimistic change that reads state, found by the names it reads and not by its key, since a row of the list has a State input too | Context and Does; Knows | Per body | Here |
 | **Case 2**, `time.zone()` where no browser can have sent the request | Key | Per entry point | Here |
 | **Case 2**, the rest: a first-byte sink or an awaited part from a stand-in, an `await` of something a server can't start, a cookie set too late | Key, Awaited | Per route; a cookie a function returning a `Stream` sets, per function | **Keys and the route graph**; a cookie a provider sets, **The page plan, the schedule, and markers and ids in the HTML**, under **The pre-flush set** |
 | **Case 5**, a label at a sink inside one body: a `Pii` or a masked key into a URL, a `local` field, a metric label, a package or service, a response | Labels | Per body | Here |
