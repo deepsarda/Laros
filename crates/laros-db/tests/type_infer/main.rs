@@ -11,6 +11,7 @@
 //! - `type_parameters_left_open.rs`: `T013` where nothing gives a type argument, and nowhere else.
 //! - `diagnostics.rs`: exact `T010`–`T024` & `L001` diagnostics, triaged mistakes, zero cascades.
 //! - `members_of_declarations/`: what a store, a collection, a metric, a cookie and an owned id have behind the `.`.
+//! - `fields_of_a_form`: what `form.title` gives, where it goes, and who sets it.
 //! - `names_declared_further_down.rs`: a function called, and a value read by `head`, above the declaration.
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
@@ -45,6 +46,7 @@ mod defaults;
 mod diagnostics;
 mod equality;
 mod everyday_mistakes;
+mod fields_of_a_form;
 mod fits;
 mod how_long_a_narrowing_lasts;
 mod infer_core;
