@@ -6207,7 +6207,9 @@ Frontmatter is **YAML 1.2**, written the plain way: `published: 2026-10-03` for 
 #### Use it in a page
 
 ```
-<!-- routes/blog/page.lr: BlogPost is the collection declared above -->
+<!-- routes/blog/page.lr -->
+import { BlogPost } from "~/blog.content"
+
 page Blog() {
   List<BlogPost> posts = content.BlogPost.all()
     .filter((BlogPost p) => !p.draft)
@@ -6229,7 +6231,9 @@ Each entry has its **fields**, like `post.title`, and three of its own:
 `content.BlogPost.all()` returns every entry, **ordered by slug**. It's the only function a collection has: to find one entry, use the list's own methods:
 
 ```
-<!-- routes/blog/[slug]/page.lr: BlogPost is the collection declared above -->
+<!-- routes/blog/[slug]/page.lr -->
+import { BlogPost } from "~/blog.content"
+
 page BlogPostPage(string slug) {
   head { title: post.title, image: post.cover }
   BlogPost post = content.BlogPost.all().find((BlogPost p) => p.slug == slug) ?? notFound

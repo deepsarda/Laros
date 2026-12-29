@@ -162,18 +162,6 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
         ORDINARY_APP,
     ),
     LeftOut::of(
-        "routes/blog/page.lr",
-        "Use it in a page",
-        &[(F034, "BlogPost")],
-        IN_FIRST_LINE,
-    ),
-    LeftOut::of(
-        "routes/blog/[slug]/page.lr",
-        "Use it in a page",
-        &[(F034, "BlogPost")],
-        IN_FIRST_LINE,
-    ),
-    LeftOut::of(
         "reports.test.lr",
         "Fake data, states, time and users",
         &[(F028, "monthlyReport"), (F028, "isAdmin")],
