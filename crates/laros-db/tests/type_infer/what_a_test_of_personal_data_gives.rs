@@ -1,0 +1,172 @@
+//! A comparison and an `is` on a value with the label `Pii` (Language specification → Types → Labels, rules 1, 6 and
+//! 7): "A test gives a labeled boolean, and a branch may test one."
+
+use laros_diagnostics::messages::T010;
+
+use crate::programs::{Around, Says, assert_rows};
+
+const IN_SHOW: Around = Around {
+    path: "lib/a.lr",
+    item: "show",
+    before: "\
+record User { string id; Pii<string> email }
+record Team { string name; List<User> members }
+union Shape = Circle(number r) | Dot
+function void show(User me, User you, Team ours, Team theirs, Pii<number> salary, Pii<string>? maybe, Pii<Shape> shape, string typed, Pii<boolean> sure, boolean open) {
+  ",
+    after: "\n}\n",
+};
+
+/// A label comes off only with `reveal`.
+fn labeled(inner: &str) -> Vec<Says> {
+    vec![T010::LabelNeedsReveal { inner }.into()]
+}
+
+#[test]
+fn a_comparison_of_personal_data_is_personal() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "Pii<boolean> same = me.email == you.email",
+                &[
+                    "me: User",
+                    "me.email: Pii<string>",
+                    "you: User",
+                    "you.email: Pii<string>",
+                    "me.email == you.email: Pii<boolean>",
+                ],
+            ),
+            // On either side.
+            (
+                "Pii<boolean> other = typed != me.email",
+                &[
+                    "typed: string",
+                    "me: User",
+                    "me.email: Pii<string>",
+                    "typed != me.email: Pii<boolean>",
+                ],
+            ),
+            (
+                "Pii<boolean> low = salary < 3",
+                &[
+                    "salary: Pii<number>",
+                    "3: number",
+                    "salary < 3: Pii<boolean>",
+                ],
+            ),
+            // "A record with a labeled field carries it as a whole."
+            (
+                "Pii<boolean> same = me == you",
+                &["me: User", "you: User", "me == you: Pii<boolean>"],
+            ),
+            (
+                "Pii<boolean> same = ours == theirs",
+                &["ours: Team", "theirs: Team", "ours == theirs: Pii<boolean>"],
+            ),
+            (
+                "Pii<boolean> all = me.email == typed && !sure || open",
+                &[
+                    "me: User",
+                    "me.email: Pii<string>",
+                    "typed: string",
+                    "me.email == typed: Pii<boolean>",
+                    "sure: Pii<boolean>",
+                    "!sure: Pii<boolean>",
+                    "me.email == typed && !sure: Pii<boolean>",
+                    "open: boolean",
+                    "me.email == typed && !sure || open: Pii<boolean>",
+                ],
+            ),
+            // Nothing personal is compared here.
+            (
+                "boolean same = me.id == you.id",
+                &[
+                    "me: User",
+                    "me.id: string",
+                    "you: User",
+                    "you.id: string",
+                    "me.id == you.id: boolean",
+                ],
+            ),
+            // "The `null` sits outside the label."
+            (
+                "boolean there = maybe != null",
+                &[
+                    "maybe: Pii<string>?",
+                    "null: Pii<string>?",
+                    "maybe != null: boolean",
+                ],
+            ),
+        ],
+        vec![
+            ("boolean same = «me.email == you.email»", labeled("boolean")),
+            ("boolean low = «salary < 3»", labeled("boolean")),
+            ("boolean same = «me == you»", labeled("boolean")),
+            ("boolean same = «ours == theirs»", labeled("boolean")),
+        ],
+    );
+}
+
+/// "An `if` may branch on it", and "a name that a test narrows keeps the label."
+#[test]
+fn a_branch_may_test_personal_data_and_its_names_stay_personal() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "if (me.email == typed) { boolean yes = true }",
+                &[
+                    "me: User",
+                    "me.email: Pii<string>",
+                    "typed: string",
+                    "me.email == typed: Pii<boolean>",
+                    "true: boolean",
+                ],
+            ),
+            (
+                "Pii<boolean> round = shape is Circle",
+                &["shape: Pii<Shape>", "shape is Circle: Pii<boolean>"],
+            ),
+            (
+                "if (shape is Circle) { Pii<number> r = shape.r }",
+                &[
+                    "shape: Pii<Shape>",
+                    "shape is Circle: Pii<boolean>",
+                    "shape: Pii<Shape>",
+                    "shape.r: Pii<number>",
+                ],
+            ),
+            (
+                "if (maybe != null) { Pii<string> email = maybe }",
+                &[
+                    "maybe: Pii<string>?",
+                    "null: Pii<string>?",
+                    "maybe != null: boolean",
+                    "maybe: Pii<string>",
+                ],
+            ),
+            // "No label follows a branch."
+            (
+                "string word = if (sure) \"yes\" else \"no\"",
+                &[
+                    "sure: Pii<boolean>",
+                    "\"yes\": string",
+                    "\"no\": string",
+                    "if (sure) \"yes\" else \"no\": string",
+                ],
+            ),
+        ],
+        vec![
+            ("boolean round = «shape is Circle»", labeled("boolean")),
+            (
+                "if (shape is Circle) { number r = «shape.r» }",
+                labeled("number"),
+            ),
+            (
+                "if (maybe != null) { string email = «maybe» }",
+                labeled("string"),
+            ),
+        ],
+    );
+}

@@ -25,11 +25,20 @@
 //! - `a_test_with_is.rs`: what a second `is` may ask behind a first one.
 //! - `an_item_by_its_index.rs`: what `[0]` gives, and on what it works.
 //! - `equality.rs`: what `==` can compare.
+//! - `keys_of_maps_and_items_of_sets.rs`: which types can be a key or an item.
+//! - `props_left_out.rs`: which props a tag may leave out, `children` and the slots included.
+//! - `a_visitor_who_may_be_missing.rs`: what `uses Viewer?` gives a body.
+//! - `an_entry_of_a_map.rs`: the types of a `MapEntry`, by its key and its value.
+//! - `what_a_test_of_personal_data_gives.rs`: what `<`, `==` and `is` give on a `Pii`.
+//! - `what_an_action_runs.rs`: the types of an `Action` and a `Form`, by the function that they run.
+//! - `what_a_mock_gives.rs`: the value and the states that a `mock` takes.
 //! - `everyday_mistakes.rs`: mistakes that look like right code.
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
 //! - `rows_in_a_project.rs`: the same, for rows that need other files beside them.
 
 mod a_test_with_is;
+mod a_visitor_who_may_be_missing;
+mod an_entry_of_a_map;
 mod an_item_by_its_index;
 mod code_that_never_goes_on;
 mod defaults;
@@ -41,6 +50,7 @@ mod how_long_a_narrowing_lasts;
 mod infer_core;
 mod into_a_union_and_back;
 mod keys_in_braces;
+mod keys_of_maps_and_items_of_sets;
 mod lost_parts;
 mod matches;
 mod members_of_declarations;
@@ -51,6 +61,7 @@ mod narrowing;
 mod narrowing_of_state_and_constants;
 mod parts_of_a_mut;
 mod programs;
+mod props_left_out;
 mod regressions;
 mod rows_in_a_project;
 mod soundness;
@@ -60,6 +71,9 @@ mod type_parameters_left_open;
 mod units;
 mod values_of_a_package;
 mod what_a_call_gives;
+mod what_a_mock_gives;
+mod what_a_test_of_personal_data_gives;
+mod what_an_action_runs;
 
 use std::ops::Range;
 use std::sync::Arc;

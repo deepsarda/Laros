@@ -7,7 +7,7 @@ use laros_db::{
     ItemId, LarosDb, body, body_source_map, file_items, front_end_diagnostics, infer,
     signature_body, signature_body_source_map,
 };
-use laros_diagnostics::{Code, Diagnostic, NoSource};
+use laros_diagnostics::Diagnostic;
 use laros_hir::{Body, BodySourceMap, MarkupChild};
 use laros_parse_back::{
     FillTo, MarkupShape, Misfit, MisfitKind, Origin, ShapeId, ShapeKind, ShapeOrigins, misfits,
@@ -81,15 +81,9 @@ pub(crate) struct Written<'a> {
 
 /// Each body of a project that has markup. Only the markup may be wrong.
 pub(crate) fn markup_without_errors<'a>(files: &[(&'a str, &'a str)]) -> Vec<Written<'a>> {
-    let (written, mut errors) = markup_of(files);
-    // `infer` doesn't take what stands between the tags of a component for its `children` yet.
-    errors.retain(|error| !is_missing_children(error));
+    let (written, errors) = markup_of(files);
     assert_eq!(errors, vec![], "{files:#?}");
     written
-}
-
-fn is_missing_children(error: &Diagnostic) -> bool {
-    error.message.code() == Code::T023 && error.message.text(&NoSource).contains("`children`")
 }
 
 /// Each body of a project that has markup, and the project's errors, those of its types too.

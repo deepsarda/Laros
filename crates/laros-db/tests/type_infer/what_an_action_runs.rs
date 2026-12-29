@@ -1,0 +1,224 @@
+//! `action(f)` and `formFor(f)` (API reference → 10.1, 10.2 and 11.1): their type has what `f` takes and gives, its
+//! errors, and the progress that it `reports`.
+
+use laros_diagnostics::Arg;
+use laros_diagnostics::messages::{T010, T015};
+
+use crate::programs::{Around, Says, assert_rows};
+use crate::rows_in_a_project::InProject;
+
+const IN_A_COMPONENT: InProject<'_> = InProject {
+    path: "ui/todos.component.lr",
+    item: "Todos",
+    before: "\
+import { Todo, NewTodo, Progress, SaveError, addTodo, listTodos, renameTodo, moveTodo, ask, importTodos } from \"~/todos.server\"
+function boolean isShort(string title) { return title.length < 9 }
+component Todos() {",
+    after: "<p>a</p>\n}",
+    beside: &[(
+        "todos.server.lr",
+        "\
+record Todo { string id; string title }
+record NewTodo { string id; string title }
+record Progress { number done = 0 }
+union SaveError = Full | Closed
+@public
+expose function Result<Todo, SaveError> addTodo(NewTodo n) { return Ok(Todo { id: n.id, title: n.title }) }
+@public
+expose function List<Todo> listTodos() { return [] }
+@public
+expose function void renameTodo(NewTodo n) { log.info(\"renamed\") }
+@public
+expose function void moveTodo(string id, number to) { log.info(\"moved\") }
+@public
+expose function Stream<string, SaveError> ask(string question) { send(\"Yes\") }
+@public
+expose function Result<number, SaveError> importTodos(string csv) reports Progress { return Ok(1) }
+",
+    )],
+    // An exposed function is no value: these are the places that may name one without calling it.
+    without_a_type: &["addTodo", "listTodos", "renameTodo", "moveTodo", "ask", "importTodos"],
+};
+
+fn mismatch(expected: &str, found: &str) -> Says {
+    T010::Mismatch { found, expected }.into()
+}
+
+#[test]
+fn the_type_has_the_input_the_value_the_errors_and_the_progress_of_the_function() {
+    IN_A_COMPONENT.assert_types(&[
+        (
+            "Action<NewTodo, Todo, SaveError> add = action(addTodo)",
+            &["action(addTodo): Action<NewTodo, Todo, SaveError>"],
+        ),
+        // `void` where the function has no parameter, and no errors of its own.
+        (
+            "Action<void, List<Todo>> reload = action(listTodos)",
+            &["action(listTodos): Action<void, List<Todo>>"],
+        ),
+        (
+            "Action<NewTodo, void> rename = action(renameTodo)",
+            &["action(renameTodo): Action<NewTodo, void>"],
+        ),
+        // "Over a function that returns a stream, `T` is the stream's type."
+        (
+            "Action<string, Stream<string>, SaveError> asking = action(ask)",
+            &["action(ask): Action<string, Stream<string>, SaveError>"],
+        ),
+        // "`S` the progress record of a function that `reports`."
+        (
+            "Action<string, number, SaveError, Progress> importing = action(importTodos)",
+            &["action(importTodos): Action<string, number, SaveError, Progress>"],
+        ),
+        (
+            "Form<NewTodo, Todo, SaveError> form = formFor(addTodo)",
+            &["formFor(addTodo): Form<NewTodo, Todo, SaveError>"],
+        ),
+    ]);
+    IN_A_COMPONENT.assert_mistakes(vec![
+        // Its errors may be left off only where it has none.
+        (
+            "Action<NewTodo, Todo> add = «action(addTodo)»",
+            mismatch("Action<NewTodo, Todo>", "Action<NewTodo, Todo, SaveError>"),
+            "Action<NewTodo, Todo, SaveError> add = action(addTodo)",
+        ),
+        (
+            "Action<string, number, SaveError> importing = «action(importTodos)»",
+            mismatch(
+                "Action<string, number, SaveError>",
+                "Action<string, number, SaveError, Progress>",
+            ),
+            "Action<string, number, SaveError, Progress> importing = action(importTodos)",
+        ),
+        (
+            "Action<string, string, SaveError> asking = «action(ask)»",
+            mismatch(
+                "Action<string, string, SaveError>",
+                "Action<string, Stream<string>, SaveError>",
+            ),
+            "Action<string, Stream<string>, SaveError> asking = action(ask)",
+        ),
+        (
+            "Form<NewTodo, Todo> form = «formFor(addTodo)»",
+            mismatch("Form<NewTodo, Todo>", "Form<NewTodo, Todo, SaveError>"),
+            "Form<NewTodo, Todo, SaveError> form = formFor(addTodo)",
+        ),
+    ]);
+}
+
+/// "`null` before the first. Over a function that `reports`, `p.partial` holds the latest progress."
+#[test]
+fn its_status_is_an_async_or_a_stream_with_the_same_types() {
+    IN_A_COMPONENT.assert_types(&[
+        (
+            "Action<NewTodo, Todo, SaveError> add = action(addTodo)\nderived Async<Todo, SaveError>? now = add.status",
+            &[
+                "action(addTodo): Action<NewTodo, Todo, SaveError>",
+                "add: Action<NewTodo, Todo, SaveError>",
+                "add.status: Async<Todo, SaveError>?",
+            ],
+        ),
+        (
+            "Action<string, number, SaveError, Progress> importing = action(importTodos)\nderived Async<number, SaveError, Progress>? now = importing.status",
+            &[
+                "action(importTodos): Action<string, number, SaveError, Progress>",
+                "importing: Action<string, number, SaveError, Progress>",
+                "importing.status: Async<number, SaveError, Progress>?",
+            ],
+        ),
+    ]);
+}
+
+/// "`f` is an exposed function …, taking one parameter at most."
+#[test]
+fn a_function_with_two_parameters_is_an_error_that_asks_for_a_record() {
+    let takes_two = |name, task| -> Says {
+        T015::TaskTakesOne {
+            name,
+            task,
+            count: Arg::Count(2),
+        }
+        .into()
+    };
+    IN_A_COMPONENT.assert_mistakes(vec![
+        (
+            "Action<NewTodo, void> move = action(«moveTodo»)",
+            takes_two("action", "`moveTodo`"),
+            "Action<NewTodo, void> rename = action(renameTodo)",
+        ),
+        (
+            "Form<NewTodo, void> move = formFor(«moveTodo»)",
+            takes_two("formFor", "`moveTodo`"),
+            "Form<NewTodo, void> rename = formFor(renameTodo)",
+        ),
+        (
+            "Action<string, void> move = action(«(string id, number to) => { log.info(\"moved\", id: id, to: to) }»)",
+            takes_two("action", "this lambda"),
+            "Action<string, void> move = action((string id) => { log.info(\"moved\", id: id) })",
+        ),
+    ]);
+}
+
+#[test]
+fn a_function_of_the_browser_can_be_run_too() {
+    IN_A_COMPONENT.assert_types(&[
+        (
+            "function Result<number, SaveError> count(string title) { return Ok(title.length) }\nAction<string, number, SaveError> counting = action(count)",
+            &[
+                "title: string",
+                "title.length: number",
+                "Ok(title.length): Result<number, SaveError>",
+                "count: (string) => Result<number, SaveError>",
+                "action(count): Action<string, number, SaveError>",
+            ],
+        ),
+        // What the lambda gives is dropped, as in a handler.
+        (
+            "Action<string, void> look = action((string title) => isShort(title))",
+            &[
+                "title: string",
+                "isShort(title): boolean",
+                "(string title) => isShort(title): (string) => boolean",
+                "action((string title) => isShort(title)): Action<string, void>",
+            ],
+        ),
+        (
+            "Action<string, boolean> look = action((string title) => isShort(title))",
+            &[
+                "title: string",
+                "isShort(title): boolean",
+                "(string title) => isShort(title): (string) => boolean",
+                "action((string title) => isShort(title)): Action<string, boolean>",
+            ],
+        ),
+    ]);
+}
+
+/// A file's constant is called like a function when it holds one.
+#[test]
+fn a_constant_of_a_file_that_holds_a_function_can_be_called() {
+    const IN_SHOW: Around = Around {
+        path: "lib/a.lr",
+        item: "show",
+        before: "\
+(string) => string shout = (string s) => s.toUpperCase()
+string name = \"Asha\"
+function void show() {
+  ",
+        after: "\n}\n",
+    };
+    assert_rows(
+        IN_SHOW,
+        &[(
+            "string t = shout(name)",
+            &["name: string", "shout(name): string"],
+        )],
+        vec![
+            ("string t = shout(«5»)", vec![mismatch("string", "number")]),
+            (
+                "number n = «shout(name)»",
+                vec![mismatch("number", "string")],
+            ),
+        ],
+    );
+}

@@ -7,6 +7,7 @@ mod diagnostics;
 mod explain_examples;
 mod impls;
 mod inhabited;
+mod keys_of_maps_and_sets;
 mod queries;
 
 use std::ops::Range;
