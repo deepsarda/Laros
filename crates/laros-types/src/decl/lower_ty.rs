@@ -22,6 +22,8 @@ pub(super) struct TyLowerCtx<'a> {
     pub(super) body: &'a Body,
     pub(super) resolution: &'a BodyResolution,
     pub(super) type_params: &'a [Name],
+    /// The whole type of the component's prop that's being lowered, without its `?`.
+    pub(super) prop: Option<TypeRefId>,
     pub(super) diagnostics: &'a mut Vec<Diagnostic>,
 }
 
@@ -229,6 +231,10 @@ impl TyLowerCtx<'_> {
             }
             return Ty::pii(inner);
         }
+        if name == "Field" && self.prop != Some(ty_id) {
+            self.emit_body(T001::FieldIsAProp {}, ty_id);
+            return Ty::Unknown;
+        }
         if name == "Owned" {
             return Ty::owned(lowered.into_iter().next().unwrap_or(Ty::Unknown));
         }
@@ -363,6 +369,7 @@ pub fn lower_body_type_ref(
         body,
         resolution,
         type_params,
+        prop: None,
         diagnostics,
     };
     ctx.lower(ty_id)

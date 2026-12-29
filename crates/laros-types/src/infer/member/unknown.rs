@@ -23,7 +23,7 @@ impl InferCtx<'_> {
         narrowed_case: Option<usize>,
         name: &Name,
     ) {
-        let members = self.names_of_members(ty, narrowed_case);
+        let members = self.names_of_members(base, ty, narrowed_case);
         let near = nearest_name(name.as_str(), members.iter().map(Name::as_str)).map(Name::new);
         let def = members_of(ty).map(|(def, _)| def);
         let key = def.as_ref().and_then(TypeDefId::key);
@@ -43,7 +43,7 @@ impl InferCtx<'_> {
 
     /// Says at `expr_id` what Laros has for a member of `base` with a name of another language, `names.push(x)`.
     /// Returns whether `name` is one.
-    pub(super) fn report_member_word(
+    pub(in crate::infer) fn report_member_word(
         &mut self,
         expr_id: ExprId,
         base: ExprId,
@@ -153,12 +153,13 @@ impl InferCtx<'_> {
     }
 
     /// Every name that `resolve_instance_member` finds a member by.
-    fn names_of_members(&self, ty: &Ty, narrowed_case: Option<usize>) -> Vec<Name> {
-        let def = members_of(ty).map(|(def, _)| def);
+    fn names_of_members(&self, base: ExprId, ty: &Ty, narrowed_case: Option<usize>) -> Vec<Name> {
+        let (def, args) = members_of(ty).unzip();
 
         let mut names = Vec::new();
         if let Some(def) = &def {
             names = self.declared_names(def, narrowed_case);
+            names.extend(self.names_of_form_fields(def, args.unwrap_or_default()));
             let impls = self.db.impls_of(def);
             let methods = impls.blocks.iter().flat_map(|block| &block.methods);
             names.extend(methods.map(|method| method.name.clone()));
@@ -167,11 +168,18 @@ impl InferCtx<'_> {
         let owners = owner.into_iter().chain([LibraryOwner::AnyValue]);
         let functions = owners.flat_map(|owner| LibraryFile::names_of_functions(owner, true));
         names.extend(functions.cloned());
+        if self.field_reads.contains(&base) {
+            names.extend(self.names_of_a_field());
+        }
         names
     }
 
     /// Every name that `declared_member` finds a member by.
-    fn declared_names(&self, def: &TypeDefId, narrowed_case: Option<usize>) -> Vec<Name> {
+    pub(in crate::infer) fn declared_names(
+        &self,
+        def: &TypeDefId,
+        narrowed_case: Option<usize>,
+    ) -> Vec<Name> {
         let Some(decl) = def.key().and_then(|key| self.db.type_decl(key)) else {
             return Vec::new();
         };

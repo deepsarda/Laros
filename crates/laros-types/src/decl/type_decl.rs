@@ -145,6 +145,7 @@ pub fn compute_type_decl(db: &dyn DeclDb, key: &ItemKey) -> Option<TypeDecl> {
         body: &sig_body,
         resolution: &sig_res,
         type_params: &type_params_names,
+        prop: None,
         diagnostics: &mut diagnostics,
     };
 

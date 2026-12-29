@@ -8,6 +8,7 @@ mod constraints;
 mod db;
 mod declare;
 mod expr;
+mod field;
 mod finalize;
 mod given;
 mod keys;
@@ -47,6 +48,7 @@ pub use result::{
 use assign::{Code, RunningCode, StepUse};
 use constraints::GenericUse;
 use db::TrackingInferDb;
+use field::record_of_fields;
 use narrow::{ChangedPlace, NarrowEnv, NarrowLifetime};
 use unify::Unifier;
 
@@ -289,6 +291,7 @@ pub(in crate::infer) struct InferCtx<'a> {
     assigned: BTreeSet<ChangedPlace>,
     /// The calls that may fail for reasons of the platform, and the lambdas that have one.
     failing_calls: BTreeSet<ExprId>,
+    field_reads: BTreeSet<ExprId>,
     scope: ScopeState,
     self_ty: Option<Ty>,
     diagnostics: Vec<Diagnostic>,
@@ -347,6 +350,7 @@ impl<'a> InferCtx<'a> {
             narrow: NarrowEnv::default(),
             assigned: BTreeSet::new(),
             failing_calls: BTreeSet::new(),
+            field_reads: BTreeSet::new(),
             scope: ScopeState {
                 running: RunningCode {
                     code: Code::Item,
@@ -479,6 +483,9 @@ impl InferCtx<'_> {
         let Ty::Adt(adt) = ty else {
             return false;
         };
+        if let Some(record) = record_of_fields(&adt.def, &adt.args) {
+            return self.has_lost_part(record);
+        }
         let TypeDefId::Item(key) = &adt.def else {
             return false;
         };

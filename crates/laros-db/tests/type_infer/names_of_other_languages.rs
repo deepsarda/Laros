@@ -15,6 +15,8 @@ use crate::lost_parts::{errors_of_all_stages, unmarked};
 
 /// A server file, since only there code has a cookie.
 const PATH: &str = "lib/a.server.lr";
+/// The forms and drafts are in a component.
+const COMPONENT: &str = "ui/a.component.lr";
 /// The name of the cookie in the rows of `Cookie`, which is no name in code, so an error says what the code says.
 const COOKIE: &str = "city";
 
@@ -29,6 +31,7 @@ use Laros::{Called, Instead};
 
 const NO_COPY: &str = "values are immutable in Laros";
 const IN_TEXT: &str = "string interpolation `\"@{value}\"`";
+const IS_ITS_VALUE: &str = "The field itself gives its value, for example: `form.email`";
 const NOT_NEEDED: &str =
     "`map` and `filter` work on the list itself and give a new one, so leave this out";
 
@@ -40,6 +43,11 @@ type Row = (&'static str, &'static [&'static str], Laros, &'static str);
 const ROWS: &[Row] = &[
     ("Cookie", &["get"], Called("value"), "log.info(\"v\", v: «city.WORD»)"),
     ("Cookie", &["delete", "remove"], Called("clear"), "«city.WORD»()"),
+    ("Draft", &["isDirty"], Called("edited"), "<button disabled=@{«draft.WORD»}>Save</button>"),
+    ("Field", &["error"], Called("check"), "if («email.WORD» is Invalid) { <p>Look again</p> }"),
+    ("Field", &["isDirty"], Called("edited"), "<button disabled=@{«form.email.WORD»}>Save</button>"),
+    ("Field", &["value"], Instead(IS_ITS_VALUE, "<p>@{form.email}</p>"), "<p>@{«form.email.WORD»}</p>"),
+    ("Form", &["isDirty"], Called("edited"), "<button disabled=@{«form.WORD»}>Save</button>"),
     ("List", &["len", "size"], Called("length"), "log.info(\"v\", v: «names.WORD»)"),
     ("List", &["push"], Called("append"), "«names.WORD»(\"Ravi\")"),
     ("List", &["concat"], Called("appendedAll"), "log.info(\"v\", v: «names.WORD»(given))"),
@@ -75,8 +83,22 @@ const ROWS: &[Row] = &[
     ("string", &["toString"], Instead(IN_TEXT, "log.info(\"v\", v: \"@{word}\")"), "log.info(\"v\", v: «word.WORD»())"),
 ];
 
-/// The errors in a function with `line`.
-fn errors(line: &str, messages: &[Message]) -> (Vec<RenderedDiag>, Vec<RenderedDiag>) {
+/// The errors in a component with `line`, for the types that only a component or a page has, and in a function with
+/// it for all others.
+fn errors(ty: &str, line: &str, messages: &[Message]) -> (Vec<RenderedDiag>, Vec<RenderedDiag>) {
+    if ["Draft", "Field", "Form"].contains(&ty) {
+        let marked = format!(
+            "record SignUp {{ string email }}
+record SignUpError {{}}
+component Fields(Form<SignUp, void, SignUpError> form, Draft<SignUp> draft, Field<string> email) {{
+  <input field=@{{email}} />
+  {line}
+}}
+"
+        );
+        let (text, expected) = unmarked(COMPONENT, &marked, messages);
+        return (errors_of_all_stages(COMPONENT, &text), expected);
+    }
     let marked = format!(
         "record SaveError {{}}
 cookie string {COOKIE}
@@ -95,8 +117,8 @@ function void f(List<string> given, Map<string, number> counted, Result<string, 
 #[test]
 fn a_name_of_another_language_has_its_error_alone_and_the_name_that_laros_has_has_none() {
     let mut wrong = Vec::new();
-    let mut check = |line: &str, messages: &[Message]| {
-        let (found, expected) = errors(line, messages);
+    let mut check = |ty: &str, line: &str, messages: &[Message]| {
+        let (found, expected) = errors(ty, line, messages);
         if found != expected {
             wrong.push(format!("{line} has {found:#?}\n  and not {expected:#?}"));
         }
@@ -119,13 +141,13 @@ fn a_name_of_another_language_has_its_error_alone_and_the_name_that_laros_has_ha
                 .into(),
             };
             let line = line.replace("WORD", foreign);
-            check(&line, &[message]);
+            check(ty, &line, &[message]);
         }
         let right = match laros {
             Called(member) => line.replace("WORD", member).replace(['«', '»'], ""),
             Instead(_, right) => (*right).to_owned(),
         };
-        check(&right, &[]);
+        check(ty, &right, &[]);
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
 }

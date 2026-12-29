@@ -196,7 +196,7 @@ impl InferCtx<'_> {
             MemberRef::Field { owner, .. } => {
                 is_written_with_braces(owner) || self.is_part_of_handle(target)
             }
-            MemberRef::CaseField { .. } | MemberRef::Unknown => true,
+            MemberRef::CaseField { .. } | MemberRef::FormField { .. } | MemberRef::Unknown => true,
             MemberRef::ImplMethod { .. }
             | MemberRef::StoreFunction { .. }
             | MemberRef::ConstraintMethod { .. }
@@ -232,11 +232,15 @@ impl InferCtx<'_> {
         };
         let name = self.body.locals[local].name.clone();
         let Some(owner) = self.local_mut.get(&local) else {
-            return Err(if self.is_prop(local) {
-                Refused::Prop(name)
+            // The body that made a form or a draft sets its fields, though the variable isn't `mut`.
+            let is_in_field = steps(self.body, target).any(|step| self.field_reads.contains(&step));
+            return if self.is_prop(local) {
+                Err(Refused::Prop(name))
+            } else if is_in_field {
+                Ok(())
             } else {
-                Refused::NotMut(Some(name))
-            });
+                Err(Refused::NotMut(Some(name)))
+            };
         };
         let is_state = matches!(owner.code, Code::Item) && self.scope.in_component;
         if is_state || owner.depth == self.scope.running.depth {

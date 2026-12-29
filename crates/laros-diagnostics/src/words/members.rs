@@ -20,6 +20,8 @@ pub fn member_word(owner: &str, word: &str) -> Option<MemberWord> {
 }
 
 const IN_TEXT: MemberWord = MemberWord::Guidance("string interpolation `\"@{value}\"`");
+const IS_ITS_VALUE: MemberWord =
+    MemberWord::Guidance("The field itself gives its value, for example: `form.email`");
 const NO_COPY: MemberWord = MemberWord::Guidance("values are immutable in Laros");
 const NOT_NEEDED: MemberWord = MemberWord::Guidance(
     "`map` and `filter` work on the list itself and give a new one, so leave this out",
@@ -30,6 +32,11 @@ const NOT_NEEDED: MemberWord = MemberWord::Guidance(
 const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("Cookie", &["get"], MemberWord::Member("value")),
     ("Cookie", &["delete", "remove"], MemberWord::Member("clear")),
+    ("Draft", &["isDirty"], MemberWord::Member("edited")),
+    ("Field", &["error"], MemberWord::Member("check")),
+    ("Field", &["isDirty"], MemberWord::Member("edited")),
+    ("Field", &["value"], IS_ITS_VALUE),
+    ("Form", &["isDirty"], MemberWord::Member("edited")),
     ("List", &["len", "size"], MemberWord::Member("length")),
     ("List", &["push"], MemberWord::Member("append")),
     ("List", &["concat"], MemberWord::Member("appendedAll")),

@@ -9,7 +9,7 @@ use laros_hir::{BlockId, Body, Expr, ExprId, LocalId, MapKey, Resolution, Stmt};
 
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, join_types};
-use crate::ty::Ty;
+use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
 use super::assign::{Code, steps};
@@ -329,6 +329,12 @@ impl InferCtx<'_> {
     pub(super) fn lifetime_of(&self, place: &Place) -> NarrowLifetime {
         match &place.root {
             PlaceRoot::Local(local) => {
+                // The `form` of a page is a constant, and what's typed into it changes `form.title`.
+                let ty = self.local_ty.get(*local);
+                let is_live = matches!(ty, Some(Ty::Adt(adt)) if matches!(adt.def, TypeDefId::Std(id) if id.is_live()));
+                if is_live && !place.fields.is_empty() {
+                    return NarrowLifetime::Reactive;
+                }
                 let lifetime = self.local_lifetime.get(local).copied();
                 lifetime.unwrap_or(NarrowLifetime::Immutable)
             }

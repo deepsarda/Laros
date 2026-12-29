@@ -462,6 +462,37 @@ pub fn as_async_ty(ty: &Ty) -> Option<&Ty> {
     }
 }
 
+/// The `T` of a `Field<T>`, one field of a form or a draft.
+#[must_use]
+pub fn as_field_ty(ty: &Ty) -> Option<&Ty> {
+    if let Ty::Adt(adt) = ty
+        && adt.def.is_std_named("Field")
+        && let [of] = &adt.args[..]
+    {
+        Some(of)
+    } else {
+        None
+    }
+}
+
+/// What reading a `Field<of>` gives: its value, or `null` where the field may be empty and `of` has no value for
+/// that. A text, a password, a checkbox and a list have one (API reference → Forms, "A form's members").
+#[must_use]
+pub(crate) fn value_of_field(of: &Ty) -> Ty {
+    let value = peel_pii(of).0;
+    let has_empty_value = if let Ty::Adt(adt) = value {
+        let names = ["Password", "Set", "List"];
+        names.iter().any(|name| adt.def.is_std_named(name))
+    } else {
+        matches!(value, Ty::Prim(Prim::String | Prim::Boolean))
+    };
+    if has_empty_value {
+        of.clone()
+    } else {
+        Ty::nullable(of.clone())
+    }
+}
+
 /// Whether one of the two types can be used where the other is expected, as a comparison asks.
 #[must_use]
 pub fn fit_each_other(db: &dyn DeclDb, left: &Ty, right: &Ty) -> bool {

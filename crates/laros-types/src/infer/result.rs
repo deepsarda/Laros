@@ -23,6 +23,8 @@ pub enum MemberRef {
         case_index: usize,
         field_index: usize,
     },
+    /// The `Field` that a form or a draft has for a field of its record: `form.title`.
+    FormField { owner: TypeDefId, index: usize },
     /// A method from an inherent or interface `impl` block.
     ImplMethod {
         owner: TypeDefId,
@@ -162,4 +164,6 @@ pub struct BodyTypes {
     pub tag_type_args: BTreeMap<ElementId, Vec<Ty>>,
     /// Plain-value `call()?` sites handed to Phase 3's fact engine.
     pub plain_try_sites: Vec<PlainTrySite>,
+    /// Each expression that is a `Field` of a form or a draft and is read as its value, whose type `expr_ty` has.
+    pub field_reads: BTreeSet<ExprId>,
 }

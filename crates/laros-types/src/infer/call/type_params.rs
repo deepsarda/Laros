@@ -9,7 +9,7 @@ use laros_diagnostics::{Arg, Message};
 use laros_hir::{Expr, ExprId, InnerBodyId};
 
 use crate::decl::{DeclDb, TypeParamSig, lower_body_type_ref};
-use crate::fits::FitSite;
+use crate::fits::{FitSite, as_field_ty};
 use crate::ty::{InferVar, Ty, TypeDefId};
 
 use super::super::InferCtx;
@@ -95,9 +95,11 @@ impl InferCtx<'_> {
             if !param.contains_var() || !self.is_read_alone(*value) {
                 continue;
             }
+            // `form.day` says what `T` is of a `Field<T>`, and gives its value anywhere else.
+            let field = as_field_ty(param.behind_null()).map(|_| &param);
             let ty = match read.get(value) {
                 Some(ty) => ty.clone(),
-                None => self.type_expr(*value, None),
+                None => self.type_expr(*value, field),
             };
             given.read(&param, &self.unifier.resolve_deep(&ty));
             read.insert(*value, ty);

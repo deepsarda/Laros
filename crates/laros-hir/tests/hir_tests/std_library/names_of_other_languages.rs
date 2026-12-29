@@ -10,7 +10,7 @@ use super::{chapters, sources};
 use crate::std_names_table::{has_word, names_table, spec};
 
 /// The columns with what Laros has.
-const MEMBERS: [&str; 3] = ["Member", "Copy", "Updates a `mut`"];
+const MEMBERS: [&str; 4] = ["Member", "Copy", "Updates a `mut`", "API"];
 
 /// The words in the column "Replaces" of `chapters`, and the code of each row that has the word. A word
 /// stands by itself or behind another name: `slice`, `map.set`, `Object.fromEntries`.
@@ -58,6 +58,10 @@ fn a_word_that_a_chapter_says_a_member_replaces_names_a_member_of_that_row() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-    // The other types with words are `Cookie` and `Result`, and the tables of their members have no such column.
-    assert_eq!(Vec::from_iter(found), ["List", "Map", "number", "string"]);
+    // The other types with words are `Cookie`, `Draft` and `Result`, and the tables of their members have no such
+    // column.
+    assert_eq!(
+        Vec::from_iter(found),
+        ["Field", "Form", "List", "Map", "number", "string"]
+    );
 }

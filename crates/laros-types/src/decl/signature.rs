@@ -3,7 +3,7 @@
 
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::Diagnostic;
-use laros_hir::{ClauseTypes, FileKind, Item, ItemKind, Resolution, Signature, TypeRefId};
+use laros_hir::{ClauseTypes, FileKind, Item, ItemKind, Resolution, Signature, TypeRef, TypeRefId};
 
 use crate::library::type_params_of;
 use crate::ty::{Ty, TypeDefId, TypeParamId};
@@ -216,6 +216,7 @@ pub fn compute_signature(db: &dyn DeclDb, key: &ItemKey, file: FileKind) -> Item
         body: &sig_body,
         resolution: &sig_res,
         type_params: &type_params_names,
+        prop: None,
         diagnostics: &mut diagnostics,
     };
 
@@ -357,6 +358,7 @@ fn lower_params(item: &Item, ctx: &mut TyLowerCtx<'_>) -> Vec<ParamSig> {
         | Signature::Setup => &[],
     };
 
+    let is_component = matches!(item.signature, Signature::Component(_));
     ctx.body
         .params
         .iter()
@@ -366,7 +368,12 @@ fn lower_params(item: &Item, ctx: &mut TyLowerCtx<'_>) -> Vec<ParamSig> {
             let local = &ctx.body.locals[local_id];
             let has_default = sig_params.get(idx).is_some_and(|p| p.has_default);
             let is_lost = matches!(local.origin, laros_hir::LocalOrigin::LostParam { .. });
+            ctx.prop = is_component.then_some(ty_ref);
+            if is_component && let TypeRef::Nullable(inner) = ctx.body.types[ty_ref] {
+                ctx.prop = Some(inner);
+            }
             let ty = ctx.lower(ty_ref);
+            ctx.prop = None;
             ParamSig {
                 name: local.name.clone(),
                 ty,

@@ -10,7 +10,7 @@ use laros_diagnostics::messages::T014;
 use laros_hir::{ExprId, LibraryFile, LibraryFunction, LibraryOwner, Resolution, StdId, StdKind};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
-use crate::fits::{FitResult, FitSite, apply_pii, fits, peel_pii};
+use crate::fits::{FitResult, FitSite, apply_pii, as_field_ty, fits, peel_pii};
 use crate::library::{functions_of, is_written_with_braces, members_of};
 use crate::ty::{Ty, TypeDefId, TypeParamId};
 
@@ -121,7 +121,7 @@ impl InferCtx<'_> {
         self.report_on_library_name(expr_id, base, name);
 
         // Instance member lookup.
-        let base_ty = self.type_expr(base, None);
+        let base_ty = self.type_base(expr_id, base, name);
         let base_resolved = self.unifier.resolve_deep(&base_ty);
         if base_resolved.contains_unknown() {
             self.members.insert(expr_id, MemberRef::Unknown);
@@ -214,9 +214,13 @@ impl InferCtx<'_> {
 
     /// The type of the name or the field path `expr_id`, which code reads at `place`: the `declared` one, or what a
     /// test made of it. Where that's a member of the declared union, it notes the cases that the value is read out of.
+    /// What a test says of a `Field` is about its value, so [`read_field`](Self::read_field) asks for it.
     pub(super) fn type_of_place(&mut self, expr_id: ExprId, place: &Place, declared: Ty) -> Ty {
         // It may have been read before, by another type.
         self.read_out_of.remove(&expr_id);
+        if as_field_ty(declared.behind_null()).is_some() {
+            return declared;
+        }
         let Some(tested) = self.narrow.get(place) else {
             return declared;
         };
@@ -311,7 +315,7 @@ impl InferCtx<'_> {
     }
 
     /// Whether a value of the type `ty`, or what a `T?` holds, has a member `name`.
-    fn has_member(&self, ty: &Ty, name: &Name) -> bool {
+    pub(super) fn has_member(&self, ty: &Ty, name: &Name) -> bool {
         let ty = ty.behind_null();
         members_of(ty).is_some_and(|(def, args)| {
             self.declared_member(&def, args, None, name, false)
@@ -350,7 +354,9 @@ impl InferCtx<'_> {
                             .collect(),
                     });
                 }
-                let index = fields.iter().position(|field| field.name == *name)?;
+                let Some(index) = fields.iter().position(|field| field.name == *name) else {
+                    return self.field_of_form(def, args, name);
+                };
                 let owner = def.clone();
                 value(
                     MemberRef::Field { owner, index },

@@ -52,6 +52,7 @@ impl InferCtx<'_> {
             narrow: _,
             assigned: _,
             failing_calls: _,
+            field_reads,
             scope: _,
             self_ty: _,
             diagnostics,
@@ -132,6 +133,7 @@ impl InferCtx<'_> {
             instantiations,
             tag_type_args: final_tag_type_args,
             plain_try_sites: final_plain_try_sites,
+            field_reads,
         };
         (types, catch_blocks, diagnostics)
     }

@@ -94,6 +94,14 @@ messages! {
             text: "Type parameter `«name»` can't take type arguments in `< >`",
             help: ["Take the `< >` out and write just `«name»`, or name the full type directly."],
         }
+        FieldIsAProp {
+            holes: [],
+            text: "A `Field` can only be passed to a component as a prop. Nothing else can hold one",
+            help: [
+                "To take a form's field, write it as a prop, for example: `component TextField(Field<string> field)`.",
+                "For the value in it, write the value's own type, for example: `string title = form.title`.",
+            ],
+        }
     }
     T002 {
         holes: [name, kind],

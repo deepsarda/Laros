@@ -45,11 +45,16 @@ impl InferCtx<'_> {
     pub(super) fn type_expr(&mut self, expr_id: ExprId, expected: Option<&Ty>) -> Ty {
         laros_base::maybe_grow(|| {
             let ty = self.type_expr_inner(expr_id, expected);
+            let ty = self.read_field(expr_id, ty, expected);
             self.record_expr_ty(expr_id, ty)
         })
     }
 
-    fn type_expr_inner(&mut self, expr_id: ExprId, expected: Option<&Ty>) -> Ty {
+    pub(in crate::infer) fn type_expr_inner(
+        &mut self,
+        expr_id: ExprId,
+        expected: Option<&Ty>,
+    ) -> Ty {
         let expr = self.body.exprs[expr_id].clone();
         match expr {
             Expr::Missing | Expr::Refused { .. } => Ty::Unknown,
