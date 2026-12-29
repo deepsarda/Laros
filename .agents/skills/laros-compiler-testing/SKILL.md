@@ -9,6 +9,8 @@ description: >-
 
 # Laros Compiler Testing Workflow
 
+The rules are in `AGENTS.md`, Section 2. This file says how to work with them, layer by layer. If the two ever differ, `AGENTS.md` counts.
+
 Laros follows an extremely high bar for test rigor. Every compiler stage is tested for **complete structural fidelity**, **lossless/determinism invariants**, **exact diagnostics**, and **incremental Salsa boundaries**.
 
 ## Rules by Layer
@@ -20,11 +22,12 @@ Laros follows an extremely high bar for test rigor. Every compiler stage is test
 
 ### 2. Parser / CST Tests (`laros-syntax`)
 - **NEVER assert only one node or a subset of children.**
-- Render and snapshot the **entire lossless CST** (every node, token, trivia token, error node, and byte range) alongside the **complete diagnostic list** (exact span, code, message).
+- **Correct code:** render and snapshot the **entire lossless CST** (every node, token, trivia token, error node, and byte range).
+- **Wrong code:** assert the **complete diagnostic list** (exact span, code, message). The entire tree is needed in one case for each way the parser recovers, and not in the others.
 - On EVERY test case (valid AND broken), assert:
   1. `root.text() == input` (lossless round-trip).
   2. No panics or infinite loops.
-  3. Exact error count and spans (no cascading garbage errors on recovery).
+  3. Exact error count and spans (no cascading garbage errors on recovery), for the agreed examples and for ordinary code. On code that nobody would write, a second error is fine, and it needs no test.
 - Test precedence, `??` vs `&&`/`||`, statement line-break termination, ambiguous `<` / `(` / `{` / `if` / pattern lookaheads, error recovery sets, indentation second-pass recovery, and deeply nested inputs (`stacker`).
 
 ### 3. HIR, Resolution, Types, Graph & Lowering Tests
@@ -35,8 +38,8 @@ Laros follows an extremely high bar for test rigor. Every compiler stage is test
 - Record Salsa query execution events across an initial query, a targeted edit, and a re-query.
 - Assert the exact set of queries that re-executed vs. backdated (matching the "what an edit rebuilds" tables in `docs/design.md`).
 
-### 5. Design-Doc Example Suite (`xtask` + `datatest-stable`)
-- Extract and validate examples from `docs/design.md` using `cargo xtask doc-examples`.
+### 5. Design-Doc Example Suite
+- Validate the examples of `docs/design.md` with `cargo test -p laros-syntax --test doc_examples`, and their types with `cargo test -p laros-db --test correct_programs`.
 - Verify untagged Laros fences respect `<!-- error`, `<!-- syntax error`, `<!-- warning`, and immediately-following message fences.
 
 ## Running & Reviewing Snapshots

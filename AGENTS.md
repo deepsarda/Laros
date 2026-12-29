@@ -29,9 +29,9 @@ Tests are a primary deliverable, not an afterthought. Shallow tests create false
 ### Mandatory Rules
 1. **Assert the Entire Output, Never Just One Node**:
    - **Parser / CST tests of correct code**: ALWAYS assert the **complete lossless syntax tree** — every node kind, every token, every piece of trivia, every error node, and exact byte ranges (via full-tree `insta` snapshots or exact structural comparison). NEVER write parser tests that only check a single child node, node count, or `errors.is_empty()`.
-   - **Parser tests of wrong code**: Assert the exact diagnostic list and the round trip (rule 2). Assert the complete tree in one case for each way the parser recovers. The other cases don't need it.
-   - **Lexer tests**: Assert the complete token + trivia sequence (kinds, lengths, `break_before` flags, and exact lexer errors) across the entire input, including mode transitions.
-   - **HIR / Name Resolution / Type Checking / Graph / Lowering tests**: Assert the complete lowered arenas, resolutions, inferred types, fact tables, plans, or emitted bytes — never spot-check one field.
+   - **Parser tests of wrong code**: Assert the exact diagnostic list and the round trip (rule 2). Assert the complete tree in one case for each way the parser recovers: each place in the parser that skips something, closes something early or goes on without a missing part. The other cases don't need it.
+   - **Lexer tests**: Assert the complete token + trivia sequence (kinds, lengths, `break_before` flags, and exact lexer errors) across the entire input, including mode transitions. The lengths have to add up to the input's.
+   - **HIR / Name Resolution / Type Checking / Graph / Lowering tests**: Assert the complete lowered arenas, resolutions, inferred types, fact tables, plans, or emitted bytes — never spot-check one field. What holds no positions also gets a test that a comment or an empty line leaves it equal: `item_tree_before == item_tree_after`, and the same for `Body`.
 2. **Enforce Structural Invariants on Every Input**:
    - Every parser test (valid AND broken/malformed) MUST assert `root.text() == input` (lossless round-trip) and verify all spans lie within bounds.
    - Every error-recovery test MUST assert the **exact** diagnostic list (exact count, code, anchor/span, message, and fix) — zero unexpected cascading errors, and zero loose `contains("error")` checks.
@@ -39,16 +39,26 @@ Tests are a primary deliverable, not an afterthought. Shallow tests create false
    - **A test may name a sentence instead of repeating its text**: the code and the sentence's name, or the word whose row it is, plus every word that's filled in. Each sentence itself is written out in full once, in a snapshot of all sentences, and a sentence that's missing there fails the tests. Snapshots of whole programs print the full text.
 3. **Test Realistic Edge Cases & Failure Modes**:
    - Mode-switch boundaries (`Code` ↔ `Tag` ↔ `AttrText` ↔ `Content` ↔ `String` ↔ `Css` ↔ `DesignToken`), unclosed delimiters/tags/strings, BOM, CRLF vs LF, invalid UTF-8 handling, refused JS operators, line-break statement termination, and deep recursion (`stacker`).
+   - Empty input, code that's half typed, the end of the file inside each construct, and characters of several bytes next to a position that's reported.
+   - What the grammar tells apart by looking ahead: `<`, `(`, `{`, `if` and patterns, and the order of operators, like `??` beside `&&`.
    - Negative cases: verify invalid programs fail with the exact intended error and do not silently compile.
+   - Each rule about a mistake also gets a test with the correct Laros that looks most like it, and that has no error.
 4. **Salsa Firewall Tests**:
-   - Every incremental stage must include firewall tests recording Salsa query execution events to prove that edits (e.g., comments, whitespace, body-only edits) backdate at the intended query boundary.
+   - Every incremental stage must include firewall tests recording Salsa query execution events to prove that edits (e.g., comments, whitespace, body-only edits) backdate at the intended query boundary. They assert the exact queries that ran again and those that didn't, and compare them with the tables of what an edit rebuilds in `docs/design.md`.
 5. **Snapshot Discipline**:
-   - Never accept `insta` snapshots blindly. Inspect every line of every snapshot diff as carefully as production code.
+   - Never accept `insta` snapshots blindly. Inspect every line of every snapshot diff as carefully as production code. Ask whether the output is right, not only whether it changed: a snapshot can hold a bug.
+   - Never commit a `*.snap.new` file.
    - CI and verification runs MUST use `INSTA_UPDATE=no cargo test --workspace`.
 6. **Reuse Upstream Conformance Suites**:
    - When integrating or porting reused specifications/components, wire their upstream conformance tests (`html5lib-tests`, CommonMark, Biome a11y, WPT URLs, idiomorph).
 7. **Self-Describing Test Names**:
    - Name test modules and test functions after the concrete behavior or invariant they verify—never after opaque spec rule or section numbers (e.g. `initializer_call_order.rs` and `initializer_cannot_read_later_local_via_body_function`, not `scope_rule_5`). A reader should understand what broke from the test name alone without opening `docs/design.md`.
+8. **The Design's Examples Are Tests**:
+   - Every example in `docs/design.md` runs through the compiler, with `cargo test -p laros-syntax --test doc_examples` and `cargo test -p laros-db --test correct_programs`. One without a mark has no error. One marked `<!-- error`, `<!-- syntax error` or `<!-- warning` has the one it's marked with, as soon as the stage that finds it is built.
+9. **No Tests That Prove Nothing**:
+   - A test that only repeats the implementation, tests a mock instead of the behavior, or still passes when the logic is taken out, isn't a test. Ask of each one which mistake in the code would turn it red.
+
+This section is the full list. The skill `laros-compiler-testing` and the reviewer `laros-test-reviewer` say how to work with it. Where one of them asks for something else, this section counts, and the other file gets corrected.
 
 ---
 
