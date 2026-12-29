@@ -17,8 +17,8 @@ use crate::parser::{Checkpoint, HeaderEnd, Parser, decls};
 /// starts no value, since that would be the body, as in `if (a) -1 else 1` and `if (a) <b>…</b>`.
 fn goes_on_at(p: &mut Parser<'_>, n: usize) -> bool {
     match p.nth(n) {
-        // A tag has no blank behind its `<`.
-        SyntaxKind::LT => {
+        // A tag has no blank behind its `<`, and neither have Rust's `&user` and `|v| v + 1` behind their sign.
+        SyntaxKind::LT | SyntaxKind::REFUSED_BIT_AND | SyntaxKind::PIPE => {
             let sign = usize::from(p.nth_range(n).end());
             !p.nth_break_before(n) && p.text()[sign..].starts_with(' ')
         }
