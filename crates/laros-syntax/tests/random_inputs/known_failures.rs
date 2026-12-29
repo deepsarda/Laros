@@ -362,3 +362,21 @@ fn a_dot_on_the_line_below_a_unions_case_never_stops_the_parser() {
         assert!(!errors.is_empty(), "{text:?} has no error");
     }
 }
+
+/// Another language's `elif` behind an `@if`'s block, with its `(` on a line that ends an element left open around
+/// them. The word was taken without its header, and the `if` it stands for was a node with nothing in it.
+#[test]
+fn an_elif_above_a_line_that_ends_its_element_leaves_no_empty_if() {
+    for (entry, text) in [
+        ("body", "<>@if {\nelif\n(){"),
+        ("body", "<>@if (a) {}\nelse {}\nelif\n(b) {"),
+        (
+            "file",
+            "component C() {\n  <p>@if (a) {\n  elsif\n  (b) {\n",
+        ),
+    ] {
+        assert_passes(&Input::one(entry, text), check_input);
+        let (_, errors) = errors_of(entry, text);
+        assert!(!errors.is_empty(), "{text:?} has no error");
+    }
+}

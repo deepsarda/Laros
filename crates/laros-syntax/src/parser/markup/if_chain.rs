@@ -218,7 +218,11 @@ fn eat_else(p: &mut Parser<'_>, word: ElseWord, is_said: bool) -> AfterElse {
         p.eat(SyntaxKind::AT);
         p.bump(); // `elseif`
         err.complete(p, SyntaxKind::ERROR);
-        return AfterElse::If(IfHead::OneWord);
+        // Its `(` may stand on a line below that ends an element left open around them.
+        if p.at(SyntaxKind::L_PAREN) {
+            return AfterElse::If(IfHead::OneWord);
+        }
+        return AfterElse::Content;
     }
     p.eat(SyntaxKind::AT);
     p.bump(); // `else`
