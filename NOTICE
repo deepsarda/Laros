@@ -3,3 +3,11 @@
 Laros reuses and ports selected components and conformance suites from open-source projects as documented in `docs/design.md` ("Technology we reuse").
 
 Attribution notices for ported code and embedded test suites are recorded in this file as each component is introduced.
+
+## html5lib-tests
+
+`crates/laros-parse-back/tests/html5lib_tests/suite` holds the tree-construction tests of
+<https://github.com/html5lib/html5lib-tests>, commit `9329e64694e7835d0dcff9811e22856ef6ad16f9`, unchanged.
+
+Copyright (c) 2006-2013 James Graham, Geoffrey Sneddon, and other contributors. MIT license: see the `LICENSE` and
+`AUTHORS.rst` in that folder.

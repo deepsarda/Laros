@@ -1,0 +1,2 @@
+# The cases that fail: where the text begins, whose mistake it is, and what differs.
+tests_innerHTML_1.dat:791  html5ever  an <input> directly in the <select> that the text stands in is kept, and not ignored
