@@ -1,0 +1,5 @@
+page Offline() {
+  head { title: "No connection" }
+  <h1>You're offline</h1>
+  <p>This page needs a connection. <a href="/">See the habits of today</a> instead.</p>
+}

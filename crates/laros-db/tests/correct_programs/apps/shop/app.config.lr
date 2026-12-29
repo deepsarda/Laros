@@ -3,8 +3,8 @@ config {
   publicUrl: env.publicUrl
   locales { default: "en" }
   cookies { passphrases: [env.cookiePassphrase, env.oldCookiePassphrase] }
-  storage: Redis(env.redisUrl)
-  coordination: Redis(env.redisUrl)
+  storage: Redis(env.cacheRedisUrl)
+  coordination: Redis(env.coordinationRedisUrl)
   db { packages: ["drizzle-orm", "postgres"] }
   auth { login: "/login" }
   redirects {
@@ -18,7 +18,8 @@ config {
     @masked string cookiePassphrase
     @masked string oldCookiePassphrase
     @masked string databaseUrl
-    @masked string redisUrl
+    @masked string cacheRedisUrl
+    @masked string coordinationRedisUrl
     @masked string stripeKey
     @masked string stripeWebhookSecret
     @masked string tracingKey
