@@ -496,7 +496,7 @@ The toolchain also writes a few names of its own at the project root. You don't 
 | Name | Holds | Commit it? | See |
 | --- | --- | --- | --- |
 | `laros.manifest.json` | The manifest: your app's public shapes. `laros new` writes the first, and `laros check --write-manifest` each next one | Yes | **Deploying** |
-| `.laros/npm/` | Each npm package's translated types, written by `laros add` | Yes | **Modules and npm packages** |
+| `.laros/npm/` | Each npm package's types, written by `laros add` | Yes | **Modules and npm packages** |
 
 **Other tools keep their own files at the root**, by their own names. `laros new` writes these; edit them as each tool's docs say:
 
@@ -1239,7 +1239,7 @@ Install a package with `laros add`. This one searches a list for near matches, w
 npx laros add fuse.js
 ```
 
-`laros add` installs the package with your project's package manager, then **reads its TypeScript types and translates them**. It asks TypeScript's own checker what each export is, and saves the answer in `.laros/npm/`, so your editor and `laros check` know the package without running Node. Commit that folder. When a package's locked version moves without `laros add`, like after a teammate's `npm install`, every command and your editor report one error at its import: run `laros add` again. Then `laros add` prints a report: whose types it read, where the package can run, and anything it couldn't translate in full. See API reference → **20.1 Commands** for the report, part by part.
+`laros add` installs the package with your project's package manager, then **reads its TypeScript types**. It asks TypeScript's own checker what each export is, and saves the answer in `.laros/npm/`, so your editor and `laros check` know the package without running Node. Commit that folder. When a package's locked version moves without `laros add`, like after a teammate's `npm install`, every command and your editor report one error at its import: run `laros add` again. Then `laros add` prints a report: whose types it read, where the package can run, and anything it couldn't translate in full. See API reference → **20.1 Commands** for the report, part by part.
 
 Then import it, as TypeScript would:
 
@@ -8790,7 +8790,7 @@ derived Async<WorkerValue<MiniSearch>, JsError> index = indexNotes(notes)   <!--
 | --- | --- | --- |
 | `WorkerValue<T>` | A value a Web Worker keeps, like a search index too big to copy | **Only between a page and the worker that made it.** It's **owned by the `Async` that holds it**: the worker drops the value when that `Async` loads a new one or its part goes |
 | An instance of a package's class | The package's own object, like a `Stripe` client or a chart | Stays on the side that made it |
-| `JsValue` | A value from a package that Laros can't look inside | Passed back to the package, never looked into |
+| `JsValue` | A value from a package that Laros doesn't know the shape of | Passed back to the package, tested with `is`, or held as a type of yours, which decodes it |
 | `Timer`, and an element in a `ref` | A running timer; an element on the page | The browser only |
 
 A handle can't be a `local` or `url` field, can't be an argument or a result of an exposed function, and doesn't support `==`: `same(a, b)` says whether two handles are the same object. **Setting a field** of a package's object or of a `dom` object sets the library's own field, in place: see **Statements**, under **Assignment**. The entries are in API reference → **15.3 Web Workers: `*.worker.lr`**, **7.3 npm packages and JavaScript** and **12.4 Timers**.
@@ -10109,7 +10109,7 @@ error: Async.all would give a list of a Receipt and a Hold, and a list holds one
 - **Record literals** name the type, then set fields by name: `User { name: "Asha", email: "asha@example.com" }`.
 - **A record with no fields is written by its name alone**: `NotFound`, as in `Err(NotFound)`, and `Usd`, as in `Money(500, Usd)`. See **Types**, under **Records**.
 - **List literals**: `[1, 2, 3]`. **Map literals**: `{ "Asha": 21 }`. Sets are built with a call: `Set("a", "b")`.
-- **In braces, a bare name in front of a `:` is always a name, never a variable.** Where a type's fields are meant, as in a record literal, a package's object or a form's `start:`, `id: 1` sets the field `id`. **Where a map is meant, a key is a value**, so a bare name there is an error, also when a variable has that name: a text is written `"id"`, and what a variable holds `(id)`. A case written bare is the same: write `{ Color.Red: 1 }` or `{ (Red): 1 }`. Every other key is written as it is, like `"a"`, `1`, `-1`, `Color.Red` or `UserId("u_1")`. With no expected type, the braces are a map's.
+- **In braces, a bare name in front of a `:` is always a name, never a variable.** Where a type's fields are meant, as in a record literal, a package's object or a form's `start:`, `id: 1` sets the field `id`. A package's object with an index signature declares every name, so there a bare name is a key. **Where a map is meant, a key is a value**, so a bare name there is an error, also when a variable has that name: a text is written `"id"`, and what a variable holds `(id)`. A case written bare is the same: write `{ Color.Red: 1 }` or `{ (Red): 1 }`. Every other key is written as it is, like `"a"`, `1`, `-1`, `Color.Red` or `UserId("u_1")`. With no expected type, the braces are a map's.
 - Number, string and unit literals are in **Lexical structure**. So is the rule that **a string literal is another type's literal where that type is expected**, as in `PlainDate due = "2026-10-03"`: see **A string literal as another type's literal**.
 - A `{` after a type name starts a record literal. Any other `{` in an expression starts a map literal, with three exceptions.
 - **Where a type from an npm package is expected, braces build that package's object**: `{ mode: Payment, quantity: 1 }`. The keys are the object's field names, written bare, and each value is checked against its field. No type name is written. A member of a package's tagged union is built by its case name, in the shape of a record literal: `System { content: "Answer briefly." }`. **A field whose name is a reserved word is written quoted** there, beside the bare ones: `{ mode: Payment, "function": tool }`. See API reference → **7.3 npm packages and JavaScript**.
@@ -12962,7 +12962,7 @@ CreatedBucket made = storage.createBucket(name)?            <!-- a record of you
 
 1. **JavaScript can never change your values.** A record of yours goes to a package as a frozen plain object, and what comes back is a new value that never changes.
 2. **`undefined` and an optional property are `null`** and a nullable field. Going out, they're left out.
-3. **A handle never travels**, and a value of a type `laros add` can't translate is a `JsValue`: see API reference → **7.3 npm packages and JavaScript**, under **`JsValue`**.
+3. **A handle never travels**, and a value that Laros doesn't know the shape of, like one the package types as `any`, is a `JsValue`: see API reference → **7.3 npm packages and JavaScript**, under **`JsValue`**.
 4. **A value that doesn't fit the type you wrote is a `Bug`.** On a server, it's `Server(500)` to its caller: the server's log has its shape and the path that failed, never its value, so which field was missing never reaches the browser. In the browser or a worker, the `Bug` does what **Errors**, under **Bugs**, says.
 5. **In a `db/` file, every value a call hands back is decoded into the type you hold it as**, the way JSON from outside is: its shape whatever the package declares, its field checks, and its HTML cleaned. So a row's `string` id is your `UserId`, and its rows are your records, with no conversion written. The rule, and its price: **Types**, under **Reading: what the decoder does, by where the data comes from**.
 
@@ -12989,7 +12989,7 @@ A **binding file** is an ordinary TypeScript file in the project's **`bindings/`
    - **One that calls a database package is imported only by `db/` files**, a `Pii` reaches it with no `reveal`, as it reaches the package itself, and **its throws are sorted by that package's recognizer** (**Errors**, under **JavaScript**, rule 6). The manifest records it as somewhere personal data may be stored: API reference → **4.1 `Pii<T>`**, under **Database packages**. **What it hands back is decoded** into the type the `db/` file holds it as (**How JavaScript values cross over**, rule 5).
    - A function that calls one that uses a service package needs `@reads` or `@writes`, as if it called the package itself.
 4. **Laros reads only the TypeScript the app imports.**
-   - **An export no Laros file imports needs no written type**, like the starter's Drizzle tables, which only Drizzle's own tool reads. `laros check` never reads it; `laros build` still runs TypeScript's checker over all of `bindings/`.
+   - **An export no Laros file imports needs no written type**, like the starter's Drizzle tables, which only Drizzle's own tool reads. `laros check` never reads it; `laros build` still runs TypeScript's checker over all of `bindings/`. **One a Laros file imports has no exception**: a table's type can't be written by hand, so Laros code can't import a table, and a query on one stands in the binding file.
    - **A TypeScript file outside `bindings/` that nothing in the app imports**, no Laros file and no binding file, **isn't the app's code**, like the starter's `drizzle.config.ts`, a tool's config. Laros never reads it.
    - **Why:** a written type tells Laros code what it gets back, and TypeScript still checks the rest. A file nothing imports never runs in the app.
 
@@ -16711,7 +16711,7 @@ error: startCheckout calls stripe, which the config file names in the destinatio
 
 | A class's | In Laros |
 | --- | --- |
-| Constructor | Called by the class's name. An overloaded constructor is its first signature that translates. An abstract class, or one with no public constructor, can't be called |
+| Constructor | Called by the class's name. An overloaded constructor is picked as an overloaded function is (below). An abstract class, or one with no public constructor, can't be called |
 | Methods and fields | Translate. A getter is a field; a method that returns `this` returns the class; a static member is called on the class's name: `Chart.register(…)` |
 | Subclasses | A subclass fits where its parent is expected. A class that extends `Promise<T>` is waited for like one |
 | `is`, and a typed binding in a `match` | Test with `instanceof`, on a `JsError`'s `thrown` too, so a package's error classes can be told apart: `if (e.thrown is StripeCardError) { … }`. A `match` that tests classes ends with an arm for the parent |
@@ -16730,7 +16730,15 @@ error: Laros has no `new`. Call the class's name: Stripe(key).
 
 #### `JsValue`
 
-**An opaque value a package hands over: it can be passed and handed back, never looked inside.** `JsError.thrown` is a `JsValue`; `is` tests one against a package's class. A type `laros add` can't translate is a `JsValue`. It never travels. **v1.**
+**A value that Laros doesn't know the shape of.** What a package types as `any`, `unknown`, `{}` or `object` is a `JsValue`, and so is a type that can't be translated, like a conditional type over your own options, or JavaScript's `Map`. `JsError.thrown` is one. **v1.**
+
+| You can | As in |
+| --- | --- |
+| Pass it on, and hand it back to a package | |
+| Test it with `is`: `string`, `number`, `boolean`, or a package's class | `if (e.data is string) { … }` |
+| Hold it as a type of yours, **which decodes it** there (below, under **Receiving**). A value that doesn't fit is a `Bug` | `List<Issue> issues = sql"select id, title from issues"?` |
+
+Nothing else looks inside it: reading a field of one, or calling it, is an error that says to hold it as a type first. It never travels.
 
 #### Naming a package's union members
 
@@ -16810,9 +16818,9 @@ CreatedBucket made = storage.createBucket(name)?            <!-- the package han
 | A case's name, or the string itself | A string-literal union's member is a case: `mode: Payment`, or `mode: "payment"`. A member of a tagged union is built by its case name, `System { content: "Answer briefly." }`, and the compiler writes the tag |
 | A field whose name is a reserved word | Written quoted: `{ "function": tool }`. Reading one needs nothing: a reserved word may follow a `.` |
 | A field typed as one literal, outside a tag | May be written, must match, and takes part in choosing an overload: `stream: true` |
-| A map literal with quoted keys | Where the package takes an index signature: `scales: { "y": { … } }` |
+| `{ name: value, … }` with any names | Where the package takes an index signature, which declares every name: a bare name is a key, as in `{ status: "open" }` for a filter of mongodb. A key that isn't a name is quoted |
 | A record of yours | Fits only when it has every required field **and no field the type doesn't declare**: Stripe and OpenAI refuse parameters they don't know |
-| A record, where the package declares no shape (`any`, `unknown`, `{}`, `object`) | Goes in its JSON form, a fresh copy each call, with nothing to check it against; the lint `loosenedCheck` says so. **Braces are an error there** |
+| A record, where the package takes a `JsValue` | Goes in its JSON form, a fresh copy each call, with nothing to check it against; the lint `loosenedCheck` says so. **Braces are an error there** |
 | A lambda | **A value of a declared type flows into a lambda's body**, so in `.map((Message m) => if (m.by is Asker) ChatCompletionMessageParam.User { content: m.text } else Assistant { content: m.text })` assigned to a `List<ChatCompletionMessageParam>`, each branch builds that union's member. (`User` is written with its union because the example app has a `User` of its own.) |
 | A `Pii` or a `Password` | Needs `reveal` with a reason, except a `Pii` given to a database package or its binding file (chapter 4.1) |
 
@@ -16822,7 +16830,7 @@ CreatedBucket made = storage.createBucket(name)?            <!-- the package han
 | --- | --- |
 | **You write the type you hold it as**: the package's own type by name, or a record or union of yours | `Stripe.Checkout.Session s = …` |
 | Outside a `db/` file, a package's value fits a record of yours **by its fields**; a nullable field, or one with a default, may be missing. A handle fits where its class, a base class or an interface it implements is expected | `AuthUser`, with the `id` and `name` the library's user has |
-| Outside a `db/` file: **checked when you compile**, where the package declared the type. **Decoded when it arrives**, where it didn't (`any`, `unknown`, `{}`, `object`, a type read at its limit); with no type written there, it's an error that asks for one | `List<Issue> issues = sql"select id, title from issues"?` |
+| Outside a `db/` file: **checked when you compile**, where the package declared the type. **Decoded when it arrives**, where it didn't (a `JsValue`, a type read at its limit). A `JsValue` that no type of yours is written for stays one | `List<Issue> issues = sql"select id, title from issues"?` |
 | **In a `db/` file, every value a call hands back is decoded when it arrives**, into the type you hold it as, whatever the package declares: its shape, its field checks, and its HTML cleaned (Language specification → **Types**, under **Reading: what the decoder does, by where the data comes from**). Where the package or the binding file declared a type, it's also **checked when you compile**, below | `return userById(conn, id.value)?` in a function that returns `User?`: `UserRow`'s `id` is a `string`, and it reads into `User`'s `UserId` |
 | A result object (`{ data, error }`, or `success: true` and `false`) fits a `Result` you write: `data` goes to `Ok`; `error`, **or a throw**, to `Err`, read into your error type by its fields | Resend's and Supabase's answers: `ResendError { string name; string message }` takes both (chapter 4) |
 | A tuple of mixed types fits a record of yours **by position**, the one place field order means anything. A tuple whose items share a type is a list | `CreatedBucket` above |
@@ -16838,7 +16846,7 @@ CreatedBucket made = storage.createBucket(name)?            <!-- the package han
 6. **No type without a JSON form**: a `Password`, an `Upload`, a handle, a function, a live value, as for `json.parse`.
 7. **A nullable field, or one with a default, that the written type has no member for** is the lint `unreadField`: after a column is renamed, such a field would read `null`, or its default, for ever, with no error.
 
-What only running can check is checked when the value arrives: the field checks, a `Money`'s currency code where the written type says only `string`, and everything where the written type is `unknown`, `any`, `{}` or `object`.
+What only running can check is checked when the value arrives: the field checks, a `Money`'s currency code where the written type says only `string`, and everything where the written type makes a `JsValue`.
 
 ```
 error: UserRow's id is a number in bindings/db.ts, and User's id is a UserId, a newtype of a string.
@@ -16868,9 +16876,8 @@ warning: Placed's checkout is nullable, and PlacedRow in bindings/db.ts has no s
 | A class instance | A handle | v1 |
 | A result object, `{ data, error }` | A `Result` you write | v1 |
 | A tuple of mixed types; a tuple of one type | A record of yours, by position; a `List` | v1 |
-| A value where the package declares no shape | Going in: its JSON form, a fresh copy each call, so a package that compares by reference sees no two values as the same. Coming back: decoded into the type you write | v1 |
+| `any`, `unknown`, `{}`, `object`, and a type that can't be translated | `JsValue`. A record of yours goes in as its JSON form, a fresh copy each call, so a package that compares by reference sees no two as the same. Held as a type of yours, a `JsValue` is decoded | v1 |
 | Any value a call in a `db/` file hands back | Decoded into the type you hold it as, by that type's JSON form, whatever the package declares (Language specification → **Types**, under **How a database call's value is read**) | v1 |
-| A type it can't translate | `JsValue` | v1 |
 
 #### Reading a package's stream
 
@@ -16889,18 +16896,13 @@ for (ChatCompletionChunk c of chunks.mapError((JsError e) => ModelRefused)?) {
 | What | Does | Runs | Status |
 | --- | --- | --- | --- |
 | A callable value | Anything with a call signature can be called, also when it's held in a field. An overloaded one: below the table, "An overloaded function's call". A callable value or a handle the package handed you can be handed back as itself. One class used twice with different type arguments is that class | both | v1 |
-| A promise that also has methods | A handle for its own methods: a member call goes to the builder, and the promise is waited for where the chain ends (`conn.select().from(posts).where(…)?`) | both | v1 |
+| A promise that also has methods | A handle for its own methods: a member call goes to the builder, and the promise is waited for where the chain ends (`sql"select id from posts".values()?`) | both | v1 |
 | A class where the package expects a constructor | The class itself: `Chart.register(BarController)` | both | v1 |
 | A lambda where the package declares `Function` | Allowed; you type its parameters, and what it receives is checked when it arrives | both | v1 |
 | `name"text @{value}"` | A tagged string, for a package function whose first parameter is a `TemplateStringsArray`: each `@{}` goes apart, so `sql"select * from posts where id = @{id}"` is a parameterized query | server | v1 |
 | A callback handed to a package | Takes its context from the code that hands it over: a handler of that component from a `mount` or a handler, `foreign` from an `effect` or a server (Language specification → **Effects and contexts**, under **Contexts**) | both | v1 |
 
-**An overloaded function's call** takes the first overload, in the package's order, whose parameters every argument fits; the arguments are never tried against a later one once one fits. When none fits, the one error is at the call, and names each overload's parameter types:
-
-```
-error: f(3) fits none of f's overloads: f(text: string), and f(options: { text: string; strict: boolean }).
-       Pass what one of them takes: a string, or an object with text and strict.
-```
+**An overloaded function's call is picked as a call of a word of Laros's is**: the signatures are sorted out by the number and names of the arguments, by how many parameters a lambda takes, and by the arguments' types, a field typed as one literal included. The first one left, in the package's order, is checked. So where none fits, the errors are that one's.
 
 **A tagged string may be triple-quoted**, for a query of several lines. Each `@{}` still goes apart from the text:
 
@@ -16921,30 +16923,50 @@ List<Post> recent = sql"""
 
 | What | Does | Runs | Status |
 | --- | --- | --- | --- |
-| `laros add <package>` | Asks TypeScript's own checker what each export is, once, and saves the answer in `.laros/npm/`, which the editor and `laros check` read without Node; commit it. `laros build` runs the checker again. **When the lockfile's version isn't the saved answer's** (a teammate's `npm install`), the editor, `laros check` and `laros dev` report one error at the import: run `laros add` again. It reports each export it couldn't translate in full, and why, and each union member it couldn't name, **and where the package can run** (7.4) | tooling | v1 |
+| `laros add <package>` | Asks TypeScript's own checker what each export is, once, and saves JavaScript's types, as the checker resolves them, for each of the package's entry points, in `.laros/npm/`, which the editor and `laros check` read without Node; commit it. `laros build` runs the checker again. **When the lockfile's version isn't the saved answer's** (a teammate's `npm install`), the editor, `laros check` and `laros dev` report one error at the import: run `laros add` again. It runs the translator over them, and reports each export it couldn't translate in full, and why, and each union member it couldn't name, **and where the package can run** (7.4) | tooling | v1 |
 | A binding file | An ordinary TypeScript file **in the `bindings/` folder**, like `bindings/posts.queries.ts`, imported by its `.ts` path. The starter's is `bindings/db.ts` (6.1). `laros check` checks that every export a Laros file imports has its type written; an export nothing imports, like a Drizzle table, needs none (Language specification → **Modules**, under **Binding files**). `laros build` runs TypeScript's checker on all of `bindings/`. It reads no `process.env`. A doc comment may mark a function `@nothrow` (its calls give `T`; a throw becomes a panic) or `@clock` (it reads the clock or randomness). **It's where a loosened check gets TypeScript's check back** (below). *Settle while building:* on the pinned versions, this check fails in packages' own type files unless it skips them (Roadmap and open questions → **Settle while building**) | build | v1 |
-| `loosenedCheck` | A lint where an argument is checked at its widest, like a Drizzle column named in your code. `@allow(loosenedCheck, "reason")`, or a binding file | tooling | v1 |
+| `loosenedCheck` | A lint where an argument is checked at its widest, like a record where a package takes a `JsValue`. `@allow(loosenedCheck, "reason")`, or a binding file | tooling | v1 |
 | Replaced packages | `laros add` warns, once, and names the built-in, when a package is one Laros already replaces (the list is below). It still installs | tooling | v1 |
 | Analytics and error SDKs in server code | Not supported in v1: they send after the call has returned, so the event belongs to no request. Capture events in the browser, where the SDK's host is allowed by a `contentPolicy` entry that names the package (chapter 17); error reports go through Laros's OpenTelemetry export (chapter 16.5). **The toolchain's list of analytics packages pins them to the browser, whatever their builds say**, so one can't land in a part a server fills (7.4) | server | v1 |
 | Node modules | `node:*` modules import in `.server.lr` and `db/` files on every v1 server host; on `Static` there's no server | server | v1 |
 | The Vite plugin | In an existing app's `vite.config`: `larosRoutes({ project: "./laros-app", base: "/new" })` serves a Laros project's routes under `base`. `project:` a folder holding an `app.config.lr`, required; `base:` a path, `"/"` | build | v1 |
 | React and Vue components | **Can't** run inside Laros; plain JavaScript libraries can. Web Components, to use Laros components from other projects, aren't designed yet (Roadmap → **What ships when**) | | v1 |
 
-**How `laros add` reads a package's types.** It translates each export as TypeScript resolves it: aliases, intersections, `Partial<T>`, `Pick`, and conditional and mapped types over known types. `laros add` pins TypeScript 6, the JavaScript compiler, with a two-line patch for two internal functions.
+**How a package's types are read.** `laros add` saves each export as TypeScript resolves it, and one translator turns that into Laros's types, as it does a binding file's and `dom`'s. TypeScript resolves aliases, intersections, `Partial<T>`, `Pick`, and conditional and mapped types over known types. `laros add` pins TypeScript 6, the JavaScript compiler, with a two-line patch for two internal functions.
 
 | A type parameter | Is read |
 | --- | --- |
 | One Laros can carry | **Stays generic**: `Fuse(accounts, { keys: ["name"] })` gives a `Fuse<Account>` |
 | Any other, when your arguments fix it | At its **limit**, its constraint |
 | Any other, when nothing in the call fixes it | At its **default**, as TypeScript does, and at its limit when it has none |
+| One written `K extends keyof M` and used with `M[K]` | **Stays**: the name you give picks the type, as in `on("click", …)` |
 | One whose own parameter gets a case | As that case: `v.on(Click, (MapMouseEvent e) => …)` checks the listener's parameter when you compile |
 
-**A loosened check.** An argument whose type TypeScript would work out from something Laros reads at its limit is checked at its widest: a Drizzle column named in your code, the value compared with it. The call compiles, with the lint `loosenedCheck` at the call. Write that query in a binding file and TypeScript checks it again: misspell a column there, and `laros build` fails.
+**A loosened check.** An argument whose type TypeScript would work out from something Laros reads at its limit, or that the package takes as a `JsValue`, is checked at its widest. The call compiles, with the lint `loosenedCheck` at the call. Write it in a binding file and TypeScript checks it again: misspell a column there, and `laros build` fails.
+
+**A query on a Drizzle table stands in a binding file from the start**, since Laros code can't import the table (Language specification → **Modules**, under **Binding files**, rule 4). The binding file writes what it takes and what it hands back:
+
+```ts
+// bindings/posts.queries.ts
+import { eq } from "drizzle-orm"
+import type { LibSQLDatabase } from "drizzle-orm/libsql"
+import { posts } from "./schema"
+
+export async function postsByAuthor(db: LibSQLDatabase, author: string): Promise<{ id: string; title: string }[]> {
+  return db.select({ id: posts.id, title: posts.title }).from(posts).where(eq(posts.authorId, author))
+}
+```
 
 ```
-warning: eq(posts.authorId, author) is checked at its widest. TypeScript works out the value's type
-         from the column, and Laros reads your table at its limit, so a misspelled column or a value of the wrong
-         type compiles. Write this query in a binding file, or keep it with @allow(loosenedCheck, "…").
+<!-- db/posts.lr, an excerpt: conn is the file's database client -->
+import { postsByAuthor } from "~/bindings/posts.queries.ts"
+
+record PostLine { string id; string title }
+
+@reads(Posts(author: author))
+function List<PostLine> byAuthor(UserId author) {
+  return postsByAuthor(conn, author.value)?
+}
 ```
 
 **A binding file counts as the packages it uses**: one that calls a database package is imported only by `db/` files, and takes a `Pii` with no `reveal` (chapter 4.1). The rule in full: Language specification → **Modules**, under **Binding files**.
@@ -18745,7 +18767,7 @@ error: lang on <html> is written from locales { default } in app.config.lr. Remo
 | `/sitemap.xml`, `/robots.txt` | server | Built from your routes with `publicUrl`; a file of yours there replaces it (below) | v1 |
 | `/manifest.webmanifest` | server | Written from the `app` setting (chapter 15) | v1 |
 | `laros.manifest.json` | tooling | The app's public shape, committed. `laros new` writes the first and `laros check --write-manifest` the next; `laros build` refuses one that doesn't match the code (chapter 18.3) | v1 |
-| `.laros/npm/` | tooling | Each package's translation, read without Node | v1 |
+| `.laros/npm/` | tooling | Each package's types, read without Node | v1 |
 | `/sw.js`, `/_laros/` | server | The runtime's: its service worker, and its own URLs. Nothing of yours may be there | v1 |
 | `messages.lr` | build | Translations (chapter 20.4) | later |
 | `laros.plan.json` | tooling | The plan snapshot, which `laros check --plan` compares (chapter 20.1) | later |
@@ -20721,7 +20743,7 @@ test "nothing personal sits in a shared answer" {
 | `laros fmt` | Formats every file from its text. **It drops a `;` at a line's end, a comma after a list's last item, and `type` where a member's name needs none**; **it writes a type case's `User(u)` as `User u`**, reading the file's imports to tell a type from a union's case, so a file whose import is broken keeps `User(u)`; **and in a `style` block it writes a string's quotes as `"`**, unless the string holds a `"`, the one CSS token it changes: a hex colour's case, an attribute selector's quotes and a number's leading zero stay as written. **The format** (no options): lines up to **100 characters**, two spaces a level, `\n` line ends, and every other choice of where a line breaks as tiny_pretty, Malva and markup_fmt lay it out by default (Technology we reuse → **Rules for reused tools**; Compiler → **19. The tools built on the compiler**, under **The printing engine, and its settings**). **A file with a syntax error** is formatted around it: each declaration with the error is left as written, every other one is formatted, and the errors are printed | `--check` | v1 |
 | `laros test` | Runs your tests. **With no tests, it prints "no tests found" and passes** (exit `0`), so a new project's pipeline passes too | `[paths or names…]`, `--watch`, `--e2e`, `--json` | v1 |
 | `laros fix` | Applies the compiler's fixes: each error's and lint's own fix, and the JavaScript habits it knows (`console.*` to `log`, `new RegExp("…", "i")` to `regex("…", ignoreCase: true)`). After a major toolchain version, lists every `match` whose catch-all would take a new case of a platform union, once (below, under **Toolchain versions**). **Writes the one-trip server function** an action's hover offers, **only for an action named, or the actions of a file named** (`laros fix placeOrder`, `laros fix routes/cart/page.lr`), never in a run over the whole project, asking of a caller what its calls asked: who may call, the field checks, and a `@deadline` only when the longest of its calls' is over 60 s; each call's limit still counts at its own line (chapter 10.8). **Fills a package call's missing idempotency key with the input's one `@uuid` field**; with none, or several, it writes nothing and says why (20.3). It shows each change first, and applies it only when asked, **change by change**: `y` applies it, `n` skips it, and `a` applies it and every change after it in this run. **A change that changes what the code does says so, in one line of the preview**, like `changes what the code does: stripe.paymentIntents.create now sends an idempotency key`; a change that only changes the spelling, like an import's letter case, has none | `[file or name]` | v1 |
-| `laros add <package>` | Installs a package with the project's package manager, translates its types into `.laros/npm/`, names its union members by the one rule (chapter 7), **works out where it can run, per place, from its own builds** (chapter 7.4), warns when a built-in replaces it, and **shows each install script the package or a dependency would run, and asks**, writing the answer in the package manager's own list (npm's `allowScripts`, pnpm's `allowBuilds`, Bun's `trustedDependencies`, Yarn's setting). Its report is below | | v1 |
+| `laros add <package>` | Installs a package with the project's package manager, saves its types in `.laros/npm/`, names its union members by the one rule (chapter 7), **works out where it can run, per place, from its own builds** (chapter 7.4), warns when a built-in replaces it, and **shows each install script the package or a dependency would run, and asks**, writing the answer in the package manager's own list (npm's `allowScripts`, pnpm's `allowBuilds`, Bun's `trustedDependencies`, Yarn's setting). Its report is below | | v1 |
 | `laros inspect` | Everything the compiler knows. It lists **every way around a check**, with its file, line and reason: each `reveal` (of a `Pii`, or of a `Password` to a package), `html.unsafe`, `Link.from`, **`asOwner`**, `@allow`, and each database package you vouch for (chapter 17.3). **`--trips`** lists every action's and form's trips; each link's entry says what it loads ahead | `[file or name]`, `--public`, `--authority`, `--trips`, `--json` | v1 |
 | `laros explain <code, lint, setting or word>` | The rule behind a diagnostic, with an example that breaks it, one that follows it, and the fix. For a word of another language, like `useState`, what Laros has instead. `laros explain runtimeText` prints the languages whose runtime texts ship | `--json` | v1 |
 | `laros push keys` | Prints a new VAPID key pair for web push, as `PUSH_PUBLIC_KEY=…` and `PUSH_PRIVATE_KEY=…` lines for `.env` | | v1 |
@@ -20785,7 +20807,7 @@ A warning never fails it. Neither does one listed page that couldn't be built ah
 | **Reaches another service** | That its code makes requests, and the config line to add | stripe: `stripe: Destination { url: "https://api.stripe.com", packages: ["stripe"] }` |
 | **Not on the server** | A package that sends in the background | posthog-node |
 | **Read at its limits** | Exports whose types depend on your options | better-auth: `auth.api`'s plugins |
-| **Checked when it arrives** | Exports that hand back `any`, `unknown`, `{}` or a type at its limit | postgres: `sql`'s rows |
+| **Checked when it arrives** | Exports that hand back a `JsValue` or a type at its limit | postgres: `sql`'s rows |
 | **Checked at its widest** | Arguments whose check is loosened, with the binding file as the fix (`loosenedCheck`) | drizzle-orm: `eq`, `values`, `where` |
 | **Takes an idempotency key** | Methods whose options declare one | stripe |
 | **Runs on** | The places it can and can't run (chapter 7.4) | sharp: the server only |
@@ -26933,11 +26955,13 @@ Almost everything the compiler knows, it works out from your `.lr` files and you
 
 | # | Input | What it holds | Written by | Used for |
 | --- | --- | --- | --- | --- |
-| 1 | **The file `laros add` saves for each package**, in `.laros/npm/`, committed with the project | The package's types, translated as TypeScript's own checker resolves them. And **where each of its builds can load, per place** (server, browser page, browser worker), with what each build needs. Keyed by the lockfile's resolved version: **where the lockfile's version isn't the file's, the editor and every command report one error at the import** | `laros add`, which scans again where each build can run. `laros build` runs TypeScript's checker again | Type checking a package call. The **Runs on** seed of each package export (The graph → **Facts**, under **Runs on**). Key rule 3: a package call that reads the clock, randomness, the zone or the language is an input (The graph → **Inputs and keys**, under **The key rules**) |
+| 1 | **The file `laros add` saves for each package**, in `.laros/npm/`, committed with the project | The package's types, JavaScript's own as TypeScript's checker resolves them. And **where each of its builds can load, per place** (server, browser page, browser worker), with what each build needs. Keyed by the lockfile's resolved version: **where the lockfile's version isn't the file's, the editor and every command report one error at the import** | `laros add`, which scans again where each build can run. `laros build` runs TypeScript's checker again | Type checking a package call. The **Runs on** seed of each package export (The graph → **Facts**, under **Runs on**). Key rule 3: a package call that reads the clock, randomness, the zone or the language is an input (The graph → **Inputs and keys**, under **The key rules**) |
 | 2 | **Each host's place properties**, with **the plan you name** for Vercel | What each place of the host can do, as data. A target of your own, built on a Nitro preset, brings its own. `Vercel(plan:)` takes `Hobby`, `Pro` or `Enterprise`, and has no default: for example `target: Vercel(plan: Pro)` | The toolchain, per host. You, for the plan and for a target of your own | Who answers a page. The host's limits: time, body size, tags per response. Error case 10, and warnings 6 and 8 (The graph → **Errors: one rule**, under **The ten cases** and **The warnings**) |
 | 3 | **The one list that names the supported browsers** | One line per browser, naming the newest stable version on the day the toolchain was released. **That version or newer is supported** | The toolchain | What browser code may use, with one code path; the floor the build report prints and the manifest records |
 | 4 | **Each API's row of the names table** | Where the API runs, whether it works in a worker, and what it pulls into a page (API reference → **18.5 What a page downloads**) | The toolchain | The **Runs on** seed of every standard-library call (The graph → **Facts**, under **Runs on**). Each route's API list, and so each page's download size |
 | 5 | **The reference connection** | The one network a wait is estimated on | The toolchain: a fixed value | The wait of each action and navigation, and every choice it decides |
+
+**`dom`'s types are data too**, in the saved file's form, which ships with the toolchain and is read one type at a time, when a program first names it. The same translator reads it. Two short lists stand beside it: what is `@nothrow`, and what's left out with its replacement (API reference → **12.6 The `dom` module**).
 
 **Where each is defined:**
 
@@ -29910,19 +29934,19 @@ pub enum TyKind {
     Prim(Prim),                            // string, number, boolean
     Void, Never, Unknown,
     Nullable(Ty),                          // made only by Ty::nullable, which flattens T?? to T?
-    Adt { def: TypeDefId, args: Vec<Ty> }, // a record, union or newtype of yours, or a built-in: List, Async, Money…
+    Adt { def: TypeDefId, args: Vec<Ty> }, // a record, union or newtype of yours, a built-in (List, Money…), or a package's type
     Param(TypeParamId),                    // a type parameter, inside its own declaration
     Var(InferVar),                         // a type argument being worked out, inside one body only
     Fn { params: Vec<Ty>, ret: Ty },
     Pii(Ty),                               // the one label. Pii<string>? is Nullable(Pii(string))
     Owned(Ty),
-    Package(PkgTypeId),                    // a package's class, object type or union, from its saved file
     CatchErr(CatchId),                     // what a @catch's err holds: below, under The match check
     JsValue,
 }
 ```
 
 - **A built-in type is an `Adt` like yours.** Its declaration comes from the names data (**What the compiler reads from outside**, input 4), so `Result` is checked as the union it is (Language specification → **Types**, under **Result and request errors**).
+- **A package's type, a binding file's and one of `dom` is an `Adt` too.** Its declaration lies in `.laros/npm/`, in `bindings/` or in `dom`'s data, and `signature` and `type_decl` answer for it as for the library's. A class, an interface or an object type is a declaration of the kind `Foreign`: fields, functions, parents, call and `new` signatures, an index signature, and what waiting for it gives. A package's union is a union like any other.
 - **A `Var` never leaves its body.** Before `infer` returns, every var is replaced by what it was worked out to be. One still open is an error that asks for the type argument, and becomes `Unknown`.
 
 **How `Unknown` quiets follow-on errors** (**Five details**, detail 3):
@@ -30074,7 +30098,7 @@ The compiler infers only a lambda's return type and a generic call's type argume
 - **`pair(admin, account)`**, with `admin` an `Admin` and `account` an `Account`. `T` collects `Admin` and `Account`. The join is the one type among them that both fit: `Account`, since an `Admin` fits an `Account` by rule 9. So `T` is `Account`, step 4 checks `admin` against `Account`, and records its conversion into the union. The call is an `Account`.
 - **`pair(asha, 3)`**, a `User` and a `number`. `T` collects both, and no type among them is one both fit. Step 5's error asks for the type argument, at the call: the compiler never invents a union they happen to share (**The expected type**, rule 3).
 
-**An overloaded package function** takes the first overload, in the package's order, whose parameters every argument fits (API reference → **7.3 npm packages and JavaScript**, under **Calling package values, tagged strings and callbacks**). The walk tries each overload in turn with steps 1 to 4, on a scratch copy of its vars, and keeps the first whose step 4 gives no error; nothing a failed try bound or reported is kept. *For example*, a package function declared twice, `f(text: string): Doc` and then `f(options: { text: string; strict: boolean }): Doc`: `f("hi")` fits the first; `f({ text: "hi", strict: true })` fails the first (braces aren't a `string`) and fits the second, and the instantiation records the second. `f(3)` fits neither: one error at the call, 7.3's message, which names both overloads' parameter types. The arguments are never checked against a second overload once one fits, so an overload later in the list can't change what an earlier one meant.
+**An overloaded package function is picked as a word of the standard library is.** Its signatures are sorted out before any is checked: by the receiver, the number and names of the arguments, how many parameters a lambda has, and the types of the arguments that can be read alone. Braces rule out a signature that takes no object there, and a field typed as one literal by its value. The first signature left, in the package's order, goes through steps 1 to 4, and the instantiation records it. *For example*, a package function declared twice, `f(text: string): Doc` and then `f(options: { text: string; strict: boolean }): Doc`: `f("hi")` is the first, `f({ text: "hi", strict: true })` the second, and `f(3)` gets the first's error.
 
 *In the example*, `all.map((Account a) => label(a))`: `map`'s `T` is `Account`, from the list it's called on. The lambda's parameter must be exactly `Account`. Its return is `U`, still a var, so the lambda is read last: `label(a)` is a `string`, so `U` is `string`, and the call is a `List<string>`.
 
@@ -30433,12 +30457,12 @@ A failure of `getOrder` is the page's own, so it shows where The graph → **Fai
 
 **When you compile:**
 
-- **A package's types are its saved file's** (**What the compiler reads from outside**, input 1), translated by API reference → **7.3 npm packages and JavaScript**, under **How JavaScript's types cross**.
+- **A package's types are its saved file's** (**What the compiler reads from outside**, input 1), translated when they're read, by API reference → **7.3 npm packages and JavaScript**, under **How JavaScript's types cross**.
 - **A call into a package is typed `Result<T, JsError>`**, except at the spots where it gives its value directly (API reference → **7.3 npm packages and JavaScript**, under **A package call returns a `Result`**) and for a binding function marked `@nothrow`. An overloaded function's call is checked as **Generic calls, and inference** says, and its instantiation records which overload it took.
 - **Braces where a package's type is expected** build its object: each field is checked against the field it declares.
-- **A value a package hands back is held as the type you write.** Outside a `db/` file, where the package declared one, `fits` compares by fields (rule 11): each required field is there, or nullable, or has a default, and each fits. A tuple fits by position, and a result object fits a `Result`. **Where it declared none** (`any`, `unknown`, `{}`, `object`, a type read at its limit), there's nothing to compare: the value is decoded when it arrives.
+- **A value a package hands back is held as the type you write.** Outside a `db/` file, where the package declared one, `fits` compares by fields (rule 11): each required field is there, or nullable, or has a default, and each fits. A tuple fits by position, and a result object fits a `Result`. **Where it declared none** (a `JsValue`, a type read at its limit), there's nothing to compare: the value is decoded when it arrives.
 - **In a `db/` file, every value a call hands back is decoded**, whatever the package or the binding file declared (Language specification → **Types**, under **How a database call's value is read**). `fits` isn't asked. Where a type was declared, the walk runs **the pair check** instead, below, so a field that can never read is an error when you compile. Held as the package's own type by its name (`UserRow r = …`), the value is that type, and nothing is decoded or checked there. **A value of a package's type is decoded at the first place it meets a type of yours** (Language specification → **Types**, under **How a database call's value is read**, rule 5): wherever `check_expr` in a `db/` file meets a value whose type is a package's, or a `List`, `Set` or `?` of one, against an expected type of yours, it runs the pair check and records the crossing there, in place of `fits`. *For example*, in `function List<Todo> open(UserId owner) { return todosOf(conn, owner.value)?.filter((TodoRow t) => !t.done) }`, nothing expects a type before the `.`, so the call's value is a `List<TodoRow>`, and so is the filtered list. At the `return`, a `List<TodoRow>` meets the function's `List<Todo>`: the pair check runs there, `TodoRow` against `Todo`, and the crossing is recorded on the `return`'s value, so the decoder runs on the filtered list.
-- **A binding file's written type** is read from the tree that Oxc parses from the file (`binding_exports`: **The front end**, under **Imports**). **An export a Laros file imports must have its type written out** (Language specification → **Modules**, under **Binding files**, rule 1; Guide → **Modules and npm packages**), and `laros check` reads it with no TypeScript checker. One translator serves both kinds of type: `laros add` hands it the types TypeScript's checker resolved, and a binding file its written types, so the table of 7.3 has one copy in code.
+- **A binding file's written type** is read from the tree that Oxc parses from the file (`binding_exports`: **The front end**, under **Imports**). **An export a Laros file imports must have its type written out** (Language specification → **Modules**, under **Binding files**, rule 1; Guide → **Modules and npm packages**), and `laros check` reads it with no TypeScript checker. One translator reads a saved file's types, a binding file's written types and `dom`'s, so the table of 7.3 has one copy in code.
 
 **What counts as written out.** Rule 1 refuses a type TypeScript has to work out. So the compiler sorts each form of a written type by **who works it out**: a form that says its type directly is read; a form whose meaning TypeScript computes is the error at the import.
 
@@ -30449,7 +30473,7 @@ A failure of `getOrder` is the page's own, so it shows where The graph → **Fai
 | Object types, with optional members, and index signatures (`{ [key: string]: number }`) | Conditional types, `T extends U ? A : B` |
 | Arrays, `T[]` and `Array<T>` | Mapped types, `{ [K in keyof T]: … }` |
 | Function types, for a parameter that takes a callback | Template literal types, `` `id_${string}` `` |
-| `unknown`, `any`, `{}` and `object`: read as "no shape", and decoded whole when the value arrives (7.3, **Receiving**) | TypeScript's utility types, like `Partial`, `Pick`, `Omit` and `Record` (Language specification → **Modules**, under **Binding files**, rule 1) |
+| `unknown`, `any`, `{}` and `object`: a `JsValue`, decoded whole where it's held as a type of yours (7.3, **Receiving**) | TypeScript's utility types, like `Partial`, `Pick`, `Omit` and `Record` (Language specification → **Modules**, under **Binding files**, rule 1) |
 | Type arguments to any of these, the file's own type aliases and interfaces, and types imported from other binding files or from packages | |
 
 A written type's names resolve in the binding file's own type declarations, then its imports from other binding files, then its imports from packages, through their saved files. An alias is read through to what it names, so `type Database = LibSQLDatabase` is the package's class.
@@ -30457,7 +30481,7 @@ A written type's names resolve in the binding file's own type declarations, then
 *Three exports, one for each outcome*, imported by a `db/` file:
 
 - **`todosOf(db: Database, owner: string): Promise<TodoRow[]>`**, with `TodoRow` written out: read, and **checked when you compile** by the pair check below, against the `List<Todo>` the `db/` file holds it as.
-- **`settings(db: Database): Promise<unknown>`**, held as `List<Setting>`: read as "no shape", so nothing is compared when you compile, and the value is **decoded whole when it arrives**; a row missing a field is a `Bug` then.
+- **`settings(db: Database): Promise<unknown>`**, held as `List<Setting>`: `unknown` is a `JsValue`, so nothing is compared when you compile, and the value is **decoded whole when it arrives**; a row missing a field is a `Bug` then.
 - **`draftOf(db: Database, id: string): Promise<Partial<PostRow>>`**: **the error at the import** that names `draftOf`, anchored at the Laros file's import, whose fix says to write the type out.
 
 **The pair check, in a `db/` file.** Where a call's value meets the type it's held as, and the binding file or the package declared a type, `infer` walks the two types together, the held type leading, by the rules of API reference → **7.3 npm packages and JavaScript**, under **Building a package's object, and receiving into your types**, its paragraph **A database call's value, when you compile**. Each step compares one held type with one written type:
@@ -30472,7 +30496,7 @@ A written type's names resolve in the binding file's own type declarations, then
 | `Instant` | `Date`, or `string` | A `string`'s form |
 | `List<T>`, `Set<T>` | An array of what `T` reads from | |
 | `Owned<T>`, or a type with no JSON form | Nothing: always the error | |
-| Any type | `unknown`, `any`, `{}`, `object`: nothing to compare | The whole value |
+| Any type | `JsValue`: nothing to compare | The whole value |
 | **Any other type**: `string`, `number`, `boolean`, `Pii<T>`, `SafeHtml`, a union whose cases hold data, `Map`, `Bytes`, the other date types, `Duration`, `Url`, `Link`, `Currency` | **What its JSON form reads from** (Language specification → **Types**, under **How a value is written as JSON**), with 7.3's rows where JavaScript has a type of its own (`Uint8Array` for `Bytes`, `Date` for an `Instant`). **A literal type reads where its base type does**: `"pending"` where a `string` is held. So `Pii<string>` reads from `string`, as `T` does for `Pii<T>`; `SafeHtml` from `string`; a union whose cases hold data from an object type whose `$` is a string literal naming one of its cases, or `string` | A `SafeHtml`'s sanitize; a `$` written as `string`, that it names a case; a text form's shape, like a `PlainDate`'s |
 
 Its errors and its lint are in `infer`'s answer, anchored at the call. `unreadField`'s `allow_on` is the record's field, where its `@allow` goes. *In the starter*, `return userById(conn, id.value)?` in `function User? byId(…)`: `UserRow | undefined` against `User?`; then field by field, `id: string` against `UserId` (a newtype of a string), `email: string` against `Pii<string>`, and two `string`s. No error, and one crossing is recorded. **Two that fail:** a `UserRow` whose `id` is a `number` gives the first error of 7.3's messages, at the call; and a binding whose `PlacedRow` leaves out `checkout` gives `unreadField` on `Placed`'s `checkout`, since that field is nullable.
@@ -30482,7 +30506,7 @@ Its errors and its lint are in `infer`'s answer, anchored at the call. `unreadFi
 **When it runs**, every value a package or a binding file hands back goes through a **decoder**, generated once for each pair (`boundary_decoder`): the type it declares, the type it's held as, and where it comes from. It's straight-line code:
 
 1. **It always converts**: `undefined` to `null`, a `Date` to an `Instant`, bytes to `Bytes`, and the result a new value that never changes (Language specification → **Modules**, under **How JavaScript values cross over**, rules 1 and 2).
-2. **The tests that tell a package's union members apart are generated from the package's declarations**, by `laros add`, into the saved file, and run inside these decoders. A value no member matches is `Unlisted`.
+2. **The tests that tell a package's union members apart are worked out from the saved file's types**, and run inside these decoders. A value no member matches is `Unlisted`.
 3. **What else it checks is one row of the table** of Language specification → **Types**, under **Reading: what the decoder does, by where the data comes from**, and the pair records which row: **a database call's value** for every call in a `db/` file, and **a package's value** for any other. A binding file counts as the packages it uses (Language specification → **Modules**, under **Binding files**, rule 3), so `bindings/db.ts`'s `todosOf`, called from `db/todos.lr`, takes the database row, and a binding around a Markdown package, called from a server file, the package row. **For the database row the decoder checks the whole shape**, whatever was declared, since a written type can be wrong (a JSON column's `$type<…>()`, a raw `sql` query); **for the package row** it reads what converting reads where a type was declared, and the whole shape where none was. Both run the field checks and sanitize a `SafeHtml`, on a server and in the browser. **In a worker there's no DOM to sanitize in**, so where `infer` records a crossing in a `.worker.lr` file whose held type holds a `SafeHtml` at any depth, it reports API reference → **3.8 `html`**'s error at the call, and records no decoder (whether a type holds a `SafeHtml` is worked out once per type, by walking its fields and members, and kept beside `type_decl`'s answer). **A value it can't read is a `Bug`.** On a server, that's `Server(500)` to the caller, with its shape and the path that failed in the server's log, never its value (Language specification → **Modules**, under **How JavaScript values cross over**, rule 4, and API reference → **7.3 npm packages and JavaScript**, under **Building a package's object, and receiving into your types**). In the browser or a worker, the `Bug` stops what Language specification → **Errors**, under **Bugs**, says.
 4. **It's never code of the type's file** (**Lowering and the emitters: the two output forms**, under **6. modules: files, imports and names**).
 
@@ -37737,7 +37761,7 @@ error: laros has no compiler installed for this machine (linux-arm64-musl).
 
 1. **Check the manager**, then **install** the package with it. The manager shows each install script the package would run, and `laros add` asks about each, and writes your answer in the manager's own list (API reference → **20.1 Commands**, its row `laros add`).
 2. **Read the package's types with TypeScript's checker**, in the same process: one TypeScript program whose only root is a file that imports the package, so the checker resolves each export the way your code would see it. TypeScript 6 is pinned and patched (Technology we reuse → **Compiler and editor tools**). For each export, the checker's resolved type is walked and handed to the native module as plain data: object members, call signatures, type parameters with their constraints and defaults, literal types, unions.
-3. **Translate**, in Rust, with **the one translator** that also reads binding files (**Type checking**, under **At a package's and a binding file's boundary**), so the table of API reference → **7.3 npm packages and JavaScript**, under **How JavaScript's types cross**, has one copy in code.
+3. **Translate, for the report**, in Rust, with **the one translator** that reads the saved file when you compile, and binding files and `dom` too (**Type checking**, under **At a package's and a binding file's boundary**), so the table of API reference → **7.3 npm packages and JavaScript**, under **How JavaScript's types cross**, has one copy in code.
 4. **Scan where each build can load**, per place (server, browser page, worker), from the package's own files, never by running them: API reference → **7.4 Where a package can run**, its four rules.
 5. **Write the saved file**, then set its `PackageFile` input and ask for `file_diagnostics` of the files that import the package, and print the report of API reference → **20.1 Commands**, its table **What `laros add` reports**.
 
@@ -37748,13 +37772,16 @@ struct SavedPackage {
     format: u32,                    // the layout's own version
     name: PkgName,
     version: Version,               // the lockfile's resolved version it was made from: what locked_version compares
-    exports: Vec<SavedExport>,      // each export as translated: its Laros type, or why it couldn't be, with its union members named
-    members: Vec<MemberTest>,       // the tests that tell a union's members apart, run inside the decoders (Type checking)
+    exports: Vec<EntryExports>,     // for each entry point (`.`, `./promise`), each name and what it stands for
+    types: Vec<SavedType>,          // each declaration under its full name: type parameters with limit and default, parents,
+                                    // members, call and new signatures, index signature. Another package's too, where reached
     places: PackagePlaces,          // per place: loads or not, and what the build needs (node:*, native code, the page, the clock…)
     replaced_by: Option<BuiltIn>,   // the built-in that covers it, from the list that ships as data
     reaches: Option<Destination>,   // a package that makes requests: the config line the report suggests
 }
 ```
+
+**It holds JavaScript's types, not Laros's.** So a better translator helps without running `laros add` again, and a new type of Laros's doesn't move the format. What a union's members are called, and the tests that tell them apart, are worked out from `types`.
 
 **Why JSON, and why committed.** The editor and `laros check` read it with no Node and no TypeScript (**What the compiler reads from outside**), and a teammate's `npm install` that moves the version is caught by comparing `version` with the lockfile (`locked_version`, **Incremental builds and the 50 ms target**, under **Queries no other section holds**). A diff of the file in a pull request shows what changed in the package's types, which is why it's text.
 
