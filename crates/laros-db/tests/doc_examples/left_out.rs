@@ -41,7 +41,7 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "routes/invoices/[id]/route.server.lr",
         "Handle raw requests",
-        &[(F034, "OrderId Viewer"), (F007, "renderInvoice")],
+        &[(F034, "OrderId"), (F007, "renderInvoice")],
         ORDINARY_APP,
     ),
     LeftOut::of(
@@ -53,8 +53,8 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "routes/blog/[slug]/page.lr",
         "Handle the function's own errors",
-        &[(F034, "Post PostError"), (F007, "getPost")],
-        "`getPost` and `PostError` are the file's printed above it, and `Post` is an ordinary app's",
+        &[(F034, "Post")],
+        ORDINARY_APP,
     ),
     LeftOut::of(
         "routes/product/[id]/summary.server.lr",
@@ -117,18 +117,6 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
         IN_FIRST_LINE,
     ),
     LeftOut::of(
-        "me.server.lr",
-        "Server functions that need a signed-in user",
-        &[(F034, "Viewer")],
-        ORDINARY_APP,
-    ),
-    LeftOut::of(
-        "header.component.lr",
-        "Pages for everyone",
-        &[(F034, "Viewer")],
-        ORDINARY_APP,
-    ),
-    LeftOut::of(
         "shop/pay-button.component.lr",
         "A save sent again",
         &[(F034, "Cart")],
@@ -146,19 +134,19 @@ pub(crate) const LEFT_OUT: &[LeftOut] = &[
     LeftOut::of(
         "jobs/reminders.server.lr",
         "Run a function on a schedule",
-        &[(F034, "Booking UserId"), (F007, "remind")],
+        &[(F034, "Booking"), (F007, "remind")],
         ORDINARY_APP,
     ),
     LeftOut::of(
         "notes.server.lr",
         "Personal data on the device",
-        &[(F034, "Note NoteError Viewer")],
+        &[(F034, "Note NoteError")],
         ORDINARY_APP,
     ),
     LeftOut::of(
         "reports.server.lr",
         "Report progress",
-        &[(F034, "Report ReportError Viewer Order"), (F028, "inMonth")],
+        &[(F034, "Report ReportError Order"), (F028, "inMonth")],
         ORDINARY_APP,
     ),
     LeftOut::of(

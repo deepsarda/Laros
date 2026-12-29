@@ -2877,6 +2877,8 @@ A raw route that sends a file looks like this:
 
 ```
 <!-- routes/invoices/[id]/route.server.lr -->
+import { Viewer } from "~/identity.server"
+
 @get
 function Response invoice(Request req, OrderId id) requires Viewer {
   Bytes pdf = renderInvoice(Viewer.userId, id)?
@@ -3013,6 +3015,8 @@ expose function Result<Post, PostError> getPost(string slug) { ... }
 
 ```
 <!-- routes/blog/[slug]/page.lr -->
+import { getPost, PostError } from "./post.server"
+
 page BlogPostPage(string slug) {
   Async<Post, PostError> post = getPost(slug)
   match (post) {
@@ -4252,6 +4256,8 @@ Every exposed function says either `requires`, with something that can turn the 
 
 ```
 <!-- me.server.lr -->
+import { Viewer } from "~/identity.server"
+
 @public
 expose function Viewer? getMe() uses Viewer? {
   return Viewer
@@ -4360,6 +4366,7 @@ A page without `requires` is **open to everyone**, so every read it renders must
 ```
 <!-- header.component.lr -->
 import { getMe } from "./me.server"
+import { Viewer } from "~/identity.server"
 
 component Header() {
   Async<Viewer?> me = getMe()
@@ -5140,6 +5147,8 @@ function void nightlyReport() {
 
 ```
 <!-- jobs/reminders.server.lr -->
+import { UserId } from "~/identity.server"
+
 @schedule("0 9 * * *", zone: "Asia/Kolkata")
 function void remindBookings() {
   List<Booking> soon = db.bookings.startingWithin(24h)?
@@ -5937,6 +5946,8 @@ Every rule of `.poll` and `.debounce` is in API reference → **9.2 Shaping and 
 
 ```
 <!-- notes.server.lr: Note and NoteError are declared beside it, in this file, and left out here -->
+import { Viewer } from "~/identity.server"
+
 @device @fresh(1h)
 expose function Result<List<Note>, NoteError> myNotes() requires Viewer { ... }
 ```
@@ -6000,6 +6011,8 @@ A server function declared with `reports S` sends progress as it works, by calli
 
 ```
 <!-- reports.server.lr: Report, ReportError and Order are the example app's; db.orders.inMonth is one more function of yours in db/orders.lr -->
+import { Viewer } from "~/identity.server"
+
 record ReportProgress {
   number done = 0
   number total = 0
