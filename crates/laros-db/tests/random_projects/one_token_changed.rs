@@ -1,7 +1,9 @@
 //! "Making a body … settles everything the tree alone decides, so no later stage reads syntax again"
 //! (Compiler → 10. The front end → Bodies). So two programs that mean different things never have the
 //! same HIR: a stage that reads it would check the one as the other, and an edit from the one to the
-//! other would rebuild nothing.
+//! other would rebuild nothing. The item tree alone holds "every declaration, its signature as written, its
+//! attributes" (Compiler → 19. The tools built on the compiler → The formatter), so a change outside of
+//! bodies has to show there.
 //!
 //! Here the two are a file of the example apps (`correct_programs/apps`) and the same file with one
 //! token left out, or written as another, where that makes no syntax error. What a change of one token
@@ -59,6 +61,23 @@ struct Place {
     path: FilePath,
     text: Arc<str>,
     token: TextRange,
+    is_in_a_body: bool,
+}
+
+impl Place {
+    /// What the token is.
+    fn was(&self) -> &str {
+        &self.text[self.token]
+    }
+
+    /// An input: the file, and the same with `is` in place of the token, where that's no syntax error.
+    fn changed_to(&self, is: &str) -> Option<Input> {
+        let [start, end] = [self.token.start(), self.token.end()].map(usize::from);
+        let (before, was, after) = (&self.text[..start], self.was(), &self.text[end..]);
+        clean_database(&self.path, &[before, is, after].concat())?;
+        let both = format!("{before}⟦{was}→{is}⟧{after}");
+        Some(Input::one(self.path.as_str(), both))
+    }
 }
 
 /// Every token of the apps that means something, by its kind and those of the three nodes around it.
@@ -85,6 +104,7 @@ static PLACES: LazyLock<Vec<Vec<Place>>> = LazyLock::new(|| {
                 path: path.clone(),
                 text: text.clone(),
                 token: token.text_range(),
+                is_in_a_body: is_in_a_body(&token),
             });
         }
     }
@@ -156,13 +176,11 @@ fn others(was: &str) -> Vec<String> {
 fn one_token_changed(rng: &mut Rng) -> Input {
     loop {
         let places = rng.pick(&PLACES);
-        let Place { path, text, token } = rng.pick(places);
-        let [start, end] = [token.start(), token.end()].map(usize::from);
-        let (before, was, after) = (&text[..start], &text[start..end], &text[end..]);
-        let others = others(was);
+        let place = rng.pick(places);
+        let others = others(place.was());
         let is = rng.pick(&others);
-        if clean_database(path, &[before, is, after].concat()).is_some() {
-            return Input::one(path.as_str(), format!("{before}⟦{was}→{is}⟧{after}"));
+        if let Some(input) = place.changed_to(is) {
+            return input;
         }
     }
 }
@@ -192,6 +210,26 @@ fn hir(path: &FilePath, text: &str) -> Option<Hir> {
     Some((items, of_items))
 }
 
+/// Whether `token` is in a value, in a block or in the arguments of an attribute, which bodies hold. The item
+/// tree has everything else, and with it the strings that are a name or a path.
+fn is_in_a_body(token: &SyntaxToken) -> bool {
+    token.parent_ancestors().any(|node| {
+        let is_a_name_or_a_path = node.kind() == SyntaxKind::STRING_EXPR
+            && node.parent().is_some_and(|around| {
+                matches!(
+                    around.kind(),
+                    SyntaxKind::COLLECTION_DECL
+                        | SyntaxKind::CONFIG_KEY
+                        | SyntaxKind::IMPORT_DECL
+                        | SyntaxKind::TEST_DECL
+                        | SyntaxKind::TOKEN_ENTRY
+                )
+            });
+        matches!(node.kind(), SyntaxKind::BLOCK | SyntaxKind::ATTR_ARG_LIST)
+            || (ast::Expr::can_cast(node.kind()) && !is_a_name_or_a_path)
+    })
+}
+
 /// The text before the changed token, what it was, what it is, and the text after it.
 fn read_back(both: &str) -> Option<[&str; 4]> {
     let (before, rest) = both.split_once('⟦')?;
@@ -219,15 +257,19 @@ fn check_it_differs(input: &Input) -> Result<Exercised, Failure> {
     let [Some(one), Some(other)] = texts.map(|text| hir(&path, &text)) else {
         return Ok(vec![]);
     };
-    if one != other {
+    let what_stays = if !is_in_a_body(&token) && one.0 == other.0 {
+        "item tree"
+    } else if one == other {
+        "HIR"
+    } else {
         return Ok(vec!["two programs"]);
-    }
+    };
     let how = if is.is_empty() { "left out" } else { "changed" };
     let parent = token.parent().expect("a token is in a node");
     Err(Failure::new(
         "programs that mean different things have different HIRs",
         format!(
-            "a {:?} of a {:?} is {how}, and the HIR stays",
+            "a {:?} of a {:?} is {how}, and the {what_stays} stays",
             token.kind(),
             parent.kind()
         ),
@@ -239,4 +281,29 @@ fn check_it_differs(input: &Input) -> Result<Exercised, Failure> {
 fn a_file_of_an_app_with_one_token_left_out_or_changed_has_another_hir() {
     let summary = Fuzz::new("one token changed", CASES).run(one_token_changed, check_it_differs);
     summary.assert_share("two programs", 1);
+}
+
+/// The random cases above draw only some of the kinds of place, so here every kind that isn't in a body has
+/// its turn.
+#[test]
+fn each_kind_of_token_outside_of_bodies_shows_in_the_item_tree() {
+    /// How many tokens of each kind are changed. Not every one can be without a syntax error.
+    const OF_EACH: usize = 3;
+    let in_item_trees = |place: &&Place| !place.is_in_a_body;
+    let places = PLACES
+        .iter()
+        .flat_map(|places| places.iter().filter(in_item_trees).take(OF_EACH));
+    let mut changes = 0;
+    let mut wrong = Vec::new();
+    for place in places {
+        let others = others(place.was());
+        for input in others.iter().filter_map(|is| place.changed_to(is)) {
+            match check_it_differs(&input) {
+                Ok(exercised) => changes += exercised.len(),
+                Err(failure) => wrong.push(format!("{}: {}", failure.signature, failure.detail)),
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert!(changes >= 200, "only {changes} changes");
 }

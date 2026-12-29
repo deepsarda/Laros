@@ -407,6 +407,40 @@ string myName = "Asha"
 --- lookalike
 number rest = 5-3
 
+=== A variable with a `-` in its name that's used below
+What's used there is one name too, so `page` and `size` have no error of their own.
+--- wrong, ui/card.component.lr
+number «page-size» = 3
+!! S013.dash  right: pageSize
+component Card() {
+  <p>@{page-size}</p>
+}
+--- left by the quick fix
+number pageSize = 3
+component Card() {
+  <p>@{page-size}</p>
+}
+--- corrected
+number pageSize = 3
+component Card() {
+  <p>@{pageSize}</p>
+}
+--- lookalike
+number page = 3
+number size = 2
+component Card() {
+  <p>@{page-size}</p>
+}
+
+=== A variable with a `-` and a number at the end of its name
+--- wrong
+number «item-2» = 3
+!! S013.dash  right: item2
+--- after the quick fix
+number item2 = 3
+--- lookalike
+number item = 3-2
+
 === A variable with two `-` in its name
 --- wrong
 function void f() {

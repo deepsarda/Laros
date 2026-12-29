@@ -3,7 +3,7 @@
 //! parentheses, is an error when other words stand after it on its line, and is text in every other
 //! case.
 
-use laros_diagnostics::messages::S025;
+use laros_diagnostics::messages::{S025, S189};
 use laros_syntax::{Mode, SyntaxKind};
 
 use crate::{LexDiag, StreamItem, at, ldiag, lex_all_in_mode, lex_diags, tok, triv};
@@ -67,6 +67,39 @@ fn an_at_keyword_before_a_header_with_no_parentheses_is_the_keyword() {
             "of {input:?}"
         );
         assert_eq!(lex_diags(&input, &errors), [], "of {input:?}");
+    }
+}
+
+/// One that's spelled wrong is read as the one that's meant, so its header and its block are read too.
+#[test]
+fn a_misspelled_at_keyword_before_its_header_and_a_brace_is_the_keyword_and_one_error() {
+    for (word, kind, meant, header) in [
+        ("@iff", SyntaxKind::AT_IF, "@if", " (ok) {"),
+        (
+            "@fro",
+            SyntaxKind::AT_FOR,
+            "@for",
+            " (Todo t of todos; key t.id) {",
+        ),
+        ("@IF", SyntaxKind::AT_IF, "@if", " (ok) {"),
+    ] {
+        let input = format!("a {word}{header} x }}");
+        let rest = format!("{header} x }}");
+        let (items, errors) = lex_all_in_mode(Mode::Content, &input);
+        assert_eq!(
+            items,
+            [text("a "), tok(kind, word, false), text(&rest)],
+            "of {input:?}"
+        );
+        let message = S189 {
+            found: word,
+            near: meant,
+        };
+        assert_eq!(
+            lex_diags(&input, &errors),
+            [ldiag(message, at(&input, word, 0), word).not_safe(meant)],
+            "of {input:?}"
+        );
     }
 }
 

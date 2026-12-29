@@ -51,9 +51,9 @@ fn a_line_comment_that_takes_the_quote_around_its_hole_has_an_error() {
 }
 
 /// The quote around the hole is still there, or there's no text around it, and the `/` before the
-/// tag's `>` is the tag's.
+/// tag's `>` is the tag's. The `>` of a `=>` is a handler's, and ends no tag.
 #[test]
-fn a_comment_whose_end_is_known_keeps_its_edit_whatever_quotes_it_holds() {
+fn a_comment_whose_end_is_known_keeps_its_edit_whatever_it_holds() {
     let rows = [
         (
             "string s = \"a @{<p §>x</p>}\"",
@@ -66,6 +66,11 @@ fn a_comment_whose_end_is_known_keeps_its_edit_whatever_quotes_it_holds() {
             "x = <a §>t</a>",
             "/* see https://example.com/ */",
             "<!-- see https://example.com/ -->",
+        ),
+        (
+            "x = <button §\n  class=\"b\">t</button>",
+            "// onClick={() => save()}",
+            "<!-- onClick={() => save()} -->",
         ),
         ("x = f(a, §\n  b)", "// say \"c\"", "<!-- say \"c\" -->"),
         ("x = a §", "// it's c\"", "<!-- it's c\" -->"),

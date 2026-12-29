@@ -247,6 +247,37 @@ inner:
     assert_same_lines!(body_of("lib/c.component.lr", src), body);
 }
 
+/// Alone, and behind each of the words that take a `:`.
+#[test]
+fn every_kind_of_attribute_is_lowered_as_itself() {
+    let src = concat!(
+        "component C(boolean done, number level, void save()) {\n",
+        "  <button title=\"a\" class:done=@{done} style:opacity=@{level} on:click=@{save}>b</button>\n",
+        "}\n",
+    );
+    let body = r#"root: b0
+params:
+  l0 (done)
+  l1 (level)
+  l2 (save)
+locals:
+  l0: Local { name: Name("done"), origin: Param }
+  l1: Local { name: Name("level"), origin: Param }
+  l2: Local { name: Name("save"), origin: Param }
+blocks:
+  b0: Block { stmts: [Idx(0)], role: Markup }
+stmts:
+  s0: Markup(Idx(0))
+exprs:
+  e0: Path(Path { segments: [Name("done")] })
+  e1: Path(Path { segments: [Name("level")] })
+  e2: Path(Path { segments: [Name("save")] })
+elements:
+  el0: Element { tag: Name("button"), is_component: false, has_closing_tag: true, attrs: [Attr { prefix: Plain, name: Name("title"), value: Text("a") }, Attr { prefix: Class, name: Name("done"), value: Value(Idx(0)) }, Attr { prefix: Style, name: Name("opacity"), value: Value(Idx(1)) }, Attr { prefix: On, name: Name("click"), value: Value(Idx(2)) }], children: [Text("b")] }
+"#;
+    assert_same_lines!(body_of("lib/c.component.lr", src), body);
+}
+
 /// No variable can be made in `() => open = true`, so the body says which assignments are all that a lambda
 /// does. In a block one can be, whatever else stands there.
 #[test]

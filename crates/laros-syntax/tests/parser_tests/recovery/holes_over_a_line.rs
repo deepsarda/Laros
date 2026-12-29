@@ -74,7 +74,7 @@ mod closed_on_a_later_line {
     /// its own.
     #[test]
     fn what_the_hole_and_the_string_hold_makes_no_second_error() {
-        let input = concat!(
+        let statements = [
             "s = \"sum @{a\n}\"\n",
             "s = \"sum @{a\n  } items\"\n",
             "s = \"sum @{a +\n  b} and @{c}\"\n",
@@ -82,8 +82,13 @@ mod closed_on_a_later_line {
             "s = \"sum @{run(() => {\n  a()\n  b()\n})}\"\n",
             "s = \"sum @{f({\n  a: 1,\n  b: \"x\"\n})} done\"\n",
             "s = \"sum @{a + <!-- one -->\n  b}\"\n",
-            "t = 2\n",
-        );
+        ];
+        // Each alone too: a line further down that ends like it could be what closes its hole.
+        for statement in statements {
+            let input = format!("{statement}t = 2\n");
+            assert_errors(Entry::Body, &input, &[not_closed(&input, 0)]);
+        }
+        let input = &(statements.concat() + "t = 2\n");
         let checked = assert_errors(
             Entry::Body,
             input,
