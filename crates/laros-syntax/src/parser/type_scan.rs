@@ -133,7 +133,8 @@ impl Parser<'_> {
                 if !starts_uppercase(self.nth_text(i)) {
                     return None;
                 }
-                if self.nth(i + 1) != SyntaxKind::LT {
+                // Type arguments open on the line of the name they belong to.
+                if self.nth(i + 1) != SyntaxKind::LT || self.nth_break_before(i + 1) {
                     return Some((i + 1, Step::Suffixes));
                 }
                 self.enter(parts, start, i + 2, PartKind::TypeArgs)

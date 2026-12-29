@@ -7,6 +7,7 @@ use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::name_case::starts_uppercase;
 use crate::parser::Parser;
+use crate::parser::foreign::MOST_TYPE_TOKENS;
 use crate::parser::foreign::names::{is_foreign_type_name, laros_name_of};
 use crate::parser::parts::{TYPE_PREFIXES, end_of_type};
 use crate::parser::stmt::close_of_parens;
@@ -148,7 +149,8 @@ fn read(p: &mut Parser<'_>, n: usize) -> Option<TypeAt> {
 }
 
 /// Whether lookahead token `n` starts a type, with `names` for types. Parentheses do so around a whole
-/// type, or before the one behind their `=>`: `(string text) => void`. A lambda has its body there.
+/// type, or before the one behind their `=>`: `(string text) => void`. A lambda has its body there, and so has
+/// one in a lambda: `() => () => raise Missing`.
 fn starts_type(p: &mut Parser<'_>, n: usize, names: TypeNames) -> bool {
     if p.nth(n) != SyntaxKind::L_PAREN {
         // `High < low > b` compares.
@@ -162,7 +164,14 @@ fn starts_type(p: &mut Parser<'_>, n: usize, names: TypeNames) -> bool {
         return false;
     };
     if p.nth(close + 1) == SyntaxKind::FAT_ARROW {
-        p.nth(close + 2) == SyntaxKind::L_PAREN || names_type(p, close + 2, names)
+        let mut behind = close + 2;
+        while behind - n < MOST_TYPE_TOKENS
+            && let Some(close) = close_of_parens(p, behind)
+            && p.nth(close + 1) == SyntaxKind::FAT_ARROW
+        {
+            behind = close + 2;
+        }
+        p.nth(behind) == SyntaxKind::L_PAREN || names_type(p, behind, names)
     } else {
         names == TypeNames::Any
             || (names_type(p, n + 1, names) && read(p, n + 1).is_some_and(|ty| ty.end == close))
