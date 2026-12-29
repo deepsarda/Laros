@@ -218,12 +218,14 @@ flowchart LR
 - **`break` outside a loop.**
 - **A parameter with a default before one without.**
 - **A lambda that assigns a `mut` of the function around it**: `xs.forEach((number x) => sum += x)`, a habit from JavaScript. The spec refuses it (Statements, under who owns what). Write a `for`.
-- **`effect { … }` in an ordinary function**, and `return () => …` as its cleanup, as in React. An `effect` belongs to a component, page, layout or store, and its cleanup is `cleanup { … }`.
+- **`effect { … }` in an ordinary function**, and `return () => …` as its cleanup, as in React. An `effect` belongs to a component, page or layout, and its cleanup is `cleanup { … }`. `derived`, `ref`, `mount`, `url mut` and `local mut` in an ordinary function too.
 
 *Checks of whole declarations and files:*
 - What a setup call at the top of a file may return.
 - A function used as a type, like `lib.twice`.
 - An interface that a type implements twice (Types, under Where an impl block goes, rule 3).
+- Two functions of one name in an `impl`, in two `impl`s of one type, or in an `interface`.
+- A `url` field whose default isn't fixed, like `url mut string q = initial` with a prop `initial`.
 - A constant at the top of a file whose value needs itself, directly or through the functions it calls: `number rate = base() * 2`, where `base` reads `rate` (Constants, rule 6).
 - A case without fields that's called, like `Static()` in `app.config.lr`.
 - A task function called or named where it may not be (Calls, rule 7).
@@ -279,7 +281,7 @@ flowchart LR
 
 ### Phase 7 — Developer Tooling (`laros-fmt`, `laros-fix`, `laros-lsp`, `laros test`, `laros add`, `laros new`)
 - `laros fmt` (`tiny_pretty` + `Malva` + `markup_fmt`) with idempotency & meaning-preservation tests.
-- `laros fix` (Ruff-style multi-round non-overlapping fix loop).
+- `laros fix` (Ruff-style multi-round non-overlapping fix loop). The rename that mends a first letter says it's safe, but leaves named uses behind: `Title=` on a tag, `Name:` in a call. So it has to rename those too, or not be safe where there is one (`queries/renames.rs`).
 - `laros lsp` (`lsp-server` + `gen-lsp-types` + `notify`) with live diagnostics, hover plan rows, go-to-def, rename, quick fixes.
 - `laros test` (Vitest 5 + MSW 3 + jsdom + Testing Library + axe-core + fake-indexeddb + Playwright `--e2e` + `privacy.compare`).
 - `laros add` (nypm + patched TypeScript 6 type extractor + place scanner) & `laros new` starter templates.
