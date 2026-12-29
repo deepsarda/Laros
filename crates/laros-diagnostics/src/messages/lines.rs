@@ -239,6 +239,7 @@ messages! {
             text: "A loop that shows tags needs parentheses, a type for each item, the word `of` and a `key`",
             help: [
                 "To go through a list, for example: `«word» (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }`.",
+                "For a list and its positions, go through the numbers, for example: `«word» (number i of List.range(0, names.length); key i) { … }`. You get each item with `names[i] ?? \"\"`, because a list may have none at that position.",
                 "To count, for example: `«word» (number i of List.range(0, 3); key i) { <li>@{i}</li> }`. That gives you 0, 1 and 2.",
             ],
         }

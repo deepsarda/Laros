@@ -170,6 +170,9 @@ function Point at(number x, number y) {
 }
 --- lookalike
 function Map<string, number> at(string x, number y) { return { x: y, "y": y } }
+--- lookalike
+import { createChart } from "lightweight-charts"
+function void show(number width, number height) { createChart({ width: width, height: height }) }
 
 === Fields that only have their name, on lines of their own
 From: JS, TS.

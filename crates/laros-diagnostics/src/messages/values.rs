@@ -131,7 +131,7 @@ messages! {
             text: "Laros doesn't take a value apart into several names",
             help: [
                 "For a map, go through its entries, for example: `for (MapEntry<string, number> entry of ages.entries) { … }`. You get `entry.key` and `entry.value`.",
-                "For a list and its positions, go through the numbers, for example: `for (number i of List.range(0, names.length)) { … }`. You get each item with `names[i]`.",
+                "For a list and its positions, go through the numbers, for example: `for (number i of List.range(0, names.length)) { … }`. You get each item with `names[i] ?? \"\"`, because a list may have none at that position.",
                 "For a list of records, take one record at a time, for example: `for (User user of users) { … }`. You get its fields after a dot.",
             ],
         }
@@ -140,7 +140,7 @@ messages! {
             text: "Laros doesn't take a value apart into several names",
             help: [
                 "For a map, go through its entries, for example: `«word» (MapEntry<string, number> entry of ages.entries; key entry.key) { … }`. You get `entry.key` and `entry.value`.",
-                "For a list and its positions, go through the numbers, for example: `«word» (number i of List.range(0, names.length); key i) { … }`. You get each item with `names[i]`.",
+                "For a list and its positions, go through the numbers, for example: `«word» (number i of List.range(0, names.length); key i) { … }`. You get each item with `names[i] ?? \"\"`, because a list may have none at that position.",
                 "For a list of records, take one record at a time, for example: `«word» (User user of users; key user.id) { … }`. You get its fields after a dot.",
             ],
         }
@@ -311,6 +311,7 @@ messages! {
             text: "Braces without a type in front make a map, and each entry of a map needs a key, a `:` and a value",
             help: [
                 "To make a record, write its type in front, and a value for each field, for example: `Todo { title: title }`.",
+                "To give a package an object, write the name twice, for example: `{ «name»: «name» }`.",
                 "To make a map, write the key in quotes, for example: `{ \"«name»\": «name» }`.",
                 "To give a function values with names, leave the braces out, for example: `log.info(\"saved\", «name»: «name»)`.",
             ],

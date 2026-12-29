@@ -257,6 +257,10 @@ A loop that shows tags needs a `key` too, so the example has one.
 !! S195.in-page-text  word: @for
     <li>@{task.title}</li>
   }
+  «@for (Task task, number i of tasks; key task.id)» {
+!! S195.in-page-text  word: @for
+    <li>@{i}. @{task.title}</li>
+  }
 </ul>
 --- corrected
 <ul>
@@ -265,6 +269,9 @@ A loop that shows tags needs a `key` too, so the example has one.
   }
   @for (Task task of tasks; key task.id) {
     <li>@{task.title}</li>
+  }
+  @for (number i of List.range(0, tasks.length); key i) {
+    <li>@{i}. @{tasks[i]?.title ?? ""}</li>
   }
 </ul>
 --- lookalike

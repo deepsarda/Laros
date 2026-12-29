@@ -503,6 +503,33 @@ function string second() {
   return "Buy tea"
 }
 
+=== A field's smallest value and its pattern
+From: Java, C#, TS.
+--- wrong
+record Order {
+  @«min»(1) number count
+!! S206.unknown  name: min
+  @«pattern»("^[0-9]{5}$") string zip
+!! S206.unknown  name: pattern
+}
+--- corrected
+record Order {
+  number count
+  @length(min: 5) string zip
+}
+impl Order {
+  @validate
+  function List<FieldError> countIsNotZero() {
+    return if (self.count < 1) [FieldError { field: count, message: "At least one" }] else []
+  }
+}
+--- lookalike
+record Order {
+  @length(min: 5, max: 5) string zip
+  @email string email
+  number min
+}
+
 === `@Authorize`
 From: C#.
 --- wrong, lib/todos.server.lr

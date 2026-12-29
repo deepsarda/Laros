@@ -381,7 +381,10 @@ messages! {
         Unknown {
             holes: [name],
             text: "There's no attribute called `@«name»`",
-            help: ["Take it out. Laros only has its own ones, like `@public` or `@email`."],
+            help: [
+                "Take it out. Laros only has its own ones, like `@public` or `@email`.",
+                "To check a field's value, write a function with `@validate` in front, in an `impl` of its record. For the length of a text, use `@length`, for example: `@length(min: 5) string zip`.",
+            ],
         }
     }
 }
