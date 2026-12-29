@@ -127,6 +127,7 @@ pub(super) const STD_TYPES: &[StdTypeEntry] = &[
     plain("Currency"),
     plain("CurrencyMismatch"),
     plain("DateStyle"),
+    plain("DateUnit"),
     plain("DecodeError"),
     plain("Denial"),
     plain("Destination"),

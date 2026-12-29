@@ -1,0 +1,42 @@
+<!-- `string` (API reference → 1.2). -->
+record Facts {
+  number length
+  boolean isEmpty
+  List<string> characters
+  List<string> lines
+}
+
+function string trim(string text) {}
+function string trimStart(string text) {}
+function string trimEnd(string text) {}
+function string toLowerCase(string text) {}
+function string toUpperCase(string text) {}
+function boolean startsWith(string text, string prefix) {}
+function boolean endsWith(string text, string suffix) {}
+function boolean includes(string text, string part) {}
+function boolean includes(string text, Regex part) {}
+function number? indexOf(string text, string part, number from = 0) {}
+function number? lastIndexOf(string text, string part, number from = 0) {}
+function string take(string text, number n) {}
+function string takeLast(string text, number n) {}
+function string skip(string text, number n) {}
+function string skipLast(string text, number n) {}
+function List<string> split(string text, string separator) {}
+function List<string> split(string text, Regex separator) {}
+function string replaceAll(string text, string find, string with) {}
+function string replaceAll(string text, Regex find, string with) {}
+function string replaceAll(string text, string find, string with(RegexMatch m)) {}
+function string replaceAll(string text, Regex find, string with(RegexMatch m)) {}
+function string replaceFirst(string text, string find, string with) {}
+function string replaceFirst(string text, Regex find, string with) {}
+function string replaceFirst(string text, string find, string with(RegexMatch m)) {}
+function string replaceFirst(string text, Regex find, string with(RegexMatch m)) {}
+function RegexMatch? find(string text, Regex pattern) {}
+function List<RegexMatch> findAll(string text, Regex pattern) {}
+function string padStart(string text, number length, string with = " ") {}
+function string padEnd(string text, number length, string with = " ") {}
+function string repeat(string text, number times) {}
+function string normalize(string text, NormalForm form = Nfc) {}
+function number compare(string text, string other) {}
+
+function string from(Bytes b) {}

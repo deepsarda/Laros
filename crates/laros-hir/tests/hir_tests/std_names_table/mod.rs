@@ -178,6 +178,7 @@ const CHAPTER_NAMES: &[&str] = &[
     "BugKind",
     "Caching",
     "DateStyle",
+    "DateUnit",
     "DurationStyle",
     "ElementBox",
     "FailureGroup",

@@ -1,0 +1,3 @@
+<!-- What every `T?` has (API reference → 1.7). -->
+function Result<T, E> orError<T, E>(T? value, E e) {}
+function T orBug<T>(T? value, string reason) {}

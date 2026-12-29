@@ -65,7 +65,10 @@ pub use settings::{
     ConfigCheck, Default as SettingDefault, SETTINGS, SettingRow, Status as SettingStatus, Takes,
     check_config, explain_setting,
 };
-pub use std_lib::{CurrencyId, StdId, StdKind, StdSource, StdStatus, StdVisibility};
+pub use std_lib::{
+    CurrencyId, LibraryFile, LibraryFunction, LibraryOwner, StdId, StdKind, StdSource, StdStatus,
+    StdVisibility,
+};
 pub use style_css::{PatchedStyleCss, Segment, SegmentMap, StyleCss};
 
 // For the crates that read bodies and may not name the syntax crate.

@@ -1,0 +1,23 @@
+<!-- The functions that code calls by their name alone. -->
+
+<!-- 1.12 `Regex` -->
+function Regex regex(string pattern, boolean ignoreCase = false, boolean multiline = false, boolean dotAll = false) {}
+
+<!-- 2.6 Stopping, and 13.1 Going somewhere -->
+function never panic(string message) {}
+function never unreachable() {}
+function never todo() {}
+function never redirect(Link to) {}
+function boolean same<A, B>(A a, B b) {}
+function void navigate(Link to, boolean replace = false) {}
+function void prefetch<T, E>(Async<T, E> read) {}
+
+<!-- 10.4 The step rule, and 12.2 What a body declares -->
+function void sleep(Duration d) {}
+function T untrack<T>(T expr) {}
+
+<!-- 13.2 The head and the document -->
+function void meta(string name, string content) {}
+function void meta(string property, string content) {}
+function void link(LinkRel rel, Link href, string? type = null, string? sizes = null, string? title = null) {}
+function void link(LinkRel rel, ImageAsset href, string? type = null, string? sizes = null, string? title = null) {}

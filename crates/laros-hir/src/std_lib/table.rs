@@ -80,6 +80,7 @@ pub(super) const STD_TABLE: &[StdEntry] = &[
     entry("Currency", Type, Everywhere, V1, Row),
     entry("CurrencyMismatch", Type, Everywhere, V1, Row),
     entry("DateStyle", Type, Everywhere, V1, Chapter),
+    entry("DateUnit", Type, Everywhere, V1, Chapter),
     entry("DecodeError", Type, Everywhere, V1, Row),
     entry("Denial", Type, Everywhere, V1, Row),
     entry("Destination", Type, Config, V1, Row),

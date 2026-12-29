@@ -21534,6 +21534,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `dateTime` | member | both | yes | Temporal, on a date value |  | 1.10 Dates and times |
 | `day` | member | both | yes | Temporal, on a date value |  | 1.10 Dates and times |
 | `dayOfYear` | member | both | yes | Temporal, on a date value |  | 1.10 Dates and times |
+| `Days` | value of `DateUnit` | both | yes | nothing |  | 1.10 Dates and times |
 | `daysInMonth` | member | both | yes | Temporal, on a date value |  | 1.10 Dates and times |
 | `db` | setting | build | no |  |  | 17.3 Data and services |
 | `db.<file>.<function>` | api | server | no |  |  | 8. Data: the database, tags and freshness |
@@ -22101,6 +22102,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `Money.to` | option | both | yes | nothing |  | 1.9 `Money<C>`, `Currency` and `Rounding` |
 | `Money.weights` | option | both | yes | nothing |  | 1.9 `Money<C>`, `Currency` and `Rounding` |
 | `month` | member | both | yes | Temporal, on a date value |  | 1.10 Dates and times |
+| `Months` | value of `DateUnit` | both | yes | nothing |  | 1.10 Dates and times |
 | `mount` | declaration | browser | no | alien-signals 3.2.1, 1.9 kB, in the runtime's core |  | 12.1 Where browser code runs: contexts |
 | `mut` | declaration | both | no | alien-signals 3.2.1, 1.9 kB, in the runtime's core |  | 12.2 What a body declares |
 
@@ -22684,6 +22686,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `Weekday.Thursday` | case of `Weekday` | both | yes | nothing |  | 1.1 The types at a glance |
 | `Weekday.Tuesday` | case of `Weekday` | both | yes | nothing |  | 1.1 The types at a glance |
 | `Weekday.Wednesday` | case of `Weekday` | both | yes | nothing |  | 1.1 The types at a glance |
+| `Weeks` | value of `DateUnit` | both | yes | nothing |  | 1.10 Dates and times |
 | `<Window>` | component | browser | no | nothing |  | 12.5 Events |
 | `with` | member | both | yes | Temporal, on a date value |  | 1.7 Nullable values, records and newtypes |
 | `withdrawnCurrency` | lint | tooling | no |  |  | 20.3 Diagnostics → Lints |
@@ -22699,6 +22702,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | Name | Kind | Runs | In a worker | Pulls in | Status | Defined in |
 | --- | --- | --- | --- | --- | --- | --- |
 | `year` | member | both | yes | Temporal, on a date value |  | 1.10 Dates and times |
+| `Years` | value of `DateUnit` | both | yes | nothing |  | 1.10 Dates and times |
 
 ### Z
 

@@ -1,0 +1,67 @@
+<!-- `List<T>` (API reference → 1.4). -->
+record List<T> {
+  number length
+  boolean isEmpty
+  T? first
+  T? last
+}
+
+<!-- Each gives a copy, and the name in `@updates` changes a `mut`. `list[i] = x` is the one of `with`. -->
+@updates("append") function List<T> appended<T>(List<T> list, T x) {}
+@updates("appendAll") function List<T> appendedAll<T>(List<T> list, List<T> more) {}
+@updates("prepend") function List<T> prepended<T>(List<T> list, T x) {}
+@updates("insert") function List<T> inserted<T>(List<T> list, T x, number at) {}
+@updates("removeAt") function List<T> removedAt<T>(List<T> list, number i) {}
+@updates("removeWhere") function List<T> removedWhere<T>(List<T> list, boolean test(T item)) {}
+function List<T> with<T>(List<T> list, number i, T x) {}
+@updates("move") function List<T> moved<T>(List<T> list, number from, number to) {}
+@updates("sort") function List<T> sorted<T>(List<T> list, boolean descending = false) where T is Comparable {}
+@updates("sortBy") function List<T> sortedBy<T, K>(List<T> list, K by(T item), boolean descending = false) where K is Comparable {}
+@updates("sortWith") function List<T> sortedWith<T>(List<T> list, number compare(T a, T b)) {}
+@updates("reverse") function List<T> reversed<T>(List<T> list) {}
+
+function boolean has<T>(List<T> list, T x) {}
+function number? indexOf<T>(List<T> list, T x) {}
+function T? find<T>(List<T> list, boolean test(T item)) {}
+function T? find<T>(List<T> list, boolean test(T item, number position)) {}
+function T? findLast<T>(List<T> list, boolean test(T item)) {}
+function number? indexWhere<T>(List<T> list, boolean test(T item)) {}
+function number? indexWhere<T>(List<T> list, boolean test(T item, number position)) {}
+function number count<T>(List<T> list, boolean test(T item)) {}
+function number count<T>(List<T> list, boolean test(T item, number position)) {}
+function boolean any<T>(List<T> list, boolean test(T item)) {}
+function boolean any<T>(List<T> list, boolean test(T item, number position)) {}
+function boolean all<T>(List<T> list, boolean test(T item)) {}
+function boolean all<T>(List<T> list, boolean test(T item, number position)) {}
+function List<T> filter<T>(List<T> list, boolean test(T item)) {}
+function List<T> filter<T>(List<T> list, boolean test(T item, number position)) {}
+function List<U> map<T, U>(List<T> list, U f(T item)) {}
+function List<U> map<T, U>(List<T> list, U f(T item, number position)) {}
+function List<U> flatMap<T, U>(List<T> list, List<U> f(T item)) {}
+function void forEach<T>(List<T> list, void f(T item)) {}
+function void forEach<T>(List<T> list, void f(T item, number position)) {}
+function U reduce<T, U>(List<T> list, U start, U f(U soFar, T item)) {}
+function List<T> take<T>(List<T> list, number n) {}
+function List<T> takeLast<T>(List<T> list, number n) {}
+function List<T> skip<T>(List<T> list, number n) {}
+function List<T> skipLast<T>(List<T> list, number n) {}
+function List<T> distinct<T>(List<T> list) {}
+function List<T> distinctBy<T, K>(List<T> list, K by(T item)) {}
+function List<List<T>> chunked<T>(List<T> list, number size) {}
+function Map<K, List<T>> groupedBy<T, K>(List<T> list, K by(T item)) {}
+function Map<K, T> indexedBy<T, K>(List<T> list, K by(T item)) {}
+function T? min<T>(List<T> list) where T is Comparable {}
+function T? max<T>(List<T> list) where T is Comparable {}
+function T? minBy<T, K>(List<T> list, K by(T item)) where K is Comparable {}
+function T? maxBy<T, K>(List<T> list, K by(T item)) where K is Comparable {}
+function number sum(List<number> list) {}
+function Duration sum(List<Duration> list) {}
+function Size sum(List<Size> list) {}
+function Percent sum(List<Percent> list) {}
+function Money<C> sum<C>(List<Money<C>> list) {}
+<!-- 1.9: the checked total. -->
+function Result<Money<Currency>, CurrencyMismatch> sumIn(List<Money<Currency>> list, Currency currency) {}
+function string join(List<string> list, string separator) {}
+function string join(List<number> list, string separator) {}
+
+function List<number> range(number from, number to) {}
