@@ -4,6 +4,7 @@
 //! - `narrowing.rs`: flow-sensitive narrowing, combinators, loop invalidation, reactive lifetimes.
 //! - `how_long_a_narrowing_lasts.rs`: what a test still says after a branch with an assignment in it.
 //! - `lost_parts/`: no type error about a part that the parser lost, and every other one stays.
+//! - `type_parameters_left_open.rs`: `T013` where nothing gives a type argument, and nowhere else.
 //! - `diagnostics.rs`: exact `T010`–`T024` & `L001` diagnostics, triaged mistakes, zero cascades.
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
@@ -23,6 +24,7 @@ mod programs;
 mod regressions;
 mod soundness;
 mod the_expected_type;
+mod type_parameters_left_open;
 mod units;
 
 use std::ops::Range;

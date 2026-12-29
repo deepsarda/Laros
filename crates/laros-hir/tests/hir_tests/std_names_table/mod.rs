@@ -90,8 +90,6 @@ fn kind_word(kind: StdKind) -> Option<&'static str> {
 
 /// Entries whose row gives another kind, and the chapter that settles it.
 const KIND_FROM_A_CHAPTER: &[(&str, &str, &str)] = &[
-    // API reference → 15.6 Installing the app: `Ready` carries an `InstallPrompt`, a type.
-    ("InstallPrompt", "member", "15.6 Installing the app"),
     // API reference → 12.2 What a body declares: `untrack(() => …)` is called.
     ("untrack", "declaration", "12.2 What a body declares"),
     // API reference → 17.4 and 17.3: the config writes these two as record literals,

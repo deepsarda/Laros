@@ -52,7 +52,7 @@ fn unknown_field(record: &str, field: &str) -> Message {
 
 /// The errors of all stages in the file at `path` with `text`, in the order of their places. One that only says
 /// again what the parser said about the same mistake [counts with that one](laros_diagnostics::Diagnostic::repeats).
-fn errors_of_all_stages(path: &str, text: &str) -> Vec<RenderedDiag> {
+pub(super) fn errors_of_all_stages(path: &str, text: &str) -> Vec<RenderedDiag> {
     let db = make_db(&[(path, text)]);
     let file = db.laros_file(&fp(path)).expect("a Laros file");
     let mut found = file_diagnostics(&db, file).to_vec();
@@ -69,7 +69,11 @@ fn errors_of_all_stages(path: &str, text: &str) -> Vec<RenderedDiag> {
 
 /// `marked` without its marks, and `messages` as the errors at them.
 #[track_caller]
-fn unmarked(path: &str, marked: &str, messages: &[Message]) -> (String, Vec<RenderedDiag>) {
+pub(super) fn unmarked(
+    path: &str,
+    marked: &str,
+    messages: &[Message],
+) -> (String, Vec<RenderedDiag>) {
     let mut parts = marked.split('«');
     let mut text = parts.next().unwrap_or_default().to_owned();
     let mut places = Vec::new();

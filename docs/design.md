@@ -13610,7 +13610,7 @@ A `number` has no other members. Arithmetic is in `math`, display in `format.num
 | `List<List<T>> chunked(number size)` | Groups of `size`, the last shorter; below 1 panics | `ids.chunked(100)` | v1 | loops |
 | `Map<K, List<T>> groupedBy(by)` | Items grouped by a key, first-seen order | `todos.groupedBy((Todo t) => t.done)` | v1 | `Object.groupBy` |
 | `Map<K, T> indexedBy(by)` | One entry per key; a later item wins | `users.indexedBy((User u) => u.id)` | v1 | `Object.fromEntries` |
-| `T? min()`, `T? max()`, `minBy(by)`, `maxBy(by)` | The smallest or largest, `null` when empty | `prices.min()` | v1 | `Math.min(...a)` |
+| `T? min()`, `T? max()`, `minBy(by)`, `maxBy(by)` | The smallest or largest of `Comparable` items, or by a `Comparable` that `by` gives. `null` when empty | `prices.min()` | v1 | `Math.min(...a)` |
 | `T sum()` | On numbers, a unit or a `Money<C>` of one known currency: the total. Empty gives `0`, `0s`, `0B`, `0pct`, or `Money(0, C)`. On a `List<Money<Currency>>` it's a compile error that names `sumIn(currency)`, the checked total (1.9) | `durations.sum()` | v1 | `reduce` |
 | `string join(string separator)` | On strings or numbers; the separator is required | `names.join(", ")` | v1 | `join` |
 | `List.range(number from, number to)` | Whole numbers from `from` up to `to`, `to` left out | `List.range(0, 5)` | v1 | `Array.from({ length })` |
@@ -14354,7 +14354,7 @@ The `500` page's text is `serverError` (chapter 17.7). To show a fallback of you
 | `math.floor(x)`, `math.ceil(x)`, `math.trunc(x)` | Rounds down, up, or toward zero | | `math.floor(total / pageSize)` | v1 | the same |
 | `math.round(number x, places: number = 0, rounding: Rounding = Nearest)` | Rounds the decimal value as written: `math.round(2.345, places: 2)` is `2.35`, and `-2.5` is `-3`. | `places:` a whole number 0 to 15, `0` · `rounding:` `Nearest` (a tie away from zero), `NearestEven`, `TowardZero`, `AwayFromZero`; `Nearest` | `math.round(2.345, places: 2, rounding: NearestEven)` is `2.34` | v1 | `Math.round` (sends `-2.5` to `-2`) |
 | `math.min(a, b, …)`, `math.max(a, b, …)` | The smallest or largest of `Comparable` values of one type | | `math.max(0, remaining)` | v1 | `Math.min` |
-| `math.clamp(x, min: T, max: T)` | `x`, kept between the two | both required | `math.clamp(zoom, min: 0.5, max: 4)` | v1 | nested `min`/`max` |
+| `math.clamp(x, min: T, max: T)` | `x`, kept between the two: `Comparable` values of one type | both required | `math.clamp(zoom, min: 0.5, max: 4)` | v1 | nested `min`/`max` |
 | `math.pow(a, b)`, `math.sqrt(x)`, `math.cbrt(x)`, `math.exp(x)` | Powers and roots | | `math.pow(1 + rate, years)` | v1 | `**`, `Math.sqrt` |
 | `math.log(x)`, `math.log10(x)`, `math.log2(x)` | Logarithms | | `math.log2(n)` | v1 | `Math.log` |
 | `math.sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2(y, x)`, `hypot(a, b, …)` | Trigonometry, in radians | | `math.atan2(dy, dx)` | v1 | `Math.sin` … |
@@ -21350,7 +21350,6 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `BugKind.Server` | case of `BugKind` | both | yes | nothing |  | 2.1 The types |
 | `Bun` | value of `target` | build | no |  | later | 17.1 General |
 | `Bytes` | type | both | yes | nothing |  | 1.11 `Bytes` |
-| `Bytes.bytes` | member | both | yes | nothing |  | 1.11 `Bytes` |
 | `Bytes.from` | member | both | yes | nothing |  | 1.11 `Bytes` |
 | `Bytes.fromBase64` | member | both | yes | nothing |  | 1.11 `Bytes` |
 | `Bytes.fromHex` | member | both | yes | nothing |  | 1.11 `Bytes` |
@@ -21642,6 +21641,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `Destination.idempotencyHeader` | field | server | no |  |  | 17.3 Data and services → `Destination` |
 | `Destination.packages` | field | build | no |  |  | 17.3 Data and services → `Destination` |
 | `Destination.timeout` | field | build | no |  |  | 17.3 Data and services → `Destination` |
+| `Destination.url` | field | build | no |  |  | 17.3 Data and services → `Destination` |
 | `destinations` | setting | build | no |  |  | 17.3 Data and services |
 | `development` | setting | build | no |  | later | 17.6 Later settings |
 | `@device` | attribute | both | no | idb 8.0.4, 1.4 kB, for what's kept on the device |  | 8. Data: the database, tags and freshness |
@@ -21835,6 +21835,13 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `HttpError.Gone` | case of `HttpError` | server | no |  |  | 7.1 `http` on a server → `HttpError` |
 | `HttpError.NotFound` | case of `HttpError` | server | no |  |  | 7.1 `http` on a server → `HttpError` |
 | `HttpError.Unprocessable` | case of `HttpError` | server | no |  |  | 7.1 `http` on a server → `HttpError` |
+| `HttpMethod.Delete` | case of `HttpMethod` | server | no |  |  | 5.4 Raw routes → `Request` |
+| `HttpMethod.Get` | case of `HttpMethod` | server | no |  |  | 5.4 Raw routes → `Request` |
+| `HttpMethod.Head` | case of `HttpMethod` | server | no |  |  | 5.4 Raw routes → `Request` |
+| `HttpMethod.Options` | case of `HttpMethod` | server | no |  |  | 5.4 Raw routes → `Request` |
+| `HttpMethod.Patch` | case of `HttpMethod` | server | no |  |  | 5.4 Raw routes → `Request` |
+| `HttpMethod.Post` | case of `HttpMethod` | server | no |  |  | 5.4 Raw routes → `Request` |
+| `HttpMethod.Put` | case of `HttpMethod` | server | no |  |  | 5.4 Raw routes → `Request` |
 | `HttpResponse` | api | server | no |  |  | 7.1 `http` on a server → `HttpResponse` |
 | `HttpResponse.bytes` | member | server | no |  |  | 7.1 `http` on a server → `HttpResponse` |
 | `HttpResponse.header` | member | server | no |  |  | 7.1 `http` on a server → `HttpResponse` |
@@ -21861,7 +21868,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `import` | api | build | no |  |  | 14.5 Styling |
 | `in` | member | both | yes | Temporal, on a date value |  | 1.10 Dates and times |
 | `Inline` | value of `HtmlProfile` | both | yes | nothing |  | 3.8 `html` |
-| `InstallPrompt` | member | browser | no | the runtime's small install module |  | 15.6 Installing the app → `sources.install()` and `InstallState` |
+| `InstallPrompt` | type | browser | no | the runtime's small install module |  | 15.6 Installing the app → `sources.install()` and `InstallState` |
 | `InstallState` | api | browser | no | nothing |  | 15.6 Installing the app → `sources.install()` and `InstallState` |
 | `InstallState.Installed` | case of `InstallState` | browser | no | nothing |  | 15.6 Installing the app → `sources.install()` and `InstallState` |
 | `InstallState.InstalledElsewhere` | case of `InstallState` | browser | no | nothing |  | 15.6 Installing the app → `sources.install()` and `InstallState` |
@@ -22026,7 +22033,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `List.sortedWith` | member | both | yes | nothing |  | 1.4 `List<T>` |
 | `List.sortWith` | member | both | yes | nothing |  | 1.4 `List<T>` |
 | `List.sum` | member | both | yes | nothing |  | 1.4 `List<T>` |
-| `List.sumIn` | member of `List` | both | yes | nothing |  | 1.4 `List<T>` |
+| `List.sumIn` | member of `List` | both | yes | nothing |  | 1.9 `Money<C>`, `Currency` and `Rounding` |
 | `List.take` | member | both | yes | nothing |  | 1.4 `List<T>` |
 | `List.takeLast` | member | both | yes | nothing |  | 1.4 `List<T>` |
 | `List.with` | member | both | yes | nothing |  | 1.4 `List<T>` |
@@ -22071,6 +22078,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `LogLevel.Error` | case of `LogLevel` | both | yes | nothing |  | 1.1 The types at a glance |
 | `LogLevel.Info` | case of `LogLevel` | both | yes | nothing |  | 1.1 The types at a glance |
 | `LogLevel.Warn` | case of `LogLevel` | both | yes | nothing |  | 1.1 The types at a glance |
+| `Long` | value of `DateStyle` | both | yes | nothing |  | 3.4 `format` |
 | `Long` | value of `DurationStyle` | both | yes | nothing |  | 3.4 `format` |
 | `loosenedCheck` | lint | tooling | no |  |  | 20.3 Diagnostics → Lints |
 | `Low` | value of `PushUrgency` | browser | no | nothing |  | 15.5 Web push → `push.send(to, message, …)` |
@@ -22096,7 +22104,6 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `Map.with` | member | both | yes | nothing |  | 1.5 `Map<K, V>` |
 | `MapEntry` | type | both | yes | nothing |  | 1.1 The types at a glance |
 | `<Markdown>` | component | both | no | in the browser only: micromark 4.0.3 with GFM 3.0.0, 21.5 kB, and DOMPurify 3.5.1, 11.5 kB |  | 14.3 Built-in components |
-| `MarkdownText.List` | case of `MarkdownText` | both | no | nothing |  | 14.3 Built-in components |
 | `Markup` | api | both | no | nothing |  | 14.1 Markup types |
 | `@masked` | attribute | server | no |  |  | 4.3 `@masked` on an environment variable |
 | `math.abs` | api | both | yes | nothing |  | 3.1 `math` |
@@ -22144,6 +22151,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `@maxBody.size` | option | both | no | nothing |  | 5.3 Limits and permissions on an endpoint → `@maxBody(size)` |
 | `@maxSize` | attribute | both | no | nothing |  | 11.2 Uploads → `@maxSize(size)` and `@accept(types…)` |
 | `Medium` | value of `DateStyle` | both | yes | nothing |  | 3.4 `format` |
+| `Medium` | value of `TimeStyle` | both | yes | nothing |  | 3.4 `format` |
 | `Memory` | value of `storage` | build | no |  |  | 17.3 Data and services |
 | `Memory.limit` | option | server | no |  |  | 17.3 Data and services |
 | `message:` | option | both | no | nothing |  | 11.1 Forms → Field checks |
@@ -22241,7 +22249,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `notAnEmail` | text of `runtimeText` | browser | no | nothing |  | 17.7 The runtime's own text |
 | `notAnId` | text of `runtimeText` | browser | no | nothing |  | 17.7 The runtime's own text |
 | `NotFound` | type | both | yes | nothing |  | 2.1 The types |
-| `notFound` | api | both | no | nothing |  | 2.3 One status table, for public URLs and pages |
+| `notFound` | api | both | no | nothing |  | 2.6 Stopping |
 | `notFound` | text of `runtimeText` | build | no |  |  | 17.7 The runtime's own text |
 | `nothing` | api | both | no | nothing |  | 14.1 Markup types |
 | `@nothrow` | attribute | build | no |  |  | 7.3 npm packages and JavaScript → `laros add`'s translation, binding files and checks |
@@ -22399,7 +22407,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 
 | Name | Kind | Runs | In a worker | Pulls in | Status | Defined in |
 | --- | --- | --- | --- | --- | --- | --- |
-| `Query` | value | server | no |  |  | 17.3 Data and services → `Destination` |
+| `Query` | value of `credentials` | server | no |  |  | 17.3 Data and services → `Destination` |
 | `Query.name` | option of `Query` | server | no |  |  | 17.3 Data and services → `Destination` |
 | `Query.value` | option of `Query` | server | no |  |  | 17.3 Data and services → `Destination` |
 | `@queue` | attribute | server | no |  | later | 5.5 Scheduled work → `@queue` and `fn.enqueue(args)` *(later)* |
@@ -22427,7 +22435,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `recover` | text of `runtimeText` | server | no |  |  | 17.7 The runtime's own text |
 | `recovered` | text of `runtimeText` | server | no |  |  | 17.7 The runtime's own text |
 | `recoverNotice` | text of `runtimeText` | server | no |  |  | 17.7 The runtime's own text |
-| `redirect` | api | both | no | nothing |  | 2.3 One status table, for public URLs and pages |
+| `redirect` | api | both | no | nothing |  | 2.6 Stopping |
 | `redirects` | setting | build | no |  |  | 17.4 Sign-in and pages |
 | `RedirectStatus.Permanent` | case of `RedirectStatus` | server | no |  |  | 5.4 Raw routes → `Response.redirect(to, status:)` |
 | `RedirectStatus.SeeOther` | case of `RedirectStatus` | server | no |  |  | 5.4 Raw routes → `Response.redirect(to, status:)` |
@@ -22548,7 +22556,9 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `Sha384` | value of `HashAlgorithm` | both | yes | nothing |  | 3.6 `crypto` |
 | `Sha512` | value of `HashAlgorithm` | both | yes | nothing |  | 3.6 `crypto` |
 | `@shared` | attribute | both | no | nothing |  | 13.3 Files, folders and routes → `@shared` and `@client` |
+| `Short` | value of `DateStyle` | both | yes | nothing |  | 3.4 `format` |
 | `Short` | value of `DurationStyle` | both | yes | nothing |  | 3.4 `format` |
+| `Short` | value of `TimeStyle` | both | yes | nothing |  | 3.4 `format` |
 | `/sitemap.xml` | file | server | no |  |  | 13.3 Files, folders and routes |
 | `Size` | type | both | yes | nothing |  | 1.1 The types at a glance |
 | `Size.parse` | member | both | yes | nothing |  | 1.8 Units |
