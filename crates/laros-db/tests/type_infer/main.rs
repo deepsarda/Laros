@@ -13,6 +13,7 @@
 //! - `names_declared_further_down.rs`: a function called, and a value read by `head`, above the declaration.
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
+//! - `values_of_a_package.rs`: what's allowed on a package's value, and the errors that stay beside one.
 //! - `the_expected_type.rs`: the places that say which type they want.
 //! - `defaults.rs`: the default of a parameter, a prop or a field, by the type in front of it.
 //! - `what_a_call_gives`: the value, an `Async` or a `Result`, by the body that calls, and how it's used.
@@ -55,6 +56,7 @@ mod the_expected_type;
 mod type_arguments;
 mod type_parameters_left_open;
 mod units;
+mod values_of_a_package;
 mod what_a_call_gives;
 
 use std::ops::Range;
