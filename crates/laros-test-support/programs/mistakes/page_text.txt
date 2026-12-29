@@ -202,7 +202,7 @@ A `&&`, a `? :` or a `.map(…)` inside of it doesn't make it a condition, a cho
 --- corrected
 <div>
   <p>@{name ?? "a"}</p>
-  <p>@{open || ready}</p>
+  <p>@{if (open || ready) "yes" else "no"}</p>
   <p>@{"a"}</p>
   <p>@{"a && b"}</p>
   <p>@{tasks.map((Task task) => task.title).join(", ")}</p>

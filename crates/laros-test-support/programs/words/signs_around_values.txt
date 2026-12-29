@@ -129,7 +129,7 @@ boolean v = open || ready
 --- corrected
 <button on:click=@{() => log.info("a")}>a</button>
 --- lookalike
-<p>@{open || ready}</p>
+<p>@{if (open || ready) "yes" else "no"}</p>
 
 === before: move
 --- wrong, in a component

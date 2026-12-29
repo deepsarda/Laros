@@ -101,7 +101,7 @@ component App() {
 component Panel(string title, List<string> names) {
   (string) => Markup row = (string name) => <li>@{name}</li>
   <h2>@{title}</h2>
-  <ul>@{names.map(row)}</ul>
+  <ul>@for (string name of names; key name) { row(name) }</ul>
 }
 
 === A page as a function that waits for its data

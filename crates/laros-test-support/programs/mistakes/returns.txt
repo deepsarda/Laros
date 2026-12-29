@@ -68,7 +68,8 @@ effect {
   log.info(title)
 }
 <div>@{row(label())}</div>
-<ul>@{tasks.map((Task task) => { return <li>@{task.title}</li> })}</ul>
+(Task) => Markup item = (Task task) => { return <li>@{task.title}</li> }
+<ul>@for (Task task of tasks; key task.id) { item(task) }</ul>
 
 === `return` in the arms of a `match`
 From: Rust, React.
@@ -126,7 +127,9 @@ function List<Markup> both() {
     <p>Two</p>
   ]
 }
-<div>@{both()}</div>
+mut number shown = 0
+<button on:click=@{() => shown += 1}>Next</button>
+<div>@{both()[shown] ?? nothing}</div>
 
 === `return` in a loop
 From: React.

@@ -145,7 +145,7 @@ mut Duration at = 0s
 everyFrame (Duration step) {
   at = at + step
 }
-<p>@{at}</p>
+<p>@{format.duration(at)}</p>
 --- lookalike, lib/a.lr
 function number f(number requestAnimationFrame) { return requestAnimationFrame + 1 }
 
@@ -177,7 +177,7 @@ mut boolean shown = true
 after(3s) {
   shown = false
 }
-<p>@{shown}</p>
+<p>@{if (shown) "yes" else "no"}</p>
 --- lookalike, lib/a.lr
 function number f(number setTimeout) { return setTimeout + 1 }
 

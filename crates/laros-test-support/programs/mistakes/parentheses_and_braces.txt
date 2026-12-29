@@ -353,7 +353,7 @@ function void start() {
 !! S194.braces-around-a-block  word: everyFrame
 !!   example: everyFrame (Duration step) { time += step }
 }
-<button on:click=@{start}>@{seconds} @{shown}</button>
+<button on:click=@{start}>@{seconds} @{if (shown) "yes" else "no"}</button>
 --- after the quick fix
 mut number seconds = 0
 mut boolean shown = true
@@ -362,7 +362,7 @@ function void start() {
   every(5s) { seconds += 5 }
   everyFrame (Duration step) { log.info(step) }
 }
-<button on:click=@{start}>@{seconds} @{shown}</button>
+<button on:click=@{start}>@{seconds} @{if (shown) "yes" else "no"}</button>
 --- lookalike
 mut Timer clock = every(5s) { log.info("again") }
 <button on:click=@{() => clock.cancel()}>every(5s) again</button>

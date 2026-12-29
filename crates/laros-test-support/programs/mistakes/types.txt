@@ -349,11 +349,11 @@ From: people who know Laros.
 !! S151.url  word: url
 «local» boolean wide = false
 !! S151.url  word: local
-<p>@{search} @{wide}</p>
+<p>@{search} @{if (wide) "yes" else "no"}</p>
 --- after the quick fix
 url mut string search = ""
 local mut boolean wide = false
-<p>@{search} @{wide}</p>
+<p>@{search} @{if (wide) "yes" else "no"}</p>
 
 === `mut` in front of `url` and `local`
 From: people who know Laros.
@@ -362,11 +362,11 @@ From: people who know Laros.
 !! S151.order  word: url
 «mut local» boolean wide = false
 !! S151.order  word: local
-<p>@{search} @{wide}</p>
+<p>@{search} @{if (wide) "yes" else "no"}</p>
 --- after the quick fix
 url mut string search = ""
 local mut boolean wide = false
-<p>@{search} @{wide}</p>
+<p>@{search} @{if (wide) "yes" else "no"}</p>
 
 === `mut` together with `derived`, `ref` or `source`
 From: people who know Laros.

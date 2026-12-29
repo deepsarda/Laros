@@ -343,7 +343,7 @@ page Home() {
 --- corrected
 page Home() {
   boolean open = true
-  <p>We're @if (open) { open }</p>
+  <p>We're @if (open) { "open" }</p>
 }
 --- lookalike
 page Home() {
