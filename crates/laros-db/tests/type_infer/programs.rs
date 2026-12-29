@@ -4,7 +4,7 @@ use std::ops::Range;
 
 use laros_db::{DbLocate, ItemId, LarosDb, body, infer, placed_diagnostics};
 use laros_diagnostics::{
-    Anchor, BodyNode, BodyPart, BodyRef, CommandKind, Locate, Message, NoSource,
+    Anchor, BodyNode, BodyPart, BodyRef, Code, CommandKind, Locate, Message, NoSource,
 };
 use laros_hir::{Expr, ExprId};
 use laros_types::print_ty;
@@ -34,6 +34,8 @@ impl Program<'_> {
 pub(crate) enum Says {
     /// This sentence, with its help and with every word that's filled in.
     Sentence(Message),
+    /// Anything of this code, on code that nobody writes.
+    Something(Code),
 }
 
 impl<M: Into<Message>> From<M> for Says {
@@ -153,6 +155,7 @@ pub(crate) fn wrong_errors(program: Program<'_>, says: &[Says]) -> Option<String
                                 && e.message == m.text(&NoSource)
                                 && e.fix == m.help(&NoSource)
                         }
+                        Says::Something(code) => e.code == *code,
                     }
             });
     if fits {
@@ -165,6 +168,7 @@ pub(crate) fn wrong_errors(program: Program<'_>, says: &[Says]) -> Option<String
             Says::Sentence(m) => {
                 format!("    {} at `{place}`: {}", m.code(), m.text(&NoSource))
             }
+            Says::Something(code) => format!("    {code} at `{place}`"),
         });
     }
     lines.push("  found:".to_owned());

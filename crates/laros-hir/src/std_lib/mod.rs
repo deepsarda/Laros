@@ -126,6 +126,15 @@ impl StdId {
     pub const CURRENCY: Self = Self::must("Currency");
     /// The type `Money<C>`, whose type argument is a currency.
     pub const MONEY: Self = Self::must("Money");
+    pub const DURATION: Self = Self::must("Duration");
+    pub const SIZE: Self = Self::must("Size");
+    pub const PERCENT: Self = Self::must("Percent");
+    pub const RATE: Self = Self::must("Rate");
+    pub const INSTANT: Self = Self::must("Instant");
+    pub const ZONED_DATE_TIME: Self = Self::must("ZonedDateTime");
+    pub const PLAIN_DATE: Self = Self::must("PlainDate");
+    pub const PLAIN_TIME: Self = Self::must("PlainTime");
+    pub const PLAIN_DATE_TIME: Self = Self::must("PlainDateTime");
     /// The record `FieldError`, whose `field:` and `itemField:` take a field's name.
     pub const FIELD_ERROR: Self = Self::must("FieldError");
 

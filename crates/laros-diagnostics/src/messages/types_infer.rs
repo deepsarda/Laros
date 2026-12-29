@@ -74,6 +74,44 @@ messages! {
             text: "`«op»` works on numbers, and this is a `«found»`",
             help: ["Convert the value to a `number` first, or use a different operator."],
         }
+        NoResult {
+            holes: [op, left, right],
+            text: "`«op»` doesn't work on a `«left»` and a `«right»`",
+            help: [
+                "To add or subtract, use the same unit on both sides, for example: `1s + 500ms`.",
+                "To multiply or divide, use a `number` on the other side, for example: `1s * 3`.",
+                "For the time between two dates, use `until`, for example: `start.until(end)`.",
+            ],
+        }
+        TwoCurrencies {
+            holes: [op, left, right],
+            text: "`«op»` needs two amounts in one currency, and these are in `«left»` and `«right»`",
+            help: ["Convert one of them first, for example: `fee.converted(to: Inr, rate: 88.62, rounding: Nearest)`."],
+        }
+        OpenCurrency {
+            holes: [op, method],
+            text: "`«op»` needs two amounts in one currency, and a `Money<Currency>` has one that's known only while the app runs",
+            help: [
+                "Use `.«method»(...)`, which gives `Err(CurrencyMismatch)` when they differ.",
+                "Or get the amount in a known currency first, for example: `shipping.inCurrency(Inr)`.",
+            ],
+        }
+        MoneyDivided {
+            holes: [],
+            text: "Dividing an amount of money by a number can leave a part of its smallest coin",
+            help: [
+                "To share it out, use `.split`, whose parts add up to the whole, for example: `total.split(3)`.",
+                "To take a part of it, say how it rounds, for example: `total.times(0.5, rounding: Nearest)`.",
+            ],
+        }
+        CalendarMove {
+            holes: [calendar, method],
+            text: "A `«calendar»` moves with `.«method»(...)`, so a calendar day and 24 hours can't be mixed up",
+            help: [
+                "Name the unit, for example: `meeting.«method»(days: 1)`, which keeps the time of day.",
+                "For an exact length of time, use an `Instant`, for example: `meeting.instant + 24h`.",
+            ],
+        }
         Comparison {
             holes: [op, left, right],
             text: "Can't compare a `«left»` and a `«right»` with `«op»`",

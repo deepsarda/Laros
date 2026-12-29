@@ -6,6 +6,7 @@
 //! - `lost_parts/`: no type error about a part that the parser lost, and every other one stays.
 //! - `diagnostics.rs`: exact `T010`–`T024` & `L001` diagnostics, triaged mistakes, zero cascades.
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
+//! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
 
 mod diagnostics;
@@ -18,6 +19,7 @@ mod parts_of_a_mut;
 mod programs;
 mod regressions;
 mod soundness;
+mod units;
 
 use std::ops::Range;
 use std::sync::Arc;

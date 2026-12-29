@@ -44,7 +44,7 @@ impl InferCtx<'_> {
         let stmts = self.body.blocks[block_id].stmts.clone();
         for stmt_id in stmts {
             match self.body.stmts[stmt_id].clone() {
-                Stmt::Assign { target, op, value } => self.check_assign(target, op, value),
+                Stmt::Assign { target, op, value } => self.check_assign(stmt_id, target, op, value),
                 Stmt::Expr(expr_id) => {
                     let ty = self.type_expr(expr_id, None);
                     let resolved = self.unifier.resolve_deep(&ty);
@@ -172,7 +172,7 @@ impl InferCtx<'_> {
                     Ty::Void
                 }
                 Stmt::Assign { target, op, value } => {
-                    self.check_assign(target, op, value);
+                    self.check_assign(stmt_id, target, op, value);
                     Ty::Void
                 }
                 Stmt::Expr(expr_id) => {

@@ -8119,8 +8119,8 @@ number digits = Currency.Jpy.minorDigits       <!-- qualified: nothing here expe
 A `Money<Inr>` fits where a `Money<Currency>` is expected: see **Using one type where another is expected**. What each operator takes, the checked methods (`plusSame`, `sumIn` and the rest), how an amount rounds, and the list of currencies are in API reference → **1.9 `Money<C>`, `Currency` and `Rounding`**.
 
 ```
-error: price is in Inr and fee is in Usd, so they can't be added.
-       Convert one first: fee.converted(to: Inr, rate: 88.62, rounding: Nearest).
+error: `+` needs two amounts in one currency, and these are in `Inr` and `Usd`
+       Convert one of them first, for example: `fee.converted(to: Inr, rate: 88.62, rounding: Nearest)`.
 
 error: Inr is a currency only where one is expected. Here nothing is: write Currency.Inr.
 ```
@@ -13743,9 +13743,9 @@ function Result<Money<Currency>, CurrencyMismatch> quoteTotal(Currency c, Money<
 ```
 
 ```
-error: total and shipping are Money<Currency>, so their currencies are known only while the app runs.
-       Write total.plusSame(shipping), which gives Err(CurrencyMismatch) when they differ,
-       or narrow one first: shipping.inCurrency(Inr).
+error: `+` needs two amounts in one currency, and a `Money<Currency>` has one that's known only while the app runs
+       Use `.plusSame(...)`, which gives `Err(CurrencyMismatch)` when they differ.
+       Or get the amount in a known currency first, for example: `shipping.inCurrency(Inr)`.
 error: 18pct of a Money<Inr> can fall between two paise. Say how it rounds: 18pct.of(subtotal, rounding: Nearest).
 ```
 
@@ -13868,8 +13868,9 @@ impl PriceInput {
 ```
 error: a Money has no text form, so it can't be a form field.
        Take the amount as a string, and make it with Money.of(input.price, Inr).
-error: total / 3 would leave part of a paisa. Share it with total.split(3), whose parts add up to total,
-       or write total.times(…, rounding: …).
+error: Dividing an amount of money by a number can leave a part of its smallest coin
+       To share it out, use `.split`, whose parts add up to the whole, for example: `total.split(3)`.
+       To take a part of it, say how it rounds, for example: `total.times(0.5, rounding: Nearest)`.
 error: sum() on a List<Money<Currency>> can't see one currency, and an empty list has none.
        Write prices.sumIn(order.currency), which checks every amount and gives Money(0, order.currency) when empty.
 error: Inr is a currency only where one is expected. Here nothing is: write Currency.Inr.
@@ -13899,8 +13900,9 @@ ZonedDateTime wrong = meeting + 24h                     <!-- error -->
 > 3. **`==` on two `ZonedDateTime`s compares the instant and the zone**, as Temporal does. For "the same moment", compare `a.instant == b.instant`. `<` compares by the instant.
 
 ```
-error: a ZonedDateTime moves with .plus(...), so a calendar day and 24 hours can't be mixed up.
-       Write meeting.plus(days: 1) for the next day at the same time, or meeting.instant + 24h for exactly 24 hours.
+error: A `ZonedDateTime` moves with `.plus(...)`, so a calendar day and 24 hours can't be mixed up
+       Name the unit, for example: `meeting.plus(days: 1)`, which keeps the time of day.
+       For an exact length of time, use an `Instant`, for example: `meeting.instant + 24h`.
 ```
 
 **Facts every `plus`, `minus` and `with` share:** each unit or field is an option with no default (one left out changes nothing); at least one is written; values are whole numbers, and a fraction panics. A month that's too short clamps (31 January plus one month is the end of February). A local time a clock change skips or repeats takes Temporal's "compatible" choice: the later time for a gap, the earlier for a repeat.

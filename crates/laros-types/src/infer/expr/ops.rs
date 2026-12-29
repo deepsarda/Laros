@@ -7,10 +7,11 @@ use laros_hir::{BinaryOp, Expr, ExprId, UnaryOp};
 use crate::fits::{
     FitSite, apply_pii, as_async_ty, implements_comparable, peel_pii, supports_equality,
 };
-use crate::ty::{Prim, Ty, TypeDefId};
+use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::super::narrow::{NarrowEnv, Narrowed, Narrowing};
+use super::units::{error_of_currencies, has_negative};
 
 impl InferCtx<'_> {
     pub(in crate::infer::expr) fn type_unary(
@@ -46,7 +47,7 @@ impl InferCtx<'_> {
                 if peeled.contains_unknown() {
                     return Ty::Unknown;
                 }
-                if !matches!(peeled, Ty::Prim(Prim::Number)) {
+                if !has_negative(peeled) {
                     self.emit_expr(
                         operand,
                         T011::Arithmetic {
@@ -95,69 +96,13 @@ impl InferCtx<'_> {
     ) -> Ty {
         match op {
             BinaryOp::Add | BinaryOp::Sub | BinaryOp::Mul | BinaryOp::Div | BinaryOp::Rem => {
-                let lt = self.type_expr(lhs, None);
-                let rt = self.type_expr(rhs, None);
-                let lr = self.unifier.resolve_deep(&lt);
-                let rr = self.unifier.resolve_deep(&rt);
-                let (lp, lp_pii) = peel_pii(&lr);
-                let (rp, rp_pii) = peel_pii(&rr);
-                let lp = lp.clone();
-                let rp = rp.clone();
-
-                if op == BinaryOp::Add
-                    && (matches!(lp, Ty::Prim(Prim::String))
-                        || matches!(rp, Ty::Prim(Prim::String)))
-                {
-                    self.emit_expr(expr_id, T011::StringPlus {});
-                    return Ty::Unknown;
-                }
-
-                let op_str = match op {
-                    BinaryOp::Add => "+",
-                    BinaryOp::Sub => "-",
-                    BinaryOp::Mul => "*",
-                    BinaryOp::Div => "/",
-                    BinaryOp::Rem => "%",
-                    BinaryOp::Lt
-                    | BinaryOp::Le
-                    | BinaryOp::Gt
-                    | BinaryOp::Ge
-                    | BinaryOp::Eq
-                    | BinaryOp::Ne
-                    | BinaryOp::And
-                    | BinaryOp::Or
-                    | BinaryOp::Nullish
-                    | BinaryOp::Invalid => unreachable!(),
-                };
-                let lhs_bad = !lp.contains_unknown() && !is_arithmetic_ty(&lp);
-                if lhs_bad {
-                    self.emit_expr(
-                        lhs,
-                        T011::Arithmetic {
-                            op: op_str,
-                            found: Arg::Ty(self.print_ty(&lp)),
-                        },
-                    );
-                }
-                let rhs_bad = !rp.contains_unknown() && !is_arithmetic_ty(&rp);
-                if rhs_bad {
-                    self.emit_expr(
-                        rhs,
-                        T011::Arithmetic {
-                            op: op_str,
-                            found: Arg::Ty(self.print_ty(&rp)),
-                        },
-                    );
-                }
-                if lhs_bad || rhs_bad || lp.contains_unknown() || rp.contains_unknown() {
-                    return Ty::Unknown;
-                }
-                let out = if matches!(lp, Ty::Prim(Prim::Number)) {
-                    Ty::Prim(Prim::Number)
-                } else {
-                    lp
-                };
-                apply_pii(out, lp_pii || rp_pii)
+                let left = self.type_expr(lhs, None);
+                let right = self.type_expr(rhs, None);
+                let result = self.type_arithmetic(op, (lhs, &left), (rhs, &right));
+                result.unwrap_or_else(|message| {
+                    self.emit_expr(expr_id, message);
+                    Ty::Unknown
+                })
             }
             BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge => {
                 let lt = self.type_expr(lhs, None);
@@ -167,28 +112,15 @@ impl InferCtx<'_> {
                 if lr.contains_unknown() || rr.contains_unknown() {
                     return Ty::Unknown;
                 }
-                let op_str = match op {
-                    BinaryOp::Lt => "<",
-                    BinaryOp::Le => "<=",
-                    BinaryOp::Gt => ">",
-                    BinaryOp::Ge => ">=",
-                    BinaryOp::Mul
-                    | BinaryOp::Div
-                    | BinaryOp::Rem
-                    | BinaryOp::Add
-                    | BinaryOp::Sub
-                    | BinaryOp::Eq
-                    | BinaryOp::Ne
-                    | BinaryOp::And
-                    | BinaryOp::Or
-                    | BinaryOp::Nullish
-                    | BinaryOp::Invalid => unreachable!(),
-                };
+                if let Some(message) = error_of_currencies(op, &lr, &rr) {
+                    self.emit_expr(expr_id, message);
+                    return Ty::Prim(Prim::Boolean);
+                }
                 if !implements_comparable(self.db, &lr) || !supports_equality(self.db, &lr, &rr) {
                     self.emit_expr(
                         expr_id,
                         T011::Comparison {
-                            op: op_str,
+                            op: op.text(),
                             left: Arg::Ty(self.print_ty(&lr)),
                             right: Arg::Ty(self.print_ty(&rr)),
                         },
@@ -197,7 +129,6 @@ impl InferCtx<'_> {
                 Ty::Prim(Prim::Boolean)
             }
             BinaryOp::Eq | BinaryOp::Ne => {
-                let op_str = if op == BinaryOp::Eq { "==" } else { "!=" };
                 let lhs_is_null = matches!(self.body.exprs[lhs], Expr::Null);
                 let rhs_is_null = matches!(self.body.exprs[rhs], Expr::Null);
                 if lhs_is_null && rhs_is_null {
@@ -254,7 +185,7 @@ impl InferCtx<'_> {
                         self.emit_expr(
                             expr_id,
                             T011::Comparison {
-                                op: op_str,
+                                op: op.text(),
                                 left: Arg::Ty(if lhs_is_null {
                                     "null".into()
                                 } else {
@@ -274,11 +205,13 @@ impl InferCtx<'_> {
                     if lr.contains_unknown() || rr.contains_unknown() {
                         return Ty::Unknown;
                     }
-                    if !supports_equality(self.db, &lr, &rr) {
+                    if let Some(message) = error_of_currencies(op, &lr, &rr) {
+                        self.emit_expr(expr_id, message);
+                    } else if !supports_equality(self.db, &lr, &rr) {
                         self.emit_expr(
                             expr_id,
                             T011::Comparison {
-                                op: op_str,
+                                op: op.text(),
                                 left: Arg::Ty(self.print_ty(&lr)),
                                 right: Arg::Ty(self.print_ty(&rr)),
                             },
@@ -295,7 +228,7 @@ impl InferCtx<'_> {
                     self.emit_expr(
                         lhs,
                         T011::LogicNotBool {
-                            op: if op == BinaryOp::And { "&&" } else { "||" },
+                            op: op.text(),
                             found: Arg::Ty(self.print_ty(lp)),
                         },
                     );
@@ -315,7 +248,7 @@ impl InferCtx<'_> {
                     self.emit_expr(
                         rhs,
                         T011::LogicNotBool {
-                            op: if op == BinaryOp::And { "&&" } else { "||" },
+                            op: op.text(),
                             found: Arg::Ty(self.print_ty(rp)),
                         },
                     );
@@ -372,28 +305,5 @@ impl InferCtx<'_> {
                 Ty::Unknown
             }
         }
-    }
-}
-
-fn is_arithmetic_ty(ty: &Ty) -> bool {
-    match ty {
-        Ty::Prim(Prim::Number) | Ty::Never => true,
-        Ty::Adt(adt) => matches!(
-            adt.def,
-            TypeDefId::Std(id) if matches!(id.name(), "Duration" | "Money" | "Percent" | "Size")
-        ),
-        Ty::Prim(Prim::String | Prim::Boolean)
-        | Ty::Void
-        | Ty::Unknown
-        | Ty::JsValue
-        | Ty::SelfTy
-        | Ty::Param(_)
-        | Ty::Var(_)
-        | Ty::Package(_)
-        | Ty::CatchErr(_)
-        | Ty::Nullable(_)
-        | Ty::Fn(_)
-        | Ty::Pii(_)
-        | Ty::Owned(_) => false,
     }
 }

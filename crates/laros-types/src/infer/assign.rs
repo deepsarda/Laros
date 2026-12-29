@@ -3,10 +3,10 @@
 
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T014, T015, T016};
-use laros_hir::{AssignOp, Body, Expr, ExprId, LibraryFile, LocalId, Resolution};
+use laros_diagnostics::messages::{T010, T014, T015, T016};
+use laros_hir::{AssignOp, BinaryOp, Body, Expr, ExprId, LibraryFile, LocalId, Resolution, StmtId};
 
-use crate::fits::FitSite;
+use crate::fits::{FitSite, fits};
 use crate::library::is_written_with_braces;
 use crate::ty::Ty;
 
@@ -74,7 +74,13 @@ pub(super) fn steps(body: &Body, target: ExprId) -> impl Iterator<Item = ExprId>
 }
 
 impl InferCtx<'_> {
-    pub(super) fn check_assign(&mut self, target: ExprId, op: AssignOp, value: ExprId) {
+    pub(super) fn check_assign(
+        &mut self,
+        stmt: StmtId,
+        target: ExprId,
+        op: AssignOp,
+        value: ExprId,
+    ) {
         let mut target_ty = self.type_target(target, op);
         if let Some(name) = self.member_that_is_no_field(target) {
             self.emit_expr(target, T016::NotAField { name });
@@ -82,11 +88,39 @@ impl InferCtx<'_> {
         } else if let Err(refused) = self.may_change(target) {
             self.emit_refused(target, refused, None);
         }
-        let _ = self.check_expr(value, &target_ty, FitSite::Normal);
+        if let Some(operator) = op.operator() {
+            self.check_operator_of_assign(stmt, target, &target_ty, operator, value);
+        } else {
+            let _ = self.check_expr(value, &target_ty, FitSite::Normal);
+        }
         // Last, since the value is read before the target changes.
         if let Some(changed) = ChangedPlace::of_target(self.body, self.res, target) {
             self.narrow.forget(&changed);
             self.assigned.insert(changed);
+        }
+    }
+
+    /// Checks `target op= value` as `target = target op value`. What `target` is before that may be known from a
+    /// test: a `number?` that isn't `null` adds up like a `number`.
+    fn check_operator_of_assign(
+        &mut self,
+        stmt: StmtId,
+        target: ExprId,
+        target_ty: &Ty,
+        operator: BinaryOp,
+        value: ExprId,
+    ) {
+        let tested = NarrowEnv::expr_place(self.body, self.res, target)
+            .and_then(|place| self.narrow.get(&place));
+        let before = tested.map_or_else(|| target_ty.clone(), |tested| tested.ty.clone());
+        let value_ty = self.type_expr(value, None);
+        match self.type_arithmetic(operator, (target, &before), (value, &value_ty)) {
+            Ok(result) if fits(self.db, &result, target_ty, FitSite::Normal).is_ok() => {}
+            Ok(result) => {
+                let [found, expected] = [&result, target_ty].map(|ty| Arg::Ty(self.print_ty(ty)));
+                self.emit_stmt(stmt, T010::Mismatch { found, expected });
+            }
+            Err(message) => self.emit_stmt(stmt, message),
         }
     }
 

@@ -1,10 +1,10 @@
-Errors left in correct programs: 810
+Errors left in correct programs: 797
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
 and run the test.
 
-apps/album  T010  8
+apps/album  T010  7
 apps/album  T014  16
 apps/album  T024  1
 apps/board  T001  1
@@ -14,12 +14,10 @@ apps/board  T015  5
 apps/chat  T010  6
 apps/chat  T014  20
 apps/clinic  T010  7
-apps/clinic  T011  2
 apps/clinic  T014  26
 apps/clinic  T018  1
 apps/clinic  T023  1
 apps/desk  T010  32
-apps/desk  T011  4
 apps/desk  T014  48
 apps/desk  T018  1
 apps/docs  T010  8
@@ -31,7 +29,7 @@ apps/expenses  T018  1
 apps/formula  T001  4
 apps/formula  T010  4
 apps/formula  T014  3
-apps/habits  T010  14
+apps/habits  T010  13
 apps/habits  T014  25
 apps/journal  T010  1
 apps/journal  T014  20
@@ -39,7 +37,7 @@ apps/journal  T023  8
 apps/notes  T010  8
 apps/notes  T014  30
 apps/notes  T015  1
-apps/shop  T010  21
+apps/shop  T010  20
 apps/shop  T014  28
 apps/shop  T017  1
 apps/shop  T018  2
@@ -53,7 +51,7 @@ apps/team  T014  18
 apps/team  T018  1
 apps/weather  T001  2
 apps/weather  T010  10
-apps/weather  T011  2
+apps/weather  T011  1
 apps/weather  T014  14
 apps/weather  T023  1
 design.md/10. Actions, saves and streams/routes/chat/chat.server.lr 1  T010  9
@@ -166,7 +164,6 @@ mistakes/What `T` can be, inside the `< >` of a function/corrected  T014  1
 mistakes/`< >` between the name of a record and its fields/corrected  T001  1
 mistakes/`< >` between the name of a record and its fields/corrected  T010  1
 mistakes/`@Authorize`/lookalike  T011  1
-mistakes/`TimeSpan`/lookalike  T011  2
 mistakes/`setTimeout`/corrected  T017  1
 names_and_statements/assignments_blocks_and_arms_have_no_error  T010  1
 names_and_statements/names_that_are_operators_in_other_languages_have_no_error  T017  3
@@ -177,7 +174,6 @@ values_and_calls/a_records_braces_on_the_line_below_its_type_have_no_error_in_an
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T010  1
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T014  1
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T018  17
-values_and_calls/divisions_in_a_row_have_no_error  T010  1
 values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T010  3
 values_and_calls/lambdas_and_braces_as_arguments_have_no_error  T017  2
 words/name: RegExp/corrected  T014  1

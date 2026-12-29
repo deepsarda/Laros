@@ -5,6 +5,7 @@ mod collections;
 mod control;
 mod is_try;
 mod ops;
+mod units;
 
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
