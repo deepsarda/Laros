@@ -101,6 +101,10 @@ component Grid(Markup children) {
   <table><tbody>@{children}</tbody></table>
 }
 
+component Line(Markup children) {
+  <tr class=\"line\">@{children}</tr>
+}
+
 component Row(string name) {
   <tr><td>@{name}</td></tr>
 }
@@ -124,6 +128,12 @@ component Row(string name) {
                 "<Grid>Nothing yet</Grid>",
                 &[r#"Shown: Moved: "Nothing yet", by <table> of Grid"#],
                 "<Grid><tr><td>Nothing yet</td></tr></Grid>",
+            ),
+            // The table is around `Line` only where that's used.
+            (
+                "<Line><div>1</div></Line>",
+                &["Shown: Moved: <div>, by <tr> of Line"],
+                "<Line><td>1</td></Line>",
             ),
         ],
     );

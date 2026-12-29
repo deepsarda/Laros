@@ -33,6 +33,52 @@ component Shown() {
         &format!("{BADGE}{around}"),
         &["Line: Closed: <Badge label=\"New\" />, which starts with <div>, by <p>"],
     );
+
+    // The `<table>` around `Row` couldn't hold the `<div>` either.
+    let row = |content: &str| {
+        format!(
+            "{BADGE}
+component Row() {{
+  Markup name = <div>New</div>
+  <tr>{content}</tr>
+}}
+
+component Shown() {{
+  <table><tbody><Row /></tbody></table>
+}}
+"
+        )
+    };
+    assert_mistakes(
+        &row("<Badge label=\"New\" />"),
+        &["Row: Moved: <Badge label=\"New\" />, which starts with <div>, by <tr>"],
+    );
+    assert_mistakes(&row("@{name}"), &["Row: Moved: <div>, by <tr>"]);
+    assert_mistakes(&row("<td><Badge label=\"New\" />@{name}</td>"), &[]);
+
+    // An `<h2>` ends the `<p>`, and then the `<h1>` around that too.
+    let line = |content: &str| {
+        format!(
+            "component Title() {{
+  <h2>Home</h2>
+}}
+
+component Line() {{
+  Markup title = <h2>Home</h2>
+  <p>{content}</p>
+}}
+
+component Shown() {{
+  <h1><Line /></h1>
+}}
+"
+        )
+    };
+    assert_mistakes(
+        &line("<Title />"),
+        &["Line: Closed: <Title />, which starts with <h2>, by <p>"],
+    );
+    assert_mistakes(&line("@{title}"), &["Line: Closed: <h2>, by <p>"]);
 }
 
 /// It's found however many components are between, and only at the outermost.

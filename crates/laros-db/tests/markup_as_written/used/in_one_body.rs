@@ -62,6 +62,36 @@ component Note(Markup children) {
     );
 }
 
+/// Whether a component starts with it depends on where the constant is shown.
+#[test]
+fn a_constant_of_a_component_that_is_used() {
+    let components = "component Line() {
+  Markup more = <div>More</div>
+  <b>@{more}</b>
+}
+
+component Block() {
+  Markup more = <div>More</div>
+  more
+}
+";
+    assert_uses(
+        components,
+        &[
+            (
+                "<p><Line /></p>",
+                &["Shown: Closed: <Line />, which holds <div>, by <p>"],
+                "<section><Line /></section>",
+            ),
+            (
+                "<p><Block /></p>",
+                &["Shown: Closed: <Block />, which starts with <div>, by <p>"],
+                "<section><Block /></section>",
+            ),
+        ],
+    );
+}
+
 /// Nobody can see what they hold where they're shown (rule 11), so only the markup itself is checked, where it's
 /// written.
 #[test]

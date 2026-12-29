@@ -18,6 +18,14 @@ component Rows() {
   <Row name=\"a\" />
   <Row name=\"b\" />
 }
+
+component Items() {
+  <ul><Item name=\"a\" /></ul>
+}
+
+component Marked() {
+  <span><Item name=\"a\" /></span>
+}
 ";
 
 #[test]
@@ -85,6 +93,12 @@ fn an_item_of_a_list() {
                 r#"<ul><li><span><Item name="b" /></span></li></ul>"#,
                 &[r#"Shown: Closed: <Item name="b" />, which starts with <li>, by <li>"#],
                 r#"<div><Item name="b" /></div>"#,
+            ),
+            // Through a second component, whose own list keeps the two items apart, or whose `<span>` doesn't.
+            (
+                "<ul><li>a <Marked /></li></ul>",
+                &["Shown: Closed: <Marked />, which holds <li> of Item, by <li>"],
+                "<ul><li>a <Items /></li></ul>",
             ),
         ],
     );
@@ -230,6 +244,10 @@ component Search() {
 component Title(string text) {
   <h2>@{text}</h2>
 }
+
+component Marked() {
+  <span><h2>Home</h2></span>
+}
 "#;
     assert_uses(
         components,
@@ -265,6 +283,12 @@ component Title(string text) {
                 r#"<h1><Title text="Home" /></h1>"#,
                 &[r#"Shown: Closed: <Title text="Home" />, which starts with <h2>, by <h1>"#],
                 r#"<h1><span><Title text="Home" /></span></h1>"#,
+            ),
+            // The `<button>` keeps the `<h2>` from the `<p>`, and the `<span>` of `Marked` keeps it from the `<h1>`.
+            (
+                r#"<p><button><h1><Title text="Home" /></h1></button></p>"#,
+                &[r#"Shown: Closed: <Title text="Home" />, which starts with <h2>, by <h1>"#],
+                "<p><button><h1><Marked /></h1></button></p>",
             ),
         ],
     );

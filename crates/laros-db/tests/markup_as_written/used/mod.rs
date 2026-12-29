@@ -6,7 +6,7 @@
 //! - `in_one_body.rs`: a constant and the functions that give markup.
 //! - `showing_themselves.rs`: components that show themselves, or each other.
 //! - `once_each.rs`: one error for each mistake, no matter how many components are between.
-//! - `random_components.rs`: a mistake is found exactly when a browser builds another page.
+//! - `random_components.rs`: a mistake is found exactly when a browser builds another page, whichever body is asked first.
 
 mod components;
 mod handed_over;

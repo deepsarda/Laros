@@ -125,6 +125,81 @@ component Entry(string name, List<string> names) {{
     );
 }
 
+/// What fits in neither comes to each of the two also through the other one. Which of them the error names may be either,
+/// but it's the same one whichever component is asked first.
+#[test]
+fn two_components_that_show_each_other_and_others() {
+    let shown = |around: &str| {
+        format!(
+            "component Title() {{
+  <h2>Home</h2>
+}}
+
+component Badge() {{
+  <div>New</div>
+}}
+
+component Menu() {{
+  <Entry />
+  <Title />
+}}
+
+component Entry() {{
+  <Menu />
+  <Badge />
+}}
+
+component First() {{
+  <{around}><Menu /></{around}>
+}}
+
+component Second() {{
+  <{around}><Entry /></{around}>
+}}
+"
+        )
+    };
+    let found = mistakes_in(&[("components/thread.component.lr", &shown("p"))]);
+    let [first, second] = &found[..] else {
+        panic!("{found:#?}");
+    };
+    for (found, tag) in [
+        (first, "First: Closed: <Menu />"),
+        (second, "Second: Closed: <Entry />"),
+    ] {
+        let either = ["<h2> of Title", "<div> of Badge"]
+            .map(|what| format!("{tag}, which starts with {what}, by <p>"));
+        assert!(either.contains(found), "{found}");
+    }
+    assert_mistakes(&shown("section"), &[]);
+}
+
+/// With one more list around it each time.
+#[test]
+fn a_component_that_hands_its_content_on_to_itself() {
+    let shown = |content: &str| {
+        format!(
+            "component Outline(number depth, Markup children) {{
+  if (depth > 0) {{
+    <Outline depth=@{{depth - 1}}><ul><li>@{{children}}</li></ul></Outline>
+  }} else {{
+    <section>@{{children}}</section>
+  }}
+}}
+
+component Shown() {{
+  <Outline depth=@{{2}}>{content}</Outline>
+}}
+"
+        )
+    };
+    assert_mistakes(
+        &shown("<li>Plans</li>"),
+        &["Shown: Closed: <li>, by <li> of Outline"],
+    );
+    assert_mistakes(&shown("<b>Plans</b>"), &[]);
+}
+
 /// Ten marks that can stand in each other in millions of orders.
 #[test]
 fn a_component_that_shows_itself_in_many_marks() {
