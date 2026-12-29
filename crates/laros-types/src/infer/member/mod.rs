@@ -7,7 +7,7 @@ use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T014;
 use laros_diagnostics::words::{MemberWord, member_word};
-use laros_hir::{ExprId, LibraryFile, LibraryFunction, LibraryOwner, Resolution, StdKind};
+use laros_hir::{ExprId, LibraryFile, LibraryFunction, LibraryOwner, Resolution, StdId, StdKind};
 
 use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind};
 use crate::fits::{apply_pii, peel_pii};
@@ -53,20 +53,6 @@ impl InferCtx<'_> {
         name: &Name,
         optional: bool,
     ) -> Ty {
-        // Check shadowed stdlib module (`string format = "short"; format.date(d)`).
-        if let Some(Resolution::Local(local)) = self.res.expr_resolutions.get(base)
-            && let Some(shadowed) = self.res.shadowed_std_modules.get(*local)
-        {
-            self.emit_expr(
-                expr_id,
-                T014::ShadowedStdModule {
-                    name: shadowed.clone(),
-                },
-            );
-            self.members.insert(expr_id, MemberRef::Unknown);
-            return self.record_expr_ty(expr_id, Ty::Unknown);
-        }
-
         // Check project modules (`db.file.fn`, `content.col`, `env.KEY`) resolved by front end.
         if let Some(proj) = self.res.member_resolutions.get(expr_id) {
             self.members.insert(expr_id, MemberRef::ProjectMember);
@@ -270,6 +256,12 @@ impl InferCtx<'_> {
             return None;
         }
 
+        // `format.date(day)`, where `format` is a local `string`.
+        if let Some(module) = self.hidden_module_with(base_expr, name) {
+            self.emit_expr(expr_id, T014::ShadowedStdModule { name: module });
+            return None;
+        }
+
         // Only report `T016` (ended narrowing) here when lookup actually failed on the wide type.
         if self.check_narrowing_ended_diagnostic(expr_id, base_expr) {
             return None;
@@ -284,6 +276,21 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, T014::NoSuchMember { ty, name });
         }
         None
+    }
+
+    /// The module of the library that the local variable `base` hides, if it has a member `name`.
+    fn hidden_module_with(&self, base: ExprId, name: &Name) -> Option<Name> {
+        let Resolution::Local(local) = self.res.expr_resolutions.get(base)? else {
+            return None;
+        };
+        let module = self.res.shadowed_std_modules.get(*local)?;
+        let id = StdId::of(module.as_str(), StdKind::Module)?;
+        let is_function = !LibraryFile::forms(LibraryOwner::Std(id), name, false).is_empty();
+        let has_member = is_function
+            || self
+                .declared_member(&TypeDefId::Std(id), &[], None, name, false)
+                .is_some();
+        has_member.then(|| module.clone())
     }
 
     /// The error for a member called as in another language, `names.push(x)`.

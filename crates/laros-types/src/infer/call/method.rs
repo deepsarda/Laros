@@ -43,22 +43,6 @@ impl InferCtx<'_> {
             return Ty::Void;
         }
 
-        // Check shadowed stdlib module (`format.date(d)`).
-        if let Some(Resolution::Local(local)) = self.res.expr_resolutions.get(base)
-            && let Some(shadowed) = self.res.shadowed_std_modules.get(*local)
-        {
-            self.emit_expr(
-                callee,
-                T014::ShadowedStdModule {
-                    name: shadowed.clone(),
-                },
-            );
-            for a in args {
-                let _ = self.type_expr(a.value, None);
-            }
-            return Ty::Unknown;
-        }
-
         // Static call on `List.range`, `number.parse`, `Shape.Circle(1)`, etc.
         if let Some(res) = self.res.expr_resolutions.get(base).cloned() {
             match res {

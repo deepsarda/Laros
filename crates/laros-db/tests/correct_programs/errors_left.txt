@@ -1,11 +1,11 @@
-Errors left in correct programs: 907
+Errors left in correct programs: 822
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
 and run the test.
 
 apps/album  T010  8
-apps/album  T014  17
+apps/album  T014  16
 apps/album  T024  1
 apps/board  T001  1
 apps/board  T010  8
@@ -15,15 +15,15 @@ apps/chat  T010  6
 apps/chat  T014  20
 apps/clinic  T010  7
 apps/clinic  T011  2
-apps/clinic  T014  30
+apps/clinic  T014  26
 apps/clinic  T018  1
 apps/clinic  T023  1
 apps/desk  T010  32
 apps/desk  T011  4
-apps/desk  T014  77
+apps/desk  T014  48
 apps/desk  T018  1
 apps/docs  T010  8
-apps/docs  T014  18
+apps/docs  T014  17
 apps/docs  T016  2
 apps/docs  T017  2
 apps/expenses  T010  27
@@ -32,9 +32,9 @@ apps/expenses  T018  1
 apps/expenses  T024  5
 apps/formula  T001  4
 apps/formula  T010  4
-apps/formula  T014  4
+apps/formula  T014  3
 apps/habits  T010  14
-apps/habits  T014  29
+apps/habits  T014  25
 apps/journal  T010  1
 apps/journal  T014  20
 apps/journal  T023  8
@@ -49,11 +49,11 @@ apps/shop  T018  2
 apps/snake  T014  16
 apps/snake  T016  2
 apps/studio  T010  10
-apps/studio  T014  13
+apps/studio  T014  11
 apps/studio  T024  3
 apps/team  T001  5
 apps/team  T010  11
-apps/team  T014  20
+apps/team  T014  18
 apps/team  T018  1
 apps/weather  T001  2
 apps/weather  T010  10
@@ -65,7 +65,6 @@ design.md/10. Actions, saves and streams/routes/chat/chat.server.lr 1  T014  3
 design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T010  2
 design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T014  8
 design.md/10.8 Trips: how many times a click waits for the network/team.server.lr 2  T010  1
-design.md/10.8 Trips: how many times a click waits for the network/team.server.lr 2  T014  2
 design.md/11. Type checking/accounts.lr 2  T013  1
 design.md/12. Diagnostics/orders/receipt.server.lr 1  T014  1
 design.md/13. Pages, navigation, the head, and files/routes/login/page.lr 1  T010  1
@@ -80,7 +79,7 @@ design.md/4. Sensitive data: `Pii`, `Password` and masked keys/orders/receipt.se
 design.md/4. Sensitive data: `Pii`, `Password` and masked keys/orders/receipt.server.lr 1  T019  1
 design.md/5. Server functions, endpoints and raw routes/routes/api/orders/[id]/route.server.lr 1  T010  1
 design.md/6. The page/routes/(app)/todos/page.lr 1  T010  2
-design.md/6. The page/routes/(app)/todos/page.lr 1  T014  9
+design.md/6. The page/routes/(app)/todos/page.lr 1  T014  6
 design.md/6.3 Cookies/shop/currency.server.lr 1  T010  1
 design.md/6.3 Cookies/shop/currency.server.lr 1  T014  2
 design.md/6.4 Webhooks/routes/webhooks/stripe/route.server.lr 1  T010  2
@@ -130,37 +129,24 @@ design.md/Use it in a page/routes/blog/[slug]/page.lr 1  T014  3
 design.md/Use it in a page/routes/blog/page.lr 1  T014  3
 design.md/Web Workers/notes-search.component.lr 1  T014  1
 design.md/`*.client.lr`: code that runs only in the browser/compose.component.lr 1  T010  1
-design.md/`Upload`/csv.worker.lr 1  T014  2
+design.md/`Upload`/csv.worker.lr 1  T014  1
 design.md/`Upload`/import.component.lr 1  T010  1
 design.md/`WorkerValue<T>`: what a worker keeps from the page/notes-search.component.lr 1  T010  1
 design.md/`WorkerValue<T>`: what a worker keeps from the page/notes.worker.lr 1  T014  3
 design.md/`sources.appUpdate()` and `AppUpdate`/ui/update-notice.component.lr 1  T014  2
 markup_and_top_level/an_element_below_a_value_on_a_line_of_its_own_has_no_error  T023  2
-markup_and_top_level/markup_with_code_and_texts_like_code_has_no_error  T014  3
-markup_and_top_level/not<Duration>("w")  T014  2
-markup_and_top_level/run(() => { function number and<T>(T x) { return size("w") }; return and<string>("w") })  T014  1
-markup_and_top_level/run(() => { function number as<T>(T x) { return size("w") }; return as<string>("w") })  T014  1
-markup_and_top_level/run(() => { function number in<T>(T x) { return size("w") }; return in<string>("w") })  T014  1
-markup_and_top_level/run(() => { function number not<T>(T x) { return size("w") }; return not<string>("w") })  T014  1
-markup_and_top_level/run(() => { function number of<T>(T x) { return size("w") }; return of<string>("w") })  T014  1
-markup_and_top_level/run(() => { function number or<T>(T x) { return size("w") }; return or<string>("w") })  T014  1
-markup_and_top_level/sum(1, not<Duration>("w"), last: not<Todo>("w"))  T014  2
 mistakes/A `.` in a tag's name/corrected  T023  1
 mistakes/A `\` in the middle of a line/lookalike  T014  1
 mistakes/A `ref` used above its declaration/corrected  T014  1
 mistakes/A `ref` used above its declaration/lookalike  T014  1
 mistakes/A block behind a call/lookalike  T017  2
 mistakes/A component as a function, whose header goes over several lines/corrected  T023  1
-mistakes/A function that a worker file keeps/corrected  T014  1
-mistakes/A function that a worker file keeps/lookalike  T014  1
 mistakes/A lambda without its arrow/corrected  T017  1
 mistakes/A page as a function that waits for its data/corrected  T018  1
 mistakes/A page that uses a function its server file keeps/corrected  T018  1
-mistakes/A pattern between slashes/corrected  T014  4
 mistakes/A record with its fields in parentheses/lookalike  T014  1
 mistakes/A tag in a store/corrected  T014  1
 mistakes/A value alone in a tag/corrected  T010  1
-mistakes/A variable with its type in lowercase/corrected  T014  1
 mistakes/An `await` for each entry of a list/corrected  T018  1
 mistakes/An `await` for each entry of a list/lookalike  T018  1
 mistakes/An `await` in a store/corrected  T010  1
@@ -187,16 +173,13 @@ mistakes/`=` behind a `?.`/corrected  T016  1
 mistakes/`=` behind something that can't change/corrected  T016  1
 mistakes/`@Authorize`/lookalike  T011  1
 mistakes/`TimeSpan`/lookalike  T011  2
-mistakes/`and`, `or` and `not` as names/lookalike  T014  6
-mistakes/`format!`/lookalike  T014  1
 mistakes/`setTimeout`/corrected  T017  1
 names_and_statements/assignments_blocks_and_arms_have_no_error  T010  1
 names_and_statements/assignments_blocks_and_arms_have_no_error  T024  4
 names_and_statements/names_that_are_operators_in_other_languages_have_no_error  T017  3
 names_and_statements/names_that_start_a_statement_in_other_languages_have_no_error  T017  4
-names_and_statements/question_marks_nullish_operators_and_matches_have_no_error  T014  2
 names_and_statements/tests_with_is_has_and_null_have_no_error  T012  2
-names_and_statements/tests_with_is_has_and_null_have_no_error  T014  3
+names_and_statements/tests_with_is_has_and_null_have_no_error  T014  1
 values_and_calls/a_records_braces_on_the_line_below_its_type_have_no_error_in_any_place  T001  1
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T010  1
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T014  1
@@ -205,9 +188,6 @@ values_and_calls/divisions_in_a_row_have_no_error  T010  1
 values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T010  3
 values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T024  1
 values_and_calls/lambdas_and_braces_as_arguments_have_no_error  T017  2
-values_and_calls/records_lists_and_lambdas_in_every_place_have_no_error  T014  2
-words/before: /…//corrected  T014  1
-words/name: Object.groupBy/corrected  T014  1
 words/name: RegExp/corrected  T014  1
 words/name: btoa/corrected  T014  1
 words/name: clearInterval/corrected  T014  1
