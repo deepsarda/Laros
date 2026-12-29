@@ -1297,8 +1297,12 @@ T008.union: Every case of `«name»` leads back to `«name»`, so no value of it
     - Add a case that doesn't hold a `«name»`, or make a case field nullable or a list.
 T008.newtype: A `«name»` always holds another `«name»`, so no value of it could ever be finished
     - Wrap a type that can end, like `«name»?` or `List<«name»>`.
-T009: This `impl` of `«interface»` for `«type»` is missing `«method»`
+T009.missing: This `impl` of `«interface»` for `«type»` is missing `«method»`
     - Add the function `«method»`, with the types that `«interface»` lists.
+T009.other-signature: `«method»` isn't written as in `«interface»`
+    - Write it like this: `«expected»`.
+T009.not-in-interface: `«interface»` has no function called `«method»`
+    - Move `«method»` into an `impl` of its own: `impl «type» { … }`.
 T010.lambda-param: `«name»` is a `«given»` here, not a `«written»`
     - Write `«given»` as its type instead.
 T010.lambda-param-count: This function takes «found», and it's called with «given»
@@ -1359,6 +1363,14 @@ T011.calendar-move: A `«calendar»` moves with `.«method»(...)`, so a calenda
     - For an exact length of time, use an `Instant`, for example: `meeting.instant + 24h`.
 T011.comparison: Can't compare a `«left»` and a `«right»` with `«op»`
     - Compare values of the same comparable type.
+T011.equals-inside: `«op»` can't compare two `«ty»` values, because the field `«field»` is «inner»
+    - Compare the fields you need, for example: `a.name == b.name`.
+T011.equals-type-param: `«op»` can't compare two `«param»` values, because `«param»` can be any type, a function too
+    - Take a function that compares them, for example: `boolean matches(«param» a, «param» b)`.
+    - If its values have an order, write `where «param» is Comparable`, and compare with `a.compare(b) == 0`.
+T011.equals-never: `«op»` can't compare «what»
+    - Compare something that they hold, like a name or an id.
+    - To see if two names hold the same function, use `same(a, b)`.
 T011.condition-not-bool: A condition must be a `boolean`, and this is a `«found»`
     - Write a comparison that gives `true` or `false`, such as `!= null` or `.length > 0`.
 T011.logic-not-bool: `«op»` takes a `boolean`, and this is a `«found»`
@@ -1519,6 +1531,8 @@ T023.not-a-starting-value: `«store»` has no plain `mut` called `«name»`, so 
     - To give the store something else, add a `mut` for it to the store.
 T023.missing-prop: `«component»` requires prop `«prop»`
     - Pass `«prop»=@{...}` on the `<«component»>` tag.
+T023.prop-is-no-text: `«prop»` of `«component»` is a `«expected»`, and a value in quotes is always text
+    - Put the value in `@{ }` instead, for example: `«prop»=@{…}`.
 T024.map-index: Maps are read with `.get(key)`, not `[key]`
     - Write `map.get(key)` instead of `map[key]`.
 T024.not-indexable: Can't index a `«found»` with `[ ]`

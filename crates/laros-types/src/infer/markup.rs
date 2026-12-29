@@ -4,15 +4,19 @@
 use std::collections::BTreeMap;
 
 use laros_base::{ItemKey, ItemKind, Name};
-use laros_diagnostics::Message;
-use laros_diagnostics::messages::T023;
-use laros_hir::{AttrValue, ElementId, Expr, ExprId, MarkupChild, Resolution, Stmt, ValueKind};
+use laros_diagnostics::messages::{T010, T023};
+use laros_diagnostics::{Arg, Message};
+use laros_hir::{
+    AttrValue, Element, ElementId, Expr, ExprId, MarkupChild, Resolution, Stmt, ValueKind,
+};
 
 use crate::decl::{CallableSig, DeclDb, ItemSignatureKind, ParamSig, TypeDeclKind};
-use crate::ty::Ty;
+use crate::fits::{FitSite, fits};
+use crate::ty::{Prim, Ty};
 
 use super::InferCtx;
 use super::call::TypeParams;
+use super::expr::type_of_text;
 use super::result::CatchBlockInfo;
 
 impl InferCtx<'_> {
@@ -114,6 +118,11 @@ impl InferCtx<'_> {
                 self.emit_element_attr(elem_id, attr_idx as u32, message);
             }
 
+            if let Some(expected) = &expected_prop_ty
+                && attr.prefix == laros_hir::AttrPrefix::Plain
+            {
+                self.check_prop_without_code(elem_id, attr_idx as u32, &elem, expected);
+            }
             match &attr.value {
                 AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => {}
                 AttrValue::TextWithHoles(parts) => {
@@ -209,5 +218,41 @@ impl InferCtx<'_> {
             type_params: Vec::new(),
             params: starting.collect(),
         })
+    }
+
+    /// Checks a prop of the type `expected` whose attribute has no `@{ }`: a text in quotes, or its name
+    /// alone, which is `true` (Language specification → Markup → Attributes).
+    fn check_prop_without_code(
+        &mut self,
+        elem_id: ElementId,
+        attr_idx: u32,
+        elem: &Element,
+        expected: &Ty,
+    ) {
+        let attr = &elem.attrs[attr_idx as usize];
+        let found = match &attr.value {
+            AttrValue::Value(_) | AttrValue::Missing => return,
+            AttrValue::Bare => Ty::Prim(Prim::Boolean),
+            AttrValue::Text(_) => type_of_text(Some(expected), false),
+            AttrValue::TextWithHoles(_) => type_of_text(Some(expected), true),
+        };
+        let expected = self.unifier.resolve_deep(expected);
+        if expected.contains_var() || fits(self.db, &found, &expected, FitSite::Normal).is_ok() {
+            return;
+        }
+        let expected = Arg::Ty(self.print_ty(&expected));
+        if matches!(attr.value, AttrValue::Bare) {
+            let found = Arg::Ty(self.print_ty(&found));
+            self.emit_element_attr(elem_id, attr_idx, T010::Mismatch { found, expected });
+        } else {
+            let component = elem.tag.clone();
+            let prop = attr.name.clone();
+            let no_text = T023::PropIsNoText {
+                component,
+                prop,
+                expected,
+            };
+            self.emit_element_attr(elem_id, attr_idx, no_text);
+        }
     }
 }

@@ -87,19 +87,7 @@ impl InferCtx<'_> {
         }
 
         if has_too_many && !has_lost_param {
-            let expected = if params.len() == 1 {
-                "1 argument".to_owned()
-            } else {
-                format!("{} arguments", params.len())
-            };
-            self.emit_expr(
-                expr_id,
-                T015::WrongArgCount {
-                    callee: callee.to_owned(),
-                    expected,
-                    found: Arg::Count(args.len() as u32),
-                },
-            );
+            self.emit_wrong_count(expr_id, callee, params.len(), args.len());
             return;
         }
 
@@ -119,6 +107,55 @@ impl InferCtx<'_> {
                 );
             }
         }
+    }
+
+    /// Checks `args` against the `params` of a function that's only known by its type. The names in there
+    /// only tell a reader what it gets (Types → Function types, rule 5).
+    pub(in crate::infer::call) fn check_args_of_value(
+        &mut self,
+        expr_id: ExprId,
+        callee: &str,
+        params: &[Ty],
+        args: &[CallArg],
+    ) {
+        // Either of the two may stand for any parameter, so nothing is known about the others.
+        let mut has_lost = false;
+        let mut has_name = false;
+        for (at, arg) in args.iter().enumerate() {
+            has_lost |= arg.is_lost();
+            if let Some(name) = arg.name.as_ref().filter(|_| !arg.is_lost()) {
+                has_name = true;
+                self.emit_expr(
+                    arg.value,
+                    T015::UnknownArgName {
+                        callee: callee.to_owned(),
+                        name: name.clone(),
+                    },
+                );
+            }
+            let param = params.get(at).filter(|_| !has_lost && !has_name);
+            let expected = param.unwrap_or(&Ty::Unknown);
+            let _ = self.check_expr(arg.value, expected, FitSite::Normal);
+        }
+        // Nothing can be passed for a `void`.
+        let least = params.iter().filter(|ty| **ty != Ty::Void).count();
+        if !has_lost && !has_name && !(least..=params.len()).contains(&args.len()) {
+            self.emit_wrong_count(expr_id, callee, params.len(), args.len());
+        }
+    }
+
+    fn emit_wrong_count(&mut self, expr_id: ExprId, callee: &str, takes: usize, found: usize) {
+        self.emit_expr(
+            expr_id,
+            T015::WrongArgCount {
+                callee: callee.to_owned(),
+                expected: match takes {
+                    1 => "1 argument".to_owned(),
+                    _ => format!("{takes} arguments"),
+                },
+                found: Arg::Count(found as u32),
+            },
+        );
     }
 
     /// Reads the arguments of a call that has an error already, or whose function isn't known: what one

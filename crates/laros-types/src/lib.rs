@@ -23,9 +23,9 @@ pub use decl::{
     compute_signature, compute_store_decl, compute_type_decl, lower_body_type_ref,
 };
 pub use fits::{
-    FitResult, FitSite, apply_pii, as_async_ty, as_list_ty, as_result_ty, fits,
+    FitResult, FitSite, apply_pii, as_async_ty, as_list_ty, as_result_ty, fit_each_other, fits,
     implements_comparable, implements_interface, is_money_covariant_container, is_result_ty,
-    is_std, is_std_named, is_text_value, join_types, peel_pii, std_adt_named, supports_equality,
+    is_std, is_std_named, is_text_value, join_types, peel_pii, std_adt_named,
 };
 pub use infer::{
     BodyTypes, CatchBlockInfo, Conversion, Crossing, InferDb, InferenceResult, Instantiation,

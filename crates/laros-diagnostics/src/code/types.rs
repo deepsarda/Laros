@@ -51,7 +51,7 @@ macro_rules! type_codes {
             T009 {
                 meaning: "`impl` block is missing a function listed by its interface",
                 severity: Error,
-                explain: "An `impl Interface for Type` block must define every function the interface lists, with the same parameter and return types once `Self` is replaced by the type.",
+                explain: "An `impl Interface for Type` block must define every function the interface lists, with the same parameter and return types once `Self` is replaced by the type, and nothing else.",
             }
             T010 {
                 meaning: "value of one type used where another is expected",

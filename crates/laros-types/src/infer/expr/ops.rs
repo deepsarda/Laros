@@ -1,10 +1,13 @@
 //! Unary and binary operator typing & narrowing generation for `==`, `!=`, `!`, `&&`, `||`, `??`.
 
-use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T018};
+use laros_diagnostics::{Arg, Message};
 use laros_hir::{BinaryOp, Expr, ExprId, Literal, StdId, UnaryOp};
 
-use crate::fits::{FitSite, apply_pii, as_async_ty, as_stream_ty, peel_pii, supports_equality};
+use crate::fits::{
+    FitSite, NoEquality, apply_pii, as_async_ty, as_stream_ty, fit_each_other, is_std_named,
+    no_equality, peel_pii,
+};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::super::InferCtx;
@@ -129,7 +132,7 @@ impl InferCtx<'_> {
                     return Ty::Prim(Prim::Boolean);
                 }
                 let is_ordered = self.has_interface(&lr, &TypeDefId::Std(StdId::COMPARABLE));
-                if !is_ordered || !supports_equality(self.db, &lr, &rr) {
+                if !is_ordered || !fit_each_other(self.db, &lr, &rr) {
                     self.emit_expr(
                         expr_id,
                         T011::Comparison {
@@ -224,7 +227,7 @@ impl InferCtx<'_> {
                     }
                     if let Some(message) = error_of_currencies(op, &lr, &rr) {
                         self.emit_expr(expr_id, message);
-                    } else if !supports_equality(self.db, &lr, &rr) {
+                    } else if !fit_each_other(self.db, &lr, &rr) {
                         self.emit_expr(
                             expr_id,
                             T011::Comparison {
@@ -233,6 +236,8 @@ impl InferCtx<'_> {
                                 right: Arg::Ty(self.print_ty(&rr)),
                             },
                         );
+                    } else if let Some(message) = self.error_of_equality(op, &lr, &rr) {
+                        self.emit_expr(expr_id, message);
                     }
                 }
                 Ty::Prim(Prim::Boolean)
@@ -323,5 +328,42 @@ impl InferCtx<'_> {
                 Ty::Unknown
             }
         }
+    }
+
+    /// The error for `==` or `!=` between a `left` and a `right` where a part of one can't be compared.
+    fn error_of_equality(&self, op: BinaryOp, left: &Ty, right: &Ty) -> Option<Message> {
+        let mut sides = [left, right].into_iter();
+        let op = op.text();
+        let print = |ty: &Ty| Arg::Ty(self.print_ty(ty));
+        let message = match sides.find_map(|ty| no_equality(self.db, ty))? {
+            NoEquality::Param(param) => T011::EqualsTypeParam {
+                op,
+                param: print(&param),
+            }
+            .into(),
+            NoEquality::Whole(ty) => T011::EqualsNever {
+                op,
+                what: if matches!(ty, Ty::Fn(_)) {
+                    "functions".to_owned()
+                } else {
+                    format!("`{}` values", self.print_ty(&ty))
+                },
+            }
+            .into(),
+            NoEquality::Field { of, field, holds } => T011::EqualsInside {
+                op,
+                ty: print(&of),
+                field,
+                inner: if matches!(holds, Ty::Fn(_)) {
+                    "a function".to_owned()
+                } else if is_std_named(&holds, "Markup") {
+                    "markup".to_owned()
+                } else {
+                    format!("`{}`", self.print_ty(&holds))
+                },
+            }
+            .into(),
+        };
+        Some(message)
     }
 }

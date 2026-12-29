@@ -6,13 +6,14 @@ use std::collections::BTreeMap;
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, Diagnostic, ItemPart,
-    messages::{T003, T004, T005, T006, T007, T008, T009},
+    messages::{T003, T004, T005, T006, T007, T008},
 };
 use laros_hir::{Item, Resolution, StdId};
 
 use crate::ty::TypeDefId;
 
 use super::DeclDb;
+use super::implements::check_functions;
 use super::lower_ty::{item_kind_label, signature_body_ref};
 use super::signature::{ConstraintSig, ItemSignatureKind, ParamSig};
 use super::type_decl::TypeDeclKind;
@@ -335,54 +336,8 @@ fn check_impl(
         return;
     }
 
-    // 4. Missing interface methods (`T009`). One that an error took out has its error.
-    if item.has_lost_part {
-        return;
-    }
-    let defined: BTreeMap<&str, ()> = item
-        .inner
-        .iter()
-        .filter(|m| !m.name.is_missing())
-        .map(|m| (m.name.as_str(), ()))
-        .collect();
-
-    if let TypeDefId::Item(iface_key) = iface_def
-        && let Some(iface_decl) = db.type_decl(iface_key)
-        && let TypeDeclKind::Interface {
-            methods: req_methods,
-        } = &iface_decl.kind
-    {
-        for req in req_methods {
-            if !req.name.is_missing() && !defined.contains_key(req.name.as_str()) {
-                out.push(Diagnostic::new(
-                    T009 {
-                        interface: iface_def.name().to_owned(),
-                        r#type: target_def.name().to_owned(),
-                        method: req.name.clone(),
-                    },
-                    Anchor::Item {
-                        item: key.clone(),
-                        part: ItemPart::Name,
-                    },
-                ));
-            }
-        }
-    } else if let TypeDefId::Std(std_id) = iface_def
-        && std_id.name() == "Comparable"
-        && !defined.contains_key("compare")
-    {
-        out.push(Diagnostic::new(
-            T009 {
-                interface: iface_def.name().to_owned(),
-                r#type: target_def.name().to_owned(),
-                method: "compare",
-            },
-            Anchor::Item {
-                item: key.clone(),
-                part: ItemPart::Name,
-            },
-        ));
-    }
+    // 4. The functions that the interface lists (`T009`).
+    check_functions(db, item, iface_def, target_def, out);
 }
 
 /// Checks method-vs-field, method-vs-method, and method-vs-built-in collisions across all `impl`

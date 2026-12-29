@@ -22,6 +22,8 @@
 //! - `names_of_modules.rs`: a value that's named like a built-in module.
 //! - `a_test_with_is.rs`: what a second `is` may ask behind a first one.
 //! - `an_item_by_its_index.rs`: what `[0]` gives, and on what it works.
+//! - `equality.rs`: what `==` can compare.
+//! - `everyday_mistakes.rs`: mistakes that look like right code.
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
 //! - `rows_in_a_project.rs`: the same, for rows that need other files beside them.
 
@@ -30,6 +32,8 @@ mod an_item_by_its_index;
 mod code_that_never_goes_on;
 mod defaults;
 mod diagnostics;
+mod equality;
+mod everyday_mistakes;
 mod fits;
 mod how_long_a_narrowing_lasts;
 mod infer_core;

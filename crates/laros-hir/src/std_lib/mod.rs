@@ -224,6 +224,31 @@ impl StdId {
         CATCHING_THE_REST.contains(&self)
     }
 
+    /// Whether `==` can compare its values, as far as this type itself goes: a `List` can hold what it
+    /// can't (Language specification → Expressions → Comparison and equality, rule 4). A live value, a
+    /// handle, a `Regex` and a `Markup` can't be compared. A `Field` stands for the value in it.
+    #[must_use]
+    pub fn has_equality(self) -> bool {
+        const WITHOUT: [StdId; 15] = [
+            StdId::must("AppUpdate"),
+            StdId::must("BrowserTab"),
+            StdId::must("Counter"),
+            StdId::must("Gauge"),
+            StdId::must("Histogram"),
+            StdId::must("HttpResponse"),
+            StdId::must("InstallPrompt"),
+            StdId::must("Locator"),
+            StdId::must("Markup"),
+            StdId::must("Regex"),
+            StdId::must("Request"),
+            StdId::must("Response"),
+            StdId::must("Run"),
+            StdId::must("Timer"),
+            StdId::must("WorkerValue"),
+        ];
+        !self.is_live() && !WITHOUT.contains(&self)
+    }
+
     /// Every entry, sorted by name.
     pub fn all() -> impl ExactSizeIterator<Item = Self> {
         (0..STD_TABLE.len())

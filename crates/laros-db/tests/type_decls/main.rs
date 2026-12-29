@@ -5,6 +5,7 @@
 
 mod diagnostics;
 mod explain_examples;
+mod impls;
 mod inhabited;
 mod queries;
 

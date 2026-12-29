@@ -16,7 +16,7 @@ fn leftover(found: &str) -> Message {
 
 pub(super) fn rows() -> Vec<LostPart> {
     let no_function = |interface, r#type, method| {
-        Message::from(T009 {
+        Message::from(T009::Missing {
             interface,
             r#type,
             method,

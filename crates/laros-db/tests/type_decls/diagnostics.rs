@@ -520,7 +520,7 @@ fn t009_missing_interface_method_covers_user_interface_and_comparable() {
         file_diags_rendered(&db, "lib/a.lr"),
         vec![
             RenderedDiag::expected(
-                T009 {
+                T009::Missing {
                     interface: "Labeled",
                     r#type: "Item",
                     method: "shortLabel",
@@ -531,7 +531,7 @@ fn t009_missing_interface_method_covers_user_interface_and_comparable() {
                 0,
             ),
             RenderedDiag::expected(
-                T009 {
+                T009::Missing {
                     interface: "Comparable",
                     r#type: "Item",
                     method: "compare",

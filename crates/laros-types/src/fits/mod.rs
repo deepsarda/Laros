@@ -2,11 +2,15 @@
 //! (Language specification → Types → Using one type where another is expected;
 //! Compiler → 11. Type checking → The fits test, and the conversions it records).
 
+mod equality;
+
 use laros_base::ItemKind;
 use laros_hir::{StdId, StdKind};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::ty::{Prim, Ty, TypeDefId};
+
+pub(crate) use equality::{NoEquality, no_equality};
 
 /// Where a [`fits`] check takes place.
 ///
@@ -535,9 +539,9 @@ fn implements_comparable_inner(db: &dyn DeclDb, ty: &Ty, visited: &mut Vec<TypeD
     })
 }
 
-/// Returns `true` if values of `left` and `right` may be compared with `==` or `!=`.
+/// Whether one of the two types can be used where the other is expected, as a comparison asks.
 #[must_use]
-pub fn supports_equality(db: &dyn DeclDb, left: &Ty, right: &Ty) -> bool {
+pub fn fit_each_other(db: &dyn DeclDb, left: &Ty, right: &Ty) -> bool {
     if left.contains_unknown() || right.contains_unknown() {
         return true;
     }

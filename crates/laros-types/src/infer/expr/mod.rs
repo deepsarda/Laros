@@ -435,7 +435,7 @@ pub(in crate::infer) fn said_by(expected: Option<&Ty>) -> Option<&Ty> {
 
 /// The type of a text written where `expected` is: a `string`, or one of the types whose values are written as
 /// texts too (Language specification → Lexical structure → A string literal as another type's literal).
-fn type_of_text(expected: Option<&Ty>, has_values: bool) -> Ty {
+pub(super) fn type_of_text(expected: Option<&Ty>, has_values: bool) -> Ty {
     let string = Ty::Prim(Prim::String);
     let Some(wanted) = expected else {
         return string;

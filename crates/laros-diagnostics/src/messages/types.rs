@@ -169,8 +169,20 @@ messages! {
         }
     }
     T009 {
-        holes: [interface, r#type, method],
-        text: "This `impl` of `«interface»` for `«type»` is missing `«method»`",
-        help: ["Add the function `«method»`, with the types that `«interface»` lists."],
+        Missing {
+            holes: [interface, r#type, method],
+            text: "This `impl` of `«interface»` for `«type»` is missing `«method»`",
+            help: ["Add the function `«method»`, with the types that `«interface»` lists."],
+        }
+        OtherSignature {
+            holes: [interface, method, expected],
+            text: "`«method»` isn't written as in `«interface»`",
+            help: ["Write it like this: `«expected»`."],
+        }
+        NotInInterface {
+            holes: [interface, r#type, method],
+            text: "`«interface»` has no function called `«method»`",
+            help: ["Move `«method»` into an `impl` of its own: `impl «type» { … }`."],
+        }
     }
 }

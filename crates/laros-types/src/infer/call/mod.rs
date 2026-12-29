@@ -204,13 +204,7 @@ impl InferCtx<'_> {
         }
         match resolved {
             Ty::Fn(fn_ty) => {
-                let params: Vec<(Name, Ty, bool)> = fn_ty
-                    .params
-                    .iter()
-                    .enumerate()
-                    .map(|(i, t)| (Name::new(&format!("arg{}", i + 1)), t.clone(), false))
-                    .collect();
-                self.check_args_simple(expr_id, callee_name, &params, args);
+                self.check_args_of_value(expr_id, callee_name, &fn_ty.params, args);
                 self.type_given_by(expr_id, Runs::Caller, fn_ty.ret.clone(), Ty::Void)
             }
             other @ (Ty::Prim(_)

@@ -6,6 +6,7 @@
 
 mod checks;
 mod db;
+mod implements;
 mod impls;
 mod inhabited;
 mod lower_ty;

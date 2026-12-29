@@ -153,6 +153,27 @@ messages! {
             text: "Can't compare a `«left»` and a `«right»` with `«op»`",
             help: ["Compare values of the same comparable type."],
         }
+        EqualsInside {
+            holes: [op, ty, field, inner],
+            text: "`«op»` can't compare two `«ty»` values, because the field `«field»` is «inner»",
+            help: ["Compare the fields you need, for example: `a.name == b.name`."],
+        }
+        EqualsTypeParam {
+            holes: [op, param],
+            text: "`«op»` can't compare two `«param»` values, because `«param»` can be any type, a function too",
+            help: [
+                "Take a function that compares them, for example: `boolean matches(«param» a, «param» b)`.",
+                "If its values have an order, write `where «param» is Comparable`, and compare with `a.compare(b) == 0`.",
+            ],
+        }
+        EqualsNever {
+            holes: [op, what],
+            text: "`«op»` can't compare «what»",
+            help: [
+                "Compare something that they hold, like a name or an id.",
+                "To see if two names hold the same function, use `same(a, b)`.",
+            ],
+        }
         ConditionNotBool {
             holes: [found],
             text: "A condition must be a `boolean`, and this is a `«found»`",
@@ -576,6 +597,11 @@ messages! {
             holes: [component, prop],
             text: "`«component»` requires prop `«prop»`",
             help: ["Pass `«prop»=@{...}` on the `<«component»>` tag."],
+        }
+        PropIsNoText {
+            holes: [component, prop, expected],
+            text: "`«prop»` of `«component»` is a `«expected»`, and a value in quotes is always text",
+            help: ["Put the value in `@{ }` instead, for example: `«prop»=@{…}`."],
         }
     }
     T024 {
