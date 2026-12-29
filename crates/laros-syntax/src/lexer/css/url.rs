@@ -14,7 +14,7 @@ const OPENING_LEN: usize = "url(".len();
 
 /// Checks Compiler → 10. The front end → The lexers → Strings, and CSS:
 /// - Case-insensitive `url(` not preceded by a CSS ident char (`[a-zA-Z0-9_-]`)
-/// - NOT followed (after optional spaces/tabs) by `"` or `'` (which makes it a CSS function with
+/// - NOT followed (after optional white space) by `"` or `'` (which makes it a CSS function with
 ///   string).
 pub(super) fn is_unquoted_url_start(text: &str, offset: usize) -> bool {
     let bytes = text.as_bytes();
@@ -31,7 +31,7 @@ pub(super) fn is_unquoted_url_start(text: &str, offset: usize) -> bool {
         return false;
     }
     let mut j = offset + 4;
-    while j < bytes.len() && (bytes[j] == b' ' || bytes[j] == b'\t') {
+    while bytes.get(j).is_some_and(u8::is_ascii_whitespace) {
         j += 1;
     }
     !matches!(bytes.get(j), Some(b'"' | b'\''))

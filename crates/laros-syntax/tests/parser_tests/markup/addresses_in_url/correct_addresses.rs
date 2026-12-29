@@ -7,7 +7,7 @@ use super::styled;
 use crate::around::assert_none;
 use crate::{Entry, assert_parse, check};
 
-const CORRECT: [&str; 26] = [
+const CORRECT: [&str; 28] = [
     "url(a.png)",
     "url( /a.png )",
     "url(/a-b_c.png?x=1&y=2#z)",
@@ -23,6 +23,8 @@ const CORRECT: [&str; 26] = [
     "url(\"/photo(1).png\")",
     "url( \"a b.png\" )",
     "url('a b.png')",
+    "url(\n      \"/b.woff2\"\n    ) format(\"woff2\")",
+    "url(\r\n      '/a.png')",
     "url(\"a'b.png\")",
     "url(\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><g style='a{b:c}' transform='rotate(45)'/></svg>\")",
     "url(a.png) no-repeat, url(\"b(1).png\")",

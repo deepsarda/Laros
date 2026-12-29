@@ -1,0 +1,62 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (58 bytes, trailing-lf) ===
+component X(
+  string title
+  string sub
+) {
+  <p>a</p>
+}
+=== OUTPUT ===
+SOURCE_FILE@0..58
+  COMPONENT_DECL@0..57
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "X"
+    PARAM_LIST@11..42
+      L_PAREN@11..12 "("
+      NEWLINE@12..13 "\n"
+      WHITESPACE@13..15 "  "
+      PARAM@15..27
+        NAME_TYPE@15..21
+          KW_STRING@15..21 "string"
+        WHITESPACE@21..22 " "
+        NAME_DEF@22..27
+          NAME@22..27 "title"
+      NEWLINE@27..28 "\n"
+      WHITESPACE@28..30 "  "
+      PARAM@30..40
+        NAME_TYPE@30..36
+          KW_STRING@30..36 "string"
+        WHITESPACE@36..37 " "
+        NAME_DEF@37..40
+          NAME@37..40 "sub"
+      NEWLINE@40..41 "\n"
+      R_PAREN@41..42 ")"
+    WHITESPACE@42..43 " "
+    BLOCK@43..57
+      L_BRACE@43..44 "{"
+      NEWLINE@44..45 "\n"
+      WHITESPACE@45..47 "  "
+      EXPR_STMT@47..55
+        ELEMENT@47..55
+          START_TAG@47..50
+            LT@47..48 "<"
+            TAG_NAME@48..49 "p"
+            GT@49..50 ">"
+          CONTENT@50..51
+            MARKUP_TEXT@50..51 "a"
+          END_TAG@51..55
+            LT_SLASH@51..53 "</"
+            TAG_NAME@53..54 "p"
+            GT@54..55 ">"
+      NEWLINE@55..56 "\n"
+      R_BRACE@56..57 "}"
+  NEWLINE@57..58 "\n"
+=== DIAGNOSTICS ===
+S020.comma@27..27 ""
+    place: AfterWord(title)
+    safe: ","

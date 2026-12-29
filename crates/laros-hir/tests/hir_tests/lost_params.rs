@@ -144,13 +144,23 @@ const REST: &[List] = &[
     ),
 ];
 
-/// What's left over after a parameter is no other one, and what can't start one is one that's lost.
+/// What's left over after a parameter is no other one, but one that only lacks the `,` in front is. What
+/// can't start one is one that's lost.
 /// With words like these in it, `( … )` before a `=>` isn't read as a lambda's list.
 const LEFT_OVER: &[List] = &[
     list(
         "number a b, string c",
         &[Code::S020],
         &[Kept("number", "a"), Kept("string", "c")],
+    ),
+    list(
+        "number a\nstring b\nnumber c",
+        &[Code::S020, Code::S020],
+        &[
+            Kept("number", "a"),
+            Kept("string", "b"),
+            Kept("number", "c"),
+        ],
     ),
     list(
         "number a, string b c",

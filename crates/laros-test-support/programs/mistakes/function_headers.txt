@@ -187,6 +187,35 @@ function void f(boolean open, Map<string, (number) => number> parts) {
   log.info("ready", parts: parts.length + more.length + twice(1))
 }
 
+=== Parameters on a line each, with no comma
+From: all.
+--- wrong, ui/card.component.lr
+component Card(
+  string title
+!! S020.comma  place: after `title`
+  number count = 1
+!! S020.comma  place: after `1`
+  string? note = null
+) {
+  <h2>@{title} (@{count})</h2>
+  <p>@{note ?? "No note"}</p>
+}
+--- after the quick fix
+component Card(
+  string title,
+  number count = 1,
+  string? note = null
+) {
+  <h2>@{title} (@{count})</h2>
+  <p>@{note ?? "No note"}</p>
+}
+--- lookalike
+record Card {
+  string title
+  number count = 1
+  string? note = null
+}
+
 === A function over several lines with no types
 From: JS, Python.
 --- wrong

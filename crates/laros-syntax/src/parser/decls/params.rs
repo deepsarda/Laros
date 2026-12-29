@@ -230,7 +230,7 @@ fn parse_params(p: &mut Parser<'_>, param: impl Fn(&mut Parser<'_>)) -> bool {
                 p.skip_extra_commas();
                 continue;
             }
-            end = p.list_item(SyntaxKind::R_PAREN, &param);
+            end = p.list_item(SyntaxKind::R_PAREN, |p| parse_param_run(p, &param));
             if end != ListItemEnd::Next {
                 break;
             }
@@ -241,6 +241,24 @@ fn parse_params(p: &mut Parser<'_>, param: impl Fn(&mut Parser<'_>)) -> bool {
     });
     // A list nested too deep is skipped whole, with its own error.
     closed.unwrap_or(true)
+}
+
+/// A parameter, and each one behind it that only lacks the `,` in front, with that error. In a list that's
+/// never closed, what looks like one may be the code below.
+fn parse_param_run(p: &mut Parser<'_>, param: impl Fn(&mut Parser<'_>)) {
+    loop {
+        let from = p.checkpoint();
+        param(p);
+        let at_another = p.consumed_since(from)
+            && (p.at(SyntaxKind::KW_VOID) || p.is_type_then_value_ident())
+            && p.innermost_bracket_closes();
+        if !at_another {
+            return;
+        }
+        if !p.found_mistake_since(from) {
+            p.error_expected_here(Missing::Comma);
+        }
+    }
 }
 
 /// One parameter: its type and name, then its value or, for a function's,

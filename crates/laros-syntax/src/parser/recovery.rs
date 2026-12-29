@@ -161,7 +161,7 @@ impl Parser<'_> {
     }
 
     /// Whether the innermost bracket open around the cursor has its close ahead.
-    fn innermost_bracket_closes(&mut self) -> bool {
+    pub(crate) fn innermost_bracket_closes(&mut self) -> bool {
         self.nest
             .last()
             .copied()

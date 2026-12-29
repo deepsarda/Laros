@@ -9,6 +9,7 @@
 mod a_comma_behind_a_statement;
 mod at_a_lines_end;
 mod between_two_items;
+mod between_two_parameters;
 mod between_two_records;
 mod brackets_open_some_lines_above;
 mod headers_left_open;

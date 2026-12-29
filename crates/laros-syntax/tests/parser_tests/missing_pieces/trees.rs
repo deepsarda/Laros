@@ -187,6 +187,13 @@ fn trees_of_two_parts_without_what_goes_between_them() {
             Fix::To("x = [\n  \"tea\",\n  \"milk\",\n]\n"),
         ),
         (
+            "missing_comma_between_parameters",
+            Entry::File,
+            "component X(\n  string title«»\n  string sub\n) {\n  <p>a</p>\n}\n",
+            said::a_comma(After("title")),
+            Fix::To("component X(\n  string title,\n  string sub\n) {\n  <p>a</p>\n}\n"),
+        ),
+        (
             "missing_colon_of_a_key",
             Entry::Body,
             "x = { \"tea\"«» 3, \"milk\": 4 }\n",

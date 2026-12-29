@@ -12,7 +12,8 @@ fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
 .d { background: my-url(x); }\n\
 .e { background: url(bg.png;\n}\n\
 .f { background: url(a b.png); }\n\
-.g { background: url(a(b)); } <!-- ok --> // bad";
+.g { background: url(a(b)); } <!-- ok --> // bad\n\
+.h { background: url(\n  \"c.png\"); }";
     let (items, errors) = lex_all_in_mode(Mode::Css, css);
 
     assert_eq!(
@@ -105,6 +106,20 @@ fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
             triv(SyntaxKind::COMMENT, "<!-- ok -->"),
             triv(SyntaxKind::WHITESPACE, " "),
             triv(SyntaxKind::COMMENT, "// bad"),
+            triv(SyntaxKind::NEWLINE, "\n"),
+            tok(SyntaxKind::CSS_TEXT, ".h", true),
+            triv(SyntaxKind::WHITESPACE, " "),
+            tok(SyntaxKind::CSS_L_BRACE, "{", false),
+            triv(SyntaxKind::WHITESPACE, " "),
+            tok(SyntaxKind::CSS_TEXT, "background:", false),
+            triv(SyntaxKind::WHITESPACE, " "),
+            tok(SyntaxKind::CSS_TEXT, "url(", false),
+            triv(SyntaxKind::NEWLINE, "\n"),
+            triv(SyntaxKind::WHITESPACE, "  "),
+            tok(SyntaxKind::CSS_STRING, "\"c.png\"", true),
+            tok(SyntaxKind::CSS_TEXT, ");", false),
+            triv(SyntaxKind::WHITESPACE, " "),
+            tok(SyntaxKind::CSS_R_BRACE, "}", false),
         ]
     );
 
@@ -129,7 +144,12 @@ fn urls_strings_and_comments_with_an_unclosed_url_ending_at_its_line() {
 fn unclosed_url(css: &str, open: &str) -> LexDiag {
     let over = at(css, open, 0);
     let url = over.start..over.start + "url(".len();
-    ldiag(S021::AddressInAStyle {}, url, "url(").safe_over(over, &format!("{open})"))
+    let closed = format!("{open})");
+    let error = ldiag(S021::AddressInAStyle {}, url.clone(), "url(");
+    if over == url {
+        return error.safe(&closed);
+    }
+    error.safe_over(over, &closed)
 }
 
 /// The quick fix puts the address that the `url(` holds in quotes (Language specification → Styles → Syntax, rule 7).
@@ -167,6 +187,7 @@ fn a_url_left_open_ends_in_front_of_what_closes_the_declaration_or_the_block() {
         ("url(/a.png ; }", "url(/a.png"),
         ("url(/a.png}", "url(/a.png"),
         ("url(/a;b.png;", "url(/a;b.png"),
+        ("url(\n  /a.png )", "url("),
     ] {
         let css = format!("p {{ background: {line}\n}}");
         let (items, errors) = lex_all_in_mode(Mode::Css, &css);
