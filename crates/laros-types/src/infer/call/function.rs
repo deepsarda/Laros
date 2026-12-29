@@ -7,10 +7,10 @@ use std::iter;
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T013, T014};
-use laros_hir::{CallArg, ExprId, StdId, TypeRefId};
+use laros_hir::{CallArg, ExprId, LibraryFile, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignatureKind, TypeParamSig};
-use crate::fits::as_list_ty;
+use crate::fits::{as_list_ty, with_labeled_answer};
 use crate::keys::has_open_key;
 use crate::ty::Ty;
 
@@ -60,6 +60,14 @@ impl<'a> Called<'a> {
             Some(self_ty) => ty.subst_self(self_ty),
             None => ty,
         }
+    }
+
+    /// What the argument for the parameter `name` has to fit, which is a `ty` in this call.
+    fn asks_for(&self, name: &Name, ty: &Ty) -> Ty {
+        let is_library = LibraryFile::at(&self.key.file).is_some();
+        let mut params = self.sig.params.iter().filter(|_| is_library);
+        let declared = params.find(|param| param.name == *name);
+        declared.map_or_else(|| ty.clone(), |param| with_labeled_answer(&param.ty, ty))
     }
 
     /// The type of the first parameter, where the value before the `.` is its argument.
@@ -138,7 +146,12 @@ impl InferCtx<'_> {
         if let Some(expected) = expected {
             self.unifier.solve_vars(&ret, expected);
         }
-        self.check_args(expr_id, called.name, &params, args, &read);
+        let asked = params.iter().map(|(name, ty, has_default)| {
+            let ty = called.asks_for(name, ty);
+            (name.clone(), ty, *has_default)
+        });
+        let asked: Vec<(Name, Ty, bool)> = asked.collect();
+        self.check_args(expr_id, called.name, &asked, args, &read);
         if has_open_key(&sig.return_ty) {
             let from = called
                 .on

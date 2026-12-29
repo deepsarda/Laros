@@ -2,7 +2,7 @@
 //! specification → Types → Labels).
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
-use crate::ty::{Ty, TypeDefId};
+use crate::ty::{Prim, Ty, TypeDefId};
 
 /// Strips outer `Pii` wrappers while reporting whether any `Pii` layer was present.
 #[must_use]
@@ -23,6 +23,35 @@ pub fn apply_pii(ty: Ty, labeled: bool) -> Ty {
         Ty::pii(ty)
     } else {
         ty
+    }
+}
+
+/// What may be given for a parameter of the library, which its file `declares` like this and which is a `ty` in this
+/// call. The library branches by the answer of a test, like that of `filter`, and no label follows a branch. So the
+/// answer may have one (Types → Labels, rule 6).
+pub(crate) fn with_labeled_answer(declares: &Ty, ty: &Ty) -> Ty {
+    match (declares, ty) {
+        (Ty::Nullable(declares), Ty::Nullable(ty)) => {
+            Ty::nullable(with_labeled_answer(declares, ty))
+        }
+        (Ty::Fn(declares), Ty::Fn(test)) if declares.ret == Ty::Prim(Prim::Boolean) => {
+            Ty::func(test.params.clone(), Ty::pii(test.ret.clone()))
+        }
+        _ => ty.clone(),
+    }
+}
+
+/// What a `found` has to be to fit `expected`. A value without a label needs none, so one in `expected` isn't what's
+/// wrong with it (Types → Labels, rule 3).
+pub(crate) fn needed_of(found: &Ty, expected: &Ty) -> Ty {
+    match (found, expected) {
+        (Ty::Pii(_), _) => expected.clone(),
+        (_, Ty::Pii(plain)) => plain.as_ref().clone(),
+        (Ty::Fn(found), Ty::Fn(function)) => {
+            let ret = needed_of(&found.ret, &function.ret);
+            Ty::func(function.params.clone(), ret)
+        }
+        _ => expected.clone(),
     }
 }
 

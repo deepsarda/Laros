@@ -39,6 +39,7 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - Two values without a type of their own in one place, like `if (a) [] else []`, have one error for each.
 - In a table, a lone `<` in the text has two errors.
 - `<hr>` in an `<option>` whose `<select>` is in another component isn't found by the check of the HTML, and neither is a plain text for a prop of the type `Markup`.
+- A record's own type parameter as a map's key, `record Index<K, V> { Map<K, V> entries }`, isn't checked where the record is used, so a function could be the key. The design doesn't say it either.
 
 ## Later phases
 

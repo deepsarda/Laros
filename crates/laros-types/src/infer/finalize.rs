@@ -5,7 +5,7 @@ use laros_diagnostics::messages::{T010, T017};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
 use laros_hir::{ElementId, Expr, ExprId, InnerBodyId, PatId, StmtId};
 
-use crate::fits::{FitResult, FitSite, fits, is_std_named};
+use crate::fits::{FitResult, FitSite, fits, is_std_named, needed_of};
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -378,7 +378,7 @@ impl InferCtx<'_> {
             expr_id,
             T010::Mismatch {
                 found: Arg::Ty(self.print_ty(actual)),
-                expected: Arg::Ty(self.print_ty(expected)),
+                expected: Arg::Ty(self.print_ty(&needed_of(actual, expected))),
             },
         );
     }

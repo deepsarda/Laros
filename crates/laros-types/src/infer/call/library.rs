@@ -8,7 +8,7 @@ use laros_base::Name;
 use laros_hir::{CallArg, Expr, ExprId, LibraryFunction, Literal, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
-use crate::fits::{FitSite, fits};
+use crate::fits::{FitSite, fits, with_labeled_answer};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -89,6 +89,8 @@ fn has_shape(pattern: &Ty, ty: &Ty, given: &mut [Option<Ty>]) -> bool {
         (Ty::Nullable(pattern), Ty::Nullable(ty))
         | (Ty::Pii(pattern), Ty::Pii(ty))
         | (Ty::Owned(pattern), Ty::Owned(ty)) => has_shape(pattern, ty, given),
+        // A value without a label may stand for one with it.
+        (Ty::Pii(pattern), _) => has_shape(pattern, ty, given),
         (Ty::Adt(pattern), Ty::Adt(ty)) => {
             pattern.def == ty.def && have_shapes(&pattern.args, &ty.args, given)
         }
@@ -241,9 +243,10 @@ impl InferCtx<'_> {
             let ty = self.type_expr(arg.value, None);
             let ty = self.unifier.resolve_deep(&ty);
             narrow(forms, |form| {
-                let Some(wanted) = form.param(at, arg).map(|param| param.ty.clone()) else {
+                let Some(wanted) = form.param(at, arg).map(|param| &param.ty) else {
                     return false;
                 };
+                let wanted = with_labeled_answer(wanted, wanted);
                 has_shape(&wanted, &ty, &mut form.given)
                     || fits(db, &ty, &wanted, FitSite::Normal).is_ok()
             });

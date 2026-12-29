@@ -219,7 +219,11 @@ impl InferCtx<'_> {
             {
                 self.check_fit_and_record(last_e, &body_ty, exp_ret, FitSite::Normal);
             }
-            exp_ret.clone()
+            // Its own type says whether what it gives has the label, which nothing asks for.
+            let mut given = inner_scope.lambda_return_tys.iter().chain([&body_ty]);
+            let has_label = given.any(|ty| matches!(self.unifier.resolve_deep(ty), Ty::Pii(_)));
+            let (plain, _) = peel_pii(exp_ret);
+            if has_label { exp_ret } else { plain }.clone()
         } else {
             let mut all_rets = inner_scope.lambda_return_tys;
             all_rets.push(body_ty.clone());
