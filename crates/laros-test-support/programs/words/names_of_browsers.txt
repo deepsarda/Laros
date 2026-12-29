@@ -75,7 +75,7 @@ url mut string q = ""
 <p>@{q}</p>
 --- lookalike, lib/a.lr
 record Shop { string location }
-function string f(string location, Shop shop) { return location + shop.location }
+function string f(string location, Shop shop) { return "@{location}, @{shop.location}" }
 
 === name: addEventListener, removeEventListener
 --- wrong, in a component

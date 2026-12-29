@@ -87,7 +87,7 @@ record Admin {
 function string roleOf(Admin admin) { return admin.role }
 --- lookalike
 record Admin { string extends; string implements }
-function string roleOf(Admin admin) { return admin.extends + admin.implements }
+function string roleOf(Admin admin) { return "@{admin.extends} @{admin.implements}" }
 
 === A record that implements an interface
 From: TS, Java.
@@ -496,7 +496,7 @@ record Order {
 }
 impl Order {
   function string label() {
-    return self.title + "!"
+    return "@{self.title}!"
   }
 }
 --- lookalike

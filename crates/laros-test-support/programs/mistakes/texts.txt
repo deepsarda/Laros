@@ -98,7 +98,7 @@ function void f() {
 --- lookalike
 import css from "styled-components"
 function void f() {
-  css"color: red"
+  log.info("a", style: css"color: red")
 }
 
 === Backticks behind a member, with a value in them

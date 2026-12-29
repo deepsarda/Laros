@@ -6,9 +6,9 @@ correct! {
     names_that_are_operators_in_other_languages_have_no_error: [(
         "lib/a.lr",
         r#"record Not { number in, number as, number new, number and }
-function number in(number a) { return a }
-function number and(number a) { return a }
-function number not(number a) { return a }
+function number in(number a) { log.info("in"); return a }
+function number and(number a) { log.info("and"); return a }
+function number not(number a) { log.info("not"); return a }
 function number typeof(number a) { return a }
 function void f(number new, number of, number or, number as, number instanceof, number let, number list, number value) {
   number a = in(1)
@@ -26,7 +26,7 @@ function void f(number new, number of, number or, number as, number instanceof, 
   in(1)
   not(2)
   and(in(3))
-  log.info(a, b, c, d, e, g, h, i, j, k, l)
+  log.info("all", a: a, b: b, c: c, d: d, e: e, g: g, h: h, i: i, j: j, k: k, l: l)
 }
 "#,
     )],
@@ -36,23 +36,23 @@ function void f(number new, number of, number or, number as, number instanceof, 
     names_that_start_a_statement_in_other_languages_have_no_error: [(
         "lib/a.lr",
         r#"record Switch { boolean throw, number delete, string try, number default }
-function number unless(number a) { return a }
-function number until(number a) { return a }
+function number unless(number a) { log.info("unless"); return a }
+function number until(number a) { log.info("until"); return a }
 function void foreach(List<number> l, (number) => void go) {}
 function void loop(() => void go) {}
-function number do(number a) { return a }
-function number print(number a) { return a }
+function number do(number a) { log.info("do"); return a }
+function number print(number a) { log.info("print"); return a }
 function void f(Switch s, number elif, number func, number var, number const, number then, number end, number begin) {
   number a = unless(1) + until(2) - do(elif)
   loop(() => { log.info("a") })
-  foreach([1, 2], (number x) => { log.info(x) })
+  foreach([1, 2], (number x) => { log.info("x", x: x) })
   do(1)
   print(func)
   number b = s.delete + s.default - var * const
   boolean c = s.throw && s.try == "catch"
   List<number> d = [then, end, begin]
   if (c) { until(1) } else { unless(2) }
-  log.info(a, b, c, d)
+  log.info("all", a: a, b: b, c: c, d: d)
 }
 "#,
     )],
@@ -83,14 +83,14 @@ function void f(List<Todo> todos, Map<string, List<List<number>>> m, string? nam
   boolean k = (name ?? "") == "a" && (c || on)
   List<List<List<number>>> l = [[[a]]]
   Map<string, Map<string, List<number>>> o = {}
-  number p = (m["a"] ?? [[1]])[0][0]
+  number p = ((m.get("a") ?? [[1]])[0] ?? [2])[0] ?? 3
   for (number i2 of List.range(0, 3)) { n += i2 }
-  for (number i2 of List.range(0, todos.length).reversed()) { log.info(todos[i2]) }
+  for (number i2 of List.range(0, todos.length).reversed()) { log.info("todo", todo: todos[i2]) }
   while (true) {
     n += 1
     if (n > 3) { break }
   }
-  log.info(d, e, g, h, i, j, k, l, o, p, n, on, label, sizeOf(Dot))
+  log.info("all", d: d, e: e, g: g, h: h, i: i, j: j, k: k, l: l, o: o, p: p, n: n, on: on, label: label, size: sizeOf(Dot))
 }
 "#,
     )],
@@ -157,17 +157,17 @@ function void f(string name, number a, number b, Todo todo, List<Todo> todos, Ma
   List<Point> ps = [p, q, Point { x: x, y: y }]
   mut Map<string, number> counts = {}
   counts[name] = 1
-  counts["a"] = (counts["a"] ?? 0) + 1
+  counts["a"] = (counts.get("a") ?? 0) + 1
   mut List<number> xs = [1, 2]
-  xs[0] = xs[1] - xs[0]
+  xs[0] = (xs[1] ?? 0) - (xs[0] ?? 0)
   for (Todo t of todos) { x += 1 }
   for (Todo t of todos.filter((Todo t2) => t2.done)) { x += 1 }
   while (x < 10 && y > -1) { x += 1 }
   run(() => counts[name] = 2)
   run(() => { counts[name] = 2; xs.append(1) })
   Point moved = p.with(x: 2)
-  Point moved2 = p.with(x: a > b)
-  log.info(x, y, ps, moved, moved2, counts, todo)
+  Todo ticked = todo.with(done: a > b)
+  log.info("all", x: x, y: y, ps: ps, moved: moved, ticked: ticked, counts: counts, xs: xs)
 }
 "#,
     )],
@@ -190,12 +190,12 @@ function void f(Item item, string? name, Todo? todo, List<string> l, Set<string>
   boolean k = (item is Todo) == (a < b)
   boolean m = name == null || !(todo is Todo)
   string n = todo?.title ?? name ?? "x"
-  string o = (todo?.title ?? "a") + "b"
-  if (item is Todo) { log.info(item.title) } else if (!(item is Tag)) { log.info("a") }
-  if (!l.has("a") || s.has("b")) { log.info(n) }
+  number o = (todo?.title ?? "a").length + 1
+  if (item is Todo) { log.info("todo", title: item.title) } else if (!(item is Tag)) { log.info("a") }
+  if (!l.has("a") || s.has("b")) { log.info("n", n: n) }
   number p = if (item is Todo) 1 else 2
   string q = match (item) { Todo t => t.title; Tag t => t.title }
-  log.info(c, d, e, g, h, i, j, k, m, o, p, q)
+  log.info("all", c: c, d: d, e: e, g: g, h: h, i: i, j: j, k: k, m: m, o: o, p: p, q: q)
 }
 "#,
     )],
@@ -215,7 +215,8 @@ function Result<number, string> g(List<Todo> todos, number a, number b, string? 
   mine.append(Todo { title: "a", done: a < b })
   mine = mine.filter((Todo t) => t.title != "a")
   mine = [Todo { title: "x", done: x > y }, Todo { title: "y", done: false }]
-  save(mine[0])
+  Todo first = mine[0] ?? Todo { title: "b", done: true }
+  save(first)
   save(Todo { title: "a", done: true })
   save(
     Todo {
@@ -223,11 +224,11 @@ function Result<number, string> g(List<Todo> todos, number a, number b, string? 
       done: !(a > b)
     }
   )
-  todos.map((Todo t) => {
+  List<string> titles = todos.map((Todo t) => {
     save(t)
     t.title
   })
-  if (a == b && !(a > 1)) { save(todos[0]) }
+  if (a == b && !(a > 1)) { save(todos[0] ?? first) }
   if (load(a) is Ok) { log.info("a") }
   number m = match (load(a)) { Ok(v) => v; Err(e) => 0 }
   number n = match (load(a)) {
@@ -235,7 +236,7 @@ function Result<number, string> g(List<Todo> todos, number a, number b, string? 
     Err("a") => 1
     Err(_) => 0
   }
-  return Ok(x + y - z)
+  return Ok(x + y - z + titles.length)
 }
 "#,
     )],

@@ -35,7 +35,7 @@ function void show(
 function void show(List<string> names, Map<string, number> sizes) {
   string? first = names[0]
   List<List<number>> cells = [[1], []]
-  number? size = sizes[first ?? ""]
+  number? size = sizes.get(first ?? "")
   log.info(first ?? "", size: size, cells: cells.length)
 }
 

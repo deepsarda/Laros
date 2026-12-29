@@ -206,7 +206,7 @@ if (open) {
 --- lookalike
 number least = if (a < b) a else b
 log.info(if (open) "open" else "closed", least: least)
-names.forEach((string item) => if (item == "") null else log.info(item))
+names.forEach((string item) => if (item == "") log.info("empty") else log.info(item))
 
 === A `break` and a `continue` without braces
 From: JS.

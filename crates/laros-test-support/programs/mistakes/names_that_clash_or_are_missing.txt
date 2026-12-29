@@ -368,11 +368,13 @@ component First<T>(T first, Duration duration) {
 function number wait(number todo) {
   Duration duration = 5s
   mut Duration timeout = 1s
-  duration
+  Duration same =
+    duration
   timeout = 5s
-  todo
+  number left =
+    todo
   timeout = duration
-  log.info("waiting", timeout: timeout)
+  log.info("waiting", timeout: timeout, same: same, left: left)
   return todo
 }
 

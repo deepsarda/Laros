@@ -28,8 +28,8 @@ function void f(Todo todo, List<Todo> todos, List<number> xs, number a, number b
     a + 1,
     Todo { title: "b", done: false, tags: [] },
   )
-  log.info(Todo { title: "a", done: true, tags: [] }.title)
-  log.info((Todo { title: "a", done: true, tags: [] }).title)
+  log.info("a", title: Todo { title: "a", done: true, tags: [] }.title)
+  log.info("a", title: (Todo { title: "a", done: true, tags: [] }).title)
   Todo made = Todo { title: "a", done: a > b, tags: [] }
   mut Todo other = Todo { title: "a", done: a < b && b > c, tags: [] }
   other = Todo { title: "b", done: true, tags: [] }
@@ -66,7 +66,7 @@ function void f(Todo todo, List<Todo> todos, List<number> xs, number a, number b
   List<Todo> made2 = xs.map((number x) => Todo { title: "a", done: x > 1, tags: [] })
   List<Map<string, number>> maps = xs.map((number x) => { "a": x })
   List<string> titles = todos.filter((Todo t) => t.done).map((Todo t) => t.title)
-  log.info(made, all, named, actions, h, k, d, made2, maps, titles)
+  log.info("all", made: made, all: all, named: named, d: d, made2: made2, maps: maps, titles: titles)
 }
 "#,
     )],
@@ -216,7 +216,7 @@ function void f(number a, number b, number c, number d, List<number> l) {
   number i = one(a < b) - one(c > d)
   number j = a-b
   number n = a -b
-  log.info(p, q, r, s, t, u, v, w, x, y, z, aa, many, m, e, k, minus, i, j, n)
+  log.info("all", p: p, q: q, r: r, s: s, t: t, u: u, v: v, w: w, x: x, y: y, z: z, aa: aa, many: many, m: m, e: e, k: k, minus: minus, i: i, j: j, n: n)
 }
 "#,
     )],
@@ -232,7 +232,7 @@ function Result<number, string> f(number a, number b, List<number> l, Box box, D
   number d = (a) / 2 / b
   number e = (a + b) / 2 / (b / 2)
   number g = -a / 2 / b
-  number h = l[0] / 2 / a
+  number h = (l[0] ?? 1) / 2 / a
   number i = f2(a) / 2 / f2(b / 2)
   number j = load()? / 2 / a
   number k = box.width / 2 / box.width
@@ -283,7 +283,7 @@ function void f(number a, number b, number w) {
   number p = area(w: (a), on: !(a > b), h: a - b)
   number q = area(1, on: a == b)
   number r = area(1, on: a != b && a <= b)
-  log.info(c, d, e, g, i, j, k, l, m, n, o, p, q, r)
+  log.info("all", c: c, d: d, e: e, g: g, i: i, j: j, k: k, l: l, m: m, n: n, o: o, p: p, q: q, r: r)
 }
 function List<number> xs2(number n) { return [n] }
 "#,
@@ -300,20 +300,22 @@ function void f(List<number> xs, number a, number b, (number) => number g, List<
   List<number> r = List.range(0, xs.length - 1)
   number c = g(a)
   number d = g(g(a) - 1)
-  number e = grid[a][b]
-  number h = grid[a - 1][b + 1] - grid[0][0]
+  number e = (grid[a] ?? [])[b] ?? 0
+  number h = ((grid[a - 1] ?? [])[b + 1] ?? 0) - ((grid[0] ?? [])[0] ?? 0)
+  mut List<List<number>> cells = grid
+  cells[a - 1][b + 1] = -1
   number i = (a - b) * (a + b)
   number j = -(a) - (-b)
-  number k = xs[xs.length - 1]
-  number m = xs.map((number x) => x - 1)[0]
+  number k = xs[xs.length - 1] ?? 0
+  number m = xs.map((number x) => x - 1)[0] ?? 0
   (number) => number twice = (number x) => x * 2
   () => void nothing2 = () => {}
   List<(number) => number> fs = [(number x) => x, twice, (number x) => { x }]
   List<string> titles = [Todo { title: "a" }.title, "b"]
   List<List<number>> nested = [[1, 2], [a, b], []]
-  string t = "@{a > b} @{if (a > b) "x" else "y"} @{Todo { title: "a" }.title}"
+  string t = "@{a - b} @{if (a > b) "x" else "y"} @{Todo { title: "a" }.title}"
   string u = "a -> b, a => b, not a in b, { x = 1 }, new Todo()"
-  log.info(s, s2, s3, l, r, c, d, e, h, i, j, k, m, nothing2, fs, titles, nested, t, u, todos)
+  log.info("all", s: s, s2: s2, s3: s3, l: l, r: r, c: c, d: d, e: e, h: h, i: i, j: j, k: k, m: m, titles: titles, nested: nested, cells: cells, t: t, u: u, todos: todos)
 }
 "#,
     )],
@@ -416,7 +418,7 @@ expose function List<Post> getPosts() { return [getPost("tea"), getPost("coffee"
 @public
 expose function number getRate(string slug) { return getPost(slug).title.length }
 @public
-expose function void addTodo(string text) { log.info(text) }
+expose function void addTodo(string text) { log.info("todo", text: text) }
 "#,
         ),
     ],

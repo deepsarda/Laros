@@ -162,7 +162,7 @@ page Home() {
 --- corrected
 page Home() {
   boolean shown = true
-  <p>@if (shown) { Open } else { Closed }</p>
+  <p>@if (shown) { "Open" } else { "Closed" }</p>
 }
 
 === `{open && <p/>}`

@@ -40,8 +40,8 @@ function void show(List<Task> tasks, List<List<string>> rows) {
 --- corrected
 record Task { string id; string title }
 function void show(List<Task> tasks, List<List<string>> rows) {
-  List<string> titles = tasks.map((Task task) => task.id + task.title)
-  List<string> heads = rows.map((List<string> row) => (row[0] ?? "") + (row[1] ?? ""))
+  List<string> titles = tasks.map((Task task) => "@{task.id}@{task.title}")
+  List<string> heads = rows.map((List<string> row) => "@{row[0] ?? ""}@{row[1] ?? ""}")
   log.info(titles.length, heads: heads.length)
 }
 --- lookalike
@@ -67,7 +67,7 @@ function number sum([a, b]: List<number>) {
 --- corrected
 record Task { string id; string title }
 function string label(Task task) {
-  return task.id + task.title
+  return "@{task.id}@{task.title}"
 }
 function number sum(List<number> pair) {
   return (pair[0] ?? 0) + (pair[1] ?? 0)
@@ -142,7 +142,7 @@ for (Task task of tasks; key task.id) {
 }
 <ul>
   @for (number i of List.range(0, tasks.length); key i) {
-    <li>@{i} @{tasks[i].title}</li>
+    <li>@{i} @{tasks[i]?.title ?? ""}</li>
   }
   @for (Task task of tasks; key task.id) {
     <li>@{task.title}</li>

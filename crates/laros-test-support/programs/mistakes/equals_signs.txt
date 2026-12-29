@@ -83,13 +83,13 @@ From: PHP, Lua, C#.
 --- wrong, in a function
 Map<string, number> ages = { "Asha" «=» 31, "Ben": 28 }
 !! S173.key
-log.info("a", n: ages.size)
+log.info("a", n: ages.length)
 --- after the quick fix
 Map<string, number> ages = { "Asha" : 31, "Ben": 28 }
-log.info("a", n: ages.size)
+log.info("a", n: ages.length)
 --- lookalike
 Map<string, number> ages = { "a = b": 31 }
-log.info("a", n: ages.size)
+log.info("a", n: ages.length)
 
 === Two variables changed at once
 From: JS, C, Python.

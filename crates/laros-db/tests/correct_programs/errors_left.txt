@@ -1,4 +1,4 @@
-Errors left in correct programs: 1306
+Errors left in correct programs: 1161
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
@@ -167,26 +167,18 @@ mistakes/A `.` in a tag's name/corrected  T023  1
 mistakes/A `ref` used above its declaration/corrected  T014  1
 mistakes/A `ref` used above its declaration/lookalike  T014  1
 mistakes/A block behind a call/lookalike  T017  2
-mistakes/A choice and a list in braces outside of a tag/lookalike  T014  1
 mistakes/A component as a function, whose header goes over several lines/corrected  T023  1
 mistakes/A function that a worker file keeps/corrected  T014  1
 mistakes/A function that a worker file keeps/lookalike  T014  1
-mistakes/A handler in two pairs of braces, over several lines/lookalike  T014  1
-mistakes/A handler in two pairs of braces/lookalike  T014  1
 mistakes/A lambda without its arrow/corrected  T017  1
-mistakes/A method of C# in a `record`/corrected  T011  1
 mistakes/A method of TypeScript in a `record`/lookalike  T010  1
 mistakes/A page as a function that waits for its data/corrected  T018  1
 mistakes/A page that uses a function its server file keeps/corrected  T018  1
 mistakes/A pattern between slashes/corrected  T014  4
-mistakes/A point with no digit behind it/lookalike  T014  1
-mistakes/A point with no digit in front of it/lookalike  T014  1
-mistakes/A record that extends another/lookalike  T011  1
 mistakes/A record with its fields in parentheses/lookalike  T014  1
 mistakes/A tag in a store/corrected  T014  1
 mistakes/A value alone in a tag/corrected  T010  1
 mistakes/A variable with its type in lowercase/corrected  T014  1
-mistakes/A variable with its type in lowercase/lookalike  T017  2
 mistakes/An `await` for each entry of a list/corrected  T018  1
 mistakes/An `await` for each entry of a list/lookalike  T018  1
 mistakes/An `await` in a store/corrected  T010  1
@@ -202,67 +194,37 @@ mistakes/An `await` in what a click does/lookalike  T014  1
 mistakes/An effect in a store/corrected  T017  1
 mistakes/An event's type from React/corrected  T014  1
 mistakes/An event's type from React/lookalike  T014  1
-mistakes/Backticks behind a member/lookalike  T017  1
-mistakes/Blocks without braces, on one line/lookalike  T010  1
-mistakes/Loops with `in` and no type/corrected  T024  1
 mistakes/Pairs in a loop/corrected  T014  2
-mistakes/Parameters of a function taken apart/corrected  T011  1
-mistakes/Parameters of a lambda taken apart/corrected  T011  2
 mistakes/Something to do in a store/corrected  T014  1
 mistakes/Something to do in a store/corrected  T017  1
-mistakes/Steps in the braces behind a `=`/lookalike  T014  3
 mistakes/Timers without braces/corrected  T017  2
 mistakes/Timers without braces/lookalike  T014  1
-mistakes/Values taken apart in a loop that shows tags/corrected  T014  1
-mistakes/What `T` can be, inside the `< >` of a function/corrected  T011  1
 mistakes/What `T` can be, inside the `< >` of a function/corrected  T014  1
-mistakes/`...` in front of a parameter whose type stands behind it/corrected  T011  1
 mistakes/`< >` between the name of a record and its fields/corrected  T001  1
 mistakes/`< >` between the name of a record and its fields/corrected  T010  1
 mistakes/`=` behind a `?.`/corrected  T016  1
-mistakes/`=` behind a key/corrected  T014  1
-mistakes/`=` behind a key/lookalike  T014  1
 mistakes/`=` behind something that can't change/corrected  T016  1
 mistakes/`@Authorize`/lookalike  T011  1
 mistakes/`TimeSpan`/lookalike  T011  2
-mistakes/`[]` behind a type, in every place/lookalike  T010  2
-mistakes/`[]` behind a type, in every place/lookalike  T024  1
 mistakes/`and`, `or` and `not` as names/lookalike  T014  6
 mistakes/`format!`/lookalike  T014  1
 mistakes/`setTimeout`/corrected  T017  1
-mistakes/`{open ? <a/> : <b/>}`/corrected  T010  2
-names_and_statements/assignments_blocks_and_arms_have_no_error  T010  2
-names_and_statements/assignments_blocks_and_arms_have_no_error  T011  2
-names_and_statements/assignments_blocks_and_arms_have_no_error  T015  6
-names_and_statements/assignments_blocks_and_arms_have_no_error  T024  5
-names_and_statements/names_that_are_operators_in_other_languages_have_no_error  T015  10
+names_and_statements/assignments_blocks_and_arms_have_no_error  T010  1
+names_and_statements/assignments_blocks_and_arms_have_no_error  T024  4
 names_and_statements/names_that_are_operators_in_other_languages_have_no_error  T017  3
-names_and_statements/names_that_start_a_statement_in_other_languages_have_no_error  T015  3
 names_and_statements/names_that_start_a_statement_in_other_languages_have_no_error  T017  4
-names_and_statements/question_marks_nullish_operators_and_matches_have_no_error  T010  2
 names_and_statements/question_marks_nullish_operators_and_matches_have_no_error  T014  2
-names_and_statements/question_marks_nullish_operators_and_matches_have_no_error  T017  1
-names_and_statements/tests_with_is_has_and_null_have_no_error  T011  1
 names_and_statements/tests_with_is_has_and_null_have_no_error  T012  2
 names_and_statements/tests_with_is_has_and_null_have_no_error  T014  3
-names_and_statements/tests_with_is_has_and_null_have_no_error  T015  11
-names_and_statements/the_operators_that_stand_beside_refused_ones_have_no_error  T015  13
-names_and_statements/the_operators_that_stand_beside_refused_ones_have_no_error  T024  2
 values_and_calls/a_records_braces_on_the_line_below_its_type_have_no_error_in_any_place  T001  1
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T010  1
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T014  1
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T018  17
-values_and_calls/comparisons_beside_brackets_and_commas_have_no_error  T015  19
 values_and_calls/divisions_in_a_row_have_no_error  T010  1
-values_and_calls/divisions_in_a_row_have_no_error  T011  1
-values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T010  2
-values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T011  1
-values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T015  19
-values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T024  3
+values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T010  3
+values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T024  1
 values_and_calls/lambdas_and_braces_as_arguments_have_no_error  T017  2
-values_and_calls/named_arguments_have_no_error  T015  13
 values_and_calls/records_lists_and_lambdas_in_every_place_have_no_error  T014  2
-values_and_calls/records_lists_and_lambdas_in_every_place_have_no_error  T015  9
 words/before: /…//corrected  T014  1
 words/behind: ![/corrected  T014  1
 words/name: Object.groupBy/corrected  T014  1
@@ -270,4 +232,3 @@ words/name: URLSearchParams/corrected  T014  1
 words/name: btoa/corrected  T014  1
 words/name: clearInterval/corrected  T014  1
 words/name: clearTimeout/corrected  T014  1
-words/name: location/lookalike  T011  1

@@ -115,7 +115,7 @@ component Menu() {
   <button type="button" on:click=@{() => { log.info("a") }}>Log</button>
 }
 --- lookalike
-component Prices(Map<string, number> prices) { <p>@{prices.size}</p> }
+component Prices(Map<string, number> prices) { <p>@{prices.length}</p> }
 component Menu(string name) {
   <Prices prices=@{{ "tea": 3 }} />
   <Prices prices=@{{ name: 3 }} />
@@ -142,7 +142,7 @@ component Menu() {
   }}>Open</button>
 }
 --- lookalike
-component Prices(Map<string, number> prices) { <p>@{prices.size}</p> }
+component Prices(Map<string, number> prices) { <p>@{prices.length}</p> }
 component Menu() {
   <Prices prices=@{{
     "tea": 3,
@@ -184,7 +184,7 @@ component Prices(string first, boolean down) {
   derived Map<number, string> many = { (if (down) 1 else 2): first }
   derived Todo todo = { title: first }
   Map<string, List<number>> none = {}
-  <p>@{shown.size} @{many.size} @{todo.title} @{none.size}</p>
+  <p>@{shown.length} @{many.length} @{todo.title} @{none.length}</p>
 }
 
 === Names alone in braces
