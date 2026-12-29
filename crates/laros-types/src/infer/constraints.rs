@@ -2,41 +2,62 @@
 //! (Language specification → Types → What a call through a constraint runs).
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
-use laros_base::ItemKey;
+use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T013;
 use laros_hir::ExprId;
 
-use crate::decl::{ConstraintSig, DeclDb, ItemSignatureKind};
+use crate::decl::{ConstraintSig, FnSig};
 use crate::fits::{ImplOf, impl_of};
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
+use super::call::InnerFunction;
 use super::result::Instantiation;
+
+/// The type parameters that code sees, and what the `where`s around it promise of them: the declaration's, and then
+/// those of each inner function around it.
+#[derive(Clone)]
+pub(super) struct Around {
+    pub(super) type_params: Vec<Name>,
+    pub(super) constraints: Vec<ConstraintSig>,
+    /// The inner functions around it, the outermost first.
+    pub(super) functions: Vec<Rc<InnerFunction>>,
+}
 
 /// A generic function that an expression calls or has as a value.
 pub(super) struct GenericUse {
-    function: ItemKey,
+    /// What its `where` asks for.
+    constraints: Vec<ConstraintSig>,
+    /// One for each type parameter of its signature, whose first ones, `outer` of them, are those of the
+    /// functions around an inner function.
     pub(super) type_args: Vec<Ty>,
+    outer: usize,
+    around: Rc<Around>,
 }
 
 impl InferCtx<'_> {
-    /// Keeps that `expr` uses `function`, which has a type parameter for each of `type_args`.
+    /// Keeps that `expr` uses a function with the signature `sig`, whose type parameters are `type_args` there.
+    /// The first ones, `outer` of them, are those of the functions around it, which no use decides.
     pub(super) fn keep_generic_use(
         &mut self,
         expr: ExprId,
-        function: &ItemKey,
+        sig: &FnSig,
+        outer: usize,
         type_args: Vec<Ty>,
     ) {
-        if !type_args.is_empty() {
-            let function = function.clone();
-            let used = GenericUse {
-                function,
-                type_args,
-            };
-            self.generic_uses.insert(expr, used);
+        if type_args.len() == outer && sig.constraints.is_empty() {
+            return;
         }
+        let used = GenericUse {
+            constraints: sig.constraints.clone(),
+            type_args,
+            outer,
+            around: Rc::clone(&self.around),
+        };
+        self.generic_uses.insert(expr, used);
     }
 
     /// Finds the `impl` for each constraint of the generic functions that this body uses, with an error where a type
@@ -44,17 +65,15 @@ impl InferCtx<'_> {
     pub(super) fn instantiate(&mut self) -> BTreeMap<ExprId, Instantiation> {
         let mut all = BTreeMap::new();
         for (expr, used) in std::mem::take(&mut self.generic_uses) {
+            // The names and the promises that the code around this use sees.
+            self.around = used.around;
             let type_args = used.type_args.iter();
-            let type_args: Vec<Ty> = type_args.map(|ty| self.unifier.finalize_ty(ty)).collect();
-            let signature = self.db.signature(&used.function);
-            let impls = if let ItemSignatureKind::Function(function) = &signature.kind {
-                let constraints = function.constraints.iter();
-                constraints
-                    .map(|constraint| self.impl_for(expr, constraint, &type_args))
-                    .collect()
-            } else {
-                Vec::new()
-            };
+            let mut type_args: Vec<Ty> = type_args.map(|ty| self.unifier.finalize_ty(ty)).collect();
+            let constraints = used.constraints.iter();
+            let impls = constraints
+                .map(|constraint| self.impl_for(expr, constraint, &type_args))
+                .collect();
+            type_args.drain(..used.outer);
             all.insert(expr, Instantiation { type_args, impls });
         }
         all
@@ -90,7 +109,7 @@ impl InferCtx<'_> {
         let Ty::Param(param) = ty else {
             return impl_of(self.db, ty, interface);
         };
-        let mut constraints = self.constraints.iter();
+        let mut constraints = self.around.constraints.iter();
         let position = constraints
             .position(|it| it.param == *param && it.interface.as_ref() == Some(interface))?;
         Some(ImplOf::PassedOn(position))

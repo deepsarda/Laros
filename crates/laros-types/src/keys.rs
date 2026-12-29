@@ -24,13 +24,14 @@ impl<'a> KeyParams<'a> {
         Self { names, stand_ins }
     }
 
-    /// In a body, only one that's part of a key in the signature `sig` too may be. A call can't see any other.
-    pub(crate) fn in_body(names: &'a [Name], sig: Option<&FnSig>) -> Self {
+    /// In a body, only one that's part of a key in one of the signatures `around` it too may be. A call can't see
+    /// any other.
+    pub(crate) fn in_body(names: &'a [Name], around: &[&FnSig]) -> Self {
         let written = || {
-            let params = sig.into_iter().flat_map(|sig| &sig.params);
-            params
-                .map(|param| &param.ty)
-                .chain(sig.map(|sig| &sig.return_ty))
+            around.iter().flat_map(|sig| {
+                let params = sig.params.iter().map(|param| &param.ty);
+                params.chain([&sig.return_ty])
+            })
         };
         let stand_in = |at| {
             let param = Ty::Param(TypeParamId(at));

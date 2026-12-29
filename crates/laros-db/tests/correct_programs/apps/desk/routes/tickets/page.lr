@@ -7,7 +7,7 @@ page Tickets() requires Staff {
   head { title: "Tickets"; meta(name: "robots", content: "noindex") }
   url mut boolean open = true
   url mut List<Urgency> only = []
-  derived Async<List<Ticket>> tickets = board(open).poll(30s)
+  derived Async<List<Ticket>> tickets = board(open: open).poll(30s)
   mut Set<TicketId> chosen = Set()
   Action<List<TicketId>, Settled> close = action(closeAll, onDone: (Settled s) => chosen = Set())
   Action<Change, Ticket, TicketError> quick = action(change, by: (Change c) => c.id)

@@ -36,7 +36,7 @@ pub enum MemberRef {
     /// A method that the `where` around it promises for a type parameter: `a.compare(b)` where `T is Comparable`.
     /// Whose `impl` it's from, only a call of that function decides.
     ConstraintMethod {
-        /// The position of the constraint among those of the function.
+        /// The position of the constraint among those of the functions around the call, the outermost's first.
         constraint: usize,
         /// The interface's own method.
         method_key: ItemKey,

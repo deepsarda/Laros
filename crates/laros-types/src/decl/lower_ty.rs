@@ -79,7 +79,7 @@ impl TyLowerCtx<'_> {
                 }
                 self.type_params
                     .iter()
-                    .position(|tp| tp == name)
+                    .rposition(|tp| tp == name)
                     .map_or(Ty::Unknown, |idx| Ty::Param(TypeParamId(idx as u32)))
             }
             Resolution::SelfType => {

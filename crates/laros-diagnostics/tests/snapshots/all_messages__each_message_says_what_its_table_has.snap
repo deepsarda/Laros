@@ -1437,6 +1437,10 @@ T015.wrong-arg-count: `«callee»` takes «expected», and «found» were given
     - Pass «expected» to `«callee»`.
 T015.unknown-arg-name: `«callee»` has no parameter called `«name»`
     - Check the parameter names of `«callee»`.
+T015.option-by-position: `«name»` is an option of `«callee»`, so it's passed by name
+    - Write `«name»:` in front of the value.
+T015.given-twice: `«callee»` gets `«name»` twice here
+    - Take one of the two out. Values without a name fill the parameters in their order, so one of those can be the first.
 T015.missing-arg: Missing required argument `«name»` for `«callee»`
     - Pass a value for `«name»`.
 T015.record-call: Records are built with `{ }`, not `( )`

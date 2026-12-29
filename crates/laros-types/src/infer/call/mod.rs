@@ -19,7 +19,7 @@ use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
 
-use function::Called;
+pub(in crate::infer) use function::{Called, InnerFunction};
 pub(in crate::infer) use type_params::TypeParams;
 
 impl InferCtx<'_> {
@@ -46,14 +46,15 @@ impl InferCtx<'_> {
                 Resolution::CaseWaiting => {
                     return self.call_bare_case(expr_id, callee, path, args, expected);
                 }
-                Resolution::Local(_) => {
+                Resolution::Local(local) => {
+                    let name = path.segments.last().map_or("call", Name::as_str);
+                    if let Some(inner) = self.inner_functions.get(&local).cloned() {
+                        let called = Called::of_inner(&inner, name);
+                        return self
+                            .call_function(expr_id, callee, &called, type_args, args, expected);
+                    }
                     let callee_ty = self.type_expr(callee, None);
-                    return self.call_fn_value(
-                        expr_id,
-                        path.segments.last().map_or("call", Name::as_str),
-                        &callee_ty,
-                        args,
-                    );
+                    return self.call_fn_value(expr_id, name, &callee_ty, args);
                 }
                 Resolution::External(_)
                 | Resolution::Currency(_)
@@ -158,7 +159,7 @@ impl InferCtx<'_> {
                 union_ty
             }
             ItemSignatureKind::Function(sig) => {
-                let called = Called::new(key, sig, &name);
+                let called = Called::new(sig, &name);
                 self.call_function(expr_id, callee, &called, type_args, args, expected)
             }
             // It may hold a function: `() => number roll = …` at the top of a file.

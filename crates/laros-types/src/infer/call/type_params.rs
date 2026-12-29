@@ -156,7 +156,7 @@ impl InferCtx<'_> {
                     self.body_ref.clone(),
                     self.body,
                     self.res,
-                    &self.type_params,
+                    &self.around.type_params,
                     ty,
                     &mut Vec::new(),
                 )

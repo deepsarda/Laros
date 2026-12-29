@@ -15,6 +15,7 @@ use crate::library::{functions_of, is_written_with_braces, members_of};
 use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::InferCtx;
+use super::call::{Called, InnerFunction};
 use super::narrow::{NarrowEnv, Place};
 use super::result::MemberRef;
 
@@ -36,11 +37,10 @@ pub(super) enum Member {
         /// Whether it stands behind a `Pii`, which the result then has too.
         is_pii: bool,
     },
-    /// A function of a store: each parameter with its type, and whether it has a default.
+    /// A function of a store.
     StoreFunction {
         member: MemberRef,
-        params: Vec<(Name, Ty, bool)>,
-        ret: Ty,
+        function: InnerFunction,
     },
     /// A function of the library, on the value `on`.
     Library {
@@ -164,13 +164,9 @@ impl InferCtx<'_> {
             Member::Method {
                 member, key, on, ..
             } => (member, self.type_of_function(expr_id, &key, Some(&on))),
-            Member::StoreFunction {
-                member,
-                params,
-                ret,
-            } => {
-                let params: Vec<Ty> = params.into_iter().map(|(_, ty, _)| ty).collect();
-                (member, Ty::func(params, ret))
+            Member::StoreFunction { member, function } => {
+                let called = Called::of_inner(&function, "");
+                (member, self.type_as_value(expr_id, &called))
             }
             Member::Library { forms, on, .. } => self
                 .type_of_library_function(expr_id, &forms, Some(&on))
@@ -369,16 +365,15 @@ impl InferCtx<'_> {
                     return value(MemberRef::Field { owner, index }, values[index].ty.clone());
                 }
                 let function = functions.iter().find(|function| function.name == *name)?;
-                let params = function.params.iter();
                 Some(Member::StoreFunction {
                     member: MemberRef::StoreFunction {
                         owner: def.clone(),
                         name: name.clone(),
                     },
-                    params: params
-                        .map(|p| (p.name.clone(), p.ty.clone(), p.has_default))
-                        .collect(),
-                    ret: function.return_ty.clone(),
+                    function: InnerFunction {
+                        sig: function.sig.clone(),
+                        outer: 0,
+                    },
                 })
             }
             TypeDeclKind::Newtype { inner, .. } if name.as_str() == "value" => value(
@@ -429,7 +424,7 @@ impl InferCtx<'_> {
     /// The function `name` that the `where` of the function around it promises for its type parameter
     /// `param`: `a.compare(b)`, where `T is Comparable`.
     fn promised_method(&self, param: TypeParamId, name: &Name, is_pii: bool) -> Option<Member> {
-        let constraints = self.constraints.iter().enumerate();
+        let constraints = self.around.constraints.iter().enumerate();
         let mut of_param = constraints.filter(|(_, it)| it.param == param);
         of_param.find_map(|(constraint, it)| {
             let decl = self.db.type_decl(it.interface.as_ref()?.key()?)?;

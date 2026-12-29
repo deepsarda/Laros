@@ -2,8 +2,11 @@
 //! expanding their fields or union members (the `signature` Salsa firewall).
 
 use laros_base::{ItemKey, Name};
-use laros_diagnostics::Diagnostic;
-use laros_hir::{ClauseTypes, FileKind, Item, ItemKind, Resolution, Signature, TypeRef, TypeRefId};
+use laros_diagnostics::{BodyRef, Diagnostic};
+use laros_hir::{
+    Body, BodyResolution, ClauseTypes, FileKind, InnerBody, Item, ItemKind, LocalId, LocalOrigin,
+    Resolution, Signature, TypeRef, TypeRefId,
+};
 
 use crate::library::type_params_of;
 use crate::ty::{Ty, TypeDefId, TypeParamId};
@@ -201,14 +204,7 @@ pub fn compute_signature(db: &dyn DeclDb, key: &ItemKey, file: FileKind) -> Item
     let body_ref = signature_body_ref(key);
 
     let type_params_names = sig_body.type_params.clone();
-    let type_params: Vec<TypeParamSig> = type_params_names
-        .iter()
-        .enumerate()
-        .map(|(i, name)| TypeParamSig {
-            id: TypeParamId(i as u32),
-            name: name.clone(),
-        })
-        .collect();
+    let type_params = numbered(&type_params_names);
 
     let mut ctx = TyLowerCtx {
         db,
@@ -335,6 +331,70 @@ pub fn compute_signature(db: &dyn DeclDb, key: &ItemKey, file: FileKind) -> Item
     }
 }
 
+/// The signature of `inner`, a function inside `body`. `type_params` are all that it sees: those of the
+/// functions around it, and then its own.
+pub fn signature_of_inner(
+    db: &dyn DeclDb,
+    body_ref: BodyRef,
+    (body, resolution): (&Body, &BodyResolution),
+    type_params: &[Name],
+    inner: &InnerBody,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> FnSig {
+    let mut ctx = TyLowerCtx {
+        db,
+        body_ref,
+        body,
+        resolution,
+        type_params,
+        diagnostics,
+        prop: None,
+    };
+    let params = inner.params.iter().map(|&(local, ty)| {
+        let mut defaults = inner.param_defaults.iter();
+        lower_param(local, ty, defaults.any(|(of, _)| *of == local), &mut ctx)
+    });
+    let params = params.collect();
+    let returns = inner.return_type;
+    let return_ty = returns.map_or(Ty::Unknown, |ty| ctx.lower(ty));
+    let (constraints, requires, uses, reports) = lower_clauses(&inner.clauses, &mut ctx);
+    FnSig {
+        runs: Runs::Caller,
+        type_params: numbered(type_params),
+        params,
+        return_ty,
+        constraints,
+        requires,
+        uses,
+        reports,
+    }
+}
+
+/// Type parameters are told apart by their place among those that a function sees.
+fn numbered(names: &[Name]) -> Vec<TypeParamSig> {
+    let ids = (0..).map(TypeParamId).zip(names);
+    ids.map(|(id, name)| TypeParamSig {
+        id,
+        name: name.clone(),
+    })
+    .collect()
+}
+
+fn lower_param(
+    local: LocalId,
+    ty: TypeRefId,
+    has_default: bool,
+    ctx: &mut TyLowerCtx<'_>,
+) -> ParamSig {
+    let local = &ctx.body.locals[local];
+    ParamSig {
+        name: local.name.clone(),
+        has_default,
+        is_lost: matches!(local.origin, LocalOrigin::LostParam { .. }),
+        ty: ctx.lower(ty),
+    }
+}
+
 fn lower_params(item: &Item, ctx: &mut TyLowerCtx<'_>) -> Vec<ParamSig> {
     let sig_params = match &item.signature {
         Signature::Function(s) => s.params.as_slice(),
@@ -364,22 +424,15 @@ fn lower_params(item: &Item, ctx: &mut TyLowerCtx<'_>) -> Vec<ParamSig> {
         .iter()
         .zip(&ctx.body.signature_types.params)
         .enumerate()
-        .map(|(idx, (&local_id, &ty_ref))| {
-            let local = &ctx.body.locals[local_id];
+        .map(|(idx, (&local, &ty))| {
             let has_default = sig_params.get(idx).is_some_and(|p| p.has_default);
-            let is_lost = matches!(local.origin, laros_hir::LocalOrigin::LostParam { .. });
-            ctx.prop = is_component.then_some(ty_ref);
-            if is_component && let TypeRef::Nullable(inner) = ctx.body.types[ty_ref] {
+            ctx.prop = is_component.then_some(ty);
+            if is_component && let TypeRef::Nullable(inner) = ctx.body.types[ty] {
                 ctx.prop = Some(inner);
             }
-            let ty = ctx.lower(ty_ref);
+            let param = lower_param(local, ty, has_default, ctx);
             ctx.prop = None;
-            ParamSig {
-                name: local.name.clone(),
-                ty,
-                has_default,
-                is_lost,
-            }
+            param
         })
         .collect()
 }
@@ -417,7 +470,7 @@ fn lower_clauses(
                     else {
                         continue;
                     };
-                    let Some(param_idx) = ctx.type_params.iter().position(|tp| tp == param_name)
+                    let Some(param_idx) = ctx.type_params.iter().rposition(|tp| tp == param_name)
                     else {
                         continue;
                     };

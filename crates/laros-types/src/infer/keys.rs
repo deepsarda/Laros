@@ -3,7 +3,7 @@
 
 use laros_hir::ExprId;
 
-use crate::decl::{DeclDb, ItemSignatureKind};
+use crate::decl::{DeclDb, FnSig, ItemSignatureKind};
 use crate::keys::KeyParams;
 use crate::ty::Ty;
 
@@ -45,11 +45,11 @@ impl InferCtx<'_> {
 
     fn with_key_params<R>(&self, check: impl FnOnce(&Self, &KeyParams<'_>) -> R) -> R {
         let signature = self.db.signature(self.item);
-        let sig = if let ItemSignatureKind::Function(sig) = &signature.kind {
-            Some(sig)
-        } else {
-            None
-        };
-        check(self, &KeyParams::in_body(&self.type_params, sig))
+        let mut around: Vec<&FnSig> = Vec::new();
+        if let ItemSignatureKind::Function(sig) = &signature.kind {
+            around.push(sig);
+        }
+        around.extend(self.around.functions.iter().map(|inner| &inner.sig));
+        check(self, &KeyParams::in_body(&self.around.type_params, &around))
     }
 }

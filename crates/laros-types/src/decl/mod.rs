@@ -24,7 +24,7 @@ pub use lower_ty::{generic_record_of_literal, lower_body_type_ref};
 pub use runs::Runs;
 pub use signature::{
     CallableSig, ConstraintSig, FnSig, ItemSignature, ItemSignatureKind, ParamSig, TypeParamSig,
-    compute_signature,
+    compute_signature, signature_of_inner,
 };
 pub use store_decl::compute_store_decl;
 pub use type_decl::{

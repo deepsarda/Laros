@@ -1,11 +1,16 @@
 //! The types and lifetimes of the names that a block declares.
 
+use std::rc::Rc;
+
+use laros_base::Name;
 use laros_hir::{InnerBody, LocalId, Stmt, StmtId, TypeRefId, ValueKind};
 
+use crate::decl::signature_of_inner;
 use crate::ty::Ty;
 
 use super::InferCtx;
 use super::assign::Code;
+use super::call::InnerFunction;
 use super::narrow::NarrowLifetime;
 
 impl InferCtx<'_> {
@@ -54,20 +59,31 @@ impl InferCtx<'_> {
         self.local_lifetime.insert(local, lifetime);
     }
 
+    /// A function has its whole signature, so that a call of it has names and options as one of a declared
+    /// function has.
     fn declare_function(&mut self, function: &InnerBody) {
-        let mut params = Vec::with_capacity(function.params.len());
-        for &(param, ty) in &function.params {
-            let ty = self.lower_type_ref(ty);
-            self.local_ty.insert(param, ty.clone());
-            self.local_lifetime.insert(param, NarrowLifetime::Immutable);
-            params.push(ty);
-        }
-        let ret = function
-            .return_type
-            .map_or(Ty::Void, |ty| self.lower_type_ref(ty));
-        if let Some(local) = function.local {
-            self.local_ty.insert(local, Ty::func(params, ret));
+        let outer = self.around.type_params.len();
+        let type_params = self.around.type_params.iter();
+        let type_params: Vec<Name> = type_params.chain(&function.type_params).cloned().collect();
+        let sig = signature_of_inner(
+            self.db,
+            self.body_ref.clone(),
+            (self.body, self.res),
+            &type_params,
+            function,
+            &mut self.diagnostics,
+        );
+        for (&(local, _), param) in function.params.iter().zip(&sig.params) {
+            self.local_ty.insert(local, param.ty.clone());
             self.local_lifetime.insert(local, NarrowLifetime::Immutable);
+        }
+        if let Some(local) = function.local {
+            let params: Vec<Ty> = sig.params.iter().map(|param| param.ty.clone()).collect();
+            let ty = Ty::func(params, sig.return_ty.clone());
+            self.local_ty.insert(local, ty);
+            self.local_lifetime.insert(local, NarrowLifetime::Immutable);
+            let function = InnerFunction { sig, outer };
+            self.inner_functions.insert(local, Rc::new(function));
         }
     }
 

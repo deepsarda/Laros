@@ -18,7 +18,7 @@ expose function TicketId ask(NewTicket t) {
   return id
 }
 
-expose function List<Ticket> board(boolean open = true) requires Staff { return db.tickets.board(open)? }
+expose function List<Ticket> board(boolean open = true) requires Staff { return db.tickets.board(open: open)? }
 
 expose function Result<Ticket, TicketError> ticket(TicketId id) requires Staff { return Ok(db.tickets.byId(id).orError(NoSuchTicket)?) }
 

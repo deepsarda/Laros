@@ -48,8 +48,8 @@ impl InferCtx<'_> {
         self.check_args(expr_id, callee, params, args, &BTreeMap::new());
     }
 
-    /// Checks `args` against `params`: a name, a type, and whether it has a default. An argument in
-    /// `read` was typed already.
+    /// Checks `args` against `params`: a name, a type, and whether it's an option, which has a default and is
+    /// passed by name. An argument in `read` was typed already.
     pub(in crate::infer) fn check_args(
         &mut self,
         expr_id: ExprId,
@@ -63,26 +63,31 @@ impl InferCtx<'_> {
         // The same for a parameter, which has no name then.
         let has_lost_param = params.iter().any(|(name, _, _)| name.is_missing());
         let mut provided = vec![false; params.len()];
-        let mut has_too_many = false;
+        let of = params_of(params, args);
+        let mut left = args.iter().zip(&of).filter(|(_, param)| param.is_none());
+        let has_too_many = !has_lost && left.clone().any(|(arg, _)| arg.name.is_none());
+        let has_unknown_name = left.any(|(arg, _)| arg.name.is_some());
 
-        for (arg, param) in args.iter().zip(params_of(params, args)) {
+        for (arg, param) in args.iter().zip(of) {
+            let mut wanted = &Ty::Unknown;
+            let callee = callee.to_owned();
             if let Some(param) = param {
-                provided[param] = true;
-                self.check_value(arg.value, &params[param].1, read);
-                continue;
+                let (name, ty, is_option) = &params[param];
+                let name = name.clone();
+                if std::mem::replace(&mut provided[param], true) {
+                    self.emit_expr(arg.value, T015::GivenTwice { name, callee });
+                } else if *is_option && arg.name.is_none() && !has_too_many && !has_lost_param {
+                    self.emit_expr(arg.value, T015::OptionByPosition { name, callee });
+                } else {
+                    wanted = ty;
+                }
+            } else if let Some(name) = arg.name.clone()
+                && !arg.is_lost()
+                && !has_lost_param
+            {
+                self.emit_expr(arg.value, T015::UnknownArgName { callee, name });
             }
-            match &arg.name {
-                Some(name) if !arg.is_lost() && !has_lost_param => self.emit_expr(
-                    arg.value,
-                    T015::UnknownArgName {
-                        callee: callee.to_owned(),
-                        name: name.clone(),
-                    },
-                ),
-                Some(_) => {}
-                None => has_too_many |= !has_lost,
-            }
-            self.check_value(arg.value, &Ty::Unknown, read);
+            self.check_value(arg.value, wanted, read);
         }
 
         if has_too_many && !has_lost_param {
@@ -90,7 +95,8 @@ impl InferCtx<'_> {
             return;
         }
 
-        if has_lost {
+        // A name that's unknown may be meant for the parameter that's missing.
+        if has_lost || has_unknown_name {
             return;
         }
         for (idx, (pname, ty, has_default)) in params.iter().enumerate() {

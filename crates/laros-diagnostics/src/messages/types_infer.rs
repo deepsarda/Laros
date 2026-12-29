@@ -325,6 +325,18 @@ messages! {
             text: "`«callee»` has no parameter called `«name»`",
             help: ["Check the parameter names of `«callee»`."],
         }
+        OptionByPosition {
+            holes: [name, callee],
+            text: "`«name»` is an option of `«callee»`, so it's passed by name",
+            help: ["Write `«name»:` in front of the value."],
+        }
+        GivenTwice {
+            holes: [name, callee],
+            text: "`«callee»` gets `«name»` twice here",
+            help: [
+                "Take one of the two out. Values without a name fill the parameters in their order, so one of those can be the first.",
+            ],
+        }
         MissingArg {
             holes: [callee, name],
             text: "Missing required argument `«name»` for `«callee»`",

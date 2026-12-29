@@ -12,7 +12,7 @@ use crate::ty::{Ty, TypeParamId, print_ty};
 
 use super::DeclDb;
 use super::lower_ty::{TyLowerCtx, signature_body_ref};
-use super::signature::{ItemSignatureKind, ParamSig, TypeParamSig};
+use super::signature::{FnSig, ItemSignatureKind, ParamSig, TypeParamSig};
 
 /// A field of a `record` or `collection`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -72,9 +72,7 @@ pub struct StoreValueDecl {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct StoreFunctionDecl {
     pub name: Name,
-    pub params: Vec<ParamSig>,
-    /// [`Ty::Unknown`] where none is written, as in a function's signature.
-    pub return_ty: Ty,
+    pub sig: FnSig,
 }
 
 /// Position-free, Salsa-free body of a declaration with members (`record`, `union`, `newtype`,

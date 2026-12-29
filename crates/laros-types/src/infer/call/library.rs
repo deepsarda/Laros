@@ -36,11 +36,12 @@ impl Form {
         &self.sig().params[usize::from(self.function.on_a_value)..]
     }
 
-    /// The parameter that the argument with the number `at` is for.
+    /// The parameter that the argument with the number `at` is for. An option has a name in front, so a form
+    /// that has one in this place isn't the one that's meant.
     fn param(&self, at: usize, arg: &CallArg) -> Option<&ParamSig> {
         match &arg.name {
             Some(name) => self.params().iter().find(|param| param.name == *name),
-            None => self.params().get(at),
+            None => self.params().get(at).filter(|param| !param.has_default),
         }
     }
 
@@ -135,9 +136,10 @@ impl InferCtx<'_> {
         );
         let called = Called {
             on,
+            is_of_library: true,
             takes_many: form.function.takes_many,
             read,
-            ..Called::new(key, form.sig(), name.as_str())
+            ..Called::new(form.sig(), name.as_str())
         };
         let ret = self.call_function(expr_id, callee, &called, type_args, args, expected);
         Some(if updates { Ty::Void } else { ret })
@@ -166,11 +168,12 @@ impl InferCtx<'_> {
         let params: Vec<Ty> = form
             .params()
             .iter()
+            .filter(|param| !param.has_default)
             .map(|param| param.ty.subst_params(&targs))
             .collect();
         let ret = form.sig().return_ty.subst_params(&targs);
         let key = form.function.key.clone();
-        self.keep_generic_use(expr_id, &key, targs);
+        self.keep_generic_use(expr_id, form.sig(), 0, targs);
         let member = MemberRef::StdMember {
             key,
             updates: false,

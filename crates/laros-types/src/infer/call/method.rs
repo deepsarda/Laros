@@ -189,7 +189,7 @@ impl InferCtx<'_> {
                 let ret = if let ItemSignatureKind::Function(sig) = &signature.kind {
                     let called = Called {
                         self_ty: Some(&on),
-                        ..Called::new(&key, sig, name.as_str())
+                        ..Called::new(sig, name.as_str())
                     };
                     self.call_function(expr_id, callee, &called, type_args, args, expected)
                 } else {
@@ -197,14 +197,10 @@ impl InferCtx<'_> {
                 };
                 apply_pii(ret, is_pii)
             }
-            Member::StoreFunction {
-                member,
-                params,
-                ret,
-            } => {
+            Member::StoreFunction { member, function } => {
                 self.members.insert(callee, member);
-                self.check_args_simple(expr_id, name.as_str(), &params, args);
-                ret
+                let called = Called::of_inner(&function, name.as_str());
+                self.call_function(expr_id, callee, &called, type_args, args, expected)
             }
             // Only a field that holds a function can be called.
             Member::Value { member, ty } => {

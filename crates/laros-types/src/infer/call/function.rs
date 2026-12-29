@@ -7,7 +7,7 @@ use std::iter;
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T013, T014};
-use laros_hir::{CallArg, ExprId, LibraryFile, StdId, TypeRefId};
+use laros_hir::{CallArg, ExprId, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignatureKind, TypeParamSig};
 use crate::fits::{as_list_ty, with_labeled_answer};
@@ -20,18 +20,29 @@ use super::args::with_param_types;
 
 /// The function that a call means.
 pub(in crate::infer) struct Called<'a> {
-    pub(in crate::infer) key: &'a ItemKey,
     pub(in crate::infer) sig: &'a FnSig,
+    /// How many of its type parameters are those of the functions around it, which no call decides.
+    pub(in crate::infer) outer: usize,
     /// As the call writes it: `append` for the library's `appended`.
     pub(in crate::infer) name: &'a str,
     /// The value it's called on, which is its first argument: `names` in `names.has(x)`.
     pub(in crate::infer) on: Option<Receiver>,
     /// What `Self` is, for a function of an `impl` or an interface.
     pub(in crate::infer) self_ty: Option<&'a Ty>,
+    /// Whether the library declares it.
+    pub(in crate::infer) is_of_library: bool,
     /// Whether the last parameter, a list, takes its items one by one: `math.max(a, b, c)`.
     pub(in crate::infer) takes_many: bool,
     /// The arguments that were read to find out which form is meant.
     pub(in crate::infer) read: BTreeMap<ExprId, Ty>,
+}
+
+/// A function inside a body.
+#[derive(Debug)]
+pub(in crate::infer) struct InnerFunction {
+    pub(in crate::infer) sig: FnSig,
+    /// How many of its type parameters are those of the functions around it.
+    pub(in crate::infer) outer: usize,
 }
 
 /// The value before the `.` of a call.
@@ -41,15 +52,24 @@ pub(in crate::infer) struct Receiver {
 }
 
 impl<'a> Called<'a> {
-    pub(in crate::infer) const fn new(key: &'a ItemKey, sig: &'a FnSig, name: &'a str) -> Self {
+    pub(in crate::infer) const fn new(sig: &'a FnSig, name: &'a str) -> Self {
         Self {
-            key,
             sig,
+            outer: 0,
             name,
             on: None,
             self_ty: None,
+            is_of_library: false,
             takes_many: false,
             read: BTreeMap::new(),
+        }
+    }
+
+    /// A call of `inner`, a function inside the body that calls it.
+    pub(in crate::infer) fn of_inner(inner: &'a InnerFunction, name: &'a str) -> Self {
+        Self {
+            outer: inner.outer,
+            ..Self::new(&inner.sig, name)
         }
     }
 
@@ -64,8 +84,7 @@ impl<'a> Called<'a> {
 
     /// What the argument for the parameter `name` has to fit, which is a `ty` in this call.
     fn asks_for(&self, name: &Name, ty: &Ty) -> Ty {
-        let is_library = LibraryFile::at(&self.key.file).is_some();
-        let mut params = self.sig.params.iter().filter(|_| is_library);
+        let mut params = self.sig.params.iter().filter(|_| self.is_of_library);
         let declared = params.find(|param| param.name == *name);
         declared.map_or_else(|| ty.clone(), |param| with_labeled_answer(&param.ty, ty))
     }
@@ -121,8 +140,9 @@ impl InferCtx<'_> {
             && let Some((name, list, _)) = params.pop()
             && let Some(item) = as_list_ty(&list)
         {
-            let further = args.len().saturating_sub(params.len());
-            params.extend(iter::repeat_n((name, item.clone(), true), further));
+            let by_position = args.iter().filter(|arg| arg.name.is_none()).count();
+            let further = by_position.saturating_sub(params.len());
+            params.extend(iter::repeat_n((name, item.clone(), false), further));
         }
         // Nothing can be passed for a `void`: `signups.add()` of a `Counter<void>`.
         params.retain(|(_, ty, _)| self.unifier.resolve_deep(ty) != Ty::Void);
@@ -180,15 +200,14 @@ impl InferCtx<'_> {
             // So a call around this one doesn't get the error again.
             self.unifier.bind(var, Ty::Unknown);
         }
-        self.keep_generic_use(expr_id, called.key, targs);
+        self.keep_generic_use(expr_id, sig, called.outer, targs);
 
         let params: Vec<Ty> = params.into_iter().map(|(_, ty, _)| ty).collect();
         self.record_expr_ty(callee, Ty::func(params, returns));
         ret
     }
 
-    /// The type of the function `key` as a value, not called: `label` in `names.map(label)`. Its type
-    /// parameters are what the place it's used in says.
+    /// The type of the function `key` as a value, not called: `label` in `names.map(label)`.
     pub(in crate::infer) fn type_of_function(
         &mut self,
         expr_id: ExprId,
@@ -201,13 +220,19 @@ impl InferCtx<'_> {
         };
         let called = Called {
             self_ty,
-            ..Called::new(key, sig, "")
+            ..Called::new(sig, "")
         };
-        let targs = self.fresh_type_args(&sig.type_params);
-        let params = sig.params.iter();
+        self.type_as_value(expr_id, &called)
+    }
+
+    /// The type of `called` as a value. Its type parameters are what the place it's used in says, and it's
+    /// without its options (Language specification → Types → Function types, rule 6).
+    pub(in crate::infer) fn type_as_value(&mut self, expr_id: ExprId, called: &Called<'_>) -> Ty {
+        let targs = self.type_args_of(expr_id, called, &[]);
+        let params = called.sig.params.iter().filter(|param| !param.has_default);
         let params: Vec<Ty> = params.map(|p| called.in_this_call(&p.ty, &targs)).collect();
-        let ty = Ty::func(params, called.in_this_call(&sig.return_ty, &targs));
-        self.keep_generic_use(expr_id, key, targs);
+        let ty = Ty::func(params, called.in_this_call(&called.sig.return_ty, &targs));
+        self.keep_generic_use(expr_id, called.sig, called.outer, targs);
         ty
     }
 
@@ -218,9 +243,10 @@ impl InferCtx<'_> {
         called: &Called<'_>,
         type_args: &[TypeRefId],
     ) -> Vec<Ty> {
-        let params = &called.sig.type_params;
+        let (outer, params) = called.sig.type_params.split_at(called.outer);
+        let outer = outer.iter().map(|param| Ty::Param(param.id));
         if type_args.is_empty() {
-            return self.fresh_type_args(params);
+            return outer.chain(self.fresh_type_args(params)).collect();
         }
         let is_written = |param: &&TypeParamSig| !called.is_of_the_receiver(param);
         let wanted = params.iter().filter(is_written).count();
@@ -239,15 +265,13 @@ impl InferCtx<'_> {
             );
         }
         let mut written = type_args.iter();
-        params
-            .iter()
-            .map(|param| match is_written(&param) {
-                false => Ty::Var(self.unifier.fresh()),
-                true => written
-                    .next()
-                    .map_or(Ty::Unknown, |&ty| self.lower_type_ref(ty)),
-            })
-            .collect()
+        let own = params.iter().map(|param| match is_written(&param) {
+            false => Ty::Var(self.unifier.fresh()),
+            true => written
+                .next()
+                .map_or(Ty::Unknown, |&ty| self.lower_type_ref(ty)),
+        });
+        outer.chain(own).collect()
     }
 
     /// Whether `on` may stand where the first parameter, of the type `first`, is. Its type decides

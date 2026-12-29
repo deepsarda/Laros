@@ -13,8 +13,8 @@ pub enum ImplOf {
     Written(ItemKey),
     /// The language's own, like that of `Comparable` for `number`.
     BuiltIn,
-    /// The one that the function around it was called with, for its own constraint at this position. A type
-    /// parameter has no other.
+    /// The one that a function around it was called with, for the constraint at this position among those of
+    /// the functions around it, the outermost's first. A type parameter has no other.
     PassedOn(usize),
 }
 

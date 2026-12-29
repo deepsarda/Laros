@@ -5,13 +5,11 @@
 
 use laros_base::ItemKey;
 use laros_diagnostics::{BodyPart, BodyRef};
-use laros_hir::{Body, BodyResolution, InnerBody, LocalId, LocalOrigin, Stmt, TypeRefId};
-
-use crate::ty::Ty;
+use laros_hir::{Body, BodyResolution, Stmt};
 
 use super::DeclDb;
 use super::lower_ty::lower_body_type_ref;
-use super::signature::ParamSig;
+use super::signature::signature_of_inner;
 use super::type_decl::{StoreFunctionDecl, StoreValueDecl, TypeDecl, TypeDeclKind};
 
 /// The [`TypeDecl`] of the store `key`, from its own block `body` and the names in it. `None` if there's no such
@@ -30,10 +28,6 @@ pub fn compute_store_decl(
     };
     // `infer` of the store reads the same types, and reports what's wrong with one.
     let mut reported_there = Vec::new();
-    let mut lower = |ty: TypeRefId| {
-        let at = body_ref.clone();
-        lower_body_type_ref(db, at, body, names, &[], ty, &mut reported_there)
-    };
 
     let mut values = Vec::new();
     let mut functions = Vec::new();
@@ -45,18 +39,24 @@ pub fn compute_store_decl(
         {
             let name = body.locals[local].name.clone();
             has_lost_part |= name.is_missing();
-            let ty = lower(ty);
+            let at = body_ref.clone();
+            let ty = lower_body_type_ref(db, at, body, names, &[], ty, &mut reported_there);
             values.push(StoreValueDecl { name, kind, ty });
         } else if let Stmt::Function(function) = body.stmts[stmt]
             && let function = &body.inner[function]
             && let Some(name) = &function.name
         {
             has_lost_part |= name.is_missing();
-            functions.push(StoreFunctionDecl {
-                name: name.clone(),
-                params: params_of(body, function, &mut lower),
-                return_ty: function.return_type.map_or(Ty::Unknown, &mut lower),
-            });
+            let sig = signature_of_inner(
+                db,
+                body_ref.clone(),
+                (body, names),
+                &function.type_params,
+                function,
+                &mut reported_there,
+            );
+            let name = name.clone();
+            functions.push(StoreFunctionDecl { name, sig });
         } else {
             // Nothing else may stand here, so it has its error, and may be what a name means.
             has_lost_part = true;
@@ -68,19 +68,4 @@ pub fn compute_store_decl(
         has_lost_part,
         diagnostics: Vec::new(),
     })
-}
-
-fn params_of(
-    body: &Body,
-    function: &InnerBody,
-    mut lower: impl FnMut(TypeRefId) -> Ty,
-) -> Vec<ParamSig> {
-    let has_default = |param: LocalId| function.param_defaults.iter().any(|&(it, _)| it == param);
-    let params = function.params.iter().map(|&(param, ty)| ParamSig {
-        name: body.locals[param].name.clone(),
-        ty: lower(ty),
-        has_default: has_default(param),
-        is_lost: matches!(body.locals[param].origin, LocalOrigin::LostParam { .. }),
-    });
-    params.collect()
 }

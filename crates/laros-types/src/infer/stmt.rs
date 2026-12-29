@@ -3,6 +3,7 @@
 //! `setup` statements, and nested functions.
 
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 use laros_base::Name;
 use laros_diagnostics::Arg;
@@ -14,6 +15,7 @@ use crate::ty::{Prim, Ty};
 
 use super::InferCtx;
 use super::assign::Code;
+use super::constraints::Around;
 use super::narrow::{NarrowLifetime, collect_assigned_locals_resolved};
 
 /// The type of what a `for` over a `ty` takes one by one: the items of a list or a set, the chunks of a
@@ -244,14 +246,21 @@ impl InferCtx<'_> {
     }
 
     fn check_nested_function(&mut self, stmt_id: StmtId, ib_id: laros_hir::InnerBodyId) {
-        let inner = self.body.inner[ib_id].clone();
-        let declared = inner.local.map(|local| self.declared_ty(local));
-        let ret_ty = if let Some(Ty::Fn(function)) = declared {
-            function.ret.clone()
-        } else {
-            Ty::Unknown
-        };
+        let body = self.body;
+        let inner = &body.inner[ib_id];
+        let declared = inner.local.and_then(|it| self.inner_functions.get(&it));
+        let declared = declared.map(Rc::clone);
+        let ret_ty = declared.as_ref().map(|it| it.sig.return_ty.clone());
+        let ret_ty = ret_ty.unwrap_or(Ty::Unknown);
 
+        let mut around = Around::clone(&self.around);
+        around.type_params.extend(inner.type_params.iter().cloned());
+        if let Some(function) = declared {
+            let promised = function.sig.constraints.iter().cloned();
+            around.constraints.extend(promised);
+            around.functions.push(function);
+        }
+        let outside = std::mem::replace(&mut self.around, Rc::new(around));
         let code = Code::Function(inner.name.clone().unwrap_or_else(Name::missing));
         let (body_ty, _) = self.with_closure_scope(code, Some(ret_ty.clone()), false, |this| {
             this.enter(ib_id);
@@ -269,6 +278,7 @@ impl InferCtx<'_> {
                 },
             );
         }
+        self.around = outside;
     }
 
     /// Checks the end of `block`, the body of a function that returns `ret`, where its last statement

@@ -25,6 +25,7 @@ mod unify;
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 use laros_base::{ArenaMap, ItemKey, ItemKind, Name};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
@@ -34,9 +35,7 @@ use laros_hir::{
 };
 
 use crate::cases::CasePath;
-use crate::decl::{
-    ConstraintSig, DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind, lower_body_type_ref,
-};
+use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind, lower_body_type_ref};
 use crate::fits::{as_stream_ty, std_adt_named};
 use crate::ty::{Ty, TypeDefId, print_ty_with};
 
@@ -47,7 +46,8 @@ pub use result::{
 };
 
 use assign::{Code, RunningCode, StepUse};
-use constraints::GenericUse;
+use call::InnerFunction;
+use constraints::{Around, GenericUse};
 use db::TrackingInferDb;
 use field::record_of_fields;
 use narrow::{ChangedPlace, NarrowEnv, NarrowLifetime};
@@ -259,9 +259,9 @@ pub(in crate::infer) struct InferCtx<'a> {
     body: &'a Body,
     res: &'a BodyResolution,
     body_kinds: &'a BodyKinds,
-    type_params: Vec<Name>,
-    /// What the `where` of the function promises of them.
-    constraints: Vec<ConstraintSig>,
+    around: Rc<Around>,
+    /// The functions inside the body, each by its name.
+    inner_functions: BTreeMap<LocalId, Rc<InnerFunction>>,
     local_ty: ArenaMap<LocalId, Ty>,
     /// Every `mut` of the body, with the code that declares it.
     local_mut: BTreeMap<LocalId, RunningCode>,
@@ -327,8 +327,12 @@ impl<'a> InferCtx<'a> {
             body: read.body,
             res: read.resolution,
             body_kinds: read.kinds,
-            type_params: read.body.type_params.clone(),
-            constraints,
+            around: Rc::new(Around {
+                type_params: read.body.type_params.clone(),
+                constraints,
+                functions: Vec::new(),
+            }),
+            inner_functions: BTreeMap::new(),
             local_ty: ArenaMap::new(),
             local_mut: BTreeMap::new(),
             nulls_of_chain: BTreeSet::new(),
@@ -450,7 +454,7 @@ impl InferCtx<'_> {
             self.body_ref.clone(),
             self.body,
             self.res,
-            &self.type_params,
+            &self.around.type_params,
             ty_id,
             &mut self.diagnostics,
         )
@@ -459,7 +463,7 @@ impl InferCtx<'_> {
     pub(in crate::infer) fn print_ty(&self, ty: &Ty) -> Box<str> {
         let finalized = self.unifier.finalize_ty(ty);
         print_ty_with(&finalized, |id| {
-            self.type_params.get(id.0 as usize).map_or_else(
+            self.around.type_params.get(id.0 as usize).map_or_else(
                 || format!("T{}", id.0 + 1).into_boxed_str(),
                 |n| n.as_str().into(),
             )

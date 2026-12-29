@@ -18,6 +18,7 @@ use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::InferCtx;
 use super::assign::{Code, StepUse};
+use super::call::Called;
 use super::case_pat::{Written, null_of_another_language};
 use super::narrow::{NarrowLifetime, Place};
 use super::pat::Matched;
@@ -175,6 +176,9 @@ impl InferCtx<'_> {
         };
         match res {
             Resolution::Local(local_id) => {
+                if let Some(inner) = self.inner_functions.get(&local_id).cloned() {
+                    return self.type_as_value(expr_id, &Called::of_inner(&inner, ""));
+                }
                 let declared = self.local_ty.get(local_id).cloned();
                 let declared = declared.unwrap_or(Ty::Unknown);
                 self.type_of_place(expr_id, &Place::local(local_id), declared)
