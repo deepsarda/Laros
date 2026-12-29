@@ -1,10 +1,12 @@
 //! What the type parameters of a call, a value and a tag become (Compiler → Type checking → Generic calls, and
 //! inference). And what a function may do with a value whose type is its own type parameter.
 
+mod chosen_impls;
 mod in_a_generic_function;
 mod in_calls;
 mod in_records_and_cases;
 mod in_tags;
+mod read_by_its_place;
 
 use laros_diagnostics::messages::T010;
 

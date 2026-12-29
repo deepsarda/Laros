@@ -1,14 +1,16 @@
-//! Tables of small programs: the type of every expression of a right one, the exact errors of a wrong one.
+//! Tables of small programs: the type of every expression of a right one, or what it makes of generic functions and
+//! tags, and the exact errors of a wrong one.
 
 use std::cmp::Reverse;
 use std::ops::Range;
 
+use laros_base::{ItemKey, ItemKind, ItemName, Name};
 use laros_db::{DbLocate, ItemId, LarosDb, body, infer, match_report, placed_diagnostics};
 use laros_diagnostics::{
     Anchor, BodyNode, BodyPart, BodyRef, Code, CommandKind, Locate, Message, NoSource,
 };
-use laros_hir::{Expr, ExprId};
-use laros_types::{Ty, print_ty_with};
+use laros_hir::{Body, Expr, ExprId};
+use laros_types::{ImplOf, Ty, print_ty_with};
 
 use crate::{RenderedDiag, assert_no_leaked_vars, item_key, make_db, render_diags};
 
@@ -54,6 +56,56 @@ fn errors_of(db: &LarosDb, item: ItemId<'_>) -> Vec<RenderedDiag> {
     found
 }
 
+/// The project of a program that has no error, and the program's own declaration.
+///
+/// # Errors
+///
+/// The errors that the front end or the checker has on the file.
+fn without_errors(program: Program<'_>) -> Result<(LarosDb, ItemKey), String> {
+    let db = program.db(program.source);
+    let front_end = placed_diagnostics(&db, CommandKind::Check);
+    if !front_end.is_empty() {
+        return Err(format!("the front end refuses it: {front_end:?}"));
+    }
+    let key = item_key(&db, program.path, program.item);
+    let item = ItemId::new(&db, key.clone());
+    assert_no_leaked_vars(&infer(&db, item));
+    let errors = errors_of(&db, item);
+    if errors.is_empty() {
+        return Ok((db, key));
+    }
+    let lines = errors.iter().map(|e| {
+        let place = e.text.as_deref().unwrap_or("no place");
+        format!("{} at `{place}`: {}", e.code, e.message)
+    });
+    Err(lines.collect::<Vec<_>>().join("\n"))
+}
+
+/// Where a node of the declaration's block stands in its file.
+fn place_of(db: &LarosDb, item: &ItemKey, node: BodyNode) -> Range<usize> {
+    let body = BodyRef {
+        item: item.clone(),
+        part: BodyPart::Block,
+    };
+    let range = DbLocate::new(db).range(&Anchor::Body { body, node });
+    let range = range.unwrap_or_else(|| panic!("no place for {node:?}"));
+    usize::from(range.start())..usize::from(range.end())
+}
+
+fn on_one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// `ty` as it's written in `body`, with the names of the type parameters there.
+fn print_in(body: &Body, ty: &Ty) -> Box<str> {
+    print_ty_with(ty, |param| {
+        let of_inner = body.inner.iter().flat_map(|(_, inner)| &inner.type_params);
+        let mut names = body.type_params.iter().chain(of_inner);
+        let name = names.nth(param.0 as usize);
+        name.expect("a type parameter of this body").as_str().into()
+    })
+}
+
 /// Every expression of the declaration with its type, in the order in which they're worked out: `n + 1: number`
 /// comes after `n: number` and `1: number`. Text over several lines stands on one. A name in front of a call's `(`,
 /// like `pair` or `xs.append`, isn't here: it says what's called, and only the call has a value.
@@ -62,34 +114,9 @@ fn errors_of(db: &LarosDb, item: ItemId<'_>) -> Vec<RenderedDiag> {
 ///
 /// The errors that the front end or the checker has on the file.
 pub(crate) fn types_of_all_expressions(program: Program<'_>) -> Result<Vec<String>, String> {
-    let db = program.db(program.source);
-    let front_end = placed_diagnostics(&db, CommandKind::Check);
-    if !front_end.is_empty() {
-        return Err(format!("the front end refuses it: {front_end:?}"));
-    }
-    let key = item_key(&db, program.path, program.item);
+    let (db, key) = without_errors(program)?;
     let item = ItemId::new(&db, key.clone());
-    let result = infer(&db, item);
-    assert_no_leaked_vars(&result);
-    let errors = errors_of(&db, item);
-    if !errors.is_empty() {
-        let lines = errors.iter().map(|e| {
-            let place = e.text.as_deref().unwrap_or("no place");
-            format!("{} at `{place}`: {}", e.code, e.message)
-        });
-        return Err(lines.collect::<Vec<_>>().join("\n"));
-    }
-
-    let locate = DbLocate::new(&db);
-    let place_of = |node| {
-        let body = BodyRef {
-            item: key.clone(),
-            part: BodyPart::Block,
-        };
-        let range = locate.range(&Anchor::Body { body, node });
-        range.map(|r| usize::from(r.start())..usize::from(r.end()))
-    };
-    let body = body(&db, item);
+    let (body, result) = (body(&db, item), infer(&db, item));
     let called: Vec<ExprId> = body
         .exprs
         .iter()
@@ -102,28 +129,96 @@ pub(crate) fn types_of_all_expressions(program: Program<'_>) -> Result<Vec<Strin
         })
         .filter(|callee| matches!(body.exprs[*callee], Expr::Field { .. } | Expr::Path(_)))
         .collect();
-    let print = |ty: &Ty| {
-        print_ty_with(ty, |param| {
-            let of_inner = body.inner.iter().flat_map(|(_, inner)| &inner.type_params);
-            let mut names = body.type_params.iter().chain(of_inner);
-            let name = names.nth(param.0 as usize);
-            name.expect("a type parameter of this body").as_str().into()
-        })
-    };
     let mut typed: Vec<(Range<usize>, String)> = body
         .exprs
         .iter()
         .filter(|(id, _)| !called.contains(id))
-        .map(|(id, expr)| {
-            let range = place_of(BodyNode::Expr(id.into_raw()))
-                .unwrap_or_else(|| panic!("no place for {expr:?}"));
-            let words: Vec<&str> = program.source[range.clone()].split_whitespace().collect();
-            let ty = result.block.expr_ty.get(id).map_or("no type".into(), print);
-            (range, format!("{}: {ty}", words.join(" ")))
+        .map(|(id, _)| {
+            let range = place_of(&db, &key, BodyNode::Expr(id.into_raw()));
+            let text = on_one_line(&program.source[range.clone()]);
+            let ty = result.block.expr_ty.get(id);
+            let ty = ty.map_or("no type".into(), |ty| print_in(&body, ty));
+            (range, format!("{text}: {ty}"))
         })
         .collect();
     typed.sort_by_key(|(range, _)| (range.end, Reverse(range.start)));
     Ok(typed.into_iter().map(|(_, line)| line).collect())
+}
+
+/// Each use of a generic function in the declaration, in written order: `largest(versions) <Version>: impl Comparable
+/// for Version in lib/version.lr`. Behind the `:` is what each constraint of the function runs, in the order of its
+/// `where`.
+///
+/// # Errors
+///
+/// The errors that the front end or the checker has on the file.
+pub(crate) fn uses_of_generic_functions(program: Program<'_>) -> Result<Vec<String>, String> {
+    let (db, key) = without_errors(program)?;
+    let item = ItemId::new(&db, key.clone());
+    let (body, result) = (body(&db, item), infer(&db, item));
+    let mut uses: Vec<(Range<usize>, String)> = result
+        .block
+        .instantiations
+        .iter()
+        .map(|(id, used)| {
+            let range = place_of(&db, &key, BodyNode::Expr(id.into_raw()));
+            let text = on_one_line(&program.source[range.clone()]);
+            let types: Vec<_> = used
+                .type_args
+                .iter()
+                .map(|ty| print_in(&body, ty))
+                .collect();
+            let impls: Vec<String> = used.impls.iter().map(printed_impl).collect();
+            let (types, impls) = (types.join(", "), impls.join(", "));
+            (range, format!("{text} <{types}>: {impls}"))
+        })
+        .collect();
+    uses.sort_by_key(|(range, _)| (range.start, range.end));
+    Ok(uses.into_iter().map(|(_, line)| line).collect())
+}
+
+fn printed_impl(chosen: &Option<ImplOf>) -> String {
+    match chosen {
+        Some(ImplOf::Written(key)) => {
+            let ItemName::Impl(block) = &key.name else {
+                panic!("no `impl`: {key:?}")
+            };
+            assert_eq!((key.kind, key.nth), (ItemKind::Impl, 0), "{key:?}");
+            let interface = block
+                .interface_name
+                .as_ref()
+                .map_or("nothing", Name::as_str);
+            format!("impl {interface} for {} in {}", block.target_type, key.file)
+        }
+        Some(ImplOf::BuiltIn) => "built in".into(),
+        Some(ImplOf::PassedOn(position)) => format!("its own {position}"),
+        None => "none".into(),
+    }
+}
+
+/// Each tag of a generic component in the declaration, in written order, with what its type parameters became:
+/// `Rows <User>`.
+///
+/// # Errors
+///
+/// The errors that the front end or the checker has on the file.
+pub(crate) fn types_of_generic_tags(program: Program<'_>) -> Result<Vec<String>, String> {
+    let (db, key) = without_errors(program)?;
+    let item = ItemId::new(&db, key.clone());
+    let (body, result) = (body(&db, item), infer(&db, item));
+    let mut tags: Vec<(usize, String)> = result
+        .block
+        .tag_type_args
+        .iter()
+        .map(|(id, types)| {
+            let name = place_of(&db, &key, BodyNode::ElementName(id.into_raw()));
+            let types: Vec<_> = types.iter().map(|ty| print_in(&body, ty)).collect();
+            let text = &program.source[name.clone()];
+            (name.start, format!("{text} <{}>", types.join(", ")))
+        })
+        .collect();
+    tags.sort();
+    Ok(tags.into_iter().map(|(_, line)| line).collect())
 }
 
 /// Takes the marks out of a program that shows the place of each error, like `«p.name» = 1`. The places come in the
