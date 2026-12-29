@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use laros_base::Name;
+use laros_base::{ItemKind, Name};
 use laros_hir::CurrencyId;
 
 use crate::decl::{DeclDb, TypeDecl, TypeDeclKind, UnionMemberDecl, UnionMemberKind};
@@ -93,11 +93,9 @@ impl Union {
         let members = if adt.def.is_std_named("Currency") {
             Members::Currencies
         } else {
-            let decl = db.type_decl(adt.def.key()?)?;
-            if !matches!(decl.kind, TypeDeclKind::Union { .. }) {
-                return None;
-            }
-            Members::Declared(decl)
+            // The key says what's no union, so a record's fields aren't read for it.
+            let key = adt.def.key().filter(|key| key.kind == ItemKind::Union)?;
+            Members::Declared(db.type_decl(key)?)
         };
         let adt = adt.clone();
         Some(Self { adt, members })

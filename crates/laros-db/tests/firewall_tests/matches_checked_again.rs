@@ -228,3 +228,15 @@ fn another_return_type_checks_the_matches_on_its_calls_again() {
         }],
     }]);
 }
+
+/// A field is no case: `label` reads a field of each record, and its arms stay as they are.
+#[test]
+fn another_field_of_a_record_checks_no_match_on_its_union_again() {
+    assert_edits(&[Edit {
+        path: TYPES,
+        from: "record User { string name }",
+        to: "record User { string name; number age }",
+        runs: &[("label", &["infer"])],
+        says: &[],
+    }]);
+}
