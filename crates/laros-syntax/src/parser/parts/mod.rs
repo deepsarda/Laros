@@ -28,7 +28,7 @@ pub(super) use self::type_end::{TYPE_PREFIXES, arrow_after_type, end_of_type};
 pub(super) enum Names {
     /// A `VALUE_DECL` of its own, where statements stand: the code below finds a value.
     Values,
-    /// A `NAME_DEF` straight in the error node around, where no statement can stand.
+    /// A `NAME_DEF` straight in the error node around, where no statement can stand or all of it goes away.
     Bare,
 }
 

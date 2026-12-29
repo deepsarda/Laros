@@ -272,11 +272,13 @@ fn at_catch_or_finally(p: &mut Parser<'_>) -> bool {
 }
 
 /// What follows a `catch` or a `finally`: the names in its parentheses, where it has some, and the
-/// block that knows them.
+/// block that knows them. The parentheses go away with the `catch`, so nothing else in them is a mistake.
 fn parse_after_catch(p: &mut Parser<'_>, list: StmtList) {
     let scope = p.start();
     if p.at(SyntaxKind::L_PAREN) {
-        parts::parse_parts(p, Names::Values);
+        let header = p.start();
+        parts::parse_parts(p, Names::Bare);
+        header.complete(p, SyntaxKind::ERROR);
         // A string left open in them, as in `catch ("x) {`, swallowed the block's `{`.
         let _ = p.at_swallowed_brace();
     }

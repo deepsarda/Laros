@@ -59,11 +59,10 @@ SOURCE_FILE@0..103
         NAME@40..45 "catch"
         WHITESPACE@45..46 " "
         BLOCK@46..72
-          L_PAREN@46..47 "("
-          VALUE_DECL@47..52
-            ERROR@47..52
-              STRING_OPEN@47..48 "\""
-              STRING_TEXT@48..52 "x) {"
+          ERROR@46..52
+            L_PAREN@46..47 "("
+            STRING_OPEN@47..48 "\""
+            STRING_TEXT@48..52 "x) {"
           NEWLINE@52..53 "\n"
           WHITESPACE@53..57 "    "
           BLOCK@57..72

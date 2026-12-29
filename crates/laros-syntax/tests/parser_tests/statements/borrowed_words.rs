@@ -93,6 +93,14 @@ fn a_try_is_one_error_and_all_of_its_blocks_are_read() {
     );
 }
 
+/// What stands in the parentheses goes away with the `catch`, so it's no variable with a type.
+#[test]
+fn a_try_whose_catch_has_a_type_is_one_error() {
+    let input = "try { g() } catch (Exception e) { h(e) }\nj()\n";
+    let errors = [has_no(input, "try", 0)];
+    assert_parse("try_whose_catch_has_a_type", Entry::Body, input, &errors);
+}
+
 /// What another language makes to throw it, `new Error("no")`, is a part of the one mistake.
 #[test]
 fn a_throw_is_one_error_over_its_line() {

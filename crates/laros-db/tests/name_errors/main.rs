@@ -55,6 +55,7 @@ mod names_from_elsewhere;
 mod names_in_blocks_without_braces_between_tags;
 mod names_in_other_files;
 mod names_like_a_misspelled_keyword;
+mod names_of_a_refused_catch;
 mod names_of_fields;
 mod names_written_after_react;
 mod new_before_a_class;

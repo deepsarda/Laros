@@ -48,6 +48,31 @@ function void f() {
   log.info("end")
 }
 
+=== A `catch` with a type
+From: C#, Java.
+The type goes away with the `catch`, so there's nothing to say about it.
+--- wrong, in a function
+«try» {
+!! statement: try
+  log.info("start")
+} catch (Exception e) {
+  log.error("failed", reason: e.Message)
+}
+log.info("done")
+--- corrected, with the usual types
+function Result<number, Fault> load() { return Err(Broken) }
+function void f() {
+  log.info("start")
+  match (load()) {
+    Ok(number count) => log.info("loaded", count: count)
+    Err(error) => log.error("failed", reason: error)
+  }
+  log.info("done")
+}
+--- lookalike, lib/a.lr
+record Exception { string message }
+function void report(Exception e) { log.error("failed", reason: e.message) }
+
 === A `loop` that ends with a `break`
 From: Rust.
 --- wrong, in a function

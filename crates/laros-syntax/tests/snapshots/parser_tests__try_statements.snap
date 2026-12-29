@@ -32,11 +32,11 @@ SOURCE_FILE@0..81
     NAME@12..17 "catch"
     WHITESPACE@17..18 " "
     BLOCK@18..30
-      L_PAREN@18..19 "("
-      VALUE_DECL@19..20
+      ERROR@18..21
+        L_PAREN@18..19 "("
         NAME_DEF@19..20
           NAME@19..20 "e"
-      R_PAREN@20..21 ")"
+        R_PAREN@20..21 ")"
       WHITESPACE@21..22 " "
       BLOCK@22..30
         L_BRACE@22..23 "{"
