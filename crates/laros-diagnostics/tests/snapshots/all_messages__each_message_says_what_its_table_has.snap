@@ -861,6 +861,12 @@ F002.unknown: There's no file at `«found»`
     - If the file is somewhere else, change the path. A path that starts with `~/` begins at the top folder of your project, and one with `./` in the folder of this file.
     - If you haven't made the file yet, make it: `«file»`.
     - To import a package from npm, write only its name, for example: `"nanoid"`.
+F002.other-start: In Laros, a path from the top folder of your project starts with `~/`
+    - Write `«right»` instead.
+      laros fix writes `«right»`
+F002.from-the-site: The path of an import can't start with `/`
+    - If the file is in `static/`, you don't need to import it. Its address is `«found»`, so write that where you use it.
+    - If it's next to your code, write `«right»` instead. `~/` is the top folder of your project.
 F003.path: The capital letters in this path don't match the name of the file
     - Write `«right»` instead. Some computers don't care about them, but most servers do, so Laros always goes by the exact name.
       laros fix writes `«right»`

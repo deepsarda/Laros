@@ -16,6 +16,17 @@ pub(super) fn is_local_path(raw: &str) -> bool {
     raw.starts_with("./") || raw.starts_with("../") || raw.starts_with("~/")
 }
 
+/// How a path from the top folder of a project starts in other tools: `@/lib/b` in Next.js, `~lib/b` in some
+/// others, and `/logo.svg` in Vite. No package is called like that.
+const OTHER_STARTS: [&str; 3] = ["@/", "~", "/"];
+
+/// The import path `raw` with the `~/` that it starts with in Laros. `None` for one that needs no other start.
+pub(super) fn with_right_start(raw: &str) -> Option<String> {
+    let mut starts = OTHER_STARTS.iter().filter(|_| !is_local_path(raw));
+    let rest = starts.find_map(|start| raw.strip_prefix(start))?;
+    Some(format!("~/{rest}"))
+}
+
 /// The import path `raw`, of a Laros file, with the file's `.lr`. One that ends in a `/`, a `.` or
 /// a `..` leads to a folder and names no file there, so the ending is no part of its last step:
 /// `~/..` still climbs above the project's root.

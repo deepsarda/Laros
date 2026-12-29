@@ -130,6 +130,16 @@ impl<'a> ScopeResolver<'a> {
         self.report(Diagnostic::new(message, at).with_edit(edit));
     }
 
+    /// Reports the import path `written`, which starts as one of another tool, where `right` is Laros's.
+    pub(super) fn report_start(&mut self, index: usize, written: &str, right: &str) {
+        if written.starts_with('/') {
+            let found = written;
+            self.report_at_path(index, F002::FromTheSite { found, right });
+        } else {
+            self.report_path(index, F002::OtherStart { right }, right, true);
+        }
+    }
+
     /// Reports `message` at the `spec`th name of the file's `index`th import.
     pub(super) fn report_at_specifier(
         &mut self,

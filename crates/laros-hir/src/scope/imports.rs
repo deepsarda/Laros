@@ -15,6 +15,7 @@ use crate::item_tree::{Import, ImportKind, ItemTree};
 
 use super::path::{
     LocalTarget, classify_asset_extension, extension_of, is_local_path, with_laros_ending,
+    with_right_start,
 };
 use super::repeated::repeated_names;
 use super::resolver::ScopeResolver;
@@ -75,6 +76,11 @@ fn resolve_import(
         return;
     }
 
+    // From here on it's the path that Laros has, so what it can't bring in is told like everywhere.
+    let written = raw_path;
+    let right = with_right_start(written);
+    let raw_path = right.as_deref().unwrap_or(written);
+
     let extension = extension_of(raw_path);
     let refused = extension
         .filter(|_| is_local_path(raw_path))
@@ -105,6 +111,17 @@ fn resolve_import(
         }
         return;
     }
+    if let Some(refused) = refused {
+        let diagnostic = refused.diagnostic(resolver, index, raw_path);
+        resolver.report(diagnostic);
+        resolver.bind_import_error(kind, index);
+        return;
+    }
+    if let Some(right) = &right {
+        resolver.report_start(index, written, right);
+        resolver.bind_import_error(kind, index);
+        return;
+    }
 
     if raw_path
         .len()
@@ -117,12 +134,6 @@ fn resolve_import(
 
     if let Some(asset_kind) = asset_kind {
         resolver.resolve_asset_import(index, raw_path, asset_kind, kind);
-        return;
-    }
-    if let Some(refused) = refused {
-        let diagnostic = refused.diagnostic(resolver, index, raw_path);
-        resolver.report(diagnostic);
-        resolver.bind_import_error(kind, index);
         return;
     }
 

@@ -17,6 +17,20 @@ messages! {
                 "To import a package from npm, write only its name, for example: `\"nanoid\"`.",
             ],
         }
+        OtherStart {
+            holes: [right],
+            text: "In Laros, a path from the top folder of your project starts with `~/`",
+            help: ["Write `«right»` instead."],
+            quick_fix: 0 => "writes `«right»`",
+        }
+        FromTheSite {
+            holes: [found, right],
+            text: "The path of an import can't start with `/`",
+            help: [
+                "If the file is in `static/`, you don't need to import it. Its address is `«found»`, so write that where you use it.",
+                "If it's next to your code, write `«right»` instead. `~/` is the top folder of your project.",
+            ],
+        }
     }
     F003 {
         Path {
