@@ -144,6 +144,8 @@ impl<'t> Reader<'t, '_> {
                 return Some(pieces);
             }
             let is_branch = ["if (", "for (", "match ("].map(|word| self.rest.starts_with(word));
+            // A `derived` one shows the same.
+            let _ = self.eat("derived ");
             if self.eat("Markup ").is_some() {
                 let name = self.until(" = ")?;
                 let value = self.value()?;

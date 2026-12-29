@@ -111,7 +111,7 @@ fn assert_errors(bodies: &[Body], lines: Vec<(&str, Vec<Says>)>) {
 const COMPONENT: Body = Body {
     path: "ui/a.component.lr",
     item: "A",
-    source: "component A(Note one, Async<Note, NoteError> shown) {\n  HERE\n  <p>a</p>\n}\n",
+    source: "Note one = Note { id: \"n\", text: \"t\" }\ncomponent A(Async<Note, NoteError> shown) {\n  HERE\n  <p>a</p>\n}\n",
 };
 
 const HANDLER: Body = Body {

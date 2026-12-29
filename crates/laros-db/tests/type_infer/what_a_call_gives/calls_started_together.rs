@@ -419,7 +419,7 @@ fn async_all_of_reads_in_a_component_is_one_async() {
             ),
             // One read with an error of its own, and one without.
             (
-                "Async<List<Note>, NoteError> x = Async.all(newestNote(), shown)",
+                "derived Async<List<Note>, NoteError> x = Async.all(newestNote(), shown)",
                 &[
                     "newestNote(): Async<Note>",
                     "shown: Async<Note, NoteError>",

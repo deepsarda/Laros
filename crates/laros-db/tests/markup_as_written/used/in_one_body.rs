@@ -49,9 +49,9 @@ component Note(Markup children) {
                 "Markup more = <b>More</b>\n<Note>@{more}</Note>",
             ),
             (
-                "Markup more = if (b) <div>More</div> else <b>Less</b>\n<p>@{more}</p>",
+                "derived Markup more = if (b) <div>More</div> else <b>Less</b>\n<p>@{more}</p>",
                 &["Shown: Closed: <div>, by <p>"],
-                "Markup more = if (b) <i>More</i> else <b>Less</b>\n<p>@{more}</p>",
+                "derived Markup more = if (b) <i>More</i> else <b>Less</b>\n<p>@{more}</p>",
             ),
             (
                 "Markup row = <tr><td>@{x}</td></tr>\n<table>@{row}</table>",

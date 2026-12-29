@@ -17,6 +17,17 @@ fn places() -> [(Around, &'static [&'static str]); 3] {
         "1: number",
         "value: T",
     ];
+    // A constant can't read a prop, so the values are constants too.
+    const IN_THE_COMPONENT: &[&str] = &[
+        "3: number",
+        "[]: List<string>",
+        "\"Hi\": string",
+        "greeting: string",
+        "name: string",
+        "\"@{greeting}, @{name}!\": string",
+        "1: number",
+        "value: T",
+    ];
     [
         (
             Around {
@@ -52,13 +63,15 @@ function void show(number count, List<string> names) {
                 item: "Card",
                 before: "\
 function string both(string say(string a, string b)) { return say(\"a\", \"b\") }
-component Card(number count, List<string> names) {
+component Card() {
+  number count = 3
+  List<string> names = []
   function string greet(string name, string greeting = \"Hi\") { return \"@{greeting}, @{name}!\" }
   function T same<T>(T value, number times = 1) { return value }
   ",
                 after: "\n  <p>Card</p>\n}\n",
             },
-            INSIDE,
+            IN_THE_COMPONENT,
         ),
     ]
 }

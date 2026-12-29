@@ -55,14 +55,14 @@ fn an_edit_that_changes_no_parse_gives_the_same_shape() {
             ("Add", "Add one"),
             ("@{name}", "@{text}"),
             ("</b> <i>", "</b>\n    <i>"),
-            // Code: a longer handler, a constant above everything, another condition.
+            // Code: a longer handler, a constant and a `derived` value above everything, another condition.
             (
                 "count += 1",
                 "{\n      count += 1\n      if (count > 9) { count = 0 }\n    }",
             ),
             (
                 "  mut number",
-                "  number most = 9\n  string all = \"@{name} @{text}\"\n  mut number",
+                "  number most = 9\n  derived string all = \"@{name} @{text}\"\n  mut number",
             ),
             ("@if (open)", "@if (!open && count > 1)"),
             (

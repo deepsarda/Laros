@@ -78,15 +78,15 @@ fn a_collection_gives_all_of_its_entries() {
 fn an_entry_has_its_own_fields() {
     CARD.assert_types(&[
         (
-            "string title = recipe.title",
+            "derived string title = recipe.title",
             &["recipe: Recipe", "recipe.title: string"],
         ),
         (
-            "PlainDate published = recipe.published",
+            "derived PlainDate published = recipe.published",
             &["recipe: Recipe", "recipe.published: PlainDate"],
         ),
         (
-            "number? width = recipe.cover?.width",
+            "derived number? width = recipe.cover?.width",
             &[
                 "recipe: Recipe",
                 "recipe.cover: ImageAsset?",
@@ -95,11 +95,11 @@ fn an_entry_has_its_own_fields() {
         ),
         // A default makes no field optional for the one who reads it.
         (
-            "boolean draft = recipe.draft",
+            "derived boolean draft = recipe.draft",
             &["recipe: Recipe", "recipe.draft: boolean"],
         ),
         (
-            "number many = recipe.tags.length",
+            "derived number many = recipe.tags.length",
             &[
                 "recipe: Recipe",
                 "recipe.tags: List<string>",
@@ -113,15 +113,15 @@ fn an_entry_has_its_own_fields() {
 fn every_entry_has_a_slug_and_a_body() {
     CARD.assert_types(&[
         (
-            "string slug = recipe.slug",
+            "derived string slug = recipe.slug",
             &["recipe: Recipe", "recipe.slug: string"],
         ),
         (
-            "SafeHtml body = recipe.body",
+            "derived SafeHtml body = recipe.body",
             &["recipe: Recipe", "recipe.body: SafeHtml"],
         ),
         (
-            "number long = recipe.bodyText.length",
+            "derived number long = recipe.bodyText.length",
             &[
                 "recipe: Recipe",
                 "recipe.bodyText: string",
@@ -139,24 +139,24 @@ fn every_entry_has_a_slug_and_a_body() {
 fn a_member_that_an_entry_does_not_have() {
     CARD.assert_mistakes(vec![
         (
-            "string title = «recipe.titel»",
+            "derived string title = «recipe.titel»",
             near_member("Recipe", "titel", "title"),
-            "string title = recipe.title",
+            "derived string title = recipe.title",
         ),
         (
-            "string text = «recipe.bodytext»",
+            "derived string text = «recipe.bodytext»",
             near_member("Recipe", "bodytext", "bodyText"),
-            "string text = recipe.bodyText",
+            "derived string text = recipe.bodyText",
         ),
         // The front matter has no such field.
         (
-            "string who = «recipe.author»",
+            "derived string who = «recipe.author»",
             no_member("Recipe", "author"),
-            "string who = recipe.title",
+            "derived string who = recipe.title",
         ),
         // `all` belongs to the collection.
         (
-            "List<Recipe> others = «recipe.all»()",
+            "derived List<Recipe> others = «recipe.all»()",
             no_member("Recipe", "all"),
             "List<Recipe> others = content.Recipe.all()",
         ),
@@ -227,20 +227,20 @@ fn a_list_of_entries_is_not_one_entry() {
 fn a_field_of_an_entry_used_as_another_type() {
     CARD.assert_mistakes(vec![
         (
-            "string day = «recipe.published»",
+            "derived string day = «recipe.published»",
             mismatch("PlainDate", "string"),
-            "PlainDate day = recipe.published",
+            "derived PlainDate day = recipe.published",
         ),
         // The body is HTML, and its text has a field of its own.
         (
-            "string text = «recipe.body»",
+            "derived string text = «recipe.body»",
             mismatch("SafeHtml", "string"),
-            "string text = recipe.bodyText",
+            "derived string text = recipe.bodyText",
         ),
         (
-            "number width = «recipe.cover.width»",
+            "derived number width = «recipe.cover.width»",
             may_be_null("ImageAsset", "width"),
-            "number? width = recipe.cover?.width",
+            "derived number? width = recipe.cover?.width",
         ),
     ]);
 }

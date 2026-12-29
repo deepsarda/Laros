@@ -53,10 +53,6 @@ fn a_test_narrows_a_stores_field_in_markup_and_in_initializers() {
             &markup,
         ),
         (
-            "string name = if (Theme.person != null) Theme.person.name else \"\"",
-            &value(short),
-        ),
-        (
             "derived string name = if (Theme.person != null) Theme.person.name else \"\"",
             &value(short),
         ),
@@ -112,9 +108,9 @@ fn a_stores_field_that_nothing_tested() {
             "<div>@if (Theme.person != null) { <p>Hello @{Theme.person.name}</p> }</div>",
         ),
         (
-            "string name = if (Theme.person == null) «Theme.person.name» else \"\"",
+            "derived string name = if (Theme.person == null) «Theme.person.name» else \"\"",
             may_be_null("Person", "name"),
-            "string name = if (Theme.person == null) \"\" else Theme.person.name",
+            "derived string name = if (Theme.person == null) \"\" else Theme.person.name",
         ),
     ]);
 }

@@ -40,14 +40,14 @@ fn a_live_value_is_not_what_it_holds() {
             // It has an error of its own.
             ("Note x = «openNote(\"1\")»", not_here_yet("Note")),
             // The parent's.
-            ("Note x = «shown»", not_here_yet("Note")),
+            ("derived Note x = «shown»", not_here_yet("Note")),
             // A worker's.
             (
                 "List<Note> x = «searchNotes(\"a\")»",
                 not_here_yet("List<Note>"),
             ),
             // An argument.
-            ("string x = titleOf(«shown»)", not_here_yet("Note")),
+            ("derived string x = titleOf(«shown»)", not_here_yet("Note")),
             // In front of a member of the value.
             (
                 "number x = «listNotes()».length",
@@ -96,7 +96,7 @@ fn a_live_value_whose_value_does_not_fit_either_has_the_ordinary_error() {
                 mismatch("Async<List<Note>>", "number"),
             ),
             (
-                "string x = «shown.title»",
+                "derived string x = «shown.title»",
                 no_field_of_a_union("Async<Note, NoteError>", "title"),
             ),
         ],

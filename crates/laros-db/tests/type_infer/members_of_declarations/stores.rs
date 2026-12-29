@@ -40,15 +40,11 @@ const COMPONENT: InProject<'static> = InProject {
 fn a_component_reads_the_fields_of_a_store() {
     COMPONENT.assert_types(&[
         (
-            "string now = Theme.mode",
-            &["Theme: Theme", "Theme.mode: string"],
-        ),
-        (
             "derived string now = Theme.mode",
             &["Theme: Theme", "Theme.mode: string"],
         ),
         (
-            "boolean dark = Theme.isDark",
+            "derived boolean dark = Theme.isDark",
             &["Theme: Theme", "Theme.isDark: boolean"],
         ),
         (
@@ -56,7 +52,7 @@ fn a_component_reads_the_fields_of_a_store() {
             &["Theme: Theme", "Theme.most: number"],
         ),
         (
-            "string? last = Theme.recent[0]",
+            "derived string? last = Theme.recent[0]",
             &[
                 "Theme: Theme",
                 "Theme.recent: List<string>",
@@ -65,7 +61,7 @@ fn a_component_reads_the_fields_of_a_store() {
             ],
         ),
         (
-            "number many = Theme.recent.length",
+            "derived number many = Theme.recent.length",
             &[
                 "Theme: Theme",
                 "Theme.recent: List<string>",
@@ -73,7 +69,7 @@ fn a_component_reads_the_fields_of_a_store() {
             ],
         ),
         (
-            "string? name = Theme.person?.name",
+            "derived string? name = Theme.person?.name",
             &[
                 "Theme: Theme",
                 "Theme.person: Person?",
@@ -140,7 +136,7 @@ fn a_page_and_a_layout_read_a_store_like_a_component() {
     for around in [page, layout] {
         around.assert_types(&[
             (
-                "string now = Theme.mode",
+                "derived string now = Theme.mode",
                 &["Theme: Theme", "Theme.mode: string"],
             ),
             (
@@ -149,9 +145,9 @@ fn a_page_and_a_layout_read_a_store_like_a_component() {
             ),
         ]);
         around.assert_mistakes(vec![(
-            "string now = «Theme.mod»",
+            "derived string now = «Theme.mod»",
             near_member("Theme", "mod", "mode"),
-            "string now = Theme.mode",
+            "derived string now = Theme.mode",
         )]);
     }
 }
@@ -233,14 +229,14 @@ store Cart {
 fn a_member_that_a_store_does_not_have() {
     COMPONENT.assert_mistakes(vec![
         (
-            "string now = «Theme.mdoe»",
+            "derived string now = «Theme.mdoe»",
             near_member("Theme", "mdoe", "mode"),
-            "string now = Theme.mode",
+            "derived string now = Theme.mode",
         ),
         (
-            "boolean dark = «Theme.isdark»",
+            "derived boolean dark = «Theme.isdark»",
             near_member("Theme", "isdark", "isDark"),
-            "boolean dark = Theme.isDark",
+            "derived boolean dark = Theme.isDark",
         ),
         (
             "<button on:click=@{() => «Theme.togle»()}>Dark</button>",
@@ -249,9 +245,9 @@ fn a_member_that_a_store_does_not_have() {
         ),
         // Nothing's near.
         (
-            "string now = «Theme.colour»",
+            "derived string now = «Theme.colour»",
             no_member("Theme", "colour"),
-            "string now = Theme.mode",
+            "derived string now = Theme.mode",
         ),
         (
             "<button on:click=@{() => «Theme.reset»()}>Light</button>",
@@ -260,15 +256,15 @@ fn a_member_that_a_store_does_not_have() {
         ),
         // A name inside a function of the store isn't a member of it.
         (
-            "string now = «Theme.keep»",
+            "derived string now = «Theme.keep»",
             no_member("Theme", "keep"),
-            "string now = Theme.mode",
+            "derived string now = Theme.mode",
         ),
         // The value that a field holds.
         (
-            "number many = «Theme.recent.lenght»",
+            "derived number many = «Theme.recent.lenght»",
             near_member("List<string>", "lenght", "length"),
-            "number many = Theme.recent.length",
+            "derived number many = Theme.recent.length",
         ),
     ]);
 }
@@ -277,14 +273,14 @@ fn a_member_that_a_store_does_not_have() {
 fn a_member_of_a_store_used_as_another_type() {
     COMPONENT.assert_mistakes(vec![
         (
-            "number now = «Theme.mode»",
+            "derived number now = «Theme.mode»",
             mismatch("string", "number"),
-            "string now = Theme.mode",
+            "derived string now = Theme.mode",
         ),
         (
-            "string name = «Theme.recent[0]»",
+            "derived string name = «Theme.recent[0]»",
             mismatch("string?", "string"),
-            "string name = Theme.recent[0] ?? \"\"",
+            "derived string name = Theme.recent[0] ?? \"\"",
         ),
         (
             "string left = «Theme.left()»",
@@ -292,9 +288,9 @@ fn a_member_of_a_store_used_as_another_type() {
             "number left = Theme.left()",
         ),
         (
-            "string now = «Theme.mode()»",
+            "derived string now = «Theme.mode()»",
             T015::NotCallable { found: "string" }.into(),
-            "string now = Theme.mode",
+            "derived string now = Theme.mode",
         ),
     ]);
 }
