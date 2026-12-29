@@ -229,6 +229,13 @@ impl InferCtx<'_> {
                 let expected = Arg::Ty(self.print_ty(plain));
                 self.emit_expr(expr_id, T017::MissingReturn { expected });
             }
+            // Any other value may be dropped where nobody wants one.
+            if matches!(exp_ret, Ty::Void)
+                && is_result_ty(&self.unifier.resolve_deep(&body_ty))
+                && let Some(last) = self.last_stmt_expr(inner.block)
+            {
+                self.emit_expr(last, T017::DroppedResult {});
+            }
             // Its own type says whether what it gives has the label, which nothing asks for.
             let mut given = inner_scope.lambda_return_tys.iter().chain([&body_ty]);
             let has_label = given.any(|ty| matches!(self.unifier.resolve_deep(ty), Ty::Pii(_)));

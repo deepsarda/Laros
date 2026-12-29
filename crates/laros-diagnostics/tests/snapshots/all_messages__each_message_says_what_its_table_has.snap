@@ -1612,6 +1612,9 @@ T026.form-action: `action` on a `<form>` takes the form that `formFor` gives, an
 T026.private: `«attribute»` ends up in the page's HTML, and this is a `«found»`
     - To show it to the person it belongs to, say why, for example: `@{user.email.reveal("shown on their own profile")}`.
     - To let someone type it, bind it to an input, for example: `<input type="password" field=@{form.password} />`.
+T026.not-a-function: `«event»` takes a function, and this is a `«found»`
+    - A call like `add()` runs right away, not when it's clicked. Write it without the `( )`, for example: `«event»=@{add}`.
+    - With a value to pass, write an arrow in front, for example: `«event»=@{() => add(1)}`.
 T026.off-in-quotes: `«attribute»` is on as soon as it's there, also with `"false"`
     - Take it out, or give it a value, for example: `«attribute»=@{saving}`.
 T027.other-type: `field` on `«control»` needs a `«expected»`, and this is a `«found»`

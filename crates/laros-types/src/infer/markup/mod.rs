@@ -1,8 +1,9 @@
 //! Markup: an element's attributes, the props of a component, what's between the tags, and the `@catch` of a
-//! `<Boundary>`, which waits (the checks of events and of the built-in components aren't here yet).
+//! `<Boundary>`, which waits (the check of the built-in components isn't here yet).
 
 mod attribute;
 mod control;
+mod handler;
 mod kinds;
 mod left_out;
 
@@ -26,6 +27,7 @@ use super::expr::type_of_text;
 use super::result::CatchBlockInfo;
 
 pub(super) use attribute::AddressOf;
+use attribute::At;
 
 impl InferCtx<'_> {
     pub(super) fn check_element(&mut self, elem_id: ElementId) -> Ty {
@@ -126,7 +128,7 @@ impl InferCtx<'_> {
             });
 
             if let Some(params) = &component_params
-                && attr.prefix == AttrPrefix::Plain
+                && matches!(attr.prefix, AttrPrefix::Plain | AttrPrefix::On)
                 && !attr.name.is_missing()
                 && !params.iter().any(|p| p.is_lost || p.name == attr.name)
             {
@@ -143,10 +145,16 @@ impl InferCtx<'_> {
                 self.emit_element_attr(elem_id, attr_idx as u32, message);
             }
 
-            if let Some(expected) = &expected_prop_ty
-                && attr.prefix == AttrPrefix::Plain
-            {
-                self.check_prop_without_code(elem_id, attr_idx as u32, &elem, expected);
+            if let Some(expected) = &expected_prop_ty {
+                if attr.prefix == AttrPrefix::Plain {
+                    self.check_prop_without_code(elem_id, attr_idx as u32, &elem, expected);
+                } else if attr.prefix == AttrPrefix::On {
+                    self.check_event_without_code(&At {
+                        element: elem_id,
+                        index: attr_idx,
+                        attr,
+                    });
+                }
             }
             match &attr.value {
                 AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => {}
@@ -160,6 +168,12 @@ impl InferCtx<'_> {
                         let is_lambda = matches!(self.body.exprs[*expr_id], Expr::Lambda(_));
                         if is_open && !is_lambda && !self.is_read_alone(*expr_id) {
                             let _ = self.type_expr(*expr_id, None);
+                        } else if attr.prefix == AttrPrefix::On {
+                            let ty = match read.get(expr_id) {
+                                Some(ty) => ty.clone(),
+                                None => self.type_expr(*expr_id, Some(expected)),
+                            };
+                            self.check_function(*expr_id, &attr.name, &ty, expected);
                         } else {
                             self.check_value(*expr_id, expected, &read);
                         }

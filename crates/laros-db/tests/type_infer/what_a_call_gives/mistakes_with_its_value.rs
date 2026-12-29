@@ -318,22 +318,3 @@ fn a_result_is_never_dropped() {
     );
     table.assert_no_row_is_wrong();
 }
-
-#[test]
-#[ignore = "waits for the types of handlers in markup"]
-fn a_result_is_never_dropped_in_a_handler() {
-    let mut table = Table::default();
-    table.errors(
-        &[HANDLER],
-        vec![("«noteOf(\"1\", \"a\")»", says(T017::DroppedResult {}))],
-    );
-    // As all that a handler does.
-    table.errors(
-        &[COMPONENT],
-        vec![(
-            "<button on:click=@{() => «noteOf(\"1\", \"a\")»}>a</button>",
-            says(T017::DroppedResult {}),
-        )],
-    );
-    table.assert_no_row_is_wrong();
-}

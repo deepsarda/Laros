@@ -136,7 +136,7 @@ macro_rules! type_codes {
             T026 {
                 meaning: "value that an attribute can't take",
                 severity: Error,
-                explain: "An HTML attribute's kind says what it takes: one like `disabled` a `boolean`, an address like `href` a `Link`, `src` also an imported file or an `Upload`, and any other a text or a number. `null` leaves each of them out.",
+                explain: "An HTML attribute's kind says what it takes: one like `disabled` a `boolean`, an address like `href` a `Link`, `src` also an imported file or an `Upload`, and any other a text or a number. `null` leaves each of them out. An event like `on:click` takes a function, which runs when it happens.",
             }
             T027 {
                 meaning: "`field` that doesn't fit its control or its variable",

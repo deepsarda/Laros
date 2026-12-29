@@ -791,6 +791,14 @@ messages! {
                 "To let someone type it, bind it to an input, for example: `<input type=\"password\" field=@{form.password} />`.",
             ],
         }
+        NotAFunction {
+            holes: [event, found],
+            text: "`«event»` takes a function, and this is a `«found»`",
+            help: [
+                "A call like `add()` runs right away, not when it's clicked. Write it without the `( )`, for example: `«event»=@{add}`.",
+                "With a value to pass, write an arrow in front, for example: `«event»=@{() => add(1)}`.",
+            ],
+        }
         OffInQuotes {
             holes: [attribute],
             text: "`«attribute»` is on as soon as it's there, also with `\"false\"`",

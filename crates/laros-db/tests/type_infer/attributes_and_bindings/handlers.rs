@@ -1,0 +1,160 @@
+//! `on:` takes a function with no parameter, or with the event. What it gives is dropped, unless it's a `Result`.
+//! Which `dom` type an event has isn't checked here.
+
+use laros_diagnostics::Code;
+use laros_diagnostics::messages::{T010, T017, T026};
+
+use crate::programs::{Around, Program, Says, assert_rows_alone, wrong_errors};
+
+use super::mismatch;
+
+const EDIT: Around = Around {
+    path: "ui/edit.component.lr",
+    item: "Edit",
+    before: "\
+union Trouble = Broken
+function Result<number, Trouble> check(number n) { return if (n > 9) Err(Broken) else Ok(n) }
+component Edit(number start) {
+  mut number count = start
+  function void save() { count = 0 }
+  function void add(number by) { count += by }
+  function number total() { return count }
+  function Result<number, Trouble> tryIt() { return check(count) }
+",
+    after: "\n}\n",
+};
+
+fn no_function(event: &str, found: &str) -> Vec<Says> {
+    vec![T026::NotAFunction { event, found }.into()]
+}
+
+/// A function that takes or gives something else than a handler does.
+fn other_function(found: &str) -> Vec<Says> {
+    mismatch("() => void", found)
+}
+
+fn dropped_result() -> Vec<Says> {
+    vec![T017::DroppedResult {}.into()]
+}
+
+#[test]
+fn a_handler_is_a_function_with_no_parameter_or_with_the_event() {
+    assert_rows_alone(
+        EDIT,
+        &[
+            (
+                "<button on:click=@{() => count += 1}>a</button>",
+                &["count: number", "1: number", "() => count += 1: () => void"],
+            ),
+            ("<button on:click=@{save}>a</button>", &["save: () => void"]),
+            (
+                "<button on:click=@{() => { save(); add(2) }}>a</button>",
+                &[
+                    "save(): void",
+                    "2: number",
+                    "add(2): void",
+                    "() => { save(); add(2) }: () => void",
+                ],
+            ),
+            // The value of the call is dropped.
+            (
+                "<button on:click=@{() => total()}>a</button>",
+                &["total(): number", "() => total(): () => void"],
+            ),
+            (
+                "<Window on:online=@{() => save()} />",
+                &["save(): void", "() => save(): () => void"],
+            ),
+        ],
+        vec![
+            // Runs while the page is drawn, and not on the click.
+            (
+                "<button on:click=@{«save()»}>a</button>",
+                no_function("on:click", "void"),
+            ),
+            (
+                "<button on:click=@{«add(2)»}>a</button>",
+                no_function("on:click", "void"),
+            ),
+            (
+                "<button on:click=@{«count»}>a</button>",
+                no_function("on:click", "number"),
+            ),
+            // The event is all that it gets.
+            (
+                "<button on:click=@{«(dom.MouseEvent e, number n) => add(n)»}>a</button>",
+                vec![
+                    T010::LambdaParamCount {
+                        found: "2 arguments",
+                        given: "1 argument",
+                    }
+                    .into(),
+                ],
+            ),
+            // Neither a number nor what was typed.
+            (
+                "<button on:click=@{«add»}>a</button>",
+                other_function("(number) => void"),
+            ),
+            // The sentence names the event's type, and those of `dom` don't print as they're written yet.
+            (
+                "<input on:input=@{(string «typed») => save()} />",
+                vec![Says::Something(Code::T010)],
+            ),
+        ],
+    );
+}
+
+/// The types of `dom` are the browser's own, and don't print as they're written yet, so the row lists no types.
+#[test]
+fn a_handler_may_take_the_event() {
+    for handler in [
+        "(dom.KeyboardEvent e) => save()",
+        "(dom.KeyboardEvent e) => { save(); add(2) }",
+        "typed",
+    ] {
+        let source = format!(
+            "{}  function void typed(dom.KeyboardEvent e) {{ save() }}\n  <label>a <input on:keydown=@{{{handler}}} /></label>{}",
+            EDIT.before, EDIT.after
+        );
+        let edit = Program {
+            path: EDIT.path,
+            item: EDIT.item,
+            source: &source,
+            beside: &[],
+        };
+        assert_eq!(wrong_errors(edit, &[]), None, "{handler}");
+    }
+}
+
+#[test]
+fn a_handler_drops_no_result() {
+    assert_rows_alone(
+        EDIT,
+        &[(
+            "<button on:click=@{() => { count = check(1).orBug(\"small\") }}>a</button>",
+            &[
+                "count: number",
+                "1: number",
+                "check(1): Result<number, Trouble>",
+                "\"small\": string",
+                "check(1).orBug(\"small\"): number",
+                "() => { count = check(1).orBug(\"small\") }: () => void",
+            ],
+        )],
+        vec![
+            (
+                "<button on:click=@{() => «check(1)»}>a</button>",
+                dropped_result(),
+            ),
+            (
+                "<button on:click=@{() => {\n  «check(1)»\n  save()\n}}>a</button>",
+                dropped_result(),
+            ),
+            (
+                "<button on:click=@{«tryIt»}>a</button>",
+                other_function("() => Result<number, Trouble>"),
+            ),
+        ],
+    );
+}

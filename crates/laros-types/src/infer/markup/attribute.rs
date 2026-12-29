@@ -29,8 +29,8 @@ pub(in crate::infer) struct AddressOf {
 
 /// An attribute, and where it stands.
 pub(super) struct At<'a> {
-    element: ElementId,
-    index: usize,
+    pub(super) element: ElementId,
+    pub(super) index: usize,
     pub(super) attr: &'a Attr,
 }
 
@@ -64,7 +64,8 @@ impl InferCtx<'_> {
                     self.check_choice(&at, elem, choice.as_ref());
                 }
                 AttrPrefix::Plain if name != "ref" => self.check_plain(&at, tag),
-                AttrPrefix::Plain | AttrPrefix::On => self.read_attribute(attr),
+                AttrPrefix::Plain => self.read_attribute(attr),
+                AttrPrefix::On => self.check_handler(&at),
                 AttrPrefix::Class => self.check_typed(&at, &BOOLEAN),
                 AttrPrefix::Style => {
                     let name = Name::new(&format!("style:{name}"));

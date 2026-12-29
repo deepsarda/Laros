@@ -1,4 +1,4 @@
-Errors left in correct programs: 185
+Errors left in correct programs: 184
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
@@ -30,7 +30,6 @@ design.md/Browser tests/sign-out.test.lr 1  T014  1
 design.md/Example: a dashboard/card.component.lr 1  T010  1
 design.md/Fake data, states, time and users/routes/(app)/todos/page.test.lr 1  T014  5
 design.md/Installing the app/ui/install-button.component.lr 1  T014  1
-design.md/Signing out/ui/sign-out-button.component.lr 1  T010  1
 design.md/The outbox/ui/outbox-notice.component.lr 1  T014  2
 design.md/Web Workers/notes-search.component.lr 1  T014  1
 design.md/`Upload`/csv.worker.lr 1  T014  1

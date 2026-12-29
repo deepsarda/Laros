@@ -3,7 +3,7 @@
 use laros_base::ArenaMap;
 use laros_diagnostics::messages::{T010, T017};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
-use laros_hir::{ElementId, Expr, ExprId, InnerBodyId, PatId, StmtId};
+use laros_hir::{ElementId, Expr, ExprId, InnerBodyId, PatId, StmtId, TypeRef};
 
 use crate::fits::{FitResult, FitSite, fits, is_std_named, needed_of};
 use crate::ty::Ty;
@@ -236,7 +236,8 @@ impl InferCtx<'_> {
             || matches!(a, Ty::Var(_))
             || matches!(e, Ty::Var(_))
         {
-            return true;
+            // How many parameters it has is known, whatever their types are.
+            return !self.emit_lambda_count(expr_id, &a, &e);
         }
         match fits(self.db, &a, &e, site) {
             FitResult::Exact | FitResult::Narrowed | FitResult::Unknown => true,
@@ -254,6 +255,36 @@ impl InferCtx<'_> {
         }
     }
 
+    /// Gives the error of a lambda that has more or fewer parameters than it's called with. `false` where it has as
+    /// many, or where no function is expected.
+    fn emit_lambda_count(&mut self, expr_id: ExprId, actual: &Ty, expected: &Ty) -> bool {
+        let Expr::Lambda(lambda) = self.body.exprs[expr_id] else {
+            return false;
+        };
+        let (Ty::Fn(written), Ty::Fn(given)) = (actual, expected.behind_null()) else {
+            return false;
+        };
+        // One without a type has its error, so what's written may be meant otherwise.
+        let mut types = self.body.inner[lambda].params.iter().map(|&(_, ty)| ty);
+        let has_lost = types.any(|ty| matches!(self.body.types[ty], TypeRef::Missing));
+        if has_lost || written.params.len() == given.params.len() {
+            return false;
+        }
+        let count = |params: &[Ty]| match params.len() {
+            0 => "no arguments".to_owned(),
+            1 => "1 argument".to_owned(),
+            many => format!("{many} arguments"),
+        };
+        self.emit_expr(
+            expr_id,
+            T010::LambdaParamCount {
+                found: count(&written.params),
+                given: count(&given.params),
+            },
+        );
+        true
+    }
+
     /// Gives the error of a lambda that doesn't have the parameters it's called with. `false` where it
     /// has them, or where no function is expected.
     fn emit_lambda_params(
@@ -263,29 +294,12 @@ impl InferCtx<'_> {
         actual: &Ty,
         expected: &Ty,
     ) -> bool {
-        let expected = if let Ty::Nullable(inner) = expected {
-            inner.as_ref()
-        } else {
-            expected
-        };
-        let (Ty::Fn(written), Ty::Fn(given)) = (actual, expected) else {
-            return false;
-        };
-        let count = |params: &[Ty]| match params.len() {
-            0 => "no arguments".to_owned(),
-            1 => "1 argument".to_owned(),
-            many => format!("{many} arguments"),
-        };
-        if written.params.len() != given.params.len() {
-            self.emit_expr(
-                expr_id,
-                T010::LambdaParamCount {
-                    found: count(&written.params),
-                    given: count(&given.params),
-                },
-            );
+        if self.emit_lambda_count(expr_id, actual, expected) {
             return true;
         }
+        let (Ty::Fn(written), Ty::Fn(given)) = (actual, expected.behind_null()) else {
+            return false;
+        };
         let mut has_mistake = false;
         let both = written.params.iter().zip(&given.params);
         for (&(local, _), (written, given)) in self.body.inner[lambda].params.iter().zip(both) {
