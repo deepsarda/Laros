@@ -694,6 +694,8 @@ These three are already collected. A check that's a stage of its own also goes i
 - **A lot of care for messages, and no way to see them.** A small `laros check` would let you judge the errors yourself.
 - **The front end is far ahead of everything else.** Types, code generation and the runtimes are where the design is still untested.
 
+Small things that were left alone on purpose, with where they are, are listed in [later.md](./later.md).
+
 ## 9. Glossary
 
 | Word | Meaning here |
