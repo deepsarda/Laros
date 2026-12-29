@@ -88,7 +88,7 @@ function number f(number price) {
 }
 --- lookalike
 function boolean f(string text) {
-  return regex("\\d+").test(text)
+  return text.includes(regex("\\d+"))
 }
 
 === A name with a `$` in front

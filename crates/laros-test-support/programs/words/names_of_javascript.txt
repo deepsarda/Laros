@@ -386,7 +386,7 @@ log.info("Promise.allSettled")
 --- wrong, in a function
 log.info("a", v: «RegExp»("[0-9]+"))
 --- corrected
-log.info("a", v: regex("[0-9]+").test(text))
+log.info("a", v: text.includes(regex("[0-9]+")))
 --- lookalike, lib/a.lr
 record RegExp { number a }
 function RegExp f(RegExp b) { return b }

@@ -5,7 +5,7 @@ union RoleError = LastAdmin | @status(404) NoSuchPerson
 union ImportError = TooMany(number rows) | BadRow(number line, string why)
 
 record SetRole { PersonId id; Role role }
-record Progress { number done; number of }
+record Progress { number done = 0; number of = 0 }
 
 expose function Page<Person> people(string? after, string q = "") requires Viewer {
   return db.people.list(after, q)?

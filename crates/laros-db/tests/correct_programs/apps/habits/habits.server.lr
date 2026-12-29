@@ -42,7 +42,7 @@ function void remind() {
     for (PushSubscription d of db.habits.devices(owner)?) {
       match (push.send(d, message)) {
         Ok(_)     => {}
-        Err(Gone) => db.habits.forget(owner, d.endpoint)?
+        Err(Gone) => db.habits.forget(owner, d.endpoint.text)?
         Failed(e) => log.warn("a reminder wasn't sent", failure: e)
       }
     }

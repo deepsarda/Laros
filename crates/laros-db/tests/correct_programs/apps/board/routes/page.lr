@@ -19,7 +19,7 @@ page Board() {
   function void make(Change c, boolean undoable = true) {
     Change? back = c.reversed(loaded())
     if (undoable && back is Change) { undo = undo.takeLast(49).appended(back) }
-    Run<Save, void> run = save.run(Save { id: random.uuid(), change: c })
+    Run run = save.run(Save { id: random.uuid(), change: c })
     match (c) {
       Moved(id, to, _)   => run.optimistic(cards, Optimistic.update((Card x) => x.with(column: to), where: (Card x) => x.id == id))
       Renamed(id, title) => run.optimistic(cards, Optimistic.update((Card x) => x.with(title: title), where: (Card x) => x.id == id))

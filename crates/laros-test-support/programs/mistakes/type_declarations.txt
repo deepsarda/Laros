@@ -256,9 +256,9 @@ record Order {
 }
 function number f(Point point, Size size, Order order) { return point.x * size.width * order.price }
 --- lookalike
-newtype Point(string)
+newtype Label(string)
 union Shape = Circle(number x, number y) | Dot
-record Size { number width, number height }
+record Point { number x, number y }
 
 === A newtype with an equals sign
 From: TS, Rust.

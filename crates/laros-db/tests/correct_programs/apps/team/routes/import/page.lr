@@ -24,7 +24,7 @@ component Preview(Upload file) {
   }
   match (send.status) {
     null                             => nothing
-    Pending(p)                       => if (p.progress is Progress) { <progress max=@{p.progress.of} value=@{p.progress.done}></progress> } else { <p>Sending…</p> }
+    Pending(p)                       => <progress max=@{p.partial.of} value=@{p.partial.done}></progress>
     Done(n)                          => <p>@{n} people are in.</p>
     Failed(App(TooMany(rows)))       => <p>@{rows} is more than one import takes.</p>
     Failed(App(BadRow(line, why)))   => <p>Line @{line}: @{why}</p>

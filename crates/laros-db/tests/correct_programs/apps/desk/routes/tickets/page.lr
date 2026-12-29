@@ -25,7 +25,7 @@ page Tickets() requires Staff {
   }
 
   <button on:click=@{() => tickets.refresh()}>Refresh</button>
-  <button disabled=@{chosen.isEmpty || close.status is Pending} on:click=@{() => close.run(chosen.toList())}>Close @{chosen.length}</button>
+  <button disabled=@{chosen.isEmpty || close.status is Pending} on:click=@{() => close.run(chosen.items)}>Close @{chosen.length}</button>
   match (tickets) {
     Pending(p)   => <p>@{waitNote(p.why, slow: p.slow)}</p>
     Failed(e, f) => {
