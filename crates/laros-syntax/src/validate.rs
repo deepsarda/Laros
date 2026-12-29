@@ -15,6 +15,7 @@
 //!   too, which knows whether that `match` is a value.
 //! - The two `"""` of a string each stand on a line without its text (`S030`), and its lines are indented alike
 //!   (`S064`).
+//! - A brace in a text that Laros fills in has its `@` or its `\` (`S191`).
 //! - The first letter of a declared name is its kind's (`S106`).
 
 #![expect(
@@ -24,6 +25,7 @@
 
 mod awaits;
 mod decls;
+mod filled_texts;
 mod if_values;
 mod markup;
 mod names;
@@ -71,6 +73,10 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
             }
             SyntaxKind::INSERTION_EXPR => validate_insertion_block(&node, &mut errors),
             SyntaxKind::STRING_EXPR => strings::validate_lines(&node, &mut errors),
+            SyntaxKind::CONFIG_ENTRY => {
+                filled_texts::validate_runtime_text(&node, &mut errors);
+            }
+            SyntaxKind::ATTRIBUTE => filled_texts::validate_message(&node, &mut errors),
             SyntaxKind::NAME_DEF => names::validate_first_letter(&node, &mut errors),
             SyntaxKind::RECORD_EXPR => decls::validate_record_literal(&node, &mut errors),
             SyntaxKind::IMPL_DECL => impl_end = node.text_range().end(),

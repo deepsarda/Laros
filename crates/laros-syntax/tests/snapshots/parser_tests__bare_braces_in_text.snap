@@ -198,7 +198,7 @@ SOURCE_FILE@0..261
 S191.name@40..43 "{a}"
     name: a
     not safe: "@{a}"
-S191.closing-brace@116..117 "}"
+S191.one-brace@116..117 "}"
     not safe: ""
 S191.anything-else@146..147 "{"
 page text: {… && …}@163..198 "{xs.map((x) =>\n      <li>{x}</li>)}"

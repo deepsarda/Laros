@@ -82,7 +82,7 @@ From: all.
 --- wrong, routes/page.lr
 page Home() {
   <p>Hello }</p>
-!! S191.closing-brace
+!! S191.one-brace
 }
 --- after the quick fix
 page Home() {

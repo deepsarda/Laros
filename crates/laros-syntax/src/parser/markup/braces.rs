@@ -269,7 +269,7 @@ impl BareBrace {
             let at = range_usize(self.at, self.at + word.len());
             p.error_with_unsafe_fix(S192 { word }, at, at, format!("@{word}"));
         } else if braces.starts_with('}') {
-            p.error_with_unsafe_fix(S191::ClosingBrace {}, first, first, "");
+            p.error_with_unsafe_fix(S191::OneBrace {}, first, first, "");
         } else if let Some(whole) = whole
             && let Some(comment) = comment_in(&p.text()[whole])
         {

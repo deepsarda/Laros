@@ -41,6 +41,7 @@ use crate::std_lib::StdScope;
 use ctx::ResolveCtx;
 
 pub use elsewhere::{FileOfUse, MissingName, UsedAs, told_of_other_files};
+pub(crate) use field_name::bare_value_name;
 pub(crate) use kept::kept_bodies;
 pub use model::{BodyResolution, ProjectMember, Resolution, ResolveAnchor};
 pub use nearest::NamesToOffer;

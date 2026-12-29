@@ -70,6 +70,16 @@ config {
 ! G001.only-one  block: cookies, name: domain, only: passphrases
 ! G001.only-one  block: locales, name: routing, only: default
 
+== a first argument that may go without its name, offered only where a call has nothing else
+config {
+  storage: Redis(«host»: "redis://localhost")
+  coordination: Redis(url: env.key)
+  runtimeText { tooShort: plural(min, «foo»: "a", other: "b") }
+  env { @masked string key }
+}
+! G001.only-one  block: Redis, name: host, only: url
+! G001.none-like-it-in-a-block  block: plural, name: foo, names: `zero`, `one`, `two`, `few`, `many` and `other`
+
 == a setting of the calls that hold a password, and one that ships later, neither where it goes
 config {
   db { «password»: "x" }

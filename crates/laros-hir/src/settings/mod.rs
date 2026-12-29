@@ -79,6 +79,10 @@ pub enum Takes {
     /// A map from names to reasons.
     Reasons,
     Text,
+    /// A text that Laros fills in: `@{min}` in it is one of the values that it has for the text.
+    FilledText,
+    /// The value that picks a form of `plural(…)`.
+    Count,
     /// Text of at most this many characters.
     TextUpTo(usize),
     /// What Nitro calls a host, or the path of a file for one that it doesn't know.
@@ -152,7 +156,8 @@ impl Takes {
             }
             Self::List(_, words) => words,
             Self::Reasons => "braces with a name and a reason in them, both in quotes",
-            Self::Text => "text in quotes",
+            Self::Text | Self::FilledText => "text in quotes",
+            Self::Count => "the name of a value",
             Self::TextUpTo(most) => return format!("a text of at most {most} characters"),
             Self::Preset => {
                 "the name of a Nitro preset, or a path that starts with `./`, in quotes"

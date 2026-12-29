@@ -279,7 +279,7 @@ pub(crate) fn bare(input: &str, at: Range<usize>) -> Diag {
     match text {
         "{" => diag(S191::AnythingElse {}, at, text),
         // "If it's left over, take it out" comes first.
-        "}" => diag(S191::ClosingBrace {}, at, text).not_safe(""),
+        "}" => diag(S191::OneBrace {}, at, text).not_safe(""),
         _ => {
             let name = name_in(text);
             diag(S191::Name { name }, at, text)

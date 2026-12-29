@@ -62,7 +62,7 @@ pub(crate) use cursor::{
 };
 pub use decls::runs_on_a_server;
 pub use markup::is_void_element;
-pub(crate) use markup::{CATCH_NAMES, is_boundary};
+pub(crate) use markup::{CATCH_NAMES, is_boundary, name_in_braces};
 pub(crate) use nesting::{HeaderEnd, Nest};
 pub(crate) use recovery::ListItemEnd;
 pub use sharing::file_takes_export;

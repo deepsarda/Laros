@@ -31,7 +31,7 @@ macro_rules! file_and_name_codes {
             F007 {
                 meaning: "unknown name not declared in scope",
                 severity: Error,
-                explain: "Every identifier must refer to a parameter, local, declaration, import, or standard library item in scope.",
+                explain: "Every identifier must refer to a parameter, local, declaration, import, or standard library item in scope. The texts that Laros fills in, those of `runtimeText` and the `message:` of a check like `@length`, have values of their own, and nothing else goes in their `@{ }`: `tooShort: \"Use at least @{min} letters.\"`.",
             }
             F008 {
                 meaning: "a name of JavaScript's, React's or another language's that Laros doesn't have",

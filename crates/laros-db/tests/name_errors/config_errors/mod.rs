@@ -12,6 +12,7 @@ mod files_of_other_tools;
 mod mistakes;
 mod unfinished_files;
 mod values;
+mod values_in_fixed_texts;
 mod variables;
 
 use std::ops::Range;

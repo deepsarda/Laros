@@ -12,6 +12,7 @@ mod declared;
 mod declared_names;
 mod exports;
 mod file_kind;
+mod filled_text;
 mod item_tree;
 mod literal;
 mod misplaced;

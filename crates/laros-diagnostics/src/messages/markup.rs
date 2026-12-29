@@ -208,13 +208,14 @@ messages! {
                 "Put one in front of each: `\\{` and `\\}`.",
             ],
         }
-        ClosingBrace {
+        // A `}` with no `{` in front of it, or any brace in a text of `runtimeText` or a check's `message:`.
+        OneBrace {
             holes: [],
             text: "This brace would show up on your page",
             help: [
                 "If it's left over, take it out.",
-                "If it belongs to a value, add the `@{` that's missing, for example: `@{name}`.",
-                "To show the brace itself, put a `\\` in front: `\\}`.",
+                "If it belongs to a value, write all of the value, for example: `@{name}`.",
+                "To show the brace itself, put a `\\` in front: `\\{` or `\\}`.",
             ],
         }
         WholeValue {

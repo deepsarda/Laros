@@ -2,8 +2,10 @@
 //! from the few arguments that name something no scope holds: a lint, a field, a destination.
 
 use laros_base::Name;
+use laros_syntax::values_of_check;
 
 use crate::body::{AttrArgs, Body, CallArg, Expr, ExprId, LocalId};
+use crate::filled_text::{FilledText, holes_of, in_a_hole};
 
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
@@ -40,9 +42,16 @@ impl ResolveCtx<'_> {
     /// The arguments of `@attr`, if it has any. They're read when the declaration is compiled,
     /// so no initializer around it runs them.
     pub(super) fn resolve_attribute(&mut self, attr: &Name, args: &Option<Vec<CallArg>>) {
+        let args = args.as_deref().unwrap_or_default();
         self.with_enclosing(self.enclosing.runs_later(), |ctx| {
-            for (position, arg) in args.iter().flatten().enumerate() {
-                if names_a_field(attr, position, arg) {
+            for (position, arg) in args.iter().enumerate() {
+                if let Some(text) = message_of_check(ctx.body, attr, args, arg) {
+                    for hole in holes_of(ctx.body, arg.value) {
+                        let at = ctx.anchor(ResolveAnchor::Expr(hole));
+                        let error = text.wrong_value(ctx.body, hole, at, in_a_hole);
+                        ctx.out.diagnostics.extend(error);
+                    }
+                } else if names_a_field(attr, position, arg) {
                     ctx.resolve_field_name(arg.value);
                 } else if !names_no_value(ctx, attr, position, arg) {
                     ctx.caseless = caseless_name(ctx.body, attr, arg);
@@ -79,6 +88,25 @@ impl ResolveCtx<'_> {
         !self.file_scope.bindings.contains_key(name)
             && (self.project.destination_names()).is_some_and(|names| names.contains(name))
     }
+}
+
+/// The text that `arg` of `@attr` is, if it's a string that's the `message:` of a built-in check. It has the `min`
+/// and the `max` that `args` give the check, and the size of a `@maxSize`, which has no name there.
+fn message_of_check(
+    body: &Body,
+    attr: &Name,
+    args: &[CallArg],
+    arg: &CallArg,
+) -> Option<FilledText> {
+    let (name, values) = values_of_check(attr.as_str())?;
+    let named = |arg: &CallArg, name: &str| arg.name.as_ref().is_some_and(|it| it.as_str() == name);
+    let is_string = matches!(body.exprs[arg.value], Expr::Str { tag: None, .. });
+    if !is_string || !named(arg, "message") {
+        return None;
+    }
+    let is_given = |value: &&str| *value == "size" || args.iter().any(|arg| named(arg, value));
+    let values = values.iter().copied().filter(is_given).collect();
+    Some(FilledText { name, values })
 }
 
 /// Whether the argument at `position` of `@attr` is a field's name: the first one of `@field`,

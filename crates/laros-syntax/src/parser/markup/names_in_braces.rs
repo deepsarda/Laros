@@ -94,7 +94,7 @@ pub(super) fn report_names_in_value(
 
 /// The name, or the path of names, that's alone in the braces at the start of `text`, one pair or two, and
 /// the length of it all: `{user.name}`, `{{ name }}`.
-pub(super) fn name_in_braces(text: &str) -> Option<(&str, usize)> {
+pub(crate) fn name_in_braces(text: &str) -> Option<(&str, usize)> {
     let (open, close) = if text.starts_with("{{") {
         ("{{", "}}")
     } else {

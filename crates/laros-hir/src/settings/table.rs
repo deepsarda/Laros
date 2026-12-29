@@ -20,9 +20,10 @@ use super::Default::{Is, Leading, Nothing, Required};
 use super::SettingRow;
 use super::Status::{Later, V1};
 use super::Takes::{
-    Address, Block, Boolean, Case, Colour, Contact, DestinationName, EnvBlock, Host, Image, Key,
-    Language, Lasting, Link, List, Null, OneOf, Or, Path, Percent, Plugins, Preset, ProjectPath,
-    Reasons, Record, Size, StoreAddress, Text, TextUpTo, Url, Whole, WithNames,
+    Address, Block, Boolean, Case, Colour, Contact, Count, DestinationName, EnvBlock, FilledText,
+    Host, Image, Key, Language, Lasting, Link, List, Null, OneOf, Or, Path, Percent, Plugins,
+    Preset, ProjectPath, Reasons, Record, Size, StoreAddress, Text, TextUpTo, Url, Whole,
+    WithNames,
 };
 
 macro_rules! settings {
@@ -205,50 +206,59 @@ settings! {
             "locales { missing: BuildWarns }", "What a missing translation does.";
     }
     runtimeText {
-        failed: Text, Nothing, V1; "runtimeText { failed: \"Something broke.\" }",
+        failed: FilledText, Nothing, V1; "runtimeText { failed: \"Something broke.\" }",
             "Shown where a part of a page failed.";
-        reference: Text, Nothing, V1; "runtimeText { reference: \"Reference\" }",
+        reference: FilledText, Nothing, V1; "runtimeText { reference: \"Reference\" }",
             "Shown before an error's reference.";
-        notFound: Text, Nothing, V1; "runtimeText { notFound: \"No such page.\" }",
+        notFound: FilledText, Nothing, V1; "runtimeText { notFound: \"No such page.\" }",
             "The runtime's 404 page.";
-        forbidden: Text, Nothing, V1; "runtimeText { forbidden: \"This page isn't yours.\" }",
+        forbidden: FilledText, Nothing, V1; "runtimeText { forbidden: \"This page isn't yours.\" }",
             "The runtime's 403 page.";
-        serverError: Text, Nothing, V1; "runtimeText { serverError: \"Try again soon.\" }",
+        serverError: FilledText, Nothing, V1; "runtimeText { serverError: \"Try again soon.\" }",
             "The runtime's 500 page.";
-        formNotSent: Text, Nothing, V1; "runtimeText { formNotSent: \"Nothing was saved.\" }",
+        formNotSent: FilledText, Nothing, V1; "runtimeText { formNotSent: \"Nothing was saved.\" }",
             "Shown when a form couldn't be sent.";
-        recoverNotice: Text, Nothing, V1; "runtimeText { recoverNotice: \"This signs you out.\" }",
+        recoverNotice: FilledText, Nothing, V1; "runtimeText { recoverNotice: \"This signs you out.\" }",
             "What clearing the browser removes.";
-        recover: Text, Nothing, V1; "runtimeText { recover: \"Clear this browser\" }",
+        recover: FilledText, Nothing, V1; "runtimeText { recover: \"Clear this browser\" }",
             "The button that clears the browser.";
-        recovered: Text, Nothing, V1; "runtimeText { recovered: \"Cleared.\" }",
+        recovered: FilledText, Nothing, V1; "runtimeText { recovered: \"Cleared.\" }",
             "Shown once the browser is cleared.";
-        conflict: Text, Nothing, V1; "runtimeText { conflict: \"Someone changed this.\" }",
+        conflict: FilledText, Nothing, V1; "runtimeText { conflict: \"Someone changed this.\" }",
             "Shown at a field that changed while it was edited.";
-        tooShort: Text, Nothing, V1; "runtimeText { tooShort: \"Write more.\" }",
+        tooShort: Or(&FilledText, &OneOf(PLURAL)), Nothing, V1; "runtimeText { tooShort: \"Write more.\" }",
             "Shown at a text with too few characters.";
-        tooLong: Text, Nothing, V1; "runtimeText { tooLong: \"Write less.\" }",
+        tooLong: Or(&FilledText, &OneOf(PLURAL)), Nothing, V1; "runtimeText { tooLong: \"Write less.\" }",
             "Shown at a text with too many characters.";
-        tooFew: Text, Nothing, V1; "runtimeText { tooFew: \"Choose more.\" }",
+        tooFew: Or(&FilledText, &OneOf(PLURAL)), Nothing, V1; "runtimeText { tooFew: \"Choose more.\" }",
             "Shown where too few are chosen.";
-        tooMany: Text, Nothing, V1; "runtimeText { tooMany: \"Choose fewer.\" }",
+        tooMany: Or(&FilledText, &OneOf(PLURAL)), Nothing, V1; "runtimeText { tooMany: \"Choose fewer.\" }",
             "Shown where too many are chosen.";
-        notAnEmail: Text, Nothing, V1; "runtimeText { notAnEmail: \"Write an email address.\" }",
+        notAnEmail: FilledText, Nothing, V1; "runtimeText { notAnEmail: \"Write an email address.\" }",
             "Shown at a text that's no email address.";
-        notAnId: Text, Nothing, V1; "runtimeText { notAnId: \"This isn't an id.\" }",
+        notAnId: FilledText, Nothing, V1; "runtimeText { notAnId: \"This isn't an id.\" }",
             "Shown at a text that's no id.";
-        fileTooLarge: Text, Nothing, V1; "runtimeText { fileTooLarge: \"Choose a smaller file.\" }",
+        fileTooLarge: FilledText, Nothing, V1; "runtimeText { fileTooLarge: \"Choose a smaller file.\" }",
             "Shown at a file that's too large.";
-        wrongFileType: Text, Nothing, V1; "runtimeText { wrongFileType: \"Choose a picture.\" }",
+        wrongFileType: FilledText, Nothing, V1; "runtimeText { wrongFileType: \"Choose a picture.\" }",
             "Shown at a file of the wrong kind.";
-        filesTooLarge: Text, Nothing, V1; "runtimeText { filesTooLarge: \"Choose fewer files.\" }",
+        filesTooLarge: FilledText, Nothing, V1; "runtimeText { filesTooLarge: \"Choose fewer files.\" }",
             "Shown at files that are too large together.";
-        tooLarge: Text, Nothing, V1; "runtimeText { tooLarge: \"This is too much to send.\" }",
+        tooLarge: FilledText, Nothing, V1; "runtimeText { tooLarge: \"This is too much to send.\" }",
             "Shown at a form that's too large.";
-        notReadable: Text, Nothing, V1; "runtimeText { notReadable: \"Check this field.\" }",
+        notReadable: FilledText, Nothing, V1; "runtimeText { notReadable: \"Check this field.\" }",
             "Shown at a field that can't be read.";
-        required: Text, Nothing, V1; "runtimeText { required: \"Fill this in.\" }",
+        required: FilledText, Nothing, V1; "runtimeText { required: \"Fill this in.\" }",
             "Shown at a field that's left empty.";
+    }
+    plural {
+        count: Count, Leading, V1; A_PLURAL, "The number that picks the form: the value of the text.";
+        zero: FilledText, Nothing, V1; A_PLURAL, "The text for 0, in a language that has a form for it.";
+        one: FilledText, Nothing, V1; A_PLURAL, "The text for 1, or for every number that a language treats like it.";
+        two: FilledText, Nothing, V1; A_PLURAL, "The text for 2, in a language that has a form for it.";
+        few: FilledText, Nothing, V1; A_PLURAL, "The text for a few, in a language that has a form for it.";
+        many: FilledText, Nothing, V1; A_PLURAL, "The text for many, in a language that has a form for it.";
+        other: FilledText, Required, V1; A_PLURAL, "The text for every other number.";
     }
     app {
         name: Text, Required, V1;
@@ -537,6 +547,12 @@ pub(super) const NOT_PUBLIC: &[(&str, Says)] = &[
     }),
     ("publicKey", |variable| G006::Public { variable }.into()),
 ];
+
+/// A text of `runtimeText` that depends on its number.
+pub(super) const PLURAL: &[&str] = &["plural(…)"];
+
+/// The example of every part of a `plural(…)`.
+const A_PLURAL: &str = "runtimeText { tooShort: plural(min, one: \"Use at least @{min} letter.\", other: \"Use at least @{min} letters.\") }";
 
 /// How a destination is sent its key.
 pub(super) const CREDENTIALS: &[&str] = &["Bearer(…)", "Basic(…)", "Header(…)", "Query(…)"];

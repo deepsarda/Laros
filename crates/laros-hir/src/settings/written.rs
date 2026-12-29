@@ -9,7 +9,7 @@ use super::Takes;
 )]
 pub(super) fn text_fits(takes: Takes, text: &str) -> bool {
     match takes {
-        Takes::Text | Takes::Preset => true,
+        Takes::Text | Takes::FilledText | Takes::Preset => true,
         Takes::TextUpTo(most) => text.chars().count() <= most,
         // A browser reads both `//` and `/\` as the start of another site's address.
         Takes::Path => text.starts_with('/') && !text[1..].starts_with(['/', '\\']),

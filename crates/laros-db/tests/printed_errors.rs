@@ -125,8 +125,8 @@ fn bare_braces_and_an_if_without_its_at_are_marked_in_a_page() {
             "           6 |   <p>:-}</p>\n",
             "             |        ^\n",
             "             - If it's left over, take it out.\n",
-            "             - If it belongs to a value, add the `@{` that's missing, for example: `@{name}`.\n",
-            "             - To show the brace itself, put a `\\` in front: `\\}`.\n",
+            "             - If it belongs to a value, write all of the value, for example: `@{name}`.\n",
+            "             - To show the brace itself, put a `\\` in front: `\\{` or `\\}`.\n",
             "3 errors\n",
             "Read more: laros explain S191\n",
         )

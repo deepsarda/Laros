@@ -2,6 +2,7 @@
 //! lossless syntax tree, typed AST views, and structural validation.
 
 pub mod ast;
+mod filled_text;
 pub mod lexer;
 mod name_case;
 mod parser;
@@ -10,6 +11,7 @@ mod syntax_kind;
 mod tree;
 mod validate;
 
+pub use filled_text::{values_of_check, values_of_runtime_text};
 pub use lexer::{Lexed, Mode, Piece, Token, lex};
 pub use name_case::{file_name_for, right_name};
 pub use parser::{

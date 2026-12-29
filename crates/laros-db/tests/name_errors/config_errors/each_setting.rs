@@ -9,6 +9,7 @@
 /// - `code`: what has to be worked out first, so it's wrong as a whole.
 /// - `secret`, `public` and `picture`: the same, for texts whose error has a text of its own.
 /// - `takes`: what the error says of it, and `like`, the example it shows.
+/// - `env`: the setting takes no variable, and what `env.…` is told there is tried in the file it names.
 pub(super) const SETTINGS: &str = r##"
 target: §
   right Node() | Node(instances: 3, proxies: 1, port: 8080) | Static | Vercel(plan: Pro)
@@ -119,10 +120,21 @@ runtimeText { failed: § }
   like runtimeText { failed: "Something broke." }
 
 runtimeText { reference: "a", notFound: "a", forbidden: "a", serverError: "a", formNotSent: "a", recoverNotice: "a", recover: "a", recovered: "a", conflict: "a", tooLong: "a", tooFew: "a", tooMany: "a", notAnEmail: "a", notAnId: "a", fileTooLarge: "a", wrongFileType: "a", filesTooLarge: "a", tooLarge: "a", notReadable: "a", required: "a", tooShort: § }
-  right "Too short." | "Use at least {min, plural, one {# letter} other {# letters}}."
-  wrong 5
-  takes text in quotes
+  right "Too short." | "Use at least @{min} letters." | plural(min, one: "Use at least @{min} letter.", other: "Use at least @{min} letters.")
+  wrong 5 | null
+  takes text in quotes, or `plural(…)`
   like runtimeText { tooShort: "Write more." }
+
+runtimeText { tooShort: plural(§, zero: "a", one: "a", two: "a", few: "a", many: "a", other: "a") }
+  right min
+  env values_in_fixed_texts.rs
+  like runtimeText { tooShort: plural(min, one: "Use at least @{min} letter.", other: "Use at least @{min} letters.") }
+
+runtimeText { tooLong: plural(max, one: "At most @{max} letter.", other: §) }
+  right "At most @{max} letters."
+  wrong 5 | null
+  takes text in quotes
+  like runtimeText { tooShort: plural(min, one: "Use at least @{min} letter.", other: "Use at least @{min} letters.") }
 
 app { icon: appIcon, name: § }
   right "Asha's Shop"

@@ -97,6 +97,19 @@ messages! {
             help: ["It's «kind» of `«type»`: write `self.«name»`."],
             quick_fix: 0 => "writes `self.` in front",
         }
+        // In the `@{ }` of a text that Laros fills in, or as the count of its `plural`: those of `runtimeText` and
+        // a check's `message:`.
+        NotInText {
+            holes: [text, name, has, example],
+            text: "`«text»` has no `«name»`, only «has»",
+            help: ["Write it like this: `«example»`."],
+            quick_fix: 0 => "writes the value, where the text has only one",
+        }
+        TextHasNone {
+            holes: [text],
+            text: "`«text»` has no value to insert",
+            help: ["Write the text without `@{ }`."],
+        }
         // In the config file, which makes nothing: the whole value of a setting.
         Image {
             holes: [name],

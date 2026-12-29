@@ -35,8 +35,15 @@ const TABLES: [(&str, &str); 16] = [
 ];
 
 /// The settings that the chapter describes in a sentence, and that sentence's words.
-const IN_A_SENTENCE: [(&str, &str); 13] = [
+const IN_A_SENTENCE: [(&str, &str); 20] = [
     ("config.env", "#### `env { … }`"),
+    ("plural.count", "The first argument is the count"),
+    ("plural.zero", "`zero`, `one`, `two`, `few`, `many`"),
+    ("plural.one", "`zero`, `one`, `two`, `few`, `many`"),
+    ("plural.two", "`zero`, `one`, `two`, `few`, `many`"),
+    ("plural.few", "`zero`, `one`, `two`, `few`, `many`"),
+    ("plural.many", "`zero`, `one`, `two`, `few`, `many`"),
+    ("plural.other", "`other:` is required"),
     ("Memory.limit", "**`Memory(limit:)`**"),
     ("Redis.url", "**`Redis(url)`**"),
     ("Cdn.purgeByTag", "`Cdn(purgeByTag: boolean)`"),

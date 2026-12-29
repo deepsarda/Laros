@@ -4,7 +4,7 @@ newtype ColumnId(string)
 record Card {
   CardId id
   ColumnId column
-  @length(min: 1, max: 200) string title
+  @length(min: 1, max: 200, message: "A title has @{min} to @{max} characters.") string title
   string notes = ""
   List<Label> labels = []
   PlainDate? due

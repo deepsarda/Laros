@@ -5,8 +5,10 @@ use laros_diagnostics::{
     Edit, ItemPart, Message,
     messages::{F007, G003, G005, G006},
 };
+use laros_syntax::values_of_runtime_text;
 
 use crate::body::{Body, CallArg, Expr, ExprId, MapKey, Stmt, TypeRef, TypeRefId};
+use crate::filled_text::{FilledText, holes_of, in_a_hole};
 use crate::literal::{DurationUnit, Literal};
 use crate::resolve::Resolution;
 use crate::settings::table::{LEVELS, NOT_PUBLIC};
@@ -21,6 +23,8 @@ impl<'a> Check<'a> {
     pub(super) fn value(&mut self, to: For<'a>, takes: Takes, id: ExprId) {
         if self.fits(to, takes, id) == Some(false) {
             self.wrong(to, takes, takes, id);
+        } else if to.row.block == "runtimeText" {
+            self.values_in_text(to.row.name, id);
         }
     }
 
@@ -72,7 +76,10 @@ impl<'a> Check<'a> {
             (Takes::Boolean, Expr::Lit(Literal::Bool(_)))
             | (Takes::Size, Expr::Lit(Literal::Size { .. }))
             | (Takes::Null, Expr::Null)
-            | (Takes::Reasons, Expr::EmptyBraces) => true,
+            | (Takes::Reasons, Expr::EmptyBraces)
+            // Their values are checked with the whole text, in `values_in_text`.
+            | (Takes::FilledText, Expr::Str { tag: None, .. })
+            | (Takes::Count, _) => true,
             (Takes::Plugins, Expr::List(items)) => {
                 for &item in items {
                     if let Expr::Path(_) = body.exprs[item] {
@@ -139,6 +146,30 @@ impl<'a> Check<'a> {
             _ => false,
         };
         Some(fits)
+    }
+
+    /// Checks the values that the text `id` inserts, the one called `name` in `runtimeText`: those in its `@{ }`,
+    /// and the count of a `plural(…)`. A name there means nothing else.
+    fn values_in_text(&mut self, name: &'static str, id: ExprId) {
+        self.settle_all(id);
+        let body = self.body;
+        let values = values_of_runtime_text(name).to_vec();
+        let text = FilledText { name, values };
+        let mut check = |place: ExprId, write| {
+            let at = self.anchor(At::Expr(place));
+            self.out
+                .errors
+                .extend(text.wrong_value(body, place, at, write));
+        };
+        if let Expr::Call { args, .. } = &body.exprs[id] {
+            if let Some(count) = args.first().filter(|arg| arg.name.is_none()) {
+                check(count.value, str::to_owned);
+            }
+            for form in args {
+                holes_of(body, form.value).for_each(|hole| check(hole, in_a_hole));
+            }
+        }
+        holes_of(body, id).for_each(|hole| check(hole, in_a_hole));
     }
 
     /// Checks the value `id` where one of the built-in values `cases` goes, and says whether it's one of

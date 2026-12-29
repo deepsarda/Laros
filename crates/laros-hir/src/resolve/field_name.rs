@@ -33,7 +33,7 @@ impl ResolveCtx<'_> {
 }
 
 /// The name `value` is, when it's one name and nothing more.
-pub(super) fn bare_value_name(body: &Body, value: ExprId) -> Option<&Name> {
+pub(crate) fn bare_value_name(body: &Body, value: ExprId) -> Option<&Name> {
     let Expr::Path(path) = &body.exprs[value] else {
         return None;
     };

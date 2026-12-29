@@ -9,7 +9,7 @@ use laros_diagnostics::{
 use crate::body::{Body, Expr, ExprId, TypeRefId};
 use crate::resolve::{Resolution, ResolveAnchor};
 use crate::settings::table::{
-    CREDENTIALS, IN_SEVERAL_BLOCKS, ONLY_CLOSE, TEXT_INSTEAD, UNTIL_THEN,
+    CREDENTIALS, IN_SEVERAL_BLOCKS, ONLY_CLOSE, PLURAL, TEXT_INSTEAD, UNTIL_THEN,
 };
 use crate::settings::written::fits_without_quotes;
 use crate::settings::{Default, SETTINGS, SettingRow, Takes};
@@ -51,7 +51,7 @@ impl<'a> Check<'a> {
         let own = SettingRow::of_block(block).find(named);
         let home = SETTINGS
             .iter()
-            .find(|row| row.name == name && !row.is_later() && !is_a_credential(row.block));
+            .find(|row| row.name == name && !row.is_later() && !is_a_call(row.block));
         if let (None, Some(row)) = (own, home) {
             let (home, example) = (row.block, row.example);
             self.report(
@@ -88,7 +88,11 @@ impl<'a> Check<'a> {
             other_tools_name(name, row)
         } else {
             let rows = || SettingRow::of_block(block).filter(|row| !row.is_later());
-            let names: Vec<&str> = rows().map(|row| row.name).collect();
+            // One that's written without its name is offered only where there's nothing else.
+            let has_a_name = |row: &&SettingRow| row.default != Default::Leading;
+            let is_offered =
+                |row: &&SettingRow| has_a_name(row) || !rows().any(|it| has_a_name(&it));
+            let names: Vec<&str> = rows().filter(is_offered).map(|row| row.name).collect();
             let elsewhere =
                 || rows().flat_map(|row| row.elsewhere.iter().map(move |&name| (name, row)));
             if let Some(near) = nearest_name(name, names.iter().copied()) {
@@ -311,11 +315,12 @@ impl BodyVisitor for NamesIn {
     }
 }
 
-/// Whether `block` is a way to send a destination its key. The parts of one, like `value`, are never
-/// offered for a name that stands elsewhere.
-fn is_a_credential(block: &str) -> bool {
+/// Whether `block` is a way to send a destination its key, or the `plural(…)` of a text. The parts of one, like
+/// `value` or `one`, are never offered for a name that stands elsewhere.
+fn is_a_call(block: &str) -> bool {
     CREDENTIALS
         .iter()
+        .chain(PLURAL)
         .any(|case| case.strip_suffix("(…)") == Some(block))
 }
 

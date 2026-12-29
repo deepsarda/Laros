@@ -11286,7 +11286,7 @@ Inside markup, `@` switches to code **before these constructs only**:
 2. **An `else` that continues an `@if` takes no `@`**, as the `@if` has already switched to code, and neither does its `if`. **The word `else` after the `}` of an `@if`'s block, with nothing but spaces, line breaks and comments between, is always this `else`**, so one without its braces, or with an `if` whose condition has no parentheses, is an error, never text on the page. **Another language's word for `else if` there**, like `elif`, is an error as well, and is read as that, if a `(…)` and then a `{` follow it. With anything else after it, it's text. An `else` straight after the block of the chain's last `else` is an error too: it has nothing to continue. To show the word there, write `@{"else"}`. Anywhere else in markup, `else` is text. **`@else` is an error**: after an `@if`'s `}` it has a safe fix that drops the `@` (`laros fix`), and is read as `else`, so nothing after it breaks. Anywhere else there's nothing for it to continue. **Svelte's `{:else}`, `{/if}` and `{/each}` in the block of an `@if` or an `@for`** are one error each. The last two close that block.
 3. `@` switches to code **only when the construct follows it**: `@{`, `@if (`, `@for (`, `@match (` or `@catch (`, with spaces, line breaks and comments allowed before the `(` or `{`. Any other `@` but `@else` (rule 2) is text: `deep@example.com`, `bob@match.com` and `me@format.io` need nothing. The one `@` that's still an error is a keyword, or `@else`, followed by whitespace and then something that isn't its construct, like `@if x {`: that's a typo, not text, and the error says what was meant. To show an `@` that would switch to code or be that error, put a `\` in front of it (rule 8): `\@if (`, `\@if x` and `\@{`. **A misspelled keyword, or a word of another template language, is an error too where both parentheses and a `{` follow it**, on one line and as its own word: `@iff (a) {` gets "Did you mean `@if`?", and `@foreach (…) {`, `@while (…) {`, `@switch (…) {`, `@unless (…) {`, `@elseif (…) {`, `@elsif (…) {` and `@elif (…) {` say what Laros has instead. Without the `{` they're text, like `@watch (new)`.
 4. Inside a **quoted attribute value**, only `@{` switches to code, and `@if`, `@for`, `@match`, `@catch` and `@else` are text. Inside a comment, nothing switches.
-5. **A brace on its own in text is an error**, a `{` and a `}` alike, and so is an `if`, a `for` or a `match` that starts a line or stands right behind a tag, with parentheses and a `{` after it, on its line or below it: that one lacks its `@`. `\{` and `\}` write a real brace (rule 8). In a quoted attribute value only a name in braces is an error (**Text**, rule 1).
+5. **A brace on its own in text is an error**, a `{` and a `}` alike, and so is an `if`, a `for` or a `match` that starts a line or stands right behind a tag, with parentheses and a `{` after it, on its line or below it: that one lacks its `@`. `\{` and `\}` write a real brace (rule 8). In a quoted attribute value only a name in braces is an error (**Text**, rule 1). In a message, in every text of `runtimeText` and in a check's `message:`, a bare brace is an error, as in text.
 6. **Outside a tag's content you're in code already**, so `if`, `else`, `for` and `match` take no `@`: at the top of a body, inside a block, and after `=>`. **Writing `@if`, `@else`, `@for` or `@match` there is an error**, one at the `@`, with a safe fix that drops it (`laros fix`). The parser reads past it as `if`, `else`, `for` or `match`, so nothing after it breaks. **`@catch` is an error there too**, since it stands only inside a `<Boundary>`: see **@catch**, rule 1. **So is `@{ }`**: in code, after `=>` as anywhere else, it's a compile error, with a safe fix that leaves only what's inside it.
 7. **`if`, `else`, `for`, `match` and `catch` are never attribute names**, so `@catch (err, ctx)` is always the fallback of a `<Boundary>`.
 8. **A `\` in front of an `@`, a `{` or a `}` writes the sign itself**, in text, in a quoted attribute value and in a string: `\@{name}` shows `@{name}`. In text and in an attribute it's the one escape. Any other `\` is text there, as in `C:\dir`, and `@@` is two signs, so `/@@{user}` is an `@` and then the value.
@@ -18118,25 +18118,25 @@ derived List<FieldError> lineErrors = match (create.status) {
 
 | Check | Runtime text key | English | Your own words |
 | --- | --- | --- | --- |
-| `@length(min:)` on text or a `Password` | `tooShort` | "Use at least {min, plural, one {# character} other {# characters}}." | `@length(min: 10, message: "दस अक्षर या उससे ज़्यादा") Password password` |
-| `@length(max:)` on text | `tooLong` | "Use at most {max, plural, one {# character} other {# characters}}." | `@length(max: 200, message: "…")` |
-| `@length(min:)`, `@length(max:)` on a list | `tooFew`, `tooMany` | "Choose at least {min}." "Choose at most {max}.", with the same plural forms | `@length(max: 10, message: "…") List<Upload> receipts` |
+| `@length(min:)` on text or a `Password` | `tooShort` | `plural(min, one: "Use at least @{min} character.", other: "Use at least @{min} characters.")` | `@length(min: 10, message: "दस अक्षर या उससे ज़्यादा") Password password` |
+| `@length(max:)` on text | `tooLong` | `plural(max, one: "Use at most @{max} character.", other: "Use at most @{max} characters.")` | `@length(max: 200, message: "…")` |
+| `@length(min:)`, `@length(max:)` on a list | `tooFew`, `tooMany` | "Choose at least @{min}." "Choose at most @{max}.", as a `plural` of the same kind | `@length(max: 10, message: "…") List<Upload> receipts` |
 | `@email` | `notAnEmail` | "Enter an email address, like name@example.com." | `@email(message: "…")` |
 | `@uuid` | `notAnId` | "This isn't a valid id." | `@uuid(message: "…")` |
-| `@maxSize` | `fileTooLarge` | "This file is over {size}." | `@maxSize(5MB, message: "…")` |
+| `@maxSize` | `fileTooLarge` | "This file is over @{size}." | `@maxSize(5MB, message: "…")` |
 | `@accept` | `wrongFileType` | "This kind of file can't be used here." | `@accept("application/pdf", message: "…")` |
 | `@maxBody`, with files | `filesTooLarge` | "These files are too large together." | (on the function: `runtimeText` only) |
 | `@maxBody`, with no file | `tooLarge` | "This is too large to send." | (`runtimeText` only) |
 | A field that doesn't decode (a number, a date, a union's case, a `Currency`) | `notReadable` | "This doesn't look right." | (`runtimeText` only) |
 | A required field left empty: **a number, a date, a union's case or a `Currency`** with nothing typed or chosen, **or text left empty where `@length(min:)` asks for some** | `required` | "Fill this in." | (`runtimeText` only) |
 
-**What `required` means for text.** A text box left empty is the string `""`, which is a value: to need text, write `@length(min: 1)`. **Text that's empty and fails `@length(min:)` shows `required`**, "Fill this in.", whatever `min` is; text that's there and too short shows `tooShort`. A number, a date or a union's case left empty can't decode, so it shows `required`, never `notReadable`. The four count texts are written with plural forms in ICU MessageFormat, compiled when you build (chapter 17.7).
+**What `required` means for text.** A text box left empty is the string `""`, which is a value: to need text, write `@length(min: 1)`. **Text that's empty and fails `@length(min:)` shows `required`**, "Fill this in.", whatever `min` is; text that's there and too short shows `tooShort`. A number, a date or a union's case left empty can't decode, so it shows `required`, never `notReadable`. The four count texts have a `plural` form, compiled when you build (chapter 17.7).
 
 **What `@length` counts in text** is code points (chapter 1.2), so a Hindi speaker's "30 characters" may be about 12 to 15 visible letters. **Hover on `@length` over a text field says so, with an example**: "counts code points: 'स्ते' is 4".
 
 | Option | Means | Valid values | Default | Example |
 | --- | --- | --- | --- | --- |
-| `message:` on `@email`, `@uuid`, `@length`, `@maxSize`, `@accept` | This field's own words when the check fails | **A string literal**, like every attribute's argument; `{min}`, `{max}` and `{size}` are filled in where the check has them | Left out: the runtime's text in the app's language | `@email(message: "ईमेल पता लिखें") Pii<string> email` |
+| `message:` on `@email`, `@uuid`, `@length`, `@maxSize`, `@accept` | This field's own words when the check fails | **A string literal**, like every attribute's argument; `@{min}`, `@{max}` and `@{size}` insert the check's values where it has them; a bare brace is an error (**Markup**, rule 5) | Left out: the runtime's text in the app's language | `@email(message: "ईमेल पता लिखें") Pii<string> email` |
 
 ---
 
@@ -20159,13 +20159,27 @@ error: serverFiles names "../shared/templates", which is outside the project. Wr
 
 A check's own `message:` (chapter 11.1) replaces its key's text for that one field.
 
-**Where the words come from.** The toolchain ships these texts as data, in every language of its list (`laros explain runtimeText` prints the list). `laros build` uses the ones for `locales { default }`, as `format` uses that language's words. The four count texts (`tooShort`, `tooLong`, `tooFew`, `tooMany`) carry their plural forms in ICU MessageFormat, compiled when you build, so the browser needs no parser.
+**Where the words come from.** The toolchain ships these texts as data, in every language of its list (`laros explain runtimeText` prints the list). `laros build` uses the ones for `locales { default }`, as `format` uses that language's words. The four count texts (`tooShort`, `tooLong`, `tooFew`, `tooMany`) have a `plural` form, as below, compiled when you build, so the browser needs no parser.
 
 #### `runtimeText { … }`, the setting
 
 | Option | Means | Valid values | Default | Example |
 | --- | --- | --- | --- | --- |
-| each key above | Your words for that text | A string literal. **For the four count keys, plural forms may be written**, in ICU MessageFormat: `"Use at least {min, plural, one {# letter} other {# letters}}."`; a plain string still works | None written: the toolchain's text in the app's language. **For a language the toolchain has no texts for, every key is required**, and `laros build` fails naming each one missing | `runtimeText { failed: "Algo salió mal aquí." }` |
+| each key above | Your words for that text | A string literal. `tooShort` and `tooFew` may insert `@{min}`, `tooLong` and `tooMany` `@{max}`, and `fileTooLarge` `@{size}`. **The four count keys may also be a `plural`**, as below; a plain string still works | None written: the toolchain's text in the app's language. **For a language the toolchain has no texts for, every key is required**, and `laros build` fails naming each one missing | `runtimeText { failed: "Algo salió mal aquí." }` |
+
+**`plural` picks a text by a number**, so that one reads right with 1 and with 5:
+
+```
+<!-- app.config.lr -->
+config {
+  runtimeText {
+    tooShort: plural(min, one: "Use at least @{min} letter.", other: "Use at least @{min} letters."),
+    tooLong: plural(max, one: "Use at most @{max} letter.", other: "Use at most @{max} letters.")
+  }
+}
+```
+
+The first argument is the count, `min` or `max` as in the row above. The forms have ICU's names, `zero`, `one`, `two`, `few`, `many` and `other`: `other:` is required, and you write only the forms that the language of `locales { default }` has. In every text of `runtimeText`, a bare brace is an error (**Markup**, rule 5).
 
 ```
 error: locales { default } is "sa", and the toolchain has no runtime texts in that language.

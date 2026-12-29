@@ -722,10 +722,10 @@ S191.anything-else: This brace would show up on your page
     - If it's left over, take it out.
 S191.behind-an-escaped-word: Behind `\@«word»`, the braces need a `\` too
     - Put one in front of each: `\{` and `\}`.
-S191.closing-brace: This brace would show up on your page
+S191.one-brace: This brace would show up on your page
     - If it's left over, take it out.
-    - If it belongs to a value, add the `@{` that's missing, for example: `@{name}`.
-    - To show the brace itself, put a `\` in front: `\}`.
+    - If it belongs to a value, write all of the value, for example: `@{name}`.
+    - To show the brace itself, put a `\` in front: `\{` or `\}`.
 S191.whole-value: Between the quotes of an attribute, a value needs an `@` in front of its braces
     - To use a value, write it without the quotes, and with an `@`: `@{«name»}`.
     - To keep the braces as text, put a `\` in front of each: `\{` and `\}`.
@@ -908,6 +908,11 @@ F007.env-default: There's nothing called `«name»` here
 F007.of-self: There's nothing called `«name»` here
     - It's «kind» of `«type»`: write `self.«name»`.
       laros fix writes `self.` in front
+F007.not-in-text: `«text»` has no `«name»`, only «has»
+    - Write it like this: `«example»`.
+      laros fix writes the value, where the text has only one
+F007.text-has-none: `«text»` has no value to insert
+    - Write the text without `@{ }`.
 F007.image: There's nothing called `«name»` here
     - To use an image, import it at the top, for example: `import «name» from "./app-icon.png"`.
 F007.from-a-package: There's nothing called `«name»` here

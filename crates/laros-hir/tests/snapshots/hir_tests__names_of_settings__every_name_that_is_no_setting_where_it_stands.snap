@@ -306,7 +306,7 @@ What the compiler says about a name in `app.config.lr` that isn't a setting wher
     `default` goes inside `locales`.
     - Move it there, for example: `locales { default: "hi" }`.
 
-  supported, missing, breaker, failures, cooldown, user, password, viewTransitions, window, revoked
+  supported, missing, count, zero, one, two, few, many, other, breaker, failures, cooldown, user, password, viewTransitions, window, revoked
     `config` doesn't have a setting called `supported`.
     - To set something about your app, pick one of the settings that Laros has: `target`, `publicUrl`, `locales`, `runtimeText`, `app`, `push`, `env`, `db`, `packagePlaces`, `destinations`, `storage`, `coordination`, `idempotency`, `cookies`, `auth`, `redirects`, `navigation`, `offline`, `contentPolicy`, `budgets`, `observability`, `vite` and `serverFiles`.
     - To read a value of your own from the environment, list it in the `env` block with its type, for example: `env { string databaseUrl }`.

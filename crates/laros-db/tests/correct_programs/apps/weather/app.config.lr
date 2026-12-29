@@ -2,7 +2,10 @@ config {
   target: Vercel(plan: Pro)
   publicUrl: "https://weather.example"
   locales { default: "hi" }
-  runtimeText { failed: "Kuch gadbad ho gayi." }
+  runtimeText {
+    failed: "Kuch gadbad ho gayi."
+    tooMany: plural(max, one: "Zyada se zyada @{max} chetavani.", other: "Zyada se zyada @{max} chetavaniyan.")
+  }
   offline { enabled: true, fallback: "/offline" }
   navigation { keptPages: 0 }
   env {
