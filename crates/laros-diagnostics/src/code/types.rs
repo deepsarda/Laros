@@ -138,6 +138,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "An HTML attribute's kind says what it takes: one like `disabled` a `boolean`, an address like `href` a `Link`, `src` also an imported file or an `Upload`, and any other a text or a number. `null` leaves each of them out.",
             }
+            T027 {
+                meaning: "`field` that doesn't fit its control or its variable",
+                severity: Error,
+                explain: "`field` keeps an `<input>`, a `<select>` or a `<textarea>` and a variable in step, so it needs a variable that it can change, of the type that the control gives: a `string` for a box of text, a `boolean` for a checkbox, a `PlainDate?` for a date, a `Set` for several choices. A `Password` goes only with an input that hides it, or with one for a one-time code.",
+            }
         }
     };
 }

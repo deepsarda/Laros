@@ -1,6 +1,6 @@
-//! Automated `explain` compilation checks for all `T001`–`T026` and `L001` codes.
+//! Automated `explain` compilation checks for all `T001`–`T027` and `L001` codes.
 //!
-//! For every code in `T001`–`T026` and `L001`, verifies:
+//! For every code in `T001`–`T027` and `L001`, verifies:
 //! 1. Its `explain` text is non-empty.
 //! 2. A breaking example emits that exact code (and nothing else) across declaration/inference
 //!    checks.
@@ -276,6 +276,12 @@ const CASES: &[ExplainCase] = &[
         path: "components/a.component.lr",
         breaking: "component Label(boolean open) { <span title=@{open}>a</span> }\n",
         passing: "component Label(boolean open) { <span aria-hidden=@{open}>a</span> }\n",
+    },
+    ExplainCase {
+        code: Code::T027,
+        path: "components/a.component.lr",
+        breaking: "component Edit() {\n  mut boolean done = false\n  <label>Done <input field=@{done} /></label>\n}\n",
+        passing: "component Edit() {\n  mut boolean done = false\n  <label>Done <input type=\"checkbox\" field=@{done} /></label>\n}\n",
     },
     ExplainCase {
         code: Code::L001,

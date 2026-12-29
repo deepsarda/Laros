@@ -4,6 +4,8 @@
 mod by_the_kind_of_attribute;
 mod choices_with_a_value;
 mod classes_styles_and_keys;
+mod what_a_control_is_bound_to;
+mod what_field_may_change;
 
 use laros_diagnostics::messages::{T010, T026};
 

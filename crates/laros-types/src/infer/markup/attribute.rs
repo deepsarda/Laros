@@ -15,6 +15,7 @@ use crate::fits::{
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
+use super::control::Bound;
 use super::kinds::{Address, Kind};
 
 const BOOLEAN: Ty = Ty::Prim(Prim::Boolean);
@@ -27,10 +28,10 @@ pub(in crate::infer) struct AddressOf {
 }
 
 /// An attribute, and where it stands.
-struct At<'a> {
+pub(super) struct At<'a> {
     element: ElementId,
     index: usize,
-    attr: &'a Attr,
+    pub(super) attr: &'a Attr,
 }
 
 impl InferCtx<'_> {
@@ -38,35 +39,31 @@ impl InferCtx<'_> {
     /// it's a `<select>` with a `field`.
     pub(super) fn check_attributes(&mut self, element: ElementId, elem: &Element) -> Option<Ty> {
         let tag = elem.tag.as_str();
-        // The target of a `field` says what a `value` beside it chooses, wherever the two stand.
-        let field = elem.attrs.iter().find(|attr| is_plain(attr, "field"));
-        let target = field.and_then(|field| {
-            let AttrValue::Value(target) = field.value else {
-                return None;
-            };
-            let ty = self.type_expr(target, None);
-            Some(what_is_chosen(&self.unifier.resolve_deep(&ty)))
-        });
+        let at = |(index, attr)| At {
+            element,
+            index,
+            attr,
+        };
+        // What `field` names says what a `value` beside it chooses, wherever the two stand.
+        let field = elem.attrs.iter().enumerate().map(at);
+        let field = field.clone().find(|at| is_plain(at.attr, "field"));
+        let bound = field.map(|field| self.type_field(&field, elem));
         let choice = if tag == "option" {
             self.choice.clone()
         } else {
-            target.clone()
+            // After an error there, nobody knows what's chosen.
+            let of = |bound: &Option<Bound>| bound.as_ref().map_or(Ty::Unknown, Bound::choice);
+            bound.as_ref().map(of)
         };
-        for (index, attr) in elem.attrs.iter().enumerate() {
-            let at = At {
-                element,
-                index,
-                attr,
-            };
+        for at in elem.attrs.iter().enumerate().map(at) {
+            let attr = at.attr;
             let name = attr.name.as_str();
             match attr.prefix {
-                AttrPrefix::Plain if name == "field" && target.is_some() => {}
+                AttrPrefix::Plain if name == "field" => {}
                 AttrPrefix::Plain if name == "value" && is_choice(elem) => {
                     self.check_choice(&at, elem, choice.as_ref());
                 }
-                AttrPrefix::Plain if !matches!(name, "field" | "ref") => {
-                    self.check_plain(&at, tag);
-                }
+                AttrPrefix::Plain if name != "ref" => self.check_plain(&at, tag),
                 AttrPrefix::Plain | AttrPrefix::On => self.read_attribute(attr),
                 AttrPrefix::Class => self.check_typed(&at, &BOOLEAN),
                 AttrPrefix::Style => {
@@ -74,6 +71,9 @@ impl InferCtx<'_> {
                     self.check_text(&at, &name, is_text_value);
                 }
             }
+        }
+        if let Some(Some(bound)) = &bound {
+            self.check_control(bound, elem);
         }
         // Without a `value`, it stands for its text.
         let has_value = |attr: &Attr| attr.name.is_missing() || is_plain(attr, "value");
@@ -84,7 +84,7 @@ impl InferCtx<'_> {
         {
             self.emit_element(element, mistake);
         }
-        target.filter(|_| tag == "select")
+        choice.filter(|_| tag == "select")
     }
 
     /// Reads what an attribute holds, which may be anything.
@@ -321,13 +321,18 @@ impl InferCtx<'_> {
         }
     }
 
-    fn emit_at(&mut self, at: &At<'_>, message: impl Into<Message>) {
+    pub(super) fn emit_at(&mut self, at: &At<'_>, message: impl Into<Message>) {
         self.emit_element_attr(at.element, at.index as u32, message);
     }
 }
 
 fn is_plain(attr: &Attr, name: &str) -> bool {
     attr.prefix == AttrPrefix::Plain && attr.name.as_str() == name
+}
+
+/// The attribute `name` of `elem`, without a prefix.
+pub(super) fn plain_attr<'a>(elem: &'a Element, name: &str) -> Option<&'a Attr> {
+    elem.attrs.iter().find(|attr| is_plain(attr, name))
 }
 
 /// Whether the `value` of `elem` is one of several choices.
@@ -340,23 +345,6 @@ fn is_choice(elem: &Element) -> bool {
         "option" => true,
         "input" => elem.attrs.iter().any(is_choosing),
         _ => false,
-    }
-}
-
-/// What one `value` stands for where a `field` holds a `target`: the target itself, or one item of a `Set`.
-fn what_is_chosen(target: &Ty) -> Ty {
-    let held = target.behind_null();
-    if let Ty::Adt(adt) = held
-        && adt.def.is_std_named("Set")
-        && let [item] = &adt.args[..]
-    {
-        return item.clone();
-    }
-    // Several are chosen into a `Set`, so a `List` has its error at the `field`.
-    if as_list_ty(held).is_some() {
-        Ty::Unknown
-    } else {
-        target.clone()
     }
 }
 

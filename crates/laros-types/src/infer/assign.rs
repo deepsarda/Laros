@@ -3,10 +3,10 @@
 
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T014, T015, T016};
+use laros_diagnostics::messages::{T010, T014, T015, T016, T027};
 use laros_hir::{AssignOp, BinaryOp, Body, Expr, ExprId, LibraryFile, LocalId, Resolution, StmtId};
 
-use crate::fits::{FitSite, fits};
+use crate::fits::{FitSite, as_field_ty, fits};
 use crate::library::is_written_with_braces;
 use crate::ty::Ty;
 
@@ -81,7 +81,8 @@ impl InferCtx<'_> {
         op: AssignOp,
         value: ExprId,
     ) {
-        let mut target_ty = self.type_target(target, op);
+        let read = |this: &mut Self, target| this.type_expr(target, None);
+        let mut target_ty = self.type_target(target, op, read);
         if let Some(name) = self.member_that_is_no_field(target) {
             self.emit_expr(target, T016::NotAField { name });
             target_ty = Ty::Unknown;
@@ -98,6 +99,37 @@ impl InferCtx<'_> {
             self.narrow.forget(&changed);
             self.assigned.insert(changed);
         }
+    }
+
+    /// The type of the variable `target` that a `field` names. Its control assigns it, so it takes what an assignment
+    /// here could change. `None` after an error.
+    pub(in crate::infer) fn type_bound(&mut self, target: ExprId) -> Option<Ty> {
+        let written = &self.body.exprs[target];
+        if !matches!(
+            written,
+            Expr::Path(_) | Expr::Field { .. } | Expr::Index { .. }
+        ) {
+            let ty = self.type_expr(target, None);
+            if !ty.is_unknown() {
+                self.emit_expr(target, T027::NoVariable {});
+            }
+            return None;
+        }
+        let ty = self.type_target(target, AssignOp::Assign, Self::type_unread);
+        let ty = self.unifier.resolve_deep(&ty);
+        // A field of a form is assigned by its form, whoever has it.
+        if ty.contains_unknown() || as_field_ty(ty.behind_null()).is_some() {
+            return Some(ty);
+        }
+        if let Some(name) = self.member_that_is_no_field(target) {
+            self.emit_expr(target, T016::NotAField { name });
+            return None;
+        }
+        if let Err(refused) = self.may_change(target) {
+            self.emit_refused(target, refused, None);
+            return None;
+        }
+        Some(ty)
     }
 
     /// Checks `target op= value` as `target = target op value`. What `target` is before that may be known from a
@@ -155,8 +187,14 @@ impl InferCtx<'_> {
         }
     }
 
-    /// The type that a value for `target` must have: the declared one, whatever a test around it said.
-    fn type_target(&mut self, target: ExprId, op: AssignOp) -> Ty {
+    /// The type that a value for `target` must have, as `read` types it: the declared one, whatever a test around
+    /// it said.
+    fn type_target(
+        &mut self,
+        target: ExprId,
+        op: AssignOp,
+        read: impl FnOnce(&mut Self, ExprId) -> Ty,
+    ) -> Ty {
         for step in steps(self.body, target) {
             let sets = step == target && op == AssignOp::Assign;
             let step_use = if sets { StepUse::Set } else { StepUse::Changed };
@@ -164,7 +202,7 @@ impl InferCtx<'_> {
         }
         let tested = NarrowEnv::expr_place(self.body, self.res, target)
             .and_then(|place| self.narrow.take(&place));
-        let ty = self.type_expr(target, None);
+        let ty = read(self, target);
         if let Some((place, narrowed)) = tested {
             self.narrow.apply(place, narrowed);
         }

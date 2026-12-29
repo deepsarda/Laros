@@ -1,4 +1,4 @@
-//! Type inference, `fits`, member lookup, control flow, and call diagnostics (`T010`–`T026`).
+//! Type inference, `fits`, member lookup, control flow, and call diagnostics (`T010`–`T027`).
 
 messages! {
     T010 {
@@ -742,6 +742,31 @@ messages! {
             holes: [attribute],
             text: "`«attribute»` is on as soon as it's there, also with `\"false\"`",
             help: ["Take it out, or give it a value, for example: `«attribute»=@{saving}`."],
+        }
+    }
+    T027 {
+        OtherType {
+            holes: [control, expected, found],
+            text: "`field` on `«control»` needs a `«expected»`, and this is a `«found»`",
+            help: ["Change the variable's type to `«expected»`, or use a control that gives a `«found»`."],
+        }
+        PasswordInTheOpen {
+            holes: [],
+            text: "This box shows what's typed, and `field` holds a `Password`",
+            help: [
+                "To hide it, write `type=\"password\"`.",
+                "For a one-time code, write `autocomplete=\"one-time-code\"`.",
+            ],
+        }
+        NotAControl {
+            holes: [tag],
+            text: "`field` goes on an `<input>`, a `<select>` or a `<textarea>`, and this is a `<«tag»>`",
+            help: ["Move it to the control inside."],
+        }
+        NoVariable {
+            holes: [],
+            text: "`field` needs a variable that it can change",
+            help: ["Write its name in `@{ }`, for example: `field=@{title}`."],
         }
     }
 }

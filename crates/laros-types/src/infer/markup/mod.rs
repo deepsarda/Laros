@@ -1,7 +1,8 @@
 //! Markup: an element's attributes, the props of a component, what's between the tags, and the `@catch` of a
-//! `<Boundary>`, which waits (the checks of `field`, of events and of the built-in components aren't here yet).
+//! `<Boundary>`, which waits (the checks of events and of the built-in components aren't here yet).
 
 mod attribute;
+mod control;
 mod kinds;
 mod left_out;
 

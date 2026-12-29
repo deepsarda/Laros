@@ -1,4 +1,4 @@
-Errors left in correct programs: 264
+Errors left in correct programs: 254
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
@@ -8,8 +8,7 @@ apps/album  T014  8
 apps/board  T014  22
 apps/chat  T014  13
 apps/clinic  T014  12
-apps/clinic  T023  1
-apps/desk  T010  8
+apps/desk  T010  3
 apps/desk  T014  33
 apps/docs  T014  12
 apps/expenses  T014  5
@@ -36,14 +35,12 @@ design.md/Example: a weather card with a masked key/weather.server.lr 1  T014  1
 design.md/Fake data, states, time and users/routes/(app)/todos/page.test.lr 1  T014  5
 design.md/Installing the app/ui/install-button.component.lr 1  T014  1
 design.md/Signing out/ui/sign-out-button.component.lr 1  T014  2
-design.md/State in the URL/routes/search/page.lr 1  T010  3
 design.md/The outbox/ui/outbox-notice.component.lr 1  T014  2
 design.md/Web Workers/notes-search.component.lr 1  T014  1
 design.md/`Upload`/csv.worker.lr 1  T014  1
 design.md/`sources.appUpdate()` and `AppUpdate`/ui/update-notice.component.lr 1  T014  2
 mistakes/A `ref` used above its declaration/corrected  T014  1
 mistakes/A `ref` used above its declaration/lookalike  T014  1
-mistakes/A value alone in a tag/corrected  T010  1
 mistakes/An `await` in what a click does/corrected  T014  2
 mistakes/An `await` in what a click does/lookalike  T014  1
 mistakes/An event's type from React/corrected  T014  1

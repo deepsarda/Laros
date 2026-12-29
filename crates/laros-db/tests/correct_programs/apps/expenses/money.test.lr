@@ -35,7 +35,7 @@ test "a dollar becomes rupees at the day's rate" {
   mock db.trips.add => true
   mock ratesFor => Ok(Rates { base: Usd, rates: { "INR": 83.125 }, at: time.now() })
   Expense e = addExpense(NewExpense {
-    trip: TripId("goa"), id: random.uuid(), paidBy: ravi, amount: "2.00", currency: Usd, what: "Coffee", day: PlainDate("2026-12-21"), between: [ravi]
+    trip: TripId("goa"), id: random.uuid(), paidBy: ravi, amount: "2.00", currency: Usd, what: "Coffee", day: PlainDate("2026-12-21"), between: Set(ravi)
   }).orBug("there's a rate")
   assert e.amount == Money(16625, Inr)
 }

@@ -1593,5 +1593,14 @@ T026.private: `«attribute»` ends up in the page's HTML, and this is a `«found
     - To let someone type it, bind it to an input, for example: `<input type="password" field=@{form.password} />`.
 T026.off-in-quotes: `«attribute»` is on as soon as it's there, also with `"false"`
     - Take it out, or give it a value, for example: `«attribute»=@{saving}`.
+T027.other-type: `field` on `«control»` needs a `«expected»`, and this is a `«found»`
+    - Change the variable's type to `«expected»`, or use a control that gives a `«found»`.
+T027.password-in-the-open: This box shows what's typed, and `field` holds a `Password`
+    - To hide it, write `type="password"`.
+    - For a one-time code, write `autocomplete="one-time-code"`.
+T027.not-a-control: `field` goes on an `<input>`, a `<select>` or a `<textarea>`, and this is a `<«tag»>`
+    - Move it to the control inside.
+T027.no-variable: `field` needs a variable that it can change
+    - Write its name in `@{ }`, for example: `field=@{title}`.
 L001: `Pii<«inner»?>` puts the `?` inside `Pii`
     - Put the `?` outside: `Pii<«inner»>?`. That way a missing value is `null`, not a hidden `null`.
