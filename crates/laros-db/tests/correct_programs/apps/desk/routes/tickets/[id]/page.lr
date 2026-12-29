@@ -1,5 +1,5 @@
 import { Ticket, TicketId, UserId, words } from "~/ticket"
-import { ticket, note, NewNote, assign, Assign, TicketError } from "~/tickets.server"
+import { ticket, note, NewNote, takeTicket, TicketError } from "~/tickets.server"
 import { Staff } from "~/identity.server"
 import { Failure } from "~/ui/failure.component"
 
@@ -9,12 +9,12 @@ page TicketPage(TicketId id) requires Staff {
   mut string text = ""
   mut boolean secret = false
   Action<NewNote, void> add = action(note, label: "Adding a note")
-  Action<Assign, void, TicketError> take = action(assign)
+  Action<TicketId, void, TicketError> take = action(takeTicket)
 
   <h1>@{t.subject}</h1>
   if (t.state is Closed) { redirect("/tickets?open=false") }
   <p>@{words(t.extra)}</p>
-  <button on:click=@{() => take.run(Assign { id: id, to: Staff.userId })}>Take it</button>
+  <button on:click=@{() => take.run(id)}>Take it</button>
   <textarea field=@{text} aria-label="A note"></textarea>
   <label><input type="checkbox" field=@{secret} /> Only for the desk</label>
   <button on:click=@{() => { add.run(NewNote { id: random.uuid(), ticket: id, text: text, secret: secret }); text = "" }}>Add</button>

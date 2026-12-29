@@ -17,6 +17,8 @@ function Result<Viewer, Denial> viewer() {
   return Ok(Viewer { personId: s.personId, role: role })
 }
 
+expose function Viewer getMe() requires Viewer { return Viewer }
+
 @provides
 function Result<Admin, Denial> admin() requires Viewer {
   if (rankOf(Viewer.role) < 2) { return Err(Forbidden) }

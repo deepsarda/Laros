@@ -10,3 +10,5 @@ function Result<Viewer, Denial> viewer() {
   Session? s = session.get()
   return if (s is Session) Ok(Viewer { userId: s.userId }) else Err(Unauthenticated)
 }
+
+expose function Viewer getMe() requires Viewer { return Viewer }

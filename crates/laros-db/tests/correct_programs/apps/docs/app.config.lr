@@ -1,4 +1,4 @@
 config {
-  offline { enabled: true, fallback: "/" }
+  offline { enabled: true, fallback: "/offline" }
   env { @masked string databaseUrl }
 }

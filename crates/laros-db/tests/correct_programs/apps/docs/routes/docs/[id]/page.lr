@@ -1,11 +1,12 @@
-import { Doc, DocId, Comment, countOf, withReply } from "~/docs"
+import { Doc, DocId, UserId, Comment, countOf, withReply } from "~/docs"
 import { getDoc, saveDoc, comments, comment, DocError, SaveError, NewComment } from "~/docs.server"
-import { Viewer } from "~/identity.server"
+import { Viewer, getMe } from "~/identity.server"
 
 page Editor(DocId id) requires Viewer {
   derived Async<Doc, DocError> doc = getDoc(id)
   derived Async<Draft<Doc>, DocError> draft = draftOf(doc)
   derived Async<List<Comment>, DocError> talk = comments(id)
+  derived Viewer me = await getMe()
 
   match (draft) {
     Pending                => <p>Opening…</p>
@@ -18,7 +19,7 @@ page Editor(DocId id) requires Viewer {
     @match (talk) {
       Pending   => <p>Loading the comments…</p>
       Failed    => <p>The comments are away.</p>
-      Done(all) => <Talk doc=@{id} all=@{all} source=@{talk} />
+      Done(all) => <Talk doc=@{id} me=@{me.userId} all=@{all} source=@{talk} />
     }
   </aside>
 }
@@ -52,7 +53,7 @@ component Sheet(Draft<Doc> draft) {
   }
 }
 
-component Talk(DocId doc, List<Comment> all, Async<List<Comment>, DocError> source) requires Viewer {
+component Talk(DocId doc, UserId me, List<Comment> all, Async<List<Comment>, DocError> source) {
   mut string text = ""
   mut string? to = null
   Action<NewComment, Comment, DocError> send = action(comment, label: "Sending a comment")
@@ -60,7 +61,7 @@ component Talk(DocId doc, List<Comment> all, Async<List<Comment>, DocError> sour
   function void post() {
     if (text.trim().isEmpty) { return }
     NewComment added = NewComment { doc: doc, to: to, id: random.uuid(), text: text }
-    Comment shown = Comment { id: added.id, by: Viewer.userId, text: text, at: time.now() }
+    Comment shown = Comment { id: added.id, by: me, text: text, at: time.now() }
     send.run(added).optimistic(source, (List<Comment> now) => if (added.to is string) withReply(now, added.to, shown) else now.appended(shown))
     text = ""
     to = null

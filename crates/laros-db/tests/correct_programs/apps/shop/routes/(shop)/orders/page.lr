@@ -1,13 +1,14 @@
-import { Viewer } from "~/identity.server"
+import { Viewer, getMe } from "~/identity.server"
 import { myOrders } from "~/shop/checkout.server"
 import { Order, Status } from "~/db/orders"
 
 page Orders() requires Viewer {
   head { title: "Your orders" }
+  derived Viewer? me = await getMe()
   Async<List<Order>> orders = myOrders()
   source Instant now = sources.clock(every: 1m)
 
-  <h1>Your orders, @{Viewer.name}</h1>
+  <h1>Your orders@{if (me is Viewer) ", @{me.name}" else ""}</h1>
   match (orders) {
     Pending(p) => <p>@{if (p.why is Offline) "You're offline." else "Loading…"}</p>
     Failed(e)  => raise e

@@ -1,18 +1,19 @@
 import { Person, PersonId, Role, Page, highest } from "~/people"
 import { people, setRole, SetRole, RoleError } from "~/people.server"
-import { Viewer, chooseDensity, Density } from "~/identity.server"
+import { Viewer, getMe, chooseDensity, Density } from "~/identity.server"
 import { DataTable, Column } from "~/ui/data-table.component"
 
 List<Role> roles = [Reader, Writer, Admin]
 
 page People() requires Viewer uses Density {
   url mut string q = ""
+  derived Viewer me = await getMe()
   derived Async<Page<Person>> first = people(null, q: q).debounce(300ms)
   Action<SetRole, void, RoleError> change = action(setRole, by: (SetRole s) => s.id, waiting: KeepLatest)
   Action<Density, void> choose = action(chooseDensity)
 
   function Markup roleCell(Person p) {
-    if (!(Viewer.role is Admin)) { return <span>@{nameOf(p.role)}</span> }
+    if (!(me.role is Admin)) { return <span>@{nameOf(p.role)}</span> }
     return <select aria-label="Role of @{p.name}" on:change=@{(dom.Event e) => pick(p.id, e)}>
       @for (Role r of roles; key nameOf(r)) { <option value=@{nameOf(r)} selected=@{r == p.role}>@{nameOf(r)}</option> }
     </select>
