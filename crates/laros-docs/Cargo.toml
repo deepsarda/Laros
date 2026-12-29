@@ -10,6 +10,7 @@ description = "Reads docs/design.md: its Markdown blocks, its Laros examples wit
 [lints]
 workspace = true
 
-# No dependencies, and never one on laros-syntax or a crate that uses it: xtask generates part
+# No dependency but the one that every crate of ours has, and never one on laros-syntax or a crate that uses it: xtask generates part
 # of laros-syntax, so what xtask uses must build when laros-syntax doesn't.
 [dependencies]
+laros-workspace-features.workspace = true

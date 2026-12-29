@@ -3,6 +3,7 @@
 //! Subcommands:
 //! - `doc-examples [--stats]` — Count the Laros examples of `docs/design.md` (their parse check is the
 //!   `doc_examples` test of `laros-syntax`).
+//! - `features [--check]` — Check that naming fewer crates gives no outside library other features.
 //! - `codegen [--check]` — Validate/generate typed AST views from `crates/laros-syntax/laros.ungram`.
 //! - `toc [--check | --write]` — Verify or regenerate `.agents/skills/laros-spec-lookup/references/toc.md`.
 //! - `citations [--check]` — Reject citations of `docs/design.md` by line number, or of a section
@@ -11,6 +12,7 @@
 mod citations;
 mod codegen;
 mod doc_examples;
+mod features;
 mod toc;
 
 use std::env;
@@ -34,6 +36,7 @@ fn run() -> Result<(), String> {
     match args.first().map(String::as_str) {
         Some("doc-examples") => doc_examples::run(&root, &args[1..]),
         Some("codegen") => codegen::run(&root, &args[1..]),
+        Some("features") => features::run(&root, &args[1..]),
         Some("toc") => toc::run(&root, &args[1..]),
         Some("citations") => citations::run(&root, &args[1..]),
         Some("--help" | "-h") | None => {
@@ -57,6 +60,8 @@ USAGE:
 
 SUBCOMMANDS:
   doc-examples [--stats]             Count the Laros examples of docs/design.md
+  features [--check]                 Check that every selection of crates builds the outside
+                                     libraries with the same features
   codegen [--check]                  Parse laros.ungram and generate/verify typed AST views
   toc [--check | --write]            Check or regenerate the indexed design-doc TOC
   citations [--check]                Reject citations of docs/design.md by line number, or of a

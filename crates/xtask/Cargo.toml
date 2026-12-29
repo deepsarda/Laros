@@ -13,5 +13,6 @@ workspace = true
 # Never laros-syntax, directly or through another crate: `cargo xtask codegen` writes part of it,
 # so xtask must build when it doesn't.
 [dependencies]
+laros-workspace-features.workspace = true
 laros-docs.workspace = true
 ungrammar.workspace = true

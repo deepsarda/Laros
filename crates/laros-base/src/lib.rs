@@ -5,6 +5,9 @@
 //! declaration, `ItemKey`, which source characters are invisible, and how a file's bytes read
 //! as text).
 
+// Only for the features it turns on: see its `Cargo.toml`. Without this, Cargo calls it unused.
+use laros_workspace_features as _;
+
 mod arena;
 mod arena_map;
 mod file_path;

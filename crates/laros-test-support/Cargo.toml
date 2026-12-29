@@ -24,6 +24,7 @@ unimplemented = "warn"
 wildcard_enum_match_arm = "warn"
 
 [dependencies]
+laros-workspace-features.workspace = true
 laros-docs.workspace = true
 
 [target.'cfg(windows)'.dependencies]

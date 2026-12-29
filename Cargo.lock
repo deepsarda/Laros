@@ -416,6 +416,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 name = "laros-base"
 version = "0.1.0"
 dependencies = [
+ "laros-workspace-features",
  "stacker",
  "text-size",
 ]
@@ -428,6 +429,7 @@ dependencies = [
  "laros-db",
  "laros-diagnostics",
  "laros-hir",
+ "laros-workspace-features",
  "serde_json",
 ]
 
@@ -443,6 +445,7 @@ dependencies = [
  "laros-syntax",
  "laros-test-support",
  "laros-types",
+ "laros-workspace-features",
  "salsa",
 ]
 
@@ -453,6 +456,7 @@ dependencies = [
  "insta",
  "laros-base",
  "laros-test-support",
+ "laros-workspace-features",
  "line-index",
  "serde",
  "serde_json",
@@ -461,6 +465,9 @@ dependencies = [
 [[package]]
 name = "laros-docs"
 version = "0.1.0"
+dependencies = [
+ "laros-workspace-features",
+]
 
 [[package]]
 name = "laros-hir"
@@ -470,6 +477,7 @@ dependencies = [
  "laros-base",
  "laros-diagnostics",
  "laros-syntax",
+ "laros-workspace-features",
 ]
 
 [[package]]
@@ -479,6 +487,7 @@ dependencies = [
  "html5ever",
  "laros-base",
  "laros-hir",
+ "laros-workspace-features",
 ]
 
 [[package]]
@@ -490,6 +499,7 @@ dependencies = [
  "laros-diagnostics",
  "laros-docs",
  "laros-test-support",
+ "laros-workspace-features",
  "logos",
  "rowan",
  "smallvec",
@@ -502,6 +512,7 @@ dependencies = [
  "datatest-stable",
  "insta",
  "laros-docs",
+ "laros-workspace-features",
  "rustix",
  "windows-sys 0.61.2",
 ]
@@ -514,7 +525,25 @@ dependencies = [
  "laros-diagnostics",
  "laros-hir",
  "laros-test-support",
+ "laros-workspace-features",
  "smallvec",
+]
+
+[[package]]
+name = "laros-workspace-features"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "fastrand",
+ "memchr",
+ "proc-macro2",
+ "quote",
+ "regex-automata",
+ "regex-syntax",
+ "rustix",
+ "smallvec",
+ "syn",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1213,6 +1242,7 @@ name = "xtask"
 version = "0.1.0"
 dependencies = [
  "laros-docs",
+ "laros-workspace-features",
  "ungrammar",
 ]
 

@@ -11,6 +11,7 @@ description = "Structured diagnostic model, code registry, BOM-aware line/column
 workspace = true
 
 [dependencies]
+laros-workspace-features.workspace = true
 laros-base.workspace = true
 line-index.workspace = true
 serde.workspace = true

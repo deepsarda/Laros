@@ -28,6 +28,9 @@ jobs:
       - name: Run Clippy
         if: always()
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Check that every command shares one build
+        if: always()
+        run: cargo xtask features --check
       - name: Check the generated tree code
         if: always()
         run: cargo xtask codegen --check

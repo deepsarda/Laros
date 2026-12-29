@@ -11,6 +11,7 @@ description = "Lexers for 8 modes, resilient event-driven parser, lossless rowan
 workspace = true
 
 [dependencies]
+laros-workspace-features.workspace = true
 laros-base.workspace = true
 laros-diagnostics.workspace = true
 logos.workspace = true

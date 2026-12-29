@@ -1,0 +1,64 @@
+[package]
+name = "laros-workspace-features"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Turns on the same features of the outside libraries, whichever of our crates a cargo command names. It holds no code."
+
+# Cargo would call every dependency here unused, which is what they are for.
+[lints.cargo]
+unused_dependencies = "allow"
+
+# Why: Cargo picks an outside library's features by the crates a command names, and then builds every
+# crate of ours above it again, so one build folder held up to six copies. Every crate of ours depends
+# on this one, which asks for all of them.
+# A library was added, or `cargo xtask features` names one: give it here the features it has with
+# `--workspace` (`cargo tree --workspace --target all -f "{p} {f}"`), in both tables of its platform.
+# Nothing else uses these libraries through this crate.
+[dependencies]
+fastrand = "2"
+memchr = "2"
+proc-macro2 = "1"
+quote = "1"
+regex-automata = { version = "0.4", features = ["dfa-build", "dfa-onepass", "dfa-search"] }
+regex-syntax = "0.8"
+smallvec = { workspace = true, features = ["const_generics", "const_new"] }
+syn = { version = "3", features = ["extra-traits", "full", "visit", "visit-mut"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Storage_FileSystem",
+    "Win32_System_Console",
+    "Win32_System_Memory",
+    "Win32_System_SystemInformation",
+] }
+
+[target.'cfg(unix)'.dependencies]
+bitflags = { version = "2", features = ["std"] }
+rustix = { workspace = true, features = ["default", "fs"] }
+
+# The same again for what runs during the build, as macros do. Cargo reads these only for a crate with
+# a build script, so there is an empty one.
+[build-dependencies]
+fastrand = "2"
+memchr = "2"
+proc-macro2 = "1"
+quote = "1"
+regex-automata = { version = "0.4", features = ["dfa-build", "dfa-onepass", "dfa-search"] }
+regex-syntax = "0.8"
+smallvec = { workspace = true, features = ["const_generics", "const_new"] }
+syn = { version = "3", features = ["extra-traits", "full", "visit", "visit-mut"] }
+
+[target.'cfg(windows)'.build-dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Storage_FileSystem",
+    "Win32_System_Console",
+    "Win32_System_Memory",
+    "Win32_System_SystemInformation",
+] }
+
+[target.'cfg(unix)'.build-dependencies]
+bitflags = { version = "2", features = ["std"] }
+rustix = { workspace = true, features = ["default", "fs"] }

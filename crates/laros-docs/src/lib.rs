@@ -15,6 +15,9 @@
 //! it and also generates part of `laros-syntax`, so a dependency on `laros-syntax` here would
 //! leave a syntax crate that doesn't compile with no tool to regenerate it.
 
+// Only for the features it turns on: see its `Cargo.toml`. Without this, Cargo calls it unused.
+use laros_workspace_features as _;
+
 mod entry;
 mod example;
 mod extract;

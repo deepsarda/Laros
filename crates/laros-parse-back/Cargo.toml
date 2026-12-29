@@ -8,6 +8,7 @@ rust-version.workspace = true
 description = "Checks that a browser's HTML parser builds the markup a body writes, by parsing it back with html5ever."
 
 [dependencies]
+laros-workspace-features.workspace = true
 html5ever.workspace = true
 laros-base.workspace = true
 laros-hir.workspace = true

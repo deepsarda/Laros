@@ -11,5 +11,6 @@ description = "Foundational position-free identifiers, case-exact file paths, an
 workspace = true
 
 [dependencies]
+laros-workspace-features.workspace = true
 stacker.workspace = true
 text-size.workspace = true

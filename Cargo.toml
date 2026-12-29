@@ -11,6 +11,7 @@ members = [
     "crates/laros-syntax",
     "crates/laros-test-support",
     "crates/laros-types",
+    "crates/laros-workspace-features",
     "crates/xtask",
 ]
 
@@ -32,6 +33,7 @@ laros-parse-back = { path = "crates/laros-parse-back" }
 laros-syntax = { path = "crates/laros-syntax" }
 laros-test-support = { path = "crates/laros-test-support" }
 laros-types = { path = "crates/laros-types" }
+laros-workspace-features = { path = "crates/laros-workspace-features" }
 
 # Pinned external dependencies (per docs/design.md "Technology we reuse")
 datatest-stable = "=0.3.3"
