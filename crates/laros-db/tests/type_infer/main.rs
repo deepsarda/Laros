@@ -32,6 +32,7 @@
 //! - `props_left_out.rs`: which props a tag may leave out, `children` and the slots included.
 //! - `a_visitor_who_may_be_missing.rs`: what `uses Viewer?` gives a body.
 //! - `an_entry_of_a_map.rs`: the types of a `MapEntry`, by its key and its value.
+//! - `parts_of_personal_data.rs`: the label `Pii` on an entry, a match or an item of a labeled value.
 //! - `what_a_test_of_personal_data_gives.rs`: what `<`, `==` and `is` give on a `Pii`.
 //! - `what_an_action_runs.rs`: the types of an `Action` and a `Form`, by the function that they run.
 //! - `what_a_mock_gives.rs`: the value and the states that a `mock` takes.
@@ -68,6 +69,7 @@ mod names_of_other_languages;
 mod narrowing;
 mod narrowing_of_state_and_constants;
 mod parts_of_a_mut;
+mod parts_of_personal_data;
 mod programs;
 mod props_left_out;
 mod regressions;
