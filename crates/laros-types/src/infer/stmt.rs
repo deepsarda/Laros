@@ -10,7 +10,7 @@ use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T011, T017, T018, T020, T021};
 use laros_hir::{BlockId, BlockRole, ElseBranch, Expr, ExprId, Stmt, StmtId, ValueKind};
 
-use crate::fits::{FitSite, is_result_ty, peel_pii, std_adt_named};
+use crate::fits::{FitSite, apply_pii, is_result_ty, peel_pii, std_adt_named};
 use crate::ty::{Prim, Ty};
 
 use super::InferCtx;
@@ -381,16 +381,20 @@ impl InferCtx<'_> {
             .then(|| std_adt_named("List", [declared_elem.clone()]));
         let items_ty = self.type_expr(items, list.as_ref());
         let items_r = self.unifier.resolve_deep(&items_ty);
+        // An item has the label of its list.
+        let (many, is_labeled) = peel_pii(&items_r);
 
         let actual_elem = if items_r.contains_unknown() {
             Ty::Unknown
-        } else if let Some(elem) = element_of(&items_r) {
-            elem.clone()
-        } else if matches!(&items_r, Ty::Adt(adt) if adt.def.is_std_named("Map")) {
+        } else if let Some(elem) = element_of(many) {
+            apply_pii(elem.clone(), is_labeled)
+        } else if matches!(many, Ty::Adt(adt) if adt.def.is_std_named("Map")) {
             self.emit_expr(items, T020::ForOnMap {});
             Ty::Unknown
         } else {
-            if !self.emit_not_yet_open(items, &items_r, |_, value| element_of(value).is_some()) {
+            if !self.emit_not_yet_open(items, &items_r, |_, value| {
+                element_of(peel_pii(value).0).is_some()
+            }) {
                 self.emit_expr(
                     items,
                     T020::NotIterable {

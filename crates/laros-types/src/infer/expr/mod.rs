@@ -13,7 +13,9 @@ use laros_diagnostics::messages::{T010, T011, T018, T022, T024};
 use laros_hir::{Expr, ExprId, Literal, Resolution, StrPart, TimerKind};
 
 use crate::cases::Union;
-use crate::fits::{FitSite, as_list_ty, has_text_form, is_text_value, peel_pii, std_adt_named};
+use crate::fits::{
+    FitSite, apply_pii, as_list_ty, has_text_form, is_text_value, peel_pii, std_adt_named,
+};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::InferCtx;
@@ -331,13 +333,16 @@ impl InferCtx<'_> {
         let base_r = self.unifier.resolve_deep(&base_ty);
         let (base_r, _) = self.start_of_step(base, base_r, false);
         let step_use = self.target_steps.get(&expr_id).copied();
-        if let Ty::Adt(adt) = &base_r
+        // An item has the label of its list.
+        let (items, is_labeled) = peel_pii(&base_r);
+        if let Ty::Adt(adt) = items
             && adt.def.is_std_named("Map")
             && let [key, value] = &adt.args[..]
         {
             if step_use == Some(StepUse::Set) {
-                let _ = self.check_expr(index, key, FitSite::Normal);
-                return value.clone();
+                let key = apply_pii(key.clone(), is_labeled);
+                let _ = self.check_expr(index, &key, FitSite::Normal);
+                return apply_pii(value.clone(), is_labeled);
             }
             let _ = self.type_expr(index, Some(key));
             self.emit_expr(expr_id, T024::MapIndex {});
@@ -349,8 +354,12 @@ impl InferCtx<'_> {
         if base_r.contains_unknown() {
             return Ty::Unknown;
         }
-        if let Some(elem) = as_list_ty(&base_r) {
-            if !idx_r.contains_unknown() && !matches!(idx_r, Ty::Prim(Prim::Number)) {
+        if let Some(elem) = as_list_ty(items) {
+            // What's read at a labeled index has the label too. A list without one can't be changed there.
+            let (number, by_a_labeled) = peel_pii(&idx_r);
+            let is_refused = by_a_labeled && !is_labeled && step_use.is_some();
+            let elem = apply_pii(elem.clone(), is_labeled || by_a_labeled);
+            if !idx_r.contains_unknown() && (is_refused || *number != Ty::Prim(Prim::Number)) {
                 self.emit_expr(
                     index,
                     T024::IndexNotNumber {
@@ -359,15 +368,15 @@ impl InferCtx<'_> {
                 );
             }
             return if step_use.is_some() {
-                elem.clone()
+                elem
             } else {
-                Ty::nullable(elem.clone())
+                Ty::nullable(elem)
             };
         }
-        let is_bytes = matches!(&base_r, Ty::Adt(adt) if adt.def.is_std_named("Bytes"));
+        let is_bytes = matches!(items, Ty::Adt(adt) if adt.def.is_std_named("Bytes"));
         // One byte, which can be read and not set.
         if is_bytes && step_use.is_none() {
-            return Ty::nullable(Ty::Prim(Prim::Number));
+            return Ty::nullable(apply_pii(Ty::Prim(Prim::Number), is_labeled));
         }
         self.emit_expr(
             expr_id,
