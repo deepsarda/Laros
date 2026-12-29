@@ -26,7 +26,7 @@ pub(in crate::parser) fn start_with_statement(p: &mut Parser<'_>, open: usize) -
 /// Whether the braces at byte `open`, which may be a block's, start with a map's key. There a key that is an
 /// `if` has parentheses, and markup is none, since `==` compares none (Language specification → Types →
 /// Collections).
-pub(super) fn start_with_key(p: &mut Parser<'_>, open: usize) -> bool {
+pub(in crate::parser) fn start_with_key(p: &mut Parser<'_>, open: usize) -> bool {
     let first = code_at(p, open + 1).kind;
     first != SyntaxKind::LT && !start_with_word(p, open) && colon_ends_first_item(p, open)
 }

@@ -5,6 +5,7 @@
 use laros_diagnostics::Message;
 
 use crate::SyntaxKind;
+use crate::parser::parts::end_of_brackets;
 use crate::parser::{Checkpoint, Missing, Parser};
 
 /// Where [`Parser::finish_list_item`] left a list.
@@ -88,7 +89,8 @@ impl Parser<'_> {
     /// `,` or the close is one error node (Recovery rule 1, Compiler → 10. The front end → The
     /// parser → Recovery). The node reports an error only if the item, begun at `item`, found no
     /// mistake of its own. It never takes a bracket closing around the list (rule 2). A list in `( )`
-    /// or `[ ]` also stops at a `{` or `=>`, which follows the brackets (a body, a lambda's arrow).
+    /// or `[ ]` that never closes also stops at a `{` or `=>`, which follows the brackets (a body, a
+    /// lambda's arrow). In one that does, it's the next item's, as in `[{ id: 1 } { id: 2 }]`.
     /// A close that closes nothing is reported as itself, which says nothing of this list's
     /// own close, so a list it broke off still ends unclosed with an error of its own. So is a
     /// closing tag that closes nothing, and what ends the item follows it.
@@ -100,12 +102,12 @@ impl Parser<'_> {
         if self.eat(SyntaxKind::COMMA) {
             return ListItemEnd::Next;
         }
-        let stops_at_body = close != SyntaxKind::R_BRACE;
         let at_stop = |p: &mut Self| {
             p.at(SyntaxKind::COMMA)
                 || p.at(close)
-                || (stops_at_body
-                    && matches!(p.current(), SyntaxKind::L_BRACE | SyntaxKind::FAT_ARROW))
+                || (close != SyntaxKind::R_BRACE
+                    && matches!(p.current(), SyntaxKind::L_BRACE | SyntaxKind::FAT_ARROW)
+                    && !p.innermost_bracket_closes())
                 || p.at(SyntaxKind::EOF)
                 || p.at_enclosing_close_bracket()
         };
@@ -156,6 +158,14 @@ impl Parser<'_> {
         } else {
             ListItemEnd::Broken
         }
+    }
+
+    /// Whether the innermost bracket open around the cursor has its close ahead.
+    fn innermost_bracket_closes(&mut self) -> bool {
+        self.nest
+            .last()
+            .copied()
+            .is_some_and(|open| end_of_brackets(self, open.at.start().into()).is_some())
     }
 
     /// Takes the `,` at the cursor, which no item of its list stands before, and the ones after it

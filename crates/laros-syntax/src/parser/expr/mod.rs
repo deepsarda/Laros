@@ -58,7 +58,7 @@ pub(crate) use self::arms::{
 pub(crate) use self::assign_ops::{at_assign_op, bump_assign_op};
 pub(super) use self::atoms::is_primary_start;
 pub(crate) use self::atoms::parse_path_expr;
-pub(super) use self::brace_scan::start_with_statement;
+pub(super) use self::brace_scan::{start_with_key, start_with_statement};
 pub(crate) use self::condition_decl::{at_let, parse_let};
 pub(super) use self::element_ahead::ElementEnds;
 pub(crate) use self::foreign_infix::is_infix_word;

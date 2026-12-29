@@ -1,0 +1,90 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (64 bytes, trailing-lf) ===
+x = [
+  { a: 1 }
+  { a: 2 }
+  Todo { a: 3 },
+  { a: 4 }
+]
+y = 1
+=== OUTPUT ===
+SOURCE_FILE@0..64
+  ASSIGN_STMT@0..57
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    LIST_EXPR@4..57
+      L_BRACKET@4..5 "["
+      NEWLINE@5..6 "\n"
+      WHITESPACE@6..8 "  "
+      BRACES_EXPR@8..16
+        L_BRACE@8..9 "{"
+        WHITESPACE@9..10 " "
+        RECORD_FIELD@10..14
+          NAME_REF@10..11
+            NAME@10..11 "a"
+          COLON@11..12 ":"
+          WHITESPACE@12..13 " "
+          LITERAL_EXPR@13..14
+            NUMBER@13..14 "1"
+        WHITESPACE@14..15 " "
+        R_BRACE@15..16 "}"
+      NEWLINE@16..17 "\n"
+      WHITESPACE@17..19 "  "
+      ERROR@19..43
+        L_BRACE@19..20 "{"
+        WHITESPACE@20..21 " "
+        NAME@21..22 "a"
+        COLON@22..23 ":"
+        WHITESPACE@23..24 " "
+        NUMBER@24..25 "2"
+        WHITESPACE@25..26 " "
+        R_BRACE@26..27 "}"
+        NEWLINE@27..28 "\n"
+        WHITESPACE@28..30 "  "
+        NAME@30..34 "Todo"
+        WHITESPACE@34..35 " "
+        L_BRACE@35..36 "{"
+        WHITESPACE@36..37 " "
+        NAME@37..38 "a"
+        COLON@38..39 ":"
+        WHITESPACE@39..40 " "
+        NUMBER@40..41 "3"
+        WHITESPACE@41..42 " "
+        R_BRACE@42..43 "}"
+      COMMA@43..44 ","
+      NEWLINE@44..45 "\n"
+      WHITESPACE@45..47 "  "
+      BRACES_EXPR@47..55
+        L_BRACE@47..48 "{"
+        WHITESPACE@48..49 " "
+        RECORD_FIELD@49..53
+          NAME_REF@49..50
+            NAME@49..50 "a"
+          COLON@50..51 ":"
+          WHITESPACE@51..52 " "
+          LITERAL_EXPR@52..53
+            NUMBER@52..53 "4"
+        WHITESPACE@53..54 " "
+        R_BRACE@54..55 "}"
+      NEWLINE@55..56 "\n"
+      R_BRACKET@56..57 "]"
+  NEWLINE@57..58 "\n"
+  ASSIGN_STMT@58..63
+    PATH_EXPR@58..59
+      NAME@58..59 "y"
+    WHITESPACE@59..60 " "
+    EQ@60..61 "="
+    WHITESPACE@61..62 " "
+    LITERAL_EXPR@62..63
+      NUMBER@62..63 "1"
+  NEWLINE@63..64 "\n"
+=== DIAGNOSTICS ===
+S020.comma@16..16 ""
+    place: Here
+    safe: ","

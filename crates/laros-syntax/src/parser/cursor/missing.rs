@@ -11,6 +11,7 @@ use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::parser::Parser;
 use crate::parser::cursor::error_args::{is_junk, is_word_or_value, note, quoted};
+use crate::parser::expr::start_with_key;
 
 /// What the grammar has next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -194,17 +195,23 @@ impl Parser<'_> {
     }
 
     /// [`Self::error_expected_here`] for what's missing whatever stands at the cursor, which is right. The
-    /// quick fix writes it before a word or a value on its line, and a `,` before one on the next line too.
+    /// quick fix writes it before a word or a value on its line, and a `,` before one on the next line too,
+    /// also before a record or a map. Braces that start as neither may be the body of a lambda without its `=>`.
     pub(crate) fn error_missing_expected(&mut self, missing: Missing<'_>) {
         let message = self.message_of(missing);
         self.error_missing_here(message);
-        let goes_on = !self.current_break_before() || missing == Missing::Comma;
+        let is_comma = missing == Missing::Comma;
         if let Some(written) = missing.written()
-            && goes_on
-            && is_word_or_value(self.current())
+            && (is_comma || !self.current_break_before())
+            && (is_word_or_value(self.current()) || (is_comma && self.at_braces_with_a_key()))
         {
             self.fix_last_error_by_adding(written);
         }
+    }
+
+    fn at_braces_with_a_key(&mut self) -> bool {
+        let open = self.nth_offset(0);
+        self.at(SyntaxKind::L_BRACE) && start_with_key(self, open)
     }
 
     /// Has the quick fix of the error just reported write `text` where it's missing at the cursor.

@@ -381,6 +381,34 @@ List<string> names = [
   "Ravi"
 ]
 
+=== A comma forgotten between two records in a list
+From: all.
+--- wrong
+record Todo { number id, string title }
+
+List<Todo> todos = [
+  { id: 1, title: "Buy tea" }
+!! S020.comma  place: here
+  { id: 2, title: "Call Asha" }
+]
+--- after the quick fix
+record Todo { number id, string title }
+
+List<Todo> todos = [
+  { id: 1, title: "Buy tea" },
+  { id: 2, title: "Call Asha" }
+]
+--- lookalike
+record Todo { number id, string title }
+
+List<Todo> todos = [
+  Todo {
+    id: 1
+    title: "Buy tea"
+  },
+  { id: 2, title: "Call Asha" }
+]
+
 === A comma after an arm of a `match`
 From: all.
 The quick fix removes it here, and writes `;` where the next arm is on the same line.
