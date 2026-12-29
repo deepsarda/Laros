@@ -10186,7 +10186,7 @@ if (p.why is Offline) { ... }
    | A union | One of its **member types**, like `Admin` for an `Account`, or one of its **new cases**, like `Free` for a `Plan` |
    | A handle of a package's class, or the `thrown` of a `JsError` | A class from the package. The test is JavaScript's `instanceof`, so a package's error classes can be told apart |
 
-   Anything else is a compile error. **Two habits from other languages** are one error each, with the Laros form as advice: `x is null`, and `undefined` or `nil` there, is `x == null`; `x is not null`, and with `None`, `undefined` or `nil`, is `x != null`; and `x is not Admin` is `!(x is Admin)`.
+   Anything else is a compile error. **A test that ran before never takes one of these away**, so `item is Todo || item is Tag` is fine on a union of the two, though `item` can only be a `Tag` by the time the right side runs. **Two habits from other languages** are one error each, with the Laros form as advice: `x is null`, and `undefined` or `nil` there, is `x == null`; `x is not null`, and with `None`, `undefined` or `nil`, is `x != null`; and `x is not Admin` is `!(x is Admin)`.
 2. **A test reaches as far as a fit does.** With `union Account = type User | type Admin` and `union Actor = type Account | type Guest`, `a is User` is allowed on an `Actor`, and narrows `a` to `User`. No value may fit two members of a union, so there's only one way from `Actor` down to `User`. See **Types**, under **Unions**.
 3. **A test narrows the tested value wherever the compiler knows the test's outcome.** `nickname is string` and `nickname != null` narrow `nickname` to `string` where the test is true. The compiler knows the outcome in these places:
    - the branch the test guards, in an `if`, an `@if` or a `while`;
@@ -29806,7 +29806,7 @@ function List<T> firstN<T>(List<T> items, number count = 10) {
   return items.take(count)
 }
 
-function T largest<T>(List<T> items) where T is Comparable { return items.sorted()[items.length - 1] }
+function T largest<T>(List<T> items) where T is Comparable { return items.max() ?? panic("The list is empty") }
 
 function string label(Account who) {
   if (who is Admin) {
