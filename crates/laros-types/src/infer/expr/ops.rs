@@ -98,7 +98,7 @@ impl InferCtx<'_> {
             self.body.exprs[side],
             Expr::Lit(Literal::String(_)) | Expr::Str { .. }
         );
-        is_text || self.says_no_type(side)
+        is_text || !self.is_read_alone(side)
     }
 
     pub(in crate::infer::expr) fn type_binary(
@@ -303,7 +303,7 @@ impl InferCtx<'_> {
                     lr
                 };
 
-                let by_the_left = self.says_no_type(rhs).then_some(&inner);
+                let by_the_left = (!self.is_read_alone(rhs)).then_some(&inner);
                 let rt = self.type_expr(rhs, by_the_left);
                 if inner.contains_unknown() {
                     return rt;

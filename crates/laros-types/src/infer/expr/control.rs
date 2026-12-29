@@ -96,13 +96,15 @@ impl InferCtx<'_> {
         let saved = self.narrow.clone();
         let assigned_before = std::mem::take(&mut self.assigned);
         let mut left = Vec::with_capacity(bodies.len());
+        let values = bodies.iter().map(|body| match *body {
+            MatchArmBody::Expr(body) => Some(body),
+            MatchArmBody::Block(block) => self.last_stmt_expr(block),
+        });
+        let values: Vec<Option<ExprId>> = values.collect();
         let joined = self.type_as_one(
             bodies.len(),
             expected,
-            |at| match bodies[at] {
-                MatchArmBody::Expr(body) => Some(body),
-                MatchArmBody::Block(_) => None,
-            },
+            |at| values[at],
             |this, at, expected| {
                 this.narrow = saved.clone();
                 enter(this, at);

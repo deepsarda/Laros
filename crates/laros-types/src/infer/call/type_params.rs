@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::messages::T013;
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{Expr, ExprId, InnerBodyId, Resolution};
+use laros_hir::{Expr, ExprId, InnerBodyId};
 
 use crate::decl::{DeclDb, TypeParamSig, lower_body_type_ref};
 use crate::fits::FitSite;
@@ -160,23 +160,5 @@ impl InferCtx<'_> {
                 )
             })
             .collect()
-    }
-
-    /// Whether `expr` has a type without the one that's expected of it (The expected type, rule 2).
-    pub(in crate::infer) fn is_read_alone(&self, expr: ExprId) -> bool {
-        let written = &self.body.exprs[expr];
-        if let Expr::Call { callee, .. } = written {
-            return self.is_read_alone(*callee);
-        }
-        if let Expr::List(items) = written {
-            return items.iter().any(|&item| self.is_read_alone(item));
-        }
-        let has_no_type = matches!(written, Expr::Lambda(_) | Expr::Null | Expr::EmptyBraces)
-            || matches!(written, Expr::Map(entries) if entries.iter().any(|(key, _)| key.is_name()));
-        let waits = matches!(
-            self.res.expr_resolutions.get(expr),
-            Some(Resolution::CaseWaiting | Resolution::FieldWaiting)
-        );
-        !has_no_type && !waits
     }
 }

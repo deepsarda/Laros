@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T015};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, Message};
-use laros_hir::{Expr, ExprId, MapKey, Resolution, TypeRefId};
+use laros_hir::{BinaryOp, Expr, ExprId, MapKey, MatchArmBody, Resolution, TypeRefId};
 
 use crate::decl::{DeclDb, TypeDeclKind, generic_record_of_literal};
 use crate::fits::{FitSite, as_list_ty, join_types, std_adt_named};
@@ -48,21 +48,61 @@ impl InferCtx<'_> {
         join_types(self.db, &resolved, site)
     }
 
-    /// Whether `expr` can't say its own type, so the place it stands in has to: a `null`, `[]`, `{}` or a bare case
-    /// (Language specification → Types → The expected type).
-    pub(in crate::infer::expr) fn says_no_type(&self, expr: ExprId) -> bool {
-        let written = &self.body.exprs[expr];
-        let case = if let Expr::Call { callee, .. } = written {
-            *callee
-        } else {
-            expr
+    /// Whether `expr` can be read by itself, so that nothing has to expect a type of it (Language specification →
+    /// Types → The expected type). A `null`, `{}`, a lambda, and a bare case or field can't, and neither can what
+    /// holds nothing else, like `[]` and `if (a) Low else High`.
+    pub(in crate::infer) fn is_read_alone(&self, expr: ExprId) -> bool {
+        let is_any = |parts: &[ExprId]| parts.iter().any(|&part| self.is_read_alone(part));
+        let of_block = |block| {
+            let value = self.last_stmt_expr(block);
+            value.is_none_or(|value| self.is_read_alone(value))
         };
-        matches!(written, Expr::Null | Expr::EmptyBraces)
-            || matches!(written, Expr::List(items) if items.is_empty())
-            || matches!(
-                self.res.expr_resolutions.get(case),
-                Some(Resolution::CaseWaiting)
-            )
+        laros_base::maybe_grow(|| match &self.body.exprs[expr] {
+            Expr::Null | Expr::EmptyBraces | Expr::Lambda(_) => false,
+            Expr::Call { callee, .. } => self.is_read_alone(*callee),
+            Expr::List(items) => is_any(items),
+            Expr::Map(entries) => {
+                let has_name = entries.iter().any(|(key, _)| key.is_name());
+                !has_name && entries.iter().any(|(_, value)| self.is_read_alone(*value))
+            }
+            Expr::If {
+                then_expr,
+                else_expr,
+                ..
+            } => is_any(&[*then_expr, *else_expr]),
+            Expr::Binary {
+                op: BinaryOp::Nullish,
+                lhs,
+                rhs,
+            } => is_any(&[*lhs, *rhs]),
+            Expr::Match { arms, .. } => arms.iter().any(|arm| match arm.body {
+                MatchArmBody::Expr(value) => self.is_read_alone(value),
+                MatchArmBody::Block(block) => of_block(block),
+            }),
+            Expr::Block(block) => of_block(*block),
+            Expr::Path(_) => !matches!(
+                self.res.expr_resolutions.get(expr),
+                Some(Resolution::CaseWaiting | Resolution::FieldWaiting)
+            ),
+            Expr::Missing
+            | Expr::Refused { .. }
+            | Expr::Lit(_)
+            | Expr::Field { .. }
+            | Expr::Index { .. }
+            | Expr::ChainEnd(_)
+            | Expr::Unary { .. }
+            | Expr::Binary { .. }
+            | Expr::Is { .. }
+            | Expr::Try(_)
+            | Expr::Record { .. }
+            | Expr::Str { .. }
+            | Expr::Element(_)
+            | Expr::Timer { .. }
+            | Expr::Raise(_)
+            | Expr::NotFound
+            | Expr::Nothing
+            | Expr::SelfValue => true,
+        })
     }
 
     /// The type that `expr`, which can't say its own, takes from the values beside it, which are `joined`. It's for a
@@ -74,6 +114,8 @@ impl InferCtx<'_> {
         }
         let can_be_one = if matches!(written, Expr::List(_)) {
             as_list_ty(joined).is_some()
+        } else if matches!(written, Expr::Lambda(_)) {
+            matches!(joined, Ty::Fn(_))
         } else if matches!(written, Expr::EmptyBraces) {
             self.takes_braces(joined)
         } else {
@@ -87,8 +129,8 @@ impl InferCtx<'_> {
     }
 
     /// Reads several values that have one type: the `expected` one, or the one of their own types that each of them
-    /// fits (the same section, rule 3). `value` gives the expression of one, if it's no block. Those that can't say
-    /// their own type are read last, by the others' type.
+    /// fits (the same section, rule 3). `value` gives the expression of one, or the last one of a block that has one.
+    /// Those that can't say their own type are read last, by the others' type.
     pub(in crate::infer::expr) fn type_as_one(
         &mut self,
         count: usize,
@@ -102,8 +144,10 @@ impl InferCtx<'_> {
             }
             return Ok(expected.clone());
         }
-        let (last, first): (Vec<usize>, Vec<usize>) =
-            (0..count).partition(|&at| value(at).is_some_and(|value| self.says_no_type(value)));
+        // One that has nothing beside it isn't asked, since `[[[1]]]` would be walked again at each level.
+        let is_last =
+            |at: &usize| count > 1 && value(*at).is_some_and(|value| !self.is_read_alone(value));
+        let (last, first): (Vec<usize>, Vec<usize>) = (0..count).partition(is_last);
         let mut types: Vec<Ty> = first.iter().map(|&at| read(self, at, expected)).collect();
         let joined = self.join_with_unify(&types, FitSite::Normal);
         if expected.is_some() {
