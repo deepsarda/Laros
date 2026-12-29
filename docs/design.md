@@ -8076,7 +8076,7 @@ string display = nickname ?? "friend"
 1. **Collections can't change.** A method that seems to change one, like `append`, builds a new collection and assigns it back to a `mut` variable. See **Statements**.
 2. **Updating methods come in pairs, and only on collections.** The verb updates a `mut` variable, and the past participle returns a new value: `append` and `appended`, `sort` and `sorted`, `removeAt` and `removedAt`. The standard library declares each one on `List`, `Map` or `Set`, next to its twin. A method you write in an `impl` is never one, because `self` is a value. It returns a new value instead, as `.with(...)` does.
 3. **Lookups return nullables.** They never throw, never return `undefined`, and never answer `-1` for "not there".
-4. **Map keys and set elements are values that `==` compares**: anything compared part by part, as **Expressions**, under **Comparison and equality**, defines it. A key whose type doesn't support `==`, like a function or `Markup`, is a compile error.
+4. **Map keys and set elements are values that `==` compares**: anything compared part by part, as **Expressions**, under **Comparison and equality**, defines it. A key whose type doesn't support `==`, like a function or `Markup`, is a compile error. **A type parameter may be a key or an item where the function's signature has it as one**, as in `Map<K, V> merged<K, V>(Map<K, V> a, Map<K, V> b)`. Each call is then checked: the error stands at a call whose result would be a map or a set with a key or an item that `==` can't compare, like `Set.from(handlers)`.
 5. **No tuples.** To return several values, return a record.
 6. **A literal takes its item type from where it's used**: `List<string> names = []`. With nothing to give it one, a list or a map written in place has **the one type among its items' own types that every item fits**: `[shipping, tax]`, a `Money<Inr>` and a `Money<Currency>`, is a `List<Money<Currency>>`. See **The expected type**, rule 3.
 7. **A fact takes no parentheses, and work does**: `list.length` and `map.keys`, but `list.sorted()`. It's one of the rules every built-in member follows: see API reference → **The rules every API follows**.
@@ -8705,7 +8705,7 @@ A **live type** holds a value that changes over time, with an **owner** who stee
 | --- | --- | --- |
 | `Async<T, E, S>` | A value that loads. `E`, the function's own errors, and `S`, its progress status, are optional | Calling an exposed function, or a worker function, from a body with a lifetime |
 | `Stream<C, E>` | Chunks arriving over time. It has the three states of an `Async`, and its value is the list of its chunks. See **Streams**, below | Calling a function that returns a stream |
-| `Action<I, T, E>` | Runs of a function. `I` is the type of the function's one parameter, or `void` when it has none. Over a function that returns a stream, `T` is the stream's type: `Action<Question, Stream<string>, AskError>` | `action(fn)` |
+| `Action<I, T, E, S>` | Runs of a function. `I` is the type of the function's one parameter, or `void` when it has none. `E` and `S` are optional, as in an `Async`. Over a function that returns a stream, `T` is the stream's type: `Action<Question, Stream<string>, AskError>` | `action(fn)` |
 | `Form<I, T, E>` | A form over an input record | `formFor(fn)` |
 | `Draft<T>` | Edits to a loaded value | `draftOf(value)` |
 
@@ -10686,7 +10686,7 @@ The same message names a `for` that produces markup, which `break` can't leave, 
 
 ### return
 
-1. `return value` leaves the function with `value`. `return` alone leaves a `void` function.
+1. `return value` leaves the function with `value`. `return` alone leaves a `void` function. In a function that returns a `Stream`, it closes the stream (**Types**, under **Streams**).
 2. Inside a lambda with a block body, `return` leaves the lambda.
 3. `return` can't stand in the body of a component, a page or a layout, which shows its markup (**Components, pages and layouts**, under **The body**, rule 8), nor in a store's, which holds values and functions.
 
@@ -12349,7 +12349,7 @@ error: ThemeButton says `uses Theme?`, but a missing <Theme> above it is already
 
 #### reports
 
-`reports S` declares a function that sends progress while it runs. `S` must be a record with a default for **every** field. The function sends an update with `report(status)`, each one the whole record. Its callers get an `Async<T, E, S>`, whose `p.partial` holds the latest. See API reference → **10.3 Streams from a server**.
+`reports S` declares a function that sends progress while it runs. `S` must be a record with a default for **every** field. The function sends an update with `report(status)`, each one the whole record. Its callers get an `Async<T, E, S>`, whose `p.partial` holds the latest. A write that reports is run by an `Action<I, T, E, S>`, and its `status` is that `Async`. See API reference → **10.3 Streams from a server**.
 
 ### Provided values
 
@@ -17328,7 +17328,7 @@ What happens, line by line:
 
 | | |
 | --- | --- |
-| **Signature** | `Action<I, T, E> action(f, by: ((I input) => K)? = null, label: string? = null, onDone: ((T result) => void)? = null, waiting: WaitingRuns = KeepAll)`. `f` is an exposed function (**a read or a write**), a browser function, or **a worker function** (chapter 15), taking one parameter at most. `K` is a type with a text form |
+| **Signature** | `Action<I, T, E, S> action(f, by: ((I input) => K)? = null, label: string? = null, onDone: ((T result) => void)? = null, waiting: WaitingRuns = KeepAll)`. `f` is an exposed function (**a read or a write**), a browser function, or **a worker function** (chapter 15), taking one parameter at most. `K` is a type with a text form |
 | **Runs** | browser; an exposed function runs on the server, a worker function in its worker |
 | **Reads · writes · fails** | **Its input's field checks run in the browser before sending**: a refusal is `Failed(Invalid(errors))`, and nothing is sent. A write's run goes through the outbox, with an idempotency key. A read's run is sent at once; offline it waits as `Pending(Offline)`. Every failure lands in the run's status, **a panic in a browser or worker function included, as `Failed(Bug(…))`** |
 | **Pulls in** | The runtime's `actions` module; a write, also the `outbox` |
@@ -17482,10 +17482,10 @@ error: this action's function changes copied, which is state. A function an acti
 
 | API | Does | Runs | Example | Status | Replaces |
 | --- | --- | --- | --- | --- | --- |
-| `Action<I, T, E>` | The runs of one action. `I` the input or `void`; `T` what a run gives, or `Stream<C>`; `E` may be left off | browser | `Action<string, void, JsError>` | v1 | |
+| `Action<I, T, E, S>` | The runs of one action. `I` the input or `void`; `T` what a run gives, or `Stream<C>`; `S` the progress record of a function that `reports`. `E` and `S` may be left off, meaning none | browser | `Action<string, void, JsError>` | v1 | |
 | `Run run(I input)`, `run()` | The owner starts a run, or returns the run still on its way (10.1); gives a `Run`, which only `.optimistic` uses. A run that isn't waiting behind another starts inside the handler that called `run` | browser | `done.run(SetDone { id: t.id, done: !t.done })` | v1 | `mutate` |
-| `Async<T, E>? status`, or `Stream<C, E>?` | The latest run's state; `null` before the first. **May be passed to a read, like a `mut`**; `await` on it is an error. A `match` on it names every refusal the page's `requires` doesn't cover, and `Limited` when the function **has or reaches** a `@rateLimit` (chapter 5.3) | browser | `match (pay.status) { … }` | v1 | `isPending`, `error` |
-| `Async<T, E>? for(K value)` | The latest run's status in one group; only with `by:` | browser | `done.for(todo.id)` | v1 | |
+| `Async<T, E, S>? status`, or `Stream<C, E>?` | The latest run's state; `null` before the first. Over a function that `reports`, `p.partial` holds the latest progress. **May be passed to a read, like a `mut`**; `await` on it is an error. A `match` on it names every refusal the page's `requires` doesn't cover, and `Limited` when the function **has or reaches** a `@rateLimit` (chapter 5.3) | browser | `match (pay.status) { … }` | v1 | `isPending`, `error` |
+| `Async<T, E, S>? for(K value)` | The latest run's status in one group; only with `by:` | browser | `done.for(todo.id)` | v1 | |
 | `void retry()` | **Sends the failed run `status` shows again, as the same save**: with its key, answered with the first result where the server has one, and run where it has none. It waits its turn in its group, as `Pending`. Past `idempotency { retention }` it only asks what became of the run | browser | `paying.retry()` | v1 | |
 | `void retry(K value)` | The same, for the failed run `for(value)` shows; only with `by:` | browser | `done.retry(todo.id)` | v1 | |
 | `void cancel()` | **Stop**: see below | browser | `asking.cancel()` | v1 | `AbortController` |
@@ -17532,7 +17532,7 @@ error: retry() resends a run to a server, and moveTodo is a browser function (bo
 | API | Does | Runs | Reads · writes · fails | Example | Status |
 | --- | --- | --- | --- | --- | --- |
 | `boolean send(C chunk)` | Sends one chunk. **Returns `false` once the caller has stopped** (Stop, the tab closed), that is, once the request has closed, so a loop of your own can end early: the runtime ends none. **A `send` whose answer is read waits** until the chunk has gone, so its answer is known; **one whose answer isn't read is held** (10.4) | server, in the body of a function that returns `Stream<C, E>` and its blocks, never a lambda | A step | `if (!send(line)) { break }` | v1 |
-| `reports S` | A clause: the function sends progress records. `S` is a record with a default for every field. A page caller gets `Async<T, E, S>`, the latest in `p.partial`; a public URL answers once | server | It sets no cookie. It may share a batch | `expose function Result<Report, ReportError> buildReport(Month m) requires Viewer reports ReportProgress { … }` | v1 |
+| `reports S` | A clause: the function sends progress records. `S` is a record with a default for every field. A page caller gets `Async<T, E, S>`, the latest in `p.partial`, and an action's `status` is one too; a public URL answers once | server | It sets no cookie. It may share a batch | `expose function Result<Report, ReportError> buildReport(Month m) requires Viewer reports ReportProgress { … }` | v1 |
 | `void report(S status)` | Sends the whole progress record; the newest replaces the last | server, in a function with `reports S` | A queued step | `report(ReportProgress { done: i, total: n })` | v1 |
 
 ```
@@ -30034,7 +30034,7 @@ The walk visits a block's statements in order. For each kind, what it checks, th
 | **`for (T x of items; key k) { … }`** | `items` by `type_expr`: a `List<T>` or a `Set<T>` gives items of `T`; a package's iterable is read like a list; a `Stream<T, E>`, with a `?` in the header, in a body where calls are waited for, and its `E` fits the function's error type; a `Map` is an error that points to `.entries`. The item type fits the written `T`. `k` has a text form, and is required when the `for` produces markup | The loop variable's type | **Statements**, under **for**, rules 1 to 3 and 7; **Errors**, under **The ? operator** |
 | **`while (c) { … }`** | `c` against `boolean`; the body is `Unused`, and a tag in it is an error | Nothing more | **Statements**, under **while** |
 | **`match (v) { … }` standing alone** | `v` by `type_expr`; each pattern against `v`'s type; each arm's value by its block's role | Each arm's narrowing; the match is queued for `match_report` | **Patterns** |
-| **`return`**, **`return v`** | `v` against the function's return type, or the lambda's. In a function that returns `Stream<C, E>`, against `Result<void, E>`. `return` alone only where the return type is `void`. At the top level of a component's, page's, layout's or store's body, an error | Nothing more | **Statements**, under **return**; **Types**, under **Streams**, rule 5 |
+| **`return`**, **`return v`** | `v` against the function's return type, or the lambda's. In a function that returns `Stream<C, E>`, against `Result<void, E>`. `return` alone only where the return type is `void` or a `Stream`, which it closes. At the top level of a component's, page's, layout's or store's body, an error | Nothing more | **Statements**, under **return**; **Types**, under **Streams**, rule 5 |
 | **`raise`**, **`raise e`** | Bare only in a `Failed` arm, of a live value's `match` or of a call's; `raise e` takes the arm's failure. Its type is `never` | Nothing more | **Patterns**, under **raise inside an arm**; **Errors**, under **The ? operator**, rule 4 |
 | **`break`**, **`continue`** | Inside a `while`, or a `for` that doesn't produce markup, with no lambda or function between | Nothing more | **Statements**, under **break and continue** |
 | **A timer**, `after(d) { … }`, `every(d) { … }`, `everyFrame(Duration s) { … }` | `d` against `Duration`; `everyFrame`'s binding is a `Duration`; the block as a `void` function's body. Its value is a `Timer` | The local of `everyFrame` | **Statements**, under **after** |
