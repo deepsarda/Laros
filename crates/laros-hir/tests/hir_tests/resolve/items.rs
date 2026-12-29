@@ -1,7 +1,7 @@
 //! Exhaustive resolution tests for `everyFrame` timer parameters, `Self` in an interface's and in
 //! an `impl`'s functions, and component element resolution.
 
-use laros_base::{ArenaMap, Idx, Name};
+use laros_base::{ArenaMap, FilePath, Idx, Name};
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{F005, F007},
@@ -214,24 +214,31 @@ fn self_is_a_type_in_an_interfaces_function_and_an_error_in_an_impls() {
     );
 }
 
+/// The project's own `Image` and `Modal`, one imported and one of the file, come before the standard ones.
 #[test]
 fn component_element_resolution_covers_imported_std_and_unknown_components() {
     let comp_path = fp("components/todo-item.component.lr");
-    let comp_src = "component TodoItem() { <li /> }\n";
+    let comp_src = concat!(
+        "component TodoItem() { <li /> }\n",
+        "component Image(string src) { <img src=@{src} alt=\"\" /> }\n",
+    );
     let comp_parse = parse_file(&comp_path, comp_src);
     let (comp_tree, _) = lower_item_tree(&comp_path, &comp_parse.syntax());
     let comp_exp = compute_file_exports(FileKind::Component, &comp_tree);
 
     let page_path = fp("routes/page.lr");
     let page_src = concat!(
-        "import { TodoItem } from \"~/components/todo-item.component\"\n",
+        "import { TodoItem, Image } from \"~/components/todo-item.component\"\n",
         "page Home() {\n",
         "  <div>\n",
         "    <TodoItem />\n",
-        "    <Image />\n",
+        "    <Image src=\"/a.png\" />\n",
+        "    <Modal />\n",
+        "    <Boundary />\n",
         "    <UnknownComp />\n",
         "  </div>\n",
         "}\n",
+        "component Modal() { <div /> }\n",
     );
     let page_parse = parse_file(&page_path, page_src);
     assert_eq!(page_parse.errors(), &[]);
@@ -266,26 +273,27 @@ fn component_element_resolution_covers_imported_std_and_unknown_components() {
             .map(|(id, _)| id)
             .unwrap_or_else(|| panic!("element `{name}`"))
     };
-    let todo_el = el_id("TodoItem");
-    let img_el = el_id("Image");
     let unk_el = el_id("UnknownComp");
+    let component = |file: &FilePath, name: &str| {
+        let key = ItemKey {
+            file: file.clone(),
+            kind: ItemKind::Component,
+            name: ItemName::Ident(Name::new(name)),
+            nth: 0,
+            container: None,
+        };
+        (el_id(name), Resolution::Item(key))
+    };
 
     assert_eq!(
         res.element_resolutions,
         ArenaMap::from_iter([
+            component(&comp_path, "TodoItem"),
+            component(&comp_path, "Image"),
+            component(&page_path, "Modal"),
             (
-                todo_el,
-                Resolution::Item(ItemKey {
-                    file: comp_path,
-                    kind: ItemKind::Component,
-                    name: ItemName::Ident(Name::new("TodoItem")),
-                    nth: 0,
-                    container: None,
-                }),
-            ),
-            (
-                img_el,
-                Resolution::Std(StdId::of("Image", StdKind::Component).unwrap()),
+                el_id("Boundary"),
+                Resolution::Std(StdId::of("Boundary", StdKind::Component).unwrap()),
             ),
             (unk_el, Resolution::Unknown),
         ])

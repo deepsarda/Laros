@@ -81,10 +81,16 @@ impl User {
     assert_errors(&[("lib/user.lr", file)], &[function("label")]);
 }
 
+/// Outside of an `impl`, and in a parameter's default, there's no `self`.
 #[test]
-fn outside_of_an_impl_a_fields_name_is_unknown() {
-    let file = "record User { string first }\n\nfunction string f() { return «first» }\n";
-    assert_errors(&[("lib/user.lr", file)], &[unknown_or_text("first")]);
+fn where_there_is_no_self_a_fields_name_is_unknown() {
+    for function in [
+        "function string f() { return «first» }",
+        "impl User {\n  function string f(string name = «first») { return name }\n}",
+    ] {
+        let file = format!("record User {{ string first }}\n\n{function}\n");
+        assert_errors(&[("lib/user.lr", &file)], &[unknown_or_text("first")]);
+    }
 }
 
 /// A local, a parameter, a lambda's variable and a name of the file come first, whatever the type has.

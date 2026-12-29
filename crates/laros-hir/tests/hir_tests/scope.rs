@@ -235,15 +235,17 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
         "import { secretHelper } from \"./todos.server\"\n",
         "import { Missing } from \"./todo-itme.component\"\n",
         "import hero from \"./hero.png\"\n",
-        "import { search } from \"~/bindings/notes.ts\"\n",
+        "import { search as find } from \"~/bindings/notes.ts\"\n",
         "import { bad } from \"~/lib/raw.ts\"\n",
         "import \"leaflet/dist/leaflet.css\"\n",
+        "import { Map as LeafletMap } from \"leaflet\"\n",
+        "import notes from \"~/bindings/notes.ts\"\n",
         "page Shop() { <h1>Shop</h1> }\n",
     );
     let page_parse = parse_file(&page_path, page_src);
     assert_eq!(page_parse.errors(), &[]);
     let (page_tree, _) = lower_item_tree(&page_path, &page_parse.syntax());
-    assert_eq!(page_tree.imports.len(), 9);
+    assert_eq!(page_tree.imports.len(), 11);
     assert_eq!(page_tree.imports[8].kind, ImportKind::SideEffect);
 
     let (scope, scope_errors) =
@@ -253,6 +255,13 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
 
     // Assert COMPLETE `FileScope.bindings` map.
     let expected_bindings = BTreeMap::from([
+        (
+            Name::new("LeafletMap"),
+            FileBinding::PackageImport {
+                package: String::from("leaflet"),
+                export_name: Some(Name::new("Map")),
+            },
+        ),
         (Name::new("Missing"), FileBinding::ImportError),
         (
             Name::new("Shop"),
@@ -269,6 +278,13 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
         (Name::new("TodoItem"), FileBinding::ImportError),
         (Name::new("bad"), FileBinding::ImportError),
         (
+            Name::new("find"),
+            FileBinding::BindingFileExport {
+                file: binding_path.clone(),
+                export_name: Name::new("search"),
+            },
+        ),
+        (
             Name::new("hero"),
             FileBinding::Asset {
                 file: img_path,
@@ -276,10 +292,10 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
             },
         ),
         (
-            Name::new("search"),
+            Name::new("notes"),
             FileBinding::BindingFileExport {
                 file: binding_path,
-                export_name: Name::new("search"),
+                export_name: Name::new("default"),
             },
         ),
         (Name::new("secretHelper"), FileBinding::ImportError),
