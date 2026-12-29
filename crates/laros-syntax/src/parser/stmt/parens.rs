@@ -21,8 +21,6 @@ const LONGEST_PARENS: usize = 64;
 #[derive(Debug)]
 pub(super) struct TokensAhead {
     next: Next,
-    /// Where the last string left open ends, with its line. An element in its text isn't read further.
-    open_string_end: Option<usize>,
     /// Whether a `<` that comes next starts a tag.
     tags: TagStarts,
 }
@@ -41,7 +39,6 @@ impl TokensAhead {
     pub(super) const fn from(first: usize) -> Self {
         Self {
             next: Next::Token(first),
-            open_string_end: None,
             tags: TagStarts::after(SyntaxKind::COMMA),
         }
     }
@@ -85,11 +82,9 @@ impl TokensAhead {
                     ..string
                 };
             }
-            self.open_string_end = Some(string.end);
         }
         if token.kind == SyntaxKind::LT && self.tags.starts_tag(p, token.end) {
-            let limit = self.open_string_end.unwrap_or(p.text_end());
-            let end = p.with_text_to(limit, |p| end_of_short_element(p, token.start));
+            let end = end_of_short_element(p, token.start);
             self.next = Next::At(end.unwrap_or(token.end));
             return Ahead {
                 kind: end.map_or(SyntaxKind::EOF, |_| SyntaxKind::SLASH_GT),
