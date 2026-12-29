@@ -1,0 +1,353 @@
+//! Names and options in a call: the same for a function of the file, one inside a function and one inside a
+//! component (Language specification → Expressions → Calls). A function that's only a value has no names.
+
+use laros_diagnostics::Code;
+use laros_diagnostics::messages::{T010, T015};
+
+use crate::programs::{Around, Says, assert_no_row_is_wrong, assert_rows, wrong_rows};
+
+/// The three places that a function can be declared in, each with the expressions of `greet` and `same` where
+/// those belong to the declaration that the rows are in.
+fn places() -> [(Around, &'static [&'static str]); 3] {
+    const INSIDE: &[&str] = &[
+        "\"Hi\": string",
+        "greeting: string",
+        "name: string",
+        "\"@{greeting}, @{name}!\": string",
+        "1: number",
+        "value: T",
+    ];
+    [
+        (
+            Around {
+                path: "lib/a.lr",
+                item: "show",
+                before: "\
+function string both(string say(string a, string b)) { return say(\"a\", \"b\") }
+function string greet(string name, string greeting = \"Hi\") { return \"@{greeting}, @{name}!\" }
+function T same<T>(T value, number times = 1) { return value }
+function void show(number count, List<string> names) {
+  ",
+                after: "\n}\n",
+            },
+            &[],
+        ),
+        (
+            Around {
+                path: "lib/a.lr",
+                item: "show",
+                before: "\
+function string both(string say(string a, string b)) { return say(\"a\", \"b\") }
+function void show(number count, List<string> names) {
+  function string greet(string name, string greeting = \"Hi\") { return \"@{greeting}, @{name}!\" }
+  function T same<T>(T value, number times = 1) { return value }
+  ",
+                after: "\n}\n",
+            },
+            INSIDE,
+        ),
+        (
+            Around {
+                path: "ui/a.component.lr",
+                item: "Card",
+                before: "\
+function string both(string say(string a, string b)) { return say(\"a\", \"b\") }
+component Card(number count, List<string> names) {
+  function string greet(string name, string greeting = \"Hi\") { return \"@{greeting}, @{name}!\" }
+  function T same<T>(T value, number times = 1) { return value }
+  ",
+                after: "\n  <p>Card</p>\n}\n",
+            },
+            INSIDE,
+        ),
+    ]
+}
+
+/// Says where the function of each wrong row was declared.
+fn in_its_place(around: Around, wrong: Vec<String>) -> impl Iterator<Item = String> {
+    wrong
+        .into_iter()
+        .map(move |row| format!("in `{}`, behind\n{}{row}", around.item, around.before))
+}
+
+fn mismatch(found: &'static str, expected: &'static str) -> Says {
+    T010::Mismatch { found, expected }.into()
+}
+
+fn missing(callee: &'static str, name: &'static str) -> Says {
+    T015::MissingArg { callee, name }.into()
+}
+
+fn unknown(callee: &'static str, name: &'static str) -> Says {
+    T015::UnknownArgName { callee, name }.into()
+}
+
+fn by_position(callee: &'static str, name: &'static str) -> Says {
+    T015::OptionByPosition { name, callee }.into()
+}
+
+fn twice(callee: &'static str, name: &'static str) -> Says {
+    T015::GivenTwice { name, callee }.into()
+}
+
+#[test]
+fn a_function_takes_its_parameters_in_order_or_by_name_and_its_options_by_name() {
+    let rows: &[(&str, &[&str])] = &[
+        (
+            "string said = greet(\"Asha\")",
+            &["\"Asha\": string", "greet(\"Asha\"): string"],
+        ),
+        (
+            "string said = greet(\"Asha\", greeting: \"Welcome\")",
+            &[
+                "\"Asha\": string",
+                "\"Welcome\": string",
+                "greet(\"Asha\", greeting: \"Welcome\"): string",
+            ],
+        ),
+        (
+            "string said = greet(name: \"Asha\")",
+            &["\"Asha\": string", "greet(name: \"Asha\"): string"],
+        ),
+        (
+            "string said = greet(greeting: \"Welcome\", name: \"Asha\")",
+            &[
+                "\"Welcome\": string",
+                "\"Asha\": string",
+                "greet(greeting: \"Welcome\", name: \"Asha\"): string",
+            ],
+        ),
+        (
+            "number other = same(count)",
+            &["count: number", "same(count): number"],
+        ),
+        (
+            "number other = same(count, times: 2)",
+            &[
+                "count: number",
+                "2: number",
+                "same(count, times: 2): number",
+            ],
+        ),
+        // As a value, `greet` is without its option.
+        (
+            "List<string> all = names.map(greet)",
+            &[
+                "names: List<string>",
+                "greet: (string) => string",
+                "names.map(greet): List<string>",
+            ],
+        ),
+        (
+            "List<string> all = names.map((string n) => greet(n, greeting: \"Hello\"))",
+            &[
+                "names: List<string>",
+                "n: string",
+                "\"Hello\": string",
+                "greet(n, greeting: \"Hello\"): string",
+                "(string n) => greet(n, greeting: \"Hello\"): (string) => string",
+                "names.map((string n) => greet(n, greeting: \"Hello\")): List<string>",
+            ],
+        ),
+    ];
+    let mut wrong = Vec::new();
+    for (around, of_the_functions) in places() {
+        let rows: Vec<(&str, Vec<&str>)> = rows
+            .iter()
+            .map(|(row, types)| (*row, [of_the_functions, types].concat()))
+            .collect();
+        let rows: Vec<(&str, &[&str])> = rows
+            .iter()
+            .map(|(row, types)| (*row, types.as_slice()))
+            .collect();
+        wrong.extend(in_its_place(around, wrong_rows(around, &rows, vec![])));
+    }
+    assert_no_row_is_wrong(3 * rows.len(), &wrong);
+}
+
+#[test]
+fn a_call_that_does_not_fit_the_parameters_has_one_error() {
+    let rows = || {
+        vec![
+            ("string said = «greet()»", vec![missing("greet", "name")]),
+            (
+                "string said = «greet(greeting: \"Welcome\")»",
+                vec![missing("greet", "name")],
+            ),
+            (
+                "string said = greet(\"Asha\", «\"Welcome\"»)",
+                vec![by_position("greet", "greeting")],
+            ),
+            (
+                "string said = greet(\"Asha\", loud: «true»)",
+                vec![unknown("greet", "loud")],
+            ),
+            (
+                "string said = greet(\"Asha\", name: «\"Ravi\"»)",
+                vec![twice("greet", "name")],
+            ),
+            (
+                "string said = greet(\"Asha\", greeting: \"Hello\", greeting: «\"Welcome\"»)",
+                vec![twice("greet", "greeting")],
+            ),
+            (
+                "string said = greet(«3»)",
+                vec![mismatch("number", "string")],
+            ),
+            (
+                "string said = greet(\"Asha\", greeting: «3»)",
+                vec![mismatch("number", "string")],
+            ),
+            (
+                "string said = «greet(\"Asha\", \"Welcome\", \"!\")»",
+                vec![
+                    T015::WrongArgCount {
+                        callee: "greet",
+                        expected: "2 arguments",
+                        found: 3,
+                    }
+                    .into(),
+                ],
+            ),
+            (
+                "number other = same(count, «2»)",
+                vec![by_position("same", "times")],
+            ),
+            (
+                "number other = «same(\"a\")»",
+                vec![mismatch("string", "number")],
+            ),
+            (
+                "string said = both(«greet»)",
+                vec![mismatch("(string) => string", "(string, string) => string")],
+            ),
+        ]
+    };
+    let mut wrong = Vec::new();
+    for (around, _) in places() {
+        wrong.extend(in_its_place(around, wrong_rows(around, &[], rows())));
+    }
+    assert_no_row_is_wrong(3 * rows().len(), &wrong);
+}
+
+/// The names in `number f(number x)` only tell a reader what `f` gets (Types → Function types, rules 1 and 5).
+#[test]
+fn a_function_in_a_parameter_or_a_field_is_called_by_position() {
+    const IN_APPLY: Around = Around {
+        path: "lib/a.lr",
+        item: "apply",
+        before: "\
+record Form { string name; () => void onSave; (number) => boolean fits }
+function number apply(number f(number x), number n, Form form) {
+  ",
+        after: "\n}\n",
+    };
+    let count = |found: u32| {
+        T015::WrongArgCount {
+            callee: "f",
+            expected: "1 argument",
+            found,
+        }
+        .into()
+    };
+    assert_rows(
+        IN_APPLY,
+        &[
+            ("return f(n)", &["n: number", "f(n): number"]),
+            // A field can hold a function, and its call is worth what that gives back.
+            (
+                "form.onSave()\n  return n",
+                &["form: Form", "form.onSave(): void", "n: number"],
+            ),
+            (
+                "return if (form.fits(n)) n else 0",
+                &[
+                    "form: Form",
+                    "n: number",
+                    "form.fits(n): boolean",
+                    "n: number",
+                    "0: number",
+                    "if (form.fits(n)) n else 0: number",
+                ],
+            ),
+        ],
+        vec![
+            ("return f(x: «n»)", vec![unknown("f", "x")]),
+            ("return «f()»", vec![count(0)]),
+            ("return «f(n, n)»", vec![count(2)]),
+            ("return f(«\"a\"»)", vec![mismatch("string", "number")]),
+            (
+                "return if (form.fits(«form.name»)) n else 0",
+                vec![mismatch("string", "number")],
+            ),
+            (
+                "return if («form.fits()») n else 0",
+                vec![
+                    T015::WrongArgCount {
+                        callee: "fits",
+                        expected: "1 argument",
+                        found: 0,
+                    }
+                    .into(),
+                ],
+            ),
+        ],
+    );
+}
+
+/// `Size`'s own `scaled` says `times`, with a default. The interface says `by`, without one.
+#[test]
+fn a_method_goes_by_the_impl_on_its_type_and_by_the_interface_on_a_type_parameter() {
+    const IN_GROW: Around = Around {
+        path: "lib/a.lr",
+        item: "grow",
+        before: "\
+record Size { number width }
+interface Scaled { function Self scaled(number by) }
+impl Scaled for Size { function Size scaled(number times = 2) { return Size { width: self.width * times } } }
+function void grow<T>(Size size, T any) where T is Scaled {
+  ",
+        after: "\n}\n",
+    };
+    assert_rows(
+        IN_GROW,
+        &[
+            (
+                "Size big = size.scaled()",
+                &["size: Size", "size.scaled(): Size"],
+            ),
+            (
+                "Size big = size.scaled(times: 3)",
+                &["size: Size", "3: number", "size.scaled(times: 3): Size"],
+            ),
+            (
+                "T big = any.scaled(3)",
+                &["any: T", "3: number", "any.scaled(3): T"],
+            ),
+            (
+                "T big = any.scaled(by: 3)",
+                &["any: T", "3: number", "any.scaled(by: 3): T"],
+            ),
+        ],
+        vec![
+            (
+                "Size big = size.scaled(«3»)",
+                vec![by_position("scaled", "times")],
+            ),
+            (
+                "Size big = size.scaled(by: «3»)",
+                vec![unknown("scaled", "by")],
+            ),
+            (
+                "Size big = size.scaled(times: 3, times: «4»)",
+                vec![twice("scaled", "times")],
+            ),
+            ("T big = «any.scaled()»", vec![missing("scaled", "by")]),
+            (
+                "T big = any.scaled(times: «3»)",
+                // Whether `by` is missing too is the same mistake, so only the code and the place count.
+                vec![Says::Something(Code::T015)],
+            ),
+        ],
+    );
+}
