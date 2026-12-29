@@ -10,6 +10,7 @@ use crate::item_tree::refused_names;
 use crate::literal::{normalize_markup_text, with_line_feeds};
 
 use super::LowerCtx;
+use super::lower_shared::parts_of;
 use super::model::{
     Attr, AttrPrefix, AttrValue, BlockRole, Element, ElementId, MarkupChild, StrPart,
 };
@@ -31,8 +32,8 @@ impl LowerCtx {
                 }
                 // An attribute's value is no content, so an element in it stands in no `<pre>`.
                 self.with_space_kept(false, |ctx| {
-                    for attr in st.tag_attributes() {
-                        attrs.push(ctx.lower_tag_attribute(&attr));
+                    for attr in parts_of(st.syntax()) {
+                        attrs.push(ctx.lower_tag_attribute(attr));
                     }
                 });
             }
@@ -71,7 +72,14 @@ impl LowerCtx {
         lowered
     }
 
-    fn lower_tag_attribute(&mut self, attr: &ast::TagAttribute) -> Attr {
+    fn lower_tag_attribute(&mut self, attr: Option<ast::TagAttribute>) -> Attr {
+        let Some(attr) = attr else {
+            return Attr {
+                prefix: AttrPrefix::Plain,
+                name: Name::missing(),
+                value: AttrValue::Missing,
+            };
+        };
         // The attribute's prefix (plain, `on:`, `class:`, `style:`) and its name after it.
         let (prefix, name) = match attr.name_token() {
             Some(token) => {

@@ -60,17 +60,33 @@ impl LowerCtx {
                 attr: name_of(attribute.name_ref().as_ref().map(AstNode::syntax)),
                 args: attribute
                     .attr_arg_list()
-                    .map(|list| list.args().map(|arg| self.lower_call_arg(&arg)).collect()),
+                    .map(|list| self.lower_call_args(list.syntax())),
             })
             .collect()
     }
 
-    /// One call or attribute argument: `name: value` or `value`.
-    pub(super) fn lower_call_arg(&mut self, arg: &ast::Arg) -> CallArg {
-        let name = arg.name_ref().map(|n| name_of(Some(n.syntax())));
-        let value = self.lower_child_expr(arg.expr(), BlockRole::Value);
-        CallArg { name, value }
+    /// The arguments of the call or the attribute whose parentheses are `list`: each `name: value` or
+    /// `value`. One with neither is lost, like the `...rest` of `sum(...rest)`, and may have had any name.
+    pub(super) fn lower_call_args(&mut self, list: &SyntaxNode) -> Vec<CallArg> {
+        parts_of(list)
+            .map(|arg: Option<ast::Arg>| {
+                let (name, value) = arg.map_or((None, None), |it| (it.name_ref(), it.expr()));
+                let name = (name.is_some() || value.is_none())
+                    .then(|| name_of(name.as_ref().map(AstNode::syntax)));
+                let value = self.lower_child_expr(value, BlockRole::Value);
+                CallArg { name, value }
+            })
+            .collect()
     }
+}
+
+/// The parts of the kind `N` that `list` holds, in written order. `None` stands for an error node, like
+/// the `...todo` of `{ ...todo, done: true }`. The body keeps a part with no name and no value there, so
+/// type checking doesn't report what was lost as missing.
+pub(in crate::body) fn parts_of<N: AstNode>(list: &SyntaxNode) -> impl Iterator<Item = Option<N>> {
+    list.children()
+        .filter(|part| N::can_cast(part.kind()) || part.kind() == SyntaxKind::ERROR)
+        .map(N::cast)
 }
 
 /// The names of the type parameters of `decl` (`component Picker<T>`, `function T first<T>`), in

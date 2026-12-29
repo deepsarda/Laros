@@ -4,9 +4,9 @@
 //! specification → Declarations → Scope, rule 3). Each later one is an error at its name that
 //! says where the first is.
 
-use laros_diagnostics::{Arg, NoteId, messages::F048};
+use laros_diagnostics::{Arg, NoteId, messages::F048, words::Place};
 
-use crate::{Expected, assert_errors, assert_no_errors, declared, error, on_line};
+use crate::{Expected, assert_errors, assert_no_errors, declared, error, of_word, on_line};
 
 /// `F048`, where the first `name` is on the line `line`.
 fn set(name: &str, line: &str) -> Expected {
@@ -180,6 +180,28 @@ fn a_record_literal_sets_each_field_once() {
             set("id", "4"),
             set("n", "9"),
         ],
+    );
+}
+
+/// A field that an error lost is still one of the record's, so the names behind it stay at their own places.
+#[test]
+fn a_field_set_twice_behind_one_that_was_lost_is_marked_at_its_own_name() {
+    assert_errors(
+        &[(
+            "lib/a.lr",
+            concat!(
+                "record Todo { string id; number n }\n",
+                "function void f(Todo todo) {\n",
+                "  Todo a = Todo {\n",
+                "    «...»todo,\n",
+                "    id: \"1\",\n",
+                "    «id»: \"2\",\n",
+                "    n: 1,\n",
+                "  }\n",
+                "}\n",
+            ),
+        )],
+        &[of_word("...", Place::Record), set("id", "5")],
     );
 }
 

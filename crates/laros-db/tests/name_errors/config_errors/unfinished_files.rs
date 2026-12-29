@@ -191,3 +191,51 @@ config { contentPolicy { clips: Allow { «:» 1 } } }
 "##,
     );
 }
+
+/// An argument that an error lost has the parser's error alone, and a wrong name behind it still has its own.
+#[test]
+fn an_argument_that_was_lost_is_the_one_mistake_of_its_setting() {
+    assert_files(
+        r##"
+== the one argument
+config { storage: Redis(«...»shared) }
+! call: ...
+
+== the first of two
+config { storage: Memory(«...»shared, limit: 128MB) }
+! call: ...
+
+== the last of two
+config { storage: Memory(limit: 128MB, «...»shared) }
+! call: ...
+
+== of a value that takes none
+config { coordination: Memory(«...»shared) }
+! call: ...
+
+== above a name that isn't one of its settings
+config {
+  storage: Memory(
+    «...»shared,
+    «limits»: 128MB
+  )
+}
+! call: ...
+! G001.near  block: Memory, name: limits, near: limit [writes limit]
+
+== above the one that it needs
+config {
+  storage: Redis(
+    «...»shared,
+    env.redisUrl
+  )
+  env { @masked string redisUrl }
+}
+! call: ...
+
+== the field of a record
+config { destinations { rates: Destination { «...»shared, url: "https://rates.example" } } }
+! record: ...
+"##,
+    );
+}

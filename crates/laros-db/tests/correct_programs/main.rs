@@ -8,6 +8,7 @@
 //! and with a comment behind each: neither ends or joins a statement (Language specification → Lexical
 //! structure → Source text, and Statements and line breaks).
 
+mod bodies_with_nothing_lost;
 mod markup_and_top_level;
 mod names_and_statements;
 mod values_and_calls;

@@ -18,18 +18,28 @@ fn with_line_ends(text: &str, end: &str) -> String {
     parts.collect::<Vec<_>>().join("\"\"\"")
 }
 
-#[test]
-fn no_app_has_an_error() {
+/// Each app: the name of its folder, and the path and the text of each of its files.
+pub(crate) fn apps() -> Vec<(String, Vec<(String, String)>)> {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/correct_programs/apps");
     let apps = fs::read_dir(folder).expect("the folder of the apps");
     let mut apps: Vec<_> = apps.map(|app| app.expect("an app").path()).collect();
     apps.sort();
+    // An image is a file an import can name, and nobody reads its bytes.
+    let text = |file| String::from_utf8_lossy(&fs::read(file).expect("a file")).into_owned();
+    apps.into_iter()
+        .map(|app| {
+            let files = files_below(&app).into_iter();
+            let files = files.map(|(path, file)| (path, text(file))).collect();
+            let name = app.file_name().expect("a name").to_string_lossy();
+            (name.into_owned(), files)
+        })
+        .collect()
+}
+
+#[test]
+fn no_app_has_an_error() {
     let mut found = String::new();
-    for app in apps {
-        // An image is a file an import can name, and nobody reads its bytes.
-        let text = |file| String::from_utf8_lossy(&fs::read(file).expect("a file")).into_owned();
-        let files = files_below(&app).into_iter();
-        let files: Vec<(String, String)> = files.map(|(path, file)| (path, text(file))).collect();
+    for (app, files) in apps() {
         for end in ENDS {
             let written: Vec<(&str, String)> = files
                 .iter()
@@ -37,7 +47,6 @@ fn no_app_has_an_error() {
                 .collect();
             let errors = errors_of(&written);
             if !errors.is_empty() {
-                let app = app.file_name().expect("a name");
                 let errors = errors.join("\n  ");
                 writeln!(found, "{app:?}, lines end {end:?}:\n  {errors}").expect("a string");
                 break;

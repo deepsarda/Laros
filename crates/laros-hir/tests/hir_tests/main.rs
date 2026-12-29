@@ -23,6 +23,7 @@ mod file_kind;
 mod item_tree;
 mod keyword_imports;
 mod lost_params;
+mod lost_parts;
 mod multiline_string_patterns;
 mod names_declared_in_a_values_place;
 mod names_of_settings;

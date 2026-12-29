@@ -1,9 +1,9 @@
 //! Lowering a recovered tree adds nothing the user didn't write (Compiler → 10. The front end →
 //! Bodies, its table and "A failing case"; Compiler → 12. Diagnostics → What stops a flood of
-//! follow-on errors): an error node gives no field, entry or arm of its own, and a broken pattern is
-//! `Pat::Missing` where it stands. The syntax errors' full text is asserted by the parser's
-//! tests of the same inputs; here they're asserted by code and range, so the lowering is
-//! checked against exactly one error.
+//! follow-on errors): an error node in a `head`, an `env` or a `match` gives no entry or arm of its own,
+//! one in a record gives a field with no name and no value, and a broken pattern is `Pat::Missing` where
+//! it stands. The syntax errors' full text is asserted by the parser's tests of the same inputs; here
+//! they're asserted by code and range, so the lowering is checked against exactly one error.
 
 use std::ops::Range;
 
@@ -52,22 +52,25 @@ fn exprs(body: &Body) -> Vec<Expr> {
 }
 
 #[test]
-fn a_stray_token_in_a_record_literal_gives_no_field() {
+fn a_stray_token_in_a_record_literal_is_a_field_with_no_name() {
     let src = "function void f() {\n  User u = User { + }\n}\n";
     let (_, body, errors) = lower_first("lib/a.lr", src);
     assert_eq!(errors, [(Code::S020, at(src, "+", 0))]);
     // `User u` is t0 and the literal's `User` is t1.
     assert_eq!(
         exprs(&body),
-        [Expr::Record {
-            ty: Idx::from_raw(1),
-            fields: vec![],
-        }]
+        [
+            Expr::Missing,
+            Expr::Record {
+                ty: Idx::from_raw(1),
+                fields: vec![(Name::missing(), Idx::from_raw(0))],
+            },
+        ]
     );
 }
 
 #[test]
-fn a_stray_token_after_a_record_literal_field_keeps_only_that_field() {
+fn a_stray_token_after_a_record_literal_field_is_a_second_one_with_no_name() {
     let src = "function void f() {\n  User u = User { name: \"a\", + }\n}\n";
     let (_, body, errors) = lower_first("lib/a.lr", src);
     assert_eq!(errors, [(Code::S020, at(src, "+", 0))]);
@@ -75,9 +78,13 @@ fn a_stray_token_after_a_record_literal_field_keeps_only_that_field() {
         exprs(&body),
         [
             Expr::Lit(Literal::String("a".into())),
+            Expr::Missing,
             Expr::Record {
                 ty: Idx::from_raw(1),
-                fields: vec![(Name::new("name"), Idx::from_raw(0))],
+                fields: vec![
+                    (Name::new("name"), Idx::from_raw(0)),
+                    (Name::missing(), Idx::from_raw(1)),
+                ],
             },
         ]
     );

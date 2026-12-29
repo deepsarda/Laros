@@ -11,6 +11,7 @@ use laros_syntax::{SyntaxKind, SyntaxNode, SyntaxNodePtr};
 
 use crate::body::lower_expr::field_name_token;
 use crate::body::lower_pat::case_segments;
+use crate::body::lower_shared::parts_of;
 
 use super::{BlockId, ElementId, ExprId, InnerBodyId, LocalId, PatId, StmtId, StyleId, TypeRefId};
 
@@ -197,11 +198,11 @@ fn expr_name_range(expr: &SyntaxNode, name: u32) -> Option<TextRange> {
         return Some(only.text_range());
     }
     if let Some(call) = ast::CallExpr::cast(expr.clone()) {
-        let arg = nth(call.arg_list()?.args(), name)?;
+        let arg: ast::Arg = nth(parts_of(call.arg_list()?.syntax()), name)??;
         return Some(arg.name_ref()?.syntax().text_range());
     }
-    let fields = expr.children().filter_map(ast::RecordField::cast);
-    let name = nth(fields, name)?.name_ref()?;
+    let field: ast::RecordField = nth(parts_of(expr), name)??;
+    let name = field.name_ref()?;
     Some(name.syntax().text_range())
 }
 

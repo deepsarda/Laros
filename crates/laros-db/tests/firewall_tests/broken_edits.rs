@@ -18,12 +18,11 @@ const COMPONENT: &str = "routes/todos/todo-item.component.lr";
 const PAGE: &str = "routes/todos/page.lr";
 
 /// "A `<` typed in the middle of the `<li …>` line": `parse` runs and reports one error at the
-/// stray `<`, and `body(TodoItem)` runs and comes out equal, since the error node stands among
-/// the tag's attributes, where a body keeps nothing. So `file_items` and `file_exports` come
-/// out equal, the page's scope isn't rebuilt, and `TodoItem`'s resolution doesn't run again;
-/// the diagnostic is what holds `TodoItem` back.
+/// stray `<`, and `body(TodoItem)` runs, "where the error node leaves an attribute with no name, so its
+/// resolution and type checking too". `file_items` and `file_exports` come out equal, "so nothing outside
+/// of `TodoItem` runs again": the page's scope isn't rebuilt. The diagnostic is what holds `TodoItem` back.
 #[test]
-fn a_stray_less_than_in_a_tag_reruns_the_body_which_comes_out_equal() {
+fn a_stray_less_than_in_a_tag_reruns_the_body_and_its_resolution_and_nothing_outside_them() {
     let mut db = LarosDb::with_event_logging();
     db.set_file(fp("db/todos.lr"), DB_TODOS_SRC);
     let component = db.set_file(fp(COMPONENT), TODO_ITEM_SRC);
@@ -48,14 +47,23 @@ fn a_stray_less_than_in_a_tag_reruns_the_body_which_comes_out_equal() {
     let todo_item = ItemId::new(&db, key);
     assert_eq!(file_exports(&db, laros(&db, component)), exports);
     let _ = file_scope(&db, laros(&db, page));
-    assert_eq!(body(&db, todo_item), body_before);
+    // One line of the body changes: the `<li>` has an attribute with no name behind its first.
+    let before = body_before.dump();
+    let first = "attrs: [Attr { prefix: Class, name: Name(\"done\"), value: Value(Idx(1)) }";
+    let lost = "Attr { prefix: Plain, name: Name(<missing>), value: Missing }";
+    assert_eq!(before.matches(first).count(), 1, "{before}");
+    let after = before.replace(first, &format!("{first}, {lost}"));
+    assert_eq!(body(&db, todo_item).dump(), after);
     assert_eq!(body_resolution(&db, todo_item), resolution_before);
     assert_eq!(
         executed_queries(&db, &keys),
         queries(&[
             (COMPONENT, REPARSE),
             (COMPONENT, &["file_item_source_map"]),
-            ("TodoItem", &["lowered_body_pair", "body"]),
+            (
+                "TodoItem",
+                &["lowered_body_pair", "body", "body_resolution"],
+            ),
         ])
     );
 

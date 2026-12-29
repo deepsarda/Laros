@@ -169,8 +169,8 @@ impl<'a> Check<'a> {
                 self.arguments(case, id, callee, args);
             } else if let Some(arg) = args.first() {
                 self.settle_all(arg.value);
-                let named = arg.name.is_some().then_some(At::Name(id, 0));
-                let at = named.unwrap_or(At::Expr(arg.value));
+                let named = arg.name.as_ref().filter(|name| !name.is_missing());
+                let at = named.map_or(At::Expr(arg.value), |_| At::Name(id, 0));
                 self.report_value(to, Takes::OneOf(cases), at);
             }
             return Some(true);
@@ -197,8 +197,11 @@ impl<'a> Check<'a> {
         let mut written = Vec::new();
         for (n, arg) in (0..).zip(args) {
             let (row, name) = if let Some(name) = &arg.name {
-                let at = At::Name(call, n);
-                (self.row(case, name.as_str(), at), name.as_str())
+                // As in a record: one with no name has its error from the parser.
+                let row = (!name.is_missing())
+                    .then(|| self.row(case, name.as_str(), At::Name(call, n)))
+                    .flatten();
+                (row, name.as_str())
             } else if let Some(row) = leading.next() {
                 (Some(row), case)
             } else {
