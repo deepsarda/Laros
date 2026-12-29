@@ -7,7 +7,7 @@
 mod in_calls_and_values;
 mod in_declarations;
 
-use laros_db::{ItemId, file_diagnostics, file_items, infer};
+use laros_db::{ItemId, file_diagnostics, file_items, infer, match_report};
 use laros_diagnostics::{
     Message, NoSource,
     messages::{T010, T015},
@@ -53,17 +53,28 @@ fn unknown_field(record: &str, field: &str) -> Message {
 /// The errors of all stages in the file at `path` with `text`, in the order of their places. One that only says
 /// again what the parser said about the same mistake [counts with that one](laros_diagnostics::Diagnostic::repeats).
 pub(super) fn errors_of_all_stages(path: &str, text: &str) -> Vec<RenderedDiag> {
-    let db = make_db(&[(path, text)]);
-    let file = db.laros_file(&fp(path)).expect("a Laros file");
-    let mut found = file_diagnostics(&db, file).to_vec();
-    found.retain(|error| !error.repeats);
-    for item in file_items(&db, file).all_items() {
-        let inferred = infer(&db, ItemId::new(&db, item.key.clone()));
-        assert_no_leaked_vars(&inferred);
-        found.extend(inferred.diagnostics.iter().cloned());
+    errors_in_the_project(&[(path, text)])
+}
+
+/// The same, for all `files` of a project: those of the first one stand first.
+pub(super) fn errors_in_the_project(files: &[(&str, &str)]) -> Vec<RenderedDiag> {
+    let db = make_db(files);
+    let mut errors = Vec::new();
+    for (path, _) in files {
+        let file = db.laros_file(&fp(path)).expect("a Laros file");
+        let mut found = file_diagnostics(&db, file).to_vec();
+        found.retain(|error| !error.repeats);
+        for item in file_items(&db, file).all_items() {
+            let item = ItemId::new(&db, item.key.clone());
+            let inferred = infer(&db, item);
+            assert_no_leaked_vars(&inferred);
+            found.extend(inferred.diagnostics.iter().cloned());
+            found.extend(match_report(&db, item).diagnostics.iter().cloned());
+        }
+        let mut found = render_diags(&db, &found);
+        found.sort_by_key(|error| error.range.as_ref().map(|range| range.start));
+        errors.append(&mut found);
     }
-    let mut errors = render_diags(&db, &found);
-    errors.sort_by_key(|error| error.range.as_ref().map(|range| range.start));
     errors
 }
 

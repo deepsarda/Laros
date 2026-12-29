@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use laros_db::{ItemId, body};
+use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T013;
 use laros_hir::Expr;
 use laros_types::{Conversion, Instantiation, Ty, TypeDefId};
@@ -77,6 +78,48 @@ fn a_type_parameter_is_the_one_type_that_every_argument_fits_in_any_order() {
             (
                 "Account found = pair<User>(«admin», user)",
                 vec![mismatch("Admin", "User")],
+            ),
+        ],
+    );
+}
+
+#[test]
+fn a_call_with_types_in_its_angle_brackets_has_one_for_each_type_parameter() {
+    let wrong_count = |callee, expected, found| {
+        let found = Arg::Count(found);
+        T013::WrongTypeArgCount {
+            callee,
+            expected,
+            found,
+        }
+        .into()
+    };
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "User found = pair<User>(user, user)",
+                &["user: User", "user: User", "pair<User>(user, user): User"],
+            ),
+            (
+                "List<string> found = changed<User, string>(users, (User u) => u.name)",
+                &[
+                    "users: List<User>",
+                    "u: User",
+                    "u.name: string",
+                    "(User u) => u.name: (User) => string",
+                    "changed<User, string>(users, (User u) => u.name): List<string>",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "User found = «pair<User, User>(user, user)»",
+                vec![wrong_count("pair", "1 type", 2)],
+            ),
+            (
+                "List<string> found = «changed<User>(users, (User u) => u.name)»",
+                vec![wrong_count("changed", "2 types", 1)],
             ),
         ],
     );

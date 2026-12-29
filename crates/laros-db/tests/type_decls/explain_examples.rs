@@ -1,6 +1,6 @@
-//! Automated `explain` compilation checks for all `T001`–`T027` and `L001` codes.
+//! Automated `explain` compilation checks for all `T` codes and `L001`.
 //!
-//! For every code in `T001`–`T027` and `L001`, verifies:
+//! For each of them, verifies:
 //! 1. Its `explain` text is non-empty.
 //! 2. A breaking example emits that exact code (and nothing else) across declaration/inference
 //!    checks.
