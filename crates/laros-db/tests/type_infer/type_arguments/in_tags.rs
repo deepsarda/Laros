@@ -23,8 +23,8 @@ component Home(List<User> users, Admin admin, Account account) {
 };
 
 fn no_one_type(first: &'static str, second: &'static str) -> Says {
-    T013::NoOneType {
-        callee: "Choice",
+    T013::NoOneTypeInATag {
+        tag: "Choice",
         param: "T",
         first,
         second,
@@ -123,6 +123,12 @@ fn each_tag_of_a_generic_component_keeps_what_its_type_parameters_became() {
         (
             "<Both value=@{3} name=@{\"a\"} />",
             &["Both <string, number>"],
+        ),
+        // A text without `@{…}` around it is a `string` too.
+        ("<Both value=@{3} name=\"a\" />", &["Both <string, number>"]),
+        (
+            "<Choice first=\"a\" other=\"b @{admin.level}\" />",
+            &["Choice <string>"],
         ),
         // Each tag has its own, also one inside another, or in a lambda.
         (

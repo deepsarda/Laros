@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T015;
-use laros_hir::{CallArg, ExprId};
+use laros_hir::{CallArg, Expr, ExprId};
 
 use crate::fits::FitSite;
 use crate::ty::Ty;
@@ -58,6 +58,23 @@ impl InferCtx<'_> {
         args: &[CallArg],
         read: &BTreeMap<ExprId, Ty>,
     ) {
+        for (value, ty) in self.check_args_but_open(expr_id, callee, params, args, read) {
+            self.check_value(value, &ty, read);
+        }
+    }
+
+    /// Does what [`Self::check_args`] does, and gives back the arguments that aren't read yet, each with the type of
+    /// its parameter: those that can't be read by themselves, like a bare case and `[]`, where no other argument says
+    /// what that type is.
+    pub(in crate::infer::call) fn check_args_but_open(
+        &mut self,
+        expr_id: ExprId,
+        callee: &str,
+        params: &[(Name, Ty, bool)],
+        args: &[CallArg],
+        read: &BTreeMap<ExprId, Ty>,
+    ) -> Vec<(ExprId, Ty)> {
+        let mut waiting = Vec::new();
         // One lost to an error may have stood for several, so what's behind it can be for any parameter.
         let has_lost = args.iter().any(CallArg::is_lost);
         // The same for a parameter, which has no name then.
@@ -87,17 +104,27 @@ impl InferCtx<'_> {
             {
                 self.emit_expr(arg.value, T015::UnknownArgName { callee, name });
             }
-            self.check_value(arg.value, wanted, read);
+            if self.waits_for_a_type(arg.value, wanted) {
+                waiting.push((arg.value, wanted.clone()));
+            } else {
+                self.check_value(arg.value, wanted, read);
+            }
+        }
+        // A lambda behind it may have said the type.
+        let is_open = |(value, ty): &(ExprId, Ty)| self.waits_for_a_type(*value, ty);
+        let (open, known): (Vec<_>, Vec<_>) = waiting.into_iter().partition(is_open);
+        for (value, ty) in known {
+            self.check_value(value, &ty, read);
         }
 
         if has_too_many && !has_lost_param {
             self.emit_wrong_count(expr_id, callee, params.len(), args.len());
-            return;
+            return open;
         }
 
         // A name that's unknown may be meant for the parameter that's missing.
         if has_lost || has_unknown_name {
-            return;
+            return open;
         }
         for (idx, (pname, ty, has_default)) in params.iter().enumerate() {
             // Nothing can be passed for a `void`: `Ok()` of a `Result<void, E>`.
@@ -112,6 +139,14 @@ impl InferCtx<'_> {
                 );
             }
         }
+        open
+    }
+
+    /// Whether `value` can't be read before something says what `ty`, the type of its parameter, is.
+    fn waits_for_a_type(&self, value: ExprId, ty: &Ty) -> bool {
+        self.unifier.resolve_deep(ty).contains_var()
+            && !matches!(self.body.exprs[value], Expr::Lambda(_))
+            && !self.is_read_alone(value)
     }
 
     /// Checks `args` against the `params` of a function that's only known by its type. The names in there

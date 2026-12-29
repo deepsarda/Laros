@@ -21,6 +21,9 @@ pub(in crate::infer) struct TypeParams<'a> {
     pub(in crate::infer) of: &'a str,
     pub(in crate::infer) params: &'a [TypeParamSig],
     pub(in crate::infer) tys: &'a [Ty],
+    /// For a tag, its attributes without `@{ }`, like `first="a"` and `open`: the type of each one's parameter, and
+    /// what it's given.
+    pub(in crate::infer) without_code: Option<&'a [(Ty, Ty)]>,
 }
 
 /// Each type that the arguments give a variable, in their order.
@@ -90,6 +93,9 @@ impl InferCtx<'_> {
         read: &mut BTreeMap<ExprId, Ty>,
     ) -> Vec<Message> {
         let mut given = Given::default();
+        for (param, ty) in of.without_code.unwrap_or_default() {
+            given.read(param, ty);
+        }
         for (value, param) in values {
             let param = self.unifier.resolve_deep(param);
             if !param.contains_var() || !self.is_read_alone(*value) {
@@ -131,12 +137,27 @@ impl InferCtx<'_> {
                     .unwrap_or_else(|(first, second)| {
                         let mut params = of.params.iter().zip(of.tys);
                         let param = params.find(|(_, ty)| ty.any_node(&|it| *it == Ty::Var(var)));
-                        mistakes.push(Message::from(T013::NoOneType {
-                            callee: of.of.to_owned(),
-                            param: param.map_or_else(Name::missing, |(it, _)| it.name.clone()),
-                            first: Arg::Ty(self.print_ty(&first)),
-                            second: Arg::Ty(self.print_ty(&second)),
-                        }));
+                        let param = param.map_or_else(Name::missing, |(it, _)| it.name.clone());
+                        let callee = of.of.to_owned();
+                        let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
+                        mistakes.push(if of.without_code.is_some() {
+                            let tag = callee;
+                            T013::NoOneTypeInATag {
+                                tag,
+                                param,
+                                first,
+                                second,
+                            }
+                            .into()
+                        } else {
+                            T013::NoOneType {
+                                callee,
+                                param,
+                                first,
+                                second,
+                            }
+                            .into()
+                        });
                         Ty::Unknown
                     })
             };

@@ -444,6 +444,7 @@ impl InferCtx<'_> {
                 of: adt.def.name(),
                 params: signature.type_params(),
                 tys: &adt.args,
+                without_code: None,
             };
             for mistake in self.solve_type_params(&type_params, &values, &mut read) {
                 self.emit_expr(expr_id, mistake);

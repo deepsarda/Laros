@@ -92,6 +92,7 @@ impl InferCtx<'_> {
                 of: case,
                 params: signature.type_params(),
                 tys: &adt.args,
+                without_code: None,
             };
             let values = with_param_types(&params, args);
             for mistake in self.solve_type_params(&type_params, &values, &mut read) {

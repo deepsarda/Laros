@@ -164,6 +164,7 @@ impl InferCtx<'_> {
             of: called.name,
             params: &sig.type_params,
             tys: &targs,
+            without_code: None,
         };
         let mut read = called.read.clone();
         let values = with_param_types(&params, args);
@@ -179,7 +180,15 @@ impl InferCtx<'_> {
             (name.clone(), ty, *has_default)
         });
         let asked: Vec<(Name, Ty, bool)> = asked.collect();
-        self.check_args(expr_id, called.name, &asked, args, &read);
+        let waiting = self.check_args_but_open(expr_id, called.name, &asked, args, &read);
+        let mut has_mistake = self.mistakes_so_far() > mistakes_before;
+        let is_open = |ty| matches!(self.unifier.resolve_deep(ty), Ty::Var(_));
+        let open: Vec<bool> = targs.iter().map(is_open).collect();
+        // What such an argument leaves unknown is no mistake of its own.
+        let errors_before = self.diagnostics.len();
+        for (value, ty) in waiting {
+            self.check_value(value, &ty, &read);
+        }
         if has_open_key(&sig.return_ty) {
             let from = called
                 .on
@@ -188,15 +197,14 @@ impl InferCtx<'_> {
                 .chain(args.iter().map(|arg| arg.value));
             self.check_made_keys(expr_id, &ret, from, expected);
         }
-        let has_mistake = self.mistakes_so_far() > mistakes_before;
+        has_mistake |= self.diagnostics.len() > errors_before;
         self.pass_failures_on(expr_id, sig.runs, args);
 
-        for (targ, param) in targs.iter().zip(&sig.type_params) {
-            let Ty::Var(var) = self.unifier.resolve_deep(targ) else {
-                continue;
-            };
+        for ((targ, param), was_open) in targs.iter().zip(&sig.type_params).zip(open) {
+            let found = self.unifier.resolve_deep(targ);
+            let is_known = !was_open || !(found.contains_var() || found.contains_unknown());
             // Otherwise that mistake is the reason, and it has its error.
-            if !has_mistake && !called.is_of_the_receiver(param) {
+            if !is_known && !has_mistake && !called.is_of_the_receiver(param) {
                 self.emit_expr(
                     expr_id,
                     T013::UninferredTypeParam {
@@ -206,7 +214,9 @@ impl InferCtx<'_> {
                 );
             }
             // So a call around this one doesn't get the error again.
-            self.unifier.bind(var, Ty::Unknown);
+            if let Ty::Var(var) = found {
+                self.unifier.bind(var, Ty::Unknown);
+            }
         }
         self.keep_generic_use(expr_id, sig, called.outer, targs);
 

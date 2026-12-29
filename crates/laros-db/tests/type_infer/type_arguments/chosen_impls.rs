@@ -54,7 +54,7 @@ struct Of(&'static str);
 
 /// A function with a value of each kind.
 const SHOW: Of = Of(
-    "void show(List<number> scores, List<Version> versions, Version version, User user, List<List<number>> table, List<List<Version>> releases, List<Plain> plains, List<List<Plain>> pages, List<PlainDate> days, List<Money<Inr>> prices)",
+    "void show(List<number> scores, List<Version> versions, Version version, User user, List<List<number>> table, List<List<Version>> releases, List<Plain> plains, List<List<Plain>> pages, List<PlainDate> days, List<Money<Inr>> prices, List<Money<Currency>> amounts)",
 );
 
 /// A generic function: what its own type parameters have, its caller says.
@@ -154,6 +154,17 @@ fn a_call_runs_the_impl_of_the_type_that_the_parameter_became() {
         ),
         ("string label = «both(user, version)»", "User", "Comparable"),
         ("Plain? last = «user.best(plains)»", "Plain", "Comparable"),
+        // Only amounts of one currency that's known have an order.
+        (
+            "Money<Currency>? most = «largest(amounts)»",
+            "Money<Currency>",
+            "Comparable",
+        ),
+        (
+            "List<Money<Currency>> rising = «amounts.sorted()»",
+            "Money<Currency>",
+            "Comparable",
+        ),
         (
             "List<Plain> rising = «plains.sorted()»",
             "Plain",

@@ -1422,6 +1422,9 @@ T012.value-on-right: `«name»` is a value, not a type or union case
 T013.no-one-type: `«callee»` needs one type for `«param»`, and this call gives it a `«first»` and a `«second»`
     - Pass values of one type.
     - If both belong to a union of yours, name it in `< >`, for example: `«callee»<Account>(...)`.
+T013.no-one-type-in-a-tag: `«tag»` needs one type for `«param»`, and this tag gives it a `«first»` and a `«second»`
+    - Pass values of one type.
+    - If both belong to a union of yours, give one of them that type first, for example: `Account first = user`.
 T013.uninferred-type-param: `«callee»`'s `«param»` isn't worked out by this call
     - Write it in `< >` after `«callee»`, for example: `«callee»<Type>(...)`.
 T013.wrong-type-arg-count: `«callee»` takes «expected» in `< >`, and «found» were given

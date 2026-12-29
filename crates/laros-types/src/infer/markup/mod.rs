@@ -95,10 +95,17 @@ impl InferCtx<'_> {
                 Some((value, type_of(&attr.name)?.clone()))
             });
             let values: Vec<(ExprId, Ty)> = values.collect();
+            let plain = (elem.attrs.iter()).filter(|attr| attr.prefix == AttrPrefix::Plain);
+            let without_code = plain.filter_map(|attr| {
+                let param = type_of(&attr.name)?;
+                Some((param.clone(), type_without_code(&attr.value, param)?))
+            });
+            let without_code: Vec<(Ty, Ty)> = without_code.collect();
             let of = TypeParams {
                 of: elem.tag.as_str(),
                 params: &sig.type_params,
                 tys: &targs,
+                without_code: Some(&without_code),
             };
             for mistake in self.solve_type_params(&of, &values, &mut read) {
                 self.emit_element(elem_id, mistake);
@@ -259,13 +266,10 @@ impl InferCtx<'_> {
         expected: &Ty,
     ) {
         let attr = &elem.attrs[attr_idx as usize];
-        let found = match &attr.value {
-            AttrValue::Value(_) | AttrValue::Missing => return,
-            AttrValue::Bare => Ty::Prim(Prim::Boolean),
-            AttrValue::Text(_) => type_of_text(Some(expected), false),
-            AttrValue::TextWithHoles(_) => type_of_text(Some(expected), true),
-        };
         let expected = self.unifier.resolve_deep(expected);
+        let Some(found) = type_without_code(&attr.value, &expected) else {
+            return;
+        };
         if expected.contains_var() || fits(self.db, &found, &expected, FitSite::Normal).is_ok() {
             return;
         }
@@ -283,5 +287,15 @@ impl InferCtx<'_> {
             };
             self.emit_element_attr(elem_id, attr_idx, no_text);
         }
+    }
+}
+
+/// The type of an attribute's value where it has no `@{ }`: a text in quotes, read where `expected` is, or its name alone.
+fn type_without_code(value: &AttrValue, expected: &Ty) -> Option<Ty> {
+    match value {
+        AttrValue::Value(_) | AttrValue::Missing => None,
+        AttrValue::Bare => Some(Ty::Prim(Prim::Boolean)),
+        AttrValue::Text(_) => Some(type_of_text(Some(expected), false)),
+        AttrValue::TextWithHoles(_) => Some(type_of_text(Some(expected), true)),
     }
 }

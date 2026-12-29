@@ -1,7 +1,7 @@
 //! What can't be read by itself, like a bare case, also can't inside an `if`, a `match`, a `??`, a list or a block:
 //! the place where that stands says the type (Language specification → Types → The expected type, rules 1 to 4).
 
-use laros_diagnostics::messages::T010;
+use laros_diagnostics::messages::{T010, T013};
 
 use super::mismatch;
 use crate::programs::{Around, assert_rows};
@@ -371,6 +371,41 @@ fn bare_cases_on_either_side_of_an_equals_sign_take_the_type_of_the_other() {
             (
                 "boolean equal = [Free, «Slow»] == plans",
                 vec![mismatch("Slow", "Plan")],
+            ),
+        ],
+    );
+}
+
+/// As `same(null)` has it: the error is at the call, where the type can be written.
+#[test]
+fn a_call_with_only_a_bare_case_or_an_empty_list_has_an_error_where_nothing_expects_a_type() {
+    let left_open = || {
+        vec![
+            T013::UninferredTypeParam {
+                callee: "same",
+                param: "T",
+            }
+            .into(),
+        ]
+    };
+    assert_rows(
+        IN_SHOW,
+        &[(
+            "log.info(\"a\", v: same<Plan>(Free))",
+            &[
+                "log: no type",
+                "\"a\": string",
+                "Free: Plan",
+                "same<Plan>(Free): Plan",
+                "log.info(\"a\", v: same<Plan>(Free)): void",
+            ],
+        )],
+        vec![
+            ("log.info(\"a\", v: «same(Free)»)", left_open()),
+            ("log.info(\"a\", v: «same([])»)", left_open()),
+            (
+                "log.info(\"a\", v: «same(if (a) Free else Pro)»)",
+                left_open(),
             ),
         ],
     );

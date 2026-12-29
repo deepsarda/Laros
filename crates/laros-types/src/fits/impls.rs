@@ -1,9 +1,9 @@
 //! Where a type has the functions of an interface from.
 
-use laros_base::{ItemKey, ItemKind};
+use laros_base::ItemKey;
 use laros_hir::StdId;
 
-use crate::decl::{DeclDb, TypeDeclKind};
+use crate::decl::DeclDb;
 use crate::ty::{Prim, Ty, TypeDefId};
 
 /// The `impl` that a type has of an interface.
@@ -23,7 +23,7 @@ pub enum ImplOf {
 #[must_use]
 pub fn impl_of(db: &dyn DeclDb, ty: &Ty, interface: &TypeDefId) -> Option<ImplOf> {
     if interface.is_std(StdId::COMPARABLE) {
-        return order_of(db, ty, &mut Vec::new());
+        return order_of(db, ty);
     }
     let Ty::Adt(adt) = ty else {
         return None;
@@ -39,50 +39,18 @@ fn written_impl(db: &dyn DeclDb, def: &TypeDefId, interface: &TypeDefId) -> Opti
     Some(ImplOf::Written(block.impl_key.clone()))
 }
 
-/// The `impl` of `Comparable` that `ty` has: what `<`, `.sorted()` and `.max()` need. A newtype without one of its own
-/// has that of the type in it. Those that hold themselves are `visited`.
-fn order_of(db: &dyn DeclDb, ty: &Ty, visited: &mut Vec<TypeDefId>) -> Option<ImplOf> {
-    laros_base::maybe_grow(|| match ty {
-        Ty::Prim(Prim::Number | Prim::String) | Ty::Unknown | Ty::Never => Some(ImplOf::BuiltIn),
-        Ty::Pii(inner) | Ty::Owned(inner) => order_of(db, inner, visited),
-        Ty::Adt(adt) => {
-            let is_built_in = matches!(
-                adt.def,
-                TypeDefId::Std(id)
-                    if matches!(
-                        id.name(),
-                        "Instant"
-                            | "PlainDate"
-                            | "PlainTime"
-                            | "PlainDateTime"
-                            | "ZonedDateTime"
-                            | "Duration"
-                            | "Money"
-                            | "Percent"
-                            | "Size"
-                            | "Rate"
-                    )
-            );
-            if is_built_in {
-                return Some(ImplOf::BuiltIn);
-            }
-            let own = written_impl(db, &adt.def, &TypeDefId::Std(StdId::COMPARABLE));
-            if own.is_some() || visited.contains(&adt.def) {
-                return own;
-            }
-            let TypeDefId::Item(key) = &adt.def else {
-                return None;
-            };
-            if key.kind != ItemKind::Newtype {
-                return None;
-            }
-            let declared = db.type_decl(key)?;
-            let TypeDeclKind::Newtype { inner, .. } = &declared.kind else {
-                return None;
-            };
-            visited.push(adt.def.clone());
-            order_of(db, inner, visited)
+/// The `impl` of `Comparable` that `ty` has: what `<`, `.sorted()` and `.max()` need (Language specification → Types →
+/// Interfaces, rule 6).
+fn order_of(db: &dyn DeclDb, ty: &Ty) -> Option<ImplOf> {
+    let mut ty = ty;
+    while let Ty::Pii(inner) | Ty::Owned(inner) = ty {
+        ty = inner;
+    }
+    let adt = match ty {
+        Ty::Prim(Prim::Number | Prim::String) | Ty::Unknown | Ty::Never => {
+            return Some(ImplOf::BuiltIn);
         }
+        Ty::Adt(adt) => adt,
         Ty::Prim(Prim::Boolean)
         | Ty::Void
         | Ty::JsValue
@@ -92,6 +60,35 @@ fn order_of(db: &dyn DeclDb, ty: &Ty, visited: &mut Vec<TypeDefId>) -> Option<Im
         | Ty::Package(_)
         | Ty::CatchErr(_)
         | Ty::Nullable(_)
-        | Ty::Fn(_) => None,
-    })
+        | Ty::Fn(_)
+        | Ty::Pii(_)
+        | Ty::Owned(_) => return None,
+    };
+    let TypeDefId::Std(id) = adt.def else {
+        return written_impl(db, &adt.def, &TypeDefId::Std(StdId::COMPARABLE));
+    };
+    let has_order = match id {
+        StdId::MONEY => is_of_one_currency(&adt.args),
+        StdId::INSTANT
+        | StdId::PLAIN_DATE
+        | StdId::PLAIN_TIME
+        | StdId::PLAIN_DATE_TIME
+        | StdId::ZONED_DATE_TIME
+        | StdId::DURATION
+        | StdId::PERCENT
+        | StdId::SIZE
+        | StdId::RATE => true,
+        _ => false,
+    };
+    has_order.then_some(ImplOf::BuiltIn)
+}
+
+/// Whether the compiler can see the currency of a `Money` with these type arguments. A type parameter may stand for
+/// `Currency`, which is any of them.
+fn is_of_one_currency(args: &[Ty]) -> bool {
+    match args {
+        [Ty::Adt(currency)] => matches!(currency.def, TypeDefId::Currency(_)),
+        [currency] => matches!(currency, Ty::Unknown | Ty::Never),
+        _ => false,
+    }
 }

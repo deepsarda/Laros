@@ -253,6 +253,11 @@ messages! {
             text: "`«callee»` needs one type for `«param»`, and this call gives it a `«first»` and a `«second»`",
             help: ["Pass values of one type.", "If both belong to a union of yours, name it in `< >`, for example: `«callee»<Account>(...)`."],
         }
+        NoOneTypeInATag {
+            holes: [tag, param, first, second],
+            text: "`«tag»` needs one type for `«param»`, and this tag gives it a `«first»` and a `«second»`",
+            help: ["Pass values of one type.", "If both belong to a union of yours, give one of them that type first, for example: `Account first = user`."],
+        }
         UninferredTypeParam {
             holes: [callee, param],
             text: "`«callee»`'s `«param»` isn't worked out by this call",
