@@ -2,7 +2,7 @@
 
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T019};
-use laros_hir::{BlockRole, ExprId, InnerBodyId, MatchArm, MatchArmBody};
+use laros_hir::{BlockId, BlockRole, Expr, ExprId, InnerBodyId, MatchArm, MatchArmBody};
 
 use crate::fits::{FitSite, as_result_ty, is_result_ty, peel_pii, std_adt_named};
 use crate::ty::{Prim, Ty};
@@ -33,43 +33,17 @@ impl InferCtx<'_> {
         }
         let narrowing = self.narrowings.get(&cond).cloned().unwrap_or_default();
 
-        let saved = self.narrow.clone();
-        let assigned_before = std::mem::take(&mut self.assigned);
-        self.narrow.apply(&narrowing.if_true);
-        let then_ty = if let Some(exp) = expected {
-            self.check_expr(then_expr, exp, FitSite::Normal)
-        } else {
-            self.type_expr(then_expr, None)
-        };
-        let assigned_in_then = std::mem::take(&mut self.assigned);
-        self.narrow = saved.clone();
-        self.narrow.apply(&narrowing.if_false);
-        let else_ty = if let Some(exp) = expected {
-            self.check_expr(else_expr, exp, FitSite::Normal)
-        } else {
-            self.type_expr(else_expr, None)
-        };
-        let assigned_in_else = std::mem::replace(&mut self.assigned, assigned_before);
-        self.narrow = saved;
-        self.leave_branch(assigned_in_then, matches!(then_ty, Ty::Never));
-        self.leave_branch(assigned_in_else, matches!(else_ty, Ty::Never));
-
-        if let Some(exp) = expected {
-            return exp.clone();
-        }
-        match self.join_with_unify(&[then_ty, else_ty], FitSite::Normal) {
-            Ok(joined) => joined,
-            Err((first, second)) => {
-                self.emit_expr(
-                    expr_id,
-                    T010::BranchJoinMismatch {
-                        first: Arg::Ty(self.print_ty(&first)),
-                        second: Arg::Ty(self.print_ty(&second)),
-                    },
-                );
-                Ty::Unknown
-            }
-        }
+        let branches = [then_expr, else_expr].map(MatchArmBody::Expr);
+        let holds = [narrowing.if_true, narrowing.if_false];
+        self.type_branches(
+            expr_id,
+            &branches,
+            BlockRole::Value,
+            expected,
+            |this, at| {
+                this.narrow.apply(&holds[at]);
+            },
+        )
     }
 
     pub(in crate::infer::expr) fn type_match_expr(
@@ -81,67 +55,106 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         let scrut_ty = self.type_expr(value, None);
-        let arm_expected = if role == BlockRole::Markup {
-            Some(std_adt_named("Markup", []))
-        } else {
-            expected.cloned()
-        };
+        // What reaches each arm: behind one that takes `null`, the value isn't `null` any more.
+        let mut left = self.unifier.resolve_deep(&scrut_ty);
+        let mut reaches = Vec::with_capacity(arms.len());
+        for arm in arms {
+            reaches.push(left.clone());
+            if let Ty::Nullable(inner) = &left
+                && self.takes_null(arm.pat)
+            {
+                left = inner.as_ref().clone();
+            }
+        }
+        let bodies: Vec<MatchArmBody> = arms.iter().map(|arm| arm.body.clone()).collect();
+        self.type_branches(expr_id, &bodies, role, expected, |this, at| {
+            this.check_pat(arms[at].pat, &reaches[at]);
+        })
+    }
 
+    /// Types the branches of an `if` or the arms of a `match`, each as if no other had run. `enter` sets what holds
+    /// in one.
+    fn type_branches(
+        &mut self,
+        expr_id: ExprId,
+        bodies: &[MatchArmBody],
+        role: BlockRole,
+        expected: Option<&Ty>,
+        mut enter: impl FnMut(&mut Self, usize),
+    ) -> Ty {
+        let of_role = match role {
+            BlockRole::Markup => Some(std_adt_named("Markup", [])),
+            BlockRole::Unused => Some(Ty::Void),
+            BlockRole::Value | BlockRole::Lambda => None,
+        };
+        let expected = of_role.as_ref().or(expected);
         let saved = self.narrow.clone();
         let assigned_before = std::mem::take(&mut self.assigned);
-        let mut assigned_in_arms = Vec::with_capacity(arms.len());
-        let mut arm_tys = Vec::with_capacity(arms.len());
-        for arm in arms {
-            self.narrow = saved.clone();
-            self.check_pat(arm.pat, &scrut_ty);
-            let aty = match arm.body {
-                MatchArmBody::Expr(e) => {
-                    if let Some(exp) = &arm_expected {
-                        self.check_expr(e, exp, FitSite::Normal)
-                    } else {
-                        self.type_expr(e, None)
-                    }
-                }
-                MatchArmBody::Block(b) => {
-                    let t = self.check_block(b, arm_expected.as_ref());
-                    if let Some(exp) = &arm_expected
-                        && !matches!(exp, Ty::Void | Ty::Unknown | Ty::Never)
-                        && !matches!(t, Ty::Never | Ty::Unknown)
-                    {
-                        if let Some(last_e) = self.last_stmt_expr(b) {
-                            self.check_fit_and_record(last_e, &t, exp, FitSite::Normal);
-                        } else {
-                            self.check_fit_and_record(expr_id, &t, exp, FitSite::Normal);
-                        }
-                    }
-                    t
-                }
-            };
-            assigned_in_arms.push(std::mem::take(&mut self.assigned));
-            arm_tys.push(aty);
-        }
+        let mut left = Vec::with_capacity(bodies.len());
+        let joined = self.type_as_one(
+            bodies.len(),
+            expected,
+            |this, at| matches!(bodies[at], MatchArmBody::Expr(body) if this.says_no_type(body)),
+            |this, at, expected| {
+                this.narrow = saved.clone();
+                enter(this, at);
+                let ty = match bodies[at] {
+                    MatchArmBody::Expr(body) => this.type_branch(body, role, expected),
+                    MatchArmBody::Block(block) => this.check_arm_block(expr_id, block, expected),
+                };
+                left.push((std::mem::take(&mut this.assigned), matches!(ty, Ty::Never)));
+                ty
+            },
+        );
         self.narrow = saved;
         self.assigned = assigned_before;
-        for (assigned, arm_ty) in assigned_in_arms.into_iter().zip(&arm_tys) {
-            self.leave_branch(assigned, matches!(arm_ty, Ty::Never));
+        let none_goes_on = !left.is_empty() && left.iter().all(|(_, diverges)| *diverges);
+        for (assigned, diverges) in left {
+            self.leave_branch(assigned, diverges);
         }
-
-        if let Some(exp) = arm_expected {
-            return exp;
-        }
-        match self.join_with_unify(&arm_tys, FitSite::Normal) {
+        match joined {
+            Ok(Ty::Void) if none_goes_on => Ty::Never,
             Ok(joined) => joined,
             Err((first, second)) => {
-                self.emit_expr(
-                    expr_id,
-                    T010::BranchJoinMismatch {
-                        first: Arg::Ty(self.print_ty(&first)),
-                        second: Arg::Ty(self.print_ty(&second)),
-                    },
-                );
+                let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
+                self.emit_expr(expr_id, T010::BranchJoinMismatch { first, second });
                 Ty::Unknown
             }
         }
+    }
+
+    /// Whether a `{}` where an expression or a block may stand is an empty block: unless a map is expected
+    /// (Language specification → Expressions → Literals).
+    pub(in crate::infer) fn is_empty_block(&self, expr: ExprId, expected: Option<&Ty>) -> bool {
+        matches!(self.body.exprs[expr], Expr::EmptyBraces)
+            && !expected.is_some_and(|expected| self.takes_braces(expected))
+    }
+
+    fn type_branch(&mut self, branch: ExprId, role: BlockRole, expected: Option<&Ty>) -> Ty {
+        if self.is_empty_block(branch, expected) {
+            let shows_nothing = expected.filter(|_| role == BlockRole::Markup);
+            let ty = shows_nothing.unwrap_or(&Ty::Void);
+            if let Some(expected) = expected {
+                self.check_fit_and_record(branch, ty, expected, FitSite::Normal);
+            }
+            return self.record_expr_ty(branch, ty.clone());
+        }
+        if matches!(expected, Some(Ty::Void)) {
+            return self.type_unused(branch);
+        }
+        self.type_or_check(branch, expected)
+    }
+
+    fn check_arm_block(&mut self, expr_id: ExprId, block: BlockId, expected: Option<&Ty>) -> Ty {
+        let ty = self.check_block(block, expected);
+        if let Some(expected) = expected
+            && !matches!(expected, Ty::Void | Ty::Unknown | Ty::Never)
+            && !matches!(ty, Ty::Never | Ty::Unknown)
+        {
+            let value = self.last_stmt_expr(block).unwrap_or(expr_id);
+            self.check_fit_and_record(value, &ty, expected, FitSite::Normal);
+        }
+        ty
     }
 
     pub(in crate::infer) fn type_lambda(

@@ -139,38 +139,22 @@ impl InferCtx<'_> {
 
         // Handle nullable receiver. Only report `T016` (ended narrowing) when member access
         // actually fails on the wide nullable type — never on valid `s?.length`.
-        let effective_base = match &base_resolved {
-            Ty::Nullable(inner) if optional => inner.as_ref().clone(),
-            Ty::Nullable(inner) => {
-                if self.target_steps.contains_key(&expr_id) {
-                    self.emit_null_in_target(expr_id);
-                } else if !self.check_narrowing_ended_diagnostic(expr_id, base) {
-                    self.emit_expr(
-                        expr_id,
-                        T014::NullableReceiver {
-                            inner: Arg::Ty(self.print_ty(inner)),
-                            name: name.clone(),
-                        },
-                    );
-                }
-                self.members.insert(expr_id, MemberRef::Unknown);
-                return self.record_expr_ty(expr_id, Ty::Unknown);
+        let (effective_base, null_skips_it) = self.start_of_step(base, base_resolved, optional);
+        if let Ty::Nullable(inner) = &effective_base {
+            if self.target_steps.contains_key(&expr_id) {
+                self.emit_null_in_target(expr_id);
+            } else if !self.check_narrowing_ended_diagnostic(expr_id, base) {
+                self.emit_expr(
+                    expr_id,
+                    T014::NullableReceiver {
+                        inner: Arg::Ty(self.print_ty(inner)),
+                        name: name.clone(),
+                    },
+                );
             }
-            other @ (Ty::Prim(_)
-            | Ty::Void
-            | Ty::Never
-            | Ty::Unknown
-            | Ty::JsValue
-            | Ty::SelfTy
-            | Ty::Param(_)
-            | Ty::Var(_)
-            | Ty::Package(_)
-            | Ty::CatchErr(_)
-            | Ty::Adt(_)
-            | Ty::Fn(_)
-            | Ty::Pii(_)
-            | Ty::Owned(_)) => other.clone(),
-        };
+            self.members.insert(expr_id, MemberRef::Unknown);
+            return self.record_expr_ty(expr_id, Ty::Unknown);
+        }
 
         // Check union narrowed to a new case (`shape is Circle; shape.radius`).
         let narrowed_case = NarrowEnv::expr_place(self.body, self.res, base)
@@ -209,8 +193,32 @@ impl InferCtx<'_> {
             return self.record_expr_ty(expr_id, narrowed.ty.clone());
         }
 
-        let out_ty = if optional { Ty::nullable(ty) } else { ty };
+        let out_ty = self.end_of_step(expr_id, ty, null_skips_it);
         self.record_expr_ty(expr_id, out_ty)
+    }
+
+    /// What a step behind `base` works on, and whether a `null` skips the step. One does behind `?.`, and in the
+    /// rest of its chain: `a?.b.c` is `null` as a whole where `a` is, so `.c` works on the `b` of an `a` that's
+    /// there (Language specification → Expressions → Member access and indexing, rule 2).
+    pub(super) fn start_of_step(&self, base: ExprId, ty: Ty, optional: bool) -> (Ty, bool) {
+        if let Ty::Nullable(inner) = &ty
+            && (optional || self.nulls_of_chain.contains(&base))
+        {
+            return (inner.as_ref().clone(), true);
+        }
+        (ty, optional)
+    }
+
+    /// The type of a step that gives a `ty`, or `null` where one skips it.
+    pub(super) fn end_of_step(&mut self, step: ExprId, ty: Ty, null_skips_it: bool) -> Ty {
+        if !null_skips_it {
+            return ty;
+        }
+        // A `null` that the step gives itself isn't the chain's: the next step has to look for it.
+        if !matches!(self.unifier.resolve_deep(&ty), Ty::Nullable(_)) {
+            self.nulls_of_chain.insert(step);
+        }
+        Ty::nullable(ty)
     }
 
     /// Finds the member `name` of a value of type `receiver`, or gives an error at `expr_id`.

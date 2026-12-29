@@ -17,6 +17,20 @@ impl InferCtx<'_> {
         laros_base::maybe_grow(|| self.check_pat_inner(pat_id, scrutinee_ty));
     }
 
+    /// Whether every `null` matches the pattern.
+    pub(super) fn takes_null(&self, pat_id: PatId) -> bool {
+        match &self.body.pats[pat_id] {
+            Pat::Null => true,
+            Pat::Or(alternatives) => alternatives.iter().any(|&pat| self.takes_null(pat)),
+            Pat::Missing
+            | Pat::Wildcard
+            | Pat::Bind(_)
+            | Pat::Typed { .. }
+            | Pat::Lit(_)
+            | Pat::Case { .. } => false,
+        }
+    }
+
     fn check_pat_inner(&mut self, pat_id: PatId, scrutinee_ty: &Ty) {
         let scrut = self.unifier.resolve_deep(scrutinee_ty);
         self.pat_ty.insert(pat_id, scrut.clone());

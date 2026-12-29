@@ -29,6 +29,7 @@ impl InferCtx<'_> {
             type_params: _,
             local_ty,
             local_mut: _,
+            nulls_of_chain: _,
             target_steps: _,
             local_lifetime: _,
             local_task_uses: _,

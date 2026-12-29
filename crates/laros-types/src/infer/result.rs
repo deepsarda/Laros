@@ -65,7 +65,7 @@ pub struct Crossing {
     pub target: Ty,
 }
 
-/// Recorded concrete type arguments for a generic call or generic union case construction.
+/// The type arguments of one call of a generic function.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Instantiation {
     pub callee_or_type: Option<TypeDefId>,
@@ -120,7 +120,8 @@ pub struct InferenceResult {
     pub crossings: BTreeMap<ExprId, Crossing>,
     /// Flow-sensitive narrowing facts computed for condition/test expressions.
     pub narrowings: BTreeMap<ExprId, Narrowing>,
-    /// Concrete generic type arguments selected at each generic call.
+    /// The type arguments of each call of a generic function. A case of a generic union needs none: they're in
+    /// the type of its expression.
     pub instantiations: BTreeMap<ExprId, Instantiation>,
     /// Constraint obligations verified at call sites.
     pub obligations: Vec<Obligation>,

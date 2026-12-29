@@ -3,7 +3,7 @@
 use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T015};
-use laros_hir::{Expr, ExprId, TypeRefId};
+use laros_hir::{Expr, ExprId, Resolution, TypeRefId};
 
 use crate::decl::{DeclDb, TypeDeclKind};
 use crate::fits::{FitSite, as_list_ty, join_types, std_adt_named};
@@ -42,6 +42,55 @@ impl InferCtx<'_> {
         }
         let resolved: Vec<Ty> = tys.iter().map(|t| self.unifier.resolve_deep(t)).collect();
         join_types(self.db, &resolved, site)
+    }
+
+    /// Whether `expr` can't say its own type, so the place it stands in has to: a `null`, `[]`, `{}` or a bare case
+    /// (Language specification → Types → The expected type).
+    pub(in crate::infer::expr) fn says_no_type(&self, expr: ExprId) -> bool {
+        let written = &self.body.exprs[expr];
+        let case = if let Expr::Call { callee, .. } = written {
+            *callee
+        } else {
+            expr
+        };
+        matches!(written, Expr::Null | Expr::EmptyBraces)
+            || matches!(written, Expr::List(items) if items.is_empty())
+            || matches!(
+                self.res.expr_resolutions.get(case),
+                Some(Resolution::CaseWaiting)
+            )
+    }
+
+    /// Reads several expressions that have one type: the `expected` one, or the one of their own types that each of
+    /// them fits (the same section, rule 3). `says_no_type` tells which of them are read last, by the others' type.
+    pub(in crate::infer::expr) fn type_as_one(
+        &mut self,
+        count: usize,
+        expected: Option<&Ty>,
+        says_no_type: impl Fn(&Self, usize) -> bool,
+        mut read: impl FnMut(&mut Self, usize, Option<&Ty>) -> Ty,
+    ) -> Result<Ty, (Ty, Ty)> {
+        if let Some(expected) = expected {
+            for at in 0..count {
+                read(self, at, Some(expected));
+            }
+            return Ok(expected.clone());
+        }
+        let (last, first): (Vec<usize>, Vec<usize>) =
+            (0..count).partition(|&at| says_no_type(self, at));
+        let mut types: Vec<Ty> = first.iter().map(|&at| read(self, at, None)).collect();
+        let joined = self.join_with_unify(&types, FitSite::Normal);
+        if last.is_empty() {
+            return joined;
+        }
+        let expected = match &joined {
+            Ok(Ty::Never) => None,
+            Ok(joined) => Some(joined),
+            Err(_) => Some(&Ty::Unknown),
+        };
+        types.extend(last.iter().map(|&at| read(self, at, expected)));
+        joined?;
+        self.join_with_unify(&types, FitSite::Normal)
     }
 
     pub(in crate::infer::expr) fn type_list(
@@ -86,18 +135,13 @@ impl InferCtx<'_> {
             return std_adt_named("List", [Ty::Var(self.unifier.fresh())]);
         }
 
-        if let Some(elem) = elem_exp {
-            for &item in items {
-                let _ = self.check_expr(item, &elem, FitSite::Normal);
-            }
-            return std_adt_named("List", [elem]);
-        }
-
-        let mut item_tys = Vec::with_capacity(items.len());
-        for &item in items {
-            item_tys.push(self.type_expr(item, None));
-        }
-        match self.join_with_unify(&item_tys, FitSite::Normal) {
+        let item_type = self.type_as_one(
+            items.len(),
+            elem_exp.as_ref(),
+            |this, at| this.says_no_type(items[at]),
+            |this, at, expected| this.type_or_check(items[at], expected),
+        );
+        match item_type {
             Ok(elem) => std_adt_named("List", [elem]),
             Err((first, second)) => {
                 self.emit_expr(
@@ -132,59 +176,41 @@ impl InferCtx<'_> {
             Some(_) | None => (None, None),
         };
 
-        let mut ktys = Vec::with_capacity(entries.len());
-        let mut vtys = Vec::with_capacity(entries.len());
-        for &(k, v) in entries {
-            let kt = if let Some(ke) = &key_exp {
-                self.check_expr(k, ke, FitSite::Normal)
-            } else {
-                self.type_expr(k, None)
-            };
-            let vt = if let Some(ve) = &val_exp {
-                self.check_expr(v, ve, FitSite::Normal)
-            } else {
-                self.type_expr(v, None)
-            };
-            ktys.push(kt);
-            vtys.push(vt);
+        let key = self.type_as_one(
+            entries.len(),
+            key_exp.as_ref(),
+            |this, at| this.says_no_type(entries[at].0),
+            |this, at, expected| this.type_or_check(entries[at].0, expected),
+        );
+        let key = key.unwrap_or_else(|(first, second)| {
+            let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
+            self.emit_expr(expr_id, T010::MapKeyJoinMismatch { first, second });
+            Ty::Unknown
+        });
+        let value = self.type_as_one(
+            entries.len(),
+            val_exp.as_ref(),
+            |this, at| this.says_no_type(entries[at].1),
+            |this, at, expected| this.type_or_check(entries[at].1, expected),
+        );
+        let value = value.unwrap_or_else(|(first, second)| {
+            let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
+            self.emit_expr(expr_id, T010::MapValueJoinMismatch { first, second });
+            Ty::Unknown
+        });
+        std_adt_named("Map", [key, value])
+    }
+
+    /// Whether `{}` is a value where `expected` is: a map, or a package's object.
+    pub(in crate::infer) fn takes_braces(&self, expected: &Ty) -> bool {
+        let mut ty = self.unifier.resolve_deep(expected);
+        while let Ty::Nullable(inner) | Ty::Pii(inner) | Ty::Owned(inner) = ty {
+            ty = inner.as_ref().clone();
         }
-
-        let k_out = if let Some(ke) = key_exp {
-            ke
-        } else {
-            match self.join_with_unify(&ktys, FitSite::Normal) {
-                Ok(t) => t,
-                Err((first, second)) => {
-                    self.emit_expr(
-                        expr_id,
-                        T010::MapKeyJoinMismatch {
-                            first: Arg::Ty(self.print_ty(&first)),
-                            second: Arg::Ty(self.print_ty(&second)),
-                        },
-                    );
-                    Ty::Unknown
-                }
-            }
-        };
-        let v_out = if let Some(ve) = val_exp {
-            ve
-        } else {
-            match self.join_with_unify(&vtys, FitSite::Normal) {
-                Ok(t) => t,
-                Err((first, second)) => {
-                    self.emit_expr(
-                        expr_id,
-                        T010::MapValueJoinMismatch {
-                            first: Arg::Ty(self.print_ty(&first)),
-                            second: Arg::Ty(self.print_ty(&second)),
-                        },
-                    );
-                    Ty::Unknown
-                }
-            }
-        };
-
-        std_adt_named("Map", [k_out, v_out])
+        matches!(&ty, Ty::Adt(adt) if adt.def.is_std_named("Map"))
+            || matches!(ty, Ty::Package(_))
+            || ty.contains_unknown()
+            || ty.contains_var()
     }
 
     pub(in crate::infer::expr) fn type_empty_braces(
@@ -194,11 +220,7 @@ impl InferCtx<'_> {
     ) -> Ty {
         if let Some(exp) = expected {
             let r = self.unifier.resolve_deep(exp);
-            if matches!(&r, Ty::Adt(adt) if adt.def.is_std_named("Map"))
-                || matches!(r, Ty::Package(_) | Ty::Void)
-                || r.contains_unknown()
-                || r.contains_var()
-            {
+            if self.takes_braces(&r) {
                 return r;
             }
             // Concrete non-Map expected type (e.g. `number x = {}` or zero-field record `Empty e = {}`).

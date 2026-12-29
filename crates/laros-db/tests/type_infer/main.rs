@@ -7,6 +7,7 @@
 //! - `diagnostics.rs`: exact `T010`–`T024` & `L001` diagnostics, triaged mistakes, zero cascades.
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
+//! - `the_expected_type.rs`: the places that say which type they want.
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
 
 mod diagnostics;
@@ -19,6 +20,7 @@ mod parts_of_a_mut;
 mod programs;
 mod regressions;
 mod soundness;
+mod the_expected_type;
 mod units;
 
 use std::ops::Range;

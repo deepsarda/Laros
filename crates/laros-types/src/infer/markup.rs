@@ -1,12 +1,11 @@
 //! Basic markup expression typing, component prop checks, and `<Boundary>` `@catch` deferral
 //! (the checks of HTML, SVG, attributes, events and config aren't here yet).
 
-use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T011, T023};
-use laros_hir::{AttrValue, ElementId, MarkupChild, Resolution, Stmt, StrPart};
+use laros_diagnostics::messages::T023;
+use laros_hir::{AttrValue, ElementId, MarkupChild, Resolution, Stmt};
 
 use crate::decl::{DeclDb, ItemSignatureKind};
-use crate::fits::{FitSite, is_text_value};
+use crate::fits::FitSite;
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -81,20 +80,7 @@ impl InferCtx<'_> {
             match &attr.value {
                 AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => {}
                 AttrValue::TextWithHoles(parts) => {
-                    for part in parts {
-                        if let StrPart::Interp(expr_id) = part {
-                            let ty = self.type_expr(*expr_id, None);
-                            let resolved = self.unifier.resolve_deep(&ty);
-                            if !resolved.contains_unknown() && !is_text_value(self.db, &resolved) {
-                                self.emit_expr(
-                                    *expr_id,
-                                    T011::NotTextInterp {
-                                        found: Arg::Ty(self.print_ty(&resolved)),
-                                    },
-                                );
-                            }
-                        }
-                    }
+                    let _ = self.type_text(parts, None);
                 }
                 AttrValue::Value(expr_id) => {
                     if let Some(expected) = expected_prop_ty.as_ref() {

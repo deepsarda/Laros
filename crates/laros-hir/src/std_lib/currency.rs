@@ -189,17 +189,23 @@ impl CurrencyId {
         u8::try_from(index).ok().map(Self)
     }
 
+    /// Its place in the table, which is that of its case in `Currency`.
+    #[must_use]
+    pub fn index(self) -> usize {
+        usize::from(self.0)
+    }
+
     /// The name, as code writes it: `Inr`.
     #[must_use]
     pub fn name(self) -> &'static str {
-        CURRENCIES[usize::from(self.0)].0
+        CURRENCIES[self.index()].0
     }
 
     /// Whether ISO 4217 has withdrawn it. A withdrawn currency stays in `Currency`, and
     /// decodes, formats, compares and adds as before.
     #[must_use]
     pub fn is_withdrawn(self) -> bool {
-        CURRENCIES[usize::from(self.0)].1
+        CURRENCIES[self.index()].1
     }
 }
 

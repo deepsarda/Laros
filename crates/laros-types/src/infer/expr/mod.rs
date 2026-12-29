@@ -13,7 +13,7 @@ use laros_diagnostics::messages::{T010, T011, T014, T018, T022, T024};
 use laros_hir::{Expr, ExprId, Literal, Resolution, StrPart, TimerKind};
 
 use crate::decl::{DeclDb, ItemSignatureKind};
-use crate::fits::{FitSite, as_list_ty, is_text_value, std_adt_named};
+use crate::fits::{FitSite, as_list_ty, is_text_value, peel_pii, std_adt_named};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::InferCtx;
@@ -29,6 +29,14 @@ impl InferCtx<'_> {
         self.check_fit_and_record(expr_id, &actual, &exp, site);
         self.record_expr_ty(expr_id, actual.clone());
         actual
+    }
+
+    /// Checks `expr_id` against the `expected` type, or asks for its own where nothing expects one.
+    pub(super) fn type_or_check(&mut self, expr_id: ExprId, expected: Option<&Ty>) -> Ty {
+        match expected {
+            Some(expected) => self.check_expr(expr_id, expected, FitSite::Normal),
+            None => self.type_expr(expr_id, None),
+        }
     }
 
     /// Synthesizes (or checks using optional `expected` context) the type of `expr_id`.
@@ -105,7 +113,7 @@ impl InferCtx<'_> {
             Expr::EmptyBraces => self.type_empty_braces(expr_id, expected),
             Expr::Record { ty, fields } => self.type_record_lit(expr_id, ty, &fields),
             Expr::Braces(entries) => self.type_braces(expr_id, &entries, expected),
-            Expr::Str { parts, tag } => self.type_str(parts, tag),
+            Expr::Str { parts, tag } => self.type_str(&parts, tag, expected),
             Expr::Element(elem_id) => self.check_element(elem_id),
             Expr::Timer {
                 kind,
@@ -118,46 +126,7 @@ impl InferCtx<'_> {
 
     pub(in crate::infer) fn type_lit(&self, lit: Literal, expected: Option<&Ty>) -> Ty {
         match lit {
-            Literal::String(_) => {
-                if let Some(exp) = expected {
-                    let base = match exp {
-                        Ty::Nullable(inner) | Ty::Pii(inner) => inner.as_ref(),
-                        other @ (Ty::Prim(_)
-                        | Ty::Void
-                        | Ty::Never
-                        | Ty::Unknown
-                        | Ty::JsValue
-                        | Ty::SelfTy
-                        | Ty::Param(_)
-                        | Ty::Var(_)
-                        | Ty::Package(_)
-                        | Ty::CatchErr(_)
-                        | Ty::Adt(_)
-                        | Ty::Fn(_)
-                        | Ty::Owned(_)) => other,
-                    };
-                    if let Ty::Adt(adt) = base
-                        && matches!(
-                            adt.def,
-                            TypeDefId::Std(id)
-                                if matches!(
-                                    id.name(),
-                                    "PlainDate"
-                                        | "PlainTime"
-                                        | "PlainDateTime"
-                                        | "ZonedDateTime"
-                                        | "Instant"
-                                        | "Url"
-                                        | "Link"
-                                        | "Regex"
-                                )
-                        )
-                    {
-                        return exp.clone();
-                    }
-                }
-                Ty::Prim(Prim::String)
-            }
+            Literal::String(_) => type_of_text(expected, false),
             Literal::Number(_) => Ty::Prim(Prim::Number),
             Literal::Bool(_) => Ty::Prim(Prim::Boolean),
             Literal::Duration { .. } => std_adt_named("Duration", []),
@@ -368,6 +337,7 @@ impl InferCtx<'_> {
     fn type_index(&mut self, expr_id: ExprId, base: ExprId, index: ExprId) -> Ty {
         let base_ty = self.type_expr(base, None);
         let base_r = self.unifier.resolve_deep(&base_ty);
+        let (base_r, _) = self.start_of_step(base, base_r, false);
         let step_use = self.target_steps.get(&expr_id).copied();
         if let Ty::Adt(adt) = &base_r
             && adt.def.is_std_named("Map")
@@ -411,25 +381,33 @@ impl InferCtx<'_> {
         Ty::Unknown
     }
 
-    fn type_str(&mut self, parts: Vec<StrPart>, tag: Option<ExprId>) -> Ty {
+    fn type_str(&mut self, parts: &[StrPart], tag: Option<ExprId>, expected: Option<&Ty>) -> Ty {
         if let Some(t) = tag {
             let _ = self.type_expr(t, None);
         }
+        self.type_text(parts, expected)
+    }
+
+    /// The type of a text with `@{ }` in it. A label on what's in one is on the whole text (Language specification →
+    /// Types → Labels).
+    pub(in crate::infer) fn type_text(&mut self, parts: &[StrPart], expected: Option<&Ty>) -> Ty {
+        let mut has_label = false;
         for part in parts {
-            if let StrPart::Interp(expr_id) = part {
+            if let StrPart::Interp(expr_id) = *part {
                 let ty = self.type_expr(expr_id, None);
                 let resolved = self.unifier.resolve_deep(&ty);
-                if !resolved.contains_unknown() && !is_text_value(self.db, &resolved) {
-                    self.emit_expr(
-                        expr_id,
-                        T011::NotTextInterp {
-                            found: Arg::Ty(self.print_ty(&resolved)),
-                        },
-                    );
+                let (value, is_pii) = peel_pii(&resolved);
+                has_label |= is_pii;
+                if !resolved.contains_unknown() && !is_text_value(self.db, value) {
+                    let found = Arg::Ty(self.print_ty(&resolved));
+                    self.emit_expr(expr_id, T011::NotTextInterp { found });
                 }
             }
         }
-        Ty::Prim(Prim::String)
+        if has_label {
+            return Ty::pii(Ty::Prim(Prim::String));
+        }
+        type_of_text(expected, true)
     }
 
     fn type_timer(
@@ -477,5 +455,45 @@ impl InferCtx<'_> {
             | laros_hir::TypeRef::Function { .. }
             | laros_hir::TypeRef::Missing => None,
         }
+    }
+}
+
+/// The type of a text written where `expected` is: a `string`, or one of the types whose values are written as
+/// texts too (Language specification → Lexical structure → A string literal as another type's literal).
+fn type_of_text(expected: Option<&Ty>, has_values: bool) -> Ty {
+    let string = Ty::Prim(Prim::String);
+    let Some(wanted) = expected else {
+        return string;
+    };
+    let inner = if let Ty::Nullable(inner) | Ty::Pii(inner) = wanted {
+        inner
+    } else {
+        wanted
+    };
+    let Ty::Adt(adt) = inner else {
+        return string;
+    };
+    let TypeDefId::Std(id) = adt.def else {
+        return string;
+    };
+    let is_address = matches!(id.name(), "Url" | "Link");
+    let is_checked_text = matches!(
+        id.name(),
+        "PlainDate"
+            | "PlainTime"
+            | "PlainDateTime"
+            | "ZonedDateTime"
+            | "Instant"
+            | "TimeZone"
+            | "Duration"
+            | "Size"
+            | "Percent"
+            | "Regex"
+    );
+    // Only an address may have values in it.
+    if is_address || (is_checked_text && !has_values) {
+        wanted.clone()
+    } else {
+        string
     }
 }

@@ -152,6 +152,15 @@ fn fits_inner(
             };
         }
 
+        // Rule 9 for `Currency`, the union of all currencies, which no file declares.
+        if let (Ty::Adt(one), Ty::Adt(all)) = (actual, expected)
+            && let TypeDefId::Currency(currency) = one.def
+            && all.def.is_std(StdId::CURRENCY)
+            && site == FitSite::Normal
+        {
+            return FitResult::IntoUnion(vec![(all.def.clone(), currency.index())]);
+        }
+
         // Rule 10: `Money<C>` fits `Money<Currency>`.
         if is_money_specific_to_any(actual, expected) {
             return FitResult::Exact;

@@ -175,27 +175,11 @@ impl InferCtx<'_> {
                     self.check_assign(stmt_id, target, op, value);
                     Ty::Void
                 }
-                Stmt::Expr(expr_id) => {
-                    let ty = self.type_expr(expr_id, expected);
-                    if !is_used {
-                        let resolved = self.unifier.resolve_deep(&ty);
-                        if is_result_ty(&resolved) {
-                            self.emit_expr(expr_id, T017::DroppedResult {});
-                        } else if !resolved.contains_unknown()
-                            && !matches!(resolved, Ty::Void | Ty::Never)
-                            && !self.is_markup_position(expr_id)
-                            && !self.scope.in_markup_or_init
-                        {
-                            self.emit_expr(
-                                expr_id,
-                                T017::UnusedValue {
-                                    found: Arg::Ty(self.print_ty(&resolved)),
-                                },
-                            );
-                        }
-                    }
-                    ty
+                Stmt::Expr(expr_id) if is_used && self.is_empty_block(expr_id, expected) => {
+                    self.record_expr_ty(expr_id, Ty::Void)
                 }
+                Stmt::Expr(expr_id) if is_used => self.type_expr(expr_id, expected),
+                Stmt::Expr(expr_id) => self.type_unused(expr_id),
                 Stmt::If {
                     cond,
                     then_block,
@@ -400,9 +384,12 @@ impl InferCtx<'_> {
     ) -> Ty {
         self.enter_loop(body);
 
-        let items_ty = self.type_expr(items, None);
-        let items_r = self.unifier.resolve_deep(&items_ty);
         let declared_elem = self.lower_type_ref(ty_ref);
+        // A list written in the header is read by the type of the variable. Anything else has a type of its own.
+        let list = (matches!(self.body.exprs[items], Expr::List(_)) && !declared_elem.is_unknown())
+            .then(|| std_adt_named("List", [declared_elem.clone()]));
+        let items_ty = self.type_expr(items, list.as_ref());
+        let items_r = self.unifier.resolve_deep(&items_ty);
 
         let actual_elem = if items_r.contains_unknown() {
             Ty::Unknown
@@ -520,6 +507,30 @@ impl InferCtx<'_> {
             (None, _) => {}
         }
         Ty::Never
+    }
+
+    /// Types an expression whose value nothing takes, and says so where giving that value is all it can do. A call
+    /// may do more: that isn't known before the facts of what it calls.
+    pub(super) fn type_unused(&mut self, expr_id: ExprId) -> Ty {
+        let ty = self.type_expr(expr_id, None);
+        let resolved = self.unifier.resolve_deep(&ty);
+        let (value, _) = self.start_of_step(expr_id, resolved, false);
+        let may_do_more = matches!(
+            self.body.exprs[expr_id],
+            Expr::Call { .. } | Expr::Timer { .. } | Expr::Try(_)
+        );
+        if is_result_ty(&value) {
+            self.emit_expr(expr_id, T017::DroppedResult {});
+        } else if !value.contains_unknown()
+            && !matches!(value, Ty::Void | Ty::Never)
+            && !self.is_markup_position(expr_id)
+            && !self.scope.in_markup_or_init
+            && !may_do_more
+        {
+            let found = Arg::Ty(self.print_ty(&value));
+            self.emit_expr(expr_id, T017::UnusedValue { found });
+        }
+        ty
     }
 
     fn is_markup_position(&self, expr_id: ExprId) -> bool {

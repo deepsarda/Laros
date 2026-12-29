@@ -1,4 +1,4 @@
-Errors left in correct programs: 797
+Errors left in correct programs: 734
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
@@ -9,7 +9,7 @@ apps/album  T014  16
 apps/album  T024  1
 apps/board  T001  1
 apps/board  T010  8
-apps/board  T014  28
+apps/board  T014  27
 apps/board  T015  5
 apps/chat  T010  6
 apps/chat  T014  20
@@ -17,40 +17,38 @@ apps/clinic  T010  7
 apps/clinic  T014  26
 apps/clinic  T018  1
 apps/clinic  T023  1
-apps/desk  T010  32
+apps/desk  T010  31
 apps/desk  T014  48
 apps/desk  T018  1
 apps/docs  T010  8
 apps/docs  T014  19
-apps/docs  T017  2
-apps/expenses  T010  27
+apps/expenses  T010  17
 apps/expenses  T014  18
 apps/expenses  T018  1
 apps/formula  T001  4
 apps/formula  T010  4
 apps/formula  T014  3
-apps/habits  T010  13
+apps/habits  T010  5
 apps/habits  T014  25
 apps/journal  T010  1
 apps/journal  T014  20
 apps/journal  T023  8
-apps/notes  T010  8
+apps/notes  T010  7
 apps/notes  T014  30
 apps/notes  T015  1
-apps/shop  T010  20
+apps/shop  T010  16
 apps/shop  T014  28
-apps/shop  T017  1
 apps/shop  T018  2
 apps/snake  T014  18
-apps/studio  T010  10
+apps/studio  T010  3
 apps/studio  T014  11
 apps/studio  T024  3
 apps/team  T001  5
-apps/team  T010  11
-apps/team  T014  18
+apps/team  T010  10
+apps/team  T014  17
 apps/team  T018  1
 apps/weather  T001  2
-apps/weather  T010  10
+apps/weather  T010  8
 apps/weather  T011  1
 apps/weather  T014  14
 apps/weather  T023  1
@@ -65,16 +63,13 @@ design.md/13. Pages, navigation, the head, and files/routes/login/page.lr 1  T01
 design.md/13. Pages, navigation, the head, and files/routes/login/page.lr 1  T014  2
 design.md/15.3 Web Workers: `*.worker.lr`/sentiment.worker.lr 1  T010  1
 design.md/15.3 Web Workers: `*.worker.lr`/sentiment.worker.lr 1  T015  1
-design.md/15.5 Web push/orders.server.lr 1  T010  1
 design.md/15.5 Web push/settings/notifications.component.lr 1  T010  1
 design.md/15.5 Web push/settings/notifications.component.lr 1  T014  2
 design.md/4. Sensitive data: `Pii`, `Password` and masked keys/orders/receipt.server.lr 1  T014  1
-design.md/4. Sensitive data: `Pii`, `Password` and masked keys/orders/receipt.server.lr 1  T017  1
 design.md/4. Sensitive data: `Pii`, `Password` and masked keys/orders/receipt.server.lr 1  T019  1
 design.md/5. Server functions, endpoints and raw routes/routes/api/orders/[id]/route.server.lr 1  T010  1
 design.md/6. The page/routes/(app)/todos/page.lr 1  T010  2
 design.md/6. The page/routes/(app)/todos/page.lr 1  T014  6
-design.md/6.3 Cookies/shop/currency.server.lr 1  T010  1
 design.md/6.3 Cookies/shop/currency.server.lr 1  T014  2
 design.md/6.4 Webhooks/routes/webhooks/stripe/route.server.lr 1  T010  2
 design.md/6.4 Webhooks/routes/webhooks/stripe/route.server.lr 1  T014  5
@@ -133,9 +128,7 @@ mistakes/A `.` in a tag's name/corrected  T023  1
 mistakes/A `\` in the middle of a line/lookalike  T014  1
 mistakes/A `ref` used above its declaration/corrected  T014  1
 mistakes/A `ref` used above its declaration/lookalike  T014  1
-mistakes/A block behind a call/lookalike  T017  2
 mistakes/A component as a function, whose header goes over several lines/corrected  T023  1
-mistakes/A lambda without its arrow/corrected  T017  1
 mistakes/A page as a function that waits for its data/corrected  T018  1
 mistakes/A page that uses a function its server file keeps/corrected  T018  1
 mistakes/A record with its fields in parentheses/lookalike  T014  1
@@ -153,29 +146,20 @@ mistakes/An `await` in the page's text/corrected  T018  1
 mistakes/An `await` in the page's text/lookalike  T018  1
 mistakes/An `await` in what a click does/corrected  T014  2
 mistakes/An `await` in what a click does/lookalike  T014  1
-mistakes/An effect in a store/corrected  T017  1
 mistakes/An event's type from React/corrected  T014  1
 mistakes/An event's type from React/lookalike  T014  1
 mistakes/Something to do in a store/corrected  T014  1
-mistakes/Something to do in a store/corrected  T017  1
-mistakes/Timers without braces/corrected  T017  2
 mistakes/Timers without braces/lookalike  T014  1
 mistakes/What `T` can be, inside the `< >` of a function/corrected  T014  1
 mistakes/`< >` between the name of a record and its fields/corrected  T001  1
 mistakes/`< >` between the name of a record and its fields/corrected  T010  1
 mistakes/`@Authorize`/lookalike  T011  1
-mistakes/`setTimeout`/corrected  T017  1
-names_and_statements/assignments_blocks_and_arms_have_no_error  T010  1
-names_and_statements/names_that_are_operators_in_other_languages_have_no_error  T017  3
-names_and_statements/names_that_start_a_statement_in_other_languages_have_no_error  T017  4
 names_and_statements/tests_with_is_has_and_null_have_no_error  T012  2
 names_and_statements/tests_with_is_has_and_null_have_no_error  T014  1
 values_and_calls/a_records_braces_on_the_line_below_its_type_have_no_error_in_any_place  T001  1
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T010  1
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T014  1
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T018  17
-values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T010  3
-values_and_calls/lambdas_and_braces_as_arguments_have_no_error  T017  2
 words/name: RegExp/corrected  T014  1
 words/name: btoa/corrected  T014  1
 words/name: clearInterval/corrected  T014  1

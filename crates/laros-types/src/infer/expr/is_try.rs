@@ -3,7 +3,7 @@
 use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T012, T019};
-use laros_hir::{Expr, ExprId, Resolution, TypeRefId};
+use laros_hir::{Expr, ExprId, Resolution, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::fits::{FitResult, FitSite, as_result_ty, fits, std_adt_named};
@@ -132,6 +132,32 @@ impl InferCtx<'_> {
                 }
                 return Ty::Prim(Prim::Boolean);
             }
+        }
+
+        // `Currency`, the union of all currencies, against one of them.
+        if let Ty::Adt(adt) = &val_r
+            && adt.def.is_std(StdId::CURRENCY)
+            && let Some(name) = self.member_name_of_type_ref(target)
+        {
+            if let Some((_, ty, _)) = self.lookup_union_member(&adt.def, &[], name) {
+                let if_true = place.map(|place| (place, Narrowed { ty, case: None }));
+                self.narrowings.insert(
+                    expr_id,
+                    Narrowing {
+                        if_true: if_true.into_iter().collect(),
+                        if_false: Vec::new(),
+                    },
+                );
+            } else {
+                self.emit_expr(
+                    expr_id,
+                    T012::NotMember {
+                        target: Arg::Ty(name.into()),
+                        found: Arg::Ty(self.print_ty(&val_r)),
+                    },
+                );
+            }
+            return Ty::Prim(Prim::Boolean);
         }
 
         // Case 2b: User union tested against a member type or new case.
@@ -300,8 +326,10 @@ impl InferCtx<'_> {
             return Ty::Unknown;
         }
 
+        let (op_r, null_skips_it) = self.start_of_step(operand, op_r, false);
         if let Some((ok, err)) = as_result_ty(&op_r) {
-            return self.check_result_try(expr_id, ok.clone(), err.clone());
+            let ok = self.check_result_try(expr_id, ok.clone(), err.clone());
+            return self.end_of_step(expr_id, ok, null_skips_it);
         }
 
         if let Ty::Nullable(inner) = &op_r {

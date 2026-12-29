@@ -18,7 +18,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{ArenaMap, ItemKey, ItemKind, Name};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
-use laros_hir::{Body, BodyKinds, BodyResolution, Container, ExprId, LocalId, PatId, TypeRefId};
+use laros_hir::{
+    Body, BodyKinds, BodyResolution, Container, CurrencyId, ExprId, LocalId, PatId, StdId,
+    TypeRefId,
+};
 
 use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind, lower_body_type_ref};
 use crate::fits::FitSite;
@@ -123,6 +126,7 @@ pub fn infer_body(
         type_params: body.type_params.clone(),
         local_ty: ArenaMap::new(),
         local_mut: BTreeMap::new(),
+        nulls_of_chain: BTreeSet::new(),
         target_steps: BTreeMap::new(),
         local_lifetime: BTreeMap::new(),
         local_task_uses: BTreeMap::new(),
@@ -248,6 +252,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     local_ty: ArenaMap<LocalId, Ty>,
     /// Every `mut` of the body, with the code that declares it.
     local_mut: BTreeMap<LocalId, RunningCode>,
+    /// The steps that are `null` only where an earlier `?.` of their chain is.
+    nulls_of_chain: BTreeSet<ExprId>,
     /// The target of every assignment, and what it's a part of.
     target_steps: BTreeMap<ExprId, StepUse>,
     local_lifetime: BTreeMap<LocalId, NarrowLifetime>,
@@ -396,6 +402,11 @@ impl InferCtx<'_> {
         args: &[Ty],
         name: &str,
     ) -> Option<UnionMemberMatch> {
+        if union_def.is_std(StdId::CURRENCY) {
+            let currency = CurrencyId::of(name)?;
+            let ty = Ty::adt(TypeDefId::Currency(currency), []);
+            return Some((currency.index(), ty, Vec::new()));
+        }
         let decl = self.db.type_decl(union_def.key()?)?;
         let TypeDeclKind::Union { members, .. } = &decl.kind else {
             return None;

@@ -10100,7 +10100,7 @@ error: Async.all would give a list of a Receipt and a Hold, and a list holds one
 ### Member access and indexing
 
 1. `a.b` reads a field, a method, or a member of a module.
-2. `a?.b` reads `b` only when `a` isn't `null`. Otherwise the whole chain is `null`, and nothing to its right runs: `choices.first?.delta.content` needs no second `?.` when `delta` is never `null`. **Parentheses end the chain.** In `(a?.b).c`, the value in the parentheses may be `null`, so `.c` on it is an error, and `(a?.b)?.c` is right. An index, a call and a postfix `?` belong to the chain in the same way.
+2. `a?.b` reads `b` only when `a` isn't `null`. Otherwise the whole chain is `null`, and nothing to its right runs: `choices.first?.delta.content` needs no second `?.` when `delta` is never `null`. **Parentheses end the chain.** In `(a?.b).c`, the value in the parentheses may be `null`, so `.c` on it is an error, and `(a?.b)?.c` is right. An index, a call and a postfix `?` belong to the chain in the same way. **`.orBug` and `.orError` look at the value of the whole chain**: `user?.name.orBug("nobody is signed in")` panics when `user` is `null` too.
 3. `list[i]` returns `T?`: `null` when `i` is out of range. Maps use `map.get(key)`.
 4. The name after `.` or `?.` may be a reserved word, as in `done.for(todo.id)`. In the grammar, `reserved_keyword` is any word on the reserved list. See **Lexical structure**, under **Keywords**.
 

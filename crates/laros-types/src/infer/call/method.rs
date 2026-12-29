@@ -129,39 +129,23 @@ impl InferCtx<'_> {
             }
         }
 
-        let effective_base = match &base_resolved {
-            Ty::Nullable(inner) if optional => inner.as_ref().clone(),
-            Ty::Nullable(inner) => {
-                // Only emit `T016` when the call actually fails on the wide nullable type.
-                if !self.check_narrowing_ended_diagnostic(callee, base) {
-                    self.emit_expr(
-                        callee,
-                        T014::NullableReceiver {
-                            inner: Arg::Ty(self.print_ty(inner)),
-                            name: name.clone(),
-                        },
-                    );
-                }
-                for a in args {
-                    let _ = self.type_expr(a.value, None);
-                }
-                return Ty::Unknown;
+        let (effective_base, null_skips_it) = self.start_of_step(base, base_resolved, optional);
+        if let Ty::Nullable(inner) = &effective_base {
+            // Only emit `T016` when the call actually fails on the wide nullable type.
+            if !self.check_narrowing_ended_diagnostic(callee, base) {
+                self.emit_expr(
+                    callee,
+                    T014::NullableReceiver {
+                        inner: Arg::Ty(self.print_ty(inner)),
+                        name: name.clone(),
+                    },
+                );
             }
-            other @ (Ty::Prim(_)
-            | Ty::Void
-            | Ty::Never
-            | Ty::Unknown
-            | Ty::JsValue
-            | Ty::SelfTy
-            | Ty::Param(_)
-            | Ty::Var(_)
-            | Ty::Package(_)
-            | Ty::CatchErr(_)
-            | Ty::Adt(_)
-            | Ty::Fn(_)
-            | Ty::Pii(_)
-            | Ty::Owned(_)) => other.clone(),
-        };
+            for a in args {
+                let _ = self.type_expr(a.value, None);
+            }
+            return Ty::Unknown;
+        }
 
         let narrowed_case = NarrowEnv::expr_place(self.body, self.res, base)
             .and_then(|p| self.narrow.get(&p))
@@ -232,7 +216,7 @@ impl InferCtx<'_> {
             self.unifier.solve_vars(&ret, exp);
         }
 
-        if optional { Ty::nullable(ret) } else { ret }
+        self.end_of_step(expr_id, ret, null_skips_it)
     }
 
     /// Checks the arguments of `.with(…)` on the record `record`, which has these `fields`.

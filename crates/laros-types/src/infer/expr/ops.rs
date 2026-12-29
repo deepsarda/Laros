@@ -2,7 +2,7 @@
 
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T018};
-use laros_hir::{BinaryOp, Expr, ExprId, UnaryOp};
+use laros_hir::{BinaryOp, Expr, ExprId, Literal, UnaryOp};
 
 use crate::fits::{
     FitSite, apply_pii, as_async_ty, implements_comparable, peel_pii, supports_equality,
@@ -86,6 +86,15 @@ impl InferCtx<'_> {
         }
     }
 
+    /// Whether a side of `==` is read by the type of the other one: `"2026-10-03" == due` compares two dates.
+    fn is_read_by_other_side(&self, side: ExprId) -> bool {
+        let is_text = matches!(
+            self.body.exprs[side],
+            Expr::Lit(Literal::String(_)) | Expr::Str { .. }
+        );
+        is_text || self.says_no_type(side)
+    }
+
     pub(in crate::infer::expr) fn type_binary(
         &mut self,
         expr_id: ExprId,
@@ -144,6 +153,10 @@ impl InferCtx<'_> {
                     let rt = self.type_expr(rhs, None);
                     let rr = self.unifier.resolve_deep(&rt);
                     let lt = self.record_expr_ty(lhs, rr.clone());
+                    (lt, rt)
+                } else if self.is_read_by_other_side(lhs) && !self.is_read_by_other_side(rhs) {
+                    let rt = self.type_expr(rhs, None);
+                    let lt = self.type_expr(lhs, Some(&rt));
                     (lt, rt)
                 } else {
                     let lt = self.type_expr(lhs, None);
@@ -281,7 +294,8 @@ impl InferCtx<'_> {
                     lr
                 };
 
-                let rt = self.type_expr(rhs, None);
+                let by_the_left = self.says_no_type(rhs).then_some(&inner);
+                let rt = self.type_expr(rhs, by_the_left);
                 if inner.contains_unknown() {
                     return rt;
                 }
