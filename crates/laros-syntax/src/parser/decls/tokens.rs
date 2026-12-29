@@ -114,9 +114,12 @@ fn parse_value(p: &mut Parser<'_>) {
     }
     // Any other value is one token to the entry's end, so what no number is still reads whole.
     p.switch_mode(Mode::DesignToken);
-    let value = p
-        .at(SyntaxKind::DESIGN_TOKEN_VALUE)
-        .then(|| (p.current_range(), entry_value(p.current_text())));
+    let value = p.at(SyntaxKind::DESIGN_TOKEN_VALUE).then(|| {
+        let range = p.current_range();
+        let behind = p.rest_in_reach(p.blanks_end(range.end().into()));
+        let value = entry_value(p.current_text(), behind.starts_with(':'));
+        (range, value)
+    });
     if let Some((range, value)) = value
         && !value.is_empty()
     {
@@ -171,11 +174,11 @@ fn refuse_multiline_string(p: &mut Parser<'_>) {
     }
 }
 
-/// The entry's value in `text`, which runs to the `;`, the `}` or the line's end after it: up to a `,` with
-/// the next entry behind it, or nothing, or to where another entry starts with nothing between them, as
-/// in `4px b: 8px`. Any other `,` is the value's, as in `Inter, sans-serif`. After a `(` that's never
-/// closed, the first `;` or `}` ends it.
-fn entry_value(text: &str) -> &str {
+/// The entry's value in `text`, which runs to the `;`, the `}`, the comment or the line's end after it, and
+/// `has_colon` if a `:` is what follows: up to a `,` with the next entry behind it, or nothing, or to where
+/// another entry starts with nothing between them, as in `4px b: 8px`. Any other `,` is the value's, as in
+/// `Inter, sans-serif`. After a `(` that's never closed, the first `;` or `}` ends it.
+fn entry_value(text: &str, has_colon: bool) -> &str {
     let mut depth = 0usize;
     let mut open = 0;
     let mut word = 0;
@@ -188,7 +191,9 @@ fn entry_value(text: &str) -> &str {
                 depth += 1;
             }
             b')' => depth = depth.saturating_sub(1),
-            b',' if depth == 0 && ends_entry(&text[at + 1..]) => return text[..at].trim_end(),
+            b',' if depth == 0 && ends_entry(&text[at + 1..], has_colon) => {
+                return text[..at].trim_end();
+            }
             b' ' | b'\t' => word = at + 1,
             b':' if depth == 0 && word > 0 && is_name(&text[word..at]) => {
                 return text[..word].trim_end();
@@ -204,11 +209,11 @@ fn entry_value(text: &str) -> &str {
     end.map_or(text, |end| text[..open + end].trim_end())
 }
 
-/// Whether a `,` ends its entry, with `rest` behind it on the line.
-fn ends_entry(rest: &str) -> bool {
+/// Whether a `,` ends its entry, with `rest` behind it, and then a `:` if it `has_colon`.
+fn ends_entry(rest: &str, has_colon: bool) -> bool {
     let rest = rest.trim_start();
     let name = rest.split(':').next().unwrap_or_default().trim_end();
-    rest.is_empty() || (name.len() < rest.len() && is_name(name))
+    rest.is_empty() || ((has_colon || name.len() < rest.len()) && is_name(name))
 }
 
 /// Whether `word` is meant as a token's name, one that starts with a digit too.

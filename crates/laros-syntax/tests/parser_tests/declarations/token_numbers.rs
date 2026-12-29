@@ -96,9 +96,10 @@ fn the_tree_of_the_correct_values_of_tokens() {
     assert_parse("correct_values_of_tokens", Entry::File, input, &[]);
 }
 
-/// A `_` starts a name as a letter does (Lexical structure → Names), so the number before it ends at the comma.
+/// The number before a name ends at the comma. A `_` starts a name as a letter does (Lexical structure → Names),
+/// and a comment or a line break can stand between a name and its `:` (Comments, rule 1).
 #[test]
-fn a_token_whose_name_starts_with_an_underscore_is_one_like_any_other() {
+fn a_token_with_an_underscore_or_a_comment_at_its_name_is_one_like_any_other() {
     for place in [
         "tokens { color { §: 8px, a: 4px } }\n",
         "tokens { color { a: 4px, §: 8px } }\n",
@@ -110,12 +111,24 @@ fn a_token_whose_name_starts_with_an_underscore_is_one_like_any_other() {
             assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 2, "{place:?}");
             without_trivia(&checked.root())
         };
-        let with_underscore: Vec<String> = read("_b")
-            .iter()
-            .map(|line| line.replace("\"_b\"", "\"b\""))
-            .collect();
-        assert_eq!(with_underscore, read("b"), "{place:?}");
+        for name in ["_b", "b<!-- c -->", "b <!-- c\n --> ", "b\n"] {
+            let tree: Vec<String> = read(name)
+                .iter()
+                .map(|line| line.replace("\"_b\"", "\"b\""))
+                .collect();
+            assert_eq!(tree, read("b"), "{name:?} in {place:?}");
+        }
     }
+}
+
+/// A `,` with no name and `:` behind it is the value's own, and the next one ends it.
+#[test]
+fn a_value_with_a_comma_of_its_own_ends_in_front_of_a_name_with_a_comment_behind_it() {
+    let input = "tokens { font { body: Inter, serif, line<!-- c -->: 1.5 } }\n";
+    let value = "Inter, serif";
+    let error = diag(S119 {}, at(input, value, 0), value).not_safe("\"Inter, serif\"");
+    let checked = assert_errors(Entry::File, input, &[error]);
+    assert_eq!(checked.count(SyntaxKind::TOKEN_ENTRY), 2);
 }
 
 /// A token's value is one line of CSS, so a string over several lines is none.
