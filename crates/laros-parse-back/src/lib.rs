@@ -8,23 +8,31 @@
 //! 3. [`html`] parses that text, and tells where each number lands.
 //! 4. [`misfits`] compares: what lands somewhere else than it's written is a [`Misfit`], blamed
 //!    on the element that made the parser do it.
+//! 5. [`fit_checks`] does the same where the markup of two bodies meets: a component in the
+//!    elements around its tag, and what's written between its tags where it shows that.
 //!
-//! What a value inserts (text, markup or HTML that's shown as it is) is the type checker's to
-//! say, so it's handed in, as an [`Inserted`] for each expression.
+//! What a value shows (text, markup or HTML that's shown as it is) is the type checker's to say,
+//! so it's handed in, as an [`Inserted`] for each expression. What the check needs of other bodies
+//! it asks for through [`Bodies`].
 
 mod ancestry;
 mod build;
 mod compare;
+mod fits;
 pub mod html;
 mod misfits;
 mod names;
+mod places;
 mod print;
 mod shape;
 
+pub use ancestry::Around;
 pub use build::{Inserted, markup_shape};
 pub use compare::MisfitKind;
+pub use fits::{Bodies, FitMisfit, Unfit, fit_checks, unfit_in};
 pub use misfits::{MAX_MISFITS, Misfit, misfits};
 pub use names::NameClass;
 pub use shape::{
-    BranchKind, MarkupShape, Origin, Placeholder, ShapeId, ShapeKind, ShapeNode, ShapeOrigins,
+    BranchKind, Fill, FillTo, MarkupShape, Origin, Param, ShapeId, ShapeKind, ShapeNode,
+    ShapeOrigins, TemplateId,
 };

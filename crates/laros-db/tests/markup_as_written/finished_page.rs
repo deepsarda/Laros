@@ -8,6 +8,7 @@ use laros_hir::is_void_element;
 use laros_parse_back::html::{Context, Event, NodeId, NodeKind, Tree, parse};
 
 use crate::shown::misfits_of;
+use crate::written_markup::{Piece, read_content, read_file};
 
 /// The elements that only SVG has, of those that the tests write.
 const SVG: &[&str] = &[
@@ -27,36 +28,29 @@ const EITHER: &[&str] = &["a", "title"];
 /// How many choices are tried of markup with many branches.
 const CHOICES: usize = 100;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Piece {
-    Element {
-        name: String,
-        /// As they're written.
-        attrs: String,
-        children: Vec<Piece>,
-    },
-    Text,
-    Space,
-    /// Markup that isn't written here. A comment stands in its place, as in the pages that Laros writes.
-    Placeholder,
-    /// What each branch shows. A page has one of them.
-    Branch(Vec<Vec<Piece>>),
-}
-
 /// Whether some choice of branches gives a page that a browser builds another way than `markup` is written. `None` if
 /// it isn't markup that this can read.
 pub(crate) fn differs(markup: &str) -> Option<bool> {
-    let pieces = Reader { rest: markup }.all()?;
-    let choices = choices(&pieces);
+    Some(is_built_another_way(&read_content(markup)?))
+}
+
+/// The same for the declarations of a file, with everything written out that they use.
+pub(crate) fn differs_in_file(file: &str) -> Option<bool> {
+    let bodies = read_file(file)?;
+    Some(bodies.iter().any(|body| is_built_another_way(body)))
+}
+
+fn is_built_another_way(pieces: &[Piece]) -> bool {
+    let choices = choices(pieces);
     let mut tops = Vec::new();
-    push_tops(&pieces, &mut tops);
-    Some(tops.iter().any(|top| {
+    push_tops(pieces, &mut tops);
+    tops.iter().any(|top| {
         (0..choices.min(CHOICES)).any(|choice| {
             let (page, written) = page(top, choice);
             let (finished, is_other) = finished(&page);
             is_other || finished != written
         })
-    }))
+    })
 }
 
 /// How many pages the pieces can become.
@@ -214,160 +208,6 @@ fn print_children(tree: &Tree, node: NodeId, out: &mut String) {
             NodeKind::Text(text) => out.extend(text.chars().filter(|ch| !ch.is_ascii_whitespace())),
             NodeKind::Comment(_) => *out += "*",
             NodeKind::Document => {}
-        }
-    }
-}
-
-/// Reads the markup that the tests write: elements, text, `@{x}`, `@{children}`, `@if`, `@for` and `@match`.
-struct Reader<'t> {
-    rest: &'t str,
-}
-
-impl<'t> Reader<'t> {
-    fn all(mut self) -> Option<Vec<Piece>> {
-        let pieces = self.lines()?;
-        self.rest.is_empty().then_some(pieces)
-    }
-
-    fn eat(&mut self, text: &str) -> Option<()> {
-        self.rest = self.rest.strip_prefix(text)?;
-        Some(())
-    }
-
-    /// Everything before `end`, which is read too.
-    fn until(&mut self, end: &str) -> Option<&'t str> {
-        let (before, rest) = self.rest.split_once(end)?;
-        self.rest = rest;
-        Some(before)
-    }
-
-    /// Markup where code stands, up to a `}` or the end.
-    fn lines(&mut self) -> Option<Vec<Piece>> {
-        let mut pieces = Vec::new();
-        loop {
-            self.rest = self.rest.trim_start_matches([' ', '\n', ';']);
-            if self.rest.is_empty() || self.rest.starts_with('}') {
-                return Some(pieces);
-            }
-            let is_tag = self.rest.starts_with('<');
-            pieces.push(if is_tag {
-                self.element()?
-            } else {
-                self.branch()?
-            });
-        }
-    }
-
-    /// `{ … }`, with the space before it.
-    fn block(&mut self) -> Option<Vec<Piece>> {
-        self.rest = self.rest.trim_start();
-        self.eat("{")?;
-        let pieces = self.lines()?;
-        self.eat("}")?;
-        Some(pieces)
-    }
-
-    /// From behind the `@`, which only content has.
-    fn branch(&mut self) -> Option<Piece> {
-        if self.eat("if (").is_some() {
-            self.until(")")?;
-            let mut options = vec![self.block()?];
-            let has_else = self.rest.trim_start().strip_prefix("else");
-            if let Some(rest) = has_else {
-                self.rest = rest.trim_start();
-                if self.rest.starts_with("if (") {
-                    options.push(vec![self.branch()?]);
-                } else {
-                    options.push(self.block()?);
-                }
-            } else {
-                options.push(Vec::new());
-            }
-            Some(Piece::Branch(options))
-        } else if self.eat("for (").is_some() {
-            self.until(")")?;
-            let row = self.block()?;
-            let twice = [row.clone(), row.clone()].concat();
-            Some(Piece::Branch(vec![Vec::new(), row, twice]))
-        } else {
-            self.eat("match (")?;
-            self.until(")")?;
-            self.rest = self.rest.trim_start();
-            self.eat("{")?;
-            let mut arms = Vec::new();
-            loop {
-                self.rest = self.rest.trim_start_matches([' ', '\n', ';']);
-                if self.eat("}").is_some() {
-                    return Some(Piece::Branch(arms));
-                }
-                self.until("=>")?;
-                self.rest = self.rest.trim_start();
-                let is_tag = self.rest.starts_with('<');
-                arms.push(if is_tag {
-                    vec![self.element()?]
-                } else {
-                    self.block()?
-                });
-            }
-        }
-    }
-
-    fn element(&mut self) -> Option<Piece> {
-        self.eat("<")?;
-        let tag = self.until(">")?;
-        let (tag, closes_itself) = match tag.strip_suffix('/') {
-            Some(tag) => (tag.trim_end(), true),
-            None => (tag, false),
-        };
-        let name = tag.split(' ').next()?;
-        if name.is_empty() || !name.chars().all(|ch| ch.is_ascii_alphanumeric()) {
-            return None;
-        }
-        let children = if closes_itself || is_void_element(name) {
-            Vec::new()
-        } else {
-            self.content(name)?
-        };
-        // What `infer` says of a component's tag isn't known here, only that it's one.
-        if name.starts_with(char::is_uppercase) {
-            return children.is_empty().then_some(Piece::Placeholder);
-        }
-        Some(Piece::Element {
-            name: name.to_owned(),
-            attrs: tag[name.len()..].to_owned(),
-            children,
-        })
-    }
-
-    /// The content of an element, and its closing tag.
-    fn content(&mut self, name: &str) -> Option<Vec<Piece>> {
-        let mut pieces = Vec::new();
-        loop {
-            if self.eat("</").is_some() {
-                return (self.until(">")? == name).then_some(pieces);
-            }
-            if self.rest.starts_with('<') {
-                pieces.push(self.element()?);
-            } else if self.eat("@{").is_some() {
-                let value = self.until("}")?;
-                let is_markup = matches!(value, "children" | "html");
-                pieces.push(if is_markup {
-                    Piece::Placeholder
-                } else {
-                    Piece::Text
-                });
-            } else if self.eat("@").is_some() {
-                pieces.push(self.branch()?);
-            } else {
-                let end = self.rest.find(['<', '@', '{', '}'])?;
-                let (text, rest) = self.rest.split_at(end);
-                if text.is_empty() {
-                    return None;
-                }
-                self.rest = rest;
-                let is_blank = text.chars().all(|ch| ch.is_ascii_whitespace());
-                pieces.push(if is_blank { Piece::Space } else { Piece::Text });
-            }
         }
     }
 }

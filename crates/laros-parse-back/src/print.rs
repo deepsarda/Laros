@@ -6,9 +6,9 @@ use std::fmt::Write as _;
 use laros_base::{ArenaMap, maybe_grow};
 use laros_hir::is_void_element;
 
-use crate::ancestry::Ancestry;
+use crate::misfits::Markup;
 use crate::names::NameClass;
-use crate::shape::{MarkupShape, ShapeId, ShapeKind};
+use crate::shape::{ShapeId, ShapeKind};
 
 /// The attribute with an element's number. Nobody can write one with this name, since a name
 /// holds no `.` (Language specification → Markup → Attributes).
@@ -46,21 +46,16 @@ impl Printed<'_> {
     }
 }
 
-/// Prints `tops` inside the elements of `ancestry`, without the nodes that are `set_aside`.
-pub(crate) fn print<'a>(
-    shape: &'a MarkupShape,
-    tops: &[ShapeId],
-    ancestry: Ancestry,
-    set_aside: &ArenaMap<ShapeId, ()>,
-) -> Printed<'a> {
+/// Prints the markup inside its ancestry, without the nodes that are `left_out`.
+pub(crate) fn print<'a>(markup: &Markup<'a>, left_out: &ArenaMap<ShapeId, ()>) -> Printed<'a> {
     let mut printer = Printer {
-        shape,
-        set_aside,
+        markup: *markup,
+        left_out,
         out: Printed::default(),
         run: None,
     };
     let mut parent = None;
-    for name in ancestry {
+    for name in markup.ancestry.names() {
         let kind = ItemKind::Element {
             name,
             class: NameClass::of(name),
@@ -70,16 +65,16 @@ pub(crate) fn print<'a>(
         printer.out.text.push('>');
         parent = Some(number);
     }
-    printer.nodes(tops, parent);
-    for name in ancestry.iter().rev() {
+    printer.nodes(markup.tops, parent);
+    for name in markup.ancestry.names().rev() {
         printer.close(name);
     }
     printer.out
 }
 
 struct Printer<'a, 's> {
-    shape: &'a MarkupShape,
-    set_aside: &'s ArenaMap<ShapeId, ()>,
+    markup: Markup<'a>,
+    left_out: &'s ArenaMap<ShapeId, ()>,
     out: Printed<'a>,
     /// The run of text that the text printed last belongs to.
     run: Option<usize>,
@@ -116,7 +111,7 @@ impl<'a> Printer<'a, '_> {
     fn nodes(&mut self, nodes: &[ShapeId], parent: Option<usize>) {
         maybe_grow(|| {
             for &id in nodes {
-                if self.set_aside.get(id).is_none() {
+                if !self.left_out.contains(id) {
                     self.node(id, parent);
                 }
             }
@@ -124,8 +119,7 @@ impl<'a> Printer<'a, '_> {
     }
 
     fn node(&mut self, id: ShapeId, parent: Option<usize>) {
-        let shape = self.shape;
-        let node = &shape.nodes[id];
+        let node = &self.markup.shape.nodes[id];
         match &node.kind {
             ShapeKind::Element {
                 name,
@@ -160,7 +154,10 @@ impl<'a> Printer<'a, '_> {
                 }
             },
             // A comment stays where it's written, except where a tag becomes text too.
-            ShapeKind::Placeholder(_) => {
+            ShapeKind::Use { .. }
+            | ShapeKind::Shown(_)
+            | ShapeKind::Insert(_)
+            | ShapeKind::Unchecked => {
                 let number = self.number(ItemKind::Placeholder, parent, vec![id]);
                 self.run = None;
                 self.write(format_args!("<!--\"{number}\"-->"));

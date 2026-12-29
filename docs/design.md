@@ -11428,7 +11428,7 @@ There's no automatic fix: only you know which element to change.
 
 11. **Only the root layout may write `<html>` and `<body>`**, to put attributes on them: see API reference → **13.2 The head and the document**, under **`<html>` and `<body>` in the root layout**.
 
-> **Warning:** two kinds of markup aren't checked, because the compiler can't see what they hold where they're inserted: markup kept in state, a record or a list, and a `SafeHtml` value, like a post's `body`. Insert them in an element that can hold anything, like a `<div>` or an `<article>`. If a browser moves one of their nodes in a part that runs in the browser, that part's code can't find the nodes after it, and the runtime reports the error while the page runs.
+> **Warning:** two kinds of markup aren't checked, because the compiler can't see what they hold where they're inserted: markup kept in state, a record or a list, and a `SafeHtml` value, like a post's `body`. Two more are checked on their own, but not where they're inserted: text given to a `Markup` prop, like `empty="None"`, and markup passed to a function that's a prop or that's written in the same body. Insert all of these in an element that can hold anything, like a `<div>` or an `<article>`. If a browser moves one of their nodes in a part that runs in the browser, that part's code can't find the nodes after it, and the runtime reports the error while the page runs.
 
 ### Text
 
@@ -28177,7 +28177,7 @@ PACKAGES     locked_versions ─▶ locked_version*        PackageFile ─▶ pa
 TYPES        signature* · type_decl* ─▶ infer ─▶ match_report · catch_report · obligation_errors        binding_types ─▶ boundary_decoder
 FACTS        infer ─▶ body_graph* ─▶ body_facts ─▶ summary* ─▶ (each caller's body_facts)        callees ─▶ call_groups ─▶ group_of*
 ROUTE STEPS  route_table ─▶ route_entry* ─▶ route_graph ─▶ route_keys*        skeleton_shape* ─▶ route_graph        part_skeleton* · signed_out ─▶ route_keys
-LINKS, HTML  link_sites ─▶ link_checks        markup_shape* ─▶ parse_back · top_tags* ─▶ misfits* ─▶ fit_checks · layout_fit
+LINKS, HTML  link_sites ─▶ link_checks        markup_shape* ─▶ parse_back ─▶ unfit_in* ─▶ fit_checks · layout_fit
 PLAN         ship_pass ─▶ layout_ships ─▶ route_plan* ─▶ plan_checks · plan_tables · browser_fields        schedule*        field_uses*
 STYLES       style_css ─▶ style_model* ─▶ unused_selectors · overlapping_selectors · var_check        markup_names*        declared_vars*
 CONTENT      entry_tree ─▶ entry_yaml* ─▶ entry_value ─▶ entry_checks ─▶ collection_data*
@@ -28241,8 +28241,8 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | | **Links and markup across bodies** | | | | |
 | 43 | `link_sites` | item | `body` | No `Link` literal the item writes changed | **here** |
 | 44 | `link_checks` | item | `link_sites`; `route_table`; `files_in(static/)`; the `signature` of each page a link matches; `config_setting(redirects)` | Every link still matches what it matched | **here** |
-| 45 | `markup_shape`, `top_tags` | item | `body`, whose markup text the front end has already put through the white-space rules; `body_resolution`; `infer`, for what each `@{ }` inserts. `top_tags` reads `markup_shape` | No element, hole kind, use or branch came or went: reworded text, a class, a handler leave it equal. `top_tags`: what can stand at the top of its markup, in every branch, where each `Markup` prop is inserted, and the markup it passes when it calls a function prop, are the same | **The parse-back check** |
-| 46 | `parse_back`, `misfits`, `fit_checks`, `layout_fit` | item; item and ancestry; item; route | `markup_shape`; for `misfits`, the item's `parse_back` and `top_tags`, and `misfits` of each body it uses; for `fit_checks`, `top_tags` and `misfits` of each body the item uses; for `layout_fit`, `route_entry`, and `top_tags` and `misfits` of the route's layouts and page | The same diagnostics; for `misfits`, the same misfits, which is none for nearly every body in nearly every ancestry, so an edit deep inside a component reaches no user | **The parse-back check** |
+| 45 | `markup_shape` | item | `body`, whose markup text the front end has already put through the white-space rules; `body_resolution`; `infer`, for what each `@{ }` inserts | No element, hole kind, use or branch came or went: reworded text, a class, a handler leave it equal | **The parse-back check** |
+| 46 | `parse_back`, `unfit_in`, `fit_checks`, `layout_fit` | item; item and element name; item; route | `markup_shape`; for `unfit_in` and `fit_checks`, also the item's `parse_back`, `unfit_in` of each body it uses, and `markup_shape` of each body it hands markup to; for `layout_fit`, `route_entry`, and `unfit_in` and `markup_shape` of the route's layouts and page | The same diagnostics; for `unfit_in`, the same answer, which is nothing for nearly every body in nearly every element, so an edit deep inside a component reaches only the bodies that hand it markup | **The parse-back check** |
 | | **The plan and the schedule** | | | | |
 | 47 | `field_uses` | item | `body_graph`; callees' `field_uses` | Each parameter's paths read are the same | **The page plan, the schedule, and markers and ids in the HTML** |
 | 48 | `ship_pass`, `layout_ships` | route and host; layout and host | `route_keys`, `route_graph`, skeletons, summaries; each route's `ship_pass` under the layout | No part ships or stops shipping | **The page plan, the schedule, and markers and ids in the HTML** |
@@ -28440,7 +28440,7 @@ Text reworded, an element or a hole added, a class or an attribute, a link, a ha
 - **A handler on an element that was already a part:** `skeleton_shape` comes out equal; `part_skeleton` changes (a new reason), so `route_keys` and the plan run for the routes that place it, but no route is placed again.
 - **A class or an id:** `markup_names` and `element_names` change, so `unused_selectors(item)` and `overlapping_selectors` of the layouts that reach it run.
 - **A link:** `link_sites` changes, so `link_checks(item)` runs, and nothing else route-related.
-- **An element added, removed or renamed:** `markup_shape` changes, so `parse_back(item)` runs, and `misfits` of each ancestry the item is used in. Each comes out empty as before unless the element now misfits, so no user's `fit_checks` runs. A top-level tag, or where a `Markup` prop is inserted, also changes `top_tags`, so the content checks of the items that hand it markup run (**The parse-back check**, under **Queries, and what an edit rebuilds**). Reworded text, a class or a handler leaves `markup_shape` equal.
+- **An element added, removed or renamed:** `markup_shape` changes, so `parse_back(item)` runs, and `unfit_in` for each element that the item is used in. Each comes out empty as before unless the element now misfits, so no user's `fit_checks` runs, but that of the items that hand it markup, which read where it inserts that (**The parse-back check**, under **Queries, and what an edit rebuilds**). Reworded text, a class or a handler leaves `markup_shape` equal.
 - **What `laros dev` sends:** the item's changed modules, and, when an open route's plan changed, that route's plan rows, which the server reads at run time; the whole plan table follows outside the window. **No other component's module changes**, since no lowering pass reads a route (**Lowering and the emitters: the two output forms**, rule 2).
 - **In the target** when it changes nothing other code reads. A part added to a component that 150 routes place re-places all 150: that's the one step of the graph that's unproven (below, under **Edits that reach far**).
 
@@ -38702,17 +38702,16 @@ The words of salsa, the front end and type checking (query, input, comes out equ
 | Query | Per | Takes | Gives |
 | --- | --- | --- | --- |
 | `markup_shape` | item | The item's `body`, whose markup text the front end has already put through the white-space rules; `body_resolution`, for which declaration each uppercase tag and each call names; `infer`, for what each `@{ }` inserts | **The markup, as the check reads it**: every template of the item, as a tree with no position |
-| `top_tags` | item | `markup_shape` | **What a user of the item needs without parsing it**: what can stand at the top of its markup, in every branch, and where each of its `Markup` props is inserted, and the markup it passes when it calls a function prop |
 | `parse_back` | item | `markup_shape` | **Rule 9's diagnostics**: each template parsed in its natural ancestry |
-| `misfits` | item and ancestry | `markup_shape`, `parse_back` and `top_tags` of the item; `misfits` of each body it uses | **The misfits of one body in one ancestry**, its uses' included, each blamed on an element of the ancestry |
-| `fit_checks` | item | `markup_shape`, and `top_tags` and `misfits` of each body it uses | **Rule 10's diagnostics** at each use the item writes |
-| `layout_fit` | route | `route_entry`, and `top_tags` and `misfits` of the route's layouts and page | **Rule 10's diagnostics for a page, and each layout, inside the layouts above it** |
+| `unfit_in` | item and element name | `markup_shape` and `parse_back` of the item; `unfit_in` of each body it uses; `markup_shape` of each body it hands markup to | **What of one body can't stand inside one element**, with what the bodies it uses show there |
+| `fit_checks` | item | The same, with `unfit_in` for each element around a use | **Rule 10's diagnostics** at each use the item writes |
+| `layout_fit` | route | `route_entry`, and `unfit_in` and `markup_shape` of the route's layouts and page | **Rule 10's diagnostics for a page, and each layout, inside the layouts above it** |
 
 **Seven invariants:**
 
-1. **It's analysis.** All six are queries before the gate, so lowering reads their verdict and never parses anything back (**Lowering and the emitters: the two output forms**, rule 1).
-2. **It decides by html5ever's parse, never by a list of where HTML allows what.** "The check asks what a browser's parser does, not which elements HTML allows where" (Language specification → **Markup**, under **Tags**, rule 10's **Good to know**): `<ul><div>` compiles. The check holds no table of the parser's rules. It keeps two small lists about where elements stand, each held to the parser by a test: the natural ancestries of table parts and SVG elements (below, under **Natural ancestries**), and the elements no rule of the parser names, for caching only (below, under **Reducing an ancestry**).
-3. **Only `layout_fit` reads a route.** The other five read bodies, so a component is checked once however many routes use it, as every per-body query is (**Incremental builds and the 50 ms target**, under **The whole query graph**, its paragraph **What reads a route, and what never does**).
+1. **It's analysis.** All five are queries before the gate, so lowering reads their verdict and never parses anything back (**Lowering and the emitters: the two output forms**, rule 1).
+2. **It decides by html5ever's parse, never by a list of where HTML allows what.** "The check asks what a browser's parser does, not which elements HTML allows where" (Language specification → **Markup**, under **Tags**, rule 10's **Good to know**): `<ul><div>` compiles. The check holds no table of the parser's rules. It keeps one small list about where elements stand, held to the parser by a test: the natural ancestries of table parts and SVG elements (below, under **Natural ancestries**).
+3. **Only `layout_fit` reads a route.** The other four read bodies, so a component is checked once however many routes use it, as every per-body query is (**Incremental builds and the 50 ms target**, under **The whole query graph**, its paragraph **What reads a route, and what never does**).
 4. **One mistake, one message.** The check reports the first node in a template that the parser places somewhere else than it's written, leaves that node out, and parses again, so every independent mistake has its message and nothing that only follows from one does (below, under **Every difference, one message each**).
 5. **A diagnostic is anchored by id**, never by position (**Diagnostics**, under **What a diagnostic is**, invariant 1).
 6. **The same input gives the same answer.** The printed text, the numbers in it and the order of the misfits come from written order alone.
@@ -38742,13 +38741,12 @@ So **the check prints the open elements as real tags before the template**, and 
 // mod parse_back
 pub struct MarkupShape {
     nodes: Arena<ShapeNode>,
-    templates: Box<[Template]>,          // the body's own markup first, then each piece it writes and shows somewhere else, in written order
+    templates: Box<[Template]>,          // the body's own markup first, then each piece it writes and shows somewhere else, in the order in which the markup leads to them
 }
 pub struct Template { kind: TemplateKind, roots: Box<[ShapeId]> }
 pub enum TemplateKind {
     Body,                                // the body's own markup; for the root layout, what's inside its <body>
     Fill { at: ShapeId, prop: PropName },// markup written at a use for one of the used body's props: children, a slot, a prop's value
-    Passed { prop: PropName },           // markup the body passes as a Markup argument when it calls one of its own function props
     Kept,                                // markup the body writes and shows somewhere else in itself: a constant's, what an inner function returns, one kept in state
 }
 pub struct ShapeNode { kind: ShapeKind, children: Box<[ShapeId]> }
@@ -38758,13 +38756,13 @@ pub enum ShapeKind {
     Text { blank: bool },                // static text after the white-space rules: only whether it's all white space
     TextHole,                            // a text value inserted: any text, maybe none
     Unchecked(Unchecked),                // inserted markup the check can't see: below
-    Use { callee: Callee, fills: Box<[(PropName, TemplateId)]> },   // a component, a store, a built-in, an imported SVG, a helper's call
+    Use { callee: Callee, fills: Box<[(PropName, TemplateId)]> },   // a component, or a helper's call
     Insert(PropName),                    // one of this body's own Markup props or parameters, inserted here
-    Branch(BranchKind),                  // an if, a match, a for, a <Boundary>: its arms' content as children, in written order
+    Branch(BranchKind),                  // an if, a match, a for, a <Boundary>, a store: its content as children, each arm's in written order
 }
 pub enum NameClass { Html, Svg, Both }  // which of rule 1's lists the lowercase name is on; Both: <a>, <title>, …
 pub enum Unchecked { SafeHtml, Held }
-pub enum BranchKind { If, Match, For, Boundary }
+pub enum BranchKind { If, Match, For, Boundary, Store }
 ```
 
 **The shape holds no id of the body.** An edited handler can shift the ids of the expressions below it, so a shape with ids in it wouldn't come out equal. `ShapeOrigins` leads back from a node to what was written, like `BodySourceMap` does for a body, and only the diagnostics read it.
@@ -38782,35 +38780,32 @@ Each construct of Language specification → **Markup**, with the rule it follow
 | **An element with no children written `<x />`** | `Element` with no children | HTML ignores `/>` on an element that isn't void, so the emitter prints a closing tag (**Lowering and the emitters: the two output forms**, under **The HTML emitter**, rule 2), and the check reads what's printed |
 | **Text**, after the white-space rules | `Text { blank }` | The parser treats text one way when it's all white space (it may stand in a table) and another when it isn't. Its words never matter, so a reworded sentence changes nothing here. A character reference like `&nbsp;` is never white space (**Whitespace in text**) |
 | **`@{x}` of a text value**: a `string`, a number, a list of them, a `Pii` | `TextHole` | Its text is known only when the page runs, and may be empty |
-| **`@{x}` of `Markup`**, or a `Markup` expression on a line of its own | What the value is, followed back through the code: a local constant or a call of a local function as a `Use` of its template; a component use or a helper's call as a `Use`; one of the body's own `Markup` props or parameters as an `Insert`; an `if` or a `match` as a `Branch`; `nothing` or `null` as nothing; a parameter of a lambda or a local function as what each call passes it (below the table) | **Inserting values**; **Markup statements**. A value followed back is checked where it's inserted, as rule 10 asks of "any other `Markup` value" |
+| **`@{x}` of `Markup`**, or a `Markup` expression on a line of its own | What the value is, followed back through the code: a local constant or a call of a local function as a `Use` of its template; a component use or a helper's call as a `Use`; one of the body's own `Markup` props or parameters as an `Insert`; an `if` or a `match` as a `Branch`; `nothing` or `null` as nothing; a parameter of a lambda or a local function as `Unchecked(Held)` (below the table) | **Inserting values**; **Markup statements**. A value followed back is checked where it's inserted, as rule 10 asks of "any other `Markup` value" |
 | **`Markup` kept in state** (a `mut`), or **in a record or a list** | `Unchecked(Held)` | The **Warning** under rule 11: "markup kept in state, a record or a list" isn't checked, "because the compiler can't see what they hold where they're inserted". A `derived` value isn't state: `derived Markup row = contactRow(c)` is followed to the helper's call |
 | **`@{x}` of `SafeHtml`**, a content entry's `body` included | `Unchecked(SafeHtml)` | The same **Warning**: "a `SafeHtml` value, like a post's `body`" |
 | **`@{x}` whose type is `Unknown`** | Nothing: it isn't in the shape, and not printed | It quiets what would only follow from an error already reported (**Five details**, detail 3). A placeholder would be text in a `<textarea>`, and so an error that only follows from another one |
-| **A component, a store**, or **a call of a top-level function that returns `Markup`** (a helper) | `Use`, with a template of the body's for each `Markup` value it hands over | Checked at the use, by `fit_checks` (below). A helper's markup is a body like a component's, and its `Markup` parameters are like props, as The graph names a step for "the component, or the function whose markup is inserted" (**The page plan, the schedule, and markers and ids in the HTML**, under **A part's id, as text**, its row `Use`) |
+| **A component**, or **a call of a top-level function that returns `Markup`** (a helper) | `Use`, with a template of the body's for each `Markup` value it hands over | Checked at the use, by `fit_checks` (below). A helper's markup is a body like a component's, and its `Markup` parameters are like props, as The graph names a step for "the component, or the function whose markup is inserted" (**The page plan, the schedule, and markers and ids in the HTML**, under **A part's id, as text**, its row `Use`) |
 | **The content between a component's tags** (its `children`), **a `<slot name>`**, **a `Markup` prop's value**, **a function prop's lambda that returns markup**, like `row=@{(Contact c) => <ContactRow contact=@{c} />}` | A `Fill` template of this body, named in the `Use`'s `fills` | It's written here and shown inside the other body: checked "where they're inserted" (rule 10), at each place that body inserts it (below, under **Content passed in: `children`, slots and `Markup` props**) |
-| **`@{children}`, `@{footer}`, `body(v)`**: one of the body's own `Markup` props or function props, inserted | `Insert(prop)` | What arrives there is checked at each use of this body, against where it's inserted; `top_tags` says where |
-| **A built-in component** | `Use` of the built-in | Each built-in's top and where its content goes are below, under **Built-in components, boundaries and imported SVGs** |
-| **An imported SVG** | `Use` of it: its top is one `<svg>` | Its content is the build's text, not markup written in a body |
+| **`@{children}`, `@{footer}`, `body(v)`**: one of the body's own `Markup` props or function props, inserted | `Insert(prop)` | What arrives there is checked at each use of this body, against where it's inserted |
+| **A built-in component** | An `Element` with the name of the one it renders: `dialog` for a `<Modal>` | What each renders and where its content goes are below, under **Built-in components, boundaries and imported SVGs** |
+| **An imported SVG** | An `Element` named `svg` | Its content is the build's text, not markup written in a body |
 | **`@if` / `else`, `if` / `else`** | `Branch(If)`, every branch's content as children | Every branch must parse (rule 10: "in every branch") |
 | **`@match`, `match`** | `Branch(Match)`, every arm's content | The same |
 | **`@for`, `for`** | `Branch(For)`, one row's content | Every row is the same markup; one is enough (below, under **Why one text holds every branch**) |
 | **`<Boundary>`, its content and its `@catch` arm** | `Branch(Boundary)`, the content then the arm | It renders nothing of its own (API reference → **14.2 Error boundaries**, its row **Renders**) |
+| **A store**, with what's between its tags | `Branch(Store)`, that content | A store has no markup, so its content stands where its tag does |
 | **A comment** | Nothing | It's removed from the output (**Comments**) |
 | **`<html>` and `<body>`**, in the root layout | Not elements: their content is the `Body` template | The runtime writes the document around them (API reference → **13.2 The head and the document**, under **`<html>` and `<body>` in the root layout**); their attributes change no parse |
 | **`head { … }`**, a `style` block | Nothing | Not markup |
 | **An error node** | Nothing, and nothing inside it either | Below, under **Code with errors in it** |
 
-**A `Markup` parameter of a lambda or a local function** is followed to what each call passes it, since rule 10 checks "any other `Markup` value" where it's inserted and the **Warning** names only state, records, lists and `SafeHtml`:
-
-- **A call in the same body** is a use of the function's template, like a helper's call, and what the call passes is checked where the parameter is inserted. Followed in place, the markup of a constant that uses another constant twice would double with each one.
-- **A lambda handed to another body as a function prop** is followed into that body's calls of the prop. What that body passes as the `Markup` argument is markup it writes: a template of its own (`TemplateKind::Passed`), which its `top_tags` lists beside its insert paths. It's checked at the use that hands the lambda over, by that body's `fit_checks`, inside the lambda's elements down to where it inserts the parameter, and reported at the use.
-- **A lambda handed to anything else**, like a list's `map`, is passed what that function holds: markup in a list, which is `Unchecked(Held)`, by the **Warning**.
+**Two kinds of markup aren't followed to where they're inserted**, so a misfit there isn't found: **text given to a `Markup` prop**, like `empty="None"`, and **markup passed to a function prop, a lambda or a local function**, whose parameter is read as `Unchecked(Held)`. What's passed is a template of its own, so it's checked on its own. The **Warning** under rule 11 names both. What a call passes to a top-level function is followed, since such a function is a body with props of its own.
 
 `NameClass` comes from rule 1's two lists. An `<svg>` counts as SVG only, though both lists have it, since it's an SVG element wherever it stands. A name on neither list is taken as the parser reads it, like one on both. A name on only one is that namespace's; a name on both, like `<a>` or `<title>`, takes the namespace its parent's content has, the way the parser does: HTML inside an HTML element or an SVG `<foreignObject>`, `<desc>` or `<title>`, SVG inside any other SVG element. A top-level name on both takes it from its ancestry.
 
 #### A body's templates
 
-A body has **one template of its own**, its markup, and **one more for each piece of markup it writes and shows somewhere else**: a constant's markup, what an inner function returns, markup kept in state, a record or a list, the `children` it writes between a component's tags, each `<slot>`, each `Markup` value it passes as a prop or a helper's argument, each lambda it passes that returns markup, and each `Markup` argument it passes when it calls one of its own function props. Each is parsed on its own, since each is shown somewhere else: its own content is checked in its natural ancestry by `parse_back`, and where it lands by `fit_checks`.
+A body has **one template of its own**, its markup, and **one more for each piece of markup it writes and shows somewhere else**: a constant's markup, what an inner function returns, markup kept in state, a record or a list, the `children` it writes between a component's tags, each `<slot>`, each `Markup` value it passes as a prop or an argument, and each lambda it passes that returns markup. Each is parsed on its own, since each is shown somewhere else: its own content is checked in its natural ancestry by `parse_back`, and where it lands by `fit_checks`.
 
 *For example*, in the `Help` page further on (under **Content passed in: `children`, slots and `Markup` props**), `Help`'s markup is one template, and each of its two `<Note>`s' content is one more: three in all.
 
@@ -38976,35 +38971,40 @@ After the first difference, the parser's state is no longer the template's (an e
 
 A natural ancestry's elements belong to no body, so nothing can be reported at one. **A misfit blamed on one is blamed on the outermost element around the node that the body wrote itself**: in a row component's `<tr><div>…</div></tr>`, the parser moves the `<div>` out of the ancestry's `<table>`, and it's the `<tr>` that can't hold it. With no element around it, the node is blamed itself, like a `<head>`, which is dropped everywhere.
 
-### Where two pieces of markup meet: `misfits` and `fit_checks`
+### Where two pieces of markup meet: `unfit_in` and `fit_checks`
 
-`fit_checks(item)` checks rule 10 at each use the item writes: each component, store, built-in, imported SVG and helper it uses, and each piece of markup it hands to one. A use is checked **in its ancestry**: the open elements around it in the item's own markup, after the natural ancestry of the top-level node it's under.
+`fit_checks(item)` checks rule 10 at each use the item writes: each component and helper it uses, and each piece of markup it hands to one. It takes two steps:
+
+1. **For each element around a use, it asks `unfit_in` what of the used body can't stand inside that one element.** That's nothing for nearly every body, and then the use is done.
+2. **It puts what comes back in place of the use, and parses it inside all the elements around the use**, after the natural ancestry of the outermost one. So html5ever has the last word: a `<button>` between a `<p>` and a `<div>` hides the one from the other, and the kind and the blame come from this parse. What stands there for the use is there without the elements that its own body has around it, so a misfit counts only if `unfit_in` gave that node for the very element it's blamed on.
 
 ```rust
-#[salsa::interned]
-pub struct Ancestry { open: Box<[OpenElement]> }   // outermost first, reduced (below)
-pub struct OpenElement { name: TagName, svg: bool }
-
-pub struct Misfit {
-    kind: MisfitKind,                    // Added, Closed, Moved, Dropped, Text, Kind, Filled
-    nodes: Box<[ShapeId]>,               // what doesn't fit, in written order: the first is the anchor
-    inside: SmallVec<[Callee; 2]>,       // the bodies between the checked body and the node's, outermost first; empty at the top
-    blamed: Blame,                       // which element made the parser do it
-    added: Box<[TagName]>,               // Added: what the parser put around the node, outermost first: a <tbody> and a <tr> around a <td>
+pub struct Unfit {
+    node: ShapeKind,                     // the element, without what's in it, or text
+    at_top: bool,                        // whether the body's markup starts with it: no element of the body is around it
+    written_in: Option<Callee>,          // the body it's written in, if that's another one, which this one shows
+    uses: usize,                         // how many uses lead to it
 }
-pub enum Blame { Ancestry(u32), Body(Origin) }        // an element of the ancestry, by its place in it; or one written in a body
+pub struct FitMisfit {
+    kind: MisfitKind,                    // Added, Closed, Moved, Dropped, Text, Kind; Added with what the parser put around the node, outermost first
+    nodes: Box<[ShapeId]>,               // where the error goes, in written order: uses, or markup handed to one
+    unfit: Option<Unfit>,                // at a use: what of the used body doesn't fit
+    blamed: Around,                      // the element that made the parser do it
+}
+pub struct Around { name: TagName, written_in: Option<Callee> }   // the body that writes it, if it isn't the checked one
 ```
 
-#### `misfits(item, ancestry)`: one body, in one ancestry
+**Why one element at a time.** A component that shows itself can stand in any row of elements: one that renders formatted text puts itself inside a `<b>`, an `<i>`, a `<u>` and so on, in whatever order the text has. Asked by the whole row, ten such marks make 9,864,101 questions, one for each order that any of them can stand in. Asked by element, they make ten. That's enough, since a misfit is blamed on one element, and what's between that and the node either hides it or doesn't. The parser has a few rules that take two elements, like the one for an `<hr>` in an `<option>` that's in a `<select>`. If those stand in different bodies, the misfit isn't found.
 
-`misfits(item, ancestry)` answers **"does this body's markup, and everything it shows, parse as written inside these open elements?"**:
+#### `unfit_in(item, element)`: one body, in one element
+
+`unfit_in(item, element)` answers **"what of this body's markup, and of everything it shows, can't stand inside this element?"**:
 
 1. **If `parse_back(item)` reports anything, it answers nothing.** The body's own mistake is reported once, by its own check, and the body is held back at the gate, with every body compiled against it (**Five details**, under **4. The gate is per declaration**). A use of it gets no second message.
-2. **It parses the body's own template, printed after the ancestry's elements**, by the steps above, with each use and each insertion in it as a placeholder. Each misfit blamed on an element of the ancestry is kept, with that element's place in the ancestry.
-3. **For each use in the body**, it works out that use's ancestry, the given one followed by the body's own elements down to the use, reduced (below), and asks `misfits` of the used body there. Of what comes back, it keeps the misfits blamed on an element of the ancestry it was given, with the use put in front of their `inside`.
-4. **For each piece of markup the body hands on**, the same, through `top_tags` (below, under **Content passed in: `children`, slots and `Markup` props**).
+2. **It parses what the body shows inside the element**: its own template, and each other one that's shown in there, like a constant's or what it hands to another body, with the elements around its place between the two. Each use and each insertion is a placeholder. A node whose misfit is blamed on the element that was asked about is kept, one of each name.
+3. **For each use in the body, it asks `unfit_in` of the used body about the same element.** Each thing that comes back is parsed alone, inside the element and the body's own elements down to the use. It's kept if it doesn't fit there either, blamed on the element that was asked about. If the body's own elements can't hold it, it isn't kept: that's the body's own mistake, which its own `fit_checks` reports.
 
-**A misfit blamed on an element of the body itself, not of the ancestry, isn't kept.** Blame always lands on the element whose presence decides the parse (above, under **Which element is blamed**), so a misfit blamed on the body's own element happens in every ancestry, and it's the body's own: `parse_back` reports it if it's in one template, and the body's own `fit_checks` if it's where the body meets one of its uses. Where a misfit is blamed decides who reports it, so each is reported once.
+**A misfit blamed on an element of the body itself isn't kept.** Blame always lands on the element whose presence decides the parse (above, under **Which element is blamed**), so a misfit blamed on the body's own element happens wherever the body is used, and it's the body's own: `parse_back` reports it if it's in one template, and the body's own `fit_checks` if it's where the body meets one of its uses. Where a misfit is blamed decides who reports it, so each is reported once.
 
 #### Who reports a misfit
 
@@ -39012,13 +39012,16 @@ pub enum Blame { Ancestry(u32), Body(Origin) }        // an element of the ances
 | --- | --- | --- |
 | The same template as the node | `parse_back` of that body | The node |
 | The body that writes the use, between its top and the use | `fit_checks` of that body | **The use**: "The compiler reports it at the use" (rule 10) |
+| The body itself, around the place where it inserts a constant or calls a local function of its own | `fit_checks` of that body | **The markup's node**, in the constant or the function: both places are in this body, and the markup is what gets mended |
 | The body that hands markup to another body, around the use it hands it to | `fit_checks` of that body | **The handed markup's node**, which is written inside the use |
 | The body that inserts what it's handed | `fit_checks` of the body that handed it | The same: the handed markup's node |
 | A layout, around where it inserts its `children` | `layout_fit` of each route the layout is on | **The layout's insertion of `children`**, where the page or the inner layout is used |
 
+**A use has one error at most**, also when several things in the used body don't fit. The next one comes up once that's mended. A body reports 100 of them at most.
+
 #### A use, and a misfit deeper than its top
 
-Rule 10 states what's checked at a use: **"Everything in a component's markup, in every branch, must parse as written inside the element around each place the component is used: what's at its top above all, and anything deeper that the element around it changes, like an `<a>` inside an `<a>`."** The parser changes markup deeper than the top when a use puts the wrong element around it: an `<a>` inside another `<a>` is closed whether the two are in one body or two, and through any `<span>` between. So **`misfits` parses the whole of the used body in the use's ancestry**, top and all, and a misfit deep inside it is reported at the use like one at its top. Checking only the top would let this compile and break when the page runs, which is what rule 9 exists to stop:
+Rule 10 states what's checked at a use: **"Everything in a component's markup, in every branch, must parse as written inside the element around each place the component is used: what's at its top above all, and anything deeper that the element around it changes, like an `<a>` inside an `<a>`."** The parser changes markup deeper than the top when a use puts the wrong element around it: an `<a>` inside another `<a>` is closed whether the two are in one body or two, and through any `<span>` between. So **`unfit_in` parses the whole of the used body**, top and all, and a misfit deep inside it is reported at the use like one at its top. Checking only the top would let this compile and break when the page runs, which is what rule 9 exists to stop:
 
 ```
 <!-- components/price-tag.component.lr -->
@@ -39044,26 +39047,13 @@ error: PriceTag has an <a> inside it, and a browser closes the <a> around it bef
        A link can't hold a link: move PriceTag out of the <a>, or take the link out of PriceTag.
 ```
 
-**`PriceTag` alone passes**: `parse_back(PriceTag)` parses `<span><a>…</a></span>` with no ancestry, and it fits. **`PlanTile` alone passes too**: its own template, with `PriceTag`'s use as a placeholder, is an `<a>` holding an `<h3>` and a comment. **`fit_checks(PlanTile)`** asks `misfits(PriceTag, [a])`, which prints `<a .pc="0"><span .pb="0">x<a .pb="1">x</a></span></a>`. html5ever builds `<a><span>x</span></a><a>x</a>`: the inner `<a>` is outside the `<span>` and the outer `<a>`. Its outermost expected ancestor that isn't its ancestor now is the ancestry's `<a>`, place 0, written by `PlanTile`. So `fit_checks(PlanTile)` reports it, at the use.
+**`PriceTag` alone passes**: `parse_back(PriceTag)` parses `<span><a>…</a></span>` with no ancestry, and it fits. **`PlanTile` alone passes too**: its own template, with `PriceTag`'s use as a placeholder, is an `<a>` holding an `<h3>` and a comment. **`fit_checks(PlanTile)`** asks `unfit_in(PriceTag, a)`, which prints `<a .pc="0"><span .pb="0">x<a .pb="1">x</a></span></a>`. html5ever builds `<a><span>x</span></a><a>x</a>`: the inner `<a>` is outside the `<span>` and the outer `<a>`. It's blamed on the outer one, which was asked about, so the answer is an `<a>` that isn't at the top. `fit_checks` then parses `PlanTile`'s own template with that `<a>` in place of the use, `<a><h3>x</h3><a></a></a>`, and html5ever closes the outer `<a>` again. `PlanTile` writes that one, so `fit_checks(PlanTile)` reports it, at the use.
 
 #### Content passed in: `children`, slots and `Markup` props
 
-What a body writes between a component's tags, in a `<slot>`, or as a `Markup` value it passes, is shown where that component inserts it. `top_tags(item)` says where that is, so a user can check its content without parsing the component:
+What a body writes between a component's tags, in a `<slot>`, or as a `Markup` value it passes, is shown where that component inserts it. **Where that is comes from the component's `markup_shape`**: each `Insert` of the prop, with the elements around it.
 
-```rust
-pub struct TopTags {
-    tops: Box<[Top]>,                                    // what can stand at the top, every branch's, in written order
-    inserts: Box<[(PropName, Box<[InsertPath]>)]>,       // each Markup prop, or function prop returning Markup, and where it lands
-    passes: Box<[(PropName, Box<[TemplateId]>)]>,        // each function prop it calls with a Markup argument, and the Passed templates it calls it with
-}
-pub enum Top { Element(TagName, bool), Text, Use(Callee), Insert(PropName), Unchecked }   // bool: an SVG element
-pub struct InsertPath {
-    open: Box<[OpenElement]>,                            // the body's own elements from its top down to the insertion
-    then: Option<(Callee, PropName)>,                    // or, there, it's passed on as another body's prop
-}
-```
-
-**A use's content is checked in the ancestry of the use, followed by each insert path of its prop.** A path that ends by passing the prop on to another body (`<Shell>@{children}</Shell>`) is followed into that body's `top_tags`, as Language specification → **Markup**, under **Slots**, rule 6, follows a layout's `children` ("The rule follows `children` into a component the layout hands them to"). A misfit there is blamed on an element of the use's ancestry or of an insert path, and reported at the content's node, which is written inside the use:
+**A use's content is parsed inside the elements around the use, followed by those around each place where the component inserts it.** If the component hands it on to another body (`<Shell>@{children}</Shell>`), that body's shape says where it goes from there, as Language specification → **Markup**, under **Slots**, rule 6, follows a layout's `children` ("The rule follows `children` into a component the layout hands them to"). A misfit there is blamed on an element around the use or around the insertion, and reported at the content's node, which is written inside the use:
 
 ```
 <!-- components/note.component.lr -->
@@ -39089,26 +39079,23 @@ error: this <ul> goes into Note, and a browser closes the <p> Note puts it in be
        A <p> can't hold a <ul>: write content a <p> can hold here, like text or a <span>, or have Note use a <div> in place of its <p>.
 ```
 
-`top_tags(Note)` holds one insert path for `children`: `[p]`. `Help`'s first content, text, fits in a `<p>`; its second, a `<ul>`, closes it. The `<p>` is `Note`'s, so `Note` is named, and the error is at the `<ul>`, which `Help` wrote.
+`Note` inserts its `children` in one place, in its `<p>`. `Help`'s first content, text, fits in a `<p>`; its second, a `<ul>`, closes it. The `<p>` is `Note`'s, so `Note` is named, and the error is at the `<ul>`, which `Help` wrote.
 
-**Why `top_tags` is a query of its own.** It changes only when a top-level node or an insert path changes, so an edit inside `Note` that keeps its `<p>` around `children` runs no user's content check again.
+**At most 100 places are looked at for each piece of markup, and at most 100 insertions for each prop.** Sixteen components that each show their content twice, each inside the next, would show it in 65,536 places. What's in the places after that isn't checked there.
+
+**An edit of `Note`'s elements runs `fit_checks` of each body that hands it markup**, and the answers come out equal unless its `<p>` around `children` changed. If that's too much work in a large app, where a body inserts its props can be a query of its own.
 
 #### Reducing an ancestry
 
-`misfits` is cached per body and ancestry, so the fewer distinct ancestries, the more uses share one answer. **An ancestry is reduced before it's used as a key**, by two rules:
+**Of two elements with one name around a place, only the inner is kept.** Every search the parser makes starts at the innermost open element and walks out, and stops at the first match or at the end of its scope, so it meets the inner one first. So the open elements `section, ul, li, div, ul, li` around a use reduce to `section, div, ul, li`, and markup that's shown in many places is parsed once for those that reduce to the same elements.
 
-1. **An element no rule of the parser names is dropped**, unless it's the innermost. These are elements that are none of the HTML standard's special, formatting or scope-ending elements, set no insertion mode, and close nothing: `<span>`, `<label>`, `<abbr>`, `<time>`, a custom element, an SVG `<g>`, and the like. The innermost is kept, since some rules look only at the element a node is directly in (a heading closes a heading only there).
-2. **Of two elements with one name, only the inner is kept.** Every search the parser makes starts at the innermost open element and walks out, and stops at the first match or at the end of its scope, so it meets the inner one first.
-
-So the open elements `section, ul, li, div, span, a, span` around a use reduce to `section, ul, li, div, a, span`, and every use in a plain `<div>` inside the same kinds of element shares one answer.
-
-**The reduction keeps a map back.** Beside the key, it keeps where each element of the reduced ancestry came from in the unreduced one: a place in the ancestry `misfits` was given, or an element of the body's own between it and the use. `misfits` turns each `Blame::Ancestry(k)` of the inner answer back through that map, so it knows whether the blamed element is the given ancestry's (kept, with its place there) or the body's own (not kept, above). Uses whose unreduced ancestries differ share the one cached answer, and each turns it back through its own map.
-
-**The reduction holds no rule of the parser**: the list in rule 1 names the elements the parser has no rule for, which is what lets it say nothing about the rest. A property test holds it to the parser: for chains of open elements and templates made at random, the reduced chain must give the same verdict as the whole one (below, under **How it's tested**). Run while designing this section, with html5ever 0.40.1, over 4,000 chains the reduction shortened (1,297 templates that fit and 2,703 that didn't), it gave the same verdict every time.
+A property test holds this to the parser: for chains of open elements and templates made at random, the reduced chain must give the same verdict as the whole one (below, under **How it's tested**).
 
 #### A component that renders itself
 
-A comment thread that shows its replies with the same component uses itself. **After one step, its use's ancestry reduces to itself.** Say `Thread` shows each reply in `<div><ul><li>`: `misfits(Thread, [])` asks `misfits(Thread, [div, ul, li])` for its self-use, and that one's self-use has the ancestry `div, ul, li, div, ul, li`, which rule 2 above reduces to `div, ul, li` again, since it keeps only the inner of each repeated name. So `misfits(Thread, [div, ul, li])` asks itself: a cycle. **`misfits` is solved in rounds**, as summaries are (**The fact engine**, under **Recursion: bodies that call each other, solved in rounds**): salsa's fixed-point iteration, starting from no misfit. An answer is a set of misfits, and a round only ever adds to it; the keys are finite, since each is a reduced chain of the names the bodies write; so the rounds settle. Two components that use each other are the same case.
+A comment thread that shows its replies with the same component uses itself, so `unfit_in(Thread, a)` asks itself: a cycle. **`unfit_in` is solved in rounds**, as summaries are (**The fact engine**, under **Recursion: bodies that call each other, solved in rounds**): salsa's fixed-point iteration, starting from nothing. Its keys are finite, one for each body and each name of an element around a use. Two components that use each other are the same case.
+
+**The rounds settle because each thing that a used body holds is judged alone**, whatever else its answer holds. So a longer answer never takes something out of another one. Parsed together, one thing that doesn't fit changes how the parser reads the next, and two answers can go back and forth for ever. Of the ways that lead to one thing, the one with the fewest uses is kept, so it makes no difference which body is asked first.
 
 #### Built-in components, boundaries and imported SVGs
 
@@ -39131,7 +39118,7 @@ A built-in's top, and where its content lands, are what API reference → **14.3
 Rule 10: "So is a page, inside each layout that shows it." A page is placed by its route, not by a tag, so this one check reads a route. `layout_fit(route)` reads the route's layouts and page from `route_entry(route)` (**Keys and the route graph**, under **Routes**: "every `layout.lr` in its folder and above, outermost first"), then:
 
 1. **The root layout's own content sits in `<body>`**: its ancestry is none, and `parse_back` already checked it.
-2. **Each layout after it, and then the page**, is asked `misfits(body, ancestry)`, where the ancestry is the one the layout above it was given, followed by that layout's insert path for `children`. Its misfits blamed on an element of that ancestry are reported **at the insertion of `children` that holds it**, in the layout that wrote the blamed element's path: that's where the page or inner layout is used.
+2. **Each layout after it, and then the page**, is checked like a use, which stands where the layout above it inserts its `children`. The elements around it are those that all the layouts above it have around theirs. `unfit_in` says what of it can't stand in each of these, and the parse inside all of them has the last word. A misfit is reported **at the insertion of `children` that holds it**, in the layout that wrote the blamed element: that's where the page or inner layout is used.
 
 A `not-found.lr` or `forbidden.lr` is the page of a route of its own, and is checked the same way. **A layout's misfit inside the layout above it is found on every route under it**, with the same code, anchor and names, so collecting merges the copies into one message (**Diagnostics**, under **What stops a flood of follow-on errors**, rule 7).
 
@@ -39167,7 +39154,7 @@ error: OrdersPage starts with a <div>, and a browser moves it out of the <table>
 | **A closing tag that matches no opening one** | Nothing more: it's the front end's error (**Tags**, rule 5), and its body holds an error node there |
 | **A value of type `Unknown`** in `@{ }` | Leaves it out too: whether it's text or markup isn't known |
 | **A use of a name that resolves to nothing**, like `<Bdage />` | A placeholder, with no fit check: the unknown name is the message |
-| **A body whose own `parse_back` reports something** | `misfits` answers nothing for it, so no use of it gets a second message (above, under **`misfits(item, ancestry)`: one body, in one ancestry**) |
+| **A body whose own `parse_back` reports something** | `unfit_in` answers nothing for it, so no use of it gets a second message (above, under **`unfit_in(item, element)`: one body, in one element**) |
 | **An unknown lowercase tag** | An element like any other, as the parser reads it, so no second message |
 
 ### The messages
@@ -39191,7 +39178,7 @@ Every message has a code of the area **`H`**, markup and accessibility, given as
 | **H… Kind** | `a browser makes this {0} {1}.` | `{2}` | `{0}`: the node. `{1}`: what the parser made it, "an HTML element, since no `<svg>` is around it", "an SVG element, since it's inside an `<svg>`", "an `<img>`" or "a shadow root of the element around it". `{2}`: the fix line (below) | No |
 | **H… Filled** | `a browser puts a copy of the chosen <option> in place of what's inside this <selectedcontent>.` | `Leave the <selectedcontent> empty.` | None | No |
 
-**Where two pieces meet**, from `fit_checks` and `layout_fit`. Each is anchored as **Who reports a misfit** says: at the use, at the handed markup's node, or at a layout's insertion of `children`. **The subject**, wherever a row says so, is one of: "`Badge` starts with a `<div>`", "`Badge` starts with text", "`PriceTag` has an `<a>` inside it", "`PriceTag` has an `<a>` inside it, in `HelpLink`" (a body it uses), "this `<ul>` goes into `Note`" (handed markup), "`OrdersPage` starts with a `<div>`" (a page or a layout). **Where it is** is "around it", or "`Note` puts it in" when the blamed element is on an insert path.
+**Where two pieces meet**, from `fit_checks` and `layout_fit`. Each is anchored as **Who reports a misfit** says: at the use, at the handed markup's node, or at a layout's insertion of `children`. **The subject**, wherever a row says so, is one of: "`Badge` starts with a `<div>`", "`Badge` starts with text", "`PriceTag` has an `<a>` inside it", "`PriceTag` has an `<a>` inside it, in `HelpLink`" (a body it uses), "this `<ul>` goes into `Note`" (handed markup), "`OrdersPage` starts with a `<div>`" (a page or a layout). **Where it is** is "around it", or "`Note` puts it in" when the blamed element is one that `Note` has around the place where it inserts what it's handed.
 
 | Row | First line | Fix line | Its holes | `laros fix` |
 | --- | --- | --- | --- | --- |
@@ -39253,9 +39240,8 @@ Language specification → **Markup**, rule 9: "For rows with no `<tbody>`, `lar
 
 ```rust
 fn markup_shape(item: ItemId) -> Arc<MarkupShape>;                  // the markup, as the check reads it
-fn top_tags(item: ItemId) -> Arc<TopTags>;                          // its top, and where each Markup prop lands
 fn parse_back(item: ItemId) -> Arc<[Diagnostic]>;                   // rule 9: each template, in its natural ancestry
-fn misfits(item: ItemId, ancestry: Ancestry) -> Arc<[Misfit]>;        // one body, everything it shows, in one ancestry: solved in rounds
+fn unfit_in(item: ItemId, element: TagName) -> Arc<[Unfit]>;        // what of one body, and of all it shows, can't stand in one element: solved in rounds
 fn fit_checks(item: ItemId) -> Arc<[Diagnostic]>;                   // rule 10, at each use the item writes
 fn layout_fit(route: RouteId) -> Arc<[Diagnostic]>;                 // rule 10, for a page and its layouts
 ```
@@ -39263,24 +39249,23 @@ fn layout_fit(route: RouteId) -> Arc<[Diagnostic]>;                 // rule 10, 
 | Query | Comes out equal when | So this edit stops there |
 | --- | --- | --- |
 | `markup_shape` | No element, hole kind, use or branch came or went; no text turned blank or not | Reworded text, a class, a handler, an attribute's value, a comment |
-| `top_tags` | No top-level node, no insertion of a `Markup` prop, and no markup it passes when it calls a function prop changed | An edit inside a component that keeps its top and where its content goes: no user's content check runs |
 | `parse_back` | The same diagnostics | |
-| `misfits` | The same misfits, which for nearly every body in nearly every ancestry is none | **An element added deep inside a component**: `markup_shape` changes, `misfits` of each ancestry it's used in runs again and comes out empty as before, and no user's `fit_checks` runs |
+| `unfit_in` | The same answer, which for nearly every body in nearly every element is nothing | **An element added deep inside a component**: `markup_shape` changes, `unfit_in` for each element it's used in runs again and comes out empty as before, and `fit_checks` runs only for the bodies that hand it markup |
 | `fit_checks`, `layout_fit` | The same diagnostics | |
 
 | The edit | Runs again | Comes out equal |
 | --- | --- | --- |
 | **A sentence reworded** in `Note` | `markup_shape(Note)` | `markup_shape(Note)`: text holds only "not blank". Nothing of the check runs |
-| **A `<b>` added around a word** in `PriceTag` | `markup_shape`, `parse_back(PriceTag)`; `misfits(PriceTag, c)` for each ancestry it's used in | `top_tags(PriceTag)`; each `misfits` answer, unless the `<b>` now misfits somewhere; every user's `fit_checks` |
-| **`PriceTag`'s `<span>` changed to a `<div>`** | The same, and `top_tags(PriceTag)` | `misfits` in every ancestry with no open `<p>`; where one has, a new misfit, and that user's `fit_checks` runs and reports it |
-| **`Note`'s `<p>` changed to a `<div>`** | `markup_shape`, `top_tags(Note)`; `fit_checks` of each body that hands `Note` content | Their answers, but `Help`'s, whose error goes |
-| **A use of `PlanRow` added** in `Pricing` | `markup_shape`, `parse_back` and `fit_checks` of `Pricing`; `misfits(PlanRow, c)` only for an ancestry not seen before | Every other body |
-| **A new page** | `route_table`, its `route_entry`, its own `parse_back` and `fit_checks`, and `layout_fit` of its route | `misfits` of each layout above it, already asked in their ancestries by other routes |
-| **A `layout.lr` added above 40 pages** | `route_entry` and `layout_fit` of the 40 routes | `misfits` of each page in its new ancestry runs once; the 40 answers share every layout's |
+| **A `<b>` added around a word** in `PriceTag` | `markup_shape`, `parse_back(PriceTag)`; `unfit_in(PriceTag, e)` for each element `e` around its uses | Each `unfit_in` answer, unless the `<b>` now misfits somewhere, so no user's `fit_checks` runs |
+| **`PriceTag`'s `<span>` changed to a `<div>`** | The same | `unfit_in` for the elements that can hold a `<div>`; for a `<p>` it now gives the `<div>`, and `fit_checks` of the users that have one around it runs and reports it |
+| **`Note`'s `<p>` changed to a `<div>`** | `markup_shape`, `parse_back(Note)`; `unfit_in(Note, e)`; `fit_checks` of each body that hands `Note` content | Their answers, but `Help`'s, whose error goes |
+| **A use of `PlanRow` added** in `Pricing` | `markup_shape`, `parse_back` and `fit_checks` of `Pricing`; `unfit_in(PlanRow, e)` only for an element not asked about before | Every other body |
+| **A new page** | `route_table`, its `route_entry`, its own `parse_back` and `fit_checks`, and `layout_fit` of its route | `unfit_in` of each layout above it, already asked by other routes |
+| **A `layout.lr` added above 40 pages** | `route_entry` and `layout_fit` of the 40 routes | `unfit_in` of each page runs once for each element that the new layout has around its `children`; the 40 routes share every layout's answers |
 
-**No cycle across stages.** The check reads `body`, `body_resolution`, `infer` and `route_entry`, and nothing reads it but the diagnostics' collecting and the gate. Its one ring, `misfits` through a self-use, is solved in rounds (above).
+**No cycle across stages.** The check reads `body`, `body_resolution`, `infer` and `route_entry`, and nothing reads it but the diagnostics' collecting and the gate. Its one ring, `unfit_in` through a self-use, is solved in rounds (above).
 
-**What it costs** is measured while building: the parse of the reference app's largest templates, the number of distinct ancestries `misfits` is asked in, and a `layout.lr` added above every page.
+**What it costs** is measured while building: the parse of the reference app's largest templates, the number of elements that `unfit_in` is asked about, and a `layout.lr` added above every page.
 
 ### How it's tested
 
@@ -39345,7 +39330,7 @@ template 0, Body
 <table .pb="0"><caption .pb="1">x</caption><tbody .pb="2"><tr .pb="3"><td .pb="4">x</td><td .pb="5">x</td></tr></tbody></table>
 ```
 
-html5ever 0.40.1 builds `table 0 › caption 1 › "x"`, then `table 0 › tbody 2 › tr 3 › td 4 › "x"` and `td 5 › "x"`. **Every element has its number, under the parent it was printed in, and the text is where it was**: no difference. `top_tags(PriceTable)` holds one top, `Element(table)`, and no insert path, since it takes no `Markup` prop. Each place `PriceTable` is used, `misfits(PriceTable, ancestry)` parses the same text after that use's open elements; inside a `<p>`, the `<table>` would close it (no-quirks mode), and that use would be reported.
+html5ever 0.40.1 builds `table 0 › caption 1 › "x"`, then `table 0 › tbody 2 › tr 3 › td 4 › "x"` and `td 5 › "x"`. **Every element has its number, under the parent it was printed in, and the text is where it was**: no difference. Where `PriceTable` is used, `unfit_in(PriceTable, element)` parses the same text inside each element around the use; inside a `<p>`, the `<table>` would close it (no-quirks mode), and that use would be reported.
 
 ### Worked example: `<table><tr><td>@{n}</td></tr></table>`, to its error
 
@@ -39445,7 +39430,7 @@ error: PlanRow starts with a <tr>, and a browser drops that tag inside the <div>
 <table .pc="0"><tbody .pc="1"><tr .pb="0"><td .pb="1">x</td><td .pb="2">x</td></tr></tbody></table>
 ```
 
-html5ever builds exactly that: `PlanRow` passes `parse_back`. `top_tags(PlanRow)`: one top, `Element(tr)`; no insert path.
+html5ever builds exactly that: `PlanRow` passes `parse_back`.
 
 **2. `Pricing`'s own check.** Its uses are placeholders:
 
@@ -39455,21 +39440,21 @@ html5ever builds exactly that: `PlanRow` passes `parse_back`. `top_tags(PlanRow)
 
 The comments stay where they're written, in the `<tbody>` and the `<div>`: `Pricing` passes `parse_back`.
 
-**3. `fit_checks(Pricing)`: the first two uses.** Their ancestry is `Pricing`'s own elements down to them, `table, tbody`, after the natural ancestry of `<table>`, none. Both ask `misfits(PlanRow, [table, tbody])`: one answer, cached, and it's the parse of step 1, which fits. **Every use in the same ancestry shares one parse.**
+**3. `fit_checks(Pricing)`: the first two uses.** Around them stand a `<table>` and a `<tbody>`, both `Pricing`'s own. `unfit_in(PlanRow, tbody)` is the parse of step 1, which fits: nothing. `unfit_in(PlanRow, table)` gives the `<tr>`, since the parser puts a `<tbody>` around it. So a `<tr>` is parsed in place of each of the two uses, inside both elements: `<table><tbody><tr></tr><tr></tr></tbody></table>`. That fits, so neither use has an error. **Both uses share the two answers.**
 
-**4. The third use.** Its ancestry is `[div]`. `misfits(PlanRow, [div])` prints:
+**4. The third use.** Around it stands a `<div>`. `unfit_in(PlanRow, div)` prints:
 
 ```text
 <div .pc="0"><tr .pb="0"><td .pb="1">x</td><td .pb="2">x</td></tr></div>
 ```
 
-html5ever builds `div .pc 0 › "xx"`: in a `<div>`, the insertion mode is "in body", which drops a `<tr>` or a `<td>` start tag and keeps what's inside. **`tr 0` isn't in the parsed tree: a Dropped difference**, blamed on its expected parent, the ancestry's element at place 0. The ancestry `misfits` was given is `[div]`, all of it `Pricing`'s, so the misfit goes back with `blamed: Ancestry(0)`, and `fit_checks(Pricing)` reports it at the third use.
+html5ever builds `div .pc 0 › "xx"`: in a `<div>`, the insertion mode is "in body", which drops a `<tr>` or a `<td>` start tag and keeps what's inside. **`tr 0` isn't in the parsed tree: a Dropped difference**, blamed on its expected parent, the `<div>`. So the answer is a `<tr>`, at the top. `fit_checks(Pricing)` parses its own template with that `<tr>` in place of the third use and finds the same. The `<div>` is `Pricing`'s, so it's reported at the third use.
 
 **5. The message** is **H… Use: dropped**: `{0}` "`PlanRow` starts with a `<tr>`", `{1}` `div`, `{3}` "around it", and the note for a table part outside its table, at a use: "A `<tr>` stands only in a table's `<tbody>`, `<thead>` or `<tfoot>`: use `PlanRow` inside one, or give it a root that a `<div>` can hold." No `laros fix`: only you know whether you meant a table there.
 
-**6. Used straight in a `<table>`** instead, with no `<tbody>`, the ancestry would be `[table]`, and html5ever would put the `<tr>` in a `<tbody>` it made up: **H… Use: added**, "`PlanRow` starts with a `<tr>`, and a browser puts it in a `<tbody>` of its own inside the `<table>` around it.", with the fix "Write the `<tbody>` around `PlanRow`: `<table><tbody><PlanRow … /></tbody></table>`. laros fix does this." That one `laros fix` writes, around the run of uses the parser put in one `<tbody>` (each lifted to a branch that holds it, as under **`laros fix`** above): they're rows with no `<tbody>`.
+**6. Used straight in a `<table>`** instead, with no `<tbody>`, only the `<table>` would be around it, and html5ever would put the `<tr>` in a `<tbody>` it made up: **H… Use: added**, "`PlanRow` starts with a `<tr>`, and a browser puts it in a `<tbody>` of its own inside the `<table>` around it.", with the fix "Write the `<tbody>` around `PlanRow`: `<table><tbody><PlanRow … /></tbody></table>`. laros fix does this." That one `laros fix` writes, around the run of uses the parser put in one `<tbody>` (each lifted to a branch that holds it, as under **`laros fix`** above): they're rows with no `<tbody>`.
 
-**7. Edits.** Rename the third use's `<div>` to a `<section>`: `markup_shape(Pricing)` changes, `fit_checks(Pricing)` runs, `misfits(PlanRow, [section])` is a new key and finds the same misfit, blamed on a `<section>`. Change `PlanRow`'s first cell's text: `markup_shape(PlanRow)` comes out equal, and nothing else runs.
+**7. Edits.** Rename the third use's `<div>` to a `<section>`: `markup_shape(Pricing)` changes, `fit_checks(Pricing)` runs, `unfit_in(PlanRow, section)` is a new question, and gives the same `<tr>`, blamed on a `<section>`. Change `PlanRow`'s first cell's text: `markup_shape(PlanRow)` comes out equal, and nothing else runs.
 
 # Runtime
 

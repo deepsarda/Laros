@@ -31,11 +31,22 @@ pub(crate) fn shapes_of(db: &LarosDb, item: ItemId<'_>) -> [(MarkupShape, ShapeO
 fn what_values_insert(body: &Body, inferred: &InferenceResult) -> ArenaMap<ExprId, Inserted> {
     let mut inserted = ArenaMap::new();
     for (id, _) in body.exprs.iter() {
-        let ty = match inferred.block.expr_ty.get(id) {
-            None | Some(Ty::Unknown | Ty::Void | Ty::Never) => continue,
-            Some(Ty::Nullable(ty)) => ty,
-            Some(ty) => ty,
+        let Some(mut ty) = inferred.block.expr_ty.get(id) else {
+            continue;
         };
+        // A function counts as what it gives.
+        loop {
+            ty = if let Ty::Nullable(inner) = ty {
+                inner
+            } else if let Ty::Fn(function) = ty {
+                &function.ret
+            } else {
+                break;
+            };
+        }
+        if matches!(ty, Ty::Unknown | Ty::Void | Ty::Never) {
+            continue;
+        }
         let kind = if is_std_named(ty, "Markup") {
             Inserted::Markup
         } else if is_std_named(ty, "SafeHtml") {

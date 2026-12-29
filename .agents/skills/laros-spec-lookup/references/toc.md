@@ -1,6 +1,6 @@
 # Laros Design Document — Indexed Table of Contents
 
-Generated from `docs/design.md` (43539 lines). Use exact line numbers with `read_file`.
+Generated from `docs/design.md` (43524 lines). Use exact line numbers with `read_file`.
 
 ## L1: Laros — Design Document
 
@@ -129,69 +129,69 @@ Generated from `docs/design.md` (43539 lines). Use exact line numbers with `read
 - **L37651**: 19. The tools built on the compiler
 - **L38649**: 20. The parse-back check
 
-## L39474: Runtime
-- **L39492**: Sections
-- **L39509**: Related topics in other tabs
-- **L39525**: Tasks, lifetimes and modules
-- **L39605**: Calls and the envelope
-- **L39775**: The wire format
-- **L39971**: Frames
-- **L40137**: The browser runtime: attaching and updating
-- **L40300**: Failures and retries
-- **L40520**: Writes and idempotency
-- **L40705**: The outbox
-- **L40753**: Jobs
-- **L40851**: Identity in the runtime
-- **L40976**: The service worker and the device store
-- **L41102**: The server process
+## L39459: Runtime
+- **L39477**: Sections
+- **L39494**: Related topics in other tabs
+- **L39510**: Tasks, lifetimes and modules
+- **L39590**: Calls and the envelope
+- **L39760**: The wire format
+- **L39956**: Frames
+- **L40122**: The browser runtime: attaching and updating
+- **L40285**: Failures and retries
+- **L40505**: Writes and idempotency
+- **L40690**: The outbox
+- **L40738**: Jobs
+- **L40836**: Identity in the runtime
+- **L40961**: The service worker and the device store
+- **L41087**: The server process
 
-## L41183: Security
-- **L41189**: Sections
-- **L41205**: Related topics in other tabs
-- **L41218**: What it protects against
-- **L41273**: Trust boundaries
-- **L41327**: Providers
-- **L41472**: Endpoints and authority
-- **L41553**: Page gates
-- **L41658**: Owners
-- **L41745**: Sensitive data
-- **L41831**: Requests from other sites
-- **L41934**: Output and the Content Security Policy
-- **L42032**: Outside services and webhooks
-- **L42125**: What isn't covered yet
+## L41168: Security
+- **L41174**: Sections
+- **L41190**: Related topics in other tabs
+- **L41203**: What it protects against
+- **L41258**: Trust boundaries
+- **L41312**: Providers
+- **L41457**: Endpoints and authority
+- **L41538**: Page gates
+- **L41643**: Owners
+- **L41730**: Sensitive data
+- **L41816**: Requests from other sites
+- **L41919**: Output and the Content Security Policy
+- **L42017**: Outside services and webhooks
+- **L42110**: What isn't covered yet
 
-## L42179: Deployment
-- **L42185**: Sections
-- **L42199**: Related topics in other tabs
-- **L42212**: What outlives a build
-- **L42236**: Hosts and their places
-- **L42309**: Place properties
-- **L42354**: The manifest
-- **L42558**: The compatibility window
-- **L42786**: The update flow
-- **L42793**: Stored data and time
-- **L42812**: Build output
-- **L42854**: The build report
+## L42164: Deployment
+- **L42170**: Sections
+- **L42184**: Related topics in other tabs
+- **L42197**: What outlives a build
+- **L42221**: Hosts and their places
+- **L42294**: Place properties
+- **L42339**: The manifest
+- **L42543**: The compatibility window
+- **L42771**: The update flow
+- **L42778**: Stored data and time
+- **L42797**: Build output
+- **L42839**: The build report
 
-## L42966: Technology we reuse
-- **L42972**: What Laros builds
-- **L42987**: Compiler and editor tools
-- **L43017**: Build and server
-- **L43033**: Browser runtime
-- **L43051**: Data, jobs and storage
-- **L43062**: Assets, content and translations
-- **L43078**: Quality, testing and observability
-- **L43091**: Browser features
-- **L43110**: Standards
-- **L43124**: Where each tool runs
-- **L43146**: Hosts
-- **L43152**: Rules for reused tools
+## L42951: Technology we reuse
+- **L42957**: What Laros builds
+- **L42972**: Compiler and editor tools
+- **L43002**: Build and server
+- **L43018**: Browser runtime
+- **L43036**: Data, jobs and storage
+- **L43047**: Assets, content and translations
+- **L43063**: Quality, testing and observability
+- **L43076**: Browser features
+- **L43095**: Standards
+- **L43109**: Where each tool runs
+- **L43131**: Hosts
+- **L43137**: Rules for reused tools
 
-## L43227: Roadmap and open questions
-- **L43231**: Sections
-- **L43242**: What ships when
-- **L43338**: Known gaps
-- **L43407**: Awaiting confirmation
-- **L43427**: Open questions, in blocking order
-- **L43449**: Known risks
-- **L43522**: Settle while building
+## L43212: Roadmap and open questions
+- **L43216**: Sections
+- **L43227**: What ships when
+- **L43323**: Known gaps
+- **L43392**: Awaiting confirmation
+- **L43412**: Open questions, in blocking order
+- **L43434**: Known risks
+- **L43507**: Settle while building

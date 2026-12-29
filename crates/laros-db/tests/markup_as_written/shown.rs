@@ -2,15 +2,15 @@
 
 use std::sync::Arc;
 
-use laros_base::FilePath;
+use laros_base::{FilePath, ItemKey};
 use laros_db::{
     ItemId, LarosDb, body, body_source_map, file_items, front_end_diagnostics, infer,
     signature_body, signature_body_source_map,
 };
-use laros_diagnostics::Diagnostic;
+use laros_diagnostics::{Code, Diagnostic, NoSource};
 use laros_hir::{Body, BodySourceMap, MarkupChild};
 use laros_parse_back::{
-    MarkupShape, Misfit, MisfitKind, Origin, ShapeId, ShapeKind, ShapeOrigins, misfits,
+    FillTo, MarkupShape, Misfit, MisfitKind, Origin, ShapeId, ShapeKind, ShapeOrigins, misfits,
 };
 
 use crate::shapes::shapes_of;
@@ -34,54 +34,67 @@ pub(crate) fn misfits_of(markup: &str) -> Vec<String> {
 
 /// The misfits of each declaration of a project, in written order. Only its markup may be wrong.
 pub(crate) fn misfits_in(files: &[(&str, &str)]) -> Vec<String> {
-    let mut found = Vec::new();
-    let errors = for_each_markup(files, |markup| found.extend(markup.misfits()));
-    assert_eq!(errors, vec![], "{files:#?}");
-    found
+    markup_without_errors(files)
+        .iter()
+        .flat_map(Written::misfits)
+        .collect()
 }
 
 /// The misfits of `markup`, the content of a component, which has another error too.
 pub(crate) fn misfits_beside_an_error(markup: &str) -> Vec<String> {
-    let mut found = Vec::new();
     let files = [("components/shown.component.lr", &*component(markup))];
-    let errors = for_each_markup(&files, |markup| found.extend(markup.misfits()));
+    let (written, errors) = markup_of(&files);
     assert_ne!(errors, vec![], "{markup}");
-    found
+    written.iter().flat_map(Written::misfits).collect()
 }
 
 /// The shape of each body of a project that has markup.
 pub(crate) fn shapes_in(files: &[(&str, &str)]) -> Vec<MarkupShape> {
-    let mut found = Vec::new();
-    let errors = for_each_markup(files, |markup| found.push(markup.shape.clone()));
-    assert_eq!(errors, vec![], "{files:#?}");
-    found
+    let written = markup_without_errors(files).into_iter();
+    written.map(|written| written.shape).collect()
 }
 
 /// An outline of each shape of a project, with everything that's in it.
 pub(crate) fn outlines_in(files: &[(&str, &str)]) -> String {
     let mut out = String::new();
-    let errors = for_each_markup(files, |markup| {
-        for roots in &markup.shape.templates {
-            out += "template\n";
-            markup.outline(roots, 1, &mut out);
+    for written in markup_without_errors(files) {
+        for (id, roots) in written.shape.templates.iter().enumerate() {
+            out += &format!("template {id}\n");
+            written.outline(roots, 1, &mut out);
         }
-    });
-    assert_eq!(errors, vec![], "{files:#?}");
+    }
     out
 }
 
 /// The markup of one body, and what it's written as.
-struct Written<'a> {
+pub(crate) struct Written<'a> {
+    /// The declaration.
+    pub(crate) item: ItemKey,
+    /// What it shows, and not a prop's default.
+    pub(crate) is_own: bool,
+    pub(crate) shape: MarkupShape,
     text: &'a str,
-    body: &'a Body,
-    places: &'a BodySourceMap,
-    shape: &'a MarkupShape,
-    origins: &'a ShapeOrigins,
+    body: Arc<Body>,
+    places: Arc<BodySourceMap>,
+    origins: ShapeOrigins,
 }
 
-/// Calls `f` with the shape of each body of a project that has markup. Gives the project's errors, those of its types
-/// too.
-fn for_each_markup(files: &[(&str, &str)], mut f: impl FnMut(&Written<'_>)) -> Vec<Diagnostic> {
+/// Each body of a project that has markup. Only the markup may be wrong.
+pub(crate) fn markup_without_errors<'a>(files: &[(&'a str, &'a str)]) -> Vec<Written<'a>> {
+    let (written, mut errors) = markup_of(files);
+    // `infer` doesn't take what stands between the tags of a component for its `children` yet.
+    errors.retain(|error| !is_missing_children(error));
+    assert_eq!(errors, vec![], "{files:#?}");
+    written
+}
+
+fn is_missing_children(error: &Diagnostic) -> bool {
+    error.message.code() == Code::T023 && error.message.text(&NoSource).contains("`children`")
+}
+
+/// Each body of a project that has markup, and the project's errors, those of its types too.
+pub(crate) fn markup_of<'a>(files: &[(&'a str, &'a str)]) -> (Vec<Written<'a>>, Vec<Diagnostic>) {
+    let mut all = Vec::new();
     let mut errors = Vec::new();
     let mut db = LarosDb::new();
     for &(path, text) in files {
@@ -92,32 +105,35 @@ fn for_each_markup(files: &[(&str, &str)], mut f: impl FnMut(&Written<'_>)) -> V
         let file = file.expect("a Laros file");
         errors.extend_from_slice(&front_end_diagnostics(&db, file));
         for item in file_items(&db, file).all_items() {
-            let item = ItemId::new(&db, item.key.clone());
+            let key = &item.key;
+            let item = ItemId::new(&db, key.clone());
             let [own, signature] = shapes_of(&db, item);
             errors.extend_from_slice(&infer(&db, item).diagnostics);
-            for (body, places, (shape, origins)) in both_bodies(&db, item, own, signature) {
+            let bodies = both_bodies(&db, item, own, signature);
+            for (is_own, (body, places, (shape, origins))) in [false, true].into_iter().zip(bodies)
+            {
                 assert_eq!(origins.iter().count(), shape.nodes.len(), "{text}");
                 if shape.nodes.is_empty() {
-                    assert_eq!(
-                        shape,
-                        MarkupShape {
-                            templates: vec![vec![]],
-                            ..Default::default()
-                        }
-                    );
+                    let none = MarkupShape {
+                        templates: vec![vec![]],
+                        ..Default::default()
+                    };
+                    assert_eq!(shape, none);
                     continue;
                 }
-                f(&Written {
+                all.push(Written {
+                    item: key.clone(),
+                    is_own,
+                    shape,
                     text,
-                    body: &body,
-                    places: &places,
-                    shape: &shape,
-                    origins: &origins,
+                    body,
+                    places,
+                    origins,
                 });
             }
         }
     }
-    errors
+    (all, errors)
 }
 
 type Shaped = (MarkupShape, ShapeOrigins);
@@ -135,37 +151,58 @@ fn both_bodies(db: &LarosDb, item: ItemId<'_>, own: Shaped, signature: Shaped) -
 }
 
 impl Written<'_> {
-    fn misfits(&self) -> Vec<String> {
-        let found = misfits(self.shape);
+    pub(crate) fn misfits(&self) -> Vec<String> {
+        let found = misfits(&self.shape);
         found.iter().map(|misfit| self.misfit(misfit)).collect()
     }
 
     fn misfit(&self, misfit: &Misfit) -> String {
-        let nodes: Vec<String> = misfit.nodes.iter().map(|&node| self.source(node)).collect();
-        let kind = if let MisfitKind::Added(names) = &misfit.kind {
+        let what = self.what(&misfit.kind, &misfit.nodes);
+        format!("{what}, by {}", self.source(misfit.blamed))
+    }
+
+    /// `Closed: <div>`: what a browser does, and to what.
+    pub(crate) fn what(&self, kind: &MisfitKind, nodes: &[ShapeId]) -> String {
+        let nodes: Vec<String> = nodes.iter().map(|&node| self.source(node)).collect();
+        let kind = if let MisfitKind::Added(names) = kind {
             format!("Added {}", names.join(", "))
         } else {
-            format!("{:?}", misfit.kind)
+            format!("{kind:?}")
         };
-        let blamed = self.source(misfit.blamed);
-        format!("{kind}: {}, by {blamed}", nodes.join(" + "))
+        format!("{kind}: {}", nodes.join(" + "))
     }
 
     fn outline(&self, nodes: &[ShapeId], depth: usize, out: &mut String) {
         for &id in nodes {
             let node = &self.shape.nodes[id];
-            let kind = if let ShapeKind::Element {
-                name,
-                class,
-                parse_attrs,
-            } = &node.kind
-            {
-                let attrs = parse_attrs
-                    .iter()
-                    .map(|(name, value)| format!(" {name}={value:?}"));
-                format!("{name} {class:?}{}", attrs.collect::<String>())
-            } else {
-                format!("{:?}", node.kind)
+            let kind = match &node.kind {
+                ShapeKind::Element {
+                    name,
+                    class,
+                    parse_attrs,
+                } => {
+                    let attrs = parse_attrs
+                        .iter()
+                        .map(|(name, value)| format!(" {name}={value:?}"));
+                    format!("{name} {class:?}{}", attrs.collect::<String>())
+                }
+                ShapeKind::Use { item, fills } => {
+                    let fills = fills.iter().map(|fill| {
+                        let to = match &fill.to {
+                            FillTo::Name(name) => name.to_string(),
+                            FillTo::Place(place) => place.to_string(),
+                        };
+                        format!(" {to}=template {}", fill.template)
+                    });
+                    let name = item.name.ident().expect("a name");
+                    format!("Use {name}{}", fills.collect::<String>())
+                }
+                ShapeKind::Insert(param) => format!("Insert {} {}", param.place, param.name),
+                other @ (ShapeKind::Text { .. }
+                | ShapeKind::TextHole
+                | ShapeKind::Shown(_)
+                | ShapeKind::Unchecked
+                | ShapeKind::Branch(_)) => format!("{other:?}"),
             };
             *out += &format!(
                 "{:indent$}{kind}: {}\n",

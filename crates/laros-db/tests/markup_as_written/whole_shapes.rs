@@ -47,7 +47,7 @@ component Everything(Markup children, SafeHtml html, string name, boolean open, 
             ("components/panel.component.lr", panel),
         ],
         r#"
-template
+template 0
   Branch(If): if (open)
     hr Html: <hr />
   section Html: <section class="all" on:click=@{() => count += 1}>
@@ -57,15 +57,15 @@ template
     b Html: <b>
       Text { blank: false }: "you"
     Text { blank: false }: "&nbsp; "
-    Placeholder(Value): @{children}
-    Placeholder(SafeHtml): @{html}
+    Insert 0 children: @{children}
+    Unchecked: @{html}
     Text { blank: true }: " "
     Branch(If): @if (open)
       i Html: <i>
         Text { blank: false }: "a"
       u Html: <u>
         Text { blank: false }: "b"
-      Placeholder(Use): <Panel title="c">
+      Use Panel children=template 1: <Panel title="c">
     Text { blank: true }: " "
     Branch(For): @for (string n of names; key n)
       li Html: <li>
@@ -77,25 +77,25 @@ template
       input Html type="hidden": <input type="hidden" name="m" />
     Text { blank: true }: " "
     Branch(Boundary): <Boundary>
-      Placeholder(Use): <Panel title="Top">
+      Use Panel children=template 2 footer=template 3: <Panel title="Top">
       Text { blank: true }: " "
       p Html: <p>
         Text { blank: false }: "Not now."
-template
+template 1
   Text { blank: false }: "d"
-template
+template 2
   em Html: <em>
     Text { blank: false }: "In"
   Text { blank: true }: " "
-template
+template 3
   button Html: <button>
     Text { blank: false }: "Save"
-template
+template 0
   h2 Html: <h2>
     TextHole: @{title}
-  Placeholder(Value): @{children}
+  Insert 1 children: @{children}
   Branch(If): if (footer != null)
-    Placeholder(Value): @{footer}
+    Insert 2 footer: @{footer}
 "#,
     );
 }
@@ -115,17 +115,18 @@ fn the_html_and_the_body_of_the_root_layout_are_no_elements() {
     assert_outline(
         &[("routes/layout.lr", root)],
         r#"
-template
+template 0
   header Html: <header>
     Text { blank: false }: "Top"
   Text { blank: true }: " "
   main Html: <main>
-    Placeholder(Value): @{children}
+    Insert 0 children: @{children}
 "#,
     );
 }
 
-/// A prop's default, a constant, what a function gives back, inside of the body too, and what's kept in state.
+/// A prop's default, a constant, what an inner function gives back, and what's kept in state. The template of what's
+/// shown comes where the markup first leads to it.
 #[test]
 fn markup_that_is_written_to_be_shown_elsewhere_has_a_template_of_its_own() {
     let kept = r#"record Contact { string id; string name }
@@ -152,36 +153,100 @@ component Kept(Contact first, Markup badge = <i>new</i>) {
     assert_outline(
         &[("components/kept.component.lr", kept)],
         r#"
-template
-template
+template 0
   tr Html: <tr>
     td Html: <td>
       TextHole: @{c.name}
-template
-template
+template 0
+template 1
   i Html: <i>
     Text { blank: false }: "new"
-template
+template 0
   table Html: <table>
     tbody Html: <tbody>
-      Placeholder(Value): @{row}
+      Shown(1): @{row}
       tr Html: <tr>
-        Placeholder(Value): @{cell("a")}
-  Placeholder(Value): @{greeting}
-  Placeholder(Value): @{badge}
+        Shown(2): @{cell("a")}
+  Shown(3): @{greeting}
+  Insert 1 badge: @{badge}
   Branch(If): if (shown != null)
-    Placeholder(Value): @{shown}
+    Unchecked: @{shown}
   button Html: <button on:click=@{show}>
     Text { blank: false }: "Show"
-template
-  p Html: <p>
-    Text { blank: false }: "Hello"
-template
+template 1
+  Use contactRow: @{contactRow(first)}
+template 2
   td Html: <td>
     TextHole: @{text}
-template
+template 3
+  p Html: <p>
+    Text { blank: false }: "Hello"
+template 4
   b Html: <b>
     Text { blank: false }: "now"
+"#,
+    );
+}
+
+/// What a body hands to another one: a function that gives markup, a slot, and an argument of a call, by its place. A
+/// store shows its content where its tag stands, and a built-in component is the element that it shows.
+#[test]
+fn markup_that_is_handed_to_another_body_and_tags_that_show_as_an_element() {
+    let cart = "store Cart {\n  mut number count = 0\n}\n";
+    let file = r#"import { Cart } from "~/lib/cart.store"
+
+function Markup framed(string title, Markup inside) {
+  return <p>@{title}@{inside}</p>
+}
+
+component Contacts(List<string> names, ((string) => Markup) row, Markup? none = null) {
+  <ul>@for (string name of names; key name) { row(name) }</ul>
+  none ?? <i>None</i>
+}
+
+component Hands(List<string> names, boolean open) {
+  <Contacts names=@{names} row=@{(string name) => <li>@{name}</li>}><slot none><b>No one</b></slot></Contacts>
+  framed("Hello", <u>you</u>)
+  <Cart><hr /></Cart>
+  <Modal open=@{open} label="Plans">Pro</Modal>
+  <Image src="/plans.png" alt="" />
+}
+"#;
+    assert_outline(
+        &[
+            ("components/hands.component.lr", file),
+            ("lib/cart.store.lr", cart),
+        ],
+        r#"
+template 0
+  p Html: <p>
+    TextHole: @{title}
+    Insert 1 inside: @{inside}
+template 0
+  ul Html: <ul>
+    Branch(For): @for (string name of names; key name)
+      Insert 1 row: @{row(name)}
+  Branch(If): @{none ?? <i>None</i>}
+    Insert 2 none: @{none}
+    i Html: <i>
+      Text { blank: false }: "None"
+template 0
+  Use Contacts row=template 1 none=template 2: <Contacts names=@{names} row=@{(string name) => <li>
+  Use framed 1=template 3: @{framed("Hello", <u>you</u>)}
+  Branch(Store): <Cart>
+    hr Html: <hr />
+  dialog Html: <Modal open=@{open} label="Plans">
+    Text { blank: false }: "Pro"
+  img Html: <Image src="/plans.png" alt="" />
+template 1
+  li Html: <li>
+    TextHole: @{name}
+template 2
+  b Html: <b>
+    Text { blank: false }: "No one"
+template 3
+  u Html: <u>
+    Text { blank: false }: "you"
 "#,
     );
 }
