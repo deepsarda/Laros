@@ -7,13 +7,17 @@
 //! **An event takes a function, and a line of its own takes a statement**, so braces there hold statements
 //! when they start with no key. Anywhere else `x = { a = 1 }` may mean a field, and only two things tell: a
 //! word that no value starts with, and a variable that's made there.
+//!
+//! **Where a body shows markup, the braces are most likely JSX's**: `{children}` or `{open && <p>Open</p>}`, outside
+//! of a tag (`S191`). That place holds code already, so all that isn't a map stands there without them.
 
-use laros_diagnostics::messages::S197;
+use laros_diagnostics::messages::{S191, S197};
 
 use crate::SyntaxKind;
 use crate::parser::expr::brace_scan::{
     start_with_if_or_markup_as_key, start_with_statement, start_with_word,
 };
+use crate::parser::expr::record_map::parse_value_or_block;
 use crate::parser::{CompletedMarker, Parser, stmt};
 
 /// Reads the braces at the cursor, if they hold statements: as a block, with one error. In the tree
@@ -50,6 +54,37 @@ pub(super) fn parse_statements_in_braces(p: &mut Parser<'_>) -> Option<Completed
         SyntaxKind::LAMBDA_EXPR
     };
     Some(whole.complete(p, kind))
+}
+
+/// Reads the braces that start a statement at the cursor, in a body that shows markup. A map is a value there as
+/// anywhere, and so is `{ }`. What else they hold is read as code, and the one error over the braces stands for all
+/// that's in them.
+///
+/// `{open ? (<p>a</p>) : null}` reads as a map too, whose key is the call `open?(<p>a</p>)`. But a map isn't
+/// shown, so one that's the whole statement is never right here (Language specification → Markup), and the blanks
+/// around its `?` tell that it's JavaScript's. In `{ load() ? (x): "a" }.get(1) ?? ""` the map is a part of a
+/// value, and that may be right.
+pub(in crate::parser) fn parse_braces_among_markup(p: &mut Parser<'_>) {
+    let (open, name) = (p.current_range(), p.nth_range(1));
+    let holds_a_name = p.nth(1) == SyntaxKind::NAME && p.nth(2) == SyntaxKind::R_BRACE;
+    let statement = p.start();
+    let read = parse_value_or_block(p, stmt::StmtList::Code).kind(p);
+    let whole = statement.span(p);
+    let is_choice =
+        read == SyntaxKind::MAP_EXPR && whole.is_some_and(|at| p.text()[at].contains(" ? "));
+    if read != SyntaxKind::BLOCK && !is_choice {
+        statement.complete(p, SyntaxKind::EXPR_STMT);
+        return;
+    }
+    // Where no `}` closes them, that's the mistake, and what's below is no part of it.
+    let closed = whole.filter(|&at| p.text()[at].ends_with('}'));
+    let braces = closed.unwrap_or(open);
+    if holds_a_name {
+        p.error_with_unsafe_fix(S191::AroundCode {}, braces, braces, &p.text()[name]);
+    } else {
+        p.error_at(S191::AroundCode {}, braces);
+    }
+    statement.complete(p, SyntaxKind::ERROR);
 }
 
 /// Whether the braces at the cursor start with a variable that's made there, like `number half = total / 2`. Its

@@ -1,0 +1,156 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (173 bytes, trailing-lf) ===
+component A(Markup children, boolean open) {
+  {children}
+  {open && <p>Open</p>}
+  <p>a</p>
+}
+component B(Markup children) {
+  {children
+  <p>b</p>
+}
+record R { string s }
+=== OUTPUT ===
+SOURCE_FILE@0..173
+  COMPONENT_DECL@0..94
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "A"
+    PARAM_LIST@11..42
+      L_PAREN@11..12 "("
+      PARAM@12..27
+        NAME_TYPE@12..18
+          NAME@12..18 "Markup"
+        WHITESPACE@18..19 " "
+        NAME_DEF@19..27
+          NAME@19..27 "children"
+      COMMA@27..28 ","
+      WHITESPACE@28..29 " "
+      PARAM@29..41
+        NAME_TYPE@29..36
+          KW_BOOLEAN@29..36 "boolean"
+        WHITESPACE@36..37 " "
+        NAME_DEF@37..41
+          NAME@37..41 "open"
+      R_PAREN@41..42 ")"
+    WHITESPACE@42..43 " "
+    BLOCK@43..94
+      L_BRACE@43..44 "{"
+      NEWLINE@44..45 "\n"
+      WHITESPACE@45..47 "  "
+      ERROR@47..57
+        BLOCK@47..57
+          L_BRACE@47..48 "{"
+          EXPR_STMT@48..56
+            PATH_EXPR@48..56
+              NAME@48..56 "children"
+          R_BRACE@56..57 "}"
+      NEWLINE@57..58 "\n"
+      WHITESPACE@58..60 "  "
+      ERROR@60..81
+        BLOCK@60..81
+          L_BRACE@60..61 "{"
+          EXPR_STMT@61..80
+            BIN_EXPR@61..80
+              PATH_EXPR@61..65
+                NAME@61..65 "open"
+              WHITESPACE@65..66 " "
+              AMP_AMP@66..68 "&&"
+              WHITESPACE@68..69 " "
+              ELEMENT@69..80
+                START_TAG@69..72
+                  LT@69..70 "<"
+                  TAG_NAME@70..71 "p"
+                  GT@71..72 ">"
+                CONTENT@72..76
+                  MARKUP_TEXT@72..76 "Open"
+                END_TAG@76..80
+                  LT_SLASH@76..78 "</"
+                  TAG_NAME@78..79 "p"
+                  GT@79..80 ">"
+          R_BRACE@80..81 "}"
+      NEWLINE@81..82 "\n"
+      WHITESPACE@82..84 "  "
+      EXPR_STMT@84..92
+        ELEMENT@84..92
+          START_TAG@84..87
+            LT@84..85 "<"
+            TAG_NAME@85..86 "p"
+            GT@86..87 ">"
+          CONTENT@87..88
+            MARKUP_TEXT@87..88 "a"
+          END_TAG@88..92
+            LT_SLASH@88..90 "</"
+            TAG_NAME@90..91 "p"
+            GT@91..92 ">"
+      NEWLINE@92..93 "\n"
+      R_BRACE@93..94 "}"
+  NEWLINE@94..95 "\n"
+  COMPONENT_DECL@95..150
+    NAME@95..104 "component"
+    WHITESPACE@104..105 " "
+    NAME_DEF@105..106
+      NAME@105..106 "B"
+    PARAM_LIST@106..123
+      L_PAREN@106..107 "("
+      PARAM@107..122
+        NAME_TYPE@107..113
+          NAME@107..113 "Markup"
+        WHITESPACE@113..114 " "
+        NAME_DEF@114..122
+          NAME@114..122 "children"
+      R_PAREN@122..123 ")"
+    WHITESPACE@123..124 " "
+    BLOCK@124..150
+      L_BRACE@124..125 "{"
+      NEWLINE@125..126 "\n"
+      WHITESPACE@126..128 "  "
+      ERROR@128..137
+        BLOCK@128..137
+          L_BRACE@128..129 "{"
+          EXPR_STMT@129..137
+            PATH_EXPR@129..137
+              NAME@129..137 "children"
+      NEWLINE@137..138 "\n"
+      WHITESPACE@138..140 "  "
+      EXPR_STMT@140..148
+        ELEMENT@140..148
+          START_TAG@140..143
+            LT@140..141 "<"
+            TAG_NAME@141..142 "p"
+            GT@142..143 ">"
+          CONTENT@143..144
+            MARKUP_TEXT@143..144 "b"
+          END_TAG@144..148
+            LT_SLASH@144..146 "</"
+            TAG_NAME@146..147 "p"
+            GT@147..148 ">"
+      NEWLINE@148..149 "\n"
+      R_BRACE@149..150 "}"
+  NEWLINE@150..151 "\n"
+  RECORD_DECL@151..172
+    NAME@151..157 "record"
+    WHITESPACE@157..158 " "
+    NAME_DEF@158..159
+      NAME@158..159 "R"
+    WHITESPACE@159..160 " "
+    L_BRACE@160..161 "{"
+    WHITESPACE@161..162 " "
+    FIELD_DECL@162..170
+      NAME_TYPE@162..168
+        KW_STRING@162..168 "string"
+      WHITESPACE@168..169 " "
+      NAME_DEF@169..170
+        NAME@169..170 "s"
+    WHITESPACE@170..171 " "
+    R_BRACE@171..172 "}"
+  NEWLINE@172..173 "\n"
+=== DIAGNOSTICS ===
+S191.around-code@47..57 "{children}"
+    not safe: "children"
+S191.around-code@60..81 "{open && <p>Open</p>}"
+S021.brace@128..129 "{"

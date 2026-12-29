@@ -35,6 +35,7 @@ mod holes_left_open_in_quoted_values;
 mod insertion_blocks;
 mod insertions_holding_types;
 mod insertions_left_open;
+mod jsx_braces_in_a_body;
 mod long_runs;
 mod non_ascii_names;
 mod operators_of_other_languages_beside_markup;
