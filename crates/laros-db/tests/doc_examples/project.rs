@@ -27,45 +27,66 @@ pub(crate) const NOT_PRINTED: &[(&str, &str)] = &[
     ),
     (
         "db/auth.lr",
-        concat!(
-            "record AuthUser { string id }\n",
-            "@reads\nfunction AuthUser? userFor(string token) { return null }\n",
-            "@writes\nfunction void end(string token) { }\n",
-        ),
+        r#"record AuthUser { string id; string name }
+@reads
+function AuthUser? userFor(string token) { return null }
+@writes
+function void end(string token) { }
+"#,
     ),
     (
         "db/bookings.lr",
-        "@reads\nfunction number startingWithin(Duration least) { return 0 }\n",
+        r#"import { UserId } from "~/identity.server"
+newtype BookingId(string)
+record Booking { BookingId id; UserId booker; ZonedDateTime starts }
+@reads
+function List<Booking> startingWithin(Duration least) { return [] }
+"#,
     ),
     (
         "db/chats.lr",
-        concat!(
-            "@reads\nfunction number messages(string owner) { return 0 }\n",
-            "@writes\nfunction void add(string owner, string id) { }\n",
-        ),
+        r#"import { UserId } from "~/identity.server"
+import { Message, Speaker } from "~/routes/chat/chat.server"
+@reads
+function List<Message> messages(UserId owner) { return [] }
+@writes
+function void add(UserId owner, string id, Speaker by, string text) { }
+"#,
     ),
     (
         "db/clients.lr",
-        "@reads\nfunction boolean overQuota(string id) { return false }\n",
+        r#"newtype ClientId(string)
+@reads
+function boolean overQuota(ClientId id) { return false }
+"#,
     ),
     (
         "db/devices.lr",
-        concat!(
-            "@reads\nfunction number of(string owner) { return 0 }\n",
-            "@writes\nfunction void save(string owner) { }\n",
-            "@writes\nfunction void forget(string endpoint) { }\n",
-        ),
+        r#"import { UserId } from "~/identity.server"
+@reads
+function List<PushSubscription> of(UserId owner) { return [] }
+@writes
+function void save(UserId owner, PushSubscription device) { }
+@writes
+function void forget(Url endpoint) { }
+"#,
     ),
     (
         "db/orgs.lr",
-        "@reads\nfunction string firstOf(string user) { return user }\n",
+        r#"import { UserId } from "~/identity.server"
+newtype OrgId(string)
+@reads
+function OrgId firstOf(UserId user) { return OrgId("o_1") }
+"#,
     ),
     (
         "db/quota.lr",
-        concat!(
-            "@reads\nfunction number left(string owner) { return 1 }\n",
-            "@writes\nfunction void use(string owner) { }\n",
-        ),
+        r#"import { UserId } from "~/identity.server"
+@reads
+function number left(UserId owner) { return 1 }
+@writes
+function void use(UserId owner) { }
+"#,
     ),
 ];
 

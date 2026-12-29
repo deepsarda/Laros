@@ -18,7 +18,7 @@ function Result<Viewer, Denial> viewer() {
 
 @provides
 function Result<Staff, Denial> staff() requires Viewer {
-  return match (db.people.roleOf(Viewer.userId).orBug("a person has a role")?) {
+  return match (db.people.roleOf(Viewer.userId)?) {
     "staff" => Ok(Staff { userId: Viewer.userId })
     "new"   => Err(Redirect("/login"))
     _       => Err(Forbidden)
