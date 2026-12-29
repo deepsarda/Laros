@@ -10,7 +10,7 @@ component BoardColumn(Column column, List<Card> cards, void dropped(CardId card,
     Drag? drag = Selection.dragging
     if (drag != null && !(full && drag.from != column.id)) { dropped(drag.card, over ?? cards.length) }
     over = null
-    Selection.dragging = null
+    Selection.letGo()
   }
 
   <section aria-label=@{column.name} class:full=@{full} on:drop=@{(dom.DragEvent e) => drop(e)} on:dragover=@{(dom.DragEvent e) => e.preventDefault()}>
@@ -25,8 +25,8 @@ component BoardColumn(Column column, List<Card> cards, void dropped(CardId card,
 component CardView(Card card, boolean above, void picked(CardId id), void entered()) uses Selection {
   if (Selection.shows(card)) {
     <article draggable=@{true} class:above=@{above} style:opacity=@{if (Selection.dragging?.card == card.id) "0.5" else "1"}
-      on:dragstart=@{() => Selection.dragging = Drag { card: card.id, from: card.column }}
-      on:dragend=@{() => Selection.dragging = null} on:dragenter=@{entered}>
+      on:dragstart=@{() => Selection.pickUp(Drag { card: card.id, from: card.column })}
+      on:dragend=@{() => Selection.letGo()} on:dragenter=@{entered}>
       <button on:click=@{() => picked(card.id)}>@{card.title}</button>
       @for (Label l of card.labels; key l) { <LabelButton label=@{l} /> }
       @if (card.due is PlainDate) { <time datetime=@{card.due.text}>@{format.date(card.due, style: Short)}</time> }

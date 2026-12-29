@@ -13,4 +13,7 @@ store Selection {
   function void toggle(Label l) {
     if (labels.has(l)) { labels.remove(l) } else { labels.add(l) }
   }
+
+  function void pickUp(Drag drag) { dragging = drag }
+  function void letGo() { dragging = null }
 }

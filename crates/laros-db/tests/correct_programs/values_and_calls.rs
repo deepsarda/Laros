@@ -1,10 +1,12 @@
 //! Records, maps, lambdas, comparisons and calls that look like another language's.
 
 correct! {
-    /// A record stands where C# writes `new`, and a lambda may assign, with braces or without.
-    records_lists_and_lambdas_in_every_place_have_no_error: [(
-        "lib/a.lr",
-        r#"record Tag { string name }
+    /// A record stands where C# writes `new`, and a lambda in a component may assign the component's state, with
+    /// braces or without.
+    records_lists_and_lambdas_in_every_place_have_no_error: [
+        (
+            "lib/a.lr",
+            r#"record Tag { string name }
 record Todo { string title, boolean done, List<Tag> tags }
 record Handler { (() => void) run, ((number) => number) twice }
 function void take(Todo todo) {}
@@ -37,26 +39,8 @@ function void f(Todo todo, List<Todo> todos, List<number> xs, number a, number b
   Map<string, Todo> named = { "a": Todo { title: "a", done: true, tags: [] }, "b": made }
   Map<string, () => void> actions = { "a": () => log.info("a"), "b": () => { log.info("b") } }
   if (todo == Todo { title: "a", done: true, tags: [] }) { log.info("same") }
-  mut number n = 0
-  run(() => n = 1)
-  run(() => { n = 1 })
-  run(() => { n = 1; log.info("x") })
-  run(() => {
-    n = 1
-    n += 1
-  })
-  run(go: () => n = 1)
-  run(go: () => { n = a })
-  run(go: () => {
-    n = a
-    run(() => { n = b })
-  })
   run(() => {})
   run(() => log.info("a"))
-  run(() => run(() => n = 2))
-  each(xs, (number x) => n = x)
-  each(xs, (number x) => { n = x })
-  each(l: xs, go: (number x) => { n = x * 2 })
   Handler h = Handler { run: () => log.info("x"), twice: (number x) => x * 2 }
   Handler k = Handler {
     run: () => { log.info("x") }
@@ -69,7 +53,36 @@ function void f(Todo todo, List<Todo> todos, List<number> xs, number a, number b
   log.info("all", made: made, all: all, named: named, d: d, made2: made2, maps: maps, titles: titles)
 }
 "#,
-    )],
+        ),
+        (
+            "ui/changes.component.lr",
+            r#"import { each, run } from "~/lib/a"
+component Changes(List<number> xs, number a, number b) {
+  mut number n = 0
+  function void change() {
+    run(() => n = 1)
+    run(() => { n = 1 })
+    run(() => { n = 1; log.info("x") })
+    run(() => {
+      n = 1
+      n += 1
+    })
+    run(go: () => n = 1)
+    run(go: () => { n = a })
+    run(go: () => {
+      n = a
+      run(() => { n = b })
+    })
+    run(() => run(() => n = 2))
+    each(xs, (number x) => n = x)
+    each(xs, (number x) => { n = x })
+    each(l: xs, go: (number x) => { n = x * 2 })
+  }
+  <button on:click=@{() => change()}>@{n}</button>
+}
+"#,
+        ),
+    ],
 
     /// C#'s layout: "where a `{` on the next line holds a field's `name:` first, or nothing, it goes on with
     /// the type above it" (Language specification → Lexical structure → Statements and line breaks).
@@ -336,41 +349,55 @@ function Map<string, number,> counts(
 "#,
     )],
 
-    lambdas_and_braces_as_arguments_have_no_error: [(
-        "lib/a.lr",
-        r#"record Opts { (() => void) done, List<number> xs }
+    /// The lambdas that assign stand in a component, which owns its state "from everything in its body" (Language
+    /// specification → Statements → Assignment, rule 4), and so do the timers.
+    lambdas_and_braces_as_arguments_have_no_error: [
+        (
+            "lib/a.lr",
+            r#"record Opts { (() => void) done, List<number> xs }
 function void go(Opts o) {}
 function void two((() => void) a, (() => void) b) {}
 function void many(Map<string, List<number>> m, (number, number) => number f2) {}
-function void f(number a, number b) {
-  mut number n = 0
-  go(Opts { done: () => n = 1, xs: [1, 2] })
-  go(Opts { done: () => { n = 1 }, xs: [] })
-  go(Opts {
-    done: () => {
-      n = a
-    }
-    xs: [a, b]
-  })
-  two(() => n = 1, () => n = 2)
-  two(() => { n = 1 }, () => { n = 2 })
-  two(a: () => n = 1, b: () => { n = 2 })
-  two(
-    () => {
-      n = 1
-    },
-    () => {
-      n = 2
-    },
-  )
+function void f(number a) {
   many({ "a": [1, 2], "b": [] }, (number x, number y) => x - y)
   many(m: { "a": [a - 1] }, f2: (number x, number y) => { x - y })
   many({}, (number x, number y) => if (x > y) x else y)
-  after (1s) { n = 1 }
-  every (1s) { n = n + 1 }
 }
 "#,
-    )],
+        ),
+        (
+            "ui/changes.component.lr",
+            r#"import { Opts, go, two } from "~/lib/a"
+component Changes(number a, number b) {
+  mut number n = 0
+  function void change() {
+    go(Opts { done: () => n = 1, xs: [1, 2] })
+    go(Opts { done: () => { n = 1 }, xs: [] })
+    go(Opts {
+      done: () => {
+        n = a
+      }
+      xs: [a, b]
+    })
+    two(() => n = 1, () => n = 2)
+    two(() => { n = 1 }, () => { n = 2 })
+    two(a: () => n = 1, b: () => { n = 2 })
+    two(
+      () => {
+        n = 1
+      },
+      () => {
+        n = 2
+      },
+    )
+    after (1s) { n = 1 }
+    every (1s) { n = n + 1 }
+  }
+  <button on:click=@{() => change()}>@{n}</button>
+}
+"#,
+        ),
+    ],
 
     /// An `await` stands anywhere in the value of a `derived` (Language specification → Expressions → await,
     /// rule 1), and the call that an action runs needs none (Calls, rule 7).

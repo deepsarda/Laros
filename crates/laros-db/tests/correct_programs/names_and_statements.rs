@@ -124,10 +124,12 @@ function void f(string name, number a, number b, Todo todo, List<Todo> todos, Ma
 "#,
     )],
 
-    /// An assignment is a statement in a lambda, a branch and an arm.
-    assignments_blocks_and_arms_have_no_error: [(
-        "lib/a.lr",
-        r#"record Todo { string title, boolean done }
+    /// An assignment is a statement in a lambda, a branch and an arm. A function's own variables can't change in
+    /// a lambda, so there it's the state of a component.
+    assignments_blocks_and_arms_have_no_error: [
+        (
+            "lib/a.lr",
+            r#"record Todo { string title, boolean done }
 record Point { number x, number y }
 function void run(() => void go) {}
 function void keep(Map<string, number> m) {}
@@ -148,8 +150,6 @@ function void f(string name, number a, number b, Todo todo, List<Todo> todos, Ma
   match (a) {
     1 => { x = 2 }
     2 => { x = 3 }
-    3 => run(() => x = 4)
-    4 => run(() => { x = 5 })
     _ => {}
   }
   Point p = if (a > b) Point { x: 1, y: 2 } else Point { x: b, y: a }
@@ -163,14 +163,32 @@ function void f(string name, number a, number b, Todo todo, List<Todo> todos, Ma
   for (Todo t of todos) { x += 1 }
   for (Todo t of todos.filter((Todo t2) => t2.done)) { x += 1 }
   while (x < 10 && y > -1) { x += 1 }
-  run(() => counts[name] = 2)
-  run(() => { counts[name] = 2; xs.append(1) })
   Point moved = p.with(x: 2)
   Todo ticked = todo.with(done: a > b)
   log.info("all", x: x, y: y, ps: ps, moved: moved, ticked: ticked, counts: counts, xs: xs)
 }
 "#,
-    )],
+        ),
+        (
+            "ui/changes.component.lr",
+            r#"import { run } from "~/lib/a"
+component Changes(string name, number a) {
+  mut number x = 0
+  mut Map<string, number> counts = {}
+  mut List<number> xs = [1, 2]
+  function void change() {
+    match (a) {
+      1 => run(() => x = 4)
+      _ => run(() => { x = 5 })
+    }
+    run(() => counts[name] = 2)
+    run(() => { counts[name] = 2; xs.append(1) })
+  }
+  <button on:click=@{() => change()}>@{x} @{counts.length} @{xs.length}</button>
+}
+"#,
+        ),
+    ],
 
     /// What the errors of `instanceof`, `in` and `is null` tell to write.
     tests_with_is_has_and_null_have_no_error: [(
