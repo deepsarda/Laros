@@ -372,6 +372,11 @@ impl InferCtx<'_> {
                 Ty::nullable(elem.clone())
             };
         }
+        let is_bytes = matches!(&base_r, Ty::Adt(adt) if adt.def.is_std_named("Bytes"));
+        // One byte, which can be read and not set.
+        if is_bytes && step_use.is_none() {
+            return Ty::nullable(Ty::Prim(Prim::Number));
+        }
         self.emit_expr(
             expr_id,
             T024::NotIndexable {

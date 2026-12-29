@@ -1,4 +1,4 @@
-Errors left in correct programs: 730
+Errors left in correct programs: 724
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
@@ -6,7 +6,6 @@ and run the test.
 
 apps/album  T010  7
 apps/album  T014  16
-apps/album  T024  1
 apps/board  T001  1
 apps/board  T010  8
 apps/board  T014  27
@@ -42,7 +41,6 @@ apps/shop  T018  2
 apps/snake  T014  18
 apps/studio  T010  3
 apps/studio  T014  11
-apps/studio  T024  3
 apps/team  T001  5
 apps/team  T010  10
 apps/team  T014  17
@@ -154,7 +152,6 @@ mistakes/What `T` can be, inside the `< >` of a function/corrected  T014  1
 mistakes/`< >` between the name of a record and its fields/corrected  T001  1
 mistakes/`< >` between the name of a record and its fields/corrected  T010  1
 mistakes/`@Authorize`/lookalike  T011  1
-names_and_statements/tests_with_is_has_and_null_have_no_error  T012  2
 names_and_statements/tests_with_is_has_and_null_have_no_error  T014  1
 values_and_calls/a_records_braces_on_the_line_below_its_type_have_no_error_in_any_place  T001  1
 values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T010  1
