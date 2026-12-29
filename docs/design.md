@@ -17121,8 +17121,8 @@ match (stats) {
 | | `p.slow` | `boolean` | every live value | `true` after 3 s (chapter 2.5) |
 | | `p.partial` | `S`, or `List<C>` | a read with `reports S`; a stream | The latest progress record, or the chunks so far |
 | | `p.upload` | `UploadProgress?` | a run whose input holds an `Upload` | `record UploadProgress { Size sent; Size total; number fraction }`, `fraction` from 0 to 1; `null` once sending is done |
-| `Done(value, d)` | `d.fetchedAt` | `Instant` | a read | When it loaded |
-| | `d.freshness` | `Freshness` | a read | Fresh, refreshing or stale |
+| `Done(value, d)` | `d.fetchedAt` | `Instant` | every live value | When it loaded, or when the write was done |
+| | `d.freshness` | `Freshness` | every live value | Fresh, refreshing or stale. After a write it's always `Fresh` |
 | `Failed(e, f)` | `e` | `RequestError<E>` | every live value | What failed (chapter 2) |
 | | `f.attempt` | `number` | every live value | Attempts so far |
 | | `f.previous` | `T?` | a read | The last value that loaded |
