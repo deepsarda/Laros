@@ -164,6 +164,54 @@ function void run(«show: (string) => void») { show("done") }
 record Row { Map<string, number> prices }
 function void run((string) => void show) { show("done") }
 
+=== Several texts with a `|` between them, behind the name of a prop
+From: React with TypeScript.
+In front of the name they would be wrong too, so the error is about the type and not about its place.
+--- wrong, ui/button.component.lr
+component Button(size: "sm" «|» "lg") {
+!! behind type: |
+  <button type="button" class:large=@{size == "lg"}>Save</button>
+}
+--- corrected
+union Size = Small | Large
+component Button(Size size) {
+  <button type="button" class:large=@{size is Large}>Save</button>
+}
+--- lookalike
+component Button(string size = "sm | lg") {
+  <button type="button" class:large=@{size == "lg" || size == "xl"}>Save</button>
+}
+
+=== Several types with a `|` between them, behind the name
+From: TS.
+--- wrong
+record Todo {
+  string title
+  status?: "open" «|» "closed"
+!! behind type: |
+}
+function void show(value: string «|» number) {
+!! behind type: |
+  log.info("value", value: value)
+}
+--- corrected
+union Status = Open | Closed
+record Todo {
+  string title
+  Status? status
+}
+union Value = string | number
+function void show(Value value) {
+  log.info("value", value: value)
+}
+--- lookalike
+record Todo { string title; string status }
+function void show(string value) {
+  Todo todo = Todo { title: value, status: "open" }
+  Map<string, string> texts = { "open": "Open", "closed": "Closed" }
+  log.info("value", status: "open", value: texts.get(todo.status))
+}
+
 === Fields in braces in place of a type
 From: TS.
 --- wrong
@@ -184,6 +232,25 @@ function void show(User user) {
 function void show(Map<string, string> user) {
   mut Map<string, string> row = { "id": "a" }
   log.info("user", user: user.length, row: row.length)
+}
+
+=== Fields in braces behind the name of a prop
+From: React with TypeScript.
+--- wrong, ui/card.component.lr
+component Card(user: «{ name: string }») {
+!! S172
+  <p>@{user.name}</p>
+}
+--- corrected
+record User { string name }
+component Card(User user) {
+  <p>@{user.name}</p>
+}
+--- lookalike
+record User { string name }
+component Card(string name) {
+  User user = { name: name }
+  <p>@{user.name}</p>
 }
 
 === Types of TypeScript for an environment variable

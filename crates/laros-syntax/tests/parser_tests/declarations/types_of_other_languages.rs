@@ -5,7 +5,9 @@
 use laros_diagnostics::{messages::S152, words::Place};
 
 use crate::around::{assert_none, differs};
-use crate::type_errors::{joined_types, no_type_of_laros_behind, sign_behind, type_behind};
+use crate::type_errors::{
+    joined_types, no_type, no_type_of_laros_behind, sign_behind, type_behind,
+};
 use crate::{Diag, Entry, assert_errors, assert_parse, at, diag, of_word};
 
 /// The error of the row that `const` has, at the `nth` one.
@@ -164,6 +166,64 @@ fn a_type_after_its_name_is_one_error_whatever_its_form() {
             no_type_of_laros_behind(start("g: number"), "g: number | null"),
         ],
     );
+}
+
+/// Types that a `|` joins would be wrong in front of the name too. So the error is about them, and the next
+/// parameter is read as ever.
+#[test]
+fn the_tree_of_a_parameter_with_joined_types_behind_its_name() {
+    let input = "function void f(size: \"sm\" | \"lg\", number n) { g(size) }\n";
+    let start = at(input, "\"sm\"", 0).start;
+    assert_parse(
+        "joined_types_behind_the_name_of_a_parameter",
+        Entry::File,
+        input,
+        &[joined_types(start, "\"sm\" «|» \"lg\"")],
+    );
+}
+
+#[test]
+fn joined_types_behind_names_on_several_lines_are_one_error_on_each() {
+    let input = concat!(
+        "component Button(\n",
+        "  size: \"sm\" | \"lg\",\n",
+        "  label: string,\n",
+        "  tone: \"a\" | \"b\",\n",
+        ") { <p>c</p> }\n",
+    );
+    let start = |written: &str| at(input, written, 0).start;
+    assert_errors(
+        Entry::File,
+        input,
+        &[
+            joined_types(start("\"sm\""), "\"sm\" «|» \"lg\""),
+            type_behind(start("label"), "label: string", "string label"),
+            joined_types(start("\"a\""), "\"a\" «|» \"b\""),
+        ],
+    );
+}
+
+/// As Prettier writes a long one.
+#[test]
+fn joined_types_with_a_line_for_each_are_one_error_at_the_first_sign() {
+    let input = concat!(
+        "component Button(\n",
+        "  size:\n",
+        "    | \"sm\"\n",
+        "    | \"lg\",\n",
+        "  number n,\n",
+        ") { <p>c</p> }\n",
+    );
+    let first = at(input, "|", 0).start;
+    let error = joined_types(first, "«|» \"sm\"");
+    assert_errors(Entry::File, input, &[error]);
+}
+
+/// It may be meant as the value, so the error stays the one at a name with no type.
+#[test]
+fn one_text_behind_the_name_of_a_parameter_is_no_type() {
+    let input = "function void f(kind: \"a\", number n) { }\n";
+    assert_errors(Entry::File, input, &[no_type(input, "kind", 0)]);
 }
 
 /// The type behind the word is a second mistake of its line, so the next run shows that.

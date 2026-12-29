@@ -108,7 +108,7 @@ pub(crate) fn type_in_code_at(p: &mut Parser<'_>, n: usize) -> Option<TypeAt> {
 }
 
 /// The type at lookahead token `n` behind a name, with `names` for types: after TypeScript's `:`, or
-/// straight there. `name: "x"` may well be a field and its value.
+/// straight there. `name: "x"` may well be a field and its value, but `name: "x" | "y"` is none.
 pub(crate) fn type_behind_at(p: &mut Parser<'_>, n: usize, names: TypeNames) -> Option<TypeAt> {
     let starts_one = match p.nth(n) {
         // Python's `list[str]` too.
@@ -122,6 +122,7 @@ pub(crate) fn type_behind_at(p: &mut Parser<'_>, n: usize, names: TypeNames) -> 
         | SyntaxKind::L_BRACKET
         | SyntaxKind::PIPE
         | SyntaxKind::REFUSED_BIT_AND => true,
+        SyntaxKind::STRING_OPEN | SyntaxKind::NUMBER => p.nth(n + 1) == SyntaxKind::PIPE,
         kind => kind.is_reserved_keyword(),
     };
     starts_one.then(|| read(p, n)).flatten()

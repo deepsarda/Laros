@@ -9,16 +9,18 @@
 use laros_base::TextRange;
 use laros_diagnostics::{
     Diagnostic, Message,
-    messages::{S103, S104},
+    messages::{S103, S104, S172},
     words,
 };
 
 use crate::SyntaxKind;
+use crate::lexer::range_usize;
 use crate::name_case::right_name;
 use crate::parser::cursor::ErrorId;
 use crate::parser::foreign::names::laros_name_of;
 use crate::parser::foreign::pair::Takes;
 use crate::parser::foreign::type_at::{Form, TypeAt};
+use crate::parser::parts::end_of_brackets;
 use crate::parser::stmt::is_type_of_file;
 use crate::parser::{Checkpoint, Parser};
 
@@ -47,13 +49,31 @@ pub(crate) fn report_no_type(p: &mut Parser<'_>, name: TextRange, takes: Takes) 
     p.error_at(message, name);
 }
 
-/// Reports the type `ty`, which stands behind the name at `name`, or behind the `?` after that.
+/// Reports the type `ty`, which stands behind the name at `name`, or behind the `?` after that. One made of
+/// fields, or joined by a `|`, would be wrong in front of the name too, so the error is about that.
 pub(super) fn report_type_behind(
     p: &mut Parser<'_>,
     name: TextRange,
     ty: TypeAt,
     is_optional: bool,
 ) {
+    let start = p.nth_offset(ty.start);
+    if p.nth(ty.start) == SyntaxKind::L_BRACE
+        && let Some(end) = end_of_brackets(p, start)
+    {
+        p.error_at(S172 {}, range_usize(start, end));
+        return;
+    }
+    let joins = (ty.start..ty.end).find(|&n| {
+        p.nth(n) == SyntaxKind::PIPE
+            && p.nth(n + 1) != SyntaxKind::KW_NULL
+            && !p.nth_is_contextual_kw(n + 1, "undefined")
+    });
+    if let Some(sign) = joins {
+        let sign = p.nth_range(sign);
+        p.error_of_word("|", words::Place::BehindType, sign);
+        return;
+    }
     let written = ty.range(p);
     let whole = name.cover(written);
     let is_one_name = (ty.start + 1..ty.end).all(|n| p.nth(n) == SyntaxKind::QUESTION);

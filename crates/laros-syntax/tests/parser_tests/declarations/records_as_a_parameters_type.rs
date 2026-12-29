@@ -63,3 +63,16 @@ fn the_trees_of_parameters_whose_type_is_written_out() {
         &[error("{ id: string }"), error("{ id: string }[]")],
     );
 }
+
+/// Behind the name they're the same mistake, and the next parameter is read as ever.
+#[test]
+fn the_tree_of_a_parameter_with_its_fields_behind_the_name() {
+    let input = "function void f(user: { name: string }, number n) { g(user.name) }\n";
+    let fields = "{ name: string }";
+    assert_parse(
+        "fields_behind_the_name_of_a_parameter",
+        Entry::File,
+        input,
+        &[no_record(at(input, fields, 0).start, fields)],
+    );
+}

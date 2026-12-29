@@ -1,0 +1,62 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (57 bytes, trailing-lf) ===
+function void f(size: "sm" | "lg", number n) { g(size) }
+=== OUTPUT ===
+SOURCE_FILE@0..57
+  FUNCTION_DECL@0..56
+    KW_FUNCTION@0..8 "function"
+    WHITESPACE@8..9 " "
+    NAME_TYPE@9..13
+      KW_VOID@9..13 "void"
+    WHITESPACE@13..14 " "
+    NAME_DEF@14..15
+      NAME@14..15 "f"
+    PARAM_LIST@15..44
+      L_PAREN@15..16 "("
+      PARAM@16..33
+        NAME_DEF@16..20
+          NAME@16..20 "size"
+        ERROR@20..21
+          COLON@20..21 ":"
+        WHITESPACE@21..22 " "
+        ERROR@22..33
+          STRING_OPEN@22..23 "\""
+          STRING_TEXT@23..25 "sm"
+          STRING_CLOSE@25..26 "\""
+          WHITESPACE@26..27 " "
+          PIPE@27..28 "|"
+          WHITESPACE@28..29 " "
+          STRING_OPEN@29..30 "\""
+          STRING_TEXT@30..32 "lg"
+          STRING_CLOSE@32..33 "\""
+      COMMA@33..34 ","
+      WHITESPACE@34..35 " "
+      PARAM@35..43
+        NAME_TYPE@35..41
+          KW_NUMBER@35..41 "number"
+        WHITESPACE@41..42 " "
+        NAME_DEF@42..43
+          NAME@42..43 "n"
+      R_PAREN@43..44 ")"
+    WHITESPACE@44..45 " "
+    BLOCK@45..56
+      L_BRACE@45..46 "{"
+      WHITESPACE@46..47 " "
+      EXPR_STMT@47..54
+        CALL_EXPR@47..54
+          PATH_EXPR@47..48
+            NAME@47..48 "g"
+          ARG_LIST@48..54
+            L_PAREN@48..49 "("
+            ARG@49..53
+              PATH_EXPR@49..53
+                NAME@49..53 "size"
+            R_PAREN@53..54 ")"
+      WHITESPACE@54..55 " "
+      R_BRACE@55..56 "}"
+  NEWLINE@56..57 "\n"
+=== DIAGNOSTICS ===
+behind type: |@27..28 "|"
