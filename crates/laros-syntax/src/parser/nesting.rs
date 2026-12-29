@@ -380,6 +380,13 @@ impl Parser<'_> {
             .find(|n| n.close().is_some())
     }
 
+    /// Whether the innermost brace around the cursor is that of an attribute's value, `icon=@{`.
+    pub(crate) fn in_attribute_value(&self) -> bool {
+        let is_brace = |open: &&Open| open.nest.close() == Some(SyntaxKind::R_BRACE);
+        let brace = self.nest.iter().rfind(is_brace);
+        brace.is_some_and(|open| self.text()[..open.at.start().into()].ends_with('='))
+    }
+
     /// Whether the cursor stands inside a header's `(`, with only other `(` and `[` open since:
     /// there, a `{` that opens no value is the header's body (Recovery, rule 1).
     pub(crate) fn in_header_brackets(&self) -> bool {

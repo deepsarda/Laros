@@ -14,6 +14,7 @@ use crate::parser::{Missing, Parser};
 
 use super::attr::{AttrEnd, parse_tag_attribute};
 use super::foreign_attr::{at_foreign_attribute, parse_foreign_attribute};
+use super::next_attribute::attributes_at;
 
 /// A start tag as [`parse_start_tag`] read it.
 #[derive(Debug)]
@@ -46,8 +47,9 @@ pub(in crate::parser) enum TagEnd {
 ///
 /// **A tag still being typed ends where its content or what's around it starts**
 /// ([`unfinished_at`]), with one error at its `<`, and the lines below it read as usual
-/// (Language specification → Markup → Attributes). An attribute's value that broke off at its
-/// line swallowed the `>`, so there the tag ends with no error of its own: the value's is the
+/// (Language specification → Markup → Attributes). Where an attribute's value broke off at its
+/// line, the tag goes on if [its end or its next attribute follows](tag_goes_on). If not, the
+/// value swallowed the `>`, so the tag ends there with no error of its own: the value's is the
 /// one, and the element is still open (Compiler → 10. The front end → The lexers → How one mode
 /// is built; Compiler → 10. The front end → The parser → Recovery, rule 3).
 pub(super) fn parse_start_tag(p: &mut Parser<'_>) -> StartTag {
@@ -81,23 +83,15 @@ pub(super) fn parse_start_tag(p: &mut Parser<'_>) -> StartTag {
                 p.bump();
                 break TagEnd::Closed;
             }
-            SyntaxKind::ATTR_NAME => {
-                before = parse_tag_attribute(p, &name);
-                if before == AttrEnd::CutAtLine {
-                    break TagEnd::Unfinished;
-                }
+            SyntaxKind::ATTR_NAME => before = parse_tag_attribute(p, &name),
+            _ if at_foreign_attribute(p) => before = parse_foreign_attribute(p),
+            _ => before = parse_junk(p, before),
+        }
+        if before == AttrEnd::CutAtLine {
+            if !tag_goes_on(p, p.offset()) {
+                break TagEnd::Unfinished;
             }
-            _ if at_foreign_attribute(p) => {
-                before = parse_foreign_attribute(p);
-                if before == AttrEnd::CutAtLine {
-                    break TagEnd::Unfinished;
-                }
-            }
-            _ => {
-                if !parse_junk(p, before) {
-                    break TagEnd::Unfinished;
-                }
-            }
+            before = AttrEnd::Refused;
         }
     };
     start_tag.complete(p, SyntaxKind::START_TAG);
@@ -112,8 +106,8 @@ pub(super) fn parse_start_tag(p: &mut Parser<'_>) -> StartTag {
 /// Where a start tag without its `>` ends, if it ends at the cursor (Compiler → 10. The front end
 /// → The parser → Recovery): at a closing tag or another tag, since no attribute holds a `<`; at
 /// a line that starts with an `@` keyword, which starts the tag's content; at a `}` that closes a
-/// block around the tag, which no error swallows (rule 2), unless the tag's `>` follows on its
-/// line; and where the text ends. `in_braces` is whether the caller has a `{` of its own open
+/// block around the tag, which no error swallows (rule 2), unless [the tag goes on](tag_goes_on)
+/// behind it; and where the text ends. `in_braces` is whether the caller has a `{` of its own open
 /// around the tag.
 pub(in crate::parser) fn unfinished_at(p: &mut Parser<'_>, in_braces: bool) -> Option<TagEnd> {
     let kind = p.current();
@@ -130,7 +124,7 @@ pub(in crate::parser) fn unfinished_at(p: &mut Parser<'_>, in_braces: bool) -> O
         SyntaxKind::ATTR_TEXT
             if p.text()[at..].starts_with('}')
                 && (in_braces || p.closes_enclosing_bracket(SyntaxKind::R_BRACE))
-                && (p.current_break_before() || !line_from(p.text(), at).contains('>')) =>
+                && !tag_goes_on(p, at + 1) =>
         {
             Some(TagEnd::Closed)
         }
@@ -147,10 +141,17 @@ pub(super) fn take_tag_comment(p: &mut Parser<'_>) {
     }
 }
 
-/// The text from byte `at` to its line's end.
-fn line_from(text: &str, at: usize) -> &str {
-    let rest = &text[at..];
-    &rest[..rest.find('\n').unwrap_or(rest.len())]
+/// Whether the tag goes on behind byte `at`, where something in it broke off or doesn't fit: its end follows, or
+/// attributes that are certainly a tag's, with a `"` left over in front or none. Behind a `}` that may close
+/// another tag's value, they're that tag's, unless a `>` follows on the line: `icon=@{<Icon name="star" }`.
+fn tag_goes_on(p: &Parser<'_>, at: usize) -> bool {
+    let rest = p.rest_in_reach(at);
+    if p.text()[..at].ends_with('}') && p.in_attribute_value() {
+        return rest.lines().next().is_some_and(|line| line.contains('>'));
+    }
+    let next = rest.trim_start_matches(|sign: char| sign == '"' || sign.is_whitespace());
+    let start = p.text_end() - next.len();
+    next.starts_with('>') || attributes_at(p.text_in_reach(), start, false).in_a_tag
 }
 
 /// `S021` at the `<` of a start tag whose `>` is missing.
@@ -168,8 +169,8 @@ fn report_unfinished(p: &mut Parser<'_>, open: TextRange) {
 /// → 10. The front end → The parser → Recovery, rule 1). It has none of its own after a value
 /// that's refused or missing, of which it's more (`on:click=() => save()`), and none where the
 /// tag turns out to lack its `>`: what stood in the tag was its content (`<p@{name}</p>`).
-/// Returns `false` when a `"` or a `{` in it broke off at its line, and the tag with it.
-fn parse_junk(p: &mut Parser<'_>, before: AttrEnd) -> bool {
+/// Returns [`AttrEnd::CutAtLine`] when a `"` or a `{` in it broke off at its line, and else what was `before` it.
+fn parse_junk(p: &mut Parser<'_>, before: AttrEnd) -> AttrEnd {
     let run = p.start();
     let mut cut = None;
     let mut unfinished = false;
@@ -181,7 +182,7 @@ fn parse_junk(p: &mut Parser<'_>, before: AttrEnd) -> bool {
     {
         let unit = p.current_range();
         if !p.skip_tag_unit() {
-            // The tag ends here, so what follows is its content, and no attribute's to look for.
+            // It broke off at its line. Whether the tag goes on below is for the caller to decide.
             cut = Some(unit);
             break;
         }
@@ -200,11 +201,12 @@ fn parse_junk(p: &mut Parser<'_>, before: AttrEnd) -> bool {
             }
         }
     }
-    if let Some(unit) = cut {
-        p.note_broken_string(unit);
-    }
     run.complete(p, SyntaxKind::ERROR);
-    cut.is_none()
+    let Some(unit) = cut else {
+        return before;
+    };
+    p.note_broken_string(unit);
+    AttrEnd::CutAtLine
 }
 
 /// The name after a start tag's `<`, reported when it's missing, as in the `<>` that `open` starts, or no

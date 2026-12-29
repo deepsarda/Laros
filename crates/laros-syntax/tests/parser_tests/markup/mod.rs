@@ -42,6 +42,7 @@ mod quoted_values_left_open;
 mod quoted_values_over_lines;
 mod react_fragments;
 mod repeated_attributes;
+mod slips_in_a_tag_over_lines;
 mod start_tags_being_typed;
 mod start_tags_with_a_slip;
 mod strings_left_open_in_a_catch;

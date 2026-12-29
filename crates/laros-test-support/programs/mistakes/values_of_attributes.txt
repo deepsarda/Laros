@@ -229,6 +229,77 @@ From: HTML.
   <p title="a=b">a</p>
 </div>
 
+=== A forgotten `"` in a tag over several lines
+From: all.
+--- wrong, ui/add_todo.component.lr
+component AddTodo() {
+  mut string text = ""
+  <input
+    type=«"»text
+!! S021.attribute
+    placeholder="What to do?"
+    disabled
+    value=@{text}
+  />
+}
+--- corrected
+component AddTodo() {
+  mut string text = ""
+  <input
+    type="text"
+    placeholder="What to do?"
+    disabled
+    value=@{text}
+  />
+}
+--- lookalike
+component AddTodo() {
+  <input
+    type="text"
+    placeholder="What
+      to do?"
+    disabled
+  />
+}
+
+=== A `}` too many in a tag over several lines
+From: all.
+--- wrong, ui/add_todo.component.lr
+component AddTodo(string text) {
+  mut number clicks = 0
+  <button
+    on:click=@{() => { clicks += 1 }}«}»
+!! S078
+    title=@{text}
+    class="add"
+  >
+    Add @{clicks}
+  </button>
+}
+--- corrected
+component AddTodo(string text) {
+  mut number clicks = 0
+  <button
+    on:click=@{() => { clicks += 1 }}
+    title=@{text}
+    class="add"
+  >
+    Add @{clicks}
+  </button>
+}
+--- lookalike
+component AddTodo(string text) {
+  mut number clicks = 0
+  <button
+    on:click=@{() => {
+      if (text != "") { clicks += 1 }
+    }}
+    title=@{text}
+  >
+    Add @{clicks}
+  </button>
+}
+
 === Code with no quotes and no braces
 From: all.
 Quotes around it would make a text of it, or be the next mistake.

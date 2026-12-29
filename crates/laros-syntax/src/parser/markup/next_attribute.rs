@@ -27,11 +27,11 @@ enum Value<'a> {
 }
 
 /// The attributes at byte `start` of `text`, or none where the tag's `/>` stands there. Each that
-/// starts a line has a value, and so has the first, since a name alone there may be code: `a` above
-/// `> b`.
-pub(super) fn attributes_at(text: &str, start: usize) -> Attributes {
+/// starts a line `in_code` has a value, and so has the first, since a name alone there may be code: `a`
+/// above `> b`.
+pub(super) fn attributes_at(text: &str, start: usize, in_code: bool) -> Attributes {
     let mut end = start;
-    let mut needs_value = true;
+    let mut needs_value = in_code;
     let in_a_tag = loop {
         let rest = &text[end..];
         if !rest.starts_with(starts_name) {
@@ -48,7 +48,7 @@ pub(super) fn attributes_at(text: &str, start: usize) -> Attributes {
             Value::None => break false,
         };
         let next = after.trim_start();
-        needs_value = after[..after.len() - next.len()].contains('\n');
+        needs_value = in_code && after[..after.len() - next.len()].contains('\n');
         end = text.len() - next.len();
     };
     Attributes { end, in_a_tag }

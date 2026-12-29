@@ -1,0 +1,155 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (206 bytes, trailing-lf) ===
+component C(string text) {
+  <input
+    type="text
+    disabled
+    value=@{text}
+  />
+  <button
+    title=@{text}}
+    class="a"
+  >Save</button>
+  <input
+    placeholder=What to do?"
+    class="b"
+  />
+}
+=== OUTPUT ===
+SOURCE_FILE@0..206
+  COMPONENT_DECL@0..205
+    NAME@0..9 "component"
+    WHITESPACE@9..10 " "
+    NAME_DEF@10..11
+      NAME@10..11 "C"
+    PARAM_LIST@11..24
+      L_PAREN@11..12 "("
+      PARAM@12..23
+        NAME_TYPE@12..18
+          KW_STRING@12..18 "string"
+        WHITESPACE@18..19 " "
+        NAME_DEF@19..23
+          NAME@19..23 "text"
+      R_PAREN@23..24 ")"
+    WHITESPACE@24..25 " "
+    BLOCK@25..205
+      L_BRACE@25..26 "{"
+      NEWLINE@26..27 "\n"
+      WHITESPACE@27..29 "  "
+      EXPR_STMT@29..86
+        ELEMENT@29..86
+          START_TAG@29..86
+            LT@29..30 "<"
+            TAG_NAME@30..35 "input"
+            NEWLINE@35..36 "\n"
+            WHITESPACE@36..40 "    "
+            TAG_ATTRIBUTE@40..50
+              ATTR_NAME@40..44 "type"
+              EQ@44..45 "="
+              ATTR_VALUE_STR@45..50
+                STRING_OPEN@45..46 "\""
+                ATTR_TEXT@46..50 "text"
+            NEWLINE@50..51 "\n"
+            WHITESPACE@51..55 "    "
+            TAG_ATTRIBUTE@55..63
+              ATTR_NAME@55..63 "disabled"
+            NEWLINE@63..64 "\n"
+            WHITESPACE@64..68 "    "
+            TAG_ATTRIBUTE@68..81
+              ATTR_NAME@68..73 "value"
+              EQ@73..74 "="
+              ATTR_VALUE_HOLE@74..81
+                INSERTION_EXPR@74..81
+                  AT_BRACE@74..76 "@{"
+                  EXPR_STMT@76..80
+                    PATH_EXPR@76..80
+                      NAME@76..80 "text"
+                  R_BRACE@80..81 "}"
+            NEWLINE@81..82 "\n"
+            WHITESPACE@82..84 "  "
+            SLASH_GT@84..86 "/>"
+      NEWLINE@86..87 "\n"
+      WHITESPACE@87..89 "  "
+      EXPR_STMT@89..146
+        ELEMENT@89..146
+          START_TAG@89..133
+            LT@89..90 "<"
+            TAG_NAME@90..96 "button"
+            NEWLINE@96..97 "\n"
+            WHITESPACE@97..101 "    "
+            TAG_ATTRIBUTE@101..114
+              ATTR_NAME@101..106 "title"
+              EQ@106..107 "="
+              ATTR_VALUE_HOLE@107..114
+                INSERTION_EXPR@107..114
+                  AT_BRACE@107..109 "@{"
+                  EXPR_STMT@109..113
+                    PATH_EXPR@109..113
+                      NAME@109..113 "text"
+                  R_BRACE@113..114 "}"
+            ERROR@114..115
+              ATTR_TEXT@114..115 "}"
+            NEWLINE@115..116 "\n"
+            WHITESPACE@116..120 "    "
+            TAG_ATTRIBUTE@120..129
+              ATTR_NAME@120..125 "class"
+              EQ@125..126 "="
+              ATTR_VALUE_STR@126..129
+                STRING_OPEN@126..127 "\""
+                ATTR_TEXT@127..128 "a"
+                STRING_CLOSE@128..129 "\""
+            NEWLINE@129..130 "\n"
+            WHITESPACE@130..132 "  "
+            GT@132..133 ">"
+          CONTENT@133..137
+            MARKUP_TEXT@133..137 "Save"
+          END_TAG@137..146
+            LT_SLASH@137..139 "</"
+            TAG_NAME@139..145 "button"
+            GT@145..146 ">"
+      NEWLINE@146..147 "\n"
+      WHITESPACE@147..149 "  "
+      EXPR_STMT@149..203
+        ELEMENT@149..203
+          START_TAG@149..203
+            LT@149..150 "<"
+            TAG_NAME@150..155 "input"
+            NEWLINE@155..156 "\n"
+            WHITESPACE@156..160 "    "
+            TAG_ATTRIBUTE@160..176
+              ATTR_NAME@160..171 "placeholder"
+              EQ@171..172 "="
+              ERROR@172..176
+                ATTR_TEXT@172..176 "What"
+            WHITESPACE@176..177 " "
+            TAG_ATTRIBUTE@177..179
+              ATTR_NAME@177..179 "to"
+            WHITESPACE@179..180 " "
+            TAG_ATTRIBUTE@180..182
+              ATTR_NAME@180..182 "do"
+            ERROR@182..184
+              ATTR_TEXT@182..183 "?"
+              STRING_OPEN@183..184 "\""
+            NEWLINE@184..185 "\n"
+            WHITESPACE@185..189 "    "
+            TAG_ATTRIBUTE@189..198
+              ATTR_NAME@189..194 "class"
+              EQ@194..195 "="
+              ATTR_VALUE_STR@195..198
+                STRING_OPEN@195..196 "\""
+                ATTR_TEXT@196..197 "b"
+                STRING_CLOSE@197..198 "\""
+            NEWLINE@198..199 "\n"
+            WHITESPACE@199..201 "  "
+            SLASH_GT@201..203 "/>"
+      NEWLINE@203..204 "\n"
+      R_BRACE@204..205 "}"
+  NEWLINE@205..206 "\n"
+=== DIAGNOSTICS ===
+S021.attribute@45..46 "\""
+S078@114..115 "}"
+S120.no-quotes@172..176 "What"
+    not safe: "\"What\""

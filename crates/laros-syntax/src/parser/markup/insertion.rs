@@ -119,7 +119,7 @@ fn end_before_tag_goes_on(p: &Parser<'_>) -> Option<usize> {
     loop {
         let token = code_at(p, end);
         if open.is_empty() {
-            let attributes = attributes_at(text, token.start);
+            let attributes = attributes_at(text, token.start, true);
             if attributes.in_a_tag {
                 return Some(end);
             }
