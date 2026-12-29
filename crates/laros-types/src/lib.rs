@@ -25,8 +25,8 @@ pub use decl::{
 };
 pub use fits::{
     FitResult, FitSite, ImplOf, apply_pii, as_async_ty, as_list_ty, as_result_ty, fit_each_other,
-    fits, impl_of, is_money_covariant_container, is_result_ty, is_std, is_std_named, is_text_value,
-    join_types, peel_pii, std_adt_named,
+    fits, has_text_form, impl_of, is_money_covariant_container, is_result_ty, is_std, is_std_named,
+    is_text_value, join_types, peel_pii, std_adt_named,
 };
 pub use infer::{
     BodyTypes, CatchBlockInfo, Conversion, InferDb, InferenceResult, Instantiation, MemberRef,

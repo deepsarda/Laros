@@ -114,6 +114,12 @@ fn print_in(body: &Body, ty: &Ty) -> Box<str> {
 ///
 /// The errors that the front end or the checker has on the file.
 pub(crate) fn types_of_all_expressions(program: Program<'_>) -> Result<Vec<String>, String> {
+    let typed = typed_expressions(program)?;
+    Ok(typed.into_iter().map(|(_, line)| line).collect())
+}
+
+/// The lines of [`types_of_all_expressions`], each with the place of its expression.
+fn typed_expressions(program: Program<'_>) -> Result<Vec<(Range<usize>, String)>, String> {
     let (db, key) = without_errors(program)?;
     let item = ItemId::new(&db, key.clone());
     let (body, result) = (body(&db, item), infer(&db, item));
@@ -142,7 +148,7 @@ pub(crate) fn types_of_all_expressions(program: Program<'_>) -> Result<Vec<Strin
         })
         .collect();
     typed.sort_by_key(|(range, _)| (range.end, Reverse(range.start)));
-    Ok(typed.into_iter().map(|(_, line)| line).collect())
+    Ok(typed)
 }
 
 /// Each use of a generic function in the declaration, in written order: `largest(versions) <Version>: impl Comparable
@@ -326,23 +332,61 @@ pub(crate) fn assert_rows(
     assert_no_row_is_wrong(rows, &wrong_rows(around, right, alike));
 }
 
+/// The same, where what stands around the rows has types of its own, which the rows don't list. An error there still
+/// counts as one of the row's.
+pub(crate) fn assert_rows_alone(
+    around: Around,
+    right: &[(&str, &[&str])],
+    alike: Vec<(&str, Vec<Says>)>,
+) {
+    let rows = right.len() + alike.len();
+    let start = around.before.len();
+    let mut wrong = wrong_types(around, right, |row| start..start + row.len());
+    wrong.extend(wrong_errors_of_rows(around, alike));
+    assert_no_row_is_wrong(rows, &wrong);
+}
+
 /// The rows that [`assert_rows`] would fail with, for a table that stands in several places.
 pub(crate) fn wrong_rows(
     around: Around,
     right: &[(&str, &[&str])],
     alike: Vec<(&str, Vec<Says>)>,
 ) -> Vec<String> {
-    let source = |row: &str| format!("{}{row}{}", around.before, around.after);
+    let mut wrong = wrong_types(around, right, |_| 0..usize::MAX);
+    wrong.extend(wrong_errors_of_rows(around, alike));
+    wrong
+}
+
+/// The right rows whose expressions within `place_of(row)` have other types.
+fn wrong_types(
+    around: Around,
+    right: &[(&str, &[&str])],
+    place_of: impl Fn(&str) -> Range<usize>,
+) -> Vec<String> {
     let mut wrong = Vec::new();
     for (row, types) in right {
-        match types_of_all_expressions(around.program(&source(row))) {
+        let place = place_of(row);
+        let source = around.source(row);
+        let found = typed_expressions(around.program(&source)).map(|typed| {
+            let inside = |at: &Range<usize>| place.start <= at.start && at.end <= place.end;
+            let typed = typed.into_iter().filter(|(at, _)| inside(at));
+            typed.map(|(_, line)| line).collect::<Vec<_>>()
+        });
+        match found {
             Ok(found) if found == *types => {}
             Ok(found) => wrong.push(format!("{row}\n  has the types {found:#?}")),
             Err(errors) => wrong.push(format!("{row}\n  is right, and has:\n{errors}")),
         }
     }
+    wrong
+}
+
+/// The wrong rows that have other errors.
+fn wrong_errors_of_rows(around: Around, alike: Vec<(&str, Vec<Says>)>) -> Vec<String> {
+    let mut wrong = Vec::new();
     for (row, says) in alike {
-        if let Some(difference) = wrong_errors(around.program(&source(row)), &says) {
+        let source = around.source(row);
+        if let Some(difference) = wrong_errors(around.program(&source), &says) {
             wrong.push(format!("{row}\n{difference}"));
         }
     }
@@ -350,6 +394,10 @@ pub(crate) fn wrong_rows(
 }
 
 impl Around {
+    fn source(self, row: &str) -> String {
+        format!("{}{row}{}", self.before, self.after)
+    }
+
     fn program(self, source: &str) -> Program<'_> {
         Program {
             path: self.path,

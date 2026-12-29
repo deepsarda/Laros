@@ -1,6 +1,8 @@
-//! Basic markup expression typing, component prop checks, and `<Boundary>` `@catch` deferral
-//! (the checks of HTML, SVG, attributes, events and config aren't here yet).
+//! Markup: an element's attributes, the props of a component, what's between the tags, and the `@catch` of a
+//! `<Boundary>`, which waits (the checks of `field`, of events and of the built-in components aren't here yet).
 
+mod attribute;
+mod kinds;
 mod left_out;
 
 use std::collections::BTreeMap;
@@ -9,7 +11,8 @@ use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::messages::{T010, T023};
 use laros_diagnostics::{Arg, Message};
 use laros_hir::{
-    AttrValue, Element, ElementId, Expr, ExprId, MarkupChild, Resolution, Stmt, ValueKind,
+    AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId, MarkupChild, Resolution, Stmt,
+    ValueKind,
 };
 
 use crate::decl::{CallableSig, DeclDb, ItemSignatureKind, ParamSig, TypeDeclKind};
@@ -21,6 +24,8 @@ use super::call::TypeParams;
 use super::expr::type_of_text;
 use super::result::CatchBlockInfo;
 
+pub(super) use attribute::AddressOf;
+
 impl InferCtx<'_> {
     pub(super) fn check_element(&mut self, elem_id: ElementId) -> Ty {
         laros_base::maybe_grow(|| self.check_element_inner(elem_id))
@@ -29,6 +34,12 @@ impl InferCtx<'_> {
     fn check_element_inner(&mut self, elem_id: ElementId) -> Ty {
         let elem = self.body.elements[elem_id].clone();
         let is_boundary = elem.is_component && elem.tag.as_str() == "Boundary";
+
+        let choice = if elem.is_component {
+            None
+        } else {
+            self.check_attributes(elem_id, &elem)
+        };
 
         // Component prop checks (unknown prop names, prop value types, missing required props).
         let component = if elem.is_component
@@ -95,7 +106,17 @@ impl InferCtx<'_> {
             params
         });
 
-        for (attr_idx, attr) in elem.attrs.iter().enumerate() {
+        let props = elem.attrs.iter().enumerate();
+        for (attr_idx, attr) in props.filter(|_| elem.is_component) {
+            // It's no prop: a new value starts the component over.
+            if attr.prefix == AttrPrefix::Plain && attr.name.as_str() == "key" {
+                if let AttrValue::Value(key) = attr.value {
+                    self.check_key(key);
+                } else {
+                    self.read_attribute(attr);
+                }
+                continue;
+            }
             let expected_prop_ty = component_params.as_ref().and_then(|params| {
                 params
                     .iter()
@@ -104,7 +125,7 @@ impl InferCtx<'_> {
             });
 
             if let Some(params) = &component_params
-                && attr.prefix == laros_hir::AttrPrefix::Plain
+                && attr.prefix == AttrPrefix::Plain
                 && !attr.name.is_missing()
                 && !params.iter().any(|p| p.is_lost || p.name == attr.name)
             {
@@ -122,7 +143,7 @@ impl InferCtx<'_> {
             }
 
             if let Some(expected) = &expected_prop_ty
-                && attr.prefix == laros_hir::AttrPrefix::Plain
+                && attr.prefix == AttrPrefix::Plain
             {
                 self.check_prop_without_code(elem_id, attr_idx as u32, &elem, expected);
             }
@@ -151,6 +172,9 @@ impl InferCtx<'_> {
         if let Some(params) = component_params.filter(|_| !is_store) {
             self.check_the_other_props(elem_id, &elem, &params);
         }
+
+        let is_select = elem.tag.as_str() == "select";
+        let around = is_select.then(|| std::mem::replace(&mut self.choice, choice));
 
         // Children: skip `<Boundary>` `@catch` blocks and record them for Phase 3.
         for child in elem.children {
@@ -184,6 +208,9 @@ impl InferCtx<'_> {
             }
         }
 
+        if let Some(around) = around {
+            self.choice = around;
+        }
         crate::fits::std_adt_named("Markup", [])
     }
 

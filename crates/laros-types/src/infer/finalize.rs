@@ -55,6 +55,7 @@ impl InferCtx<'_> {
             failing_calls: _,
             field_reads,
             scope: _,
+            choice: _,
             self_ty: _,
             diagnostics,
         } = self;
@@ -244,6 +245,7 @@ impl InferCtx<'_> {
                     .insert(expr_id, Conversion { path, behind_null });
                 true
             }
+            FitResult::Mismatch if self.is_other_address(&a, &e) => true,
             FitResult::Mismatch => {
                 self.emit_fit_error(expr_id, &a, &e, site);
                 false
@@ -369,9 +371,17 @@ impl InferCtx<'_> {
             return;
         }
 
-        if *actual == Ty::STRING && is_std_named(expected.behind_null(), "Link") {
-            self.emit_expr(expr_id, T010::StringForLink {});
-            return;
+        if is_std_named(expected.behind_null(), "Link") {
+            if let Some(mistake) = self.mistake_of_address(actual) {
+                self.emit_expr(expr_id, mistake);
+                return;
+            }
+            let written = actual.behind_null();
+            if *written == Ty::STRING || is_std_named(written, "Url") {
+                let found = Arg::Ty(self.print_ty(actual));
+                self.emit_expr(expr_id, T010::StringForLink { found });
+                return;
+            }
         }
 
         self.emit_expr(

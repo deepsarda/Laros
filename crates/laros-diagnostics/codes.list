@@ -295,6 +295,7 @@ T022  `None` or `True` written where Laros uses `null` or `true`
 T023  invalid component prop
 T024  invalid indexing with `[ ]`
 T025  arms of a `match` that don't fit its value or each other
+T026  value that an attribute can't take
 
 # L — Labels (personal data)
 L001  `Pii<T?>` written with `?` inside `Pii` instead of outside

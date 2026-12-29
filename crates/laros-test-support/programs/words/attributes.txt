@@ -232,7 +232,7 @@ function void save() { log.info("a") }
 --- wrong, in a component
 <a «:href»="link">a</a>
 --- corrected
-<a href=@{title}>a</a>
+<a href=@{Link.parse(title)}>a</a>
 --- lookalike
 <p title=":href">a</p>
 

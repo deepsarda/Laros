@@ -1,0 +1,366 @@
+//! The attributes of an HTML or SVG element: each value against what its attribute takes.
+
+use std::collections::BTreeMap;
+
+use laros_base::Name;
+use laros_diagnostics::messages::{T010, T026};
+use laros_diagnostics::words::{self, Place};
+use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, Message};
+use laros_hir::{Attr, AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId, Literal};
+
+use crate::decl::DeclDb;
+use crate::fits::{
+    FitSite, as_list_ty, fits, has_text_form, is_std_named, is_text_value, std_adt_named,
+};
+use crate::ty::{Prim, Ty};
+
+use super::super::InferCtx;
+use super::kinds::{Address, Kind};
+
+const BOOLEAN: Ty = Ty::Prim(Prim::Boolean);
+
+/// The attribute whose address some code gives.
+#[derive(Debug, Clone)]
+pub(in crate::infer) struct AddressOf {
+    attribute: Name,
+    address: Address,
+}
+
+/// An attribute, and where it stands.
+struct At<'a> {
+    element: ElementId,
+    index: usize,
+    attr: &'a Attr,
+}
+
+impl InferCtx<'_> {
+    /// Checks the attributes of `elem`, an HTML or SVG element. Gives what an `<option>` in it chooses, if
+    /// it's a `<select>` with a `field`.
+    pub(super) fn check_attributes(&mut self, element: ElementId, elem: &Element) -> Option<Ty> {
+        let tag = elem.tag.as_str();
+        // The target of a `field` says what a `value` beside it chooses, wherever the two stand.
+        let field = elem.attrs.iter().find(|attr| is_plain(attr, "field"));
+        let target = field.and_then(|field| {
+            let AttrValue::Value(target) = field.value else {
+                return None;
+            };
+            let ty = self.type_expr(target, None);
+            Some(what_is_chosen(&self.unifier.resolve_deep(&ty)))
+        });
+        let choice = if tag == "option" {
+            self.choice.clone()
+        } else {
+            target.clone()
+        };
+        for (index, attr) in elem.attrs.iter().enumerate() {
+            let at = At {
+                element,
+                index,
+                attr,
+            };
+            let name = attr.name.as_str();
+            match attr.prefix {
+                AttrPrefix::Plain if name == "field" && target.is_some() => {}
+                AttrPrefix::Plain if name == "value" && is_choice(elem) => {
+                    self.check_choice(&at, elem, choice.as_ref());
+                }
+                AttrPrefix::Plain if !matches!(name, "field" | "ref") => {
+                    self.check_plain(&at, tag);
+                }
+                AttrPrefix::Plain | AttrPrefix::On => self.read_attribute(attr),
+                AttrPrefix::Class => self.check_typed(&at, &BOOLEAN),
+                AttrPrefix::Style => {
+                    let name = Name::new(&format!("style:{name}"));
+                    self.check_text(&at, &name, is_text_value);
+                }
+            }
+        }
+        // Without a `value`, it stands for its text.
+        let has_value = |attr: &Attr| attr.name.is_missing() || is_plain(attr, "value");
+        if tag == "option"
+            && let Some(choice) = &self.choice
+            && !elem.attrs.iter().any(has_value)
+            && let Some(mistake) = self.mistake_of_fit(&Ty::STRING, choice)
+        {
+            self.emit_element(element, mistake);
+        }
+        target.filter(|_| tag == "select")
+    }
+
+    /// Reads what an attribute holds, which may be anything.
+    pub(super) fn read_attribute(&mut self, attr: &Attr) {
+        match &attr.value {
+            AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => {}
+            AttrValue::TextWithHoles(parts) => {
+                let _ = self.type_text(parts, None);
+            }
+            AttrValue::Value(value) => {
+                let _ = self.type_expr(*value, None);
+            }
+        }
+    }
+
+    fn check_plain(&mut self, at: &At<'_>, tag: &str) {
+        let name = &at.attr.name;
+        if let Some(row) = words::row(name.as_str(), Place::Attribute) {
+            let anchor = self.anchor_of(at);
+            self.diagnostics
+                .push(Diagnostic::of_word(row, name.as_str(), anchor));
+            self.read_attribute(at.attr);
+            return;
+        }
+        let is_in_quotes = matches!(
+            at.attr.value,
+            AttrValue::Text(_) | AttrValue::TextWithHoles(_)
+        );
+        match Kind::of(tag, name.as_str()) {
+            // The script of a custom element says itself what a text in quotes means.
+            Kind::OnOff if is_in_quotes && tag.contains('-') => self.read_attribute(at.attr),
+            Kind::OnOff if is_in_quotes => {
+                let attribute = name.clone();
+                self.emit_at(at, T026::OffInQuotes { attribute });
+            }
+            Kind::OnOff => self.check_typed(at, &Ty::nullable(BOOLEAN)),
+            Kind::TrueOrFalse => {
+                self.check_text(at, name, |db, ty| *ty == BOOLEAN || is_text_value(db, ty));
+            }
+            Kind::Address(address) => self.check_address(at, address),
+            Kind::Html if matches!(at.attr.value, AttrValue::Text(_)) => {}
+            Kind::Html => {
+                self.check_typed(at, &Ty::nullable(std_adt_named("SafeHtml", [])));
+            }
+            Kind::Text => self.check_text(at, name, is_text_value),
+        }
+    }
+
+    /// Checks an attribute that's written as a text, and named `name`. `takes` says which types it takes.
+    fn check_text(&mut self, at: &At<'_>, name: &Name, takes: impl Fn(&dyn DeclDb, &Ty) -> bool) {
+        match &at.attr.value {
+            AttrValue::Value(value) => {
+                let ty = self.type_of_any(*value);
+                if let Some(mistake) = self.mistake_of_text(name, &ty, takes) {
+                    self.emit_expr(*value, mistake);
+                }
+            }
+            AttrValue::TextWithHoles(parts) => {
+                let ty = self.type_text(parts, None);
+                if let Some(mistake) = self.mistake_of_text(name, &ty, is_text_value) {
+                    self.emit_at(at, mistake);
+                }
+            }
+            AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => {}
+        }
+    }
+
+    /// Checks the key of a component or of a loop's row: anything that has one text.
+    pub(in crate::infer) fn check_key(&mut self, value: ExprId) {
+        let ty = self.type_of_any(value);
+        if let Some(mistake) = self.mistake_of_text(&Name::new("key"), &ty, has_text_form) {
+            self.emit_expr(value, mistake);
+        }
+    }
+
+    /// The type of `value` where nothing says one, but a `null` has its meaning, and two branches needn't
+    /// have one type.
+    fn type_of_any(&mut self, value: ExprId) -> Ty {
+        let written = &self.body.exprs[value];
+        let is_null = matches!(written, Expr::Null);
+        let is_braces = matches!(written, Expr::Map(_) | Expr::EmptyBraces);
+        let needs_a_type = !self.is_read_alone(value) && !is_null && !is_braces;
+        let ty = self.type_expr(value, (!needs_a_type).then_some(&Ty::Unknown));
+        if is_braces {
+            // They're no text, whatever stands in them.
+            return std_adt_named("Map", []);
+        }
+        self.unifier.resolve_deep(&ty)
+    }
+
+    fn mistake_of_text(
+        &self,
+        name: &Name,
+        ty: &Ty,
+        takes: impl Fn(&dyn DeclDb, &Ty) -> bool,
+    ) -> Option<Message> {
+        let mut value = ty.behind_null();
+        if let Ty::Owned(inner) = value {
+            value = inner;
+        }
+        if value.contains_unknown() || *value == Ty::Never || takes(self.db, value) {
+            return None;
+        }
+        let attribute = name.clone();
+        let found = Arg::Ty(self.print_ty(value));
+        let is_named = |name| is_std_named(value, name);
+        let is_several = as_list_ty(value).is_some() || is_named("Set") || is_named("Map");
+        Some(if is_private(value) {
+            T026::Private { attribute, found }.into()
+        } else if name.as_str() == "class" && (*value == BOOLEAN || is_several) {
+            T026::Class { found }.into()
+        } else if *value == BOOLEAN {
+            T026::BooleanAsText { attribute }.into()
+        } else {
+            T026::NotAText { attribute, found }.into()
+        })
+    }
+
+    fn check_address(&mut self, at: &At<'_>, address: Address) {
+        let link = Ty::nullable(std_adt_named("Link", []));
+        match &at.attr.value {
+            AttrValue::Value(value) => {
+                let of = AddressOf {
+                    attribute: at.attr.name.clone(),
+                    address,
+                };
+                let around = self.scope.address.replace(of);
+                let _ = self.check_expr(*value, &link, FitSite::Normal);
+                self.scope.address = around;
+            }
+            AttrValue::TextWithHoles(parts) => {
+                let ty = self.type_text(parts, Some(&link));
+                if is_private(&ty) {
+                    let attribute = at.attr.name.clone();
+                    let found = Arg::Ty(self.print_ty(&ty));
+                    self.emit_at(at, T026::Private { attribute, found });
+                }
+            }
+            AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => {}
+        }
+    }
+
+    /// Whether the attribute here, where a `Link` is `expected`, takes a value of type `ty`.
+    pub(in crate::infer) fn is_address(&self, ty: &Ty, expected: &Ty) -> bool {
+        self.is_other_address(ty, expected) || fits(self.db, ty, expected, FitSite::Normal).is_ok()
+    }
+
+    /// Whether `actual` is one of the types that the attribute here takes where a `Link` is `expected`.
+    pub(in crate::infer) fn is_other_address(&self, actual: &Ty, expected: &Ty) -> bool {
+        let Some(of) = &self.scope.address else {
+            return false;
+        };
+        let may_be_null = matches!(expected, Ty::Nullable(_)) || !matches!(actual, Ty::Nullable(_));
+        let value = actual.behind_null();
+        may_be_null
+            && is_std_named(expected.behind_null(), "Link")
+            && of
+                .address
+                .also()
+                .iter()
+                .any(|name| is_std_named(value, name))
+    }
+
+    /// The error for a value of type `actual` that's no address, if the attribute here has one of its own.
+    pub(in crate::infer) fn mistake_of_address(&self, actual: &Ty) -> Option<Message> {
+        let of = self.scope.address.as_ref()?;
+        let value = actual.behind_null();
+        let attribute = of.attribute.clone();
+        let found = Arg::Ty(self.print_ty(value));
+        let is_text = *value == Ty::STRING || is_std_named(value, "Url");
+        match of.address {
+            _ if is_private(value) => Some(T026::Private { attribute, found }.into()),
+            Address::Source => Some(T026::NotASource { attribute, found }.into()),
+            Address::Form if !is_text => Some(T026::FormAction { found }.into()),
+            Address::Form | Address::Page | Address::Other => None,
+        }
+    }
+
+    /// Checks the `value` of an `<option>`, a radio button or a checkbox: what the `field` beside or around it
+    /// holds, or anything with a text form where there's none.
+    fn check_choice(&mut self, at: &At<'_>, elem: &Element, choice: Option<&Ty>) {
+        // Where a `field` holds something that has no text, like a record, no `value` can stand for it.
+        let can_be_chosen = |ty: &&Ty| ty.contains_unknown() || has_text_form(self.db, ty);
+        let Some(choice) = choice.filter(can_be_chosen) else {
+            return self.check_text(at, &at.attr.name, has_text_form);
+        };
+        match &at.attr.value {
+            AttrValue::Value(value) => return self.check_value(*value, choice, &BTreeMap::new()),
+            // It stands for `null`: none is chosen.
+            AttrValue::Text(text) if text.is_empty() && matches!(choice, Ty::Nullable(_)) => return,
+            AttrValue::TextWithHoles(parts) => {
+                let _ = self.type_text(parts, Some(choice));
+            }
+            AttrValue::Text(_) | AttrValue::Bare | AttrValue::Missing => {}
+        }
+        self.check_prop_without_code(at.element, at.index as u32, elem, choice);
+    }
+
+    /// Checks an attribute that takes one type, `expected`.
+    fn check_typed(&mut self, at: &At<'_>, expected: &Ty) {
+        let ty = match &at.attr.value {
+            AttrValue::Value(value) => {
+                return self.check_value(*value, expected, &BTreeMap::new());
+            }
+            AttrValue::Text(text) => {
+                self.type_lit(Literal::String(text.as_str().into()), Some(expected))
+            }
+            AttrValue::TextWithHoles(parts) => self.type_text(parts, Some(expected)),
+            AttrValue::Bare | AttrValue::Missing => return,
+        };
+        if let Some(mistake) = self.mistake_of_fit(&ty, expected) {
+            self.emit_at(at, mistake);
+        }
+    }
+
+    /// The error for a text of type `ty`, which no expression says, where an `expected` belongs.
+    fn mistake_of_fit(&self, ty: &Ty, expected: &Ty) -> Option<Message> {
+        let expected = self.unifier.resolve_deep(expected);
+        let is_known = !ty.contains_unknown() && !expected.contains_unknown();
+        if !is_known || fits(self.db, ty, &expected, FitSite::Normal).is_ok() {
+            return None;
+        }
+        let [found, expected] = [ty, &expected].map(|ty| Arg::Ty(self.print_ty(ty)));
+        Some(T010::Mismatch { found, expected }.into())
+    }
+
+    fn anchor_of(&self, at: &At<'_>) -> Anchor {
+        Anchor::Body {
+            body: self.body_ref.clone(),
+            node: BodyNode::AttrName {
+                element: at.element.into_raw(),
+                attr: at.index as u32,
+            },
+        }
+    }
+
+    fn emit_at(&mut self, at: &At<'_>, message: impl Into<Message>) {
+        self.emit_element_attr(at.element, at.index as u32, message);
+    }
+}
+
+fn is_plain(attr: &Attr, name: &str) -> bool {
+    attr.prefix == AttrPrefix::Plain && attr.name.as_str() == name
+}
+
+/// Whether the `value` of `elem` is one of several choices.
+fn is_choice(elem: &Element) -> bool {
+    let is_choosing = |attr: &Attr| {
+        is_plain(attr, "type")
+            && matches!(&attr.value, AttrValue::Text(text) if matches!(&**text, "radio" | "checkbox"))
+    };
+    match elem.tag.as_str() {
+        "option" => true,
+        "input" => elem.attrs.iter().any(is_choosing),
+        _ => false,
+    }
+}
+
+/// What one `value` stands for where a `field` holds a `target`: the target itself, or one item of a `Set`.
+fn what_is_chosen(target: &Ty) -> Ty {
+    let held = target.behind_null();
+    if let Ty::Adt(adt) = held
+        && adt.def.is_std_named("Set")
+        && let [item] = &adt.args[..]
+    {
+        return item.clone();
+    }
+    // Several are chosen into a `Set`, so a `List` has its error at the `field`.
+    if as_list_ty(held).is_some() {
+        Ty::Unknown
+    } else {
+        target.clone()
+    }
+}
+
+/// Whether a value of `ty` is somebody's own, so that it doesn't belong in a page as it is.
+fn is_private(ty: &Ty) -> bool {
+    matches!(ty, Ty::Pii(_)) || is_std_named(ty, "Password")
+}

@@ -321,7 +321,10 @@ fn navigate_takes_a_link() {
                 }),
             ),
             // Text that comes from somewhere could lead anywhere.
-            ("navigate(«address»)", says(T010::StringForLink {})),
+            (
+                "navigate(«address»)",
+                says(T010::StringForLink { found: "string" }),
+            ),
         ],
     );
 }
@@ -344,7 +347,10 @@ fn an_address_from_elsewhere_is_made_a_link_first() {
             ("<a href=@{there}>a</a>", &["there: Link"]),
         ],
         vec![
-            ("redirect(«address»)", says(T010::StringForLink {})),
+            (
+                "redirect(«address»)",
+                says(T010::StringForLink { found: "string" }),
+            ),
             (
                 "redirect(«3»)",
                 says(T010::Mismatch {

@@ -5,6 +5,7 @@
 mod equality;
 mod impls;
 mod labels;
+mod text;
 
 use laros_base::ItemKind;
 use laros_hir::{StdId, StdKind};
@@ -16,6 +17,7 @@ pub(crate) use equality::{NoEquality, no_equality, one_of};
 pub use impls::{ImplOf, impl_of};
 pub use labels::{apply_pii, peel_pii};
 pub(crate) use labels::{holds_label, needed_of, with_labeled_answer};
+pub use text::{has_text_form, is_text_value};
 
 /// Where a [`fits`] check takes place.
 ///
@@ -328,48 +330,6 @@ fn is_money_specific_to_any(actual: &Ty, expected: &Ty) -> bool {
         && b.args.len() == 1
         && matches!(&a.args[0], Ty::Adt(c) if matches!(c.def, TypeDefId::Currency(_)))
         && matches!(&b.args[0], Ty::Adt(c) if c.def.is_std_named("Currency"))
-}
-
-/// Returns `true` if `ty` is a **text value**: a `string`, a `number`, or a newtype of one
-/// (Language specification → Types → Using one type where another is expected).
-#[must_use]
-pub fn is_text_value(db: &dyn DeclDb, ty: &Ty) -> bool {
-    let mut visited = Vec::new();
-    is_text_value_inner(db, ty, &mut visited)
-}
-
-fn is_text_value_inner(db: &dyn DeclDb, ty: &Ty, visited: &mut Vec<TypeDefId>) -> bool {
-    match ty {
-        Ty::Prim(Prim::String | Prim::Number) => true,
-        Ty::Adt(adt) => {
-            if let TypeDefId::Item(key) = &adt.def
-                && key.kind == ItemKind::Newtype
-                && !visited.contains(&adt.def)
-                && let Some(decl) = db.type_decl(key)
-                && let TypeDeclKind::Newtype { inner, .. } = &decl.kind
-            {
-                visited.push(adt.def.clone());
-                let ok = is_text_value_inner(db, inner, visited);
-                visited.pop();
-                return ok;
-            }
-            false
-        }
-        Ty::Prim(Prim::Boolean)
-        | Ty::Void
-        | Ty::Never
-        | Ty::Unknown
-        | Ty::JsValue
-        | Ty::SelfTy
-        | Ty::Param(_)
-        | Ty::Var(_)
-        | Ty::Package(_)
-        | Ty::CatchErr(_)
-        | Ty::Nullable(_)
-        | Ty::Fn(_)
-        | Ty::Pii(_)
-        | Ty::Owned(_) => false,
-    }
 }
 
 fn is_markup_text_source(db: &dyn DeclDb, ty: &Ty) -> bool {

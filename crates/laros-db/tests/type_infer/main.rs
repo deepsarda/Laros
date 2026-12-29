@@ -35,6 +35,7 @@
 //! - `what_an_action_runs.rs`: the types of an `Action` and a `Form`, by the function that they run.
 //! - `what_a_mock_gives.rs`: the value and the states that a `mock` takes.
 //! - `everyday_mistakes.rs`: mistakes that look like right code.
+//! - `attributes_and_bindings`: what an attribute, `field=`, `class:`, `style:`, `key` and `on:` take in markup.
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
 //! - `rows_in_a_project.rs`: the same, for rows that need other files beside them.
 
@@ -42,6 +43,7 @@ mod a_test_with_is;
 mod a_visitor_who_may_be_missing;
 mod an_entry_of_a_map;
 mod an_item_by_its_index;
+mod attributes_and_bindings;
 mod code_that_never_goes_on;
 mod defaults;
 mod diagnostics;

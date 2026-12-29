@@ -5,8 +5,8 @@ use laros_diagnostics::{Arg, Message};
 use laros_hir::{BinaryOp, Expr, ExprId, Literal, StdId, UnaryOp};
 
 use crate::fits::{
-    FitSite, NoEquality, apply_pii, as_async_ty, as_stream_ty, fit_each_other, holds_label,
-    no_equality, one_of, peel_pii,
+    NoEquality, apply_pii, as_async_ty, as_stream_ty, fit_each_other, holds_label, no_equality,
+    one_of, peel_pii,
 };
 use crate::ty::{Prim, Ty, TypeDefId};
 
@@ -287,42 +287,26 @@ impl InferCtx<'_> {
                 apply_pii(Ty::Prim(Prim::Boolean), lp_pii || rp_pii)
             }
             BinaryOp::Nullish => {
-                // Propagate `expected?` to `lhs` so chained `a ?? b ?? "default"` and
-                // `string? x = a ?? b` both type cleanly, check mismatches, and record
-                // rule-9 conversions (including `behind_null: true` on `lhs`).
-                if let Some(exp) = said_by(expected) {
-                    let lhs_exp = Ty::nullable(exp.clone());
-                    let _ = self.check_expr(lhs, &lhs_exp, FitSite::Normal);
-                    let _ = self.check_expr(rhs, exp, FitSite::Normal);
-                    return exp.clone();
-                }
-
-                let lt = self.type_expr(lhs, None);
-                let lr = self.unifier.resolve_deep(&lt);
-                let inner = if let Ty::Nullable(i) = lr {
-                    i.as_ref().clone()
-                } else {
-                    lr
-                };
-
-                let by_the_left = (!self.is_read_alone(rhs)).then_some(&inner);
-                let rt = self.type_expr(rhs, by_the_left);
-                if inner.contains_unknown() {
-                    return rt;
-                }
-                match self.join_with_unify(&[inner, rt], FitSite::Normal) {
-                    Ok(joined) => joined,
-                    Err((first, second)) => {
-                        self.emit_expr(
-                            expr_id,
-                            T010::BranchJoinMismatch {
-                                first: Arg::Ty(self.print_ty(&first)),
-                                second: Arg::Ty(self.print_ty(&second)),
-                            },
-                        );
-                        Ty::Unknown
-                    }
-                }
+                // The left side may be `null`, and gives what's behind it.
+                let sides = [lhs, rhs];
+                let joined = self.type_as_one(
+                    sides.len(),
+                    expected,
+                    |at| Some(sides[at]),
+                    |this, at, expected| {
+                        if at == 1 {
+                            return this.type_or_check(rhs, expected);
+                        }
+                        let or_null = said_by(expected).map(|ty| Ty::nullable(ty.clone()));
+                        let left = this.type_or_check(lhs, or_null.as_ref().or(expected));
+                        this.unifier.resolve_deep(&left).behind_null().clone()
+                    },
+                );
+                joined.unwrap_or_else(|(first, second)| {
+                    let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
+                    self.emit_expr(expr_id, T010::BranchJoinMismatch { first, second });
+                    Ty::Unknown
+                })
             }
             BinaryOp::Invalid => {
                 let _ = self.type_expr(lhs, None);

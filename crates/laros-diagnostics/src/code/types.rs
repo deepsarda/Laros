@@ -133,6 +133,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "The arms of a `match` have to take every value: each case of a union, `null`, `true` and `false`, and any other number or text. An arm that only gets what an arm above it takes already can never match. Where one arm names a case of a union, the others need a name too, so that `_` doesn't catch a case that's added later. The names that two cases joined with `|` make have to have the same types, since the arm runs for either case.",
             }
+            T026 {
+                meaning: "value that an attribute can't take",
+                severity: Error,
+                explain: "An HTML attribute's kind says what it takes: one like `disabled` a `boolean`, an address like `href` a `Link`, `src` also an imported file or an `Upload`, and any other a text or a number. `null` leaves each of them out.",
+            }
         }
     };
 }

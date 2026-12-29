@@ -1,0 +1,42 @@
+//! What an attribute, a binding and a handler of markup take (Language specification → Markup → Attributes, What an
+//! HTML attribute takes, and Bindings; API reference → 12.5 and 14.4).
+
+mod by_the_kind_of_attribute;
+mod choices_with_a_value;
+mod classes_styles_and_keys;
+
+use laros_diagnostics::messages::{T010, T026};
+
+use crate::programs::{Around, Says};
+
+fn mismatch(expected: &str, found: &str) -> Vec<Says> {
+    vec![T010::Mismatch { found, expected }.into()]
+}
+
+/// In an attribute, a binding or a key that takes a text or a number.
+fn not_a_text(attribute: &str, found: &str) -> Vec<Says> {
+    vec![T026::NotAText { attribute, found }.into()]
+}
+
+/// The same for a `boolean`, which people expect to be written as `"true"`.
+fn boolean_as_text(attribute: &str) -> Vec<Says> {
+    vec![T026::BooleanAsText { attribute }.into()]
+}
+
+/// A component with a prop of each type that a row needs.
+const WITH_PROPS: Around = Around {
+    path: "ui/show.component.lr",
+    item: "Show",
+    before: "\
+newtype UserId(string)
+union Color = Red | Green
+record User { UserId id; string name; Pii<string> email; List<string> tags = [] }
+component Row(User user) { <p>@{user.name}</p> }
+component Show(
+  boolean open, boolean? maybe, string title, string? subtitle, number count, number? left,
+  Color color, PlainDate day, Money<Inr> price, User user, List<User> users, List<string> tags,
+  Link home, Link? next, Url site, ImageAsset cover, ImageAsset? small, FileAsset clip, Upload photo, SafeHtml body,
+) {
+",
+    after: "\n}\n",
+};

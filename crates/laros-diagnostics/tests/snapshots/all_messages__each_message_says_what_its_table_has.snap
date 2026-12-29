@@ -1317,7 +1317,7 @@ T010.lambda-param-count: This function takes «found», and it's called with «g
     - List each one with its type, also one that you don't use, for example: `(string name) => 1`.
 T010.mismatch: Expected `«expected»`, and this is a `«found»`
     - Pass a value of type `«expected»`, or change the expected type.
-T010.string-for-link: This is a `string`, and a `Link` is expected
+T010.string-for-link: This is a `«found»`, and a `Link` is expected
     - For a path in this app, write `Link.parse(…)`, which is `null` when it isn't one.
     - For another site, write `Link.from(…)` with a `Url`.
 T010.fn-return-union: `«found»` isn't a `«expected»` inside a function type. Putting it into `«union»` builds a case, so the function can't be used as it is
@@ -1573,5 +1573,25 @@ T025.two-types: `«name»` would be a `«first»` in one case and a `«second»`
     - Give each case an arm of its own.
 T025.too-complex: This `match` is too complex to check that it covers every case
     - Split it: match on one part first, then on the rest inside its arms.
+T026.boolean-as-text: `«attribute»` takes a text, and this is a `boolean`
+    - To have one text or another, write both, for example: `«attribute»=@{if (open) "yes" else "no"}`.
+    - To leave it out sometimes, use `null`, for example: `«attribute»=@{if (open) "yes" else null}`.
+T026.class: `class` takes a text, and this is a `«found»`
+    - To add a class only sometimes, write `class:` and its name, for example: `class:open=@{open}`.
+    - To put several together, write one text, for example: `class="card @{size}"`.
+T026.not-a-text: `«attribute»` takes a text or a number, and this is a `«found»`
+    - To use one part of it, name that part, for example: `user.name`.
+    - For a date or an amount of money, use `format`, for example: `format.money(price)`.
+    - For one of several cases, say the text for each with `match`.
+T026.not-a-source: `«attribute»` takes an address, an imported file or an `Upload`, and this is a `«found»`
+    - For a file of your project, import it, for example: `import hero from "./hero.jpg"`, then write `«attribute»=@{hero}`.
+    - For a path of your app, write it as text, for example: `«attribute»="/photos/@{id}.jpg"`.
+T026.form-action: `action` on a `<form>` takes the form that `formFor` gives, and this is a `«found»`
+    - Make the form first, for example: `Form<NewTodo, Todo, AddError> form = formFor(addTodo)`, then write `action=@{form}`.
+T026.private: `«attribute»` ends up in the page's HTML, and this is a `«found»`
+    - To show it to the person it belongs to, say why, for example: `@{user.email.reveal("shown on their own profile")}`.
+    - To let someone type it, bind it to an input, for example: `<input type="password" field=@{form.password} />`.
+T026.off-in-quotes: `«attribute»` is on as soon as it's there, also with `"false"`
+    - Take it out, or give it a value, for example: `«attribute»=@{saving}`.
 L001: `Pii<«inner»?>` puts the `?` inside `Pii`
     - Put the `?` outside: `Pii<«inner»>?`. That way a missing value is `null`, not a hidden `null`.

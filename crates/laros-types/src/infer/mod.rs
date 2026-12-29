@@ -50,6 +50,7 @@ use call::InnerFunction;
 use constraints::{Around, GenericUse};
 use db::TrackingInferDb;
 use field::record_of_fields;
+use markup::AddressOf;
 use narrow::{ChangedPlace, NarrowEnv, NarrowLifetime};
 use unify::Unifier;
 
@@ -250,6 +251,8 @@ pub(in crate::infer) struct ScopeState {
     pub(in crate::infer) in_lambda: bool,
     pub(in crate::infer) lambda_result_err: Option<Ty>,
     pub(in crate::infer) lambda_return_tys: Vec<Ty>,
+    /// The attribute whose address the code gives, `src` in `src=@{photo ?? "/none.png"}`.
+    pub(in crate::infer) address: Option<AddressOf>,
 }
 
 pub(in crate::infer) struct InferCtx<'a> {
@@ -296,6 +299,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     failing_calls: BTreeSet<ExprId>,
     field_reads: BTreeSet<ExprId>,
     scope: ScopeState,
+    /// What an `<option>` here chooses: the type that the `field` of the `<select>` around it holds.
+    choice: Option<Ty>,
     self_ty: Option<Ty>,
     diagnostics: Vec<Diagnostic>,
 }
@@ -376,7 +381,9 @@ impl<'a> InferCtx<'a> {
                 in_lambda: false,
                 lambda_result_err: None,
                 lambda_return_tys: Vec::new(),
+                address: None,
             },
+            choice: None,
             self_ty,
             diagnostics: Vec::new(),
         };
@@ -417,6 +424,7 @@ impl InferCtx<'_> {
             in_lambda,
             lambda_result_err: None,
             lambda_return_tys: Vec::new(),
+            address: None,
         };
         let saved_narrow = std::mem::replace(&mut self.narrow, next_narrow);
         let saved_scope = std::mem::replace(&mut self.scope, next_scope);

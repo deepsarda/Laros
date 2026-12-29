@@ -13,7 +13,7 @@ use laros_diagnostics::messages::{T010, T011, T018, T022, T024};
 use laros_hir::{Expr, ExprId, Literal, Resolution, StrPart, TimerKind};
 
 use crate::cases::Union;
-use crate::fits::{FitSite, as_list_ty, is_text_value, peel_pii, std_adt_named};
+use crate::fits::{FitSite, as_list_ty, has_text_form, is_text_value, peel_pii, std_adt_named};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::InferCtx;
@@ -98,7 +98,13 @@ impl InferCtx<'_> {
                 callee,
                 type_args,
                 args,
-            } => self.type_call(expr_id, callee, &type_args, &args, expected),
+            } => {
+                // What a call is given is no address of the attribute's own.
+                let address = self.scope.address.take();
+                let ty = self.type_call(expr_id, callee, &type_args, &args, expected);
+                self.scope.address = address;
+                ty
+            }
             Expr::Field {
                 base,
                 name,
@@ -382,6 +388,8 @@ impl InferCtx<'_> {
     /// The type of a text with `@{ }` in it. A label on what's in one is on the whole text (Language specification →
     /// Types → Labels).
     pub(in crate::infer) fn type_text(&mut self, parts: &[StrPart], expected: Option<&Ty>) -> Ty {
+        // What's put into an address is encoded, so there it may be anything that has one text.
+        let is_address = !matches!(type_of_text(expected, true), Ty::Prim(_));
         let mut has_label = false;
         for part in parts {
             if let StrPart::Interp(expr_id) = *part {
@@ -389,7 +397,9 @@ impl InferCtx<'_> {
                 let resolved = self.unifier.resolve_deep(&ty);
                 let (value, is_pii) = peel_pii(&resolved);
                 has_label |= is_pii;
-                if !resolved.contains_unknown() && !is_text_value(self.db, value) {
+                let is_right =
+                    is_text_value(self.db, value) || (is_address && has_text_form(self.db, value));
+                if !resolved.contains_unknown() && !is_right {
                     let found = Arg::Ty(self.print_ty(&resolved));
                     self.emit_expr(expr_id, T011::NotTextInterp { found });
                 }

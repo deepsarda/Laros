@@ -1,4 +1,4 @@
-//! Type inference, `fits`, member lookup, control flow, and call diagnostics (`T010`–`T025`).
+//! Type inference, `fits`, member lookup, control flow, and call diagnostics (`T010`–`T026`).
 
 messages! {
     T010 {
@@ -18,8 +18,8 @@ messages! {
             help: ["Pass a value of type `«expected»`, or change the expected type."],
         }
         StringForLink {
-            holes: [],
-            text: "This is a `string`, and a `Link` is expected",
+            holes: [found],
+            text: "This is a `«found»`, and a `Link` is expected",
             help: [
                 "For a path in this app, write `Link.parse(…)`, which is `null` when it isn't one.",
                 "For another site, write `Link.from(…)` with a `Url`.",
@@ -689,6 +689,59 @@ messages! {
             holes: [],
             text: "This `match` is too complex to check that it covers every case",
             help: ["Split it: match on one part first, then on the rest inside its arms."],
+        }
+    }
+    T026 {
+        BooleanAsText {
+            holes: [attribute],
+            text: "`«attribute»` takes a text, and this is a `boolean`",
+            help: [
+                "To have one text or another, write both, for example: `«attribute»=@{if (open) \"yes\" else \"no\"}`.",
+                "To leave it out sometimes, use `null`, for example: `«attribute»=@{if (open) \"yes\" else null}`.",
+            ],
+        }
+        Class {
+            holes: [found],
+            text: "`class` takes a text, and this is a `«found»`",
+            help: [
+                "To add a class only sometimes, write `class:` and its name, for example: `class:open=@{open}`.",
+                "To put several together, write one text, for example: `class=\"card @{size}\"`.",
+            ],
+        }
+        NotAText {
+            holes: [attribute, found],
+            text: "`«attribute»` takes a text or a number, and this is a `«found»`",
+            help: [
+                "To use one part of it, name that part, for example: `user.name`.",
+                "For a date or an amount of money, use `format`, for example: `format.money(price)`.",
+                "For one of several cases, say the text for each with `match`.",
+            ],
+        }
+        NotASource {
+            holes: [attribute, found],
+            text: "`«attribute»` takes an address, an imported file or an `Upload`, and this is a `«found»`",
+            help: [
+                "For a file of your project, import it, for example: `import hero from \"./hero.jpg\"`, then write `«attribute»=@{hero}`.",
+                "For a path of your app, write it as text, for example: `«attribute»=\"/photos/@{id}.jpg\"`.",
+            ],
+        }
+        FormAction {
+            holes: [found],
+            text: "`action` on a `<form>` takes the form that `formFor` gives, and this is a `«found»`",
+            help: ["Make the form first, for example: `Form<NewTodo, Todo, AddError> form = formFor(addTodo)`, then write `action=@{form}`."],
+        }
+        Private {
+            holes: [attribute, found],
+            text: "`«attribute»` ends up in the page's HTML, and this is a `«found»`",
+            help: [
+                "To show it to the person it belongs to, say why, for example: `@{user.email.reveal(\"shown on their own profile\")}`.",
+                "To let someone type it, bind it to an input, for example: `<input type=\"password\" field=@{form.password} />`.",
+            ],
+        }
+        OffInQuotes {
+            holes: [attribute],
+            text: "`«attribute»` is on as soon as it's there, also with `\"false\"`",
+            help: ["Take it out, or give it a value, for example: `«attribute»=@{saving}`."],
         }
     }
 }

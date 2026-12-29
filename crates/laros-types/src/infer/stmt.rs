@@ -426,8 +426,8 @@ impl InferCtx<'_> {
         };
         self.local_lifetime.insert(local, lifetime);
 
-        if let Some(k) = key {
-            let _ = self.type_expr(k, None);
+        if let Some(key) = key {
+            self.check_key(key);
         }
 
         // Save narrowings AFTER pre-loop invalidation and restore after the loop body so

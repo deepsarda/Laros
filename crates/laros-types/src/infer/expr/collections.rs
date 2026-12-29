@@ -151,7 +151,9 @@ impl InferCtx<'_> {
         value: impl Fn(usize) -> Option<ExprId>,
         mut read: impl FnMut(&mut Self, usize, Option<&Ty>) -> Ty,
     ) -> Result<Ty, (Ty, Ty)> {
-        if let Some(expected) = said_by(expected) {
+        // An address may have other types than the `Link` that's expected of it, so it says its own.
+        let says_its_own = self.scope.address.is_some();
+        if let Some(expected) = said_by(expected).filter(|_| !says_its_own) {
             for at in 0..count {
                 read(self, at, Some(expected));
             }
@@ -163,7 +165,7 @@ impl InferCtx<'_> {
         let (last, first): (Vec<usize>, Vec<usize>) = (0..count).partition(is_last);
         let mut types: Vec<Ty> = first.iter().map(|&at| read(self, at, expected)).collect();
         let joined = self.join_with_unify(&types, FitSite::Normal);
-        if expected.is_some() {
+        if let Some(expected) = expected {
             // Nobody says that they have one type, so it's no error if they don't.
             let joined = joined.unwrap_or(Ty::Unknown);
             for at in last {
@@ -171,10 +173,13 @@ impl InferCtx<'_> {
                     Some(value) if joined != Ty::Never => self.type_beside(value, &joined),
                     _ => Ty::Unknown,
                 };
-                types.push(read(self, at, Some(&beside)));
+                let beside = said_by(Some(&beside)).unwrap_or(expected);
+                types.push(read(self, at, Some(beside)));
             }
             let joined = self.join_with_unify(&types, FitSite::Normal);
-            return Ok(joined.unwrap_or(Ty::Unknown));
+            // One that's no address has its error already.
+            let is_right = |ty: &Ty| !says_its_own || self.is_address(ty, expected);
+            return Ok(joined.ok().filter(is_right).unwrap_or(Ty::Unknown));
         }
         if last.is_empty() {
             return joined;
