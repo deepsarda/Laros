@@ -2,11 +2,13 @@
 //! - `fits.rs`: all 12 `fits` rules & `join_types` order-independence.
 //! - `infer_core.rs`: complete `InferenceResult` structural assertions & zero leaked `Ty::Var`.
 //! - `narrowing.rs`: flow-sensitive narrowing, combinators, loop invalidation, reactive lifetimes.
+//! - `how_long_a_narrowing_lasts.rs`: what a test still says after a branch with an assignment in it.
 //! - `lost_parts/`: no type error about a part that the parser lost, and every other one stays.
 //! - `diagnostics.rs`: exact `T010`–`T024` & `L001` diagnostics, triaged mistakes, zero cascades.
 
 mod diagnostics;
 mod fits;
+mod how_long_a_narrowing_lasts;
 mod infer_core;
 mod lost_parts;
 mod narrowing;

@@ -231,6 +231,117 @@ fn unknown_param_var_predicates_and_mismatch_suppression_check_all_depths() {
     assert!(!with_var.contains_param());
 }
 
+/// Puts a type inside another one.
+type Around = fn(Ty) -> Ty;
+
+/// Every place that a type has for another one, in the middle of the others where it isn't the only one.
+const PLACES: [(&str, Around); 6] = [
+    ("nullable", Ty::nullable),
+    ("Pii", Ty::pii),
+    ("Owned", Ty::owned),
+    ("type argument", |ty| {
+        Ty::std_adt(std_id("Async"), [Ty::STRING, ty, Ty::NUMBER])
+    }),
+    ("parameter", |ty| {
+        Ty::func([Ty::STRING, ty, Ty::NUMBER], Ty::BOOLEAN)
+    }),
+    ("result", |ty| Ty::func([Ty::STRING], ty)),
+];
+
+/// Whether a type holds an `Unknown`, a type parameter, a variable of inference and a `Self`, in this order.
+fn held(ty: &Ty) -> [bool; 4] {
+    [
+        ty.contains_unknown(),
+        ty.contains_param(),
+        ty.contains_var(),
+        ty.contains_self(),
+    ]
+}
+
+#[test]
+fn a_type_holds_what_is_at_any_place_inside_it_until_something_else_takes_the_place() {
+    const NOTHING: [bool; 4] = [false; 4];
+    type Replace = fn(&Ty, &Ty) -> Ty;
+    // `Unknown` is never replaced.
+    let parts: [(Ty, [bool; 4], Option<Replace>); 4] = [
+        (Ty::Unknown, [true, false, false, false], None),
+        (
+            Ty::Param(TypeParamId(0)),
+            [false, true, false, false],
+            Some(|ty, by| ty.subst_params(std::slice::from_ref(by))),
+        ),
+        (
+            Ty::Var(InferVar(3)),
+            [false, false, true, false],
+            Some(|ty, by| ty.subst_vars(&|v| (v == InferVar(3)).then(|| by.clone()))),
+        ),
+        (
+            Ty::SelfTy,
+            [false, false, false, true],
+            Some(Ty::subst_self),
+        ),
+    ];
+
+    for (outer_place, outer) in PLACES {
+        for (inner_place, inner) in PLACES {
+            let around = |part: &Ty| outer(inner(part.clone()));
+            let place = format!("{outer_place} of {inner_place}");
+            assert_eq!(held(&around(&Ty::BOOLEAN)), NOTHING, "boolean, {place}");
+            for (part, holds, replace) in &parts {
+                let ty = around(part);
+                assert_eq!(held(&ty), *holds, "{part:?}, {place}");
+                let Some(replace) = replace else { continue };
+                // By a type that holds nothing, and by each of the other parts.
+                let plain = replace(&ty, &Ty::BOOLEAN);
+                assert_eq!(plain, around(&Ty::BOOLEAN), "{part:?}, {place}");
+                assert_eq!(held(&plain), NOTHING, "{part:?}, {place}");
+                for (other, holds, _) in &parts {
+                    let replaced = replace(&ty, other);
+                    assert_eq!(replaced, around(other), "{part:?}, {place}");
+                    assert_eq!(held(&replaced), *holds, "{other:?} for {part:?}, {place}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_type_still_holds_the_parts_that_a_replacement_leaves() {
+    let map = |key, value| Ty::std_adt(std_id("Map"), [key, value]);
+    let ty = Ty::func(
+        [
+            map(Ty::Param(TypeParamId(0)), Ty::Param(TypeParamId(1))),
+            Ty::owned(Ty::Var(InferVar(0))),
+            Ty::pii(Ty::Var(InferVar(1))),
+        ],
+        Ty::nullable(Ty::SelfTy),
+    );
+    assert_eq!(held(&ty), [false, true, true, true]);
+
+    // One of the two type parameters, then both.
+    let ty = ty.subst_params(&[Ty::STRING]);
+    assert_eq!(
+        print_ty(&ty).as_ref(),
+        "(Map<string, #2>, Owned<?0>, Pii<?1>) => Self?"
+    );
+    assert_eq!(held(&ty), [false, true, true, true]);
+    let ty = ty.subst_params(&[Ty::STRING, Ty::NUMBER]);
+    assert_eq!(held(&ty), [false, false, true, true]);
+
+    // One of the two variables, then both.
+    let ty = ty.subst_vars(&|var| (var == InferVar(1)).then_some(Ty::STRING));
+    assert_eq!(held(&ty), [false, false, true, true]);
+    let ty = ty.subst_vars(&|_| Some(Ty::NUMBER));
+    assert_eq!(held(&ty), [false, false, false, true]);
+
+    let ty = ty.subst_self(&Ty::BOOLEAN);
+    assert_eq!(held(&ty), [false; 4]);
+    assert_eq!(
+        print_ty(&ty).as_ref(),
+        "(Map<string, number>, Owned<number>, Pii<string>) => boolean?"
+    );
+}
+
 #[test]
 fn type_depth_matches_spec_nesting_counts() {
     let list_id = std_id("List");
