@@ -7,8 +7,9 @@ This plan turns [the design document](./design.md) into a repository layout, rul
 | Phase | State |
 | :--- | :--- |
 | **0: Foundation and harness** | Done |
-| **1: Front end and incremental core** | Built, and being finished. Everything that was started by 26 December gets finished, and nothing new starts. Then one full review, repeated until it finds nothing blocking or important, and phase 2 begins. It also asks whether everything is really done, and whether the syntax code is clean and free of bloat. What's found on the way waits, unless correct Laros is refused, the compiler crashes, or an everyday mistake gets misleading advice |
-| **2 to 7** | Not started |
+| **1: Front end and incremental core** | Done on 29 December 2026, after seven full reviews by four reviewers each. In the last one, all four called it finished |
+| **2: Types, match and parse-back** | Begun on 29 December 2026. When it's done is written [below](#when-phase-2-is-done) |
+| **3 to 7** | Not started |
 
 **What has changed since the plan was written:**
 - **Reading saved package files (`PackageFile`, `package_exports`)** moved from phase 1 to phase 2, because it needs the types.
@@ -187,6 +188,20 @@ flowchart LR
 - `laros-oxc` wrapper for reading `bindings/*.ts` exports + `.laros/npm/*.json` package translator.
 - `laros-parse-back` (`html5ever`) for markup rules 9 & 10, cross-component `misfits`/`fit_checks`, and `layout_fit`, verified with `html5lib-tests`.
 - **Milestone**: `laros check` runs end-to-end on analysis stages 1–4 against extracted doc examples!
+
+#### When phase 2 is done
+
+This was written before the work began, and it doesn't move.
+
+1. **Correct Laros has no error.** The example apps, the correct programs of the tests and the design's examples go through all four stages. The list of known failures is empty, apart from lines that name a fact only phase 3 knows.
+2. **Each mistake on the list below has its error and a test**, or a decision against it.
+3. **The design's lines marked as errors have that error and no other.** The ones that wait for phase 3 are listed by name.
+4. **`laros check` runs over a whole project** with stages 1 to 4, and its answer is the same every time.
+5. **Editing a line builds only what the design's tables say**: each row for types and parse-back has a firewall test.
+6. **The suites of others pass**: `html5lib-tests`, whole documents and fragments, with a list of exceptions that may only get shorter.
+7. **Full reviews at the end, as long as what they find is worth mending.** An error on correct Laros, a crash, wrong code that passes in silence, and whatever the next phase would be built on wrongly always get mended. Anything else only if many people meet it in their first weeks and the mend is small. The owner sees after each review what was mended and what was left.
+
+**The measure on the way** is a test that asks the type checker about every correct program, and lists the errors it still gives. The list may only get shorter. A false error is mended in the checker, never by changing a program that's right, and never by an exception for one name.
 
 **Mistakes that wait for type checking.** They were noticed while building the front end, and give no error today, or a poor one. Each stays on this list until it has its error and a test, or a decision against it. What a message says follows [`errors.md`](./errors.md).
 

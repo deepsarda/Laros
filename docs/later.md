@@ -1,0 +1,58 @@
+# Left for later
+
+Small things in the compiler that were left alone on purpose. None of them refuses correct Laros, crashes or loses text. A line is taken up when a person really runs into it, or when its file is touched anyway, as a row in a table where one is enough; it's no reason for a review.
+
+Agreed mistakes that don't have their message yet are listed in the [implementation plan](./implementation-plan.md#status), and only there.
+
+## Messages and quick fixes
+
+- `test.only(…)`, `test.skip(…)` and `it.each(…)` ask "Did you mean `text`?" or `t`. Better: say what a test looks like.
+- `it("adds") {` and `describe("sum") {` at the top of a file are told to start with `function`. Better: `test "adds" { … }`.
+- `TimeSpan.FromSeconds(seconds)` with a variable gets the advice for a number, like `5s`. Better: `seconds * 1s`.
+- `return Self {` in an `impl`, with its value on the lines below, also says that a value is missing after `return`. `{ ..self }` there only says that `.` doesn't fit.
+- `>= 90 => "A"` with the next arm below and no comma gets a second error, at the next `=>`.
+- `Square when s.big => …` says that there should be an arrow after `when`. Better: put an `if` behind the arrow.
+- `get label() { … }` in a record is taken for a field that holds a function. Better: write it in an `impl`.
+- `@validate function …` inside a record says that `function` doesn't fit. Better: write it in an `impl` below.
+- Blazor: `@bind="name"` is told about `on:` (better: `field=@{name}`), `[Authorize]` that it stands outside any function, and `@code { … }` that there's no such attribute.
+- `<DataTable<Fruit> rows=@{…} />`, types on a tag as in TSX, says that the tag is never closed. Better: a message of its own where `<Type>` follows a tag's name.
+- `record Column<T> { function string text(T row) }` is told to write the function below the record. A field was meant: `(T) => string text`. Say that when no `{ … }` follows.
+- "Did you mean" can name a type of another kind: `Size2D` gets `Size`, and `JsonError` gets `JsError`.
+- `@for … { } else { }`, `mock f = () => …`, `mock db.x.sent => ()` and `assert a == b, "text"` get errors that only help halfway.
+- `@writes(psh)` and `@writes(Push)` don't offer `push`.
+- `@writes(resend())` says that there's no tag called `resend`, although the config lists that service.
+- With an empty `destinations { }` in the config, `@writes(stripe)` gets no error.
+- `quick: 120ms line<!-- c -->: 1.5` with the comma forgotten covers both words and doesn't ask for the comma.
+- `if (a) = b {` asks for parentheses around the test first, and only then says what's wrong with `=`.
+- `redirect(/users/new)`, a path without quotes, reads as a pattern between slashes.
+- `Instant start = time.now()` with `Instant time = start` below it says to move that line up, which only leads to the next error. The same happens with two parameters.
+
+## Type checking (phase 2)
+
+- After `const re = /a/`, `re.test(…)` must not be reported as well: a pattern between slashes is a string in the tree, so give it an unknown type (about 6 lines).
+- A record with a refused `mut` or `readonly` in front of a field has `has_lost_part` set, so a misspelled field of it is reported only once the word is gone. That's fine.
+- `[]string hosts` in `env` still gets a second error at `env.hosts`, because the lookup only has the names.
+- A parameter list that an open string cuts short has no mark that something is lost.
+- `{/* a note */}` in a component's body: the error is about the comment. Once it's mended, an empty `{ }` is left, a map shown as markup.
+
+## Later phases
+
+- Tests (phase 7): the spec doesn't say how to mock a `db/` function that returns `void`.
+
+## Code
+
+- `ProjectModules::build` (`laros-hir/src/scope/project.rs`) is used only by `hir_tests`, and repeats which files `laros-db` picks. Move it into `hir_tests/alone.rs`.
+- Words listed in code beside their rows: `"test"` in `parser/decls/setup.rs`, `"format"` and `"vec"` in `parser/expr/null_signs.rs`.
+- A few doc lines in `laros-db/src/queries/hir.rs` and `parser/expr/lambda.rs` are far longer than the rest.
+- Could go without many people missing it: `parser/markup/svelte_tags.rs`, and the fix for a `LogLevel` in small letters as a variable's default (`settings/check/value.rs`).
+- A file that misses a name which many other files declare takes the square of their number (`resolve/elsewhere/mod.rs`).
+- Lists of records nested in each other, each with a forgotten comma, take the square of their depth (480 levels: about 215 ms). `end_or_stop` (`parser/parts/ahead.rs`) could jump behind the inner lists, whose ends are kept.
+
+## Tests
+
+These work today; no test would notice if they broke. No fault is known.
+
+- Rows of the CSS units and written-out units (`lexer/units.rs`), of `TYPE_PREFIXES` (`parser/parts/type_end.rs`), of the tags in a line of text (`parser/stmt/junk.rs`), and kinds of files in `scope/path.rs`.
+- S094 in a signature, as in `function number f(number a = match (1) { 1 => if (true) { 2 } })`.
+- `StmtHead` with an attribute in front of a second variable of the same name, and `pat_for_ptr` for a case that broke off.
+- A signature's type parameter as a taken name when an import is offered, and another file that declares the missing name twice.
