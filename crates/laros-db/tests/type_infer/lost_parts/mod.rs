@@ -1,0 +1,141 @@
+//! Where the parser lost a part of a call, a value, a tag or a declaration, its own error is the only one: what's
+//! missing there may be the lost part, so type checking says nothing about it. What was read is checked as ever.
+//!
+//! Each kind of part is a row of four columns, and a test goes through each column. Without the other three, a type
+//! checker that finds nothing at all would pass as well.
+
+mod in_calls_and_values;
+mod in_declarations;
+
+use laros_db::{ItemId, file_diagnostics, file_items, infer};
+use laros_diagnostics::{
+    Message, NoSource,
+    messages::{T010, T015},
+    words::{Place, row},
+};
+
+use crate::{RenderedDiag, assert_no_leaked_vars, fp, make_db, render_diags};
+
+/// A program with its errors at the `«…»`, in order.
+type Program = (&'static str, Vec<Message>);
+
+struct LostPart {
+    /// What the parser loses.
+    what: &'static str,
+    path: &'static str,
+    /// The declarations above each of the programs.
+    head: &'static str,
+    lost: Vec<Program>,
+    there_and_wrong: Vec<Program>,
+    /// Nothing in its place. Empty where that has no error.
+    left_out: Vec<Program>,
+    lost_beside_another_mistake: Vec<Program>,
+}
+
+const LR: &str = "lib/a.lr";
+const COMPONENT: &str = "ui/a.component.lr";
+
+const USER: &str = "record User { string name; number age }\n";
+
+/// The error of the table of words for `word`.
+fn word(word: &str, place: Place) -> Message {
+    Message::of_word(row(word, place).expect("a row"), word)
+}
+
+fn mismatch(expected: &str, found: &str) -> Message {
+    T010::Mismatch { found, expected }.into()
+}
+
+fn unknown_field(record: &str, field: &str) -> Message {
+    T015::UnknownField { record, field }.into()
+}
+
+/// The errors of all stages in the file at `path` with `text`, in the order of their places. One that only says
+/// again what the parser said about the same mistake [counts with that one](laros_diagnostics::Diagnostic::repeats).
+fn errors_of_all_stages(path: &str, text: &str) -> Vec<RenderedDiag> {
+    let db = make_db(&[(path, text)]);
+    let file = db.laros_file(&fp(path)).expect("a Laros file");
+    let mut found = file_diagnostics(&db, file).to_vec();
+    found.retain(|error| !error.repeats);
+    for item in file_items(&db, file).all_items() {
+        let inferred = infer(&db, ItemId::new(&db, item.key.clone()));
+        assert_no_leaked_vars(&inferred);
+        found.extend(inferred.diagnostics.iter().cloned());
+    }
+    let mut errors = render_diags(&db, &found);
+    errors.sort_by_key(|error| error.range.as_ref().map(|range| range.start));
+    errors
+}
+
+/// `marked` without its marks, and `messages` as the errors at them.
+#[track_caller]
+fn unmarked(path: &str, marked: &str, messages: &[Message]) -> (String, Vec<RenderedDiag>) {
+    let mut parts = marked.split('«');
+    let mut text = parts.next().unwrap_or_default().to_owned();
+    let mut places = Vec::new();
+    for part in parts {
+        let (inside, behind) = part.split_once('»').expect("the end of a mark");
+        places.push((text.len() as u32, inside));
+        text += inside;
+        text += behind;
+    }
+    assert_eq!(
+        places.len(),
+        messages.len(),
+        "a mark for each error: {marked}"
+    );
+    let at = |((start, inside), message): ((u32, &str), &Message)| RenderedDiag {
+        code: message.code(),
+        file: path.to_owned(),
+        range: Some(start..start + inside.len() as u32),
+        text: Some(inside.to_owned()),
+        message: message.text(&NoSource),
+        fix: message.help(&NoSource),
+    };
+    let errors = places.into_iter().zip(messages).map(at).collect();
+    (text, errors)
+}
+
+/// Asserts that the programs in one column of the table have the errors beside them, and no other.
+#[track_caller]
+fn assert_column(column: impl Fn(&LostPart) -> &[Program]) {
+    let mut wrong = Vec::new();
+    for part in in_calls_and_values::rows()
+        .into_iter()
+        .chain(in_declarations::rows())
+    {
+        for (program, messages) in column(&part) {
+            let marked = format!("{}{program}", part.head);
+            let (text, expected) = unmarked(part.path, &marked, messages);
+            let found = errors_of_all_stages(part.path, &text);
+            if found != expected {
+                wrong.push(format!(
+                    "{}:\n{text}  has {found:#?}\n  and not {expected:#?}",
+                    part.what
+                ));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+#[test]
+fn a_part_that_the_parser_lost_has_the_parsers_error_alone() {
+    assert_column(|part| &part.lost);
+}
+
+#[test]
+fn a_part_that_is_there_and_wrong_has_a_type_error() {
+    assert_column(|part| &part.there_and_wrong);
+}
+
+#[test]
+fn a_part_that_is_left_out_has_a_type_error() {
+    assert_column(|part| &part.left_out);
+}
+
+/// A named argument and one in front of the lost part are read, and so is every other field, case or method.
+#[test]
+fn another_mistake_beside_a_lost_part_keeps_its_type_error() {
+    assert_column(|part| &part.lost_beside_another_mistake);
+}
