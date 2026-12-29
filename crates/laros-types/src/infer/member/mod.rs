@@ -7,7 +7,7 @@ use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T014;
 use laros_diagnostics::words::{MemberWord, member_word};
-use laros_hir::{ExprId, LibraryFile, LibraryFunction, LibraryOwner, Resolution};
+use laros_hir::{ExprId, LibraryFile, LibraryFunction, LibraryOwner, Resolution, StdKind};
 
 use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind};
 use crate::fits::{apply_pii, peel_pii};
@@ -119,6 +119,14 @@ impl InferCtx<'_> {
                 Resolution::Std(std_id) => {
                     let forms = LibraryFile::forms(LibraryOwner::Std(std_id), name, false);
                     if let Some((member, ty)) = self.type_of_library_function(&forms, None) {
+                        self.members.insert(expr_id, member);
+                        return self.record_expr_ty(expr_id, ty);
+                    }
+                    if std_id.kind() == StdKind::Module
+                        && let module = TypeDefId::Std(std_id)
+                        && let Some(Member::Value { member, ty }) =
+                            self.declared_member(&module, &[], None, name, false)
+                    {
                         self.members.insert(expr_id, member);
                         return self.record_expr_ty(expr_id, ty);
                     }

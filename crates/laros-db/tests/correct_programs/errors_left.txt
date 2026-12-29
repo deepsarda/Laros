@@ -1,24 +1,24 @@
-Errors left in correct programs: 921
+Errors left in correct programs: 907
 Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
 `docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
 may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
 and run the test.
 
-apps/album  T010  9
+apps/album  T010  8
 apps/album  T014  17
 apps/album  T024  1
 apps/board  T001  1
-apps/board  T010  9
+apps/board  T010  8
 apps/board  T014  28
 apps/board  T015  5
 apps/chat  T010  6
 apps/chat  T014  20
-apps/clinic  T010  11
+apps/clinic  T010  7
 apps/clinic  T011  2
 apps/clinic  T014  30
 apps/clinic  T018  1
 apps/clinic  T023  1
-apps/desk  T010  35
+apps/desk  T010  32
 apps/desk  T011  4
 apps/desk  T014  77
 apps/desk  T018  1
@@ -26,7 +26,7 @@ apps/docs  T010  8
 apps/docs  T014  18
 apps/docs  T016  2
 apps/docs  T017  2
-apps/expenses  T010  29
+apps/expenses  T010  27
 apps/expenses  T014  18
 apps/expenses  T018  1
 apps/expenses  T024  5
@@ -35,7 +35,7 @@ apps/formula  T010  4
 apps/formula  T014  4
 apps/habits  T010  14
 apps/habits  T014  29
-apps/journal  T010  3
+apps/journal  T010  1
 apps/journal  T014  20
 apps/journal  T023  8
 apps/notes  T010  8
@@ -56,7 +56,7 @@ apps/team  T010  11
 apps/team  T014  20
 apps/team  T018  1
 apps/weather  T001  2
-apps/weather  T010  11
+apps/weather  T010  10
 apps/weather  T011  2
 apps/weather  T014  14
 apps/weather  T023  1

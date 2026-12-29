@@ -1,0 +1,53 @@
+<!-- `math` (API reference → 3.1). -->
+record Facts {
+  number pi
+  number e
+  number maxSafeWhole
+}
+
+function number abs(number x) {}
+function Duration abs(Duration x) {}
+function Size abs(Size x) {}
+function Percent abs(Percent x) {}
+function Rate abs(Rate x) {}
+function number sign(number x) {}
+function number sign(Duration x) {}
+function number sign(Size x) {}
+function number sign(Percent x) {}
+function number sign(Rate x) {}
+function number floor(number x) {}
+function number ceil(number x) {}
+function number trunc(number x) {}
+function number round(number x, number places = 0, Rounding rounding = Nearest) {}
+function T min<T>(T a, T b, @many List<T> others) where T is Comparable {}
+function T max<T>(T a, T b, @many List<T> others) where T is Comparable {}
+function T clamp<T>(T x, T min, T max) where T is Comparable {}
+
+function number pow(number a, number b) {}
+function number sqrt(number x) {}
+function number cbrt(number x) {}
+function number exp(number x) {}
+function number log(number x) {}
+function number log10(number x) {}
+function number log2(number x) {}
+
+function number sin(number x) {}
+function number cos(number x) {}
+function number tan(number x) {}
+function number asin(number x) {}
+function number acos(number x) {}
+function number atan(number x) {}
+function number atan2(number y, number x) {}
+function number hypot(number a, number b, @many List<number> others) {}
+
+function number bitAnd(number a, number b) {}
+function number bitOr(number a, number b) {}
+function number bitXor(number a, number b) {}
+function number bitNot(number a) {}
+function number shiftLeft(number a, number n) {}
+function number shiftRight(number a, number n) {}
+function number shiftRightUnsigned(number a, number n) {}
+
+function boolean isWhole(number x) {}
+function boolean isFinite(number x) {}
+function boolean isNaN(number x) {}

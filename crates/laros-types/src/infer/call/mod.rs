@@ -168,6 +168,7 @@ impl InferCtx<'_> {
                     sig,
                     name: &name,
                     on: None,
+                    takes_many: false,
                     read: BTreeMap::new(),
                 };
                 self.call_function(expr_id, callee, &called, type_args, args, expected)

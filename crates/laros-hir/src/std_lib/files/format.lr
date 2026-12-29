@@ -1,0 +1,16 @@
+<!-- `format` (API reference → 3.4). -->
+function string number(number n, number? places = null, boolean grouping = true, Notation notation = Standard) {}
+function string percent(Percent p, number places = 0) {}
+function string money<C>(Money<C> amount, MoneyDisplay display = Symbol) {}
+function string size(Size s) {}
+function string duration(Duration d, DurationStyle style = Short) {}
+function string date(PlainDate value, DateStyle style = Medium) {}
+function string date(PlainDateTime value, DateStyle style = Medium) {}
+function string date(ZonedDateTime value, DateStyle style = Medium) {}
+function string time(PlainTime value, TimeStyle style = Short, boolean zone = false) {}
+function string time(PlainDateTime value, TimeStyle style = Short, boolean zone = false) {}
+function string time(ZonedDateTime value, TimeStyle style = Short, boolean zone = false) {}
+function string dateTime(PlainDateTime value, DateStyle date = Medium, TimeStyle time = Short, boolean zone = false) {}
+function string dateTime(ZonedDateTime value, DateStyle date = Medium, TimeStyle time = Short, boolean zone = false) {}
+function string relative(Instant moment, Instant from, Numeric numeric = Auto) {}
+function string list(List<string> items, ListKind kind = And) {}

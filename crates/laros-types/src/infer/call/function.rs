@@ -2,6 +2,7 @@
 //! its arguments fit, and what it gives.
 
 use std::collections::BTreeMap;
+use std::iter;
 
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::Arg;
@@ -9,7 +10,7 @@ use laros_diagnostics::messages::{T010, T013, T014};
 use laros_hir::{CallArg, ExprId, StdId, TypeRefId};
 
 use crate::decl::{FnSig, TypeParamSig};
-use crate::fits::implements_interface;
+use crate::fits::{as_list_ty, implements_interface};
 use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
@@ -23,6 +24,8 @@ pub(in crate::infer) struct Called<'a> {
     pub(in crate::infer) name: &'a str,
     /// The value it's called on, which is its first argument: `names` in `names.has(x)`.
     pub(in crate::infer) on: Option<Receiver>,
+    /// Whether the last parameter, a list, takes its items one by one: `math.max(a, b, c)`.
+    pub(in crate::infer) takes_many: bool,
     /// The arguments that were read to find out which form is meant.
     pub(in crate::infer) read: BTreeMap<ExprId, Ty>,
 }
@@ -71,12 +74,19 @@ impl InferCtx<'_> {
             return Ty::Unknown;
         }
 
-        let params: Vec<(Name, Ty, bool)> = sig
+        let mut params: Vec<(Name, Ty, bool)> = sig
             .params
             .iter()
             .skip(usize::from(called.on.is_some()))
             .map(|p| (p.name.clone(), p.ty.subst_params(&targs), p.has_default))
             .collect();
+        if called.takes_many
+            && let Some((name, list, _)) = params.pop()
+            && let Some(item) = as_list_ty(&list)
+        {
+            let further = args.len().saturating_sub(params.len());
+            params.extend(iter::repeat_n((name, item.clone(), true), further));
+        }
         let ret = sig.return_ty.subst_params(&targs);
 
         let mistakes_before = self.mistakes_so_far();

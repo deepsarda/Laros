@@ -5,8 +5,8 @@
 //!
 //! 1. A function whose first parameter has the file's type is called on a value, `names.has(x)`.
 //!    Any other is called on the type's name, `List.range(0, 5)`.
-//! 2. A fact, like `length`, is a field of the record with the type's name. `string` and
-//!    `Currency` can't be declared as a record, so theirs is named `Facts`.
+//! 2. A fact, like `length`, is a field of the record with the type's name. `string`, `Currency` and
+//!    a module can't be declared as a record, so theirs is named `Facts`: `math.pi` is one of its fields.
 //! 3. A name declared more than once has one form for each of its declarations: `sum` of a
 //!    `List<number>`, and of a `List<Duration>`.
 //! 4. The type parameters `E` and `S` of a live type ([`StdId::is_live`]) may be left off:
@@ -15,7 +15,8 @@
 //!    in its own file only: no code can write its name.
 //!
 //! `@updates("append")` on `appended` declares both: `append` takes the same arguments, changes
-//! the `mut` it's called on, and gives nothing back.
+//! the `mut` it's called on, and gives nothing back. A last parameter with `@many`, a list, takes its
+//! items one by one: `math.max(a, b, c)`.
 //!
 //! A file is read once per process, when it's first asked for, and it's no input of a query, so
 //! no edit reads it again.
@@ -30,7 +31,7 @@ use super::table::STD_TABLE;
 use super::{StdId, find};
 use crate::body::{Body, BodyOwner, Expr, TypeRef, lower_signature_body};
 use crate::file_kind::FileKind;
-use crate::item_tree::{Item, ItemKey, ItemKind, ItemTree, lower_item_tree};
+use crate::item_tree::{Item, ItemKey, ItemKind, ItemTree, Signature, lower_item_tree};
 use crate::literal::Literal;
 use crate::resolve::{BodyResolution, Resolution, resolve_signature_body};
 use crate::scope::{FileBinding, FileScope, ProjectModules};
@@ -60,6 +61,8 @@ pub struct LibraryFunction {
     pub on_a_value: bool,
     /// The name that changes a `mut` instead of giving a copy: `append` for `appended`.
     pub updates: Option<Name>,
+    /// Whether its last parameter, a list, takes the items one by one: `math.max(a, b, c)`.
+    pub takes_many: bool,
 }
 
 /// One library file, as the front end reads it.
@@ -99,7 +102,7 @@ macro_rules! sources {
     };
 }
 
-static SOURCES: [Source; 68] = sources! {
+static SOURCES: [Source; 70] = sources! {
     types: {
         Action AppUpdate AriaRole Async BoundaryContext BrowserTab Bytes Counter Currency Draft
         Duration Field FieldName Form Gauge Histogram HttpResponse InstallPrompt Instant JsValue
@@ -112,8 +115,10 @@ static SOURCES: [Source; 68] = sources! {
         "config": LibraryOwner::Types("config"),
         "everywhere": LibraryOwner::Everywhere,
         "failures": LibraryOwner::Types("failures"),
+        "format": LibraryOwner::Std(StdId::must("format")),
         "forms": LibraryOwner::Types("forms"),
         "live": LibraryOwner::Types("live"),
+        "math": LibraryOwner::Std(StdId::must("math")),
         "modules": LibraryOwner::Types("modules"),
         "nullable": LibraryOwner::Nullable,
         "number": LibraryOwner::Std(StdId::must("number")),
@@ -213,6 +218,7 @@ impl LibraryFile {
                     key: item.key.clone(),
                     on_a_value: is_on_a_value(owner, &body, &resolution),
                     updates: updates(&body),
+                    takes_many: takes_many(item),
                 });
             }
             signatures.insert(item.key.clone(), (Arc::new(body), Arc::new(resolution)));
@@ -295,6 +301,15 @@ fn is_on_a_value(owner: LibraryOwner, body: &Body, resolution: &BodyResolution) 
         LibraryOwner::Nullable => matches!(body.types[first], TypeRef::Nullable(_)),
         LibraryOwner::Everywhere | LibraryOwner::Types(_) => false,
     }
+}
+
+/// Whether the last parameter of the function `item` has a `@many`.
+fn takes_many(item: &Item) -> bool {
+    let Signature::Function(signature) = &item.signature else {
+        return false;
+    };
+    let last = signature.params.last();
+    last.is_some_and(|param| param.attrs.iter().any(|attr| attr.as_str() == "many"))
 }
 
 /// The text of the `@updates("…")` in the signature `body`.

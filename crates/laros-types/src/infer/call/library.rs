@@ -136,6 +136,7 @@ impl InferCtx<'_> {
             sig: form.sig(),
             name: name.as_str(),
             on,
+            takes_many: form.function.takes_many,
             read,
         };
         let ret = self.call_function(expr_id, callee, &called, type_args, args, expected);
