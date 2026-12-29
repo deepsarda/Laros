@@ -395,8 +395,15 @@ fn a_question_mark_behind_a_plain_value_is_kept_for_later() {
         let body = body(&db, ItemId::new(&db, key));
         let result = infer_named(&db, EXPOSED.path, EXPOSED.item);
         let is_its_operand = |site: &PlainTrySite| matches!(body.exprs[site.try_expr], Expr::Try(e) if e == site.operand_expr);
-        assert!(result.plain_try_sites.iter().all(is_its_operand), "{line}");
-        let types = result.plain_try_sites.iter().map(|s| print_ty(&s.value_ty));
+        assert!(
+            result.block.plain_try_sites.iter().all(is_its_operand),
+            "{line}"
+        );
+        let types = result
+            .block
+            .plain_try_sites
+            .iter()
+            .map(|s| print_ty(&s.value_ty));
         let kept: Vec<String> = types.map(Into::into).collect();
         let errors = render_diags(&db, &result.diagnostics);
         if kept != values || !errors.is_empty() {

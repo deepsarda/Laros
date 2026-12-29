@@ -13,6 +13,7 @@
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
 //! - `the_expected_type.rs`: the places that say which type they want.
+//! - `defaults.rs`: the default of a parameter, a prop or a field, by the type in front of it.
 //! - `what_a_call_gives`: the value, an `Async` or a `Result`, by the body that calls, and how it's used.
 //! - `code_that_never_goes_on.rs`: `panic`, `redirect` and the like, and the code behind them.
 //! - `keys_in_braces.rs`: what stands in front of a `:` in braces, a field's name or a map's key.
@@ -26,6 +27,7 @@
 mod a_test_with_is;
 mod an_item_by_its_index;
 mod code_that_never_goes_on;
+mod defaults;
 mod diagnostics;
 mod fits;
 mod how_long_a_narrowing_lasts;
@@ -116,54 +118,56 @@ pub fn infer_named(db: &LarosDb, path: &str, name: &str) -> Arc<InferenceResult>
 
 /// Enforces that ZERO `Ty::Var` may ever escape `infer(item)`.
 pub fn assert_no_leaked_vars(res: &InferenceResult) {
-    for (id, ty) in res.expr_ty.iter() {
-        assert!(
-            !ty.contains_var(),
-            "leaked Ty::Var in expr_ty[{id:?}]: {ty:?}"
-        );
-    }
-    for (id, ty) in res.pat_ty.iter() {
-        assert!(
-            !ty.contains_var(),
-            "leaked Ty::Var in pat_ty[{id:?}]: {ty:?}"
-        );
-    }
-    for (id, ty) in res.local_ty.iter() {
-        assert!(
-            !ty.contains_var(),
-            "leaked Ty::Var in local_ty[{id:?}]: {ty:?}"
-        );
-    }
-    for (id, inst) in &res.instantiations {
-        for ty in &inst.type_args {
+    for types in [&res.block, &res.signature] {
+        for (id, ty) in types.expr_ty.iter() {
             assert!(
                 !ty.contains_var(),
-                "leaked Ty::Var in instantiations[{id:?}]: {ty:?}"
+                "leaked Ty::Var in expr_ty[{id:?}]: {ty:?}"
             );
         }
-    }
-    for ob in &res.obligations {
-        assert!(!ob.ty.contains_var(), "leaked Ty::Var in obligation {ob:?}");
-    }
-    for site in &res.plain_try_sites {
-        assert!(
-            !site.value_ty.contains_var(),
-            "leaked Ty::Var in plain_try_site {site:?}"
-        );
-    }
-    for (id, n) in &res.narrowings {
-        for (_, nar) in n.if_true.iter().chain(&n.if_false) {
+        for (id, ty) in types.pat_ty.iter() {
             assert!(
-                !nar.ty.contains_var(),
-                "leaked Ty::Var in narrowing[{id:?}]: {nar:?}"
+                !ty.contains_var(),
+                "leaked Ty::Var in pat_ty[{id:?}]: {ty:?}"
             );
         }
-    }
-    for (id, crossing) in &res.crossings {
-        assert!(
-            !crossing.target.contains_var(),
-            "leaked Ty::Var in crossing[{id:?}]: {crossing:?}"
-        );
+        for (id, ty) in types.local_ty.iter() {
+            assert!(
+                !ty.contains_var(),
+                "leaked Ty::Var in local_ty[{id:?}]: {ty:?}"
+            );
+        }
+        for (id, inst) in &types.instantiations {
+            for ty in &inst.type_args {
+                assert!(
+                    !ty.contains_var(),
+                    "leaked Ty::Var in instantiations[{id:?}]: {ty:?}"
+                );
+            }
+        }
+        for ob in &types.obligations {
+            assert!(!ob.ty.contains_var(), "leaked Ty::Var in obligation {ob:?}");
+        }
+        for site in &types.plain_try_sites {
+            assert!(
+                !site.value_ty.contains_var(),
+                "leaked Ty::Var in plain_try_site {site:?}"
+            );
+        }
+        for (id, n) in &types.narrowings {
+            for (_, nar) in n.if_true.iter().chain(&n.if_false) {
+                assert!(
+                    !nar.ty.contains_var(),
+                    "leaked Ty::Var in narrowing[{id:?}]: {nar:?}"
+                );
+            }
+        }
+        for (id, crossing) in &types.crossings {
+            assert!(
+                !crossing.target.contains_var(),
+                "leaked Ty::Var in crossing[{id:?}]: {crossing:?}"
+            );
+        }
     }
 }
 

@@ -58,6 +58,7 @@ fn ok_err_branches_and_lists_join_cleanly_and_result_try_records_err_union_conve
     assert_eq!(try_res.diagnostics, vec![]);
     assert_eq!(
         try_res
+            .block
             .error_conversions
             .values()
             .cloned()
@@ -92,7 +93,12 @@ fn unifier_respects_invariance_and_fn_return_union_site_restriction() {
     let lambda_res = infer_named(&db, "lib/a.lr", "badFnReturn");
     assert_eq!(lambda_res.diagnostics, vec![]);
     assert_eq!(
-        lambda_res.conversions.values().cloned().collect::<Vec<_>>(),
+        lambda_res
+            .block
+            .conversions
+            .values()
+            .cloned()
+            .collect::<Vec<_>>(),
         vec![Conversion {
             path: vec![(account_def, 0)],
             behind_null: false,

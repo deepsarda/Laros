@@ -101,6 +101,7 @@ fn top_level_constant_checks_initializer_fit_and_records_union_conversion() {
     assert_eq!(default_res.diagnostics, vec![]);
     assert_eq!(
         default_res
+            .block
             .conversions
             .values()
             .cloned()
@@ -170,7 +171,7 @@ fn chained_nullish_coalescing_infers_exact_types_with_zero_errors() {
                 }
             )
         })
-        .map(|(id, _)| res.expr_ty.get(id).cloned().expect("nullish expr_ty"))
+        .map(|(id, _)| res.block.expr_ty.get(id).cloned().expect("nullish expr_ty"))
         .collect();
     assert_eq!(
         nullish_tys,
@@ -207,7 +208,7 @@ fn match_join_skips_leading_never_arm_and_unifies_ok_and_err_arms() {
         .find_map(|(id, e)| matches!(e, Expr::Match { .. }).then_some(id))
         .expect("Match expr");
     assert_eq!(
-        res.expr_ty.get(match_expr),
+        res.block.expr_ty.get(match_expr),
         Some(&Ty::std_adt(std_id("Result"), [Ty::NUMBER, Ty::STRING]))
     );
 }
@@ -281,7 +282,7 @@ fn nullish_coalescing_checks_lhs_against_expected_and_records_behind_null_conver
         })
         .expect("userOpt lhs expr");
     assert_eq!(
-        conv_res.conversions.get(&user_opt_expr),
+        conv_res.block.conversions.get(&user_opt_expr),
         Some(&Conversion {
             path: vec![(account_def, 0)],
             behind_null: true,
@@ -349,7 +350,12 @@ fn match_arm_block_checks_expected_type_and_records_union_conversion() {
     let conv_res = infer_named(&db, "lib/a.lr", "okBlockConvert");
     assert_eq!(conv_res.diagnostics, vec![]);
     assert_eq!(
-        conv_res.conversions.values().cloned().collect::<Vec<_>>(),
+        conv_res
+            .block
+            .conversions
+            .values()
+            .cloned()
+            .collect::<Vec<_>>(),
         vec![Conversion {
             path: vec![(account_def, 0)],
             behind_null: false,

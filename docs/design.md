@@ -27129,7 +27129,7 @@ Lowering is **six passes**, then **four emitters**. Each pass takes a tree and g
 
 #### 1. core: one tree with nothing implicit
 
-**What it does.** It walks each body of the item, in written order, the way type checking's walk does, and reads every answer type checking recorded: `expr_ty` and `pat_ty` for each type, `members` for what each `.` names, `conversions`, `error_conversions`, `read_out_of` and `crossings` for the code a fit or a boundary writes, `narrowings`, and `instantiations` for type arguments, overloads and each constraint's `impl` (**Type checking**, under **Queries, and what an edit rebuilds**). It gives the **core tree**, in which every operation is one of a small fixed set, and no later pass reads a type.
+**What it does.** It walks each body of the item, in written order, the way type checking's walk does, and reads every answer type checking recorded in the body's own `BodyTypes`: `expr_ty` and `pat_ty` for each type, `members` for what each `.` names, `conversions`, `error_conversions`, `read_out_of` and `crossings` for the code a fit or a boundary writes, `narrowings`, and `instantiations` for type arguments, overloads and each constraint's `impl` (**Type checking**, under **Queries, and what an edit rebuilds**). It gives the **core tree**, in which every operation is one of a small fixed set, and no later pass reads a type.
 
 ```rust
 // mod lower::core
@@ -28218,7 +28218,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | | **Type checking** | | | | |
 | 23 | `signature` | item | `signature_body`, `body_resolution` | The types it states are the same. A record's fields aren't part of its type's id, so a field added to a type a parameter holds leaves this equal | **Type checking** |
 | 24 | `type_decl`, `impls_of`, `decl_checks`, `inhabited` | type or item | `file_items`, `signature_body`, `body_resolution`, `file_scope`, and each other | The fields, members, tags and base are the same | **Type checking** |
-| 25 | `infer` | item | `body`, `signature_body`, `body_resolution`, `body_kinds`; the `signature` of everything it calls; the `type_decl` of each type whose members it reads; `binding_types` and package exports where it crosses | Every type, conversion, crossing and narrowing came out the same. A changed literal, a renamed local, reworded text | **Type checking** |
+| 25 | `infer` | item | `body`, `body_resolution`, `body_kinds`; its `signature`, and `signature_body` where that has an attribute or a default; the `signature` of everything it calls; the `type_decl` of each type whose members it reads; `binding_types` and package exports where it crosses | Every type, conversion, crossing and narrowing came out the same. A changed literal, a renamed local, reworded text | **Type checking** |
 | 26 | `generic_obligations`, `obligation_errors` | item | `infer`; callees' obligations | The obligations are the same | **Type checking** |
 | 27 | `match_report`, `catch_report`, `catch_infer` | item; item and block | `infer`; `covered_everywhere`; for a boundary, its content's `summary` | Every arm's verdict is the same | **Type checking** |
 | 28 | `code_imports`, `import_cycles` | file; none | `infer` of the file's items | What each import brings is the same | **Type checking** |
@@ -30620,6 +30620,12 @@ fn binding_types(file: SourceFile) -> Arc<BindingTypes>;
 fn boundary_decoder(pair: DecoderPair) -> Arc<DecoderPlan>;
 
 pub struct InferenceResult {
+    block: BodyTypes, signature: BodyTypes,         // of the code in body(item), and of that in signature_body(item)
+    catch_blocks: Vec<CatchBlockId>,                // the @catch blocks left to catch_infer
+    compiled_against: Vec<ItemId>,                  // the signatures and type declarations it read
+    diagnostics: Vec<Diagnostic>,
+}
+pub struct BodyTypes {
     expr_ty: ArenaMap<ExprId, Ty>, pat_ty: ArenaMap<PatId, Ty>, local_ty: ArenaMap<LocalId, Ty>,
     cases: FxHashMap<ExprOrPatId, CaseRef>,         // each case? the front end left
     members: FxHashMap<ExprId, MemberRef>,          // a field, an API entry, a prop, an event
@@ -30630,9 +30636,6 @@ pub struct InferenceResult {
     narrowings: FxHashMap<ExprId, Narrowing>,
     instantiations: FxHashMap<ExprId, Instantiation>, // type arguments, the impl for each constraint, the overload
     obligations: Vec<Obligation>,                   // this body's own, in its own type parameters
-    catch_blocks: Vec<CatchBlockId>,                // the @catch blocks left to catch_infer
-    compiled_against: Vec<ItemId>,                  // the signatures and type declarations it read
-    diagnostics: Vec<Diagnostic>,
 }
 pub enum Crossing { Decode(DecoderPair), Encode(EncoderPair) }
 #[salsa::interned]
@@ -30646,6 +30649,8 @@ pub enum ReadingRow { DatabaseCall, PackageValue }   // Types → Reading: any c
 | `Crossing::Encode` | A value of yours going into a package or a binding: a frozen copy, its types converted | `owner.value` passed to `todosOf`; `{ mode: Payment, … }` built for Stripe |
 | `ReadingRow::DatabaseCall` | Every call a `db/` file makes | `todosOf`, called from `db/todos.lr` |
 | `ReadingRow::PackageValue` | Every other package's or binding file's value | A Markdown package's value, called from a server file |
+
+**The result has the types of two bodies apart**, the block's and the signature's, because each counts its expressions from zero, so an `ExprId` alone doesn't say which of the two it's in (**Diagnostics**, under **Anchors: where a diagnostic points**).
 
 **The gate reads two things here**: whether a declaration has an error, as **Diagnostics** defines it (under **What a diagnostic is**), and `compiled_against`, the signatures and type declarations its `infer` read, which is what it was compiled against (**Five details**, under **4. The gate is per declaration**). `infer` keeps that list itself, so it depends on nothing salsa may or may not expose.
 

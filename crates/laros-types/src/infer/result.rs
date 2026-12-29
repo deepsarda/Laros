@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{ArenaMap, ItemKey, Name};
-use laros_diagnostics::Diagnostic;
+use laros_diagnostics::{BodyPart, Diagnostic};
 use laros_hir::{BlockId, ElementId, ExprId, LocalId, PatId, StmtId};
 
 use crate::ty::{Ty, TypeDefId};
@@ -103,12 +103,39 @@ pub struct CatchBlockInfo {
     pub block: BlockId,
 }
 
-/// Complete, position-free, Salsa-free inference result for one declaration body.
+/// What type checking found out about one declaration, with no position in it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+pub struct InferenceResult {
+    pub block: BodyTypes,
+    /// Of its signature body: its attributes' arguments and its defaults.
+    pub signature: BodyTypes,
+    /// `<Boundary>` `@catch` blocks deferred to Phase 3.
+    pub catch_blocks: Vec<CatchBlockInfo>,
+    /// Every other [`ItemKey`] queried while inferring this body (recorded automatically by
+    /// `TrackingInferDb`).
+    pub compiled_against: BTreeSet<ItemKey>,
+    /// All type-inference diagnostics for this body.
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+impl InferenceResult {
+    /// The types of one of the two bodies: that of a [`BodyRef`](laros_diagnostics::BodyRef) is its `part`.
+    #[must_use]
+    pub const fn of(&self, part: BodyPart) -> &BodyTypes {
+        match part {
+            BodyPart::Block => &self.block,
+            BodyPart::Signature => &self.signature,
+        }
+    }
+}
+
+/// The types of the code in one of a declaration's two bodies. An [`ExprId`] alone doesn't say which body it's in,
+/// since each counts its own from zero, so what's found by one always stands in here.
 ///
 /// Invariant: contains ZERO [`Ty::Var`] anywhere in `expr_ty`, `pat_ty`, `local_ty`,
 /// `instantiations`, `obligations`, or `plain_try_sites`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
-pub struct InferenceResult {
+pub struct BodyTypes {
     pub expr_ty: ArenaMap<ExprId, Ty>,
     pub pat_ty: ArenaMap<PatId, Ty>,
     pub local_ty: ArenaMap<LocalId, Ty>,
@@ -134,13 +161,6 @@ pub struct InferenceResult {
     pub instantiations: BTreeMap<ExprId, Instantiation>,
     /// Constraint obligations verified at call sites.
     pub obligations: Vec<Obligation>,
-    /// `<Boundary>` `@catch` blocks deferred to Phase 3.
-    pub catch_blocks: Vec<CatchBlockInfo>,
     /// Plain-value `call()?` sites handed to Phase 3's fact engine.
     pub plain_try_sites: Vec<PlainTrySite>,
-    /// Every other [`ItemKey`] queried while inferring this body (recorded automatically by
-    /// `TrackingInferDb`).
-    pub compiled_against: BTreeSet<ItemKey>,
-    /// All type-inference diagnostics for this body.
-    pub diagnostics: Vec<Diagnostic>,
 }

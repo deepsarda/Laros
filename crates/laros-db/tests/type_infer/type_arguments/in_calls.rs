@@ -295,7 +295,7 @@ fn the_argument_that_goes_into_the_union_is_recorded_with_the_types_of_the_call(
 
         assert_eq!(result.diagnostics, vec![], "{call}");
         assert_eq!(
-            result.conversions,
+            result.block.conversions,
             BTreeMap::from([(
                 args[arg].value,
                 Conversion {
@@ -307,7 +307,7 @@ fn the_argument_that_goes_into_the_union_is_recorded_with_the_types_of_the_call(
         );
         let Some(function) = function else { continue };
         assert_eq!(
-            result.instantiations,
+            result.block.instantiations,
             BTreeMap::from([(
                 call_id,
                 Instantiation {

@@ -5,9 +5,9 @@ use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKey, ItemKind};
 use laros_diagnostics::Diagnostic;
-use laros_hir::{Body, BodyResolution, FileExports, ItemTree, LibraryFile};
+use laros_hir::{Body, BodyResolution, FileExports, ItemTree, LibraryFile, compute_body_kinds};
 use laros_types::{
-    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, TypeDecl, TypeDefId,
+    DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, ReadBody, TypeDecl, TypeDefId,
     compute_decl_checks, compute_impls_of, compute_inhabited, compute_signature,
     compute_store_decl, compute_type_decl, infer_body,
 };
@@ -165,23 +165,32 @@ pub fn decl_checks<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnostic]>
 
 /// Body type inference query (Compiler → 11. Type checking).
 ///
-/// Firewall: reads `body`, `body_resolution`, and `body_kinds` strictly for `item` itself; every
-/// cross-item read goes through `DbDecl` (declarations/signatures only) and is recorded in
-/// [`InferenceResult::compiled_against`].
+/// Firewall: reads the two bodies and their resolutions and kinds strictly for `item` itself, its signature's
+/// only where that has code. Every cross-item read goes through `DbDecl` (declarations/signatures only) and is
+/// recorded in [`InferenceResult::compiled_against`].
 ///
 /// Its diagnostics are NOT yet part of `file_diagnostics` / `placed_diagnostics`: correct programs still have
 /// errors here, until every member of the standard library has a type.
 #[salsa::tracked(returns(clone))]
 pub fn infer<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<InferenceResult> {
     let key = item.key(db);
-    let item_body = body(db, item);
-    let item_res = body_resolution(db, item);
-    let item_kinds = body_kinds(db, item);
-    Arc::new(infer_body(
-        &DbDecl { db },
-        key,
-        &item_body,
-        &item_res,
-        &item_kinds,
-    ))
+    let block = body(db, item);
+    let block = ReadBody {
+        body: &block,
+        resolution: &body_resolution(db, item),
+        kinds: &body_kinds(db, item),
+    };
+    let of_signature = signature(db, item).has_code.then(|| {
+        let (body, names) = (signature_body(db, item), signature_resolution(db, item));
+        let kinds = compute_body_kinds(key.kind, kind_of_file(db, key), &body, &names);
+        (body, names, kinds)
+    });
+    let of_signature = of_signature
+        .as_ref()
+        .map(|(body, resolution, kinds)| ReadBody {
+            body,
+            resolution,
+            kinds,
+        });
+    Arc::new(infer_body(&DbDecl { db }, key, block, of_signature))
 }

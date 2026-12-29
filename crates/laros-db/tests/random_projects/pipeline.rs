@@ -181,33 +181,35 @@ fn check_no_leaked_vars(
         }
         Ok(())
     };
-    for (_, ty) in res.expr_ty.iter() {
-        check_ty("expr_ty", ty)?;
-    }
-    for (_, ty) in res.pat_ty.iter() {
-        check_ty("pat_ty", ty)?;
-    }
-    for (_, ty) in res.local_ty.iter() {
-        check_ty("local_ty", ty)?;
-    }
-    for inst in res.instantiations.values() {
-        for ty in &inst.type_args {
-            check_ty("instantiations", ty)?;
+    for types in [&res.block, &res.signature] {
+        for (_, ty) in types.expr_ty.iter() {
+            check_ty("expr_ty", ty)?;
         }
-    }
-    for ob in &res.obligations {
-        check_ty("obligations", &ob.ty)?;
-    }
-    for site in &res.plain_try_sites {
-        check_ty("plain_try_sites", &site.value_ty)?;
-    }
-    for narrowing in res.narrowings.values() {
-        for (_, nar) in narrowing.if_true.iter().chain(&narrowing.if_false) {
-            check_ty("narrowings", &nar.ty)?;
+        for (_, ty) in types.pat_ty.iter() {
+            check_ty("pat_ty", ty)?;
         }
-    }
-    for crossing in res.crossings.values() {
-        check_ty("crossings", &crossing.target)?;
+        for (_, ty) in types.local_ty.iter() {
+            check_ty("local_ty", ty)?;
+        }
+        for inst in types.instantiations.values() {
+            for ty in &inst.type_args {
+                check_ty("instantiations", ty)?;
+            }
+        }
+        for ob in &types.obligations {
+            check_ty("obligations", &ob.ty)?;
+        }
+        for site in &types.plain_try_sites {
+            check_ty("plain_try_sites", &site.value_ty)?;
+        }
+        for narrowing in types.narrowings.values() {
+            for (_, nar) in narrowing.if_true.iter().chain(&narrowing.if_false) {
+                check_ty("narrowings", &nar.ty)?;
+            }
+        }
+        for crossing in types.crossings.values() {
+            check_ty("crossings", &crossing.target)?;
+        }
     }
     Ok(())
 }

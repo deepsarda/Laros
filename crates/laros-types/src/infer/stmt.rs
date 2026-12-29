@@ -256,6 +256,7 @@ impl InferCtx<'_> {
         let code = Code::Function(inner.name.clone().unwrap_or_else(Name::missing));
         let (body_ty, _) = self.with_closure_scope(code, Some(ret_ty.clone()), false, |this| {
             this.enter(ib_id);
+            this.check_defaults(&inner.param_defaults);
             this.check_block(inner.block, Some(&ret_ty))
         });
 

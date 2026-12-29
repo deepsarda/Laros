@@ -64,11 +64,11 @@ fn ways(source: &str) -> Result<Vec<(Range<u32>, String)>, String> {
         };
         format!("into {}{test}", cases(&db, &way.path))
     };
-    let values = result.conversions.iter();
+    let values = result.block.conversions.iter();
     let values = values.map(|(id, way)| (*id, into(way)));
-    let errors = result.error_conversions.iter();
+    let errors = result.block.error_conversions.iter();
     let errors = errors.map(|(id, way)| (*id, format!("its error {}", into(way))));
-    let back = result.read_out_of.iter();
+    let back = result.block.read_out_of.iter();
     let back = back.map(|(id, path)| (*id, format!("out of {}", cases(&db, path))));
 
     let locate = DbLocate::new(&db);

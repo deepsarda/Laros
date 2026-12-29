@@ -1,7 +1,7 @@
 //! Flow-sensitive narrowing tests: `is`, `== null`/`!= null` (including reversed `null == x`),
 //! `Result`, `!`/`&&`/`||` combinators, field-place narrowing, 2-member vs 3-member unions,
 //! `while` loops, reassignment/branch/loop invalidation, reactive lifetimes, and zero leaked
-//! `Ty::Var` in `res.narrowings`.
+//! `Ty::Var` in `res.block.narrowings`.
 
 use laros_base::Name;
 use laros_db::{ItemId, body};
@@ -66,9 +66,9 @@ fn is_null_result_and_logical_combinators_record_exact_narrowings_and_member_ref
         .find_map(|(id, l)| (l.name.as_str() == "r").then_some(id))
         .unwrap();
 
-    // Verify `u.profile` populated `res.members`, `s.side` resolved to `CaseField` (2-member
+    // Verify `u.profile` populated `res.block.members`, `s.side` resolved to `CaseField` (2-member
     // union `if_false` narrowing!), and `s.radius` resolved to `CaseField` (case 0, field 0).
-    let members: Vec<&MemberRef> = res.members.values().collect();
+    let members: Vec<&MemberRef> = res.block.members.values().collect();
     assert!(members.contains(&&MemberRef::Field {
         owner: user_def.clone(),
         index: 1,
@@ -94,7 +94,7 @@ fn is_null_result_and_logical_combinators_record_exact_narrowings_and_member_ref
         root: PlaceRoot::Local(u_local),
         fields: vec![Name::new("profile")],
     };
-    assert!(res.narrowings.values().any(|n| {
+    assert!(res.block.narrowings.values().any(|n| {
         n.if_true.contains(&(
             profile_place.clone(),
             Narrowed {
@@ -103,7 +103,7 @@ fn is_null_result_and_logical_combinators_record_exact_narrowings_and_member_ref
             },
         ))
     }));
-    assert!(res.narrowings.values().any(|n| {
+    assert!(res.block.narrowings.values().any(|n| {
         n.if_false.contains(&(
             Place::local(u_local),
             Narrowed {
@@ -113,7 +113,7 @@ fn is_null_result_and_logical_combinators_record_exact_narrowings_and_member_ref
         ))
     }));
     // Verify `!(s is Circle)` swapped `if_true` (case 1: Square) and `if_false` (case 0: Circle).
-    assert!(res.narrowings.values().any(|n| {
+    assert!(res.block.narrowings.values().any(|n| {
         n.if_true
             == vec![(
                 Place::local(s_local),
@@ -133,7 +133,7 @@ fn is_null_result_and_logical_combinators_record_exact_narrowings_and_member_ref
     }));
     // Verify `r is Ok` records exact `Result<number, string>` case 0 (`if_true`) and case 1 (`if_false`).
     let result_ty = Ty::std_adt(std_id("Result"), [Ty::NUMBER, Ty::STRING]);
-    assert!(res.narrowings.values().any(|n| {
+    assert!(res.block.narrowings.values().any(|n| {
         n.if_true
             == vec![(
                 Place::local(r_local),
@@ -188,7 +188,7 @@ fn or_and_combinators_record_exact_narrowings_and_narrowed_expr_ty() {
         .iter()
         .find_map(|(id, l)| (l.name.as_str() == "b").then_some(id))
         .unwrap();
-    assert!(greet_res.narrowings.values().any(|n| {
+    assert!(greet_res.block.narrowings.values().any(|n| {
         *n == Narrowing {
             if_true: vec![],
             if_false: vec![
@@ -216,7 +216,7 @@ fn or_and_combinators_record_exact_narrowings_and_narrowed_expr_ty() {
         .iter()
         .filter_map(|(_, e)| {
             if let Expr::Field { base, .. } = e {
-                greet_res.expr_ty.get(*base)
+                greet_res.block.expr_ty.get(*base)
             } else {
                 None
             }

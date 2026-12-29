@@ -31,7 +31,7 @@ pub(crate) fn shapes_of(db: &LarosDb, item: ItemId<'_>) -> [(MarkupShape, ShapeO
 fn what_values_insert(body: &Body, inferred: &InferenceResult) -> ArenaMap<ExprId, Inserted> {
     let mut inserted = ArenaMap::new();
     for (id, _) in body.exprs.iter() {
-        let ty = match inferred.expr_ty.get(id) {
+        let ty = match inferred.block.expr_ty.get(id) {
             None | Some(Ty::Unknown | Ty::Void | Ty::Never) => continue,
             Some(Ty::Nullable(ty)) => ty,
             Some(ty) => ty,

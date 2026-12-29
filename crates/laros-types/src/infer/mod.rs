@@ -13,6 +13,7 @@ mod member;
 mod narrow;
 mod pat;
 mod result;
+mod signature;
 mod stmt;
 mod unify;
 
@@ -34,8 +35,8 @@ use crate::ty::{Ty, TypeDefId, print_ty_with};
 pub use db::InferDb;
 pub use narrow::{Narrowed, Narrowing, Place, PlaceRoot};
 pub use result::{
-    CatchBlockInfo, Conversion, Crossing, InferenceResult, Instantiation, MemberRef, Obligation,
-    PlainTrySite,
+    BodyTypes, CatchBlockInfo, Conversion, Crossing, InferenceResult, Instantiation, MemberRef,
+    Obligation, PlainTrySite,
 };
 
 use assign::{Code, RunningCode, StepUse};
@@ -43,24 +44,28 @@ use db::TrackingInferDb;
 use narrow::{ChangedPlace, NarrowEnv, NarrowLifetime};
 use unify::Unifier;
 
-/// Runs bidirectional type inference for one declaration body and returns a position-free,
-/// deterministic [`InferenceResult`] containing zero [`Ty::Var`]s.
+/// One of a declaration's two bodies, as the front end read it.
+#[derive(Debug, Clone, Copy)]
+pub struct ReadBody<'a> {
+    pub body: &'a Body,
+    pub resolution: &'a BodyResolution,
+    pub kinds: &'a BodyKinds,
+}
+
+/// Runs bidirectional type inference for the two bodies of one declaration and returns a position-free,
+/// deterministic [`InferenceResult`] containing zero [`Ty::Var`]s. A signature without code has no body to read.
 ///
-/// Compile-time firewall: receives `body`, `resolution`, and `body_kinds` ONLY for `item` itself.
+/// Compile-time firewall: receives a [`ReadBody`] ONLY for `item` itself.
 /// Every cross-item read goes through [`TrackingInferDb`], which records `compiled_against`.
 #[must_use]
 pub fn infer_body(
     raw_db: &dyn InferDb,
     item: &ItemKey,
-    body: &Body,
-    resolution: &BodyResolution,
-    body_kinds: &BodyKinds,
+    block: ReadBody<'_>,
+    signature: Option<ReadBody<'_>>,
 ) -> InferenceResult {
     let db = TrackingInferDb::new(raw_db);
-    let body_ref = BodyRef {
-        item: item.clone(),
-        part: BodyPart::Block,
-    };
+    let body = block.body;
 
     let sig = db.signature(item);
     let (expected_ret, sig_params, is_component) = match &sig.kind {
@@ -128,74 +133,38 @@ pub fn infer_body(
     };
 
     let in_component = is_component || matches!(item.kind, ItemKind::Store);
-    let mut ctx = InferCtx {
-        db: &db,
-        item,
-        body_ref,
-        body,
-        res: resolution,
-        body_kinds,
-        type_params: body.type_params.clone(),
-        constraints: if let ItemSignatureKind::Function(sig) = &sig.kind {
-            sig.constraints.clone()
-        } else {
-            Vec::new()
-        },
-        local_ty: ArenaMap::new(),
-        local_mut: BTreeMap::new(),
-        nulls_of_chain: BTreeSet::new(),
-        target_steps: BTreeMap::new(),
-        local_lifetime: BTreeMap::new(),
-        local_task_uses: BTreeMap::new(),
-        expr_ty: ArenaMap::new(),
-        unknown_exprs: 0,
-        pat_ty: ArenaMap::new(),
-        cases: BTreeMap::new(),
-        members: BTreeMap::new(),
-        conversions: BTreeMap::new(),
-        error_conversions: BTreeMap::new(),
-        read_out_of: BTreeMap::new(),
-        crossings: BTreeMap::new(),
-        narrowings: BTreeMap::new(),
-        instantiations: BTreeMap::new(),
-        obligations: Vec::new(),
-        catch_blocks: Vec::new(),
-        plain_try_sites: Vec::new(),
-        unifier: Unifier::new(),
-        narrow: NarrowEnv::default(),
-        assigned: BTreeSet::new(),
-        failing_calls: BTreeSet::new(),
-        scope: ScopeState {
-            running: RunningCode {
-                code: Code::Item,
-                depth: 0,
-            },
-            kind: body_kinds.root,
-            may_fail: false,
-            expected_ret: sends.clone().or(expected_ret),
-            sends: sends.is_some(),
-            in_loop: 0,
-            in_derived_init: false,
-            in_component,
-            in_markup_or_init: in_component,
-            in_lambda: false,
-            lambda_result_err: None,
-            lambda_return_tys: Vec::new(),
-        },
-        self_ty,
-        diagnostics: Vec::new(),
+    let param_types = |body: &Body| {
+        let types = sig_params.iter().map(|param| param.ty.clone());
+        let types = types.chain(std::iter::repeat(Ty::Unknown));
+        body.params.iter().copied().zip(types).collect()
     };
 
-    // Seed parameter locals with signature types.
-    for (idx, &local_id) in body.params.iter().enumerate() {
-        let ty = sig_params.get(idx).map_or(Ty::Unknown, |p| p.ty.clone());
-        ctx.local_ty.insert(local_id, ty);
-        let lifetime = if is_component {
-            NarrowLifetime::Reactive
-        } else {
-            NarrowLifetime::Immutable
-        };
-        ctx.local_lifetime.insert(local_id, lifetime);
+    let signature = signature.map(|signature| {
+        let params = param_types(signature.body);
+        let part = BodyPart::Signature;
+        let mut ctx = InferCtx::new(&db, item, part, signature, self_ty.clone(), params);
+        ctx.check_signature();
+        let (types, _, diagnostics) = ctx.into_result();
+        (types, diagnostics)
+    });
+    let (signature, mut diagnostics) = signature.unwrap_or_default();
+
+    let mut ctx = InferCtx::new(
+        &db,
+        item,
+        BodyPart::Block,
+        block,
+        self_ty,
+        param_types(body),
+    );
+    ctx.scope.sends = sends.is_some();
+    ctx.scope.expected_ret = sends.or(expected_ret);
+    ctx.scope.in_component = in_component;
+    ctx.scope.in_markup_or_init = in_component;
+    if is_component {
+        for &prop in &body.params {
+            ctx.local_lifetime.insert(prop, NarrowLifetime::Reactive);
+        }
     }
 
     // Only infer executable/value bodies (type declarations and bodyless interface methods have
@@ -238,11 +207,14 @@ pub fn infer_body(
         | ItemKind::Theme => {}
     }
 
-    let result = ctx.into_result();
-    let compiled_against = db.into_compiled_against();
+    let (block, catch_blocks, of_block) = ctx.into_result();
+    diagnostics.extend(of_block);
     InferenceResult {
-        compiled_against,
-        ..result
+        block,
+        signature,
+        catch_blocks,
+        compiled_against: db.into_compiled_against(),
+        diagnostics,
     }
 }
 
@@ -313,6 +285,85 @@ pub(in crate::infer) struct InferCtx<'a> {
 }
 
 pub(in crate::infer) type UnionMemberMatch = (usize, Ty, Vec<(Name, Ty)>);
+
+impl<'a> InferCtx<'a> {
+    /// The start of the walk through `read`, the body `part` of `item`, whose parameters have the types `params`.
+    fn new(
+        db: &'a TrackingInferDb<'a>,
+        item: &'a ItemKey,
+        part: BodyPart,
+        read: ReadBody<'a>,
+        self_ty: Option<Ty>,
+        params: Vec<(LocalId, Ty)>,
+    ) -> Self {
+        let constraints = if let ItemSignatureKind::Function(sig) = &db.signature(item).kind {
+            sig.constraints.clone()
+        } else {
+            Vec::new()
+        };
+        let mut ctx = Self {
+            db,
+            item,
+            body_ref: BodyRef {
+                item: item.clone(),
+                part,
+            },
+            body: read.body,
+            res: read.resolution,
+            body_kinds: read.kinds,
+            type_params: read.body.type_params.clone(),
+            constraints,
+            local_ty: ArenaMap::new(),
+            local_mut: BTreeMap::new(),
+            nulls_of_chain: BTreeSet::new(),
+            target_steps: BTreeMap::new(),
+            local_lifetime: BTreeMap::new(),
+            local_task_uses: BTreeMap::new(),
+            expr_ty: ArenaMap::new(),
+            unknown_exprs: 0,
+            pat_ty: ArenaMap::new(),
+            cases: BTreeMap::new(),
+            members: BTreeMap::new(),
+            conversions: BTreeMap::new(),
+            error_conversions: BTreeMap::new(),
+            read_out_of: BTreeMap::new(),
+            crossings: BTreeMap::new(),
+            narrowings: BTreeMap::new(),
+            instantiations: BTreeMap::new(),
+            obligations: Vec::new(),
+            catch_blocks: Vec::new(),
+            plain_try_sites: Vec::new(),
+            unifier: Unifier::new(),
+            narrow: NarrowEnv::default(),
+            assigned: BTreeSet::new(),
+            failing_calls: BTreeSet::new(),
+            scope: ScopeState {
+                running: RunningCode {
+                    code: Code::Item,
+                    depth: 0,
+                },
+                kind: read.kinds.root,
+                may_fail: false,
+                expected_ret: None,
+                sends: false,
+                in_loop: 0,
+                in_derived_init: false,
+                in_component: false,
+                in_markup_or_init: false,
+                in_lambda: false,
+                lambda_result_err: None,
+                lambda_return_tys: Vec::new(),
+            },
+            self_ty,
+            diagnostics: Vec::new(),
+        };
+        for (local, ty) in params {
+            ctx.local_ty.insert(local, ty);
+            ctx.local_lifetime.insert(local, NarrowLifetime::Immutable);
+        }
+        ctx
+    }
+}
 
 impl InferCtx<'_> {
     /// Atomically swaps in a closure/nested scope (`ScopeState` + `NarrowEnv::for_closure`), runs

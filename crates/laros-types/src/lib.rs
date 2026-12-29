@@ -25,8 +25,9 @@ pub use fits::{
     is_std, is_std_named, is_text_value, join_types, peel_pii, std_adt_named, supports_equality,
 };
 pub use infer::{
-    CatchBlockInfo, Conversion, Crossing, InferDb, InferenceResult, Instantiation, MemberRef,
-    Narrowed, Narrowing, Obligation, Place, PlaceRoot, PlainTrySite, infer_body,
+    BodyTypes, CatchBlockInfo, Conversion, Crossing, InferDb, InferenceResult, Instantiation,
+    MemberRef, Narrowed, Narrowing, Obligation, Place, PlaceRoot, PlainTrySite, ReadBody,
+    infer_body,
 };
 pub use ty::{
     AdtTy, CatchId, FnTy, InferVar, PkgTypeId, Prim, Ty, TypeDefId, TypeParamId, print_ty,

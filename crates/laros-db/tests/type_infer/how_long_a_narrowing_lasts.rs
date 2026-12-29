@@ -79,7 +79,7 @@ impl Tested {
             .filter(|(_, expr)| {
                 matches!(expr, Expr::Path(path) if path.segments.len() == 1 && path.segments[0].as_str() == "s")
             })
-            .map(|(id, _)| print_ty(result.expr_ty.get(id).expect("a type for `s`")))
+            .map(|(id, _)| print_ty(result.block.expr_ty.get(id).expect("a type for `s`")))
             .collect();
         assert_eq!(reads.remove(0).as_ref(), "string?", "the test: {row}");
         (reads, render_diags(&db, &result.diagnostics))

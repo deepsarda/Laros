@@ -39,7 +39,7 @@ pub(super) fn with_param_types(params: &[(Name, Ty, bool)], args: &[CallArg]) ->
 }
 
 impl InferCtx<'_> {
-    pub(in crate::infer::call) fn check_args_simple(
+    pub(in crate::infer) fn check_args_simple(
         &mut self,
         expr_id: ExprId,
         callee: &str,

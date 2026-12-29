@@ -111,6 +111,9 @@ pub enum ItemSignatureKind {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ItemSignature {
     pub kind: ItemSignatureKind,
+    /// Whether it has an attribute or a default, whose code `infer` checks. Only then does `infer` read the
+    /// signature's body, which also changes with the type of each field.
+    pub has_code: bool,
     /// Diagnostics emitted while lowering written types in this declaration's signature header.
     pub diagnostics: Vec<Diagnostic>,
 }
@@ -187,6 +190,7 @@ pub fn compute_signature(db: &dyn DeclDb, key: &ItemKey, file: FileKind) -> Item
     let Some(item) = db.item(key) else {
         return ItemSignature {
             kind: ItemSignatureKind::Missing,
+            has_code: false,
             diagnostics: Vec::new(),
         };
     };
@@ -323,7 +327,11 @@ pub fn compute_signature(db: &dyn DeclDb, key: &ItemKey, file: FileKind) -> Item
         ItemKind::Setup => ItemSignatureKind::Setup,
     };
 
-    ItemSignature { kind, diagnostics }
+    ItemSignature {
+        kind,
+        has_code: !sig_body.signature_entries.is_empty(),
+        diagnostics,
+    }
 }
 
 fn lower_params(item: &Item, ctx: &mut TyLowerCtx<'_>) -> Vec<ParamSig> {

@@ -171,6 +171,17 @@ pub struct MemberTypes {
 }
 
 impl SignatureEntries {
+    /// The arguments of every attribute.
+    pub fn attribute_args(&self) -> impl Iterator<Item = &CallArg> {
+        let own = self.attr_args.iter().map(|it| &it.args);
+        let of_params = self.param_attr_args.iter().map(|it| &it.args);
+        let of_fields = self.field_attr_args.iter().map(|it| &it.args);
+        let of_members = self.union_attr_args.iter().map(|it| &it.args);
+        let of_env = self.env_attr_args.iter().map(|it| &it.args);
+        let all = own.chain(of_params).chain(of_fields);
+        all.chain(of_members).chain(of_env).flatten().flatten()
+    }
+
     /// Returns `true` if the signature holds no attribute and no default.
     #[must_use]
     pub fn is_empty(&self) -> bool {

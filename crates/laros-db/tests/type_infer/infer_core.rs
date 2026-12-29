@@ -48,8 +48,8 @@ fn full_inference_result_for_bidirectional_union_conversion_member_and_instantia
 
     assert_eq!(res.diagnostics, vec![]);
     assert_eq!(res.catch_blocks, vec![]);
-    assert_eq!(res.plain_try_sites, vec![]);
-    assert_eq!(res.crossings, BTreeMap::new());
+    assert_eq!(res.block.plain_try_sites, vec![]);
+    assert_eq!(res.block.crossings, BTreeMap::new());
 
     let local_types: Vec<(&str, String)> = b
         .locals
@@ -57,7 +57,7 @@ fn full_inference_result_for_bidirectional_union_conversion_member_and_instantia
         .map(|(id, local)| {
             (
                 local.name.as_str(),
-                print_ty(res.local_ty.get(id).expect("local ty")).into_string(),
+                print_ty(res.block.local_ty.get(id).expect("local ty")).into_string(),
             )
         })
         .collect();
@@ -69,7 +69,7 @@ fn full_inference_result_for_bidirectional_union_conversion_member_and_instantia
         ]
     );
 
-    let members: Vec<MemberRef> = res.members.values().cloned().collect();
+    let members: Vec<MemberRef> = res.block.members.values().cloned().collect();
     assert_eq!(
         members,
         vec![
@@ -84,7 +84,7 @@ fn full_inference_result_for_bidirectional_union_conversion_member_and_instantia
         ]
     );
 
-    let insts: Vec<&Instantiation> = res.instantiations.values().collect();
+    let insts: Vec<&Instantiation> = res.block.instantiations.values().collect();
     assert_eq!(
         insts,
         vec![&Instantiation {
@@ -92,13 +92,16 @@ fn full_inference_result_for_bidirectional_union_conversion_member_and_instantia
             type_args: vec![Ty::STRING],
         }]
     );
-    assert_eq!(res.obligations.len(), 1);
+    assert_eq!(res.block.obligations.len(), 1);
     assert_eq!(
-        (&res.obligations[0].ty, &res.obligations[0].interface),
+        (
+            &res.block.obligations[0].ty,
+            &res.block.obligations[0].interface
+        ),
         (&Ty::STRING, &TypeDefId::Std(std_id("Comparable")))
     );
 
-    let conversions: Vec<&Conversion> = res.conversions.values().collect();
+    let conversions: Vec<&Conversion> = res.block.conversions.values().collect();
     assert_eq!(
         conversions,
         vec![&Conversion {
@@ -107,7 +110,7 @@ fn full_inference_result_for_bidirectional_union_conversion_member_and_instantia
         }]
     );
 
-    let cases: Vec<(TypeDefId, usize)> = res.cases.values().cloned().collect();
+    let cases: Vec<(TypeDefId, usize)> = res.block.cases.values().cloned().collect();
     assert_eq!(cases, vec![(TypeDefId::Item(account_key.clone()), 1)]);
 
     // `compiled_against` includes every queried item and EXCLUDES unreferenced siblings.
@@ -120,6 +123,7 @@ fn full_inference_result_for_bidirectional_union_conversion_member_and_instantia
 
     for (expr_id, _) in b.exprs.iter() {
         let ty = res
+            .block
             .expr_ty
             .get(expr_id)
             .unwrap_or_else(|| panic!("missing expr_ty for {expr_id:?}"));
@@ -156,7 +160,7 @@ fn empty_literals_zero_field_record_and_mismatched_expected_types_check_expr_ty(
                 ..
             } = &b.stmts[sid]
             {
-                let ty = res.expr_ty.get(*val_expr).expect("init expr_ty");
+                let ty = res.block.expr_ty.get(*val_expr).expect("init expr_ty");
                 Some((b.locals[*local].name.as_str(), print_ty(ty).into_string()))
             } else {
                 None
@@ -279,13 +283,13 @@ fn case_waiting_record_with_newtype_value_and_list_specials_assert_full_result()
     let status_def = TypeDefId::Item(status_key.clone());
 
     assert_eq!(
-        res.cases.values().cloned().collect::<Vec<_>>(),
+        res.block.cases.values().cloned().collect::<Vec<_>>(),
         vec![(status_def, 0)]
     );
 
-    // Exact complete `res.members` sequence.
+    // Exact complete `res.block.members` sequence.
     assert_eq!(
-        res.members.values().cloned().collect::<Vec<_>>(),
+        res.block.members.values().cloned().collect::<Vec<_>>(),
         vec![
             MemberRef::RecordWith {
                 owner: user_def.clone(),
@@ -310,7 +314,7 @@ fn case_waiting_record_with_newtype_value_and_list_specials_assert_full_result()
         .map(|(id, local)| {
             (
                 local.name.as_str(),
-                print_ty(res.local_ty.get(id).expect("local ty")).into_string(),
+                print_ty(res.block.local_ty.get(id).expect("local ty")).into_string(),
             )
         })
         .collect();
@@ -380,7 +384,7 @@ fn plain_try_site_and_boundary_catch_block_are_recorded_with_exact_fields() {
         })
         .expect("Try expr");
     assert_eq!(
-        load_res.plain_try_sites,
+        load_res.block.plain_try_sites,
         vec![PlainTrySite {
             try_expr,
             operand_expr,
@@ -432,7 +436,7 @@ fn plain_try_site_and_boundary_catch_block_are_recorded_with_exact_fields() {
         safe_body
             .exprs
             .iter()
-            .any(|(id, _)| safe_res.expr_ty.get(id).is_none()),
+            .any(|(id, _)| safe_res.block.expr_ty.get(id).is_none()),
         "expressions inside @catch block must remain deferred (unpopulated in expr_ty)"
     );
 }
@@ -466,16 +470,16 @@ fn generic_constraint_checks_impls_of_and_records_exact_call_obligation_and_inst
     let item_ty = Ty::adt(TypeDefId::Item(item_key_val.clone()), []);
     let labeled_def = TypeDefId::Item(labeled_key.clone());
 
-    assert_eq!(res.expr_ty.get(call_expr), Some(&Ty::STRING));
+    assert_eq!(res.block.expr_ty.get(call_expr), Some(&Ty::STRING));
     assert_eq!(
-        res.instantiations.get(&call_expr),
+        res.block.instantiations.get(&call_expr),
         Some(&Instantiation {
             callee_or_type: Some(TypeDefId::Item(show_key.clone())),
             type_args: vec![item_ty.clone()],
         })
     );
     assert_eq!(
-        res.obligations,
+        res.block.obligations,
         vec![Obligation {
             expr: call_expr,
             ty: item_ty,
@@ -526,7 +530,12 @@ fn match_pat_ty_nullish_optional_chaining_impl_self_indexing_pii_and_result_try(
     let greet_res = infer_named(&db, "lib/a.lr", "greeting");
     assert_eq!(greet_res.diagnostics, vec![]);
     assert_eq!(
-        greet_res.members.values().cloned().collect::<Vec<_>>(),
+        greet_res
+            .block
+            .members
+            .values()
+            .cloned()
+            .collect::<Vec<_>>(),
         vec![MemberRef::Field {
             owner: TypeDefId::Item(user_key.clone()),
             index: 0,
@@ -539,7 +548,7 @@ fn match_pat_ty_nullish_optional_chaining_impl_self_indexing_pii_and_result_try(
     let demo_res = infer_named(&db, "lib/a.lr", "demo");
     assert_eq!(demo_res.diagnostics, vec![]);
     assert_eq!(
-        demo_res.plain_try_sites,
+        demo_res.block.plain_try_sites,
         vec![],
         "Result? must unwrap directly without recording a PlainTrySite"
     );
@@ -549,12 +558,13 @@ fn match_pat_ty_nullish_optional_chaining_impl_self_indexing_pii_and_result_try(
     );
     for (pat_id, _) in demo_body.pats.iter() {
         let ty = demo_res
+            .block
             .pat_ty
             .get(pat_id)
             .unwrap_or_else(|| panic!("missing pat_ty for {pat_id:?}"));
         assert!(!ty.is_unknown(), "unexpected Unknown pat_ty at {pat_id:?}");
     }
-    assert!(demo_res.members.values().any(|m| {
+    assert!(demo_res.block.members.values().any(|m| {
         matches!(
             m,
             MemberRef::ImplMethod { owner, method_key, name }

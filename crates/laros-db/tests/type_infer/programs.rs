@@ -108,7 +108,7 @@ pub(crate) fn types_of_all_expressions(program: Program<'_>) -> Result<Vec<Strin
             let range = place_of(BodyNode::Expr(id.into_raw()))
                 .unwrap_or_else(|| panic!("no place for {expr:?}"));
             let words: Vec<&str> = program.source[range.clone()].split_whitespace().collect();
-            let ty = result.expr_ty.get(id).map_or("no type".into(), print);
+            let ty = result.block.expr_ty.get(id).map_or("no type".into(), print);
             (range, format!("{}: {ty}", words.join(" ")))
         })
         .collect();

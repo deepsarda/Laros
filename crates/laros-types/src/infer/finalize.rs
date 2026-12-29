@@ -1,7 +1,5 @@
 //! Finalization (`into_result`), `fits` recording, and diagnostic emission helpers for [`InferCtx`].
 
-use std::collections::BTreeSet;
-
 use laros_base::ArenaMap;
 use laros_diagnostics::messages::{T010, T017};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
@@ -13,13 +11,13 @@ use crate::ty::Ty;
 use super::InferCtx;
 use super::narrow::{Narrowed, Narrowing};
 use super::result::{
-    Conversion, Crossing, InferenceResult, Instantiation, Obligation, PlainTrySite,
+    BodyTypes, CatchBlockInfo, Conversion, Crossing, Instantiation, Obligation, PlainTrySite,
 };
 
 impl InferCtx<'_> {
-    /// Finalizes every type-bearing field in `InferCtx` so zero [`Ty::Var`] ever escapes
-    /// [`InferenceResult`].
-    pub(in crate::infer) fn into_result(self) -> InferenceResult {
+    /// What the walk through one body found out: finalizes every type-bearing field in `InferCtx`, so zero
+    /// [`Ty::Var`] ever escapes [`BodyTypes`].
+    pub(in crate::infer) fn into_result(self) -> (BodyTypes, Vec<CatchBlockInfo>, Vec<Diagnostic>) {
         let Self {
             db: _,
             item: _,
@@ -151,7 +149,7 @@ impl InferCtx<'_> {
             })
             .collect();
 
-        InferenceResult {
+        let types = BodyTypes {
             expr_ty: final_expr_ty,
             pat_ty: final_pat_ty,
             local_ty: final_local_ty,
@@ -164,11 +162,9 @@ impl InferCtx<'_> {
             narrowings: final_narrowings,
             instantiations: final_instantiations,
             obligations: final_obligations,
-            catch_blocks,
             plain_try_sites: final_plain_try_sites,
-            compiled_against: BTreeSet::new(),
-            diagnostics,
-        }
+        };
+        (types, catch_blocks, diagnostics)
     }
 
     /// Records an error at an expression. Every error at one goes through here, so none is ever at an
