@@ -240,12 +240,13 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
         "import \"leaflet/dist/leaflet.css\"\n",
         "import { Map as LeafletMap } from \"leaflet\"\n",
         "import notes from \"~/bindings/notes.ts\"\n",
+        "import dayjs from \"dayjs\"\n",
         "page Shop() { <h1>Shop</h1> }\n",
     );
     let page_parse = parse_file(&page_path, page_src);
     assert_eq!(page_parse.errors(), &[]);
     let (page_tree, _) = lower_item_tree(&page_path, &page_parse.syntax());
-    assert_eq!(page_tree.imports.len(), 11);
+    assert_eq!(page_tree.imports.len(), 12);
     assert_eq!(page_tree.imports[8].kind, ImportKind::SideEffect);
 
     let (scope, scope_errors) =
@@ -277,6 +278,13 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
         (Name::new("Todo"), FileBinding::ImportedItem(todo_key)),
         (Name::new("TodoItem"), FileBinding::ImportError),
         (Name::new("bad"), FileBinding::ImportError),
+        (
+            Name::new("dayjs"),
+            FileBinding::PackageImport {
+                package: String::from("dayjs"),
+                export_name: None,
+            },
+        ),
         (
             Name::new("find"),
             FileBinding::BindingFileExport {

@@ -54,6 +54,13 @@ const SWAPPED: &[(&str, &str)] = &[
     ("page", "component"),
     ("break", "continue"),
     ("return", "raise"),
+    // Names of attributes. A name that no attribute has is an error, so each is written as another one.
+    ("reads", "writes"),
+    ("public", "trace"),
+    ("length", "named"),
+    ("status", "named"),
+    ("owner", "named"),
+    ("masked", "named"),
 ];
 
 /// A token of an app.

@@ -1,12 +1,12 @@
-//! Everything a signature writes after its parameters, and a design token's value: what the item
-//! tree keeps of them, and the types the signature body holds (Compiler → 10. The front end →
-//! Name resolution, and Bodies). Whether a caller may call a function goes by its `requires`, so
-//! a clause that got lost would let anyone in.
+//! Everything a signature writes after its parameters, the names of the attributes in it and before it, and a
+//! design token's value: what the item tree keeps of them, and the types the signature body holds (Compiler →
+//! 10. The front end → Name resolution, and Bodies). Whether a caller may call a function goes by its
+//! `requires`, so a clause that got lost would let anyone in.
 
 use laros_base::Name;
 use laros_hir::{
-    BodyOwner, CallableSig, Clause, Constraint, FunctionSig, Param, Signature, TokenEntry,
-    TokenGroup, WrittenType, lower_item_tree,
+    BodyOwner, CallableSig, Clause, ConfigItem, Constraint, EnvEntry, Field, FunctionSig, Member,
+    Param, RecordSig, Signature, TokenEntry, TokenGroup, UnionSig, WrittenType, lower_item_tree,
 };
 use laros_syntax::parse_file;
 
@@ -14,10 +14,10 @@ use crate::alone::lower_signature_alone;
 use crate::fp;
 use crate::same_lines::assert_same_lines;
 
-/// Each declaration of `src`, as the item tree keeps its signature and as its signature body
-/// prints.
+/// Each declaration of `src`, as the item tree keeps its attributes' names and its signature, and as its
+/// signature body prints.
 #[track_caller]
-fn signatures(path: &str, src: &str) -> Vec<(Signature, String)> {
+fn signatures(path: &str, src: &str) -> Vec<(Vec<Name>, Signature, String)> {
     let file = fp(path);
     let parsed = parse_file(&file, src);
     assert_eq!(parsed.errors(), &[]);
@@ -29,8 +29,17 @@ fn signatures(path: &str, src: &str) -> Vec<(Signature, String)> {
             let decl = map.item_ptr(&item.key).expect("a declaration");
             let owner = BodyOwner::cast(decl.to_node(&parsed.syntax())).expect("a declaration");
             let (body, _) = lower_signature_alone(&owner);
-            (item.signature.clone(), body.dump())
+            (item.attrs.clone(), item.signature.clone(), body.dump())
         })
+        .collect()
+}
+
+/// What the item tree keeps of each declaration of `src`: its attributes' names and its signature.
+#[track_caller]
+fn kept(path: &str, src: &str) -> Vec<(Vec<Name>, Signature)> {
+    signatures(path, src)
+        .into_iter()
+        .map(|(attrs, signature, _)| (attrs, signature))
         .collect()
 }
 
@@ -115,9 +124,10 @@ types:
 signature_entries:
   param_defaults: (Idx(1), Idx(0))
 "#;
-    let [(kept, found)] = &signatures("lib/a.server.lr", src)[..] else {
+    let [(attrs, kept, found)] = &signatures("lib/a.server.lr", src)[..] else {
         panic!("one declaration: {src}");
     };
+    assert_eq!(*attrs, []);
     assert_eq!(*kept, signature);
     assert_same_lines!(found, body);
 }
@@ -157,9 +167,10 @@ fn a_component_a_page_and_a_layout_keep_their_clauses() {
             "clause Uses: t1\nclause Requires: t2\n",
         ),
     ] {
-        let [(kept, body)] = &signatures(path, src)[..] else {
+        let [(attrs, kept, body)] = &signatures(path, src)[..] else {
             panic!("one declaration: {src}");
         };
+        assert_eq!(*attrs, [], "{src}");
         assert_eq!(*kept, signature, "{src}");
         let written: String = body
             .lines()
@@ -168,6 +179,69 @@ fn a_component_a_page_and_a_layout_keep_their_clauses() {
             .collect();
         assert_eq!(written, clauses, "{src}");
     }
+}
+
+/// Later stages find an attribute by its name here, as the check of the routes' URLs does with `@get` (Compiler →
+/// 14. Keys and the route graph → Routes). So a declaration, a field, a case and what a case holds each keep all
+/// of theirs, in written order. A variable of `env` has only the one.
+#[test]
+fn a_declaration_a_field_a_case_and_a_parameter_keep_the_names_of_all_their_attributes() {
+    let src = concat!(
+        "@public @rateLimit(10 per 1m, by: Ip)\n",
+        "expose function void save(string to) { }\n",
+        "record Person { @email @named(\"mail\") string email }\n",
+        "union SaveError = @status(404) @named(\"gone\") Gone",
+        "(@length(max: 9) @named(\"who\") string name)\n",
+    );
+    let save = Signature::Function(FunctionSig {
+        returns: Some(WrittenType::new("void")),
+        type_params: vec![],
+        params: vec![param("string", "to", false)],
+        clauses: vec![],
+    });
+    let person = Signature::Record(RecordSig {
+        type_params: vec![],
+        fields: vec![Field {
+            attrs: names(&["email", "named"]),
+            ty: Some(WrittenType::new("string")),
+            name: Name::new("email"),
+            has_default: false,
+        }],
+    });
+    let error = Signature::Union(UnionSig {
+        type_params: vec![],
+        members: vec![Member {
+            attrs: names(&["status", "named"]),
+            ty: None,
+            name: Name::new("Gone"),
+            params: Some(vec![Param {
+                attrs: names(&["length", "named"]),
+                ..param("string", "name", false)
+            }]),
+        }],
+    });
+    assert_eq!(
+        kept("lib/a.server.lr", src),
+        [
+            (names(&["public", "rateLimit"]), save),
+            (vec![], person),
+            (vec![], error),
+        ]
+    );
+
+    let config = Signature::Config {
+        items: vec![ConfigItem::Env(EnvEntry {
+            attrs: names(&["masked"]),
+            is_public: false,
+            ty: Some(WrittenType::new("string")),
+            name: Name::new("key"),
+            has_default: false,
+        })],
+    };
+    assert_eq!(
+        kept("app.config.lr", "config { env { @masked string key } }\n"),
+        [(vec![], config)]
+    );
 }
 
 /// "DesignToken = identifier ":" ( string_lit | css_number )" (Declarations → Other
@@ -213,9 +287,5 @@ fn a_design_token_keeps_its_value_as_written() {
     let dark = Signature::Theme {
         groups: vec![group("color", &[("text", "\" #f1f1f1 \"")])],
     };
-    let kept: Vec<Signature> = signatures("tokens.lr", src)
-        .into_iter()
-        .map(|(signature, _)| signature)
-        .collect();
-    assert_eq!(kept, [tokens, dark]);
+    assert_eq!(kept("tokens.lr", src), [(vec![], tokens), (vec![], dark)]);
 }
