@@ -7,8 +7,34 @@
 //! Each project is read once more with `\r\n` for each line's end, with an empty line below each line,
 //! and with a comment behind each: neither ends or joins a statement (Language specification → Lexical
 //! structure → Source text, and Statements and line breaks).
+//!
+//! What the types say of the same programs, and of all others that are correct, is in [`errors_left`].
+
+/// Correct programs, each a list of files, and a test for each that it has no error. `PROGRAMS` has them
+/// all, for [`errors_left`].
+macro_rules! correct {
+    ($($(#[$doc:meta])* $name:ident: $files:expr,)+) => {
+        pub(crate) const PROGRAMS: &[(&str, &[(&str, &str)])] = &[$((stringify!($name), &$files)),+];
+
+        $(
+            $(#[$doc])*
+            #[test]
+            fn $name() {
+                crate::assert_correct(&$files);
+            }
+        )+
+    };
+}
+
+/// The files that `docs/design.md` prints whole, as the test `doc_examples` reads them.
+#[path = "../doc_examples"]
+mod printed {
+    pub(crate) mod project;
+    pub(crate) mod whole_files;
+}
 
 mod bodies_with_nothing_lost;
+mod errors_left;
 mod markup_and_top_level;
 mod names_and_statements;
 mod values_and_calls;

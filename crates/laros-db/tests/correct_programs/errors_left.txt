@@ -1,0 +1,273 @@
+Errors left in correct programs: 1306
+Correct Laros has none, so each of these is mended in the compiler. A program here is changed only where
+`docs/design.md` says that it's wrong. Behind a program and a code stands how often the code comes. A line
+may only get lower or go, and `LAROS_UPDATE_RECORDS=1` does that. To see the errors of a line, take it out
+and run the test.
+
+apps/album  T010  10
+apps/album  T013  1
+apps/album  T014  27
+apps/album  T024  1
+apps/board  T001  1
+apps/board  T010  11
+apps/board  T014  28
+apps/board  T015  5
+apps/board  T016  3
+apps/chat  T010  5
+apps/chat  T014  21
+apps/chat  T015  1
+apps/clinic  T010  15
+apps/clinic  T011  2
+apps/clinic  T014  48
+apps/clinic  T018  1
+apps/clinic  T023  1
+apps/desk  T010  45
+apps/desk  T011  4
+apps/desk  T014  96
+apps/desk  T018  1
+apps/docs  T010  8
+apps/docs  T014  24
+apps/docs  T017  2
+apps/expenses  T010  32
+apps/expenses  T013  2
+apps/expenses  T014  50
+apps/expenses  T018  1
+apps/expenses  T024  9
+apps/formula  T001  4
+apps/formula  T010  8
+apps/formula  T014  16
+apps/habits  T010  16
+apps/habits  T014  43
+apps/journal  T010  5
+apps/journal  T014  28
+apps/journal  T023  8
+apps/notes  T010  7
+apps/notes  T013  2
+apps/notes  T014  35
+apps/notes  T015  1
+apps/notes  T016  1
+apps/notes  T024  1
+apps/shop  T010  24
+apps/shop  T013  1
+apps/shop  T014  36
+apps/shop  T017  1
+apps/shop  T018  2
+apps/snake  T013  1
+apps/snake  T014  16
+apps/snake  T016  2
+apps/snake  T024  1
+apps/studio  T010  15
+apps/studio  T014  19
+apps/studio  T024  4
+apps/team  T001  5
+apps/team  T010  13
+apps/team  T013  1
+apps/team  T014  28
+apps/team  T018  1
+apps/weather  T001  2
+apps/weather  T010  11
+apps/weather  T011  2
+apps/weather  T014  23
+apps/weather  T023  1
+design.md/10. Actions, saves and streams/routes/chat/chat.server.lr 1  T010  8
+design.md/10. Actions, saves and streams/routes/chat/chat.server.lr 1  T014  3
+design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T010  2
+design.md/10. Actions, saves and streams/routes/chat/page.lr 1  T014  7
+design.md/10.8 Trips: how many times a click waits for the network/team.server.lr 2  T010  1
+design.md/10.8 Trips: how many times a click waits for the network/team.server.lr 2  T014  2
+design.md/11. Type checking/accounts.lr 2  T010  1
+design.md/11. Type checking/accounts.lr 2  T013  1
+design.md/12. Diagnostics/orders/receipt.server.lr 1  T014  1
+design.md/12.3 Sources/ui/wait-note.component.lr 1  T014  1
+design.md/13. Pages, navigation, the head, and files/routes/login/page.lr 1  T010  2
+design.md/13. Pages, navigation, the head, and files/routes/login/page.lr 1  T014  3
+design.md/15.3 Web Workers: `*.worker.lr`/sentiment.worker.lr 1  T010  1
+design.md/15.3 Web Workers: `*.worker.lr`/sentiment.worker.lr 1  T015  1
+design.md/15.5 Web push/orders.server.lr 1  T010  1
+design.md/15.5 Web push/orders.server.lr 1  T014  1
+design.md/15.5 Web push/settings/notifications.component.lr 1  T010  1
+design.md/15.5 Web push/settings/notifications.component.lr 1  T014  2
+design.md/4. Sensitive data: `Pii`, `Password` and masked keys/orders/receipt.server.lr 1  T014  1
+design.md/4. Sensitive data: `Pii`, `Password` and masked keys/orders/receipt.server.lr 1  T017  1
+design.md/4. Sensitive data: `Pii`, `Password` and masked keys/orders/receipt.server.lr 1  T019  1
+design.md/5. Server functions, endpoints and raw routes/routes/api/orders/[id]/route.server.lr 1  T010  1
+design.md/6. The page/routes/(app)/todos/page.lr 1  T010  2
+design.md/6. The page/routes/(app)/todos/page.lr 1  T014  10
+design.md/6.3 Cookies/shop/currency.server.lr 1  T010  1
+design.md/6.3 Cookies/shop/currency.server.lr 1  T014  2
+design.md/6.4 Webhooks/routes/webhooks/stripe/route.server.lr 1  T010  2
+design.md/6.4 Webhooks/routes/webhooks/stripe/route.server.lr 1  T014  5
+design.md/6.4 Webhooks/routes/webhooks/stripe/stripe-hook.server.lr 1  T010  1
+design.md/6.4 Webhooks/routes/webhooks/stripe/stripe-hook.server.lr 1  T014  4
+design.md/7. Other services: `http` and npm packages/rates.server.lr 1  T014  1
+design.md/A first look/routes/shop/page.lr 1  T010  1
+design.md/A package call returns a Result/contacts.lr 1  T014  1
+design.md/A row per session/routes/(app)/account/page.lr 1  T010  1
+design.md/A row per session/routes/(app)/account/page.lr 1  T014  2
+design.md/A save sent again/shop/pay-button.component.lr 1  T010  1
+design.md/A save sent again/shop/pay-button.component.lr 1  T014  4
+design.md/A service's own package/db/carts.lr 1  T010  2
+design.md/A service's own package/routes/login/sign-in.server.lr 1  T010  2
+design.md/A service's own package/routes/signup/signup.server.lr 1  T010  1
+design.md/A service's own package/shop/cart.server.lr 1  T010  1
+design.md/A service's own package/shop/cart.server.lr 1  T011  2
+design.md/A service's own package/shop/checkout.server.lr 1  T010  1
+design.md/A service's own package/shop/checkout.server.lr 1  T014  11
+design.md/A value that arrives later/routes/blog/page.lr 1  T010  1
+design.md/Browser functions: the `task` context/passkey.lr 1  T010  1
+design.md/Browser tests/sign-out.test.lr 1  T014  2
+design.md/Call it from a page/routes/blog/page.lr 1  T010  1
+design.md/Clauses/greeting.server.lr 1  T010  1
+design.md/Code that runs only in the browser/share.component.lr 1  T010  1
+design.md/Code that runs only in the browser/share.component.lr 1  T014  2
+design.md/Content passed in: `children`, slots and `Markup` props/routes/help/page.lr 1  T023  2
+design.md/Done(value, d)/routes/blog/page.lr 1  T010  1
+design.md/Example: a dashboard/card.component.lr 1  T010  1
+design.md/Example: a weather card with a masked key/weather-card.component.lr 1  T010  1
+design.md/Example: a weather card with a masked key/weather.server.lr 1  T014  1
+design.md/Example: articles search engines must see/routes/articles/[slug]/page.lr 1  T010  1
+design.md/Fake data, states, time and users/reports.test.lr 1  T010  2
+design.md/Fake data, states, time and users/routes/(app)/todos/page.test.lr 1  T010  5
+design.md/Fake data, states, time and users/routes/(app)/todos/page.test.lr 1  T014  5
+design.md/Installing the app/ui/install-button.component.lr 1  T014  1
+design.md/Pages for everyone/header.component.lr 1  T010  1
+design.md/Providers/roles.server.lr 1  T010  1
+design.md/Refs, mount and effect/sales-chart.component.lr 1  T010  3
+design.md/Refs, mount and effect/sales-chart.component.lr 1  T014  4
+design.md/Signing out/identity.server.lr 1  T014  1
+design.md/Signing out/ui/sign-out-button.component.lr 1  T014  4
+design.md/State in the URL/routes/search/page.lr 1  T010  3
+design.md/The order of parts/sentiment.worker.lr 1  T010  1
+design.md/The outbox/ui/outbox-notice.component.lr 1  T014  9
+design.md/The starter's sign-up/routes/signup/page.lr 1  T010  1
+design.md/The starter's sign-up/routes/signup/page.lr 1  T014  9
+design.md/The starter's sign-up/ui/field-note.component.lr 1  T014  1
+design.md/Use it in a page/routes/blog/[slug]/page.lr 1  T014  3
+design.md/Use it in a page/routes/blog/page.lr 1  T014  3
+design.md/Web Workers/notes-search.component.lr 1  T014  1
+design.md/Your own input component/ui/text-field.component.lr 1  T014  1
+design.md/`*.client.lr`: code that runs only in the browser/compose.component.lr 1  T010  1
+design.md/`Upload`/csv.worker.lr 1  T014  2
+design.md/`Upload`/import.component.lr 1  T010  1
+design.md/`Upload`/import.component.lr 1  T014  1
+design.md/`WorkerValue<T>`: what a worker keeps from the page/notes-search.component.lr 1  T010  1
+design.md/`WorkerValue<T>`: what a worker keeps from the page/notes.worker.lr 1  T014  4
+design.md/`sources.appUpdate()` and `AppUpdate`/ui/update-notice.component.lr 1  T014  4
+markup_and_top_level/an_element_below_a_value_on_a_line_of_its_own_has_no_error  T023  2
+markup_and_top_level/markup_with_code_and_texts_like_code_has_no_error  T014  3
+markup_and_top_level/not<Duration>("w")  T014  2
+markup_and_top_level/run(() => { function number and<T>(T x) { return size("w") }; return and<string>("w") })  T014  1
+markup_and_top_level/run(() => { function number as<T>(T x) { return size("w") }; return as<string>("w") })  T014  1
+markup_and_top_level/run(() => { function number in<T>(T x) { return size("w") }; return in<string>("w") })  T014  1
+markup_and_top_level/run(() => { function number not<T>(T x) { return size("w") }; return not<string>("w") })  T014  1
+markup_and_top_level/run(() => { function number of<T>(T x) { return size("w") }; return of<string>("w") })  T014  1
+markup_and_top_level/run(() => { function number or<T>(T x) { return size("w") }; return or<string>("w") })  T014  1
+markup_and_top_level/sum(1, not<Duration>("w"), last: not<Todo>("w"))  T014  2
+mistakes/A `.` in a tag's name/corrected  T023  1
+mistakes/A `ref` used above its declaration/corrected  T014  1
+mistakes/A `ref` used above its declaration/lookalike  T014  1
+mistakes/A block behind a call/lookalike  T017  2
+mistakes/A choice and a list in braces outside of a tag/lookalike  T014  1
+mistakes/A component as a function, whose header goes over several lines/corrected  T023  1
+mistakes/A function that a worker file keeps/corrected  T014  1
+mistakes/A function that a worker file keeps/lookalike  T014  1
+mistakes/A handler in two pairs of braces, over several lines/lookalike  T014  1
+mistakes/A handler in two pairs of braces/lookalike  T014  1
+mistakes/A lambda without its arrow/corrected  T017  1
+mistakes/A method of C# in a `record`/corrected  T011  1
+mistakes/A method of TypeScript in a `record`/lookalike  T010  1
+mistakes/A page as a function that waits for its data/corrected  T018  1
+mistakes/A page that uses a function its server file keeps/corrected  T018  1
+mistakes/A pattern between slashes/corrected  T014  4
+mistakes/A point with no digit behind it/lookalike  T014  1
+mistakes/A point with no digit in front of it/lookalike  T014  1
+mistakes/A record that extends another/lookalike  T011  1
+mistakes/A record with its fields in parentheses/lookalike  T014  1
+mistakes/A tag in a store/corrected  T014  1
+mistakes/A value alone in a tag/corrected  T010  1
+mistakes/A variable with its type in lowercase/corrected  T014  1
+mistakes/A variable with its type in lowercase/lookalike  T017  2
+mistakes/An `await` for each entry of a list/corrected  T018  1
+mistakes/An `await` for each entry of a list/lookalike  T018  1
+mistakes/An `await` in a store/corrected  T010  1
+mistakes/An `await` in a store/corrected  T014  1
+mistakes/An `await` in a store/lookalike  T010  1
+mistakes/An `await` in a test/corrected  T010  1
+mistakes/An `await` in the body of a page/corrected  T018  1
+mistakes/An `await` in the body of a page/lookalike  T018  4
+mistakes/An `await` in the page's text/corrected  T018  1
+mistakes/An `await` in the page's text/lookalike  T018  1
+mistakes/An `await` in what a click does/corrected  T014  2
+mistakes/An `await` in what a click does/lookalike  T014  1
+mistakes/An effect in a store/corrected  T017  1
+mistakes/An event's type from React/corrected  T014  1
+mistakes/An event's type from React/lookalike  T014  1
+mistakes/Backticks behind a member/lookalike  T017  1
+mistakes/Blocks without braces, on one line/lookalike  T010  1
+mistakes/Loops with `in` and no type/corrected  T024  1
+mistakes/Pairs in a loop/corrected  T014  2
+mistakes/Parameters of a function taken apart/corrected  T011  1
+mistakes/Parameters of a lambda taken apart/corrected  T011  2
+mistakes/Something to do in a store/corrected  T014  1
+mistakes/Something to do in a store/corrected  T017  1
+mistakes/Steps in the braces behind a `=`/lookalike  T014  3
+mistakes/Timers without braces/corrected  T017  2
+mistakes/Timers without braces/lookalike  T014  1
+mistakes/Values taken apart in a loop that shows tags/corrected  T014  1
+mistakes/What `T` can be, inside the `< >` of a function/corrected  T011  1
+mistakes/What `T` can be, inside the `< >` of a function/corrected  T014  1
+mistakes/`...` in front of a parameter whose type stands behind it/corrected  T011  1
+mistakes/`< >` between the name of a record and its fields/corrected  T001  1
+mistakes/`< >` between the name of a record and its fields/corrected  T010  1
+mistakes/`=` behind a `?.`/corrected  T016  1
+mistakes/`=` behind a key/corrected  T014  1
+mistakes/`=` behind a key/lookalike  T014  1
+mistakes/`=` behind something that can't change/corrected  T016  1
+mistakes/`@Authorize`/lookalike  T011  1
+mistakes/`TimeSpan`/lookalike  T011  2
+mistakes/`[]` behind a type, in every place/lookalike  T010  2
+mistakes/`[]` behind a type, in every place/lookalike  T024  1
+mistakes/`and`, `or` and `not` as names/lookalike  T014  6
+mistakes/`format!`/lookalike  T014  1
+mistakes/`setTimeout`/corrected  T017  1
+mistakes/`{open ? <a/> : <b/>}`/corrected  T010  2
+names_and_statements/assignments_blocks_and_arms_have_no_error  T010  2
+names_and_statements/assignments_blocks_and_arms_have_no_error  T011  2
+names_and_statements/assignments_blocks_and_arms_have_no_error  T015  6
+names_and_statements/assignments_blocks_and_arms_have_no_error  T024  5
+names_and_statements/names_that_are_operators_in_other_languages_have_no_error  T015  10
+names_and_statements/names_that_are_operators_in_other_languages_have_no_error  T017  3
+names_and_statements/names_that_start_a_statement_in_other_languages_have_no_error  T015  3
+names_and_statements/names_that_start_a_statement_in_other_languages_have_no_error  T017  4
+names_and_statements/question_marks_nullish_operators_and_matches_have_no_error  T010  2
+names_and_statements/question_marks_nullish_operators_and_matches_have_no_error  T014  2
+names_and_statements/question_marks_nullish_operators_and_matches_have_no_error  T017  1
+names_and_statements/tests_with_is_has_and_null_have_no_error  T011  1
+names_and_statements/tests_with_is_has_and_null_have_no_error  T012  2
+names_and_statements/tests_with_is_has_and_null_have_no_error  T014  3
+names_and_statements/tests_with_is_has_and_null_have_no_error  T015  11
+names_and_statements/the_operators_that_stand_beside_refused_ones_have_no_error  T015  13
+names_and_statements/the_operators_that_stand_beside_refused_ones_have_no_error  T024  2
+values_and_calls/a_records_braces_on_the_line_below_its_type_have_no_error_in_any_place  T001  1
+values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T010  1
+values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T014  1
+values_and_calls/awaits_in_every_place_of_a_deriveds_value_have_no_error  T018  17
+values_and_calls/comparisons_beside_brackets_and_commas_have_no_error  T015  19
+values_and_calls/divisions_in_a_row_have_no_error  T010  1
+values_and_calls/divisions_in_a_row_have_no_error  T011  1
+values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T010  2
+values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T011  1
+values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T015  19
+values_and_calls/generic_types_indexes_and_minus_signs_have_no_error  T024  3
+values_and_calls/lambdas_and_braces_as_arguments_have_no_error  T017  2
+values_and_calls/named_arguments_have_no_error  T015  13
+values_and_calls/records_lists_and_lambdas_in_every_place_have_no_error  T014  2
+values_and_calls/records_lists_and_lambdas_in_every_place_have_no_error  T015  9
+words/before: /…//corrected  T014  1
+words/behind: ![/corrected  T014  1
+words/name: Object.groupBy/corrected  T014  1
+words/name: URLSearchParams/corrected  T014  1
+words/name: btoa/corrected  T014  1
+words/name: clearInterval/corrected  T014  1
+words/name: clearTimeout/corrected  T014  1
+words/name: location/lookalike  T011  1

@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use laros_base::FilePath;
 use laros_db::LarosDb;
 
-use crate::whole_files::WholeFile;
+use super::whole_files::WholeFile;
 
 /// The files that the examples import or call and that the document prints in no example: an
 /// image, a file in another language, and a file of `db/` that its section leaves to the

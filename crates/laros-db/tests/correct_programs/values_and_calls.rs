@@ -1,11 +1,8 @@
 //! Records, maps, lambdas, comparisons and calls that look like another language's.
 
-use crate::assert_correct;
-
-/// A record stands where C# writes `new`, and a lambda may assign, with braces or without.
-#[test]
-fn records_lists_and_lambdas_in_every_place_have_no_error() {
-    assert_correct(&[(
+correct! {
+    /// A record stands where C# writes `new`, and a lambda may assign, with braces or without.
+    records_lists_and_lambdas_in_every_place_have_no_error: [(
         "lib/a.lr",
         r#"record Tag { string name }
 record Todo { string title, boolean done, List<Tag> tags }
@@ -72,14 +69,11 @@ function void f(Todo todo, List<Todo> todos, List<number> xs, number a, number b
   log.info(made, all, named, actions, h, k, d, made2, maps, titles)
 }
 "#,
-    )]);
-}
+    )],
 
-/// C#'s layout: "where a `{` on the next line holds a field's `name:` first, or nothing, it goes on with
-/// the type above it" (Language specification → Lexical structure → Statements and line breaks).
-#[test]
-fn a_records_braces_on_the_line_below_its_type_have_no_error_in_any_place() {
-    assert_correct(&[
+    /// C#'s layout: "where a `{` on the next line holds a field's `name:` first, or nothing, it goes on with
+    /// the type above it" (Language specification → Lexical structure → Statements and line breaks).
+    a_records_braces_on_the_line_below_its_type_have_no_error_in_any_place: [
         (
             "lib/todos.lr",
             r#"record Todo {
@@ -175,14 +169,11 @@ component Card(Todo todo = Todo
 }
 "#,
         ),
-    ]);
-}
+    ],
 
-/// `raise` fits "anywhere a value or markup is expected" (Language specification → Expressions → raise and
-/// notFound), so a lambda in a lambda can end in one.
-#[test]
-fn a_lambda_in_a_lambda_that_raises_has_no_error() {
-    assert_correct(&[(
+    /// `raise` fits "anywhere a value or markup is expected" (Language specification → Expressions → raise and
+    /// notFound), so a lambda in a lambda can end in one.
+    a_lambda_in_a_lambda_that_raises_has_no_error: [(
         "components/files.component.lr",
         r#"union Fault = Missing | Locked
 component Files(List<string> names, RequestError<Fault> broken) {
@@ -193,13 +184,10 @@ component Files(List<string> names, RequestError<Fault> broken) {
   }
 }
 "#,
-    )]);
-}
+    )],
 
-/// `g(a < b, c > (d))` compares twice: `a` isn't a generic function.
-#[test]
-fn comparisons_beside_brackets_and_commas_have_no_error() {
-    assert_correct(&[(
+    /// `g(a < b, c > (d))` compares twice: `a` isn't a generic function.
+    comparisons_beside_brackets_and_commas_have_no_error: [(
         "lib/a.lr",
         r#"function boolean g(boolean x, boolean y) { return x }
 function number one(boolean x) { return 1 }
@@ -231,13 +219,10 @@ function void f(number a, number b, number c, number d, List<number> l) {
   log.info(p, q, r, s, t, u, v, w, x, y, z, aa, many, m, e, k, minus, i, j, n)
 }
 "#,
-    )]);
-}
+    )],
 
-/// Two divisions on a line, with each kind of value in front, look like JavaScript's pattern between slashes.
-#[test]
-fn divisions_in_a_row_have_no_error() {
-    assert_correct(&[(
+    /// Two divisions on a line, with each kind of value in front, look like JavaScript's pattern between slashes.
+    divisions_in_a_row_have_no_error: [(
         "lib/a.server.lr",
         r#"import { steps } from "step-counter"
 record Box { number width }
@@ -272,13 +257,10 @@ function Result<number, string> f(number a, number b, List<number> l, Box box, D
 }
 function number f2(number n) { return n }
 "#,
-    )]);
-}
+    )],
 
-/// A named argument's `:` stands beside comparisons, texts that hold a `:`, and lambdas.
-#[test]
-fn named_arguments_have_no_error() {
-    assert_correct(&[(
+    /// A named argument's `:` stands beside comparisons, texts that hold a `:`, and lambdas.
+    named_arguments_have_no_error: [(
         "lib/a.lr",
         r#"union Size = Small | Large
 record Box { number w, string label }
@@ -305,12 +287,9 @@ function void f(number a, number b, number w) {
 }
 function List<number> xs2(number n) { return [n] }
 "#,
-    )]);
-}
+    )],
 
-#[test]
-fn generic_types_indexes_and_minus_signs_have_no_error() {
-    assert_correct(&[(
+    generic_types_indexes_and_minus_signs_have_no_error: [(
         "lib/a.lr",
         r#"record Todo { string title }
 function void f(List<number> xs, number a, number b, (number) => number g, List<List<number>> grid, List<Todo> todos) {
@@ -337,13 +316,10 @@ function void f(List<number> xs, number a, number b, (number) => number g, List<
   log.info(s, s2, s3, l, r, c, d, e, h, i, j, k, m, nothing2, fs, titles, nested, t, u, todos)
 }
 "#,
-    )]);
-}
+    )],
 
-/// `Set<string,>()` is a call with one type, and no comparison with a comma behind it.
-#[test]
-fn a_comma_behind_the_last_type_has_no_error() {
-    assert_correct(&[(
+    /// `Set<string,>()` is a call with one type, and no comparison with a comma behind it.
+    a_comma_behind_the_last_type_has_no_error: [(
         "lib/a.lr",
         r#"function Set<string> none() {
   return Set<string,>()
@@ -356,12 +332,9 @@ function Map<string, number,> counts(
   return {}
 }
 "#,
-    )]);
-}
+    )],
 
-#[test]
-fn lambdas_and_braces_as_arguments_have_no_error() {
-    assert_correct(&[(
+    lambdas_and_braces_as_arguments_have_no_error: [(
         "lib/a.lr",
         r#"record Opts { (() => void) done, List<number> xs }
 function void go(Opts o) {}
@@ -395,14 +368,11 @@ function void f(number a, number b) {
   every (1s) { n = n + 1 }
 }
 "#,
-    )]);
-}
+    )],
 
-/// An `await` stands anywhere in the value of a `derived` (Language specification → Expressions → await,
-/// rule 1), and the call that an action runs needs none (Calls, rule 7).
-#[test]
-fn awaits_in_every_place_of_a_deriveds_value_have_no_error() {
-    assert_correct(&[
+    /// An `await` stands anywhere in the value of a `derived` (Language specification → Expressions → await,
+    /// rule 1), and the call that an action runs needs none (Calls, rule 7).
+    awaits_in_every_place_of_a_deriveds_value_have_no_error: [
         (
             "routes/blog/[slug]/page.lr",
             r#"import { Post, addTodo, getPost, getPosts, getRate } from "~/lib/posts.server"
@@ -449,5 +419,5 @@ expose function number getRate(string slug) { return getPost(slug).title.length 
 expose function void addTodo(string text) { log.info(text) }
 "#,
         ),
-    ]);
+    ],
 }

@@ -1,12 +1,9 @@
 //! Names, statements and tests that look like another language's.
 
-use crate::assert_correct;
-
-/// "None of the words is a keyword, so a value or a function of yours may have the name" (Language
-/// specification → Lexical structure → Operators and punctuation).
-#[test]
-fn names_that_are_operators_in_other_languages_have_no_error() {
-    assert_correct(&[(
+correct! {
+    /// "None of the words is a keyword, so a value or a function of yours may have the name" (Language
+    /// specification → Lexical structure → Operators and punctuation).
+    names_that_are_operators_in_other_languages_have_no_error: [(
         "lib/a.lr",
         r#"record Not { number in, number as, number new, number and }
 function number in(number a) { return a }
@@ -32,14 +29,11 @@ function void f(number new, number of, number or, number as, number instanceof, 
   log.info(a, b, c, d, e, g, h, i, j, k, l)
 }
 "#,
-    )]);
-}
+    )],
 
-/// "These words aren't keywords, so a function of yours may have one as its name" (Language
-/// specification → Statements → Statements of other languages).
-#[test]
-fn names_that_start_a_statement_in_other_languages_have_no_error() {
-    assert_correct(&[(
+    /// "These words aren't keywords, so a function of yours may have one as its name" (Language
+    /// specification → Statements → Statements of other languages).
+    names_that_start_a_statement_in_other_languages_have_no_error: [(
         "lib/a.lr",
         r#"record Switch { boolean throw, number delete, string try, number default }
 function number unless(number a) { return a }
@@ -61,14 +55,11 @@ function void f(Switch s, number elif, number func, number var, number const, nu
   log.info(a, b, c, d)
 }
 "#,
-    )]);
-}
+    )],
 
-/// Each refused operator holds one that Laros has: `|` between a union's members and a pattern's
-/// alternatives, `>>` that closes two types, a `?` before a `:` or a `[`, and `- -`.
-#[test]
-fn the_operators_that_stand_beside_refused_ones_have_no_error() {
-    assert_correct(&[(
+    /// Each refused operator holds one that Laros has: `|` between a union's members and a pattern's
+    /// alternatives, `>>` that closes two types, a `?` before a `:` or a `[`, and `- -`.
+    the_operators_that_stand_beside_refused_ones_have_no_error: [(
         "lib/a.lr",
         r#"record Todo { string title, boolean done }
 union Shape = Circle(number r) | Square(number side) | Dot
@@ -102,13 +93,10 @@ function void f(List<Todo> todos, Map<string, List<List<number>>> m, string? nam
   log.info(d, e, g, h, i, j, k, l, o, p, n, on, label, sizeOf(Dot))
 }
 "#,
-    )]);
-}
+    )],
 
-/// A `{` after a `return` or a `(` opens a map.
-#[test]
-fn maps_returned_and_passed_have_no_error() {
-    assert_correct(&[(
+    /// A `{` after a `return` or a `(` opens a map.
+    maps_returned_and_passed_have_no_error: [(
         "lib/a.lr",
         r#"record Todo { string title, boolean done }
 record Point { number x, number y }
@@ -134,13 +122,10 @@ function void f(string name, number a, number b, Todo todo, List<Todo> todos, Ma
   keep({ "a": a, "b": if (a == b && a > 1 || false) 1 else 2 })
 }
 "#,
-    )]);
-}
+    )],
 
-/// An assignment is a statement in a lambda, a branch and an arm.
-#[test]
-fn assignments_blocks_and_arms_have_no_error() {
-    assert_correct(&[(
+    /// An assignment is a statement in a lambda, a branch and an arm.
+    assignments_blocks_and_arms_have_no_error: [(
         "lib/a.lr",
         r#"record Todo { string title, boolean done }
 record Point { number x, number y }
@@ -185,13 +170,10 @@ function void f(string name, number a, number b, Todo todo, List<Todo> todos, Ma
   log.info(x, y, ps, moved, moved2, counts, todo)
 }
 "#,
-    )]);
-}
+    )],
 
-/// What the errors of `instanceof`, `in` and `is null` tell to write.
-#[test]
-fn tests_with_is_has_and_null_have_no_error() {
-    assert_correct(&[(
+    /// What the errors of `instanceof`, `in` and `is null` tell to write.
+    tests_with_is_has_and_null_have_no_error: [(
         "lib/a.lr",
         r#"record Todo { string title }
 record Tag { string title }
@@ -216,13 +198,10 @@ function void f(Item item, string? name, Todo? todo, List<string> l, Set<string>
   log.info(c, d, e, g, h, i, j, k, m, o, p, q)
 }
 "#,
-    )]);
-}
+    )],
 
-/// A postfix `?` stands before a `+`, a `)` and a `-`, and is no `? :`.
-#[test]
-fn question_marks_nullish_operators_and_matches_have_no_error() {
-    assert_correct(&[(
+    /// A postfix `?` stands before a `+`, a `)` and a `-`, and is no `? :`.
+    question_marks_nullish_operators_and_matches_have_no_error: [(
         "lib/a.lr",
         r#"record Todo { string title, boolean done }
 function Result<number, string> load(number a) { return Ok(a) }
@@ -259,12 +238,9 @@ function Result<number, string> g(List<Todo> todos, number a, number b, string? 
   return Ok(x + y - z)
 }
 "#,
-    )]);
-}
+    )],
 
-#[test]
-fn numbers_with_a_unit_as_a_matchs_patterns_have_no_error() {
-    assert_correct(&[(
+    numbers_with_a_unit_as_a_matchs_patterns_have_no_error: [(
         "lib/a.lr",
         r#"function string share(Percent part) {
   return match (part) {
@@ -277,13 +253,10 @@ fn numbers_with_a_unit_as_a_matchs_patterns_have_no_error() {
 function string wait(Duration time) { return match (time) { 1s => "short"; _ => "long" } }
 function string file(Size size) { return match (size) { 5MB => "big"; _ => "small" } }
 "#,
-    )]);
-}
+    )],
 
-/// In a case's parentheses, the cases it may hold stand below each other, each with its `|` behind it.
-#[test]
-fn cases_below_each_other_in_a_cases_parentheses_have_no_error() {
-    assert_correct(&[(
+    /// In a case's parentheses, the cases it may hold stand below each other, each with its `|` behind it.
+    cases_below_each_other_in_a_cases_parentheses_have_no_error: [(
         "lib/a.lr",
         r#"union Problem = NotFound | Expired | Forbidden | Offline | TooLarge | Other(string text)
 union Page = Ready(string title) | Failed(Problem problem)
@@ -299,14 +272,11 @@ function string headline(Page page) {
   }
 }
 "#,
-    )]);
-}
+    )],
 
-/// "An attribute's arguments see the file's scope plus the declaration's parameters" (Compiler → 10. The front
-/// end → Name resolution → Scopes inside a body), wherever the function stands.
-#[test]
-fn an_attribute_of_a_function_inside_another_one_names_its_parameter() {
-    assert_correct(&[(
+    /// "An attribute's arguments see the file's scope plus the declaration's parameters" (Compiler → 10. The front
+    /// end → Name resolution → Scopes inside a body), wherever the function stands.
+    an_attribute_of_a_function_inside_another_one_names_its_parameter: [(
         "lib/todos.server.lr",
         r#"tag Todos(string owner)
 function string all(string who) {
@@ -314,5 +284,5 @@ function string all(string who) {
   return load(who)
 }
 "#,
-    )]);
+    )],
 }

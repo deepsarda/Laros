@@ -1,6 +1,7 @@
 //! Which of the document's examples are whole files, whose names can be looked up.
 
 use laros_docs::{DocExample, Entry, ExtractionResult, choose_entry};
+use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 /// An example that is a whole file of an app, and where it stands in that app.
 #[derive(Debug, Clone, Copy)]
@@ -73,4 +74,28 @@ pub(crate) fn path_of(code: &str) -> Option<&str> {
         .split(|c: char| c.is_whitespace() || c == ':' || c == ',')
         .next()?;
     path.ends_with(".lr").then_some(path)
+}
+
+/// The 1-based lines of `code` that a comment marks as a mistake: `<!-- error` or
+/// `<!-- syntax error` (Language specification → How to read this specification → Marks and
+/// examples).
+pub(crate) fn marked_lines(root: &SyntaxNode, code: &str) -> Vec<usize> {
+    root.descendants_with_tokens()
+        .filter_map(SyntaxElement::into_token)
+        .filter(|token| token.kind() == SyntaxKind::COMMENT)
+        .filter(|token| {
+            let inside = token.text().trim_start_matches("<!--").trim_start();
+            let inside = inside.strip_prefix("syntax ").unwrap_or(inside);
+            // Not a comment that only starts with a longer word, like `errors are printed`.
+            inside
+                .strip_prefix("error")
+                .is_some_and(|rest| !rest.starts_with(char::is_alphanumeric))
+        })
+        .map(|token| line_of(code, usize::from(token.text_range().start())))
+        .collect()
+}
+
+/// The 1-based line of `text` that byte `offset` stands on.
+pub(crate) fn line_of(text: &str, offset: usize) -> usize {
+    1 + text[..offset].matches('\n').count()
 }

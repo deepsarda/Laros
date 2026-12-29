@@ -10,8 +10,8 @@ use laros_diagnostics::{Code, Locate};
 use laros_docs::{Entry, choose_entry, design_doc_examples, read_design_doc};
 use laros_hir::{SETTINGS, SettingDefault, SettingRow, SettingStatus, Takes};
 
-use crate::check::{line_of, marked_lines};
 use crate::project::file_path;
+use crate::whole_files::{line_of, marked_lines};
 
 /// The document's tables of settings: the text each comes after, and the block its rows stand in.
 const TABLES: [(&str, &str); 16] = [

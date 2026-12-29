@@ -10,8 +10,8 @@ use laros_diagnostics::{Code, Locate};
 use laros_docs::{DocExample, Entry, choose_entry, design_doc_examples, read_design_doc};
 use laros_syntax::{SyntaxKind, parse_example_file, validate_words};
 
-use crate::check::line_of;
 use crate::project::file_path;
+use crate::whole_files::line_of;
 
 fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")

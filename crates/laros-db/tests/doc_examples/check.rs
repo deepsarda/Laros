@@ -5,10 +5,9 @@ use std::fmt;
 use laros_db::{DbLocate, front_end_diagnostics, parse};
 use laros_diagnostics::{Anchor, Code, Locate};
 use laros_docs::ExtractionResult;
-use laros_syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 use crate::project::{file_path, project_of};
-use crate::whole_files::{Counts, WholeFile, whole_files};
+use crate::whole_files::{Counts, WholeFile, line_of, marked_lines, whole_files};
 
 /// Each code an example is meant to have, with the names it stands at, as they're written and
 /// with a space between them: `"Cart CartId"`.
@@ -217,28 +216,4 @@ fn look_up(file: &WholeFile<'_>, files: &[WholeFile<'_>]) -> (Vec<NameError>, Ve
     errors.sort_by_key(|(start, _)| *start);
     let errors = errors.into_iter().map(|(_, error)| error).collect();
     (errors, marked_lines(&parse(&db, source).syntax(), code))
-}
-
-/// The 1-based lines of `code` that a comment marks as a mistake: `<!-- error` or
-/// `<!-- syntax error` (Language specification → How to read this specification → Marks and
-/// examples).
-pub(crate) fn marked_lines(root: &SyntaxNode, code: &str) -> Vec<usize> {
-    root.descendants_with_tokens()
-        .filter_map(SyntaxElement::into_token)
-        .filter(|token| token.kind() == SyntaxKind::COMMENT)
-        .filter(|token| {
-            let inside = token.text().trim_start_matches("<!--").trim_start();
-            let inside = inside.strip_prefix("syntax ").unwrap_or(inside);
-            // Not a comment that only starts with a longer word, like `errors are printed`.
-            inside
-                .strip_prefix("error")
-                .is_some_and(|rest| !rest.starts_with(char::is_alphanumeric))
-        })
-        .map(|token| line_of(code, usize::from(token.text_range().start())))
-        .collect()
-}
-
-/// The 1-based line of `text` that byte `offset` stands on.
-pub(crate) fn line_of(text: &str, offset: usize) -> usize {
-    1 + text[..offset].matches('\n').count()
 }

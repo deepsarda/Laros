@@ -2,10 +2,9 @@
 
 use crate::assert_correct;
 
-/// Code in attributes and holes, and texts that only look like code.
-#[test]
-fn markup_with_code_and_texts_like_code_has_no_error() {
-    assert_correct(&[
+correct! {
+    /// Code in attributes and holes, and texts that only look like code.
+    markup_with_code_and_texts_like_code_has_no_error: [
         (
             "components/A.component.lr",
             r#"import { B, Todo } from "./B.component"
@@ -41,14 +40,11 @@ component B(Todo todo, (() => void) on, number max) {
 }
 "#,
         ),
-    ]);
-}
+    ],
 
-/// Behind a `(`, a `:` or a `,` two slashes are JavaScript's pattern in code only. In a text, in the end of a
-/// tag, in a path and in a style they're what they always were.
-#[test]
-fn slashes_outside_of_code_have_no_error() {
-    assert_correct(&[
+    /// Behind a `(`, a `:` or a `,` two slashes are JavaScript's pattern in code only. In a text, in the end of a
+    /// tag, in a path and in a style they're what they always were.
+    slashes_outside_of_code_have_no_error: [
         (
             "components/A.component.lr",
             r#"component A(number a, number b, string href) {
@@ -71,50 +67,11 @@ page Users() {
 }
 "#,
         ),
-    ]);
-}
+    ],
 
-/// "None of the words is a keyword, so a value or a function of yours may have the name" (Language
-/// specification → Lexical structure → Operators and punctuation). So the `<Duration>` behind `not` is no tag,
-/// in an attribute over several lines too, whose end is found by reading ahead.
-#[test]
-fn a_function_named_like_an_operator_is_called_with_a_type_in_an_attribute_over_several_lines() {
-    let in_the_file = "function number not<T>(string text) { return text.length }\n";
-    let in_a_lambda =
-        "run(() => { function number §<T>(T x) { return size(\"w\") }; return §<string>(\"w\") })";
-    for (declared, code, names) in [
-        (in_the_file, "§<Duration>(\"w\")", &["not"][..]),
-        (
-            in_the_file,
-            "sum(1, §<Duration>(\"w\"), last: §<Todo>(\"w\"))",
-            &["not"],
-        ),
-        ("", in_a_lambda, &["of", "and", "or", "in", "as", "not"]),
-    ] {
-        for name in names {
-            let code = code.replace('§', name);
-            println!("{code}");
-            let file = format!(
-                r#"record Todo {{ string title }}
-{declared}function number sum(number first, number second, number last) {{ return first + second + last }}
-function number size(string text) {{ return text.length }}
-function number run(() => number go) {{ return go() }}
-component A() {{
-  <p title="a
-  @{{{code}}}">b</p>
-}}
-"#
-            );
-            assert_correct(&[("components/A.component.lr", &file)]);
-        }
-    }
-}
-
-/// "Elements that HTML never closes, the `void_name`s like `<br>`, `<img>` and `<input>`, count as closed
-/// straight away" (Language specification → Markup → Tags, rule 3). This page has all 13 of them.
-#[test]
-fn elements_that_html_never_closes_have_no_error() {
-    assert_correct(&[(
+    /// "Elements that HTML never closes, the `void_name`s like `<br>`, `<img>` and `<input>`, count as closed
+    /// straight away" (Language specification → Markup → Tags, rule 3). This page has all 13 of them.
+    elements_that_html_never_closes_have_no_error: [(
         "routes/page.lr",
         r##"page Museum() {
   <base href="/museum/">
@@ -135,14 +92,11 @@ fn elements_that_html_never_closes_have_no_error() {
   </article>
 }
 "##,
-    )]);
-}
+    )],
 
-/// "Type arguments and type parameters open on the line of the name they belong to" (Language specification →
-/// Lexical structure → Statements and line breaks), so `Plan.Pro` with `<Button>save` below it is no type and name.
-#[test]
-fn an_element_below_a_value_on_a_line_of_its_own_has_no_error() {
-    assert_correct(&[
+    /// "Type arguments and type parameters open on the line of the name they belong to" (Language specification →
+    /// Lexical structure → Statements and line breaks), so `Plan.Pro` with `<Button>save` below it is no type and name.
+    an_element_below_a_value_on_a_line_of_its_own_has_no_error: [
         (
             "components/plans.component.lr",
             r#"import { Button } from "./button.component"
@@ -165,12 +119,9 @@ component Plans(boolean paid) {
             "components/button.component.lr",
             "component Button(Markup children) {\n  <button>@{children}</button>\n}\n",
         ),
-    ]);
-}
+    ],
 
-#[test]
-fn records_maps_and_methods_at_a_files_top_level_have_no_error() {
-    assert_correct(&[(
+    records_maps_and_methods_at_a_files_top_level_have_no_error: [(
         "lib/a.lr",
         r#"record Point { number x, number y }
 record Named { Point at, (() => number) go }
@@ -187,5 +138,57 @@ impl Point {
   function boolean above(Point other) { return self.y > other.y && self.x < other.x }
 }
 "#,
-    )]);
+    )],
+}
+
+/// "None of the words is a keyword, so a value or a function of yours may have the name" (Language
+/// specification → Lexical structure → Operators and punctuation). So the `<Duration>` behind `not` is no tag,
+/// in an attribute over several lines too, whose end is found by reading ahead.
+#[test]
+fn a_function_named_like_an_operator_is_called_with_a_type_in_an_attribute_over_several_lines() {
+    for (code, file) in functions_named_like_operators() {
+        println!("{code}");
+        assert_correct(&[(IN_A_COMPONENT, &file)]);
+    }
+}
+
+/// Where [`functions_named_like_operators`] stand.
+pub(crate) const IN_A_COMPONENT: &str = "components/A.component.lr";
+
+/// Calls of functions that are named like operators, each with the component that it stands in.
+pub(crate) fn functions_named_like_operators() -> Vec<(String, String)> {
+    let in_the_file = "function number not<T>(string text) { return text.length }\n";
+    let in_a_lambda =
+        "run(() => { function number §<T>(T x) { return size(\"w\") }; return §<string>(\"w\") })";
+    let calls = [
+        (in_the_file, "§<Duration>(\"w\")", &["not"][..]),
+        (
+            in_the_file,
+            "sum(1, §<Duration>(\"w\"), last: §<Todo>(\"w\"))",
+            &["not"],
+        ),
+        ("", in_a_lambda, &["of", "and", "or", "in", "as", "not"]),
+    ];
+    let with_each_name =
+        |(declared, code, names): (&'static str, &'static str, &'static [&str])| {
+            names
+                .iter()
+                .map(move |name| (declared, code.replace('§', name)))
+        };
+    let in_a_component = |(declared, code): (&str, String)| {
+        let file = format!(
+            r#"record Todo {{ string title }}
+{declared}function number sum(number first, number second, number last) {{ return first + second + last }}
+function number size(string text) {{ return text.length }}
+function number run(() => number go) {{ return go() }}
+component A() {{
+  <p title="a
+  @{{{code}}}">b</p>
+}}
+"#
+        );
+        (code, file)
+    };
+    let calls = calls.into_iter().flat_map(with_each_name);
+    calls.map(in_a_component).collect()
 }
