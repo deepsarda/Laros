@@ -270,11 +270,15 @@ impl InferCtx<'_> {
         };
         let name = self.body.locals[local].name.clone();
         let Some(owner) = self.local_mut.get(&local) else {
-            // The body that made a form or a draft sets its fields, though the variable isn't `mut`.
-            let is_in_field = steps(self.body, target).any(|step| self.field_reads.contains(&step));
+            // The body that made a form or a draft sets its fields, though the variable isn't `mut`. A name that's
+            // no member has its own error, and may have meant one.
+            let may_be_a_field = steps(self.body, target).any(|step| {
+                self.field_reads.contains(&step)
+                    || self.members.get(&step) == Some(&MemberRef::Unknown)
+            });
             return if self.is_prop(local) {
                 Err(Refused::Prop(name))
-            } else if is_in_field {
+            } else if may_be_a_field {
                 Ok(())
             } else {
                 Err(Refused::NotMut(Some(name)))

@@ -1,16 +1,16 @@
 //! `is` type/case tests and postfix `?` operator checking.
 
 use laros_base::{ItemKind, Name};
-use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T012, T019};
-use laros_hir::{BodyKind, Expr, ExprId, Resolution, StdId, TypeRefId};
+use laros_diagnostics::{Arg, Message};
+use laros_hir::{BodyKind, Expr, ExprId, Resolution, TypeRefId};
 
-use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
+use crate::cases::Union;
 use crate::fits::{
     FitResult, FitSite, apply_pii, as_async_ty, as_result_ty, as_stream_ty, fits, peel_pii,
     std_adt_named,
 };
-use crate::ty::{Prim, Ty};
+use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::super::InferCtx;
 use super::super::call::Together;
@@ -40,8 +40,8 @@ impl InferCtx<'_> {
         apply_pii(Ty::Prim(Prim::Boolean), is_labeled)
     }
 
-    /// Checks whether `value`, of the type `val_r`, may be tested for `target`, and notes what the test narrows.
-    fn check_is(&mut self, expr_id: ExprId, value: ExprId, val_r: &Ty, target: TypeRefId) {
+    /// Checks whether `value`, of the type `tested`, may be tested for `target`, and notes what the test narrows.
+    fn check_is(&mut self, expr_id: ExprId, value: ExprId, tested: &Ty, target: TypeRefId) {
         // Check `a is b` where `b` resolved to a local value instead of a type or union case.
         if let Some(Resolution::Local(_)) = self.res.type_resolutions.get(target) {
             let name = match &self.body.types[target] {
@@ -57,200 +57,109 @@ impl InferCtx<'_> {
         }
 
         let place = NarrowEnv::expr_place(self.body, self.res, value);
-
-        // Case 1: `T?` tested against exact `T` (never an unrelated supertype).
-        if let Ty::Nullable(inner) = val_r {
-            let target_ty = self.lower_type_ref(target);
-            if !target_ty.contains_unknown() {
-                if &target_ty == inner.as_ref() {
-                    if let Some(p) = place {
-                        self.narrowings.insert(
-                            expr_id,
-                            Narrowing {
-                                if_true: vec![(
-                                    p,
-                                    Narrowed {
-                                        ty: inner.as_ref().clone(),
-                                        case: None,
-                                    },
-                                )],
-                                if_false: Vec::new(),
-                            },
-                        );
-                    }
+        let says = match self.what_is_says(tested, target) {
+            Ok(says) => says,
+            Err(message) => {
+                // A test before this one may have said it all, as in `item is Todo || item is Tag`. It takes nothing
+                // away that `is` may ask, so this one asks the declared type, and learns nothing new.
+                if let Some((place, known)) = place.and_then(|place| self.narrow.take(&place)) {
+                    let _ = self.type_is(expr_id, value, target);
+                    self.narrowings.remove(&expr_id);
+                    self.narrow.apply(place, known);
                 } else {
-                    self.emit_expr(
-                        expr_id,
-                        T012::NotMember {
-                            target: Arg::Ty(self.print_ty(&target_ty)),
-                            found: Arg::Ty(self.print_ty(val_r)),
-                        },
-                    );
-                }
-            }
-            return;
-        }
-
-        // `Currency`, the union of all currencies, against one of them.
-        if let Ty::Adt(adt) = val_r
-            && adt.def.is_std(StdId::CURRENCY)
-            && let Some(name) = self.member_name_of_type_ref(target)
-        {
-            if let Some((_, ty, _)) = self.lookup_union_member(&adt.def, &[], name) {
-                let if_true = place.map(|place| (place, Narrowed { ty, case: None }));
-                self.narrowings.insert(
-                    expr_id,
-                    Narrowing {
-                        if_true: if_true.into_iter().collect(),
-                        if_false: Vec::new(),
-                    },
-                );
-            } else {
-                let message = self.not_a_member(name, val_r);
-                self.emit_expr(expr_id, message);
-            }
-            return;
-        }
-
-        // Case 2: Union tested against a member type or new case.
-        if self.is_declared_union(val_r)
-            && let Ty::Adt(adt) = val_r
-            && let Some(key) = adt.def.key()
-            && let Some(decl) = self.db.type_decl(key)
-            && let TypeDeclKind::Union { members, .. } = &decl.kind
-        {
-            let Some(tname) = self.member_name_of_type_ref(target) else {
-                let target_ty = self.lower_type_ref(target);
-                if !target_ty.contains_unknown() {
-                    self.emit_expr(
-                        expr_id,
-                        T012::NotMember {
-                            target: Arg::Ty(self.print_ty(&target_ty)),
-                            found: Arg::Ty(self.print_ty(val_r)),
-                        },
-                    );
-                }
-                return;
-            };
-            if let Some((idx, _)) = members.iter().enumerate().find(|(_, m)| {
-                matches!(&m.kind, UnionMemberKind::NewCase { name, .. } if name.as_str() == tname)
-            }) {
-                if let Some(p) = place {
-                    let if_true = vec![(
-                        p.clone(),
-                        Narrowed {
-                            ty: val_r.clone(),
-                            case: Some(idx),
-                        },
-                    )];
-                    let if_false = if members.len() == 2 {
-                        let other = &members[1 - idx];
-                        match &other.kind {
-                            UnionMemberKind::NewCase { .. } => vec![(
-                                p,
-                                Narrowed {
-                                    ty: val_r.clone(),
-                                    case: Some(1 - idx),
-                                },
-                            )],
-                            UnionMemberKind::TypeCase { ty } => vec![(
-                                p,
-                                Narrowed {
-                                    ty: ty.subst_params(&adt.args),
-                                    case: None,
-                                },
-                            )],
-                        }
-                    } else {
-                        Vec::new()
-                    };
-                    self.narrowings
-                        .insert(expr_id, Narrowing { if_true, if_false });
-                }
-                return;
-            }
-
-            let is_no_case = matches!(
-                self.res.type_resolutions.get(target),
-                Some(Resolution::CaseWaiting)
-            );
-            if is_no_case && !self.has_lost_part(val_r) {
-                let message = self.not_a_member(tname, val_r);
-                self.emit_expr(expr_id, message);
-            }
-            let target_ty = self.lower_type_ref(target);
-            if !target_ty.contains_unknown() {
-                if matches!(
-                    fits(self.db, &target_ty, val_r, FitSite::Normal),
-                    FitResult::IntoUnion(ref path) if !path.is_empty()
-                ) {
-                    if let Some(p) = place {
-                        let if_true = vec![(
-                            p.clone(),
-                            Narrowed {
-                                ty: target_ty.clone(),
-                                case: None,
-                            },
-                        )];
-                        let if_false = if members.len() == 2 {
-                            let matched_idx = members.iter().position(|m| {
-                                matches!(&m.kind, UnionMemberKind::TypeCase { ty } if ty.subst_params(&adt.args) == target_ty)
-                            });
-                            if let Some(midx) = matched_idx {
-                                let other = &members[1 - midx];
-                                match &other.kind {
-                                    UnionMemberKind::TypeCase { ty } => vec![(
-                                        p,
-                                        Narrowed {
-                                            ty: ty.subst_params(&adt.args),
-                                            case: None,
-                                        },
-                                    )],
-                                    UnionMemberKind::NewCase { .. } => vec![(
-                                        p,
-                                        Narrowed {
-                                            ty: val_r.clone(),
-                                            case: Some(1 - midx),
-                                        },
-                                    )],
-                                }
-                            } else {
-                                Vec::new()
-                            }
-                        } else {
-                            Vec::new()
-                        };
-                        self.narrowings
-                            .insert(expr_id, Narrowing { if_true, if_false });
-                    }
-                } else {
-                    let message = self.not_a_member(&self.print_ty(&target_ty), val_r);
                     self.emit_expr(expr_id, message);
                 }
+                return;
             }
-            return;
-        }
-
-        // Case 3: Package class `instanceof` test.
-        if matches!(val_r, Ty::Package(_) | Ty::JsValue) {
-            return;
-        }
-
-        // A test before this one may have said it all, as in `item is Todo || item is Tag`. It takes nothing away
-        // that `is` may ask, so this one asks the declared type, and learns nothing new.
-        if let Some((place, tested)) = place.and_then(|place| self.narrow.take(&place)) {
-            let _ = self.type_is(expr_id, value, target);
-            self.narrowings.remove(&expr_id);
-            self.narrow.apply(place, tested);
-            return;
-        }
-
-        self.emit_expr(
-            expr_id,
-            T012::NotTestable {
-                found: Arg::Ty(self.print_ty(val_r)),
-            },
+        };
+        let is_live = matches!(
+            tested.behind_null(),
+            Ty::Adt(adt) if matches!(adt.def, TypeDefId::Std(id) if id.is_live())
         );
+        // On a live value it's a plain test (rule 7).
+        if let Some((place, (holds, fails))) = place.zip(says).filter(|_| !is_live) {
+            let if_false = fails.map(|fails| (place.clone(), fails));
+            let narrowing = Narrowing {
+                if_true: vec![(place, holds)],
+                if_false: if_false.into_iter().collect(),
+            };
+            self.narrowings.insert(expr_id, narrowing);
+        }
+    }
+
+    /// What a value of the type `tested` is where the test for `target` holds, and where it doesn't, if that's one
+    /// thing. `None` if the test says nothing that's known here. On a `T?` stands `T`, or what may stand there for a
+    /// `T`, and a `null` is none of them (rules 1 and 4).
+    fn what_is_says(
+        &mut self,
+        tested: &Ty,
+        target: TypeRefId,
+    ) -> Result<Option<(Narrowed, Option<Narrowed>)>, Message> {
+        let of = tested.behind_null();
+        let may_be_null = of != tested;
+        // Whether it's one of a package's class is up to JavaScript's `instanceof`, which holds for no `null`.
+        if matches!(of, Ty::Package(_) | Ty::JsValue) {
+            let ty = of.clone();
+            return Ok(may_be_null.then_some((Narrowed { ty, case: None }, None)));
+        }
+        let union = Union::of(self.db, of);
+        if union.is_none() && !may_be_null {
+            let found = Arg::Ty(self.print_ty(tested));
+            return Err(T012::NotTestable { found }.into());
+        }
+
+        let name = self.member_name_of_type_ref(target).map(Name::new);
+        let named = union.as_ref().zip(name.as_ref());
+        let named = named.and_then(|(union, name)| union.case_named(name.as_str()));
+        let found_in = if union.is_some() { of } else { tested };
+        let is_type = self.res.type_resolutions.get(target) != Some(&Resolution::CaseWaiting);
+        let (index, holds) =
+            if let Some((index, _)) = named.as_ref().filter(|(_, case)| case.member.is_none()) {
+                let ty = of.clone();
+                let case = Some(*index);
+                (case, Narrowed { ty, case })
+            } else {
+                let ty = if is_type {
+                    self.lower_type_ref(target)
+                } else if let Some(member) = named.and_then(|(_, case)| case.member) {
+                    // A currency, which is no type in scope.
+                    member
+                } else {
+                    let name = name.filter(|_| !self.has_lost_part(of));
+                    return name.map_or(Ok(None), |name| {
+                        Err(self.not_a_member(name.as_str(), found_in))
+                    });
+                };
+                if ty.contains_unknown() {
+                    return Ok(None);
+                }
+                let fit = fits(self.db, &ty, of, FitSite::Normal);
+                let is_member = matches!(fit, FitResult::IntoUnion(way) if !way.is_empty());
+                if !is_member && !(may_be_null && ty == *of) {
+                    let target = self.print_ty(&ty);
+                    return Err(if name.is_some() {
+                        self.not_a_member(&target, found_in)
+                    } else {
+                        let found = Arg::Ty(self.print_ty(found_in));
+                        let target = Arg::Ty(target);
+                        T012::NotMember { target, found }.into()
+                    });
+                }
+                let index = union.as_ref().and_then(|union| {
+                    let mut cases = union.cases();
+                    cases.position(|case| case.member.as_ref() == Some(&ty))
+                });
+                (index, Narrowed { ty, case: None })
+            };
+
+        let only_two = union.filter(|it| it.len() == 2 && !it.has_lost_case() && !may_be_null);
+        let fails = only_two.zip(index).and_then(|(union, index)| {
+            let other = union.case(1 - index)?;
+            let case = other.member.is_none().then_some(1 - index);
+            let ty = other.member.unwrap_or_else(|| of.clone());
+            Some(Narrowed { ty, case })
+        });
+        Ok(Some((holds, fails)))
     }
 
     /// Types `operand?`. What a call gives says what its `?` may pass on, also where members and methods

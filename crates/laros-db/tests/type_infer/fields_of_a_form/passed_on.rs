@@ -173,6 +173,24 @@ fn a_component_reads_the_field_that_it_got_and_passes_it_on() {
     ]);
 }
 
+/// "`nickname != null` narrows `nickname`" (Language specification → Expressions → is, rule 3), and a text is never
+/// `null` itself, so the test can only ask whether there's a field.
+#[test]
+fn a_field_that_may_be_left_out_is_passed_on_behind_a_test() {
+    let got = InProject {
+        before: "\
+import { TextField } from \"./fields.component\"
+
+component Got(Field<string>? title) {",
+        ..GOT
+    };
+    got.assert_mistakes(vec![(
+        "<TextField field=@{«title»} />",
+        mismatch("Field<string>?", "Field<string>"),
+        "if (title != null) { <TextField field=@{title} /> }",
+    )]);
+}
+
 /// A component for a field of any type.
 #[test]
 fn a_generic_component_passes_its_field_on_with_the_same_type() {

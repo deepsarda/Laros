@@ -224,10 +224,17 @@ impl InferCtx<'_> {
     pub(super) fn type_of_place(&mut self, expr_id: ExprId, place: &Place, declared: Ty) -> Ty {
         // It may have been read before, by another type.
         self.read_out_of.remove(&expr_id);
+        let tested = self.narrow.get(place);
         if as_field_ty(declared.behind_null()).is_some() {
-            return declared;
+            // Where there's a value, there's a field that has it.
+            let has_value = tested.is_some_and(|it| !matches!(it.ty, Ty::Nullable(_)));
+            return if has_value {
+                declared.behind_null().clone()
+            } else {
+                declared
+            };
         }
-        let Some(tested) = self.narrow.get(place) else {
+        let Some(tested) = tested else {
             return declared;
         };
         let ty = self.unifier.resolve_deep(&tested.ty);

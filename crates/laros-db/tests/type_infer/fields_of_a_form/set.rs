@@ -5,7 +5,7 @@ use laros_diagnostics::messages::T016;
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
 
-use super::{BESIDE, FORM, SHOWN, mismatch, not_a_field};
+use super::{BESIDE, FORM, SHOWN, mismatch, near_member, not_a_field};
 
 /// The body that made the form, with a function that a handler calls.
 const MADE: InProject<'static> = InProject {
@@ -107,6 +107,16 @@ fn a_field_takes_no_value_of_another_type() {
             "form.photos.append(picked)",
         ),
     ]);
+}
+
+/// The name is the mistake. That `form` isn't `mut` is none, since the body that made it sets its fields.
+#[test]
+fn a_slip_in_the_name_of_a_field_that_is_set_has_one_error() {
+    MADE.assert_mistakes(vec![(
+        "«form.titel» = \"\"",
+        near_member("Form<Profile, Saved>", "titel", "title"),
+        "form.title = \"\"",
+    )]);
 }
 
 #[test]
