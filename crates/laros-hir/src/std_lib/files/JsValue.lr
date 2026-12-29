@@ -1,0 +1,2 @@
+<!-- `JsValue` (API reference → 7.3): nothing looks inside one. -->
+record JsValue {}

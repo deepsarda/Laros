@@ -1,0 +1,2 @@
+<!-- `Gauge<L, V>` (API reference → 16.2). -->
+record Gauge<L, V> {}

@@ -1,0 +1,17 @@
+<!-- Push messages, and installing the app. -->
+
+<!-- 15.5 Web push -->
+union PushStatus = Unsupported | NeedsInstall | Off | Refused | On(PushSubscription subscription)
+union PushRefusal = Refused | NeedsInstall | Unsupported
+record PushSubscription { Url endpoint; string p256dh; string auth; Instant? expires }
+record PushNotification { string title; string? body = null; Link open; string? tag = null; ImageAsset? icon = null }
+union PushUrgency = VeryLow | Low | Normal | High
+
+<!-- 15.6 Installing the app -->
+union InstallState =
+  | Installed
+  | InstalledElsewhere
+  | Ready(InstallPrompt prompt)
+  | Instructions(InstallSteps steps)
+  | NotOffered
+union InstallSteps = AddToHomeScreen | AddToDock | FromBrowserMenu

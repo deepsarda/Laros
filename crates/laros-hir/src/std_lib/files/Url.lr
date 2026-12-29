@@ -1,0 +1,10 @@
+<!-- `Url` (API reference → 1.14). -->
+record Url {
+  string scheme
+  string host
+  number? port
+  string path
+  Map<string, List<string>> query
+  string? hash
+  string text
+}

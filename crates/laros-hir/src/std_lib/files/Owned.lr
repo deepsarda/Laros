@@ -1,0 +1,2 @@
+<!-- `Owned<T>` (API reference → 5.3). -->
+record Owned<T> {}

@@ -1,0 +1,2 @@
+<!-- `Pii<T>` (API reference → 4.1). -->
+record Pii<T> {}

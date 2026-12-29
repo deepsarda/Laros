@@ -1,0 +1,2 @@
+<!-- `Field<T>` (API reference → 11.1). -->
+record Field<T> { FieldCheck? check; boolean edited }

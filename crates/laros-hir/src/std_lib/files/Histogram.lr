@@ -1,0 +1,2 @@
+<!-- `Histogram<L, V>` (API reference → 16.2). -->
+record Histogram<L, V> {}

@@ -1,0 +1,4 @@
+<!-- What the helpers of a test give. -->
+
+<!-- 19.3 The world around the code -->
+record SentPush { PushSubscription to; PushNotification message }

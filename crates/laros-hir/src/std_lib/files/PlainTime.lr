@@ -1,0 +1,2 @@
+<!-- `PlainTime` (API reference → 1.10). -->
+record PlainTime { number hour; number minute; number second; number millisecond; string text }

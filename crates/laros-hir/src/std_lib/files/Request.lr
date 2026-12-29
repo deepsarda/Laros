@@ -1,0 +1,2 @@
+<!-- `Request` (API reference → 5.4). -->
+record Request { HttpMethod method; Url url; string path; string host; Pii<string> ip }

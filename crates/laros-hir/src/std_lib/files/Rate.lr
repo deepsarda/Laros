@@ -1,0 +1,2 @@
+<!-- `Rate` (API reference → 1.8). -->
+record Rate { number count; Duration per }

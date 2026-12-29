@@ -1,13 +1,18 @@
-//! The standard library's own declarations: Laros files that the compiler carries with it, one
-//! for each type or module (`files/List.lr`), read by the same parser and lowered by the same
-//! code as a project's files. Three rules say how a file is read:
+//! The standard library's own declarations: Laros files that the compiler carries with it, read
+//! by the same parser and lowered by the same code as a project's files. A type with functions,
+//! or one that code can't build with `{ }`, has a file of its own (`files/List.lr`). The other
+//! records and unions stand together by topic (`files/failures.lr`). Rules for reading them:
 //!
 //! 1. A function whose first parameter has the file's type is called on a value, `names.has(x)`.
 //!    Any other is called on the type's name, `List.range(0, 5)`.
-//! 2. A fact, like `length`, is a field of the record with the type's name. `string` can't be
-//!    declared as a record, so its record is named `Facts`.
+//! 2. A fact, like `length`, is a field of the record with the type's name. `string` and
+//!    `Currency` can't be declared as a record, so theirs is named `Facts`.
 //! 3. A name declared more than once has one form for each of its declarations: `sum` of a
 //!    `List<number>`, and of a `List<Duration>`.
+//! 4. The type parameters `E` and `S` of a live type ([`StdId::is_live`]) may be left off:
+//!    `Async<Stats>` is an `Async<Stats, never, void>`.
+//! 5. A type that isn't in the library's table, like the `PendingFacts` of an `Async`, is known
+//!    in its own file only: no code can write its name.
 //!
 //! `@updates("append")` on `appended` declares both: `append` takes the same arguments, changes
 //! the `mut` it's called on, and gives nothing back.
@@ -21,13 +26,13 @@ use std::sync::{Arc, OnceLock};
 
 use laros_base::{FilePath, Name};
 
-use super::StdId;
+use super::{StdId, find};
 use crate::body::{Body, BodyOwner, Expr, TypeRef, lower_signature_body};
 use crate::file_kind::FileKind;
 use crate::item_tree::{Item, ItemKey, ItemKind, ItemTree, lower_item_tree};
 use crate::literal::Literal;
 use crate::resolve::{BodyResolution, Resolution, resolve_signature_body};
-use crate::scope::{FileScope, ProjectModules};
+use crate::scope::{FileBinding, FileScope, ProjectModules};
 
 /// Where the library's files are: a file of a project in a folder whose name starts with a dot
 /// is no source file ([`FileKind::Ignored`]).
@@ -42,6 +47,8 @@ pub enum LibraryOwner {
     Nullable,
     /// Nothing: they're called by their name alone, `redirect("/blog")`.
     Everywhere,
+    /// The file has none. It declares several types of one topic, its name: `failures`.
+    Types(&'static str),
 }
 
 /// One function of a library file.
@@ -70,25 +77,52 @@ struct Source {
     read: OnceLock<LibraryFile>,
 }
 
-macro_rules! sources {
-    ($($name:literal: $owner:expr,)*) => {
-        [$(Source {
+macro_rules! source {
+    ($name:expr, $owner:expr) => {
+        Source {
             name: $name,
             owner: $owner,
             text: include_str!(concat!("files/", $name, ".lr")),
             read: OnceLock::new(),
-        },)*]
+        }
     };
 }
 
-static SOURCES: [Source; 7] = sources! {
-    "List": LibraryOwner::Std(StdId::must("List")),
-    "Map": LibraryOwner::Std(StdId::must("Map")),
-    "Result": LibraryOwner::Std(StdId::must("Result")),
-    "everywhere": LibraryOwner::Everywhere,
-    "nullable": LibraryOwner::Nullable,
-    "number": LibraryOwner::Std(StdId::must("number")),
-    "string": LibraryOwner::Std(StdId::must("string")),
+/// The files sorted by name: those of one type each, and then the others.
+macro_rules! sources {
+    (types: { $($ty:ident)* } others: { $($name:literal: $owner:expr,)* }) => {
+        [
+            $(source!(stringify!($ty), LibraryOwner::Std(StdId::must(stringify!($ty)))),)*
+            $(source!($name, $owner),)*
+        ]
+    };
+}
+
+static SOURCES: [Source; 68] = sources! {
+    types: {
+        Action AppUpdate AriaRole Async BoundaryContext BrowserTab Bytes Counter Currency Draft
+        Duration Field FieldName Form Gauge Histogram HttpResponse InstallPrompt Instant JsValue
+        Link List Location Locator Map Markup Money OutboxEntry Owned Password Percent Pii
+        PlainDate PlainDateTime PlainTime Rate Regex RegexMatch Request Response Result Run
+        SafeHtml Screen Set Size Stream TimeZone Timer Upload Url WorkerValue ZonedDateTime
+    }
+    others: {
+        "browser": LibraryOwner::Types("browser"),
+        "config": LibraryOwner::Types("config"),
+        "everywhere": LibraryOwner::Everywhere,
+        "failures": LibraryOwner::Types("failures"),
+        "forms": LibraryOwner::Types("forms"),
+        "live": LibraryOwner::Types("live"),
+        "modules": LibraryOwner::Types("modules"),
+        "nullable": LibraryOwner::Nullable,
+        "number": LibraryOwner::Std(StdId::must("number")),
+        "pages": LibraryOwner::Types("pages"),
+        "platform": LibraryOwner::Types("platform"),
+        "server": LibraryOwner::Types("server"),
+        "string": LibraryOwner::Std(StdId::must("string")),
+        "tests": LibraryOwner::Types("tests"),
+        "values": LibraryOwner::Types("values"),
+    }
 };
 
 impl Source {
@@ -114,6 +148,21 @@ impl LibraryFile {
         Some(source.read())
     }
 
+    /// The declaration of the type `id`: a record, a union or an interface. `None` for what isn't
+    /// declared: a type of the language itself, like `boolean` and `Currency`, a name that only
+    /// stands before a dot, like `Optimistic`, and a type that ships later.
+    #[must_use]
+    pub fn declaration(id: StdId) -> Option<&'static Item> {
+        let own = SOURCES
+            .iter()
+            .filter(|source| source.owner == LibraryOwner::Std(id));
+        let several = SOURCES
+            .iter()
+            .filter(|source| matches!(source.owner, LibraryOwner::Types(_)));
+        let mut files = own.chain(several).map(Source::read);
+        files.find_map(|file| file.type_named(id.name()))
+    }
+
     /// The library file at `path`: `None` for a file of the project.
     #[must_use]
     pub fn at(path: &FilePath) -> Option<&'static Self> {
@@ -125,6 +174,7 @@ impl LibraryFile {
     fn new(owner: LibraryOwner, path: &FilePath, text: &str) -> Self {
         let root = laros_syntax::parse_file(path, text).syntax();
         let (items, source_map) = lower_item_tree(path, &root);
+        let scope = names_of_the_file(&items);
         let mut signatures = BTreeMap::new();
         let mut functions = Vec::new();
         for item in items.all_items() {
@@ -138,7 +188,7 @@ impl LibraryFile {
                 &item.key,
                 FileKind::Test,
                 &body,
-                &FileScope::default(),
+                &scope,
                 &ProjectModules::default(),
             );
             if item.kind() == ItemKind::Function {
@@ -177,11 +227,13 @@ impl LibraryFile {
     /// The record whose fields are the owner's facts.
     #[must_use]
     pub fn facts(&self) -> Option<&Item> {
-        let mut records = self.items.items.iter().filter(|item| {
-            let name = item.name.as_str();
-            item.kind() == ItemKind::Record && (name == "Facts" || self.is_the_owners_name(name))
-        });
-        records.next()
+        let LibraryOwner::Std(owner) = self.owner else {
+            return None;
+        };
+        let facts = self
+            .type_named("Facts")
+            .or_else(|| self.type_named(owner.name()));
+        facts.filter(|item| item.kind() == ItemKind::Record)
     }
 
     /// The functions, in written order.
@@ -190,14 +242,27 @@ impl LibraryFile {
         &self.functions
     }
 
-    fn is_the_owners_name(&self, name: &str) -> bool {
-        matches!(self.owner, LibraryOwner::Std(id) if id.name() == name)
+    fn type_named(&self, name: &str) -> Option<&Item> {
+        let mut items = self.items.items.iter();
+        items.find(|item| item.name.as_str() == name && item.kind().is_type())
     }
 }
 
 impl fmt::Debug for LibraryFile {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_tuple("LibraryFile").field(&self.owner).finish()
+    }
+}
+
+/// The types of a file that aren't in the library's table. The others are found there, as in a
+/// project's file, so a `List` in `List.lr` is the type that a project means.
+fn names_of_the_file(items: &ItemTree) -> FileScope {
+    let types = items.items.iter().filter(|item| item.kind().is_type());
+    let own = types.filter(|item| find(item.name.as_str()).is_none());
+    let bindings = own.map(|item| (item.name.clone(), FileBinding::LocalItem(item.key.clone())));
+    FileScope {
+        bindings: bindings.collect(),
+        ..FileScope::default()
     }
 }
 
@@ -211,7 +276,7 @@ fn is_on_a_value(owner: LibraryOwner, body: &Body, resolution: &BodyResolution) 
             resolution.type_resolutions.get(first) == Some(&Resolution::Std(id))
         }
         LibraryOwner::Nullable => matches!(body.types[first], TypeRef::Nullable(_)),
-        LibraryOwner::Everywhere => false,
+        LibraryOwner::Everywhere | LibraryOwner::Types(_) => false,
     }
 }
 

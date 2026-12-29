@@ -1,0 +1,9 @@
+<!-- Forms and drafts. -->
+
+<!-- 11.1 Forms -->
+union AfterSubmit = Keep | Reset
+union FieldCheck = Valid | Invalid(FieldError error)
+record FieldError { FieldName? field; number? item = null; FieldName? itemField = null; string message }
+
+<!-- 11.3 Drafts -->
+record DraftConflict<T> { List<FieldName<T>> fields; T server }

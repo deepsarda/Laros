@@ -1,0 +1,12 @@
+<!-- Endpoints, raw routes and `http`. -->
+
+<!-- 5.3 Limits and permissions on an endpoint -->
+union RateKey = Ip | Global
+
+<!-- 5.4 Raw routes -->
+union HttpMethod = Get | Post | Put | Patch | Delete | Head | Options
+union Caching = NoStore | Shared(Duration d)
+union RedirectStatus = SeeOther | Temporary | Permanent
+
+<!-- 7.1 `http` on a server -->
+union HttpError = NotFound | Conflict | Gone | Unprocessable

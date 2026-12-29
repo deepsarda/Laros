@@ -1,0 +1,2 @@
+<!-- `Location` (API reference → 13.1). -->
+record Location { string path; string? hash }

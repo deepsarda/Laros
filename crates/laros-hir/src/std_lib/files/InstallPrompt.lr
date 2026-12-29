@@ -1,0 +1,2 @@
+<!-- `InstallPrompt` (API reference → 15.6). -->
+record InstallPrompt {}

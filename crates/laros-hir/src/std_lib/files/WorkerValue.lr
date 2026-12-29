@@ -1,0 +1,2 @@
+<!-- `WorkerValue<T>` (API reference → 15.3). -->
+record WorkerValue<T> { T value }

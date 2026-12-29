@@ -1,0 +1,2 @@
+<!-- `BrowserTab` (API reference → 19.4). -->
+record BrowserTab { Link url }

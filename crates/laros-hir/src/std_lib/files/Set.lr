@@ -1,0 +1,2 @@
+<!-- `Set<T>` (API reference → 1.6). -->
+record Set<T> { number length; boolean isEmpty; List<T> items }

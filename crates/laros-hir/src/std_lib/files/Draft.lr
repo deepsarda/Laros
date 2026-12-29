@@ -1,0 +1,2 @@
+<!-- `Draft<T>` (API reference → 11.3). It has a `Field` for each field of `T` too. -->
+record Draft<T> { boolean edited; T? value; DraftConflict<T>? conflict }

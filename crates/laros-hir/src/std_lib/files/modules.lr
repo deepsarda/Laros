@@ -1,0 +1,16 @@
+<!-- What the options of the common modules take. -->
+
+<!-- 3.4 `format` -->
+union Notation = Standard | Compact
+union MoneyDisplay = Symbol | Code | Name
+union DurationStyle = Long | Short | Narrow | Digital
+union DateStyle = Short | Medium | Long | Full
+union TimeStyle = Short | Medium
+union Numeric = Auto | Always
+union ListKind = And | Or
+
+<!-- 3.6 `crypto` -->
+union HashAlgorithm = Sha256 | Sha384 | Sha512 | Sha1
+
+<!-- 3.8 `html` -->
+union HtmlProfile = Rich | Inline

@@ -1,0 +1,2 @@
+<!-- `Regex` (API reference → 1.12): it has no members, a string's functions take it. -->
+record Regex {}

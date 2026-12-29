@@ -1,0 +1,24 @@
+<!-- Records and unions of the values in chapter 1. -->
+
+<!-- 1.1 The types at a glance -->
+record MapEntry<K, V> { K key; V value }
+union Weekday = Monday | Tuesday | Wednesday | Thursday | Friday | Saturday | Sunday
+union Rounding = Nearest | NearestEven | TowardZero | AwayFromZero
+record CurrencyMismatch { Currency expected; Currency found }
+union LogLevel = Debug | Info | Warn | Error
+interface Comparable { function number compare(Self other) }
+
+<!-- 1.2 `string` -->
+union NormalForm = Nfc | Nfd | Nfkc | Nfkd
+
+<!-- 1.10 Dates and times -->
+union DateUnit = Days | Weeks | Months | Years
+
+<!-- 1.13 `Json` -->
+union Json =
+  | JsonNull
+  | JsonBoolean(boolean value)
+  | JsonNumber(number value)
+  | JsonText(string value)
+  | JsonArray(List<Json> items)
+  | JsonObject(Map<string, Json> members)

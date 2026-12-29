@@ -1,0 +1,20 @@
+<!-- `ZonedDateTime` (API reference → 1.10). -->
+record ZonedDateTime {
+  number year
+  number month
+  number day
+  number hour
+  number minute
+  number second
+  number millisecond
+  Weekday weekday
+  number dayOfYear
+  number daysInMonth
+  boolean isLeapYear
+  PlainDate date
+  PlainTime time
+  PlainDateTime dateTime
+  TimeZone zone
+  Instant instant
+  string text
+}

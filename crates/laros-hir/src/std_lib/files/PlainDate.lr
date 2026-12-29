@@ -1,0 +1,11 @@
+<!-- `PlainDate` (API reference → 1.10). -->
+record PlainDate {
+  number year
+  number month
+  number day
+  Weekday weekday
+  number dayOfYear
+  number daysInMonth
+  boolean isLeapYear
+  string text
+}

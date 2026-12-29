@@ -1,0 +1,2 @@
+<!-- `Counter<L>` (API reference → 16.2). -->
+record Counter<L> {}

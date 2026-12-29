@@ -170,6 +170,20 @@ impl StdId {
         self.entry().source
     }
 
+    /// Whether it's a live type, whose values change by themselves and have an owner. There are no
+    /// others (Language specification → Types → Live types, rule 2).
+    #[must_use]
+    pub fn is_live(self) -> bool {
+        const LIVE: [StdId; 5] = [
+            StdId::must("Action"),
+            StdId::must("Async"),
+            StdId::must("Draft"),
+            StdId::must("Form"),
+            StdId::must("Stream"),
+        ];
+        LIVE.contains(&self)
+    }
+
     /// Every entry, sorted by name.
     pub fn all() -> impl ExactSizeIterator<Item = Self> {
         (0..STD_TABLE.len())

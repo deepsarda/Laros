@@ -1,0 +1,2 @@
+<!-- `RegexMatch` (API reference → 1.1 and 1.12). -->
+record RegexMatch { string text; number start; List<string?> groups; Map<string, string?> named }

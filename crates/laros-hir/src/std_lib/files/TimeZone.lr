@@ -1,0 +1,2 @@
+<!-- `TimeZone` (API reference → 1.10). -->
+record TimeZone { string id; string text }

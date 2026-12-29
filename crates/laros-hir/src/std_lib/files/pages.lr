@@ -1,0 +1,14 @@
+<!-- Pages, imported files and built-in components. -->
+
+<!-- 13.2 The head and the document -->
+union LinkRel = Icon | Alternate | Preconnect | DnsPrefetch | Author | License | Me | Search
+
+<!-- 13.3 Files, folders and routes -->
+record ImageAsset { string url; number width; number height }
+record FileAsset { string url }
+
+<!-- 14.2 Error boundaries -->
+union FallbackPlace = Replace | Above
+
+<!-- 14.3 Built-in components -->
+union MarkdownText = string | List<string>

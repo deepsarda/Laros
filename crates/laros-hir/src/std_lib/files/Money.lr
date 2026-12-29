@@ -1,0 +1,8 @@
+<!-- `Money<C>` (API reference → 1.9). -->
+record Money<C> {
+  number minor
+  C currency
+  string decimal
+  boolean isZero
+  boolean isNegative
+}

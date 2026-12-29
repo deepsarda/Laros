@@ -1,0 +1,2 @@
+<!-- `Instant` (API reference → 1.10). -->
+record Instant { string text }

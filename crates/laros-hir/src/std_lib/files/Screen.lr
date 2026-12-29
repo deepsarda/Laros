@@ -1,0 +1,2 @@
+<!-- `Screen` (API reference → 19.2). -->
+record Screen { Link? location; string? title }

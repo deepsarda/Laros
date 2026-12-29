@@ -1,0 +1,9 @@
+<!-- `OutboxEntry` (API reference → 10.7). -->
+record OutboxEntry {
+  string id
+  string name
+  string? label
+  Instant queuedAt
+  OutboxState state
+  boolean canRetry
+}

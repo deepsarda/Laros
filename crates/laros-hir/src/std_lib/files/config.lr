@@ -1,0 +1,32 @@
+<!-- What the settings of `app.config.lr` take. -->
+
+<!-- 17.3 Data and services. `Credentials` has no name there: only a `Destination` takes one. -->
+record Destination {
+  string url
+  Credentials? credentials = null
+  Duration? timeout = null
+  List<string> packages = []
+  string? idempotencyHeader = null
+}
+union Credentials =
+  | Bearer(string value)
+  | Basic(string user, string password)
+  | Header(string name, string value)
+  | Query(string name, string value)
+union Place = Server | Browser | Worker
+
+<!-- 17.4 Sign-in and pages -->
+record Allow {
+  List<string> connections = []
+  List<string> frames = []
+  List<string> forms = []
+  List<string> images = []
+  List<string> media = []
+  List<string> fonts = []
+  List<string> styles = []
+  boolean wasm = false
+  List<string> packages = []
+}
+
+<!-- 18.1 Targets -->
+union VercelPlan = Hobby | Pro | Enterprise

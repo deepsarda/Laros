@@ -1,0 +1,2 @@
+<!-- `HttpResponse` (API reference → 7.1). -->
+record HttpResponse { number status }

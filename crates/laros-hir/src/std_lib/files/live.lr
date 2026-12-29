@@ -1,0 +1,18 @@
+<!-- Live values, and the actions that change what they show. -->
+
+<!-- 9.1 The types. `Live` is `Live<T>` there: an interface that code writes takes no type parameter. -->
+interface Live {}
+record UploadProgress { Size sent; Size total; number fraction }
+union WaitReason = Loading | Retrying(number attempt) | Offline | Queued
+union Freshness = Fresh | Refreshing | Stale(WaitReason why)
+
+<!-- 10.1 `action` -->
+union WaitingRuns = KeepAll | KeepLatest
+
+<!-- 10.6 Showing a change before the server confirms -->
+union ListEnd = Start | End
+
+<!-- 10.7 The outbox -->
+record Outbox { List<OutboxEntry> waiting; List<OutboxEntry> failed }
+union OutboxState = Waiting(WaitReason why) | NotSaved(FailureGroup group)
+union FailureGroup = App | Invalid | Denied | GaveUp | Bug

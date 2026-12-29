@@ -1,0 +1,20 @@
+<!-- What can fail (2.1 The types). -->
+
+union RequestError<E> =
+  | App(E error)
+  | Invalid(List<FieldError> errors)
+  | Denied(Denial d)
+  | GaveUp(GiveUp g)
+  | Bug(ErrorRef r)
+union Denial = Unauthenticated | Forbidden | Redirect(Link to) | Limited(Duration retryIn)
+union GiveUp = Timeout | Unavailable | Unknown | CutOff
+record ErrorRef { string errorId; BugKind kind }
+union BugKind = Server(number status) | Decode(DecodeError d)
+record DecodeError { string path; string message }
+record JsError { string name; string message; string? stack; JsValue thrown }
+record Panic { string message; string errorId }
+
+record NotFound {}
+record Conflict {}
+record Gone {}
+record Unprocessable {}

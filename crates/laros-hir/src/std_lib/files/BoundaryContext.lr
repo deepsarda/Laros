@@ -1,0 +1,2 @@
+<!-- `BoundaryContext` (API reference → 14.2). -->
+record BoundaryContext { string errorId }

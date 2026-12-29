@@ -1,0 +1,2 @@
+<!-- `Currency` (API reference → 1.9). Its cases, the currencies themselves, are in `currency.rs`. -->
+record Facts { string code; number minorDigits; boolean withdrawn }

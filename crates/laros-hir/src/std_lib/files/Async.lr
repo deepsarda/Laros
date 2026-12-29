@@ -1,0 +1,10 @@
+<!-- `Async<T, E, S>` (API reference → 9.1). What `p`, `d` and `f` hold has no type that code can write,
+     so its records are named only here. -->
+union Async<T, E, S> =
+  | Pending(PendingFacts<S> p)
+  | Done(T value, DoneFacts d)
+  | Failed(RequestError<E> e, FailedFacts<T> f)
+
+record PendingFacts<S> { WaitReason why; boolean slow; S partial; UploadProgress? upload }
+record DoneFacts { Instant fetchedAt; Freshness freshness }
+record FailedFacts<T> { number attempt; T? previous }

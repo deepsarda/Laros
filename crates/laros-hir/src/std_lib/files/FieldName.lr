@@ -1,0 +1,2 @@
+<!-- `FieldName<T>` (API reference → 11.1). -->
+record FieldName<T> { string text }

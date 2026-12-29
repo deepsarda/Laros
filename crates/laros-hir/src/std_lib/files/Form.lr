@@ -1,0 +1,2 @@
+<!-- `Form<I, T, E>` (API reference → 11.1). It has a `Field` for each field of `I` too. -->
+record Form<I, T, E> { boolean edited; Async<T, E>? status }

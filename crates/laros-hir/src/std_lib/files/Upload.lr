@@ -1,0 +1,2 @@
+<!-- `Upload` (API reference → 11.2). -->
+record Upload { string name; string type; Size size }

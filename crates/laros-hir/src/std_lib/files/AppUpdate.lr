@@ -1,0 +1,2 @@
+<!-- `AppUpdate` (API reference → 15.1). -->
+record AppUpdate { string? build; boolean required }
