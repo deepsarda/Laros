@@ -52,7 +52,7 @@ fn replaced(at: ResolveAnchor, name: &str) -> Full {
 #[test]
 fn two_cases_of_the_names_table_are_named_like_a_replaced_javascript_global() {
     let spec = spec();
-    let cases = cases(&spec);
+    let cases = cases(spec);
     assert!(cases.len() > 300, "the table has {} cases", cases.len());
     let is_javascript = |use_of: fn(&str) -> String| {
         cases
@@ -76,7 +76,7 @@ fn two_cases_of_the_names_table_are_named_like_a_replaced_javascript_global() {
 #[test]
 fn a_case_of_the_names_table_written_bare_is_never_a_javascript_name() {
     let spec = spec();
-    let wrong: Vec<_> = cases(&spec)
+    let wrong: Vec<_> = cases(spec)
         .into_iter()
         .map(|case| (case, errors_of(case.0, case.0).0))
         .filter(|(_, errors)| errors.iter().any(|e| e.0 == Code::F008))

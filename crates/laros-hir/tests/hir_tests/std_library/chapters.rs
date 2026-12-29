@@ -1,0 +1,289 @@
+//! The functions and facts that the tables of the API reference's chapters write down, read from
+//! `docs/design.md` itself (API reference → How to read an entry).
+
+use super::declared::default_value;
+use super::entry::{Entry, Param};
+
+/// How a table says that something has to be `Comparable`.
+const COMPARES: [&str; 3] = [
+    "`Comparable` items",
+    "`Comparable` values",
+    "by a `Comparable`",
+];
+
+/// What the tables call a value that has any type, or a type without a name in code, and what a library file
+/// calls its type: `value.asOwner(string reason)`.
+const CALLED: [(&str, &str); 3] = [
+    ("value", "T"),
+    ("content.<Collection>", "Collection<C>"),
+    ("entry", "Entry"),
+];
+
+/// The same for the `name` in `cookie T name` and in `metric Counter<L> name`.
+fn declared_value(code: &str) -> Option<(&str, String)> {
+    match split(code, " ")[..] {
+        ["cookie", ty, name] => Some((name, format!("Cookie<{ty}>"))),
+        ["metric", ty, name] => Some((name, ty.to_owned())),
+        _ => None,
+    }
+}
+
+/// The chapter `number` of the API `reference`, like `1.4`.
+pub(super) fn chapter<'a>(reference: &'a str, number: &str) -> &'a str {
+    let start = reference.find(&format!("\n### {number} "));
+    let text = &reference[start.unwrap_or_else(|| panic!("no chapter {number}")) + 1..];
+    let end = ["\n### ", "\n## "].iter().filter_map(|it| text.find(it));
+    &text[..end.min().unwrap_or(text.len())]
+}
+
+/// The pieces of `text` in backticks.
+pub(super) fn code(text: &str) -> impl Iterator<Item = &str> {
+    text.split('`').skip(1).step_by(2)
+}
+
+/// Everything that the chapter `number` says, once for each form that a function has.
+pub(super) fn entries(reference: &str, number: &str) -> Vec<Entry> {
+    let text = chapter(reference, number);
+    // "The callbacks of `map`, `filter` … may take a second parameter, the position".
+    let with_position = text.split_once(" may take a second parameter, the position");
+    let with_position = with_position.and_then(|(before, _)| before.lines().last());
+    let with_position: Vec<&str> = with_position.into_iter().flat_map(code).collect();
+
+    let mut all = Vec::new();
+    let (mut heading, mut header, mut above) = ("", None, Vec::new());
+    for line in text.lines() {
+        if line.starts_with('#') {
+            heading = code(line).next().unwrap_or(heading);
+        }
+        if let Some(facts) = line.strip_prefix("**Properties:** ") {
+            for fact in code(facts.split(". ").next().unwrap_or(facts)) {
+                let row = format!("{number} `{fact}`");
+                all.extend(read(fact).map(|fact| on(heading, Entry { row, ..fact })));
+            }
+        }
+        let Some(mut cells) = cells(line) else {
+            header = None;
+            continue;
+        };
+        for (cell, above) in cells.iter_mut().zip(&above) {
+            if cell == "as above" {
+                cell.clone_from(above);
+            }
+        }
+        let header: &Vec<String> = header.get_or_insert_with(|| cells.clone());
+        for mut entry in entries_of_a_row(heading, header, &cells) {
+            entry.row = format!("{number} {}", entry.row);
+            all.extend(forms(entry.clone()));
+            if with_position.contains(&entry.name.as_str()) {
+                let callback = entry.params.iter_mut().flatten().last();
+                callback.expect("a callback").takes_the_position = true;
+                all.push(entry);
+            }
+        }
+        above = cells;
+    }
+    all
+}
+
+/// The functions and facts in the row `cells` of the table `header`, under a `heading` that names a type,
+/// like "1.4 `List<T>`".
+fn entries_of_a_row(heading: &str, header: &[String], cells: &[String]) -> Vec<Entry> {
+    let mut all: Vec<Entry> = Vec::new();
+    let column = |name: &str| {
+        let at = header.iter().position(|it| it == name);
+        at.and_then(|at| cells.get(at)).map_or("", String::as_str)
+    };
+    let (does, on_a, options) = (column("Does"), column("On"), column("Options · default"));
+    // The type of the value that they're on: "On a `List<Money<Currency>>`: the total …".
+    let value = match header[0].as_str() {
+        "Member" if !on_a.is_empty() => Some(on_a.trim_start_matches("A ").trim_matches('`')),
+        "Member" | "Copy" => {
+            let said = does
+                .strip_prefix("On a `")
+                .and_then(|it| it.split('`').next());
+            Some(said.unwrap_or(heading))
+        }
+        "API" | "Declaration" => None,
+        _ if cells[0] == "**Signature**" => None,
+        _ => return all,
+    };
+    let signatures: Vec<&str> = match cells[0].as_str() {
+        "**Signature**" => code(&cells[1]).take(1).collect(),
+        signatures => code(signatures).collect(),
+    };
+    let updates = code(column("Updates a `mut`")).next().and_then(read);
+    let mut called: Vec<(&str, String)> = CALLED.map(|(it, ty)| (it, ty.to_owned())).into();
+    called.extend(declared_value(heading));
+    for text in signatures {
+        called.extend(declared_value(text));
+        let on_a_value = called.iter().find_map(|(name, ty)| {
+            let (returns, member) = text.split_once(&format!("{name}."))?;
+            let is_whole = returns.is_empty() || returns.ends_with(' ');
+            let entry = is_whole.then(|| read(&format!("{returns}{member}")))??;
+            Some(on(ty, entry))
+        });
+        let Some(mut entry) = on_a_value.or_else(|| read(text)) else {
+            continue;
+        };
+        // `math.sin`, `cos`
+        let before = all.last();
+        if let Some(before) = before.filter(|_| value.is_none() && entry.owner.is_empty()) {
+            entry.owner.clone_from(&before.owner);
+        }
+        // `number? indexOf(string part, from: number = 0)`, `lastIndexOf(…)`
+        if let Some(before) = before.filter(|it| it.params.is_some() == entry.params.is_some()) {
+            entry.returns = entry.returns.or_else(|| before.returns.clone());
+            if names(&entry) == ["…"] {
+                entry.params.clone_from(&before.params);
+            }
+        }
+        if header[0] == "Copy" {
+            entry.returns = Some(heading.to_owned());
+        }
+        if let Some(updates) = &updates {
+            let same = names(updates) == ["…"] || names(updates) == names(&entry);
+            assert!(same, "`{text}` and `{}` take the same", updates.name);
+            entry.updates = Some(updates.name.clone());
+        }
+        for param in entry.params.iter_mut().flatten() {
+            let beside = || type_beside(&param.name, does, options);
+            param.ty = param.ty.take().or_else(beside);
+        }
+        if COMPARES.iter().any(|it| does.contains(it)) {
+            // The tables write `K` for what a callback `by` gives: `Map<K, List<T>> groupedBy(by)`.
+            let by = names(&entry).contains(&"by");
+            entry.compares = Some(if by { "K" } else { "T" }.to_owned());
+        }
+        entry.row = format!("`{text}`");
+        match value {
+            Some(ty) if entry.owner.is_empty() => all.push(on(ty, entry)),
+            // `never notFound` is a value of the language, and no function.
+            None if entry.owner.is_empty() && entry.params.is_none() => {}
+            _ => all.push(entry),
+        }
+    }
+    all
+}
+
+/// `entry` as a member of a value of the type `ty`.
+fn on(ty: &str, mut entry: Entry) -> Entry {
+    ty.split('<')
+        .next()
+        .unwrap_or(ty)
+        .clone_into(&mut entry.owner);
+    entry.receiver = Some(ty.to_owned());
+    entry
+}
+
+fn names(entry: &Entry) -> Vec<&str> {
+    let params = entry.params.iter().flatten();
+    params.map(|param| param.name.as_str()).collect()
+}
+
+/// The type of the parameter `name` that a row says beside its signature: "`with:` a `string` or
+/// `(RegexMatch m) => string`" for an option, "with `(U soFar, T item) => U`" for a callback.
+fn type_beside(name: &str, does: &str, options: &str) -> Option<String> {
+    if let Some((_, said)) = options.split_once(&format!("`{name}:` ")) {
+        let said = said.split([';', '·']).next().unwrap_or(said);
+        return Some(code(said).collect::<Vec<_>>().join(" or "));
+    }
+    let mut said = code(does).filter(|it| it.starts_with('(') && it.contains(" => "));
+    said.next().map(str::to_owned)
+}
+
+/// `entry` once for each type of a `string or Regex part`.
+fn forms(entry: Entry) -> Vec<Entry> {
+    let params = entry.params.iter().flatten().enumerate();
+    let mut either = params.filter_map(|(at, it)| Some((at, it.ty.as_ref()?.split_once(" or ")?)));
+    let Some((at, (one, other))) = either.next() else {
+        return vec![entry];
+    };
+    let with = |ty: &str| {
+        let mut entry = entry.clone();
+        entry.params.as_mut().expect("a function")[at].ty = Some(ty.to_owned());
+        forms(entry)
+    };
+    [with(one), with(other)].concat()
+}
+
+/// The cells of a table's row, if `line` is one.
+pub(super) fn cells(line: &str) -> Option<Vec<String>> {
+    let row = line.strip_prefix('|')?.strip_suffix('|')?;
+    let row = row.replace("\\|", "\0");
+    let cells = row.split('|').map(|cell| cell.trim().replace('\0', "|"));
+    Some(cells.collect())
+}
+
+/// `text` cut at each `separator` that's in no brackets.
+fn split<'a>(text: &'a str, separator: &str) -> Vec<&'a str> {
+    let (mut parts, mut start, mut depth) = (Vec::new(), 0, 0);
+    for (at, c) in text.char_indices() {
+        match c {
+            '(' | '<' | '[' | '{' => depth += 1,
+            '>' if text[..at].ends_with('=') => {}
+            ')' | '>' | ']' | '}' => depth -= 1,
+            _ if depth == 0 && text[at..].starts_with(separator) => {
+                parts.push(&text[start..at]);
+                start = at + separator.len();
+            }
+            _ => {}
+        }
+    }
+    parts.push(&text[start..]);
+    parts
+}
+
+/// What `T? find(test)`, `List.range(number from, number to)`, `number length` or `take(n)` says. `None`
+/// for what's neither a function nor a fact: an operator, an element, a declaration.
+pub(super) fn read(code: &str) -> Option<Entry> {
+    let (head, params) = match code.split_once('(') {
+        Some((head, params)) => (head, Some(params.strip_suffix(')')?)),
+        None => (code, None),
+    };
+    let (returns, name) = match split(head, " ")[..] {
+        [name] => (None, name),
+        [ty, name] => (Some(ty.to_owned()), name),
+        _ => return None,
+    };
+    let (name, type_args) = name.split_once('<').unwrap_or((name, ""));
+    let (owner, name) = name.rsplit_once('.').unwrap_or(("", name));
+    let is_name = |it: &str| it.chars().all(char::is_alphanumeric);
+    if name.is_empty() || !is_name(name) || !is_name(owner) {
+        return None;
+    }
+    let mut params: Option<Vec<Param>> = params.map(|params| {
+        let params = split(params, ", ").into_iter();
+        params.filter(|it| !it.is_empty()).map(read_param).collect()
+    });
+    // `max(a, b, …)`. A `…` alone stands for the parameters of the function in front.
+    let more =
+        |params: &mut Vec<Param>| params.len() > 1 && params.pop_if(|it| it.name == "…").is_some();
+    let takes_many = params.as_mut().is_some_and(more);
+    Some(Entry {
+        owner: owner.to_owned(),
+        name: name.to_owned(),
+        type_args: type_args.trim_end_matches('>').to_owned(),
+        returns,
+        params,
+        takes_many,
+        ..Entry::default()
+    })
+}
+
+/// `Type name`, `name: Type = default`, `name:`, or the name alone.
+fn read_param(text: &str) -> Param {
+    let (written, default) = match text.split_once(" = ") {
+        Some((written, default)) => (written, Some(default_value(default))),
+        None => (text, None),
+    };
+    let (ty, name) = match written.split_once(':') {
+        Some((name, ty)) => (ty.trim(), name),
+        None => written.rsplit_once(' ').unwrap_or(("", written)),
+    };
+    Param {
+        name: name.to_owned(),
+        ty: (!["", "…"].contains(&ty)).then(|| ty.to_owned()),
+        default,
+        takes_the_position: false,
+    }
+}

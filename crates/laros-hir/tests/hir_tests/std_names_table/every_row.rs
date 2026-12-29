@@ -250,8 +250,8 @@ fn mistake(row: &Row, rows: &[Row], chapters: &str, keywords: &BTreeSet<&str>) -
 #[test]
 fn every_row_is_a_name_the_standard_library_holds_or_one_code_comes_to_another_way() {
     let spec = spec();
-    let (rows, chapters) = names_table(&spec);
-    let keywords = keywords(&spec);
+    let (rows, chapters) = names_table(spec);
+    let keywords = keywords(spec);
     assert!(keywords.contains("Self") && keywords.contains("everyFrame"));
     let mistakes: Vec<String> = rows
         .iter()
@@ -270,7 +270,7 @@ fn every_row_is_a_name_the_standard_library_holds_or_one_code_comes_to_another_w
 #[test]
 fn every_exception_is_still_one() {
     let spec = spec();
-    let (rows, chapters) = names_table(&spec);
+    let (rows, chapters) = names_table(spec);
     let std: BTreeSet<&str> = StdId::all().map(StdId::name).collect();
     for (name, why) in LEFT_OUT {
         assert!(

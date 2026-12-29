@@ -1,0 +1,356 @@
+//! The library files (`src/std_lib/files/*.lr`) against the spec that they write down. Type checking
+//! believes every word of them, so each is compared with the chapters of the API reference that it names
+//! in its comments, and with the names table, both ways and from `docs/design.md` itself.
+//!
+//! A new file needs nothing here but a comment that names its chapters: `<!-- 1.12 `Regex` -->`. The tables
+//! leave some types out, like the one of `test` in `T? find(test)`. Those fit whatever is declared, and
+//! `cargo test each_library_file -- --nocapture` lists them, to be read beside their chapter.
+
+mod chapters;
+mod declared;
+mod entry;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+
+use laros_hir::{LibraryFile, LibraryOwner, Signature, StdId, StdKind, StdStatus};
+use laros_syntax::{parse_file, validate};
+
+use crate::fp;
+use crate::std_names_table::{Row, names_table, spec};
+use declared::owner;
+use entry::Entry;
+
+/// The rows that say in words, and not with a type, which lists or which first arguments they're for: the
+/// row, the types of the items or of the argument, and the words.
+const SAID_IN_WORDS: &[(&str, &[&str], &str)] = &[
+    (
+        "1.4 `T sum()`",
+        &["number", "Duration", "Size", "Percent", "Money<C>"],
+        "On numbers, a unit or a `Money<C>` of one known currency: the total. Empty gives `0`, `0s`, `0B`, `0pct`",
+    ),
+    (
+        "1.4 `string join(string separator)`",
+        &["string", "number"],
+        "On strings or numbers",
+    ),
+    (
+        "3.1 `math.abs(x)`",
+        NUMBER_OR_UNIT,
+        "Absolute value and sign, of a number or a unit value",
+    ),
+    (
+        "3.1 `math.sign(x)`",
+        NUMBER_OR_UNIT,
+        "Absolute value and sign, of a number or a unit value",
+    ),
+    (
+        "3.4 `string format.date(value, style: DateStyle = Medium)`",
+        &["PlainDate", "PlainDateTime", "ZonedDateTime"],
+        "The date of a `PlainDate`, `PlainDateTime` or `ZonedDateTime`",
+    ),
+    (
+        "3.4 `string format.time(value, style: TimeStyle = Short, zone: boolean = false)`",
+        &["PlainTime", "PlainDateTime", "ZonedDateTime"],
+        "The time of a `PlainTime`, `PlainDateTime` or `ZonedDateTime`",
+    ),
+    (
+        "3.4 `string format.dateTime(value, date: DateStyle = Medium, time: TimeStyle = Short, zone: boolean = false)`",
+        &["PlainDateTime", "ZonedDateTime"],
+        "Both, of a `PlainDateTime` or `ZonedDateTime`",
+    ),
+];
+
+/// A number, and the four unit types (Language specification → Types → Unit types).
+const NUMBER_OR_UNIT: &[&str] = &["number", "Duration", "Size", "Percent", "Rate"];
+
+/// The functions called by their name alone that no file declares yet. The types of the first five follow
+/// from the code they're given or stand in (10.1, 11.1, 11.3, 10.3), and the last two are for tests (19).
+const NOT_YET: [&str; 7] = [
+    "action", "formFor", "draftOf", "send", "report", "render", "request",
+];
+
+/// The types that the spec gives functions and whose files have none yet. This list only gets shorter: a file
+/// that has functions and is still on it fails, and one that isn't on it is compared.
+const WITHOUT_FUNCTIONS: &str = "Action AppUpdate Async BoundaryContext BrowserTab Bytes Currency Draft \
+    Duration Form HttpResponse InstallPrompt Instant Link Locator Money Password Percent Pii PlainDate \
+    PlainDateTime PlainTime Request Response Run Screen Set Size Stream TimeZone Timer Upload Url WorkerValue \
+    ZonedDateTime";
+
+/// What no declaration can say: `f.input` has the type of what a run was started with, and an `Async` has no
+/// type parameter for it (9.1).
+const NOT_DECLARED: [&str; 1] = ["Async.input"];
+
+const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/std_lib/files");
+
+/// A library file with its text.
+struct Source {
+    file: &'static LibraryFile,
+    /// `List.lr`
+    name: &'static str,
+    text: String,
+}
+
+fn sources() -> impl Iterator<Item = Source> {
+    LibraryFile::all().map(|file| {
+        let path = file.items().items[0].key.file.as_str();
+        let name = path.strip_prefix(".laros/std/").expect("a library file");
+        let text = fs::read_to_string(format!("{FOLDER}/{name}")).expect("a file of the folder");
+        Source { file, name, text }
+    })
+}
+
+impl Source {
+    /// Whether it can only have types: it's on the list, or it's one of several types.
+    fn is_without_functions(&self) -> bool {
+        let is_listed = WITHOUT_FUNCTIONS
+            .split(' ')
+            .any(|it| it == owner(self.file));
+        is_listed || matches!(self.file.owner(), LibraryOwner::Types(_))
+    }
+
+    /// The chapters that its comments name, like `1.4`.
+    fn chapters(&self) -> BTreeSet<&str> {
+        let comments = self.text.split("<!--").skip(1);
+        let comments = comments.filter_map(|it| it.split("-->").next());
+        let numbers = comments.flat_map(|it| it.split(|c: char| !c.is_ascii_digit() && c != '.'));
+        let numbers = numbers.map(|it| it.trim_matches('.'));
+        let chapters: BTreeSet<&str> = numbers.filter(|it| it.contains('.')).collect();
+        assert!(
+            !chapters.is_empty(),
+            "no comment in {} names its chapter",
+            self.name
+        );
+        chapters
+    }
+
+    /// What its chapters say of its functions and facts.
+    fn said(&self, reference: &str) -> Vec<Entry> {
+        let owner = owner(self.file);
+        let mut said = Vec::new();
+        for entry in self
+            .chapters()
+            .iter()
+            .flat_map(|it| chapters::entries(reference, it))
+        {
+            let mut in_words = SAID_IN_WORDS.iter();
+            if let Some((_, types, words)) = in_words.find(|(row, ..)| *row == entry.row) {
+                assert!(
+                    reference.contains(words),
+                    "the spec no longer says: {words}"
+                );
+                said.extend(types.iter().map(|ty| entry.clone().for_type(ty)));
+            } else if entry.owner == "Comparable"
+                && matches!(self.file.owner(), LibraryOwner::Std(_))
+            {
+                // `.compare(Self other)`, of every type that's `Comparable` (1.7).
+                said.push(Entry {
+                    owner: owner.to_owned(),
+                    receiver: Some(owner.to_owned()),
+                    ..entry.with_type("Self", owner)
+                });
+            } else {
+                said.push(entry);
+            }
+        }
+        let owners = declared::owners(self.file);
+        said.retain(|entry| owners.contains(&entry.owner.as_str()));
+        said
+    }
+}
+
+/// Compares what `source` declares with what its chapters say: what's wrong, and the declarations with a type
+/// that the tables leave out.
+fn compare_with_its_chapters(source: &Source, reference: &str) -> (Vec<String>, Vec<String>) {
+    let (mut wrong, mut open) = (Vec::new(), Vec::new());
+    let (name, said) = (source.name, source.said(reference));
+    let declared = declared::entries(source.file);
+    for entry in &said {
+        let fitting: Vec<&Entry> = declared.iter().filter(|it| entry.fits(it)).collect();
+        match fitting[..] {
+            [it] if entry.is_open() => open.push(format!("{name}: {} is {it}", entry.row)),
+            [_] => {}
+            _ => wrong.push(format!(
+                "{name}: {} declarations are `{entry}`, for {}",
+                fitting.len(),
+                entry.row
+            )),
+        }
+    }
+    let functions = declared.iter().filter(|it| it.params.is_some());
+    let extra = functions.filter(|it| !said.iter().any(|entry| entry.fits(it)));
+    wrong.extend(extra.map(|it| format!("{name}: no row of its chapters says `{it}`")));
+    (wrong, open)
+}
+
+#[test]
+fn each_library_file_declares_what_its_chapters_say_and_nothing_else() {
+    let (_, reference) = names_table(spec());
+    let compared = sources().filter(|it| !it.is_without_functions());
+    let compared = compared.map(|it| compare_with_its_chapters(&it, reference));
+    let (wrong, open): (Vec<_>, Vec<_>) = compared.unzip();
+    assert!(wrong.concat().is_empty(), "{}", wrong.concat().join("\n"));
+    println!("{}", open.concat().join("\n"));
+}
+
+/// The names of what `file` declares: its functions, those that update, and its facts.
+fn names_declared(file: &LibraryFile) -> BTreeSet<String> {
+    let functions = declared::functions(file).map(|it| declared::function(file, it));
+    let mut names: BTreeSet<String> = functions
+        .flat_map(|it| it.updates.into_iter().chain([it.name]))
+        .collect();
+    let types = file.items().items.iter();
+    let records = types.filter(|it| matches!(it.signature, Signature::Record(_)));
+    let facts = records.flat_map(|it| declared::fields(file, it));
+    names.extend(facts.map(|it| it.name));
+    names
+}
+
+/// What the rows of the names table have before the dot for the members of `file`: its type, or what they call
+/// a value whose type code can't write or gives a name of its own.
+fn before_the_dot(file: &LibraryFile) -> Vec<&'static str> {
+    match owner(file) {
+        "Collection" => vec!["content.<Collection>", "entry"],
+        "Cookie" | "Counter" | "Gauge" | "Histogram" => vec!["name"],
+        "T" => vec!["value"],
+        owner => vec![owner],
+    }
+}
+
+/// The table has no row for a fact of some types, and the chapters are right (its note).
+#[test]
+fn each_member_in_the_names_table_is_declared_and_each_function_declared_has_its_row() {
+    let (table, _) = names_table(spec());
+    let mut wrong = Vec::new();
+    // `name.set` is a cookie's and a gauge's, so what's declared is put together first.
+    let mut declared: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for Source { file, .. } in sources().filter(|it| !it.is_without_functions()) {
+        let owners = before_the_dot(file);
+        for owner in &owners {
+            let names = declared.entry(owner).or_default();
+            names.extend(names_declared(file));
+        }
+        let functions = declared::functions(file).map(|it| declared::function(file, it));
+        for name in functions.flat_map(|it| it.updates.into_iter().chain([it.name])) {
+            // A member of every `T?`, `compare`, and what's called by its name alone have no type in their row.
+            let of_the_type = owners.iter().map(|it| format!("{it}.{name}"));
+            let full: Vec<String> = of_the_type.collect();
+            let is_it = |row: &Row| row.name == name || full.iter().any(|it| it == row.name);
+            if !table.iter().any(is_it) {
+                wrong.push(format!("{} has no row", full[0]));
+            }
+        }
+    }
+    let kinds = ["api", "field", "member"];
+    let members = table.iter().filter(|it| {
+        let is_a_member = kinds.iter().any(|kind| it.kind.starts_with(kind));
+        is_a_member && it.status != "later" && !NOT_DECLARED.contains(&it.name)
+    });
+    for row in members {
+        let Some((owner, name)) = row.name.rsplit_once('.') else {
+            continue;
+        };
+        let names = declared.get(owner);
+        if names.is_some_and(|names| !names.contains(name)) {
+            wrong.push(format!("{} isn't declared", row.name));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn each_type_on_the_list_of_those_without_functions_still_has_none() {
+    let mut listed = Vec::new();
+    for source in sources().filter(Source::is_without_functions) {
+        let functions: Vec<_> = declared::functions(source.file).collect();
+        let name = source.name;
+        assert!(
+            functions.is_empty(),
+            "{name} has functions: take it off the list, and they're compared"
+        );
+        if matches!(source.file.owner(), LibraryOwner::Std(_)) {
+            listed.push(owner(source.file));
+        }
+    }
+    listed.sort_unstable();
+    assert_eq!(
+        listed.join(" "),
+        WITHOUT_FUNCTIONS,
+        "each has a file, and stands here once, sorted by name"
+    );
+}
+
+#[test]
+fn each_function_called_by_its_name_alone_is_declared_or_known_to_be_missing() {
+    let everywhere = LibraryFile::of(LibraryOwner::Everywhere).expect("everywhere.lr");
+    let mut declared = names_declared(everywhere);
+    declared.extend(NOT_YET.map(str::to_owned));
+    let functions = StdId::all().filter(|id| {
+        let is_a_type = id.name().starts_with(|c: char| c.is_uppercase());
+        id.kind() == StdKind::Api && id.status() == StdStatus::V1 && !is_a_type
+    });
+    let functions: BTreeSet<String> = functions.map(|id| id.name().to_owned()).collect();
+    assert_eq!(declared, functions);
+}
+
+#[test]
+fn every_library_file_of_the_folder_is_read_and_has_no_error() {
+    let folder = fs::read_dir(FOLDER).expect("the folder");
+    let folder = folder.map(|it| it.expect("a file").file_name().into_string());
+    let folder: BTreeSet<String> = folder.map(|it| it.expect("a name")).collect();
+    let mut read: Vec<&str> = sources().map(|it| it.name).collect();
+    read.sort_unstable();
+    assert_eq!(read, Vec::from_iter(&folder), "each once");
+
+    for Source { file, name, text } in sources() {
+        let path = fp(&format!(".laros/std/{name}"));
+        let found = [LibraryFile::at(&path), LibraryFile::of(file.owner())];
+        let is_found = found
+            .iter()
+            .all(|it| it.is_some_and(|it| std::ptr::eq(it, file)));
+        assert!(is_found, "{name} by its path and by its owner");
+
+        let parsed = parse_file(&path, text.as_str());
+        assert_eq!(parsed.syntax().text().to_string(), text);
+        assert_eq!(parsed.errors(), [], "{name}");
+        assert_eq!(validate(&path, &parsed.syntax()), [], "{name}");
+        for item in file.items().all_items() {
+            let (body, names) = file.signature(&item.key).expect("its signature body");
+            assert_eq!(body.diagnostics, [], "{:?}", item.key);
+            assert_eq!(names.diagnostics, [], "{:?}", item.key);
+            assert_eq!(names.missing, [], "{:?}", item.key);
+        }
+    }
+    let of_a_project = LibraryFile::at(&fp("lib/List.lr"));
+    let of_no_type = LibraryFile::at(&fp(".laros/std/Lists.lr"));
+    assert!(of_a_project.is_none() && of_no_type.is_none());
+}
+
+/// The rules of `library.rs`: a function whose first parameter is a `Map` is called on one, and any other on
+/// the name `Map`; the record's fields are the facts; `@updates` has the name that changes a `mut`.
+#[test]
+fn the_functions_of_map_are_called_on_one_or_on_its_name_and_three_have_one_that_updates() {
+    let map = StdId::of("Map", StdKind::Type).expect("Map");
+    let file = LibraryFile::of(LibraryOwner::Std(map)).expect("Map.lr");
+    let entries = declared::entries(file);
+    let entries: Vec<String> = entries.iter().map(ToString::to_string).collect();
+    assert_eq!(
+        entries,
+        [
+            "number length on a Map<K, V>",
+            "boolean isEmpty on a Map<K, V>",
+            "List<K> keys on a Map<K, V>",
+            "List<V> values on a Map<K, V>",
+            "List<MapEntry<K, V>> entries on a Map<K, V>",
+            "Map<K, V> with(K key, V value) on a Map<K, V>, updating as set",
+            "Map<K, V> removed(K key) on a Map<K, V>, updating as remove",
+            "Map<K, V> updated(K key, (V? old) => V f) on a Map<K, V>, updating as update",
+            "V? get(K key) on a Map<K, V>",
+            "boolean has(K key) on a Map<K, V>",
+            "Map<K, V> filter((MapEntry<K, V> entry) => boolean test) on a Map<K, V>",
+            "Map<K, U> mapValues((V value) => U f) on a Map<K, V>",
+            "void forEach((MapEntry<K, V> entry) => void f) on a Map<K, V>",
+            "Map<K, V> from(List<MapEntry<K, V>> entries)",
+        ]
+    );
+}

@@ -1,0 +1,193 @@
+//! The facts and functions that a library file declares, as entries to compare with the spec's.
+
+use laros_hir::{
+    Body, BodyOwner, ClauseTypes, Expr, Item, LibraryFile, LibraryFunction, LibraryOwner,
+    Signature, TypeRef, TypeRefId,
+};
+use laros_syntax::parse_file;
+
+use super::entry::{Entry, Param};
+use crate::alone::lower_signature_alone;
+use crate::fp;
+
+/// What the members of `file` are found through, as an [`Entry`] has it. A file of several types has only the
+/// name of their topic, which no member has.
+pub(super) fn owner(file: &LibraryFile) -> &'static str {
+    match file.owner() {
+        LibraryOwner::Std(id) => id.name(),
+        LibraryOwner::Nullable => "T?",
+        LibraryOwner::AnyValue => "T",
+        LibraryOwner::Everywhere => "",
+        LibraryOwner::Types(name) | LibraryOwner::Declaration(name) => name,
+    }
+}
+
+/// The types in `file` whose values have its facts and functions. What a declaration of a project is may be
+/// several: a collection and its `Entry`.
+pub(super) fn owners(file: &LibraryFile) -> Vec<&str> {
+    if !matches!(file.owner(), LibraryOwner::Declaration(_)) {
+        return vec![owner(file)];
+    }
+    let types = file.items().items.iter();
+    let types = types.filter(|it| it.kind().is_type());
+    types.map(|it| it.name.as_str()).collect()
+}
+
+/// The value of the default that `text` writes, as the compiler reads it.
+pub(super) fn default_value(text: &str) -> Expr {
+    let source = format!("function void f(string option = {text}) {{}}");
+    let root = parse_file(&fp("lib/a.lr"), source.as_str()).syntax();
+    let function = root.descendants().find_map(BodyOwner::cast);
+    let (body, _) = lower_signature_alone(&function.expect("a function"));
+    let [(_, value)] = body.signature_entries.param_defaults[..] else {
+        panic!("`{text}` is one default");
+    };
+    body.exprs[value].clone()
+}
+
+/// `name` with its type `arguments`, as the spec writes a type: `Map<K, T?>`.
+fn with_arguments(name: &str, arguments: &[String]) -> String {
+    match arguments {
+        [] => name.to_owned(),
+        _ => format!("{name}<{}>", arguments.join(", ")),
+    }
+}
+
+/// The type `ty` that the signature `body` writes. The parameters of a callback have `names`.
+fn written(body: &Body, ty: TypeRefId, names: &[&str]) -> String {
+    let all = |types: &[TypeRefId]| -> Vec<String> {
+        types.iter().map(|it| written(body, *it, &[])).collect()
+    };
+    match &body.types[ty] {
+        TypeRef::Named { path, args } => {
+            let path: Vec<&str> = path.segments.iter().map(AsRef::as_ref).collect();
+            with_arguments(&path.join("."), &all(args))
+        }
+        TypeRef::Nullable(ty) => written(body, *ty, &[]) + "?",
+        TypeRef::Function { params, ret } => {
+            let params = all(params).into_iter().zip(names);
+            let params: Vec<String> = params.map(|(ty, name)| format!("{ty} {name}")).collect();
+            format!("({}) => {}", params.join(", "), written(body, *ret, &[]))
+        }
+        TypeRef::Missing => panic!("a type is lost"),
+    }
+}
+
+/// The type `item` of `file` with its type parameters, as its declaration's head has it: `Async<T, E, S>`.
+pub(super) fn head(file: &LibraryFile, item: &Item) -> String {
+    let (body, _) = file.signature(&item.key).expect("its signature body");
+    let params: Vec<String> = body.type_params.iter().map(ToString::to_string).collect();
+    let is_the_facts = file.facts().is_some_and(|facts| facts.key == item.key);
+    let name = if is_the_facts {
+        owner(file)
+    } else {
+        item.name.as_str()
+    };
+    with_arguments(name, &params)
+}
+
+/// The fields of the record `item` in `file`.
+pub(super) fn fields(file: &LibraryFile, item: &Item) -> Vec<Param> {
+    let (body, _) = file.signature(&item.key).expect("its signature body");
+    let fields = body.fields.iter().zip(&body.signature_types.fields);
+    let fields = fields.map(|(local, ty)| {
+        let mut defaults = body.signature_entries.field_defaults.iter();
+        let default = defaults.find(|(of, _)| of == local);
+        Param {
+            name: body.locals[*local].name.to_string(),
+            ty: Some(written(body, *ty, &[])),
+            default: default.map(|&(_, value)| body.exprs[value].clone()),
+            takes_the_position: false,
+        }
+    });
+    fields.collect()
+}
+
+/// The functions of `file` itself. Those of an interface are a part of its declaration.
+pub(super) fn functions(file: &LibraryFile) -> impl Iterator<Item = &LibraryFunction> {
+    let all = file.functions().iter();
+    all.filter(|it| it.key.container.is_none())
+}
+
+/// The facts of `file` and then its functions, in written order.
+pub(super) fn entries(file: &LibraryFile) -> Vec<Entry> {
+    let mut all = Vec::new();
+    let types = owners(file).into_iter();
+    let records = types.filter_map(|name| Some((name, file.facts().or(file.type_named(name))?)));
+    for (name, record) in records {
+        let receiver = head(file, record);
+        all.extend(fields(file, record).into_iter().map(|field| Entry {
+            owner: name.to_owned(),
+            receiver: Some(receiver.clone()),
+            name: field.name,
+            returns: field.ty,
+            ..Entry::default()
+        }));
+    }
+    all.extend(functions(file).map(|it| function(file, it)));
+    all
+}
+
+pub(super) fn function(file: &LibraryFile, function: &LibraryFunction) -> Entry {
+    let item = file.items().find_item(&function.key).expect("its item");
+    let Signature::Function(signature) = &item.signature else {
+        panic!("a function has a function's signature");
+    };
+    let (body, _) = file.signature(&function.key).expect("its signature body");
+    let types = &body.signature_types;
+    let mut params = Vec::new();
+    for ((param, local), ty) in signature.params.iter().zip(&body.params).zip(&types.params) {
+        let mut defaults = body.signature_entries.param_defaults.iter();
+        let default = defaults.find(|(of, _)| of == local);
+        assert_eq!(param.has_default, default.is_some(), "{}", param.name);
+        let takes = param.params.iter().flatten();
+        let takes: Vec<&str> = takes.map(|it| it.name.as_str()).collect();
+        let ty = written(body, *ty, &takes);
+        params.push(Param {
+            name: param.name.to_string(),
+            takes_the_position: takes.len() == 2 && ty.contains(", number "),
+            ty: Some(ty),
+            default: default.map(|&(_, value)| body.exprs[value].clone()),
+        });
+    }
+    if function.takes_many {
+        // `math.max(T a, T b, @many List<T> others)`: the last one holds more of the same.
+        let others = params.pop().and_then(|it| it.ty);
+        let before = params.last().and_then(|it| it.ty.as_deref());
+        let list = before.map(|ty| format!("List<{ty}>"));
+        assert_eq!(others, list, "{}", item.name);
+    }
+    let told: Vec<&str> = params.iter().filter_map(|it| it.ty.as_deref()).collect();
+    let told = told.join(" ");
+    let told: Vec<&str> = told.split(|c: char| !c.is_alphanumeric()).collect();
+    let mut type_args: Vec<String> = signature
+        .type_params
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    type_args.retain(|name| !told.contains(&name.as_str()));
+    let compares = match &types.clauses[..] {
+        [] => None,
+        [ClauseTypes::Where(constraints)] if constraints.len() == 1 => {
+            let interface = written(body, constraints[0].interface, &[]);
+            assert_eq!(interface, "Comparable", "{}", item.name);
+            Some(written(body, constraints[0].param, &[]))
+        }
+        clauses => panic!("{} has one constraint at most: {clauses:?}", item.name),
+    };
+    let receiver = function
+        .on_a_value
+        .then(|| params.remove(0).ty.expect("a type"));
+    Entry {
+        row: String::new(),
+        owner: owner(file).to_owned(),
+        receiver,
+        name: item.name.to_string(),
+        type_args: type_args.join(", "),
+        returns: types.returns.map(|it| written(body, it, &[])),
+        params: Some(params),
+        takes_many: function.takes_many,
+        updates: function.updates.as_ref().map(ToString::to_string),
+        compares,
+    }
+}

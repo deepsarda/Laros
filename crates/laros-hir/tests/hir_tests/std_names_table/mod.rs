@@ -8,16 +8,17 @@ mod cases_named_like_javascript;
 mod every_row;
 
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 
 use laros_hir::{CurrencyId, StdId, StdKind, StdSource, StdStatus, StdVisibility};
 
 /// One row of the names table.
 #[derive(Debug, Clone, Copy)]
-struct Row<'a> {
+pub(crate) struct Row<'a> {
     /// The name as written, with its `<…>` for an element.
-    name: &'a str,
-    kind: &'a str,
-    status: &'a str,
+    pub(crate) name: &'a str,
+    pub(crate) kind: &'a str,
+    pub(crate) status: &'a str,
     defined_in: &'a str,
 }
 
@@ -35,15 +36,18 @@ impl Row<'_> {
     }
 }
 
-/// The spec, as the repository holds it.
-fn spec() -> String {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/design.md");
-    std::fs::read_to_string(path).expect("docs/design.md")
+/// The spec, as the repository holds it, read once for all tests.
+pub(crate) fn spec() -> &'static str {
+    static SPEC: LazyLock<String> = LazyLock::new(|| {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/design.md");
+        std::fs::read_to_string(path).expect("docs/design.md")
+    });
+    &SPEC
 }
 
 /// The names table's rows, and the text of the chapters before it (Language specification and
 /// API reference 1–20).
-fn names_table(spec: &str) -> (Vec<Row<'_>>, &str) {
+pub(crate) fn names_table(spec: &str) -> (Vec<Row<'_>>, &str) {
     let start = spec
         .find("\n## The names table\n")
         .expect("API reference → The names table");
@@ -109,7 +113,7 @@ const KIND_FROM_A_CHAPTER: &[(&str, &str, &str)] = &[
 #[test]
 fn every_entry_with_a_row_has_its_row_of_the_same_kind_and_status() {
     let spec = spec();
-    let (rows, _) = names_table(&spec);
+    let (rows, _) = names_table(spec);
     assert!(rows.len() > 1000, "the table has {} rows", rows.len());
     for id in StdId::all().filter(|id| id.source() == StdSource::Row) {
         let name = id.name();
@@ -148,7 +152,7 @@ fn every_entry_with_a_row_has_its_row_of_the_same_kind_and_status() {
 #[test]
 fn every_module_is_named_by_its_members_rows() {
     let spec = spec();
-    let (rows, _) = names_table(&spec);
+    let (rows, _) = names_table(spec);
     for id in StdId::all().filter(|id| id.source() == StdSource::MemberRows) {
         let prefix = format!("{}.", id.name());
         assert!(
@@ -215,7 +219,7 @@ fn has_word(text: &str, word: &str) -> bool {
 #[test]
 fn a_name_only_a_chapter_defines_has_no_row_and_a_chapter_names_it() {
     let spec = spec();
-    let (rows, chapters) = names_table(&spec);
+    let (rows, chapters) = names_table(spec);
     let chapter_sourced: BTreeSet<&str> = StdId::all()
         .filter(|id| id.source() == StdSource::Chapter)
         .map(StdId::name)
@@ -239,7 +243,7 @@ fn a_name_only_a_chapter_defines_has_no_row_and_a_chapter_names_it() {
 #[test]
 fn the_test_helpers_are_the_names_chapter_19_defines() {
     let spec = spec();
-    let (rows, _) = names_table(&spec);
+    let (rows, _) = names_table(spec);
     for id in StdId::all() {
         let defining: Vec<&Row> = match id.source() {
             StdSource::Row => rows
@@ -329,7 +333,7 @@ fn currency_ids() -> BTreeSet<String> {
 #[test]
 fn the_currencies_are_chapter_1_9s_lists() {
     let spec = spec();
-    let (rows, chapters) = names_table(&spec);
+    let (rows, chapters) = names_table(spec);
     let current = currency_list(chapters, "**The 155 current cases**");
     let withdrawn = currency_list(chapters, "**The 10 withdrawn cases**");
     assert_eq!((current.len(), withdrawn.len()), (155, 10));
