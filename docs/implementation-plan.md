@@ -227,6 +227,13 @@ flowchart LR
 - A constant at the top of a file whose value needs itself, directly or through the functions it calls: `number rate = base() * 2`, where `base` reads `rate` (Constants, rule 6).
 - A case without fields that's called, like `Static()` in `app.config.lr`.
 - A task function called or named where it may not be (Calls, rule 7).
+- A union's new case with the name of a type of your own, like `union Account = Customer | Staff` beside `record Customer` (Types, under Members: type cases and new cases, rule 6).
+- **A plain value in a body that reads what can change**: `number doubled = count * 2`, where `count` is a `mut`, a prop or a `derived` (Constants, rule 2). It's right in React, so nearly everybody writes it on the first day. Say to write `derived` in front. Where the value reads it through a function, only the graph can tell.
+- `mut`, `derived`, `effect`, `mount` or `ref` inside an `if`, a `match` arm or a `for` row (The body, rule 7). The tree alone shows it.
+- A function in `db/` with neither `@reads` nor `@writes`, or with both (the Guide, under **Writing data**).
+- A parameter where none may be: of a `forbidden.lr` (Parameters, rule 6), and of a function with `@schedule`.
+- A store read without `uses`, `Theme.mode` in a component that doesn't say `uses Theme`, and a store's field assigned from outside of it, `Theme.mode = "dark"` (Declarations, under Stores, rules 3 and 4).
+- A loop's key that reads Laros's `todo` where the row's name is meant, `@for (Todo t of todos; key todo.id)`: only types can tell. Say to write `t.id`.
 - In `app.config.lr`: whether an imported icon is an image, what the plugins of `vite { }` are, settings that depend on each other, such as `offline { enabled: true }` without `fallback`, and a variable that's both `public` and `@masked`.
 - The example type in a loop's message, `for (string x of xs)`, becomes the list's own type.
 
@@ -244,6 +251,10 @@ flowchart LR
 - Keys, signed-out views, part skeletons, route table, route graphs, node IDs, awaited regions.
 - Page plan: copies (shared / signed-out / signed-in), two answers per part (ships? who fills first?), cuts, pre-flush sets, transport/headers/CSP, tag refresh graph, trip counts & savers, pins, server body schedule, HTML markers/ids.
 - Two mistakes that nothing notices until this phase, so each gets a test of its own: an `effect` that writes state, as `useEffect` does in React, and an `expose` function with neither `@public` nor `requires`.
+- Two more like them: a write called straight from a handler, `on:click=@{() => addTodo(input)}` (Reads and writes, rule 1), and a read started in markup, `match (getReviews(id))` (Contexts, rule 8).
+- Two pages that answer one address, like `pricing/page.lr` in two route groups (API reference → 13.3 Files, folders and routes), reported by the route table.
+- A page's parameter that no folder of its path names (Parameters, rule 5), and a folder inside a catch-all.
+- A layout that doesn't place `children` exactly once, outside every branch (Slots, rule 6), also through a component that it hands them to.
 - **Milestone**: `laros inspect` renders full placement plans and chains; graph diagnostics pass doc examples.
 
 ### Phase 4 — Styles, Content Collections & Accessibility (`laros-css`, `laros-styles`)
