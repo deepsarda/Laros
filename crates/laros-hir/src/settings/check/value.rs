@@ -10,7 +10,7 @@ use crate::body::{CallArg, Expr, ExprId, Stmt, TypeRef, TypeRefId};
 use crate::item_tree::EnvEntry;
 use crate::literal::{DurationUnit, Literal};
 use crate::resolve::Resolution;
-use crate::settings::table::NOT_PUBLIC;
+use crate::settings::table::{LEVELS, NOT_PUBLIC};
 use crate::settings::written::text_fits;
 use crate::settings::{Default, SettingRow, Takes};
 
@@ -29,7 +29,18 @@ impl<'a> Check<'a> {
     pub(super) fn env_default(&mut self, name: &Name, value: ExprId) {
         let ty = self.variables.iter().find(|it| it.name == *name);
         let ty = ty.and_then(|entry| entry.ty.as_ref());
-        let is_text = || ty.is_some_and(|ty| ty.as_str().trim_end_matches([' ', '?']) == "string");
+        let ty = ty.map_or("", |ty| ty.as_str().trim_end_matches([' ', '?']));
+        let is_text = || ty == "string";
+        // `.env` files have a level in small letters. No other type here has cases that are known.
+        if let (Expr::Path(path), "LogLevel") = (&self.body.exprs[value], ty)
+            && self.is_unfound(At::Expr(value))
+            && let Some(name) = path.segments.first().map(Name::as_str)
+            && let Some(&near) = LEVELS.iter().find(|it| it.eq_ignore_ascii_case(name))
+        {
+            self.settle(value);
+            let edit = Edit::unsafe_replace(self.anchor(At::Expr(value)), near);
+            return self.report_with(F007::Near { name, near }, At::Expr(value), Some(edit));
+        }
         self.explain(value, |name| F007::EnvDefault { name }.into(), is_text);
     }
 

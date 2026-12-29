@@ -55,7 +55,7 @@ const HOSTS: &str = "a list of addresses, each with its `https://` and no path, 
 const HOSTS_AND_FILES: &str = "a list of addresses, each with its `https://` and no path, in quotes or as a variable from `env`. `\"data:\"` and `\"blob:\"` work too";
 const HOSTS_AND_DATA: &str = "a list of addresses, each with its `https://` and no path, in quotes or as a variable from `env`. `\"data:\"` works too";
 const HOSTS_AND_HASHES: &str = "a list of addresses, each with its `https://` and no path, in quotes or as a variable from `env`. `\"sha256-…\"` works too";
-const LEVELS: &[&str] = &["Debug", "Info", "Warn", "Error"];
+pub(super) const LEVELS: &[&str] = &["Debug", "Info", "Warn", "Error"];
 
 settings! {
     config {

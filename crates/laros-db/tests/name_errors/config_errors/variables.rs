@@ -280,6 +280,26 @@ config {
     );
 }
 
+/// `.env` files have a level in small letters, and Laros's own are the cases of `LogLevel`.
+#[test]
+fn a_level_in_small_letters_is_offered_its_case_where_nothing_has_that_name() {
+    assert_files(
+        r##"
+== a level
+config { env { LogLevel logLevel = «info» } }
+! F007.near  name: info, near: Info [writes Info] [changes what the code does]
+
+== a word that's no level of Laros
+config { env { LogLevel logLevel = «warning» } }
+! F007.env-default  name: warning
+
+== an import with the name of a level
+import { info } from "our-levels"
+config { env { LogLevel logLevel = info } }
+"##,
+    );
+}
+
 /// "`databaseUrl` reads `DATABASE_URL`: an underscore before each capital that follows a lowercase letter
 /// or digit, and before a capital that starts a word inside a run" (API reference → 17.2 Environment
 /// variables).
