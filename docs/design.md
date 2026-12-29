@@ -9680,11 +9680,11 @@ Providers, scheduled work and endpoints aren't separate declarations. They're fu
    - A parameter, a type parameter, a local, a loop variable or a name bound by a pattern **can't** take a name that's declared around it, all the way out to the file's top-level names and imports.
    - Two scopes side by side, like two `match` arms or two functions, **can** use the same name.
    - **Members aren't names in scope.** A record's or a case's field, a method, a named argument and the parameter names of a signature form are found through their type or their call. So `Note { title: title }` is fine: the first `title` is the field, and the second is the local. A union's new cases belong to the union, so two unions can each have a case `Missing`.
-   - **The standard library's names can be reused.** A module like `text`, `format` or `session` isn't declared in your file. So a declaration or an import may take such a name: `string text = asha.label()`, or `import { format } from "date-fns"`. Inside that scope the name means your declaration, and the built-in one is out of reach. This keeps two things working: a module added to the standard library later never breaks your code, and a package's export that shares a module's name can still be imported.
+   - **The standard library's names can be reused.** A module like `text`, `format` or `session` isn't declared in your file. So a declaration or an import may take such a name: `string text = asha.label()`, or `import { format } from "date-fns"`. Inside that scope the name means your declaration, and the built-in one is out of reach, **already in the declaration's own value**: `Instant time = time.now()` is an error, and `Instant now = time.now()` isn't. This keeps two things working: a module added to the standard library later never breaks your code, and a package's export that shares a module's name can still be imported.
 4. A **type name used as a value** can build a value, as in `UserId("u_123")` or the record literal `User { name: "Asha", email: "asha@example.com" }`. It can name a union case, a built-in type's own member or a member of an npm class, as in `Shape.Circle(2)`, `Async.all(a, b)` and `Chart.register(BarController)`. Otherwise it means the one provided value of that type, like `Viewer.userId` or `Theme.toggle()`, which is available only under `requires` or `uses`. See **Expressions**, under **Type names as values**.
 5. The standard library's modules, like `math`, `log` and `db`, and its built-in types and functions are in scope everywhere. **The records only a setting takes, `Allow`, `Destination` and `Breaker`, are in scope only inside `config { }`**, so anywhere else these names are yours. Nothing else is imported automatically. See **Modules**.
-6. **A parameter's default sees the parameters written before it**, as in JavaScript and Kotlin, and the file's names. A default that names a parameter written after it is a compile error. This holds for a function's options and a component's props alike.
-7. **A record's field default sees the fields written before it**, the same rule as a parameter's, and the file's names. A default that names a field written after it is a compile error. Wherever a value of the record is made with the field left out, by a record literal or by a decoder, its default is worked out after the fields before it, from their values in that same record. So:
+6. **A parameter's default sees the parameters written before it**, as in JavaScript and Kotlin, and the file's names. A default that names a parameter written after it, or its own, is a compile error. This holds for a function's options and a component's props alike.
+7. **A record's field default sees the fields written before it**, the same rule as a parameter's, and the file's names. A default that names a field written after it, or its own, is a compile error. Wherever a value of the record is made with the field left out, by a record literal or by a decoder, its default is worked out after the fields before it, from their values in that same record. So:
    - **The hashed form** leaves the field out when it holds its default (**Types**, under **The hashed form**, rule 1): for such a field, that's the default worked out from the fields before it in the same input, so a tab and a server compare the same value.
    - **The manifest** records each default's value, and a changed default is one you acknowledge (Deployment → **The manifest**). A default worked out from other fields has no one value, like a default that calls a function: the manifest records a hash of its expression, and any change to it is one you acknowledge.
 
@@ -9705,6 +9705,9 @@ error: `toggle` doesn't exist yet on this line, because you only make it on line
 error: `total` can't use itself in its first value, because it doesn't have one yet.
        - If it's a function that calls itself, write it with `function`, for example: `function void total() { … }`.
        - Otherwise, give it something else to start with.
+
+error: `time` can't use itself in its first value, because it doesn't have one yet.
+       To use Laros's own `time` here, give yours another name, for example: `timeValue`.
 
 error: There's no type called `Ordr` here.
        Did you mean `Order`?
@@ -14593,11 +14596,11 @@ Writing a name on the left is a compile error that names the right. **`laros fix
 | `super` | nothing: a union of the types, or a record inside a record |
 | `Fragment` | nothing: write its children by themselves |
 
-**Importing one of the packages that do what Laros does itself is an error too**, at its path: `react`, `react-dom`, `next`, `next/head`, `next/image`, `next/link`, `svelte` and `vue`. The names it brings in aren't declared, so `useState` below such an import keeps the error above, and a name with no error of its own gets none. Every other package is one like any other, `react-markdown` too.
+**Importing one of the packages that do what Laros does itself is an error too**, at its path: `react`, `react-dom`, `next`, `svelte` and `vue`, and everything below them, like `next/link` or `next/navigation`. The names it brings in aren't declared, so `useState` below such an import keeps the error above, and a name with no error of its own gets none. Every other package is one like any other, `react-markdown` too.
 
 **After `React.` these names get the same error**, at the whole `React.useState`. Before any other member the error is "You don't need `React` in Laros". Neither says to import it.
 
-**A word of Laros's own that isn't a function** can't be called: `effect(…)`, `mount(…)`, `after(…)`, `every(…)`, `everyFrame(…)`, `derived(…)` and `ref(…)`. Each is one compile error at the word, which shows how it's written:
+**A word of Laros's own that isn't a function** can't be called: `effect(…)`, `mount(…)`, `after(…)`, `every(…)`, `everyFrame(…)`, `derived(…)`, `ref(…)` and `notFound(…)`. Each is one compile error at the word, which shows how it's written:
 
 ```
 error: `effect` isn't a function.

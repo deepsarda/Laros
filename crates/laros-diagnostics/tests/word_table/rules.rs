@@ -8,10 +8,10 @@ use laros_diagnostics::words::{Place, QuickFix, RowId, Topic, all, row};
 
 use super::{assert_of_every_row, error_of, in_backticks, quick_fix, said};
 
-/// The words that name lookup finds, and whose quick fix goes by what stands beside them. `laros-db` tests
+/// The words that stand where a name does, and whose quick fix goes by what's beside them. `laros-db` tests
 /// each by hand, in `word_errors/quick_fixes.rs`, so a new one needs its tests there before it's added
 /// here.
-const FIXED_BY_WHAT_STANDS_THERE: [&str; 10] = [
+const FIXED_BY_WHAT_STANDS_THERE: [&str; 11] = [
     "JSON.stringify",
     "None",
     "console.error",
@@ -19,6 +19,7 @@ const FIXED_BY_WHAT_STANDS_THERE: [&str; 10] = [
     "console.log",
     "console.warn",
     "nil",
+    "notFound",
     "props",
     "this",
     "undefined",
@@ -81,7 +82,7 @@ fn a_word_is_what_the_reader_wrote_and_a_name_where_names_stand() {
 }
 
 /// The rows that a word finds by its spelling, each with some of the words.
-const FOUND_BY_SPELLING: [(Place, &str, &[&str]); 7] = [
+const FOUND_BY_SPELLING: [(Place, &str, &[&str]); 8] = [
     (
         Place::Type,
         "int",
@@ -120,6 +121,11 @@ const FOUND_BY_SPELLING: [(Place, &str, &[&str]); 7] = [
         &["@submit", "@submit.prevent", "@update:value"],
     ),
     (Place::Attribute, ":href", &[":title", ":key", ":style"]),
+    (
+        Place::Package,
+        "next",
+        &["next/navigation", "svelte/store", "react-dom/client"],
+    ),
 ];
 
 /// Words that look like those, or like ones that stand in the table, and that no row is about.

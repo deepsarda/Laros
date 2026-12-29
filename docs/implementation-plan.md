@@ -242,7 +242,7 @@ flowchart LR
 - The example type in a loop's message, `for (string x of xs)`, becomes the list's own type.
 
 **To settle before type checking starts:**
-- **The standard library's functions have no types yet**: the compiler knows their names and nothing more. Write them down as small Laros files inside the compiler, one for each type or module, where a member is an ordinary function whose first parameter is the value before the dot: `function void append<T>(List<T> list, T item)`. An attribute beside it holds its names in other languages, so the table of those above needs no place of its own. A test compares the files with the names table. Begin with `List`, `Map`, `string`, `number` and `Result`. The few that fit no signature, like `sum()` and `.with(field: …)`, get a rule in Rust.
+- **The standard library's functions have no types yet**: the compiler knows their names and nothing more. Write them down as small Laros files inside the compiler, one for each type or module, where a member is an ordinary function whose first parameter is the value before the dot: `function void append<T>(List<T> list, T item)`. Its names in other languages, like `push`, stay in the word tables of `laros-diagnostics`, with all the other words. A test compares the files with the names table. Begin with `List`, `Map`, `string`, `number` and `Result`. The few that fit no signature, like `sum()` and `.with(field: …)`, get a rule in Rust.
 - **Every signature is stored twice**: as text in the list of a file's declarations (`item_tree/signature/`), and as types (`body/lower_signature.rs`). Keep the types, and only names in the list.
 - **A file's errors come from two places then**, the front end and type checking. Both go through the same choice of one error for a line.
 - An error can't point at the name of a markup attribute yet. At a named argument's name it can.
@@ -259,6 +259,7 @@ flowchart LR
 - Two pages that answer one address, like `pricing/page.lr` in two route groups (API reference → 13.3 Files, folders and routes), reported by the route table.
 - A page's parameter that no folder of its path names (Parameters, rule 5), and a folder inside a catch-all.
 - A layout that doesn't place `children` exactly once, outside every branch (Slots, rule 6), also through a component that it hands them to.
+- A component with `uses Toasts` and no `<Toasts>` above it, which has no error yet.
 - **Milestone**: `laros inspect` renders full placement plans and chains; graph diagnostics pass doc examples.
 
 ### Phase 4 — Styles, Content Collections & Accessibility (`laros-css`, `laros-styles`)
@@ -271,6 +272,7 @@ flowchart LR
 - 6 pure per-declaration passes: `core` → `parts` (static HTML + holes + DOM walk) → `sequence` (server schedule) → `server_form` → `browser_form` → `modules`.
 - 4 emitters: Server JS (`laros-oxc`), Browser JS (`laros-oxc`), unified HTML emitter (shared by server string-builder & browser templates), CSS emitter.
 - Type codecs (JSON encode/decode + validation), front doors, browser stubs, bundle input/entry calculation.
+- **Inline forms of the standard library**: where JavaScript has a built-in function with exactly the same meaning, write that and no call of ours, like `Math.sqrt(x)` for `math.sqrt(x)`. The design gives an inline form only to a value's own property or an operator, like a list's `length`, so its rule gets wider first. Each such row needs a test that both give the same answers. `random` has none: its values come from the cryptographic generator, and in a test from a seed.
 - **Milestone**: Deterministic byte-for-byte codegen snapshots for the Guide's Todo app & Product page.
 
 ### Phase 6 — Runtimes, Bundling, Dev Server & Deploy Targets (`packages/`, `laros-napi`)

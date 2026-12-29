@@ -356,6 +356,10 @@ pub(crate) fn parse_stmt(p: &mut Parser<'_>, list: StmtList) {
         junk::parse_text_line(p);
         return;
     }
+    if list == StmtList::UiBody && p.at(SyntaxKind::L_BRACE) {
+        expr::parse_braces_among_markup(p);
+        return;
+    }
     // `new Foo(1)` and `a and b` look like a type or a word before a name.
     if expr::at_foreign_word(p) {
         parse_expr_or_assign_stmt(p);

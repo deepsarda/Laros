@@ -44,7 +44,7 @@ impl ResolveCtx<'_> {
             for (position, arg) in args.iter().flatten().enumerate() {
                 if names_a_field(attr, position, arg) {
                     ctx.resolve_field_name(arg.value);
-                } else if !names_no_value(ctx.body, attr, position, arg) {
+                } else if !names_no_value(ctx, attr, position, arg) {
                     ctx.caseless = caseless_name(ctx.body, attr, arg);
                     ctx.resolve_expr(arg.value);
                 } else if matches!(attr.as_str(), "reads" | "writes") {
@@ -71,6 +71,13 @@ impl ResolveCtx<'_> {
             let written = (Namespace::Value { next, place }, Wanted::Tag);
             self.report_missing(name, written, ResolveAnchor::Expr(value));
         }
+    }
+
+    /// Whether `name` is a destination of the config file. A tag of the file by that name, or an
+    /// imported one, comes first.
+    fn finds_destination(&self, name: &Name) -> bool {
+        !self.file_scope.bindings.contains_key(name)
+            && (self.project.destination_names()).is_some_and(|names| names.contains(name))
     }
 }
 
@@ -105,16 +112,16 @@ fn caseless_name(body: &Body, attr: &Name, arg: &CallArg) -> Option<(ExprId, Pla
 /// - the field of the function's result that holds the user's id, `@identity(user: userId)`,
 ///   which isn't one of the three places a field's name is read (API reference → 6.1 The session);
 /// - a destination's name, `@writes(stripe)`: a tag the config file declares, whose spelling
-///   the casing rules don't bind (Lexical structure → Names, rule 7). A capitalized name there
-///   is a tag of the project's own, which is in scope like any declaration.
-fn names_no_value(body: &Body, attr: &Name, position: usize, arg: &CallArg) -> bool {
-    let Some(written) = bare_value_name(body, arg.value) else {
+///   the casing rules don't bind (Lexical structure → Names, rule 7). A capitalized name that
+///   the config file doesn't declare is a tag of the project's own, in scope like any declaration.
+fn names_no_value(ctx: &ResolveCtx<'_>, attr: &Name, position: usize, arg: &CallArg) -> bool {
+    let Some(written) = bare_value_name(ctx.body, arg.value) else {
         return false;
     };
     match (attr.as_str(), arg.name.as_ref().map(Name::as_str)) {
         ("allow", None) => position == 0,
         ("identity", Some("user")) => true,
-        ("reads" | "writes", None) => !written.is_capitalized(),
+        ("reads" | "writes", None) => !written.is_capitalized() || ctx.finds_destination(written),
         _ => false,
     }
 }

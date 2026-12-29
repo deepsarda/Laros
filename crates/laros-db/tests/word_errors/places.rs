@@ -202,10 +202,12 @@ fn a_functions_name_has_the_error_of_its_row_only_where_its_called() {
                     for (path, place) in VALUES {
                         let (text, mark) = program(place, &code.replace('§', word));
                         let expected = match near(word) {
-                            Some(near) => undeclared_near(near, word, &text, mark),
-                            None => undeclared(word, mark),
+                            // This one is a word of Laros's own, and right without the call.
+                            _ if word == "notFound" => vec![],
+                            Some(near) => vec![undeclared_near(near, word, &text, mark)],
+                            None => vec![undeclared(word, mark)],
                         };
-                        wrong.check(&[(path, &text)], &[expected]);
+                        wrong.check(&[(path, &text)], &expected);
                     }
                 }
             }

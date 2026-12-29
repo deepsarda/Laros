@@ -1,4 +1,4 @@
-//! What runs `destination_names` again, the query behind a lowercase tag like `@writes(stripe)`, and what stops
+//! What runs `destination_names` again, the query behind an outside service's tag, `@writes(stripe)`, and what stops
 //! there: "each destination is a tag with no parameters" (API reference → 8. Data), and only its name is one. So
 //! an edit of anything else in the config file resolves no declaration again.
 
@@ -92,7 +92,7 @@ fn an_edit_of_a_destinations_url_or_of_another_setting_resolves_nothing_again() 
 
 /// `own`'s tag is in the file, and `plain` has none, so neither hears of it.
 #[test]
-fn a_destination_added_resolves_again_only_what_names_a_lowercase_tag_or_one_not_found() {
+fn a_destination_added_resolves_again_only_what_names_a_lowercase_tag_or_one_not_in_the_file() {
     let (mut db, keys) = read_once();
     let mail = "  destinations {\n    mail: Destination { url: \"https://api.mail.example\" }\n";
     let edited = CONFIG_SRC.replace("  destinations {\n", mail);

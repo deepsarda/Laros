@@ -126,7 +126,7 @@ const BEHIND: [Sign<'_>; 20] = [
 ];
 
 /// Signs before a value.
-const BEFORE: [Sign<'_>; 7] = [
+const BEFORE: [Sign<'_>; 8] = [
     (Before, "~", "«~»width"),
     (Before, "~", "«~»(width + 1)"),
     (Before, "&", "«&»user"),
@@ -134,6 +134,7 @@ const BEFORE: [Sign<'_>; 7] = [
     (Before, "&mut", "«&mut» user"),
     (Before, "$", "«$»\"hi {width}\""),
     (Before, "$", "«$»\"hi\".length"),
+    (Before, "|v|", "«|v|» v + 1"),
 ];
 
 /// JavaScript's pattern between slashes, with what stands around one.

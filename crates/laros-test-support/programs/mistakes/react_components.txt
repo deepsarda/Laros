@@ -206,3 +206,47 @@ component Panel(string title) {
   function Markup head() { return <h2>@{title}</h2> }
   <div>@{head()}</div>
 }
+
+=== `{children}` outside of a tag
+From: React.
+--- wrong, routes/layout.lr
+layout Shop(Markup children) {
+  <header>Shop</header>
+  «{children}»
+!! S191.around-code
+}
+--- after the quick fix
+layout Shop(Markup children) {
+  <header>Shop</header>
+  children
+}
+--- lookalike, routes/layout.lr
+layout Shop(Markup children, string? note) {
+  match (note) {
+    null => { children }
+    string text => {text}
+  }
+}
+
+=== A choice and a list in braces outside of a tag
+From: React.
+--- wrong, ui/panel.component.lr
+component Panel(List<string> tags, boolean open) {
+  «{open && <p>Open</p>}»
+!! S191.around-code
+  «{open ? <b>Open</b> : <i>Closed</i>}»
+!! S191.around-code
+  «{tags.map((tag) => <p key={tag}>{tag}</p>)}»
+!! S191.around-code
+}
+--- corrected
+component Panel(List<string> tags, boolean open) {
+  if (open) { <p>Open</p> }
+  if (open) { <b>Open</b> } else { <i>Closed</i> }
+  for (string tag of tags; key tag) { <p>@{tag}</p> }
+}
+--- lookalike
+component Panel(string title) {
+  Map<string, string> texts = { "title": title }
+  <p>@{texts.size}</p>
+}

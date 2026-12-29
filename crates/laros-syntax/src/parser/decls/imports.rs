@@ -8,9 +8,10 @@
 
 use laros_base::{TextRange, TextSize};
 use laros_diagnostics::messages::{S020, S021, S065, S160, S183};
-use laros_diagnostics::words::Place;
+use laros_diagnostics::words::{self, Place};
 
 use crate::SyntaxKind;
+use crate::parser::ahead::code_at;
 use crate::parser::decls::dispatch;
 use crate::parser::decls::file::skip_rest_of_item;
 use crate::parser::decls::names::bump_keyword_as_name;
@@ -19,7 +20,7 @@ use crate::parser::decls::strings::{at_path_on_line, at_string, skip_string_left
 use crate::parser::decls::two_imports::{at_two_imports, parse_two_imports};
 use crate::parser::decls::words_before::take_words;
 use crate::parser::stmt::{self, read_misspelled_word};
-use crate::parser::{Missing, Nest, Parser, expr};
+use crate::parser::{Checkpoint, Missing, Nest, Parser, expr};
 
 /// Parses an import, at its `import`. A broken one ends with its line, whose names are still
 /// read: what uses them finds them.
@@ -31,9 +32,9 @@ pub(super) fn parse_import_decl(p: &mut Parser<'_>) {
     refuse_type_after_import(p, import);
     if at_string(p, 0) {
         // A side effect or a stylesheet: `import "pkg/file.css"`
-        parse_path(p);
+        parse_path(p, from);
     } else {
-        parse_names_and_path(p);
+        parse_names_and_path(p, from);
     }
     if p.found_mistake_since(from) {
         skip_rest_of_item(p);
@@ -67,8 +68,9 @@ fn refuse_type_before_name(p: &mut Parser<'_>) {
     }
 }
 
-/// The names an import lists, its `from` and its path: the first one missing is the one error.
-fn parse_names_and_path(p: &mut Parser<'_>) {
+/// The names that the import begun at `import` lists, its `from` and its path: the first one missing is the
+/// one error.
+fn parse_names_and_path(p: &mut Parser<'_>, import: Checkpoint) {
     let from = p.checkpoint();
     parse_import_names(p);
     if !p.at_contextual_kw("from") && at_string(p, 1) && !p.nth_break_before(1) {
@@ -86,7 +88,7 @@ fn parse_names_and_path(p: &mut Parser<'_>) {
         }
     }
     if at_string(p, 0) {
-        parse_path(p);
+        parse_path(p, import);
     } else if !p.found_mistake_since(from) {
         report_no_path(p);
     }
@@ -123,7 +125,14 @@ fn refuse_word_for_from(p: &mut Parser<'_>) {
     }
 }
 
-fn parse_path(p: &mut Parser<'_>) {
+/// The path of the import begun at `import`. Nobody needs one from `react`, whatever its names are, so the error at
+/// that path is its only one.
+fn parse_path(p: &mut Parser<'_>, import: Checkpoint) {
+    let start = p.current_range().start();
+    let path = &p.text()[start.into()..code_at(p, start.into()).end];
+    if words::row(path.trim_matches(['"', '\'']), Place::Package).is_some() {
+        p.repeat_errors_since(import);
+    }
     expr::parse_string_without_values(p, &S160::Path {}.into());
 }
 

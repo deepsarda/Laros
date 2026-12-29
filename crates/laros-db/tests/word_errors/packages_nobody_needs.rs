@@ -66,6 +66,50 @@ fn an_import_of_each_package_that_nobody_needs_is_one_error() {
                 true,
             ),
             (COMPONENT, "import { ref } from «\"vue\"»", TEXT, true),
+            // What's below one of them has its advice too.
+            (
+                COMPONENT,
+                "import { useRouter } from «\"next/navigation\"»",
+                TEXT,
+                true,
+            ),
+            (
+                COMPONENT,
+                "import { revalidatePath } from «\"next/cache\"»",
+                TEXT,
+                true,
+            ),
+            (
+                COMPONENT,
+                "import { Inter } from «\"next/font/google\"»",
+                TEXT,
+                true,
+            ),
+            (
+                COMPONENT,
+                "import { writable } from «\"svelte/store\"»",
+                TEXT,
+                true,
+            ),
+            (
+                COMPONENT,
+                "import { createRoot } from «\"react-dom/client\"»",
+                TEXT,
+                true,
+            ),
+            // By themselves, a name that Laros uses and a `type` are errors of an import.
+            (
+                COMPONENT,
+                "import { notFound, redirect } from «\"next/navigation\"»",
+                TEXT,
+                true,
+            ),
+            (
+                COMPONENT,
+                "import type { Metadata } from «\"next\"»",
+                TEXT,
+                true,
+            ),
             // Laros has an `<Image>` too, so the tag stays as it is.
             (COMPONENT, "import Image from «\"next/image\"»", IMAGE, true),
             // Without the import, the tag would still be wrong.
@@ -125,11 +169,11 @@ component Counter(string title) {
     });
 }
 
-/// The path counts as a whole: a longer name or a file inside a package is another import. And a package
-/// may be called like a word that other languages start an import with.
+/// A package counts by its whole name: a longer one is another package, and so is one with such a name in
+/// front of or behind a `/`. And a package may be called like a word that other languages start an import with.
 #[test]
 fn an_import_with_a_path_like_one_of_these_packages_is_correct() {
-    let programs: [&[File<'_>]; 5] = [
+    let programs: [&[File<'_>]; 6] = [
         &[(
             COMPONENT,
             "import Markdown from \"react-markdown\"\n\ncomponent Hello() {\n  <p>Hello</p>\n}\n",
@@ -140,7 +184,11 @@ fn an_import_with_a_path_like_one_of_these_packages_is_correct() {
         )],
         &[(
             COMPONENT,
-            "import { writable } from \"svelte/store\"\n\ncomponent Hello() {\n  <p>Hello</p>\n}\n",
+            "import a from \"next-auth/react\"\nimport b from \"react-markdown/lib\"\nimport c from \"vue-router\"\n\ncomponent Hello() {\n  <p>Hello</p>\n}\n",
+        )],
+        &[(
+            COMPONENT,
+            "import a from \"@next/mdx\"\nimport b from \"preact/hooks\"\nimport c from \"nexts/head\"\n\ncomponent Hello() {\n  <p>Hello</p>\n}\n",
         )],
         &[
             (

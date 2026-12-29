@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::{
     Anchor, Arg, BodyPart, BodyRef, Message, NoteId,
-    messages::{F005, F009, F055, F061, G008},
+    messages::{F005, F009, F061, G008},
 };
 
 use crate::body::{Body, ClauseTypes, ExprId, LocalId, TypeRef, TypeRefId};
@@ -245,10 +245,10 @@ impl ResolveCtx<'_> {
         read: LocalId,
         anchor: ResolveAnchor,
     ) {
-        let name_of = |local: LocalId| Arg::Name(self.body.locals[local].name.clone());
+        let name_of = |local: LocalId| self.body.locals[local].name.clone();
         let (name, later) = (name_of(owner), name_of(read));
         if read == owner {
-            self.report(F055::Directly { name }, anchor);
+            self.report_reading_itself(name, anchor);
         } else {
             self.report(F009 { name, later }, anchor);
         }

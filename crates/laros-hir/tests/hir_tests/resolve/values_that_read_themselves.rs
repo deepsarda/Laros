@@ -154,14 +154,87 @@ fn a_variable_inside_anothers_first_value_leaves_the_outer_one_unread() {
     );
 }
 
-/// "Inside that scope the name means your declaration, and the built-in one is out of reach"
-/// (rule 3).
+const LR: &str = "lib/a.lr";
+const COMPONENT: &str = "components/a.component.lr";
+
+/// "Inside that scope the name means your declaration, and the built-in one is out of reach, already in
+/// the declaration's own value" (rule 3). Another name for the declaration is the way to reach it.
 #[test]
-fn a_variable_named_after_a_standard_module_is_what_its_own_first_value_names() {
+fn a_value_that_reads_its_own_name_and_means_a_standard_module_is_told_to_take_another_name() {
+    for (what, path, marked) in [
+        (
+            "a local",
+            LR,
+            "function Instant f() {\n  Instant time = «time».now()\n  return time\n}\n",
+        ),
+        (
+            "a `mut` in a block",
+            LR,
+            "function void f(boolean ok) {\n  if (ok) { mut Instant time = «time».now() }\n}\n",
+        ),
+        (
+            "a parameter's default",
+            LR,
+            "function Instant f(Instant time = «time».now()) { return time }\n",
+        ),
+        (
+            "a field's default",
+            LR,
+            "record Message {\n  string title\n  Instant time = «time».now()\n}\n",
+        ),
+        (
+            "a component's parameter",
+            COMPONENT,
+            "component A(string text = «text».slug(\"a\")) { <p>@{text}</p> }\n",
+        ),
+        (
+            "a `derived` value",
+            COMPONENT,
+            concat!(
+                "component A(string title) {\n",
+                "  derived string text = «text».slug(title)\n",
+                "  <p>@{text}</p>\n",
+                "}\n",
+            ),
+        ),
+    ] {
+        let (src, uses) = unmarked(marked);
+        let name = &src[uses[0].clone()];
+        let expected: Shown = said_at(uses[0].clone(), F055::StandardName { name });
+        assert_eq!(errors(path, &src), [expected], "{what}");
+    }
+    // Any other name has the advice it had.
     assert_read_themselves(
-        "lib/a.lr",
-        "function string f() {\n  string format = «format».number(1)\n  return format\n}\n",
+        LR,
+        "function number f() {\n  number total = «total» + 1\n  return total\n}\n",
     );
+}
+
+/// "And `Instant now = time.now()` isn't" (rule 3). A field that a record literal sets is no name in scope, and
+/// a lambda's parameter and a loop's variable have no value of their own to read.
+#[test]
+fn a_standard_module_is_read_where_no_declaration_of_its_name_is_in_scope() {
+    for src in [
+        "function Instant f() {\n  Instant now = time.now()\n  return now\n}\n",
+        concat!(
+            "record Message { Instant time }\n",
+            "function Message f() { return Message { time: time.now() } }\n",
+        ),
+        concat!(
+            "function Instant f() {\n",
+            "  (Instant) => Instant same = (Instant time) => time\n",
+            "  return same(time.now())\n",
+            "}\n",
+        ),
+        concat!(
+            "function void f(List<Instant> times) {\n",
+            "  for (Instant time of times) { log.info(\"a\", at: time) }\n",
+            "  log.info(\"b\", at: time.now())\n",
+            "}\n",
+        ),
+    ] {
+        assert_eq!(errors(LR, src), [], "{src}");
+    }
 }
 
 /// From its declaration on, a variable is read like any other; and a field, a named argument and

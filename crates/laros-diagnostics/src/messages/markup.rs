@@ -225,6 +225,18 @@ messages! {
                 "To keep the braces as text, put a `\\` in front of each: `\\{` and `\\}`.",
             ],
         }
+        // JSX's `{children}` outside of a tag, where a component's body holds code.
+        AroundCode {
+            holes: [],
+            text: "You don't need these braces, because this is code already",
+            help: [
+                "To show a value, write only what's inside them, on a line of its own, for example: `children`.",
+                "To show something only sometimes, use `if`, for example: `if (open) { <p>Open</p> }`.",
+                "To show a list, use `for` and give each item a key, for example: `for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }`.",
+                "To make a map, give each value a key, for example: `{ \"title\": title }`.",
+            ],
+            quick_fix: 0 => "takes the braces out, where they hold nothing but a name",
+        }
     }
     S192 {
         holes: [word],

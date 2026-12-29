@@ -10,6 +10,14 @@ use super::NOT_NEEDED;
 const NO_TYPE_IN_IMPORT: &str = "You don't need `type` in an import";
 const IMPORTED_LIKE: &str = "Say what you need, and then which file it's in, for example: `import { todos } from \"./todos\"`.";
 
+const FRAMEWORKS: &[&str] = &["next", "react", "react-dom", "svelte", "vue"];
+
+/// `next/navigation` is part of `next`, and `next-auth` is a package like any other.
+fn is_below_a_framework(path: &str) -> bool {
+    path.split_once('/')
+        .is_some_and(|(package, _)| FRAMEWORKS.contains(&package))
+}
+
 const fn import(
     words: &'static [&'static str],
     wrong: &'static str,
@@ -56,10 +64,9 @@ pub(super) const ROWS: &[WordRow] = &[
     import(&["package"], NOT_NEEDED, Sharing, &[
         "Take this line out. Other files find this one by its name and its folder.",
     ]),
-    // By their whole path: `react-markdown` is a package like any other.
-    package(&["next", "react", "react-dom", "svelte", "vue"], Components, &[
+    package(FRAMEWORKS, Components, &[
         "Take this import out. Components and everything they need are part of the language.",
-    ]).own_fix(),
+    ]).and_each(is_below_a_framework).own_fix(),
     package(&["next/image"], Components, &[
         "Take this import out. `<Image>` is part of Laros, so you can just use it.",
     ]).own_fix(),

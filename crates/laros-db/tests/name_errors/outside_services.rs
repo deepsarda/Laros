@@ -5,7 +5,7 @@
 
 use laros_diagnostics::{
     Message, NoSource, NoteId,
-    messages::{F007, G001, G003, S020, S021},
+    messages::{F007, G001, G003, S020, S021, S190},
 };
 use laros_syntax::parse_file;
 
@@ -67,6 +67,25 @@ fn a_destination_of_the_config_or_a_tag_of_the_file_is_no_error() {
         println!("{attribute}");
         assert_files(&[(CONFIG, WITH_RESEND), (SERVER, &with(attribute))], &[]);
     }
+}
+
+/// "Two kinds of name keep the spelling they come with: … and a destination's name used as a tag" (Lexical
+/// structure → Names, rule 7).
+#[test]
+fn a_destination_with_a_capital_letter_is_a_tag_where_the_config_lists_it() {
+    let paypal =
+        "config { destinations { PayPal: Destination { url: \"https://api.paypal.com\" } } }\n";
+    let (listed, not_listed) = (with("@writes(PayPal)"), with("@writes(«PayPal»)"));
+    assert_files(&[(CONFIG, paypal), (SERVER, &listed)], &[]);
+    let misspelled = with("@writes(«Paypal»)");
+    assert_files(
+        &[(CONFIG, paypal), (SERVER, &misspelled)],
+        &[unknown("Paypal", Some("PayPal"))],
+    );
+    assert_files(
+        &[(CONFIG, WITH_RESEND), (SERVER, &not_listed)],
+        &[unknown_tag("PayPal")],
+    );
 }
 
 /// "Without a config file, your app runs on Node as a single instance" (Guide → Configuration), so the file may
@@ -133,6 +152,17 @@ fn a_mistake_in_the_config_is_told_there_and_not_at_the_tag() {
                 place: NoteId::AfterWord.with(["mail"]),
             })
             .rewritten_as(":"),
+        ),
+        (
+            "`export default` instead of the word `config`",
+            concat!(
+                "«export» default {\n",
+                "  destinations {\n",
+                "    mail: Destination { url: \"https://api.mail.example\" }\n",
+                "  }\n",
+                "}\n",
+            ),
+            error(S190::Config {}),
         ),
         (
             "`destinations` without its last letter",

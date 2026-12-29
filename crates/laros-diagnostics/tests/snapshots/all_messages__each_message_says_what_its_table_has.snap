@@ -277,7 +277,7 @@ S067.comma-between-values: A comma can't join two values here
 S067.two-things: There are two things on this line, with nothing between them
     - If they have nothing to do with each other, move this one to the next line, or write a `;` between the two.
       laros fix starts a new line there
-    - If they belong together, something is missing between them, like a `+`, or the parentheses of a call, for example: `log.info("saved")`.
+    - If they're meant to be one value, something is missing between them, like a `+`, or the parentheses of a call, for example: `log.info("saved")`.
 S067.comma: A comma can't join two things to do
     - Write each one on a line of its own, or put a `;` in place of the comma.
 S068: `...` isn't valid Laros code
@@ -729,6 +729,12 @@ S191.closing-brace: This brace would show up on your page
 S191.whole-value: Between the quotes of an attribute, a value needs an `@` in front of its braces
     - To use a value, write it without the quotes, and with an `@`: `@{«name»}`.
     - To keep the braces as text, put a `\` in front of each: `\{` and `\}`.
+S191.around-code: You don't need these braces, because this is code already
+    - To show a value, write only what's inside them, on a line of its own, for example: `children`.
+      laros fix takes the braces out, where they hold nothing but a name
+    - To show something only sometimes, use `if`, for example: `if (open) { <p>Open</p> }`.
+    - To show a list, use `for` and give each item a key, for example: `for (Todo todo of todos; key todo.id) { <li>@{todo.title}</li> }`.
+    - To make a map, give each value a key, for example: `{ "title": title }`.
 S192: This `«word»` would show up on your page as text
     - If it's code, put an `@` in front: `@«word»`.
     - If it's part of your text, put a `\` in front of each brace: `\{` and `\}`.
@@ -1090,6 +1096,8 @@ F052.whole-name: A file in `db/` can't be called `«file»`, because that's the 
 F055.directly: `«name»` can't use itself in its first value, because it doesn't have one yet
     - If it's a function that calls itself, write it with `function`, for example: `function void «name»() { … }`.
     - Otherwise, give it something else to start with.
+F055.standard-name: `«name»` can't use itself in its first value, because it doesn't have one yet
+    - To use Laros's own `«name»` here, give yours another name, for example: `«name»Value`.
 F055.through-a-function: `«name»` calls `«function»`, and that uses `«name»`, which doesn't have a value yet
     - Give it something else to start with.
 F057.ending: A «kind» needs a file that ends in `«ending»`

@@ -5,7 +5,7 @@
 use crate::words::Place::{CalledName, CalledWord, Line, Name, Tag};
 use crate::words::Topic::{
     self, Components, Conditions, Dates, Effects, Elements, Lambdas, Lists, Logging, Methods, Null,
-    OtherLanguages, Records, Sharing, State, Tests, Texts, Timers, Types,
+    OtherLanguages, Pages, Records, Sharing, State, Tests, Texts, Timers, Types,
 };
 use crate::words::WordRow;
 
@@ -144,6 +144,9 @@ pub(super) const ROWS: &[WordRow] = &[
         EFFECT,
         MOUNT,
     ]),
+    own_word(&["notFound"], NO_FUNCTION, Pages, &[
+        "Write it without the parentheses: `notFound`.",
+    ]).own_fix(),
     own_word(&["ref"], NO_FUNCTION, Elements, &[
         REMEMBER,
         ELEMENT,

@@ -633,7 +633,7 @@ the word stands:
     You don't need `package` in Laros.
     - Take this line out. Other files find this one by its name and its folder.
 
-  next, react, react-dom, svelte, vue (components)
+  next, react, react-dom, svelte, vue, and others by their spelling (components)
     You don't need `next` in Laros.
     - Take this import out. Components and everything they need are part of the language.
     Quick fix: by what stands there
@@ -889,6 +889,11 @@ the word stands:
     `mount` isn't a function.
     - To run code when the component is on the page, use an `effect`, for example: `effect { … }`. It runs again whenever something it uses changes.
     - To make something once, like a chart, and keep it, use `mount`, for example: `mount Chart chart = Chart(canvas, options)`.
+
+  notFound (pages)
+    `notFound` isn't a function.
+    - Write it without the parentheses: `notFound`.
+    Quick fix: by what stands there
 
   ref (elements)
     `ref` isn't a function.

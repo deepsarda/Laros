@@ -197,7 +197,7 @@ messages! {
             text: "There are two things on this line, with nothing between them",
             help: [
                 "If they have nothing to do with each other, move this one to the next line, or write a `;` between the two.",
-                "If they belong together, something is missing between them, like a `+`, or the parentheses of a call, for example: `log.info(\"saved\")`.",
+                "If they're meant to be one value, something is missing between them, like a `+`, or the parentheses of a call, for example: `log.info(\"saved\")`.",
             ],
             quick_fix: 0 => "starts a new line there",
         }
