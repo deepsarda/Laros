@@ -10881,8 +10881,9 @@ error: This `if` gives you a value, so it also has to say what you get otherwise
 Rule 2's error, for an arm after `Failed(e)` that names a failure `Failed(e)` already takes:
 
 ```
-error: this arm can never match: Failed(e) above it takes every failure first.
-       Move this arm above Failed(e), or remove it.
+error: This arm can never match.
+       If an arm above it takes these values first, move this one in front of it.
+       Otherwise, take it out.
 ```
 
 ### Exhaustiveness
@@ -10898,13 +10899,13 @@ A `match` **must** cover every possible value:
 **A `match` too complex to check is a compile error**, so no `match` ever ships unchecked. The limit is set so that no hand-written `match` reaches it: only a generated one could, with many cases nested in many fields and or-patterns in every arm.
 
 ```
-error: this match is too complex to check that it covers every case.
+error: This `match` is too complex to check that it covers every case.
        Split it: match on one part first, then on the rest inside its arms.
 ```
 
 ```
-error: this match doesn't handle Rect.
-       Add an arm for it, like Rect(width, height) => ...
+error: This `match` has no arm for `Rect`.
+       Add an arm for what's missing, for example: `Rect(width, height) => …`.
 ```
 
 A `match` on a package's error classes ends with the parent:
@@ -10931,8 +10932,9 @@ string label = match (plan) {
 A `Failed(e)` arm counts at the position inside `App` too:
 
 ```
-error: Failed(e) also catches App(NotFound), which no arm names.
-       Add an arm for it, like Failed(App(NotFound)) => raise
+error: This arm also catches `Failed(App(NotFound))`, which no arm names.
+       Name what it catches, so that a case added later isn't caught by mistake, for example:
+       `Failed(App(NotFound)) => …`.
 ```
 
 The rule is the same for a union of types:
