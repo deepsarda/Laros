@@ -35,8 +35,8 @@ const MAX_INHABITED_ROUNDS: u32 = 100;
 /// Thin adapter exposing ONLY declaration-level queries to `laros-types`.
 ///
 /// Compile-time firewall: never exposes `body` or `body_resolution`.
-struct DbDecl<'db> {
-    db: &'db dyn Db,
+pub(super) struct DbDecl<'db> {
+    pub(super) db: &'db dyn Db,
 }
 
 /// The signature of a declaration of the standard library, whose files no project has.

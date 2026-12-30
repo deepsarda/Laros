@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use laros_base::{FilePath, Name};
-use laros_diagnostics::{Anchor, NoteId};
+use laros_diagnostics::{Anchor, Message, NoteId};
 
 use crate::body::Body;
 use crate::declared::is_named_capitalized;
@@ -173,6 +173,21 @@ pub trait ProjectView {
 
     /// The name of the package that an import's path is in, if its types are saved in a file that can't be read.
     fn unreadable_package<'p>(&self, _path: &'p str) -> Option<&'p str> {
+        None
+    }
+
+    /// The line at which the binding file at `path` stops being TypeScript, if it does.
+    fn broken_line_of(&self, _path: &FilePath) -> Option<u32> {
+        None
+    }
+
+    /// What's wrong with importing `name` from the binding file at `path`, and the name that's meant, if another is
+    /// near.
+    fn error_of_binding_import(
+        &self,
+        _path: &FilePath,
+        _name: &Name,
+    ) -> Option<(Message, Option<Name>)> {
         None
     }
 }

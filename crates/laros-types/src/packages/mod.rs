@@ -8,6 +8,7 @@
 //! the project were a package called `~`, and the file of their keys is the binding file itself.
 
 mod translate;
+mod written_out;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -19,6 +20,8 @@ use laros_oxc::js::{JsExport, JsField, JsObject, JsType, SavedPackage};
 
 use crate::decl::{DeclDb, ItemSignature, TypeDecl};
 use crate::ty::{Ty, TypeDefId};
+
+pub use written_out::error_of_binding_import;
 
 /// Where the saved files are.
 const FOLDER: &str = ".laros/npm/";

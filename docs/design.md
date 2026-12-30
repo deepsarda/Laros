@@ -13026,8 +13026,9 @@ A **binding file** is an ordinary TypeScript file in the project's **`bindings/`
 1. It's imported by its `.ts` path, and **every export a Laros file imports has its type written** (rule 4): written out, as `UserRow` is (API reference → **6.1 The session**). A type TypeScript has to work out, like `typeof users.$inferSelect`, or one of its utility types, like `Partial<PostRow>`, isn't read: it's an error at the import, which says to write the type out. It reads no `process.env`.
 
    ```
-   error: draftOf's return type in bindings/posts.ts is Promise<Partial<PostRow>>, which TypeScript works out, and Laros reads only types written out.
-          Write the type out in the binding file: type PostDraft = { id: string; title?: string }, and return Promise<PostDraft>.
+   error: `draftOf` uses the type `Partial<PostRow>`, which only TypeScript can work out.
+          Laros only reads types that are written out. Write this one out in `bindings/posts.ts`, each field with its type,
+          for example: `type Draft = { id: string, title: string | null }`.
    ```
 
 2. A doc comment may mark a function **`@nothrow`**: its calls give `T`, and a throw becomes a panic. It may mark one **`@clock`**: the function reads the clock or randomness.
@@ -27081,7 +27082,7 @@ So a declaration with an error holds back only itself and what was compiled agai
 | **Every check of analysis**: names, types, access, the plan | The editor, `laros check`, `laros dev`, `laros build` | The same errors and warnings everywhere. A `todo()` and what the target can't provide are errors only in `laros build` |
 | **A package whose locked version isn't its saved file's** | The editor, `laros check`, `laros dev`, `laros build` | One error at the import: run `laros add` again |
 | **A package's saved file that can't be read**, for example after a merge conflict | The editor, `laros check`, `laros dev`, `laros build` | One error at the import: run `laros add` again |
-| **A binding file**: every export a Laros file imports has its type written | The editor, `laros check`, `laros dev`, `laros build` | An error at the import; the exports nothing imports aren't read. It's a check of analysis (`binding_types`), so it runs where the first row's checks do (API reference → **7.3 npm packages and JavaScript**) |
+| **A binding file**: every export a Laros file imports has its type written | The editor, `laros check`, `laros dev`, `laros build` | An error at the import; the exports nothing imports aren't read. It's a check of analysis (`file_scope_errors`), so it runs where the first row's checks do (API reference → **7.3 npm packages and JavaScript**) |
 | **TypeScript's checker, over all of `bindings/`** | `laros build` | Its errors, as the build's |
 | **The manifest** | `laros check`, `laros build` | **Each refuses a manifest the code no longer gives.** `laros check --write-manifest` compares and rewrites it. See Deployment → **The manifest** |
 | **A `public` environment variable**, missing or wrong | `laros build` | An error |
@@ -28358,7 +28359,7 @@ LOWERING     core_item* ─▶ part_units · sequenced ─▶ server_tree · bro
 | 6 | `file_exports`; `declared_names`; `files_with_name` | file; none; name | `file_items`, `file_kind`; for `declared_names`, `FileList` and every file's `file_exports`; for `files_with_name`, `declared_names` | No name or kind changed, nor an `export` or `expose`. A retyped parameter keeps it equal. For `files_with_name`, no declaration of that name came, went or changed | **The front end** |
 | 7 | `binding_exports` | binding file | The file's text, read with Oxc | No export and no written type changed | **The front end** |
 | 8 | `package_exports` | package | `PackageFile` | No export changed | **The front end** |
-| 9 | `file_scope`, `file_scope_errors` | file | `file_items`; `file_at` of each import; the imported files' `file_exports`; `package_exports` and `locked_version` of each imported package | Every import resolves as before. The errors are a query of their own, so a new text of one, like another near name, resolves no body again | **The front end** |
+| 9 | `file_scope`, `file_scope_errors` | file | `file_items`; `file_at` of each import; the imported files' `file_exports`; `binding_exports` of each imported binding file; `package_exports` and `locked_version` of each imported package | Every import resolves as before. The errors are a query of their own, so a new text of one, like another near name, resolves no body again | **The front end** |
 | 10 | `project_modules` | none | `files_in(db/)`; `content_files`, the `.content.lr` files of `FileList`; `file_items` of each of those files; `env_names`, the `env` entries as the config file writes them | No `db/` function, collection or `env` entry came or went | **The front end** |
 | 11 | `docs` | item | `parse` | Its documentation comment's text is the same | **The front end** |
 | 12 | `body`, `signature_body` | item | `parse` | The code changed, not only its place: a comment or a blank line leaves both equal | **The front end** |
@@ -30927,7 +30928,7 @@ Every check below returns diagnostics. **`file_diagnostics` gathers them per fil
 | --- | --- | --- |
 | `parse`, `validate` (**The front end**) | Syntax errors, the lexer's errors, and what the productions can't say | `Syntax` |
 | `file_kind` | A file of a kind in the wrong folder | `File` |
-| `file_scope_errors` | Import errors, a name declared twice, a package whose locked version isn't its saved file's | `Import`, `Item` |
+| `file_scope_errors` | Import errors, a name declared twice, a package whose locked version isn't its saved file's, an imported export whose type isn't written out | `Import`, `Item` |
 | `front_end_diagnostics` itself | A declaration that a file of its kind doesn't take, a second page or layout, a page, a layout or a `config` that's missing, and an `export` or an `expose` where none stands (Language specification → Modules → **File kinds**) | `Item`, `File` |
 | `body`, `signature_body`, and their resolutions | A literal's errors; an unknown name or type, a name not declared yet, a redeclaration | `Expr`, `Pat`, a written type |
 | `signature`, `type_decl`, `decl_checks` (**Type checking**) | A declaration's errors on its own | `Item` |
@@ -30936,7 +30937,6 @@ Every check below returns diagnostics. **`file_diagnostics` gathers them per fil
 | `match_report`, `catch_report` | Arms that can never match, cases left out, cases not named | `Pat`, `Expr` |
 | `catch_infer` | The type errors inside a `@catch` block | `Expr`, `Pat`, `Element` |
 | `import_cycles` | A cycle, at the import of its first step | `Import` |
-| `binding_types` | An imported export whose type isn't written out | `Import` (the Laros import) |
 | `style_css`, and Lightning CSS over it | CSS errors | `Text` |
 | `var_check` (**Styles and content**) | A `var()` that names a custom property the app doesn't declare | `Text` |
 | `unused_selectors` | The unused-selector warning: a selector whose subject the item's markup never writes | `Text` |
@@ -31101,7 +31101,7 @@ An **anchor** names the spot by id; it becomes a file, line and column only when
 | --- | --- | --- |
 | `Syntax { file, range }` | Text the lexer or the parser couldn't place. In an edit also the top of a file, where its first import is written | Parsing, which runs again on every change to the file anyway |
 | `Item { item, part }` | A declaration, or a part of its signature: the word that says what it is, its name, the `export` or `expose` before it, a parameter, a type parameter, a field, a case or a case's field, a setting, an `env` entry, a token or its group, an attribute | Name resolution, signatures, the declaration checks |
-| `Import { import, part }` | An import, its path, one of the names it brings in, or the part of that name before its `as`. An import isn't an item: the item tree keeps imports apart (**The front end**, under **Name resolution**), so it's named by its file, its path and its order among the file's imports of that path | `file_scope`, `import_cycles`, `binding_types` |
+| `Import { import, part }` | An import, its path, one of the names it brings in, or the part of that name before its `as`. An import isn't an item: the item tree keeps imports apart (**The front end**, under **Name resolution**), so it's named by its file, its path and its order among the file's imports of that path | `file_scope`, `import_cycles` |
 | `Body { body, node }` | A node of one of a declaration's two bodies. `body` is the item and which body: its block's (`body`) or its signature's (`signature_body`), whose arenas are apart, so an id alone would be ambiguous. `node` is an expression, a pattern, an element, a local's declaration, a written type or a statement, by its id in that body's arena, a type parameter of a function inside it, a name an expression writes that is no expression of its own (the `todos` of `db.todos`, a field a record literal sets), one part of a case pattern's path or the path up to one of its parts, or the same of a written type's name, by the type's id and the part's index from 0, for an error about that part alone (the unknown `Strpe` of `Strpe.Checkout.Session`, or the `list` of `list<string>`) | Name resolution in bodies, type checking, the match check, the graph |
 | `File(file)` | A whole file, like a file of a kind in the wrong folder, or a `page.lr` with no page | `file_kind`, `front_end_diagnostics`, the manifest's check |
 | `Text { file, range }` | Text outside a `.lr` tree: a binding file, Markdown and its frontmatter, a style block's CSS. A style block's offsets are in its text with comments taken out, and `style_css`'s map turns them back into the file's | TypeScript's checker, the content checks, Lightning CSS |

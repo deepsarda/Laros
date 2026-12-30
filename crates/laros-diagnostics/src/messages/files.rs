@@ -226,6 +226,36 @@ messages! {
             text: "There's nothing called `«name»` in `«file»`",
             help: ["Write it there first. The file has nothing yet that you could import."],
         }
+        NotExported {
+            holes: [file, name],
+            text: "`«file»` doesn't export `«name»`",
+            help: ["If it's in the file already, put `export` in front of it there. If it isn't, write it there first."],
+        }
+        NoDefault {
+            holes: [file],
+            text: "`«file»` has no default export",
+            help: ["Write what you need from it in braces, for example: `import { load } from \"~/bindings/store.ts\"`."],
+        }
+    }
+    F063 {
+        WorkedOut {
+            holes: [file, name, found],
+            text: "`«name»` uses the type `«found»`, which only TypeScript can work out",
+            help: ["Laros only reads types that are written out. Write this one out in `«file»`, each field with its type, for example: `type Draft = { id: string, title: string | null }`."],
+        }
+        NoType {
+            holes: [file, name],
+            text: "The types of `«name»` aren't all written out in `«file»`",
+            help: [
+                "If it's a function, write a type behind each parameter and one behind the parentheses, for example: `function slug(title: string): string { … }`.",
+                "If it's a value, write the type behind its name, for example: `const limit: number = 5`.",
+            ],
+        }
+        Broken {
+            holes: [file, line],
+            text: "Laros can't read `«file»`, because something is wrong in its line «line»",
+            help: ["Mend that line first. Your editor shows what it is when you open the file."],
+        }
     }
     F029 {
         Database {

@@ -38,6 +38,11 @@ macro_rules! file_content_codes {
                 severity: Error,
                 explain: "`laros add` saves the types of a package in a file of its own in `.laros/npm/`, and everything that's checked about the package comes from there. A merge conflict in that file, or an edit by hand, can leave a text that nothing can read. Until it's written anew, no call into the package is checked.",
             }
+            F063 {
+                meaning: "an import from a binding file whose types Laros can't read",
+                severity: Error,
+                explain: "Laros reads the types of a binding file as they're written there, without TypeScript's own checker. So everything that you import from one needs its type written out: each parameter of a function, what it returns, and each field of an object. A type that only TypeScript can work out, like `typeof users` or `Partial<Row>`, says nothing to Laros. What no Laros file imports needs no type.",
+            }
         }
     };
 }

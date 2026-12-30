@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 
 use laros_base::{FilePath, ImportKey, Name};
 use laros_diagnostics::{
-    Anchor, Diagnostic, Edit, ImportPart, ItemPart, Message,
-    messages::{F002, F003, F021, F022, F024, F027, F033, F062},
+    Anchor, Arg, Diagnostic, Edit, ImportPart, ItemPart, Message,
+    messages::{F002, F003, F021, F022, F024, F027, F033, F062, F063},
 };
 
 use crate::declared::{right_name, taken_in_file};
@@ -313,11 +313,23 @@ impl<'a> ScopeResolver<'a> {
             self.bind_import_error(kind, index);
             return;
         }
+        if let Some(line) = self.project.broken_line_of(&target_path) {
+            let file = Arg::At(Anchor::File(target_path.clone()));
+            let line = Arg::Count(line);
+            self.report_at_path(index, F063::Broken { file, line });
+        }
         match kind {
             ImportKind::Named(specs) => {
-                self.bind_named_specs(specs, index, |_, _, spec| FileBinding::BindingFileExport {
-                    file: target_path.clone(),
-                    export_name: spec.imported.clone(),
+                self.bind_named_specs(specs, index, |this, spec_idx, spec| {
+                    let name = &spec.imported;
+                    let error = this.project.error_of_binding_import(&target_path, name);
+                    if let Some((message, near)) = error {
+                        this.report_imported_name(index, spec_idx, message, near.as_ref());
+                    }
+                    FileBinding::BindingFileExport {
+                        file: target_path.clone(),
+                        export_name: name.clone(),
+                    }
                 });
             }
             ImportKind::Namespace(local) => {
@@ -331,11 +343,16 @@ impl<'a> ScopeResolver<'a> {
                 );
             }
             ImportKind::Default(local) => {
+                let name = Name::new("default");
+                let error = self.project.error_of_binding_import(&target_path, &name);
+                if let Some((message, _)) = error {
+                    self.report_at_specifier(index, 0, message);
+                }
                 self.insert_import_binding(
                     local,
                     FileBinding::BindingFileExport {
                         file: target_path,
-                        export_name: Name::new("default"),
+                        export_name: name,
                     },
                     index,
                     0,
