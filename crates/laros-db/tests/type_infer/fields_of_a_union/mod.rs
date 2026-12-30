@@ -2,10 +2,12 @@
 //! Types → A field that every case has). Any other field needs one, and "narrowing to a new case … lets you read that
 //! case's fields by name" (Expressions → is, rules 4 and 6).
 
+mod copied_with_other_values;
 mod that_need_a_test;
 mod without_a_test;
 
 use laros_diagnostics::messages::T014;
+use laros_types::FieldStands;
 
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
@@ -38,6 +40,24 @@ union Lines = List<string> | List<number>",
     without_a_type: &[],
 };
 
+/// The same with objects of a package, which nothing in them tells apart.
+const IN_A_DRAWING: InProject<'static> = InProject {
+    path: "lib/draw.client.lr",
+    before: "\
+import { Mark, Bar, Line, Style } from \"~/bindings/marks.ts\"
+record Box { Style style; string title }
+union Shape = type Bar | type Box",
+    beside: &[(
+        "bindings/marks.ts",
+        "export interface Style { color: string }
+export interface Bar { style: Style; width: number }
+export interface Line { style: Style; points: number[] }
+export type Mark = Bar | Line;
+",
+    )],
+    ..UNIONS
+};
+
 /// What's said at a field `name` of `union` that the case `none` lacks. The help tests the `value` for a `case` that has it.
 fn not_in_every_case(union: &str, name: &str, none: &str, (value, case): (&str, &str)) -> Says {
     T014::FieldNotInEachCase {
@@ -48,4 +68,13 @@ fn not_in_every_case(union: &str, name: &str, none: &str, (value, case): (&str, 
         case,
     }
     .into()
+}
+
+/// Where a field that every case has is in the value of the union, for the code that's made from it.
+const fn says_where(stands: FieldStands) -> &'static str {
+    match stands {
+        FieldStands::InCase => "in the case",
+        FieldStands::InValue => "in its value",
+        FieldStands::ByTag => "by the tag",
+    }
 }

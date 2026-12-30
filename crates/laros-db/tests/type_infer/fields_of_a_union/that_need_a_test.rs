@@ -3,7 +3,7 @@
 use laros_diagnostics::Message;
 use laros_diagnostics::messages::{F034, T014, T034};
 
-use super::{UNIONS, not_in_every_case};
+use super::{IN_A_DRAWING, UNIONS, not_in_every_case};
 use crate::programs::Says;
 use crate::rows_in_a_project::{InProject, assert_files};
 
@@ -165,20 +165,7 @@ fn a_field_that_every_case_has_is_not_changed_without_a_test() {
 /// the `style` is one that every case has, and it's read.
 #[test]
 fn a_part_of_what_every_object_of_a_package_has_is_set_in_place() {
-    let in_a_drawing = InProject {
-        path: "lib/draw.client.lr",
-        before: "import { Mark, Bar, Line, Style } from \"~/bindings/marks.ts\"",
-        beside: &[(
-            "bindings/marks.ts",
-            "export interface Style { color: string }
-export interface Bar { style: Style; width: number }
-export interface Line { style: Style; points: number[] }
-export type Mark = Bar | Line;
-",
-        )],
-        ..UNIONS
-    };
-    in_a_drawing.assert_types(&[(
+    IN_A_DRAWING.assert_types(&[(
         "function void work(Mark mark) { mark.style.color = \"red\" }",
         &[
             "mark: Bar | Line",
@@ -187,7 +174,7 @@ export type Mark = Bar | Line;
             "\"red\": string",
         ],
     )]);
-    in_a_drawing.assert_mistakes(vec![(
+    IN_A_DRAWING.assert_mistakes(vec![(
         "function void work(Mark mark, Style style) { «mark.style» = style }",
         needs_a_test("Bar | Line", "style"),
         "function void work(Mark mark, Style style) { if (mark is Bar) { mark.style = style } }",

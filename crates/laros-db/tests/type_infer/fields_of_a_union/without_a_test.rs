@@ -4,9 +4,9 @@ use laros_db::LarosDb;
 use laros_diagnostics::BodyPart;
 use laros_diagnostics::messages::{T010, T014, T015};
 use laros_hir::ExprId;
-use laros_types::{BodyTypes, FieldStands, MemberRef};
+use laros_types::{BodyTypes, MemberRef};
 
-use super::{UNIONS, not_in_every_case};
+use super::{UNIONS, not_in_every_case, says_where};
 use crate::rows_in_a_project::InProject;
 
 #[test]
@@ -274,7 +274,7 @@ fn a_test_gives_the_field_of_its_case() {
 }
 
 /// Which field each name behind a dot is, for the code that's made from it.
-fn fields(_: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
+pub(super) fn fields(_: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
     let fields = types.members.iter().map(|(id, member)| {
         let says = if let MemberRef::Field { owner, index } = member {
             format!("field {index} of {}", owner.name())
@@ -294,12 +294,8 @@ fn fields(_: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
             stands,
         } = member
         {
-            let stands = match stands {
-                FieldStands::InCase => "in the case",
-                FieldStands::InValue => "in its value",
-                FieldStands::ByTag => "by the tag",
-            };
-            format!("{} of every {}, {stands}", name.as_str(), union_def.name())
+            let (name, stands) = (name.as_str(), says_where(*stands));
+            format!("{name} of every {}, {stands}", union_def.name())
         } else {
             panic!("no field: {member:?}")
         };
