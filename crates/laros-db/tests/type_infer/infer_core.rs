@@ -6,7 +6,7 @@
 
 use std::collections::BTreeSet;
 
-use laros_base::Name;
+use laros_base::{FilePath, ItemKey, ItemKind, ItemName, Name};
 use laros_db::{ItemId, TypeDefKeyId, body, impls_of};
 use laros_diagnostics::messages::T010;
 use laros_hir::{Expr, Stmt};
@@ -346,6 +346,53 @@ fn case_waiting_record_with_newtype_value_and_list_specials_assert_full_result()
         res.compiled_against,
         BTreeSet::from([work_key, user_key, email_key, status_key])
     );
+}
+
+/// No file of the library declares these three, since the body around a call says what it takes. The callee names the
+/// library's function all the same, as that of `log.info(…)` does.
+#[test]
+fn the_callee_of_async_all_settled_and_link_here_names_a_function_of_the_library() {
+    let src = concat!(
+        "function Result<number, string> one(number n) { return Ok(n) }\n",
+        "function Result<List<number>, string> all() { return Ok(Async.all(one(1)?, one(2)?)) }\n",
+        "function number settled() { return Async.settled(one(1), one(2)).length }\n",
+        "page Search() {\n",
+        "  url mut number page = 1\n",
+        "  <a href=@{Link.here(page: 2)}>Next page</a>\n",
+        "}\n",
+    );
+    let path = "routes/page.lr";
+    let db = make_db(&[(path, src)]);
+    for (item, owner, name) in [
+        ("all", "Async", "all"),
+        ("settled", "Async", "settled"),
+        ("Search", "Link", "here"),
+    ] {
+        let res = infer_named(&db, path, item);
+        assert_eq!(res.diagnostics, vec![], "{owner}.{name}");
+        let body = body(&db, ItemId::new(&db, item_key(&db, path, item)));
+        // The callee of `one(1)` is a name, which is no member.
+        let member_called = |expr: &Expr| {
+            if let Expr::Call { callee, .. } = expr {
+                res.block.members.get(callee).cloned()
+            } else {
+                None
+            }
+        };
+        let called = body.exprs.iter().filter_map(|(_, it)| member_called(it));
+        let key = ItemKey {
+            file: FilePath::new(&format!(".laros/std/{owner}.lr")).expect("a path"),
+            kind: ItemKind::Function,
+            name: ItemName::Ident(Name::new(name)),
+            nth: 0,
+            container: None,
+        };
+        let updates = false;
+        assert_eq!(
+            called.collect::<Vec<_>>(),
+            [MemberRef::StdMember { key, updates }]
+        );
+    }
 }
 
 #[test]
