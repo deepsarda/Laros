@@ -411,14 +411,32 @@ impl InferCtx<'_> {
         std::iter::once((place, what)).chain(in_front).collect()
     }
 
+    /// What the tests in front say of `value`, a `ty`, if it's a name or a field path that one of them saw. A test of
+    /// `visitor?.plan` counts the `null` of a missing `visitor` too. Where there is a `visitor`, its `plan` is declared
+    /// without a `?`, so that `null` is gone. Of a value whose type nobody knows, no test says anything.
+    pub(super) fn tested(&self, value: ExprId, ty: &Ty) -> Option<Narrowed> {
+        let place = NarrowEnv::expr_place(self.body, self.res, value)?;
+        let tested = self.narrow.get(&place)?;
+        let ty = self.unifier.resolve_deep(ty);
+        if ty == Ty::Unknown {
+            None
+        } else if matches!(tested.ty, Ty::Nullable(_))
+            && !matches!(ty, Ty::Nullable(_) | Ty::Var(_))
+        {
+            Some(tested.with(self.db, &[VALUE]))
+        } else {
+            Some(tested.clone())
+        }
+    }
+
     /// Which cases the tests in front have left of `value`, where code works on a `ty`: its own type, or the one behind
     /// its `?`.
     pub(super) fn left_of(&self, value: ExprId, ty: &Ty) -> CasesLeft {
-        let place = NarrowEnv::expr_place(self.body, self.res, value);
-        match place.and_then(|place| self.narrow.get(&place)) {
-            Some(tested) if matches!(ty, Ty::Nullable(_)) => tested.left.clone(),
-            Some(tested) => tested.left.behind_null(&tested.ty),
-            None => CasesLeft::All,
+        let known = self.in_front_of_test(value);
+        if matches!(ty, Ty::Nullable(_)) {
+            known.left
+        } else {
+            known.left.behind_null(&known.ty)
         }
     }
 
@@ -426,7 +444,8 @@ impl InferCtx<'_> {
     pub(super) fn in_front_of_test(&self, value: ExprId) -> Narrowed {
         let ty = self.types.expr_ty.get(value).unwrap_or(&Ty::Unknown);
         let ty = self.unifier.resolve_deep(ty);
-        let left = self.left_of(value, &ty);
+        let tested = self.tested(value, &ty);
+        let left = tested.map_or(CasesLeft::All, |tested| tested.left);
         Narrowed { ty, left }
     }
 

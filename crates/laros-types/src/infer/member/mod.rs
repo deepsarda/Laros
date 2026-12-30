@@ -24,7 +24,6 @@ use crate::ty::{Ty, TypeDefId, TypeParamId};
 use super::InferCtx;
 use super::call::{Called, InnerFunction};
 use super::cases_left::{CasesLeft, Narrowed};
-use super::narrow::NarrowEnv;
 use super::result::MemberRef;
 
 /// What a name behind a `.` is.
@@ -198,9 +197,9 @@ impl InferCtx<'_> {
     pub(super) fn type_of_place(&mut self, expr_id: ExprId, declared: Ty) -> Ty {
         // It may have been read before, by another type.
         self.types.read_out_of.remove(&expr_id);
-        let place = NarrowEnv::expr_place(self.body, self.res, expr_id);
-        let tested = place.and_then(|place| self.narrow.get(&place));
-        let has_value = tested.is_some_and(|it| !matches!(it.ty, Ty::Nullable(_)));
+        let tested = self.tested(expr_id, &declared);
+        let is_there = |it: &Narrowed| !matches!(it.ty, Ty::Nullable(_));
+        let has_value = tested.as_ref().is_some_and(is_there);
         if has_value && matches!(declared, Ty::Nullable(_)) {
             self.tested_for_null.insert(expr_id);
         }

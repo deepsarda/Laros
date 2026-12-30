@@ -168,9 +168,8 @@ impl InferCtx<'_> {
         operator: BinaryOp,
         value: ExprId,
     ) {
-        let tested = NarrowEnv::expr_place(self.body, self.res, target)
-            .and_then(|place| self.narrow.get(&place));
-        let before = tested.map_or_else(|| target_ty.clone(), |tested| tested.ty.clone());
+        let tested = self.tested(target, target_ty);
+        let before = tested.map_or_else(|| target_ty.clone(), |tested| tested.ty);
         let value_ty = self.type_expr(value, None);
         match self.type_arithmetic(operator, (target, &before), (value, &value_ty)) {
             Ok(result) if fits(self.db, &result, target_ty, FitSite::Normal).is_ok() => {}
