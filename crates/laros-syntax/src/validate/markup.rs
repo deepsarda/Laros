@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use laros_base::TextRange;
-use laros_diagnostics::messages::{S065, S126, S127, S128, S129};
+use laros_diagnostics::messages::{S020, S065, S126, S127, S128, S129};
 
 use super::Errors;
 use crate::ast::support::token_of;
@@ -13,7 +13,7 @@ use crate::name_case::starts_uppercase;
 use crate::parser::{CATCH_NAMES, is_boundary};
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode};
 
-/// Checks `node`, if it's one of markup's: a tag's attributes (`S129`), an insertion (`S065`), a
+/// Checks `node`, if it's one of markup's: a tag's attributes (`S020`, `S129`), an insertion (`S065`), a
 /// `for` that shows markup (`S126`) and a `@catch` (`S127`, `S128`).
 pub(super) fn validate_markup(node: &SyntaxNode, errors: &mut Errors<'_>) {
     if let Some(tag) = ast::StartTag::cast(node.clone()) {
@@ -34,8 +34,9 @@ pub(super) fn validate_markup(node: &SyntaxNode, errors: &mut Errors<'_>) {
     }
 }
 
-/// A tag has each attribute once: every other one of a name is an error at that name. One that
-/// never ends has had its error, and what it holds may be the code below it.
+/// A tag has each attribute once: every other one of a name is an error at that name. So is one that has only a
+/// prefix, like `on:`, where its name is missing. A tag that never ends has had its error, and what it holds may be
+/// the code below it.
 fn validate_attributes(tag: &ast::StartTag, errors: &mut Errors<'_>) {
     let end = tag.syntax().last_child_or_token().map(|end| end.kind());
     if !matches!(end, Some(SyntaxKind::GT | SyntaxKind::SLASH_GT)) {
@@ -49,6 +50,12 @@ fn validate_attributes(tag: &ast::StartTag, errors: &mut Errors<'_>) {
         let Some(name) = attribute.name_token() else {
             continue;
         };
+        if let Some(example) = ast::AttrPrefix::example_for(name.text()) {
+            let kind = name.text();
+            let behind = TextRange::empty(name.text_range().end());
+            errors.push(S020::Name { kind, example }, behind);
+            continue;
+        }
         let same_as = if on_component {
             name.text().to_owned()
         } else {

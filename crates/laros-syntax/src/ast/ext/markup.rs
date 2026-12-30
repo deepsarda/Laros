@@ -50,19 +50,28 @@ pub enum AttrPrefix {
     Style,
 }
 
+/// Each prefix, and an attribute that has it.
+const PREFIXES: [(&str, AttrPrefix, &str); 3] = [
+    ("on:", AttrPrefix::On, "on:click=@{save}"),
+    ("class:", AttrPrefix::Class, "class:open=@{isOpen}"),
+    ("style:", AttrPrefix::Style, "style:--level=@{percent}"),
+];
+
 impl AttrPrefix {
     /// The prefix of `name` and what follows it: `on:click` is `On` and `click`; a name
     /// with no prefix markup knows is `Plain` and the whole name.
     #[must_use]
     pub fn split(name: &str) -> (Self, &str) {
-        [
-            ("on:", Self::On),
-            ("class:", Self::Class),
-            ("style:", Self::Style),
-        ]
-        .into_iter()
-        .find_map(|(prefix, kind)| name.strip_prefix(prefix).map(|rest| (kind, rest)))
-        .unwrap_or((Self::Plain, name))
+        PREFIXES
+            .into_iter()
+            .find_map(|(prefix, kind, _)| name.strip_prefix(prefix).map(|rest| (kind, rest)))
+            .unwrap_or((Self::Plain, name))
+    }
+
+    /// An attribute that has what `name` lacks, where `name` is only a prefix: `on:click=@{save}` for `on:`.
+    pub(crate) fn example_for(name: &str) -> Option<&'static str> {
+        let row = PREFIXES.into_iter().find(|(prefix, ..)| *prefix == name);
+        row.map(|(_, _, example)| example)
     }
 }
 

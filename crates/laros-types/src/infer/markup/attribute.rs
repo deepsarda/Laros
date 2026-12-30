@@ -98,7 +98,7 @@ impl InferCtx<'_> {
             self.check_control(bound, elem);
         }
         // Without a `value`, it stands for its text.
-        let has_value = |attr: &Attr| attr.name.is_missing() || is_plain(attr, "value");
+        let has_value = |attr: &Attr| is_plain(attr, "value");
         if tag == "option"
             && let Some(choice) = &self.choice
             && !elem.attrs.iter().any(has_value)

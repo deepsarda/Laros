@@ -103,7 +103,7 @@ impl ResolveCtx<'_> {
             let event = on.name.as_str();
             // Some browsers have events of their own, like `webkitfullscreenchange`.
             let is_known = is_browser_event(event) || event.starts_with("webkit");
-            if on.prefix != AttrPrefix::On || on.name.is_missing() || is_known {
+            if on.prefix != AttrPrefix::On || is_known {
                 continue;
             }
             let attr = attr as u32;

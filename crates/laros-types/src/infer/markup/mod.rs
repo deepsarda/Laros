@@ -178,7 +178,7 @@ impl InferCtx<'_> {
     fn check_prop(&mut self, at: &At<'_>, elem: &Element, props: &Props<'_>, read: &Read) -> Name {
         let attr = at.attr;
         let mut meant = attr.name.clone();
-        if !meant.is_missing() && !props.params.iter().any(|it| it.is_lost || it.name == meant) {
+        if !props.params.iter().any(|it| it.is_lost || it.name == meant) {
             if props.is_store {
                 let (store, name) = (elem.tag.clone(), meant.clone());
                 self.emit_at(at, T023::NotAStartingValue { store, name });

@@ -163,12 +163,9 @@ impl InferCtx<'_> {
             AttrPrefix::Style => "style",
             AttrPrefix::Plain | AttrPrefix::On => return false,
         };
-        // Half typed, it has no name yet.
-        if !at.attr.name.is_missing() {
-            let (component, name) = (component.clone(), at.attr.name.as_str());
-            let binding = Name::new(&format!("{kind}:{name}"));
-            self.emit_at(at, T023::OnlyOnAnElement { component, binding });
-        }
+        let (component, name) = (component.clone(), at.attr.name.as_str());
+        let binding = Name::new(&format!("{kind}:{name}"));
+        self.emit_at(at, T023::OnlyOnAnElement { component, binding });
         self.read_attribute(at.attr);
         true
     }
@@ -217,7 +214,7 @@ impl InferCtx<'_> {
             passed.push(children);
         }
 
-        // One lost to an error may have stood for several, so any prop may be there.
+        // A `<slot>` without a name may be for any prop.
         if passed.iter().any(Name::is_missing) {
             return;
         }
