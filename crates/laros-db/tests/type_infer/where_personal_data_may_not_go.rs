@@ -1,0 +1,301 @@
+//! Where personal data would leave the program, or be kept in a place that others read: a reason, a metric, a cookie,
+//! an address and a package. Each refuses it until `reveal` takes the label off (API reference → 4.1 `Pii<T>`, the
+//! table "Where a `Pii` may go"). A log takes it, since it prints `[pii]`.
+
+use laros_diagnostics::Code;
+use laros_diagnostics::messages::T010;
+
+use crate::programs::Says;
+use crate::rows_in_a_project::InProject;
+
+/// The types of a package that takes anything: `all(...params: any[])`.
+const TYPES_OF_THE_PACKAGE: (&str, &str) = (
+    ".laros/npm/better-sqlite3.json",
+    include_str!("../correct_programs/apps/clinic/.laros/npm/better-sqlite3.json"),
+);
+
+const SEND: InProject<'static> = InProject {
+    path: "lib/send.server.lr",
+    item: "send",
+    before: "\
+import Database from \"better-sqlite3\"
+record User { string name; Pii<string> email }
+record Group { string name; User head }
+record Invoice { string name; string email }
+record NoUser { string why }
+record Message { Message? answer; Pii<string> text }
+record Folder { string name; List<Folder> folders }
+record Login { string name; Password password }
+union Contact = Nobody | Known(Pii<string> email)
+newtype CartId(string)
+metric Counter<void> made
+metric Gauge<void, number> depth
+metric Histogram<void, number> took
+@maxAge(30d)
+cookie CartId cartId
+function Result<User, NoUser> load(string name) { return Err(NoUser { why: name }) }
+function void send(Database db, Invoice invoice, User user, User? maybe, Group group, Contact contact, Message message, Folder folder, Login login, List<User> users, List<string> names, Pii<string> email, Pii<string>? phone, Pii<number> age, Password password, Pii<Link> link) {",
+    after: "}\n",
+    beside: &[TYPES_OF_THE_PACKAGE],
+    without_a_type: &["log"],
+};
+
+const SAVE: InProject<'static> = InProject {
+    path: "db/users.lr",
+    item: "save",
+    before: "\
+import Database from \"better-sqlite3\"
+record User { string name; Pii<string> email }
+function void save(Database db, User user, Pii<string> email) {",
+    ..SEND
+};
+
+/// A label comes off only with `reveal`.
+fn labeled(inner: &'static str) -> Says {
+    T010::LabelNeedsReveal { inner }.into()
+}
+
+/// A label on a `string`, somewhere inside a value of the type `ty`.
+fn inside(ty: &'static str, field: &'static str) -> Says {
+    let label = "Pii<string>";
+    T010::LabelInside { ty, label, field }.into()
+}
+
+/// A reason is written down: it's in a log, or `laros inspect` lists it.
+#[test]
+fn a_reason_holds_no_personal_data() {
+    SEND.assert_mistakes(vec![
+        (
+            "User found = maybe.orBug(«email»)",
+            labeled("string"),
+            "User found = maybe.orBug(user.name)",
+        ),
+        (
+            "User found = maybe.orBug(«\"No @{email}\"»)",
+            labeled("string"),
+            "User found = maybe.orBug(\"No @{user.name}\")",
+        ),
+        // The value has the label, and its reason has none.
+        (
+            "Pii<string> found = phone.orBug(«email»)",
+            labeled("string"),
+            "Pii<string> found = phone.orBug(\"They gave one\")",
+        ),
+        (
+            "User found = load(\"a\").orBug(«email»)",
+            labeled("string"),
+            "User found = load(\"a\").orBug(\"They're a user\")",
+        ),
+        (
+            "Result<User, never> found = load(\"a\").orUnavailable(«email»)",
+            labeled("string"),
+            "Result<User, never> found = load(\"a\").orUnavailable(\"The list is there\")",
+        ),
+        (
+            "Owned<string> name = user.name.asOwner(«email»)",
+            labeled("string"),
+            "Owned<string> name = user.name.asOwner(\"They signed it\")",
+        ),
+        (
+            "string plain = email.reveal(«user.email»)",
+            labeled("string"),
+            "string plain = email.reveal(\"It's their own page\")",
+        ),
+        (
+            "string plain = email.reveal(«\"For @{user.email}\"»)",
+            labeled("string"),
+            "string? plain = phone?.reveal(\"It's their own page\")",
+        ),
+        (
+            "string plain = password.reveal(«email»)",
+            labeled("string"),
+            "string plain = email.reveal(\"It's their own page\")",
+        ),
+        // The text of a panic goes to a log too.
+        (
+            "panic(«\"No @{email}\"»)",
+            labeled("string"),
+            "panic(\"No @{user.name}\")",
+        ),
+    ]);
+}
+
+#[test]
+fn a_metric_and_a_cookie_hold_no_personal_data() {
+    SEND.assert_mistakes(vec![
+        (
+            "made.add(by: «age»)",
+            labeled("number"),
+            "made.add(by: age.reveal(\"The sum of all ages\"))",
+        ),
+        (
+            "depth.set(«age»)",
+            labeled("number"),
+            "depth.set(names.length)",
+        ),
+        (
+            "took.record(«age»)",
+            labeled("number"),
+            "took.record(names.length)",
+        ),
+        // How often it's added says no more than a branch does (Labels, rule 6).
+        (
+            "made.add(by: «names.has(email)»)",
+            T010::Mismatch {
+                found: "Pii<boolean>",
+                expected: "number",
+            }
+            .into(),
+            "if (names.has(email)) { made.add() }",
+        ),
+        (
+            "cartId.set(CartId(«email»))",
+            labeled("string"),
+            "cartId.set(CartId(user.name))",
+        ),
+    ]);
+}
+
+/// "Addresses are logged and shared."
+#[test]
+fn an_address_holds_no_personal_data() {
+    SEND.assert_mistakes(vec![
+        (
+            "redirect(«link»)",
+            labeled("Link"),
+            "redirect(link.reveal(\"It's their own page\"))",
+        ),
+        (
+            "redirect(«\"/users/@{email}\"»)",
+            Says::Something(Code::T010),
+            "redirect(\"/users/@{user.name}\")",
+        ),
+    ]);
+}
+
+/// "Always masked, printed `[pii]`."
+#[test]
+fn a_log_takes_personal_data_beside_its_message() {
+    SEND.assert_types(&[(
+        "log.info(\"signed in\", email: email, user: user)",
+        &[
+            "\"signed in\": string",
+            "email: Pii<string>",
+            "user: User",
+            "log.info(\"signed in\", email: email, user: user): void",
+        ],
+    )]);
+}
+
+/// "A record or a list isn't revealed as a whole. Pass a record's values one by one, and reveal the labeled ones"
+/// (The graph → Labels). A record goes into a package in its JSON form, with all that it holds.
+#[test]
+fn a_package_gets_no_personal_data_inside_a_record_or_a_list() {
+    SEND.assert_mistakes(vec![
+        (
+            "db.prepare(\"q\").run(«email»).orBug(\"It's saved\")",
+            labeled("string"),
+            "db.prepare(\"q\").run(email.reveal(\"The bill goes there\")).orBug(\"It's saved\")",
+        ),
+        (
+            "db.prepare(\"q\").run(«user»).orBug(\"It's saved\")",
+            inside("User", "email"),
+            "db.prepare(\"q\").run(user.name, user.email.reveal(\"The bill goes there\")).orBug(\"It's saved\")",
+        ),
+        // The label is one record further in, and in a case of a union.
+        (
+            "db.prepare(\"q\").run(«group»).orBug(\"It's saved\")",
+            inside("Group", "head.email"),
+            "db.prepare(\"q\").run(invoice).orBug(\"It's saved\")",
+        ),
+        (
+            "db.prepare(\"q\").run(«contact»).orBug(\"It's saved\")",
+            inside("Contact", "email"),
+            "db.prepare(\"q\").run(group.name).orBug(\"It's saved\")",
+        ),
+        (
+            "db.prepare(\"q\").run(«users»).orBug(\"It's saved\")",
+            inside("List<User>", "email"),
+            "db.prepare(\"q\").run(names).orBug(\"It's saved\")",
+        ),
+        // A `JsValue` has no label, so a record isn't made into one either.
+        (
+            "JsValue value = «user»",
+            inside("User", "email"),
+            "JsValue value = invoice",
+        ),
+        (
+            "List<JsValue> values = «users»",
+            inside("List<User>", "email"),
+            "List<JsValue> values = names",
+        ),
+        (
+            "for (JsValue value of «users») { }",
+            Says::Something(Code::T020),
+            "for (JsValue value of names) { }",
+        ),
+        // A record that holds others of its own type, with a label and without one.
+        (
+            "db.prepare(\"q\").run(«message»).orBug(\"It's saved\")",
+            inside("Message", "text"),
+            "db.prepare(\"q\").run(folder).orBug(\"It's saved\")",
+        ),
+        // "A `Password` is left out, wherever it sits" (Types → How a value is written as JSON, rule 3).
+        (
+            "db.prepare(\"q\").run(«[email]»).orBug(\"It's saved\")",
+            Says::Something(Code::T010),
+            "db.prepare(\"q\").run(login).orBug(\"It's saved\")",
+        ),
+    ]);
+}
+
+/// "Storing it is the point."
+#[test]
+fn a_database_package_takes_personal_data_in_a_db_file() {
+    SAVE.assert_types(&[
+        (
+            "db.prepare(\"q\").run(email)?",
+            &[
+                "db: Database",
+                "\"q\": string",
+                "db.prepare(\"q\"): Database.Statement<List<JsValue>, JsValue>",
+                "email: Pii<string>",
+                "db.prepare(\"q\").run(email): Result<Database.RunResult, JsError>",
+                "db.prepare(\"q\").run(email)?: Database.RunResult",
+            ],
+        ),
+        (
+            "db.prepare(\"q\").run(user)?",
+            &[
+                "db: Database",
+                "\"q\": string",
+                "db.prepare(\"q\"): Database.Statement<List<JsValue>, JsValue>",
+                "user: User",
+                "db.prepare(\"q\").run(user): Result<Database.RunResult, JsError>",
+                "db.prepare(\"q\").run(user)?: Database.RunResult",
+            ],
+        ),
+    ]);
+}
+
+#[test]
+#[ignore = "waits for the types of `http`"]
+fn a_request_to_another_service_holds_no_personal_data() {
+    SEND.assert_mistakes(vec![
+        (
+            "string answer = http.post<string>(\"https://a.example/bills\", body: «email»).orUnavailable(\"It's up\")?",
+            Says::Something(Code::T010),
+            "string answer = http.post<string>(\"https://a.example/bills\", body: user.name).orUnavailable(\"It's up\")?",
+        ),
+        (
+            "string answer = http.get<string>(\"https://a.example/bills\", query: { \"for\": «email» }).orUnavailable(\"It's up\")?",
+            Says::Something(Code::T010),
+            "string answer = http.get<string>(\"https://a.example/bills\", query: { \"for\": user.name }).orUnavailable(\"It's up\")?",
+        ),
+        (
+            "string answer = http.get<string>(«\"https://a.example/bills/@{email}\"»).orUnavailable(\"It's up\")?",
+            Says::Something(Code::T010),
+            "string answer = http.get<string>(\"https://a.example/bills/@{user.name}\").orUnavailable(\"It's up\")?",
+        ),
+    ]);
+}

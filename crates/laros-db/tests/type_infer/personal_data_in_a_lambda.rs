@@ -16,6 +16,8 @@ function Pii<boolean> isMine(User u) { return u.email == \"asha@example.com\" }
 function string nameOf(User u) { return u.name }
 function List<User> pick(List<User> users, boolean test(User u)) { return users }
 function List<User> pickLabeled(List<User> users, Pii<boolean> test(User u)) { return users }
+function Pii<number> byEmail(User a, User b) { return a.email.compare(b.email) }
+function List<User> order(List<User> users, number by(User a, User b)) { return users }
 function void show(List<User> users, Map<string, User> byName, Pii<string> email, string name, Pii<List<string>> emails, List<string> names) {
   ",
     after: "\n}\n",
@@ -162,6 +164,132 @@ List<User> some = users.filter((User u) => {
                 mismatch("(User) => boolean", "(User) => string"),
             ),
         ],
+    );
+}
+
+/// "The same goes for an order, like that of `sortedWith`, which may give a `Pii<number>`" (rule 6).
+#[test]
+fn an_order_of_the_library_may_compare_personal_data() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "List<User> sorted = users.sortedWith((User a, User b) => a.email.compare(b.email))",
+                &[
+                    "users: List<User>",
+                    "a: User",
+                    "a.email: Pii<string>",
+                    "b: User",
+                    "b.email: Pii<string>",
+                    "a.email.compare(b.email): Pii<number>",
+                    "(User a, User b) => a.email.compare(b.email): (User, User) => Pii<number>",
+                    "users.sortedWith((User a, User b) => a.email.compare(b.email)): List<User>",
+                ],
+            ),
+            (
+                "mut List<User> left = users\n  left.sortWith((User a, User b) => a.email.length - b.email.length)",
+                &[
+                    "users: List<User>",
+                    "left: List<User>",
+                    "a: User",
+                    "a.email: Pii<string>",
+                    "a.email.length: Pii<number>",
+                    "b: User",
+                    "b.email: Pii<string>",
+                    "b.email.length: Pii<number>",
+                    "a.email.length - b.email.length: Pii<number>",
+                    "(User a, User b) => a.email.length - b.email.length: (User, User) => Pii<number>",
+                    "left.sortWith((User a, User b) => a.email.length - b.email.length): void",
+                ],
+            ),
+            (
+                "List<User> sorted = users.sortedWith(byEmail)",
+                &[
+                    "users: List<User>",
+                    "byEmail: (User, User) => Pii<number>",
+                    "users.sortedWith(byEmail): List<User>",
+                ],
+            ),
+            (
+                "Pii<List<string>> sorted = emails.sortedWith((Pii<string> a, Pii<string> b) => a.compare(b))",
+                &[
+                    "emails: Pii<List<string>>",
+                    "a: Pii<string>",
+                    "b: Pii<string>",
+                    "a.compare(b): Pii<number>",
+                    "(Pii<string> a, Pii<string> b) => a.compare(b): (Pii<string>, Pii<string>) => Pii<number>",
+                    "emails.sortedWith((Pii<string> a, Pii<string> b) => a.compare(b)): Pii<List<string>>",
+                ],
+            ),
+            (
+                "List<User> sorted = users.sortedWith((User a, User b) => a.name.compare(b.name))",
+                &[
+                    "users: List<User>",
+                    "a: User",
+                    "a.name: string",
+                    "b: User",
+                    "b.name: string",
+                    "a.name.compare(b.name): number",
+                    "(User a, User b) => a.name.compare(b.name): (User, User) => number",
+                    "users.sortedWith((User a, User b) => a.name.compare(b.name)): List<User>",
+                ],
+            ),
+        ],
+        vec![
+            // It still has to be an order.
+            (
+                "List<User> sorted = users.sortedWith((User a, User b) => «a.name == b.name»)",
+                mismatch("number", "boolean"),
+            ),
+            // A function of the project holds the number as a value.
+            (
+                "List<User> sorted = order(users, (User a, User b) => «a.email.compare(b.email)»)",
+                labeled("number"),
+            ),
+        ],
+    );
+}
+
+/// What's added up is a value, and no test or order, so it keeps the label (rule 1). The lambda says so at its
+/// parameter, and the `0` it starts with fits.
+#[test]
+fn a_total_of_personal_data_is_labeled() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "Pii<number> total = users.reduce(0, (Pii<number> soFar, User u) => soFar + u.email.length)",
+                &[
+                    "users: List<User>",
+                    "0: number",
+                    "soFar: Pii<number>",
+                    "u: User",
+                    "u.email: Pii<string>",
+                    "u.email.length: Pii<number>",
+                    "soFar + u.email.length: Pii<number>",
+                    "(Pii<number> soFar, User u) => soFar + u.email.length: (Pii<number>, User) => Pii<number>",
+                    "users.reduce(0, (Pii<number> soFar, User u) => soFar + u.email.length): Pii<number>",
+                ],
+            ),
+            (
+                "number total = users.reduce(0, (number soFar, User u) => soFar + u.name.length)",
+                &[
+                    "users: List<User>",
+                    "0: number",
+                    "soFar: number",
+                    "u: User",
+                    "u.name: string",
+                    "u.name.length: number",
+                    "soFar + u.name.length: number",
+                    "(number soFar, User u) => soFar + u.name.length: (number, User) => number",
+                    "users.reduce(0, (number soFar, User u) => soFar + u.name.length): number",
+                ],
+            ),
+        ],
+        vec![(
+            "number total = users.reduce(0, (number soFar, User u) => «soFar + u.email.length»)",
+            labeled("number"),
+        )],
     );
 }
 

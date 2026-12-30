@@ -43,6 +43,9 @@
 //! - `what_a_test_of_personal_data_gives.rs`: what `<`, `==` and `is` give on a `Pii`.
 //! - `personal_data_in_a_lambda.rs`: a `Pii` in the test of `filter`, `find` and the like, in your own functions, and in
 //!   the items of a labeled list.
+//! - `personal_data_in_an_argument.rs`: `name.endsWith(email)`, and what takes no labeled argument.
+//! - `where_personal_data_may_not_go.rs`: a reason, a metric, a cookie, an address, a package, and a log, which it may.
+//! - `lists_of_personal_data.rs`: a labeled list, and what `map` and the like give for one.
 //! - `what_an_action_runs.rs`: the types of an `Action` and a `Form`, by the function that they run.
 //! - `what_a_mock_gives.rs`: the value and the states that a `mock` takes.
 //! - `what_an_insertion_shows.rs`: the values that `@{ }` between tags can show, and what the others say.
@@ -73,6 +76,7 @@ mod infer_core;
 mod into_a_union_and_back;
 mod keys_in_braces;
 mod keys_of_maps_and_items_of_sets;
+mod lists_of_personal_data;
 mod lost_parts;
 mod matches;
 mod members_of_declarations;
@@ -87,6 +91,7 @@ mod parts_of_a_mut;
 mod parts_of_personal_data;
 mod patterns_of_a_regex;
 mod personal_data_in_a_lambda;
+mod personal_data_in_an_argument;
 mod plain_values_that_go_stale;
 mod programs;
 mod props_left_out;
@@ -104,6 +109,7 @@ mod what_a_test_of_personal_data_gives;
 mod what_an_action_runs;
 mod what_an_insertion_shows;
 mod what_nothing_shows;
+mod where_personal_data_may_not_go;
 mod withdrawn_currencies;
 
 use std::ops::Range;

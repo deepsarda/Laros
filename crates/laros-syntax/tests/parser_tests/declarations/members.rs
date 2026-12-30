@@ -2,11 +2,12 @@
 //! function's body, an interface's signatures, a field's parts, a parameter's attributes, and what
 //! stands in a store. Each mistake is one error, and the members around it stay.
 
+use laros_base::FilePath;
 use laros_diagnostics::{
     Message, NoteId,
     messages::{S020, S100, S101, S109, S111, S112, S114, S118, S157},
 };
-use laros_syntax::SyntaxKind;
+use laros_syntax::{SyntaxKind, parse_file};
 
 use crate::{Diag, Entry, assert_errors, assert_parse, assert_tree, at, behind, diag};
 
@@ -36,6 +37,22 @@ pub(crate) fn no_attribute(input: &str, written: &str) -> Diag {
     let at = at(input, written, 0);
     let with_blank = at.start..at.end + 1;
     diag(S020::AttributeOnAParameter {}, at, written).not_safe_over(with_blank, "")
+}
+
+/// A file of the library says with `@plain` that an argument takes no personal data (Language specification → Types →
+/// Labels). In a project it would do nothing, so it's the same mistake there as any other attribute on a parameter.
+#[test]
+fn a_parameter_has_a_mark_only_in_a_file_of_the_library() {
+    let input = "function T orBug<T>(T? value, @plain string reason) {}\n";
+    let in_a_project = assert_errors(Entry::File, input, &[no_attribute(input, "@plain")]);
+    let path = FilePath::new(".laros/std/nullable.lr").expect("a path of the library");
+    let in_the_library = parse_file(&path, input);
+    assert_eq!(in_the_library.errors(), []);
+    assert_eq!(in_the_library.syntax().text().to_string(), input);
+    let trees = [in_the_library.syntax(), in_a_project.root()];
+    let [here, there] = trees.map(|root| format!("{root:#?}"));
+    assert_eq!(here, there, "the attribute is in the tree of both");
+    assert_eq!(in_a_project.count(SyntaxKind::ATTRIBUTE), 1);
 }
 
 /// A `FunctionDecl` ends in a `Block` (Declarations → Functions), so one that ends after its header

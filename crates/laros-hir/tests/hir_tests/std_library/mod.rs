@@ -296,6 +296,35 @@ fn each_function_called_by_its_name_alone_is_declared_or_known_to_be_missing() {
     assert_eq!(declared, functions);
 }
 
+/// "A way around a check takes a reason", which `laros inspect` lists or a log has (API reference → The rules every API
+/// follows, rule 10). So no reason takes personal data, and in a library file that's a `@plain` in front of it.
+#[test]
+fn each_reason_takes_no_personal_data() {
+    let (mut with_a_reason, mut plain) = (Vec::new(), Vec::new());
+    for Source { file, name, .. } in sources() {
+        for function in declared::functions(file) {
+            let Entry {
+                name: called,
+                params,
+                ..
+            } = declared::function(file, function);
+            let params = params.into_iter().flatten();
+            let reasons = params.filter(|param| param.name == "reason");
+            with_a_reason.extend(reasons.map(|_| format!("{name}: {called}")));
+            if function
+                .plain_params
+                .iter()
+                .any(|it| it.as_str() == "reason")
+            {
+                plain.push(format!("{name}: {called}"));
+            }
+        }
+    }
+    assert_eq!(plain, with_a_reason);
+    let known = "nullable.lr: orBug".to_owned();
+    assert!(plain.contains(&known), "the reasons are found: {plain:?}");
+}
+
 #[test]
 fn every_library_file_of_the_folder_is_read_and_has_no_error() {
     let folder = fs::read_dir(FOLDER).expect("the folder");

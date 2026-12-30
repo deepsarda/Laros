@@ -1,0 +1,414 @@
+//! Personal data as the argument of a function of the library that's called on a value: `name.endsWith(email)`
+//! (Language specification → Types → Labels, rules 1 and 5). What the function gives has the label then. One that gives
+//! nothing, or changes the value it's called on, has nowhere to put the label, so it takes no personal data.
+
+use laros_diagnostics::messages::T010;
+
+use crate::programs::{Around, Says, assert_rows};
+
+const IN_SHOW: Around = Around {
+    path: "lib/a.lr",
+    item: "show",
+    before: "\
+record User { string name; Pii<string> email }
+function string shorten(string text) { return text.take(10) }
+function T? firstOf<T>(List<T> items) { return items[0] }
+function Pii<string> shortenLabeled(Pii<string> text) { return text.take(10) }
+function void show(string name, List<string> names, Set<string> tags, Map<string, User> byName, Map<string, string> phones, PlainDate day, User user, Pii<string> email, Pii<number> age, Pii<List<string>> emails) {
+  ",
+    after: "\n}\n",
+};
+
+/// A label comes off only with `reveal`.
+fn labeled(inner: &str) -> Vec<Says> {
+    vec![T010::LabelNeedsReveal { inner }.into()]
+}
+
+fn labeled_or_null(inner: &str) -> Vec<Says> {
+    vec![T010::LabelBehindNull { inner }.into()]
+}
+
+/// "An argument, or the other operand, takes the label" (rule 1).
+#[test]
+fn what_a_function_gives_has_the_label_of_its_argument() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "Pii<boolean> same = name.endsWith(email)",
+                &[
+                    "name: string",
+                    "email: Pii<string>",
+                    "name.endsWith(email): Pii<boolean>",
+                ],
+            ),
+            // The `?` stands outside the label (rule 8).
+            (
+                "Pii<User>? one = byName.get(email)",
+                &[
+                    "byName: Map<string, User>",
+                    "email: Pii<string>",
+                    "byName.get(email): Pii<User>?",
+                ],
+            ),
+            (
+                "Pii<number>? at = name.indexOf(\"a\", from: age)",
+                &[
+                    "name: string",
+                    "\"a\": string",
+                    "age: Pii<number>",
+                    "name.indexOf(\"a\", from: age): Pii<number>?",
+                ],
+            ),
+            (
+                "Pii<string> text = name.replaceAll(\"a\", email)",
+                &[
+                    "name: string",
+                    "\"a\": string",
+                    "email: Pii<string>",
+                    "name.replaceAll(\"a\", email): Pii<string>",
+                ],
+            ),
+            // How much is left says how old the person is.
+            (
+                "Pii<string> start = name.take(age)",
+                &[
+                    "name: string",
+                    "age: Pii<number>",
+                    "name.take(age): Pii<string>",
+                ],
+            ),
+            (
+                "Pii<PlainDate> next = day.plus(days: age)",
+                &[
+                    "day: PlainDate",
+                    "age: Pii<number>",
+                    "day.plus(days: age): Pii<PlainDate>",
+                ],
+            ),
+            (
+                "Pii<boolean> known = names.has(email)",
+                &[
+                    "names: List<string>",
+                    "email: Pii<string>",
+                    "names.has(email): Pii<boolean>",
+                ],
+            ),
+            // A copy with one more item, and one of a map.
+            (
+                "Pii<List<string>> all = names.appended(email)",
+                &[
+                    "names: List<string>",
+                    "email: Pii<string>",
+                    "names.appended(email): Pii<List<string>>",
+                ],
+            ),
+            (
+                "Pii<List<string>> all = names.appendedAll([\"a\", email])",
+                &[
+                    "names: List<string>",
+                    "\"a\": string",
+                    "email: Pii<string>",
+                    "[\"a\", email]: List<Pii<string>>",
+                    "names.appendedAll([\"a\", email]): Pii<List<string>>",
+                ],
+            ),
+            (
+                "Pii<Map<string, string>> all = phones.with(name, email)",
+                &[
+                    "phones: Map<string, string>",
+                    "name: string",
+                    "email: Pii<string>",
+                    "phones.with(name, email): Pii<Map<string, string>>",
+                ],
+            ),
+            // A text that's built from one is one (rule 2).
+            (
+                "Pii<boolean> same = name.startsWith(\"@{email}!\")",
+                &[
+                    "name: string",
+                    "email: Pii<string>",
+                    "\"@{email}!\": Pii<string>",
+                    "name.startsWith(\"@{email}!\"): Pii<boolean>",
+                ],
+            ),
+            // Only one of the two branches has it.
+            (
+                "Pii<boolean> same = name.startsWith(if (name.isEmpty) email else \"a\")",
+                &[
+                    "name: string",
+                    "name: string",
+                    "name.isEmpty: boolean",
+                    "email: Pii<string>",
+                    "\"a\": string",
+                    "if (name.isEmpty) email else \"a\": Pii<string>",
+                    "name.startsWith(if (name.isEmpty) email else \"a\"): Pii<boolean>",
+                ],
+            ),
+            // Both have it.
+            (
+                "Pii<boolean> same = email.endsWith(user.email)",
+                &[
+                    "email: Pii<string>",
+                    "user: User",
+                    "user.email: Pii<string>",
+                    "email.endsWith(user.email): Pii<boolean>",
+                ],
+            ),
+            // Neither has it.
+            (
+                "boolean same = name.endsWith(user.name)",
+                &[
+                    "name: string",
+                    "user: User",
+                    "user.name: string",
+                    "name.endsWith(user.name): boolean",
+                ],
+            ),
+            (
+                "User? one = byName.get(name)",
+                &[
+                    "byName: Map<string, User>",
+                    "name: string",
+                    "byName.get(name): User?",
+                ],
+            ),
+            (
+                "List<string> all = names.appendedAll([\"a\", name])",
+                &[
+                    "names: List<string>",
+                    "\"a\": string",
+                    "name: string",
+                    "[\"a\", name]: List<string>",
+                    "names.appendedAll([\"a\", name]): List<string>",
+                ],
+            ),
+            // A branch may test it, and what it decides has no label (rule 6).
+            (
+                "if (name.endsWith(email)) { string plain = name }",
+                &[
+                    "name: string",
+                    "email: Pii<string>",
+                    "name.endsWith(email): Pii<boolean>",
+                    "name: string",
+                ],
+            ),
+        ],
+        vec![
+            ("boolean same = «name.endsWith(email)»", labeled("boolean")),
+            ("User? one = «byName.get(email)»", labeled_or_null("User")),
+            (
+                "string text = «name.replaceAll(\"a\", email)»",
+                labeled("string"),
+            ),
+            (
+                "List<string> all = «names.appended(email)»",
+                labeled("List<string>"),
+            ),
+            (
+                "List<string> all = «names.appendedAll([\"a\", email])»",
+                labeled("List<string>"),
+            ),
+            // The label is no reason to take another type.
+            (
+                "Pii<boolean> same = name.endsWith(«age»)",
+                vec![
+                    T010::Mismatch {
+                        found: "Pii<number>",
+                        expected: "string",
+                    }
+                    .into(),
+                ],
+            ),
+        ],
+    );
+}
+
+/// The same goes for a function that's called on the name of a type or of a module: `math.round(age)`.
+#[test]
+fn a_function_on_a_type_or_a_module_labels_its_result_too() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "Pii<number> tens = math.round(age / 10)",
+                &[
+                    "math: no type",
+                    "age: Pii<number>",
+                    "10: number",
+                    "age / 10: Pii<number>",
+                    "math.round(age / 10): Pii<number>",
+                ],
+            ),
+            (
+                "Pii<number> larger = math.max(18, age)",
+                &[
+                    "math: no type",
+                    "18: number",
+                    "age: Pii<number>",
+                    "math.max(18, age): Pii<number>",
+                ],
+            ),
+            (
+                "Pii<string> text = format.number(age)",
+                &[
+                    "format: no type",
+                    "age: Pii<number>",
+                    "format.number(age): Pii<string>",
+                ],
+            ),
+            (
+                "Pii<List<number>> years = List.range(0, age)",
+                &[
+                    "List: no type",
+                    "0: number",
+                    "age: Pii<number>",
+                    "List.range(0, age): Pii<List<number>>",
+                ],
+            ),
+            (
+                "Pii<Set<string>> all = Set.from(emails)",
+                &[
+                    "Set: no type",
+                    "emails: Pii<List<string>>",
+                    "Set.from(emails): Pii<Set<string>>",
+                ],
+            ),
+            (
+                "number whole = math.round(2.5)",
+                &["math: no type", "2.5: number", "math.round(2.5): number"],
+            ),
+            (
+                "Set<string> all = Set.from(names)",
+                &[
+                    "Set: no type",
+                    "names: List<string>",
+                    "Set.from(names): Set<string>",
+                ],
+            ),
+        ],
+        vec![
+            ("number tens = «math.round(age / 10)»", labeled("number")),
+            ("string text = «format.number(age)»", labeled("string")),
+            (
+                "Set<string> all = «Set.from(emails)»",
+                labeled("Set<string>"),
+            ),
+        ],
+    );
+}
+
+/// A plain list would hold personal data afterwards, and nothing would say so.
+#[test]
+fn a_plain_value_takes_no_personal_data_in() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "mut Pii<List<string>> left = names\n  left.append(email)",
+                &[
+                    "names: List<string>",
+                    "left: Pii<List<string>>",
+                    "email: Pii<string>",
+                    "left.append(email): void",
+                ],
+            ),
+            (
+                "mut List<string> left = names\n  left.append(name)",
+                &[
+                    "names: List<string>",
+                    "left: List<string>",
+                    "name: string",
+                    "left.append(name): void",
+                ],
+            ),
+            (
+                "mut List<Pii<string>> left = [email]\n  left.append(user.email)",
+                &[
+                    "email: Pii<string>",
+                    "[email]: List<Pii<string>>",
+                    "left: List<Pii<string>>",
+                    "user: User",
+                    "user.email: Pii<string>",
+                    "left.append(user.email): void",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "mut List<string> left = names\n  left.append(«email»)",
+                labeled("string"),
+            ),
+            (
+                "mut List<string> left = names\n  left.appendAll(«emails»)",
+                labeled("List<string>"),
+            ),
+            // Where an item was put says how old the person is.
+            (
+                "mut List<string> left = names\n  left.insert(name, at: «age»)",
+                labeled("number"),
+            ),
+            (
+                "mut List<string> left = names\n  left.removeAt(«age»)",
+                labeled("number"),
+            ),
+            (
+                "mut Set<string> left = tags\n  left.add(«email»)",
+                labeled("string"),
+            ),
+            (
+                "mut Map<string, string> left = phones\n  left.set(«email», name)",
+                labeled("string"),
+            ),
+            (
+                "mut Map<string, string> left = phones\n  left.set(name, «email»)",
+                labeled("string"),
+            ),
+        ],
+    );
+}
+
+/// "Give the function or the field the labeled type" (rule 5): a function of the project says itself what it takes.
+#[test]
+fn a_function_of_the_project_takes_what_it_declares() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "Pii<string> short = shortenLabeled(email)",
+                &["email: Pii<string>", "shortenLabeled(email): Pii<string>"],
+            ),
+            (
+                "string short = shorten(name)",
+                &["name: string", "shorten(name): string"],
+            ),
+            // The `T` is labeled here, and the list isn't.
+            (
+                "Pii<string>? one = firstOf([email])",
+                &[
+                    "email: Pii<string>",
+                    "[email]: List<Pii<string>>",
+                    "firstOf([email]): Pii<string>?",
+                ],
+            ),
+        ],
+        vec![
+            // With a type expected of it, and without one.
+            ("string? one = firstOf(«emails»)", labeled("List<string>")),
+            (
+                "log.info(\"first\", one: firstOf(«emails»))",
+                labeled("List<string>"),
+            ),
+            ("Pii<string> short = shorten(«email»)", labeled("string")),
+            (
+                "Pii<boolean> same = name.endsWith(shorten(«email»))",
+                labeled("string"),
+            ),
+            // The text that a function of its own gives isn't followed by the label.
+            (
+                "Pii<string> text = name.replaceAll(\"a\", (RegexMatch m) => «email»)",
+                labeled("string"),
+            ),
+        ],
+    );
+}

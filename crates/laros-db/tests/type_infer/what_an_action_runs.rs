@@ -106,6 +106,17 @@ fn the_type_has_the_input_the_value_the_errors_and_the_progress_of_the_function(
     ]);
 }
 
+/// What a run gets goes to the function on the server, so it's an argument of that one: "a labeled value is never used
+/// where its base type is expected" (Language specification → Types → Labels, rule 5).
+#[test]
+fn a_run_takes_personal_data_only_where_its_function_does() {
+    IN_A_COMPONENT.assert_mistakes(vec![(
+        "Action<NewTodo, void> rename = action(renameTodo)\nfunction void go(Pii<NewTodo> n) { rename.run(«n») }",
+        T010::LabelNeedsReveal { inner: "NewTodo" }.into(),
+        "Action<NewTodo, void> rename = action(renameTodo)\nfunction void go(NewTodo n) { rename.run(n) }",
+    )]);
+}
+
 /// "`null` before the first. Over a function that `reports`, `p.partial` holds the latest progress."
 #[test]
 fn its_status_is_an_async_or_a_stream_with_the_same_types() {

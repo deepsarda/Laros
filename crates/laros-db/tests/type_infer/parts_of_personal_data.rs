@@ -38,6 +38,10 @@ fn needs_reveal(inner: &str) -> Vec<Says> {
     vec![T010::LabelNeedsReveal { inner }.into()]
 }
 
+fn needs_reveal_behind_null(inner: &str) -> Vec<Says> {
+    vec![T010::LabelBehindNull { inner }.into()]
+}
+
 fn mismatch(found: &str, expected: &str) -> Vec<Says> {
     vec![T010::Mismatch { found, expected }.into()]
 }
@@ -199,7 +203,7 @@ fn an_item_of_a_loop_and_of_an_index_is_labeled() {
             ),
             (
                 "string? one = «names[position]»",
-                mismatch("Pii<string>?", "string?"),
+                needs_reveal_behind_null("string"),
             ),
             (
                 "mut List<string> left = names\n  left[0] = «email»",
@@ -271,6 +275,51 @@ fn a_type_has_its_question_mark_outside_and_one_label() {
             (
                 "List<Pii<string>> all = «emails»",
                 mismatch("Pii<List<string>>", "List<Pii<string>>"),
+            ),
+        ],
+    );
+}
+
+/// The `?` is outside the label (rule 8), so a value that may be missing is told apart from one that's only labeled:
+/// its label comes off with `?.reveal`.
+#[test]
+fn a_labeled_value_that_may_be_missing_says_how_its_label_comes_off() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "Pii<List<string>>? all = maybe",
+                &["maybe: Pii<List<string>>?"],
+            ),
+            // The `null` is taken care of, and the label stays.
+            (
+                "Pii<List<string>> all = maybe ?? []",
+                &[
+                    "maybe: Pii<List<string>>?",
+                    "[]: List<string>",
+                    "maybe ?? []: Pii<List<string>>",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "List<string>? all = «maybe»",
+                needs_reveal_behind_null("List<string>"),
+            ),
+            (
+                "Pii<string>? first = maybe?.first\n  print(«first»)",
+                mismatch("Pii<string>?", "string"),
+            ),
+            // Only the label is wrong here, and there only the `null`.
+            ("List<string>? all = «emails»", needs_reveal("List<string>")),
+            (
+                "Pii<List<string>> all = «maybe»",
+                mismatch("Pii<List<string>>?", "Pii<List<string>>"),
+            ),
+            // Another type gets no advice about a label.
+            (
+                "List<number>? all = «maybe»",
+                mismatch("Pii<List<string>>?", "List<number>?"),
             ),
         ],
     );
