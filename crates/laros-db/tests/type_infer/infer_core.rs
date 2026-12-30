@@ -112,14 +112,30 @@ fn full_inference_result_for_bidirectional_union_conversion_member_and_instantia
     assert!(!res.compiled_against.contains(&unused_rec_key));
     assert!(!res.compiled_against.contains(&unused_fn_key));
 
-    for (expr_id, _) in b.exprs.iter() {
-        let ty = res
-            .block
-            .expr_ty
-            .get(expr_id)
-            .unwrap_or_else(|| panic!("missing expr_ty for {expr_id:?}"));
-        assert!(!ty.is_unknown(), "unexpected Unknown at {expr_id:?}");
-    }
+    let types: Vec<Option<String>> = b
+        .exprs
+        .iter()
+        .map(|(id, _)| Some(print_ty(res.block.expr_ty.get(id)?).into_string()))
+        .collect();
+    assert_eq!(
+        types.iter().map(Option::as_deref).collect::<Vec<_>>(),
+        [
+            // The name `identity`: what's called directly is no value.
+            None,
+            // `identity(u.name)`
+            Some("User"),
+            Some("string"),
+            Some("string"),
+            // `label.length > 0`
+            Some("string"),
+            Some("number"),
+            Some("number"),
+            Some("boolean"),
+            // `return u` and `return Guest`
+            Some("User"),
+            Some("Account"),
+        ]
+    );
 }
 
 #[test]

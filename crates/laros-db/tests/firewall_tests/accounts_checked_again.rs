@@ -155,6 +155,29 @@ fn another_signature_checks_what_calls_it_again() {
 }
 
 #[test]
+fn a_caller_that_still_fits_another_signature_comes_out_equal() {
+    assert_edits(
+        PROJECT,
+        &[Edit {
+            path: ACCOUNTS,
+            from: "label(Account who)",
+            to: "label(Account who, boolean isLoud = false)",
+            runs: vec![
+                ("label", &["signature", "decl_checks"]),
+                ("label", CHECKED),
+                ("labels", &["infer"]),
+                ("isRoot", &["infer"]),
+                ("type:Account", &["impls_of"]),
+                ("type:Admin", &["impls_of"]),
+                ("type:User", &["impls_of"]),
+            ],
+            equal: &["isRoot", "labels"],
+            says: vec![],
+        }],
+    );
+}
+
+#[test]
 fn another_member_of_a_union_checks_what_puts_a_value_in_it_tests_or_matches_one_again() {
     let name = "name";
     let ty = "Account";

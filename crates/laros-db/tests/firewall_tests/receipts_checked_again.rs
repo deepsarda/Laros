@@ -2,7 +2,7 @@
 //! rebuilds). Its two mistakes come one after the other: while `Ordr` names nothing, nothing is said about what `o`
 //! holds.
 
-use laros_diagnostics::messages::T010;
+use laros_diagnostics::messages::{F034, T010};
 
 use crate::after_an_edit::{CHECKED, Edit, Files, Said, assert_edits_after};
 
@@ -33,6 +33,23 @@ const PACKAGE: (&str, &str) = (
     ".laros/npm/better-sqlite3.json",
     include_str!("../correct_programs/apps/clinic/.laros/npm/better-sqlite3.json"),
 );
+
+const WITH_ORDR: &Files = &[
+    ORDERS,
+    (
+        RECEIPT,
+        "\
+import Database from \"better-sqlite3\"
+import { Order } from \"~/lib/orders\"
+
+export function void sendReceipt(Database mails, Ordr o) {
+  mails.prepare(\"send\").run(o.email).orBug(\"The mail goes out\")
+}
+",
+    ),
+    WEBHOOK,
+    PACKAGE,
+];
 
 const WITH_ORDER: &Files = &[
     ORDERS,
@@ -68,6 +85,28 @@ fn a_blank_line_moves_the_error_and_checks_nothing_again() {
             to: "\n\nexport function void sendReceipt",
             runs: vec![],
             equal: &[],
+            says: vec![needs_reveal()],
+        }],
+    );
+}
+
+#[test]
+fn a_corrected_type_checks_the_function_and_its_callers_again() {
+    let name = "Ordr";
+    let near = "Order";
+    assert_edits_after(
+        WITH_ORDR,
+        &[(RECEIPT, "«Ordr» o", F034::Near { name, near }.into())],
+        &[Edit {
+            path: RECEIPT,
+            from: "Ordr o",
+            to: "Order o",
+            runs: vec![
+                ("sendReceipt", &["signature", "decl_checks"]),
+                ("sendReceipt", CHECKED),
+                ("paid", &["infer"]),
+            ],
+            equal: &["paid"],
             says: vec![needs_reveal()],
         }],
     );
