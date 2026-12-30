@@ -146,7 +146,7 @@ fn a_file_that_exports_all_of_another_file_too_only_answers_for_its_own() {
     let text = "\
 export * from \"./store\";
 export const known: number = 1;
-export const count = 5;
+export const count = [5];
 ";
     let using = "\
 import * as more from \"~/bindings/more.ts\"

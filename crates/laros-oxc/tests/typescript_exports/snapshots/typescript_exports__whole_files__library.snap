@@ -53,7 +53,7 @@ lend
 open
   (id: string): worked-out()
 pageOf
-  <T extends `{ id: string }`>(items: Array<'T>, size?: worked-out()): Page<'T, (string | null)> @nothrow
+  <T extends `{ id: string }`>(items: Array<'T>, size?: number): Page<'T, (string | null)> @nothrow
 `{ id: string }`
   id: string
 `{ title: string; count: number }`

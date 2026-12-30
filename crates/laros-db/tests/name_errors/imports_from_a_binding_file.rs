@@ -290,8 +290,8 @@ fn an_export_without_its_types_says_where_they_go() {
             "export const slug = (title: string): string => title;\n",
         ),
         (
-            "export const slug = 5;\n",
-            "export const slug: number = 5;\n",
+            "export const slug = [5];\n",
+            "export const slug: number[] = [5];\n",
         ),
         (
             "export type slug = { title };\n",
@@ -304,9 +304,37 @@ fn an_export_without_its_types_says_where_they_go() {
     // An import under another name has its error at both, as one from a Laros file has.
     assert_import(
         "{ «slug as pathOf» }",
-        "export const slug = 5;\n",
+        "export const slug = [5];\n",
         &[no_type("slug")],
     );
+}
+
+/// "A plain literal says its own type", as a value, in a class, and as the default of a parameter. "Any longer value
+/// without a written type" says none.
+#[test]
+fn a_plain_literal_needs_no_type() {
+    for export in [
+        "export const slug = §;\n",
+        "export let slug = §;\n",
+        "export function slug(kind = §): void {}\n",
+        "export const slug = (kind = §): void => {};\n",
+        "export class slug { kind = §; }\n",
+        "export class slug { static kind = §; }\n",
+        "export class slug { constructor(readonly kind = §) {} }\n",
+        "export class slug { say(kind = §): void {} }\n",
+    ] {
+        for (longer, literal) in [
+            ("[1, 2]", "1"),
+            ("2 - 0.5", "-0.5"),
+            ("load()", "\"load\""),
+            ("`a ${load()}`", "`a`"),
+            ("!true", "false"),
+        ] {
+            let of = |value: &str| export.replace('§', value);
+            assert_import("{ «slug» }", &of(longer), &[no_type("slug")]);
+            assert_imported("{ slug }", &of(literal));
+        }
+    }
 }
 
 #[test]

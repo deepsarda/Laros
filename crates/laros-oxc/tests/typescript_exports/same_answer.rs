@@ -103,6 +103,24 @@ fn the_inside_of_a_class() {
     }
 }
 
+/// A literal says its type, and nothing of its value is kept.
+#[test]
+fn another_literal_of_the_same_type() {
+    let of = |value: &str| {
+        format!("export const limit = {value};\nexport class Page {{ size = {value}; }}\n")
+    };
+    for (value, others, of_another_type) in [
+        ("5", ["-6", "0.5"], "\"5\""),
+        ("\"a\"", ["'b'", "`c`"], "true"),
+        ("true", ["false", "true /* so far */"], "1"),
+    ] {
+        for other in others {
+            assert_same(&of(value), &of(other));
+        }
+        assert_ne!(answer(&of(value)), answer(&of(of_another_type)));
+    }
+}
+
 #[test]
 fn what_no_export_mentions() {
     let edits = [

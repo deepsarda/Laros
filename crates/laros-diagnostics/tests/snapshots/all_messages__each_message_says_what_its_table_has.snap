@@ -1279,8 +1279,8 @@ F063.worked-out: `«name»` uses the type `«found»`, which only TypeScript can
     - Laros only reads types that are written out. Write this one out in `«file»`, each field with its type, for example: `type Draft = { id: string, title: string | null }`.
 F063.no-type: The types of `«name»` aren't all written out in `«file»`
     - If it's a function, write a type behind each parameter and one behind the parentheses, for example: `function slug(title: string): string { … }`.
-    - If it's a value, write the type behind its name, for example: `const limit: number = 5`.
-    - If it's a class, write a type behind each field and each method, for example: `kind: string = "pay"`. What's `private` needs none.
+    - If it's a value, write the type behind its name, for example: `const sizes: number[] = [1, 2]`.
+    - If it's a class, write a type behind each field and each method, for example: `tags: string[] = []`. What's `private` needs none.
 F063.broken: Laros can't read `«file»`, because something is wrong in its line «line»
     - Mend that line first. Your editor shows what it is when you open the file.
 G001.near: `«block»` doesn't have a setting called `«name»`

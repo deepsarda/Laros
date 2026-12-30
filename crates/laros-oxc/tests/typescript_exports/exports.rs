@@ -94,11 +94,11 @@ find
 #[test]
 fn a_value_with_the_type_behind_its_name() {
     check(&[(
-        "export const size: number = 5, name = \"a\";
+        "export const size: number = 5, names = [\"a\"];
          export let when: Date;
          export var old: unknown;",
         "\
-export name value worked-out()
+export names value worked-out()
 export old value unknown, can change
 export size value number
 export when value Date, can change
