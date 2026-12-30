@@ -13,7 +13,11 @@ const RULE_2_OWNERS: &[(&str, &str)] = &[
     ("logos", "laros-syntax"),
     ("stacker", "laros-base"),
     ("salsa", "laros-db"),
+    ("oxc_allocator", "laros-oxc"),
+    ("oxc_ast", "laros-oxc"),
     ("oxc_parser", "laros-oxc"),
+    ("oxc_regular_expression", "laros-oxc"),
+    ("oxc_span", "laros-oxc"),
     ("html5ever", "laros-parse-back"),
     ("markup5ever", "laros-parse-back"),
 ];
@@ -120,8 +124,8 @@ fn classify_header(header: &str) -> (DepSection, Option<String>) {
 }
 
 /// Parses every `[...dependencies]` and `[...dependencies.<name>]` table in a `Cargo.toml` and
-/// returns all declared dependency crate names (both direct keys and renamed `package = "..."` /
-/// `package = '...'` targets).
+/// returns all declared dependency crate names (direct keys, those with `.workspace = true` behind them, and renamed
+/// `package = "..."` / `package = '...'` targets).
 fn parse_all_dependencies(toml: &str) -> BTreeSet<String> {
     let mut deps = BTreeSet::new();
     let mut section = DepSection::None;
@@ -143,6 +147,8 @@ fn parse_all_dependencies(toml: &str) -> BTreeSet<String> {
             DepSection::None => {}
             DepSection::Flat => {
                 if let Some((key, rhs)) = line.split_once('=') {
+                    // `rowan.workspace = true` is the crate `rowan`, whose name can't have a dot.
+                    let key = key.split('.').next().unwrap_or(key);
                     let key = key.trim().trim_matches('"').trim_matches('\'');
                     if !key.is_empty() {
                         deps.insert(key.to_owned());
@@ -211,7 +217,7 @@ fn all_workspace_crate_deps() -> BTreeMap<String, BTreeSet<String>> {
 }
 
 #[test]
-fn parse_all_dependencies_catches_flat_dotted_target_and_renamed_package_forms() {
+fn parse_all_dependencies_catches_flat_dotted_workspace_target_and_renamed_package_forms() {
     let sample = r#"
 [package]
 name = "example"
@@ -220,6 +226,8 @@ name = "example"
 plain = "1.0"
 aliased-double = { package = "rowan", version = "0.17" }
 aliased-single = { package = 'logos', version = '0.16' }
+of-the-workspace.workspace = true
+"quoted".workspace = true
 
 [dependencies.salsa]
 version = "0.28"
@@ -246,6 +254,8 @@ win-alias = { package = 'markup5ever', version = "0.1" }
         "rowan",
         "aliased-single",
         "logos",
+        "of-the-workspace",
+        "quoted",
         "salsa",
         "renamed-dev",
         "stacker",
