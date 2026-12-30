@@ -1932,7 +1932,9 @@ T022.none-on-nullable: `None` isn't a Laros value. Use `null` to check for a mis
 T022.true-capitalized: Booleans are lowercase in Laros: `true` and `false`
     - Write `true` instead of `True`.
 T023.unknown-prop: `«component»` has no prop called `«prop»`
-    - Check the prop names declared on `«component»`.
+    - You can still pass «left».
+T023.no-prop-left: `«component»` has no prop called `«prop»`
+    - There's nothing left that you can pass as an attribute.
 T023.event-is-called: `«component»` calls this event `«prop»`
     - Call the prop `«event»` in `«component»`, and `on:«event»` is right.
     - Or write `on:«prop»` here.
@@ -1944,8 +1946,6 @@ T023.not-passed-on: `«component»` has no prop called `«event»`
 T023.only-on-an-element: `«binding»` only works on an element, and `«component»` is a component
     - To give it a class, pass one as a prop, for example: `class=@{if (done) "done" else null}`. A component of yours needs a `string? class` for that, and `class=@{class}` on its outer element.
     - To give it a color or a size, set a CSS variable on an element around it, for example: `<div style:--card-color=@{color}>`. The component uses it in its styles, as `var(--card-color, blue)`.
-T023.built-in-unknown-prop: `«component»` has no prop called `«prop»`
-    - It takes «takes».
 T023.built-in-takes-only-events: `«component»` has no prop called `«prop»`
     - `«component»` takes no props, only events, for example: `<«component» on:keydown=@{…} />`.
 T023.built-in-takes-no-content: `«component»` takes no content between its tags

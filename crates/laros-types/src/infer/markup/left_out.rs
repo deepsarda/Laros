@@ -26,8 +26,8 @@ pub(super) struct Props<'a> {
 
 impl Props<'_> {
     /// The error for the prop `prop`, which isn't there. The tag writes it with `prefix`, and may mean `near`, which
-    /// is as a tag writes it.
-    fn unknown(&self, prop: Name, prefix: AttrPrefix, near: Option<Name>) -> Message {
+    /// is as a tag writes it. It hasn't passed those that are `left`.
+    fn error(&self, prop: Name, prefix: AttrPrefix, near: Option<Name>, left: &[Name]) -> Message {
         let component = self.component.clone();
         if !self.is_built_in {
             // React writes `onKeyDown`, and HTML `onkeydown`.
@@ -37,43 +37,43 @@ impl Props<'_> {
             } else {
                 written.strip_prefix("on").unwrap_or_default()
             };
-            return match near {
-                Some(near) => T023::NearProp {
+            if let Some(near) = near {
+                return T023::NearProp {
                     component,
                     prop,
                     near,
                 }
-                .into(),
-                None if is_browser_event(event) => {
-                    let event = Name::new(event);
-                    T023::NotPassedOn { component, event }.into()
-                }
-                None => T023::UnknownProp { component, prop }.into(),
-            };
-        }
-        let others = self
-            .params
-            .iter()
-            .filter(|it| it.name.as_str() != "children");
-        let mut takes: Vec<Name> = others.map(on_the_tag).collect();
-        if takes.is_empty() {
+                .into();
+            }
+            if is_browser_event(event) {
+                let event = Name::new(event);
+                return T023::NotPassedOn { component, event }.into();
+            }
+        } else if self.params.is_empty() {
             return T023::BuiltInTakesOnlyEvents { component, prop }.into();
+        }
+        // What stands between the tags is no attribute.
+        let is_left = |it: &&ParamSig| left.contains(&it.name) && it.name.as_str() != "children";
+        let others = self.params.iter().filter(is_left);
+        let mut left: Vec<Name> = others.map(on_the_tag).collect();
+        if left.is_empty() {
+            return T023::NoPropLeft { component, prop }.into();
         }
         let wrong = if prefix == AttrPrefix::On {
             written(&prop)
         } else {
             prop.clone()
         };
-        let near = nearest_name(wrong.as_str(), takes.iter().map(Name::as_str));
+        let near = nearest_name(wrong.as_str(), left.iter().map(Name::as_str));
         if let Some(near) = near.map(Name::new) {
             // It stands first, and the others stay as they're declared.
-            takes.sort_by_key(|it| *it != near);
+            left.sort_by_key(|it| *it != near);
         }
-        let takes = Arg::names(NoteId::Names, takes);
-        T023::BuiltInUnknownProp {
+        let left = Arg::names(NoteId::Names, left);
+        T023::UnknownProp {
             component,
             prop,
-            takes,
+            left,
         }
         .into()
     }
@@ -146,8 +146,8 @@ impl InferCtx<'_> {
         let mut declared = props.params.iter();
         let meant = declared.find(|it| near.as_ref() == Some(&it.name));
         let meant = meant.map(on_the_tag);
-        let message = props.unknown(prop.clone(), prefix, meant.clone());
-        // What a component of the library takes is listed, and the first one there may still be wrong.
+        let message = props.error(prop.clone(), prefix, meant.clone(), &left);
+        // One of the library's lists what's left, and the first one there may still be wrong.
         let written_instead = meant.filter(|_| !props.is_built_in);
         self.emit_name(node, message, written_instead.as_ref());
         near
@@ -207,8 +207,8 @@ impl InferCtx<'_> {
                 let mistake: Message = if props.is_built_in {
                     T023::BuiltInTakesNoContent { component }.into()
                 } else {
-                    let prop = children.clone();
-                    T023::UnknownProp { component, prop }.into()
+                    let left = left_of(params.iter().map(|it| &it.name), passed.iter());
+                    props.error(children.clone(), AttrPrefix::Plain, None, &left)
                 };
                 self.emit_element(elem_id, mistake);
             }

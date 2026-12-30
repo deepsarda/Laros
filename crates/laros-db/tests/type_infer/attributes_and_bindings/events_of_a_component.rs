@@ -65,6 +65,7 @@ fn an_event_of_the_browser_reaches_no_component_without_a_prop_for_it() {
         T023::UnknownProp {
             component: COMPONENT,
             prop,
+            left: "`on:onSave` and `on:closed`",
         }
         .into()
     };

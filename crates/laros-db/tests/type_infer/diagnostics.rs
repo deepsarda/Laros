@@ -478,6 +478,7 @@ fn t017_t018_t019_t020_t021_t022_t023_t024_cover_statements_control_flow_and_mar
                 T023::UnknownProp {
                     component: "Badge",
                     prop: "extra",
+                    left: "`label`",
                 },
                 "components/c.component.lr",
                 comp_src,

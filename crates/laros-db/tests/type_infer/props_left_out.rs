@@ -32,8 +32,13 @@ fn no_prop(component: &str, prop: &str) -> Says {
     T023::MissingProp { component, prop }.into()
 }
 
-fn unknown_prop(component: &str, prop: &str) -> Says {
-    T023::UnknownProp { component, prop }.into()
+fn unknown_prop(component: &str, prop: &str, left: &str) -> Says {
+    T023::UnknownProp {
+        component,
+        prop,
+        left,
+    }
+    .into()
 }
 
 /// "Empty content is always written on purpose, so a card with a forgotten body can't render empty unnoticed."
@@ -79,7 +84,11 @@ fn what_stands_between_the_tags_is_the_prop_children() {
             // One that takes none.
             (
                 "<«Step» label=\"a\">Hello</Step>",
-                vec![unknown_prop("Step", "children")],
+                vec![unknown_prop(
+                    "Step",
+                    "children",
+                    "`hint`, `size` and `on:next`",
+                )],
             ),
         ],
     );
@@ -114,7 +123,7 @@ fn a_slot_fills_the_prop_with_its_name_and_may_be_left_out_like_any_prop() {
             ("<«Dialog»>Hello</Dialog>", vec![no_prop("Dialog", "title")]),
             (
                 "<Card title=\"a\"><slot «header»>Hi</slot>Hello</Card>",
-                vec![unknown_prop("Card", "header")],
+                vec![unknown_prop("Card", "header", "`footer`")],
             ),
             // The prop that a `<slot>` fills is `Markup`.
             (

@@ -1195,9 +1195,14 @@ messages! {
     }
     T023 {
         UnknownProp {
+            holes: [component, prop, left],
+            text: "`«component»` has no prop called `«prop»`",
+            help: ["You can still pass «left»."],
+        }
+        NoPropLeft {
             holes: [component, prop],
             text: "`«component»` has no prop called `«prop»`",
-            help: ["Check the prop names declared on `«component»`."],
+            help: ["There's nothing left that you can pass as an attribute."],
         }
         // As in React, where the prop is `onSave`, and the tag here writes `on:save`.
         EventIsCalled {
@@ -1229,11 +1234,6 @@ messages! {
                 "To give it a class, pass one as a prop, for example: `class=@{if (done) \"done\" else null}`. A component of yours needs a `string? class` for that, and `class=@{class}` on its outer element.",
                 "To give it a color or a size, set a CSS variable on an element around it, for example: `<div style:--card-color=@{color}>`. The component uses it in its styles, as `var(--card-color, blue)`.",
             ],
-        }
-        BuiltInUnknownProp {
-            holes: [component, prop, takes],
-            text: "`«component»` has no prop called `«prop»`",
-            help: ["It takes «takes»."],
         }
         BuiltInTakesOnlyEvents {
             holes: [component, prop],

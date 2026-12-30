@@ -196,7 +196,7 @@ pub(super) fn rows() -> Vec<LostPart> {
                     "component Page() { <Card «title»=\"a\" /> }\n",
                 ),
                 vec![
-                    T023::UnknownProp {
+                    T023::NoPropLeft {
                         component: "Card",
                         prop: "title",
                     }

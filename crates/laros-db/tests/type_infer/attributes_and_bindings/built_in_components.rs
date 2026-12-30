@@ -72,17 +72,24 @@ const TAKES: [(&str, &[&str]); 7] = [
     ("Boundary", &["show"]),
 ];
 
-/// The help says what `component` takes, with `nearest` first when one is spelled almost like `prop`.
-fn unknown(component: &'static str, prop: &'static str, nearest: Option<&'static str>) -> Says {
+/// The help says what `component` takes besides what the tag has `passed`, with `nearest` first when one is spelled
+/// almost like `prop`.
+fn unknown(
+    component: &'static str,
+    prop: &'static str,
+    passed: &[&'static str],
+    nearest: Option<&'static str>,
+) -> Says {
     let takes = TAKES.iter().find(|(name, _)| *name == component);
     let (_, takes) = takes.expect("a component of the table");
-    let others = takes.iter().copied().filter(|it| Some(*it) != nearest);
-    let takes = nearest.into_iter().chain(others);
-    let takes = Arg::names(NoteId::Names, takes.map(Name::new));
-    T023::BuiltInUnknownProp {
+    let is_other = |it: &&str| !passed.contains(it) && Some(*it) != nearest;
+    let others = takes.iter().copied().filter(is_other);
+    let left = nearest.into_iter().chain(others);
+    let left = Arg::names(NoteId::Names, left.map(Name::new));
+    T023::UnknownProp {
         component,
         prop,
-        takes,
+        left,
     }
     .into()
 }
@@ -162,23 +169,23 @@ fn a_modal_has_content_and_a_label_and_is_told_whether_it_is_open() {
         // What it's called is its `label`, and what's inside is its content.
         (
             "<Modal open label=\"Rename\" «title»=\"Rename\">a</Modal>",
-            unknown("Modal", "title", None),
+            unknown("Modal", "title", &["open", "label"], None),
             "<Modal open label=\"Rename\"><h2>Rename</h2></Modal>",
         ),
         (
             "<Modal open label=\"Rename\">a<slot «footer»>b</slot></Modal>",
-            unknown("Modal", "footer", None),
+            unknown("Modal", "footer", &["open", "label"], None),
             "<Modal open label=\"Rename\">a<footer>b</footer></Modal>",
         ),
         // Its one event is `close`, and `on:` stands in front of it.
         (
             "<Modal open label=\"Rename\" «onClose»=@{done}>a</Modal>",
-            unknown("Modal", "onClose", Some("on:close")),
+            unknown("Modal", "onClose", &["open", "label"], Some("on:close")),
             "<Modal open label=\"Rename\" on:close=@{done}>a</Modal>",
         ),
         (
             "<Modal open label=\"Rename\" «on:click»=@{done}>a</Modal>",
-            unknown("Modal", "click", None),
+            unknown("Modal", "click", &["open", "label"], None),
             "<Modal open label=\"Rename\"><button on:click=@{done}>a</button></Modal>",
         ),
         (
@@ -254,7 +261,7 @@ fn a_virtual_list_reads_the_type_of_its_rows_from_its_items() {
         ),
         (
             "<VirtualList items=@{chunks} rowKey=@{(string c) => c} row=@{(string c) => c} «overscn»=@{4} />",
-            unknown("VirtualList", "overscn", Some("overscan")),
+            unknown("VirtualList", "overscn", &["items", "rowKey", "row"], Some("overscan")),
             "<VirtualList items=@{chunks} rowKey=@{(string c) => c} row=@{(string c) => c} overscan=@{4} />",
         ),
         (
@@ -310,7 +317,7 @@ fn a_follow_bottom_has_content_and_says_when_the_reader_is_at_its_end() {
         ),
         (
             "<FollowBottom «on:scroll»=@{done}>Hi</FollowBottom>",
-            unknown("FollowBottom", "scroll", None),
+            unknown("FollowBottom", "scroll", &[], None),
             "<FollowBottom><p on:scroll=@{done}>Hi</p></FollowBottom>",
         ),
     ]);
@@ -350,7 +357,7 @@ fn markdown_takes_a_text_or_the_chunks_of_one() {
         // Which HTML it lets through is fixed.
         (
             "<Markdown text=@{text} «allow»=@{text} />",
-            unknown("Markdown", "allow", None),
+            unknown("Markdown", "allow", &["text"], None),
             "<Markdown text=@{text} class=@{text} />",
         ),
     ]);
@@ -414,7 +421,7 @@ fn an_image_takes_an_imported_file_and_its_text() {
         ),
         (
             "<Image src=@{cover} alt=\"\" «width»=@{200} />",
-            unknown("Image", "width", None),
+            unknown("Image", "width", &["src", "alt"], None),
             "<Image src=@{cover} alt=\"\" sizes=\"200px\" />",
         ),
         (
@@ -443,12 +450,12 @@ fn an_imported_svg_takes_its_text_and_a_class() {
         ),
         (
             "<SearchIcon alt=\"\" «size»=@{20} />",
-            unknown("SearchIcon", "size", None),
+            unknown("SearchIcon", "size", &["alt"], None),
             "<SearchIcon alt=\"\" />",
         ),
         (
             "<SearchIcon alt=\"Search\" «on:click»=@{done} />",
-            unknown("SearchIcon", "click", None),
+            unknown("SearchIcon", "click", &["alt"], None),
             "<button on:click=@{done}><SearchIcon alt=\"Search\" /></button>",
         ),
     ]);
@@ -469,7 +476,7 @@ fn a_boundary_shows_its_fallback_in_place_of_its_content_or_above_it() {
         ),
         (
             "<Boundary «fallback»=@{text}>\n<p>Hi</p>\n@catch (err, ctx) { <p>Sorry</p> }\n</Boundary>",
-            unknown("Boundary", "fallback", None),
+            unknown("Boundary", "fallback", &[], None),
             "<Boundary>\n<p>Hi</p>\n@catch (err, ctx) { <p>@{text}</p> }\n</Boundary>",
         ),
     ]);

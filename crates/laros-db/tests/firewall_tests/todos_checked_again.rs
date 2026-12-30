@@ -119,6 +119,7 @@ fn another_name_of_a_prop_checks_the_page_that_gives_it_again() {
         T023::UnknownProp {
             component: "TodoItem",
             prop: "retry",
+            left: "`on:again`",
         }
         .into(),
     );

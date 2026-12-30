@@ -175,7 +175,14 @@ component Show() {
         }
         .into()
     };
-    let unknown = |prop| -> Says { T023::UnknownProp { component, prop }.into() };
+    let unknown = |prop, left| -> Says {
+        T023::UnknownProp {
+            component,
+            prop,
+            left,
+        }
+        .into()
+    };
     let missing = |prop| -> Says { T023::MissingProp { component, prop }.into() };
     assert_rows(
         IN_SHOW,
@@ -208,11 +215,14 @@ component Show() {
             ),
             (
                 "<Card title=\"Cart\" «colour»=\"red\" />",
-                vec![unknown("colour")],
+                vec![unknown("colour", "`size`, `hint` and `footer`")],
             ),
             (
                 "<«Card» «colour»=\"red\" />",
-                vec![missing("title"), unknown("colour")],
+                vec![
+                    missing("title"),
+                    unknown("colour", "`title`, `size`, `hint` and `footer`"),
+                ],
             ),
         ],
     );
