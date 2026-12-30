@@ -2165,6 +2165,8 @@ T033.identity-lets-everybody-in: `«function»` can't turn anybody away, since i
     - To say why, return a `Result<«value», Denial>`.
 T034.fits-both: A `«ty»` fits both members of `«union»`, `«first»` and `«second»`, so it could go in either case
     - Remove one of them, or name the cases yourself, for example: `union Text = Plain(string text) | Rich(Markup markup)`.
+T034.two-alike: `«union»` would have two members that are both a `«member»`, so a `«found»` could go in either case
+    - Use another type argument, or name the cases yourself, for example: `union OrText<T> = Value(T value) | Text(string text)`.
 T034.same-tag: Two members of `«union»` are called `«tag»` outside the code
     - Give one of them another name there, for example: `@named("Staff")`.
 T034.same-field-name: Two fields of `«type»` are called `«name»` outside the code

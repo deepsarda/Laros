@@ -1,12 +1,12 @@
 //! What the key of a `Map` and the item of a `Set` need: an `==` (Language specification → Types → Collections,
 //! rule 4).
 
-use laros_base::Name;
+use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::T011;
 use laros_diagnostics::{Anchor, BodyNode, BodyRef, Diagnostic, Message};
 use laros_hir::{Body, BodyResolution, Resolution, TypeRef};
 
-use crate::decl::{DeclDb, FnSig, lower_body_type_ref};
+use crate::decl::{DeclDb, FnSig, lower_body_type_ref, overlap_in_generic};
 use crate::fits::no_equality;
 use crate::ty::{Ty, TypeParamId, print_known};
 
@@ -73,7 +73,8 @@ impl<'a> KeyParams<'a> {
         found.into_inner()
     }
 
-    /// Checks every map and set that's written as a type in `body`, at its key or its item.
+    /// Checks every map and set that's written as a type in `body`, at its key or its item, and every generic union, whose
+    /// type arguments mustn't make two members overlap.
     pub(crate) fn check_written(
         &self,
         db: &dyn DeclDb,
@@ -89,9 +90,12 @@ impl<'a> KeyParams<'a> {
             let named = resolution.type_resolutions.get(id);
             let holds_keys =
                 matches!(named, Some(Resolution::Std(id)) if ["Map", "Set"].contains(&id.name()));
-            let Some(&key) = args.first().filter(|_| holds_keys) else {
+            let key = args.first().filter(|_| holds_keys).copied();
+            let is_union =
+                matches!(named, Some(Resolution::Item(it)) if it.kind == ItemKind::Union);
+            if key.is_none() && (!is_union || args.is_empty()) {
                 continue;
-            };
+            }
             // What else is wrong with it has its error where it's read.
             let mut others = Vec::new();
             let ty = lower_body_type_ref(
@@ -103,8 +107,12 @@ impl<'a> KeyParams<'a> {
                 id,
                 &mut others,
             );
-            if let Some(error) = self.error_of(db, &ty) {
-                let node = BodyNode::Type(key.into_raw());
+            let error = match key {
+                Some(key) => self.error_of(db, &ty).map(|error| (error, key)),
+                None => overlap_in_generic(db, &ty).map(|error| (error, id)),
+            };
+            if let Some((error, at)) = error {
+                let node = BodyNode::Type(at.into_raw());
                 let body = body_ref.clone();
                 diagnostics.push(Diagnostic::new(error, Anchor::Body { body, node }));
             }

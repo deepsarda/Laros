@@ -7,6 +7,8 @@ use crate::decl::{DeclDb, FnSig, ItemSignatureKind};
 use crate::keys::KeyParams;
 use crate::ty::Ty;
 
+use crate::decl::overlap_in_generic;
+
 use super::InferCtx;
 
 impl InferCtx<'_> {
@@ -51,5 +53,28 @@ impl InferCtx<'_> {
         }
         around.extend(self.around.functions.iter().map(|inner| &inner.sig));
         check(self, &KeyParams::in_body(&self.around.type_params, &around))
+    }
+
+    /// Checks the generic unions that a call makes of the types `declared` in the called signature, with `targs` for
+    /// its type parameters. One that's written without them has its error where it's written.
+    pub(in crate::infer) fn check_made_unions<'t>(
+        &mut self,
+        expr: ExprId,
+        declared: impl Iterator<Item = &'t Ty>,
+        targs: &[Ty],
+    ) {
+        let found = std::cell::OnceCell::new();
+        for ty in declared {
+            ty.any_node(&|part| {
+                if !part.contains_param() {
+                    return false;
+                }
+                let made = self.unifier.resolve_deep(&part.subst_params(targs));
+                overlap_in_generic(self.db, &made).is_some_and(|it| found.set(it).is_ok())
+            });
+        }
+        if let Some(error) = found.into_inner() {
+            self.emit_expr(expr, error);
+        }
     }
 }

@@ -258,6 +258,8 @@ impl InferCtx<'_> {
                 .chain(args.iter().map(|arg| arg.value));
             self.check_made_keys(expr_id, &ret, from, expected);
         }
+        let declared = sig.params.iter().map(|param| &param.ty);
+        self.check_made_unions(expr_id, declared.chain([&sig.return_ty]), &targs);
         has_mistake |= self.diagnostics.len() > errors_before;
         let written = called.library.map_or(&[][..], |it| &it.written_params);
         for (param, arg) in params_of(&asked, args).into_iter().zip(args) {

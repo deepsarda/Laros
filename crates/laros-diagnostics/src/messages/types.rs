@@ -259,6 +259,11 @@ messages! {
             text: "A `«ty»` fits both members of `«union»`, `«first»` and `«second»`, so it could go in either case",
             help: ["Remove one of them, or name the cases yourself, for example: `union Text = Plain(string text) | Rich(Markup markup)`."],
         }
+        TwoAlike {
+            holes: [union, member, found],
+            text: "`«union»` would have two members that are both a `«member»`, so a `«found»` could go in either case",
+            help: ["Use another type argument, or name the cases yourself, for example: `union OrText<T> = Value(T value) | Text(string text)`."],
+        }
         SameTag {
             holes: [union, tag],
             text: "Two members of `«union»` are called `«tag»` outside the code",

@@ -10,11 +10,12 @@ use laros_diagnostics::messages::{T006, T015, T034};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
 use laros_hir::{Body, types_beside};
 
-use crate::fits::{FitSite, fits, without_wrappers};
+use crate::fits::without_wrappers;
 use crate::ty::{Ty, TypeDefId, print_ty};
 
 use super::DeclDb;
 use super::lower_ty::signature_body_ref;
+use super::overlap::{all_that_fit, fits_the_other};
 use super::type_decl::{
     InterfaceMethodDecl, TypeDeclKind, UnionMemberDecl, UnionMemberKind, named, names_in_a_union,
 };
@@ -71,12 +72,12 @@ impl Members<'_> {
                 UnionMemberKind::TypeCase { ty } if !is_open(ty) => earlier.fits_with(self.db, ty),
                 UnionMemberKind::TypeCase { .. } | UnionMemberKind::NewCase { .. } => None,
             };
-            earlier.add(n, member);
+            earlier.add(self.db, n, member);
             // The first of them counts, and of two at one member, what the values say.
             let clash: Message = match both_fit {
                 Some((at, [ty, first, second])) if one_tag.is_none_or(|other| at <= other) => {
                     let union = self.name();
-                    let [ty, first, second] = [ty, first, second].map(|ty| Arg::Ty(print_ty(ty)));
+                    let [ty, first, second] = [ty, first, second].map(|ty| Arg::Ty(print_ty(&ty)));
                     T034::FitsBoth {
                         ty,
                         union,
@@ -214,20 +215,25 @@ fn is_open(ty: &Ty) -> bool {
 struct Earlier<'a> {
     /// The first member with each tag, of each kind.
     tags: BTreeMap<(&'a str, TagOf), usize>,
-    /// The members that are types, by [`takes_only_its_own`].
-    types: BTreeMap<Option<&'a TypeDefId>, Vec<(usize, &'a Ty)>>,
+    /// What fits the members that are types ([`all_that_fit`]), by [`takes_only_its_own`]: each with its member.
+    types: BTreeMap<Option<TypeDefId>, Vec<(usize, &'a Ty, Ty)>>,
 }
 
 impl<'a> Earlier<'a> {
-    fn add(&mut self, at: usize, member: &'a UnionMemberDecl) {
+    fn add(&mut self, db: &dyn DeclDb, at: usize, member: &'a UnionMemberDecl) {
         if let Some(of) = TagOf::member(member) {
             self.tags.entry((&member.tag, of)).or_insert(at);
         }
         if let UnionMemberKind::TypeCase { ty } = &member.kind
             && !is_open(ty)
         {
-            let of_one = self.types.entry(takes_only_its_own(ty)).or_default();
-            of_one.push((at, ty));
+            for fits_it in all_that_fit(db, ty) {
+                let of_one = takes_only_its_own(&fits_it).cloned();
+                self.types
+                    .entry(of_one)
+                    .or_default()
+                    .push((at, ty, fits_it));
+            }
         }
     }
 
@@ -240,29 +246,26 @@ impl<'a> Earlier<'a> {
     }
 
     /// The first member that some value fits as well as `ty`: the type of the value, and both members.
-    fn fits_with<'t>(&self, db: &dyn DeclDb, ty: &'t Ty) -> Option<(usize, [&'t Ty; 3])>
-    where
-        'a: 't,
-    {
-        let goes_in = |from: &Ty, to: &Ty| fits(db, from, to, FitSite::Normal).is_ok();
-        let first_of = |types: &Vec<(usize, &'a Ty)>| {
-            types.iter().find_map(|&(at, first)| {
-                let fits_both = [(first, ty), (ty, first)];
-                let fits_both = fits_both.into_iter().find(|(from, to)| goes_in(from, to));
-                fits_both.map(|(value, _)| (at, [value, first, ty]))
-            })
-        };
-        let of_one = takes_only_its_own(ty);
-        let candidates: Vec<_> = if of_one.is_some() {
-            let may_fit = [of_one, None].into_iter();
-            may_fit.filter_map(|of| self.types.get(&of)).collect()
-        } else {
-            self.types.values().collect()
-        };
-        candidates
-            .into_iter()
-            .filter_map(first_of)
-            .min_by_key(|it| it.0)
+    fn fits_with(&self, db: &dyn DeclDb, ty: &Ty) -> Option<(usize, [Ty; 3])> {
+        let mut first: Option<(usize, [Ty; 3])> = None;
+        for fits_it in all_that_fit(db, ty) {
+            let of_one = takes_only_its_own(&fits_it);
+            let candidates: Vec<_> = if of_one.is_some() {
+                let may_fit = [of_one.cloned(), None].into_iter();
+                may_fit.filter_map(|of| self.types.get(&of)).collect()
+            } else {
+                self.types.values().collect()
+            };
+            for (at, member, other) in candidates.into_iter().flatten() {
+                if first.as_ref().is_some_and(|found| found.0 <= *at) {
+                    continue;
+                }
+                if let Some(value) = fits_the_other(db, other, &fits_it) {
+                    first = Some((*at, [value.clone(), (*member).clone(), ty.clone()]));
+                }
+            }
+        }
+        first
     }
 }
 

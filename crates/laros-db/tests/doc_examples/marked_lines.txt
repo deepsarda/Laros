@@ -105,8 +105,7 @@ function void work() {
 «example 1-4»
 
 === Generic unions
-?? none
-   types: two members of a generic union that become the same type
+!! T034.two-alike  found: string, member: string, union: OrText<string>
 --- lib/a.lr
 record Price { number paise }
 «example»
@@ -436,8 +435,7 @@ record Line { string id; string name }
 !! T010.items-into-cases  expected: List<Account>, found: List<User>, item: User, name: u, union: Account, value: users
 !! T013.uninferred-type-param  callee: firstN, param: T
 !! T010.list-join-mismatch  first: User, second: number
-?? none
-   types: two members of a generic union that become the same type
+!! T034.two-alike  found: string, member: string, union: OrText<string>
 !! T019.on-field
 !! T013.constraint-not-met  interface: Comparable, ty: Account
 
