@@ -7,6 +7,7 @@ use laros_diagnostics::messages::{T010, T015};
 use laros_diagnostics::{Arg, BodyNode, Message};
 use laros_hir::{Expr, ExprId, MapKey, TypeRefId};
 
+use crate::cases::Union;
 use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, generic_record_of_literal};
 use crate::fits::{as_list_ty, std_adt_named};
 use crate::library::is_written_with_braces;
@@ -19,11 +20,17 @@ use super::super::pat::Matched;
 use super::said_by;
 
 impl InferCtx<'_> {
-    /// The type of an item where the list `expected` is wanted, if it's one or unknown.
+    /// The type of an item where the list `expected` is wanted, if it's one or unknown. In a `string | List<Part>`,
+    /// that's a `Part`: no other member is a list.
     pub(in crate::infer) fn expected_item(&self, expected: Option<&Ty>) -> Option<Ty> {
         let list = self.expected_of_written(expected)?;
         if list.is_unknown() {
             return Some(list);
+        }
+        if let Some(union) = Union::of(self.db, &list) {
+            let members = union.cases().filter_map(|case| case.member);
+            let mut items = members.filter_map(|ty| as_list_ty(&ty).cloned());
+            return items.next().filter(|_| items.next().is_none());
         }
         as_list_ty(&list).cloned()
     }
