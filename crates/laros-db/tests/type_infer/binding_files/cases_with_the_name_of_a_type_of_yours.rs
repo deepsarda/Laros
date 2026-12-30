@@ -227,6 +227,19 @@ fn a_case_that_is_no_text_is_written_with_its_union() {
                 box_names_two_things(),
                 "function boolean work(Parcel parcel) { return parcel is Parcel.Box }",
             ),
+            // Which `Box` is meant isn't known, so its fields have no error.
+            (
+                "function number work(Parcel parcel) { return if («parcel is Box») parcel.width else parcel.radius }",
+                box_names_two_things(),
+                "function number work(Parcel parcel) { return if (parcel is Parcel.Box) parcel.width else parcel.radius }",
+            ),
+            (
+                "function number work(Parcel parcel) { return match (parcel) { «Box it» => it.width
+           Tube(it) => it.radius } }",
+                box_names_two_things(),
+                "function number work(Parcel parcel) { return match (parcel) { Parcel.Box(it) => it.width
+           Tube(it) => it.radius } }",
+            ),
         ]);
     });
     with_types("record Unlisted { string of }", |project| {
