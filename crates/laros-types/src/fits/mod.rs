@@ -148,11 +148,9 @@ fn fits_inner(
         }
 
         // Rule 5: function types with identical parameter types and fitting return (no rule 9),
-        // or target returns `void` and actual does not return a `Result`. Nothing can be passed for a `void`.
+        // or target returns `void` and actual does not return a `Result`.
         if let (Ty::Fn(a), Ty::Fn(b)) = (actual, expected) {
-            let is_passed = |param: &&Ty| **param != Ty::Void;
-            let takes = a.params.iter().filter(is_passed);
-            if !takes.eq(b.params.iter().filter(is_passed)) {
+            if !passed_params(&a.params).eq(passed_params(&b.params)) {
                 return FitResult::Mismatch;
             }
             if matches!(b.ret, Ty::Void) && !is_result_ty(&a.ret) {
@@ -246,6 +244,11 @@ fn fits_inner(
 
         FitResult::Mismatch
     })
+}
+
+/// Those of a function's `params` that a call passes something for. Nothing can be passed for a `void`.
+pub(crate) fn passed_params(params: &[Ty]) -> impl Iterator<Item = &Ty> {
+    params.iter().filter(|param| **param != Ty::Void)
 }
 
 /// Computes the common type among `tys` by selecting the unique type among them that every other

@@ -6,7 +6,9 @@ use laros_diagnostics::messages::T010;
 use laros_diagnostics::{Arg, BodyNode, Message};
 use laros_hir::{Expr, ExprId, InnerBodyId, TypeRef};
 
-use crate::fits::{Border, FitResult, FitSite, Misfit, across, fits, is_std_named, peel_pii};
+use crate::fits::{
+    Border, FitResult, FitSite, Misfit, across, fits, is_std_named, passed_params, peel_pii,
+};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -109,11 +111,12 @@ impl InferCtx<'_> {
         let (Ty::Fn(written), Ty::Fn(given)) = (actual, expected.behind_null()) else {
             return false;
         };
+        let [found, given] = [written, given].map(|it| passed_params(&it.params).count());
         // One without a type has its error, so what's written may be meant otherwise.
-        if self.has_param_without_type(expr_id) || written.params.len() == given.params.len() {
+        if self.has_param_without_type(expr_id) || found == given {
             return false;
         }
-        let count = |params: &[Ty]| match params.len() {
+        let count = |params| match params {
             0 => "no arguments".to_owned(),
             1 => "1 argument".to_owned(),
             many => format!("{many} arguments"),
@@ -121,8 +124,8 @@ impl InferCtx<'_> {
         self.emit_expr(
             expr_id,
             T010::LambdaParamCount {
-                found: count(&written.params),
-                given: count(&given.params),
+                found: count(found),
+                given: count(given),
             },
         );
         true
@@ -144,7 +147,7 @@ impl InferCtx<'_> {
             return false;
         };
         let mut has_mistake = false;
-        let both = written.params.iter().zip(&given.params);
+        let both = written.params.iter().zip(passed_params(&given.params));
         for (&(local, _), (written, given)) in self.body.inner[lambda].params.iter().zip(both) {
             if written == given {
                 continue;
