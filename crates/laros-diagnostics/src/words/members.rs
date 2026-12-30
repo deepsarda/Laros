@@ -62,6 +62,8 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("Field", &["isDirty"], MemberWord::Member("edited")),
     ("Field", &["value"], IS_ITS_VALUE),
     ("Form", &["isDirty"], MemberWord::Member("edited")),
+    ("Instant", &["subtract"], MemberWord::Guidance("To go back in time, write a `-`, for example: `time.now() - 30d`")),
+    ("Link", &["path"], MemberWord::Member("text")),
     ("List", &["len", "size"], MemberWord::Member("length")),
     ("List", &["push"], MemberWord::Member("append")),
     ("List", &["concat"], MemberWord::Member("appendedAll")),
@@ -91,6 +93,8 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("number", &["toString"], IN_TEXT),
     ("number", &["toFixed"], FIXED),
     ("PendingFacts", &["partial"], NOTHING_REPORTED),
+    ("PlainDate", &["compare"], MemberWord::Guidance("Compare two dates with `<`, `<=` and so on, for example: `start <= end`")),
+    ("PlainDate", &["subtract"], MemberWord::Member("minus")),
     ("Stream", &["poll"], ALREADY_SENDS),
     ("string", &["len", "size"], MemberWord::Member("length")),
     ("string", &["charAt"], MemberWord::Member("characters")),
@@ -102,4 +106,5 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("string", &["match", "exec"], MemberWord::Member("find")),
     ("string", &["matchAll"], MemberWord::Member("findAll")),
     ("string", &["toString"], IN_TEXT),
+    ("ZonedDateTime", &["toPlainDate"], MemberWord::Member("date")),
 ];
