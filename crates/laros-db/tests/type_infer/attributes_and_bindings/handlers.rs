@@ -1,7 +1,7 @@
 //! `on:` takes a function with no parameter, or with the event. What it gives is dropped, unless it's a `Result`.
 //! Which `dom` type an event has isn't checked here.
 
-use laros_diagnostics::messages::{T010, T017, T026};
+use laros_diagnostics::messages::{T017, T026};
 
 use crate::programs::{Around, Program, Says, assert_rows_alone, wrong_errors};
 
@@ -17,6 +17,7 @@ component Edit(number start) {
   mut number count = start
   function void save() { count = 0 }
   function void add(number by) { count += by }
+  function void move(number from, number to) { count += to - from }
   function number total() { return count }
   function Result<number, Trouble> tryIt() { return check(count) }
 ",
@@ -30,6 +31,10 @@ fn no_function(event: &str, found: &str) -> Vec<Says> {
 /// A function that takes or gives something else than a handler does.
 fn other_function(found: &str) -> Vec<Says> {
     mismatch("() => void", found)
+}
+
+fn too_many_parameters(found: &str) -> Vec<Says> {
+    vec![T026::HandlerParameters { found }.into()]
 }
 
 fn dropped_result() -> Vec<Says> {
@@ -53,6 +58,15 @@ fn a_handler_is_a_function_with_no_parameter_or_with_the_event() {
                     "2: number",
                     "add(2): void",
                     "() => { save(); add(2) }: () => void",
+                ],
+            ),
+            (
+                "<button on:click=@{() => move(1, 2)}>a</button>",
+                &[
+                    "1: number",
+                    "2: number",
+                    "move(1, 2): void",
+                    "() => move(1, 2): () => void",
                 ],
             ),
             // The value of the call is dropped.
@@ -87,18 +101,20 @@ fn a_handler_is_a_function_with_no_parameter_or_with_the_event() {
             // The event is all that it gets.
             (
                 "<button on:click=@{«(dom.MouseEvent e, number n) => add(n)»}>a</button>",
-                vec![
-                    T010::LambdaParamCount {
-                        found: "2 arguments",
-                        given: "1 argument",
-                    }
-                    .into(),
-                ],
+                too_many_parameters("2 values"),
             ),
-            // Nothing says which number.
+            (
+                "<button on:click=@{«(number a, number b) => count += a»}>a</button>",
+                too_many_parameters("2 values"),
+            ),
+            // Nothing says which numbers.
             (
                 "<button on:click=@{«add»}>a</button>",
-                vec![T026::HandlerParameters { found: "1 value" }.into()],
+                too_many_parameters("1 value"),
+            ),
+            (
+                "<button on:click=@{«move»}>a</button>",
+                too_many_parameters("2 values"),
             ),
         ],
     );

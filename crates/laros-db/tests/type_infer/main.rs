@@ -63,6 +63,7 @@
 //! - `what_a_mock_gives.rs`: the value and the states that a `mock` takes.
 //! - `what_an_insertion_shows.rs`: the values that `@{ }` between tags can show, and what the others say.
 //! - `what_nothing_shows.rs`: a value or a tag on a line of its own that isn't on the page.
+//! - `who_steers_a_live_value.rs`: `refresh`, `run`, `submit` and the like, which only the owner of the value calls.
 //! - `everyday_mistakes.rs`: mistakes that look like right code.
 //! - `arguments_of_attributes.rs`: what `@rateLimit(…)` and the like take.
 //! - `variables_of_env.rs`: the type of `env.name`, and of a default in the config.
@@ -141,6 +142,7 @@ mod what_an_insertion_shows;
 mod what_nothing_shows;
 mod what_send_and_report_take;
 mod where_personal_data_may_not_go;
+mod who_steers_a_live_value;
 mod withdrawn_currencies;
 
 use std::ops::Range;

@@ -199,6 +199,114 @@ fn a_result_is_not_what_it_holds() {
     table.assert_no_row_is_wrong();
 }
 
+/// Neither `!= null` nor `.length > 0`, which the ordinary error proposes, works on a `Result` or a read.
+#[test]
+fn a_result_or_a_read_as_a_condition_says_how_to_get_at_its_value() {
+    let function = Body {
+        path: "lib/a.lr",
+        item: "a",
+        source: "\
+function Result<number, string> count() { return Ok(1) }
+function Result<boolean, string> isOpen() { return Ok(true) }
+function Result<number, string> a() {
+  HERE
+  return Ok(1)
+}
+",
+    };
+    let component = Body {
+        path: "ui/a.component.lr",
+        item: "A",
+        source: "\
+function Result<boolean, string> isOpen() { return Ok(true) }
+component A(Async<boolean> open) {
+  HERE
+}
+",
+    };
+    let mut table = Table::default();
+    table.errors(
+        &[function],
+        vec![
+            (
+                "if («count()») { log.info(\"x\") }",
+                still_in_result("number"),
+            ),
+            (
+                "if («isOpen()») { log.info(\"x\") }",
+                still_in_result("boolean"),
+            ),
+            (
+                "string word = if («isOpen()») \"yes\" else \"no\"",
+                still_in_result("boolean"),
+            ),
+        ],
+    );
+    table.types(
+        &[function],
+        &[
+            (
+                "if (count()? > 0) { log.info(\"x\") }",
+                &[
+                    "count(): Result<number, string>",
+                    "count()?: number",
+                    "0: number",
+                    "count()? > 0: boolean",
+                    "log: no type",
+                    "\"x\": string",
+                    "log.info(\"x\"): void",
+                ],
+            ),
+            (
+                "string word = if (isOpen()?) \"yes\" else \"no\"",
+                &[
+                    "isOpen(): Result<boolean, string>",
+                    "isOpen()?: boolean",
+                    "\"yes\": string",
+                    "\"no\": string",
+                    "if (isOpen()?) \"yes\" else \"no\": string",
+                ],
+            ),
+        ],
+    );
+    table.errors(
+        &[component],
+        vec![
+            (
+                "<p>@if («isOpen()») { <b>a</b> }</p>",
+                still_in_result("boolean"),
+            ),
+            ("<p>@if («open») { <b>a</b> }</p>", not_here_yet("boolean")),
+            ("if («open») { <b>a</b> }", not_here_yet("boolean")),
+        ],
+    );
+    table.types(
+        &[component],
+        &[
+            (
+                "match (isOpen()) {\n  Ok(yes) => if (yes) { <b>a</b> }\n  Err(_) => nothing\n}",
+                &[
+                    "isOpen(): Result<boolean, string>",
+                    "yes: boolean",
+                    "nothing: Markup",
+                    "match (isOpen()) { Ok(yes) => if (yes) { <b>a</b> } Err(_) => nothing }: Markup",
+                ],
+            ),
+            (
+                "match (open) {\n  Pending => nothing\n  Failed => raise\n  Done(yes) => if (yes) { <b>a</b> }\n}",
+                &[
+                    "open: Async<boolean>",
+                    "nothing: Markup",
+                    "raise: never",
+                    "yes: boolean",
+                    "match (open) { Pending => nothing Failed => raise Done(yes) => if (yes) { <b>a</b> } }: Markup",
+                ],
+            ),
+        ],
+    );
+    table.assert_no_row_is_wrong();
+}
+
 #[test]
 fn await_takes_a_live_value_that_ends() {
     assert_errors(

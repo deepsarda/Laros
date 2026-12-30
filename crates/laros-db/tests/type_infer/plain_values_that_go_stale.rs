@@ -195,6 +195,12 @@ fn a_function_that_runs_at_once_is_a_part_of_the_value() {
             goes_stale("prices", "count", "List<number> prices"),
             "derived List<number> prices = [1, 2].map((number price) => {\n  number all = price * count\n  return all\n})",
         ),
+        // What the function declares itself is no state, though it's `mut`.
+        (
+            "List<number> doubled = [1, 2].map((number x) => {\n  mut number y = x\n  y += «clicks»\n  return y\n})",
+            goes_stale("doubled", "clicks", "List<number> doubled"),
+            "List<number> doubled = [1, 2].map((number x) => {\n  mut number y = x\n  y += 1\n  return y\n})",
+        ),
         // Behind another call, and one inside the other.
         (
             "number long = drinks.map((string drink) => drink.length).count((number n) => n > «clicks»)",

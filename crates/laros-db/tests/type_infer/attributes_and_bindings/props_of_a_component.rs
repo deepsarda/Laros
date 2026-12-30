@@ -68,10 +68,14 @@ function Result<number, Trouble> check(number n) { return if (n > 9) Err(Broken)
 component Picker(number value, void changed(number value)) {
   <button on:click=@{() => changed(value + 1)}>a</button>
 }
+component Board(void pick(string id), void moved(number from, number to)) {
+  <button on:click=@{() => { pick(\"a\"); moved(1, 2) }}>a</button>
+}
 component Edit(number start) {
   mut number count = start
   function void save() { count = 0 }
   function void add(number by) { count += by }
+  function void move(number from, number to) { count += to - from }
 ",
         after: "\n}\n",
     };
@@ -91,6 +95,23 @@ component Edit(number start) {
                 "<Picker value=@{1} on:changed=@{add} />",
                 &["1: number", "add: (number) => void"],
             ),
+            (
+                "<Board on:pick=@{(string id) => save()} />",
+                &["save(): void", "(string id) => save(): (string) => void"],
+            ),
+            // Not only one value, as from the browser.
+            (
+                "<Board on:moved=@{(number from, number to) => add(to)} />",
+                &[
+                    "to: number",
+                    "add(to): void",
+                    "(number from, number to) => add(to): (number, number) => void",
+                ],
+            ),
+            (
+                "<Board on:moved=@{move} />",
+                &["move: (number, number) => void"],
+            ),
             // Nobody has to handle it.
             ("<Picker value=@{1} />", &["1: number"]),
         ],
@@ -105,6 +126,21 @@ component Edit(number start) {
                     }
                     .into(),
                 ],
+            ),
+            // The event is the component's own, and no "event or nothing" as on an element.
+            (
+                "<Board on:pick=@{«(string id, number n) => add(n)»} />",
+                vec![
+                    T010::LambdaParamCount {
+                        found: "2 arguments",
+                        given: "1 argument",
+                    }
+                    .into(),
+                ],
+            ),
+            (
+                "<Board on:pick=@{«move»} />",
+                mismatch("(string) => void", "(number, number) => void"),
             ),
             (
                 "<Picker value=@{1} on:changed=@{«add(1)»} />",

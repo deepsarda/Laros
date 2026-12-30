@@ -2,7 +2,7 @@
 //! rules 4 and 6). A component shows each tag and text in its body, and a function gives only its last value.
 
 use laros_diagnostics::Message;
-use laros_diagnostics::messages::T028;
+use laros_diagnostics::messages::{T011, T028};
 
 use crate::rows_in_a_project::InProject;
 
@@ -17,7 +17,7 @@ function string title(string text) { return text.trim() }
 component Card(Markup children) { <div>@{children}</div> }
 component Shown(
   User user, number total, boolean done, Plan plan, string label, Markup greeting, List<string> names, PlainDate day,
-  number? left
+  number? left, string? hint
 ) {",
     after: "}\n",
     beside: &[],
@@ -94,6 +94,29 @@ fn a_value_that_is_no_text_isnt_shown_on_a_line_of_its_own() {
             "<div>@if (done) { «total» }</div>",
             not_shown("number"),
             "<div>@if (done) { <b>@{total}</b> }</div>",
+        ),
+    ]);
+}
+
+/// As in React. The `&&` has its error, and "a `boolean` on a line of its own isn't shown" would only lead away from it.
+#[test]
+fn a_tag_behind_two_ampersands_has_one_error() {
+    let and_for_if = || T011::AndForIf {}.into();
+    SHOWN.assert_mistakes(vec![
+        (
+            "hint && «<p>Hello</p>»",
+            and_for_if(),
+            "if (hint != null) { <p>Hello</p> }",
+        ),
+        (
+            "done && «<p>Hello</p>»",
+            and_for_if(),
+            "if (done) { <p>Hello</p> }",
+        ),
+        (
+            "<div>@{hint && «<p>Hello</p>»}</div>",
+            and_for_if(),
+            "<div>@if (hint is string) { <p>Hello</p> }</div>",
         ),
     ]);
 }

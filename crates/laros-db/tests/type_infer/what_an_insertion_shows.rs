@@ -26,7 +26,7 @@ component Shown(
   Async<string> title, PlainDate day, PlainTime opening, PlainDateTime meeting, ZonedDateTime start, Instant placed, Instant now,
   Duration pause, Size upload, Percent share, Money<Inr> price, string label(),
   string? nickname, number? left, Markup? footer, List<string>? toppings, SafeHtml? html, Pii<number>? amount,
-  Pii<string>? phone
+  Pii<string>? phone, Async<string?> motto
 ) {",
     after: "}\n",
     beside: &[],
@@ -377,6 +377,33 @@ fn a_value_thats_tested_for_null_is_shown() {
             ],
         )]);
     }
+}
+
+/// "In a `match` that produces markup, an arm without braces is one markup statement."
+#[test]
+fn an_arm_that_may_give_null_says_what_shows_instead() {
+    let maybe_null = |shown, ty| {
+        let instead = "nothing";
+        T028::MaybeNull { shown, ty, instead }.into()
+    };
+    SHOWN.assert_mistakes(vec![
+        (
+            "match (plan) {\n  Free => «nickname»\n  Pro => \"Pro\"\n}",
+            maybe_null("nickname", "string?"),
+            "match (plan) {\n  Free => nickname ?? nothing\n  Pro => \"Pro\"\n}",
+        ),
+        (
+            "<p>@match (plan) {\n  Free => «user.nickname»\n  Pro => \"Pro\"\n}</p>",
+            maybe_null("user.nickname", "string?"),
+            "<p>@match (plan) {\n  Free => user.nickname ?? \"Free\"\n  Pro => \"Pro\"\n}</p>",
+        ),
+        // Nothing in the arm says that the value of the read may be `null`.
+        (
+            "match (motto) {\n  Pending => nothing\n  Failed => raise\n  Done(text) => «text»\n}",
+            maybe_null("text", "string?"),
+            "match (motto) {\n  Pending => nothing\n  Failed => raise\n  Done(null) => nothing\n  Done(string text) => text\n}",
+        ),
+    ]);
 }
 
 /// "In a string, the value must be a text value", so what stands there for `null` is one too.
