@@ -17,7 +17,6 @@ use crate::keys::has_open_key;
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
-use super::super::unify::vars_of;
 use super::TypeParams;
 use super::args::{params_of, with_param_types};
 
@@ -293,9 +292,7 @@ impl InferCtx<'_> {
             }
             // So a call around this one doesn't get the error again.
             if !is_misfit {
-                for var in vars_of(&found) {
-                    self.unifier.bind(var, Ty::Unknown);
-                }
+                self.unifier.give_up_on(&found);
             }
         }
         if let Some(form) = called.library.and_then(|it| it.data) {

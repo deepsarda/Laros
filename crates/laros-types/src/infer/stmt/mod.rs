@@ -381,7 +381,6 @@ impl InferCtx<'_> {
                 if let Some(Together::Settled(held)) = &mut self.scope.together {
                     held.insert(val);
                 }
-                let expected = self.read_by(expected);
                 if !self.waits_for_the_others(val, expected.as_ref()) {
                     let vty = self.type_or_check(val, expected.as_ref());
                     if self.scope.is_of_a_lambda() {

@@ -2,13 +2,25 @@
 //! can't say their own type take it from the others (Language specification → Types → The expected type, rule 3).
 
 use laros_base::Name;
-use laros_hir::{BinaryOp, Expr, ExprId, Resolution};
+use laros_hir::{BinaryOp, CallArg, Expr, ExprId, Resolution};
 
 use crate::fits::{FitSite, as_list_ty, join_types};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::said_by;
+
+/// What says the type of a value where nothing expects one, the surest first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(in crate::infer) enum TypeFrom {
+    Itself,
+    /// It holds an `Ok(…)` or an `Err(…)`. Where the values beside it say no other union, that's `Result`'s.
+    Result,
+    /// It holds one, and also a value that only those beside it can say the type of: `if (a) Ok(1) else Err(Empty)`.
+    ResultAndOthers,
+    /// Only the values beside it.
+    Others,
+}
 
 impl InferCtx<'_> {
     /// Resolves `InferVar`s, unifies compatible container shapes containing `InferVar`s
@@ -30,7 +42,8 @@ impl InferCtx<'_> {
                 }
                 let anchor = self.unifier.resolve_deep(&tys[idx]);
                 let next = self.unifier.resolve_deep(raw);
-                if matches!(next, Ty::Never | Ty::Unknown) {
+                // One that isn't known has an error, which may be why another one is open.
+                if next == Ty::Never {
                     continue;
                 }
                 if anchor.contains_var() || next.contains_var() {
@@ -43,34 +56,54 @@ impl InferCtx<'_> {
     }
 
     /// Whether `expr` can be read by itself, so that nothing has to expect a type of it (Language specification →
-    /// Types → The expected type). A `null`, `{}`, a lambda, and a bare case or field can't, and neither can what
+    /// Types → The expected type).
+    pub(in crate::infer) fn is_read_alone(&self, expr: ExprId) -> bool {
+        self.type_from(expr) == TypeFrom::Itself
+    }
+
+    /// What says the type of `expr`. A `null`, `{}`, a lambda, and a bare case or field can't, and neither can what
     /// holds nothing else, like `[]` and `if (a) Low else High`.
     ///
     /// Each value that holds others asks it of them, so an answer is kept: `if (a) if (b) if (c) 1` would be walked
     /// again at each level.
-    pub(in crate::infer) fn is_read_alone(&self, expr: ExprId) -> bool {
-        let kept = self.read_alone.borrow().get(expr).copied();
+    pub(in crate::infer::expr) fn type_from(&self, expr: ExprId) -> TypeFrom {
+        let kept = self.type_from.borrow().get(expr).copied();
         kept.unwrap_or_else(|| {
-            let answer = laros_base::maybe_grow(|| self.can_be_read_alone(expr));
-            self.read_alone.borrow_mut().insert(expr, answer);
+            let answer = laros_base::maybe_grow(|| self.type_from_parts(expr));
+            self.type_from.borrow_mut().insert(expr, answer);
             answer
         })
     }
 
-    /// The answer of [`Self::is_read_alone`], from the parts of `expr`.
-    fn can_be_read_alone(&self, expr: ExprId) -> bool {
-        let is_any = |parts: &[ExprId]| parts.iter().any(|&part| self.is_read_alone(part));
-        match &self.body.exprs[expr] {
-            Expr::Null | Expr::EmptyBraces | Expr::Lambda(_) => false,
-            Expr::Call { callee, .. } => {
-                // The library's `Set(…)` says what it makes.
-                let named = self.res.expr_resolutions.get(*callee);
-                matches!(named, Some(Resolution::Std(_))) || self.is_read_alone(*callee)
+    /// The answer of [`Self::type_from`], from the parts of `expr`.
+    fn type_from_parts(&self, expr: ExprId) -> TypeFrom {
+        let first_of = |parts: &[ExprId]| {
+            let parts = parts.iter().map(|&part| self.type_from(part));
+            let surest = parts.clone().min().unwrap_or(TypeFrom::Others);
+            if surest == TypeFrom::Result && parts.max() > Some(surest) {
+                TypeFrom::ResultAndOthers
+            } else {
+                surest
             }
-            Expr::List(items) => is_any(items),
+        };
+        match &self.body.exprs[expr] {
+            Expr::Null | Expr::EmptyBraces | Expr::Lambda(_) => TypeFrom::Others,
+            Expr::Call { callee, args, .. } => {
+                let is_said = |arg: &CallArg| self.type_from(arg.value) != TypeFrom::Others;
+                // The library's `Set(…)` says what it makes.
+                if let Some(Resolution::Std(_)) = self.res.expr_resolutions.get(*callee) {
+                    TypeFrom::Itself
+                } else if self.is_bare_result(*callee) && args.iter().all(is_said) {
+                    TypeFrom::Result
+                } else {
+                    self.type_from(*callee)
+                }
+            }
+            Expr::List(items) => first_of(items),
+            Expr::Map(entries) if entries.iter().any(|(key, _)| key.is_name()) => TypeFrom::Others,
             Expr::Map(entries) => {
-                let has_name = entries.iter().any(|(key, _)| key.is_name());
-                !has_name && entries.iter().any(|(_, value)| self.is_read_alone(*value))
+                let values: Vec<ExprId> = entries.iter().map(|(_, value)| *value).collect();
+                first_of(&values)
             }
             Expr::If { .. }
             | Expr::Match { .. }
@@ -80,7 +113,11 @@ impl InferCtx<'_> {
                 ..
             } => {
                 let given = self.body.given_by(expr).unwrap_or_default();
-                given.is_empty() || is_any(&given)
+                if given.is_empty() {
+                    TypeFrom::Itself
+                } else {
+                    first_of(&given)
+                }
             }
             Expr::Path(_) => {
                 let named = self.res.expr_resolutions.get(expr);
@@ -90,7 +127,11 @@ impl InferCtx<'_> {
                 );
                 // The place may ask for a union that has a case of this name.
                 let is_type = matches!(named, Some(Resolution::Std(id)) if Name::new(id.name()).is_capitalized());
-                !is_waiting && !is_type
+                if is_waiting || is_type {
+                    TypeFrom::Others
+                } else {
+                    TypeFrom::Itself
+                }
             }
             Expr::Missing
             | Expr::Refused { .. }
@@ -109,18 +150,42 @@ impl InferCtx<'_> {
             | Expr::Raise(_)
             | Expr::NotFound
             | Expr::Nothing
-            | Expr::SelfValue => true,
+            | Expr::SelfValue => TypeFrom::Itself,
         }
     }
 
-    /// The type that `expr`, which can't say its own, takes from the values beside it, which are `joined`. It's for a
-    /// place whose type isn't known: `expr` needn't be one of them there, so where it can't be, it's unknown.
-    fn type_beside(&self, expr: ExprId, joined: &Ty) -> Ty {
-        let written = &self.body.exprs[expr];
-        if matches!(written, Expr::Null) {
-            return Ty::nullable(joined.clone());
+    /// Whether `callee` is an `Ok` or an `Err` without its union.
+    pub(in crate::infer) fn is_bare_result(&self, callee: ExprId) -> bool {
+        let is_bare = self.res.expr_resolutions.get(callee) == Some(&Resolution::CaseWaiting);
+        let Expr::Path(path) = &self.body.exprs[callee] else {
+            return false;
+        };
+        let name = path.segments.last().map(Name::as_str);
+        is_bare && matches!(name, Some("Ok" | "Err"))
+    }
+
+    /// The type that `value`, which can't say its own, takes from the values beside it, which are `joined`: theirs,
+    /// with a `?` if it may be `null`. `None` if they say none.
+    pub(in crate::infer::expr) fn type_beside(&self, value: ExprId, joined: &Ty) -> Option<Ty> {
+        if *joined == Ty::Never {
+            return None;
         }
-        let can_be_one = if matches!(written, Expr::List(_)) {
+        let mut given = self.body.values_of(value).into_iter();
+        let may_be_null = given.any(|it| matches!(self.body.exprs[it], Expr::Null));
+        Some(if may_be_null {
+            Ty::nullable(joined.clone())
+        } else {
+            joined.clone()
+        })
+    }
+
+    /// Whether `value` can be a `joined`, the type of the values beside it. In a place whose type isn't known, it
+    /// needn't be one of them.
+    fn can_be_one(&self, value: ExprId, joined: &Ty) -> bool {
+        let written = &self.body.exprs[value];
+        if matches!(written, Expr::Null) {
+            true
+        } else if matches!(written, Expr::List(_)) {
             as_list_ty(joined).is_some()
         } else if matches!(written, Expr::Lambda(_)) {
             matches!(joined, Ty::Fn(_))
@@ -128,17 +193,12 @@ impl InferCtx<'_> {
             self.takes_braces(joined)
         } else {
             self.is_declared_union(joined)
-        };
-        if can_be_one {
-            joined.clone()
-        } else {
-            Ty::Unknown
         }
     }
 
     /// Reads several values that have one type: the `expected` one, or the one of their own types that each of them
     /// fits (the same section, rule 3). `value` gives the expression of one, or the last one of a block that has one.
-    /// Those that can't say their own type are read last, by the others' type.
+    /// Those that can't say their own type are read last, by the others' type, and an `Ok(…)` before a `null`.
     pub(in crate::infer) fn type_as_one(
         &mut self,
         count: usize,
@@ -149,43 +209,55 @@ impl InferCtx<'_> {
         // An address may have other types than the `Link` that's expected of it, so it says its own.
         let says_its_own = self.scope.address.is_some();
         if let Some(expected) = said_by(expected).filter(|_| !says_its_own) {
-            for at in 0..count {
+            let mut all: Vec<usize> = (0..count).collect();
+            // Where it's open, as a `Result` with any error is, the first ones say the rest of it.
+            if self.unifier.resolve_deep(expected).contains_var() {
+                all.sort_by_key(|&at| value(at).map(|value| self.type_from(value)));
+            }
+            for at in all {
                 read(self, at, Some(expected));
             }
             return Ok(expected.clone());
         }
         // One that has nothing beside it has nothing to wait for.
-        let is_last =
-            |at: &usize| count > 1 && value(*at).is_some_and(|value| !self.is_read_alone(value));
-        let (last, first): (Vec<usize>, Vec<usize>) = (0..count).partition(is_last);
-        let mut types: Vec<Ty> = first.iter().map(|&at| read(self, at, expected)).collect();
-        let joined = self.join_with_unify(&types, FitSite::Normal);
-        if let Some(expected) = expected {
-            // Nobody says that they have one type, so it's no error if they don't.
-            let joined = joined.unwrap_or(Ty::Unknown);
-            for at in last {
-                let beside = match value(at) {
-                    Some(value) if joined != Ty::Never => self.type_beside(value, &joined),
-                    _ => Ty::Unknown,
-                };
-                let beside = said_by(Some(&beside)).unwrap_or(expected);
-                types.push(read(self, at, Some(beside)));
-            }
-            let joined = self.join_with_unify(&types, FitSite::Normal);
-            // One that's no address has its error already.
-            let is_right = |ty: &Ty| !says_its_own || self.is_address(ty, expected);
-            return Ok(joined.ok().filter(is_right).unwrap_or(Ty::Unknown));
-        }
-        if last.is_empty() {
-            return joined;
-        }
-        let expected = match &joined {
-            Ok(Ty::Never) => None,
-            Ok(joined) => Some(joined),
-            Err(_) => Some(&Ty::Unknown),
+        let from = |this: &Self, at: usize| {
+            let value = value(at).filter(|_| count > 1);
+            value.map_or(TypeFrom::Itself, |value| this.type_from(value))
         };
-        types.extend(last.iter().map(|&at| read(self, at, expected)));
-        joined?;
-        self.join_with_unify(&types, FitSite::Normal)
+        let (first, last): (Vec<usize>, Vec<usize>) =
+            (0..count).partition(|&at| from(self, at) == TypeFrom::Itself);
+        let mut types: Vec<Ty> = first.iter().map(|&at| read(self, at, expected)).collect();
+        let of_first = self.join_with_unify(&types, FitSite::Normal);
+        let mut joined = of_first.clone();
+        for surest in [
+            TypeFrom::Result,
+            TypeFrom::ResultAndOthers,
+            TypeFrom::Others,
+        ] {
+            let next: Vec<usize> = (last.iter().copied())
+                .filter(|&at| from(self, at) == surest)
+                .collect();
+            if next.is_empty() {
+                continue;
+            }
+            let others = joined.unwrap_or(Ty::Unknown);
+            for at in next {
+                let mut beside = value(at).and_then(|value| self.type_beside(value, &others));
+                if let Some(expected) = expected {
+                    let can_be_one = value(at).is_some_and(|value| self.can_be_one(value, &others));
+                    let said = said_by(beside.as_ref()).filter(|_| can_be_one);
+                    beside = Some(said.unwrap_or(expected).clone());
+                }
+                types.push(read(self, at, beside.as_ref()));
+            }
+            joined = self.join_with_unify(&types, FitSite::Normal);
+        }
+        let Some(expected) = expected else {
+            return of_first.and(joined);
+        };
+        // Nobody says that they have one type, so it's no error if they don't. One that's no address has its error
+        // already.
+        let is_right = |ty: &Ty| !says_its_own || self.is_address(ty, expected);
+        Ok(joined.ok().filter(is_right).unwrap_or(Ty::Unknown))
     }
 }

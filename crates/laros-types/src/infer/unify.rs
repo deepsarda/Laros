@@ -126,6 +126,13 @@ impl Unifier {
         true
     }
 
+    /// Leaves unknown what `ty` leaves open, where nothing will say it any more.
+    pub(super) fn give_up_on(&mut self, ty: &Ty) {
+        for var in vars_of(&self.resolve_deep(ty)) {
+            self.bind(var, Ty::Unknown);
+        }
+    }
+
     /// Strictly structural unification of `actual` and `expected` with [`InferVar`] binding.
     ///
     /// Does NOT fall back to `fits`: all subtyping, `FitSite` restrictions, and rule-9 union
@@ -136,6 +143,8 @@ impl Unifier {
             let b = self.resolve_shallow(expected);
 
             if a.is_unknown() || b.is_unknown() {
+                self.give_up_on(&a);
+                self.give_up_on(&b);
                 return true;
             }
             if a == b {
@@ -193,10 +202,8 @@ impl Unifier {
             let a = self.resolve_shallow(actual);
             let b = self.resolve_shallow(expected);
             if a.is_unknown() || b.is_unknown() {
-                // Nothing will say what the other one leaves open.
-                for var in vars_of(&self.resolve_deep(if a.is_unknown() { &b } else { &a })) {
-                    self.bind(var, Ty::Unknown);
-                }
+                self.give_up_on(&a);
+                self.give_up_on(&b);
                 return;
             }
             if a == b {

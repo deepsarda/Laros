@@ -9,7 +9,7 @@ use laros_diagnostics::{Arg, BodyNode};
 use laros_hir::{CallArg, CurrencyId, ExprId, Path, StdId};
 
 use crate::cases::{Union, is_empty_record};
-use crate::fits::FitSite;
+use crate::fits::std_adt_named;
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
@@ -111,21 +111,6 @@ impl InferCtx<'_> {
         case.ty
     }
 
-    /// Makes `value`, an `Err(…)` whose `error` is read already, a value of the `result`.
-    pub(super) fn fit_read_error(
-        &mut self,
-        value: ExprId,
-        (error, ty): (ExprId, &Ty),
-        result: &Ty,
-    ) {
-        if let Some(case) = self.case_named(result, &Name::new("Err"))
-            && let [(_, expected)] = &case.fields[..]
-        {
-            self.check_fit_and_record(error, ty, expected, FitSite::Normal);
-            self.types.cases.insert(value, (case.union, case.index));
-        }
-    }
-
     /// `Blank`, which waits for the type that's expected to say whose case it is.
     pub(super) fn type_bare_case(
         &mut self,
@@ -147,6 +132,14 @@ impl InferCtx<'_> {
         args: &[CallArg],
         expected: Option<&Ty>,
     ) -> Ty {
+        // Where nothing says a union, `Ok` and `Err` are `Result`'s (Types → The expected type).
+        let is_said =
+            expected.is_some_and(|ty| !matches!(self.unifier.resolve_deep(ty), Ty::Var(_)));
+        let result = (!is_said && self.is_bare_result(callee)).then(|| {
+            let open = [(); 2].map(|()| Ty::Var(self.unifier.fresh()));
+            std_adt_named("Result", open)
+        });
+        let expected = result.as_ref().or(expected);
         let Some(case) = self.bare_case(expr_id, callee, path, expected) else {
             self.read_args(args);
             return Ty::Unknown;
@@ -199,7 +192,8 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Option<NamedCase> {
         let name = path.segments.last()?;
-        let Some(expected) = expected.map(|expected| self.unifier.resolve_deep(expected)) else {
+        let expected = expected.map(|expected| self.unifier.resolve_deep(expected));
+        let Some(expected) = expected.filter(|expected| !matches!(expected, Ty::Var(_))) else {
             self.emit_unreadable_case(named, name.clone());
             return None;
         };

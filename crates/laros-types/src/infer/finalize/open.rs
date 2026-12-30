@@ -10,7 +10,6 @@ use crate::decl::DeclDb;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
-use super::super::unify::vars_of;
 
 /// Looks for the cases and the record literals whose type is still open. One inside an expression with an error is
 /// left out, since the error may be why.
@@ -106,8 +105,6 @@ impl InferCtx<'_> {
                 self.emit_expr(value, T013::OpenTypeArgs { params, of, code });
             }
         }
-        for var in vars_of(&ty) {
-            self.unifier.bind(var, Ty::Unknown);
-        }
+        self.unifier.give_up_on(&ty);
     }
 }

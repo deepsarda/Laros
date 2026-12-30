@@ -65,6 +65,7 @@ use assign::{Code, RunningCode, StepUse};
 use call::InnerFunction;
 use constraints::{Around, GenericUse};
 use db::TrackingInferDb;
+use expr::TypeFrom;
 use field::record_of_fields;
 use named_functions::NamedFunctions;
 use narrow::{ChangedPlace, NarrowEnv, NarrowLifetime};
@@ -100,8 +101,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     types: BodyTypes,
     /// What [`Self::name_behind`] answers for each expression, once it's asked.
     names_behind: OnceCell<BTreeMap<ExprId, &'a Name>>,
-    /// What [`Self::is_read_alone`] answered for an expression.
-    read_alone: RefCell<ArenaMap<ExprId, bool>>,
+    /// What says the type of an expression, where that was asked already.
+    type_from: RefCell<ArenaMap<ExprId, TypeFrom>>,
     /// How often an expression's type was unknown.
     unknown_exprs: usize,
     generic_uses: BTreeMap<ExprId, GenericUse>,
@@ -172,7 +173,7 @@ impl<'a> InferCtx<'a> {
             named_functions: NamedFunctions::default(),
             types: BodyTypes::default(),
             names_behind: OnceCell::new(),
-            read_alone: RefCell::new(ArenaMap::new()),
+            type_from: RefCell::new(ArenaMap::new()),
             unknown_exprs: 0,
             generic_uses: BTreeMap::new(),
             catch_blocks: Vec::new(),

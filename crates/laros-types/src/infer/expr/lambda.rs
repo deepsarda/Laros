@@ -1,12 +1,11 @@
 //! Lambdas, and the type of one that nothing says: that of its values, which have one type (Language specification →
 //! Expressions → Lambdas, rule 5).
 
-use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T017, T019};
-use laros_hir::{Expr, ExprId, InnerBodyId, Resolution};
+use laros_hir::{ExprId, InnerBodyId};
 
-use crate::fits::{FitSite, as_result_ty, fits, peel_pii, std_adt_named, with_labeled_parts};
+use crate::fits::{FitSite, as_result_ty, fits, peel_pii, with_labeled_parts};
 use crate::library::input_of_start;
 use crate::ty::Ty;
 
@@ -19,18 +18,14 @@ use super::said_by;
 /// What a lambda gives, as far as its body is read.
 #[derive(Debug, Clone)]
 pub(in crate::infer) struct OfLambda {
-    /// The type of each `return` that says one.
+    /// The type of each value that's read: of a `return`, and of the last line.
     pub(in crate::infer) types: Vec<Ty>,
     /// The values that can't say their own type, with what holds where each stands. `None` where none has to wait.
     waiting: Option<Vec<(ExprId, NarrowEnv)>>,
-    /// The type by which they're read.
-    read_by: Option<Ty>,
     /// Whether what's read is an arm of a `match`, whose last line is the value of the `match`.
     pub(in crate::infer) is_in_an_arm: bool,
     /// Each `?` that returns an error from the lambda, and that error.
     errors: Vec<(ExprId, Ty)>,
-    /// Each `Err(…)` whose error says its own type, with that error and its type.
-    named_errors: Vec<(ExprId, ExprId, Ty)>,
 }
 
 impl OfLambda {
@@ -38,10 +33,8 @@ impl OfLambda {
         Self {
             types: Vec::new(),
             waiting: None,
-            read_by: None,
             is_in_an_arm: false,
             errors: Vec::new(),
-            named_errors: Vec::new(),
         }
     }
 }
@@ -94,7 +87,8 @@ impl InferCtx<'_> {
                 this.scope.left_by_try = left_by_try;
                 this.scope.of_lambda.waiting = expected_ret.is_none().then(Vec::new);
                 let last = this.check_block(inner.block, expected_ret.as_ref());
-                this.read_waiting(&last);
+                this.scope.of_lambda.types.push(last.clone());
+                this.read_waiting();
                 last
             });
         let errors = std::mem::take(&mut inner_scope.of_lambda.errors);
@@ -111,7 +105,7 @@ impl InferCtx<'_> {
                 self.emit_expr(expr_id, T017::MissingReturn { expected });
             }
             // Its own type says whether what it gives has the label, which nothing asks for.
-            let given = inner_scope.of_lambda.types.iter().chain([&body_ty]);
+            let given = inner_scope.of_lambda.types.iter();
             let given: Vec<Ty> = given.map(|ty| self.unifier.resolve_deep(ty)).collect();
             let (plain, _) = peel_pii(exp_ret);
             let on_its_parts = with_labeled_parts(plain);
@@ -127,9 +121,7 @@ impl InferCtx<'_> {
                 exp_ret.clone()
             }
         } else {
-            let mut all_rets = inner_scope.of_lambda.types;
-            all_rets.push(body_ty.clone());
-            let joined = self.join_with_unify(&all_rets, FitSite::Normal);
+            let joined = self.join_with_unify(&inner_scope.of_lambda.types, FitSite::Normal);
             let joined = joined.unwrap_or_else(|(first, second)| {
                 if expected_ret.is_none() {
                     let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
@@ -174,118 +166,26 @@ impl InferCtx<'_> {
         })
     }
 
-    /// Whether `value`, which the lambda around it gives, itself or in a branch, has to wait once more, until the rest
-    /// of the lambda is read, since its `expected` type is still open. That's one that can't say its own type, like
-    /// `Err(Empty)` and `null`, and an `Err(LineError.Empty)`, which decides about the lambda's error with the `?`s.
-    pub(in crate::infer::expr) fn waits_for_the_rest(
-        &mut self,
-        value: ExprId,
-        expected: &Ty,
-    ) -> bool {
-        if self.scope.of_lambda.waiting.is_none() || self.is_read_alone(value) {
-            return false;
-        }
-        let expected = Some(self.unifier.resolve_deep(expected)).filter(Ty::contains_var);
-        let read_by = self.scope.of_lambda.read_by.as_ref();
-        if expected.is_none() || read_by.map(|it| self.unifier.resolve_deep(it)) != expected {
-            return false;
-        }
-        // The values of a choice or a block wait by themselves.
-        if self.body.given_by(value).is_some() {
-            return false;
-        }
-        if let Expr::Call { args, .. } = &self.body.exprs[value]
-            && args.iter().all(|arg| self.is_read_alone(arg.value))
+    /// Reads the values that waited, by the type of the others, the surest first. One of them may hold a `return` whose
+    /// value has to wait too.
+    fn read_waiting(&mut self) {
+        while let Some(waiting) = self.scope.of_lambda.waiting.take()
+            && let Some(surest) = waiting.iter().map(|(it, _)| self.type_from(*it)).min()
         {
-            let error = args.first().map(|arg| arg.value);
-            let error = error.filter(|_| args.len() == 1 && self.is_bare(value, "Err"));
-            if let Some(error) = error {
-                let ty = self.type_expr(error, None);
-                self.scope.of_lambda.named_errors.push((value, error, ty));
+            let is_next = |(value, _): &(ExprId, NarrowEnv)| self.type_from(*value) == surest;
+            let (next, later): (Vec<_>, Vec<_>) = waiting.into_iter().partition(is_next);
+            self.scope.of_lambda.waiting = Some(later);
+            let types = self.scope.of_lambda.types.clone();
+            let joined = self.join_with_unify(&types, FitSite::Normal);
+            let joined = joined.unwrap_or(Ty::Unknown);
+            for (value, holds) in next {
+                let here = std::mem::replace(&mut self.narrow, holds);
+                let expected = self.type_beside(value, &joined);
+                let ty = self.type_or_check(value, expected.as_ref());
+                self.narrow = here;
+                self.scope.of_lambda.types.push(ty);
             }
-            return error.is_some();
         }
-        let holds = &self.narrow;
-        let waiting = self.scope.of_lambda.waiting.as_mut();
-        waiting.is_some_and(|waiting| {
-            waiting.push((value, holds.clone()));
-            true
-        })
-    }
-
-    /// The type by which `value`, which a `return` gives, is read: the `expected` one, or the one of the values that
-    /// waited, where it stands in one of them.
-    pub(in crate::infer) fn read_by(&self, expected: Option<Ty>) -> Option<Ty> {
-        expected.or_else(|| self.scope.of_lambda.read_by.clone())
-    }
-
-    /// Reads the values that waited, by the type of the others, where `last` is that of the body's last line.
-    fn read_waiting(&mut self, last: &Ty) {
-        let waiting = self.scope.of_lambda.waiting.take().unwrap_or_default();
-        if waiting.is_empty() {
-            return;
-        }
-        let mut types = self.scope.of_lambda.types.clone();
-        types.push(last.clone());
-        let joined = self.join_with_unify(&types, FitSite::Normal);
-        let names: Vec<(ExprId, Name)> = if joined == Ok(Ty::Never) {
-            let values = waiting.iter();
-            values.flat_map(|(it, _)| self.bare_results(*it)).collect()
-        } else {
-            Vec::new()
-        };
-        let read_by = match joined {
-            Ok(Ty::Never) if names.is_empty() => None,
-            // A `?` that returns an error from the lambda says that they're its `Result` (rule 5.3), and it may stand
-            // in one of them.
-            Ok(Ty::Never) => {
-                let open = [(); 2].map(|()| Ty::Var(self.unifier.fresh()));
-                Some(std_adt_named("Result", open))
-            }
-            Ok(joined) => Some(joined),
-            Err(_) => Some(Ty::Unknown),
-        };
-        self.scope.of_lambda.waiting = read_by.is_some().then(Vec::new);
-        self.scope.of_lambda.read_by = read_by;
-        for value in waiting {
-            self.read_waited(value);
-        }
-        let rest = self.scope.of_lambda.waiting.take().unwrap_or_default();
-        // The others need the errors of all the `?`s, and one may stand in an `Ok`.
-        let (oks, others): (Vec<_>, Vec<_>) = rest
-            .into_iter()
-            .partition(|(it, _)| self.is_bare(*it, "Ok"));
-        for value in oks {
-            self.read_waited(value);
-        }
-        self.decide_error_of_lambda();
-        for value in others {
-            self.read_waited(value);
-        }
-        self.check_bare_results(names);
-    }
-
-    fn read_waited(&mut self, (value, holds): (ExprId, NarrowEnv)) {
-        let here = std::mem::replace(&mut self.narrow, holds);
-        let expected = self.read_by(None);
-        let ty = self.type_or_check(value, expected.as_ref());
-        self.narrow = here;
-        self.scope.of_lambda.types.push(ty);
-    }
-
-    /// Says at each of the `names`, the `Ok`s and `Err`s that say alone what the lambda gives, that nothing says whose
-    /// cases they are, if no `?` did, or if one of the two types isn't known.
-    fn check_bare_results(&mut self, names: Vec<(ExprId, Name)>) {
-        let is_open = self
-            .read_by(None)
-            .is_some_and(|it| self.unifier.resolve_deep(&it).contains_var());
-        if names.is_empty() || (!is_open && !self.scope.of_lambda.errors.is_empty()) {
-            return;
-        }
-        for (callee, name) in names {
-            self.emit_unreadable_case(callee, name);
-        }
-        self.scope.of_lambda.types.push(Ty::Unknown);
     }
 
     /// Whether the `?` in `try_expr` returns `err` from a lambda whose type nothing says. What the lambda gives
@@ -309,23 +209,6 @@ impl InferCtx<'_> {
             return;
         }
         self.scope.of_lambda.errors.push((try_expr, err));
-    }
-
-    /// Takes the error of the lambda's `Result` from its `?`s and from each `Err(LineError.Empty)`, for what an
-    /// `Err(Empty)` holds.
-    fn decide_error_of_lambda(&mut self) {
-        let Some(result) = self.read_by(None) else {
-            return;
-        };
-        let of_lambda = &mut self.scope.of_lambda;
-        let named = std::mem::take(&mut of_lambda.named_errors);
-        let of_tries = of_lambda.errors.iter().map(|(_, ty)| ty);
-        let types = of_tries.chain(named.iter().map(|(_, _, ty)| ty));
-        let types: Vec<Ty> = types.cloned().collect();
-        self.take_error(&types, &result);
-        for (value, error, ty) in named {
-            self.fit_read_error(value, (error, &ty), &result);
-        }
     }
 
     /// Takes the error of `result` from the `errors`, if it's open: the one type that each of them fits, or the first
@@ -356,35 +239,11 @@ impl InferCtx<'_> {
             }
             return;
         };
-        // `Result.Ok(check(i)?)` leaves its error open.
+        // `Ok(check(i)?)` leaves its error open.
         let types: Vec<Ty> = errors.iter().map(|(_, err)| err.clone()).collect();
         self.take_error(&types, &given);
         for (try_expr, err) in errors {
             self.check_passed_error(*try_expr, err, expected);
         }
-    }
-
-    /// The name of the `Ok(…)` or `Err(…)` that `value` is, if it's written without its union.
-    fn bare_result(&self, value: ExprId) -> Option<(ExprId, Name)> {
-        let Expr::Call { callee, .. } = self.body.exprs[value] else {
-            return None;
-        };
-        let is_bare = self.res.expr_resolutions.get(callee) == Some(&Resolution::CaseWaiting);
-        let Expr::Path(path) = &self.body.exprs[callee] else {
-            return None;
-        };
-        let name = path.segments.last().filter(|_| is_bare)?;
-        matches!(name.as_str(), "Ok" | "Err").then(|| (callee, name.clone()))
-    }
-
-    /// Whether `value` is an `Ok(…)` or an `Err(…)` without its union, as `name` says.
-    fn is_bare(&self, value: ExprId, name: &str) -> bool {
-        (self.bare_result(value)).is_some_and(|(_, found)| found.as_str() == name)
-    }
-
-    /// The name of each `Ok(…)` and `Err(…)` without its union that `value` gives, itself or in a branch.
-    fn bare_results(&self, value: ExprId) -> Vec<(ExprId, Name)> {
-        let values = self.body.values_of(value).into_iter();
-        values.filter_map(|it| self.bare_result(it)).collect()
     }
 }
