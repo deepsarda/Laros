@@ -111,18 +111,23 @@ impl InferCtx<'_> {
             given.read(&param, &self.unifier.resolve_deep(&ty));
             read.insert(*value, ty);
         }
-        let mut mistakes = self.join_what_is_given(of, given);
 
-        // The type that a lambda writes for its parameter counts only where no other argument says one.
-        let mut given = Given::default();
+        let mut written = Given::default();
         for (value, param) in values {
             if let Expr::Lambda(lambda) = self.body.exprs[*value] {
-                let written = Ty::func(self.written_param_types(lambda), Ty::Never);
-                given.read(&self.unifier.resolve_deep(param), &written);
+                let lambda = Ty::func(self.written_param_types(lambda), Ty::Never);
+                written.read(&self.unifier.resolve_deep(param), &lambda);
             }
         }
-        mistakes.extend(self.join_what_is_given(of, given));
-        mistakes
+        for (var, written) in written.tys {
+            let by_others = given.tys.entry(var).or_default();
+            let all: Vec<Ty> = by_others.iter().cloned().chain(written).collect();
+            // Where they have no one type, the others decide, and the error is at the lambda's parameter.
+            if by_others.is_empty() || self.join_with_unify(&all, FitSite::Normal).is_ok() {
+                *by_others = all;
+            }
+        }
+        self.join_what_is_given(of, given)
     }
 
     fn join_what_is_given(&mut self, of: &TypeParams<'_>, given: Given) -> Vec<Message> {
