@@ -271,6 +271,7 @@ impl InferCtx<'_> {
             }
             let other = other.behind_null();
             let held = self.held_inside(found, |this, value| compares(this, value, other));
+            let held = held.or_else(|| self.compared_case(side, found, other));
             if let Some(message) = held {
                 self.emit_expr(side, message);
                 return;

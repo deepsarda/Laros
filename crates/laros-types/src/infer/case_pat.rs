@@ -171,6 +171,16 @@ impl InferCtx<'_> {
         })
     }
 
+    /// The same where `value`, of the type `ty`, is compared with a `union`: the `NotFound` of `e == NotFound`, or the
+    /// `SaveError.Full` of `e == SaveError.Full`.
+    pub(super) fn compared_case(&self, value: ExprId, ty: &Ty, union: &Ty) -> Option<Message> {
+        let named = self.cases.get(&value);
+        let record = is_empty_record(self.db, ty).then(|| Case::of_type(ty.clone()));
+        let case = record.or_else(|| Union::of(self.db, ty)?.case(named?.1))?;
+        let written = Written::AsAValue(named.map(|(with, _)| with));
+        self.case_of_a_member(case.name.as_str(), &Union::of(self.db, union)?, written)
+    }
+
     /// `case` with the cases on the `way` to it around it, as in `App(Full)`. A value of a member says only whose case it
     /// is, `TitleError.Empty`, and `User u` reaches through `Account` (rule 7). Neither can stand behind an `is`, so
     /// there it's a test that works.
@@ -185,10 +195,10 @@ impl InferCtx<'_> {
                     }
                 }
             }
-            Written::AsAValue => {}
+            Written::AsAValue(_) => {}
             Written::BehindIs(value) => {
                 let (test, inside) = if holds_nothing {
-                    (NoteId::ComparedWithAll, Written::AsAValue)
+                    (NoteId::ComparedWithAll, Written::AsAValue(None))
                 } else {
                     (NoteId::LookedInside, Written::AsAPattern(&[], None))
                 };
@@ -197,7 +207,7 @@ impl InferCtx<'_> {
         }
         let inside = case.as_pattern(self.db, &|ty| self.print_ty(ty));
         let is_bare = case.member.is_none() || holds_nothing;
-        let is_value = matches!(written, Written::AsAValue);
+        let is_value = matches!(written, Written::AsAValue(_));
         let around = way.iter().rev();
         let (right, _) = around.fold((inside, is_bare), |(inside, is_bare), outer| {
             match (&outer.member, is_bare) {
@@ -218,7 +228,10 @@ impl InferCtx<'_> {
         union: &Union,
         written: Written<'_>,
     ) -> Vec<(Vec<Case>, Case)> {
-        let is_meant = |inner: &&Union| !matches!(written, Written::AsAPattern(_, Some(def)) if def != inner.def());
+        let is_meant = |inner: &&Union| {
+            !matches!(written, Written::AsAPattern(_, Some(with)) | Written::AsAValue(Some(with))
+                if with != inner.def())
+        };
         let mut found = Vec::new();
         let mut seen = vec![union.def().clone()];
         let mut level = vec![(Vec::new(), union.clone())];
@@ -303,8 +316,8 @@ impl InferCtx<'_> {
 pub(super) enum Written<'a> {
     /// `TitleError(TooLong(m))`, with the patterns in the case, and the union it's written with already.
     AsAPattern(&'a [PatId], Option<&'a TypeDefId>),
-    /// `TitleError.Empty`.
-    AsAValue,
+    /// `TitleError.Empty`, with the union that it's written with, if there's one.
+    AsAValue(Option<&'a TypeDefId>),
     /// Behind the `is` that tests this value, where nothing but a name can stand.
     BehindIs(ExprId),
 }

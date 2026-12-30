@@ -192,7 +192,7 @@ impl InferCtx<'_> {
         }
         let missing_ok = self.missing_ok_of_case(name.as_str(), &expected);
         let mistaken = word_of_another_language(name.as_str())
-            .or_else(|| self.mistaken_case(name.as_str(), &wanted, Written::AsAValue));
+            .or_else(|| self.mistaken_case(name.as_str(), &wanted, Written::AsAValue(None)));
         if let Some(message) = mistaken.filter(|_| missing_ok.is_none()) {
             self.emit_expr(named, message);
         } else {
