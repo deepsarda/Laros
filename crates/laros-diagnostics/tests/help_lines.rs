@@ -95,6 +95,22 @@ fn a_line_of_100_columns_stays_whole_and_the_word_after_that_goes_below() {
     );
 }
 
+/// "Where there's nothing to say but the first line again, there's none" (`docs/errors.md`), and no empty line either.
+#[test]
+fn an_error_without_help_has_no_line_for_it() {
+    assert_eq!(
+        render_terminal(&[placed(""), placed("Write `else if`."), placed("")]),
+        concat!(
+            "error[S159]: Laros has no `elif` (lib/a.lr).\n",
+            "error[S159]: Laros has no `elif` (lib/a.lr).\n",
+            "             Write `else if`.\n",
+            "error[S159]: Laros has no `elif` (lib/a.lr).\n",
+            "3 errors\n",
+            "Read more: laros explain S159\n",
+        )
+    );
+}
+
 /// `warning[H002]: ` is two columns wider than an error's.
 #[test]
 fn the_help_of_a_warning_has_100_columns_too() {
