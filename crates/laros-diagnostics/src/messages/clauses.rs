@@ -38,6 +38,19 @@ messages! {
                 "To let in only some people, write `requires` behind its parameters, for example: `requires Viewer`. That lets in everyone who's signed in.",
             ],
         }
+        Both {
+            holes: [function, value],
+            text: "`@public` lets everyone call `«function»`, but `requires «value»` turns some of them away",
+            help: ["To let everyone in, take out `requires «value»`.", "To turn some people away, take out `@public`."],
+        }
+        TakesRequest {
+            holes: [function],
+            text: "`«function»` can't take a `Request`, because the page that calls it would have to pass one",
+            help: [
+                "To read a header or the address, write a function with `@provides` that takes the `Request`, and name what it gives behind `requires` or `uses`.",
+                "To answer other programs, like a webhook, make it a raw route: write `@get` or `@post` in place of `expose`, and return a `Response`.",
+            ],
+        }
     }
     T033 {
         VisitorOnAPage {

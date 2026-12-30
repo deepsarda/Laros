@@ -1914,6 +1914,12 @@ T029.no-such-event: There's no event called `«event»`
 T031.not-said: Nothing says who may call `«function»`
     - To let everyone on the internet call it, write `@public` in front of it.
     - To let in only some people, write `requires` behind its parameters, for example: `requires Viewer`. That lets in everyone who's signed in.
+T031.both: `@public` lets everyone call `«function»`, but `requires «value»` turns some of them away
+    - To let everyone in, take out `requires «value»`.
+    - To turn some people away, take out `@public`.
+T031.takes-request: `«function»` can't take a `Request`, because the page that calls it would have to pass one
+    - To read a header or the address, write a function with `@provides` that takes the `Request`, and name what it gives behind `requires` or `uses`.
+    - To answer other programs, like a webhook, make it a raw route: write `@get` or `@post` in place of `expose`, and return a `Response`.
 T032.goes-stale: `«name»` reads `«read»`, which can change, so it would go stale
     - Declare it with `derived`: `derived «line» = …`.
 T032.url-default: The first value of `«name»` can't come from `«read»`, which can change

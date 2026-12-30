@@ -12302,7 +12302,9 @@ expose function Report summary() uses Admin? {
 Each rule's error says what to write:
 
 ```
-error: getStats says @public and requires ApiClient, which can turn callers away. Keep one: anyone, or only ApiClient's callers.
+error: `@public` lets everyone call `getStats`, but `requires ApiClient` turns some of them away.
+       - To let everyone in, take out `requires ApiClient`.
+       - To turn some people away, take out `@public`.
 
 error: summary calls fullReport, which requires Admin, and summary requires only Viewer.
        Add requires Admin, or call it inside a branch where uses Admin? isn't null.
@@ -15459,8 +15461,9 @@ function Response csv(Request req, Range range, Currency? currency) requires Vie
 
 ```
 error: cookies are declared, typed and sealed. Read this one with a cookie declaration: see cookie.
-error: getStats can't take a Request, because an exposed function gets its arguments already checked.
-       Read what you need in a provider, or make this a raw route.
+error: `getStats` can't take a `Request`, because the page that calls it would have to pass one.
+       - To read a header or the address, write a function with `@provides` that takes the `Request`, and name what it gives behind `requires` or `uses`.
+       - To answer other programs, like a webhook, make it a raw route: write `@get` or `@post` in place of `expose`, and return a `Response`.
 ```
 
 #### `req.form<T>()`
