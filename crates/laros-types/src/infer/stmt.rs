@@ -46,6 +46,9 @@ impl InferCtx<'_> {
                 BlockRole::Unused
             };
             let ty = self.check_stmt(stmt_id, role, expected);
+            if block_id == self.body.root && self.scope.in_component {
+                self.check_stays_true(stmt_id);
+            }
             if is_last {
                 last_ty = ty;
             }

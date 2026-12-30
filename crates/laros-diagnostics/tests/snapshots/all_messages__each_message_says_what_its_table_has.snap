@@ -1701,6 +1701,11 @@ T028.not-on-its-own: A `«found»` on a line of its own isn't shown
     - Otherwise take it out.
 T028.tag-not-used: Nothing shows this tag
     - A function gives only its last value. Put both in one `<div>`, or take this one out.
+T032.goes-stale: `«name»` reads `«read»`, which can change, so it would go stale
+    - Declare it with `derived`: `derived «line» = …`.
+T032.url-default: The first value of `«name»` can't come from `«read»`, which can change
+    - Write a fixed value, for example: `url mut string q = ""`.
+    - Or leave it out, and put a `?` behind the type, for example: `url mut string? q`.
 T033.visitor-on-a-page: A «place» can't use `«value»`, because that's who is signed in
     - To let in only people who are signed in, write `requires «value»`.
     - To show something about them, get it from a server function, for example: `getMe()`.

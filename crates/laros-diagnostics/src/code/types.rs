@@ -148,6 +148,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "`@{ }` shows a text, a number, a list of either, and markup. Anything else has to become one of them first: a date with a function of `format`, a `boolean` or a union with an `if` or a `match`. On a line of its own in markup, only a text and markup are shown. A function gives only its last value, so nothing shows a tag above it.",
             }
+            T032 {
+                meaning: "constant that reads what can change, like `number doubled = count * 2`",
+                severity: Error,
+                explain: "The body of a component, a page, a layout or a store runs once, when it appears. A plain declaration in it is worked out then, and never again. So it can't read state, a `derived`, a `source`, a prop, or a value of a store or a form: they change, and it would still have the old value. With `derived` in front, it's worked out again each time. A lambda may read them, since it runs later and sees what's there then. The first value of a `url mut` stands for an address without the parameter, so it never changes either.",
+            }
             T033 {
                 meaning: "`uses` that doesn't fit what it names, or a value read without its clause",
                 severity: Error,

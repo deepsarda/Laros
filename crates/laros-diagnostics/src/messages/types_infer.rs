@@ -929,6 +929,21 @@ messages! {
             help: ["A function gives only its last value. Put both in one `<div>`, or take this one out."],
         }
     }
+    T032 {
+        GoesStale {
+            holes: [name, read, line],
+            text: "`«name»` reads `«read»`, which can change, so it would go stale",
+            help: ["Declare it with `derived`: `derived «line» = …`."],
+        }
+        UrlDefault {
+            holes: [name, read],
+            text: "The first value of `«name»` can't come from `«read»`, which can change",
+            help: [
+                "Write a fixed value, for example: `url mut string q = \"\"`.",
+                "Or leave it out, and put a `?` behind the type, for example: `url mut string? q`.",
+            ],
+        }
+    }
     T040 {
         Unreadable {
             holes: [text, r#type, example],

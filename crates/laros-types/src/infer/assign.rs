@@ -292,7 +292,7 @@ impl InferCtx<'_> {
         }
     }
 
-    fn is_prop(&self, local: LocalId) -> bool {
+    pub(super) fn is_prop(&self, local: LocalId) -> bool {
         self.item.kind == ItemKind::Component && self.body.params.contains(&local)
     }
 

@@ -290,6 +290,22 @@ const CASES: &[ExplainCase] = &[
         passing: "component A(boolean done) { <p>@{if (done) \"yes\" else \"no\"}</p> }\n",
     },
     ExplainCase {
+        code: Code::T032,
+        path: "components/a.component.lr",
+        breaking: concat!(
+            "component A(number count) {\n",
+            "  number doubled = count * 2\n",
+            "  <p>@{doubled}</p>\n",
+            "}\n",
+        ),
+        passing: concat!(
+            "component A(number count) {\n",
+            "  derived number doubled = count * 2\n",
+            "  <p>@{doubled}</p>\n",
+            "}\n",
+        ),
+    },
+    ExplainCase {
         code: Code::T033,
         path: "lib/a.server.lr",
         breaking: concat!(

@@ -22,6 +22,7 @@ mod provided;
 mod result;
 mod shown;
 mod signature;
+mod stale;
 mod stmt;
 mod text;
 mod unify;
