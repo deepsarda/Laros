@@ -1039,6 +1039,16 @@ messages! {
             ],
             quick_fix: 0 => "writes `.`",
         }
+        // `user ?? guest`, where the `user` is a `User`.
+        NeverUsed {
+            holes: [found],
+            text: "`??` is only for a value that may be `null`, and this is a `«found»`",
+            help: [
+                "Leave the `??` out, and what's behind it: it's never used.",
+                "If the value can be missing, its type needs a `?`, for example: `string? nickname`.",
+            ],
+            quick_fix: 0 => "takes it out, with what's behind it",
+        }
         InSettled {
             holes: [],
             text: "`Async.settled` keeps every failure in its list, and this `?` would leave at the first one",

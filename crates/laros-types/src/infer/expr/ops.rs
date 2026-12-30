@@ -185,7 +185,9 @@ impl InferCtx<'_> {
                 }
                 let or_null = said_by(expected).map(|ty| Ty::nullable(ty.clone()));
                 let left = this.type_left_of_nullish(lhs, or_null.as_ref().or(expected));
-                this.unifier.resolve_deep(&left).behind_null().clone()
+                let left = this.unifier.resolve_deep(&left);
+                this.check_left_of_nullish(expr_id, lhs, &left);
+                left.behind_null().clone()
             },
         );
         joined.unwrap_or_else(|(first, second)| {

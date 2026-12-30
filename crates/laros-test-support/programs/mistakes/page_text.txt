@@ -184,7 +184,7 @@ From: React, Svelte.
 A `&&`, a `? :` or a `.map(…)` inside of it doesn't make it a condition, a choice or a list.
 --- wrong, in a component
 <div>
-  <p>«{»name ?? "a"}</p>
+  <p>«{»tasks.first?.title ?? "a"}</p>
 !! S191.anything-else
   <p>«{»open || ready}</p>
 !! S191.anything-else
@@ -201,7 +201,7 @@ A `&&`, a `? :` or a `.map(…)` inside of it doesn't make it a condition, a cho
 </div>
 --- corrected
 <div>
-  <p>@{name ?? "a"}</p>
+  <p>@{tasks.first?.title ?? "a"}</p>
   <p>@{if (open || ready) "yes" else "no"}</p>
   <p>@{"a"}</p>
   <p>@{"a && b"}</p>

@@ -132,8 +132,8 @@ pub enum BodyNode {
     /// A name an expression writes that is no node of its own, counted from `0`: the name after
     /// the `.` of `db.todos`, whose name `1` is the `.` or `?.` itself, a field a record literal
     /// sets, `title` being name `0` of `Todo { title: "Milk" }`, or the name of a call's argument,
-    /// `port` being name `1` of `listen(app, port: 1)`. The sign of `a || b` counts as its name `0`. It's placed
-    /// from the expression's node, as a type's part is.
+    /// `port` being name `1` of `listen(app, port: 1)`. The sign of `a || b` counts as its name `0`, and
+    /// all that's behind the `a` as its name `1`. It's placed from the expression's node, as a type's part is.
     ExprName {
         expr: u32,
         name: u32,

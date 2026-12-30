@@ -253,7 +253,7 @@ impl InferCtx<'_> {
         ty: Ty,
     ) -> Ty {
         let ty = self.go_on_with_chain(step, base, ty, |_, value| may_be_null(value));
-        if may_be_null(&ty) || self.tested_for_null.contains(&base) || ty.contains_unknown() {
+        if !self.is_never_null(base, &ty) {
             return ty;
         }
         let sign = self.anchor_at(BodyNode::ExprName {
@@ -275,6 +275,26 @@ impl InferCtx<'_> {
         }
         self.diagnostics.push(error);
         if is_in_a_chain { Ty::Unknown } else { ty }
+    }
+
+    /// Says that what's behind the `??` of `nullish` is never used, where `left` in front of it is a `ty` that's never
+    /// `null`. A `Result` and an `Async` have an error of their own there. Taking it out is a guess: the type may lack
+    /// its `?` instead.
+    pub(super) fn check_left_of_nullish(&mut self, nullish: ExprId, left: ExprId, ty: &Ty) {
+        if !self.is_never_null(left, ty) || self.still_closed(ty, |_, _| true).is_some() {
+            return;
+        }
+        let expr = nullish.into_raw();
+        let [sign, rest] = [0, 1].map(|name| self.anchor_at(BodyNode::ExprName { expr, name }));
+        let found = Arg::Ty(self.print_ty(ty));
+        let error = Diagnostic::new(T019::NeverUsed { found }, sign);
+        self.diagnostics
+            .push(error.with_edit(Edit::unsafe_replace(rest, "")));
+    }
+
+    /// Whether the `ty` of `expr` is known and never `null`, and it isn't a test that says so.
+    fn is_never_null(&self, expr: ExprId, ty: &Ty) -> bool {
+        !may_be_null(ty) && !ty.contains_unknown() && !self.tested_for_null.contains(&expr)
     }
 
     /// What's in the `value` of `operand` where that's a `Result`, whose error the `?` in `try_expr` passes on.

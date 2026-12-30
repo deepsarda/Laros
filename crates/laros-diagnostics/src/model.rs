@@ -83,7 +83,7 @@ impl Edit {
         }
     }
 
-    /// [`Self::safe_replace`], where the code does something else afterwards: what was meant is a guess.
+    /// [`Self::safe_replace`], where what was meant is a guess, or the code does something else afterwards.
     #[must_use]
     pub fn unsafe_replace(at: Anchor, text: impl Into<String>) -> Self {
         Self {

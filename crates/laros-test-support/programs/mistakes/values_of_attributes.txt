@@ -11,7 +11,7 @@ function void save() { log.info("a") }
 !! S120.braces
   <p title=«{"a"}»>a</p>
 !! S120.braces
-  <p title=«{title ?? "}"}»>a</p>
+  <p title=«{tasks.first?.title ?? "}"}»>a</p>
 !! S120.braces
   <p title=«${name}»>a</p>
 !! S120.braces
@@ -31,7 +31,7 @@ function void save() { log.info("a") }
 <div>
   <p title=@{ name }>a</p>
   <p title=@{"a"}>a</p>
-  <p title=@{title ?? "}"}>a</p>
+  <p title=@{tasks.first?.title ?? "}"}>a</p>
   <p title=@{name}>a</p>
   <p title=@{name}>a</p>
   <p class:done=@{open}>a</p>
