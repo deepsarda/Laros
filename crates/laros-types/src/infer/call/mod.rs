@@ -46,7 +46,7 @@ impl InferCtx<'_> {
         {
             match res {
                 Resolution::Item(key) => {
-                    return self.call_item(expr_id, callee, &key, type_args, args, expected);
+                    return self.call_item(expr_id, &key, type_args, args, expected);
                 }
                 Resolution::Std(std_id) => {
                     return self.call_std(expr_id, callee, std_id, type_args, args, expected);
@@ -60,8 +60,7 @@ impl InferCtx<'_> {
                         && let Some(inner) = self.inner_functions.get(&local).cloned()
                     {
                         let called = Called::of_inner(&inner, name);
-                        return self
-                            .call_function(expr_id, callee, &called, type_args, args, expected);
+                        return self.call_function(expr_id, &called, type_args, args, expected);
                     }
                     let callee_ty = self.type_expr(callee, None);
                     return self
@@ -174,7 +173,6 @@ impl InferCtx<'_> {
     pub(in crate::infer::call) fn call_item(
         &mut self,
         expr_id: ExprId,
-        callee: ExprId,
         key: &laros_base::ItemKey,
         type_args: &[TypeRefId],
         args: &[CallArg],
@@ -222,7 +220,7 @@ impl InferCtx<'_> {
             }
             ItemSignatureKind::Function(sig) => {
                 let called = Called::new(sig, &name);
-                self.call_function(expr_id, callee, &called, type_args, args, expected)
+                self.call_function(expr_id, &called, type_args, args, expected)
             }
             // It may hold a function: `() => number roll = …` at the top of a file.
             ItemSignatureKind::Constant { ty } => self.call_fn_value(expr_id, &name, ty, args),

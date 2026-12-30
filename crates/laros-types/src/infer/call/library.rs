@@ -193,7 +193,7 @@ impl InferCtx<'_> {
             read,
             ..Called::new(form.sig(), name.as_str())
         };
-        let ret = self.call_function(expr_id, callee, &called, type_args, args, expected);
+        let ret = self.call_function(expr_id, &called, type_args, args, expected);
         if !is_of_package {
             self.check_read(expr_id, &form.function, form.sig());
         }

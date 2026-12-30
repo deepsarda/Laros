@@ -134,6 +134,8 @@ impl InferenceResult {
 /// `instantiations`, `tag_type_args`, or `plain_try_sites`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct BodyTypes {
+    /// The type of each value. The name of a function that's called, like `label` in `label(who)`, is none and has no
+    /// type here: a caller that still fits a changed signature comes out equal. In `names.map(label)` it's a value.
     pub expr_ty: ArenaMap<ExprId, Ty>,
     /// The type of each pattern: its own for `User u` and `42`, and otherwise the matched one.
     /// `Unknown` for one that can't be right.

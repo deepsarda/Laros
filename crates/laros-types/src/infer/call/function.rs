@@ -161,7 +161,6 @@ impl InferCtx<'_> {
     pub(in crate::infer) fn call_function(
         &mut self,
         expr_id: ExprId,
-        callee: ExprId,
         called: &Called<'_>,
         type_args: &[TypeRefId],
         args: &[CallArg],
@@ -206,7 +205,7 @@ impl InferCtx<'_> {
         let returns = called.in_this_call(&sig.return_ty, &known);
         let reports = sig.reports.first();
         let reports = reports.map_or(Ty::Void, |ty| called.in_this_call(ty, &targs));
-        let ret = self.type_given_by(expr_id, sig.runs, returns.clone(), reports);
+        let ret = self.type_given_by(expr_id, sig.runs, returns, reports);
 
         let mistakes_before = self.mistakes_so_far();
         let of = TypeParams {
@@ -225,9 +224,9 @@ impl InferCtx<'_> {
         if let Some(expected) = expected.and_then(|ty| self.expected_inside(expr_id, ty)) {
             self.unifier.solve_vars(&ret, expected);
         }
-        let asked = params.iter().map(|(name, ty, has_default)| {
-            let ty = called.asks_for(name, ty);
-            (name.clone(), ty, *has_default)
+        let asked = params.into_iter().map(|(name, ty, has_default)| {
+            let ty = called.asks_for(&name, &ty);
+            (name, ty, has_default)
         });
         let mut asked: Vec<(Name, Ty, bool)> = asked.collect();
         let has_labeled = self.let_labeled_in(called, &mut asked, args, &mut read);
@@ -296,8 +295,6 @@ impl InferCtx<'_> {
         };
         self.keep_generic_use(expr_id, sig, called.outer, targs);
 
-        let params: Vec<Ty> = params.into_iter().map(|(_, ty, _)| ty).collect();
-        self.record_expr_ty(callee, Ty::func(params, returns));
         is_labeled.map_or(Ty::Unknown, |is_labeled| {
             apply_pii(self.unifier.resolve_deep(&ret), has_labeled || is_labeled)
         })

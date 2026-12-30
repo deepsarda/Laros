@@ -28496,7 +28496,7 @@ fn manifest_check(host: HostId) -> Arc<[Diagnostic]>;       // compares manifest
 A parameter's type, a return type, a component's prop, a `uses`, `requires` or `fails` clause, a `@writes` tag.
 
 - **Enters at** the file's `SourceFile`: `parse`, then `file_items`, which holds a signature's names and none of its types. It comes out equal after an edit of a type or a clause, and changes when a parameter or an attribute comes, goes or gets another name. Even then `file_exports` comes out equal unless the item's name or kind changed, **so no importing file's scope is rebuilt**, and `item` of each other declaration in the file, **so no other signature there is worked out again**.
-- **Runs again:** `signature_body(item)`, which holds the types as written, and its resolution; `signature(item)`; then `infer` of every body that calls the item, since each read the signature. Those that still fit and record the same conversions come out equal, and stop there.
+- **Runs again:** `signature_body(item)`, which holds the types as written, and its resolution; `signature(item)`; then `infer` of every body that calls the item, since each read the signature. Those that still fit and record the same conversions come out equal, and stop there: a call has its own type and each argument its conversion, and the name in front of the `(` keeps no type.
 - **Beyond type checking:** a clause or a tag changes the item's `summary` (its contexts, needs or written tags), so each caller's `body_facts` and `summary` run, up the calls, stopping at each caller whose summary ends the same (**The fact engine**, its row "A `@writes` tag changed"). A prop changes the component's `skeleton_shape`, so every route that places it is placed again. An exposed function's input or output changes `browser_encoder` and the manifest's rows.
 - **Lowering:** the item's own passes, and `core_item` of each caller whose `infer` changed (a conversion it now records, an `await` it now writes).
 - **When it fails:** a caller no longer fits. The error is in the caller's `infer`, at the call; `lowerable` turns false for the caller, and for the item only if the item's own code is wrong.
@@ -30706,7 +30706,8 @@ pub struct InferenceResult {
     diagnostics: Vec<Diagnostic>,
 }
 pub struct BodyTypes {
-    expr_ty: ArenaMap<ExprId, Ty>, pat_ty: ArenaMap<PatId, Ty>, local_ty: ArenaMap<LocalId, Ty>,
+    expr_ty: ArenaMap<ExprId, Ty>,                  // of each value: the name of a function that's called is none
+    pat_ty: ArenaMap<PatId, Ty>, local_ty: ArenaMap<LocalId, Ty>,
     cases: FxHashMap<ExprId, CaseRef>,              // each case? the front end left
     pat_cases: FxHashMap<PatId, Vec<CaseRef>>,      // the way from the matched value to the case a pattern means
     members: FxHashMap<ExprId, MemberRef>,          // a field, an API entry with its overload, a method of a constraint, a prop, an event

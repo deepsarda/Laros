@@ -52,7 +52,7 @@ impl InferCtx<'_> {
         let member = self.res.member_resolutions.get(callee).cloned();
         if let Some(ProjectMember::DbFunction(key) | ProjectMember::Shared(key)) = member {
             self.members.insert(callee, MemberRef::ProjectMember);
-            return self.call_item(expr_id, callee, &key, type_args, args, expected);
+            return self.call_item(expr_id, &key, type_args, args, expected);
         }
 
         // A case written with its union's name: `Shape.Circle(1)`, `Result.Ok(1)`.
@@ -195,7 +195,7 @@ impl InferCtx<'_> {
                         on_a_labeled: is_pii,
                         ..Called::new(sig, name.as_str())
                     };
-                    self.call_function(expr_id, callee, &called, type_args, args, expected)
+                    self.call_function(expr_id, &called, type_args, args, expected)
                 } else {
                     Ty::Unknown
                 };
@@ -204,7 +204,7 @@ impl InferCtx<'_> {
             Member::StoreFunction { member, function } => {
                 self.members.insert(callee, member);
                 let called = Called::of_inner(&function, name.as_str());
-                self.call_function(expr_id, callee, &called, type_args, args, expected)
+                self.call_function(expr_id, &called, type_args, args, expected)
             }
             // Only a field that holds a function can be called.
             Member::Value { member, ty } => {
