@@ -1,6 +1,6 @@
 //! What an interface that extends others has (Compiler → 11. Type checking → At a package's and a binding file's
 //! boundary): "a class fits its base class and its interfaces by what it has, every field and every function that the
-//! other type declares, as TypeScript compares them". Of a parent that isn't in the file, nothing is known.
+//! other type declares, as TypeScript compares them". Of a parent that's JavaScript's own, nothing is known.
 
 use laros_diagnostics::messages::{T010, T014};
 
@@ -162,19 +162,20 @@ fn a_type_goes_where_one_of_its_parents_is_expected() {
     ]);
 }
 
-/// `Shop`'s parent is in another binding file, `Ground`'s in a package, and those of `Stage` and `Words` are
-/// JavaScript's own. A name that such a type doesn't write itself may be its parent's.
+/// `Shop`'s parent is in another binding file, and `Ground`'s in a package.
 #[test]
-fn a_name_that_may_come_from_a_parent_outside_the_file_has_no_error() {
-    DRAWING.assert_types(&[(
-        "function string sketch(Shop shop) { return shop.city }",
-        &["shop: Shop", "shop.city: Unknown"],
-    )]);
+fn a_type_has_what_a_parent_in_another_file_or_a_package_has() {
+    DRAWING.assert_types(&[
+        (
+            "function string sketch(Shop shop) { return shop.city }",
+            &["shop: Shop", "shop.city: string"],
+        ),
+        (
+            "function number sketch(Ground ground) { return ground.width }",
+            &["ground: Ground", "ground.width: number"],
+        ),
+    ]);
     DRAWING.assert_right(&[
-        "function Result<number, JsError> sketch(Ground ground) { return Ok(ground.size().width?) }",
-        "function string sketch(Stage stage) { return stage.innerText }",
-        "function string sketch(Words words) { return words[0] ?? \"none\" }",
-        "function void sketch(Words words) { for (string word of words) { string same = word } }",
         // It goes where that parent is expected, with its fields or its functions.
         "function Result<void, JsError> sketch(Shop shop) { return near(shop) }",
         "function Result<void, JsError> sketch(Ground ground) { return plot(ground) }",
@@ -192,11 +193,39 @@ fn a_name_that_may_come_from_a_parent_outside_the_file_has_no_error() {
             "function number sketch(Ground ground) { return ground.depth }",
         ),
         (
-            "function string sketch(Words words) { return «words.count» }",
-            mismatch("number", "string"),
-            "function number sketch(Words words) { return words.count }",
+            "function string sketch(Shop shop) { return «shop.town» }",
+            no_member("Shop", "town"),
+            "function string sketch(Shop shop) { return shop.city }",
+        ),
+        (
+            "function number sketch(Shop shop) { return «shop.city» }",
+            mismatch("string", "number"),
+            "function string sketch(Shop shop) { return shop.city }",
+        ),
+        (
+            "function string sketch(Ground ground) { return «ground.nope» }",
+            no_member("Ground", "nope"),
+            "function number sketch(Ground ground) { return ground.depth }",
         ),
     ]);
+}
+
+/// A name that such a type doesn't write itself may be its parent's.
+#[test]
+fn a_name_that_may_come_from_a_parent_of_javascripts_own_has_no_error() {
+    DRAWING.assert_types(&[(
+        "function string sketch(Stage stage) { return stage.innerText }",
+        &["stage: Stage", "stage.innerText: Unknown"],
+    )]);
+    DRAWING.assert_right(&[
+        "function string sketch(Words words) { return words[0] ?? \"none\" }",
+        "function void sketch(Words words) { for (string word of words) { string same = word } }",
+    ]);
+    DRAWING.assert_mistakes(vec![(
+        "function string sketch(Words words) { return «words.count» }",
+        mismatch("number", "string"),
+        "function number sketch(Words words) { return words.count }",
+    )]);
 }
 
 /// TypeScript refuses such a type, and Laros has to come to an end with it.

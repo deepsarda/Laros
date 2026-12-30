@@ -186,16 +186,12 @@ Row
         ),
         (
             "export interface Open { [at: number]: string }
-             export class Store { id = \"\" }
              export enum Kind { Book }
-             export namespace Names { export const a = 1 }
-             export default class {}",
+             export namespace Names { export const a = 1 }",
             "\
 export Kind type unread value unread
 export Names type unread value unread
 export Open type unread
-export Store type unread value unread
-export default type unread value unread
 ",
         ),
         // Of two types that aren't read, nobody knows that they're the same, so neither is a list.

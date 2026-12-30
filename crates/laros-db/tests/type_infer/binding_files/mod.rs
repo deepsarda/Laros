@@ -4,11 +4,14 @@
 //! package's types is in `packages`, and here's what a binding file has of its own.
 //!
 //! `store.ts` has the queries of a shop, and `people.ts` types that it uses. `drawing.ts` has the types of a library that
-//! somebody wrapped: texts, parents, callbacks and objects that hold many. `plans.ts` has texts that are cases of a union.
+//! somebody wrapped: texts, parents, callbacks and objects that hold many. `plans.ts` has texts that are cases of a union,
+//! and `refusals.ts` classes, of which some extend those of `base.ts`.
 
 mod a_union_of_yours_for_a_package;
 mod calls_into_a_binding_file;
 mod cases_with_the_name_of_a_type_of_yours;
+mod classes_of_a_binding_file;
+mod classes_that_extend_others;
 mod constants_after_a_test;
 mod functions_handed_on_by_their_name;
 mod functions_of_a_binding_file;
@@ -25,6 +28,7 @@ mod types_of_a_binding_file;
 mod unions_inside_another_union;
 mod unions_that_print_alike;
 mod what_is_not_read_yet;
+mod which_class_a_value_is;
 
 use crate::packages::CHART_KIT;
 use crate::rows_in_a_project::InProject;
@@ -86,4 +90,22 @@ record Sum { string id; number value }",
         CHART_KIT,
     ],
     ..DB
+};
+
+/// A row is a whole function `show` of an ordinary file, which has the classes of a shop.
+const REFUSALS: InProject<'static> = InProject {
+    path: "lib/refusals.lr",
+    before: "\
+import Cart from \"~/bindings/refusals.ts\"
+import { PayError, SlugTaken, OldSlug, OutOfStock, Returned, Lost, Retried, Figure, Square, Ticket, Span } from \"~/bindings/refusals.ts\"
+import { Shelf, Rows, Sales, Printed, Luggage, Right, Mixed, find, report, log, area } from \"~/bindings/refusals.ts\"
+import { ShopError, Pages } from \"~/bindings/base.ts\"
+import Chart from \"chart-kit\"
+record Taken { string slug; string message; string? note }",
+    beside: &[
+        ("bindings/refusals.ts", include_str!("refusals.ts")),
+        ("bindings/base.ts", include_str!("base.ts")),
+        CHART_KIT,
+    ],
+    ..LIB
 };

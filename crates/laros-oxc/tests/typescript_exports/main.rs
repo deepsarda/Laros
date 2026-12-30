@@ -2,6 +2,7 @@
 //! whole answer for each text, or the line at which the text is broken.
 
 mod broken;
+mod classes;
 mod deep_and_large;
 mod exports;
 mod objects_and_functions;

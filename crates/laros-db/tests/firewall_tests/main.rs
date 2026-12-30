@@ -19,6 +19,7 @@ mod diagnostics;
 mod dirty_paths;
 mod edits;
 mod edits_of_a_binding_file;
+mod edits_of_a_class_in_a_binding_file;
 mod edits_of_a_written_type;
 mod errors_of_imports;
 mod export_order;

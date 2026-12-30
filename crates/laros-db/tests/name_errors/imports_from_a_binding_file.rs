@@ -169,6 +169,107 @@ export type Draft = {{ post: Post; of: {draft} }};
     ]);
 }
 
+/// "Each has its type written out": the public fields, methods and getters of a class, and what its constructor takes.
+/// "What's `private`, `protected` or a `#name` … needs none."
+#[test]
+fn a_class_has_the_type_of_everything_that_others_can_use() {
+    for (wrong, right) in [
+        ("tags = [];", "tags: string[] = [];"),
+        ("static all = new Map();", "static all: string[] = [];"),
+        ("say(text) {}", "say(text: string): void {}"),
+        ("say(text: string) {}", "say(text: string): void {}"),
+        (
+            "say = (text: string) => text;",
+            "say = (text: string): string => text;",
+        ),
+        (
+            "get size() { return 1; }",
+            "get size(): number { return 1; }",
+        ),
+        ("constructor(size) {}", "constructor(size: number) {}"),
+        (
+            "constructor(readonly size) {}",
+            "constructor(readonly size: number) {}",
+        ),
+        ("tags = [];", "private tags = [];"),
+        ("tags = [];", "#tags = [];"),
+        ("tags = [];", "protected tags = [];"),
+        ("say(text) {}", "private say(text) {}"),
+        // Only the forms without the code are for others.
+        ("say(text) {}", "say(text: string): void; say(text) {}"),
+        // The code of a method has no types that anybody reads.
+        (
+            "say() { const tags = []; }",
+            "say(): void { const tags = []; }",
+        ),
+    ] {
+        let class = |member: &str| format!("export class Draft {{ {member} }}\n");
+        assert_import("{ «Draft» }", &class(wrong), &[no_type("Draft")]);
+        assert_imported("{ Draft }", &class(right));
+
+        // The same where a function gives one, and the class isn't exported.
+        let given = |member: &str| {
+            format!("class Draft {{ {member} }}\nexport function draft(): Draft {{ throw 1; }}\n")
+        };
+        // What's on the class itself isn't part of its objects, and nor is what makes them.
+        if !wrong.contains("static all") && !wrong.contains("constructor(size)") {
+            assert_import("{ «draft» }", &given(wrong), &[no_type("draft")]);
+        }
+        assert_imported("{ draft }", &given(right));
+    }
+}
+
+/// What a class has from the one that it extends is a part of it, and the file that's named is the one to change.
+#[test]
+fn a_class_has_the_type_of_everything_that_it_has_from_another() {
+    let using = "import { «OutOfStock» } from \"~/bindings/posts.ts\"\n";
+    let posts = "\
+import { ShopError } from \"./base\";
+export class OutOfStock extends ShopError { left: number = 0; }
+";
+    let base = |field: &str| {
+        format!("export class ShopError extends Error {{ {field}; private log() {{}} }}\n")
+    };
+    let of_base = "bindings/base.ts";
+    for (wrong, says) in [
+        (
+            "tags = []",
+            error(F063::NoType {
+                file: of_base,
+                name: "OutOfStock",
+            }),
+        ),
+        (
+            "row: Partial<Error>",
+            worked_out(of_base, "OutOfStock", "Partial<Error>"),
+        ),
+    ] {
+        assert_errors(
+            &[("lib/a.lr", using), (POSTS, posts), (of_base, &base(wrong))],
+            &[says],
+        );
+    }
+    assert_no_errors(&[
+        ("lib/a.lr", &using.replace(['«', '»'], "")),
+        (POSTS, posts),
+        (of_base, &base("tags: string[] = []")),
+    ]);
+
+    // What the other class is given stands in this file.
+    let shelf = |of: &str| {
+        format!(
+            "class Pages<T> {{ items: T[] = []; }}\nexport class Shelf extends Pages<{of}> {{}}\n"
+        )
+    };
+    let found = "Omit<Error, \"stack\">";
+    assert_import(
+        "{ «Shelf» }",
+        &shelf(found),
+        &[worked_out(POSTS, "Shelf", found)],
+    );
+    assert_imported("{ Shelf }", &shelf("{ message: string }"));
+}
+
 #[test]
 fn an_export_without_its_types_says_where_they_go() {
     for (wrong, right) in [

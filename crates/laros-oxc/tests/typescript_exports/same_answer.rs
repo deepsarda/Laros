@@ -12,6 +12,9 @@ const SHOP: &str =
 const HABITS: &str =
     include_str!("../../../laros-db/tests/correct_programs/apps/habits/bindings/store.ts");
 
+/// Classes, some of which extend those of another file.
+const REFUSALS: &str = include_str!("../../../laros-db/tests/type_infer/binding_files/refusals.ts");
+
 const POSTS: &str = "\
 import type { Database } from \"./db\";
 /** @nothrow */
@@ -48,7 +51,7 @@ fn assert_same(before: &str, after: &str) {
 
 #[test]
 fn a_comment_or_an_empty_line_anywhere() {
-    for text in [NOTES, SHOP, HABITS, POSTS] {
+    for text in [NOTES, SHOP, HABITS, POSTS, REFUSALS] {
         assert_same(text, &text.replace('\n', "\n\n"));
         assert_same(text, &text.replace('\n', " // größer 🙂\n"));
         assert_same(text, &text.replace('\n', "\n/* one\n   and two */\n"));
@@ -58,7 +61,7 @@ fn a_comment_or_an_empty_line_anywhere() {
 
 #[test]
 fn how_the_lines_end_and_a_byte_order_mark() {
-    for text in [NOTES, SHOP, HABITS, POSTS] {
+    for text in [NOTES, SHOP, HABITS, POSTS, REFUSALS] {
         assert!(!text.contains('\r'));
         assert_same(text, &text.replace('\n', "\r\n"));
         assert_same(text, &format!("\u{feff}{text}"));
@@ -78,6 +81,25 @@ fn the_code_inside_a_function() {
     ];
     for (from, to) in edits {
         assert_same(POSTS, &POSTS.replace(from, to));
+    }
+}
+
+/// Neither the code of a method nor what only the class itself can use.
+#[test]
+fn the_inside_of_a_class() {
+    let edits = [
+        ("return new SlugTaken(slug);", "return new OldSlug(slug);"),
+        ("this.slug = slug;", ""),
+        ("#tries = 1;", "#tries = \"\"; #more() {}"),
+        (
+            "private cache = new Map();",
+            "private cache?: Map<string, string>; private more(): void {}",
+        ),
+        ("  protected level = 3;\n", ""),
+    ];
+    for (from, to) in edits {
+        assert_eq!(REFUSALS.matches(from).count(), 1, "{from}");
+        assert_same(REFUSALS, &REFUSALS.replace(from, to));
     }
 }
 
@@ -124,5 +146,37 @@ fn an_edit_of_what_a_caller_goes_by_changes_the_answer() {
         let after = POSTS.replace(from, to);
         assert_ne!(after, POSTS, "{from} stands in the text");
         assert_ne!(answer(&after), before, "{from} became {to}");
+    }
+}
+
+/// The same for a class: what others can use, how it's made, and what it extends.
+#[test]
+fn an_edit_of_what_others_use_of_a_class_changes_the_answer() {
+    let edits = [
+        ("private cache = new Map();", "cache: Map<string, string>;"),
+        ("static seen: number", "seen: number"),
+        ("readonly slug: string;", "readonly slug: string | null;"),
+        (
+            "  constructor(slug: string) {",
+            "  constructor(slug?: string) {",
+        ),
+        (
+            "constructor(public side: number)",
+            "constructor(side: number)",
+        ),
+        ("  private constructor() {}\n", ""),
+        ("export abstract class", "export class"),
+        ("  /** @nothrow */\n  size", "  size"),
+        ("OldSlug extends SlugTaken", "OldSlug extends PayError"),
+        ("extends Pages<string>", "extends Pages<number>"),
+    ];
+    let before = answer(REFUSALS);
+    for (from, to) in edits {
+        assert_eq!(REFUSALS.matches(from).count(), 1, "{from}");
+        assert_ne!(
+            answer(&REFUSALS.replace(from, to)),
+            before,
+            "{from} became {to}"
+        );
     }
 }
