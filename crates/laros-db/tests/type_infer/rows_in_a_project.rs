@@ -1,13 +1,22 @@
 //! Tables whose rows stand in a project of several files, like a component beside its store.
 
-use laros_diagnostics::Message;
+use std::cmp::Reverse;
+use std::ops::Range;
 
-use crate::RenderedDiag;
+use laros_db::{DbLocate, ItemId, LarosDb, infer};
+use laros_diagnostics::{Anchor, BodyNode, BodyPart, BodyRef, Locate, Message};
+use laros_hir::ExprId;
+use laros_types::BodyTypes;
+
 use crate::lost_parts::{errors_in_the_project, shown_in_the_project, unmarked};
 use crate::programs::{
     Program, Says, after_the_quick_fixes, assert_no_row_is_wrong, types_of_all_expressions,
-    wrong_errors,
+    unmarked as places_of_marks, wrong_errors,
 };
+use crate::{RenderedDiag, item_key, make_db};
+
+/// Reads what the result keeps for expressions of one body, each in words.
+type Kept = fn(&LarosDb, &BodyTypes) -> Vec<(ExprId, String)>;
 
 /// The declaration that a row stands in, and the files beside it.
 pub(crate) struct InProject<'a> {
@@ -66,6 +75,54 @@ impl InProject<'_> {
             }
         }
         assert_no_row_is_wrong(rows.len(), &wrong);
+    }
+
+    /// Checks what's `kept` of right rows for the code that's made from them. A `«…»` stands around an expression of the
+    /// `part` for each thing that's kept for it, and nothing is kept for any other.
+    pub(crate) fn assert_kept(&self, part: BodyPart, kept: Kept, rows: &[(&str, &[&str])]) {
+        let mut wrong = Vec::new();
+        for (row, says) in rows {
+            let (source, places) = places_of_marks(&self.source(row));
+            assert_eq!(places.len(), says.len(), "a place for each thing in {row}");
+            if let Err(errors) = types_of_all_expressions(self.program(&source)) {
+                wrong.push(format!("{row}\n  is right, and has:\n{errors}"));
+                continue;
+            }
+            let says = says.iter().map(|&says| says.to_owned());
+            let expected: Vec<_> = places.into_iter().zip(says).collect();
+            let found = self.kept_by_place(&source, part, kept);
+            if found != expected {
+                // With the rest of its line, since a name can stand there twice.
+                let found = found.iter().map(|(place, says)| {
+                    let from_here = source[place.start as usize..].lines().next();
+                    format!("\n    `{}`: {says}", from_here.unwrap_or_default())
+                });
+                wrong.push(format!("{row}\n  has:{}", found.collect::<String>()));
+            }
+        }
+        assert_no_row_is_wrong(rows.len(), &wrong);
+    }
+
+    fn kept_by_place(&self, source: &str, part: BodyPart, kept: Kept) -> Vec<(Range<u32>, String)> {
+        let mut files = self.beside.to_vec();
+        files.push((self.path, source));
+        let db = make_db(&files);
+        let item = item_key(&db, self.path, self.item);
+        let result = infer(&db, ItemId::new(&db, item.clone()));
+        let locate = DbLocate::new(&db);
+        let place_of = |id: ExprId| {
+            let body = BodyRef {
+                item: item.clone(),
+                part,
+            };
+            let node = BodyNode::Expr(id.into_raw());
+            let range = locate.range(&Anchor::Body { body, node }).expect("a place");
+            u32::from(range.start())..u32::from(range.end())
+        };
+        let kept = kept(&db, result.of(part)).into_iter();
+        let mut kept: Vec<_> = kept.map(|(id, says)| (place_of(id), says)).collect();
+        kept.sort_by_key(|(place, _)| (place.end, Reverse(place.start)));
+        kept
     }
 
     /// Checks mistakes: a row with its one place marked, what the error says, and the correct row that looks most

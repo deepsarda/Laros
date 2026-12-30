@@ -9,7 +9,7 @@ use crate::rows_in_a_project::InProject;
 
 use super::{DRAW, LEAFLET, STRIPE};
 
-const PAYING: InProject<'static> = InProject {
+pub(super) const PAYING: InProject<'static> = InProject {
     path: "lib/paying.server.lr",
     item: "pay",
     before: "\

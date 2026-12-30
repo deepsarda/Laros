@@ -10,7 +10,7 @@ use super::DRAW;
 use super::calls_in_a_database_file::DB;
 
 /// `chart.raw(…)` gives an `unknown`, and `chart.points()` an `unknown[]`.
-const RAW: InProject<'static> = InProject {
+pub(super) const RAW: InProject<'static> = InProject {
     before: "\
 import Chart from \"chart-kit\"
 import { ChartError, anything } from \"chart-kit\"

@@ -11,6 +11,7 @@ mod calls_in_a_database_file;
 pub(crate) mod cases_behind_their_unions_name;
 mod classes_of_a_package;
 mod components_of_a_package;
+mod into_a_package_and_back;
 mod lambdas_given_to_a_package;
 mod objects_built_with_braces;
 mod one_result_for_a_chain;

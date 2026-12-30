@@ -10,7 +10,7 @@ use crate::rows_in_a_project::InProject;
 use super::{STRIPE, mismatch};
 
 /// Each record has some of the fields that Stripe's customer has.
-const BILLING: InProject<'static> = InProject {
+pub(super) const BILLING: InProject<'static> = InProject {
     path: "lib/billing.server.lr",
     item: "bill",
     before: "\

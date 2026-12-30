@@ -10,7 +10,7 @@ use crate::rows_in_a_project::InProject;
 
 use super::calls_in_a_database_file::DB;
 
-const CUSTOMERS: InProject<'static> = InProject {
+pub(super) const CUSTOMERS: InProject<'static> = InProject {
     path: "db/customers.lr",
     before: "\
 import Store from \"row-store\"
