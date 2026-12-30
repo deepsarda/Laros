@@ -101,23 +101,28 @@ const PROJECTS: [(Shape, Option<Code>); 5] = [
     ),
 ];
 
+/// `text` with the next number in place of `7+1`, and the last one in place of each `#` that's left.
+pub(crate) fn numbered(text: &str) -> String {
+    let mut parts = text.split("+1");
+    let mut written = parts.next().unwrap_or_default().to_owned();
+    let mut last = 0;
+    for part in parts {
+        let number = written.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+        let next = written[number..].parse::<usize>().expect("a number") + 1;
+        last = last.max(next);
+        written.replace_range(number.., &next.to_string());
+        written += part;
+    }
+    written.replace('#', &last.to_string())
+}
+
 /// The two files of the project `text`: its own, and the saved types of the package `kit`.
 fn files(text: &str) -> [String; 2] {
     let mut files = [String::new(), String::new()];
-    let mut levels = 0;
-    for line in text.lines() {
+    for line in numbered(text).lines() {
         let (file, code) = line.split_once('|').expect("a file's name");
-        let mut parts = code.split("+1");
-        let mut written = parts.next().unwrap_or_default().to_owned();
-        for part in parts {
-            let number = written.trim_end_matches(|c: char| c.is_ascii_digit()).len();
-            let next = written[number..].parse::<usize>().expect("a level") + 1;
-            levels = levels.max(next);
-            written.replace_range(number.., &next.to_string());
-            written += part;
-        }
         let of_file = &mut files[usize::from(file == "kit")];
-        *of_file += &written.replace('#', &levels.to_string());
+        *of_file += code;
         of_file.push('\n');
     }
     files
