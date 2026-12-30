@@ -61,9 +61,22 @@ fn a_page_a_layout_or_a_component_never_reads_the_visitor() {
 
 #[test]
 fn what_can_have_a_clause_has_one_for_each_value_it_reads() {
-    let always_there = |value| vec![T033::ClauseMissing { value }.into()];
-    let can_be_refused = |value| vec![T033::ClauseMissingGate { value }.into()];
-    let may_be_missing = |value| vec![T033::ClauseMissingMaybe { value }.into()];
+    let always_there = |value| {
+        let uses = format!("uses {value}");
+        vec![T033::ClauseMissing { value, uses }.into()]
+    };
+    let can_be_refused = |value| {
+        let error = T033::ClauseMissingGate {
+            value,
+            requires: format!("requires {value}"),
+            uses: format!("uses {value}?"),
+        };
+        vec![error.into()]
+    };
+    let may_be_missing = |value| {
+        let uses = format!("uses {value}?");
+        vec![T033::ClauseMissingMaybe { value, uses }.into()]
+    };
     assert_errors(vec![
         (
             COMPONENT,

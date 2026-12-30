@@ -10,6 +10,7 @@ mod config;
 mod markup;
 mod signature;
 mod source_map;
+mod written_type;
 
 pub use markup::{Attr, AttrPrefix, AttrValue, Element, MarkupChild};
 pub use signature::{

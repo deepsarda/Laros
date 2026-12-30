@@ -445,47 +445,12 @@ fn env_type_edit(
         ""
     };
     let written = if has_type {
-        format_type_ref(signature, ty_id)?
+        signature.written_type(ty_id)?
     } else {
         format!("{ty}{optional}")
     };
     let word = if has_word { "" } else { word };
     Some(format!("{word} {written}").trim_start().to_owned())
-}
-
-fn format_type_ref(signature: &Body, ty_id: TypeRefId) -> Option<String> {
-    laros_base::maybe_grow(|| match &signature.types[ty_id] {
-        TypeRef::Missing => None,
-        TypeRef::Nullable(inner) => Some(format!("{}?", format_type_ref(signature, *inner)?)),
-        TypeRef::Named { path, args } => {
-            let base = path
-                .segments
-                .iter()
-                .map(Name::as_str)
-                .collect::<Vec<_>>()
-                .join(".");
-            if args.is_empty() {
-                Some(base)
-            } else {
-                let args: Option<Vec<String>> = args
-                    .iter()
-                    .map(|&arg| format_type_ref(signature, arg))
-                    .collect();
-                Some(format!("{base}<{}>", args?.join(", ")))
-            }
-        }
-        TypeRef::Function { params, ret } => {
-            let params: Option<Vec<String>> = params
-                .iter()
-                .map(|&p| format_type_ref(signature, p))
-                .collect();
-            Some(format!(
-                "({}) => {}",
-                params?.join(", "),
-                format_type_ref(signature, *ret)?
-            ))
-        }
-    })
 }
 
 const fn milliseconds(unit: DurationUnit) -> f64 {

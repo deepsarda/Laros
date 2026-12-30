@@ -5,7 +5,7 @@ use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{Message, messages::T033};
 use laros_hir::ExprId;
 
-use crate::decl::{DeclDb, Provided, TypeDeclKind, may_use, shown_as};
+use crate::decl::{DeclDb, Provided, TypeDeclKind, clause_with, may_use, shown_as};
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
@@ -59,6 +59,8 @@ impl InferCtx<'_> {
             return Ty::Unknown;
         }
         let may_use = shown_as.is_some() || self.db.item(self.item).is_some_and(|it| may_use(&it));
+        let written = self.db.signature_body(self.item);
+        let uses = |added: &str| clause_with(&written, "uses", added);
         let error: Message = match provided {
             Provided::Unknown => return ty,
             _ if !may_use => {
@@ -72,9 +74,24 @@ impl InferCtx<'_> {
                 let function = function.cloned().unwrap_or_else(Name::missing);
                 T033::ReadInAHelper { function, value }.into()
             }
-            Provided::Always => T033::ClauseMissing { value }.into(),
-            Provided::OrNone => T033::ClauseMissingMaybe { value }.into(),
-            Provided::OrRefusal => T033::ClauseMissingGate { value }.into(),
+            Provided::Always => {
+                let uses = uses(value);
+                T033::ClauseMissing { value, uses }.into()
+            }
+            Provided::OrNone => {
+                let uses = uses(&format!("{value}?"));
+                T033::ClauseMissingMaybe { value, uses }.into()
+            }
+            Provided::OrRefusal => {
+                let uses = uses(&format!("{value}?"));
+                let requires = clause_with(&written, "requires", value);
+                T033::ClauseMissingGate {
+                    value,
+                    requires,
+                    uses,
+                }
+                .into()
+            }
         };
         // One clause is enough for all of them.
         if self.diagnostics.iter().all(|it| it.message != error) {

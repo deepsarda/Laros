@@ -16,7 +16,8 @@ fn visitor_on_a_component(value: &str) -> Vec<Message> {
 }
 
 fn may_be_missing(value: &str) -> Vec<Message> {
-    vec![T033::MayBeMissing { value }.into()]
+    let requires = format!("requires {value}");
+    vec![T033::MayBeMissing { value, requires }.into()]
 }
 
 fn may_be_missing_and_turns_nobody_away(value: &str) -> Vec<Message> {

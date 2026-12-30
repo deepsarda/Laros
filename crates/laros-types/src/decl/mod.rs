@@ -27,7 +27,7 @@ pub(crate) use inhabited::can_have_a_value;
 pub use inhabited::{InhabitedFn, compute_inhabited};
 pub use lower_ty::{generic_record_of_literal, lower_body_type_ref};
 pub use provided::{Provided, SignedIn, provided_by};
-pub(crate) use provided::{may_use, shown_as, without_failure};
+pub(crate) use provided::{clause_with, may_use, shown_as, without_failure};
 pub use runs::Runs;
 pub use signature::{
     CallableSig, ConstraintSig, FnSig, ItemSignature, ItemSignatureKind, ParamSig, TypeParamSig,

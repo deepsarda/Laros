@@ -67,11 +67,11 @@ messages! {
             help: ["Read it in a server function, like `getMe()`, and show what that returns."],
         }
         MayBeMissing {
-            holes: [value],
+            holes: [value, requires],
             text: "There may be no `«value»` here, and `uses «value»` says there always is",
             help: [
                 "Write `uses «value»?`, and say what happens without one.",
-                "Or turn those callers away with `requires «value»`.",
+                "Or turn those callers away with `«requires»`.",
             ],
         }
         MayBeMissingNoGate {
@@ -85,22 +85,22 @@ messages! {
             help: ["Write `uses «value»`."],
         }
         ClauseMissing {
-            holes: [value],
+            holes: [value, uses],
             text: "This reads `«value»`, and nothing says that it does",
-            help: ["Write `uses «value»` in front of the `{`."],
+            help: ["Write `«uses»` in front of the `{`."],
         }
         ClauseMissingGate {
-            holes: [value],
+            holes: [value, requires, uses],
             text: "This reads `«value»`, and nothing says that it does",
             help: [
-                "Write `requires «value»` in front of the `{`, to turn away callers without one.",
-                "Or write `uses «value»?`, and say what happens without one.",
+                "Write `«requires»` in front of the `{`, to turn away callers without one.",
+                "Or write `«uses»`, and say what happens without one.",
             ],
         }
         ClauseMissingMaybe {
-            holes: [value],
+            holes: [value, uses],
             text: "This reads `«value»`, and nothing says that it does",
-            help: ["Write `uses «value»?` in front of the `{`, and say what happens without one."],
+            help: ["Write `«uses»` in front of the `{`, and say what happens without one."],
         }
         ReadInAHelper {
             holes: [function, value],

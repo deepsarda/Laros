@@ -3,7 +3,7 @@
 
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{Anchor, BodyNode, Diagnostic, ItemPart, Message, messages::T033};
-use laros_hir::{ClauseTypes, Item, Shared, TypeRef, TypeRefId, gets_a_clause};
+use laros_hir::{Body, ClauseTypes, Item, Shared, TypeRef, TypeRefId, gets_a_clause};
 
 use crate::fits::as_result_ty;
 use crate::ty::{Ty, TypeDefId, print_ty};
@@ -151,7 +151,8 @@ pub(super) fn check_provided_values(db: &dyn DeclDb, key: &ItemKey, out: &mut Ve
                 T033::VisitorOnAPage { place, value }.into()
             }
             (Some(Provided::OrRefusal), None) if !may_be_null => {
-                T033::MayBeMissing { value }.into()
+                let requires = clause_with(&body, "requires", value);
+                T033::MayBeMissing { value, requires }.into()
             }
             (Some(Provided::OrNone), _) if !may_be_null => {
                 T033::MayBeMissingNoGate { value }.into()
@@ -161,6 +162,24 @@ pub(super) fn check_provided_values(db: &dyn DeclDb, key: &ItemKey, out: &mut Ve
         };
         out.push(Diagnostic::new(error, at_type(key, written)));
     }
+}
+
+/// The clause `word` of the declaration with this `signature`, with `added` behind all that it names already:
+/// `requires Admin, Viewer`. A help that named `Viewer` alone would let everyone in who takes it for the whole clause.
+pub(crate) fn clause_with(signature: &Body, word: &str, added: &str) -> String {
+    let named = signature.signature_types.clauses.iter();
+    let named = named.flat_map(|clause| match clause {
+        ClauseTypes::Requires(types) if word == "requires" => types.as_slice(),
+        ClauseTypes::Uses(types) if word == "uses" => types.as_slice(),
+        ClauseTypes::Requires(_)
+        | ClauseTypes::Uses(_)
+        | ClauseTypes::Reports(_)
+        | ClauseTypes::Where(_) => &[],
+    });
+    let mut names: Vec<String> = named.filter_map(|&ty| signature.written_type(ty)).collect();
+    names.retain(|it| it != added);
+    names.push(added.to_owned());
+    format!("{word} {}", names.join(", "))
 }
 
 /// The error for a `value` without a provider. Where a `session` has no `@identity` yet, that may be what's missing.
