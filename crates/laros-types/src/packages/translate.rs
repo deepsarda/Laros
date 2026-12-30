@@ -359,6 +359,8 @@ impl<'a> Translator<'a> {
         match (name, args.len()) {
             ("Array" | "ReadonlyArray", 1) => std_adt_named("List", args),
             ("Date", 0) => std_adt_named("Instant", []),
+            // `{ [name: string]: T }`.
+            ("Record", 2) if args[0] == Ty::STRING => std_adt_named("Map", args),
             ("Buffer" | "Uint8Array" | "ArrayBuffer", _) => std_adt_named("Bytes", []),
             ("Blob" | "File", 0) => std_adt_named("Upload", []),
             ("AsyncIterable" | "AsyncIterableIterator" | "AsyncGenerator", 1..) => {

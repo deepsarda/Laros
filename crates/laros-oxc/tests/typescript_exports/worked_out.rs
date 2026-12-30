@@ -165,7 +165,7 @@ fn a_type_that_is_not_read_yet() {
             "export type Row = {
                make: new () => Date;
                both: { id: string } & { title: string };
-               names: { [key: string]: number };
+               items: { [at: number]: number };
                mixed: [string, number]; rest: [string, ...string[]]; none: [];
                other: import(\"./rows\").Row; never: never;
                after: string;
@@ -175,7 +175,7 @@ export Row type Row
 Row
   make: unread
   both: unread
-  names: unread
+  items: unread
   mixed: unread
   rest: unread
   none: unread
@@ -185,7 +185,7 @@ Row
 ",
         ),
         (
-            "export interface Open { [key: string]: string }
+            "export interface Open { [at: number]: string }
              export class Store { id = \"\" }
              export enum Kind { Book }
              export namespace Names { export const a = 1 }

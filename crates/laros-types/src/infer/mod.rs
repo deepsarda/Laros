@@ -107,6 +107,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     may_throw: BTreeSet<ExprId>,
     /// What a call into a package is given, which belongs to its chain.
     joined: BTreeSet<ExprId>,
+    /// The values of the fields in the objects that are built for a package.
+    in_objects: BTreeSet<ExprId>,
     /// What a call to another service is given: the `body` of `http.post`.
     sent: BTreeSet<ExprId>,
     /// All that's written in the arguments of calls like those two, and of one that nothing is known of.
@@ -171,6 +173,7 @@ impl<'a> InferCtx<'a> {
             failing_calls: BTreeSet::new(),
             may_throw: BTreeSet::new(),
             joined: BTreeSet::new(),
+            in_objects: BTreeSet::new(),
             sent: BTreeSet::new(),
             passed_on: BTreeSet::new(),
             handlers: read.body.event_handler_bodies(),

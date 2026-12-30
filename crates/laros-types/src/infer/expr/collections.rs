@@ -112,8 +112,10 @@ impl InferCtx<'_> {
         });
         let keys: Vec<ExprId> = keys.collect();
 
+        // An object of a package with any names is a map, and a bare name in its braces is a key.
+        let takes_names = key_exp.as_ref() == Some(&Ty::STRING) && self.is_for_package(expr_id);
         // A type that isn't known may be a package's, and then braces with a bare name are its object.
-        let has_names = keys.len() < entries.len();
+        let has_names = !takes_names && keys.len() < entries.len();
         let object = expected.as_ref();
         let object = object.filter(|ty| has_names && ty.behind_null().is_unknown());
         if object.is_some() || has_names {

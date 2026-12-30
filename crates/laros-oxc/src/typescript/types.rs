@@ -245,8 +245,8 @@ impl<'a> Reader<'a> {
         meaning.clone()
     }
 
-    /// What an object type is that has no names of its own: a function, or nothing that's known, as with
-    /// `{ [name: string]: number }`.
+    /// What an object type is that has no names of its own: a function, or the `Record<string, number>` that
+    /// `{ [name: string]: number }` is. Nothing is known of one by a `number`.
     fn without_names(
         &mut self,
         members: &'a [TSSignature<'a>],
@@ -256,6 +256,15 @@ impl<'a> Reader<'a> {
             let params = (it.type_parameters.as_deref(), &*it.params);
             let form = self.signature(params, it.return_type.as_deref(), meanings, false);
             return Some(JsType::Function(Box::new(form)));
+        }
+        if let [TSSignature::TSIndexSignature(it)] = members
+            && let TSType::TSStringKeyword(_) = it.parameter.type_annotation.type_annotation
+        {
+            let value = self.written(Some(&it.type_annotation), meanings);
+            return Some(JsType::Named {
+                name: "Record".to_owned(),
+                args: vec![JsType::String, value],
+            });
         }
         (!members.is_empty() && has_no_names(members)).then_some(JsType::Unread)
     }

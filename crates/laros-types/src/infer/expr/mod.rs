@@ -257,7 +257,8 @@ impl InferCtx<'_> {
         let base_r = self.unifier.resolve_deep(&base_ty);
         let base_r = self.go_on_with_chain(expr_id, base, base_r, |this, value| {
             let value = value.behind_null();
-            as_list_ty(value).is_some() || this.items_of_package(value).is_some()
+            let is_map = matches!(value, Ty::Adt(adt) if adt.def.is_std_named("Map"));
+            is_map || as_list_ty(value).is_some() || this.items_of_package(value).is_some()
         });
         let (base_r, _) = self.start_of_step(base, base_r, false);
         let step_use = self.target_steps.get(&expr_id).copied();

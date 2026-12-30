@@ -79,6 +79,11 @@ impl InferCtx<'_> {
         });
     }
 
+    /// Whether `value` is given to a package's call, or is in an object that's built for a package.
+    pub(super) fn is_for_package(&self, value: ExprId) -> bool {
+        self.joined.contains(&value) || self.in_objects.contains(&value)
+    }
+
     /// Whether `value` is given to a database's package, which may read a `Pii` (Building a package's object).
     pub(super) fn goes_to_the_database(&self, value: ExprId) -> bool {
         self.joined.contains(&value) && self.is_in_db()
@@ -291,6 +296,10 @@ impl InferCtx<'_> {
         }
 
         let input = input_of_start(object);
+        if input.is_none() {
+            let values = entries.iter().map(|&(_, value)| value);
+            self.in_objects.extend(values);
+        }
         let of = input.unwrap_or(object);
         let def = if let Ty::Adt(adt) = of {
             adt.def.key()

@@ -208,6 +208,26 @@ impl Union {
         at.filter(|_| is_of_a_package(self.def()))
     }
 
+    /// Whether it's a union of a project whose cases are only names, as in `Free | Paid`. Its JSON form is a text.
+    pub(crate) fn is_of_names(&self) -> bool {
+        let is_yours = self.def().as_item().is_some() && !is_of_a_package(self.def());
+        let mut members = self.declared().iter();
+        is_yours && members.all(|member| text_that_is(member).is_some())
+    }
+
+    /// Whether the `text` that a package gives is one of its cases. One with a `@named` or an error in it may be any.
+    pub(crate) fn reads(&self, text: &str) -> bool {
+        let has_other_name = |member: &UnionMemberDecl| {
+            let mut attrs = member.attrs.iter();
+            attrs.any(|attr| attr.as_str() == "named")
+        };
+        let mut members = self.declared().iter();
+        self.case_of_text(text).is_some()
+            || self.is_of_names()
+                && (self.has_lost_case()
+                    || members.any(|member| &*member.tag == text || has_other_name(member)))
+    }
+
     pub(crate) fn cases(&self) -> impl Iterator<Item = Case> {
         (0..self.len()).filter_map(|index| self.case(index))
     }

@@ -20,7 +20,7 @@ function number twice(number n) { return n * 2 }",
 export type Named = { id: string } & { name: string };
 export function named(id: string): Named { return { id, name: \"\" }; }
 export function pair(): [string, number] { return [\"a\", 1]; }
-export function sizes(): { [name: string]: number } { return {}; }
+export function sizes(): { [at: number]: number } { return {}; }
 export class Box { size: number = 1; }
 ",
         ),
@@ -55,7 +55,7 @@ fn a_type_that_is_not_read_yet_has_no_error_and_nothing_that_follows_from_it_doe
     ]);
     LATER.assert_right(&[
         "function Result<string, JsError> show() { return Ok(named(\"a\")?.id) }",
-        "function Result<number, JsError> show() { return Ok(sizes()?[\"tea\"] ?? 0) }",
+        "function Result<number, JsError> show() { return Ok(sizes()?[0] ?? 0) }",
         "function Result<number, JsError> show() { return Ok(Box()?.size) }",
         "function Result<string, JsError> show() { return Ok(handedOn(\"a\")?.name) }",
         "function Result<string, JsError> show() { return Ok(all.named(\"a\")?.name) }",

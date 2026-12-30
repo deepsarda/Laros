@@ -259,15 +259,14 @@ impl Walk<'_> {
     }
 
     /// Whether each value of a package's `union` crosses to a `to`. A text is a `string` there, unless `to` is a union
-    /// that has it.
+    /// that has it. One of yours whose cases are only names has to have each of them.
     fn each_case(&mut self, union: &Union, to: &Ty) -> Result<(), Misfit> {
         let known = Union::of(self.db, to);
-        let has = |text: &str| {
-            known
-                .as_ref()
-                .is_some_and(|it| it.case_of_text(text).is_some())
-        };
+        let has = |text: &str| known.as_ref().is_some_and(|it| it.reads(text));
         if union.texts().any(|text| !has(text)) {
+            if known.as_ref().is_some_and(Union::is_of_names) {
+                return Err(Misfit::Types);
+            }
             self.value(&Ty::STRING, to)?;
         }
         let mut members = union.cases().filter_map(|case| case.member);
@@ -382,10 +381,9 @@ impl Walk<'_> {
         let decl = adt.def.key().and_then(|key| self.db.type_decl(key));
         let is_read = match decl.as_ref().map(|decl| &decl.kind) {
             Some(TypeDeclKind::Newtype { inner, .. }) => return self.value(written, inner),
-            Some(TypeDeclKind::Union { members, .. }) if adt.def.as_item().is_some() => {
-                let mut kinds = members.iter().map(|member| &member.kind);
-                let is_a_name = |kind: &UnionMemberKind| matches!(kind, UnionMemberKind::NewCase { fields, .. } if fields.is_empty());
-                is_text && kinds.all(is_a_name) || has("$", &Ty::STRING)
+            Some(TypeDeclKind::Union { .. }) if adt.def.as_item().is_some() => {
+                let is_of_names = Union::of(self.db, held).is_some_and(|it| it.is_of_names());
+                is_text && is_of_names || has("$", &Ty::STRING)
             }
             _ => match (adt.def.name(), as_list_ty(written)) {
                 ("Set", Some(item)) => return self.value(item, &adt.args[0]),
