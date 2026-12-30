@@ -187,6 +187,32 @@ fn an_arm_for_a_type_of_the_library_works_as_it_is_shown() {
     ]);
 }
 
+/// `List(value)` doesn't say which list, and `User(value)` isn't what the `T` of a union is called in it. A type inside
+/// of a package's `Chart` is written with both names.
+#[test]
+fn an_arm_for_a_type_that_its_name_alone_does_not_find_works_as_it_is_shown() {
+    assert_shown(&[
+        (
+            "union Column = List<string> | List<number>",
+            "Column",
+            "",
+            &["List<string> value", "List<number> value"],
+        ),
+        (
+            "import { User } from \"~/lib/types\"\nunion Found<T> = type T | Missing",
+            "Found<User>",
+            "",
+            &["User value", "Missing"],
+        ),
+        (
+            "import Chart from \"chart-kit\"\nunion Part = type Chart.Bar | Gap",
+            "Part",
+            "",
+            &["Chart.Bar value", "Gap"],
+        ),
+    ]);
+}
+
 #[test]
 fn an_arm_for_a_case_of_a_packages_union_works_as_it_is_shown() {
     let sizes = ["Small", "Large", "Unlisted(tag, value)"];
