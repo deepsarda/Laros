@@ -209,6 +209,16 @@ fn a_question_mark_has_nothing_to_pass_on_there() {
     ]);
 }
 
+/// It's called for its value, so whoever calls it can decide.
+#[test]
+fn a_function_of_a_component_that_gives_something_back_decides_about_a_throw() {
+    SALES.assert_mistakes(vec![(
+        "function number first() { return «chart.bar(1).value» }",
+        still_in_result("number"),
+        "function Result<number, JsError> first() { return chart.bar(1).value }",
+    )]);
+}
+
 /// An action's function waits for its calls, and the action keeps the error.
 #[test]
 fn an_action_decides_about_a_throw() {

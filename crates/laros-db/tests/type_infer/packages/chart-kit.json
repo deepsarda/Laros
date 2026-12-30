@@ -7,8 +7,10 @@
       "default.Data": { "type": { "named": { "name": "Chart.Data" } } },
       "default.Bar": { "type": { "named": { "name": "Chart.Bar" } } },
       "default.Size": { "type": { "named": { "name": "Chart.Size" } } },
+      "ChartError": { "type": { "named": { "name": "ChartError" } }, "value": { "named": { "name": "ChartErrorClass" } } },
       "measure": { "value": { "named": { "name": "measure" } } },
       "parse": { "value": { "named": { "name": "parse" } } },
+      "sortBy": { "value": { "named": { "name": "sortBy" } } },
       "plain": { "value": { "named": { "name": "Chart.Options" } } },
       "anything": { "value": "unknown" },
       "Series": {
@@ -91,6 +93,7 @@
           "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Uint8Array" } }] } }
         },
         { "name": "raw", "params": [{ "name": "key", "type": "string" }], "returns": "unknown" },
+        { "name": "points", "params": [], "returns": { "named": { "name": "Array", "args": ["unknown"] } } },
         { "name": "send", "params": [{ "name": "value", "type": "unknown" }], "returns": "void" }
       ]
     },
@@ -126,6 +129,10 @@
       ]
     },
     "Chart.Size": { "fields": [{ "name": "width", "type": "number" }, { "name": "height", "type": "number" }] },
+    "ChartErrorClass": {
+      "news": [{ "params": [{ "name": "message", "type": "string" }], "returns": { "named": { "name": "ChartError" } } }]
+    },
+    "ChartError": { "fields": [{ "name": "message", "type": "string" }, { "name": "code", "type": "number" }] },
     "measure": {
       "calls": [
         { "params": [{ "name": "text", "type": "string" }], "returns": "number" },
@@ -144,6 +151,17 @@
     },
     "parse": {
       "calls": [{ "params": [{ "name": "text", "type": "string" }], "returns": { "named": { "name": "Chart.Data" } } }]
+    },
+    "sortBy": {
+      "calls": [
+        {
+          "params": [
+            { "name": "items", "type": { "named": { "name": "Array", "args": ["string"] } } },
+            { "name": "by", "type": { "named": { "name": "Function" } } }
+          ],
+          "returns": { "named": { "name": "Array", "args": ["string"] } }
+        }
+      ]
     },
     "darker": {
       "calls": [

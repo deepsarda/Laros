@@ -5,8 +5,11 @@
 //! `chart-kit.json`, which draws charts, and `row-store.json`, a database.
 
 mod calls_in_a_database_file;
+mod objects_built_with_braces;
 mod one_result_for_a_chain;
 mod overloads_and_options;
+mod personal_data;
+mod values_of_no_known_shape;
 mod where_nobody_decides;
 
 use laros_diagnostics::messages::{T010, T017, T019};

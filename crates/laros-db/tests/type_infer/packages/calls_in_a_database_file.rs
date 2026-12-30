@@ -9,11 +9,18 @@ use super::{ROW_STORE, dropped, still_in_result};
 
 const CONFIG: (&str, &str) = (
     "app.config.lr",
-    "config {\n  db {\n    packages: [\"row-store\"]\n  }\n}\n",
+    "\
+config {
+  db {
+    packages: [\"row-store\"]
+    databases: { \"row-store\": \"a file beside the server\" }
+  }
+}
+",
 );
 
 /// A row is a function `load` of a database file.
-const DB: InProject<'static> = InProject {
+pub(super) const DB: InProject<'static> = InProject {
     path: "db/prices.lr",
     item: "load",
     before: "\
