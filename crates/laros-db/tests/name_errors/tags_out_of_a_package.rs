@@ -24,7 +24,11 @@ fn assert_tags(imports: &str, tags: &str, expected: &[Expected]) {
     println!("{imports}\n{tags}");
     let file = format!("{imports}\n\ncomponent Panel() {{\n  {tags}\n}}\n");
     assert_errors(
-        &[(PAGE, &file), ("bindings/plot.ts", ""), CHART_KIT],
+        &[
+            (PAGE, &file),
+            ("bindings/plot.ts", "export * from \"./rest\"\n"),
+            CHART_KIT,
+        ],
         expected,
     );
 }

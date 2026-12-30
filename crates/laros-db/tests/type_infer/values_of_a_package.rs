@@ -47,7 +47,7 @@ record Profile { string name; number age; List<string> tags }
 tag Profiles
 @reads(Profiles) function List<Profile> load(Profile who) {",
     after: "}\n",
-    beside: &[("bindings/db.ts", "")],
+    beside: &[("bindings/db.ts", "export * from \"./rest\"\n")],
     without_a_type: &[],
 };
 

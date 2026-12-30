@@ -17,9 +17,9 @@ pub(crate) const NOT_PRINTED: &[(&str, &str)] = &[
     ("routes/tour/intro.mp4", ""),
     ("search.svg", ""),
     // Printed as TypeScript, in part.
-    ("bindings/db.ts", ""),
-    ("bindings/notes-index.ts", ""),
-    ("bindings/posts.queries.ts", ""),
+    ("bindings/db.ts", "export * from \"./rest\"\n"),
+    ("bindings/notes-index.ts", "export * from \"./rest\"\n"),
+    ("bindings/posts.queries.ts", "export * from \"./rest\"\n"),
     // "The file is ui/banner.component.lr", says the page that writes it in another case.
     (
         "ui/banner.component.lr",
