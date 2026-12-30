@@ -1,10 +1,13 @@
 //! The project a whole file is looked up in: the other files the document prints, and those it
 //! only names.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+use std::sync::LazyLock;
 
 use laros_base::FilePath;
 use laros_db::LarosDb;
+use laros_docs::BlockEvent;
 
 use super::whole_files::WholeFile;
 
@@ -16,10 +19,6 @@ pub(crate) const NOT_PRINTED: &[(&str, &str)] = &[
     ("routes/hero.png", ""),
     ("routes/tour/intro.mp4", ""),
     ("search.svg", ""),
-    // Printed as TypeScript, in part.
-    ("bindings/db.ts", "export * from \"./rest\"\n"),
-    ("bindings/notes-index.ts", "export * from \"./rest\"\n"),
-    ("bindings/posts.queries.ts", "export * from \"./rest\"\n"),
     // "The file is ui/banner.component.lr", says the page that writes it in another case.
     (
         "ui/banner.component.lr",
@@ -90,6 +89,34 @@ function void use(UserId owner) { }
     ),
 ];
 
+/// The binding files that the document prints, each by its path. One that several sections add to has all that they
+/// print, without the lines that say `...`.
+static BINDING_FILES: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let document = laros_docs::read_design_doc(&root).expect("the document");
+    let mut files: BTreeMap<String, String> = BTreeMap::new();
+    for block in laros_docs::scan_blocks(&document).expect("its blocks") {
+        let BlockEvent::CodeFence { info, content, .. } = block else {
+            continue;
+        };
+        let (first, code) = content.split_once('\n').unwrap_or((&content, ""));
+        let path = first
+            .trim_start_matches(|c: char| !c.is_alphabetic())
+            .split([',', ':', ' '])
+            .next()
+            .unwrap_or_default();
+        if info != "ts" || !path.starts_with("bindings/") || first.contains("(a sketch") {
+            continue;
+        }
+        let file = files.entry(path.to_owned()).or_default();
+        for line in code.lines().filter(|line| line.trim() != "...") {
+            file.push_str(line);
+            file.push('\n');
+        }
+    }
+    files
+});
+
 /// The config file of an app that has every variable the examples read, and every outside service
 /// they name. Each section prints the part of its config that it's about, so none of them declares
 /// them all.
@@ -125,6 +152,9 @@ pub(crate) fn project_of(file: &WholeFile<'_>, files: &[WholeFile<'_>]) -> Laros
     let mut db = LarosDb::default();
     for &(path, text) in NOT_PRINTED {
         db.set_file(file_path(path), text);
+    }
+    for (path, text) in &*BINDING_FILES {
+        db.set_file(file_path(path), text.as_str());
     }
     for path in files.iter().map(|f| f.path).collect::<BTreeSet<_>>() {
         if let Some(printed) = nearest(path, file, files) {
