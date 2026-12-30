@@ -96,9 +96,10 @@ fn a_pattern_is_a_text_in_quotes_without_values() {
                 "List<string> found = titles.filter((string t) => t.includes(regex(«search», ignoreCase: true)))",
                 vec![no_pattern()],
             ),
-            // Of another type, or where it may be `null`, it has the error about that alone.
-            ("Regex a = regex(«maybe»)", vec![no_text("string?")]),
-            ("Regex a = regex(«count»)", vec![no_text("number")]),
+            // Another type would be no pattern either once it's converted, so that's no error of its own.
+            ("Regex a = regex(«maybe»)", vec![no_pattern()]),
+            ("Regex a = regex(«count»)", vec![no_pattern()]),
+            // This one is written right here, and it's no text.
             ("Regex a = regex(«5»)", vec![no_text("number")]),
         ],
     );
@@ -148,13 +149,7 @@ fn a_flag_is_true_or_false() {
             ),
             (
                 "Regex a = regex(\"^a\", ignoreCase: «isMaybeOn»)",
-                vec![
-                    T010::Mismatch {
-                        found: "boolean?",
-                        expected: "boolean",
-                    }
-                    .into(),
-                ],
+                vec![no_flag("ignoreCase")],
             ),
             // The pattern is there, and the flag has no name.
             (
