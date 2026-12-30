@@ -45,6 +45,11 @@ messages! {
                 "For another site, write `Link.from(…)` with a `Url`.",
             ],
         }
+        StringForText {
+            holes: [found, expected],
+            text: "This is a `«found»`, and a `«expected»` is expected",
+            help: ["Write `«expected».parse(…)` around it, which is `null` when the text isn't one."],
+        }
         FnReturnUnion {
             holes: [found, expected, r#union],
             text: "`«found»` isn't a `«expected»` inside a function type. Putting it into `«union»` builds a case, so the function can't be used as it is",
@@ -878,5 +883,35 @@ messages! {
             text: "`field` needs a variable that it can change",
             help: ["Write its name in `@{ }`, for example: `field=@{title}`."],
         }
+    }
+    T040 {
+        Unreadable {
+            holes: [text, r#type, example],
+            text: "Laros can't read `«text»` as the `«type»` that goes here",
+            help: ["Write it like this: `\"«example»\"`."],
+        }
+        Month {
+            holes: [month],
+            text: "There's no month «month»",
+            help: ["The year comes first, then the month, then the day, for example: `2026-10-03` is 3 October."],
+        }
+        Day {
+            holes: [date, days],
+            text: "`«date»` doesn't exist, because that month has «days» days",
+            help: ["Write a day from 01 to «days»."],
+        }
+        Time {
+            holes: [time],
+            text: "There's no time «time»",
+            help: ["Hours go from 00 to 23, and minutes and seconds from 00 to 59, for example: `09:30`."],
+        }
+    }
+    T041 {
+        holes: [currency],
+        text: "`«currency»` isn't used any more, and this makes a new amount in it",
+        help: [
+            "To make an amount in today's money, use a currency that's still used, for example: `Money(500, Eur)`.",
+            "If you do need the old one, say why, in front of the function or the constant that this is in: `@allow(withdrawnCurrency, \"your reason\")`.",
+        ],
     }
 }

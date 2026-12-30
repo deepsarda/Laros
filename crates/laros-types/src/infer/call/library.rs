@@ -261,7 +261,7 @@ impl InferCtx<'_> {
                     let wanted = form.wanted(at, arg).cloned();
                     wanted.is_some_and(|wanted| {
                         let text = Literal::String(Default::default());
-                        let ty = self.type_lit(text, Some(&wanted));
+                        let ty = self.type_lit(&text, Some(&wanted));
                         has_shape(&wanted, &ty, &mut form.given)
                             || fits(db, &ty, &wanted, FitSite::Normal).is_ok()
                             || crosses(&ty, &wanted, false)

@@ -299,6 +299,8 @@ T025  arms of a `match` that don't fit its value or each other
 T026  value that an attribute can't take
 T027  `field` that doesn't fit its control or its variable
 T033  `uses` that doesn't fit what it names, or a value read without its clause
+T040  text that isn't the date or the time it should be
+T041  new amount in a currency that isn't used any more
 
 # L — Labels (personal data)
 L001  `Pii<T?>` written with `?` inside `Pii` instead of outside

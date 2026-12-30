@@ -11,6 +11,7 @@ use crate::ty::Ty;
 use super::InferCtx;
 use super::narrow::{Narrowed, Narrowing};
 use super::result::{BodyTypes, CatchBlockInfo, Conversion, PlainTrySite};
+use super::text::written_as_text;
 
 impl InferCtx<'_> {
     /// What the walk through one body found out: finalizes every type-bearing field in `InferCtx`, so zero
@@ -422,6 +423,13 @@ impl InferCtx<'_> {
                 self.emit_expr(expr_id, T010::StringForLink { found });
                 return;
             }
+        }
+        if *actual.behind_null() == Ty::STRING
+            && let Some(name) = written_as_text(expected)
+        {
+            let (found, expected) = (Arg::Ty(self.print_ty(actual)), Arg::Ty(name.into()));
+            self.emit_expr(expr_id, T010::StringForText { found, expected });
+            return;
         }
 
         self.emit_expr(

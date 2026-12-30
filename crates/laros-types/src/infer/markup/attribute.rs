@@ -291,7 +291,7 @@ impl InferCtx<'_> {
                 return self.check_value(*value, expected, &BTreeMap::new());
             }
             AttrValue::Text(text) => {
-                self.type_lit(Literal::String(text.as_str().into()), Some(expected))
+                self.type_lit(&Literal::String(text.as_str().into()), Some(expected))
             }
             AttrValue::TextWithHoles(parts) => self.type_text(parts, Some(expected)),
             AttrValue::Bare | AttrValue::Missing => return,

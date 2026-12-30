@@ -7828,8 +7828,8 @@ PlainDate typed = input                         <!-- error: input is a string, n
 4. **A `Url` or `Link` literal may insert values with `@{}`.** The parts written out are checked, and each inserted value is encoded for the part of the address it's in. No other typed literal takes `@{}`.
 
 ```
-error: `input` is a string, and a PlainDate is expected. Only a string literal is read as a date.
-       Write PlainDate.parse(input), which gives a PlainDate? you can test.
+error: This is a `string`, and a `PlainDate` is expected
+       Write `PlainDate.parse(…)` around it, which is `null` when the text isn't one.
 ```
 
 ##### Tagged strings

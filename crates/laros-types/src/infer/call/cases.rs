@@ -9,10 +9,12 @@ use laros_diagnostics::messages::{T010, T014, T015, T018};
 use laros_hir::{CallArg, Expr, ExprId, LibraryFile, LibraryOwner, Path, StdId, TypeRefId};
 
 use crate::decl::DeclDb;
+use crate::fits::{FitSite, std_adt_named};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::expr::said_by;
+use super::super::text::written_as_text;
 use super::TypeParams;
 use super::args::with_param_types;
 
@@ -65,7 +67,17 @@ impl InferCtx<'_> {
         ) {
             return ret;
         }
-        self.read_args(args);
+        // The type's name around its text: `PlainDate("2026-10-03")`. What it gives isn't said before the library
+        // has all that can be called on it, like the `with` of a `Url`.
+        let ty = std_adt_named(name.as_str(), []);
+        if let [arg] = args
+            && arg.name.is_none()
+            && written_as_text(&ty).is_some()
+        {
+            let _ = self.check_expr(arg.value, &ty, FitSite::Normal);
+        } else {
+            self.read_args(args);
+        }
         Ty::Unknown
     }
 

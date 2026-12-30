@@ -22,6 +22,7 @@ mod provided;
 mod result;
 mod signature;
 mod stmt;
+mod text;
 mod unify;
 
 use std::cell::RefCell;

@@ -148,6 +148,17 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "A store and a provided value, like `Viewer`, are read by the name of their type, and only where a clause names them: `uses Theme`. So the first line of a function or a component shows what it depends on. A `?` says that there may be no value: `uses Viewer?` where nobody may be signed in. A page, a layout and a component never read who is signed in. They call a server function for it, so nothing about a person gets into a page that others see too.",
             }
+            T040 {
+                meaning: "text that isn't the date or the time it should be",
+                severity: Error,
+                explain: "A text that's written where a date or a time is expected is that date, and Laros reads it when it builds your app. So a month that doesn't exist, as in `PlainDate due = \"2026-13-03\"`, or another order, as in `\"3/10/2026\"`, is an error here and not while your app runs. A date is written `2026-10-03`, a time `09:30`, and both together `2026-10-03T09:30`.",
+            }
+            T041 {
+                meaning: "new amount in a currency that isn't used any more",
+                severity: Warning,
+                lint: "withdrawnCurrency",
+                explain: "Some currencies were replaced, like Bulgaria's lev by the euro in 2026. Laros still knows them, so that old amounts can be read, added up and shown. `Money(500, Bgn)` makes a new one, which is hardly ever what you want. If it is, say why with `@allow(withdrawnCurrency, \"your reason\")`.",
+            }
         }
     };
 }

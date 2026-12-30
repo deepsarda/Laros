@@ -10,9 +10,9 @@ mod together;
 mod type_params;
 
 use laros_base::Name;
-use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T015};
-use laros_hir::{CallArg, Expr, ExprId, Resolution, TypeRefId};
+use laros_diagnostics::messages::{T010, T015, T041};
+use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart};
+use laros_hir::{CallArg, CurrencyId, Expr, ExprId, Resolution, TypeRefId};
 
 use crate::decl::{DeclDb, ItemSignatureKind, Runs, TypeDeclKind};
 use crate::fits::{FitSite, fits};
@@ -36,6 +36,7 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         let callee_expr = self.body.exprs[callee].clone();
+        self.check_currency_of_amount(callee, args);
 
         if let Expr::Path(path) = &callee_expr
             && let Some(res) = self.res.expr_resolutions.get(callee).cloned()
@@ -116,6 +117,45 @@ impl InferCtx<'_> {
             }
         }
         self.call_fn_value(expr_id, name, callee_ty, args)
+    }
+
+    /// Warns of a currency that's withdrawn, where a call names it to make an amount: `Money(500, Bgn)`,
+    /// `Money.of("5.00", Bgn)`, `price.converted(to: Bgn, …)` (API reference → 1.9 `Money<C>`, `Currency` and
+    /// `Rounding`).
+    fn check_currency_of_amount(&mut self, callee: ExprId, args: &[CallArg]) {
+        let is_money = |expr: ExprId| {
+            let found = self.res.expr_resolutions.get(expr);
+            matches!(found, Some(Resolution::Std(id)) if id.name() == "Money")
+        };
+        let makes_an_amount = if let Expr::Field { base, name, .. } = &self.body.exprs[callee] {
+            is_money(*base) || name.as_str() == "converted"
+        } else {
+            is_money(callee)
+        };
+        if !makes_an_amount {
+            return;
+        }
+        for arg in args {
+            // It waits for the type that's expected, like the case of any union.
+            if let Expr::Path(path) = &self.body.exprs[arg.value]
+                && let Some(Resolution::CaseWaiting | Resolution::Currency(_)) =
+                    self.res.expr_resolutions.get(arg.value)
+                && let Some(currency) = path.segments.first()
+                && CurrencyId::of(currency.as_str()).is_some_and(CurrencyId::is_withdrawn)
+            {
+                let currency = currency.clone();
+                let anchor = Anchor::Body {
+                    body: self.body_ref.clone(),
+                    node: BodyNode::Expr(arg.value.into_raw()),
+                };
+                let allow_on = Anchor::Item {
+                    item: self.body_ref.item.clone(),
+                    part: ItemPart::Name,
+                };
+                let warning = Diagnostic::new(T041 { currency }, anchor);
+                self.diagnostics.push(warning.with_allow_on(allow_on));
+            }
+        }
     }
 
     pub(in crate::infer::call) fn call_item(

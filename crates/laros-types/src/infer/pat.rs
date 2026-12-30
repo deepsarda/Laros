@@ -235,7 +235,7 @@ impl InferCtx<'_> {
     /// `42`: a value of the matched type, or of a member of it.
     fn type_literal_pat(&mut self, pat_id: PatId, literal: &Literal, scrutinee: &Ty) -> Option<Ty> {
         let matched = Matched::of(scrutinee);
-        let ty = self.type_lit(literal.clone(), Some(&matched.ty));
+        let ty = self.type_lit(literal, Some(&matched.ty));
         if matched.is_unknown() || matched.ty.contains_unknown() {
             return None;
         }

@@ -24,6 +24,7 @@ use super::call::Called;
 use super::case_pat::{Written, null_of_another_language};
 use super::narrow::{NarrowLifetime, Place};
 use super::pat::Matched;
+use super::text::{mistake_in_text, type_of_text};
 
 impl InferCtx<'_> {
     /// Checks `expr_id` against `expected` at `site`, propagating `expected` downward and
@@ -62,7 +63,15 @@ impl InferCtx<'_> {
         let expr = self.body.exprs[expr_id].clone();
         match expr {
             Expr::Missing | Expr::Refused { .. } => Ty::Unknown,
-            Expr::Lit(lit) => self.type_lit(lit, expected),
+            Expr::Lit(lit) => {
+                let ty = self.type_lit(&lit, expected);
+                if let Literal::String(text) = &lit
+                    && let Some(mistake) = mistake_in_text(&ty, text)
+                {
+                    self.emit_expr(expr_id, mistake);
+                }
+                ty
+            }
             Expr::Null => self.type_null(expr_id, expected),
             Expr::Nothing => std_adt_named("Markup", []),
             Expr::NotFound => {
@@ -144,7 +153,7 @@ impl InferCtx<'_> {
         }
     }
 
-    pub(in crate::infer) fn type_lit(&self, lit: Literal, expected: Option<&Ty>) -> Ty {
+    pub(in crate::infer) fn type_lit(&self, lit: &Literal, expected: Option<&Ty>) -> Ty {
         match lit {
             Literal::String(_) => type_of_text(expected, false),
             Literal::Number(_) => Ty::Prim(Prim::Number),
@@ -463,45 +472,4 @@ impl InferCtx<'_> {
 /// only passed on to the parts of the value: what can't say its own type, like a `null`, has no error then.
 pub(in crate::infer) fn said_by(expected: Option<&Ty>) -> Option<&Ty> {
     expected.filter(|expected| !expected.is_unknown())
-}
-
-/// The type of a text written where `expected` is: a `string`, or one of the types whose values are written as
-/// texts too (Language specification → Lexical structure → A string literal as another type's literal).
-pub(super) fn type_of_text(expected: Option<&Ty>, has_values: bool) -> Ty {
-    let string = Ty::Prim(Prim::String);
-    let Some(wanted) = expected else {
-        return string;
-    };
-    let inner = if let Ty::Nullable(inner) | Ty::Pii(inner) = wanted {
-        inner
-    } else {
-        wanted
-    };
-    let Ty::Adt(adt) = inner else {
-        return string;
-    };
-    let TypeDefId::Std(id) = adt.def else {
-        return string;
-    };
-    let is_address = matches!(id.name(), "Url" | "Link");
-    let is_checked_text = matches!(
-        id.name(),
-        "PlainDate"
-            | "PlainTime"
-            | "PlainDateTime"
-            | "ZonedDateTime"
-            | "Instant"
-            | "TimeZone"
-            | "Duration"
-            | "Size"
-            | "Percent"
-            | "Regex"
-            | "AriaRole"
-    );
-    // Only an address may have values in it.
-    if is_address || (is_checked_text && !has_values) {
-        wanted.clone()
-    } else {
-        string
-    }
 }
