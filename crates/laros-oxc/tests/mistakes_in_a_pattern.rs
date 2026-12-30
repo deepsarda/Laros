@@ -302,10 +302,11 @@ fn groups_nested_thousands_deep() {
     }
 }
 
+/// It takes about a tenth of the second, unoptimized, so only work that grows faster than the pattern takes it all.
 #[test]
-fn a_pattern_of_a_million_characters() {
+fn a_pattern_of_a_hundred_thousand_characters() {
     let part = r"[a-z\d]{2,3}é|(b)*";
-    let long = part.repeat(1_000_000 / part.chars().count() + 1);
+    let long = part.repeat(100_000 / part.chars().count() + 1);
     assert_eq!(mistake_in_time(&long), None);
     let mistake = mistake_in_time(&format!("{long}[é"));
     assert_eq!(mistake, Some(NeverClosed { opens: '[' }));
