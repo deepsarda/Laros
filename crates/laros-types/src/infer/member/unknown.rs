@@ -7,6 +7,7 @@ use laros_diagnostics::words::{MemberWord, member_word};
 use laros_diagnostics::{Arg, nearest_name};
 use laros_hir::{Body, Expr, ExprId, LibraryFile, LibraryOwner, Resolution, StdId};
 
+use crate::cases::Union;
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::library::{functions_of, is_of_library, is_written_with_braces, members_of};
 use crate::ty::{Ty, TypeDefId};
@@ -105,7 +106,9 @@ impl InferCtx<'_> {
         }
         let constants = LibraryFile::constants(owner).map(|constant| &constant.name);
         let names = constants.chain(LibraryFile::names_of_functions(owner, false));
-        let near = nearest_name(name.as_str(), names.map(Name::as_str)).map(Name::new);
+        let mut names: Vec<Name> = names.cloned().collect();
+        names.extend(self.names_behind_union(base));
+        let near = nearest_name(name.as_str(), names.iter().map(Name::as_str)).map(Name::new);
         let ty = Arg::Ty(id.name().into());
         let name = name.clone();
         if let Some(near) = near {
@@ -158,9 +161,12 @@ impl InferCtx<'_> {
         ty: &Ty,
         narrowed_case: Option<usize>,
     ) -> Vec<Name> {
+        let mut names = self.names_behind_union(base);
+        // `code` is a member of one currency, and `Currency.code` is nothing.
+        if !names.is_empty() {
+            return names;
+        }
         let (def, args) = members_of(ty).unzip();
-
-        let mut names = Vec::new();
         if let Some(def) = &def {
             names = self.declared_names(def, narrowed_case);
             names.extend(self.names_of_form_fields(def, args.unwrap_or_default()));
@@ -176,6 +182,19 @@ impl InferCtx<'_> {
             names.extend(self.names_of_a_field());
         }
         names
+    }
+
+    /// What code may write behind `base`, where that's the name of a union: its cases, like `Circle` in
+    /// `Shape.Circle`, and the library's functions on its name.
+    fn names_behind_union(&self, base: ExprId) -> Vec<Name> {
+        let union = self.union_named(base);
+        let Some(union) = union.and_then(|def| Union::of(self.db, &Ty::adt(def, []))) else {
+            return Vec::new();
+        };
+        let owner = functions_of(union.def()).into_iter();
+        let functions = owner.flat_map(|owner| LibraryFile::names_of_functions(owner, false));
+        let cases = union.cases().map(|case| case.name);
+        cases.chain(functions.cloned()).collect()
     }
 
     /// Every name that `declared_member` finds a member by.

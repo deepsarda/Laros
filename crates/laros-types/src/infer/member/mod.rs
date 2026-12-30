@@ -119,10 +119,9 @@ impl InferCtx<'_> {
         }
 
         if let Some(union_def) = union_def {
-            let r#type = Arg::Ty(union_def.name().into());
-            if !self.has_lost_part(&Ty::adt(union_def, [])) {
-                let name = name.clone();
-                self.emit_expr(expr_id, T014::FieldNotOnUnion { r#type, name });
+            let union = Ty::adt(union_def, []);
+            if !self.has_lost_part(&union) {
+                self.report_no_member(expr_id, base, (&union, false), None, name);
             }
             self.members.insert(expr_id, MemberRef::Unknown);
             return self.record_expr_ty(expr_id, Ty::Unknown);
