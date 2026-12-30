@@ -254,5 +254,14 @@ fn what_runs_when_it_is_done_gets_what_the_run_made() {
             .into(),
             "mut string last = \"\"\nAction<NewTodo, Todo, AddError> add = action(addTodo, onDone: (Todo x) => last = x.id)",
         ),
+        (
+            "mut string last = \"\"\nAction<void, void> leave = action(signOut, onDone: «(Todo t) => last = t.id»)",
+            T010::LambdaParamCount {
+                found: "1 argument",
+                given: "no arguments",
+            }
+            .into(),
+            "mut string last = \"\"\nAction<void, void> leave = action(signOut, onDone: () => last = \"\")",
+        ),
     ]);
 }
