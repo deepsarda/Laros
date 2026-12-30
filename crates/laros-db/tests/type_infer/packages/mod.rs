@@ -5,6 +5,7 @@
 //! `chart-kit.json`, which draws charts, and `row-store.json`, a database.
 
 mod calls_in_a_database_file;
+mod lambdas_given_to_a_package;
 mod objects_built_with_braces;
 mod one_result_for_a_chain;
 mod overloads_and_options;
