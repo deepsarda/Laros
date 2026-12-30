@@ -220,7 +220,7 @@ fn t014_covers_nullable_receiver_foreign_aliases_and_shadowed_std_modules() {
                 T014::ForeignGuidance {
                     owner: "List",
                     foreign: "clone",
-                    guidance: "values are immutable in Laros",
+                    guidance: "Each variable has a value of its own, so leave this out",
                 },
                 "lib/a.lr",
                 src,
@@ -231,7 +231,7 @@ fn t014_covers_nullable_receiver_foreign_aliases_and_shadowed_std_modules() {
                 T014::ForeignGuidance {
                     owner: "string",
                     foreign: "toString",
-                    guidance: "string interpolation `\"@{value}\"`",
+                    guidance: "Put it in a text, for example: `\"@{value}\"`",
                 },
                 "lib/a.lr",
                 src,

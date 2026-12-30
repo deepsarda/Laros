@@ -489,8 +489,8 @@ messages! {
         }
         ForeignGuidance {
             holes: [owner, foreign, guidance],
-            text: "`«owner»` has no `«foreign»`. «guidance»",
-            help: ["Follow the Laros form described above."],
+            text: "`«owner»` has no `«foreign»`",
+            help: ["«guidance»."],
         }
         // `names.slice(0, 2)` and `title.substring(1)`.
         ForeignParts {

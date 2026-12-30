@@ -1633,8 +1633,8 @@ T014.foreign-member: `«owner»` has no `«foreign»`; in Laros it's called `«m
     - Write `.«member»` instead of `.«foreign»`.
 T014.foreign-on-type: `«owner»` has no `«foreign»`; in Laros it's called `«owner».«member»`
     - Write the name of the type in front of the `.`, and not a value: `«owner».«member»( … )`.
-T014.foreign-guidance: `«owner»` has no `«foreign»`. «guidance»
-    - Follow the Laros form described above.
+T014.foreign-guidance: `«owner»` has no `«foreign»`
+    - «guidance».
 T014.foreign-parts: `«owner»` has no `«foreign»`; in Laros, each part has a name of its own
     - To get the first two, write `.take(2)`.
     - To leave out the first one, write `.skip(1)`.

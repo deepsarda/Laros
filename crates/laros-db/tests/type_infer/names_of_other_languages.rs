@@ -40,8 +40,8 @@ enum Laros {
 
 use Laros::{Called, Instead, Parts};
 
-const NO_COPY: &str = "values are immutable in Laros";
-const IN_TEXT: &str = "string interpolation `\"@{value}\"`";
+const NO_COPY: &str = "Each variable has a value of its own, so leave this out";
+const IN_TEXT: &str = "Put it in a text, for example: `\"@{value}\"`";
 const IS_ITS_VALUE: &str = "The field itself gives its value, for example: `form.email`";
 const ALREADY_SENDS: &str = "A stream sends its own updates, so leave this out";
 const ONLY_A_STREAM: &str = "Only a stream keeps what arrived before it failed. The last value that loaded is in `previous`";

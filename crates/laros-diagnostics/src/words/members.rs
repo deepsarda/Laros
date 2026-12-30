@@ -6,7 +6,7 @@
 pub enum MemberWord {
     /// A member of the same type.
     Member(&'static str),
-    /// Nothing with a name: a sentence says what to do.
+    /// Nothing with a name: a sentence without its `.` says what to do. It's the help of the error.
     Guidance(&'static str),
     /// Several members, one for each part that somebody may want: the first two, all but the first, some in the
     /// middle. [`T014`](crate::messages::T014) lists them.
@@ -24,10 +24,11 @@ pub fn member_word(owner: &str, word: &str) -> Option<MemberWord> {
 
 const FIXED: MemberWord =
     MemberWord::Guidance("Write `text.fixed` instead, for example: `text.fixed(n, places: 2)`");
-const IN_TEXT: MemberWord = MemberWord::Guidance("string interpolation `\"@{value}\"`");
+const IN_TEXT: MemberWord = MemberWord::Guidance("Put it in a text, for example: `\"@{value}\"`");
 const IS_ITS_VALUE: MemberWord =
     MemberWord::Guidance("The field itself gives its value, for example: `form.email`");
-const NO_COPY: MemberWord = MemberWord::Guidance("values are immutable in Laros");
+const NO_COPY: MemberWord =
+    MemberWord::Guidance("Each variable has a value of its own, so leave this out");
 const NOT_NEEDED: MemberWord = MemberWord::Guidance(
     "`map` and `filter` work on the list itself and give a new one, so leave this out",
 );
