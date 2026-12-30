@@ -12,7 +12,8 @@ use laros_hir::{
     MapKey, Path, Resolution, classify_file_kind,
 };
 
-use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
+use crate::cases::Union;
+use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, UnionMemberKind};
 use crate::fits::{FitSite, as_result_ty, std_adt_named};
 use crate::library::input_of_start;
 use crate::packages::{is_of_a_package, place_of_import, type_named};
@@ -240,28 +241,86 @@ impl InferCtx<'_> {
         items.or_else(|| decl.has_lost_part.then_some(Ty::Unknown))
     }
 
-    /// The object that braces build where `expected` is: that of a package, itself or the one member of a union that is
-    /// one, or what a form starts with. A `JsValue` is none, since nothing could check the braces.
-    pub(super) fn object_of_braces(&self, expected: &Ty) -> Option<Ty> {
+    /// The object that the braces with these `entries` build where `expected` is: that of a package, itself or one of a
+    /// union, or what a form starts with. A `JsValue` is none, since nothing could check the braces.
+    pub(super) fn object_of_braces(
+        &self,
+        expected: &Ty,
+        entries: &[(MapKey, ExprId)],
+    ) -> Option<Ty> {
+        let mut objects = self.objects_in(expected);
+        // Of several, it's the first one that these fields say most about.
+        objects.reverse();
+        objects.into_iter().max_by_key(|object| {
+            let fields = self.fields_of_object(object);
+            let mut fits = 0_i32;
+            for field in &fields {
+                let same = entries
+                    .iter()
+                    .find(|(key, _)| self.is_key(key, &field.name));
+                fits += match same {
+                    Some(&(_, value)) if self.is_other_text(value, &field.ty) => -1,
+                    Some(_) => 1,
+                    None if field.has_default => 0,
+                    None => -1,
+                };
+            }
+            fits
+        })
+    }
+
+    fn objects_in(&self, expected: &Ty) -> Vec<Ty> {
         let expected = expected.behind_null();
         let Ty::Adt(adt) = expected else {
-            return None;
+            return Vec::new();
         };
-        if input_of_start(expected).is_some() {
-            return Some(expected.clone());
+        let is_input = input_of_start(expected).is_some();
+        if !is_input && !is_of_a_package(&adt.def) {
+            return Vec::new();
         }
-        if !is_of_a_package(&adt.def) {
-            return None;
+        let decl = adt.def.key().and_then(|key| self.db.type_decl(key));
+        if !is_input
+            && let Some(TypeDeclKind::Union { members, .. }) = decl.as_ref().map(|it| &it.kind)
+        {
+            let types = members.iter().filter_map(|member| match &member.kind {
+                UnionMemberKind::TypeCase { ty } => Some(self.objects_in(ty)),
+                UnionMemberKind::NewCase { .. } => None,
+            });
+            return types.flatten().collect();
         }
-        let decl = self.db.type_decl(adt.def.key()?)?;
-        let TypeDeclKind::Union { members, .. } = &decl.kind else {
-            return Some(expected.clone());
+        vec![expected.clone()]
+    }
+
+    fn fields_of_object(&self, object: &Ty) -> Vec<FieldDecl> {
+        let Ty::Adt(adt) = object else {
+            return Vec::new();
         };
-        let mut objects = members.iter().filter_map(|member| match &member.kind {
-            UnionMemberKind::TypeCase { ty } => self.object_of_braces(ty),
-            UnionMemberKind::NewCase { .. } => None,
-        });
-        objects.next().filter(|_| objects.next().is_none())
+        let decl = adt.def.key().and_then(|key| self.db.type_decl(key));
+        if let Some(TypeDeclKind::Foreign { fields, .. }) = decl.as_ref().map(|it| &it.kind) {
+            fields.clone()
+        } else {
+            Vec::new()
+        }
+    }
+
+    fn is_key(&self, key: &MapKey, name: &Name) -> bool {
+        match key {
+            MapKey::Name(key) => key == name,
+            MapKey::Value(key) => {
+                matches!(&self.body.exprs[*key], Expr::Lit(Literal::String(text)) if **text == *name.as_str())
+            }
+        }
+    }
+
+    /// Whether `value` is a text that a field of the type `ty` doesn't take: `"card"` for a `"bank"`.
+    fn is_other_text(&self, value: ExprId, ty: &Ty) -> bool {
+        if let Expr::Lit(Literal::String(text)) = &self.body.exprs[value]
+            && let Some(union) = Union::of(self.db, ty.behind_null())
+        {
+            union.texts().next().is_some() && union.case_of_text(text).is_none()
+        } else {
+            false
+        }
     }
 
     /// Builds the `object` of a package, or what a form starts with, from the braces `expr_id`, field by field: the

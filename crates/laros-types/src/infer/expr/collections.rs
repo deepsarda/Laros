@@ -95,7 +95,7 @@ impl InferCtx<'_> {
     ) -> Ty {
         let expected = expected.map(|e| self.unifier.resolve_deep(e));
         let object = expected.as_ref();
-        if let Some(object) = object.and_then(|ty| self.object_of_braces(ty)) {
+        if let Some(object) = object.and_then(|ty| self.object_of_braces(ty, entries)) {
             return self.build_object(expr_id, entries, &object);
         }
         let (key_exp, val_exp) = match expected.as_ref().map(Ty::behind_null) {
@@ -182,7 +182,7 @@ impl InferCtx<'_> {
             ty = inner.as_ref().clone();
         }
         matches!(&ty, Ty::Adt(adt) if adt.def.is_std_named("Map"))
-            || self.object_of_braces(&ty).is_some()
+            || self.object_of_braces(&ty, &[]).is_some()
             || ty.contains_unknown()
             || ty.contains_var()
     }
@@ -210,7 +210,7 @@ impl InferCtx<'_> {
     ) -> Ty {
         if let Some(exp) = expected {
             let r = self.unifier.resolve_deep(exp);
-            if let Some(object) = self.object_of_braces(&r) {
+            if let Some(object) = self.object_of_braces(&r, &[]) {
                 return self.build_object(expr_id, &[], &object);
             }
             if self.takes_braces(&r) {
