@@ -1996,6 +1996,9 @@ T023.only-on-an-element: `«binding»` only works on an element, and `«componen
     - To give it a color or a size, set a CSS variable on an element around it, for example: `<div style:--card-color=@{color}>`. The component uses it in its styles, as `var(--card-color, blue)`.
 T023.built-in-takes-only-events: `«component»` has no prop called `«prop»`
     - `«component»` takes no props, only events, for example: `<«component» on:keydown=@{…} />`.
+T023.takes-no-content: `«component»` takes no content between its tags
+    - For it to show what's there, write `Markup children` in its parentheses, and `@{children}` in its markup.
+    - Or write it as `<«component» … />`, without anything between the tags.
 T023.built-in-takes-no-content: `«component»` takes no content between its tags
     - Write it as `<«component» … />`, without anything between the tags.
 T023.near-prop: `«component»` has no prop called `«prop»`

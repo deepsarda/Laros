@@ -29,6 +29,10 @@ fn no_children(component: &str) -> Says {
     T023::MissingChildren { component }.into()
 }
 
+fn no_content(component: &str) -> Says {
+    T023::TakesNoContent { component }.into()
+}
+
 fn no_prop(component: &str, prop: &str) -> Says {
     T023::MissingProp { component, prop }.into()
 }
@@ -87,14 +91,7 @@ fn what_stands_between_the_tags_is_the_prop_children() {
                 vec![no_children("Card")],
             ),
             // One that takes none.
-            (
-                "<«Step» label=\"a\">Hello</Step>",
-                vec![unknown_prop(
-                    "Step",
-                    "children",
-                    "`hint`, `size` and `on:next`",
-                )],
-            ),
+            ("<«Step» label=\"a\">Hello</Step>", vec![no_content("Step")]),
         ],
     );
 }
@@ -237,10 +234,7 @@ fn a_prop_that_is_not_there_lists_those_that_the_tag_can_still_pass() {
                 "<Note «colour»=\"red\">Hello</Note>",
                 vec![nothing_left("Note", "colour")],
             ),
-            (
-                "<«Logo»>Hello</Logo>",
-                vec![nothing_left("Logo", "children")],
-            ),
+            ("<«Logo»>Hello</Logo>", vec![no_content("Logo")]),
         ],
     );
 }

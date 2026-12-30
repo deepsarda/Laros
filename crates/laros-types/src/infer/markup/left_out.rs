@@ -206,8 +206,7 @@ impl InferCtx<'_> {
                 let mistake: Message = if props.is_built_in {
                     T023::BuiltInTakesNoContent { component }.into()
                 } else {
-                    let left = left_of(params.iter().map(|it| &it.name), passed.iter());
-                    props.error(children.clone(), AttrPrefix::Plain, None, &left)
+                    T023::TakesNoContent { component }.into()
                 };
                 self.emit_element(elem_id, mistake);
             }

@@ -48,6 +48,14 @@ messages! {
             text: "`«component»` has no prop called `«prop»`",
             help: ["`«component»` takes no props, only events, for example: `<«component» on:keydown=@{…} />`."],
         }
+        TakesNoContent {
+            holes: [component],
+            text: "`«component»` takes no content between its tags",
+            help: [
+                "For it to show what's there, write `Markup children` in its parentheses, and `@{children}` in its markup.",
+                "Or write it as `<«component» … />`, without anything between the tags.",
+            ],
+        }
         BuiltInTakesNoContent {
             holes: [component],
             text: "`«component»` takes no content between its tags",
