@@ -59,7 +59,6 @@ const NOT_NEEDED: &str =
 
 const BACK_IN_TIME: &str = "To go back in time, write a `-`, for example: `time.now() - 30d`";
 const RIGHT_NOW: &str = "To get the current time, write `time.now()`";
-const TWO_DATES: &str = "Compare two dates with `<`, `<=` and so on, for example: `start <= end`";
 
 const IN_THE_MARKUP: &str =
     "Put a `SafeHtml` into the markup, for example: `<div>@{post.body}</div>`";
@@ -117,7 +116,6 @@ const ROWS: &[Row] = &[
     ("Set", &["contains"], Called("has"), "log.info(\"v\", v: «tags.WORD»(\"tea\"))"),
     ("Set", &["clone"], Instead(NO_COPY, "tags = seen"), "tags = «seen.WORD»()"),
     ("PendingFacts", &["partial"], Instead(NOTHING_REPORTED, "<div>@match (note) { Pending(p) => <p class:slow=@{p.slow}>Loading</p>; Done | Failed => nothing }</div>"), "<div>@match (note) { Pending(p) => <p>@{«p.WORD»}</p>; Done | Failed => nothing }</div>"),
-    ("PlainDate", &["compare"], Instead(TWO_DATES, "log.info(\"v\", v: PlainDate(\"2027-01-01\") <= PlainDate(\"2027-02-01\"))"), "log.info(\"v\", v: «PlainDate.WORD»(PlainDate(\"2027-01-01\"), PlainDate(\"2027-02-01\")))"),
     ("PlainDate", &["subtract"], Called("minus"), "log.info(\"v\", v: «PlainDate(\"2027-01-01\").WORD»(days: 1))"),
     ("Result", &["unwrap", "expect"], Called("orBug"), "log.info(\"v\", v: «saved.WORD»(\"it's saved\"))"),
     ("Result", &["clone"], Instead(NO_COPY, "again = saved"), "again = «saved.WORD»()"),
