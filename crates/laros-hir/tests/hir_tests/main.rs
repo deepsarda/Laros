@@ -221,6 +221,7 @@ pub fn place_name(anchor: &Anchor) -> String {
                 BodyNode::TypeSegment { ty, segment } => format!("type {ty} part {segment}"),
                 BodyNode::TypePath { ty, last } => format!("type {ty} to part {last}"),
                 BodyNode::ExprName { expr, name } => format!("expr {expr} name {name}"),
+                BodyNode::HeadField(raw) => format!("expr {raw} head field"),
                 BodyNode::PatSegment { pat, segment } => format!("pat {pat} part {segment}"),
                 BodyNode::PatPath { pat, last } => format!("pat {pat} to part {last}"),
                 BodyNode::TypeParam { function, param } => {

@@ -11,6 +11,7 @@ use crate::fits::FitSite;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
+use super::super::near_names::name_in;
 
 /// The parameter that each argument is for: by its name, or by its place. `None` where there's no such
 /// parameter, and for each one without a name behind one that's lost to an error.
@@ -84,8 +85,10 @@ impl InferCtx<'_> {
         let mut left = args.iter().zip(&of).filter(|(_, param)| param.is_none());
         let has_too_many = !has_lost && left.clone().any(|(arg, _)| arg.name.is_none());
         let has_unknown_name = left.any(|(arg, _)| arg.name.is_some());
+        let without_arg = (params.iter().enumerate()).filter(|(at, _)| !of.contains(&Some(*at)));
+        let without_arg: Vec<Name> = without_arg.map(|(_, (name, _, _))| name.clone()).collect();
 
-        for (arg, param) in args.iter().zip(of) {
+        for ((at, arg), param) in args.iter().enumerate().zip(of) {
             let mut wanted = &Ty::Unknown;
             let callee = callee.to_owned();
             if let Some(param) = param {
@@ -98,11 +101,11 @@ impl InferCtx<'_> {
                 } else {
                     wanted = ty;
                 }
-            } else if let Some(name) = arg.name.clone()
+            } else if let Some(name) = &arg.name
                 && !arg.is_lost()
                 && !has_lost_param
             {
-                self.emit_expr(arg.value, T015::UnknownArgName { callee, name });
+                self.emit_no_parameter(name_in(expr_id, at), &callee, name, &without_arg);
             }
             if self.waits_for_a_type(arg.value, wanted) {
                 waiting.push((arg.value, wanted.clone()));
@@ -165,13 +168,7 @@ impl InferCtx<'_> {
             has_lost |= arg.is_lost();
             if let Some(name) = arg.name.as_ref().filter(|_| !arg.is_lost()) {
                 has_name = true;
-                self.emit_expr(
-                    arg.value,
-                    T015::UnknownArgName {
-                        callee: callee.to_owned(),
-                        name: name.clone(),
-                    },
-                );
+                self.emit_no_parameter(name_in(expr_id, at), callee, name, &[]);
             }
             let param = params.get(at).filter(|_| !has_lost && !has_name);
             let expected = param.unwrap_or(&Ty::Unknown);

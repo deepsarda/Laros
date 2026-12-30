@@ -27,6 +27,7 @@ impl ResolveAnchor {
                 expr: expr.into_raw(),
                 name,
             },
+            Self::HeadField(value) => BodyNode::HeadField(value.into_raw()),
             Self::Pat(id) => BodyNode::Pat(id.into_raw()),
             Self::PatSegment { pat, segment } => BodyNode::PatSegment {
                 pat: pat.into_raw(),
@@ -72,6 +73,7 @@ impl ResolveAnchor {
                 expr: Idx::from_raw(expr),
                 name,
             },
+            BodyNode::HeadField(raw) => Self::HeadField(Idx::from_raw(raw)),
             BodyNode::Pat(raw) => Self::Pat(Idx::from_raw(raw)),
             BodyNode::PatSegment { pat, segment } => Self::PatSegment {
                 pat: Idx::from_raw(pat),

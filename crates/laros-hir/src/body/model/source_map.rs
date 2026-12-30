@@ -156,6 +156,11 @@ impl BodySourceMap {
                 let expr = self.expr_map.get(&Idx::from_raw(expr))?.try_to_node(root)?;
                 return expr_name_range(&expr, name);
             }
+            BodyNode::HeadField(raw) => {
+                let value = self.expr_map.get(&Idx::from_raw(raw))?.try_to_node(root)?;
+                let entry = value.ancestors().find_map(ast::HeadEntry::cast)?;
+                return Some(entry.name_ref()?.syntax().text_range());
+            }
             BodyNode::Pat(raw) => self.pat_map.get(&Idx::from_raw(raw)),
             BodyNode::PatSegment { pat, segment } => {
                 let pat = self.pat_map.get(&Idx::from_raw(pat))?.try_to_node(root)?;

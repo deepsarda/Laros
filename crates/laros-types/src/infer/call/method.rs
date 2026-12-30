@@ -14,7 +14,7 @@ use super::super::InferCtx;
 use super::super::assign::UpdatingCall;
 use super::super::member::Member;
 use super::super::narrow::NarrowEnv;
-use super::super::near_names::left_of;
+use super::super::near_names::{left_of, name_in};
 use super::super::result::MemberRef;
 use super::function::{Called, Receiver};
 
@@ -231,7 +231,7 @@ impl InferCtx<'_> {
                 continue;
             };
             if !self.has_lost_part(record) {
-                self.emit_no_field(call, at, record, name, &left);
+                self.emit_no_field(name_in(call, at), record, name, &left);
             }
             self.read_args(std::slice::from_ref(arg));
         }

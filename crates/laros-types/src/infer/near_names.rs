@@ -27,13 +27,20 @@ pub(super) fn near_of(name: &Name, left: &[Name]) -> Option<Name> {
     nearest_name(name.as_str(), left.iter().map(Name::as_str)).map(Name::new)
 }
 
+/// The `at`th name that `expr` writes: that of an argument, or of a field in braces.
+pub(super) fn name_in(expr: ExprId, at: usize) -> BodyNode {
+    BodyNode::ExprName {
+        expr: expr.into_raw(),
+        name: at as u32,
+    }
+}
+
 impl InferCtx<'_> {
-    /// Gives `field`, the name `at` that `expr` writes, the error that `record` has no such field. Gives the one of
-    /// `left` that it's nearly the name of.
+    /// Gives `field`, which stands at `node`, the error that `record` has no such field. Gives the one of `left` that
+    /// it's nearly the name of.
     pub(super) fn emit_no_field(
         &mut self,
-        expr: ExprId,
-        at: usize,
+        node: BodyNode,
         record: &Ty,
         field: &Name,
         left: &[Name],
@@ -50,12 +57,23 @@ impl InferCtx<'_> {
         } else {
             T015::UnknownField { record, field }.into()
         };
-        let node = BodyNode::ExprName {
-            expr: expr.into_raw(),
-            name: at as u32,
-        };
         self.emit_name(node, message, near.as_ref());
         near
+    }
+
+    /// Gives `name`, which stands at `node`, the error that `callee` has no such parameter, with the one of `left` that
+    /// it's nearly the name of.
+    pub(super) fn emit_no_parameter(
+        &mut self,
+        node: BodyNode,
+        callee: &str,
+        name: &Name,
+        left: &[Name],
+    ) {
+        let body = self.body_ref.clone();
+        let (at, left) = (Anchor::Body { body, node }, left.iter().map(Name::as_str));
+        let error = Diagnostic::no_parameter(at, callee, name.as_str(), left);
+        self.diagnostics.push(error);
     }
 
     /// Puts `message` at the name `node`, with a quick fix that writes `near` there.

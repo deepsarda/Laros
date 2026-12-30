@@ -1575,6 +1575,9 @@ T015.wrong-arg-count: `«callee»` takes «expected», and «found» were given
     - Pass «expected» to `«callee»`.
 T015.unknown-arg-name: `«callee»` has no parameter called `«name»`
     - Check the parameter names of `«callee»`.
+T015.near-arg-name: `«callee»` has no parameter called `«name»`
+    - Did you mean `«near»`?
+      laros fix writes `«near»`
 T015.option-by-position: `«name»` is an option of `«callee»`, so it's passed by name
     - Write `«name»:` in front of the value.
 T015.given-twice: `«callee»` gets `«name»` twice here

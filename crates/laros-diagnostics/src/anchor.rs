@@ -132,6 +132,9 @@ pub enum BodyNode {
         expr: u32,
         name: u32,
     },
+    /// The name of the field of `head { … }` that this expression is the value of. It's placed from the expression's
+    /// node.
+    HeadField(u32),
     /// One part of a case pattern's path, counted from `0`: `Circle` is part `1` of
     /// `Shape.Circle(r)`. It's placed from the pattern's node.
     PatSegment {

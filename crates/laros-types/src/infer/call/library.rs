@@ -6,6 +6,7 @@ use std::iter;
 use std::sync::Arc;
 
 use laros_base::{ItemKind, Name};
+use laros_diagnostics::BodyNode;
 use laros_diagnostics::messages::T015;
 use laros_hir::{
     CallArg, Expr, ExprId, FileKind, LibraryFile, LibraryFunction, LibraryOwner, Literal,
@@ -19,6 +20,7 @@ use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::member::written_path;
+use super::super::near_names::left_of;
 use super::super::result::MemberRef;
 use super::function::{Called, Receiver};
 
@@ -204,12 +206,26 @@ impl InferCtx<'_> {
             || classify_file_kind(&self.item.file).kind == FileKind::Test
     }
 
-    /// Checks a field of `head { … }` like an option of a call. The library's file `head.lr` declares them.
-    pub(in crate::infer) fn check_head_field(&mut self, field: Name, value: ExprId) {
+    /// Checks a field of `head { … }`, which has the fields `written`, like an option of a call. The library's file
+    /// `head.lr` declares them.
+    pub(in crate::infer) fn check_head_field(
+        &mut self,
+        field: Name,
+        value: ExprId,
+        written: &[Name],
+    ) {
         let of_a_layout = (self.item.kind == ItemKind::Layout).then_some("layout");
         let names = iter::once("page").chain(of_a_layout).map(Name::new);
         let forms = names.flat_map(|name| LibraryFile::forms(LibraryOwner::Head, &name, false));
         let mut forms: Vec<Form> = forms.map(|it| self.form(it)).collect();
+        let fields = forms.iter().flat_map(Form::params).map(|it| &it.name);
+        if !fields.clone().any(|it| *it == field) {
+            let left = left_of(fields, written.iter());
+            let node = BodyNode::HeadField(value.into_raw());
+            self.emit_no_parameter(node, "head", &field, &left);
+            let _ = self.type_expr(value, Some(&Ty::Unknown));
+            return;
+        }
         let arg = [CallArg {
             name: Some(field),
             value,

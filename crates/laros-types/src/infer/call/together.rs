@@ -14,6 +14,7 @@ use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::expr::said_by;
+use super::super::near_names::name_in;
 
 /// What starts code together with other code.
 #[derive(Debug, Clone)]
@@ -68,11 +69,13 @@ impl InferCtx<'_> {
             _ => return None,
         };
         let is_unused = self.unused == Some(call);
-        let has_no_place = args.iter().find(|arg| arg.name.is_some());
-        if let Some(arg) = has_no_place {
-            if let Some(name) = arg.name.clone().filter(|_| !arg.is_lost()) {
-                let callee = callee.to_owned();
-                self.emit_expr(arg.value, T015::UnknownArgName { callee, name });
+        let mut has_no_place = args
+            .iter()
+            .enumerate()
+            .filter(|(_, arg)| arg.name.is_some());
+        if let Some((at, arg)) = has_no_place.next() {
+            if let Some(name) = arg.name.as_ref().filter(|_| !arg.is_lost()) {
+                self.emit_no_parameter(name_in(call, at), callee, name, &[]);
             }
             self.read_args(args);
             return Some(Ty::Unknown);

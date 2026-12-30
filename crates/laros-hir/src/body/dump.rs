@@ -172,6 +172,7 @@ fn node_label(node: BodyNode) -> String {
         // A name an expression writes, a part of a pattern's path, and a nested function's
         // type parameter, likewise after the label of what writes it.
         BodyNode::ExprName { expr, name } => format!("e{expr}.{name}"),
+        BodyNode::HeadField(raw) => format!("e{raw}.field"),
         BodyNode::PatSegment { pat, segment } => format!("p{pat}.{segment}"),
         BodyNode::TypeParam { function, param } => format!("in{function}.{param}"),
         BodyNode::Stmt(raw) => format!("s{raw}"),

@@ -85,6 +85,8 @@ pub enum ResolveAnchor {
         expr: ExprId,
         name: u32,
     },
+    /// The name of the field of `head { … }` that this expression is the value of.
+    HeadField(ExprId),
     Pat(PatId),
     /// One part of a case pattern's path, counted from `0`: `Circle` in `Shape.Circle(r)`.
     PatSegment {

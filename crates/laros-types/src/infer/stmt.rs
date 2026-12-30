@@ -223,9 +223,16 @@ impl InferCtx<'_> {
                     self.check_element(elem_id)
                 }
                 Stmt::Head(entries) => {
+                    let written = entries.iter().filter_map(|entry| match entry {
+                        HeadEntry::Field { key, .. } => Some(key.clone()),
+                        HeadEntry::Line(_) => None,
+                    });
+                    let written: Vec<Name> = written.collect();
                     for entry in entries {
                         match entry {
-                            HeadEntry::Field { key, value } => self.check_head_field(key, value),
+                            HeadEntry::Field { key, value } => {
+                                self.check_head_field(key, value, &written);
+                            }
                             HeadEntry::Line(call) => {
                                 let _ = self.type_expr(call, None);
                             }

@@ -235,10 +235,11 @@ pub fn check_attributes(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
 fn check_attribute(file: &FilePath, written: &ast::Attribute) -> Option<Diagnostic> {
     let token = written.name_ref()?.syntax().first_token()?;
     let name = token.text();
-    let error = |message: Message, range| {
+    let anchor = |range| {
         let file = file.clone();
-        Diagnostic::new(message, Anchor::Syntax { file, range })
+        Anchor::Syntax { file, range }
     };
+    let error = |message: Message, range| Diagnostic::new(message, anchor(range));
     let mut known = ATTRIBUTES.known_in(file);
     let Some(attribute) = known.find(|it| it.name == name) else {
         let of_now = ATTRIBUTES.known_in(file).filter(|it| !it.is_later);
@@ -266,8 +267,8 @@ fn check_attribute(file: &FilePath, written: &ast::Attribute) -> Option<Diagnost
             token.text_range(),
         ));
     }
-    if let Some((message, at)) = check_arguments(written, attribute) {
-        return Some(error(message, at.unwrap_or(token.text_range())));
+    if let Some(error) = check_arguments(written, attribute, token.text_range(), anchor) {
+        return Some(error);
     }
     // The rules that a test checks a page by are those of axe-core, and it's axe-core that knows their names.
     if stands_on.contains(&"Tests") {
@@ -309,11 +310,14 @@ fn either(words: impl Iterator<Item = &'static str>) -> String {
     }
 }
 
-/// The first mistake in what the attribute is given, and its place if that's an argument.
+/// The first mistake in what the attribute is given: at an argument, or at the attribute's name, which is `at_name`.
 fn check_arguments(
     written: &ast::Attribute,
     attribute: &Attribute,
-) -> Option<(Message, Option<TextRange>)> {
+    at_name: TextRange,
+    anchor: impl Fn(TextRange) -> Anchor,
+) -> Option<Diagnostic> {
+    let error = |message: Message, range| Diagnostic::new(message, anchor(range));
     let callee = format!("@{}", attribute.name);
     let list = written.attr_arg_list();
     let args: Vec<ast::Arg> = list.iter().flat_map(ast::AttrArgList::args).collect();
@@ -328,18 +332,23 @@ fn check_arguments(
             if param.has_default && name.is_none() {
                 let name = param.name.clone();
                 let at = arg.syntax().text_range();
-                return Some((T015::OptionByPosition { name, callee }.into(), Some(at)));
+                return Some(error(T015::OptionByPosition { name, callee }.into(), at));
             }
             let is_second = std::mem::replace(&mut given[param.index], true);
             if is_second && !param.is_many {
                 let at = name.map_or(arg.syntax().text_range(), SyntaxToken::text_range);
                 let name = param.name.clone();
-                return Some((T015::GivenTwice { name, callee }.into(), Some(at)));
+                return Some(error(T015::GivenTwice { name, callee }.into(), at));
             }
         } else if let Some(name) = name {
-            let at = name.text_range();
-            let name = Name::new(name.text());
-            return Some((T015::UnknownArgName { callee, name }.into(), Some(at)));
+            let is_written = |it: &&str| {
+                let mut names = args.iter().filter_map(ast::Arg::name_ref);
+                names.any(|name| name.syntax().text() == *it)
+            };
+            let left = attribute.params.iter().map(|it| it.name.as_str());
+            let left = left.filter(|it| !is_written(it));
+            let at = anchor(name.text_range());
+            return Some(Diagnostic::no_parameter(at, &callee, name.text(), left));
         } else {
             let expected = match attribute.params.len() {
                 0 => String::from("no arguments"),
@@ -352,23 +361,23 @@ fn check_arguments(
                 expected,
                 found,
             };
-            return Some((message.into(), Some(arg.syntax().text_range())));
+            return Some(error(message.into(), arg.syntax().text_range()));
         }
     }
     let is_bound =
         |it: &AttributeParam| matches!(it.name.as_str(), "min" | "max") && given[it.index];
     if attribute.name == "length" && !attribute.params.iter().any(is_bound) {
-        return Some((T015::NoLength {}.into(), None));
+        return Some(error(T015::NoLength {}.into(), at_name));
     }
     let missing = attribute.params.iter().find(|param| {
         let may_be_none = param.has_default || param.is_many && list.is_some();
         !given[param.index] && !may_be_none
     })?;
     if missing.takes == Takes::Tag {
-        return Some((T015::NoTags { callee }.into(), None));
+        return Some(error(T015::NoTags { callee }.into(), at_name));
     }
     let name = missing.name.clone();
-    Some((T015::MissingArg { callee, name }.into(), None))
+    Some(error(T015::MissingArg { callee, name }.into(), at_name))
 }
 
 /// The place that a node of each of these kinds is.

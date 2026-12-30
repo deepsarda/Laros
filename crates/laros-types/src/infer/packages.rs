@@ -20,7 +20,7 @@ use crate::ty::Ty;
 use super::InferCtx;
 use super::assign::Code;
 use super::member::written_path;
-use super::near_names::left_of;
+use super::near_names::{left_of, name_in};
 
 impl InferCtx<'_> {
     /// The type of the value that `binding` imports. Nothing is known of one whose types nobody has saved.
@@ -301,7 +301,7 @@ impl InferCtx<'_> {
         for (at, (name, value)) in written.iter().enumerate() {
             let mut name = name.clone();
             if field_of(&name).is_none() && !name.is_missing() && !has_lost_part {
-                let near = self.emit_no_field(expr_id, at, object, &name, &left);
+                let near = self.emit_no_field(name_in(expr_id, at), object, &name, &left);
                 name = near.unwrap_or(name);
             }
             if let Some(field) = field_of(&name) {

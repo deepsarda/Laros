@@ -519,6 +519,12 @@ messages! {
             text: "`«callee»` has no parameter called `«name»`",
             help: ["Check the parameter names of `«callee»`."],
         }
+        NearArgName {
+            holes: [callee, name, near],
+            text: "`«callee»` has no parameter called `«name»`",
+            help: ["Did you mean `«near»`?"],
+            quick_fix: 0 => "writes `«near»`",
+        }
         OptionByPosition {
             holes: [name, callee],
             text: "`«name»` is an option of `«callee»`, so it's passed by name",

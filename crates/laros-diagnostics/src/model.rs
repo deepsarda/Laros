@@ -8,7 +8,8 @@ use std::time::Duration;
 
 use laros_base::{FilePath, Name};
 
-use crate::{Anchor, Code, Message, NoteId};
+use crate::messages::T015;
+use crate::{Anchor, Code, Message, NoteId, nearest_name};
 
 /// One thing a message names, filling one hole of its sentences.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -133,6 +134,22 @@ impl Diagnostic {
             repeats: false,
             yields: false,
         }
+    }
+
+    /// The error that `callee` has no parameter called `name`, a name that stands `at`. Gives the one of `left`, the
+    /// parameters without an argument yet, that it's nearly the name of.
+    #[must_use]
+    pub fn no_parameter<'a>(
+        at: Anchor,
+        callee: &str,
+        name: &str,
+        left: impl IntoIterator<Item = &'a str>,
+    ) -> Self {
+        let Some(near) = nearest_name(name, left) else {
+            return Self::new(T015::UnknownArgName { callee, name }, at);
+        };
+        let edit = Edit::unsafe_replace(at.clone(), near);
+        Self::new(T015::NearArgName { callee, name, near }, at).with_edit(edit)
     }
 
     /// Its message's code.

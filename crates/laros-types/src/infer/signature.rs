@@ -1,8 +1,7 @@
 //! The code in a declaration's signature: its attributes' arguments and its defaults.
 
 use laros_base::{ItemKey, ItemKind, Name};
-use laros_diagnostics::messages::{T014, T015};
-use laros_diagnostics::{Arg, nearest_name};
+use laros_diagnostics::BodyNode;
 use laros_hir::{
     AttrArgs, CallArg, Expr, ExprId, LibraryFile, LibraryOwner, LocalId, Resolution,
     params_of_attribute,
@@ -87,19 +86,10 @@ impl InferCtx<'_> {
             return;
         };
         let is_field = self.res.expr_resolutions.get(value) == Some(&Resolution::FieldWaiting);
-        let names = || fields.iter().map(|it| it.name.as_str());
-        let Some(name) = path.segments.last().filter(|_| is_field) else {
-            return;
-        };
-        if names().any(|it| it == name.as_str()) {
-            return;
-        }
-        let (record, field) = (Arg::Ty(self.print_ty(given)), name.clone());
-        if let Some(near) = nearest_name(name.as_str(), names()).map(Name::new) {
-            let (ty, name) = (record, field);
-            self.emit_expr(value, T014::Near { ty, name, near });
-        } else {
-            self.emit_expr(value, T015::UnknownField { record, field });
+        let names: Vec<Name> = fields.iter().map(|it| it.name.clone()).collect();
+        let name = path.segments.last().filter(|_| is_field);
+        if let Some(name) = name.filter(|name| !names.contains(name)) {
+            self.emit_no_field(BodyNode::Expr(value.into_raw()), given, name, &names);
         }
     }
 
