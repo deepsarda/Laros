@@ -33,13 +33,23 @@ fn distance(a: &[char], b: &[char]) -> usize {
     table[a.len()][b.len()]
 }
 
-/// Rule 2: "at most a third of the written name's length, and never less than 1 …. A one-letter
-/// name takes only itself in the other letter case or a longer name." The written name itself is
-/// never offered, and neither is a name with no letters.
-fn is_close_enough(written: &str, name: &str, distance: usize) -> bool {
-    let (length, of_name) = (written.chars().count(), name.chars().count());
-    let is_taken = of_name > 1 || length > 1 || written.to_lowercase() == name.to_lowercase();
-    of_name > 0 && distance > 0 && distance <= (length / 3).max(1) && is_taken
+/// How far `name` is from `written`, where it's close enough. Rule 2: "at most a third of the written
+/// name's length, and never less than 1 …. The same letters in another case are always close enough,
+/// and closer than any other name …. A one-letter name takes only itself in the other letter case or a
+/// longer name." The written name itself is never offered, and neither is a name with no letters.
+fn how_far(written: &str, name: &str) -> Option<usize> {
+    if name == written || name.is_empty() {
+        return None;
+    }
+    let in_lowercase =
+        |name: &str| -> Vec<char> { name.chars().flat_map(char::to_lowercase).collect() };
+    if in_lowercase(name) == in_lowercase(written) {
+        return Some(0);
+    }
+    let (letters, of_name) = (letters(written), letters(name));
+    let is_taken = letters.len() > 1 || of_name.len() > 1;
+    let distance = distance(&letters, &of_name);
+    (is_taken && distance <= (letters.len() / 3).max(1)).then_some(distance)
 }
 
 /// Rule 3: the names of `names` at the smallest distance from `written`, by their code points. The
@@ -47,9 +57,7 @@ fn is_close_enough(written: &str, name: &str, distance: usize) -> bool {
 fn nearest_of_all<'a>(written: &str, names: &[&'a str]) -> Vec<&'a str> {
     let mut close: Vec<(usize, Vec<char>, &str)> = names
         .iter()
-        .map(|name| (distance(&letters(written), &letters(name)), *name))
-        .filter(|&(distance, name)| is_close_enough(written, name, distance))
-        .map(|(distance, name)| (distance, letters(name), name))
+        .filter_map(|name| Some((how_far(written, name)?, letters(name), *name)))
         .collect();
     close.sort();
     close.dedup();
@@ -146,6 +154,28 @@ fn every_search_finds_the_nearest_of_any_two_short_names() {
     }
 }
 
+/// A code of ISO 4217 and a constant of another language are written in capitals throughout.
+#[test]
+fn the_same_letters_in_another_case_are_nearer_than_every_other_name() {
+    let rows: [(&str, &[&str], Option<&str>); 9] = [
+        ("INR", &["Inr", "Usd"], Some("Inr")),
+        ("USERID", &["user", "userId"], Some("userId")),
+        ("userid", &["userId", "userIds"], Some("userId")),
+        // One edit away, and `Inr` two.
+        ("INR", &["IND", "Inr"], Some("Inr")),
+        ("Id", &["ID", "iD", "Ids"], Some("ID")),
+        ("É", &["e", "é"], Some("é")),
+        // The written name itself.
+        ("INR", &["INR"], None),
+        // Two other letters of three, and of five.
+        ("INR", &["Iqd", "Ils"], None),
+        ("Price", &["Prune"], None),
+    ];
+    for (written, names, nearest) in rows {
+        assert_every_search_finds(written, names, nearest);
+    }
+}
+
 /// SplitMix64, so that a failure is the same on every machine.
 struct Random(u64);
 
@@ -182,6 +212,23 @@ impl Random {
     }
 }
 
+/// `name` with the case of each of its letters turned around, where that's one letter as well.
+fn in_the_other_case(name: &[char]) -> Vec<char> {
+    let turned = |&letter: &char| {
+        let mut other: Vec<char> = if letter.is_lowercase() {
+            letter.to_uppercase().collect()
+        } else {
+            letter.to_lowercase().collect()
+        };
+        if other.len() == 1 {
+            other.remove(0)
+        } else {
+            letter
+        }
+    };
+    name.iter().map(turned).collect()
+}
+
 /// Few letters make many names that are near, and many ties. `é` and `日` are two and three bytes
 /// long, `É` is `é` in the other letter case, and `ß` has no other case of one letter.
 const ALPHABETS: [&[char]; 4] = [
@@ -195,6 +242,7 @@ const ALPHABETS: [&[char]; 4] = [
 fn every_search_finds_the_nearest_of_many_random_names() {
     let mut random = Random(1);
     let [mut none, mut one, mut ties, mut far, mut of_one_letter] = [0; 5];
+    let mut in_another_case = 0;
     for case in 0..20_000 {
         let alphabet = ALPHABETS[random.below(ALPHABETS.len())];
         let longest = [1, 4, 9, 13][random.below(4)];
@@ -204,11 +252,13 @@ fn every_search_finds_the_nearest_of_many_random_names() {
         }
         let names: Vec<String> = (0..random.below(30))
             .map(|_| {
-                let name = if random.below(3) == 0 {
-                    random.name(alphabet, longest + 2)
-                } else {
-                    let edits = random.below(6);
-                    random.edited(&written, alphabet, edits)
+                let name = match random.below(30) {
+                    0 => in_the_other_case(&written),
+                    1..10 => random.name(alphabet, longest + 2),
+                    _ => {
+                        let edits = random.below(6);
+                        random.edited(&written, alphabet, edits)
+                    }
                 };
                 name.into_iter().collect()
             })
@@ -226,8 +276,14 @@ fn every_search_finds_the_nearest_of_many_random_names() {
         let is_far = |name: &&str| distance(&letters(&written), &letters(name)) > 1;
         far += usize::from(nearest.first().is_some_and(is_far));
         of_one_letter += usize::from(written.chars().count() == 1 && !nearest.is_empty());
+        let limit = (written.chars().count() / 3).max(1);
+        let is_far = |name: &&str| {
+            how_far(&written, name) == Some(0)
+                && distance(&letters(&written), &letters(name)) > limit
+        };
+        in_another_case += usize::from(nearest.first().is_some_and(is_far));
     }
     // Each kind of answer comes up often enough for the comparison to say something about it.
-    let seen = [none, one, ties, far, of_one_letter];
+    let seen = [none, one, ties, far, of_one_letter, in_another_case];
     assert!(seen.iter().all(|&cases| cases > 300), "{seen:?}");
 }

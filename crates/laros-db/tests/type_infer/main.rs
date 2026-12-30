@@ -178,6 +178,7 @@ mod members_that_a_type_argument_makes_alike;
 mod messages_of_a_log_line;
 mod names_and_options;
 mod names_declared_further_down;
+mod names_in_another_letter_case;
 mod names_of_library_functions;
 mod names_of_modules;
 mod names_of_other_languages;
