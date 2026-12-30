@@ -1685,6 +1685,8 @@ T012.not-member: `«target»` isn't a member or case of `«found»`
     - Write one of the members or cases declared on `«found»`.
 T012.not-member-near: `«target»` isn't a member or case of `«found»`
     - Did you mean `«near»`?
+T012.type-of-the-value: `«name»` is the type of this value, not a case that holds one
+    - Write it without `( )`, for example: `«example» => …`.
 T012.case-of-a-member: `«case»` is a case of `«member»`, not of `«found»` itself
     - Write `«right»`.
 T012.inside-a-case: `«case»` isn't a case of `«found»` itself, only inside one

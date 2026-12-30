@@ -86,6 +86,7 @@
 //! - `who_steers_a_live_value.rs`: `refresh`, `run`, `submit` and the like, which only the owner of the value calls.
 //! - `types_that_ship_later.rs`: `Component<P>` and `Locale`, which this version doesn't have.
 //! - `everyday_mistakes.rs`: mistakes that look like right code.
+//! - `unions_with_a_type_that_is_missing.rs`: the one error where a union names a type that isn't imported yet.
 //! - `a_method_without_its_call.rs`: `return input.trim`, and where a function goes by its name.
 //! - `arguments_of_attributes.rs`: what `@rateLimit(…)` and the like take.
 //! - `variables_of_env.rs`: the type of `env.name`, and of a default in the config.
@@ -213,6 +214,7 @@ mod type_parameters_left_open;
 mod types_named_like_a_standard_error;
 mod types_that_ship_later;
 mod types_with_too_many_parts;
+mod unions_with_a_type_that_is_missing;
 mod units;
 mod values_as_json;
 mod values_as_text;
