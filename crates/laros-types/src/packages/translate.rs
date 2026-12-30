@@ -142,6 +142,7 @@ impl<'a> Translator<'a> {
             ..no_mistakes(TypeDeclKind::Foreign {
                 fields: it.fields,
                 functions: it.functions,
+                is_class: !object.news.is_empty(),
                 items: it.items,
             })
         }

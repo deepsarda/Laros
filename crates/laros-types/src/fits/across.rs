@@ -178,6 +178,11 @@ impl Walk<'_> {
         if let (Ty::Adt(adt), Ty::Fn(called)) = (from, to)
             && is_of_a_package(&adt.def)
         {
+            let decl = adt.def.key().and_then(|key| self.db.type_decl(key));
+            let kind = decl.as_ref().map(|decl| &decl.kind);
+            if let Some(TypeDeclKind::Foreign { is_class: true, .. }) = kind {
+                return Err(Misfit::Types);
+            }
             // A function that a package exports can be called in each way that it's declared with.
             let forms = forms_of(self.db, &adt.def, &Name::new(adt.def.name()), false);
             let fits = forms.iter().any(|form| {

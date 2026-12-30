@@ -110,6 +110,8 @@ pub enum TypeDeclKind {
     Foreign {
         fields: Vec<FieldDecl>,
         functions: Vec<LibraryFunction>,
+        /// Whether calling it makes a new object. JavaScript does that with `new`, so no other code can call it.
+        is_class: bool,
         /// What a `for` over it gives, and what's at a number in it.
         items: Option<Ty>,
     },
