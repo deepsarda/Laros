@@ -1047,6 +1047,15 @@ messages! {
             text: "`«component»` has no prop called `«event»`",
             help: ["A component passes no `«event»` on by itself. Give `«component»` a prop for it, `void «event»()`, and call it from its own `on:«event»`."],
         }
+        // As in Svelte's `class:done`, which only an element has there too.
+        OnlyOnAnElement {
+            holes: [component, binding],
+            text: "`«binding»` only works on an element, and `«component»` is a component",
+            help: [
+                "To give it a class, pass one as a prop, for example: `class=@{if (done) \"done\" else null}`. A component of yours needs a `string? class` for that, and `class=@{class}` on its outer element.",
+                "To give it a color or a size, set a CSS variable on an element around it, for example: `<div style:--card-color=@{color}>`. The component uses it in its styles, as `var(--card-color, blue)`.",
+            ],
+        }
         BuiltInUnknownProp {
             holes: [component, prop, takes],
             text: "`«component»` has no prop called `«prop»`",

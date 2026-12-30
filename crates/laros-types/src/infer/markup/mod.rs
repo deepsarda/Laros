@@ -161,6 +161,9 @@ impl InferCtx<'_> {
                 passed.push(attr.name.clone());
                 continue;
             }
+            if props.is_some() && self.refuse_binding(&at, &elem.tag) {
+                continue;
+            }
             let mut meant = attr.name.clone();
             if let Some(props) = &props
                 && matches!(attr.prefix, AttrPrefix::Plain | AttrPrefix::On)

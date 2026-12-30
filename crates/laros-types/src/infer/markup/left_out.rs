@@ -12,6 +12,7 @@ use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::near_names::{left_of, near_of};
+use super::attribute::At;
 use super::handler::written;
 
 /// The component that a tag names, and its props.
@@ -131,6 +132,24 @@ impl InferCtx<'_> {
         let meant = declared.find(|it| near.as_ref() == Some(&it.name));
         self.emit_name(node, message, meant.map(on_the_tag).as_ref());
         near
+    }
+
+    /// Whether the attribute `at` on the tag of a `component` is a `class:done` or a `style:color`, which has its
+    /// error then: only an element has classes and styles (Language specification → Markup → Bindings).
+    pub(super) fn refuse_binding(&mut self, at: &At<'_>, component: &Name) -> bool {
+        let kind = match at.attr.prefix {
+            AttrPrefix::Class => "class",
+            AttrPrefix::Style => "style",
+            AttrPrefix::Plain | AttrPrefix::On => return false,
+        };
+        // Half typed, it has the parser's error.
+        if !at.attr.name.is_missing() {
+            let (component, name) = (component.clone(), at.attr.name.as_str());
+            let binding = Name::new(&format!("{kind}:{name}"));
+            self.emit_at(at, T023::OnlyOnAnElement { component, binding });
+        }
+        self.read_attribute(at.attr);
+        true
     }
 
     /// Checks what's between the tags of `elem` against the `props` of its component, and that each one it has to

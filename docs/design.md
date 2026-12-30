@@ -11844,6 +11844,17 @@ A **binding** is an attribute with a meaning of its own. These are the forms: `o
 
 What each does, and where it may be written, is in its entry: API reference → **14.4 Bindings and attributes** (`class:`, `style:`, `field`, `value`, `key`), **12.5 Events** (`on:`), **12.2 What a body declares** (`ref`) and **13.1 Going somewhere** (`prefetch`). The rules below are the ones the types decide.
 
+**`class:` and `style:` go on an element.** A component has no classes or styles of its own, and every attribute on its tag sets a prop, so there they're a compile error. It takes a class as a prop, or reads a CSS variable that's set on an element around it: see **Styles**, under **Scope**, rule 2.
+
+```
+error: `class:done` only works on an element, and `Card` is a component.
+       - To give it a class, pass one as a prop, for example: `class=@{if (done) "done" else null}`.
+         A component of yours needs a `string? class` for that, and `class=@{class}` on its outer element.
+       - To give it a color or a size, set a CSS variable on an element around it,
+         for example: `<div style:--card-color=@{color}>`. The component uses it in its styles,
+         as `var(--card-color, blue)`.
+```
+
 #### field
 
 A comment box whose text should still be there on the next visit binds a `local mut`:
@@ -19270,8 +19281,8 @@ A content entry's body is already rendered: write `@{post.body}`, not `<Markdown
 | --- | --- | --- | --- | --- | --- |
 | `value=@{x}` | On `<option>`, a radio button or a checkbox: the typed value a choice stands for; the HTML holds its text form | both | `<option value=@{Pro}>Pro</option>` | v1 | string values matched by hand |
 | Any attribute, written as text with `@{}` inside, as a value, or alone | An attribute's value, by the attribute's kind (below) | both | `disabled=@{!form.edited}` | v1 | |
-| `class:<name>=@{boolean}` | Adds a class while the condition holds. **Renders** the name in the element's `class` attribute: `<li class="done">` | both | `class:done=@{t.done}` | v1 | `classList.toggle` |
-| `style:<property>=@{value}` | Sets one CSS property or variable. It takes a text value, as an attribute like `title` does; a value that would end the declaration sets nothing. **Renders** it in the element's `style` attribute: `style="--level: 40"` | both | `style:--level=@{percent}` | v1 | `style.setProperty` |
+| `class:<name>=@{boolean}` | Adds a class while the condition holds. **Renders** the name in the element's `class` attribute: `<li class="done">`. On a component it's an error: pass a `class` prop (14.5) | both | `class:done=@{t.done}` | v1 | `classList.toggle` |
+| `style:<property>=@{value}` | Sets one CSS property or variable. It takes a text value, as an attribute like `title` does; a value that would end the declaration sets nothing. **Renders** it in the element's `style` attribute: `style="--level: 40"`. On a component it's an error: set a variable on an element around it | both | `style:--level=@{percent}` | v1 | `style.setProperty` |
 | `key=@{value}`, a `@for` row's `key` | On a component: starts it over when the value changes. A `@for` row's `key`: which item this row is. Either is **any type with a text form** | both | `<Editor key=@{doc.id} />`, `@for (Slot s of slots; key s.starts)` | v1 | `key` |
 | `data-outdated`, `aria-busy`, `data-waiting` | Set by the runtime, so CSS alone can show a wait. **`data-outdated` marks content while a newer value is wanted and isn't on screen yet**, once that has lasted 150 ms (the one fixed wait threshold), until it lands or the part shows a failure; a value that is only older than its limit isn't marked (The graph → **5. Copies over time: validity and freshness**, under **What the screen keeps**). `aria-busy`: a request for that value has been on its way 150 ms. **Renders** both on a part's outer elements, and `data-waiting` on the element that started a wait. Writing `data-outdated` or `data-waiting` yourself is an error. `aria-busy` is yours too, as in `<p aria-busy="true">Loading…</p>`: on an element where you write it, the runtime leaves it alone | browser | `[data-outdated] { opacity: 0.6 }` | v1 | loading flags |
 | `data-laros-failed` | Set by the runtime on its small failure fallback, for styling; its words are in the app's language (chapter 17.7). The element it's on is *Open* | browser | `[data-laros-failed] { color: red }` | v1 | |
