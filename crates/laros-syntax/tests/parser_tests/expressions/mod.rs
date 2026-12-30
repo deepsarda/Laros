@@ -29,6 +29,7 @@ mod dollar_signs_behind_a_backslash;
 mod forms_of_other_languages;
 mod function_types_in_patterns;
 mod functions_below_a_value;
+mod generic_types_in_patterns;
 mod if_after_an_arms_arrow;
 mod if_value_needs_else;
 mod if_values_over_lines;

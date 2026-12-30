@@ -255,6 +255,9 @@ S064: Some lines of this text start with tabs, and others with spaces
 S065.value: There should be a «what» after this `«sign»`
     - If you haven't finished the line, write the «what».
     - If the `«sign»` is left over, take it out.
+S065.name-behind-a-type: There should be a name after this `«ty»`
+    - Give the value a name, for example: `«ty» value`.
+    - If you don't need it, write just `«case»`.
 S065.percentage: There should be a value after this `%`
     - To write a percentage, use `pct`: `«digits»pct`.
       laros fix writes `«digits»pct`

@@ -1,0 +1,69 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (58 bytes, trailing-lf) ===
+x = match (a) {
+  List<string> => 2
+  string => 1
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..58
+  ASSIGN_STMT@0..51
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..51
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..12
+        NAME@11..12 "a"
+      R_PAREN@12..13 ")"
+      WHITESPACE@13..14 " "
+      L_BRACE@14..15 "{"
+      NEWLINE@15..16 "\n"
+      WHITESPACE@16..18 "  "
+      MATCH_ARM@18..35
+        TYPED_PAT@18..30
+          NAME_TYPE@18..30
+            NAME@18..22 "List"
+            TYPE_ARG_LIST@22..30
+              LT@22..23 "<"
+              NAME_TYPE@23..29
+                KW_STRING@23..29 "string"
+              GT@29..30 ">"
+        WHITESPACE@30..31 " "
+        FAT_ARROW@31..33 "=>"
+        WHITESPACE@33..34 " "
+        LITERAL_EXPR@34..35
+          NUMBER@34..35 "2"
+      NEWLINE@35..36 "\n"
+      WHITESPACE@36..38 "  "
+      MATCH_ARM@38..49
+        CASE_PAT@38..44
+          NAME@38..44 "string"
+        WHITESPACE@44..45 " "
+        FAT_ARROW@45..47 "=>"
+        WHITESPACE@47..48 " "
+        LITERAL_EXPR@48..49
+          NUMBER@48..49 "1"
+      NEWLINE@49..50 "\n"
+      R_BRACE@50..51 "}"
+  NEWLINE@51..52 "\n"
+  ASSIGN_STMT@52..57
+    PATH_EXPR@52..53
+      NAME@52..53 "y"
+    WHITESPACE@53..54 " "
+    EQ@54..55 "="
+    WHITESPACE@55..56 " "
+    LITERAL_EXPR@56..57
+      NUMBER@56..57 "2"
+  NEWLINE@57..58 "\n"
+=== DIAGNOSTICS ===
+S065.name-behind-a-type@30..30 ""
+    ty: List<string>
+    case: List

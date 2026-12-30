@@ -69,6 +69,11 @@ fn an_arm_that_is_only_a_type_yet_is_one_error_there_and_the_next_arm_stays() {
     let input = "x = match (n) { number }\ny = 2\n";
     let checked = assert_errors(Entry::Body, input, &[no_arrow(input)]);
     assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 1);
+
+    // As the last word of the file, where the `match` is still open too.
+    let input = "x = match (n) {\n  number";
+    let open = diag(S021::Brace {}, at(input, "{", 0), "{");
+    assert_errors(Entry::Body, input, &[open, no_arrow(input)]);
 }
 
 #[test]
