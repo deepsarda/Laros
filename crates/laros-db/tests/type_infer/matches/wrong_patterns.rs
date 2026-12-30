@@ -272,7 +272,7 @@ fn a_pattern_has_one_place_for_each_value_of_its_case() {
                     T015::UnnamedMember {
                         case: "User",
                         found: "none",
-                        example: "User value",
+                        example: "User(value)",
                     }
                     .into(),
                 ],
@@ -309,7 +309,7 @@ fn a_case_beside_another_one_is_shown_with_underscores() {
                     count("Rect", "2 values", "Rect(_, _)"),
                 ],
             ),
-            // Alone, each is shown with a name for its value: `User value`.
+            // Alone, each is shown with a name for its value: `User(value)`.
             (
                 "number x = match (who) { «User» | «Admin» => 1 }",
                 vec![
@@ -347,14 +347,14 @@ fn a_member_that_is_a_type_is_named_or_taken_with_an_underscore() {
                   Err(«TitleError»)      => 2
                   Err(SaveError error) => 3
                 }",
-                unnamed("TitleError", "none", "TitleError value"),
+                unnamed("TitleError", "none", "TitleError(value)"),
             ),
             (
                 "number x = match (who) {
                   «User(a, b)» => 1
                   Admin(_)   => 2
                 }",
-                unnamed("User", "2", "User value"),
+                unnamed("User", "2", "User(value)"),
             ),
         ],
     );

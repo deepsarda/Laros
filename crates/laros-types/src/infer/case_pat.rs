@@ -7,6 +7,7 @@ use laros_diagnostics::{Arg, Message, NoteId, nearest_name};
 use laros_hir::{ExprId, Pat, PatId, Path, Resolution, TypeRef, TypeRefId};
 
 use crate::cases::{Case, Union, is_empty_record};
+use crate::decl::join_segments;
 use crate::fits::apply_pii;
 use crate::library::facts_of_a_failed_run;
 use crate::packages::is_of_a_package;
@@ -141,6 +142,8 @@ impl InferCtx<'_> {
         if let Some(message) = word_of_another_language(name) {
             return message;
         }
+        let front = names_in_front(path);
+        let other = other.map(|other| (other, front.as_str()));
         self.not_a_member(name, &matched.ty, Written::AsAPattern(args, other))
     }
 
@@ -149,7 +152,7 @@ impl InferCtx<'_> {
         // `Other.Circle` on a `Shape`, which has a `Circle` of its own.
         let is_of_both = Union::of(self.db, ty).is_some_and(|it| it.case_named(name).is_some());
         let other = written.with().filter(|_| is_of_both);
-        let whole = other.map(|other| format!("{}.{name}", other.name()));
+        let whole = other.map(|(_, front)| format!("{front}.{name}"));
         let name = whole.as_deref().unwrap_or(name);
         self.mistaken_case(name, ty, written).unwrap_or_else(|| {
             let target = Arg::Ty(name.into());
@@ -214,13 +217,12 @@ impl InferCtx<'_> {
         let named = self.types.cases.get(&value);
         let record = is_empty_record(self.db, ty).then(|| Case::of_type(ty.clone()));
         let case = record.or_else(|| Union::of(self.db, ty)?.case(named?.1))?;
-        let written = Written::AsAValue(named.map(|(with, _)| with));
+        let written = Written::AsAValue(named.map(|(with, _)| (with, with.name())));
         self.case_of_a_member(case.name.as_str(), &Union::of(self.db, union)?, written)
     }
 
     /// `case` with the cases on the `way` to it around it, as in `App(Full)`. A value of a member says only whose case it
-    /// is, `TitleError.Empty`, and `User u` reaches through `Account` (rule 7). Neither can stand behind an `is`, so
-    /// there it's a test that works.
+    /// is, `TitleError.Empty`. Neither can stand behind an `is`, so there it's a test that works.
     fn with_way(&self, way: &[Case], case: &Case, written: Written<'_>) -> Arg {
         let holds_nothing = case.holds_nothing(self.db);
         let mut case = case.clone();
@@ -257,9 +259,9 @@ impl InferCtx<'_> {
                 return test.with([tested, self.with_way(way, &case, inside)]);
             }
         }
-        let inside = case.as_pattern(self.db, &|ty| self.print_ty(ty));
-        let is_bare = case.member.is_none() || holds_nothing;
+        let inside = case.as_pattern(self.db);
         let is_value = matches!(written, Written::AsAValue(_));
+        let is_bare = !is_value || case.member.is_none() || holds_nothing;
         let around = way.iter().rev();
         let (right, _) = around.fold((inside, is_bare), |(inside, is_bare), outer| {
             match (&outer.member, is_bare) {
@@ -280,7 +282,7 @@ impl InferCtx<'_> {
         union: &Union,
         written: Written<'_>,
     ) -> Vec<(Vec<Case>, Case)> {
-        let is_meant = |inner: &&Union| written.with().is_none_or(|with| with == inner.def());
+        let is_meant = |inner: &&Union| written.with().is_none_or(|(with, _)| with == inner.def());
         let mut found = Vec::new();
         let mut seen = vec![union.def().clone()];
         let mut level = vec![(Vec::new(), union.clone())];
@@ -333,7 +335,7 @@ impl InferCtx<'_> {
         let example = if is_beside_another {
             format!("{}({})", case.name, vec!["_"; holds].join(", "))
         } else {
-            case.as_pattern(self.db, &|ty| self.print_ty(ty))
+            case.as_pattern(self.db)
         };
         let is_member = case.member.is_some();
         let case = case.name.clone();
@@ -360,20 +362,29 @@ impl InferCtx<'_> {
     }
 }
 
+/// What stands in front of the last name of `path`: `shop.Size` in `shop.Size.Small`.
+pub(super) fn names_in_front(path: &Path) -> String {
+    let front = path.segments.split_last().map(|(_, front)| front);
+    join_segments(front.unwrap_or_default())
+}
+
+/// The union that stands in front of a case, and how it's written there: `shop.Size`.
+pub(super) type InFront<'a> = (&'a TypeDefId, &'a str);
+
 /// How the case of a member is written with its union.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Written<'a> {
     /// `TitleError(TooLong(m))`, with the patterns in the case, and the union it's written with already.
-    AsAPattern(&'a [PatId], Option<&'a TypeDefId>),
+    AsAPattern(&'a [PatId], Option<InFront<'a>>),
     /// `TitleError.Empty`, with the union that it's written with, if there's one.
-    AsAValue(Option<&'a TypeDefId>),
+    AsAValue(Option<InFront<'a>>),
     /// Behind the `is` that tests this value, where nothing but a name can stand, and the union it's written with.
-    BehindIs(ExprId, Option<&'a TypeDefId>),
+    BehindIs(ExprId, Option<InFront<'a>>),
 }
 
 impl<'a> Written<'a> {
     /// The other union that it's written with: `Inner` in `Inner.Dot`.
-    const fn with(self) -> Option<&'a TypeDefId> {
+    const fn with(self) -> Option<InFront<'a>> {
         match self {
             Self::AsAPattern(_, with) | Self::AsAValue(with) | Self::BehindIs(_, with) => with,
         }

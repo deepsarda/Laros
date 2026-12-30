@@ -21,7 +21,7 @@ fn a_catch_all_beside_a_named_case_says_which_cases_it_catches() {
                   User u => u.username
                   «_»      => "Someone else"
                 }"#,
-                vec![also_catches("`Admin`", "Admin value")],
+                vec![also_catches("`Admin`", "Admin(value)")],
             ),
             (
                 r#"string label = match (checked) {
@@ -52,7 +52,7 @@ fn a_catch_all_beside_a_named_case_says_which_cases_it_catches() {
                   User u => 1
                   «_»      => 2
                 }",
-                vec![also_catches("`Admin` and `Guest`", "Admin value")],
+                vec![also_catches("`Admin` and `Guest`", "Account(Admin(value))")],
             ),
             (
                 "number x = match (actor) {
@@ -60,7 +60,7 @@ fn a_catch_all_beside_a_named_case_says_which_cases_it_catches() {
                   «Account a» => 2
                   Guest g   => 3
                 }",
-                vec![also_catches("`Admin`", "Admin value")],
+                vec![also_catches("`Admin`", "Account(Admin(value))")],
             ),
             // A union inside a case.
             (

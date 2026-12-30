@@ -270,7 +270,7 @@ function void work(Plan plan) {
 }
 
 === Name every case 3
-!! T025.also-catches  cases: `Admin`, example: Admin value
+!! T025.also-catches  cases: `Admin`, example: Admin(value)
 --- lib/a.lr
 record User { string username }
 record Admin { string name }

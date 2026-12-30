@@ -211,7 +211,7 @@ fn another_member_of_a_union_checks_what_puts_a_value_in_it_tests_or_matches_one
                     "«match (who) { User(_) => \"user\"; Admin(_) => \"admin\" }»",
                     T025::LeftOut {
                         cases: "`Guest`",
-                        example: "Guest value",
+                        example: "Guest(value)",
                     }
                     .into(),
                 ),

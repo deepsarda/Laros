@@ -236,7 +236,7 @@ impl InferCtx<'_> {
             if let [(name, _)] = held.fields.as_mut_slice() {
                 *name = self.body.locals[local].name.clone();
             }
-            let pattern = held.as_pattern(self.db, &|ty| self.print_ty(ty));
+            let pattern = held.as_pattern(self.db);
             self.emit_pat(pat_id, T002::CaseInAPattern { case, pattern });
             self.bind(local, Ty::Unknown);
             return None;

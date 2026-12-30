@@ -150,7 +150,7 @@ fn a_match_says_which_cases_have_no_arm() {
                 "string label = «match (who) {
                   User u => u.name
                 }»",
-                vec![left_out("`Admin`", "Admin value")],
+                vec![left_out("`Admin`", "Admin(value)")],
             ),
             (
                 "number area = «match (shape) {
@@ -218,13 +218,13 @@ fn a_match_says_which_cases_have_no_arm() {
                   User u   => u.name
                   Guest(_) => \"Guest\"
                 }»",
-                vec![left_out("`Admin`", "Admin value")],
+                vec![left_out("`Admin`", "Account(Admin(value))")],
             ),
             (
                 "number x = «match (actor) {
                   Guest g => 1
                 }»",
-                vec![left_out("`Account`", "Account value")],
+                vec![left_out("`Account`", "Account(value)")],
             ),
             (
                 "number x = «match (problem) {

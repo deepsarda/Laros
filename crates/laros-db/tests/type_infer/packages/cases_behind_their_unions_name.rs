@@ -224,7 +224,7 @@ fn a_case_that_holds_an_object_is_read_behind_its_union() {
                 ),
                 T025::LeftOut {
                     cases: "`Tube`",
-                    example: "Tube value",
+                    example: "Tube(value)",
                 }
                 .into(),
                 named(
@@ -252,7 +252,7 @@ fn a_case_that_holds_an_object_is_read_behind_its_union() {
                 T015::UnnamedMember {
                     case: "Box",
                     found: "none",
-                    example: "Box value",
+                    example: "Box(value)",
                 }
                 .into(),
                 named(

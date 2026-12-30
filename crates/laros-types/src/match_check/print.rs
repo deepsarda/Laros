@@ -158,7 +158,7 @@ impl Lowering<'_> {
             Style::Pattern => fields.iter().all(is_no_case),
         };
         if is_whole && style == Style::Pattern {
-            return case.as_pattern(self.db, &|ty| self.print_ty(ty));
+            return case.as_pattern(self.db);
         }
         if is_whole {
             return case
@@ -168,7 +168,7 @@ impl Lowering<'_> {
         }
         if case.member.is_some()
             && let ([value], [ty]) = (fields, types)
-            && !self.is_a_case_by_name(value, *ty)
+            && !self.stands_in_its_union(value, *ty, style)
         {
             return self.write(value, *ty, style);
         }
@@ -187,12 +187,13 @@ impl Lowering<'_> {
         format!("{}({})", case.name, written.join(", "))
     }
 
-    /// Whether `value` has a name only inside its union, so that a pattern on a value around it
-    /// writes the union too: `TitleError(Empty)`, and not `Admin value`.
-    fn is_a_case_by_name(&self, value: &Value, ty: usize) -> bool {
+    /// Whether `value` is written inside its union, where something around it is matched: `TitleError(Empty)`. In a
+    /// list a type stands alone, like `Admin`.
+    fn stands_in_its_union(&self, value: &Value, ty: usize, style: Style) -> bool {
         match (self.kind(ty), value) {
             (Kind::Union(union), Value::Case { case, .. }) => {
-                union.case(*case).is_some_and(|case| case.member.is_none())
+                let of_union = union.case(*case);
+                style == Style::Pattern || of_union.is_some_and(|case| case.member.is_none())
             }
             _ => false,
         }

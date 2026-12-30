@@ -49,7 +49,7 @@ fn a_match_in_a_default_covers_every_value() {
         ),
         (
             "Account who, string name = «match (who) { User u => u.name }»",
-            left_out("`Admin`", "Admin value"),
+            left_out("`Admin`", "Admin(value)"),
         ),
         (
             "Plan plan, number price = match (plan) { Free => 0; «Free» => 1; Pro | Team => 5 }",

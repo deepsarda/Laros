@@ -49,13 +49,16 @@ impl Case {
     }
 
     /// The pattern that takes the whole case and names what it holds: `Rect(width, height)`,
-    /// `Admin value` or `Free`.
-    pub(crate) fn as_pattern(&self, db: &dyn DeclDb, print_ty: &dyn Fn(&Ty) -> Box<str>) -> String {
+    /// `Admin(value)` or `Free`. `Admin value` would only work in a file that imports `Admin`, but a `string value` has
+    /// no other form.
+    pub(crate) fn as_pattern(&self, db: &dyn DeclDb) -> String {
         if self.holds_nothing(db) {
             return self.name.to_string();
         }
-        if let Some(ty) = &self.member {
-            return format!("{} value", print_ty(ty));
+        if let Some(ty) = &self.member
+            && !matches!(ty, Ty::Adt(_))
+        {
+            return format!("{} value", self.name);
         }
         let mut names: Vec<&str> = self.fields.iter().map(|(name, _)| name.as_str()).collect();
         if self.is_state {

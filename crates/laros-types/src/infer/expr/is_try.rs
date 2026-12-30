@@ -15,7 +15,7 @@ use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::super::call::Together;
-use super::super::case_pat::Written;
+use super::super::case_pat::{Written, names_in_front};
 use super::super::narrow::{NarrowEnv, Narrowed, Narrowing};
 use super::super::result::{Conversion, PlainTrySite};
 use super::said_by;
@@ -178,7 +178,9 @@ impl InferCtx<'_> {
                 } else {
                     let name = name.filter(|_| !self.has_lost_part(of));
                     return name.map_or(Ok(NOTHING_KNOWN), |name| {
-                        let written = Written::BehindIs(value, other.as_ref());
+                        let front = path.map(names_in_front).unwrap_or_default();
+                        let other = other.as_ref().map(|other| (other, front.as_str()));
+                        let written = Written::BehindIs(value, other);
                         Err(self.not_a_member(name.as_str(), found_in, written))
                     });
                 };
