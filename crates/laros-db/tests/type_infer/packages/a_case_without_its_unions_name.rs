@@ -3,7 +3,7 @@
 //! read what people are shown, where name lookup has its say too.
 
 use laros_diagnostics::Message;
-use laros_diagnostics::messages::{F007, F034, T015};
+use laros_diagnostics::messages::{F007, F034, T012, T015};
 
 use crate::rows_in_a_project::assert_shown;
 
@@ -74,6 +74,32 @@ fn the_braces_behind_a_case_alone_are_checked_as_behind_its_unions_name() {
         (
             "function Message work() { return System { content: «nope» } }",
             vec![F007::UnknownOrAText { name: "nope" }.into()],
+        ),
+    ]);
+}
+
+/// "A package's case that has the name of a type of yours … is a compile error when it's written bare" (Language
+/// specification → Types → What can be a member, rule 6), and a `User` of yours is never a `Message`.
+#[test]
+fn a_case_alone_with_the_name_of_a_record_of_yours_names_two_things() {
+    assert_work(vec![
+        (
+            "record User { string name }\nfunction Message work(string q) { return «User { content: q }» }",
+            vec![
+                T012::NamesTwoThingsWithoutText {
+                    case: "User",
+                    found: "SystemMessage | UserMessage",
+                }
+                .into(),
+            ],
+        ),
+        (
+            "record User { string name }\nfunction Message work(string q) { return Message.User { content: q } }",
+            vec![],
+        ),
+        (
+            "record User { string name }\nfunction User work(string q) { return User { name: q } }",
+            vec![],
         ),
     ]);
 }
