@@ -86,6 +86,7 @@
 //! - `who_steers_a_live_value.rs`: `refresh`, `run`, `submit` and the like, which only the owner of the value calls.
 //! - `types_that_ship_later.rs`: `Component<P>` and `Locale`, which this version doesn't have.
 //! - `everyday_mistakes.rs`: mistakes that look like right code.
+//! - `a_method_without_its_call.rs`: `return input.trim`, and where a function goes by its name.
 //! - `arguments_of_attributes.rs`: what `@rateLimit(…)` and the like take.
 //! - `variables_of_env.rs`: the type of `env.name`, and of a default in the config.
 //! - `attributes_and_bindings`: what an attribute, `field=`, `class:`, `style:`, `key` and `on:` take in markup.
@@ -100,6 +101,7 @@
 
 mod a_case_where_a_type_goes;
 mod a_lambdas_parameter_without_a_type;
+mod a_method_without_its_call;
 mod a_misspelled_field_or_prop;
 mod a_misspelled_option;
 mod a_null_beside_other_values;
