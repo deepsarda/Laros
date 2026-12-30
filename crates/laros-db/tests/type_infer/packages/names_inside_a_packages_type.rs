@@ -125,3 +125,73 @@ function number width(«Paint.Brush.Tpi» tip) {
         "Paint.Brush.Tip",
     )]);
 }
+
+/// The first part that isn't there is the one that the error names, and nothing is said of what's behind it.
+#[test]
+fn a_misspelled_name_in_the_middle_is_an_error_too() {
+    assert_slips(vec![
+        (
+            "function void keep(«Stripe.Chekout.Session» session) {}",
+            near("Stripe", "Chekout", "Checkout"),
+            "Stripe.Checkout.Session",
+        ),
+        (
+            "function void draw(«Paint.Brsh.Tip.Tone» tone) {}",
+            near("Paint", "Brsh", "Brush"),
+            "Paint.Brush.Tip.Tone",
+        ),
+        (
+            "function void draw(«Paint.Brush.Tpi.Tone» tone) {}",
+            near("Paint.Brush", "Tpi", "Tip"),
+            "Paint.Brush.Tip.Tone",
+        ),
+        // Two slips have one error, at the first.
+        (
+            "function void keep(«Stripe.Chekout.Sesion» session) {}",
+            near("Stripe", "Chekout", "Checkout"),
+            "Stripe.Checkout.Session",
+        ),
+        // `Customer` is there, and has no type in it.
+        (
+            "function void show(«Stripe.Customer.Address» at) {}",
+            T014::NoSuchMember {
+                ty: "Stripe.Customer",
+                name: "Address",
+            }
+            .into(),
+            "Stripe.Customer",
+        ),
+    ]);
+}
+
+/// "One whose type can't be saved is there as `unread`, and what uses it isn't checked" (API reference → 7.3 npm packages
+/// and JavaScript). So nobody knows what's in `Shape`, but `Frame` was read, and it has no type in it.
+#[test]
+fn a_name_behind_a_type_that_could_not_be_saved_has_no_error() {
+    const ODD_KIT: (&str, &str) = (
+        ".laros/npm/odd-kit.json",
+        r#"{
+  "exports": {
+    ".": {
+      "Shape": { "type": "unread" },
+      "Frame": { "type": { "named": { "name": "Frame" } } }
+    }
+  },
+  "types": { "Frame": { "fields": [{ "name": "width", "type": "number" }] } }
+}"#,
+    );
+    let import = "import { Shape, Frame } from \"odd-kit\"";
+    let unread = format!("{import}\nfunction void draw(Shape.Corner corner, Frame frame) {{}}\n");
+    let read = format!("{import}\nfunction void draw(«Frame.Corner» corner, Shape shape) {{}}\n");
+    let in_a_frame = T014::NoSuchMember {
+        ty: "Frame",
+        name: "Corner",
+    };
+    assert_files(
+        &[ODD_KIT],
+        vec![
+            ("lib/a.lr", &unread, vec![]),
+            ("lib/a.lr", &read, vec![in_a_frame.into()]),
+        ],
+    );
+}
