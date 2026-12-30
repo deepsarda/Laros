@@ -16833,7 +16833,9 @@ CreatedBucket made = storage.createBucket(name)?            <!-- the package han
 | A field typed as one literal, outside a tag | May be written, must match, and takes part in choosing an overload: `stream: true` |
 | `{ name: value, … }` with any names | Where the package takes an index signature, which declares every name: a bare name is a key, as in `{ status: "open" }` for a filter of mongodb. A key that isn't a name is quoted |
 | A record of yours | Fits only when it has every required field **and no field the type doesn't declare**: Stripe and OpenAI refuse parameters they don't know |
-| A record, where the package takes a `JsValue` | Goes in its JSON form, a fresh copy each call, with nothing to check it against; the lint `loosenedCheck` says so. **Braces are an error there** |
+| A record, where the package takes a `JsValue` | Goes in its JSON form, a fresh copy each call, with nothing to check it against; the lint `loosenedCheck` says so |
+| Braces, where the package takes a `JsValue` | With quoted keys they're a map, `{ "name": user.name }`, which goes in its JSON form like a record. **With bare names they're an error there**, since no type says which fields they are |
+| A named argument, `marked(text: page)` | As in every call: the name is the one that the package's types have for that parameter |
 | A lambda | **A value of a declared type flows into a lambda's body**, so in `.map((Message m) => if (m.by is Asker) ChatCompletionMessageParam.User { content: m.text } else Assistant { content: m.text })` assigned to a `List<ChatCompletionMessageParam>`, each branch builds that union's member. (`User` is written with its union because the example app has a `User` of its own.) |
 | A `Pii` or a `Password` | Needs `reveal` with a reason, except a `Pii` given to a database package or its binding file (chapter 4.1) |
 

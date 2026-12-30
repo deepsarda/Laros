@@ -1,6 +1,6 @@
 # Laros Design Document — Indexed Table of Contents
 
-Generated from `docs/design.md` (43581 lines). Use exact line numbers with `read_file`.
+Generated from `docs/design.md` (43583 lines). Use exact line numbers with `read_file`.
 
 ## L1: Laros — Design Document
 
@@ -60,138 +60,138 @@ Generated from `docs/design.md` (43581 lines). Use exact line numbers with `read
 - **L14922**: 5. Server functions, endpoints and raw routes
 - **L15558**: 6. Sign-in, providers and cookies
 - **L16528**: 7. Other services: `http` and npm packages
-- **L17067**: 8. Data: the database, tags and freshness
-- **L17132**: 9. Live values: reads, streams and their states
-- **L17218**: 10. Actions, saves and streams
-- **L17912**: 11. Forms, drafts and uploads
-- **L18319**: 12. Components, state and the browser
-- **L18550**: 13. Pages, navigation, the head, and files
-- **L19015**: 14. Markup, built-in components, bindings and styling
-- **L19229**: 15. The platform: new builds, offline, workers, web push and installing
-- **L19769**: 16. Observability: logs, metrics, traces and browser logs
-- **L19901**: 17. Configuration, setting by setting
-- **L20219**: 18. Hosts, browsers, downloads and the wire
-- **L20611**: 19. Tests
-- **L20800**: 20. Tooling: the `laros` command, diagnostics and translations
-- **L21265**: The names table
+- **L17069**: 8. Data: the database, tags and freshness
+- **L17134**: 9. Live values: reads, streams and their states
+- **L17220**: 10. Actions, saves and streams
+- **L17914**: 11. Forms, drafts and uploads
+- **L18321**: 12. Components, state and the browser
+- **L18552**: 13. Pages, navigation, the head, and files
+- **L19017**: 14. Markup, built-in components, bindings and styling
+- **L19231**: 15. The platform: new builds, offline, workers, web push and installing
+- **L19771**: 16. Observability: logs, metrics, traces and browser logs
+- **L19903**: 17. Configuration, setting by setting
+- **L20221**: 18. Hosts, browsers, downloads and the wire
+- **L20613**: 19. Tests
+- **L20802**: 20. Tooling: the `laros` command, diagnostics and translations
+- **L21267**: The names table
 
-## L22869: The graph
-- **L22886**: Sections
-- **L22924**: Related topics in other tabs
-- **L22939**: 1. The idea on one page
-- **L23159**: 2. Words
-- **L23239**: 3. Inputs and keys
-- **L23392**: 4. Pages: copies and the two answers
-- **L24055**: 5. Copies over time: validity and freshness
-- **L24212**: 6. Where code may run: places, client files and packages
-- **L24374**: 7. Reaction speed: the one measure
-- **L24452**: 8. Loading ahead
-- **L24546**: 9. Trips
-- **L24698**: 10. Privacy: nothing of one visitor reaches another
-- **L24788**: 11. Failures: where they show
-- **L24924**: 12. Streams, Stop and built-in components
-- **L25020**: 13. Forms, passwords and drafts
-- **L25137**: 14. Offline, the service worker, push, install and workers
-- **L25268**: 15. Download size, browsers and dates
-- **L25388**: 16. Errors: one rule
-- **L25555**: 17. Lifecycles
-- **L25697**: 18. Hover, laros inspect and the build report
-- **L25857**: 19. Where the graph sits in the pipeline
-- **L25881**: 20. Nodes and bodies
-- **L25944**: 21. Links
-- **L25980**: 22. Facts
-- **L26285**: 23. What links become: the mechanism table
-- **L26438**: 24. Server code: the schedule
-- **L26536**: 25. Building it, and keeping it current
-- **L26593**: 26. The items marked later
+## L22871: The graph
+- **L22888**: Sections
+- **L22926**: Related topics in other tabs
+- **L22941**: 1. The idea on one page
+- **L23161**: 2. Words
+- **L23241**: 3. Inputs and keys
+- **L23394**: 4. Pages: copies and the two answers
+- **L24057**: 5. Copies over time: validity and freshness
+- **L24214**: 6. Where code may run: places, client files and packages
+- **L24376**: 7. Reaction speed: the one measure
+- **L24454**: 8. Loading ahead
+- **L24548**: 9. Trips
+- **L24700**: 10. Privacy: nothing of one visitor reaches another
+- **L24790**: 11. Failures: where they show
+- **L24926**: 12. Streams, Stop and built-in components
+- **L25022**: 13. Forms, passwords and drafts
+- **L25139**: 14. Offline, the service worker, push, install and workers
+- **L25270**: 15. Download size, browsers and dates
+- **L25390**: 16. Errors: one rule
+- **L25557**: 17. Lifecycles
+- **L25699**: 18. Hover, laros inspect and the build report
+- **L25859**: 19. Where the graph sits in the pipeline
+- **L25883**: 20. Nodes and bodies
+- **L25946**: 21. Links
+- **L25982**: 22. Facts
+- **L26287**: 23. What links become: the mechanism table
+- **L26440**: 24. Server code: the schedule
+- **L26538**: 25. Building it, and keeping it current
+- **L26595**: 26. The items marked later
 
-## L26787: Compiler
-- **L26793**: Sections
-- **L26818**: Related topics in other tabs
-- **L26830**: 1. What this tab is
-- **L26863**: 2. The pipeline
-- **L26919**: 3. Five details
-- **L26995**: 4. Error nodes
-- **L27020**: 5. The graph, as a stage
-- **L27041**: 6. What the compiler reads from outside
-- **L27071**: 7. Lowering and the emitters: the two output forms
-- **L28113**: 8. The language server
-- **L28174**: 9. Incremental builds and the 50 ms target
-- **L28950**: 10. The front end
-- **L29930**: 11. Type checking
-- **L30726**: 12. Diagnostics
-- **L31229**: 13. The fact engine
-- **L32226**: 14. Keys and the route graph
-- **L33140**: 15. The page plan, the schedule, and markers and ids in the HTML
-- **L34194**: 16. Styles and content
-- **L35084**: 17. The server runtime: how a server builds and sends a page
-- **L36431**: 18. The browser runtime, and the other modules
-- **L37710**: 19. The tools built on the compiler
-- **L38708**: 20. The parse-back check
+## L26789: Compiler
+- **L26795**: Sections
+- **L26820**: Related topics in other tabs
+- **L26832**: 1. What this tab is
+- **L26865**: 2. The pipeline
+- **L26921**: 3. Five details
+- **L26997**: 4. Error nodes
+- **L27022**: 5. The graph, as a stage
+- **L27043**: 6. What the compiler reads from outside
+- **L27073**: 7. Lowering and the emitters: the two output forms
+- **L28115**: 8. The language server
+- **L28176**: 9. Incremental builds and the 50 ms target
+- **L28952**: 10. The front end
+- **L29932**: 11. Type checking
+- **L30728**: 12. Diagnostics
+- **L31231**: 13. The fact engine
+- **L32228**: 14. Keys and the route graph
+- **L33142**: 15. The page plan, the schedule, and markers and ids in the HTML
+- **L34196**: 16. Styles and content
+- **L35086**: 17. The server runtime: how a server builds and sends a page
+- **L36433**: 18. The browser runtime, and the other modules
+- **L37712**: 19. The tools built on the compiler
+- **L38710**: 20. The parse-back check
 
-## L39518: Runtime
-- **L39536**: Sections
-- **L39553**: Related topics in other tabs
-- **L39569**: Tasks, lifetimes and modules
-- **L39649**: Calls and the envelope
-- **L39819**: The wire format
-- **L40015**: Frames
-- **L40181**: The browser runtime: attaching and updating
-- **L40344**: Failures and retries
-- **L40564**: Writes and idempotency
-- **L40749**: The outbox
-- **L40797**: Jobs
-- **L40895**: Identity in the runtime
-- **L41020**: The service worker and the device store
-- **L41146**: The server process
+## L39520: Runtime
+- **L39538**: Sections
+- **L39555**: Related topics in other tabs
+- **L39571**: Tasks, lifetimes and modules
+- **L39651**: Calls and the envelope
+- **L39821**: The wire format
+- **L40017**: Frames
+- **L40183**: The browser runtime: attaching and updating
+- **L40346**: Failures and retries
+- **L40566**: Writes and idempotency
+- **L40751**: The outbox
+- **L40799**: Jobs
+- **L40897**: Identity in the runtime
+- **L41022**: The service worker and the device store
+- **L41148**: The server process
 
-## L41227: Security
-- **L41233**: Sections
-- **L41249**: Related topics in other tabs
-- **L41262**: What it protects against
-- **L41317**: Trust boundaries
-- **L41371**: Providers
-- **L41516**: Endpoints and authority
-- **L41597**: Page gates
-- **L41702**: Owners
-- **L41789**: Sensitive data
-- **L41875**: Requests from other sites
-- **L41978**: Output and the Content Security Policy
-- **L42076**: Outside services and webhooks
-- **L42169**: What isn't covered yet
+## L41229: Security
+- **L41235**: Sections
+- **L41251**: Related topics in other tabs
+- **L41264**: What it protects against
+- **L41319**: Trust boundaries
+- **L41373**: Providers
+- **L41518**: Endpoints and authority
+- **L41599**: Page gates
+- **L41704**: Owners
+- **L41791**: Sensitive data
+- **L41877**: Requests from other sites
+- **L41980**: Output and the Content Security Policy
+- **L42078**: Outside services and webhooks
+- **L42171**: What isn't covered yet
 
-## L42223: Deployment
-- **L42229**: Sections
-- **L42243**: Related topics in other tabs
-- **L42256**: What outlives a build
-- **L42280**: Hosts and their places
-- **L42353**: Place properties
-- **L42398**: The manifest
-- **L42602**: The compatibility window
-- **L42830**: The update flow
-- **L42837**: Stored data and time
-- **L42856**: Build output
-- **L42898**: The build report
+## L42225: Deployment
+- **L42231**: Sections
+- **L42245**: Related topics in other tabs
+- **L42258**: What outlives a build
+- **L42282**: Hosts and their places
+- **L42355**: Place properties
+- **L42400**: The manifest
+- **L42604**: The compatibility window
+- **L42832**: The update flow
+- **L42839**: Stored data and time
+- **L42858**: Build output
+- **L42900**: The build report
 
-## L43010: Technology we reuse
-- **L43016**: What Laros builds
-- **L43031**: Compiler and editor tools
-- **L43060**: Build and server
-- **L43076**: Browser runtime
-- **L43094**: Data, jobs and storage
-- **L43105**: Assets, content and translations
-- **L43121**: Quality, testing and observability
-- **L43134**: Browser features
-- **L43153**: Standards
-- **L43167**: Where each tool runs
-- **L43189**: Hosts
-- **L43195**: Rules for reused tools
+## L43012: Technology we reuse
+- **L43018**: What Laros builds
+- **L43033**: Compiler and editor tools
+- **L43062**: Build and server
+- **L43078**: Browser runtime
+- **L43096**: Data, jobs and storage
+- **L43107**: Assets, content and translations
+- **L43123**: Quality, testing and observability
+- **L43136**: Browser features
+- **L43155**: Standards
+- **L43169**: Where each tool runs
+- **L43191**: Hosts
+- **L43197**: Rules for reused tools
 
-## L43269: Roadmap and open questions
-- **L43273**: Sections
-- **L43284**: What ships when
-- **L43380**: Known gaps
-- **L43449**: Awaiting confirmation
-- **L43469**: Open questions, in blocking order
-- **L43491**: Known risks
-- **L43564**: Settle while building
+## L43271: Roadmap and open questions
+- **L43275**: Sections
+- **L43286**: What ships when
+- **L43382**: Known gaps
+- **L43451**: Awaiting confirmation
+- **L43471**: Open questions, in blocking order
+- **L43493**: Known risks
+- **L43566**: Settle while building
