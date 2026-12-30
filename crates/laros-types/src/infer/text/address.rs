@@ -44,6 +44,9 @@ pub(super) fn mistake_in_url(text: &str) -> Option<Message> {
     if text.starts_with(VALUE) {
         return Some(T040::UrlFromValue {}.into());
     }
+    if text.starts_with('/') && !text.starts_with("//") {
+        return Some(T040::PathForUrl { path: text }.into());
+    }
     let Some(scheme) = scheme_of(text) else {
         return Some(unreadable("Url", text));
     };

@@ -16626,7 +16626,7 @@ string? next = r.header("link")
 
 | | |
 | --- | --- |
-| **Signature** | `http.browser.get<T>(Url url, query: Map<string, string> = {}, headers: Map<string, string> = {}, timeout: Duration = 60s)`; `http.browser.post<T>(Url url, body: B? = null, query:, headers:, timeout:)`, and the same for `http.browser.put<T>(…)`, `http.browser.patch<T>(…)` and `http.browser.delete<T>(…)`. What `T` gives, and what the options mean, is as in the server's `http` |
+| **Signature** | `http.browser.get<T>(Url url, query: Map<string, string> = {}, headers: Map<string, string> = {}, timeout: Duration = 60s)`; `http.browser.post<T>(Url url, body: B? = null, query:, headers:, timeout:)`, and the same for `http.browser.put<T>(…)`, `http.browser.patch<T>(…)` and `http.browser.delete<T>(…)`. What `T` gives, and what the options mean, is as in the server's `http`. **Each takes a `Link` in place of the `Url`, too** |
 | **Runs** | browser |
 | **Reads · writes · fails** | `get` is a read the browser starts: in a body it gives an `Async<T, HttpError>`. The others **write**, so they run only inside a browser function an action runs (chapter 10). It sends no cookies. The same failures as `http`, in the same `HttpError`. A `get` follows the retry policy; a write is never retried by the runtime |
 | **Pulls in** | The runtime's small `http` module; a call with an `Upload` body also the upload sender (below) |
@@ -16636,6 +16636,8 @@ string? next = r.header("link")
 | Option | Means | Valid values | Default | Example |
 | --- | --- | --- | --- | --- |
 | `timeout:` | How long this one call may run, its upload included (chapter 2.5) | A `Duration` from `1s` to `1h` | `60s` | `timeout: 30m` |
+
+**A path of your own app** is a `Link`, like that of a file from `static/`: `http.browser.get<Bytes>("/search-index.bin")`. An address written there in quotes is read as a `Link`, which holds a path as well as another site's address. The server's `http` takes a `Url` only: a path leads nowhere there, so one is a compile error.
 
 **Hosts.** A literal URL's host joins the policy's `connect-src` on the pages that call it. A computed URL's host must be in `contentPolicy` (chapter 17); the build lists each computed call.
 

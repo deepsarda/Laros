@@ -8,7 +8,7 @@ use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::T015;
 use laros_hir::{
     CallArg, Expr, ExprId, FileKind, LibraryFile, LibraryFunction, LibraryOwner, Literal,
-    Resolution, StdId, TypeRefId, classify_file_kind,
+    MatchArmBody, Resolution, StdId, TypeRefId, classify_file_kind,
 };
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
@@ -88,16 +88,18 @@ impl Form {
 }
 
 /// Leaves only the forms that `fits` says, or all of them where it says none: the error then comes from
-/// the first.
-fn narrow(forms: &mut Vec<Form>, mut fits: impl FnMut(&mut Form) -> bool) {
+/// the first. Whether there's one.
+fn narrow(forms: &mut Vec<Form>, mut fits: impl FnMut(&mut Form) -> bool) -> bool {
     if forms.len() < 2 {
-        return;
+        return true;
     }
     let fitting: Vec<bool> = forms.iter_mut().map(&mut fits).collect();
     if fitting.contains(&true) {
         let mut fitting = fitting.into_iter();
         forms.retain(|_| fitting.next().unwrap_or(false));
+        return true;
     }
+    false
 }
 
 /// Whether `ty` has the shape of `pattern`, whose type parameters it says. What isn't known yet has
@@ -315,28 +317,52 @@ impl InferCtx<'_> {
             }
             let ty = self.type_expr(arg.value, None);
             let ty = self.unifier.resolve_deep(&ty);
-            narrow(forms, |form| {
-                let Some(wanted) = form.wanted(at, arg) else {
-                    return false;
-                };
-                let wanted = Ty::pii(if on_a_labeled {
-                    for_a_labeled(wanted, wanted)
-                } else {
-                    with_labeled_answer(wanted, wanted)
+            // Where a value fits no form because it may be `null`, the form that takes it otherwise says so.
+            for ty in [&ty, ty.behind_null()] {
+                let is_found = narrow(forms, |form| {
+                    let Some(wanted) = form.wanted(at, arg) else {
+                        return false;
+                    };
+                    let wanted = Ty::pii(if on_a_labeled {
+                        for_a_labeled(wanted, wanted)
+                    } else {
+                        with_labeled_answer(wanted, wanted)
+                    });
+                    has_shape(&wanted, ty, &mut form.given)
+                        || fits(db, ty, &wanted, FitSite::Normal).is_ok()
+                        || crosses(db, ty, &wanted, false)
                 });
-                has_shape(&wanted, &ty, &mut form.given)
-                    || fits(db, &ty, &wanted, FitSite::Normal).is_ok()
-                    || crosses(db, &ty, &wanted, false)
-            });
+                if is_found {
+                    break;
+                }
+            }
             read.insert(arg.value, ty);
         }
         read
     }
 
+    /// Whether `expr` is a text that's written right there, or a choice between some: `if (isMain) "/a" else "/b"`.
     fn is_text_literal(&self, expr: ExprId) -> bool {
-        matches!(
-            self.body.exprs[expr],
-            Expr::Lit(Literal::String(_)) | Expr::Str { .. }
-        )
+        laros_base::maybe_grow(|| {
+            let written = &self.body.exprs[expr];
+            if let Expr::If {
+                then_expr,
+                else_expr,
+                ..
+            } = written
+            {
+                self.is_text_literal(*then_expr) && self.is_text_literal(*else_expr)
+            } else if let Expr::Match { arms, .. } = written {
+                let mut arms = arms.iter();
+                arms.all(
+                    |arm| matches!(arm.body, MatchArmBody::Expr(it) if self.is_text_literal(it)),
+                )
+            } else if let Expr::Block(block) = written {
+                let value = self.last_stmt_expr(*block);
+                value.is_some_and(|value| self.is_text_literal(value))
+            } else {
+                matches!(written, Expr::Lit(Literal::String(_)) | Expr::Str { .. })
+            }
+        })
     }
 }

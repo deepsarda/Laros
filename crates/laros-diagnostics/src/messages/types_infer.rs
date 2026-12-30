@@ -1235,6 +1235,14 @@ messages! {
             text: "Laros can't read `«text»` as the `«type»` that goes here",
             help: ["Write it like this: `\"«example»\"`."],
         }
+        PathForUrl {
+            holes: [path],
+            text: "`«path»` is a path, and a `Url` is the whole address of a site",
+            help: [
+                "For another site, write all of it, for example: `https://example.com«path»`.",
+                "For a file or a page of your app, a `Link` holds the path. `http.browser` takes one, and `http` on a server doesn't.",
+            ],
+        }
         UrlScheme {
             holes: [scheme],
             text: "A `Url` starts with `https://` or `http://`, and this one with `«scheme»:`",
