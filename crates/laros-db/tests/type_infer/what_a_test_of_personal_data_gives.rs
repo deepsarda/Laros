@@ -4,6 +4,7 @@
 use laros_diagnostics::messages::T010;
 
 use crate::programs::{Around, Says, assert_rows};
+use crate::rows_in_a_project::InProject;
 
 const IN_SHOW: Around = Around {
     path: "lib/a.lr",
@@ -169,4 +170,48 @@ fn a_branch_may_test_personal_data_and_its_names_stay_personal() {
             ),
         ],
     );
+}
+
+/// "The `?` goes outside the label" (rule 8), and "a name that a test narrows keeps the label" (rule 6).
+#[test]
+fn personal_data_that_may_be_null_keeps_its_label_after_a_test_for_a_member_or_a_case() {
+    const MAYBE: InProject<'static> = InProject {
+        path: "lib/a.lr",
+        item: "show",
+        before: "\
+record Staff { string desk }
+record Guest { string host }
+union Who = type Staff | type Guest
+union Shape = Circle(number r) | Dot
+function void show(Pii<Who>? who, Pii<Shape>? shape) {",
+        after: "}\n",
+        beside: &[],
+        without_a_type: &[],
+    };
+    MAYBE.assert_types(&[
+        (
+            "if (who is Staff) { Pii<string> desk = who.desk }",
+            &[
+                "who: Pii<Who>?",
+                "who is Staff: boolean",
+                "who: Pii<Staff>",
+                "who.desk: Pii<string>",
+            ],
+        ),
+        (
+            "if (shape is Circle) { Pii<number> r = shape.r }",
+            &[
+                "shape: Pii<Shape>?",
+                "shape is Circle: boolean",
+                "shape: Pii<Shape>",
+                "shape.r: Pii<number>",
+            ],
+        ),
+    ]);
+    let labeled = |inner| T010::LabelNeedsReveal { inner }.into();
+    MAYBE.assert_mistakes(vec![(
+        "if (who is Staff) { string desk = «who.desk» }",
+        labeled("string"),
+        "if (who is Staff) { Pii<string> desk = who.desk }",
+    )]);
 }
