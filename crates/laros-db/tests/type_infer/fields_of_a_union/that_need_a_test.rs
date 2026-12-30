@@ -76,10 +76,10 @@ fn a_field_that_a_case_lacks_needs_a_test() {
             not_in_every_case("Seat", "id", "Nobody", ("seat", "Mine")),
             "function string work(Seat seat) { return match (seat) { Mine(id) | Yours(id) => id; Nobody => \"\" } }",
         ),
-        // Two cases are left.
+        // Two cases are left, and only those are named.
         (
             "function string work(Visitor who) {\n  if (who is User) { return who.name }\n  return «who.name»\n}",
-            not_in_every_case("Visitor", "name", "Guest", ("who", "User")),
+            not_in_every_case("Visitor", "name", "Guest", ("who", "Admin")),
             "function string work(Visitor who) {\n  if (who is User) { return who.name }\n  return who.id\n}",
         ),
     ]);

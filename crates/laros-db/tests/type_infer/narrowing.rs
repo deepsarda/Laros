@@ -1,11 +1,13 @@
 //! What a test keeps for the code behind it: each place it says something about, where it holds and where it doesn't
 //! (Compiler → Type checking → Narrowing), and which reads then have their declared type again.
 
-use laros_db::{ItemId, LarosDb, body};
+use laros_db::{ItemId, LarosDb, body, type_decl};
 use laros_diagnostics::BodyPart;
 use laros_diagnostics::messages::{T010, T012, T014, T016};
 use laros_hir::ExprId;
-use laros_types::{BodyTypes, MemberRef, Narrowed, Place, PlaceRoot, print_ty};
+use laros_types::{
+    BodyTypes, CasesLeft, MemberRef, Narrowed, Place, PlaceRoot, Ty, TypeDeclKind, print_ty,
+};
 
 use crate::a_visitor_who_may_be_missing::FOR_ANYONE;
 use crate::rows_in_a_project::InProject;
@@ -29,8 +31,49 @@ function void show(User? user, User? other, Account who, Account? maybe, Actor a
     without_a_type: &[],
 };
 
+/// The name of a `case` of `ty`, and its type if it has one of its own. Of a `T?`, the cases are `null` and the value.
+fn case_of(db: &LarosDb, ty: &Ty, case: usize) -> (String, Option<Ty>) {
+    if let Ty::Nullable(value) = ty {
+        return match case {
+            0 => ("null".to_owned(), None),
+            1 => (print_ty(value).to_string(), Some(value.as_ref().clone())),
+            _ => panic!("{} has no case {case}", print_ty(ty)),
+        };
+    }
+    let Ty::Adt(union) = ty else {
+        panic!("{} has no cases", print_ty(ty));
+    };
+    let key = union.def.key().expect("a union that's declared");
+    let declared = type_decl(db, ItemId::new(db, key.clone())).expect("its declaration");
+    let TypeDeclKind::Union { members, .. } = &declared.kind else {
+        panic!("{key:?} is no union");
+    };
+    let member = &members[case];
+    (member.tag.to_string(), member.kind.ty().cloned())
+}
+
+/// The cases that are left of a `ty`, each with what's left inside of it: `null | Account(Admin)`.
+pub(crate) fn cases_left(db: &LarosDb, ty: &Ty, left: &CasesLeft) -> String {
+    let CasesLeft::Only(cases) = left else {
+        return "all".to_owned();
+    };
+    let named = cases.iter().map(|(case, inside)| {
+        let (name, ty) = case_of(db, ty, *case);
+        if *inside == CasesLeft::All {
+            return name;
+        }
+        let ty = ty.expect("a type that has cases");
+        format!("{name}({})", cases_left(db, &ty, inside))
+    });
+    named.collect::<Vec<_>>().join(" | ")
+}
+
 /// What each test of `project` says where it holds, and where it doesn't. One that says nothing is as good as none.
-fn says(project: &InProject<'_>, db: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
+pub(crate) fn says(
+    project: &InProject<'_>,
+    db: &LarosDb,
+    types: &BodyTypes,
+) -> Vec<(ExprId, String)> {
     let item = ItemId::new(db, item_key(db, project.path, project.item));
     let locals = &body(db, item).locals;
     let place = |place: &Place| {
@@ -47,9 +90,12 @@ fn says(project: &InProject<'_>, db: &LarosDb, types: &BodyTypes) -> Vec<(ExprId
             .join(".")
     };
     let list = |when: &str, all: &[(Place, Narrowed)]| {
-        let all = all.iter().map(|(of, Narrowed { ty, case })| {
-            let case = case.map_or(String::new(), |case| format!(" in its case {case}"));
-            format!("{} is {}{case}", place(of), print_ty(ty))
+        let all = all.iter().map(|(of, Narrowed { ty, left })| {
+            let left = match left {
+                CasesLeft::All => String::new(),
+                CasesLeft::Only(_) => format!(" with {} left", cases_left(db, ty, left)),
+            };
+            format!("{} is {}{left}", place(of), print_ty(ty))
         });
         let all: Vec<_> = all.collect();
         (!all.is_empty()).then(|| format!("{when}: {}", all.join(", ")))
@@ -68,17 +114,17 @@ fn assert_says(rows: &[(&str, &[&str])]) {
 }
 
 #[test]
-fn a_test_for_null_says_that_a_value_is_there_on_one_side() {
+fn a_test_for_null_leaves_a_value_on_one_side_and_only_the_null_on_the_other() {
     assert_says(&[
         (
             "if («user != null») { log.info(\"a\", b: user.name) }",
-            &["true: user is User"],
+            &["true: user is User; false: user is User? with null left"],
         ),
         (
             "if («null == user») { return }\n  log.info(\"a\", b: user.name)",
-            &["false: user is User"],
+            &["true: user is User? with null left; false: user is User"],
         ),
-        // What's equal to a text isn't `null`.
+        // What's equal to a text isn't `null`, and what isn't equal to it may be anything.
         (
             "if («note == \"a\"») { log.info(\"a\", b: note.trim()) }",
             &["true: note is string"],
@@ -93,13 +139,15 @@ fn a_test_for_null_says_that_a_value_is_there_on_one_side() {
 fn a_test_of_a_field_says_something_about_each_step_in_front_of_a_question_mark() {
     assert_says(&[(
         "if («user?.profile != null») { log.info(\"a\", b: user.profile.bio, c: user.name) }",
-        &["true: user.profile is Profile, user is User"],
+        &[
+            "true: user.profile is Profile, user is User; false: user.profile is Profile? with null left",
+        ],
     )]);
 }
 
-/// "Where false, a union narrows only when exactly one case is left."
+/// "Where false, the tested case is ruled out."
 #[test]
-fn a_test_for_a_member_or_a_case_says_the_other_side_where_one_is_left() {
+fn a_test_for_a_member_or_a_case_says_what_is_left_on_the_other_side() {
     assert_says(&[
         (
             "if («who is Admin») { Admin a = who } else { User b = who }",
@@ -107,16 +155,16 @@ fn a_test_for_a_member_or_a_case_says_the_other_side_where_one_is_left() {
         ),
         (
             "if («actor is Admin») { Admin a = actor }",
-            &["true: actor is Admin"],
+            &["true: actor is Admin; false: actor is Actor with User | Guest left"],
         ),
         (
             "if («shape is Circle») { log.info(\"a\", b: shape.radius) } else { log.info(\"a\", b: shape.side) }",
-            &["true: shape is Shape in its case 0; false: shape is Shape in its case 1"],
+            &["true: shape is Shape with Circle left; false: shape is Shape with Square left"],
         ),
         (
             "if («saved is Ok») { log.info(\"a\", b: saved.value) } else { log.info(\"a\", b: saved.error) }",
             &[
-                "true: saved is Result<number, string> in its case 0; false: saved is Result<number, string> in its case 1",
+                "true: saved is Result<number, string> with Ok left; false: saved is Result<number, string> with Err left",
             ],
         ),
     ]);
@@ -127,13 +175,14 @@ fn a_not_swaps_what_a_test_says() {
     assert_says(&[(
         "if («!(«shape is Circle»)») { return }\n  log.info(\"a\", b: shape.radius)",
         &[
-            "true: shape is Shape in its case 1; false: shape is Shape in its case 0",
-            "true: shape is Shape in its case 0; false: shape is Shape in its case 1",
+            "true: shape is Shape with Square left; false: shape is Shape with Circle left",
+            "true: shape is Shape with Circle left; false: shape is Shape with Square left",
         ],
     )]);
 }
 
-/// "`a`'s true list, then `b`'s on top", and "only what both `a`'s false list and `b`'s false list narrow".
+/// "`a`'s true list, then `b`'s on top", and "only what both `a`'s false list and `b`'s false list narrow. What's left of
+/// each place is what's left in one of the two".
 #[test]
 fn an_and_says_all_where_it_holds_and_only_what_both_say_where_it_does_not() {
     assert_says(&[
@@ -141,15 +190,15 @@ fn an_and_says_all_where_it_holds_and_only_what_both_say_where_it_does_not() {
             "if (««user != null» && «user.profile != null»») { log.info(\"a\", b: user.profile.bio) }",
             &[
                 "true: user is User, user.profile is Profile",
-                "true: user is User",
-                "true: user.profile is Profile",
+                "true: user is User; false: user is User? with null left",
+                "true: user.profile is Profile; false: user.profile is Profile? with null left",
             ],
         ),
         (
             "if (««maybe != null» && «maybe is Admin»») { Admin a = maybe }",
             &[
-                "true: maybe is Account, maybe is Admin",
-                "true: maybe is Account",
+                "true: maybe is Account, maybe is Admin; false: maybe is Account? with null | Account(User) left",
+                "true: maybe is Account; false: maybe is Account? with null left",
                 "true: maybe is Admin; false: maybe is User",
             ],
         ),
@@ -163,7 +212,10 @@ fn an_and_says_all_where_it_holds_and_only_what_both_say_where_it_does_not() {
         ),
         (
             "if («isOpen && «user != null»») { log.info(\"a\", b: user.name) }",
-            &["true: user is User", "true: user is User"],
+            &[
+                "true: user is User",
+                "true: user is User; false: user is User? with null left",
+            ],
         ),
     ]);
 }
@@ -176,8 +228,8 @@ fn an_or_says_only_what_both_say_where_it_holds_and_all_where_it_does_not() {
             "if (««user == null» || «other == null»») { return }\n  log.info(\"a\", b: user.name, c: other.name)",
             &[
                 "false: user is User, other is User",
-                "false: user is User",
-                "false: other is User",
+                "true: user is User? with null left; false: user is User",
+                "true: other is User? with null left; false: other is User",
             ],
         ),
         (
@@ -201,11 +253,11 @@ fn a_test_of_the_visitor_says_something_about_the_provided_value() {
         &[
             (
                 "if («Viewer != null») { log.info(\"a\", b: Viewer.name) }",
-                &["true: Viewer is Viewer"],
+                &["true: Viewer is Viewer; false: Viewer is Viewer? with null left"],
             ),
             (
                 "if («Viewer == null») { return }\nlog.info(\"a\", b: Viewer.name)",
-                &["false: Viewer is Viewer"],
+                &["true: Viewer is Viewer? with null left; false: Viewer is Viewer"],
             ),
         ],
     );
@@ -351,7 +403,7 @@ fn reassignment_branch_mutation_loop_exit_and_three_member_union_do_not_unsoundl
             T014::FieldNotInEachCase {
                 r#type: "Tri",
                 name: "b",
-                none: "One",
+                none: "Three",
                 value: "tri",
                 case: "Two",
             },

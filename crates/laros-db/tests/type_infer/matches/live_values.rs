@@ -69,6 +69,33 @@ fn the_matches_on_live_values_that_the_design_shows_are_complete() {
     );
 }
 
+/// "`is` on a live value is a plain test, and never narrows" (Expressions → is, rule 7).
+#[test]
+fn a_test_for_a_state_takes_no_arm_away() {
+    assert_right(
+        In::Component,
+        &["if (posts is Pending) { <p>Wait…</p> } else {
+          match (posts) {
+            Pending    => <p>Wait…</p>
+            Failed(e)  => raise e
+            Done(list) => <p>@{list.length}</p>
+          }
+        }"],
+    );
+    assert_errors(
+        In::Component,
+        vec![(
+            "if (posts is Pending) { <p>Wait…</p> } else {
+              «match (posts) {
+                Failed(e)  => raise e
+                Done(list) => <p>@{list.length}</p>
+              }»
+            }",
+            vec![left_out("`Pending`", "Pending")],
+        )],
+    );
+}
+
 #[test]
 fn the_details_of_a_state_and_the_cases_of_the_platform_need_no_arm_of_their_own() {
     assert_right(

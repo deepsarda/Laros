@@ -89,6 +89,36 @@ fn a_match_without_the_class_itself_has_an_arm_missing() {
     ]);
 }
 
+/// "A test for a package's class rules nothing out, since a value of another class can be of this one too" (Expressions →
+/// is, rule 4).
+#[test]
+fn a_test_for_a_class_takes_no_arm_away() {
+    ERRORS.assert_types(&[(
+        "function string draw(PayError problem) {\n  if (problem is CardError) { return problem.code }\n  return match (problem) { CardError card => card.code; PayError other => other.message }\n}",
+        &[
+            "problem: PayError",
+            "problem is CardError: boolean",
+            "problem: CardError",
+            "problem.code: string",
+            "problem: PayError",
+            "card: CardError",
+            "card.code: string",
+            "other: PayError",
+            "other.message: string",
+            "match (problem) { CardError card => card.code; PayError other => other.message }: string",
+        ],
+    )]);
+    ERRORS.assert_mistakes(vec![(
+        "function string draw(PayError problem) {\n  if (problem is CardError) { return problem.code }\n  return «match (problem) { RateError(_) => \"later\"; BusyError(_) => \"later\" }»\n}",
+        T025::LeftOut {
+            cases: "any other `PayError`",
+            example: "_",
+        }
+        .into(),
+        "function string draw(PayError problem) {\n  if (problem is CardError) { return problem.code }\n  return match (problem) { RateError(_) => \"later\"; BusyError(_) => \"later\"; _ => \"\" }\n}",
+    )]);
+}
+
 #[test]
 fn a_class_below_one_that_takes_it_never_matches() {
     ERRORS.assert_mistakes(vec![

@@ -233,7 +233,7 @@ fn a_value_that_may_be_null_is_asked_for_a_case_or_a_member_and_is_there_where_i
     );
 }
 
-/// "A test narrows where it's false, too, when exactly one case is left" (rule 4), and a `null` is one of what's left.
+/// "For a nullable, `null` counts as one" of the cases (rule 4), so where it's left with one other, the type stays.
 #[test]
 fn a_value_that_may_be_null_stays_what_it_was_where_a_test_for_a_case_is_false() {
     let rows: &[(&str, &[&str])] = &[
@@ -351,11 +351,11 @@ fn a_value_that_may_be_null_is_there_where_one_of_two_tests_for_a_case_is_true()
         ),
     ];
     let may_be_null = || vec![T010::MaybeNull { found: "Shape?" }.into()];
-    // It's a `Shape` there, since "a test narrows where it's false, too, when exactly one case is left".
-    let not_in_square = T014::FieldNotInEachCase {
+    // A `Circle` and a `Dot` are left, and a `Square` isn't.
+    let not_in_dot = T014::FieldNotInEachCase {
         r#type: "Shape",
         name: "radius",
-        none: "Square",
+        none: "Dot",
         value: "shape",
         case: "Circle",
     };
@@ -379,7 +379,7 @@ fn a_value_that_may_be_null_is_there_where_one_of_two_tests_for_a_case_is_true()
             ),
             (
                 "if (shape is Circle || shape is Dot) { number r = «shape.radius» }",
-                vec![not_in_square.into()],
+                vec![not_in_dot.into()],
             ),
         ],
     );

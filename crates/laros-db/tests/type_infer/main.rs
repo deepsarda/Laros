@@ -123,6 +123,7 @@ mod calls_of_a_unions_name;
 mod calls_to_other_services;
 mod cases_behind_their_unions_name;
 mod cases_inside_another_case;
+mod cases_ruled_out;
 mod cases_without_their_unions_name;
 mod chunks_of_a_stream;
 mod clauses;

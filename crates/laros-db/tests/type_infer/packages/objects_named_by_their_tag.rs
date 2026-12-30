@@ -148,19 +148,49 @@ function StripeHook work(StripeEvent event) { return StripeHook { id: event.id, 
     ]);
 }
 
+fn not_in(none: &str, r#type: &str, name: &str, (value, case): (&str, &str)) -> Says {
+    T014::FieldNotInEachCase {
+        r#type,
+        name,
+        none,
+        value,
+        case,
+    }
+    .into()
+}
+
+/// An object that isn't listed was read "by the same types" as the fields that all the listed ones have, so nobody knows
+/// whether it has a `reason`, though no other listed one is left.
+#[test]
+fn an_unlisted_object_has_no_more_fields_behind_a_test_for_a_listed_one() {
+    let stripe = "CheckoutPaidEvent | CheckoutExpiredEvent";
+    EVENTS.assert_right(&[
+        "function string work(StripeEvent event) {\n  if (event is CheckoutSessionCompleted) { return \"\" }\n  return event.id\n}",
+        "function string work(StripeEvent event) {\n  if (event is CheckoutSessionCompleted) { return \"\" }\n  return match (event) { CheckoutSessionExpired(expired) => expired.reason; Unlisted(_, _) => event.id }\n}",
+        // Every listed one is left, and has it.
+        "function string work(StripeEvent event) {\n  if (event is Unlisted) { return \"\" }\n  return event.id\n}",
+    ]);
+    EVENTS.assert_mistakes(vec![
+        (
+            "function string work(StripeEvent event) {\n  if (event is CheckoutSessionCompleted) { return \"\" }\n  return «event.reason»\n}",
+            not_in("Unlisted", stripe, "reason", ("event", "CheckoutSessionExpired")),
+            "function string work(StripeEvent event) {\n  if (event is CheckoutSessionCompleted || event is Unlisted) { return \"\" }\n  return event.reason\n}",
+        ),
+        (
+            "function string work(StripeEvent event) {\n  if (event is CheckoutSessionCompleted) { return \"\" }\n  return «match (event) { CheckoutSessionExpired(expired) => expired.reason }»\n}",
+            T025::LeftOut {
+                cases: "`Unlisted`",
+                example: "Unlisted(tag, value)",
+            }
+            .into(),
+            "function string work(StripeEvent event) {\n  if (event is Unlisted) { return \"\" }\n  return match (event) { CheckoutSessionCompleted(paid) => paid.id; CheckoutSessionExpired(expired) => expired.reason }\n}",
+        ),
+    ]);
+}
+
 #[test]
 fn a_field_that_differs_between_the_objects_or_that_one_lacks_needs_a_test() {
     let stripe = "CheckoutPaidEvent | CheckoutExpiredEvent";
-    let not_in = |none, r#type, name, (value, case)| -> Says {
-        T014::FieldNotInEachCase {
-            r#type,
-            name,
-            none,
-            value,
-            case,
-        }
-        .into()
-    };
     EVENTS.assert_mistakes(vec![
         // `event.type` is another text in each.
         (
