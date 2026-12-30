@@ -9,13 +9,14 @@ use laros_base::TextRange;
 use laros_diagnostics::messages::{S020, S065, S094};
 
 use crate::SyntaxKind;
+use crate::parser::expr::arms::at_statement;
 use crate::parser::expr::record_map::parse_value_or_block;
 use crate::parser::expr::{
     ReadValue, expect_after, expect_in, parse_expr, parse_value_or_target, pratt,
 };
 use crate::parser::stmt::{
-    Bodies, Branch, StmtList, Then, at_else_if_of_value, eat_stray_at, eat_then, parse_if_header,
-    read_misspelled_else, stray_at_keyword,
+    Bodies, BodyOf, Branch, StmtList, Then, at_else_if_of_value, eat_stray_at, eat_then,
+    parse_if_header, read_misspelled_else, stray_at_keyword,
 };
 use crate::parser::{CompletedMarker, HeaderEnd, Marker, Parser, stmt};
 
@@ -23,7 +24,7 @@ use crate::parser::{CompletedMarker, HeaderEnd, Marker, Parser, stmt};
 /// `ELSE_BRANCH`, so no branch can take another's place. One with no `else` is reported by
 /// `validate`.
 pub(super) fn parse_if_expr(p: &mut Parser<'_>) -> CompletedMarker {
-    let chain = stmt::in_value(p, |p| Chain::parse(p, StmtList::Code, parse_expr));
+    let chain = stmt::in_value(p, |p| Chain::parse(p, StmtList::Code, true, parse_expr));
     chain.report_thens(p, Branch::Value);
     chain.first
 }
@@ -37,10 +38,15 @@ pub(super) fn parse_if_expr(p: &mut Parser<'_>) -> CompletedMarker {
 /// strings, and the `{` may open a map. An `if` with an operator or a member after it is that one's
 /// operand, which only a value can be, and so is one that an `else` before it holds.
 ///
-/// A branch's block holds statements of `list`.
-pub(super) fn parse_arm_if(p: &mut Parser<'_>, list: StmtList) -> CompletedMarker {
+/// A branch's block holds statements of `list`. In an arm that `takes_values`, a branch without braces is
+/// read as a value, whatever it is.
+pub(super) fn parse_arm_if(
+    p: &mut Parser<'_>,
+    list: StmtList,
+    takes_values: bool,
+) -> CompletedMarker {
     // A branch that's an assignment without its braces is reported for those.
-    let chain = Chain::parse(p, list, parse_value_or_target);
+    let chain = Chain::parse(p, list, takes_values, parse_value_or_target);
     let whole = pratt::parse_rest_of_expr(p, chain.first);
     let is_operand = chain.goes_on || !whole.is(chain.first);
     if is_operand || (chain.has_else && chain.value_branch.is_some()) {
@@ -171,9 +177,10 @@ impl Chain {
     }
 
     /// Reads the chain at `if`, or at the `@` before it that code refuses. A branch's block holds
-    /// statements of `list`, and `read` reads one that is a value. An `else if` may be another
+    /// statements of `list`, and `read` reads one that is a value. Unless the `if` `takes_values`, a
+    /// statement in place of one lacks its braces, as in an `if` statement. An `else if` may be another
     /// language's word (`elif`), and its one error stands for the rest of its header.
-    fn parse(p: &mut Parser<'_>, list: StmtList, read: ReadValue) -> Self {
+    fn parse(p: &mut Parser<'_>, list: StmtList, takes_values: bool, read: ReadValue) -> Self {
         let mut bodies = Bodies::of_statement_here(p, list);
         let mut branches = Branches {
             list,
@@ -200,7 +207,9 @@ impl Chain {
                 header = HeaderEnd::Closed;
             }
             let is_pythons = bodies.parse_after_colon(p, is_said);
-            if !is_pythons && header == HeaderEnd::Closed {
+            if !is_pythons && header == HeaderEnd::Closed && !takes_values && at_statement(p) {
+                bodies.parse(p, BodyOf::If);
+            } else if !is_pythons && header == HeaderEnd::Closed {
                 let ctx = p.ctx().before_else(p.nest.len());
                 p.with_ctx(ctx, |p| {
                     branches.read(p, |p| {
@@ -233,7 +242,9 @@ impl Chain {
                 continue;
             }
             has_else = true;
-            if !bodies.parse_after_colon(p, false) {
+            if !takes_values && at_statement(p) {
+                bodies.parse(p, BodyOf::Else);
+            } else if !bodies.parse_after_colon(p, false) {
                 branches.read(p, |p| {
                     stmt::skip_return_before_value(p);
                     expect_after(p, "else", read);

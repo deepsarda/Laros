@@ -104,7 +104,7 @@ impl Bodies {
     }
 
     /// Reads the body at the cursor, `of` a statement.
-    pub(super) fn parse(&mut self, p: &mut Parser<'_>, of: BodyOf) {
+    pub(crate) fn parse(&mut self, p: &mut Parser<'_>, of: BodyOf) {
         if p.at(SyntaxKind::L_BRACE) {
             parse_block_inner(p, self.list);
             return;

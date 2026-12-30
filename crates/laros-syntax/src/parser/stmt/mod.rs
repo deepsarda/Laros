@@ -37,7 +37,7 @@ use crate::parser::foreign::refuse_colon_of_assignment;
 use crate::parser::lines::LineItems;
 use crate::parser::{Missing, Nest, Parser, decls, expr, markup};
 
-pub(crate) use bodies::Bodies;
+pub(crate) use bodies::{Bodies, BodyOf};
 pub(crate) use borrowed::at_else_if_of_value;
 pub(super) use contextual::{
     ContextualStmt, at_word_before_type, contextual_stmt_at, contextual_stmt_from,

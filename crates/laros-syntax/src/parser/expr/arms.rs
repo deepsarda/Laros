@@ -286,7 +286,7 @@ fn parse_held(p: &mut Parser<'_>, arm: Checkpoint, list: StmtList) {
     let held = match p.nth(at) {
         SyntaxKind::L_BRACE => Some(parse_value_or_block(p, list)),
         SyntaxKind::KW_FOR => p.node_of(|p| stmt::parse_stmt(p, list)),
-        SyntaxKind::KW_IF => Some(parse_arm_if(p, list)),
+        SyntaxKind::KW_IF => Some(parse_arm_if(p, list, takes_values)),
         SyntaxKind::KW_MATCH => {
             let inner = laros_base::maybe_grow(|| parse_match(p, list));
             Some(parse_rest_of_expr(p, inner))
@@ -349,7 +349,7 @@ fn at_statement_below(p: &mut Parser<'_>) -> bool {
 
 /// Whether a statement that starts like no value stands at the cursor, on the line of the arm's `=>` or
 /// the one below. A type and a name with no `=` after them are two words, not a declaration.
-fn at_statement(p: &mut Parser<'_>) -> bool {
+pub(super) fn at_statement(p: &mut Parser<'_>) -> bool {
     if p.current_break_before() {
         return at_statement_below(p);
     }
