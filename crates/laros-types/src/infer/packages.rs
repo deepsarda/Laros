@@ -20,6 +20,7 @@ use crate::ty::{Ty, TypeDefId};
 use super::InferCtx;
 use super::assign::Code;
 use super::member::written_path;
+use super::near_names::left_of;
 
 /// Whether `def` is a type of a package.
 pub(in crate::infer) fn is_of_a_package(def: &TypeDefId) -> bool {
@@ -297,28 +298,29 @@ impl InferCtx<'_> {
         } else {
             &[]
         };
-        for (name, value) in written {
-            if let Some(field) = declared.iter().find(|field| field.name == *name) {
+        let field_of = |name: &Name| declared.iter().find(|field| field.name == *name);
+        let names = || written.iter().map(|(name, _)| name);
+        let left = left_of(declared.iter().map(|field| &field.name), names());
+        // The fields that the written names mean, also where one is misspelled.
+        let mut meant = Vec::new();
+        for (at, (name, value)) in written.iter().enumerate() {
+            let mut name = name.clone();
+            if field_of(&name).is_none() && !name.is_missing() && !has_lost_part {
+                let near = self.emit_no_field(expr_id, at, object, &name, &left);
+                name = near.unwrap_or(name);
+            }
+            if let Some(field) = field_of(&name) {
                 self.check_value(*value, &field.ty.subst_params(args), read);
-                continue;
+            } else {
+                let _ = self.type_expr(*value, None);
             }
-            if !name.is_missing() && !has_lost_part {
-                let is_lost = matches!(self.body.exprs[*value], Expr::Missing);
-                self.emit_expr(
-                    if is_lost { expr_id } else { *value },
-                    T015::UnknownField {
-                        record: Arg::Ty(self.print_ty(object)),
-                        field: name.clone(),
-                    },
-                );
-            }
-            let _ = self.type_expr(*value, None);
+            meant.push(name);
         }
-        if written.iter().any(|(name, _)| name.is_missing()) {
+        if names().any(Name::is_missing) {
             return;
         }
         for field in declared {
-            let is_written = written.iter().any(|(name, _)| *name == field.name);
+            let is_written = meant.contains(&field.name);
             if !is_written && !field.has_default && !field.name.is_missing() {
                 self.emit_expr(
                     expr_id,

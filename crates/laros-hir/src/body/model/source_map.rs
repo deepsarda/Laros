@@ -214,10 +214,11 @@ fn expr_name_range(expr: &SyntaxNode, name: u32) -> Option<TextRange> {
         let arg: ast::Arg = nth(parts_of(call.arg_list()?.syntax()), name)??;
         return Some(arg.name_ref()?.syntax().text_range());
     }
-    let ast::BraceEntry::RecordField(field) = nth(parts_of(expr), name)?? else {
-        return None;
-    };
-    Some(field.name_ref()?.syntax().text_range())
+    // A package's object may have a name in quotes.
+    match nth(parts_of(expr), name)?? {
+        ast::BraceEntry::RecordField(field) => Some(field.name_ref()?.syntax().text_range()),
+        ast::BraceEntry::MapEntry(entry) => Some(entry.key()?.syntax().text_range()),
+    }
 }
 
 /// The range of the name of the `param`th type parameter of the function `function`.

@@ -14,6 +14,7 @@ use super::super::InferCtx;
 use super::super::assign::UpdatingCall;
 use super::super::member::Member;
 use super::super::narrow::NarrowEnv;
+use super::super::near_names::left_of;
 use super::super::result::MemberRef;
 use super::function::{Called, Receiver};
 
@@ -217,21 +218,23 @@ impl InferCtx<'_> {
     /// Checks the arguments of `call`, a `.with(…)` on the record `record`, which has these `fields`. Each may be left
     /// out, so they're options.
     fn check_with(&mut self, call: ExprId, record: &Ty, fields: &[(Name, Ty)], args: &[CallArg]) {
+        let written = args.iter().filter_map(|arg| arg.name.as_ref());
+        let left = left_of(fields.iter().map(|(name, _)| name), written);
         let is_field = |name: &Name| fields.iter().any(|(field, _)| field == name);
-        let (args, others): (Vec<CallArg>, Vec<CallArg>) = args
-            .iter()
-            .cloned()
-            .partition(|arg| arg.is_lost() || arg.name.as_ref().is_none_or(is_field));
-        if !self.has_lost_part(record) {
-            for arg in &others {
-                let record = Arg::Ty(self.print_ty(record));
-                let field = arg.name.clone().unwrap_or_else(Name::missing);
-                self.emit_expr(arg.value, T015::UnknownField { record, field });
+        let mut given = Vec::with_capacity(args.len());
+        for (at, arg) in args.iter().enumerate() {
+            let name = arg.name.as_ref().filter(|_| !arg.is_lost());
+            let Some(name) = name.filter(|name| !is_field(name)) else {
+                given.push(arg.clone());
+                continue;
+            };
+            if !self.has_lost_part(record) {
+                self.emit_no_field(call, at, record, name, &left);
             }
+            self.read_args(std::slice::from_ref(arg));
         }
-        self.read_args(&others);
         let options = fields.iter().cloned();
         let options: Vec<(Name, Ty, bool)> = options.map(|(name, ty)| (name, ty, true)).collect();
-        self.check_args_simple(call, "with", &options, &args);
+        self.check_args_simple(call, "with", &options, &given);
     }
 }

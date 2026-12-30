@@ -1577,6 +1577,9 @@ T015.missing-field: `«record»` is missing required field `«field»`
     - Add `«field»: ...` inside the braces.
 T015.unknown-field: `«record»` has no field called `«field»`
     - Remove `«field»` or check the fields declared on `«record»`.
+T015.near-field: `«record»` has no field called `«field»`
+    - Did you mean `«near»`?
+      laros fix writes `«near»`
 T016.not-mutable: `«name»` isn't `mut`, so it can't change
     - To let it change, declare it with `mut`.
     - If it's a parameter, copy it into a `mut` variable first, for example: `mut number left = count`.
@@ -1689,6 +1692,9 @@ T023.built-in-takes-only-events: `«component»` has no prop called `«prop»`
     - `«component»` takes no props, only events, for example: `<«component» on:keydown=@{…} />`.
 T023.built-in-takes-no-content: `«component»` takes no content between its tags
     - Write it as `<«component» … />`, without anything between the tags.
+T023.near-prop: `«component»` has no prop called `«prop»`
+    - Did you mean `«near»`?
+      laros fix writes `«near»`
 T023.not-a-starting-value: `«store»` has no plain `mut` called `«name»`, so an attribute can't set it
     - An attribute gives a `mut` of the store its first value, for example: `<Theme mode="dark">`.
     - To give the store something else, add a `mut` for it to the store.

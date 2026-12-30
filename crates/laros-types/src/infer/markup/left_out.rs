@@ -3,7 +3,7 @@
 
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T023};
-use laros_diagnostics::{Arg, Message, NoteId, nearest_name};
+use laros_diagnostics::{Arg, BodyNode, Message, NoteId, nearest_name};
 use laros_hir::{AttrPrefix, Element, ElementId, MarkupChild};
 
 use crate::decl::ParamSig;
@@ -11,6 +11,7 @@ use crate::fits::{FitSite, fits, std_adt_named};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
+use super::super::near_names::{left_of, near_of};
 use super::handler::written;
 
 /// The component that a tag names, and its props.
@@ -23,11 +24,19 @@ pub(super) struct Props<'a> {
 }
 
 impl Props<'_> {
-    /// The error for the prop `prop`, which isn't there. The tag writes it with `prefix`.
-    pub(super) fn unknown(&self, prop: Name, prefix: AttrPrefix) -> Message {
+    /// The error for the prop `prop`, which isn't there. The tag writes it with `prefix`, and may mean `near`.
+    fn unknown(&self, prop: Name, prefix: AttrPrefix, near: Option<Name>) -> Message {
         let component = self.component.clone();
         if !self.is_built_in {
-            return T023::UnknownProp { component, prop }.into();
+            return match near {
+                Some(near) => T023::NearProp {
+                    component,
+                    prop,
+                    near,
+                }
+                .into(),
+                None => T023::UnknownProp { component, prop }.into(),
+            };
         }
         let on_the_tag = |name: &Name, is_event: bool| {
             if is_event {
@@ -63,16 +72,38 @@ impl Props<'_> {
 }
 
 impl InferCtx<'_> {
+    /// Gives `prop`, the attribute `at` of the tag `element`, the error that its component has no such prop. Gives the
+    /// one that it's nearly the name of, if the tag hasn't `passed` that one.
+    pub(super) fn emit_no_prop<'n>(
+        &mut self,
+        (element, at): (ElementId, usize),
+        props: &Props<'_>,
+        (prefix, prop): (AttrPrefix, &Name),
+        passed: impl Iterator<Item = &'n Name>,
+    ) -> Option<Name> {
+        let left = left_of(props.params.iter().map(|it| &it.name), passed);
+        let near = near_of(prop, &left);
+        let message = props.unknown(prop.clone(), prefix, near.clone());
+        let node = BodyNode::AttrName {
+            element: element.into_raw(),
+            attr: at as u32,
+        };
+        // What a component of the library takes is listed, and the first one there may still be wrong.
+        let written_instead = near.as_ref().filter(|_| !props.is_built_in);
+        self.emit_name(node, message, written_instead);
+        near
+    }
+
     /// Checks what's between the tags of `elem` against the `props` of its component, and that each one it has to
-    /// pass is there.
+    /// pass is there. Its attributes have `passed` those.
     pub(super) fn check_the_other_props(
         &mut self,
         elem_id: ElementId,
         elem: &Element,
         props: &Props<'_>,
+        mut passed: Vec<Name>,
     ) {
         let params = props.params;
-        let mut passed: Vec<Name> = elem.attrs.iter().map(|attr| attr.name.clone()).collect();
         let mut has_children = false;
         for child in &elem.children {
             match child {
@@ -82,8 +113,8 @@ impl InferCtx<'_> {
                         .first()
                         .map(|attr| &attr.name);
                     let name = name.cloned().unwrap_or_else(Name::missing);
-                    self.check_slot(*slot, &name, props);
-                    passed.push(name);
+                    let near = self.check_slot(*slot, &name, props, &passed);
+                    passed.push(near.unwrap_or(name));
                 }
                 MarkupChild::Text(text) if text.bytes().all(|byte| byte.is_ascii_whitespace()) => {}
                 MarkupChild::Element(_)
@@ -129,16 +160,21 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Checks that `<slot name>` fills a prop of the component that takes markup.
-    fn check_slot(&mut self, slot: ElementId, name: &Name, props: &Props<'_>) {
+    /// Checks that `<slot name>` fills a prop of the component that takes markup. Gives the one that a misspelled name
+    /// means, if the tag hasn't `passed` it.
+    fn check_slot(
+        &mut self,
+        slot: ElementId,
+        name: &Name,
+        props: &Props<'_>,
+        passed: &[Name],
+    ) -> Option<Name> {
         let params = props.params;
         if name.is_missing() || params.iter().any(|it| it.is_lost) {
-            return;
+            return None;
         }
         let Some(param) = params.iter().find(|it| it.name == *name) else {
-            let mistake = props.unknown(name.clone(), AttrPrefix::Plain);
-            self.emit_element_attr(slot, 0, mistake);
-            return;
+            return self.emit_no_prop((slot, 0), props, (AttrPrefix::Plain, name), passed.iter());
         };
         let markup = std_adt_named("Markup", []);
         let expected = self.unifier.resolve_deep(&param.ty);
@@ -146,6 +182,7 @@ impl InferCtx<'_> {
             let [found, expected] = [&markup, &expected].map(|ty| Arg::Ty(self.print_ty(ty)));
             self.emit_element_attr(slot, 0, T010::Mismatch { found, expected });
         }
+        None
     }
 }
 

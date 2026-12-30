@@ -546,6 +546,12 @@ messages! {
             text: "`«record»` has no field called `«field»`",
             help: ["Remove `«field»` or check the fields declared on `«record»`."],
         }
+        NearField {
+            holes: [record, field, near],
+            text: "`«record»` has no field called `«field»`",
+            help: ["Did you mean `«near»`?"],
+            quick_fix: 0 => "writes `«near»`",
+        }
     }
     T016 {
         NotMutable {
@@ -845,6 +851,12 @@ messages! {
             holes: [component],
             text: "`«component»` takes no content between its tags",
             help: ["Write it as `<«component» … />`, without anything between the tags."],
+        }
+        NearProp {
+            holes: [component, prop, near],
+            text: "`«component»` has no prop called `«prop»`",
+            help: ["Did you mean `«near»`?"],
+            quick_fix: 0 => "writes `«near»`",
         }
         NotAStartingValue {
             holes: [store, name],

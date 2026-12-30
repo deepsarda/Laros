@@ -11,8 +11,8 @@ mod left_out;
 use std::collections::BTreeMap;
 
 use laros_base::{ItemKey, ItemKind, Name};
+use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T023};
-use laros_diagnostics::{Arg, Message};
 use laros_hir::{
     AssetKind, AttrPrefix, AttrValue, BlockRole, Element, ElementId, Expr, ExprId, FileBinding,
     LibraryFile, MarkupChild, Resolution, Stmt, ValueKind,
@@ -127,6 +127,7 @@ impl InferCtx<'_> {
             params,
             is_built_in,
         });
+        let mut passed = Vec::new();
         let attrs = elem.attrs.iter().enumerate();
         for (attr_idx, attr) in attrs.filter(|_| elem.is_component) {
             let at = At {
@@ -141,29 +142,32 @@ impl InferCtx<'_> {
             }
             if takes_events && attr.prefix == AttrPrefix::On {
                 self.check_handler(&at);
+                passed.push(attr.name.clone());
                 continue;
             }
-            let expected_prop_ty = component_params.as_ref().and_then(|params| {
-                params
-                    .iter()
-                    .find(|p| p.name.as_str() == attr.name.as_str())
-                    .map(|p| p.ty.clone())
-            });
-
+            let mut meant = attr.name.clone();
             if let Some(props) = &props
                 && matches!(attr.prefix, AttrPrefix::Plain | AttrPrefix::On)
                 && !attr.name.is_missing()
                 && !(props.params.iter()).any(|p| p.is_lost || p.name == attr.name)
             {
-                let name = attr.name.clone();
-                let message: Message = if is_store {
-                    let store = elem.tag.clone();
-                    T023::NotAStartingValue { store, name }.into()
+                if is_store {
+                    let (store, name) = (elem.tag.clone(), attr.name.clone());
+                    let no_state = T023::NotAStartingValue { store, name };
+                    self.emit_element_attr(elem_id, attr_idx as u32, no_state);
                 } else {
-                    props.unknown(name, attr.prefix)
-                };
-                self.emit_element_attr(elem_id, attr_idx as u32, message);
+                    let named = (attr.prefix, &attr.name);
+                    let written = elem.attrs.iter().map(|attr| &attr.name);
+                    let near = self.emit_no_prop((elem_id, attr_idx), props, named, written);
+                    meant = near.unwrap_or(meant);
+                }
             }
+            let param = component_params
+                .iter()
+                .flatten()
+                .find(|it| it.name == meant);
+            let expected_prop_ty = param.map(|it| it.ty.clone());
+            passed.push(meant);
 
             if expected_prop_ty.is_some() && attr.prefix == AttrPrefix::On {
                 self.check_event_without_code(&at);
@@ -204,7 +208,7 @@ impl InferCtx<'_> {
         }
 
         if let Some(props) = props.filter(|_| !is_store) {
-            self.check_the_other_props(elem_id, &elem, &props);
+            self.check_the_other_props(elem_id, &elem, &props, passed);
         }
 
         let is_select = elem.tag.as_str() == "select";
