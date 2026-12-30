@@ -3,28 +3,12 @@
 
 use laros_diagnostics::{Message, messages::T040};
 
-/// One text of each type that this reads, as `T.parse` takes it.
-const EXAMPLES: [(&str, &str); 5] = [
-    ("Instant", "2026-10-03T04:00:00Z"),
-    ("PlainDate", "2026-10-03"),
-    ("PlainDateTime", "2026-10-03T09:30"),
-    ("PlainTime", "09:30"),
-    ("ZonedDateTime", "2026-10-03T09:30+05:30[Asia/Kolkata]"),
-];
+use super::unreadable;
 
-/// What's wrong with `text`, which stands where the type called `ty` goes. `None` for every other type too.
+/// What's wrong with `text`, which stands where the date or the time called `ty` goes.
 pub(super) fn mistake_in_time(ty: &str, text: &str) -> Option<Message> {
-    let (ty, example) = EXAMPLES.into_iter().find(|(it, _)| *it == ty)?;
     let Some((date, time)) = date_and_time(ty, text) else {
-        let r#type = ty;
-        return Some(
-            T040::Unreadable {
-                text,
-                r#type,
-                example,
-            }
-            .into(),
-        );
+        return Some(unreadable(ty, text));
     };
     if let Some(date) = date {
         let (year, month, day) = (&date[..4], &date[5..7], number(&date[8..]));

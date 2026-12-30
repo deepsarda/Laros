@@ -164,9 +164,9 @@ macro_rules! type_codes {
                 explain: "An address in quotes begins with a `/` for a page of your app, with a `#` or a `?` for a place on the same page, or with a scheme like `https:` or `mailto:` for anything else. One like `about` would lead somewhere else from each page, and one with `javascript:` would run code.",
             }
             T040 {
-                meaning: "text that isn't the date or the time it should be",
+                meaning: "text that isn't the value it should be",
                 severity: Error,
-                explain: "A text that's written where a date or a time is expected is that date, and Laros reads it when it builds your app. So a month that doesn't exist, as in `PlainDate due = \"2026-13-03\"`, or another order, as in `\"3/10/2026\"`, is an error here and not while your app runs. A date is written `2026-10-03`, a time `09:30`, and both together `2026-10-03T09:30`.",
+                explain: "Some types have values that you write as a text, like a date, a `Duration` or a `TimeZone`. Laros reads such a text when it builds your app, so a mistake in it is an error here and not while your app runs. `PlainDate due = \"2026-13-03\"` has a month that doesn't exist, and `Duration wait = \"30 seconds\"` isn't written as a `Duration` is. A date is written `2026-10-03`, a time `09:30`, and a length of time `30s`.",
             }
             T041 {
                 meaning: "new amount in a currency that isn't used any more",

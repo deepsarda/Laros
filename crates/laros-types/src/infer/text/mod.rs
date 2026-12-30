@@ -4,25 +4,25 @@
 mod address;
 mod time;
 
-use laros_diagnostics::Message;
-use laros_hir::StrPart;
+use laros_diagnostics::{Message, messages::T040};
+use laros_hir::{Literal, StrPart};
 
 use crate::ty::{Prim, Ty, TypeDefId};
 
-/// The library's types that a text can be a value of.
-const WRITTEN_AS_TEXT: [&str; 12] = [
-    "AriaRole",
-    "Duration",
-    "Instant",
-    "Link",
-    "Percent",
-    "PlainDate",
-    "PlainDateTime",
-    "PlainTime",
-    "Size",
-    "TimeZone",
-    "Url",
-    "ZonedDateTime",
+/// The library's types that a text can be a value of, each with such a text.
+const WRITTEN_AS_TEXT: [(&str, &str); 12] = [
+    ("AriaRole", "button"),
+    ("Duration", "30s"),
+    ("Instant", "2026-10-03T04:00:00Z"),
+    ("Link", "/blog"),
+    ("Percent", "40pct"),
+    ("PlainDate", "2026-10-03"),
+    ("PlainDateTime", "2026-10-03T09:30"),
+    ("PlainTime", "09:30"),
+    ("Size", "5MB"),
+    ("TimeZone", "Asia/Kolkata"),
+    ("Url", "https://example.com"),
+    ("ZonedDateTime", "2026-10-03T09:30+05:30[Asia/Kolkata]"),
 ];
 
 /// The name of the library's type that `ty` is, or may be `null` or labeled, if its values are written as texts.
@@ -39,7 +39,8 @@ pub(super) fn written_as_text(ty: &Ty) -> Option<&'static str> {
         return None;
     };
     let name = id.name();
-    WRITTEN_AS_TEXT.contains(&name).then_some(name)
+    let is_one = WRITTEN_AS_TEXT.iter().any(|&(it, _)| it == name);
+    is_one.then_some(name)
 }
 
 /// The type of a text written where `expected` is: a `string`, or one of those types. Only an address may have
@@ -52,14 +53,6 @@ pub(super) fn type_of_text(expected: Option<&Ty>, has_values: bool) -> Ty {
     wanted.cloned().unwrap_or(Ty::Prim(Prim::String))
 }
 
-/// What's wrong with `text`, which is written as a value of `ty`. Only addresses, dates and times are read.
-pub(super) fn mistake_in_text(ty: &Ty, text: &str) -> Option<Message> {
-    match written_as_text(ty)? {
-        "Link" => address::mistake_in_address(text),
-        name => time::mistake_in_time(name, text),
-    }
-}
-
 /// The text that `parts` make, with `@{…}` for each value in it.
 pub(super) fn text_of(parts: &[StrPart]) -> String {
     let texts = parts.iter().map(|part| match part {
@@ -67,4 +60,39 @@ pub(super) fn text_of(parts: &[StrPart]) -> String {
         StrPart::Interp(_) => "@{…}",
     });
     texts.collect()
+}
+
+/// What's wrong with `text`, which is written as a value of `ty`. Not every such type is read.
+pub(super) fn mistake_in_text(ty: &Ty, text: &str) -> Option<Message> {
+    // A message can't show nothing.
+    let shown = if text.is_empty() { "\"\"" } else { text };
+    match written_as_text(ty)? {
+        "Link" => address::mistake_in_address(text),
+        "AriaRole" | "TimeZone" | "Url" => None,
+        ty @ ("Duration" | "Percent" | "Size") => mistake_in_unit(ty, shown),
+        ty => time::mistake_in_time(ty, shown),
+    }
+}
+
+/// What's wrong with `text`, which stands where a number with a unit goes. It's written as without quotes.
+fn mistake_in_unit(ty: &str, text: &str) -> Option<Message> {
+    let is_right = match Literal::from_text_with_unit(text) {
+        Some(Literal::Duration { .. }) => ty == "Duration",
+        Some(Literal::Percent(_)) => ty == "Percent",
+        Some(Literal::Size { .. }) => ty == "Size",
+        _ => false,
+    };
+    (!is_right).then(|| unreadable(ty, text))
+}
+
+/// Says that `text` isn't written as a value of `ty` is, and shows one that is.
+fn unreadable(ty: &str, text: &str) -> Message {
+    let of_type = WRITTEN_AS_TEXT.iter().find(|&&(it, _)| it == ty);
+    let example = of_type.map_or("", |&(_, example)| example);
+    T040::Unreadable {
+        text,
+        r#type: ty,
+        example,
+    }
+    .into()
 }

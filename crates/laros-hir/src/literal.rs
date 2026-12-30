@@ -6,6 +6,7 @@
 use std::borrow::Cow;
 use std::fmt;
 
+use laros_syntax::lexer::Unit;
 pub use laros_syntax::lexer::{DurationUnit, SizeUnit};
 
 /// A number literal's value, as HIR holds it: an `f64`, or unknown for one the lexer refused
@@ -76,6 +77,28 @@ pub enum Literal {
         per: NumberBits,
         unit: DurationUnit,
     },
+}
+
+impl Literal {
+    /// `value` of `unit`.
+    pub(crate) const fn with_unit(value: NumberBits, unit: Unit) -> Self {
+        match unit {
+            Unit::Duration(unit) => Self::Duration { value, unit },
+            Unit::Size(unit) => Self::Size { value, unit },
+            Unit::Percent => Self::Percent(value),
+        }
+    }
+
+    /// The value of a text that writes one with its unit, just as code does without the quotes: `30s`, `5MB`,
+    /// `12.5pct`.
+    #[must_use]
+    pub fn from_text_with_unit(text: &str) -> Option<Self> {
+        let (number, unit) = Unit::split(text)?;
+        let is_digits = |it: &str| !it.is_empty() && it.bytes().all(|b| b.is_ascii_digit());
+        let is_decimal = number.split(['.', '_']).all(is_digits);
+        let value = decode_number_token(number);
+        (is_decimal && value.to_f64().is_some()).then(|| Self::with_unit(value, unit))
+    }
 }
 
 /// The value of a number literal's digits: decimal, or hex, binary or octal after its lowercase

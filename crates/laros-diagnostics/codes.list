@@ -304,7 +304,7 @@ T028  value or tag that markup doesn't show
 T032  constant that reads what can change, like `number doubled = count * 2`
 T033  `uses` that doesn't fit what it names, or a value read without its clause
 T039  address in quotes that leads nowhere
-T040  text that isn't the date or the time it should be
+T040  text that isn't the value it should be
 T041  new amount in a currency that isn't used any more
 
 # L — Labels (personal data)

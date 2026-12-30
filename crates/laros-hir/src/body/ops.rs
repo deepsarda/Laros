@@ -2,7 +2,6 @@
 //! syntax enum maps here by an exhaustive match, so nothing re-reads tokens.
 
 use laros_syntax::ast;
-use laros_syntax::lexer::Unit;
 
 use crate::literal::{Literal, decode_number_token};
 
@@ -10,23 +9,15 @@ use super::model::{AssignOp, BinaryOp, UnaryOp, ValueKind};
 
 /// A literal's value; `-` before it, in a pattern like `case -1`, negates it.
 pub(super) fn lower_literal(literal: &ast::LiteralToken, negative: bool) -> Literal {
-    let number = |digits: Option<&str>| {
-        let value = decode_number_token(digits.unwrap_or_default());
-        if negative { value.negated() } else { value }
+    let unit = match literal.kind() {
+        ast::LiteralKind::Bool(value) => return Literal::Bool(value),
+        ast::LiteralKind::Number(unit) => unit,
     };
-    match literal.kind() {
-        ast::LiteralKind::Bool(value) => Literal::Bool(value),
-        ast::LiteralKind::Number(None) => Literal::Number(number(literal.digits())),
-        ast::LiteralKind::Number(Some(Unit::Duration(unit))) => Literal::Duration {
-            value: number(literal.digits()),
-            unit,
-        },
-        ast::LiteralKind::Number(Some(Unit::Size(unit))) => Literal::Size {
-            value: number(literal.digits()),
-            unit,
-        },
-        ast::LiteralKind::Number(Some(Unit::Percent)) => Literal::Percent(number(literal.digits())),
-    }
+    let value = decode_number_token(literal.digits().unwrap_or_default());
+    let value = if negative { value.negated() } else { value };
+    unit.map_or(Literal::Number(value), |unit| {
+        Literal::with_unit(value, unit)
+    })
 }
 
 pub(super) fn value_kind(modifier: Option<ast::ValueModifier>) -> ValueKind {
