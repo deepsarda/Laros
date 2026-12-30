@@ -8508,8 +8508,8 @@ function List<T> firstN<T>(List<T> items, number count = 10) {
 ```
 
 ```
-error: `items` is a List<T>, and log.info masks a value by its type. Inside firstN, T isn't known.
-       Log it in the caller, where T is a real type.
+error: `log` hides personal data by its type, and inside `firstN` this is a `List<T>`
+       Log it where `firstN` is called, since `T` is a real type there.
 ```
 
 Everything else that generic code does with a `T` is allowed. A `Card<T>` that hands its `T` to a function prop, `Markup body(T value)`, goes through none of the three steps. Neither does a `Table<T>` that shows its rows and calls `void picked(T row)` when one is clicked.
