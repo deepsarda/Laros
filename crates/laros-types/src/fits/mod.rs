@@ -10,6 +10,8 @@ mod parts;
 mod text;
 mod written;
 
+use std::collections::BTreeSet;
+
 use laros_base::ItemKind;
 use laros_hir::{StdId, StdKind};
 
@@ -28,6 +30,10 @@ pub(crate) use labels::{
 pub(crate) use parts::Part;
 pub use text::{has_text_form, is_text_value};
 pub(crate) use written::{FormOf, KeptAs, WrittenIn, without_json_form, without_text_form};
+
+/// A walk through types asks about this many, and lets the rest pass. Only generic types get there that have each other
+/// inside with two different type arguments, so that each level has twice as many types.
+const MOST_TYPES: usize = 10_000;
 
 /// Where a [`fits`] check takes place.
 ///
@@ -77,8 +83,16 @@ impl FitResult {
 /// 12 Laros `fits` rules.
 #[must_use]
 pub fn fits(db: &dyn DeclDb, actual: &Ty, expected: &Ty, site: FitSite) -> FitResult {
-    let mut visited = Vec::new();
-    fits_inner(db, actual, expected, site, &mut visited)
+    fits_inner(db, actual, expected, site, &mut Visited::default())
+}
+
+/// The unions that a value is compared with by rule 9.
+#[derive(Default)]
+struct Visited {
+    /// Those around this one.
+    open: Vec<TypeDefId>,
+    /// Each type with a union that it doesn't fit. Unions share their members, so many ways lead to one.
+    wrong: BTreeSet<(Ty, Ty)>,
 }
 
 fn fits_inner(
@@ -86,7 +100,7 @@ fn fits_inner(
     actual: &Ty,
     expected: &Ty,
     site: FitSite,
-    visited: &mut Vec<TypeDefId>,
+    visited: &mut Visited,
 ) -> FitResult {
     laros_base::maybe_grow(|| {
         if actual.contains_unknown() || expected.contains_unknown() {
@@ -194,11 +208,15 @@ fn fits_inner(
             && let Ty::Adt(expected_adt) = expected
             && let Some(expected_key) = expected_adt.def.key()
             && expected_key.kind == ItemKind::Union
-            && !visited.contains(&expected_adt.def)
+            && !visited.open.contains(&expected_adt.def)
+            && !visited.wrong.contains(&(actual.clone(), expected.clone()))
             && let Some(decl) = db.type_decl(expected_key)
             && let TypeDeclKind::Union { members, .. } = &decl.kind
         {
-            visited.push(expected_adt.def.clone());
+            if visited.wrong.len() >= MOST_TYPES {
+                return FitResult::Unknown;
+            }
+            visited.open.push(expected_adt.def.clone());
             let mut matched: Option<(usize, Vec<(TypeDefId, usize)>)> = None;
             let mut ambiguous = false;
 
@@ -223,14 +241,14 @@ fn fits_inner(
                         matched = Some((idx, sub_path));
                     }
                     FitResult::Unknown => {
-                        visited.pop();
+                        visited.open.pop();
                         return FitResult::Unknown;
                     }
                     FitResult::Mismatch => {}
                 }
             }
 
-            visited.pop();
+            visited.open.pop();
             if ambiguous {
                 return FitResult::Unknown;
             }
@@ -240,6 +258,7 @@ fn fits_inner(
                 path.append(&mut sub_path);
                 return FitResult::IntoUnion(path);
             }
+            visited.wrong.insert((actual.clone(), expected.clone()));
         }
 
         FitResult::Mismatch

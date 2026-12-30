@@ -9,6 +9,8 @@ use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::library::is_written_with_braces;
 use crate::ty::{Ty, TypeDefId};
 
+use super::MOST_TYPES;
+
 /// A part of a type, and where it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Part {
@@ -50,6 +52,8 @@ struct Reading<'a> {
     args: &'a [Ty],
     /// The declaration that this one is written in, where `args` have their meaning.
     from: Option<&'a Self>,
+    /// The same as `args`, with the types that the parameters of the declarations around this one stand for.
+    used: &'a [Ty],
 }
 
 impl Reading<'_> {
@@ -88,14 +92,17 @@ impl Search<'_> {
                 }
                 // It has the same fields further inside as here.
                 if reading.is_some_and(|reading| reading.reads(&adt.def))
+                    || self.read.len() >= MOST_TYPES
                     || !self.read.insert(whole.clone())
                 {
                     return None;
                 }
+                let used: Vec<_> = adt.args.iter().map(|arg| as_used(arg, reading)).collect();
                 let reading = Reading {
                     def: &adt.def,
                     args: &adt.args,
                     from: reading,
+                    used: &used,
                 };
                 self.first_in_fields(&reading, &whole)
             }
@@ -148,11 +155,6 @@ impl Search<'_> {
 }
 
 /// `ty`, which stands in a declaration, with the types that its type parameters stand for.
-fn as_used(ty: &Ty, mut reading: Option<&Reading<'_>>) -> Ty {
-    let mut ty = ty.clone();
-    while let Some(Reading { args, from, .. }) = reading {
-        ty = ty.subst_params(args);
-        reading = *from;
-    }
-    ty
+fn as_used(ty: &Ty, reading: Option<&Reading<'_>>) -> Ty {
+    ty.subst_params(reading.map_or(&[], |reading| reading.used))
 }

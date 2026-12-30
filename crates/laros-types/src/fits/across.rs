@@ -2,10 +2,12 @@
 //! receiving into your types). [`fits`] asks whether a value can be used where another is expected as it is. One that
 //! crosses is made anew on its way, so here a list goes item by item, and an object field by field.
 
-use laros_base::Name;
+use std::collections::BTreeMap;
+
+use laros_base::{ItemKey, Name};
 use laros_hir::LibraryFunction;
 
-use super::{FitSite, as_list_ty, as_result_ty, fits, holds_label, is_std_named};
+use super::{FitSite, MOST_TYPES, as_list_ty, as_result_ty, fits, holds_label, is_std_named};
 use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, UnionMemberKind};
 use crate::library::is_written_with_braces;
 use crate::packages::is_of_a_package;
@@ -54,8 +56,21 @@ pub(crate) fn across(db: &dyn DeclDb, from: &Ty, to: &Ty, border: Border) -> Res
     if border != Border::FromDatabase && !is_of_javascript(from) && !is_of_javascript(to) {
         return Err(Misfit::Types);
     }
-    let open = Vec::new();
-    Walk { db, border, open }.value(from, to)
+    let mut walk = Walk {
+        db,
+        border,
+        known: BTreeMap::new(),
+        open: Vec::new(),
+    };
+    loop {
+        let wrong = walk.known.len();
+        let answer = walk.value(from, to);
+        walk.known.retain(|_, answer| answer.is_err());
+        // What was found right may have counted on two types that were found wrong later.
+        if answer.is_err() || walk.known.len() == wrong {
+            return answer;
+        }
+    }
 }
 
 /// Whether `ty` is a type of a package or a `JsValue`, or holds one.
@@ -65,11 +80,18 @@ pub(crate) fn is_of_javascript(ty: &Ty) -> bool {
     })
 }
 
+/// How many times two declarations are compared inside each other. A generic type can have itself inside with a longer
+/// type argument each time, without an end. Once isn't enough, since the next type argument can be the wrong one.
+const MOST_AROUND: usize = 5;
+
 struct Walk<'a> {
     db: &'a dyn DeclDb,
     border: Border,
-    /// The declared types that are being compared around this one. What's in itself is right if the rest is.
-    open: Vec<(TypeDefId, TypeDefId)>,
+    /// The answer for each two types, which are compared once: types share their parts, so far more ways lead to two of
+    /// them than there are types. Two that are being compared are right if the rest is.
+    known: BTreeMap<(Ty, Ty), Result<(), Misfit>>,
+    /// The declarations of those that are being compared around this one.
+    open: Vec<[Option<ItemKey>; 2]>,
 }
 
 impl Walk<'_> {
@@ -89,20 +111,35 @@ impl Walk<'_> {
             (Ty::Pii(from), _) if self.border == Border::IntoDatabase => self.value(from, to),
             (Ty::Owned(from), _) => self.value(from, to),
             (_, Ty::Pii(to)) => self.value(from, to),
-            (Ty::Adt(one), Ty::Adt(other))
-                if one.def.as_item().and(other.def.as_item()).is_some() =>
-            {
-                let both = (one.def.clone(), other.def.clone());
-                if self.open.contains(&both) {
-                    return Ok(());
-                }
-                self.open.push(both);
-                let result = self.parts(from, to);
-                self.open.pop();
-                result
-            }
-            _ => self.parts(from, to),
+            _ => self.once(from, to),
         })
+    }
+
+    fn once(&mut self, from: &Ty, to: &Ty) -> Result<(), Misfit> {
+        let both = (from.clone(), to.clone());
+        if let Some(answer) = self.known.get(&both) {
+            return answer.clone();
+        }
+        let declared = [from, to].map(|ty| {
+            if let Ty::Adt(adt) = ty {
+                adt.def.as_item().cloned()
+            } else {
+                None
+            }
+        });
+        let around = self.open.iter().filter(|it| **it == declared).count();
+        let is_growing = around >= MOST_AROUND && declared != [None, None];
+        if is_growing || self.known.len() >= MOST_TYPES {
+            return Ok(());
+        }
+        self.known.insert(both.clone(), Ok(()));
+        self.open.push(declared);
+        let answer = self.parts(from, to);
+        self.open.pop();
+        if answer.is_err() {
+            self.known.insert(both, answer.clone());
+        }
+        answer
     }
 
     /// Whether a value goes into a package only with a reason. As a `JsValue`, nothing says what's done with it.
@@ -227,6 +264,9 @@ impl Walk<'_> {
     /// What's in `data` and in `error` where `ty` is how some packages answer: with both of them, or with a `success` and
     /// one of the two.
     fn answer(&self, ty: &Ty) -> Option<[Vec<Ty>; 2]> {
+        if !matches!(ty, Ty::Adt(adt) if is_of_a_package(&adt.def)) {
+            return None;
+        }
         if let Some(members) = self.members(ty) {
             let answers = members.iter().map(|member| self.answer(member));
             let (data, errors): (Vec<_>, Vec<_>) = answers
