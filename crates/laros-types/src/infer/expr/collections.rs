@@ -93,10 +93,16 @@ impl InferCtx<'_> {
                 MatchArmBody::Block(block) => of_block(block),
             }),
             Expr::Block(block) => of_block(*block),
-            Expr::Path(_) => !matches!(
-                self.res.expr_resolutions.get(expr),
-                Some(Resolution::CaseWaiting | Resolution::FieldWaiting)
-            ),
+            Expr::Path(_) => {
+                let named = self.res.expr_resolutions.get(expr);
+                let is_waiting = matches!(
+                    named,
+                    Some(Resolution::CaseWaiting | Resolution::FieldWaiting)
+                );
+                // The place may ask for a union that has a case of this name.
+                let is_record = matches!(named, Some(Resolution::Std(id)) if self.library_record(*id).is_some());
+                !is_waiting && !is_record
+            }
             Expr::Missing
             | Expr::Refused { .. }
             | Expr::Lit(_)

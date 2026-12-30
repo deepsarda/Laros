@@ -201,8 +201,11 @@ impl InferCtx<'_> {
             Resolution::Currency(c) => Ty::adt(TypeDefId::Currency(c), []),
             Resolution::CaseWaiting => self.type_bare_case(expr_id, path, expected),
             Resolution::FieldWaiting => expected.cloned().unwrap_or(Ty::Unknown),
-            Resolution::Std(std_id) => type_of_module(self.db, std_id).unwrap_or(Ty::Unknown),
             Resolution::External(binding) => self.type_of_import(&binding),
+            Resolution::Std(std_id) => match self.library_record(std_id) {
+                Some(record) => self.type_library_record(expr_id, std_id, record, expected),
+                None => type_of_module(self.db, std_id).unwrap_or(Ty::Unknown),
+            },
             Resolution::TypeParam(_) | Resolution::SelfType | Resolution::Unknown => Ty::Unknown,
         }
     }

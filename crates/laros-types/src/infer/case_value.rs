@@ -4,9 +4,9 @@
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T015};
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{CallArg, ExprId, Path};
+use laros_hir::{CallArg, ExprId, Path, StdId};
 
-use crate::cases::Union;
+use crate::cases::{Union, is_empty_record};
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
@@ -110,6 +110,28 @@ impl InferCtx<'_> {
         };
         // Its union is the expected type itself, with all its type parameters.
         self.call_named_case(expr_id, case, args, None)
+    }
+
+    /// The record without fields that the library's name `id` is a value of: `NotFound`.
+    pub(super) fn library_record(&self, id: StdId) -> Option<Ty> {
+        let record = Ty::std_adt(id, []);
+        is_empty_record(self.db, &record).then_some(record)
+    }
+
+    /// The type of `record`, which `expr_id` names, unless the `expected` union has a case of that name:
+    /// `union LoadError = NotFound | Offline`.
+    pub(super) fn type_library_record(
+        &mut self,
+        expr_id: ExprId,
+        id: StdId,
+        record: Ty,
+        expected: Option<&Ty>,
+    ) -> Ty {
+        let case = expected.and_then(|expected| {
+            let wanted = Matched::of(&self.unifier.resolve_deep(expected)).ty;
+            self.case_named(&wanted, &Name::new(id.name()))
+        });
+        case.map_or(record, |case| self.type_named_case(expr_id, case))
     }
 
     /// The case that `path`, which stands at `named`, means as a part of the value `whole`. `None` if it's none of the
