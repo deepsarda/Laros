@@ -34,6 +34,8 @@
 //! - `the_expected_type.rs`: the places that say which type they want.
 //! - `plain_values_that_go_stale.rs`: a plain value in a body that reads what changes later.
 //! - `defaults.rs`: the default of a parameter, a prop or a field, by the type in front of it.
+//! - `calls_to_other_services.rs`: what `http.get<Rate>(url)` and `http.browser` give, and their options.
+//! - `values_as_json.rs`: `json.parse<Config>(text)`, and the text that `json.stringify` gives.
 //! - `what_a_call_gives`: the value, an `Async` or a `Result`, by the body that calls, and how it's used.
 //! - `clauses`: what `requires` and `uses` may name, and a value that's read without one.
 //! - `code_that_never_goes_on.rs`: `panic`, `redirect` and the like, and the code behind them.
@@ -76,6 +78,7 @@ mod an_if_that_ends_a_block;
 mod an_item_by_its_index;
 mod attributes_and_bindings;
 mod calls_of_a_unions_name;
+mod calls_to_other_services;
 mod cases_behind_their_unions_name;
 mod cases_without_their_unions_name;
 mod chunks_of_a_stream;
@@ -121,6 +124,7 @@ mod the_expected_type;
 mod type_arguments;
 mod type_parameters_left_open;
 mod units;
+mod values_as_json;
 mod values_as_text;
 mod values_of_a_package;
 mod values_that_nearly_fit;

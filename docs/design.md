@@ -16558,7 +16558,7 @@ The call's own error is an `HttpError` (7.1), and `currentRate`'s error type is 
 
 | | |
 | --- | --- |
-| **Signature** | `http.get<T>(Url url, query: Map<string, string> = {}, headers: Map<string, string> = {}, maxSize: Size = 10MB)`; `http.delete<T>(…)` the same; `http.post<T>(Url url, body: B? = null, form: Map<string, string>? = null, query:, headers:, maxSize:)`, and `put`, `patch` as `post` |
+| **Signature** | `http.get<T>(Url url, query: Map<string, string> = {}, headers: Map<string, string> = {}, maxSize: Size = 10MB)`, and the same for `http.delete<T>(…)`; `http.post<T>(Url url, body: B? = null, form: Map<string, string>? = null, query:, headers:, maxSize:)`, and the same for `http.put<T>(…)` and `http.patch<T>(…)` |
 | **Runs** | server |
 | **Reads · writes · fails** | Its function says `@reads` or `@writes`, and may name the destination as a tag. **Inside a save, a call is keyed** when its destination names an `idempotencyHeader` (chapter 17.3; the runtime fills it with the call key unless `headers:` writes it) or its arguments hold `Idempotency.key`. **Inside one run**, a keyed call is sent again after a dropped connection, `408`, `429` or `502` to `504`, and a call with no key only when it couldn't connect. **When the body runs again, every call is sent again** (Runtime → **Writes happen at least once**). Values put into a literal URL with `@{}` are encoded. **A `Pii` in its URL, a header or the body is a compile error until revealed.** **A `@masked` variable may go in its URL, its query or a header**: that address goes from your server to the service and never reaches a browser (chapter 4.3). Platform failures travel on their own channel and take a `?` |
 | **Status** | v1 |
@@ -16626,7 +16626,7 @@ string? next = r.header("link")
 
 | | |
 | --- | --- |
-| **Signature** | `http.browser.get<T>(Url url, query:, headers:, timeout: Duration = 60s)`; `http.browser.post`, `put`, `patch`, `delete<T>(Url url, body: B? = null, query:, headers:, timeout:)`, with the options of the server's `http` |
+| **Signature** | `http.browser.get<T>(Url url, query: Map<string, string> = {}, headers: Map<string, string> = {}, timeout: Duration = 60s)`; `http.browser.post<T>(Url url, body: B? = null, query:, headers:, timeout:)`, and the same for `http.browser.put<T>(…)`, `http.browser.patch<T>(…)` and `http.browser.delete<T>(…)`. What `T` gives, and what the options mean, is as in the server's `http` |
 | **Runs** | browser |
 | **Reads · writes · fails** | `get` is a read the browser starts: in a body it gives an `Async<T, HttpError>`. The others **write**, so they run only inside a browser function an action runs (chapter 10). It sends no cookies. The same failures as `http`, in the same `HttpError`. A `get` follows the retry policy; a write is never retried by the runtime |
 | **Pulls in** | The runtime's small `http` module; a call with an `Upload` body also the upload sender (below) |

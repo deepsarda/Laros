@@ -16,13 +16,14 @@ const A_LITERAL: &str = "A literal, checked when you compile";
 
 /// What the tables call a value of some types, and what a library file calls its type: `void form.reset()`. A type
 /// that's any, or that no code can write, has no other name there: `value.asOwner(string reason)`.
-const CALLED: [(&str, &str); 10] = [
+const CALLED: [(&str, &str); 11] = [
     ("value", "T"),
     ("content.<Collection>", "Collection<C>"),
     ("ctx", "BoundaryContext"),
     ("d", "Draft<T>"),
     ("entry", "Entry"),
     ("form", "Form<I, T, E>"),
+    ("http.browser", "BrowserHttp"),
     ("prompt", "InstallPrompt"),
     ("req", "Request"),
     ("run", "Run"),
@@ -60,6 +61,14 @@ pub(super) fn entries(reference: &str, number: &str) -> Vec<Entry> {
     let with_position: Vec<&str> = with_position.into_iter().flat_map(code).collect();
 
     let mut all = Vec::new();
+    // "7.2 `http.browser`": a value of the module `http`.
+    let title = text.lines().next().and_then(|it| code(it).next());
+    let title = title.and_then(|it| Some((it, read(it)?)));
+    let title = title.filter(|(_, it)| !it.owner.is_empty() && it.params.is_none());
+    all.extend(title.map(|(said, it)| Entry {
+        row: format!("{number} `{said}`"),
+        ..it
+    }));
     let (mut heading, mut header, mut above) = ("", None, Vec::new());
     // Under "A form's members", the table has a row for `Form<I, T, E>` itself, and those of its members below it.
     let (mut are_members, mut whose) = (false, None);
@@ -159,12 +168,21 @@ fn entries_on(
     let column = |name: &str| column(header, cells, name);
     let (does, options) = (column("Does"), column("Options · default"));
     let signatures: Vec<&str> = match cells[0].as_str() {
-        // The first, and the `Form<I, T, E> form.optimistic(…)` behind it: one with an owner and all its types.
+        // The first, and the `Form<I, T, E> form.optimistic(…)` behind it: one with an owner and all its types. Or the
+        // `http.delete<T>(…)` behind `http.get<T>(…)`: one of the same module.
         "**Signature**" => {
             let is_whole =
                 |it: &Entry| it.params.is_some() && it.returns.is_some() && !it.owner.is_empty();
+            let module = |it: &str| -> Option<String> {
+                let (name, _) = it.split_once(['<', '('])?;
+                Some(name.rsplit_once('.')?.0.to_owned())
+            };
+            let first = code(&cells[1]).next().and_then(module);
+            let is_beside = |it: &str| first.is_some() && module(it) == first;
             let said = code(&cells[1]).enumerate();
-            let said = said.filter(|(at, it)| *at == 0 || read(it).is_some_and(|it| is_whole(&it)));
+            let said = said.filter(|(at, it)| {
+                *at == 0 || is_beside(it) || read(it).is_some_and(|it| is_whole(&it))
+            });
             said.map(|(_, it)| it).collect()
         }
         signatures => code(signatures).filter(|it| !is_a_type(it)).collect(),
@@ -210,6 +228,14 @@ fn entries_on(
             if names(&entry) == ["…"] {
                 entry.params.clone_from(&before.params);
             }
+            // `http.get<T>(Url url, query: Map<string, string> = {})`, `http.post<T>(Url url, query:)`
+            for param in entry.params.iter_mut().flatten() {
+                let mut same = before.params.iter().flatten();
+                let same = same.find(|it| it.name == param.name);
+                if let Some(same) = same.filter(|_| param.ty.is_none() && param.default.is_none()) {
+                    param.clone_from(same);
+                }
+            }
         }
         if header[0] == "Copy" {
             entry.returns = Some(heading.to_owned());
@@ -226,7 +252,7 @@ fn entries_on(
         if COMPARES.iter().any(|it| does.contains(it)) {
             // The tables write `K` for what a callback `by` gives: `Map<K, List<T>> groupedBy(by)`.
             let by = names(&entry).contains(&"by");
-            entry.compares = Some(if by { "K" } else { "T" }.to_owned());
+            entry.asks = Some(format!("{} is Comparable", if by { "K" } else { "T" }));
         }
         entry.row = format!("`{text}`");
         // `Set(T items…)` makes a `Set<T>`, so it's on the name of the type and on no value.
@@ -285,6 +311,17 @@ fn forms(entry: Entry) -> Vec<Entry> {
         forms(entry)
     };
     [with(one), with(other)].concat()
+}
+
+/// The types that `text` has a row for with no error of the call's own, in a table of what each type argument gives. A
+/// function has a form for each of them alone.
+pub(super) fn types_without_an_error(text: &str) -> Vec<&str> {
+    let rows = text
+        .lines()
+        .skip_while(|it| !it.ends_with("| The call's own error |"));
+    let rows = rows.take_while(|it| it.starts_with('|'));
+    let rows = rows.filter(|it| it.ends_with("| None |"));
+    rows.filter_map(|it| code(it).next()).collect()
 }
 
 /// The cells of a table's row, if `line` is one.

@@ -7,6 +7,7 @@ mod in_a_generic_function;
 mod in_calls;
 mod in_records_and_cases;
 mod in_tags;
+mod left_off_at_the_end;
 mod read_by_its_place;
 
 use crate::programs::{Around, Says, does_not_fit};

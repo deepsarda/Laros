@@ -24,14 +24,18 @@ pub(super) fn owner(file: &LibraryFile) -> &'static str {
 }
 
 /// The types in `file` whose values have its facts and functions. What a declaration of a project is may be
-/// several: a collection and its `Entry`.
+/// several: a collection and its `Entry`. A module may have a value with functions of its own: `http.browser`.
 pub(super) fn owners(file: &LibraryFile) -> Vec<&str> {
-    if !matches!(file.owner(), LibraryOwner::Declaration(_)) {
-        return vec![owner(file)];
-    }
     let types = file.items().items.iter();
     let types = types.filter(|it| it.kind().is_type());
-    types.map(|it| it.name.as_str()).collect()
+    let types = types.map(|it| it.name.as_str());
+    if matches!(file.owner(), LibraryOwner::Declaration(_)) {
+        return types.collect();
+    }
+    let values = functions(file).filter_map(|it| function(file, it).receiver);
+    let values: Vec<String> = values.collect();
+    let of_a_value = types.filter(|it| *it != owner(file) && values.iter().any(|ty| ty == it));
+    [owner(file)].into_iter().chain(of_a_value).collect()
 }
 
 /// The value of the default that `text` writes, as the compiler reads it.
@@ -213,12 +217,12 @@ pub(super) fn function(file: &LibraryFile, function: &LibraryFunction) -> Entry 
         .map(ToString::to_string)
         .collect();
     type_args.retain(|name| !told.contains(&name.as_str()));
-    let compares = match &types.clauses[..] {
+    let asks = match &types.clauses[..] {
         [] => None,
         [ClauseTypes::Where(constraints)] if constraints.len() == 1 => {
-            let interface = written(body, constraints[0].interface, &[]);
-            assert_eq!(interface, "Comparable", "{}", item.name);
-            Some(written(body, constraints[0].param, &[]))
+            let [param, asked] = [constraints[0].param, constraints[0].interface];
+            let [param, asked] = [param, asked].map(|ty| written(body, ty, &[]));
+            Some(format!("{param} is {asked}"))
         }
         clauses => panic!("{} has one constraint at most: {clauses:?}", item.name),
     };
@@ -235,6 +239,6 @@ pub(super) fn function(file: &LibraryFile, function: &LibraryFunction) -> Entry 
         params: Some(params),
         takes_many,
         updates: function.updates.as_ref().map(ToString::to_string),
-        compares,
+        asks,
     }
 }

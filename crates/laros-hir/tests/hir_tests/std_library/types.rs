@@ -198,6 +198,7 @@ fn each_type_has_a_declaration_but_those_of_the_language_and_those_that_ship_lat
     assert_eq!(
         Vec::from_iter(unnamed),
         [
+            "BrowserHttp",
             "Collection",
             "Cookie",
             "Credentials",

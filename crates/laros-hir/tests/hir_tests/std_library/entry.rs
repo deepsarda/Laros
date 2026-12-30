@@ -25,8 +25,8 @@ pub(super) struct Entry {
     pub(super) takes_many: Option<Param>,
     /// The name that changes a `mut`: `append` for `appended`.
     pub(super) updates: Option<String>,
-    /// The type parameter that has to be `Comparable`.
-    pub(super) compares: Option<String>,
+    /// What its `where` asks of a type parameter: `T is Comparable`.
+    pub(super) asks: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -76,7 +76,7 @@ impl Entry {
                 (None, Some(_)) | (Some(_), None) => false,
             }
             && self.updates == declared.updates
-            && self.compares == declared.compares
+            && self.asks == declared.asks
             && self.params.as_ref().map(Vec::len) == declared.params.as_ref().map(Vec::len)
             && params.all(|(param, declared)| param.fits(declared))
     }
@@ -133,7 +133,7 @@ impl fmt::Display for Entry {
         write!(f, "{returns} {}{}", self.name, params.unwrap_or_default())?;
         f.write_str(&said(" on a ", &self.receiver))?;
         f.write_str(&said(", updating as ", &self.updates))?;
-        f.write_str(&said(", comparing by ", &self.compares))?;
+        f.write_str(&said(" where ", &self.asks))?;
         let type_args = Some(&self.type_args).filter(|it| !it.is_empty());
         f.write_str(&said(", called with a written ", &type_args.cloned()))
     }

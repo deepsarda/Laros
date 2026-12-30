@@ -1,0 +1,373 @@
+//! `http` on a server and `http.browser` (API reference → 7.1 and 7.2): what a call gives, by the type in its `< >` and
+//! by where it's waited for, and what each option takes.
+
+use laros_diagnostics::messages::{T010, T015, T019};
+
+use crate::programs::{Says, does_not_fit};
+use crate::rows_in_a_project::InProject;
+
+const VERBS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
+
+const CONFIG: (&str, &str) = (
+    "app.config.lr",
+    "config {
+  publicUrl: \"https://shop.example\"
+  destinations { rates: Destination { url: \"https://rates.example\" } }
+}
+",
+);
+
+/// A function on a server, which waits for each call.
+const ON_A_SERVER: InProject<'_> = InProject {
+    path: "lib/rates.server.lr",
+    item: "show",
+    before: "\
+record Rate { number value }
+record Contact { string name; string company }
+function void show(string city, Contact contact, Upload photo, Pii<string> email) {",
+    after: "}\n",
+    beside: &[CONFIG],
+    without_a_type: &["http"],
+};
+
+/// A function of the browser, which waits for each call too.
+const IN_THE_BROWSER: InProject<'_> = InProject {
+    path: "lib/rates.client.lr",
+    without_a_type: &["http", "http.browser"],
+    ..ON_A_SERVER
+};
+
+const IN_A_COMPONENT: InProject<'_> = InProject {
+    path: "ui/rates.component.lr",
+    item: "Rates",
+    before: "\
+record Rate { number value }
+component Rates(string city) {",
+    after: "<p>a</p>\n}\n",
+    beside: &[CONFIG],
+    without_a_type: &["http", "http.browser"],
+};
+
+/// Whole functions, called `show`.
+const FUNCTIONS: InProject<'_> = InProject {
+    before: "\
+record Rate { number value }
+record Issue { string title }
+union RateError = type HttpError | NoRateToday
+union OtherError = NotFound | NoRateToday
+union IssueError = NoRepository | Hidden",
+    after: "",
+    ..ON_A_SERVER
+};
+
+fn mismatch(expected: &str, found: &str) -> Says {
+    does_not_fit(found, expected).into()
+}
+
+fn no_option(callee: &'static str, name: &'static str) -> Says {
+    T015::UnknownArgName { callee, name }.into()
+}
+
+/// Checks that each call `on`, with each of these types in its `< >`, gives the type beside it.
+fn assert_answers(place: &InProject<'_>, on: &str, verbs: &[&str], answers: &[(&str, &str)]) {
+    let url = "\"https://rates.example/v1/latest\"";
+    let mut rows = Vec::new();
+    for verb in verbs {
+        for (asked, given) in answers {
+            let call = format!("{on}.{verb}<{asked}>({url})");
+            rows.push((
+                format!("{given} got = {call}"),
+                [format!("{url}: Url"), format!("{call}: {given}")],
+            ));
+        }
+    }
+    let types: Vec<[&str; 2]> = rows
+        .iter()
+        .map(|(_, types)| types.each_ref().map(String::as_str))
+        .collect();
+    let rows = rows.iter().zip(&types);
+    let rows: Vec<(&str, &[&str])> = rows
+        .map(|((row, _), types)| (row.as_str(), &types[..]))
+        .collect();
+    place.assert_types(&rows);
+}
+
+/// "What the type argument gives": with `HttpResponse`, the call has no error of its own.
+const WAITED_FOR: [(&str, &str); 6] = [
+    ("Rate", "Result<Rate, HttpError>"),
+    ("List<Rate>", "Result<List<Rate>, HttpError>"),
+    ("string", "Result<string, HttpError>"),
+    ("Bytes", "Result<Bytes, HttpError>"),
+    ("void", "Result<void, HttpError>"),
+    ("HttpResponse", "Result<HttpResponse, never>"),
+];
+
+#[test]
+fn a_call_from_a_server_gives_the_type_in_its_angle_brackets_or_an_http_error() {
+    assert_answers(&ON_A_SERVER, "http", &VERBS, &WAITED_FOR);
+}
+
+#[test]
+fn a_call_from_a_browser_function_gives_the_same() {
+    assert_answers(&IN_THE_BROWSER, "http.browser", &VERBS, &WAITED_FOR);
+}
+
+/// "`get` is a read the browser starts: in a body it gives an `Async<T, HttpError>`."
+#[test]
+fn a_read_in_a_component_is_an_async() {
+    assert_answers(
+        &IN_A_COMPONENT,
+        "http.browser",
+        &["get"],
+        &[
+            ("Rate", "Async<Rate, HttpError>"),
+            ("void", "Async<void, HttpError>"),
+            ("HttpResponse", "Async<HttpResponse>"),
+        ],
+    );
+}
+
+#[test]
+fn an_answer_is_not_what_it_holds() {
+    let url = "\"https://rates.example/v1\"";
+    ON_A_SERVER.assert_mistakes(vec![
+        (
+            &format!("Rate got = «http.get<Rate>({url})»"),
+            T019::StillInResult { value: "Rate" }.into(),
+            &format!("Rate got = http.get<Rate>({url}).orBug(\"it's always there\")?"),
+        ),
+        (
+            &format!("Result<Rate, HttpError> got = «http.get<string>({url})»"),
+            mismatch("Result<Rate, HttpError>", "Result<string, HttpError>"),
+            &format!("Result<string, HttpError> got = http.get<string>({url})"),
+        ),
+    ]);
+}
+
+/// "It passes up through `?` where the function's error type is `HttpError`, or a union that has the type `HttpError` as
+/// a member. A union that lists `NotFound` alone doesn't take an `HttpError`."
+#[test]
+fn a_question_mark_passes_its_error_on_where_the_function_can_give_an_http_error() {
+    let call = "http.get<Rate>(\"https://rates.example/v1\")";
+    let function = |error: &str, marked: &str| {
+        format!("function Result<Rate, {error}> show() {{ return Ok({marked}) }}")
+    };
+    let in_order = [
+        "\"https://rates.example/v1\": Url".to_owned(),
+        format!("{call}: Result<Rate, HttpError>"),
+        format!("{call}?: Rate"),
+    ];
+    for error in ["HttpError", "RateError"] {
+        let mut types = in_order.to_vec();
+        types.push(format!("Ok({call}?): Result<Rate, {error}>"));
+        let types: Vec<&str> = types.iter().map(String::as_str).collect();
+        FUNCTIONS.assert_types(&[(&function(error, &format!("{call}?")), &types)]);
+    }
+    let passes_on = |expected| -> Says {
+        let found = "HttpError";
+        T019::ErrMismatch { found, expected }.into()
+    };
+    FUNCTIONS.assert_mistakes(vec![
+        (
+            &function("OtherError", &format!("«{call}?»")),
+            passes_on("OtherError"),
+            &function(
+                "OtherError",
+                &format!("{call}.mapError((HttpError e) => NoRateToday)?"),
+            ),
+        ),
+        (
+            &function("NotFound", &format!("«{call}?»")),
+            passes_on("NotFound"),
+            &function("HttpError", &format!("{call}?")),
+        ),
+    ]);
+}
+
+/// Like the example of 7.1.
+#[test]
+fn a_whole_answer_has_its_status_its_headers_and_its_body() {
+    FUNCTIONS.assert_types(&[(
+        "function Result<List<Issue>, IssueError> show(string repo) {
+  HttpResponse r = http.get<HttpResponse>(\"https://api.github.com/repos/@{repo}/issues\", query: { \"per_page\": \"100\" })?
+  if (r.status == 404) { return Err(NoRepository) }
+  string? next = r.header(\"link\")
+  return Ok(r.json<List<Issue>>()?)
+}",
+        &[
+            "repo: string",
+            "\"https://api.github.com/repos/@{repo}/issues\": Url",
+            "\"per_page\": string",
+            "\"100\": string",
+            "{ \"per_page\": \"100\" }: Map<string, string>",
+            "http.get<HttpResponse>(\"https://api.github.com/repos/@{repo}/issues\", query: { \"per_page\": \"100\" }): Result<HttpResponse, never>",
+            "http.get<HttpResponse>(\"https://api.github.com/repos/@{repo}/issues\", query: { \"per_page\": \"100\" })?: HttpResponse",
+            "r: HttpResponse",
+            "r.status: number",
+            "404: number",
+            "r.status == 404: boolean",
+            "NoRepository: IssueError",
+            "Err(NoRepository): Result<List<Issue>, IssueError>",
+            "r: HttpResponse",
+            "\"link\": string",
+            "r.header(\"link\"): string?",
+            "r: HttpResponse",
+            "r.json<List<Issue>>(): Result<List<Issue>, never>",
+            "r.json<List<Issue>>()?: List<Issue>",
+            "Ok(r.json<List<Issue>>()?): Result<List<Issue>, IssueError>",
+        ],
+    )]);
+}
+
+#[test]
+fn each_option_has_its_type_and_the_type_of_a_body_may_be_left_off() {
+    ON_A_SERVER.assert_types(&[
+        (
+            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example/@{city}\", query: { \"base\": city }, headers: { \"accept\": \"application/json\" }, maxSize: 50MB)",
+            &[
+                "city: string",
+                "\"https://rates.example/@{city}\": Url",
+                "\"base\": string",
+                "city: string",
+                "{ \"base\": city }: Map<string, string>",
+                "\"accept\": string",
+                "\"application/json\": string",
+                "{ \"accept\": \"application/json\" }: Map<string, string>",
+                "50MB: Size",
+                "http.get<Rate>(\"https://rates.example/@{city}\", query: { \"base\": city }, headers: { \"accept\": \"application/json\" }, maxSize: 50MB): Result<Rate, HttpError>",
+            ],
+        ),
+        (
+            "Result<void, HttpError> got = http.post<void>(\"https://rates.example\", body: contact)",
+            &[
+                "\"https://rates.example\": Url",
+                "contact: Contact",
+                "http.post<void>(\"https://rates.example\", body: contact): Result<void, HttpError>",
+            ],
+        ),
+        // Written out.
+        (
+            "Result<void, HttpError> got = http.put<void, Upload>(\"https://rates.example\", body: photo)",
+            &[
+                "\"https://rates.example\": Url",
+                "photo: Upload",
+                "http.put<void, Upload>(\"https://rates.example\", body: photo): Result<void, HttpError>",
+            ],
+        ),
+        (
+            "Result<string, HttpError> got = http.post<string>(\"https://rates.example\", form: { \"code\": city })",
+            &[
+                "\"https://rates.example\": Url",
+                "\"code\": string",
+                "city: string",
+                "{ \"code\": city }: Map<string, string>",
+                "http.post<string>(\"https://rates.example\", form: { \"code\": city }): Result<string, HttpError>",
+            ],
+        ),
+    ]);
+    IN_THE_BROWSER.assert_types(&[
+        (
+            "Result<void, HttpError> got = http.browser.put<void>(\"https://rates.example\", body: photo, timeout: 30m)",
+            &[
+                "\"https://rates.example\": Url",
+                "photo: Upload",
+                "30m: Duration",
+                "http.browser.put<void>(\"https://rates.example\", body: photo, timeout: 30m): Result<void, HttpError>",
+            ],
+        ),
+        // In the browser, a `delete` may have a body.
+        (
+            "Result<void, HttpError> got = http.browser.delete<void>(\"https://rates.example\", body: contact)",
+            &[
+                "\"https://rates.example\": Url",
+                "contact: Contact",
+                "http.browser.delete<void>(\"https://rates.example\", body: contact): Result<void, HttpError>",
+            ],
+        ),
+    ]);
+}
+
+#[test]
+fn a_value_of_another_type_in_an_option_is_an_error() {
+    let from_text = T010::StringForText {
+        found: "string",
+        expected: "Url",
+    };
+    ON_A_SERVER.assert_mistakes(vec![
+        // An address that's only known later.
+        (
+            "Result<Rate, HttpError> got = http.get<Rate>(«city»)",
+            from_text.into(),
+            "Result<Rate, HttpError> got = http.get<Rate>(Url.parse(city) ?? \"https://rates.example\")",
+        ),
+        (
+            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", query: { \"page\": «2» })",
+            mismatch("string", "number"),
+            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", query: { \"page\": \"2\" })",
+        ),
+        // JavaScript's object.
+        (
+            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", headers: { «accept»: \"text/csv\" })",
+            T010::BareKey { name: "accept" }.into(),
+            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", headers: { \"accept\": \"text/csv\" })",
+        ),
+        (
+            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", maxSize: «50»)",
+            mismatch("Size", "number"),
+            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", maxSize: 50MB)",
+        ),
+        // Personal data in an address, until it's revealed.
+        (
+            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", query: { \"of\": «email» })",
+            T010::LabelNeedsReveal { inner: "string" }.into(),
+            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", query: { \"of\": email.reveal(\"their own lookup\") })",
+        ),
+        (
+            "Result<void, HttpError> got = http.post<void, Rate>(\"https://rates.example\", body: «contact»)",
+            mismatch("Rate?", "Contact"),
+            "Result<void, HttpError> got = http.post<void, Contact>(\"https://rates.example\", body: contact)",
+        ),
+    ]);
+}
+
+#[test]
+fn an_option_that_the_call_does_not_have_is_an_error() {
+    ON_A_SERVER.assert_mistakes(vec![
+        // "Not on `get` or `delete`."
+        (
+            "Result<void, HttpError> got = http.get<void>(\"https://rates.example\", body: «contact»)",
+            no_option("get", "body"),
+            "Result<void, HttpError> got = http.post<void>(\"https://rates.example\", body: contact)",
+        ),
+        (
+            "Result<void, HttpError> got = http.delete<void>(\"https://rates.example\", body: «contact»)",
+            no_option("delete", "body"),
+            "Result<void, HttpError> got = http.patch<void>(\"https://rates.example\", body: contact)",
+        ),
+        // The browser's own.
+        (
+            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", timeout: «5s»)",
+            no_option("get", "timeout"),
+            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", maxSize: 1MB)",
+        ),
+        // With `HttpResponse`, too.
+        (
+            "Result<HttpResponse, never> got = http.get<HttpResponse>(\"https://rates.example\", params: «{ \"page\": \"2\" }»)",
+            no_option("get", "params"),
+            "Result<HttpResponse, never> got = http.get<HttpResponse>(\"https://rates.example\", query: { \"page\": \"2\" })",
+        ),
+    ]);
+    IN_THE_BROWSER.assert_mistakes(vec![
+        // The server's own.
+        (
+            "Result<Rate, HttpError> got = http.browser.get<Rate>(\"https://rates.example\", maxSize: «1MB»)",
+            no_option("get", "maxSize"),
+            "Result<Rate, HttpError> got = http.browser.get<Rate>(\"https://rates.example\", timeout: 5s)",
+        ),
+        (
+            "Result<Rate, HttpError> got = http.browser.post<Rate>(\"https://rates.example\", form: «{ \"code\": city }»)",
+            no_option("post", "form"),
+            "Result<Rate, HttpError> got = http.browser.post<Rate>(\"https://rates.example\", body: contact)",
+        ),
+    ]);
+}

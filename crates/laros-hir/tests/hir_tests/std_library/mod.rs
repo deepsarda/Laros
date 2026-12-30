@@ -162,6 +162,18 @@ impl Source {
             let has_a_signature = !WITHOUT_A_SIGNATURE.contains(&name.as_str());
             has_a_signature && owners.contains(&entry.owner.as_str())
         });
+        let text = self.text_of_its_chapters(reference);
+        for ty in chapters::types_without_an_error(&text) {
+            // The types that the row leaves out are those of the table, and `r.json<T>()` has its own beside it.
+            let calls = said
+                .iter()
+                .filter(|it| it.type_args == "T" && it.returns.is_none());
+            let for_it = calls.map(|it| Entry {
+                asks: Some(format!("T is {ty}")),
+                ..it.clone()
+            });
+            said.extend(for_it.collect::<Vec<_>>());
+        }
         said
     }
 }
@@ -228,6 +240,7 @@ fn before_the_dot(file: &LibraryFile) -> Vec<&'static str> {
         "Draft" => vec!["d"],
         "Field" => vec!["form.<field>"],
         "Form" => vec!["form"],
+        "http" => vec!["http", "http.browser"],
         "Request" => vec!["req"],
         "Run" => vec!["run"],
         "T" => vec!["value"],
