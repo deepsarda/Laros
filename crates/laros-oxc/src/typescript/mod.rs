@@ -26,7 +26,7 @@ const ROOM_PER_BYTE: usize = 16 * 1024;
 pub struct TsFile {
     /// Each export by its name, the default export as `default`.
     pub exports: BTreeMap<String, JsExport>,
-    /// Whether an `export … from "…"` adds others, which aren't read yet.
+    /// Whether it may export others too: an `export … from "…"` and an `export =` aren't read yet.
     pub exports_more: bool,
     /// Each object type and function of the file that the exports reach. An object type without a name goes by its
     /// text, and a function that shares its name with a type by `typeof name`.
@@ -40,7 +40,8 @@ pub struct Broken {
     pub line: u32,
 }
 
-/// Reads the `text` of a `.ts` file.
+/// Reads the `text` of a `.ts` file. Where the system doesn't give the stack that a text of its length may need, nothing
+/// is known of the file.
 ///
 /// # Errors
 /// When the parser finds no way on after a mistake, or a comment is never closed, which takes the rest of the file
@@ -76,7 +77,12 @@ pub fn read_typescript(text: &str) -> Result<TsFile, Broken> {
         }
         Ok(types::Reader::new(&file).read())
     });
-    read.unwrap_or(Err(Broken { line: 1 }))
+    read.unwrap_or_else(|| {
+        Ok(TsFile {
+            exports_more: true,
+            ..TsFile::default()
+        })
+    })
 }
 
 fn line_of(text: &str, at: u32) -> u32 {
@@ -155,7 +161,9 @@ impl<'a> File<'a> {
             self.exports.push((DEFAULT.to_owned(), name.to_owned()));
         } else if matches!(
             statement,
-            Statement::ExportFromDeclaration(_) | Statement::ExportAllDeclaration(_)
+            Statement::ExportFromDeclaration(_)
+                | Statement::ExportAllDeclaration(_)
+                | Statement::TSExportAssignment(_)
         ) {
             self.exports_more = true;
         }
