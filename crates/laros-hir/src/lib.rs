@@ -78,4 +78,5 @@ pub use style_css::{PatchedStyleCss, Segment, SegmentMap, StyleCss};
 pub use browser_names::{is_browser_event, is_handler_attribute, is_html_element, is_svg_element};
 
 // For the crates that read bodies and may not name the syntax crate.
+pub use laros_syntax::ast::gets_a_clause;
 pub use laros_syntax::is_void_element;

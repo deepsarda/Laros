@@ -7,7 +7,7 @@ use std::sync::Arc;
 use laros_base::{FilePath, ItemKey, ItemKind};
 use laros_diagnostics::{BodyPart, Diagnostic};
 use laros_hir::{
-    Body, BodyResolution, FileExports, FileKind, Item, ItemTree, LibraryFile, classify_file_kind,
+    Body, BodyResolution, FileExports, Item, ItemTree, LibraryFile, classify_file_kind,
     compute_body_kinds,
 };
 use laros_types::{
@@ -212,13 +212,15 @@ fn inhabited_cycle_fn<'db>(
 /// provider comes, goes or changes.
 #[salsa::tracked(returns(clone))]
 pub fn provided<'db>(db: &'db dyn Db, def: TypeDefKeyId<'db>) -> Option<Provided> {
-    providers(db).get(def.def(db)).copied()
+    let providers = providers(db);
+    let known = providers.get(&Some(def.def(db).clone()));
+    known.or_else(|| providers.get(&None)).copied()
 }
 
 /// Each type that a function of a server file provides. Reads the declarations of those files, and the
-/// signatures of the providers alone.
+/// signatures of the providers alone. Under `None` stands a provider whose type isn't known.
 #[salsa::tracked(returns(clone))]
-fn providers(db: &dyn Db) -> Arc<BTreeMap<TypeDefId, Provided>> {
+fn providers(db: &dyn Db) -> Arc<BTreeMap<Option<TypeDefId>, Provided>> {
     let decls = DbDecl { db };
     let mut all = BTreeMap::new();
     for items in items_of_server_files(db) {
@@ -247,7 +249,8 @@ pub fn signed_in(db: &dyn Db) -> Arc<SignedIn> {
 
 fn items_of_server_files(db: &dyn Db) -> impl Iterator<Item = Arc<ItemTree>> {
     let is_server = |file: &laros::LarosFile| {
-        classify_file_kind(file.source().path(db)).kind == FileKind::Server
+        let kind = classify_file_kind(file.source().path(db)).kind;
+        kind.is_server_file()
     };
     let files = laros::laros_files(db).filter(is_server);
     files.map(|file| laros::file_items(db, file))

@@ -145,7 +145,10 @@ impl Writer<'_> {
                 2 => self.server_decl(),
                 _ => {
                     self.attributes();
-                    let head = self.pick(&["expose ", "export ", ""]);
+                    if self.rng.one_in(3) {
+                        return self.exposed_function(DEPTH);
+                    }
+                    let head = self.pick(&["export ", ""]);
                     self.text(head);
                     self.function(DEPTH);
                 }

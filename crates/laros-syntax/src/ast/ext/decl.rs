@@ -1,7 +1,7 @@
 //! Children that a token tells apart, not their place among children of their type: the
 //! types of an `impl`, split at `for`, and of a function type, split at `=>`.
 
-use crate::ast::{AstNode, FunctionDecl, FunctionType, ImplDecl, Type};
+use crate::ast::{AstNode, Attribute, FunctionDecl, FunctionType, ImplDecl, Type};
 use crate::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 /// The types directly under `node` before the first `split` token, and after it. With no
@@ -63,7 +63,35 @@ impl FunctionType {
     }
 }
 
+/// Whether a function with the attribute `attr` may have a `requires` and a `uses`: a provider or a raw route.
+#[must_use]
+pub fn gets_a_clause(attr: &str) -> bool {
+    matches!(
+        attr,
+        "identity" | "provides" | "get" | "post" | "put" | "patch" | "delete"
+    )
+}
+
 impl FunctionDecl {
+    /// Whether it may have a `requires` and a `uses`: an exposed function, a raw route or a provider (Clauses, the
+    /// table).
+    #[must_use]
+    pub fn may_have_a_clause(&self) -> bool {
+        // Both stand in front of the clauses, and each clause asks.
+        let mut before_clauses = self
+            .syntax()
+            .children_with_tokens()
+            .take_while(|it| it.kind() != SyntaxKind::CLAUSE);
+        before_clauses.any(|it| {
+            it.kind() == SyntaxKind::KW_EXPOSE
+                || it
+                    .into_node()
+                    .and_then(Attribute::cast)
+                    .and_then(|attr| attr.name_ref())
+                    .is_some_and(|name| gets_a_clause(name.syntax().text().to_string().trim()))
+        })
+    }
+
     /// Whether its return type is `void`, so its block's last value is no result.
     #[must_use]
     pub fn returns_void(&self) -> bool {

@@ -194,6 +194,7 @@ S205  `await` outside of a `derived`, like `Post post = await getPost(slug)`
 S206  `@` with a name that's no attribute, like `@pubic`, or an attribute in front of something else than it goes on, like `@length` on a page, or an `@allow` with a name that no warning has, or one that ships later, like `@queue`
 S207  `requires` on a component, or with a `?`, like `requires Viewer?`
 S208  declaration in a place that can't have it, like an `effect` inside an `if`
+S209  `requires` or `uses` on a function that can't have one
 
 # F — Files, routes, imports, and name resolution
 F001  file kind placed in wrong folder or wrong filename casing  retired

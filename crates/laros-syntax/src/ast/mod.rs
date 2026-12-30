@@ -12,7 +12,7 @@ use crate::{SyntaxKind, SyntaxNode, SyntaxNodeChildren};
 pub(crate) use ext::MissingElses;
 pub use ext::{
     AssignOp, AttrPrefix, BinOp, ClauseKeyword, LiteralKind, LiteralToken, MultilineStringError,
-    PrefixOp, StringPart, StringValue, TextPiece, TimerKind, ValueModifier,
+    PrefixOp, StringPart, StringValue, TextPiece, TimerKind, ValueModifier, gets_a_clause,
 };
 pub use generated::*;
 

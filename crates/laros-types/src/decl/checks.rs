@@ -19,7 +19,7 @@ use super::attributes::{check_marks, check_session};
 use super::implements::check_functions;
 use super::lower_ty::{item_kind_label, signature_body_ref};
 use super::members::check_members;
-use super::provided::{check_identity, check_uses};
+use super::provided::{check_identity, check_provided_values};
 use super::signature::{ConstraintSig, ItemSignatureKind, ParamSig};
 use super::type_decl::TypeDeclKind;
 use super::written::{check_kept, check_sent, check_tag_params};
@@ -53,7 +53,7 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
             check_default_param_order(key, &fn_sig.params, &mut out);
             check_constraints(db, key, &fn_sig.constraints, &mut out);
             check_marks(&item, &mut out);
-            check_uses(db, key, &mut out);
+            check_provided_values(db, key, &mut out);
             check_identity(db, &item, fn_sig, &mut out);
             check_sent(db, key, fn_sig, &body, &mut out);
         }
@@ -62,7 +62,7 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
         | ItemSignatureKind::Layout(_) => {
             // Components, pages, and layouts receive props by name, so props with defaults may
             // precede required props or callback signatures (e.g. `number price = 5, void onSave()`).
-            check_uses(db, key, &mut out);
+            check_provided_values(db, key, &mut out);
         }
         ItemSignatureKind::Tag { params } => {
             check_default_param_order(key, params, &mut out);

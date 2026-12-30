@@ -60,6 +60,7 @@ impl InferCtx<'_> {
         }
         let may_use = shown_as.is_some() || self.db.item(self.item).is_some_and(|it| may_use(&it));
         let error: Message = match provided {
+            Provided::Unknown => return ty,
             _ if !may_use => {
                 let function = if let Code::Function(name) = &self.scope.running.code
                     && self.item.kind == ItemKind::Store

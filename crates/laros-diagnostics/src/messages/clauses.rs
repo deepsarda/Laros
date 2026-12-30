@@ -22,6 +22,13 @@ messages! {
             help: ["To turn people away, take out the `?`."],
         }
     }
+    S209 {
+        ClauseNotHere {
+            holes: [clause],
+            text: "A `db/` function and a helper can't write `«clause»`",
+            help: ["Take the value as a parameter, and pass it from the exposed function."],
+        }
+    }
     T033 {
         VisitorOnAPage {
             holes: [place, value],
@@ -35,6 +42,24 @@ messages! {
             holes: [value],
             text: "A component can't use `«value»`, because that's who is signed in",
             help: ["To show something about them, get it from a server function, for example: `getMe()`."],
+        }
+        NeverRefuses {
+            holes: [function, value],
+            text: "`«function»` requires `«value»`, and its provider can answer `null`, which means there's no `«value»`, not that the caller is turned away",
+            help: ["Write `uses «value»?` and decide, or return `Result<«value», Denial>` from the provider."],
+        }
+        NothingProvides {
+            holes: [value],
+            text: "No provider gives a `«value»`",
+            help: ["In a `.server.lr` file, write a function that gives one, for example: `@provides function «value» find«value»() { … }`."],
+        }
+        NothingProvidesNorIdentifies {
+            holes: [value, session],
+            text: "No provider gives a `«value»`",
+            help: [
+                "If it's who is signed in, write a function in a `.server.lr` file that finds it for the session, for example: `@identity(user: userId) function «value»? current«value»(«session» data) { … }`.",
+                "Or write one that gives any other value, for example: `@provides function «value» find«value»() { … }`.",
+            ],
         }
         VisitorRead {
             holes: [place, value],

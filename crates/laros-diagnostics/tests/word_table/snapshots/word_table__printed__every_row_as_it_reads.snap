@@ -1004,7 +1004,7 @@ the word stands:
 
   provide (tests)
     `provide` only works in a `test`.
-    - Everywhere else, a function says what it needs with `requires`, for example: `function List<Todo> mine() requires Viewer { … }`.
+    - Everywhere else, a function says what it needs with `requires`, for example: `expose function List<Todo> mine() requires Viewer { … }`.
 
   yield (waiting)
     Laros doesn't have `yield`.

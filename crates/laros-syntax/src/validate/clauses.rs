@@ -1,18 +1,30 @@
 //! The clauses of a declaration that are wrong wherever their types come from (Language specification → Effects
 //! and contexts → Clauses).
 
-use laros_diagnostics::{Arg, messages::S207};
+use laros_diagnostics::{
+    Arg,
+    messages::{S207, S209},
+};
 
 use super::Errors;
 use crate::ast::{self, AstNode, ClauseKeyword};
 use crate::lexer::syntax_anchor;
 use crate::{SyntaxKind, SyntaxNode};
 
-/// A component has no `requires` (requires, rule 4), and none has a `?` (uses, rule 2).
+/// Only what a request comes in by has a `requires` or a `uses`. A component has no `requires` (requires, rule 4),
+/// and none has a `?` (uses, rule 2).
 pub(super) fn validate_clause(node: &SyntaxNode, errors: &mut Errors<'_>) {
     let Some(clause) = ast::Clause::cast(node.clone()) else {
         return;
     };
+    if let Some(keyword @ (ClauseKeyword::Requires | ClauseKeyword::Uses)) = clause.keyword()
+        && let Some(function) = node.parent().and_then(ast::FunctionDecl::cast)
+        && !function.may_have_a_clause()
+    {
+        let clause = keyword.as_str();
+        errors.push(S209::ClauseNotHere { clause }, node.text_range());
+        return;
+    }
     let word = clause.keyword_token();
     let Some(word) = word.filter(|_| clause.keyword() == Some(ClauseKeyword::Requires)) else {
         return;

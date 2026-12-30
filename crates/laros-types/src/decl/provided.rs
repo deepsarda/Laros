@@ -1,9 +1,9 @@
 //! Provided values, and the clauses that name them (Language specification → Effects and contexts → Clauses,
 //! Provided values).
 
-use laros_base::{ItemKey, ItemKind};
+use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{Anchor, BodyNode, Diagnostic, ItemPart, Message, messages::T033};
-use laros_hir::{ClauseTypes, Item, Shared, TypeRef, TypeRefId};
+use laros_hir::{ClauseTypes, Item, Shared, TypeRef, TypeRefId, gets_a_clause};
 
 use crate::fits::as_result_ty;
 use crate::ty::{Ty, TypeDefId, print_ty};
@@ -21,6 +21,8 @@ pub enum Provided {
     OrNone,
     /// A value, or the caller is turned away.
     OrRefusal,
+    /// Nothing provides it by its name, but what one of the providers gives isn't known.
+    Unknown,
 }
 
 impl Provided {
@@ -38,9 +40,10 @@ fn is_marked(item: &Item, with: &str) -> bool {
     item.attrs.iter().any(|attr| attr.as_str() == with)
 }
 
-/// The type that the function `item` provides, and how. `None` if it's no provider.
+/// The type that the function `item` provides, and how. `None` if it's no provider. A type that isn't known is
+/// `None`, and [`Provided::Unknown`].
 #[must_use]
-pub fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<(TypeDefId, Provided)> {
+pub fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<(Option<TypeDefId>, Provided)> {
     let is_identity = is_marked(item, "identity");
     if !is_identity && !is_marked(item, "provides") {
         return None;
@@ -52,7 +55,7 @@ pub fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<(TypeDefId, Provided)
     let returned = &function.return_ty;
     let value = without_failure(returned);
     let Ty::Adt(provided) = value.behind_null() else {
-        return None;
+        return Some((None, Provided::Unknown));
     };
     let answer = if is_identity || value != returned || !function.requires.is_empty() {
         Provided::OrRefusal
@@ -61,7 +64,7 @@ pub fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<(TypeDefId, Provided)
     } else {
         Provided::Always
     };
-    Some((provided.def.clone(), answer))
+    Some((Some(provided.def.clone()), answer))
 }
 
 /// What a function that gives `returned` gives where nothing goes wrong.
@@ -85,8 +88,8 @@ impl SignedIn {
             if let ItemSignatureKind::Session { ty } = &db.signature(&item.key).kind {
                 self.session.get_or_insert_with(|| ty.clone());
             }
-        } else if item.attrs.iter().any(|attr| attr.as_str() == "identity")
-            && let Some((def, _)) = provided_by(db, item)
+        } else if is_marked(item, "identity")
+            && let Some((Some(def), _)) = provided_by(db, item)
         {
             self.identity.get_or_insert_with(|| Ty::adt(def, []));
         }
@@ -106,43 +109,72 @@ pub(crate) fn shown_as(kind: ItemKind) -> Option<&'static str> {
 /// Whether the function `item` may have a `uses` (Clauses, the table): an exposed function, a raw route and a
 /// provider. Any other takes what it needs as a parameter.
 pub(crate) fn may_use(item: &Item) -> bool {
-    const MARKS: [&str; 6] = ["provides", "get", "post", "put", "patch", "delete"];
-    item.shared == Shared::Expose || item.attrs.iter().any(|it| MARKS.contains(&it.as_str()))
+    item.shared == Shared::Expose || item.attrs.iter().any(|it| gets_a_clause(it.as_str()))
 }
 
-/// Checks what each `uses` of `key` names, and whether its `?` fits (Clauses → uses, rules 3 to 5).
-pub(super) fn check_uses(db: &dyn DeclDb, key: &ItemKey, out: &mut Vec<Diagnostic>) {
+/// Checks what each `requires` and `uses` of `key` names, and whether its `?` fits (Clauses → requires; uses,
+/// rules 3 to 5).
+pub(super) fn check_provided_values(db: &dyn DeclDb, key: &ItemKey, out: &mut Vec<Diagnostic>) {
     let body = db.signature_body(key);
     let resolution = db.signature_resolution(key);
-    let used = body
-        .signature_types
-        .clauses
-        .iter()
-        .flat_map(|clause| match clause {
-            ClauseTypes::Uses(types) => types.as_slice(),
-            ClauseTypes::Requires(_) | ClauseTypes::Reports(_) | ClauseTypes::Where(_) => &[],
-        });
-    for &written in used {
+    let named = body.signature_types.clauses.iter().flat_map(|clause| {
+        let (is_required, types) = match clause {
+            ClauseTypes::Requires(types) => (true, types.as_slice()),
+            ClauseTypes::Uses(types) => (false, types.as_slice()),
+            ClauseTypes::Reports(_) | ClauseTypes::Where(_) => (false, &[][..]),
+        };
+        types.iter().map(move |&ty| (is_required, ty))
+    });
+    for (is_required, written) in named {
         let behind_null = match body.types[written] {
             TypeRef::Nullable(inner) => Some(inner),
             TypeRef::Named { .. } | TypeRef::Function { .. } | TypeRef::Missing => None,
         };
         let may_be_null = behind_null.is_some();
         let def = resolve_def(db, &body, &resolution, behind_null.unwrap_or(written));
-        let Some((def, answer)) = def.and_then(|def| Some((def.clone(), Provided::of(db, &def)?)))
-        else {
+        // The values that Laros provides itself, like `Location`, aren't written down yet.
+        let Some(def @ TypeDefId::Item(_)) = def else {
             continue;
         };
-        let value = def.name();
+        let (value, answer) = (def.name(), Provided::of(db, &def));
         let error: Message = match (answer, shown_as(key.kind)) {
-            (Provided::OrRefusal, Some("component")) => T033::VisitorOnAComponent { value }.into(),
-            (Provided::OrRefusal, Some(place)) => T033::VisitorOnAPage { place, value }.into(),
-            (Provided::OrRefusal, None) if !may_be_null => T033::MayBeMissing { value }.into(),
-            (Provided::OrNone, _) if !may_be_null => T033::MayBeMissingNoGate { value }.into(),
-            (Provided::Always, _) if may_be_null => T033::AlwaysThere { value }.into(),
+            (None, _) => nothing_provides(db, value),
+            (Some(Provided::OrNone), _) if is_required && !may_be_null => {
+                let function = key.name.ident().cloned().unwrap_or_else(Name::missing);
+                T033::NeverRefuses { function, value }.into()
+            }
+            _ if is_required => continue,
+            (Some(Provided::OrRefusal), Some("component")) => {
+                T033::VisitorOnAComponent { value }.into()
+            }
+            (Some(Provided::OrRefusal), Some(place)) => {
+                T033::VisitorOnAPage { place, value }.into()
+            }
+            (Some(Provided::OrRefusal), None) if !may_be_null => {
+                T033::MayBeMissing { value }.into()
+            }
+            (Some(Provided::OrNone), _) if !may_be_null => {
+                T033::MayBeMissingNoGate { value }.into()
+            }
+            (Some(Provided::Always), _) if may_be_null => T033::AlwaysThere { value }.into(),
             _ => continue,
         };
         out.push(Diagnostic::new(error, at_type(key, written)));
+    }
+}
+
+/// The error for a `value` without a provider. Where a `session` has no `@identity` yet, that may be what's missing.
+fn nothing_provides(db: &dyn DeclDb, value: &str) -> Message {
+    let signed_in = db.signed_in();
+    match &signed_in.session {
+        Some(session @ Ty::Adt(_)) if signed_in.identity.is_none() => {
+            T033::NothingProvidesNorIdentifies {
+                value,
+                session: &*print_ty(session),
+            }
+            .into()
+        }
+        _ => T033::NothingProvides { value }.into(),
     }
 }
 

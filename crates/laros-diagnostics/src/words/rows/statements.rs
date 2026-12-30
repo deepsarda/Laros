@@ -80,7 +80,7 @@ pub(super) const ROWS: &[WordRow] = &[
         "To try your code with made-up data, put it in a test, for example: `test \"shows an error\" { mock listTodos => Pending(why: Offline) }`.",
     ]).reads(ReadAs::Value),
     word(&["provide"], ONLY_IN_A_TEST, Tests, &[
-        "Everywhere else, a function says what it needs with `requires`, for example: `function List<Todo> mine() requires Viewer { … }`.",
+        "Everywhere else, a function says what it needs with `requires`, for example: `expose function List<Todo> mine() requires Viewer { … }`.",
     ]).reads(ReadAs::Value),
     word(&["yield"], LACKS, Waiting, &[
         "To give back a whole list, fill it in a loop and `return` it at the end.",

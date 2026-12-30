@@ -896,6 +896,8 @@ S208.ref-in-a-row: The tag of `«name»` is inside a `for`, so there would be on
     - Make the row a component, and declare `«name»` in it.
 S208.derived-not-needed: `derived` isn't needed inside «word»
     - Take it out. What stands here is worked out again when something changes.
+S209.clause-not-here: A `db/` function and a helper can't write `«clause»`
+    - Take the value as a parameter, and pass it from the exposed function.
 F002.near: There's no file at `«found»`
     - Did you mean `«near»`?
       laros fix writes `«near»`
@@ -1919,6 +1921,13 @@ T033.visitor-on-a-page: A «place» can't use `«value»`, because that's who is
     - To show something about them, get it from a server function, for example: `getMe()`.
 T033.visitor-on-a-component: A component can't use `«value»`, because that's who is signed in
     - To show something about them, get it from a server function, for example: `getMe()`.
+T033.never-refuses: `«function»` requires `«value»`, and its provider can answer `null`, which means there's no `«value»`, not that the caller is turned away
+    - Write `uses «value»?` and decide, or return `Result<«value», Denial>` from the provider.
+T033.nothing-provides: No provider gives a `«value»`
+    - In a `.server.lr` file, write a function that gives one, for example: `@provides function «value» find«value»() { … }`.
+T033.nothing-provides-nor-identifies: No provider gives a `«value»`
+    - If it's who is signed in, write a function in a `.server.lr` file that finds it for the session, for example: `@identity(user: userId) function «value»? current«value»(«session» data) { … }`.
+    - Or write one that gives any other value, for example: `@provides function «value» find«value»() { … }`.
 T033.visitor-read: A «place» can't read `«value»`
     - Read it in a server function, like `getMe()`, and show what that returns.
 T033.may-be-missing: There may be no `«value»` here, and `uses «value»` says there always is

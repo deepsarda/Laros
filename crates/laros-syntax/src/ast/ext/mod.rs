@@ -13,6 +13,7 @@ mod ops;
 mod string;
 
 pub use clause::ClauseKeyword;
+pub use decl::gets_a_clause;
 pub(crate) use if_chain::MissingElses;
 pub use literal::{LiteralKind, LiteralToken};
 pub use markup::{AttrPrefix, TextPiece, TimerKind};

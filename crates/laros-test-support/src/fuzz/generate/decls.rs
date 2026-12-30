@@ -178,7 +178,8 @@ impl Writer<'_> {
 
     /// The clauses after the parameter list of a `function`, a `page`, a `layout` or a `component`, each now and
     /// then on a line of its own. "In v1, only a function can have a `where` clause" (Language specification →
-    /// Types → Generics, rule 2), and a component has no `requires` (Effects and contexts → Clauses).
+    /// Types → Generics, rule 2), a component has no `requires`, and a function that isn't exposed has neither that
+    /// nor a `uses` (Effects and contexts → Clauses). `keyword` is `expose` for an exposed function.
     pub(super) fn clauses(&mut self, keyword: &str) {
         const OF_A_FUNCTION: &[&str] = &[
             "where T is Comparable",
@@ -189,21 +190,23 @@ impl Writer<'_> {
             "requires Viewer, Session",
             "requires auth.Viewer",
         ];
-        const CLAUSES: &[&str] = &[
+        const USES: &[&str] = &[
             "uses Theme",
             "uses Viewer?, Theme",
-            "reports ReportProgress",
-            "reports List<Progress>?",
             "uses lib.Theme?, Theme",
         ];
+        const REPORTS: &[&str] = &["reports ReportProgress", "reports List<Progress>?"];
+        let is_a_function = matches!(keyword, "function" | "expose");
         for _ in 0..self.rng.below(6).saturating_sub(3) {
             self.space_or_break();
-            let clauses = if keyword == "function" && self.rng.one_in(5) {
+            let clauses = if is_a_function && self.rng.one_in(5) {
                 OF_A_FUNCTION
-            } else if keyword != "component" && self.rng.one_in(3) {
+            } else if keyword == "function" || self.rng.one_in(3) {
+                REPORTS
+            } else if keyword != "component" && self.rng.one_in(2) {
                 REQUIRES
             } else {
-                CLAUSES
+                USES
             };
             let clause = self.pick(clauses);
             self.text(clause);
@@ -211,8 +214,17 @@ impl Writer<'_> {
     }
 
     pub(super) fn function(&mut self, depth: u32) {
+        self.function_with_clauses("function", depth);
+    }
+
+    pub(super) fn exposed_function(&mut self, depth: u32) {
+        self.text("expose ");
+        self.function_with_clauses("expose", depth);
+    }
+
+    fn function_with_clauses(&mut self, keyword: &str, depth: u32) {
         self.function_head(depth);
-        self.clauses("function");
+        self.clauses(keyword);
         self.text(" ");
         self.function_block(depth);
     }

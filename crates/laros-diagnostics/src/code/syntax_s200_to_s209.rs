@@ -53,6 +53,11 @@ macro_rules! syntax_codes_s200_to_s209 {
                 severity: Error,
                 explain: "A component, a page or a layout has its state, its effects and its refs once, for as long as it's on the page. So `mut`, `derived`, `source`, `url mut`, `local mut`, `ref`, `mount` and `effect` stand directly in its body, outside of every `if`, `match` and `for`. What's inside of those comes and goes. A row that needs state of its own becomes a component. A function runs from top to bottom and is done, so of these it can only have a `mut`.",
             }
+            S209 {
+                meaning: "`requires` or `uses` on a function that can't have one",
+                severity: Error,
+                explain: "`requires` and `uses` go where a request comes in: on an exposed function, a raw route and a provider, and on pages and layouts. So the first line of each says who may come in and what it depends on. Any other function takes what it needs as a parameter: the exposed function reads `Viewer`, and passes `Viewer.id` on.",
+            }
         }
     };
 }
