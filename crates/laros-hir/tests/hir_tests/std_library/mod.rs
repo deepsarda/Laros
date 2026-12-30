@@ -406,7 +406,6 @@ fn the_functions_of_map_are_called_on_one_or_on_its_name_and_three_have_one_that
             "Map<K, V> with(K key, V value) on a Map<K, V>, updating as set",
             "Map<K, V> removed(K key) on a Map<K, V>, updating as remove",
             "Map<K, V> updated(K key, (V? old) => V f) on a Map<K, V>, updating as update",
-            "V? get(K key) on a Map<K, V>",
             "boolean has(K key) on a Map<K, V>",
             "Map<K, V> filter((MapEntry<K, V> entry) => boolean test) on a Map<K, V>",
             "Map<K, U> mapValues((V value) => U f) on a Map<K, V>",

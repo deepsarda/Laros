@@ -83,7 +83,7 @@ function void f(List<Todo> todos, Map<string, List<List<number>>> m, string? nam
   boolean k = (name ?? "") == "a" && (c || on)
   List<List<List<number>>> l = [[[a]]]
   Map<string, Map<string, List<number>>> o = {}
-  number p = ((m.get("a") ?? [[1]])[0] ?? [2])[0] ?? 3
+  number p = ((m["a"] ?? [[1]])[0] ?? [2])[0] ?? 3
   for (number i2 of List.range(0, 3)) { n += i2 }
   for (number i2 of List.range(0, todos.length).reversed()) { log.info("todo", todo: todos[i2]) }
   while (true) {
@@ -157,7 +157,7 @@ function void f(string name, number a, number b, Todo todo, List<Todo> todos, Ma
   List<Point> ps = [p, q, Point { x: x, y: y }]
   mut Map<string, number> counts = {}
   counts[name] = 1
-  counts["a"] = (counts.get("a") ?? 0) + 1
+  counts["a"] = (counts["a"] ?? 0) + 1
   mut List<number> xs = [1, 2]
   xs[0] = (xs[1] ?? 0) - (xs[0] ?? 0)
   for (Todo t of todos) { x += 1 }

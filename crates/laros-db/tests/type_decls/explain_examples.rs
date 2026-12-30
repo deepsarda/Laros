@@ -240,8 +240,8 @@ const CASES: &[ExplainCase] = &[
     ExplainCase {
         code: Code::T024,
         path: "lib/a.lr",
-        breaking: "function number? f(Map<string, number> m) { return m[\"a\"] }\n",
-        passing: "function number? f(Map<string, number> m) { return m.get(\"a\") }\n",
+        breaking: "function string? f(List<string> names) { return names[\"first\"] }\n",
+        passing: "function string? f(List<string> names) { return names[0] }\n",
     },
     ExplainCase {
         code: Code::T025,

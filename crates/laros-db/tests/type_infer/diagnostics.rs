@@ -348,7 +348,8 @@ fn t017_t018_t019_t020_t021_t022_t023_t024_cover_statements_control_flow_and_mar
         "  for (string k of mp) { log.info(\"seen\", k: k) }\n",
         "  for (string s of xs) { log.info(\"seen\", s: s) }\n",
         "  number? v = mp[\"a\"]\n",
-        "  log.info(\"v\", v: v)\n",
+        "  number? w = xs[\"b\"]\n",
+        "  log.info(\"v\", v: v, w: w)\n",
         "}\n",
         "union Maybe = Some(number n) | None\n",
         "function boolean casesCheck(string? s, Maybe m) {\n",
@@ -429,7 +430,13 @@ fn t017_t018_t019_t020_t021_t022_t023_t024_cover_statements_control_flow_and_mar
                 "xs",
                 1,
             ),
-            RenderedDiag::expected(T024::MapIndex {}, "lib/a.lr", stmt_src, "mp[\"a\"]", 0),
+            RenderedDiag::expected(
+                T024::IndexNotNumber { found: "string" },
+                "lib/a.lr",
+                stmt_src,
+                "\"b\"",
+                0,
+            ),
         ]
     );
 

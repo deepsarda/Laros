@@ -10,7 +10,7 @@ function Rgb fromHex(number hex) {
 
 function Rgb? parse(string text) {
   string clean = text.trim().toLowerCase()
-  Rgb? byName = named.get(clean)
+  Rgb? byName = named[clean]
   if (byName is Rgb) { return byName }
   Bytes? bytes = Bytes.fromHex(clean.replaceFirst("#", with: ""))
   if (bytes == null || bytes.size != 3B) { return null }

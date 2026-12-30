@@ -18,7 +18,7 @@ page PostPage(string slug) {
     canonical: "/posts/@{slug}"
     structuredData: Article { headline: post.title, datePublished: post.published }
     meta(property: "og:type", content: "article")
-    meta(name: "author", content: people.get(post.author)?.name ?? post.author)
+    meta(name: "author", content: people[post.author]?.name ?? post.author)
   }
   Post post = posts.find((Post p) => p.slug == slug) ?? notFound
   number at = posts.indexOf(post) ?? 0

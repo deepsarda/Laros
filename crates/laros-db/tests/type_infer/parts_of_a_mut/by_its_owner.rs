@@ -108,6 +108,23 @@ fn a_function_changes_every_part_of_its_own_mut() {
         ),
         (
             Function,
+            "mut Map<string, number> counts = ages\ncounts[key] = (counts[key] ?? 0) + 1",
+            &[
+                "ages: Map<string, number>",
+                "counts: Map<string, number>",
+                "key: string",
+                "counts[key]: number",
+                "counts: Map<string, number>",
+                "key: string",
+                "counts[key]: number?",
+                "0: number",
+                "counts[key] ?? 0: number",
+                "1: number",
+                "(counts[key] ?? 0) + 1: number",
+            ],
+        ),
+        (
+            Function,
             "mut Profile p = who\np.scores[key] = 21",
             &[
                 "who: Profile",
@@ -273,6 +290,23 @@ fn whoever_owns_a_mut_changes_its_parts_from_every_block_that_may() {
                 "true: boolean",
             ],
         ),
+        (
+            Store,
+            "mut Map<string, number> counts = {}\nfunction void count(string word) { counts[word] = (counts[word] ?? 0) + 1 }",
+            &[
+                "{}: Map<string, number>",
+                "counts: Map<string, number>",
+                "word: string",
+                "counts[word]: number",
+                "counts: Map<string, number>",
+                "word: string",
+                "counts[word]: number?",
+                "0: number",
+                "counts[word] ?? 0: number",
+                "1: number",
+                "(counts[word] ?? 0) + 1: number",
+            ],
+        ),
     ]);
 }
 
@@ -333,25 +367,138 @@ fn a_part_of_a_mut_takes_only_a_value_of_its_type() {
     ]);
 }
 
+/// "An entry that isn't there yet is nothing unusual in a map, so `ages[name] += 1` and `users[id].name = "Asha"` don't
+/// compile. Say what to start with" (Assignment, rule 6). An updating method is an assignment too (rule 3).
 #[test]
-fn an_index_of_a_map_only_sets_an_entry() {
-    use In::Function;
-    let reads_a_map = || -> Says { T024::MapIndex {}.into() };
+fn an_entry_of_a_map_is_only_changed_as_a_whole() {
+    use In::{Function, Store};
+    let nothing_there = |entry, sign, start, value| -> Says {
+        T024::NothingToStartWith {
+            entry,
+            sign,
+            start,
+            value,
+        }
+        .into()
+    };
+    let part_of = |entry| -> Says { T024::PartOfAnEntry { entry }.into() };
     assert_errors(vec![
         (
             Function,
             "mut Map<string, number> counts = ages\n«counts[key]» += 1",
-            reads_a_map(),
+            nothing_there("counts[key]", "+", "0", "1"),
+        ),
+        (
+            Function,
+            "mut Profile p = who\n«p.scores[key]» -= who.age",
+            nothing_there("p.scores[key]", "-", "0", "who.age"),
+        ),
+        // Nobody can say what a product starts with.
+        (
+            Function,
+            "mut Map<string, number> counts = ages\n«counts[key]» *= 2",
+            nothing_there("counts[key]", "*", "…", "2"),
+        ),
+        (
+            Store,
+            "mut Map<string, number> counts = {}\nfunction void count(string word) { «counts[word]» += 1 }",
+            nothing_there("counts[word]", "+", "0", "1"),
         ),
         (
             Function,
             "mut Map<string, Profile> users = { \"a\": who }\n«users[key]».name = \"Asha\"",
-            reads_a_map(),
+            part_of("users[key]"),
+        ),
+        (
+            Function,
+            "mut Map<string, Profile> users = { \"a\": who }\n«users[key]».age += 1",
+            part_of("users[key]"),
         ),
         (
             Function,
             "mut Map<string, List<string>> tags = { \"a\": who.tags }\n«tags[key]».append(\"web\")",
-            reads_a_map(),
+            part_of("tags[key]"),
+        ),
+        (
+            Function,
+            "mut Map<string, List<string>> tags = { \"a\": who.tags }\n«tags[key]»[0] = \"web\"",
+            part_of("tags[key]"),
+        ),
+        (
+            Function,
+            "mut Map<string, Map<string, number>> grid = { \"a\": ages }\n«grid[key]»[key] = 1",
+            part_of("grid[key]"),
+        ),
+        // Here the map itself may be missing.
+        (
+            Function,
+            "mut Map<string, number>? counts = null\n«counts[key]» = 1",
+            T024::MaybeNull {
+                found: "Map<string, number>?",
+            }
+            .into(),
+        ),
+    ]);
+}
+
+/// What the errors above say to write.
+#[test]
+fn an_entry_of_a_map_is_set_from_what_is_there_or_from_a_start() {
+    use In::Function;
+    assert_types(&[
+        (
+            Function,
+            "mut Map<string, Profile> users = {}\nProfile? user = users[key]\nif (user != null) { users[key] = user.with(name: \"Asha\") }",
+            &[
+                "{}: Map<string, Profile>",
+                "users: Map<string, Profile>",
+                "key: string",
+                "users[key]: Profile?",
+                "user: Profile?",
+                "null: Profile?",
+                "user != null: boolean",
+                "users: Map<string, Profile>",
+                "key: string",
+                "users[key]: Profile",
+                "user: Profile",
+                "\"Asha\": string",
+                "user.with(name: \"Asha\"): Profile",
+            ],
+        ),
+        (
+            Function,
+            "mut Map<string, List<string>> tags = {}\ntags[key] = (tags[key] ?? []).appended(\"web\")",
+            &[
+                "{}: Map<string, List<string>>",
+                "tags: Map<string, List<string>>",
+                "key: string",
+                "tags[key]: List<string>",
+                "tags: Map<string, List<string>>",
+                "key: string",
+                "tags[key]: List<string>?",
+                "[]: List<string>",
+                "tags[key] ?? []: List<string>",
+                "\"web\": string",
+                "(tags[key] ?? []).appended(\"web\"): List<string>",
+            ],
+        ),
+        (
+            Function,
+            "mut Map<string, Map<string, number>> grid = {}\ngrid[key] = (grid[key] ?? {}).with(key, 1)",
+            &[
+                "{}: Map<string, Map<string, number>>",
+                "grid: Map<string, Map<string, number>>",
+                "key: string",
+                "grid[key]: Map<string, number>",
+                "grid: Map<string, Map<string, number>>",
+                "key: string",
+                "grid[key]: Map<string, number>?",
+                "{}: Map<string, number>",
+                "grid[key] ?? {}: Map<string, number>",
+                "key: string",
+                "1: number",
+                "(grid[key] ?? {}).with(key, 1): Map<string, number>",
+            ],
         ),
     ]);
 }

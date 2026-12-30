@@ -155,7 +155,7 @@ for (string item of names) {
   log.info("seen", item: item)
 }
 for (string key of prices.keys) {
-  log.info("seen", key: key, price: prices.get(key))
+  log.info("seen", key: key, price: prices[key])
 }
 
 === `in` or `:` where only the `of` is wrong

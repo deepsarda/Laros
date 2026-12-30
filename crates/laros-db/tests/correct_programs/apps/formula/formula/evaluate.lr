@@ -6,7 +6,7 @@ function Result<number, MathError> evaluate(Formula formula, Map<string, number>
   return match (formula) {
     Constant(value)  => Ok(value)
     Name("pi")       => Ok(math.pi)
-    Name(name)       => names.get(name).orError(NoSuchName(name))
+    Name(name)       => names[name].orError(NoSuchName(name))
     Negative(inner)  => Ok(-evaluate(inner, names: names)?)
     Both(by, l, r)   => {
       number right = evaluate(r, names: names)?

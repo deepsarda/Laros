@@ -94,7 +94,7 @@ function Result<Read<Formula>, ParseError> chain(
   mut Read<Formula> left = part(tokens)?
   while (left.rest.first is Sign) {
     Operator? operator = match (left.rest.first) {
-      Sign(text)                    => by.get(text)
+      Sign(text)                    => by[text]
       Amount(_) | Word(_)           => null
     }
     if (operator == null) { break }

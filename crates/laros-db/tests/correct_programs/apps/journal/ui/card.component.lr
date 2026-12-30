@@ -5,7 +5,7 @@ import fallback from "./leaf.png"
 import Arrow from "./arrow.svg"
 
 component Card(Post post, Markup? heading, Markup? children, Markup? footer) {
-  derived string? author = people.get(post.author)?.name
+  derived string? author = people[post.author]?.name
   <article class="card" data-topic=@{nameOf(post.topic)}>
     <Image src=@{post.cover ?? fallback} alt="" />
     @{heading ?? <h3>@{post.title}</h3>}

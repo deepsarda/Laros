@@ -154,11 +154,11 @@ fn an_object_with_any_names_and_nothing_else_is_a_map() {
             &["totals(): Result<Map<string, Map<string, number>>, JsError>"],
         ),
         (
-            "function Result<number?, JsError> sketch() { return points().get(\"tea\") }",
+            "function Result<number?, JsError> sketch() { return points()[\"tea\"] }",
             &[
                 "points(): Map<string, number>",
                 "\"tea\": string",
-                "points().get(\"tea\"): Result<number?, JsError>",
+                "points()[\"tea\"]: Result<number?, JsError>",
             ],
         ),
     ]);
@@ -168,16 +168,15 @@ fn an_object_with_any_names_and_nothing_else_is_a_map() {
             mismatch("Map<string, number>", "Map<string, string>"),
             "function Map<string, number> sketch(Points all) { return all }",
         ),
-        // JavaScript reads one with `[ ]`.
         (
-            "function Result<number?, JsError> sketch() { return «points()[\"tea\"]» }",
-            T024::MapIndex {}.into(),
-            "function Result<number?, JsError> sketch() { return points().get(\"tea\") }",
+            "function number sketch(Points all) { return «all[\"tea\"]» }",
+            mismatch("number?", "number"),
+            "function number? sketch(Points all) { return all[\"tea\"] }",
         ),
         (
-            "function number? sketch(Points all) { return «all[\"tea\"]» }",
-            T024::MapIndex {}.into(),
-            "function number? sketch(Points all) { return all.get(\"tea\") }",
+            "function number? sketch(Points all) { return all[«1»] }",
+            mismatch("number", "string"),
+            "function number? sketch(Points all) { return all[\"1\"] }",
         ),
     ]);
 }

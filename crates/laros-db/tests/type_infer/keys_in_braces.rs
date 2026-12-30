@@ -139,7 +139,7 @@ const PLACES: [&str; 14] = [
     "Map<string, number> m = if (n > 1) { \"b\": 2 } else §",
     "Map<string, number> m = match (n) {\n  1 => §\n  _ => {}\n}",
     "log.info(\"a\", all: §)",
-    "number? one = §.get(\"b\")",
+    "number? one = §[\"b\"]",
 ];
 
 /// Checks both kinds of key in each place: a value has no error and makes a map, and a name is the one error.
@@ -292,7 +292,7 @@ fn braces_with_a_bare_name_have_no_second_error() {
             ),
             // The map is read further down.
             (
-                "Map<string, number> m = { «id»: 1 }\nnumber? one = m.get(\"id\")\nkeep(m)",
+                "Map<string, number> m = { «id»: 1 }\nnumber? one = m[\"id\"]\nkeep(m)",
                 vec![bare("id")],
             ),
         ],

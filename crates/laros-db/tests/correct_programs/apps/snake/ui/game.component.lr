@@ -26,7 +26,7 @@ component Game() uses Scores {
       paused = !paused
       return
     }
-    Heading? to = keys.get(e.key)
+    Heading? to = keys[e.key]
     if (to is Heading) { world = world.turned(to) }
   }
 

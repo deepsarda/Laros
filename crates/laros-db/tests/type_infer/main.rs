@@ -111,6 +111,7 @@ mod a_wrong_test_with_is;
 mod a_yes_or_no_about_personal_data;
 mod addresses_as_text;
 mod amounts_and_their_currency;
+mod an_entry_by_its_key;
 mod an_entry_of_a_map;
 mod an_if_that_ends_a_block;
 mod an_item_by_its_index;

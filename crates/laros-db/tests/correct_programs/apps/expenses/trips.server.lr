@@ -58,6 +58,6 @@ expose function Result<Expense, AddError> addExpense(NewExpense n) {
 
 function Result<Money<Currency>, AddError> inTripsCurrency(Money<Currency> amount, Currency to) {
   Rates now = ratesFor(amount.currency).mapError((HttpError e) => NoRate)?
-  number rate = now.rates.get(to.code).orError(NoRate)?
+  number rate = now.rates[to.code].orError(NoRate)?
   return Ok(amount.converted(to: to, rate: rate, rounding: Nearest))
 }

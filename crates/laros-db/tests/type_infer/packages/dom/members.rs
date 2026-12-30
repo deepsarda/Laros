@@ -82,12 +82,12 @@ fn a_property_has_the_type_that_the_browser_declares() {
         ),
         // An object with any names is a map.
         (
-            "string? id = box.dataset.get(\"id\")",
+            "string? id = box.dataset[\"id\"]",
             &[
                 "box: dom.HTMLElement",
                 "box.dataset: Map<string, string?>",
                 "\"id\": string",
-                "box.dataset.get(\"id\"): string?",
+                "box.dataset[\"id\"]: string?",
             ],
         ),
         // Of the browser's texts, each is a case.

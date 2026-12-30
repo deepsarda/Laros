@@ -37,11 +37,11 @@ fn what_a_function_gives_has_the_label_of_its_argument() {
         &[
             // The `?` stands outside the label (rule 8).
             (
-                "Pii<User>? one = byName.get(email)",
+                "Pii<User>? one = byName[email]",
                 &[
                     "byName: Map<string, User>",
                     "email: Pii<string>",
-                    "byName.get(email): Pii<User>?",
+                    "byName[email]: Pii<User>?",
                 ],
             ),
             (
@@ -155,11 +155,11 @@ fn what_a_function_gives_has_the_label_of_its_argument() {
                 ],
             ),
             (
-                "User? one = byName.get(name)",
+                "User? one = byName[name]",
                 &[
                     "byName: Map<string, User>",
                     "name: string",
-                    "byName.get(name): User?",
+                    "byName[name]: User?",
                 ],
             ),
             (
@@ -174,7 +174,7 @@ fn what_a_function_gives_has_the_label_of_its_argument() {
             ),
         ],
         vec![
-            ("User? one = «byName.get(email)»", labeled_or_null("User")),
+            ("User? one = «byName[email]»", labeled_or_null("User")),
             (
                 "string text = «name.replaceAll(\"a\", with: email)»",
                 labeled("string"),

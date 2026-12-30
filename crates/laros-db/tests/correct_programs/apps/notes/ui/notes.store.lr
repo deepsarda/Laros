@@ -39,5 +39,5 @@ store Notes {
 }
 
 function Map<string, number> counted(List<string> words) {
-  return words.reduce({}, (Map<string, number> soFar, string w) => soFar.with(w, (soFar.get(w) ?? 0) + 1))
+  return words.reduce({}, (Map<string, number> soFar, string w) => soFar.with(w, (soFar[w] ?? 0) + 1))
 }
