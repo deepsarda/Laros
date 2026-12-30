@@ -17,7 +17,8 @@ use crate::lost_parts::{errors_of_all_stages, unmarked};
 const PATH: &str = "lib/a.server.lr";
 /// The forms, drafts and live values are in a component.
 const COMPONENT: &str = "ui/a.component.lr";
-const IN_A_COMPONENT: [&str; 7] = [
+const IN_A_COMPONENT: [&str; 8] = [
+    "Action",
     "Draft",
     "FailedFacts",
     "FailedRun",
@@ -40,6 +41,7 @@ enum Laros {
 
 use Laros::{Called, Instead, Parts};
 
+const IN_STATUS: &str = "Use a `match` on its `status` to get what came out, with the cases `Done(value)` and `Failed(e)`";
 const NO_COPY: &str = "Each variable has a value of its own, so leave this out";
 const IN_TEXT: &str = "Put it in a text, for example: `\"@{value}\"`";
 const IS_ITS_VALUE: &str = "The field itself gives its value, for example: `form.email`";
@@ -64,6 +66,7 @@ type Row = (&'static str, &'static [&'static str], Laros, &'static str);
 
 #[rustfmt::skip]
 const ROWS: &[Row] = &[
+    ("Action", &["value", "error"], Instead(IN_STATUS, "<div>@match (save.status) { Done(value) => <p>@{value}</p>; Failed(e) => <p>Try again</p>; null | Pending => nothing }</div>"), "<p>@{«save.WORD»}</p>"),
     ("Cookie", &["get"], Called("value"), "log.info(\"v\", v: «city.WORD»)"),
     ("Cookie", &["delete", "remove"], Called("clear"), "«city.WORD»()"),
     ("Draft", &["isDirty"], Called("edited"), "<button disabled=@{«draft.WORD»}>Save</button>"),
@@ -73,6 +76,7 @@ const ROWS: &[Row] = &[
     ("Field", &["isDirty"], Called("edited"), "<button disabled=@{«form.email.WORD»}>Save</button>"),
     ("Field", &["value"], Instead(IS_ITS_VALUE, "<p>@{form.email}</p>"), "<p>@{«form.email.WORD»}</p>"),
     ("Form", &["isDirty"], Called("edited"), "<button disabled=@{«form.WORD»}>Save</button>"),
+    ("Form", &["value", "error"], Instead(IN_STATUS, "<div>@match (form.status) { Done(value) => <p>Saved</p>; Failed(e) => <p>Try again</p>; null | Pending => nothing }</div>"), "<p>@{«form.WORD»}</p>"),
     ("Instant", &["subtract"], Instead(BACK_IN_TIME, "log.info(\"v\", v: time.now() - 30d)"), "log.info(\"v\", v: «time.now().WORD»(30d))"),
     ("Link", &["path"], Called("text"), "log.info(\"v\", v: «Link.parse(word).orBug(\"it's ours\").WORD»)"),
     ("List", &["len", "size"], Called("length"), "log.info(\"v\", v: «names.WORD»)"),

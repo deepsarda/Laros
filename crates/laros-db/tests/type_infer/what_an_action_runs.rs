@@ -2,7 +2,7 @@
 //! errors, and the progress that it `reports`.
 
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T012, T014, T015};
+use laros_diagnostics::messages::{T010, T011, T012, T014, T015};
 
 use crate::programs::{Around, Says, assert_rows, does_not_fit};
 use crate::rows_in_a_project::InProject;
@@ -39,6 +39,12 @@ expose function Result<number, SaveError> importTodos(string csv) reports Progre
     // An exposed function is no value: these are the places that may name one without calling it.
     without_a_type: &["addTodo", "listTodos", "renameTodo", "moveTodo", "ask", "importTodos"],
 };
+
+/// What has a `status`: its type, and what makes it.
+const WITH_A_STATUS: [(&str, &str); 2] = [
+    ("Action<NewTodo, Todo, SaveError>", "action(addTodo)"),
+    ("Form<NewTodo, Todo, SaveError>", "formFor(addTodo)"),
+];
 
 fn mismatch(expected: &str, found: &str) -> Says {
     does_not_fit(found, expected).into()
@@ -235,10 +241,7 @@ fn only_a_match_gets_the_value_out_of_a_status() {
 /// What `is` can ask about is the `status`, and not the action or the form that has it.
 #[test]
 fn a_test_with_is_asks_about_the_status() {
-    for (ty, made) in [
-        ("Action<NewTodo, Todo, SaveError>", "action(addTodo)"),
-        ("Form<NewTodo, Todo, SaveError>", "formFor(addTodo)"),
-    ] {
+    for (ty, made) in WITH_A_STATUS {
         let line = |test| format!("{ty} save = {made}\nif ({test}) {{ <p>Saved</p> }}");
         let says = T012::NotItsStatus {
             found: ty,
@@ -249,6 +252,34 @@ fn a_test_with_is_asks_about_the_status() {
             says.into(),
             &line("save.status is Done"),
         )]);
+    }
+}
+
+/// `Done`, `Failed` and `Pending` hold something each, so none of them is a value to compare with.
+#[test]
+fn a_status_is_compared_with_is_and_not_with_an_equals_sign() {
+    for (ty, made) in WITH_A_STATUS {
+        let line = |test: &str| format!("{ty} save = {made}\nif ({test}) {{ <p>Saved</p> }}");
+        for (op, case, before, after) in [
+            ("==", "Done", "", ""),
+            ("==", "Failed", "", ""),
+            ("==", "Pending", "", ""),
+            ("!=", "Done", "!(", ")"),
+        ] {
+            let value = "save.status";
+            let says = T011::EqualsCase {
+                op,
+                case,
+                value,
+                before,
+                after,
+            };
+            IN_A_COMPONENT.assert_mistakes(vec![(
+                &line(&format!("«{value} {op} {case}»")),
+                says.into(),
+                &line(&format!("{before}{value} is {case}{after}")),
+            )]);
+        }
     }
 }
 

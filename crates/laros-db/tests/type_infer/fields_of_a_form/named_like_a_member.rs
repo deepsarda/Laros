@@ -103,6 +103,7 @@ fn each_field_with_such_a_name_has_an_error() {
 #[test]
 fn the_same_record_is_right_where_nothing_has_such_a_member() {
     let [form, draft] = [FORM, DRAFT].map(|made| made.replace(['«', '»'], ""));
+    let read = format!("{form}\n  <p>@{{form.value}} and @{{form.error}}</p>");
     assert_says(vec![
         (&OF_A_FORM, ACTION, vec![]),
         // The names of a draft in a form, and the other way round.
@@ -111,6 +112,8 @@ fn the_same_record_is_right_where_nothing_has_such_a_member() {
             &form,
             vec![],
         ),
+        // Each is a field like any other there, and no word of another language.
+        (&["value", "error"], &read, vec![]),
         (&["status", "reset", "retry", "optimistic"], &draft, vec![]),
         (&["orderStatus"], &form, vec![]),
         (&["orderValue"], &draft, vec![]),

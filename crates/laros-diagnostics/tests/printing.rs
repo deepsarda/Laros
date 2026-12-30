@@ -7,7 +7,8 @@ use std::time::Duration;
 
 use laros_base::{FilePath, TextRange};
 use laros_diagnostics::{
-    Anchor, Arg, Message, MessageLine, NoSource, ShownCode, Source, messages::F006,
+    Anchor, Arg, Message, MessageLine, NoSource, ShownCode, Source,
+    messages::{F006, T008, T010, T011},
 };
 
 /// A source that quotes and places every anchor as the text it was built with.
@@ -52,6 +53,51 @@ fn with_no_source_a_quote_and_a_place_print_an_ellipsis() {
     assert_eq!(
         not_yet().text(&NoSource),
         "`toggle` doesn't exist yet on this line, because you only make it on line …"
+    );
+}
+
+/// A table's sentence has an `a`, and doesn't know which word comes behind it.
+#[test]
+fn an_a_in_front_of_a_hole_is_an_where_its_word_starts_with_the_sound_of_a_vowel() {
+    let an = [
+        "Action<string, void>",
+        "Event",
+        "Instant?",
+        "Order",
+        "Unlisted",
+        "Upload",
+    ];
+    let a = ["() => void", "Money<Eur>", "Unique", "Unit", "Url", "User"];
+    for (article, words) in [("an", an), ("a", a)] {
+        for found in words {
+            let expected = "string";
+            assert_eq!(
+                Message::from(T010::Mismatch { found, expected }).text(&NoSource),
+                format!("Expected `string`, and this is {article} `{found}`")
+            );
+        }
+    }
+    // Each hole has its own.
+    let compared = |left, right| {
+        let op = "==";
+        Message::from(T011::Comparison { op, left, right }).text(&NoSource)
+    };
+    assert_eq!(
+        compared("Order", "User"),
+        "Can't compare an `Order` and a `User` with `==`"
+    );
+    assert_eq!(
+        compared("User", "Order"),
+        "Can't compare a `User` and an `Order` with `==`"
+    );
+    // At the start of a sentence, and in the help.
+    assert_eq!(
+        Message::from(T008::Record { name: "Item" }).text(&NoSource),
+        "An `Item` always holds another `Item`, so no value of it could ever be finished"
+    );
+    assert_eq!(
+        Message::from(T008::Union { name: "Item" }).help(&NoSource),
+        "Add a case that doesn't hold an `Item`, or make a case field nullable or a list."
     );
 }
 

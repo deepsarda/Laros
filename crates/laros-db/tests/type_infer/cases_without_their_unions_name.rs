@@ -4,6 +4,7 @@
 use laros_diagnostics::messages::{T010, T011, T012, T014, T015, T022};
 
 use crate::programs::{Around, Says, assert_rows};
+use crate::rows_in_a_project::InProject;
 
 const IN_SHOW: Around = Around {
     path: "lib/a.lr",
@@ -15,7 +16,7 @@ union AddError = type TitleError | Full
 union Tri = True | False | Maybe
 union Found = Some(number at) | Nowhere
 record Drawing { Shape shape }
-function void show(Shape shape, number n, boolean flag) {
+function void show(Shape shape, Shape? maybe, Pii<Shape> hidden, number n, boolean flag) {
   ",
     after: "\n}\n",
 };
@@ -131,18 +132,6 @@ fn a_word_of_another_language_is_a_case_only_where_the_union_has_it() {
 #[test]
 fn a_case_with_fields_is_no_value_before_its_called() {
     let not_called = |makes| mismatch(makes, "Shape");
-    let compared = |case| -> Vec<Says> {
-        vec![
-            T011::EqualsCase {
-                op: "==",
-                case,
-                value: "shape",
-                before: "",
-                after: "",
-            }
-            .into(),
-        ]
-    };
     assert_rows(
         IN_SHOW,
         &[
@@ -195,13 +184,44 @@ fn a_case_with_fields_is_no_value_before_its_called() {
                 "Drawing d = Drawing { shape: «Circle» }",
                 not_called("(number) => Shape"),
             ),
-            ("boolean same = «shape == Square»", compared("Square")),
-            (
-                "boolean same = «shape == Shape.Square»",
-                compared("Shape.Square"),
-            ),
         ],
     );
+}
+
+/// "To look inside a case, use `match`. To compare with a whole value, use `==`" (Expressions → `is`, rule 1). By its
+/// name alone it's neither, and `is` asks for it.
+#[test]
+fn a_case_with_fields_is_asked_for_with_is_and_not_with_an_equals_sign() {
+    let in_show = InProject {
+        path: IN_SHOW.path,
+        item: IN_SHOW.item,
+        before: IN_SHOW.before,
+        after: IN_SHOW.after,
+        beside: &[],
+        without_a_type: &[],
+    };
+    for (compared, op, value, case) in [
+        ("shape == Square", "==", "shape", "Square"),
+        ("shape == Shape.Square", "==", "shape", "Shape.Square"),
+        ("Circle == shape", "==", "shape", "Circle"),
+        ("shape != Circle", "!=", "shape", "Circle"),
+        ("maybe == Shape.Square", "==", "maybe", "Shape.Square"),
+        ("hidden == Circle", "==", "hidden", "Circle"),
+    ] {
+        let (before, after) = if op == "!=" { ("!(", ")") } else { ("", "") };
+        let says = T011::EqualsCase {
+            op,
+            case,
+            value,
+            before,
+            after,
+        };
+        in_show.assert_mistakes(vec![(
+            &format!("if («{compared}») {{ log.info(\"seen\") }}"),
+            says.into(),
+            &format!("if ({before}{value} is {case}{after}) {{ log.info(\"seen\") }}"),
+        )]);
+    }
 }
 
 /// A value without a label goes where a labeled one is expected, and a case does too.
