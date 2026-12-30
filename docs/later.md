@@ -41,6 +41,7 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - A parameter list that an open string cuts short has no mark that something is lost.
 - `{/* a note */}` in a component's body: the error is about the comment. Once it's mended, an empty `{ }` is left, a map shown as markup.
 - `if (user == null) { user = load(); return }` inside a loop ends what the test says about `user` behind the loop too, though that path never gets there. Put the value into a constant.
+- Behind `if (who is Member) { … } else if (who is Boss) { … } else { return }` nothing is ruled out, so `who.name` needs a test of its own there. The same written as a `match` knows it.
 - `pair(firstOr([], null), scores)`, a generic call as an argument whose own type is open, asks for a type argument, though the other argument would say it.
 - Two values without a type of their own in one place, like `if (a) [] else []`, have one error for each.
 - In a table, a lone `<` in the text has two errors.
