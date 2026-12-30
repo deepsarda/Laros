@@ -390,6 +390,66 @@ fn what_stops_the_work_takes_its_message_and_nothing_else() {
     );
 }
 
+/// A `while (true)` that no `break` leaves only ends with a `return`, so the code never gets behind it.
+#[test]
+fn a_while_true_without_a_break_needs_no_return_behind_it() {
+    let function = Around {
+        path: "lib/a.lr",
+        item: "a",
+        before: "function number ",
+        after: "\n",
+    };
+    let needs_one = || says(T017::MissingReturn { expected: "number" });
+    assert_rows(
+        function,
+        &[
+            (
+                "a(boolean on) { while (true) { if (on) { return 1 } } }",
+                &["true: boolean", "on: boolean", "1: number"],
+            ),
+            // This `break` leaves the loop inside.
+            (
+                "a(List<number> all) { while (true) { for (number n of all) { if (n > 3) { break } }\n return 1 } }",
+                &[
+                    "true: boolean",
+                    "all: List<number>",
+                    "n: number",
+                    "3: number",
+                    "n > 3: boolean",
+                    "1: number",
+                ],
+            ),
+            // In one branch.
+            (
+                "a(boolean on) { if (on) { return 1 }\n while (true) { if (on) { return 2 } } }",
+                &[
+                    "on: boolean",
+                    "1: number",
+                    "true: boolean",
+                    "on: boolean",
+                    "2: number",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "«a»(boolean on) { while (true) { if (on) { break } } }",
+                needs_one(),
+            ),
+            (
+                "«a»(boolean on) { while (true) { if (on) { return 1 }\n if (!on) { break } } }",
+                needs_one(),
+            ),
+            // It may be `false` before the first round.
+            ("«a»(boolean on) { while (on) { return 1 } }", needs_one()),
+            (
+                "«a»(boolean on) { if (on) { while (true) { if (on) { return 1 } } } }",
+                needs_one(),
+            ),
+        ],
+    );
+}
+
 /// "Only a `never` expression fits it, so a function that returns `never` must end in one."
 #[test]
 fn a_function_that_returns_never_must_end_in_one() {
