@@ -49,7 +49,7 @@ use laros_hir::{
 use crate::cases::CasePath;
 use crate::decl::{DeclDb, ItemSignatureKind, lower_body_type_ref};
 use crate::fits::{as_stream_ty, std_adt_named};
-use crate::ty::{Ty, TypeDefId, print_ty_with};
+use crate::ty::{Ty, TypeDefId, print_known};
 
 use call::Together;
 
@@ -521,7 +521,7 @@ impl InferCtx<'_> {
 
     pub(in crate::infer) fn print_ty(&self, ty: &Ty) -> Box<str> {
         let finalized = self.unifier.finalize_ty(ty);
-        print_ty_with(&finalized, |id| {
+        print_known(&finalized, |id| {
             self.around.type_params.get(id.0 as usize).map_or_else(
                 || format!("T{}", id.0 + 1).into_boxed_str(),
                 |n| n.as_str().into(),

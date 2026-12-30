@@ -10,6 +10,7 @@ use std::sync::Arc;
 use laros_hir::StdId;
 
 pub use def_id::TypeDefId;
+pub(crate) use print::print_known;
 pub use print::{print_ty, print_ty_with};
 
 /// Primitive scalar types.

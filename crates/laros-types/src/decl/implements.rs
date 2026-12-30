@@ -7,7 +7,7 @@ use laros_base::{ItemKey, Name};
 use laros_diagnostics::{Anchor, Diagnostic, ItemPart, Message, messages::T009};
 use laros_hir::Item;
 
-use crate::ty::{Ty, TypeDefId, print_ty_with};
+use crate::ty::{Ty, TypeDefId, print_known};
 
 use super::DeclDb;
 use super::signature::{FnSig, ItemSignature, ItemSignatureKind};
@@ -111,7 +111,7 @@ fn has_same_types(wanted: &FnSig, found: &FnSig, self_ty: &Ty) -> bool {
 /// The first line of the function `name`, as an `impl` for `self_ty` writes it.
 fn line_of(name: &Name, function: &FnSig, self_ty: &Ty) -> String {
     let print = |ty: &Ty| {
-        print_ty_with(&ty.subst_self(self_ty), |param| {
+        print_known(&ty.subst_self(self_ty), |param| {
             let mut names = function.type_params.iter();
             let declared = names.find(|it| it.id == param);
             declared.map_or("_", |it| it.name.as_str()).into()

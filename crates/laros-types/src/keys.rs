@@ -8,7 +8,7 @@ use laros_hir::{Body, BodyResolution, Resolution, TypeRef};
 
 use crate::decl::{DeclDb, FnSig, lower_body_type_ref};
 use crate::fits::no_equality;
-use crate::ty::{Ty, TypeParamId, print_ty_with};
+use crate::ty::{Ty, TypeParamId, print_known};
 
 /// The type parameters that a check of keys may meet: their names, and which of them may be a key.
 pub(crate) struct KeyParams<'a> {
@@ -50,7 +50,7 @@ impl<'a> KeyParams<'a> {
     fn error_of(&self, db: &dyn DeclDb, ty: &Ty) -> Option<Message> {
         let key = key_of(ty)?.subst_params(&self.stand_ins);
         let print = |ty: &Ty| {
-            print_ty_with(ty, |id| match self.names.get(id.0 as usize) {
+            print_known(ty, |id| match self.names.get(id.0 as usize) {
                 Some(name) => name.as_str().into(),
                 None => format!("T{}", id.0 + 1).into(),
             })

@@ -18,20 +18,48 @@ pub fn print_ty(ty: &Ty) -> Box<str> {
 /// `#1` in canonical union tags (Language specification → Types → Unions → Type cases).
 #[must_use]
 pub fn print_ty_with(ty: &Ty, param_name: impl Fn(TypeParamId) -> Box<str>) -> Box<str> {
-    let mut out = String::new();
-    write_ty(&mut out, ty, &param_name);
-    out.into_boxed_str()
+    let names = Names {
+        param_name: &param_name,
+        unknown: Some("Unknown"),
+    };
+    names.print(ty)
 }
 
-fn write_ty(out: &mut String, ty: &Ty, param_name: &dyn Fn(TypeParamId) -> Box<str>) {
+/// The same for a sentence, which never says `Unknown`: a currency that isn't known leaves `Money`, and a parameter
+/// or a result of a function leaves `…`.
+#[must_use]
+pub(crate) fn print_known(ty: &Ty, param_name: impl Fn(TypeParamId) -> Box<str>) -> Box<str> {
+    let names = Names {
+        param_name: &param_name,
+        unknown: None,
+    };
+    names.print(ty)
+}
+
+/// How to write what has no name in the type itself.
+struct Names<'a> {
+    param_name: &'a dyn Fn(TypeParamId) -> Box<str>,
+    /// The word for a type that isn't known, if it has one.
+    unknown: Option<&'static str>,
+}
+
+impl Names<'_> {
+    fn print(&self, ty: &Ty) -> Box<str> {
+        let mut out = String::new();
+        write_ty(&mut out, ty, self);
+        out.into_boxed_str()
+    }
+}
+
+fn write_ty(out: &mut String, ty: &Ty, names: &Names<'_>) {
     laros_base::maybe_grow(|| match ty {
         Ty::Prim(prim) => out.push_str(prim.as_str()),
         Ty::Void => out.push_str("void"),
         Ty::Never => out.push_str("never"),
-        Ty::Unknown => out.push_str("Unknown"),
+        Ty::Unknown => out.push_str(names.unknown.unwrap_or("…")),
         Ty::JsValue => out.push_str("JsValue"),
         Ty::SelfTy => out.push_str("Self"),
-        Ty::Param(id) => out.push_str(&param_name(*id)),
+        Ty::Param(id) => out.push_str(&(names.param_name)(*id)),
         Ty::Var(var) => {
             let _ = write!(out, "?{}", var.0);
         }
@@ -43,7 +71,7 @@ fn write_ty(out: &mut String, ty: &Ty, param_name: &dyn Fn(TypeParamId) -> Box<s
             if needs_parens {
                 out.push('(');
             }
-            write_ty(out, inner, param_name);
+            write_ty(out, inner, names);
             if needs_parens {
                 out.push(')');
             }
@@ -51,20 +79,21 @@ fn write_ty(out: &mut String, ty: &Ty, param_name: &dyn Fn(TypeParamId) -> Box<s
         }
         Ty::Adt(adt) => {
             if let Some(input) = input_of_start(ty) {
-                return write_ty(out, input, param_name);
+                return write_ty(out, input, names);
             }
             out.push_str(adt.def.name());
             let args = match adt.def {
                 TypeDefId::Std(id) => written_args(id, &adt.args),
                 TypeDefId::Item(_) | TypeDefId::Currency(_) => &adt.args,
             };
-            if !args.is_empty() {
+            let is_left_out = names.unknown.is_none() && args.iter().any(Ty::contains_unknown);
+            if !args.is_empty() && !is_left_out {
                 out.push('<');
                 for (i, arg) in args.iter().enumerate() {
                     if i > 0 {
                         out.push_str(", ");
                     }
-                    write_ty(out, arg, param_name);
+                    write_ty(out, arg, names);
                 }
                 out.push('>');
             }
@@ -75,19 +104,19 @@ fn write_ty(out: &mut String, ty: &Ty, param_name: &dyn Fn(TypeParamId) -> Box<s
                 if i > 0 {
                     out.push_str(", ");
                 }
-                write_ty(out, param, param_name);
+                write_ty(out, param, names);
             }
             out.push_str(") => ");
-            write_ty(out, &fn_ty.ret, param_name);
+            write_ty(out, &fn_ty.ret, names);
         }
         Ty::Pii(inner) => {
             out.push_str("Pii<");
-            write_ty(out, inner, param_name);
+            write_ty(out, inner, names);
             out.push('>');
         }
         Ty::Owned(inner) => {
             out.push_str("Owned<");
-            write_ty(out, inner, param_name);
+            write_ty(out, inner, names);
             out.push('>');
         }
     });

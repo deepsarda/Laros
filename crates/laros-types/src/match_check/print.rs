@@ -5,7 +5,7 @@ use laros_base::Name;
 use laros_diagnostics::{Arg, NoteId};
 
 use crate::cases::Case;
-use crate::ty::{Ty, print_ty_with};
+use crate::ty::{Ty, print_known};
 
 use super::lower::{Kind, Lowering, NULL, VALUE};
 use super::values::{Caught, Value, Values};
@@ -200,7 +200,7 @@ impl Lowering<'_> {
 
     fn print_ty(&self, ty: &Ty) -> Box<str> {
         let params = &self.body.type_params;
-        print_ty_with(ty, |id| {
+        print_known(ty, |id| {
             let name = params.get(id.0 as usize);
             name.map_or_else(|| "_".into(), |name| name.as_str().into())
         })
