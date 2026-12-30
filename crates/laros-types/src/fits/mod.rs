@@ -4,6 +4,7 @@
 
 mod across;
 mod equality;
+mod functions;
 mod impls;
 mod labels;
 mod parts;
@@ -19,11 +20,11 @@ use crate::decl::{DeclDb, TypeDeclKind};
 use crate::library::input_of_start;
 use crate::ty::{Prim, Ty, TypeDefId, library_type};
 
-pub(crate) use across::{
-    Border, Misfit, Why, across, as_function, as_given, as_held, is_of_javascript, is_tuple,
-    names_of_params, of_a_package,
-};
+pub(crate) use across::{Border, Misfit, Why, across, is_of_javascript, is_tuple};
 pub(crate) use equality::{no_equality, one_of};
+pub(crate) use functions::{
+    as_function, as_given, as_held, methods_as_fields, names_of_params, of_a_package,
+};
 pub use impls::{ImplOf, impl_of};
 pub use labels::{apply_pii, peel_pii};
 pub(crate) use labels::{

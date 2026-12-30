@@ -14,7 +14,7 @@ use laros_hir::{
 
 use crate::cases::Union;
 use crate::decl::{DeclDb, FieldDecl, TypeDeclKind};
-use crate::fits::{FitSite, as_result_ty, std_adt_named};
+use crate::fits::{FitSite, as_result_ty, methods_as_fields, std_adt_named};
 use crate::library::input_of_start;
 use crate::packages::{is_class, is_of_a_package, place_of_import, type_named};
 use crate::ty::{Ty, TypeDefId};
@@ -288,7 +288,7 @@ impl InferCtx<'_> {
         // Of several, it's the first one that these fields say most about. Braces can't make a class.
         objects.reverse();
         objects.into_iter().max_by_key(|object| {
-            let fields = self.fields_of_object(object);
+            let fields = self.fields_of_object(object).unwrap_or_default();
             let mut fits = 0_i32;
             for field in &fields {
                 let same = entries
@@ -324,15 +324,23 @@ impl InferCtx<'_> {
         vec![expected.clone()]
     }
 
-    pub(super) fn fields_of_object(&self, object: &Ty) -> Vec<FieldDecl> {
+    /// What braces can write for an `object`, if it has a declaration with fields. A method of a package's is one of
+    /// them, which holds a function.
+    pub(super) fn fields_of_object(&self, object: &Ty) -> Option<Vec<FieldDecl>> {
         let Ty::Adt(adt) = object else {
-            return Vec::new();
+            return None;
         };
-        let decl = adt.def.key().and_then(|key| self.db.type_decl(key));
-        if let Some(TypeDeclKind::Foreign { fields, .. }) = decl.as_ref().map(|it| &it.kind) {
-            fields.clone()
+        let decl = adt.def.key().and_then(|key| self.db.type_decl(key))?;
+        if let TypeDeclKind::Foreign {
+            fields, functions, ..
+        } = &decl.kind
+        {
+            let methods = methods_as_fields(self.db, functions);
+            Some(fields.iter().cloned().chain(methods).collect())
+        } else if let TypeDeclKind::Record { fields, .. } = &decl.kind {
+            Some(fields.to_vec())
         } else {
-            Vec::new()
+            None
         }
     }
 
@@ -450,7 +458,7 @@ impl InferCtx<'_> {
         let object = self.object_of_braces(ty, &entries.collect::<Vec<_>>())?;
         self.in_objects
             .extend(fields.iter().map(|&(_, value)| value));
-        let known = self.fields_of_object(&object).into_iter();
+        let known = self.fields_of_object(&object).into_iter().flatten();
         let known = known.filter(|field| {
             object == *ty
                 && Union::of(self.db, &field.ty).is_some_and(|it| it.only_text().is_some())
@@ -468,23 +476,13 @@ impl InferCtx<'_> {
         written: &[(Name, ExprId)],
         may_be_left_out: impl Fn(&Name) -> bool,
     ) {
-        let def = if let Ty::Adt(adt) = object {
-            adt.def.key()
-        } else {
-            None
-        };
-        let decl = def.and_then(|key| self.db.type_decl(key));
         if let Ty::Adt(adt) = object
             && is_class(self.db, object)
         {
             let class = Ty::adt(adt.def.clone(), []);
             let name = Arg::Ty(self.print_ty(&class));
             self.emit_expr(expr_id, T015::BracesForCall { name });
-        } else if let Some(
-            TypeDeclKind::Foreign { fields, .. } | TypeDeclKind::Record { fields, .. },
-        ) = decl.as_ref().map(|decl| &decl.kind)
-        {
-            let mut fields = fields.to_vec();
+        } else if let Some(mut fields) = self.fields_of_object(object) {
             for field in &mut fields {
                 field.has_default |= may_be_left_out(&field.name);
             }

@@ -66,7 +66,7 @@ impl InferCtx<'_> {
         let (value, _) = without_label(&base_r);
         let message: Message = if value != *value.behind_null() && self.can_index(&value) {
             T024::MaybeNull { found }.into()
-        } else if is_tuple(&self.fields_of_object(value.behind_null())) {
+        } else if (self.fields_of_object(value.behind_null())).is_some_and(|it| is_tuple(&it)) {
             T024::ItemOfTuple { found }.into()
         } else {
             T024::NotIndexable { found }.into()
