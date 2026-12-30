@@ -136,6 +136,7 @@ impl<'a> Reader<'a> {
             let JsType::Function(form) = ty else {
                 return ty;
             };
+            let nothrow = nothrow || form.nothrow;
             JsSignature { nothrow, ..*form }
         } else if let Some(form) = self.signature_of_value(value.as_deref(), &[], nothrow) {
             form
@@ -317,7 +318,8 @@ impl<'a> Reader<'a> {
     ) -> Option<JsType> {
         if let [TSSignature::TSCallSignatureDeclaration(it)] = members {
             let params = (it.type_parameters.as_deref(), &*it.params);
-            let form = self.signature(params, it.return_type.as_deref(), meanings, false);
+            let nothrow = self.file.is_marked_nothrow(it.span.start);
+            let form = self.signature(params, it.return_type.as_deref(), meanings, nothrow);
             return Some(JsType::Function(Box::new(form)));
         }
         if let [TSSignature::TSIndexSignature(it)] = members

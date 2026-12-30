@@ -145,24 +145,27 @@ impl<'a> Reader<'a> {
             match member {
                 TSSignature::TSPropertySignature(it) => {
                     let ty = self.written(it.type_annotation.as_deref(), meanings);
-                    add_field(&mut object, &it.key, ty, it.optional);
+                    self.add_field(&mut object, (&it.key, it.span), ty, it.optional);
                 }
                 TSSignature::TSMethodSignature(it) => {
                     let written = (it.type_parameters.as_deref(), &*it.params);
                     let returns = it.return_type.as_deref();
-                    let signature = self.signature(written, returns, meanings, false);
+                    let nothrow = self.file.is_marked_nothrow(it.span.start);
+                    let signature = self.signature(written, returns, meanings, nothrow);
                     self.add_method(&mut object, &it.key, it.kind, it.optional, signature);
                 }
                 TSSignature::TSCallSignatureDeclaration(it) => {
                     let written = (it.type_parameters.as_deref(), &*it.params);
                     let returns = it.return_type.as_deref();
-                    let signature = self.signature(written, returns, meanings, false);
+                    let nothrow = self.file.is_marked_nothrow(it.span.start);
+                    let signature = self.signature(written, returns, meanings, nothrow);
                     object.calls.push(signature);
                 }
                 TSSignature::TSConstructSignatureDeclaration(it) => {
                     let written = (it.type_parameters.as_deref(), &*it.params);
                     let returns = it.return_type.as_deref();
-                    let signature = self.signature(written, returns, meanings, false);
+                    let nothrow = self.file.is_marked_nothrow(it.span.start);
+                    let signature = self.signature(written, returns, meanings, nothrow);
                     object.news.push(signature);
                 }
                 TSSignature::TSIndexSignature(it) => {
@@ -176,6 +179,23 @@ impl<'a> Reader<'a> {
             }
         }
         object
+    }
+
+    /// Adds a field to `object`, unless Laros can't name it, like `[Symbol.toStringTag]` and `#code`.
+    pub(super) fn add_field(
+        &self,
+        object: &mut JsObject,
+        (key, span): (&PropertyKey<'_>, Span),
+        mut ty: JsType,
+        optional: bool,
+    ) {
+        if let JsType::Function(form) = &mut ty {
+            form.nothrow |= self.file.is_marked_nothrow(span.start);
+        }
+        let name = name_of(key);
+        object
+            .fields
+            .extend(name.map(|name| JsField { name, ty, optional }));
     }
 
     /// Adds a method to `object`, or the field that a getter or a setter is.
@@ -303,14 +323,6 @@ pub(super) fn is_plain(members: &[TSSignature<'_>]) -> bool {
             TSSignature::TSPropertySignature(_) | TSSignature::TSMethodSignature(_)
         )
     })
-}
-
-/// Adds a field to `object`, unless Laros can't name it, like `[Symbol.toStringTag]` and `#code`.
-pub(super) fn add_field(object: &mut JsObject, key: &PropertyKey<'_>, ty: JsType, optional: bool) {
-    let name = name_of(key);
-    object
-        .fields
-        .extend(name.map(|name| JsField { name, ty, optional }));
 }
 
 pub(super) fn name_of(key: &PropertyKey<'_>) -> Option<String> {

@@ -7,7 +7,7 @@ use oxc_ast::ast::{
 use oxc_span::GetSpan;
 
 use super::DeclaredType;
-use super::members::{add_field, name_of};
+use super::members::name_of;
 use super::types::{DEEPEST, Meanings, Reader};
 use crate::js::{JsField, JsObject, JsParam, JsSignature, JsType};
 
@@ -145,19 +145,16 @@ impl<'a> Reader<'a> {
                     } else {
                         None
                     };
-                    let mut ty = match function {
+                    let ty = match function {
                         Some(function) => JsType::Function(Box::new(function)),
                         None => self.written_or_said(written, value, meanings),
                     };
-                    if let JsType::Function(form) = &mut ty {
-                        form.nothrow = self.file.is_marked_nothrow(it.span.start);
-                    }
-                    add_field(&mut object, &it.key, ty, it.optional);
+                    self.add_field(&mut object, (&it.key, it.span), ty, it.optional);
                 }
                 ClassElement::AccessorProperty(it) if is_here(it.r#static, it.accessibility) => {
                     let written = it.type_annotation.as_deref();
                     let ty = self.written_or_said(written, it.value.as_ref(), meanings);
-                    add_field(&mut object, &it.key, ty, false);
+                    self.add_field(&mut object, (&it.key, it.span), ty, false);
                 }
                 ClassElement::TSIndexSignature(it) => object.is_open |= it.r#static == is_static,
                 ClassElement::MethodDefinition(_)
