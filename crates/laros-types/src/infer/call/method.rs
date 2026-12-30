@@ -8,7 +8,6 @@ use laros_hir::{
 };
 
 use crate::decl::{DeclDb, ItemSignatureKind};
-use crate::fits::apply_pii;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -147,7 +146,7 @@ impl InferCtx<'_> {
                     ty: on,
                     is_labeled: is_pii,
                 };
-                let ret = self.call_library(
+                let given = self.call_library(
                     expr_id,
                     callee,
                     name,
@@ -161,7 +160,7 @@ impl InferCtx<'_> {
                 if name.as_str() == "split" {
                     self.check_split(args);
                 }
-                apply_pii(ret.unwrap_or(Ty::Unknown), is_pii)
+                given.unwrap_or(Ty::Unknown)
             }
             Member::With { member, ty, fields } => {
                 self.types.members.insert(callee, member);
@@ -176,7 +175,7 @@ impl InferCtx<'_> {
             } => {
                 self.types.members.insert(callee, member);
                 let signature = self.db.signature(&key);
-                let ret = if let ItemSignatureKind::Function(sig) = &signature.kind {
+                if let ItemSignatureKind::Function(sig) = &signature.kind {
                     let called = Called {
                         self_ty: Some(&on),
                         on_a_labeled: is_pii,
@@ -185,8 +184,7 @@ impl InferCtx<'_> {
                     self.call_function(expr_id, &called, type_args, args, expected)
                 } else {
                     Ty::Unknown
-                };
-                apply_pii(ret, is_pii)
+                }
             }
             Member::StoreFunction { member, function } => {
                 self.types.members.insert(callee, member);

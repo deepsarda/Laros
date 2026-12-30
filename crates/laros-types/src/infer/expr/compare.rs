@@ -5,7 +5,7 @@ use laros_diagnostics::messages::{T010, T011};
 use laros_diagnostics::{Arg, Message};
 use laros_hir::{BinaryOp, Expr, ExprId, Literal, StdId};
 
-use crate::fits::{Part, apply_pii, fit_each_other, holds_label, no_equality, one_of};
+use crate::fits::{Part, fit_each_other, no_equality, one_of};
 use crate::packages::is_of_a_package;
 use crate::ty::{Ty, TypeDefId};
 
@@ -66,8 +66,7 @@ impl InferCtx<'_> {
         is_text || !self.is_read_alone(side)
     }
 
-    /// Types a test of `other` for `null`, and notes what it says about a place. It gives a plain `boolean`, since
-    /// the `null` stands outside a label (Types → Labels, rule 7).
+    /// Types a test of `other` for `null`, and notes what it says about a place.
     fn type_null_test(&mut self, expr_id: ExprId, op: BinaryOp, null: ExprId, other: ExprId) -> Ty {
         let ty = self.type_expr(other, None);
         let ty = self.unifier.resolve_deep(&ty);
@@ -102,8 +101,8 @@ impl InferCtx<'_> {
         }
     }
 
-    /// The type of `left op right`, whose sides have these types: a `boolean`, with a label if one of them holds one.
-    /// Gives two that can't be compared their error.
+    /// The type of `left op right`, whose sides have these types: a `boolean`, which has no label (Types → Labels,
+    /// rule 6). Gives two that can't be compared their error.
     pub(super) fn type_comparison(
         &mut self,
         expr_id: ExprId,
@@ -134,8 +133,7 @@ impl InferCtx<'_> {
         } else if tests_equality && let Some(message) = self.error_of_equality(op, &left, &right) {
             self.emit_expr(expr_id, message);
         }
-        let is_labeled = holds_label(self.db, &left) || holds_label(self.db, &right);
-        apply_pii(Ty::BOOLEAN, is_labeled)
+        Ty::BOOLEAN
     }
 
     /// The error for `==` or `!=` between a `left` and a `right` where a part of one can't be compared.

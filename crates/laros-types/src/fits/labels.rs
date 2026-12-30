@@ -47,6 +47,13 @@ pub fn apply_pii(ty: Ty, labeled: bool) -> Ty {
     if labeled { Ty::pii(ty) } else { ty }
 }
 
+/// What a property or a function that's declared to give a `declares` gives here: a `ty`, with the label if it's worked
+/// out from a `labeled` value. An answer of yes or no has none (Types → Labels, rule 6). One that the value holds isn't
+/// worked out, like an item of a `Pii<List<boolean>>`, which `List` declares as a `T`.
+pub(crate) fn worked_out(declares: &Ty, ty: Ty, labeled: bool) -> Ty {
+    apply_pii(ty, labeled && *declares != Ty::BOOLEAN)
+}
+
 /// What has the label on each of its parts, where a labeled `ty` has it as a whole: `List<Pii<string>>` for a
 /// `List<string>`.
 pub(crate) fn with_labeled_parts(ty: &Ty) -> Ty {
@@ -59,7 +66,8 @@ pub(crate) fn with_labeled_parts(ty: &Ty) -> Ty {
 
 /// What may be given for a parameter of the library, which its file `declares` like this and which is a `ty` in this
 /// call. The library branches by the answer of a test, like that of `filter`, and by an order, like that of
-/// `sortedWith`. No label follows a branch, so what it gives may have one (Types → Labels, rule 6).
+/// `sortedWith`. No label follows a branch, so a stored yes or no may have one there, and so may the number of an order
+/// (Types → Labels, rule 6).
 pub(crate) fn with_labeled_answer(declares: &Ty, ty: &Ty) -> Ty {
     match (declares, ty) {
         (Ty::Nullable(declares), Ty::Nullable(ty)) => {
@@ -108,7 +116,8 @@ pub(crate) fn method_of_a_labeled(method: &Ty) -> Ty {
         .iter()
         .map(|param| for_a_labeled(param, param));
     let params: Vec<Ty> = params.collect();
-    Ty::func(params, Ty::pii(method.ret.clone()))
+    let ret = worked_out(&method.ret, method.ret.clone(), true);
+    Ty::func(params, ret)
 }
 
 /// What a `found` has to be to fit `expected`. A value without a label needs none, so one in `expected` isn't what's
@@ -125,8 +134,7 @@ pub(crate) fn needed_of(found: &Ty, expected: &Ty) -> Ty {
     }
 }
 
-/// Whether a value of the type `ty` has the label, or holds one that has it. A comparison gives a labeled boolean
-/// then (Language specification → Expressions → Comparison and equality).
+/// Whether a value of the type `ty` has the label, or holds one that has it.
 pub(crate) fn holds_label(db: &dyn DeclDb, ty: &Ty) -> bool {
     label_in(db, ty).is_some()
 }

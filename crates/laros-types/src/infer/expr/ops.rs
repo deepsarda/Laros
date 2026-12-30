@@ -22,15 +22,14 @@ impl InferCtx<'_> {
     ) -> Ty {
         match op {
             UnaryOp::Not => {
-                let (wrong, is_pii) = self.type_boolean(operand);
-                if let Some(found) = wrong {
+                if let Some(found) = self.type_boolean(operand) {
                     let no_boolean = |found| T011::LogicNotBool { op: "!", found }.into();
                     self.emit_no_boolean(operand, &found, no_boolean);
                 }
                 if let Some(n) = self.types.narrowings.get(&operand).cloned() {
                     self.types.narrowings.insert(expr_id, n.negate());
                 }
-                apply_pii(Ty::BOOLEAN, is_pii)
+                Ty::BOOLEAN
             }
             UnaryOp::Neg => {
                 let op_ty = self.type_expr(operand, Some(&Ty::NUMBER));
@@ -127,7 +126,7 @@ impl InferCtx<'_> {
             }
             .into()
         };
-        let (wrong_left, is_left_pii) = self.type_boolean(lhs);
+        let wrong_left = self.type_boolean(lhs);
         // Where a `boolean` goes, `name || title` asks whether there is one, and `??` wouldn't help.
         if op == BinaryOp::Or
             && expected != Some(&Ty::BOOLEAN)
@@ -144,7 +143,7 @@ impl InferCtx<'_> {
         } else {
             self.narrow_by(&lhs_narrow.if_false);
         }
-        let (wrong_right, is_right_pii) = self.type_boolean(rhs);
+        let wrong_right = self.type_boolean(rhs);
         self.narrow = saved;
         let is_markup = |ty: &Ty| is_std_named(ty, "Markup");
         if op == BinaryOp::And && wrong_right.as_ref().is_some_and(is_markup) {
@@ -163,7 +162,7 @@ impl InferCtx<'_> {
             Narrowing::or(self.db, lhs_narrow, rhs_narrow)
         };
         self.types.narrowings.insert(expr_id, combined);
-        apply_pii(Ty::BOOLEAN, is_left_pii || is_right_pii)
+        Ty::BOOLEAN
     }
 
     /// Types `??`, whose left side may be `null`, and gives what's behind it.

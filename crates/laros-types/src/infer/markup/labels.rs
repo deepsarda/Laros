@@ -5,7 +5,7 @@ use laros_hir::visit::{BodyVisitor, walk_element, walk_expr};
 use laros_hir::{AttrValue, Body, CallArg, ElementId, ExprId, MarkupChild, StrPart};
 
 use crate::fits::{holds_label, is_std_named};
-use crate::ty::{Prim, Ty};
+use crate::ty::Ty;
 
 use super::super::InferCtx;
 
@@ -25,14 +25,7 @@ impl PassedIn<'_, '_> {
     }
 
     fn look_at(&mut self, value: ExprId) {
-        // No label follows a branch, so what a comparison says has none that counts (rule 6 there).
-        let answer = Ty::pii(Ty::Prim(Prim::Boolean));
-        if let Some(ty) = self
-            .ctx
-            .types
-            .expr_ty
-            .get(value)
-            .filter(|ty| **ty != answer)
+        if let Some(ty) = self.ctx.types.expr_ty.get(value)
             && !self.is_markup(value)
         {
             self.has_label |= holds_label(self.ctx.db, ty);

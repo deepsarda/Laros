@@ -158,8 +158,9 @@ pub struct BodyTypes {
     /// Each name and field path that a test made a member of its union, with the cases it's read out of,
     /// outermost first: the `who` of `who.name` behind `who is Admin`. Its type is the member's.
     pub read_out_of: BTreeMap<ExprId, Vec<(TypeDefId, usize)>>,
-    /// Each value that goes into JavaScript in its JSON form, or comes out of it and is decoded, with the type of its
-    /// place. One of the two types is a package's or a `JsValue`, or holds one, or a database's package gave the value.
+    /// Each value that goes into JavaScript in its JSON form, or comes out of it and is decoded, and that has another
+    /// type there, with the type of its place. Where the type stays the same, `expr_ty` says how the value crosses, and
+    /// nothing is in here: the `number` that a binding file's `countOf()` gives, or a `string` out of a database.
     pub crossings: BTreeMap<ExprId, Ty>,
     /// Flow-sensitive narrowing facts computed for condition/test expressions.
     pub narrowings: BTreeMap<ExprId, Narrowing>,

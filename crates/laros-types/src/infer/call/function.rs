@@ -11,7 +11,7 @@ use laros_hir::{CallArg, ExprId, LibraryFunction, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignatureKind, ParamSig, Runs, TypeParamSig};
 use crate::fits::{
-    FitResult, FitSite, apply_pii, as_list_ty, fits, for_a_labeled, with_labeled_answer,
+    FitResult, FitSite, apply_pii, as_list_ty, fits, for_a_labeled, with_labeled_answer, worked_out,
 };
 use crate::keys::has_open_key;
 use crate::ty::{Prim, Ty};
@@ -108,8 +108,8 @@ impl<'a> Called<'a> {
         }
     }
 
-    /// Whether the argument for `param` may have the label, which the result has then: `name.endsWith(email)` is
-    /// a `Pii<boolean>` (Types → Labels, rule 1). What changes the value itself, like `append`, and what gives nothing
+    /// Whether the argument for `param` may have the label, which the result has then: `name.replaceAll("me", email)` is
+    /// a `Pii<string>` (Types → Labels, rule 1). What changes the value itself, like `append`, and what gives nothing
     /// has no result that could have it.
     fn passes_label_on(&self, param: &ParamSig) -> bool {
         let Some(library) = self.library else {
@@ -309,7 +309,8 @@ impl InferCtx<'_> {
         self.keep_generic_use(expr_id, sig, called.outer, targs);
 
         is_labeled.map_or(Ty::Unknown, |is_labeled| {
-            apply_pii(self.unifier.resolve_deep(&ret), has_labeled || is_labeled)
+            let is_labeled = is_labeled || has_labeled || called.on_a_labeled;
+            worked_out(&sig.return_ty, self.unifier.resolve_deep(&ret), is_labeled)
         })
     }
 

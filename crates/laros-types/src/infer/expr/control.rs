@@ -12,20 +12,21 @@ use super::super::InferCtx;
 impl InferCtx<'_> {
     /// Types what decides whether code runs, which is a `boolean`.
     pub(in crate::infer) fn type_condition(&mut self, cond: ExprId) {
-        if let (Some(found), _) = self.type_boolean(cond) {
+        if let Some(found) = self.type_boolean(cond) {
             self.emit_no_boolean(cond, &found, |found| {
                 T011::ConditionNotBool { found }.into()
             });
         }
     }
 
-    /// Types `expr` where a `boolean` is expected. Gives its type if that's another one, and whether it has a label.
-    pub(in crate::infer::expr) fn type_boolean(&mut self, expr: ExprId) -> (Option<Ty>, bool) {
+    /// Types `expr` where a `boolean` is expected, which may have a label (Types → Labels, rule 6). Gives its type if
+    /// that's another one.
+    pub(in crate::infer::expr) fn type_boolean(&mut self, expr: ExprId) -> Option<Ty> {
         let ty = self.type_expr(expr, Some(&Ty::BOOLEAN));
         let resolved = self.unifier.resolve_deep(&ty);
-        let (found, is_pii) = peel_pii(&resolved);
+        let (found, _) = peel_pii(&resolved);
         let is_wrong = !found.contains_unknown() && *found != Ty::BOOLEAN;
-        (is_wrong.then(|| found.clone()), is_pii)
+        is_wrong.then(|| found.clone())
     }
 
     pub(in crate::infer::expr) fn emit_no_boolean(

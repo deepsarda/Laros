@@ -15,7 +15,7 @@ use laros_hir::{
 
 use crate::decl::{DeclDb, ItemSignatureKind, TypeDeclKind, UnionMemberKind};
 use crate::fits::{
-    FitResult, FitSite, apply_pii, as_field_ty, fits, method_of_a_labeled, peel_pii,
+    FitResult, FitSite, apply_pii, as_field_ty, fits, method_of_a_labeled, peel_pii, worked_out,
 };
 use crate::library::{forms_of, is_written_with_braces, members_of};
 use crate::ty::{Ty, TypeDefId, TypeParamId};
@@ -40,7 +40,7 @@ pub(super) enum Member {
         member: MemberRef,
         key: ItemKey,
         on: Ty,
-        /// Whether it stands behind a `Pii`, which the result then has too.
+        /// Whether it stands behind a `Pii`, which the result then has too, unless it's a yes or no.
         is_pii: bool,
     },
     /// A function of a store.
@@ -52,7 +52,7 @@ pub(super) enum Member {
     Library {
         forms: Vec<LibraryFunction>,
         on: Ty,
-        /// Whether it stands behind a `Pii`, which the result then has too.
+        /// Whether it stands behind a `Pii`, which the result then has too, unless it's a yes or no.
         is_pii: bool,
     },
 }
@@ -430,7 +430,13 @@ impl InferCtx<'_> {
                     return None;
                 }
                 let owner = def.clone();
-                value(MemberRef::Field { owner, index }, ty)
+                let member = MemberRef::Field { owner, index };
+                // What the library tells of a value is worked out. A field of the app is stored.
+                if matches!(def, TypeDefId::Std(_)) {
+                    let ty = worked_out(&fields[index].ty, ty, is_pii);
+                    return Some(Member::Value { member, ty });
+                }
+                value(member, ty)
             }
             TypeDeclKind::Store { values, functions } => {
                 if let Some(index) = values.iter().position(|value| value.name == *name) {

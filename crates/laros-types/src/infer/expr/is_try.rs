@@ -11,7 +11,7 @@ use crate::fits::{
     std_adt_named,
 };
 use crate::packages::is_of_a_package;
-use crate::ty::{Prim, Ty};
+use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::call::Together;
@@ -39,11 +39,11 @@ impl InferCtx<'_> {
         if !tested.contains_unknown() {
             self.check_is(expr_id, value, (tested, is_labeled), target);
         }
-        apply_pii(Ty::Prim(Prim::Boolean), is_labeled)
+        Ty::BOOLEAN
     }
 
     /// Checks whether `value`, of the type `tested`, may be tested for `target`, and notes what the test narrows.
-    /// That keeps the label of one that `is_labeled`, and so does the answer (Types → Labels, rule 6).
+    /// That keeps the label of one that `is_labeled` (Types → Labels, rule 6).
     fn check_is(
         &mut self,
         expr_id: ExprId,
