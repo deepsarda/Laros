@@ -16,7 +16,7 @@ pub(super) use units::{currency_of, written_number};
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T018};
-use laros_hir::{BinaryOp, Expr, ExprId, Literal, MapKey, Resolution, StdKind, StrPart};
+use laros_hir::{Expr, ExprId, Literal, MapKey, Resolution, StdKind, StrPart};
 
 use crate::cases::Union;
 use crate::fits::{FitSite, std_adt_named, with_labeled_parts};
@@ -102,18 +102,8 @@ impl InferCtx<'_> {
     /// Whether what `expr_id` gives goes where it stands itself: a text, and what a choice or a block gives. What any
     /// other value holds goes somewhere else, like into a call.
     fn goes_where_it_stands(&self, expr_id: ExprId) -> bool {
-        matches!(
-            self.body.exprs[expr_id],
-            Expr::Lit(_)
-                | Expr::Str { .. }
-                | Expr::If { .. }
-                | Expr::Match { .. }
-                | Expr::Block(_)
-                | Expr::Binary {
-                    op: BinaryOp::Nullish,
-                    ..
-                }
-        )
+        let is_text = matches!(self.body.exprs[expr_id], Expr::Lit(_) | Expr::Str { .. });
+        is_text || self.body.given_by(expr_id).is_some()
     }
 
     pub(in crate::infer) fn type_expr_inner(
