@@ -5,7 +5,7 @@ use laros_base::Name;
 use laros_diagnostics::{Edit, messages::T029, nearest_name};
 
 use crate::body::{AttrPrefix, AttrValue, Element, ElementId};
-use crate::browser_names::{element_names, event_names, is_element, is_event};
+use crate::browser_names::{element_names, event_names, is_browser_event, is_element};
 use crate::std_lib::LibraryFile;
 
 use super::ctx::ResolveCtx;
@@ -75,7 +75,7 @@ impl ResolveCtx<'_> {
         for (attr, on) in self.body.elements[id].attrs.iter().enumerate() {
             let event = on.name.as_str();
             // Some browsers have events of their own, like `webkitfullscreenchange`.
-            let is_known = is_event(event) || event.starts_with("webkit");
+            let is_known = is_browser_event(event) || event.starts_with("webkit");
             if on.prefix != AttrPrefix::On || on.name.is_missing() || is_known {
                 continue;
             }

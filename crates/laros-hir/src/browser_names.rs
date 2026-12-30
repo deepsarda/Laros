@@ -29,14 +29,15 @@ pub(crate) fn event_names() -> impl Iterator<Item = &'static str> {
 }
 
 /// Whether browsers send the event `name` by themselves.
-pub(crate) fn is_event(name: &str) -> bool {
+#[must_use]
+pub fn is_browser_event(name: &str) -> bool {
     EVENTS.binary_search(&name).is_ok()
 }
 
 /// Whether `name` is the attribute in which HTML writes the code of an event, like `onclick`.
 #[must_use]
 pub fn is_handler_attribute(name: &str) -> bool {
-    name.strip_prefix("on").is_some_and(is_event)
+    name.strip_prefix("on").is_some_and(is_browser_event)
 }
 
 /// The elements of the HTML standard's index, sorted. `svg` isn't here, though the index has it:

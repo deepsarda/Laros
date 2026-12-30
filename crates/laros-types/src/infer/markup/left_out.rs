@@ -4,7 +4,7 @@
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T023};
 use laros_diagnostics::{Arg, BodyNode, Message, NoteId, nearest_name};
-use laros_hir::{AttrPrefix, Element, ElementId, MarkupChild};
+use laros_hir::{AttrPrefix, Element, ElementId, MarkupChild, is_browser_event};
 
 use crate::decl::ParamSig;
 use crate::fits::{FitSite, fits, std_adt_named};
@@ -35,6 +35,10 @@ impl Props<'_> {
                     near,
                 }
                 .into(),
+                None if prefix == AttrPrefix::On && is_browser_event(prop.as_str()) => {
+                    let event = prop;
+                    T023::NotPassedOn { component, event }.into()
+                }
                 None => T023::UnknownProp { component, prop }.into(),
             };
         }
@@ -69,11 +73,37 @@ impl Props<'_> {
         }
         .into()
     }
+
+    /// The prop of `left` that `on:event` means if the component names its events as in React, and that event:
+    /// `onSave` and `save`, for `save` and for `svae`.
+    fn named_as_in_react(&self, event: &Name, left: &[Name]) -> Option<(Name, Name)> {
+        let events = self
+            .params
+            .iter()
+            .filter(|it| is_event(it) && left.contains(&it.name));
+        let (props, events): (Vec<&Name>, Vec<Name>) = events
+            .filter_map(|it| Some((&it.name, without_on(&it.name)?)))
+            .unzip();
+        let meant = if events.contains(event) {
+            event.clone()
+        } else {
+            near_of(event, &events)?
+        };
+        let at = events.iter().position(|it| *it == meant)?;
+        Some((props[at].clone(), meant))
+    }
+}
+
+/// The event that a prop named as in React stands for: `save` for `onSave`.
+fn without_on(prop: &Name) -> Option<Name> {
+    let (first, rest) = prop.as_str().strip_prefix("on")?.split_at_checked(1)?;
+    let starts_a_word = first.bytes().all(|byte| byte.is_ascii_uppercase());
+    starts_a_word.then(|| Name::new(&format!("{}{rest}", first.to_ascii_lowercase())))
 }
 
 impl InferCtx<'_> {
     /// Gives `prop`, the attribute `at` of the tag `element`, the error that its component has no such prop. Gives the
-    /// one that it's nearly the name of, if the tag hasn't `passed` that one.
+    /// one that it means, if the tag hasn't `passed` that one: one that's nearly called that, or `onSave` for `on:save`.
     pub(super) fn emit_no_prop<'n>(
         &mut self,
         (element, at): (ElementId, usize),
@@ -83,11 +113,24 @@ impl InferCtx<'_> {
     ) -> Option<Name> {
         let left = left_of(props.params.iter().map(|it| &it.name), passed);
         let near = near_of(prop, &left);
-        let message = props.unknown(prop.clone(), prefix, near.clone());
         let node = BodyNode::AttrName {
             element: element.into_raw(),
             attr: at as u32,
         };
+        if prefix == AttrPrefix::On
+            && !props.is_built_in
+            && let Some((declared, event)) = props.named_as_in_react(prop, &left)
+            && (event == *prop || near.is_none())
+        {
+            let calls_it = T023::EventIsCalled {
+                component: props.component.clone(),
+                event,
+                prop: declared.clone(),
+            };
+            self.emit_name(node, calls_it.into(), None);
+            return Some(declared);
+        }
+        let message = props.unknown(prop.clone(), prefix, near.clone());
         // What a component of the library takes is listed, and the first one there may still be wrong.
         let written_instead = near.as_ref().filter(|_| !props.is_built_in);
         self.emit_name(node, message, written_instead);

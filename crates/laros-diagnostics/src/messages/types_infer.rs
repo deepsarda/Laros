@@ -918,6 +918,21 @@ messages! {
             text: "`«component»` has no prop called `«prop»`",
             help: ["Check the prop names declared on `«component»`."],
         }
+        // As in React, where the prop is `onSave`, and the tag here writes `on:save`.
+        EventIsCalled {
+            holes: [component, event, prop],
+            text: "`«component»` calls this event `«prop»`",
+            help: [
+                "Call the prop `«event»` in `«component»`, and `on:«event»` is right.",
+                "Or write `on:«prop»` here.",
+            ],
+        }
+        // As in Vue and Svelte, where a component passes it on by itself, or can.
+        NotPassedOn {
+            holes: [component, event],
+            text: "`«component»` has no prop called `«event»`",
+            help: ["A component passes no `«event»` on by itself. Give `«component»` a prop for it, `void «event»()`, and call it from its own `on:«event»`."],
+        }
         BuiltInUnknownProp {
             holes: [component, prop, takes],
             text: "`«component»` has no prop called `«prop»`",
