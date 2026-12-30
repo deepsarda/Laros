@@ -7,6 +7,7 @@
 //! somebody wrapped: texts, parents, callbacks and objects that hold many. `plans.ts` has texts that are cases of a union.
 
 mod calls_into_a_binding_file;
+mod cases_with_the_name_of_a_type_of_yours;
 mod functions_of_a_binding_file;
 mod names_that_have_an_error_already;
 mod objects_that_hold_many;
