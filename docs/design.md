@@ -8296,7 +8296,7 @@ union Column = List<string> | List<number>     <!-- an empty list is in whicheve
 
 #### What can be a member
 
-1. **No value may fit two members**, so every value goes into exactly one case. That refuses `string | string`, `string | Markup` (a string fits `Markup`), `string | Pii<string>` (a plain string takes the label) and `type Account | type User` (a `User` fits `Account`).
+1. **No value may fit two members**, so every value goes into exactly one case. That refuses `string | string`, `string | type Markup` (a string fits `Markup`), `string | Pii<string>` (a plain string takes the label) and `type Account | type User` (a `User` fits `Account`).
 2. **A member is any type except a nullable, `void` and `never`.** Make the union nullable instead: `Account?`. `Owned<T>` can't be a member either.
 3. **A bare case isn't read through members.** With `union NoteError = type TitleError | type SaveError`, `Err(Empty)` is an error in a function that returns `Result<Note, NoteError>`, because `Empty` is a case of `TitleError`, not of `NoteError`. Write `Err(TitleError.Empty)`. `laros fix` adds the qualifier when exactly one member has that case. This keeps a union added later from changing what a line means.
 4. **One union doesn't widen into another.** With `union Account = type User | type Admin` and `union Anyone = type User | type Admin | type Guest`, an `Account` doesn't fit where an `Anyone` is expected, though each of its members would. Make `Account` itself a member of `Anyone` (`type Account | type Guest`), or `match` it and pass the member. See Roadmap and open questions → **Known gaps**.
