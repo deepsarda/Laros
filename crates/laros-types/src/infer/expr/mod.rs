@@ -9,7 +9,7 @@ mod units;
 
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T011, T018, T024};
+use laros_diagnostics::messages::{T010, T011, T018, T024, T039};
 use laros_hir::{Expr, ExprId, Literal, Resolution, StrPart};
 
 use crate::fits::{
@@ -294,14 +294,20 @@ impl InferCtx<'_> {
     /// The type of a text with `@{ }` in it. A label on what's in one is on the whole text (Language specification →
     /// Types → Labels).
     pub(in crate::infer) fn type_text(&mut self, parts: &[StrPart], expected: Option<&Ty>) -> Ty {
+        let wanted = type_of_text(expected, true);
         // What's put into an address is encoded, so there it may be anything that has one text.
-        let is_address = !matches!(type_of_text(expected, true), Ty::Prim(_));
+        let is_address = !matches!(wanted, Ty::Prim(_));
+        let is_for_everyone = is_address && !matches!(wanted.behind_null(), Ty::Pii(_));
         let mut has_label = false;
         for part in parts {
             if let StrPart::Interp(expr_id) = *part {
                 let ty = self.type_expr(expr_id, None);
                 let resolved = self.unifier.resolve_deep(&ty);
                 has_label |= peel_pii(&resolved).1;
+                if is_for_everyone && peel_pii(resolved.behind_null()).1 {
+                    self.emit_expr(expr_id, T039::PersonalData {});
+                    continue;
+                }
                 // No text holds `null`, not even an address, where `has_text_form` would let it through.
                 let is_right = |ty: &Ty| {
                     let (value, _) = peel_pii(ty);
@@ -321,10 +327,10 @@ impl InferCtx<'_> {
                 }
             }
         }
-        if has_label {
+        if has_label && !is_address {
             return Ty::pii(Ty::Prim(Prim::String));
         }
-        type_of_text(expected, true)
+        wanted
     }
 
     fn type_timer(

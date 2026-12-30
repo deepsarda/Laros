@@ -164,9 +164,9 @@ macro_rules! type_codes {
                 explain: "A store and a provided value, like `Viewer`, are read by the name of their type, and only where a clause names them: `uses Theme`. So the first line of a function or a component shows what it depends on. A `?` says that there may be no value: `uses Viewer?` where nobody may be signed in. A page, a layout and a component never read who is signed in. They call a server function for it, so nothing about a person gets into a page that others see too.",
             }
             T039 {
-                meaning: "address in quotes that leads nowhere",
+                meaning: "address in quotes that leads nowhere, or that has personal data in it",
                 severity: Error,
-                explain: "An address in quotes begins with a `/` for a page of your app, with a `#` or a `?` for a place on the same page, or with a scheme like `https:` or `mailto:` for anything else. One like `about` would lead somewhere else from each page, and one with `javascript:` would run code.",
+                explain: "An address in quotes begins with a `/` for a page of your app, with a `#` or a `?` for a place on the same page, or with a scheme like `https:` or `mailto:` for anything else. One like `about` would lead somewhere else from each page, and one with `javascript:` would run code. Personal data doesn't belong in an address either, since links are shared, and end up in the logs of other sites.",
             }
             T040 {
                 meaning: "text that isn't the value it should be",

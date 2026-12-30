@@ -304,7 +304,7 @@ T028  value or tag that markup doesn't show
 T029  element or event that a browser doesn't have, or that markup can't hold
 T032  constant that reads what can change, like `number doubled = count * 2`
 T033  `uses` that doesn't fit what it names, or a value read without its clause
-T039  address in quotes that leads nowhere
+T039  address in quotes that leads nowhere, or that has personal data in it
 T040  text that isn't the value it should be
 T041  new amount in a currency that isn't used any more
 

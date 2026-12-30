@@ -239,12 +239,7 @@ impl InferCtx<'_> {
                 self.scope.address = around;
             }
             AttrValue::TextWithHoles(parts) => {
-                let ty = self.type_text(parts, Some(&link));
-                if is_private(&ty) {
-                    let attribute = at.attr.name.clone();
-                    let found = Arg::Ty(self.print_ty(&ty));
-                    self.emit_at(at, T026::Private { attribute, found });
-                }
+                let _ = self.type_text(parts, Some(&link));
                 self.check_quoted(at, address, &link, &text_of(parts));
             }
             AttrValue::Text(text) => {

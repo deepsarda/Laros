@@ -1105,6 +1105,14 @@ messages! {
             text: "A link can't run code",
             help: ["To do something on a click, use a button: `<button on:click=@{save}>`."],
         }
+        PersonalData {
+            holes: [],
+            text: "This address would have personal data in it, and everyone who sees the link can read it",
+            help: [
+                "Use something that says nothing about the person, like an id, for example: `/members/@{user.id}`.",
+                "If it has to be in there, say why, for example: `@{user.email.reveal(\"…\")}`.",
+            ],
+        }
     }
     T040 {
         Unreadable {
