@@ -104,7 +104,7 @@ An error over several lines also stands for the errors inside it, but only when 
 
 **The types of a body wait until its declaration has no syntax error.** After `let amount = 0`, a use of `amount` would get an error about a mistake that nobody made. So the reader mends the syntax first, and then sees the types. An unknown name doesn't hold them back: what it stands for is unknown, and the types say nothing about that.
 
-**A declaration with a syntax error where others read it has lost a part**, like the name of a field or a parameter. "Where others read it" is everything but the braces of a function or a component. Its uses elsewhere get no error about something that isn't there, since it may be the lost part.
+**A declaration with a syntax error where others read it has lost a part**, like the name of a field or a parameter. "Where others read it" is everything but the braces of a function or a component. Its uses elsewhere get no error about something that isn't there, since it may be the lost part. **A union with a type in it that nobody knows** has lost a case in the same way, for example where that type isn't imported yet.
 
 **An error with no line**, like one about a file's name, is always shown, before the others.
 

@@ -23,6 +23,12 @@ messages! {
             text: "`«target»` isn't a member or case of `«found»`",
             help: ["Did you mean `«near»`?"],
         }
+        // `User(it)` on a `User?`.
+        TypeOfTheValue {
+            holes: [name, example],
+            text: "`«name»` is the type of this value, not a case that holds one",
+            help: ["Write it without `( )`, for example: `«example» => …`."],
+        }
         CaseOfAMember {
             holes: [case, member, found, right],
             text: "`«case»` is a case of `«member»`, not of `«found»` itself",

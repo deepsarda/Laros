@@ -144,10 +144,17 @@ impl Union {
         matches!(self.adt.def, TypeDefId::Std(id) if id.is_live())
     }
 
-    /// Whether an error took a case out of the declaration, so that nobody knows them all.
+    /// Whether nobody knows all of its cases: an error took one out of the declaration, or one is a type that nobody
+    /// knows, like one that isn't imported.
     pub(crate) fn has_lost_case(&self) -> bool {
+        let is_unknown = |member: &UnionMemberDecl| {
+            let UnionMemberKind::TypeCase { ty } = &member.kind else {
+                return false;
+            };
+            ty.contains_unknown()
+        };
         match &self.members {
-            Members::Declared(decl) => decl.has_lost_part,
+            Members::Declared(decl) => decl.has_lost_part || self.declared().iter().any(is_unknown),
             Members::Currencies => false,
         }
     }
@@ -339,6 +346,12 @@ pub(crate) enum Way {
     NoMember,
     /// An error somewhere in a declaration leaves it open.
     Unknown,
+}
+
+/// Whether one of the types that fit the union `ty` is one that nobody knows, as far down as a fit reaches. No
+/// member is a `void`, so only an error leaves it open whether one fits.
+pub(crate) fn has_unknown_member(db: &dyn DeclDb, ty: &Ty) -> bool {
+    way_to(db, ty, &Ty::Void) == Way::Unknown
 }
 
 /// The way from a value of the type `from` to its member `to`.

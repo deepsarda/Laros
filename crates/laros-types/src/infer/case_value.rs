@@ -95,7 +95,7 @@ impl InferCtx<'_> {
     ) -> Ty {
         let def = self.type_to_build(&case);
         self.types.cases.insert(expr_id, (case.union, case.index));
-        if self.has_lost_part(&case.ty) {
+        if self.broke_off(&case.ty) {
             case.fields.push((Name::missing(), Ty::Unknown));
         }
         let kind = def.and_then(|def| Some(def.key()?.kind));

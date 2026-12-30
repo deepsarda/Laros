@@ -51,6 +51,7 @@ use laros_hir::{
     TypeRefId,
 };
 
+use crate::cases::has_unknown_member;
 use crate::decl::{DeclDb, ItemSignatureKind, Provided, lower_body_type_ref};
 use crate::fits::as_function;
 use crate::packages::type_named;
@@ -251,8 +252,15 @@ impl InferCtx<'_> {
         self.diagnostics.len() + self.unknown_exprs
     }
 
-    /// Whether an error took a word out of the declaration of `ty` or out of an `impl` of it, so that a name it
-    /// doesn't have may be the lost one.
+    /// Whether an error took a word out of the declaration of `ty`, so that a case of it may hold more than is written.
+    fn broke_off(&self, ty: &Ty) -> bool {
+        let Ty::Adt(adt) = ty else { return false };
+        let decl = adt.def.key().and_then(|key| self.db.type_decl(key));
+        decl.is_some_and(|decl| decl.has_lost_part)
+    }
+
+    /// Whether an error took a word out of the declaration of `ty` or out of an `impl` of it, or left a member of the
+    /// union that it is without a type, so that a name it doesn't have may be the lost one.
     pub(in crate::infer) fn has_lost_part(&self, ty: &Ty) -> bool {
         if let Ty::Nullable(inner) = ty {
             return self.has_lost_part(inner);
@@ -263,12 +271,11 @@ impl InferCtx<'_> {
         if let Some(record) = record_of_fields(&adt.def, &adt.args) {
             return self.has_lost_part(record);
         }
-        let TypeDefId::Item(key) = &adt.def else {
+        if !matches!(adt.def, TypeDefId::Item(_)) {
             return false;
-        };
-        self.db
-            .type_decl(key)
-            .is_some_and(|decl| decl.has_lost_part)
+        }
+        self.broke_off(ty)
+            || has_unknown_member(self.db, ty)
             || self
                 .db
                 .impls_of(&adt.def)

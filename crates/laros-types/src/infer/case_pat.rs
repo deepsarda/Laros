@@ -77,7 +77,7 @@ impl InferCtx<'_> {
         self.check_inner_pats(inside, fields.map(|ty| apply_pii(ty, matched.is_labeled)));
         if let Some(message) = args.and_then(|args| self.wrong_count(pat_id, &case, args.len())) {
             // Its declaration may have broken off, so nobody knows how many it was going to have.
-            if !self.has_lost_part(&matched.ty) {
+            if !self.broke_off(&matched.ty) {
                 self.emit_pat(pat_id, message);
             }
             return None;
@@ -194,7 +194,8 @@ impl InferCtx<'_> {
     }
 
     /// Whether a name that's no case of the matched type is an error of its own: not when its name has
-    /// one already, when it's a package's and nobody knows a type for it, or when the union lost a case to an error.
+    /// one already, when it's a package's and nobody knows a type for it, or when an error leaves open which
+    /// cases there are.
     fn should_be_a_case(&self, pat_id: PatId, is_known: bool, matched: &Matched) -> bool {
         let is_the_projects = !matches!(
             self.res.pat_resolutions.get(pat_id),
@@ -215,6 +216,21 @@ impl InferCtx<'_> {
         let name = path.segments.last().map_or("", Name::as_str);
         if let Some(message) = word_of_another_language(name) {
             return message;
+        }
+        // `User(it)` on a `User?`, which is right on a union with a `type User`.
+        if let ([alone], Some(args)) = (&*path.segments, args)
+            && *alone == Case::of_type(matched.ty.clone()).name
+        {
+            let named = if let [arg] = args
+                && let Pat::Bind(local) = self.body.pats[*arg]
+            {
+                self.body.locals[local].name.as_str()
+            } else {
+                "value"
+            };
+            let name = alone.clone();
+            let example = format!("{} {named}", self.print_ty(&matched.ty));
+            return T012::TypeOfTheValue { name, example }.into();
         }
         let front = names_in_front(path);
         let other = other.map(|other| (other, front.as_str()));

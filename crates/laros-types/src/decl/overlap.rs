@@ -8,7 +8,7 @@ use laros_base::ItemKind;
 use laros_diagnostics::messages::T034;
 use laros_diagnostics::{Arg, Message};
 
-use crate::fits::{FitSite, fits};
+use crate::fits::{FitResult, FitSite, fits};
 use crate::ty::{Ty, print_ty};
 
 use super::DeclDb;
@@ -59,9 +59,13 @@ fn members_of_union(db: &dyn DeclDb, union: &crate::ty::AdtTy) -> Option<Vec<(Ty
     Some(with_args.collect())
 }
 
-/// The type of a value that fits both `x` and `y`, where `x` or `y` is that type.
+/// The type of a value that fits both `x` and `y`, where `x` or `y` is that type. A type that nobody knows says
+/// nothing.
 pub(super) fn fits_the_other<'t>(db: &dyn DeclDb, x: &'t Ty, y: &'t Ty) -> Option<&'t Ty> {
-    let goes_in = |from: &Ty, to: &Ty| fits(db, from, to, FitSite::Normal).is_ok();
+    let goes_in = |from: &Ty, to: &Ty| {
+        let fit = fits(db, from, to, FitSite::Normal);
+        fit.is_ok() && fit != FitResult::Unknown
+    };
     if goes_in(x, y) {
         Some(x)
     } else {

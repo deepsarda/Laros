@@ -206,7 +206,9 @@ impl InferCtx<'_> {
                     return Ok(NOTHING_KNOWN);
                 }
                 let fit = fits(self.db, &ty, of, FitSite::Normal);
-                let is_member = matches!(fit, FitResult::IntoUnion(way) if !way.is_empty());
+                // An error in a declaration may leave it open, and then nobody can say that it's none.
+                let is_member = fit == FitResult::Unknown
+                    || matches!(fit, FitResult::IntoUnion(way) if !way.is_empty());
                 if !is_member && !(may_be_null && ty == *of) {
                     let target = self.print_ty(&ty);
                     return Err(if name.is_some() {
