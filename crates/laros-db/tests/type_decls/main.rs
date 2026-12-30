@@ -20,6 +20,7 @@ mod members_of_a_union;
 mod names_of_fields_outside_the_code;
 mod one_mistake_one_error;
 mod parameters_of_a_page;
+mod places_of_a_type;
 mod types_from_the_address;
 mod what_a_declaration_writes_down;
 mod what_a_signature_says;
