@@ -85,6 +85,55 @@ fn a_text_becomes_a_number_with_parse_and_a_number_a_text_in_quotes() {
     );
 }
 
+/// Two texts are compared by their letters, so `"10" < "5"`. Which of a text and a number comes first is asked for the
+/// number in the text, and so the text is what has to change.
+#[test]
+fn a_text_is_read_as_a_number_before_it_is_more_or_less_than_one() {
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "boolean less = text < \"5\"",
+                &["text: string", "\"5\": string", "text < \"5\": boolean"],
+            ),
+            (
+                "boolean less = text.length < 5",
+                &[
+                    "text: string",
+                    "text.length: number",
+                    "5: number",
+                    "text.length < 5: boolean",
+                ],
+            ),
+            (
+                "boolean less = (number.parse(text) ?? 0) < 5",
+                &[
+                    "number: no type",
+                    "text: string",
+                    "number.parse(text): number?",
+                    "0: number",
+                    "number.parse(text) ?? 0: number",
+                    "5: number",
+                    "(number.parse(text) ?? 0) < 5: boolean",
+                ],
+            ),
+        ],
+        vec![
+            ("boolean less = «text» < 5", text_for_number()),
+            ("boolean less = «text» <= 5", text_for_number()),
+            ("boolean more = «text» > 5", text_for_number()),
+            ("boolean more = «text» >= 5", text_for_number()),
+            ("boolean more = 5 < «text»", text_for_number()),
+            ("boolean less = 5 >= «text»", text_for_number()),
+            ("boolean less = «text» < n", text_for_number()),
+            ("boolean less = n < «\"5\"»", text_for_number()),
+            ("boolean less = «\"@{n}\"» < 5", text_for_number()),
+            // Whether they're the same is asked of two texts as well as of two numbers.
+            ("boolean other = «5» != text", number_for_text()),
+        ],
+    );
+}
+
 #[test]
 fn a_function_returns_a_text_or_a_number_as_its_type_says() {
     let around = |before| Around {
