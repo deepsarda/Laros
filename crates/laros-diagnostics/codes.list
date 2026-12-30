@@ -192,6 +192,7 @@ S203  test in front of a `match` arm's `=>`, like `n if n > 1 =>` or `>= 90 =>`
 S204  union written as in another language, like `union Shape { Circle, Square }`
 S205  `await` outside of a `derived`, like `Post post = await getPost(slug)`
 S206  `@` with a name that's no attribute, like `@pubic`
+S207  `requires` on a component, or with a `?`, like `requires Viewer?`
 S208  declaration in a place that can't have it, like an `effect` inside an `if`
 
 # F — Files, routes, imports, and name resolution

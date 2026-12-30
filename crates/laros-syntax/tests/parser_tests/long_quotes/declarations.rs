@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S020, S085, S100, S102, S103, S106, S109, S111, S115, S198, S202},
+    messages::{S020, S085, S100, S102, S103, S106, S109, S111, S115, S198, S202, S207},
 };
 
 use super::super::Entry::{Body, File};
@@ -79,6 +79,16 @@ pub(super) fn rows() -> Vec<Row> {
             },
             File,
             "record «NAME» { string a }\n",
+        ),
+        row(
+            S207::RequiresOnAComponent { value: "QUOTE" },
+            File,
+            "component C() ⟦requires «TYPENAME»⟧ { <p>a</p> }\n",
+        ),
+        row(
+            S207::RequiresMaybeOnAPage { value: "QUOTE" },
+            File,
+            "page P() requires ⟦«TYPENAME»?⟧ { <p>a</p> }\n",
         ),
         row(
             S198::Limit { name: "QUOTE" },

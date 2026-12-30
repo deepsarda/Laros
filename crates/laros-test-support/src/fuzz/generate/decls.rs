@@ -176,34 +176,43 @@ impl Writer<'_> {
         }
     }
 
-    /// The clauses after a parameter list, each now and then on a line of its own. "In v1, only a function
-    /// can have a `where` clause" (Language specification → Types → Generics, rule 2).
-    pub(super) fn clauses(&mut self, of_a_function: bool) {
+    /// The clauses after the parameter list of a `function`, a `page`, a `layout` or a `component`, each now and
+    /// then on a line of its own. "In v1, only a function can have a `where` clause" (Language specification →
+    /// Types → Generics, rule 2), and a component has no `requires` (Effects and contexts → Clauses).
+    pub(super) fn clauses(&mut self, keyword: &str) {
         const OF_A_FUNCTION: &[&str] = &[
             "where T is Comparable",
             "where T is Comparable, U is lib.Named",
         ];
-        const CLAUSES: &[&str] = &[
+        const REQUIRES: &[&str] = &[
             "requires Viewer",
+            "requires Viewer, Session",
+            "requires auth.Viewer",
+        ];
+        const CLAUSES: &[&str] = &[
             "uses Theme",
             "uses Viewer?, Theme",
             "reports ReportProgress",
-            "requires Viewer?, Session",
             "reports List<Progress>?",
-            "requires auth.Viewer",
             "uses lib.Theme?, Theme",
         ];
         for _ in 0..self.rng.below(6).saturating_sub(3) {
             self.space_or_break();
-            let is_where = of_a_function && self.rng.one_in(5);
-            let clause = self.pick(if is_where { OF_A_FUNCTION } else { CLAUSES });
+            let clauses = if keyword == "function" && self.rng.one_in(5) {
+                OF_A_FUNCTION
+            } else if keyword != "component" && self.rng.one_in(3) {
+                REQUIRES
+            } else {
+                CLAUSES
+            };
+            let clause = self.pick(clauses);
             self.text(clause);
         }
     }
 
     pub(super) fn function(&mut self, depth: u32) {
         self.function_head(depth);
-        self.clauses(true);
+        self.clauses("function");
         self.text(" ");
         self.function_block(depth);
     }

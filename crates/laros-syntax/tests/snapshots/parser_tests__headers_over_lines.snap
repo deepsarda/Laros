@@ -18,8 +18,8 @@ export function List<T> largest<
   where T is Comparable,
     U is Comparable
   requires Viewer,
-    Admin?
-  uses Db
+    Admin
+  uses Db?
   reports NotFound
 {
   return items
@@ -168,7 +168,7 @@ SOURCE_FILE@0..515
         NAME@172..182 "Comparable"
     NEWLINE@182..183 "\n"
     WHITESPACE@183..185 "  "
-    CLAUSE@185..212
+    CLAUSE@185..211
       NAME@185..193 "requires"
       WHITESPACE@193..194 " "
       NAME_TYPE@194..200
@@ -176,17 +176,17 @@ SOURCE_FILE@0..515
       COMMA@200..201 ","
       NEWLINE@201..202 "\n"
       WHITESPACE@202..206 "    "
-      NULLABLE_TYPE@206..212
-        NAME_TYPE@206..211
-          NAME@206..211 "Admin"
-        QUESTION@211..212 "?"
-    NEWLINE@212..213 "\n"
-    WHITESPACE@213..215 "  "
-    CLAUSE@215..222
-      NAME@215..219 "uses"
-      WHITESPACE@219..220 " "
-      NAME_TYPE@220..222
-        NAME@220..222 "Db"
+      NAME_TYPE@206..211
+        NAME@206..211 "Admin"
+    NEWLINE@211..212 "\n"
+    WHITESPACE@212..214 "  "
+    CLAUSE@214..222
+      NAME@214..218 "uses"
+      WHITESPACE@218..219 " "
+      NULLABLE_TYPE@219..222
+        NAME_TYPE@219..221
+          NAME@219..221 "Db"
+        QUESTION@221..222 "?"
     NEWLINE@222..223 "\n"
     WHITESPACE@223..225 "  "
     CLAUSE@225..241

@@ -18,7 +18,7 @@ fn the_brace_of_every_declaration_with_a_body_may_start_a_line() {
         ("function T f<T>(T x) where T is Comparable", "{ return x }"),
         ("function void f() reports NotFound", "{ a() }"),
         ("function void f() uses Db, Clock", "{ a() }"),
-        ("function void f() requires Viewer?", "{ a() }"),
+        ("function void f() uses Viewer?", "{ a() }"),
         ("page P()", "{ <p>a</p> }"),
         ("page P(string id) requires Viewer", "{ <p>a</p> }"),
         ("layout L(Markup children)", "{ <p>a</p> }"),
@@ -43,22 +43,30 @@ fn the_brace_of_every_declaration_with_a_body_may_start_a_line() {
 
 #[test]
 fn each_clause_may_start_a_line_and_so_may_what_follows_its_word_or_a_comma() {
-    for header in [
-        "function T f<T>(T x)",
-        "page P(string id)",
-        "layout L(Markup children)",
-        "component C()",
+    let with_requires = [
+        ("", "requires Viewer { }"),
+        ("", "uses Db requires Viewer { }"),
+        ("requires", "Viewer { }"),
+        ("requires Viewer", "uses Db { }"),
+        ("requires Viewer,", "Admin { }"),
+        ("requires Viewer", ", Admin { }"),
+        ("requires stripe.Viewer uses", "Db { }"),
+    ];
+    let with_uses = [
+        ("", "uses Db { }"),
+        ("uses", "Db { }"),
+        ("uses Viewer?", "{ }"),
+        ("uses Db,", "Viewer? { }"),
+        ("uses Db", ", Viewer? { }"),
+    ];
+    for (header, clauses) in [
+        ("function T f<T>(T x)", &with_requires[..]),
+        ("page P(string id)", &with_requires),
+        ("layout L(Markup children)", &with_requires),
+        // It has no `requires`.
+        ("component C()", &[]),
     ] {
-        for (first, second) in [
-            ("", "requires Viewer { }"),
-            ("", "uses Db requires Viewer { }"),
-            ("requires", "Viewer { }"),
-            ("requires Viewer", "uses Db { }"),
-            ("requires Viewer?", "uses Db { }"),
-            ("requires Viewer,", "Admin? { }"),
-            ("requires Viewer", ", Admin? { }"),
-            ("requires stripe.Viewer uses", "Db { }"),
-        ] {
+        for (first, second) in clauses.iter().chain(&with_uses) {
             assert_goes_on(Entry::File, format!("{header} {first}").trim_end(), second);
         }
     }
@@ -184,8 +192,8 @@ fn headers_with_each_part_on_a_line_of_its_own() {
             "  where T is Comparable,\n",
             "    U is Comparable\n",
             "  requires Viewer,\n",
-            "    Admin?\n",
-            "  uses Db\n",
+            "    Admin\n",
+            "  uses Db?\n",
             "  reports NotFound\n",
             "{\n",
             "  return items\n",

@@ -196,7 +196,7 @@ fn a_name_that_a_server_or_a_database_file_shares_is_told_where_it_can_be_used()
                 "lib/viewer.server.lr",
                 "record Viewer { string userId }\n@provides\nfunction Viewer viewer() { return Viewer { userId: \"a\" } }\n",
             ),
-            (PART, "component Basket() requires «Viewer» { <p>a</p> }\n"),
+            (PAGE, "page Home() requires «Viewer» { <p>a</p> }\n"),
         ),
         (
             Type,

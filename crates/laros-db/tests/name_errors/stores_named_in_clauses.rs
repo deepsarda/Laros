@@ -17,20 +17,28 @@ fn assert_in_a_component(header: &str, expected: &[Expected]) {
     assert_errors(&[("components/a.component.lr", &file), STORE], expected);
 }
 
+/// The same before the body of a page, which can have a `requires` too.
+#[track_caller]
+fn assert_in_a_page(header: &str, expected: &[Expected]) {
+    println!("{header}");
+    let file = format!("{IMPORT}page A{header} {{ <p>a</p> }}\n");
+    assert_errors(&[("routes/page.lr", &file), STORE], expected);
+}
+
 #[test]
 fn a_store_is_offered_in_a_uses_clause_and_in_no_requires_clause() {
     let (offered, none) = (no_type_near("Crat", "Cart"), no_type("Crat"));
     assert_in_a_component("() uses «Crat»", std::slice::from_ref(&offered));
     assert_in_a_component("() uses «Crat»?", std::slice::from_ref(&offered));
     assert_in_a_component("() uses Cart, «Crat»", std::slice::from_ref(&offered));
-    assert_in_a_component("() requires «Crat»", std::slice::from_ref(&none));
+    assert_in_a_page("() requires «Crat»", std::slice::from_ref(&none));
     assert_in_a_component("(«Crat» c)", std::slice::from_ref(&none));
     // One clause changes nothing for the other, or for the types before them.
-    assert_in_a_component(
+    assert_in_a_page(
         "(«Crat» c) uses «Crat» requires «Crat»",
         &[none.clone(), offered.clone(), none.clone()],
     );
-    assert_in_a_component(
+    assert_in_a_page(
         "(«Crat» c) requires «Crat» uses «Crat»",
         &[none.clone(), none, offered],
     );
@@ -42,16 +50,16 @@ fn a_store_in_lowercase_is_an_error_in_its_clause_and_at_each_use_in_the_body() 
     let used = || unknown("cart", Some("Cart"));
     let offered = [no_type_near("cart", "Cart"), used(), used()];
     let none = [no_type("cart"), used(), used()];
-    for (clause, expected) in [
-        ("uses «cart»", &offered),
-        ("uses «cart»?", &offered),
-        ("requires «cart»", &none),
+    let (component, page) = ("components/a.component.lr", "routes/page.lr");
+    for (path, header, expected) in [
+        (component, "component A() uses «cart»", &offered),
+        (component, "component A() uses «cart»?", &offered),
+        (page, "page A() requires «cart»", &none),
     ] {
-        println!("{clause}");
-        let file = format!(
-            "{IMPORT}component A() {clause} {{\n  number n = «cart».n\n  <p>@{{«cart».n}}</p>\n}}\n"
-        );
-        let files = [("components/a.component.lr", &*file), STORE];
+        println!("{header}");
+        let file =
+            format!("{IMPORT}{header} {{\n  number n = «cart».n\n  <p>@{{«cart».n}}</p>\n}}\n");
+        let files = [(path, &*file), STORE];
         assert_errors(&files, expected);
     }
 }

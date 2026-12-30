@@ -149,8 +149,8 @@ fn a_parenthesis_too_many_in_a_header_is_one_error_and_the_rest_stays() {
             1,
         ),
         (
-            "component C()) requires Viewer { <p>a</p> }\n",
-            "component C() requires Viewer { <p>a</p> }\n",
+            "component C()) uses Cart { <p>a</p> }\n",
+            "component C() uses Cart { <p>a</p> }\n",
             1,
         ),
         ("page P()) { <p>a</p> }\n", "page P() { <p>a</p> }\n", 1),

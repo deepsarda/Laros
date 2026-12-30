@@ -43,6 +43,11 @@ macro_rules! syntax_codes_s200_to_s209 {
                 severity: Error,
                 explain: "An attribute stands in front of a declaration or a field and says something more about it: `@public` lets everybody call a function, and `@email` checks what's typed into a field. Laros has a fixed list of them, and you can't write your own, as you can in TypeScript, Java or C#. To run some code around a function, call it in there.",
             }
+            S207 {
+                meaning: "`requires` on a component, or with a `?`, like `requires Viewer?`",
+                severity: Error,
+                explain: "`requires Viewer` lets in only people who are signed in. It goes on a page, a layout or a function that the browser can call. A component can't turn anyone away, since the page around it is shown already. With a `?` it would let everyone in, and that's what `uses Viewer?` says: the value may be missing, and your code decides what happens then.",
+            }
             S208 {
                 meaning: "declaration in a place that can't have it, like an `effect` inside an `if`",
                 severity: Error,

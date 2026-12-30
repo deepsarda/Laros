@@ -93,7 +93,7 @@ impl Writer<'_> {
         } else {
             self.params(depth);
         }
-        self.clauses(false);
+        self.clauses(keyword);
         self.text(" ");
         self.block(|w| w.ui_body(keyword, depth));
     }

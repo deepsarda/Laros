@@ -1,6 +1,27 @@
 //! The clauses `requires` and `uses`, and the values they name.
 
 messages! {
+    S207 {
+        RequiresOnAComponent {
+            holes: [value],
+            text: "A component can't require anything",
+            help: [
+                "Put `requires «value»` on the page that shows it.",
+                "To show something about the visitor, get it from a server function.",
+            ],
+        }
+        RequiresMaybe {
+            holes: [value],
+            text: "`requires «value»?` turns nobody away, because the `?` lets everyone in",
+            help: ["Write `uses «value»?` instead.", "To turn people away, take out the `?`."],
+            quick_fix: 0 => "writes `uses`",
+        }
+        RequiresMaybeOnAPage {
+            holes: [value],
+            text: "`requires «value»?` turns nobody away, because the `?` lets everyone in",
+            help: ["To turn people away, take out the `?`."],
+        }
+    }
     T033 {
         VisitorOnAPage {
             holes: [place, value],

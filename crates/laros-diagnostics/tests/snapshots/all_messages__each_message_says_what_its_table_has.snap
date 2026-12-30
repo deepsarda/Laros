@@ -856,6 +856,15 @@ S206.near: There's no attribute called `@«name»`
 S206.unknown: There's no attribute called `@«name»`
     - Take it out. Laros only has its own ones, like `@public` or `@email`.
     - To check a field's value, write a function with `@validate` in front, in an `impl` of its record. For the length of a text, use `@length`, for example: `@length(min: 5) string zip`.
+S207.requires-on-a-component: A component can't require anything
+    - Put `requires «value»` on the page that shows it.
+    - To show something about the visitor, get it from a server function.
+S207.requires-maybe: `requires «value»?` turns nobody away, because the `?` lets everyone in
+    - Write `uses «value»?` instead.
+      laros fix writes `uses`
+    - To turn people away, take out the `?`.
+S207.requires-maybe-on-a-page: `requires «value»?` turns nobody away, because the `?` lets everyone in
+    - To turn people away, take out the `?`.
 S208.not-in-a-function: `«word»` doesn't go in a function
     - It goes in a component, a page or a layout.
 S208.not-in-a-branch: `«word»` can't be inside «branch»

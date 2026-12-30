@@ -17,6 +17,7 @@
 //!   (`S064`).
 //! - A brace in a text that Laros fills in has its `@` or its `\` (`S191`).
 //! - The first letter of a declared name is its kind's (`S106`).
+//! - A component requires nothing, and no `requires` has a `?` (`S207`).
 
 #![expect(
     clippy::wildcard_enum_match_arm,
@@ -24,6 +25,7 @@
 )]
 
 mod awaits;
+mod clauses;
 mod decls;
 mod filled_texts;
 mod if_values;
@@ -80,6 +82,7 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
             SyntaxKind::ATTRIBUTE => filled_texts::validate_message(&node, &mut errors),
             SyntaxKind::NAME_DEF => names::validate_first_letter(&node, &mut errors),
             SyntaxKind::RECORD_EXPR => decls::validate_record_literal(&node, &mut errors),
+            SyntaxKind::CLAUSE => clauses::validate_clause(&node, &mut errors),
             SyntaxKind::IMPL_DECL => impl_end = node.text_range().end(),
             SyntaxKind::ASSIGN_STMT => {
                 let is_in_an_impl = node.text_range().start() < impl_end;
