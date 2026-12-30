@@ -53,7 +53,7 @@ component Row(User user) { <p>@{user.name}</p> }
 component Show(
   boolean open, boolean? maybe, string title, string? subtitle, number count, number? left,
   Color color, PlainDate day, Money<Inr> price, User user, List<User> users, List<string> tags,
-  Link home, Link? next, Url site, ImageAsset cover, ImageAsset? small, FileAsset clip, Upload photo, SafeHtml body,
+  Link home, Link? next, Url site, ImageAsset cover, ImageAsset? small, FileAsset clip, Upload photo, SafeHtml body, Owned<string> slogan,
 ) {
 ",
     after: "\n}\n",

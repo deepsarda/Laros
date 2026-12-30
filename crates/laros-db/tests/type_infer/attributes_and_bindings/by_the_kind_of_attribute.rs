@@ -266,6 +266,7 @@ fn every_other_attribute_takes_a_text_value() {
         &[
             ("<p title=@{title}>a</p>", &["title: string"]),
             ("<p title=@{subtitle}>a</p>", &["subtitle: string?"]),
+            ("<p title=@{slogan}>a</p>", &["slogan: Owned<string>"]),
             ("<p id=@{user.id}>a</p>", &["user: User", "user.id: UserId"]),
             ("<p data-count=@{count}>a</p>", &["count: number"]),
             ("<p data-left=@{left}>a</p>", &["left: number?"]),

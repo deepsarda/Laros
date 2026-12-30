@@ -76,6 +76,12 @@ fn a_test_says_nothing_about_a_components_state_in_code_that_runs_once() {
             ended("user"),
             &format!("function void hello() {{\n  {copied}\n}}"),
         ),
+        // What's derived from it changes with it.
+        (
+            "derived string? first = user?.name\n  if (first != null) { <button on:click=@{() => greet(«first»)}>Hi</button> }",
+            ended("first"),
+            "derived string? first = user?.name\n  if (first != null) { <button on:click=@{() => greet(first ?? \"\")}>Hi</button> }",
+        ),
         // The value itself, passed on.
         (
             "function void hello() {\n  if (user != null) { welcome(«user») }\n}",

@@ -100,6 +100,18 @@ impl Tested {
     }
 }
 
+/// "Until the function assigns it again": the value is worked out before that.
+#[test]
+fn an_assigned_value_still_has_what_the_test_said() {
+    IN_A_FUNCTION.assert_rows(&[
+        ("s = s.trim()", &["string", "string?"]),
+        (
+            "s = if (b) \"@{s}!\" else s",
+            &["string", "string", "string?"],
+        ),
+    ]);
+}
+
 #[test]
 fn an_assignment_in_a_branch_that_goes_on_ends_a_narrowing() {
     IN_A_FUNCTION.assert_rows(&[

@@ -48,6 +48,39 @@ fn assigning_a_part_leaves_what_a_test_said_about_the_rest() {
                 "p.home.city: string",
             ],
         ),
+        // An item, and an entry.
+        (
+            Function,
+            "mut List<string>? xs = words\nif (xs == null) { return }\nxs[0] = \"b\"\nnumber n = xs.length",
+            &[
+                "words: List<string>",
+                "xs: List<string>?",
+                "null: List<string>?",
+                "xs == null: boolean",
+                "xs: List<string>",
+                "0: number",
+                "xs[0]: string",
+                "\"b\": string",
+                "xs: List<string>",
+                "xs.length: number",
+            ],
+        ),
+        (
+            Function,
+            "mut Map<string, number>? counts = ages\nif (counts == null) { return }\ncounts[key] = 4\nnumber n = counts.length",
+            &[
+                "ages: Map<string, number>",
+                "counts: Map<string, number>?",
+                "null: Map<string, number>?",
+                "counts == null: boolean",
+                "counts: Map<string, number>",
+                "key: string",
+                "counts[key]: number",
+                "4: number",
+                "counts: Map<string, number>",
+                "counts.length: number",
+            ],
+        ),
         // A loop that assigns only a part.
         (
             Function,
