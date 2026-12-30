@@ -99,6 +99,17 @@ impl InProject<'_> {
     }
 }
 
+/// The row as it is once each quick fix of its mistakes is made.
+pub(crate) fn mended(project: &InProject<'_>, mistake: &str) -> String {
+    let around = project.source("§");
+    let (before, after) = around.split_once('§').expect("the row's place");
+    let text = after_the_quick_fixes(project.program(&project.source(mistake)));
+    let row = text
+        .strip_prefix(before)
+        .and_then(|it| it.strip_suffix(after));
+    row.expect("a change only in the row").to_owned()
+}
+
 /// A whole file with its path, and what's said at each `«…»` in it. A right one has no mark.
 pub(crate) type File<'a> = (&'a str, &'a str, Vec<Message>);
 

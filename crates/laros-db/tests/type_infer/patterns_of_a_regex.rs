@@ -151,9 +151,9 @@ fn a_flag_is_true_or_false() {
             (
                 "Regex a = regex(\"^a\", «isOn»)",
                 vec![
-                    T015::OptionByPosition {
-                        name: "ignoreCase",
+                    T015::SeveralOptions {
                         callee: "regex",
+                        names: "`ignoreCase:`, `multiline:` and `dotAll:`",
                     }
                     .into(),
                 ],

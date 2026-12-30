@@ -46,6 +46,10 @@ fn by_position(callee: &str, name: &str) -> Expected {
     error(T015::OptionByPosition { name, callee })
 }
 
+fn several(callee: &str, names: &str) -> Expected {
+    error(T015::SeveralOptions { callee, names })
+}
+
 fn unknown(callee: &str, name: &str) -> Expected {
     error(T015::UnknownArgName { callee, name })
 }
@@ -213,7 +217,7 @@ fn an_attribute_that_needs_nothing_may_stand_without_its_parentheses() {
     }
 }
 
-/// `@length(5)` doesn't say whether 5 is the least or the most.
+/// `@length(5)` doesn't say whether 5 is the least or the most, so the error lists each option it could be.
 #[test]
 fn an_option_is_written_with_its_name() {
     assert_rows(&[
@@ -221,13 +225,13 @@ fn an_option_is_written_with_its_name() {
             FIELD,
             "@length(min: 5)",
             "@length(«5»)",
-            by_position("@length", "min"),
+            several("@length", "`min:`, `max:` and `message:`"),
         ),
         (
             FIELD,
             "@length(min: 1, max: 100)",
             "@length(«1», 100)",
-            by_position("@length", "min"),
+            several("@length", "`min:`, `max:` and `message:`"),
         ),
         (
             FIELD,
@@ -239,7 +243,7 @@ fn an_option_is_written_with_its_name() {
             COOKIE,
             "@maxAge(30d, renew: 1d)",
             "@maxAge(30d, «1d»)",
-            by_position("@maxAge", "renew"),
+            several("@maxAge", "`renew:` and `total:`"),
         ),
         (
             FUNCTION,

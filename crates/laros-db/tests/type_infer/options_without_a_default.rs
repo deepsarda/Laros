@@ -3,15 +3,15 @@
 
 use laros_diagnostics::messages::T015;
 
-use crate::programs::{Around, Says, assert_rows};
-use crate::rows_in_a_project::{InProject, assert_files};
+use crate::programs::{Around, Says, assert_rows, does_not_fit};
+use crate::rows_in_a_project::{InProject, assert_files, mended};
 
 const IN_SHOW: InProject<'static> = InProject {
     path: "lib/a.lr",
     item: "show",
     before: "\
 function number between(number x, number min, number max) { return math.clamp(x, min: min, max: max) }
-function void show(string body, string secret, number count, Money<Inr> total) {",
+function void show(string body, string secret, number count, Money<Inr> total, PlainDate day) {",
     after: "}\n",
     beside: &[],
     without_a_type: &[],
@@ -21,15 +21,14 @@ fn by_position(callee: &'static str, name: &'static str) -> Says {
     T015::OptionByPosition { name, callee }.into()
 }
 
+fn of_module(callee: &'static str, name: &'static str, form: &'static str) -> Says {
+    T015::OptionOfModule { name, callee, form }.into()
+}
+
+/// The quick fix writes the name of a function on a value, as everybody from JavaScript has it in mind.
 #[test]
-fn an_option_of_the_library_is_passed_by_name_also_without_a_default() {
-    IN_SHOW.assert_mistakes(vec![
-        // Without the name nobody sees which of the two is the key. Here it's the wrong one.
-        (
-            "Bytes signature = crypto.hmac(secret, «body»)",
-            by_position("hmac", "using"),
-            "Bytes signature = crypto.hmac(body, using: secret)",
-        ),
+fn an_option_of_a_function_on_a_value_gets_its_name_from_the_quick_fix() {
+    IN_SHOW.assert_mended(vec![
         (
             "string text = body.replaceAll(\"a\", «\"b\"»)",
             by_position("replaceAll", "with"),
@@ -45,25 +44,63 @@ fn an_option_of_the_library_is_passed_by_name_also_without_a_default() {
             by_position("times", "rounding"),
             "Money<Inr> half = total.times(0.5, rounding: Nearest)",
         ),
-        (
-            "number shown = math.clamp(count, «0», max: 10)",
-            by_position("clamp", "min"),
-            "number shown = math.clamp(count, max: 10, min: 0)",
-        ),
     ]);
 }
 
+/// In `hmac(secret, body)` the two are the wrong way round. With only a name in front of the second, the secret would be
+/// signed with the body as its key, and nothing would say so.
 #[test]
-fn each_of_two_options_without_a_name_has_its_error() {
+fn a_function_of_a_module_shows_how_its_written_and_has_no_quick_fix() {
+    const HMAC: &str = "Bytes signature = crypto.hmac(secret, «body»)";
+    let clamp = |name| of_module("clamp", name, "math.clamp(x, min: …, max: …)");
+    IN_SHOW.assert_mistakes(vec![
+        (
+            HMAC,
+            of_module("hmac", "using", "crypto.hmac(data, using: …)"),
+            "Bytes signature = crypto.hmac(body, using: secret)",
+        ),
+        (
+            "number shown = math.clamp(count, «0», max: 10)",
+            clamp("min"),
+            "number shown = math.clamp(count, max: 10, min: 0)",
+        ),
+        // `min` has its value, so this one is for `max`.
+        (
+            "number shown = math.clamp(count, min: 0, «10»)",
+            clamp("max"),
+            "number shown = math.clamp(count, min: 0, max: 10)",
+        ),
+    ]);
+    assert_eq!(mended(&IN_SHOW, HMAC), HMAC.replace(['«', '»'], ""));
+}
+
+/// Nothing says which of them a value without a name is for, so the error lists each that it could be.
+#[test]
+fn a_value_that_could_be_for_several_options_has_all_their_names() {
+    let several = |callee, names| T015::SeveralOptions { callee, names }.into();
+    let units = "`years:`, `months:`, `weeks:` and `days:`";
+    IN_SHOW.assert_mistakes(vec![
+        (
+            "PlainDate due = day.minus(«count»)",
+            several("minus", units),
+            "PlainDate due = day.minus(days: count)",
+        ),
+        // With its name it's a number already, so nothing says to divide by a second.
+        (
+            "PlainDate due = day.minus(days: «count * 1d»)",
+            does_not_fit("Duration", "number").into(),
+            "PlainDate due = day.minus(weeks: 1, days: count)",
+        ),
+    ]);
     let around = Around {
         path: IN_SHOW.path,
         item: IN_SHOW.item,
         before: IN_SHOW.before,
         after: IN_SHOW.after,
     };
-    let both = vec![by_position("clamp", "min"), by_position("clamp", "max")];
+    let both = || several("clamp", "`min:` and `max:`");
     let row = "number shown = math.clamp(count, «0», «10»)";
-    assert_rows(around, &[], vec![(row, both)]);
+    assert_rows(around, &[], vec![(row, vec![both(), both()])]);
 }
 
 /// Only the library says which of its parameters are options. In a project's own function, one without a default takes

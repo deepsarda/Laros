@@ -1675,6 +1675,11 @@ T015.near-arg-name: `«callee»` has no parameter called `«name»`
       laros fix writes `«near»`
 T015.option-by-position: `«name»` is an option of `«callee»`, so it's passed by name
     - Write `«name»:` in front of the value.
+      laros fix writes it, for a function on a value
+T015.option-of-module: `«name»` is an option of `«callee»`, so it's passed by name
+    - It's written `«form»`.
+T015.several-options: `«callee»` takes its values by name: «names»
+    - Write the one that you mean in front of the value.
 T015.given-twice: `«callee»` gets `«name»` twice here
     - Take one of the two out. Values without a name fill the parameters in their order, so one of those can be the first.
 T015.missing-arg: Missing required argument `«name»` for `«callee»`

@@ -379,9 +379,14 @@ pub(crate) fn after_the_quick_fixes(program: Program<'_>) -> String {
         let Change::Text { at, place, text } = change else {
             panic!("a slip in a name renames no file: {change:?}");
         };
-        assert_eq!(place, Place::Replace, "{at:?}");
         let range = DbLocate::new(&db).range(&at).expect("its place");
-        (usize::from(range.start())..usize::from(range.end()), text)
+        let (start, end) = (usize::from(range.start()), usize::from(range.end()));
+        let range = match place {
+            Place::Before => start..start,
+            Place::After => end..end,
+            Place::Replace => start..end,
+        };
+        (range, text)
     });
     let mut changes: Vec<(Range<usize>, String)> = changes.collect();
     changes.sort_by_key(|(range, _)| Reverse(range.start));

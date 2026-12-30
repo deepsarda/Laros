@@ -154,9 +154,10 @@ fn stringify_gives_a_text_from_any_value() {
             (
                 "string sent = json.stringify(config, «2»)",
                 vec![
-                    T015::OptionByPosition {
+                    T015::OptionOfModule {
                         name: "indent",
                         callee: "stringify",
+                        form: "json.stringify(value, indent: …)",
                     }
                     .into(),
                 ],
