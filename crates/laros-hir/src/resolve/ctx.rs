@@ -95,6 +95,8 @@ pub(super) struct ResolveCtx<'a> {
     pub(super) uses: InitUses,
     /// Whether the type being resolved is one a `uses` clause names.
     pub(super) in_uses_clause: bool,
+    /// Whether it's a bare name where a currency is expected: `Money`'s type argument.
+    pub(super) expects_currency: bool,
     /// The name of a misnamed database file, as far as the code resolved last writes it.
     pub(super) db_file_name: Option<WrittenSoFar>,
     /// The path that is a part of such a name, like the `items` of `db.order-items.all()`.
@@ -157,6 +159,7 @@ impl<'a> ResolveCtx<'a> {
             event_handlers: body.event_handler_bodies(),
             uses: InitUses::default(),
             in_uses_clause: false,
+            expects_currency: false,
             db_file_name: None,
             db_file_name_part: None,
             caseless: None,

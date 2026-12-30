@@ -367,7 +367,12 @@ impl ResolveCtx<'_> {
                             let res = Resolution::Currency(currency);
                             self.out.type_resolutions.insert(a, res);
                         }
-                        None => self.resolve_type_ref(a),
+                        None => {
+                            self.expects_currency =
+                                expects_currency && bare_name(self.body, a).is_some();
+                            self.resolve_type_ref(a);
+                            self.expects_currency = false;
+                        }
                     }
                 }
             }

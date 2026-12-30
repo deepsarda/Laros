@@ -17,7 +17,7 @@ use laros_diagnostics::{NearestName, SortedNames};
 use crate::body::{LocalOrigin, TypeRef};
 use crate::item_tree::ItemKind;
 use crate::scope::{AssetKind, FileBinding, FileScope};
-use crate::std_lib::{StdKind, lookup_std, std_names};
+use crate::std_lib::{CurrencyId, StdKind, lookup_std, std_names};
 
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
@@ -187,6 +187,9 @@ impl ResolveCtx<'_> {
         let found = {
             let mut search = NearestName::to(name.as_str());
             search.look_at(of_body.iter().map(Name::as_str));
+            if self.expects_currency {
+                search.look_at(CurrencyId::all().map(|it| -> &str { it.name() }));
+            }
             if wanted != Wanted::Changed {
                 let of_file = self.names_of_file().by_sort.iter();
                 for (_, names) in of_file.filter(|&(&sort, _)| wanted.takes(sort)) {
