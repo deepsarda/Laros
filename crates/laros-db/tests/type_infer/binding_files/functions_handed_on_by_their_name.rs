@@ -1,8 +1,9 @@
 //! `titles.map(slug)`, where `slug` is a function of a package. It may throw, and it may give a promise. A call of it
 //! settles both, and its name neither, so what's said shows the lambda with the call, and each right row is that lambda.
 
-use laros_diagnostics::messages::{T010, T013, T018};
+use laros_diagnostics::messages::{T010, T013};
 
+use crate::packages::assert_actions_shown;
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
 
@@ -142,35 +143,50 @@ fn one_that_gives_a_promise_goes_in_a_lambda_where_its_value_is_expected() {
 /// specification → Expressions → Calls, rule 8). So a lambda that calls it would be the next error.
 #[test]
 fn one_that_gives_a_promise_needs_an_action_in_a_component() {
-    let promise = |call: &'static str| -> Says { T018::PromiseInHandler { call }.into() };
-    let write = "ids.map((string title) => slug(title).orBug(\"it has letters\"))";
+    assert_actions_shown(
+        &SHELVES,
+        &[
+            (
+                "<button on:click=@{«refresh»}>Load</button>",
+                "refresh",
+                "Action<void, void, JsError>",
+                "() => refresh()",
+            ),
+            // The action takes what the function needs.
+            (
+                "<p>@{ids.map(«load»).join(\", \")}</p>",
+                "load",
+                "Action<string, string, JsError>",
+                "(string id) => load(id)",
+            ),
+            (
+                "<p>@{ids.map(«shelf.find»).join(\", \")}</p>",
+                "shelf.find",
+                "Action<string, string, JsError>",
+                "(string a) => shelf.find(a)",
+            ),
+            (
+                "effect { log.info(\"shown\", names: ids.map(«load»).join(\", \")) }",
+                "load",
+                "Action<string, string, JsError>",
+                "(string id) => load(id)",
+            ),
+            (
+                "<Heading write=@{«load»} />",
+                "load",
+                "Action<string, string, JsError>",
+                "(string id) => load(id)",
+            ),
+        ],
+    );
+    SHELVES.assert_right(&[
+        "Action<void, void, JsError> start = action(() => refresh())\n <button on:click=@{() => start.run()}>Load</button>",
+        "<p>@{ids.map((string title) => slug(title).orBug(\"it has letters\")).join(\", \")}</p>",
+        "<Heading write=@{(string title) => slug(title).orBug(\"it has letters\")} />",
+        // There "a package call gives its value directly" (API reference → 7.3, rule 3).
+        "effect { log.info(\"shown\", names: ids.map((string title) => slug(title)).join(\", \")) }",
+    ]);
     SHELVES.assert_mistakes(vec![
-        (
-            "<button on:click=@{«refresh»}>Load</button>",
-            promise("refresh"),
-            "Action<void, void, JsError> start = action(() => refresh())\n <button on:click=@{() => start.run()}>Load</button>",
-        ),
-        (
-            "<p>@{ids.map(«load»).join(\", \")}</p>",
-            promise("load"),
-            &format!("<p>@{{{write}.join(\", \")}}</p>"),
-        ),
-        (
-            "<p>@{ids.map(«shelf.find»).join(\", \")}</p>",
-            promise("shelf.find"),
-            &format!("<p>@{{{write}.join(\", \")}}</p>"),
-        ),
-        (
-            "effect { log.info(\"shown\", names: ids.map(«load»).join(\", \")) }",
-            promise("load"),
-            // There "a package call gives its value directly" (API reference → 7.3, rule 3).
-            "effect { log.info(\"shown\", names: ids.map((string title) => slug(title)).join(\", \")) }",
-        ),
-        (
-            "<Heading write=@{«load»} />",
-            promise("load"),
-            "<Heading write=@{(string title) => slug(title).orBug(\"it has letters\")} />",
-        ),
         // An action's own function waits, so there it's the lambda.
         (
             "Action<void, string, JsError> start = action(() => { return Ok(ids.map(«load»).join(\", \")) })",

@@ -2,8 +2,9 @@
 //! wait (API reference → 7.3 → How JavaScript's types cross), and JavaScript doesn't: it would take the promise for the
 //! value.
 
-use laros_diagnostics::messages::{T010, T018};
+use laros_diagnostics::messages::T010;
 
+use crate::packages::{assert_actions_shown, needs_an_action};
 use crate::programs::{Says, does_not_fit};
 use crate::rows_in_a_project::InProject;
 
@@ -18,6 +19,19 @@ function string written((number) => string write) { return write(1) }",
     after: "",
     beside: &[("bindings/titles.ts", include_str!("titles.ts"))],
     without_a_type: &[],
+};
+
+/// A row is a part of a component.
+const IN_A_COMPONENT: InProject<'static> = InProject {
+    path: "lib/titles.component.lr",
+    item: "Titles",
+    before: "\
+import { title, load, first, rename, calm, Load, Shelf } from \"~/bindings/titles.ts\"
+record Todo { number id }
+component Titles(Load next, Shelf shelf, string name, List<Todo> todos) {
+  mut number count = 1",
+    after: "  <p>Titles</p>\n}",
+    ..TITLES
 };
 
 #[test]
@@ -103,34 +117,81 @@ fn a_call_that_gives_a_promise_has_its_value_where_code_waits() {
     ]);
 }
 
-/// "A handler never waits", and neither does an `effect`.
+/// "A handler never waits", and neither does an `effect`. The action that's shown has the call as it's written.
 #[test]
 fn a_call_that_gives_a_promise_is_refused_where_nothing_waits() {
-    let in_a_component = InProject {
-        path: "lib/titles.component.lr",
-        item: "Titles",
-        before: "\
-import { title, load, first, Load, Shelf } from \"~/bindings/titles.ts\"
-component Titles(Load next, Shelf shelf) {",
-        after: "  <p>Titles</p>\n}",
-        ..TITLES
-    };
-    let right = "effect { log.info(\"title\", text: title(3)) }";
-    let row = |mistake, call| {
-        let says = T018::PromiseInHandler { call };
-        (mistake, Says::from(says), right)
-    };
-    in_a_component.assert_mistakes(vec![
-        row("effect { log.info(\"title\", text: «load(3)») }", "load"),
-        row("effect { log.info(\"title\", text: «first(3)») }", "first"),
-        row("effect { log.info(\"title\", text: «next(3)») }", "next"),
-        row(
-            "effect { log.info(\"title\", text: «shelf.load(3)») }",
-            "shelf.load",
-        ),
-        row(
-            "function void show() { log.info(\"title\", text: «next(3)») }",
-            "next",
-        ),
+    assert_actions_shown(
+        &IN_A_COMPONENT,
+        &[
+            (
+                "effect { log.info(\"title\", text: «load(3)») }",
+                "load",
+                "Action<void, string, JsError>",
+                "() => load(3)",
+            ),
+            (
+                "effect { log.info(\"title\", text: «first(3)») }",
+                "first",
+                "Action<void, string, JsError>",
+                "() => first(3)",
+            ),
+            (
+                "effect { log.info(\"title\", text: «next(3)») }",
+                "next",
+                "Action<void, string, JsError>",
+                "() => next(3)",
+            ),
+            (
+                "effect { log.info(\"title\", text: «shelf.load(3)») }",
+                "shelf.load",
+                "Action<void, string, JsError>",
+                "() => shelf.load(3)",
+            ),
+            (
+                "function void show() { log.info(\"title\", text: «next(3)») }",
+                "next",
+                "Action<void, string, JsError>",
+                "() => next(3)",
+            ),
+            (
+                "<button on:click=@{() => «rename(3, title: name)»}>Rename</button>",
+                "rename",
+                "Action<void, number, JsError>",
+                "() => rename(3, title: name)",
+            ),
+            // One marked `@nothrow` can't fail.
+            (
+                "<button on:click=@{() => «calm(3)»}>Load</button>",
+                "calm",
+                "Action<void, string>",
+                "() => calm(3)",
+            ),
+            // An action reads the component's own values, one that changes too.
+            (
+                "<button on:click=@{() => «load(count)»}>Load</button>",
+                "load",
+                "Action<void, string, JsError>",
+                "() => load(count)",
+            ),
+        ],
+    );
+    IN_A_COMPONENT.assert_right(&[
+        "effect { log.info(\"title\", text: title(3)) }",
+        "mount Async<string, JsError> loaded = load(3)",
     ]);
+}
+
+/// No `todo` stands beside the action, so the action takes it, as the help says.
+#[test]
+fn a_call_with_the_item_of_a_loop_needs_an_action_that_takes_it() {
+    IN_A_COMPONENT.assert_mistakes(vec![(
+        "<ul>@for (Todo todo of todos; key todo.id) { <li><button on:click=@{() => «load(todo.id)»}>Load</button></li> }</ul>",
+        needs_an_action(
+            "load",
+            "Action<void, string, JsError>",
+            "() => load(todo.id)",
+        ),
+        "Action<Todo, string, JsError> start = action((Todo todo) => load(todo.id))
+           <ul>@for (Todo todo of todos; key todo.id) { <li><button on:click=@{() => start.run(todo)}>Load</button></li> }</ul>",
+    )]);
 }

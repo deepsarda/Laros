@@ -6,7 +6,7 @@ use laros_diagnostics::messages::{T010, T018, T019};
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
 
-use super::{CHART_KIT, mismatch, still_in_result};
+use super::{CHART_KIT, mismatch, needs_an_action, still_in_result};
 
 /// A row is a part of a component.
 const SALES: InProject<'static> = InProject {
@@ -28,10 +28,6 @@ const CONSTANT: InProject<'static> = InProject {
     after: "",
     ..SALES
 };
-
-fn promise_in_handler(call: &'static str) -> Says {
-    T018::PromiseInHandler { call }.into()
-}
 
 fn promise_where_nothing_waits() -> Says {
     T018::PromiseWhereNothingWaits {}.into()
@@ -162,30 +158,37 @@ fn a_promise_in_a_handler_or_an_effect_runs_as_an_action_or_in_a_mount() {
     let as_an_action = "\
 Action<void, Bytes, JsError> image = action(() => chart.png())
 <button on:click=@{() => image.run()}>Save</button>";
+    let save = || {
+        needs_an_action(
+            "chart.png",
+            "Action<void, Bytes, JsError>",
+            "() => chart.png()",
+        )
+    };
     SALES.assert_mistakes(vec![
         (
             "<button on:click=@{() => «chart.png()»}>Save</button>",
-            promise_in_handler("chart.png"),
+            save(),
             as_an_action,
         ),
         (
             "<button on:click=@{() => {\n  Bytes image = «chart.png()»\n}}>Save</button>",
-            promise_in_handler("chart.png"),
+            save(),
             as_an_action,
         ),
-        (
-            "every(5s) { «chart.png()» }",
-            promise_in_handler("chart.png"),
-            as_an_action,
-        ),
+        ("every(5s) { «chart.png()» }", save(), as_an_action),
         (
             "effect { «Chart.load(color)» }",
-            promise_in_handler("Chart.load"),
+            needs_an_action(
+                "Chart.load",
+                "Action<void, Chart, JsError>",
+                "() => Chart.load(color)",
+            ),
             "mount Async<Chart, JsError> other = Chart.load(color)",
         ),
         (
             "effect { chart.update() } cleanup { «chart.png()» }",
-            promise_in_handler("chart.png"),
+            save(),
             "effect { chart.update() } cleanup { chart.destroy() }",
         ),
     ]);

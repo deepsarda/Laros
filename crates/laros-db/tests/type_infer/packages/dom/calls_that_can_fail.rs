@@ -1,20 +1,16 @@
 //! Which calls of the browser can fail: `dom` follows the rule for a package's calls whole, "except on an interface the
 //! `dom` binding marks `@nothrow`", which only changes or reads the page (API reference → 12.6 → Which calls can fail).
 
-use laros_diagnostics::messages::{T014, T018, T019};
+use laros_diagnostics::messages::{T014, T019};
 
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
 
-use super::super::{dropped, still_in_result};
+use super::super::{dropped, needs_an_action, still_in_result};
 use super::{COMPONENT, FUNCTION, HANDLER, mismatch};
 
 fn on_plain_value(found: &'static str) -> Says {
     T019::OnPlainValue { found }.into()
-}
-
-fn promise_in_handler(call: &'static str) -> Says {
-    T018::PromiseInHandler { call }.into()
 }
 
 /// "Drawing on a 2D canvas (`CanvasRenderingContext2D`, `Path2D`), an element's classes (`classList`), style, attributes,
@@ -215,20 +211,27 @@ ref dom.HTMLAudioElement audio
 Action<void, void, JsError> play = action(() => audio.play())
 <audio ref=@{audio}></audio>
 <button on:click=@{() => play.run()}>Play</button>";
+    let shown = |call, run| needs_an_action(call, "Action<void, void, JsError>", run);
     COMPONENT.assert_mistakes(vec![
         (
             "ref dom.HTMLAudioElement audio\n<audio ref=@{audio}></audio>\n<button on:click=@{() => «audio.play()»}>Play</button>",
-            promise_in_handler("audio.play"),
+            shown("audio.play", "() => audio.play()"),
             as_an_action,
         ),
         (
             "<button on:click=@{() => { «dom.navigator.clipboard.writeText(\"a\")» }}>Copy</button>",
-            promise_in_handler("dom.navigator.clipboard.writeText"),
+            shown(
+                "dom.navigator.clipboard.writeText",
+                "() => dom.navigator.clipboard.writeText(\"a\")",
+            ),
             "Action<void, void, JsError> copy = action(() => dom.navigator.clipboard.writeText(\"a\"))\n<button on:click=@{() => copy.run()}>Copy</button>",
         ),
         (
             "effect { «dom.document.exitFullscreen()» }\n<p>a</p>",
-            promise_in_handler("dom.document.exitFullscreen"),
+            shown(
+                "dom.document.exitFullscreen",
+                "() => dom.document.exitFullscreen()",
+            ),
             "mount Async<string, JsError> copied = dom.navigator.clipboard.readText()\n<p>a</p>",
         ),
     ]);

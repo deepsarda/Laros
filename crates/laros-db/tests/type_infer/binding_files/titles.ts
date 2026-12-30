@@ -5,6 +5,9 @@ export interface Shelf { load: Load; find(at: number): Promise<string> }
 export function title(at: number): string { return ""; }
 export async function load(at: number): Promise<string> { return ""; }
 export const first: Load = load;
+export async function rename(at: number, title: string): Promise<number> { return at; }
+/** @nothrow */
+export async function calm(at: number): Promise<string> { return ""; }
 
 export function each(write: (at: number) => string): void {}
 export function eachLater(write: (at: number) => Promise<string>): void {}

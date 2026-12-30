@@ -33,7 +33,7 @@ mod values_of_an_open_type;
 mod values_of_no_known_shape;
 mod where_nobody_decides;
 
-use laros_diagnostics::messages::{T017, T019};
+use laros_diagnostics::messages::{T017, T018, T019};
 
 use crate::programs::{Says, does_not_fit};
 use crate::rows_in_a_project::InProject;
@@ -69,4 +69,28 @@ fn still_in_result(value: &'static str) -> Says {
 
 fn dropped() -> Says {
     T017::DroppedResult {}.into()
+}
+
+/// What's said of a function that gives a promise where nothing waits. It shows an `action` around the lambda `run`.
+pub(crate) fn needs_an_action(call: &str, action: &str, run: &str) -> Says {
+    let (params, code) = run.split_once(" => ").expect("a lambda");
+    T018::PromiseInHandler {
+        call,
+        action,
+        params,
+        code,
+    }
+    .into()
+}
+
+/// Checks that it's said in each row, of the `call`, and that the action has no error as it's shown.
+pub(crate) fn assert_actions_shown(project: &InProject, rows: &[(&str, &str, &str, &str)]) {
+    let shown = rows.iter();
+    let shown = shown.map(|(_, _, action, run)| format!("{action} start = action({run})"));
+    let shown: Vec<_> = shown.collect();
+    let rows = rows.iter().zip(&shown);
+    let rows = rows.map(|((mistake, call, action, run), shown)| {
+        (*mistake, needs_an_action(call, action, run), shown.as_str())
+    });
+    project.assert_mistakes(rows.collect());
 }

@@ -1931,7 +1931,9 @@ T018.promise-where-nothing-waits: This call returns a promise, and nothing here 
     - In a component, load it in a `mount` instead. That gives an `Async`.
     - Anywhere else, make the call in the function that needs it.
 T018.promise-in-handler: `«call»` returns a promise, and nothing here can wait for it
-    - Run it as an action, for example: `Action<void, void, JsError> start = action(() => «call»())`.
+    - Run it as an action, for example: `«action» start = action(«params» => «code»)`.
+    - If the call needs something from the code around it, like the item of a `@for`, the action takes that, for example: `action((Todo todo) => load(todo.id))`.
+    - To show what it gives in a component, load it in a `mount` instead. That gives an `Async`.
 T018.raise-outside-component: `raise`, `notFound` and `redirect` work only in components, pages, and layouts
     - Return a `Result` instead in a function.
 T018.redirect-in-handler: `redirect` ends a page, and this code only runs later, for example on a click
