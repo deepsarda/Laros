@@ -1,7 +1,7 @@
 //! "A record with no fields is written by its name alone. `NotFound` means `NotFound {}`" (Language specification →
 //! Types → Records, rule 4). It has the record's type, for the library's own as for a project's.
 
-use laros_diagnostics::messages::T010;
+use laros_diagnostics::messages::{T010, T015};
 
 use crate::programs::{Around, Says, assert_rows};
 
@@ -12,6 +12,7 @@ const IN_SHOW: Around = Around {
 record Full {}
 record Closed {}
 union SaveError = type Full | type Closed
+union GetError = NotFound | Late(string why)
 function void show() {
   ",
     after: "\n}\n",
@@ -70,6 +71,32 @@ fn a_record_of_the_library_is_checked_by_its_type() {
             (
                 "Result<string, SaveError> got = Err(«NotFound»)",
                 mismatch("SaveError", "NotFound"),
+            ),
+        ],
+    );
+}
+
+/// "Each is a record with no fields, so it's written by its name" (Guide → Errors that come with the language).
+#[test]
+fn parentheses_behind_a_record_of_the_library_are_an_error() {
+    let no_parentheses = || vec![T015::FieldlessCaseCall { case: "NotFound" }.into()];
+    assert_rows(
+        IN_SHOW,
+        &[],
+        vec![
+            ("NotFound got = «NotFound()»", no_parentheses()),
+            (
+                "Result<string, NotFound> got = Err(«NotFound()»)",
+                no_parentheses(),
+            ),
+            (
+                "Result<string, GetError> got = Err(«NotFound(\"no order\")»)",
+                no_parentheses(),
+            ),
+            ("Result<string, GetError> got = Err(NotFound)", vec![]),
+            (
+                "Result<string, GetError> got = Err(Late(\"no order\"))",
+                vec![],
             ),
         ],
     );

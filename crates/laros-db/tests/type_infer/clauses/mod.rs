@@ -1,6 +1,8 @@
 //! `requires` and `uses` (Language specification → Clauses): which values each may name on which declaration, and
-//! a value that's read where no clause names it. And the function that all of them ask who the visitor is.
+//! a value that's read where no clause names it. And the function that all of them ask who the visitor is, and
+//! `Location`, which Laros provides itself.
 
+mod the_address_of_the_page;
 mod the_function_that_knows_the_visitor;
 mod values_read_without_one;
 mod what_each_may_name;
