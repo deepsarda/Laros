@@ -210,7 +210,7 @@ pub fn compute_type_decl(db: &dyn DeclDb, key: &ItemKey) -> Option<TypeDecl> {
             let inner = sig_body
                 .signature_types
                 .declared
-                .map_or(Ty::Unknown, |r| ctx.lower(r));
+                .map_or(Ty::Unknown, |r| ctx.lower_part(r));
             TypeDeclKind::Newtype {
                 inner,
                 attrs: item.attrs.clone(),
@@ -297,7 +297,7 @@ fn lower_fields(item: &Item, ctx: &mut TyLowerCtx<'_>) -> Vec<FieldDecl> {
         .enumerate()
         .map(|(idx, (&local_id, &ty_ref))| {
             let name = ctx.body.locals[local_id].name.clone();
-            let ty = ctx.lower(ty_ref);
+            let ty = ctx.lower_part(ty_ref);
             let (has_default, attrs) = sig_fields
                 .get(idx)
                 .map_or((false, Vec::new()), |f| (f.has_default, f.attrs.clone()));
@@ -330,7 +330,7 @@ fn lower_union_members(
             let pinned_tag = pinned.get(&(member_idx, None)).map(|&tag| tag.into());
 
             if let Some(ty_ref) = types_member.ty {
-                let ty = ctx.lower(ty_ref);
+                let ty = ctx.lower_part(ty_ref);
                 let tag = pinned_tag.unwrap_or_else(|| print_ty(&ty));
                 UnionMemberDecl {
                     kind: UnionMemberKind::TypeCase { ty },
@@ -342,7 +342,7 @@ fn lower_union_members(
                 for (field_idx, (field_name, field_ty_ref)) in
                     types_member.fields.iter().enumerate()
                 {
-                    let ty = ctx.lower(*field_ty_ref);
+                    let ty = ctx.lower_part(*field_ty_ref);
                     let attrs = sig_member
                         .params
                         .as_deref()

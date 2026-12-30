@@ -120,6 +120,11 @@ messages! {
                 "For the value in it, write the value's own type, for example: `string title = form.title`.",
             ],
         }
+        OwnedIsAPart {
+            holes: [],
+            text: "An `Owned` can only be a parameter, a variable or what a function gives back. Nothing else can hold one",
+            help: ["Write the type in its `< >` alone, for example: `UserId` for `Owned<UserId>`."],
+        }
     }
     T002 {
         AnythingElse {

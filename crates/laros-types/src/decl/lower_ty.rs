@@ -90,7 +90,7 @@ impl TyLowerCtx<'_> {
         segments: &[Name],
         args: &[TypeRefId],
     ) -> Ty {
-        let args: Vec<Ty> = args.iter().map(|&arg| self.lower(arg)).collect();
+        let args: Vec<Ty> = args.iter().map(|&arg| self.lower_part(arg)).collect();
         let Some(exports) = self.db.package_exports(path) else {
             return Ty::Unknown;
         };
@@ -189,7 +189,7 @@ impl TyLowerCtx<'_> {
             }
             // `dom.HTMLCanvasElement`
             Resolution::Std(StdId::DOM) if segments.len() > 1 => {
-                let args: Vec<Ty> = args.iter().map(|&arg| self.lower(arg)).collect();
+                let args: Vec<Ty> = args.iter().map(|&arg| self.lower_part(arg)).collect();
                 let name = Name::new(&join_segments(&segments[1..]));
                 let ty = type_of_browser(self.db, name.as_str(), args);
                 ty.unwrap_or_else(|| {
@@ -344,7 +344,7 @@ impl TyLowerCtx<'_> {
             return Ty::Unknown;
         }
 
-        let mut lowered: Vec<Ty> = args.iter().map(|&a| self.lower(a)).collect();
+        let mut lowered: Vec<Ty> = args.iter().map(|&a| self.lower_part(a)).collect();
         lowered.extend(params[found..].iter().filter_map(left_off));
         self.check_args(std_id, args, &mut lowered);
 
@@ -410,7 +410,7 @@ impl TyLowerCtx<'_> {
             return Ty::Unknown;
         }
 
-        let lowered: Box<[Ty]> = args.iter().map(|&a| self.lower(a)).collect();
+        let lowered: Box<[Ty]> = args.iter().map(|&a| self.lower_part(a)).collect();
         Ty::adt(TypeDefId::Item(item_key.clone()), lowered)
     }
 
