@@ -30,6 +30,13 @@ impl Props<'_> {
     fn unknown(&self, prop: Name, prefix: AttrPrefix, near: Option<Name>) -> Message {
         let component = self.component.clone();
         if !self.is_built_in {
+            // React writes `onKeyDown`, and HTML `onkeydown`.
+            let written = prop.as_str().to_ascii_lowercase();
+            let event = if prefix == AttrPrefix::On && is_browser_event(&written) {
+                written.as_str()
+            } else {
+                written.strip_prefix("on").unwrap_or_default()
+            };
             return match near {
                 Some(near) => T023::NearProp {
                     component,
@@ -37,8 +44,8 @@ impl Props<'_> {
                     near,
                 }
                 .into(),
-                None if prefix == AttrPrefix::On && is_browser_event(prop.as_str()) => {
-                    let event = prop;
+                None if is_browser_event(event) => {
+                    let event = Name::new(event);
                     T023::NotPassedOn { component, event }.into()
                 }
                 None => T023::UnknownProp { component, prop }.into(),
