@@ -25,7 +25,8 @@ pub(super) struct Props<'a> {
 }
 
 impl Props<'_> {
-    /// The error for the prop `prop`, which isn't there. The tag writes it with `prefix`, and may mean `near`.
+    /// The error for the prop `prop`, which isn't there. The tag writes it with `prefix`, and may mean `near`, which
+    /// is as a tag writes it.
     fn unknown(&self, prop: Name, prefix: AttrPrefix, near: Option<Name>) -> Message {
         let component = self.component.clone();
         if !self.is_built_in {
@@ -70,15 +71,15 @@ impl Props<'_> {
         .into()
     }
 
-    /// The prop of `left` that `on:event` means if the component names its events as in React, and that event:
-    /// `onSave` and `save`, for `save` and for `svae`.
-    fn named_as_in_react(&self, event: &Name, left: &[Name]) -> Option<(Name, Name)> {
+    /// The event of `left` that `event` or nearly that means, whether the component names its events as in React or
+    /// not, and its name without the `on`: `onSave` and `save`, for `save` and for `svae`.
+    fn event_without_on(&self, event: &Name, left: &[Name]) -> Option<(Name, Name)> {
         let events = self
             .params
             .iter()
             .filter(|it| is_event(it) && left.contains(&it.name));
         let (props, events): (Vec<&Name>, Vec<Name>) = events
-            .filter_map(|it| Some((&it.name, without_on(&it.name)?)))
+            .map(|it| (&it.name, without_on(&it.name, char::is_uppercase)))
             .unzip();
         let meant = if events.contains(event) {
             event.clone()
@@ -90,16 +91,20 @@ impl Props<'_> {
     }
 }
 
-/// The event that a prop named as in React stands for: `save` for `onSave`.
-fn without_on(prop: &Name) -> Option<Name> {
-    let (first, rest) = prop.as_str().strip_prefix("on")?.split_at_checked(1)?;
-    let starts_a_word = first.bytes().all(|byte| byte.is_ascii_uppercase());
-    starts_a_word.then(|| Name::new(&format!("{}{rest}", first.to_ascii_lowercase())))
+/// `name` without an `on` in front, if the letter behind it `starts_a_word`: `save` for `onSave`. A declared `online`
+/// has none, while a tag's `onclick` does.
+fn without_on(name: &Name, starts_a_word: fn(char) -> bool) -> Name {
+    let mut rest = name.as_str().strip_prefix("on").unwrap_or_default().chars();
+    match rest.next().filter(|&first| starts_a_word(first)) {
+        Some(first) => Name::new(&format!("{}{}", first.to_lowercase(), rest.as_str())),
+        None => name.clone(),
+    }
 }
 
 impl InferCtx<'_> {
     /// Gives `prop`, the attribute `at` of the tag `element`, the error that its component has no such prop. Gives the
-    /// one that it means, if the tag hasn't `passed` that one: one that's nearly called that, or `onSave` for `on:save`.
+    /// one that it means, if the tag hasn't `passed` that one: one that's nearly called that, `onSave` for `on:save`, or
+    /// `click` for `onClick` and `onclick`.
     pub(super) fn emit_no_prop<'n>(
         &mut self,
         (element, at): (ElementId, usize),
@@ -115,7 +120,7 @@ impl InferCtx<'_> {
         };
         if prefix == AttrPrefix::On
             && !props.is_built_in
-            && let Some((declared, event)) = props.named_as_in_react(prop, &left)
+            && let Some((declared, event)) = props.event_without_on(prop, &left)
             && (event == *prop || near.is_none())
         {
             let calls_it = T023::EventIsCalled {
@@ -126,11 +131,18 @@ impl InferCtx<'_> {
             self.emit_name(node, calls_it.into(), None);
             return Some(declared);
         }
-        let message = props.unknown(prop.clone(), prefix, near.clone());
-        // What a component of the library takes is listed, and the first one there may still be wrong.
-        let mut declared = props.params.iter().filter(|_| !props.is_built_in);
+        let bare = without_on(prop, char::is_alphabetic);
+        let near = match props.event_without_on(&bare, &left) {
+            Some((declared, event)) if event == bare || near.is_none() => Some(declared),
+            _ => near,
+        };
+        let mut declared = props.params.iter();
         let meant = declared.find(|it| near.as_ref() == Some(&it.name));
-        self.emit_name(node, message, meant.map(on_the_tag).as_ref());
+        let meant = meant.map(on_the_tag);
+        let message = props.unknown(prop.clone(), prefix, meant.clone());
+        // What a component of the library takes is listed, and the first one there may still be wrong.
+        let written_instead = meant.filter(|_| !props.is_built_in);
+        self.emit_name(node, message, written_instead.as_ref());
         near
     }
 
