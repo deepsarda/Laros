@@ -16,6 +16,7 @@ use crate::ty::TypeDefId;
 
 use super::DeclDb;
 use super::attributes::{check_marks, check_session};
+use super::callers::check_callers;
 use super::implements::check_functions;
 use super::lower_ty::{item_kind_label, signature_body_ref};
 use super::members::check_members;
@@ -55,6 +56,7 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
             check_constraints(db, key, &fn_sig.constraints, &mut out);
             check_marks(&item, &mut out);
             check_provided_values(db, key, &mut out);
+            check_callers(db, &item, fn_sig, &mut out);
             check_identity(db, &item, fn_sig, &mut out);
             check_sent(db, key, fn_sig, &body, &mut out);
         }

@@ -10748,6 +10748,7 @@ component SavedNote() {
 
 ```
 <!-- routes/signup/signup.server.lr, an excerpt: Guide → **Do work after the answer** -->
+@public @rateLimit(5 per 1m, by: Ip)
 expose function Result<Viewer, SignupError> signup(SignupInput input) {
   ...
   session.start(SessionData { userId: u.id, id: id })
@@ -14461,7 +14462,7 @@ Her request carried her zone, so **the server writes the time**, and no date cod
 error: nightlyDigest is a @schedule function, which runs with no visitor, so it has no visitor's time zone.
        Keep each user's zone with their data (a save can store time.zone()), and read it here.
 error: slots has a public URL, and a server that calls it sends no time zone.
-       Take the zone as a parameter: expose function List<Slot> slots(PlainDate day, TimeZone zone).
+       Take the zone as a parameter: List<Slot> slots(PlainDate day, TimeZone zone).
 error: stripeWebhook is a raw route that reads no session, so its caller may not be a browser,
        and it calls formatWhen, which reads time.zone() (format.lr:4). Pass the zone in.
 error: head is settled before the first byte, and a visitor's first page has no zone yet. Show the time in the page's body.
@@ -15019,7 +15020,9 @@ Then the lease is taken (a store that can't be reached, or refuses it: `GaveUp(U
 - **The deadline's clock starts at step 1.** In a batch, steps 1 to 3 are made once for the request, and steps 4 to 9 for each sub-call: a sub-call refused is refused alone. The browser makes steps 3 and 8 itself before sending, so a field error shows with no trip.
 
 ```
-error: listPosts is exposed, and nothing says who may call it. Add @public, or requires with a provider that can turn callers away.
+error: Nothing says who may call `listPosts`.
+       - To let everyone on the internet call it, write `@public` in front of it.
+       - To let in only some people, write `requires` behind its parameters, for example: `requires Viewer`. That lets in everyone who's signed in.
 error: `expose` only works in a file that ends in `.server.lr`.
        If everything in this file is for the server, call it `posts.server.lr`.
        If not, move the function to a file like that, and import it here.
@@ -17585,7 +17588,7 @@ error: `send` only works right in the body of a server function that returns a `
        - On a page or in a component, call a server function that returns a `Stream`.
 
 error: `report` only works right in the body of a function that says what it `reports`
-       - Name the record for the progress behind the parameters, for example: `expose function void importAll() reports ImportProgress { … }`.
+       - Name the record for the progress behind the parameters, for example: `@public expose function void importAll() reports ImportProgress { … }`.
        - In a lambda, use a `for` instead, for example: `for (Row row of rows) { report(ImportProgress { done: row.number }) }`.
 
 error: chunks sent from calls started together would arrive in whatever order they finish. Send them after the Async.all.
@@ -17676,6 +17679,7 @@ for (number attempt of List.range(0, 3)) {
 
 ```
 <!-- routes/signup/signup.server.lr, an excerpt: Guide → **Do work after the answer** -->
+@public @rateLimit(5 per 1m, by: Ip)
 expose function Result<Viewer, SignupError> signup(SignupInput input) {
   ...
   session.start(SessionData { userId: u.id, id: id })

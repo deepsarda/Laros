@@ -155,6 +155,12 @@ fn cases(file: &'static LibraryFile, names: &BodyResolution, ty: TypeRefId) -> V
     union.members.iter().map(|it| it.name.as_str()).collect()
 }
 
+/// Whether Laros has an attribute called `name`, also if it ships later.
+#[must_use]
+pub fn is_attribute(name: &Name) -> bool {
+    ATTRIBUTES.all.iter().any(|it| it.name == name.as_str())
+}
+
 /// The parameter of `@attr` that each of its arguments `args` is for: `None` for one that it doesn't have, and for
 /// all of an attribute that Laros doesn't have.
 #[must_use]
@@ -421,7 +427,7 @@ const PLACES: [(SyntaxKind, &str); 23] = [
 ];
 
 /// The attributes that make a function a raw route.
-const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
+pub const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
 
 /// The places that `node` is, the most exact one first. None for a part that takes no attribute at all, which
 /// the parser said, and for one that has nothing but its attributes yet.

@@ -813,7 +813,7 @@ messages! {
             holes: [],
             text: "`report` only works right in the body of a function that says what it `reports`",
             help: [
-                "Name the record for the progress behind the parameters, for example: `expose function void importAll() reports ImportProgress { … }`.",
+                "Name the record for the progress behind the parameters, for example: `@public expose function void importAll() reports ImportProgress { … }`.",
                 "In a lambda, use a `for` instead, for example: `for (Row row of rows) { report(ImportProgress { done: row.number }) }`.",
             ],
         }

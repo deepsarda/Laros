@@ -1,4 +1,4 @@
-//! The clauses `requires` and `uses`, and the values they name.
+//! Who may call a function, the clauses `requires` and `uses`, and the values they name.
 
 messages! {
     S207 {
@@ -27,6 +27,16 @@ messages! {
             holes: [clause],
             text: "A `db/` function and a helper can't write `«clause»`",
             help: ["Take the value as a parameter, and pass it from the exposed function."],
+        }
+    }
+    T031 {
+        NotSaid {
+            holes: [function],
+            text: "Nothing says who may call `«function»`",
+            help: [
+                "To let everyone on the internet call it, write `@public` in front of it.",
+                "To let in only some people, write `requires` behind its parameters, for example: `requires Viewer`. That lets in everyone who's signed in.",
+            ],
         }
     }
     T033 {

@@ -153,6 +153,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "A lowercase tag is an element of HTML, SVG or MathML, or one that a script defines, whose name has a `-` in it. A tag with a capital letter is a component written in Laros. One out of a package, like a component of React or Vue, doesn't run there. A `<script>`, a `<style>` and a stylesheet `<link>` don't go in markup: code goes in a `mount`, an `effect` or a handler, and styles in a `style` block or an import.",
             }
+            T031 {
+                meaning: "exposed function or raw route that doesn't say who may call it",
+                severity: Error,
+                explain: "Anyone on the internet can send a request to an exposed function or a raw route, not only your own pages. So its first line says who may call it: `@public` means everyone, and `requires Viewer` means only people who are signed in. Without either it's an error, so nothing is ever open to everyone because somebody forgot a word.",
+            }
             T032 {
                 meaning: "constant that reads what can change, like `number doubled = count * 2`",
                 severity: Error,

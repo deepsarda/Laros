@@ -37,11 +37,12 @@ fn sharing_word_of(elements: impl Iterator<Item = SyntaxElement>) -> Option<Synt
         .find(|token| matches!(token.kind(), SyntaxKind::KW_EXPORT | SyntaxKind::KW_EXPOSE))
 }
 
-/// The names of `attrs`, in written order; one whose name recovery lost is left out. Their
-/// arguments are code, in the signature body.
+/// The names of `attrs`, in written order; one whose name recovery lost is [`Name::missing`].
+/// Their arguments are code, in the signature body.
 pub(super) fn attr_names(attrs: impl Iterator<Item = ast::Attribute>) -> Vec<Name> {
+    let name = |attr: ast::Attribute| spelled(attr.name_ref()?.syntax());
     attrs
-        .filter_map(|attr| spelled(attr.name_ref()?.syntax()))
+        .map(|attr| name(attr).unwrap_or_else(Name::missing))
         .collect()
 }
 

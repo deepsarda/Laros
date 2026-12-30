@@ -308,6 +308,7 @@ T026  value that an attribute can't take
 T027  `field` that doesn't fit its control or its variable
 T028  value or tag that markup doesn't show
 T029  element or event that a browser doesn't have, or that markup can't hold
+T031  exposed function or raw route that doesn't say who may call it
 T032  constant that reads what can change, like `number doubled = count * 2`
 T033  `uses` that doesn't fit what it names, a value read without its clause, or an `@identity` function that can't do its job
 T034  two members of a type that can't be told apart

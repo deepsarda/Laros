@@ -5,6 +5,7 @@
 //! exception is [`compute_store_decl`], which is handed the block of the store itself.
 
 mod attributes;
+mod callers;
 mod checks;
 mod db;
 mod implements;
