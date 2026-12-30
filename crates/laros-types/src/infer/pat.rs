@@ -11,7 +11,7 @@ use laros_hir::{
 
 use crate::cases::{Case, Union, Way, way_to};
 use crate::decl::join_segments;
-use crate::fits::{Border, across, apply_pii, is_of_javascript, std_adt_named};
+use crate::fits::{Border, across, apply_pii, is_of_javascript, std_adt_named, without_label};
 use crate::match_check::{names_behind_a_null, pats_in};
 use crate::packages::{class_of_a_package, is_of_a_package, is_told_by_javascript};
 use crate::ty::Ty;
@@ -233,7 +233,11 @@ impl InferCtx<'_> {
             self.bind(local, Ty::Unknown);
             return None;
         }
-        let ty = self.lower_type_ref(written);
+        let mut ty = self.lower_type_ref(written);
+        if matched.is_labeled && ty != *scrutinee {
+            // It may be written with the value's label, as behind `is`.
+            ty = without_label(&ty).0;
+        }
         self.bind(local, apply_pii(ty.clone(), matched.is_labeled));
         if ty == *scrutinee {
             return Some(ty);
