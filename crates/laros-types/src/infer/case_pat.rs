@@ -12,6 +12,7 @@ use crate::library::facts_of_a_failed_run;
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
+use super::narrow::NarrowEnv;
 use super::pat::Matched;
 
 impl InferCtx<'_> {
@@ -45,7 +46,7 @@ impl InferCtx<'_> {
             self.check_inner_pats(args, []);
             if self.should_be_a_case(pat_id, matched) {
                 let other = written_in.filter(|_| !is_its_own);
-                let message = self.not_a_case(path, args, other.as_ref(), union.as_ref(), matched);
+                let message = self.not_a_case(path, args, other.as_ref(), matched);
                 self.emit_pat(pat_id, message);
             }
             return false;
@@ -87,33 +88,29 @@ impl InferCtx<'_> {
         is_known && !self.has_lost_part(&matched.ty)
     }
 
-    /// What's wrong with the pattern of `path` and `args`, which is no case of the matched `union`. `other` is
+    /// What's wrong with the pattern of `path` and `args`, which is no case of the matched union. `other` is
     /// the union that it's written with, when that's another one.
     fn not_a_case(
         &self,
         path: &Path,
         args: &[PatId],
         other: Option<&TypeDefId>,
-        union: Option<&Union>,
         matched: &Matched,
     ) -> Message {
-        let whole: Vec<&str> = path.segments.iter().map(Name::as_str).collect();
-        let name = whole.last().copied().unwrap_or_default();
+        let name = path.segments.last().map_or("", Name::as_str);
         if let Some(message) = word_of_another_language(name) {
             return message;
         }
-        // `Other.Circle` on a `Shape`, which has a `Circle` of its own.
-        let is_of_both = union.is_some_and(|union| union.case_named(name).is_some());
-        let named = if is_of_both {
-            whole.join(".")
-        } else {
-            name.to_owned()
-        };
-        self.not_a_member(&named, &matched.ty, Written::AsAPattern(args, other))
+        self.not_a_member(name, &matched.ty, Written::AsAPattern(args, other))
     }
 
     /// Says that `name` is no member and no case of `ty`, with the one that it probably means.
     pub(super) fn not_a_member(&self, name: &str, ty: &Ty, written: Written<'_>) -> Message {
+        // `Other.Circle` on a `Shape`, which has a `Circle` of its own.
+        let is_of_both = Union::of(self.db, ty).is_some_and(|it| it.case_named(name).is_some());
+        let other = written.with().filter(|_| is_of_both);
+        let whole = other.map(|other| format!("{}.{name}", other.name()));
+        let name = whole.as_deref().unwrap_or(name);
         self.mistaken_case(name, ty, written).unwrap_or_else(|| {
             let target = Arg::Ty(name.into());
             let found = Arg::Ty(self.print_ty(ty));
@@ -196,13 +193,28 @@ impl InferCtx<'_> {
                 }
             }
             Written::AsAValue(_) => {}
-            Written::BehindIs(value) => {
+            Written::BehindIs(value, _) => {
+                let tested = self.quote(value);
+                // Only what has a name can be tested twice.
+                let has_name = NarrowEnv::expr_place(self.body, self.res, value).is_some();
+                if let ([outer], true, false) = (way, has_name, holds_nothing)
+                    && let [(field, held)] = &outer.fields[..]
+                {
+                    let around = outer.name.clone().into();
+                    if case.member.as_ref() == Some(&Matched::of(held).ty) {
+                        return NoteId::Tested.with([tested, around]);
+                    }
+                    let member = outer.member.as_ref();
+                    let field = member.map_or_else(|| format!(".{field}"), |_| String::new());
+                    let inside = case.name.into();
+                    return NoteId::TestedInside.with([tested, around, field.into(), inside]);
+                }
                 let (test, inside) = if holds_nothing {
                     (NoteId::ComparedWithAll, Written::AsAValue(None))
                 } else {
                     (NoteId::LookedInside, Written::AsAPattern(&[], None))
                 };
-                return test.with([self.quote(value), self.with_way(way, &case, inside)]);
+                return test.with([tested, self.with_way(way, &case, inside)]);
             }
         }
         let inside = case.as_pattern(self.db, &|ty| self.print_ty(ty));
@@ -228,10 +240,7 @@ impl InferCtx<'_> {
         union: &Union,
         written: Written<'_>,
     ) -> Vec<(Vec<Case>, Case)> {
-        let is_meant = |inner: &&Union| {
-            !matches!(written, Written::AsAPattern(_, Some(with)) | Written::AsAValue(Some(with))
-                if with != inner.def())
-        };
+        let is_meant = |inner: &&Union| written.with().is_none_or(|with| with == inner.def());
         let mut found = Vec::new();
         let mut seen = vec![union.def().clone()];
         let mut level = vec![(Vec::new(), union.clone())];
@@ -318,8 +327,17 @@ pub(super) enum Written<'a> {
     AsAPattern(&'a [PatId], Option<&'a TypeDefId>),
     /// `TitleError.Empty`, with the union that it's written with, if there's one.
     AsAValue(Option<&'a TypeDefId>),
-    /// Behind the `is` that tests this value, where nothing but a name can stand.
-    BehindIs(ExprId),
+    /// Behind the `is` that tests this value, where nothing but a name can stand, and the union it's written with.
+    BehindIs(ExprId, Option<&'a TypeDefId>),
+}
+
+impl<'a> Written<'a> {
+    /// The other union that it's written with: `Inner` in `Inner.Dot`.
+    const fn with(self) -> Option<&'a TypeDefId> {
+        match self {
+            Self::AsAPattern(_, with) | Self::AsAValue(with) | Self::BehindIs(_, with) => with,
+        }
+    }
 }
 
 /// What to say about a name that other languages have for something else of Laros's: `None` and `Some` for `null`, and

@@ -17,7 +17,11 @@ macro_rules! type_notes {
 
             /// `e == App(Full)`.
             ComparedWithAll => "«0» == «1»",
-            /// `match (e) { App(TooLong(max)) => … }`.
+            /// `e is App`, which says all where the case holds the value itself.
+            Tested => "«0» is «1»",
+            /// `e is App && e.error is TooLong`.
+            TestedInside => "«0» is «1» && «0»«2» is «3»",
+            /// `match (e) { Down(Wrapped(Square(side))) => … }`.
             LookedInside => "match («0») { «1» => … }",
             /// One of the places that it could be in.
             WriteThis => "Write `«0»`.",

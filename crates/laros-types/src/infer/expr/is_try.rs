@@ -121,11 +121,16 @@ impl InferCtx<'_> {
         let has_dot = matches!(&self.body.types[target], TypeRef::Named { path, .. } if path.segments.len() > 1);
         let written_in = self.res.type_resolutions.get(target).filter(|_| has_dot);
         let written_in = written_in.and_then(TypeDefId::named_by);
-        let is_of_union = written_in.is_some_and(|it| union.as_ref().map(Union::def) == Some(&it));
+        let own = union.as_ref().map(Union::def);
+        let is_of_union = written_in.is_some() && written_in.as_ref() == own;
         let named = named.filter(|_| is_of_union || !has_dot);
         let found_in = if union.is_some() { of } else { tested };
+        // The `SaveError.Full` of a union is a case, and no type.
+        let is_case = written_in.as_ref().zip(name.as_ref());
+        let is_case = is_case.is_some_and(|(union, name)| union.name() != name.as_str());
+        let other = written_in.filter(|_| !is_of_union);
         let is_type =
-            !is_of_union && self.res.type_resolutions.get(target) != Some(&Resolution::CaseWaiting);
+            !is_case && self.res.type_resolutions.get(target) != Some(&Resolution::CaseWaiting);
         let (index, holds) =
             if let Some((index, _)) = named.as_ref().filter(|(_, case)| case.member.is_none()) {
                 let ty = of.clone();
@@ -140,7 +145,8 @@ impl InferCtx<'_> {
                 } else {
                     let name = name.filter(|_| !self.has_lost_part(of));
                     return name.map_or(Ok(None), |name| {
-                        Err(self.not_a_member(name.as_str(), found_in, Written::BehindIs(value)))
+                        let written = Written::BehindIs(value, other.as_ref());
+                        Err(self.not_a_member(name.as_str(), found_in, written))
                     });
                 };
                 if ty.contains_unknown() {
@@ -151,7 +157,7 @@ impl InferCtx<'_> {
                 if !is_member && !(may_be_null && ty == *of) {
                     let target = self.print_ty(&ty);
                     return Err(if name.is_some() {
-                        self.not_a_member(&target, found_in, Written::BehindIs(value))
+                        self.not_a_member(&target, found_in, Written::BehindIs(value, None))
                     } else {
                         let found = Arg::Ty(self.print_ty(found_in));
                         let target = Arg::Ty(target);

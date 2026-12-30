@@ -68,6 +68,7 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("Field", &["value"], IS_ITS_VALUE),
     ("Form", &["isDirty"], MemberWord::Member("edited")),
     ("Form", &["value", "error"], IN_STATUS),
+    ("Instant", &["now"], MemberWord::Guidance("To get the current time, write `time.now()`")),
     ("Instant", &["subtract"], MemberWord::Guidance("To go back in time, write a `-`, for example: `time.now() - 30d`")),
     ("Link", &["path"], MemberWord::Member("text")),
     ("List", &["len", "size"], MemberWord::Member("length")),

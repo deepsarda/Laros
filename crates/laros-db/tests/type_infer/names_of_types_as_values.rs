@@ -273,7 +273,12 @@ fn a_member_that_no_value_of_the_type_has_is_the_only_error() {
         ),
         (
             "Instant a = «Instant.now»()",
-            no_member("Instant", "now"),
+            T014::ForeignGuidance {
+                owner: "Instant",
+                foreign: "now",
+                guidance: "To get the current time, write `time.now()`",
+            }
+            .into(),
             "Instant a = time.now()",
         ),
         (

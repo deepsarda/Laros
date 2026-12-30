@@ -199,15 +199,11 @@ fn a_test_with_is_is_shown_a_comparison_or_a_match() {
                 only_inside("NotFound", "RequestError", &["gone == App(NotFound)"]),
                 &["gone == App(NotFound)"],
             ),
-            // Nothing can be compared with it, since what it holds isn't known. The right row has no `match`, which
-            // would have to name every other case too.
+            // Nothing can be compared with it, since what it holds isn't known, and a `match` would have to name every
+            // other case too.
             (
                 "e is TooLong",
-                of_e(
-                    "TooLong",
-                    "SaveError",
-                    "match (e) { App(TooLong(max)) => … }",
-                ),
+                of_e("TooLong", "SaveError", "e is App && e.error is TooLong"),
                 &["e is App && e.error is TooLong"],
             ),
         ],
