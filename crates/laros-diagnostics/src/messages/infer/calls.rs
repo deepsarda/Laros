@@ -29,7 +29,7 @@ messages! {
         }
         WrongTypeArgCount {
             holes: [callee, expected, found],
-            text: "`«callee»` takes «expected» in `< >`, and «found» were given",
+            text: "`«callee»` takes «expected» in `< >`, and here it has «found»",
             help: ["Write «expected» inside `< >` after `«callee»`."],
         }
         ConstraintNotMet {
@@ -93,7 +93,7 @@ messages! {
         }
         WrongArgCount {
             holes: [callee, expected, found],
-            text: "`«callee»` takes «expected», and «found» were given",
+            text: "`«callee»` takes «expected», and here it has «found»",
             help: ["Pass «expected» to `«callee»`."],
         }
         UnknownArgName {

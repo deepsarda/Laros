@@ -99,13 +99,13 @@ messages! {
     T001 {
         TakesNone {
             holes: [name, count],
-            text: "`«name»` doesn't take type arguments, and «count» were given",
+            text: "`«name»` takes no types in `< >`, and here it has «count»",
             help: ["Take the `< >` out and write just `«name»`."],
         }
         Range {
             holes: [name, expected, found],
-            text: "`«name»` takes «expected» in `< >`, and «found» were given",
-            help: ["Write `«expected»` in `< >` after `«name»`."],
+            text: "`«name»` takes «expected» in `< >`, and here it has «found»",
+            help: ["Write «expected» in `< >` after `«name»`."],
         }
         HigherKinded {
             holes: [name],

@@ -1426,10 +1426,10 @@ H006.selected-content: A browser puts the chosen `<option>` in place of what's i
     - Leave it empty: `<selectedcontent></selectedcontent>`.
 H006.anything-else: «what» means nothing here, so a browser leaves out its tag
     - Take out the tag, and keep what's in it.
-T001.takes-none: `«name»` doesn't take type arguments, and «count» were given
+T001.takes-none: `«name»` takes no types in `< >`, and here it has «count»
     - Take the `< >` out and write just `«name»`.
-T001.range: `«name»` takes «expected» in `< >`, and «found» were given
-    - Write `«expected»` in `< >` after `«name»`.
+T001.range: `«name»` takes «expected» in `< >`, and here it has «found»
+    - Write «expected» in `< >` after `«name»`.
 T001.higher-kinded: Type parameter `«name»` can't take type arguments in `< >`
     - Take the `< >` out and write just `«name»`, or name the full type directly.
 T001.field-is-a-prop: A `Field` can only be passed to a component as a prop. Nothing else can hold one
@@ -1681,7 +1681,7 @@ T013.open-type-arg: Nothing here says what `«param»` is in this `«of»`
     - Put it in a variable first, with a type of your own for `«param»`: `«of» value = «code»`.
 T013.open-type-args: Nothing here says what «params» are in this `«of»`
     - Put it in a variable first, with types of your own for «params»: `«of» value = «code»`.
-T013.wrong-type-arg-count: `«callee»` takes «expected» in `< >`, and «found» were given
+T013.wrong-type-arg-count: `«callee»` takes «expected» in `< >`, and here it has «found»
     - Write «expected» inside `< >` after `«callee»`.
 T013.constraint-not-met: `«ty»` doesn't implement `«interface»`
     - Use a type that implements `«interface»`, or add `impl «interface» for «ty»`.
@@ -1744,7 +1744,7 @@ T015.not-callable: This is a `«found»`, so it can't be called
     - Remove the `( )`, or call a function or method instead.
 T015.js-value-call: Laros doesn't know what a `JsValue` is, so it can't be called
     - Hold it as a type of yours first, for example: `Order order = answer`.
-T015.wrong-arg-count: `«callee»` takes «expected», and «found» were given
+T015.wrong-arg-count: `«callee»` takes «expected», and here it has «found»
     - Pass «expected» to `«callee»`.
 T015.unknown-arg-name: `«callee»` has no parameter called `«name»`
     - You can still pass «left».
