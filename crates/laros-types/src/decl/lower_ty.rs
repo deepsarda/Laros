@@ -447,7 +447,7 @@ pub(super) fn join_segments(segments: &[Name]) -> String {
     out
 }
 
-pub(super) const fn item_kind_label(kind: ItemKind) -> &'static str {
+pub(crate) const fn item_kind_label(kind: ItemKind) -> &'static str {
     match kind {
         ItemKind::Function => "a function",
         ItemKind::Component => "a component",

@@ -1308,6 +1308,15 @@ messages! {
                 "An element of your own has a `-` in its name.",
             ],
         }
+        // `kind` has its article: a record, a union.
+        NotAComponent {
+            holes: [name, kind],
+            text: "`«name»` is «kind», not a component",
+            help: [
+                "To show something with a tag, make a component for it, for example: `component «name»Card(string title) { … }`.",
+                "To use an element of HTML, write it in lowercase, for example: `<p>`.",
+            ],
+        }
         NoSuchElement {
             holes: [tag],
             text: "There's no element called `<«tag»>`",

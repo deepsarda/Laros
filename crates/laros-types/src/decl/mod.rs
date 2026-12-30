@@ -27,6 +27,7 @@ pub use db::DeclDb;
 pub use impls::{ImplBlockInfo, ImplMethodInfo, ImplsOf, compute_impls_of};
 pub(crate) use inhabited::can_have_a_value;
 pub use inhabited::{InhabitedFn, compute_inhabited};
+pub(crate) use lower_ty::item_kind_label;
 pub use lower_ty::{generic_record_of_literal, lower_body_type_ref};
 pub use provided::{Provided, SignedIn, provided_by};
 pub(crate) use provided::{clause_with, may_use, shown_as, without_failure};

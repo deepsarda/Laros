@@ -12,13 +12,15 @@ use std::collections::BTreeMap;
 
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T023};
+use laros_diagnostics::messages::{T010, T023, T029};
 use laros_hir::{
     AssetKind, AttrPrefix, AttrValue, BlockRole, Element, ElementId, Expr, ExprId, FileBinding,
     LibraryFile, MarkupChild, Resolution, Stmt, ValueKind,
 };
 
-use crate::decl::{CallableSig, DeclDb, ItemSignatureKind, ParamSig, TypeDeclKind};
+use crate::decl::{
+    CallableSig, DeclDb, ItemSignatureKind, ParamSig, TypeDeclKind, item_kind_label,
+};
 use crate::fits::{FitSite, fits, has_text_form};
 use crate::ty::{Prim, Ty};
 
@@ -77,6 +79,16 @@ impl InferCtx<'_> {
             None
         };
         let is_store = key.as_ref().is_some_and(|key| key.kind == ItemKind::Store);
+        if let Some(key) = &key
+            && !is_store
+            && !matches!(
+                key.kind,
+                ItemKind::Component | ItemKind::Page | ItemKind::Layout
+            )
+        {
+            let (name, kind) = (elem.tag.clone(), item_kind_label(key.kind));
+            self.emit_element(elem_id, T029::NotAComponent { name, kind });
+        }
         let takes_events = key.as_ref().is_some_and(LibraryFile::takes_events);
         let is_built_in = (key.as_ref()).is_some_and(|key| key.file.in_library().is_some());
 
