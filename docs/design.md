@@ -30579,7 +30579,7 @@ Every arm takes something, and no table is left without a row, so there's no err
    - **A value that no arm takes is only left out**, and never caught too.
    - **The platform's own unions and `Currency` aren't asked, nor is a `@catch`'s `match`**, since catching the rest is their catch-all's job. What's inside an `App` is asked, as it's a union of the project's.
 
-**What a message writes of a value** is a pattern: `Failed(App(Gone))`. The arm to add has a name for each thing that it holds, a case's fields named as the case declares them: `match (who)` on an `Account`, with the one arm `User u => u.name`, leaves out `Admin`, and the example is `Admin value => …`.
+**What a message writes of a value** is a pattern: `Failed(App(Gone))`. The arm to add has a name for each thing that it holds, a case's fields named as the case declares them: `match (who)` on an `Account`, with the one arm `User u => u.name`, leaves out `Admin`, and the example is `Admin(value) => …`. A type case is written like any other case there, because `Admin value` only works in a file that imports `Admin` too.
 
 *Report 3, walked on three cases*, all on an `Async<Post, GetError>` with `union GetError = NotFound | Gone`:
 
