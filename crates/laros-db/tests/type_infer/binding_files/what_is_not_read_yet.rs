@@ -62,6 +62,44 @@ fn a_type_that_is_not_read_yet_has_no_error_and_nothing_that_follows_from_it_doe
     ]);
 }
 
+/// What `Maybe<number>` is depends on its `number`, which isn't read where another file has declared `Maybe`.
+#[test]
+fn an_alias_of_another_file_with_a_type_of_its_own_choice_has_no_error() {
+    let people = InProject {
+        before: "import { Person } from \"~/bindings/persons.ts\"",
+        beside: &[
+            (
+                "bindings/persons.ts",
+                "\
+import type { Maybe } from \"./types\";
+export interface Person { name: string; age: Maybe<number> }
+",
+            ),
+            ("bindings/types.ts", "export type Maybe<T> = T | null;\n"),
+        ],
+        ..LIB
+    };
+    people.assert_types(&[(
+        "function number show(Person person) { return (person.age ?? 0) + 1 }",
+        &[
+            "person: Person",
+            "person.age: Unknown",
+            "0: number",
+            "person.age ?? 0: Unknown",
+            "1: number",
+            "(person.age ?? 0) + 1: Unknown",
+        ],
+    )]);
+    people.assert_right(&[
+        "function boolean show(Person person) { return person.age != null && person.age > 17 }",
+    ]);
+    people.assert_mistakes(vec![(
+        "function number show(Person person) { return «person.name» }",
+        does_not_fit("string", "number").into(),
+        "function string show(Person person) { return person.name }",
+    )]);
+}
+
 /// What's beside it is checked all the same.
 #[test]
 fn what_stands_beside_a_type_that_is_not_read_yet_keeps_its_errors() {
