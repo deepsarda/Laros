@@ -183,7 +183,7 @@ fn subst_params_replaces_deeply_and_flattens_nested_nullable() {
 }
 
 #[test]
-fn unknown_param_var_predicates_and_mismatch_suppression_check_all_depths() {
+fn unknown_param_and_var_are_found_at_any_depth() {
     let list_id = std_id("List");
     let map_id = std_id("Map");
 
@@ -202,9 +202,6 @@ fn unknown_param_var_predicates_and_mismatch_suppression_check_all_depths() {
     assert!(!deep_unknown.is_unknown());
     assert!(deep_unknown.contains_unknown());
     assert!(!clean.contains_unknown());
-    assert!(deep_unknown.should_suppress_mismatch(&clean));
-    assert!(clean.should_suppress_mismatch(&deep_unknown));
-    assert!(!clean.should_suppress_mismatch(&Ty::NUMBER));
 
     assert!(with_param.contains_param());
     assert!(!clean.contains_param());
@@ -323,35 +320,6 @@ fn a_type_still_holds_the_parts_that_a_replacement_leaves() {
     assert_eq!(
         print_ty(&ty).as_ref(),
         "(Map<string, number>, Owned<number>, Pii<string>) => boolean?"
-    );
-}
-
-#[test]
-fn type_depth_matches_spec_nesting_counts() {
-    let list_id = std_id("List");
-    let user_def = user_item_def("User");
-
-    assert_eq!(Ty::STRING.depth(), 0);
-    assert_eq!(Ty::Void.depth(), 0);
-    assert_eq!(Ty::Never.depth(), 0);
-    assert_eq!(Ty::Unknown.depth(), 0);
-    assert_eq!(Ty::SelfTy.depth(), 0);
-    assert_eq!(Ty::Param(TypeParamId(0)).depth(), 0);
-    assert_eq!(Ty::adt(user_def, []).depth(), 0);
-
-    assert_eq!(Ty::nullable(Ty::STRING).depth(), 1);
-    assert_eq!(Ty::std_adt(list_id, [Ty::STRING]).depth(), 1);
-    assert_eq!(
-        Ty::std_adt(list_id, [Ty::std_adt(list_id, [Ty::STRING])]).depth(),
-        2
-    );
-    assert_eq!(
-        Ty::func(
-            [Ty::NUMBER, Ty::std_adt(list_id, [Ty::STRING])],
-            Ty::BOOLEAN
-        )
-        .depth(),
-        2
     );
 }
 

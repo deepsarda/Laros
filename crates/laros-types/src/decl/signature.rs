@@ -183,33 +183,4 @@ impl ItemSignature {
             (&[], &[])
         }
     }
-
-    /// If this is an `impl` item, returns its resolved target [`TypeDefId`].
-    #[must_use]
-    pub fn impl_target(&self) -> Option<&TypeDefId> {
-        match &self.kind {
-            ItemSignatureKind::Impl { target_def, .. } => target_def.as_ref(),
-            ItemSignatureKind::Function(_)
-            | ItemSignatureKind::Component(_)
-            | ItemSignatureKind::Page(_)
-            | ItemSignatureKind::Layout(_)
-            | ItemSignatureKind::Record { .. }
-            | ItemSignatureKind::Union { .. }
-            | ItemSignatureKind::Newtype
-            | ItemSignatureKind::Interface
-            | ItemSignatureKind::Collection
-            | ItemSignatureKind::Tag { .. }
-            | ItemSignatureKind::Constant { .. }
-            | ItemSignatureKind::Cookie { .. }
-            | ItemSignatureKind::Metric { .. }
-            | ItemSignatureKind::Session { .. }
-            | ItemSignatureKind::Store
-            | ItemSignatureKind::Config { .. }
-            | ItemSignatureKind::Tokens
-            | ItemSignatureKind::Theme
-            | ItemSignatureKind::Test
-            | ItemSignatureKind::Setup
-            | ItemSignatureKind::Missing => None,
-        }
-    }
 }

@@ -28,27 +28,13 @@ impl Ty {
     /// own.
     #[must_use]
     pub(crate) fn without_labels(&self) -> Self {
-        if !self.contains_label() {
+        // What a function takes and gives isn't a part of the value.
+        if !self.contains_label() || matches!(self, Self::Fn(_)) {
             return self.clone();
         }
-        laros_base::maybe_grow(|| match self {
-            Self::Pii(inner) => inner.without_labels(),
-            Self::Nullable(inner) => Self::nullable(inner.without_labels()),
-            Self::Owned(inner) => Self::owned(inner.without_labels()),
-            Self::Adt(adt) => {
-                let args: Box<[Self]> = adt.args.iter().map(Self::without_labels).collect();
-                Self::adt(adt.def.clone(), args)
-            }
-            Self::Prim(_)
-            | Self::Void
-            | Self::Never
-            | Self::Unknown
-            | Self::JsValue
-            | Self::SelfTy
-            | Self::Param(_)
-            | Self::Var(_)
-            | Self::CatchErr(_)
-            | Self::Fn(_) => self.clone(),
-        })
+        if let Self::Pii(inner) = self {
+            return inner.without_labels();
+        }
+        self.map_parts(Self::without_labels)
     }
 }

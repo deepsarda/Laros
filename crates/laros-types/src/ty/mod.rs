@@ -129,12 +129,6 @@ impl FnTy {
     pub(crate) fn waits(&self) -> bool {
         self.of == FnOf::Package { waits: true }
     }
-
-    /// The same function with other types in it.
-    fn with(&self, change: impl Fn(&Ty) -> Ty) -> Ty {
-        let params: Box<[Ty]> = self.params.iter().map(&change).collect();
-        Ty::function(params, change(&self.ret), self.of)
-    }
 }
 
 /// Position-free, Salsa-free Laros type.
@@ -370,11 +364,31 @@ impl Ty {
         self.holds() & SELF_TY != 0
     }
 
-    /// Returns `true` if a mismatch check between `self` and `other` should be suppressed because
-    /// either side contains `Unknown` at any depth.
-    #[must_use]
-    pub fn should_suppress_mismatch(&self, other: &Self) -> bool {
-        self.contains_unknown() || other.contains_unknown()
+    /// This type with a `change` of each of its parts: what stands behind a `?`, a label or an `Owned`, the type
+    /// arguments, and what a function takes and gives. One without parts stays the same.
+    pub(crate) fn map_parts(&self, change: impl Fn(&Self) -> Self) -> Self {
+        laros_base::maybe_grow(|| match self {
+            Self::Nullable(inner) => Self::nullable(change(inner)),
+            Self::Pii(inner) => Self::pii(change(inner)),
+            Self::Owned(inner) => Self::owned(change(inner)),
+            Self::Adt(adt) => {
+                let args: Box<[Self]> = adt.args.iter().map(change).collect();
+                Self::adt(adt.def.clone(), args)
+            }
+            Self::Fn(function) => {
+                let params = function.params.iter().map(&change).collect();
+                Self::function(params, change(&function.ret), function.of)
+            }
+            Self::Prim(_)
+            | Self::Void
+            | Self::Never
+            | Self::Unknown
+            | Self::JsValue
+            | Self::SelfTy
+            | Self::Param(_)
+            | Self::Var(_)
+            | Self::CatchErr(_) => self.clone(),
+        })
     }
 
     /// Substitutes `TypeParamId(i)` with `args[i]` when in range. A part without one stays the same.
@@ -383,28 +397,11 @@ impl Ty {
         if args.is_empty() || !self.contains_param() {
             return self.clone();
         }
-        laros_base::maybe_grow(|| match self {
-            Self::Param(id) => args
-                .get(id.0 as usize)
-                .cloned()
-                .unwrap_or_else(|| self.clone()),
-            Self::Nullable(inner) => Self::nullable(inner.subst_params(args)),
-            Self::Adt(adt) => {
-                let new_args: Box<[Self]> = adt.args.iter().map(|a| a.subst_params(args)).collect();
-                Self::adt(adt.def.clone(), new_args).or_its_stream()
-            }
-            Self::Fn(fn_ty) => fn_ty.with(|part| part.subst_params(args)),
-            Self::Pii(inner) => Self::pii(inner.subst_params(args)),
-            Self::Owned(inner) => Self::owned(inner.subst_params(args)),
-            Self::Prim(_)
-            | Self::Void
-            | Self::Never
-            | Self::Unknown
-            | Self::JsValue
-            | Self::SelfTy
-            | Self::Var(_)
-            | Self::CatchErr(_) => self.clone(),
-        })
+        if let Self::Param(id) = self {
+            return args.get(id.0 as usize).unwrap_or(self).clone();
+        }
+        self.map_parts(|part| part.subst_params(args))
+            .or_its_stream()
     }
 
     /// The state of a run that gives a stream is that stream, with the run's errors: a `Stream<C, E>` for the
@@ -427,26 +424,10 @@ impl Ty {
         if !self.contains_self() {
             return self.clone();
         }
-        laros_base::maybe_grow(|| match self {
-            Self::SelfTy => self_ty.clone(),
-            Self::Nullable(inner) => Self::nullable(inner.subst_self(self_ty)),
-            Self::Adt(adt) => {
-                let new_args: Box<[Self]> =
-                    adt.args.iter().map(|a| a.subst_self(self_ty)).collect();
-                Self::adt(adt.def.clone(), new_args)
-            }
-            Self::Fn(fn_ty) => fn_ty.with(|part| part.subst_self(self_ty)),
-            Self::Pii(inner) => Self::pii(inner.subst_self(self_ty)),
-            Self::Owned(inner) => Self::owned(inner.subst_self(self_ty)),
-            Self::Prim(_)
-            | Self::Void
-            | Self::Never
-            | Self::Unknown
-            | Self::JsValue
-            | Self::Param(_)
-            | Self::Var(_)
-            | Self::CatchErr(_) => self.clone(),
-        })
+        if matches!(self, Self::SelfTy) {
+            return self_ty.clone();
+        }
+        self.map_parts(|part| part.subst_self(self_ty))
     }
 
     /// Substitutes body-local [`InferVar`]s using `resolve`. Used when finalizing `InferenceResult`
@@ -456,54 +437,11 @@ impl Ty {
         if !self.contains_var() {
             return self.clone();
         }
-        laros_base::maybe_grow(|| match self {
-            Self::Var(v) => resolve(*v).unwrap_or_else(|| self.clone()),
-            Self::Nullable(inner) => Self::nullable(inner.subst_vars(resolve)),
-            Self::Adt(adt) => {
-                let new_args: Box<[Self]> =
-                    adt.args.iter().map(|a| a.subst_vars(resolve)).collect();
-                Self::adt(adt.def.clone(), new_args)
-            }
-            Self::Fn(fn_ty) => fn_ty.with(|part| part.subst_vars(resolve)),
-            Self::Pii(inner) => Self::pii(inner.subst_vars(resolve)),
-            Self::Owned(inner) => Self::owned(inner.subst_vars(resolve)),
-            Self::Prim(_)
-            | Self::Void
-            | Self::Never
-            | Self::Unknown
-            | Self::JsValue
-            | Self::SelfTy
-            | Self::Param(_)
-            | Self::CatchErr(_) => self.clone(),
-        })
-    }
-
-    /// Returns the nesting depth of this type (Compiler → 11. Type checking → Generic calls, and inference → The overlap check on a generic union, once its types are real):
-    /// primitives/params/nullary types are `0`, `List<T>` is `1`, `List<List<string>>` is `2`.
-    #[must_use]
-    pub fn depth(&self) -> usize {
-        laros_base::maybe_grow(|| match self {
-            Self::Prim(_)
-            | Self::Void
-            | Self::Never
-            | Self::Unknown
-            | Self::JsValue
-            | Self::SelfTy
-            | Self::Param(_)
-            | Self::Var(_)
-            | Self::CatchErr(_) => 0,
-            Self::Nullable(inner) | Self::Pii(inner) | Self::Owned(inner) => inner.depth() + 1,
-            Self::Adt(adt) => adt.args.iter().map(Self::depth).max().map_or(0, |d| d + 1),
-            Self::Fn(fn_ty) => {
-                let max_child = fn_ty
-                    .params
-                    .iter()
-                    .map(Self::depth)
-                    .chain(std::iter::once(fn_ty.ret.depth()))
-                    .max()
-                    .unwrap_or(0);
-                max_child + 1
-            }
-        })
+        if let Self::Var(var) = self {
+            // What it stands for may be a variable again.
+            let resolved = laros_base::maybe_grow(|| resolve(*var));
+            return resolved.unwrap_or_else(|| self.clone());
+        }
+        self.map_parts(|part| part.subst_vars(resolve))
     }
 }

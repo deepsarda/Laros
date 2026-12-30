@@ -71,11 +71,10 @@ pub(crate) fn worked_out(declares: &Ty, ty: Ty, labeled: bool) -> Ty {
 /// What has the label on each of its parts, where a labeled `ty` has it as a whole: `List<Pii<string>>` for a
 /// `List<string>`.
 pub(crate) fn with_labeled_parts(ty: &Ty) -> Ty {
-    let Ty::Adt(adt) = ty else {
+    if !matches!(ty, Ty::Adt(_)) {
         return ty.clone();
-    };
-    let args = adt.args.iter().cloned().map(Ty::pii);
-    Ty::adt(adt.def.clone(), args.collect::<Vec<Ty>>())
+    }
+    ty.map_parts(|part| Ty::pii(part.clone()))
 }
 
 /// What may be given for a parameter of the library, which its file `declares` like this and which is a `ty` in this
