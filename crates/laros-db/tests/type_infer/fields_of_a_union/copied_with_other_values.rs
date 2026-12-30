@@ -8,6 +8,7 @@ use laros_hir::ExprId;
 use laros_types::{BodyTypes, MemberRef};
 
 use super::{IN_A_DRAWING, UNIONS, not_in_every_case, says_where};
+use crate::programs::does_not_fit;
 use crate::rows_in_a_project::InProject;
 
 #[test]
@@ -157,6 +158,43 @@ fn behind_a_test_it_takes_the_fields_of_the_cases_left() {
             ],
         ),
     ]);
+}
+
+/// `who.with` alone is the function, for a record as for a union. Each field that it takes may be left out, so its type
+/// is that of a function without parameters, as for `u.shortened` with its option.
+#[test]
+fn a_copy_is_made_by_a_call() {
+    UNIONS.assert_mistakes(vec![
+        (
+            "function User work(User user) { return «user.with» }",
+            T010::NotCalled { value: "user.with" }.into(),
+            "function User work(User user) { return user.with(name: \"Asha\") }",
+        ),
+        (
+            "function Account work(Account who) { return «who.with» }",
+            T010::NotCalled { value: "who.with" }.into(),
+            "function Account work(Account who) { return who.with(name: \"Asha\") }",
+        ),
+        (
+            "function string work(User user) { return \"@{«user.with.name»}\" }",
+            T014::NoSuchMember {
+                ty: "() => User",
+                name: "name",
+            }
+            .into(),
+            "function string work(User user) { return \"@{user.with(name: \"Asha\").name}\" }",
+        ),
+        (
+            "function List<User> work(User user) { return [user].map(«user.with») }",
+            does_not_fit("() => User", "(User) => User").into(),
+            "function List<User> work(User user) { return [user].map((User one) => one.with(name: \"Asha\")) }",
+        ),
+    ]);
+    // "Functions are values."
+    UNIONS.assert_types(&[(
+        "function (() => User) work(User user) { return user.with }",
+        &["user: User", "user.with: () => User"],
+    )]);
 }
 
 /// "The new value has to fit the field in each case, so `null` goes only where each of them has the `?`."

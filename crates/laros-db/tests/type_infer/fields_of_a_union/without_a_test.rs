@@ -331,3 +331,20 @@ fn a_read_is_kept_with_the_union_or_with_the_one_case_that_a_test_found() {
         ],
     );
 }
+
+/// Inside of a `Rec<number>` is a `Rec<List<number>>`, and so on without an end, so nobody can look at all of its cases.
+/// The first thread of a program has 1 MiB on Windows, and a test's has more.
+#[test]
+fn a_field_of_a_union_that_holds_a_bigger_one_of_itself_is_read_and_copied() {
+    let on_a_small_stack = |code: &str| {
+        let source = format!("union Rec<T> = type Rec<List<T>> | Leaf(string n)\n{code}");
+        std::thread::Builder::new()
+            .stack_size(1 << 20)
+            .spawn(move || UNIONS.assert_right(&[&source]))
+            .expect("a thread of 1 MiB")
+            .join()
+            .expect("no error");
+    };
+    on_a_small_stack("function string work(Rec<number> r) { return r.n }");
+    on_a_small_stack("function Rec<number> work(Rec<number> r) { return r.with(n: \"a\") }");
+}

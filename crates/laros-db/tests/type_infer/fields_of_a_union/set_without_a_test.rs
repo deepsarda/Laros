@@ -2,7 +2,7 @@
 //! 3). What may be set, and by whom, is as for the field of a record.
 
 use laros_diagnostics::BodyPart;
-use laros_diagnostics::messages::{T010, T014, T016};
+use laros_diagnostics::messages::{T010, T014, T016, T027};
 
 use super::without_a_test::fields;
 use super::{IN_A_DRAWING, UNIONS, not_in_every_case};
@@ -161,8 +161,8 @@ fn a_component_sets_such_a_field_of_its_state_and_so_does_a_control() {
         path: "ui/card.component.lr",
         item: "Card",
         before: "\
-record User { string name }
-record Admin { string name }
+record User { string name; string? nick; number? age }
+record Admin { string name; string nick; number age }
 union Account = type User | type Admin
 component Card(Account who, List<Account> all) {
   mut Account next = who",
@@ -173,17 +173,43 @@ component Card(Account who, List<Account> all) {
         "<p title=@{next.name}>@{who.name}</p>",
         "<ul>@for (Account a of all; key a.name) { <li>@{a.name}</li> }</ul>",
         "<label>Name <input field=@{next.name} /></label>",
+        // Only one of them has the type that the control needs.
+        "if (next is Admin) { <label>Nickname <input field=@{next.nick} /></label> }",
+        "if (next is User) { <label>Age <input type=\"number\" field=@{next.age} /></label> }",
         "<button on:click=@{() => next.name = \"Asha\"}>Rename</button>",
     ]);
-    in_a_component.assert_mistakes(vec![(
-        "<label>Name <input field=@{«who.name»} /></label>",
-        T016::Prop {
-            name: "who",
-            component: "Card",
-        }
-        .into(),
-        "<label>Name <input field=@{next.name} /></label>",
-    )]);
+    in_a_component.assert_mistakes(vec![
+        (
+            "<label>Name <input field=@{«who.name»} /></label>",
+            T016::Prop {
+                name: "who",
+                component: "Card",
+            }
+            .into(),
+            "<label>Name <input field=@{next.name} /></label>",
+        ),
+        // A control shows the value and sets it. The one of a `User` may be `null`, and that of an `Admin` may not.
+        (
+            "<label>Nickname <input field=@{«next.nick»} /></label>",
+            T027::OtherType {
+                control: "<input>",
+                expected: "string",
+                found: "string?",
+            }
+            .into(),
+            "<label>Name <input field=@{next.name} /></label>",
+        ),
+        (
+            "<label>Age <input type=\"number\" field=@{«next.age»} /></label>",
+            T027::OtherType {
+                control: "<input type=\"number\">",
+                expected: "number?",
+                found: "number",
+            }
+            .into(),
+            "if (next is User) { <label>Age <input type=\"number\" field=@{next.age} /></label> }",
+        ),
+    ]);
 }
 
 #[test]
