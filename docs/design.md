@@ -10271,7 +10271,7 @@ A known limit of the class test: `instanceof` fails across two copies of one pac
 A narrowing holds only while the value **can't have changed** since the test. So how long it lasts depends on what was tested:
 
 1. **A value that never changes** stays narrowed to the end of the code the test covers, lambdas written there included. That's a constant, a parameter of a function or a lambda, `self`, a value from a provider like `Viewer`, a variable of the config's `env { }`, and a loop variable or a pattern binding outside markup. A binding file's `export const` is a constant too, but its `export let` never narrows, since the file can assign it at any time: copy it into a constant and test the constant.
-2. **A `mut` variable of the current function** stays narrowed until the function assigns it again. When a loop inside the branch assigns it, the narrowing ends where the loop starts. **Assigning a part ends only the narrowing of that part, and of what's below it**: after `if (user != null)`, `user.age = 1` leaves `user` a `User`, and `user.address = null` ends what a test said about `user.address` and `user.address.city`. Inside a lambda, a nested function or a timer's block it has its declared type again, because the function may assign it before that code runs.
+2. **A `mut` variable of the current function** stays narrowed until the function assigns it again. When a loop inside the branch assigns it, the narrowing ends where the loop starts. **Assigning a part ends only the narrowing of that part, and of what's below it**: after `if (user != null)`, `user.age = 1` leaves `user` a `User`, and `user.address = null` ends what a test said about `user.address` and `user.address.city`. **An updating call does the same**: after `if (xs != null)`, `xs.append(1)` leaves `xs` a list, and ends what a test said about `xs.first`. Inside a lambda, a nested function or a timer's block it has its declared type again, because the function may assign it before that code runs.
 3. **A value that can change while the page is open** is narrowed only in markup and in initializers, which run again when the value changes. It's never narrowed inside a function, a lambda, a handler, an `effect`, a `mount`, a timer's block or a `cleanup`, which run later. That's state, a `url` or `local` field, a `derived` or `source` value, a store's field, a prop, and a name a `for` or a `match` binds in markup. A field path follows the name it starts at, but **a field of a form or a draft counts as state**, like `form.photo` or `draft.conflict`: the name is a constant, and what's behind it changes while the page is open. In markup the test runs again before anything inside the branch updates, so nothing inside, and no component it renders, ever sees a value that fails it. In a function, unpack the value with `match`, or copy it into a constant and test the constant.
 
 A source narrows in markup, but not in a handler:
@@ -10714,7 +10714,7 @@ The same message names a `for` that produces markup, which `break` can't leave, 
 
 ### return
 
-1. `return value` leaves the function with `value`. `return` alone leaves a `void` function. In a function that returns a `Stream`, it closes the stream (**Types**, under **Streams**).
+1. `return value` leaves the function with `value`. `return` alone leaves a `void` function. A function that gives a value has a `return` on every way through it; a `while (true)` that no `break` leaves needs none behind it. In a function that returns a `Stream`, it closes the stream (**Types**, under **Streams**).
 2. Inside a lambda with a block body, `return` leaves the lambda.
 3. `return` can't stand in the body of a component, a page or a layout, which shows its markup (**Components, pages and layouts**, under **The body**, rule 8), nor in a store's, which holds values and functions.
 
@@ -10890,7 +10890,7 @@ number area = match (shape) {
 8. **A bare case names a case of the matched union itself**, never a case of one of its members. `Empty` isn't a case of `NoteError` when `union NoteError = type TitleError | type SaveError`: write `TitleError(Empty)`.
 9. **A package's class is matched by a typed binding too**, tested as JavaScript's `instanceof` tests it. See **Exhaustiveness** below.
 10. **A name never means two things in one file**, in a pattern as anywhere: a package's case that has the name of a type of yours is written with its union, or as its string. See **Types**, under **What can be a member**.
-11. **An arm gives its type to the name it binds, and to nothing else.** In `match (who) { User u => … }`, `u` is a `User`, and `who` stays an `Account`. So `match (text) { null => 0; t => t.length }` binds `t` to have a `string`.
+11. **An arm gives its type to the name it binds, and to nothing else.** In `match (who) { User u => … }`, `u` is a `User`, and `who` stays an `Account`. So `match (text) { null => 0; t => t.length }` binds `t` to have a `string`. **What the arms above have taken is gone at every depth**: behind an arm `Done(null)`, the `u` of `Done(u)` isn't `null`.
 
 ### Arms
 
@@ -10923,7 +10923,7 @@ A `match` **must** cover every possible value:
 - `null`, for a nullable;
 - `true` and `false`, for a `boolean`;
 - a `_` or a binding after literal patterns on numbers and strings, since literals can't list every value;
-- **the parent type, last, in a `match` that tests a package's classes**. A package can add a subclass at any time, so no list of classes is complete.
+- **the parent type, last, in a `match` that tests a package's classes**. A package can add a subclass at any time, so no list of classes is complete. A `_` does the same.
 
 **A `match` too complex to check is a compile error**, so no `match` ever ships unchecked. The limit is set so that no hand-written `match` reaches it: only a generated one could, with many cases nested in many fields and or-patterns in every arm.
 
