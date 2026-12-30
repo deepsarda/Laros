@@ -192,8 +192,8 @@ impl ResolveCtx<'_> {
                 for (_, names) in of_file.filter(|&(&sort, _)| wanted.takes(sort)) {
                     search.look_through(names);
                 }
-                let std =
-                    std_names(self.std_scope).filter(|&(_, kind)| wanted.takes(std_sort(kind)));
+                let std = std_names(self.std_scope);
+                let std = std.filter(|&(name, kind)| wanted.takes(std_sort(name, kind)));
                 search.look_at(std.map(|(name, _)| name));
             }
             search.found().map(Name::new)
@@ -212,7 +212,9 @@ impl ResolveCtx<'_> {
         }
         let sort = match self.file_scope.bindings.get(name) {
             Some(binding) => binding_sort(binding),
-            None => lookup_std(name.as_str(), self.std_scope).map(|id| std_sort(id.kind())),
+            None => {
+                lookup_std(name.as_str(), self.std_scope).map(|id| std_sort(id.name(), id.kind()))
+            }
         };
         sort.is_some_and(|sort| !wanted.takes(sort))
     }
@@ -318,8 +320,11 @@ pub(super) const fn item_sort(kind: ItemKind) -> Option<Sort> {
     }
 }
 
-const fn std_sort(kind: StdKind) -> Sort {
+/// What the library's `name` is. The table lists some of its types as `api`, like `Markup` and `Request`: those that
+/// start with a capital.
+fn std_sort(name: &str, kind: StdKind) -> Sort {
     match kind {
+        StdKind::Api if name.starts_with(char::is_uppercase) => Sort::Type,
         StdKind::Api => Sort::Value,
         StdKind::Type => Sort::Type,
         StdKind::Component => Sort::Component,
