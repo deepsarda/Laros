@@ -318,6 +318,7 @@ T039  address in quotes that leads nowhere, or that has personal data in it
 T040  text that isn't the value it should be
 T041  new amount in a currency that isn't used any more
 T042  value that can't be written as JSON or as text, where it has to be
+T043  `Password` that a component or a store would keep
 
 # L — Labels (personal data)
 L001  `Pii<T?>` written with `?` inside `Pii` instead of outside

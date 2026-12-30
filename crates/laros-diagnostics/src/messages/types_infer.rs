@@ -1421,4 +1421,16 @@ messages! {
             help: ["For a group of checkboxes, use a `Set`, for example: `Set<«item»> «field»`."],
         }
     }
+    T043 {
+        Kept {
+            holes: [name, what, field],
+            text: "`«name»` is «what», and its type holds a `Password`, which lives only in a form until it's sent",
+            help: ["Bind the input to a form field instead: `field=@{form.«field»}`."],
+        }
+        KeptByATag {
+            holes: [component, name, param, what],
+            text: "`«component»` keeps `«name»` as state, and here `«param»` is «what», which lives only in a form until it's sent",
+            help: ["Pass `«component»` a value that isn't a `Password`, or bind the input to a form field."],
+        }
+    }
 }

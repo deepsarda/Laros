@@ -207,6 +207,9 @@ impl InferCtx<'_> {
             }
         }
 
+        if let Some(key) = key.as_ref().filter(|_| !is_built_in) {
+            self.check_tag_keeps_no_password(elem_id, key);
+        }
         if let Some(props) = props.filter(|_| !is_store) {
             self.check_the_other_props(elem_id, &elem, &props, passed);
         }

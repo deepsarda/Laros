@@ -36,8 +36,9 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
     let sig = db.signature(key);
     out.extend(sig.diagnostics.iter().cloned());
 
-    // 2. Written-type diagnostics from `type_decl(key)`.
-    if let Some(decl) = db.type_decl(key) {
+    // 2. Written-type diagnostics from `type_decl(key)`. A component's block has its own, from `infer`.
+    let has_fields = key.kind != ItemKind::Component;
+    if let Some(decl) = has_fields.then(|| db.type_decl(key)).flatten() {
         out.extend(decl.diagnostics.iter().cloned());
     }
 

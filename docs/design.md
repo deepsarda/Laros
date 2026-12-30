@@ -9291,8 +9291,8 @@ mut Password? pin = null              <!-- error: state in a component, holding 
 ```
 
 ```
-error: `pin` is state, and its type holds a Password, which lives only in a form until it's sent.
-       Bind the input to a form field instead: field=@{form.pin}.
+error: `pin` is state, and its type holds a `Password`, which lives only in a form until it's sent
+       Bind the input to a form field instead: `field=@{form.pin}`.
 ```
 
 A generic component keeps whatever its `T` is:
@@ -9311,8 +9311,8 @@ So the mistake is at the use that makes `T` a `Password`:
 ```
 
 ```
-error: Picker keeps `current` as state, and here T is a Password, which lives only in a form until it's sent.
-       Pass Picker a value that isn't a Password, or bind the input to a form field.
+error: `Picker` keeps `current` as state, and here `T` is a `Password`, which lives only in a form until it's sent
+       Pass `Picker` a value that isn't a `Password`, or bind the input to a form field.
 ```
 
 Every other rule of a `Password` is in API reference → **4.2 `Password`**.

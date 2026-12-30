@@ -100,6 +100,7 @@ pub enum TypeDeclKind {
     Collection {
         fields: Vec<FieldDecl>,
     },
+    /// The block of a store, or that of a component, of which a tag asks what it keeps.
     Store {
         values: Vec<StoreValueDecl>,
         functions: Vec<StoreFunctionDecl>,

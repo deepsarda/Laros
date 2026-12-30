@@ -1,7 +1,8 @@
-//! The label of personal data, `Pii<T>`: taken off, put back on, and found inside a type (Language
-//! specification → Types → Labels).
+//! The label of personal data, `Pii<T>`: taken off, put back on, and found inside a type, as a `Password` is
+//! (Language specification → Types → Labels).
 
 use laros_base::Name;
+use laros_hir::StdId;
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::ty::{FnTy, Prim, Ty, TypeDefId};
@@ -109,43 +110,69 @@ pub(crate) fn holds_label(db: &dyn DeclDb, ty: &Ty) -> bool {
 /// The first labeled value in a value of the type `ty`: its type, and the fields that lead to it, `address.street`.
 /// None lead to one that's the value itself, or an item of it.
 pub(crate) fn label_in(db: &dyn DeclDb, ty: &Ty) -> Option<(Vec<Name>, Ty)> {
-    find_label(db, ty, &mut Vec::new())
+    let is_label = |ty: &Ty| matches!(ty, Ty::Pii(_)).then_some(true);
+    find(db, ty, &is_label, &mut Vec::new())
 }
 
-/// The same, where the declarations in `read` are answered already.
-fn find_label(db: &dyn DeclDb, ty: &Ty, read: &mut Vec<TypeDefId>) -> Option<(Vec<Name>, Ty)> {
+/// The fields that lead to the first `Password` that a value of the type `ty` keeps. A function that gives one keeps
+/// none, and neither does what isn't data: a `Form` drops the one it has.
+pub(crate) fn password_in(db: &dyn DeclDb, ty: &Ty) -> Option<Vec<Name>> {
+    let is_password = |ty: &Ty| {
+        let Ty::Adt(adt) = ty else {
+            return matches!(ty, Ty::Fn(_)).then_some(false);
+        };
+        let TypeDefId::Std(id) = adt.def else {
+            return None;
+        };
+        let is_it = id == StdId::PASSWORD;
+        (is_it || !id.has_json_form()).then_some(is_it)
+    };
+    Some(find(db, ty, &is_password, &mut Vec::new())?.0)
+}
+
+/// The first part of a value of the type `ty` that `is_it` says yes to, and the fields that lead to it. Where it
+/// says no, nothing inside is one, and `None` stands for "maybe inside". The declarations in `read` are answered
+/// already.
+fn find(
+    db: &dyn DeclDb,
+    ty: &Ty,
+    is_it: &dyn Fn(&Ty) -> Option<bool>,
+    read: &mut Vec<TypeDefId>,
+) -> Option<(Vec<Name>, Ty)> {
+    if let Some(answer) = is_it(ty) {
+        return answer.then(|| (Vec::new(), ty.clone()));
+    }
     laros_base::maybe_grow(|| match ty {
-        Ty::Pii(_) => Some((Vec::new(), ty.clone())),
-        Ty::Nullable(inner) | Ty::Owned(inner) => find_label(db, inner, read),
-        Ty::Fn(function) => find_label(db, &function.ret, read),
+        Ty::Nullable(inner) | Ty::Owned(inner) | Ty::Pii(inner) => find(db, inner, is_it, read),
+        Ty::Fn(function) => find(db, &function.ret, is_it, read),
         Ty::Adt(adt) => {
-            let in_args = adt.args.iter().find_map(|arg| find_label(db, arg, read));
+            let in_args = adt.args.iter().find_map(|arg| find(db, arg, is_it, read));
             if in_args.is_some() || read.contains(&adt.def) {
                 return in_args;
             }
             read.push(adt.def.clone());
             let declared = db.type_decl(adt.def.key()?)?;
-            let in_field = |name: &Name, (mut path, label): (Vec<Name>, Ty)| {
+            let in_field = |name: &Name, (mut path, part): (Vec<Name>, Ty)| {
                 path.insert(0, name.clone());
-                (path, label)
+                (path, part)
             };
             match &declared.kind {
                 TypeDeclKind::Record { fields, .. } | TypeDeclKind::Collection { fields } => {
                     fields.iter().find_map(|it| {
-                        let found = find_label(db, &it.ty, read)?;
+                        let found = find(db, &it.ty, is_it, read)?;
                         Some(in_field(&it.name, found))
                     })
                 }
                 TypeDeclKind::Union { members, .. } => {
                     members.iter().find_map(|member| match &member.kind {
                         UnionMemberKind::NewCase { fields, .. } => fields.iter().find_map(|it| {
-                            let found = find_label(db, &it.ty, read)?;
+                            let found = find(db, &it.ty, is_it, read)?;
                             Some(in_field(&it.name, found))
                         }),
-                        UnionMemberKind::TypeCase { ty } => find_label(db, ty, read),
+                        UnionMemberKind::TypeCase { ty } => find(db, ty, is_it, read),
                     })
                 }
-                TypeDeclKind::Newtype { inner, .. } => find_label(db, inner, read),
+                TypeDeclKind::Newtype { inner, .. } => find(db, inner, is_it, read),
                 TypeDeclKind::Interface { .. }
                 | TypeDeclKind::Store { .. }
                 | TypeDeclKind::Foreign { .. } => None,

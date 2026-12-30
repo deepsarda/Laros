@@ -204,6 +204,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "`json.stringify`, a cookie, the session, a `local` field, the body of a request and a line of the log write a value as JSON. What an exposed function takes and gives travels as JSON too, and `json.parse`, `req.json` and `http.get` read it. JSON holds data, so a function, markup, a `Regex`, a `Password`, an `Upload` or a value that changes by itself, like an `Async`, can't be written, and neither can a record with one of them in it. A `url` field, a tag's parameter and a field of a form go further: the value is one text there, like `?sort=Newest`. A `string`, a `number`, a `boolean`, a date, a `Link`, a newtype of those and a union whose cases hold nothing can be one, and a record can't. A form also takes a `Password` and an `Upload`, and so does an exposed function. The log takes a `Password`, and prints `[password]`.",
             }
+            T043 {
+                meaning: "`Password` that a component or a store would keep",
+                severity: Error,
+                explain: "What a visitor types as a secret lives only where it's dropped soon: in a form until it's sent, in a function while it runs, or in a `derived`, which is worked out from the form each time. State, a constant directly in the body of a component, and every field of a store stay for as long as the component or the store is there, so none of them can hold a `Password`, and neither can a record or a list with one in it. A generic component keeps whatever its type parameter stands for, so there the mistake is at the tag. Bind the input to a field of a form, as in `<input type=\"password\" field=@{form.password} />`, and send the form.",
+            }
         }
     };
 }

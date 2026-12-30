@@ -22,8 +22,8 @@ pub(crate) use equality::{no_equality, one_of};
 pub use impls::{ImplOf, impl_of};
 pub use labels::{apply_pii, peel_pii};
 pub(crate) use labels::{
-    for_a_labeled, holds_label, label_in, method_of_a_labeled, needed_of, with_labeled_answer,
-    with_labeled_parts,
+    for_a_labeled, holds_label, label_in, method_of_a_labeled, needed_of, password_in,
+    with_labeled_answer, with_labeled_parts,
 };
 pub(crate) use parts::Part;
 pub use text::{has_text_form, is_text_value};

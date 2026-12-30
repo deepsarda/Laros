@@ -49,8 +49,8 @@ impl BodyVisitor for FirstRead<'_, '_> {
 }
 
 impl InferCtx<'_> {
-    /// Says so where `stmt`, which stands directly in the body, is a value that would go stale.
-    pub(super) fn check_stays_true(&mut self, stmt: StmtId) {
+    /// Whether `stmt`, which stands directly in the body, isn't a value that would go stale. Says so where it is.
+    pub(super) fn check_stays_true(&mut self, stmt: StmtId) -> bool {
         let body = self.body;
         let Stmt::Value {
             kind: kind @ (ValueKind::Const | ValueKind::UrlMut),
@@ -59,12 +59,12 @@ impl InferCtx<'_> {
             ..
         } = body.stmts[stmt]
         else {
-            return;
+            return true;
         };
         // An action or a form is made once and holds its runs. What it's given is for each of them.
         let ty = self.declared_ty(local);
         if is_std_named(&ty, "Action") || is_std_named(&ty, "Form") {
-            return;
+            return true;
         }
         let mut reads = FirstRead {
             ctx: self,
@@ -72,16 +72,17 @@ impl InferCtx<'_> {
         };
         reads.visit_expr(body, init);
         let Some(found) = reads.found else {
-            return;
+            return true;
         };
         let name = body.locals[local].name.clone();
         let read = self.quote(found);
         if kind == ValueKind::UrlMut {
             self.emit_expr(found, T032::UrlDefault { name, read });
-            return;
+            return false;
         }
         let line = format!("{} {name}", self.print_ty(&ty));
         self.emit_expr(found, T032::GoesStale { name, read, line });
+        false
     }
 
     /// Whether the lambdas given to `call` have run by the time it gives its value, as that of `filter` has. A

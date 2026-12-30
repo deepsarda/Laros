@@ -1,7 +1,9 @@
-//! What a store has for the code that uses it: `Theme.mode` and `Theme.toggle()` (Language specification →
+//! What the block of a store declares for the code that uses it: `Theme.mode` and `Theme.toggle()` (Language specification →
 //! Declarations → Stores). Its block says so, and writes the type of each: of a value before its name, of a
 //! function before its `{`. What's inside a function isn't read, so an edit there leaves the answer as it was, and
 //! nothing that uses the store is checked again.
+//!
+//! A component's block is read the same way, for a tag that asks what the component keeps.
 
 use laros_base::ItemKey;
 use laros_diagnostics::{BodyPart, BodyRef};
@@ -12,8 +14,8 @@ use super::lower_ty::lower_body_type_ref;
 use super::signature::signature_of_inner;
 use super::type_decl::{StoreFunctionDecl, StoreValueDecl, TypeDecl, TypeDeclKind};
 
-/// The [`TypeDecl`] of the store `key`, from its own block `body` and the names in it. `None` if there's no such
-/// store.
+/// The [`TypeDecl`] of the store or the component `key`, from its own block `body` and the names in it. `None` if
+/// there's no such one.
 #[must_use]
 pub fn compute_store_decl(
     db: &dyn DeclDb,
@@ -40,7 +42,15 @@ pub fn compute_store_decl(
             let name = body.locals[local].name.clone();
             has_lost_part |= name.is_missing();
             let at = body_ref.clone();
-            let ty = lower_body_type_ref(db, at, body, names, &[], ty, &mut reported_there);
+            let ty = lower_body_type_ref(
+                db,
+                at,
+                body,
+                names,
+                &body.type_params,
+                ty,
+                &mut reported_there,
+            );
             values.push(StoreValueDecl { name, kind, ty });
         } else if let Stmt::Function(function) = body.stmts[stmt]
             && let function = &body.inner[function]
