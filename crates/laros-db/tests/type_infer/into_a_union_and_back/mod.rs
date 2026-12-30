@@ -207,6 +207,11 @@ fn a_name_or_field_path_that_a_test_made_a_member_is_read_out_of_its_union() {
             "if (maybe != null && maybe is Admin) { log.info(\"a\", b: «maybe».name) }",
             &["out of Account.Admin"],
         ),
+        // It may be `null` still.
+        (
+            "if (maybe is Admin) { return Ok() }\n  User? a = «maybe»",
+            &["out of Account.User"],
+        ),
         (
             "if (who is Admin) { Account a = ««who»» }",
             &["into Account.Admin", "out of Account.Admin"],

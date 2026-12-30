@@ -157,7 +157,7 @@ fn a_null_is_ruled_out_before_the_other_cases_or_after_them() {
                 "who.name: string",
             ],
         ),
-        // A `User` or `null` is two, so it's a `Visitor?` until the `null` is gone too.
+        // A `User` or `null` is left, which is a `User?` until the `null` is gone too.
         (
             "function User? work(Visitor? who) {\n  if (who is Guest || who is Admin) { return null }\n  Visitor? now = who\n  return if (who == null) null else who\n}",
             &[
@@ -167,9 +167,9 @@ fn a_null_is_ruled_out_before_the_other_cases_or_after_them() {
                 "who is Admin: boolean",
                 "who is Guest || who is Admin: boolean",
                 "null: User?",
-                "who: Visitor?",
-                "who: Visitor?",
-                "null: Visitor?",
+                "who: User?",
+                "who: User?",
+                "null: User?",
                 "who == null: boolean",
                 "null: User?",
                 "who: User",
@@ -235,8 +235,8 @@ fn a_not_an_and_and_an_or_leave_the_cases_that_one_of_their_sides_leaves() {
                 "who is Admin: boolean",
                 "who != null && who is Admin: boolean",
                 "null: User?",
-                "who: Account?",
-                "null: Account?",
+                "who: User?",
+                "null: User?",
                 "who == null: boolean",
                 "null: User?",
                 "who: User",

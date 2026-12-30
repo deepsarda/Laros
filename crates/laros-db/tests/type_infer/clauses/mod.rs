@@ -2,6 +2,7 @@
 //! a value that's read where no clause names it. Who may call an exposed function. And the function that all of them
 //! ask who the visitor is, and `Location`, which Laros provides itself.
 
+mod a_union_that_is_provided;
 mod the_address_of_the_page;
 mod the_function_that_knows_the_visitor;
 mod values_read_without_one;

@@ -116,6 +116,25 @@ fn a_union_of_the_package_is_held_as_one_of_yours() {
     )]);
 }
 
+/// So the id comes out of it with one test.
+#[test]
+fn a_union_of_the_package_without_the_object_is_the_id_or_null() {
+    BILLING.assert_types(&[(
+        "function string? bill(Stripe.Checkout.Session session) { return if (session.customer is Stripe.Customer) session.customer.id else session.customer }",
+        &[
+            "session: Stripe.Checkout.Session",
+            "session.customer: string | Stripe.Customer?",
+            "session.customer is Stripe.Customer: boolean",
+            "session: Stripe.Checkout.Session",
+            "session.customer: Stripe.Customer",
+            "session.customer.id: string",
+            "session: Stripe.Checkout.Session",
+            "session.customer: string?",
+            "if (session.customer is Stripe.Customer) session.customer.id else session.customer: string?",
+        ],
+    )]);
+}
+
 /// "A field is found by its outside name" (Language specification → Types → How a database call's value is read), so
 /// a field of yours may have another name than Stripe's.
 #[test]

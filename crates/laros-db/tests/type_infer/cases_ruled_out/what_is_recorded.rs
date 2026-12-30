@@ -76,8 +76,8 @@ fn a_null_is_one_of_the_cases_that_are_left() {
         (
             "function string work(Account? who) {\n  if («who is User») { return \"\" }\n  if («who is Admin») { return \"\" }\n  return who?.name ?? \"\"\n}",
             &[
-                "true: who is User; false: who is Account? with null | Account(Admin) left",
-                "true: who is Admin; false: who is Account? with null left",
+                "true: who is User; false: who is Admin?",
+                "true: who is Admin; false: who is Admin? with null left",
             ],
         ),
     ]);
@@ -159,9 +159,17 @@ fn an_or_and_an_and_leave_what_is_left_in_one_of_the_two() {
         (
             "function string work(Account? who) { return if (««who == null» || «who is User»») \"\" else who.level }",
             &[
-                "true: who is Account? with null | Account(User) left; false: who is Account, who is Admin",
+                "true: who is User?; false: who is Account, who is Admin",
                 "true: who is Account? with null left; false: who is Account",
                 "true: who is User; false: who is Admin",
+            ],
+        ),
+        (
+            "function number work(Plan? plan) { return if (««plan == null» || «plan is Free»») 0 else plan.seats }",
+            &[
+                "true: plan is Plan? with null | Plan(Free) left; false: plan is Plan, plan is Plan with Pro | Team left",
+                "true: plan is Plan? with null left; false: plan is Plan",
+                "true: plan is Plan with Free left; false: plan is Plan with Pro | Team left",
             ],
         ),
     ]);

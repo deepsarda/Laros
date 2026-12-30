@@ -1,7 +1,7 @@
 //! A `match` on a class of a package names the classes that extend it, and ends with the class itself or with `_`
 //! (Language specification → Patterns, rule 9, and Exhaustiveness).
 
-use laros_diagnostics::messages::{T012, T025};
+use laros_diagnostics::messages::{T012, T014, T025};
 
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
@@ -117,6 +117,51 @@ fn a_test_for_a_class_takes_no_arm_away() {
         .into(),
         "function string draw(PayError problem) {\n  if (problem is CardError) { return problem.code }\n  return match (problem) { RateError(_) => \"later\"; BusyError(_) => \"later\"; _ => \"\" }\n}",
     )]);
+}
+
+/// Both tests hold for no `null`, so behind the two of them there's an error, whichever class it is.
+#[test]
+fn an_error_that_may_be_null_is_there_where_one_of_two_tests_for_a_class_holds() {
+    ERRORS.assert_types(&[(
+        "function string draw(PayError? problem) { return if (problem is CardError || problem is RateError) problem.message else \"\" }",
+        &[
+            "problem: PayError?",
+            "problem is CardError: boolean",
+            "problem: PayError?",
+            "problem is RateError: boolean",
+            "problem is CardError || problem is RateError: boolean",
+            "problem: PayError",
+            "problem.message: string",
+            "\"\": string",
+            "if (problem is CardError || problem is RateError) problem.message else \"\": string",
+        ],
+    )]);
+    ERRORS.assert_right(&[
+        "function string draw(PayError problem) { return if (problem is CardError || problem is RateError) problem.message else \"\" }",
+        "function string draw(PayError? problem) { return if (problem is CardError) problem.code else \"\" }",
+    ]);
+    ERRORS.assert_mistakes(vec![
+        // Where both fail, it may be missing, or be of another class.
+        (
+            "function string draw(PayError? problem) {\n  if (problem is CardError || problem is RateError) { return problem.message }\n  return «problem.message»\n}",
+            T014::NullableReceiver {
+                inner: "PayError",
+                name: "message",
+            }
+            .into(),
+            "function string draw(PayError? problem) {\n  if (problem is CardError || problem is RateError) { return problem.message }\n  return problem?.message ?? \"\"\n}",
+        ),
+        // Only a `CardError` has a code.
+        (
+            "function string draw(PayError? problem) { return if (problem is CardError || problem is RateError) «problem.code» else \"\" }",
+            T014::NoSuchMember {
+                ty: "PayError",
+                name: "code",
+            }
+            .into(),
+            "function string draw(PayError? problem) { return if (problem is CardError) problem.code else \"\" }",
+        ),
+    ]);
 }
 
 #[test]

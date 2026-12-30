@@ -159,7 +159,8 @@ fn a_test_for_one_currency_takes_no_arm_away() {
     ]);
 }
 
-/// "`==` with a case … only says that there's a value": what isn't equal to it may be the same case all the same.
+/// An `==` "with a value that's never `null`" says that there is one (Compiler → Type checking → Narrowing), and nothing
+/// about its case.
 #[test]
 fn a_comparison_with_a_case_rules_nothing_out() {
     VISITORS.assert_right(&[

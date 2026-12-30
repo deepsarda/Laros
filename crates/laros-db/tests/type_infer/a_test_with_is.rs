@@ -233,9 +233,10 @@ fn a_value_that_may_be_null_is_asked_for_a_case_or_a_member_and_is_there_where_i
     );
 }
 
-/// "For a nullable, `null` counts as one" of the cases (rule 4), so where it's left with one other, the type stays.
+/// The `null` is still there where the test is false (rule 4). A new case beside it keeps the type of the value, and a
+/// type beside it is the value's own.
 #[test]
-fn a_value_that_may_be_null_stays_what_it_was_where_a_test_for_a_case_is_false() {
+fn a_value_that_may_be_null_may_still_be_where_a_test_for_a_case_is_false() {
     let rows: &[(&str, &[&str])] = &[
         // `Off` or `null`.
         (
@@ -252,7 +253,7 @@ fn a_value_that_may_be_null_stays_what_it_was_where_a_test_for_a_case_is_false()
             &[
                 "account: Account?",
                 "account is Admin: boolean",
-                "account: Account?",
+                "account: User?",
             ],
         ),
         // With the `null` out of the way, only a `User` is left.
@@ -394,7 +395,7 @@ fn a_value_that_may_be_null_is_there_where_one_of_two_tests_for_a_member_is_true
             &[
                 "account: Account?",
                 "account is User: boolean",
-                "account: Account?",
+                "account: Admin?",
                 "account is Admin: boolean",
                 "account is User || account is Admin: boolean",
                 "account: Account",

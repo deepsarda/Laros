@@ -197,7 +197,7 @@ fn an_and_says_all_where_it_holds_and_only_what_both_say_where_it_does_not() {
         (
             "if (««maybe != null» && «maybe is Admin»») { Admin a = maybe }",
             &[
-                "true: maybe is Account, maybe is Admin; false: maybe is Account? with null | Account(User) left",
+                "true: maybe is Account, maybe is Admin; false: maybe is User?",
                 "true: maybe is Account; false: maybe is Account? with null left",
                 "true: maybe is Admin; false: maybe is User",
             ],
