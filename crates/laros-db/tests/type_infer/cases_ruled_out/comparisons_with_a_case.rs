@@ -142,7 +142,7 @@ fn a_value_that_may_be_null_is_there_where_it_equals_a_case() {
             "Trouble? trouble",
             &["trouble is Busy", "trouble == Busy", "Busy == trouble"],
             "trouble is Busy",
-            "trouble is Trouble? with null | Trouble(Broken) left",
+            "trouble is Broken?",
         ),
         // So is what stands in front of the `?.`.
         (
