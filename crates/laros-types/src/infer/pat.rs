@@ -236,7 +236,7 @@ impl InferCtx<'_> {
             return None;
         }
         // What a package gave is decoded where a pattern holds it too: `Ok(List<Doctor> found)`.
-        if crosses(&matched.ty, &ty, false) {
+        if crosses(self.db, &matched.ty, &ty, false) {
             return Some(ty);
         }
         let is_member = self.record_way(pat_id, &matched.ty, &ty)?;

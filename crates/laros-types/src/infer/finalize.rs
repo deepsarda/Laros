@@ -1,11 +1,11 @@
 //! Finalization (`into_result`), `fits` recording, and diagnostic emission helpers for [`InferCtx`].
 
-use laros_base::ArenaMap;
+use laros_base::{ArenaMap, Name};
 use laros_diagnostics::messages::{T010, T017};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
 use laros_hir::{ElementId, Expr, ExprId, InnerBodyId, PatId, StmtId, TypeRef};
 
-use crate::fits::{FitResult, FitSite, crosses, fits, is_std_named, needed_of, peel_pii};
+use crate::fits::{FitResult, FitSite, crosses, fits, is_std_named, label_in, needed_of, peel_pii};
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -264,11 +264,18 @@ impl InferCtx<'_> {
         } else {
             a
         };
-        if crosses(&a, &e, takes_labels) {
+        if crosses(self.db, &a, &e, takes_labels) {
             self.crossings.insert(expr_id, e);
             return true;
         }
-        match fits(self.db, &a, &e, site) {
+        let fit = fits(self.db, &a, &e, site);
+        // The parameter of a package may be a type that has labels, like the `T` of a function that takes anything.
+        let leaves =
+            crosses(self.db, &a, &e, true) || (fit.is_ok() && self.joined.contains(&expr_id));
+        if leaves && !takes_labels && self.emit_label_that_leaves(expr_id, &a, site) {
+            return false;
+        }
+        match fit {
             FitResult::Exact | FitResult::Narrowed | FitResult::Unknown => true,
             FitResult::IntoUnion(path) => {
                 let behind_null = matches!(a, Ty::Nullable(_)) && matches!(e, Ty::Nullable(_));
@@ -282,6 +289,32 @@ impl InferCtx<'_> {
                 false
             }
         }
+    }
+
+    /// Gives the error of a value that leaves Laros with a label in it. `false` where it has none.
+    fn emit_label_that_leaves(&mut self, expr_id: ExprId, ty: &Ty, site: FitSite) -> bool {
+        let Some((path, label)) = label_in(self.db, ty) else {
+            return false;
+        };
+        if path.is_empty() {
+            let plain = if let Ty::Fn(function) = ty {
+                Ty::func(function.params.clone(), function.ret.without_labels())
+            } else {
+                ty.without_labels()
+            };
+            self.emit_fit_error(expr_id, ty, &plain, site);
+            return true;
+        }
+        let path: Vec<&str> = path.iter().map(Name::as_str).collect();
+        self.emit_expr(
+            expr_id,
+            T010::LabelInside {
+                ty: Arg::Ty(self.print_ty(ty)),
+                label: Arg::Ty(self.print_ty(&label)),
+                field: path.join("."),
+            },
+        );
+        true
     }
 
     /// Gives the error of a lambda that has more or fewer parameters than it's called with. `false` where it has as
@@ -358,7 +391,8 @@ impl InferCtx<'_> {
 
     fn emit_fit_error(&mut self, expr_id: ExprId, actual: &Ty, expected: &Ty, site: FitSite) {
         if let Ty::Pii(inner) = actual
-            && (fits(self.db, inner, expected, site).is_ok() || crosses(inner, expected, false))
+            && (fits(self.db, inner, expected, site).is_ok()
+                || crosses(self.db, inner, expected, false))
         {
             let inner = Arg::Ty(self.print_ty(inner));
             self.emit_expr(expr_id, T010::LabelNeedsReveal { inner });
@@ -419,7 +453,7 @@ impl InferCtx<'_> {
         }
 
         if self.emit_not_yet_open(expr_id, actual, |this, value| {
-            fits(this.db, value, expected, site).is_ok() || crosses(value, expected, false)
+            fits(this.db, value, expected, site).is_ok() || crosses(this.db, value, expected, false)
         }) {
             return;
         }

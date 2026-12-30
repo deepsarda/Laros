@@ -17,7 +17,7 @@ pub(crate) use equality::{NoEquality, no_equality, one_of};
 pub use impls::{ImplOf, impl_of};
 pub use labels::{apply_pii, peel_pii};
 pub(crate) use labels::{
-    for_a_labeled, holds_label, method_of_a_labeled, needed_of, with_labeled_answer,
+    for_a_labeled, holds_label, label_in, method_of_a_labeled, needed_of, with_labeled_answer,
     with_labeled_parts,
 };
 pub use text::{has_text_form, is_text_value};
@@ -230,21 +230,23 @@ fn fits_inner(
 
 /// Whether an `actual` is written for JavaScript, or decoded from it, where an `expected` is: one of the two is a
 /// `JsValue`, or a list or a set of them, also behind a `?` (API reference → 7.3 → `JsValue`). Only a place that
-/// `takes_labels` takes a `Pii`; one is always read into a type that has it.
+/// `takes_labels` takes what holds a `Pii`; one is always read into a type that has it.
 #[must_use]
-pub(crate) fn crosses(actual: &Ty, expected: &Ty, takes_labels: bool) -> bool {
+pub(crate) fn crosses(db: &dyn DeclDb, actual: &Ty, expected: &Ty, takes_labels: bool) -> bool {
     laros_base::maybe_grow(|| match (actual, expected) {
         (Ty::JsValue, Ty::JsValue | Ty::Void) | (Ty::Void | Ty::Never, _) => false,
         (Ty::JsValue, _) => true,
-        (_, Ty::JsValue) => takes_labels || !actual.any_node(&|part| matches!(part, Ty::Pii(_))),
-        (Ty::Nullable(actual), Ty::Nullable(expected)) => crosses(actual, expected, takes_labels),
-        (_, Ty::Nullable(expected)) => crosses(actual, expected, takes_labels),
+        (_, Ty::JsValue) => takes_labels || !holds_label(db, actual),
+        (Ty::Nullable(actual), Ty::Nullable(expected)) => {
+            crosses(db, actual, expected, takes_labels)
+        }
+        (_, Ty::Nullable(expected)) => crosses(db, actual, expected, takes_labels),
         (Ty::Adt(from), Ty::Adt(to)) if from.def == to.def => {
             let holds_values = ["List", "Set", "Map", "Result"];
             let mut args = from.args.iter().zip(&to.args);
             holds_values.iter().any(|name| from.def.is_std_named(name))
                 && from.args != to.args
-                && args.all(|(from, to)| from == to || crosses(from, to, takes_labels))
+                && args.all(|(from, to)| from == to || crosses(db, from, to, takes_labels))
         }
         _ => false,
     })

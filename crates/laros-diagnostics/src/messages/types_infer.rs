@@ -70,6 +70,11 @@ messages! {
             text: "This is a `Pii<«inner»>?`, and a `«inner»?` is expected. A label comes off only with `reveal`",
             help: ["Keep the type as `Pii<«inner»>?`, or call `?.reveal` where you have a reason to remove the label."],
         }
+        LabelInside {
+            holes: [ty, label, field],
+            text: "`«ty»` has a `«label»` in `«field»`, and a package gets the plain value",
+            help: ["Pass the values one by one, and reveal the labeled ones, for example: `user.name, user.email.reveal(\"…\")`."],
+        }
         UnreadableNull {
             holes: [],
             text: "`null` doesn't say what type it is, and nothing here expects one",

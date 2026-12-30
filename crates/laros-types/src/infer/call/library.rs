@@ -277,7 +277,7 @@ impl InferCtx<'_> {
                         let ty = self.type_lit(&text, Some(&wanted));
                         has_shape(&wanted, &ty, &mut form.given)
                             || fits(db, &ty, &wanted, FitSite::Normal).is_ok()
-                            || crosses(&ty, &wanted, false)
+                            || crosses(db, &ty, &wanted, false)
                     })
                 });
                 continue;
@@ -295,7 +295,7 @@ impl InferCtx<'_> {
                 });
                 has_shape(&wanted, &ty, &mut form.given)
                     || fits(db, &ty, &wanted, FitSite::Normal).is_ok()
-                    || crosses(&ty, &wanted, false)
+                    || crosses(db, &ty, &wanted, false)
             });
             read.insert(arg.value, ty);
         }

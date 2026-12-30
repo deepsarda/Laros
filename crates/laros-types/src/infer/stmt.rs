@@ -463,7 +463,7 @@ impl InferCtx<'_> {
         let is_known = !declared_elem.contains_unknown() && !actual_elem.contains_unknown();
         if let Ty::Adt(collection) = &items_r
             && is_known
-            && crosses(&actual_elem, &declared_elem, false)
+            && crosses(self.db, &actual_elem, &declared_elem, false)
         {
             // Each item is decoded, as where a variable holds the whole list.
             let mut args = collection.args.to_vec();

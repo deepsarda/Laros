@@ -1,6 +1,8 @@
 //! The label of personal data, `Pii<T>`: taken off, put back on, and found inside a type (Language
 //! specification → Types → Labels).
 
+use laros_base::Name;
+
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::ty::{FnTy, Prim, Ty, TypeDefId};
 
@@ -101,41 +103,52 @@ pub(crate) fn needed_of(found: &Ty, expected: &Ty) -> Ty {
 /// Whether a value of the type `ty` has the label, or holds one that has it. A comparison gives a labeled boolean
 /// then (Language specification → Expressions → Comparison and equality).
 pub(crate) fn holds_label(db: &dyn DeclDb, ty: &Ty) -> bool {
-    has_label(db, ty, &mut Vec::new())
+    label_in(db, ty).is_some()
+}
+
+/// The first labeled value in a value of the type `ty`: its type, and the fields that lead to it, `address.street`.
+/// None lead to one that's the value itself, or an item of it.
+pub(crate) fn label_in(db: &dyn DeclDb, ty: &Ty) -> Option<(Vec<Name>, Ty)> {
+    find_label(db, ty, &mut Vec::new())
 }
 
 /// The same, where the declarations in `read` are answered already.
-fn has_label(db: &dyn DeclDb, ty: &Ty, read: &mut Vec<TypeDefId>) -> bool {
+fn find_label(db: &dyn DeclDb, ty: &Ty, read: &mut Vec<TypeDefId>) -> Option<(Vec<Name>, Ty)> {
     laros_base::maybe_grow(|| match ty {
-        Ty::Pii(_) => true,
-        Ty::Nullable(inner) | Ty::Owned(inner) => has_label(db, inner, read),
+        Ty::Pii(_) => Some((Vec::new(), ty.clone())),
+        Ty::Nullable(inner) | Ty::Owned(inner) => find_label(db, inner, read),
+        Ty::Fn(function) => find_label(db, &function.ret, read),
         Ty::Adt(adt) => {
-            if adt.args.iter().any(|arg| has_label(db, arg, read)) {
-                return true;
-            }
-            if read.contains(&adt.def) {
-                return false;
+            let in_args = adt.args.iter().find_map(|arg| find_label(db, arg, read));
+            if in_args.is_some() || read.contains(&adt.def) {
+                return in_args;
             }
             read.push(adt.def.clone());
-            let Some(declared) = adt.def.key().and_then(|key| db.type_decl(key)) else {
-                return false;
+            let declared = db.type_decl(adt.def.key()?)?;
+            let in_field = |name: &Name, (mut path, label): (Vec<Name>, Ty)| {
+                path.insert(0, name.clone());
+                (path, label)
             };
             match &declared.kind {
                 TypeDeclKind::Record { fields, .. } | TypeDeclKind::Collection { fields } => {
-                    fields.iter().any(|it| has_label(db, &it.ty, read))
-                }
-                TypeDeclKind::Union { members, .. } => {
-                    members.iter().any(|member| match &member.kind {
-                        UnionMemberKind::NewCase { fields, .. } => {
-                            fields.iter().any(|it| has_label(db, &it.ty, read))
-                        }
-                        UnionMemberKind::TypeCase { ty } => has_label(db, ty, read),
+                    fields.iter().find_map(|it| {
+                        let found = find_label(db, &it.ty, read)?;
+                        Some(in_field(&it.name, found))
                     })
                 }
-                TypeDeclKind::Newtype { inner, .. } => has_label(db, inner, read),
+                TypeDeclKind::Union { members, .. } => {
+                    members.iter().find_map(|member| match &member.kind {
+                        UnionMemberKind::NewCase { fields, .. } => fields.iter().find_map(|it| {
+                            let found = find_label(db, &it.ty, read)?;
+                            Some(in_field(&it.name, found))
+                        }),
+                        UnionMemberKind::TypeCase { ty } => find_label(db, ty, read),
+                    })
+                }
+                TypeDeclKind::Newtype { inner, .. } => find_label(db, inner, read),
                 TypeDeclKind::Interface { .. }
                 | TypeDeclKind::Store { .. }
-                | TypeDeclKind::Foreign { .. } => false,
+                | TypeDeclKind::Foreign { .. } => None,
             }
         }
         Ty::Prim(_)
@@ -146,7 +159,6 @@ fn has_label(db: &dyn DeclDb, ty: &Ty, read: &mut Vec<TypeDefId>) -> bool {
         | Ty::SelfTy
         | Ty::Param(_)
         | Ty::Var(_)
-        | Ty::CatchErr(_)
-        | Ty::Fn(_) => false,
+        | Ty::CatchErr(_) => None,
     })
 }
