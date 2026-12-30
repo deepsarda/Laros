@@ -262,7 +262,8 @@ fn parse_param_run(p: &mut Parser<'_>, param: impl Fn(&mut Parser<'_>)) {
 }
 
 /// One parameter: its type and name, then its value or, for a function's,
-/// its own parameters (`void mark(boolean done)`).
+/// its own parameters (`void mark(boolean done)`). In a file of the standard library, a function's may have a
+/// mark in front, like the `@plain` of `orBug`'s reason.
 fn parse_param(p: &mut Parser<'_>, site: ParamSite) {
     if at_rest(p) {
         let dots = p.start();
@@ -281,6 +282,7 @@ fn parse_param(p: &mut Parser<'_>, site: ParamSite) {
     let from = p.checkpoint();
     if let Some(attributes) = parse_attributes(p)
         && !site.holds_one()
+        && p.file().in_library().is_none()
         && !p.found_mistake_since(from)
     {
         let removed = p.with_blanks_behind(attributes);

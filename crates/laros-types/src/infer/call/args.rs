@@ -14,7 +14,7 @@ use super::super::InferCtx;
 
 /// The parameter that each argument is for: by its name, or by its place. `None` where there's no such
 /// parameter, and for each one without a name behind one that's lost to an error.
-fn params_of(params: &[(Name, Ty, bool)], args: &[CallArg]) -> Vec<Option<usize>> {
+pub(super) fn params_of(params: &[(Name, Ty, bool)], args: &[CallArg]) -> Vec<Option<usize>> {
     let mut places = 0..params.len();
     let mut has_lost = false;
     let param_of = |arg: &CallArg| {

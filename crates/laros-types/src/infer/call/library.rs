@@ -156,7 +156,7 @@ impl InferCtx<'_> {
         );
         let called = Called {
             on,
-            is_of_library: !is_of_package,
+            library: (!is_of_package).then_some(&form.function),
             on_a_labeled,
             self_ty: self_ty.as_ref(),
             takes_many: form.function.takes_many,
@@ -288,11 +288,11 @@ impl InferCtx<'_> {
                 let Some(wanted) = form.wanted(at, arg) else {
                     return false;
                 };
-                let wanted = if on_a_labeled {
+                let wanted = Ty::pii(if on_a_labeled {
                     for_a_labeled(wanted, wanted)
                 } else {
                     with_labeled_answer(wanted, wanted)
-                };
+                });
                 has_shape(&wanted, &ty, &mut form.given)
                     || fits(db, &ty, &wanted, FitSite::Normal).is_ok()
                     || crosses(&ty, &wanted, false)

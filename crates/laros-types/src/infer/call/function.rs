@@ -7,16 +7,18 @@ use std::iter;
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T013, T014};
-use laros_hir::{CallArg, ExprId, StdId, TypeRefId};
+use laros_hir::{CallArg, ExprId, LibraryFunction, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignatureKind, ParamSig, Runs, TypeParamSig};
-use crate::fits::{FitResult, FitSite, as_list_ty, fits, for_a_labeled, with_labeled_answer};
+use crate::fits::{
+    FitResult, FitSite, apply_pii, as_list_ty, fits, for_a_labeled, with_labeled_answer,
+};
 use crate::keys::has_open_key;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::TypeParams;
-use super::args::with_param_types;
+use super::args::{params_of, with_param_types};
 
 /// The function that a call means.
 pub(in crate::infer) struct Called<'a> {
@@ -29,8 +31,8 @@ pub(in crate::infer) struct Called<'a> {
     pub(in crate::infer) on: Option<Receiver>,
     /// What `Self` is, for a function of an `impl` or an interface.
     pub(in crate::infer) self_ty: Option<&'a Ty>,
-    /// Whether the library declares it.
-    pub(in crate::infer) is_of_library: bool,
+    /// What its file says of it, where the library declares it, and no package.
+    pub(in crate::infer) library: Option<&'a LibraryFunction>,
     /// Whether the value it's called on has the label, which `on` and `self_ty` are without.
     pub(in crate::infer) on_a_labeled: bool,
     /// Whether the last parameter, a list, takes its items one by one: `math.max(a, b, c)`.
@@ -63,7 +65,7 @@ impl<'a> Called<'a> {
             name,
             on: None,
             self_ty: None,
-            is_of_library: false,
+            library: None,
             on_a_labeled: false,
             takes_many: false,
             read: BTreeMap::new(),
@@ -91,10 +93,29 @@ impl<'a> Called<'a> {
     fn asks_for(&self, name: &Name, ty: &Ty) -> Ty {
         let mut params = self.sig.params.iter();
         match params.find(|param| param.name == *name) {
-            Some(param) if self.on_a_labeled => for_a_labeled(&param.ty, ty),
-            Some(param) if self.is_of_library => with_labeled_answer(&param.ty, ty),
+            Some(param) if self.on_a_labeled => {
+                let ty = for_a_labeled(&param.ty, ty);
+                apply_pii(ty, self.passes_label_on(param))
+            }
+            Some(param) if self.library.is_some() => with_labeled_answer(&param.ty, ty),
             _ => ty.clone(),
         }
+    }
+
+    /// Whether the argument for `param` may have the label, which the result has then: `name.endsWith(email)` is
+    /// a `Pii<boolean>` (Types → Labels, rule 1). What changes the value itself, like `append`, and what gives nothing
+    /// has no result that could have it.
+    fn passes_label_on(&self, param: &ParamSig) -> bool {
+        let Some(library) = self.library else {
+            return false;
+        };
+        let mut updates = library.updates.iter();
+        let has_result =
+            !updates.any(|it| it.as_str() == self.name) && self.sig.return_ty != Ty::Void;
+        library.on_a_value
+            && (has_result || self.on_a_labeled)
+            && !matches!(param.ty, Ty::Fn(_))
+            && !library.plain_params.contains(&param.name)
     }
 
     /// The type of the first parameter, where the value before the `.` is its argument.
@@ -107,6 +128,12 @@ impl<'a> Called<'a> {
     fn is_of_the_receiver(&self, param: &TypeParamSig) -> bool {
         self.first().is_some_and(|first| mentions(first, param))
     }
+}
+
+/// Whether a value says itself that it's a `ty`, with no type expected of it: a text, a number, a boolean, or a list
+/// of them.
+fn is_said_by_the_value(ty: &Ty) -> bool {
+    !ty.any_node(&|part| !matches!(part, Ty::Prim(_)) && as_list_ty(part).is_none())
 }
 
 fn mentions(ty: &Ty, param: &TypeParamSig) -> bool {
@@ -197,7 +224,8 @@ impl InferCtx<'_> {
             let ty = called.asks_for(name, ty);
             (name.clone(), ty, *has_default)
         });
-        let asked: Vec<(Name, Ty, bool)> = asked.collect();
+        let mut asked: Vec<(Name, Ty, bool)> = asked.collect();
+        let has_labeled = self.let_labeled_in(called, &mut asked, args, &mut read);
         let waiting = self.check_args_but_open(expr_id, called.name, &asked, args, &read);
         let mut has_mistake = self.mistakes_so_far() > mistakes_before;
         let is_open = |ty| matches!(self.unifier.resolve_deep(ty), Ty::Var(_));
@@ -254,7 +282,52 @@ impl InferCtx<'_> {
 
         let params: Vec<Ty> = params.into_iter().map(|(_, ty, _)| ty).collect();
         self.record_expr_ty(callee, Ty::func(params, returns));
-        ret
+        apply_pii(self.unifier.resolve_deep(&ret), has_labeled)
+    }
+
+    /// Reads the arguments that may give their label to the result of `called`, and lets a labeled one be what's
+    /// `asked`. Whether there is one. On a labeled value the result has the label anyway.
+    fn let_labeled_in(
+        &mut self,
+        called: &Called<'_>,
+        asked: &mut [(Name, Ty, bool)],
+        args: &[CallArg],
+        read: &mut BTreeMap<ExprId, Ty>,
+    ) -> bool {
+        if called.on_a_labeled {
+            return false;
+        }
+        let mut has_labeled = false;
+        for (at, arg) in params_of(asked, args).into_iter().zip(args) {
+            let Some((name, asked, _)) = at.and_then(|at| asked.get_mut(at)) else {
+                continue;
+            };
+            let mut params = called.sig.params.iter();
+            let param = params.find(|param| param.name == *name);
+            if !param.is_some_and(|param| called.passes_label_on(param)) {
+                continue;
+            }
+            let plain = self.unifier.resolve_deep(asked);
+            // A type that's still open becomes that of the argument, with its label.
+            if plain.contains_var() {
+                continue;
+            }
+            // With no type expected of it, a part of `user.nick ?? ""` may have the label too.
+            let is_alone = is_said_by_the_value(&plain) && self.is_read_alone(arg.value);
+            let given = match read.get(&arg.value) {
+                Some(ty) => ty.clone(),
+                None => self.type_expr(arg.value, (!is_alone).then_some(&plain)),
+            };
+            let given_now = self.unifier.resolve_deep(&given);
+            read.insert(arg.value, given);
+            let labeled = Ty::pii(plain.clone());
+            let fits = |expected: &Ty| fits(self.db, &given_now, expected, FitSite::Normal).is_ok();
+            if !fits(&plain) && fits(&labeled) {
+                *asked = labeled;
+                has_labeled = true;
+            }
+        }
+        has_labeled
     }
 
     /// Reads the arguments that name a currency, `Usd` in `price.converted(to: Usd, …)`: those for a type

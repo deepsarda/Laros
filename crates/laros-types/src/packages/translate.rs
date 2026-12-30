@@ -166,6 +166,7 @@ impl Translator<'_> {
             on_a_value,
             updates: None,
             takes_many: signature.params.last().is_some_and(|param| param.rest),
+            plain_params: Vec::new(),
         }
     }
 

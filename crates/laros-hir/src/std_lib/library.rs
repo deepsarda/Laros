@@ -18,9 +18,11 @@
 //!
 //! `@updates("append")` on `appended` declares both: `append` takes the same arguments, changes
 //! the `mut` it's called on, and gives nothing back. With `@many` in front of a function, its last
-//! parameter, a list, takes its items one by one: `math.max(a, b, c)`. A function's name can be a word of
-//! the language here, like the `number` of `format.number`. With `@events` in front of a component, its tag
-//! takes `on:` with every event of the browser, as an element's does.
+//! parameter, a list, takes its items one by one: `math.max(a, b, c)`. A parameter with `@plain` takes
+//! nothing with the label of personal data, because the value goes on to a log or to code of the project, and
+//! not into the result: the `reason` of `orBug`. A function's name can be a word of the language here, like
+//! the `number` of `format.number`. With `@events` in front of a component, its tag takes `on:` with every
+//! event of the browser, as an element's does.
 //!
 //! A file is read once per process, when it's first asked for, and it's no input of a query, so
 //! no edit reads it again.
@@ -35,7 +37,7 @@ use super::table::STD_TABLE;
 use super::{StdId, find};
 use crate::body::{Body, BodyOwner, Expr, TypeRef, lower_signature_body};
 use crate::file_kind::FileKind;
-use crate::item_tree::{Item, ItemKey, ItemKind, ItemTree, lower_item_tree};
+use crate::item_tree::{Item, ItemKey, ItemKind, ItemTree, Signature, lower_item_tree};
 use crate::literal::Literal;
 use crate::resolve::{BodyResolution, Resolution, resolve_signature_body};
 use crate::scope::{FileBinding, FileScope, ProjectModules};
@@ -69,6 +71,8 @@ pub struct LibraryFunction {
     pub updates: Option<Name>,
     /// Whether its last parameter, a list, takes the items one by one: `math.max(a, b, c)`.
     pub takes_many: bool,
+    /// Its parameters that take nothing with the label of personal data: the `reason` of `orBug`.
+    pub plain_params: Vec<Name>,
 }
 
 /// One library file, as the front end reads it.
@@ -269,7 +273,8 @@ impl LibraryFile {
                     key: item.key.clone(),
                     on_a_value: is_on_a_value(owner, &body, &resolution),
                     updates: updates(&body),
-                    takes_many: item.attrs.iter().any(|attr| attr.as_str() == "many"),
+                    takes_many: has_mark(&item.attrs, "many"),
+                    plain_params: plain_params(&item.signature),
                 });
             }
             signatures.insert(item.key.clone(), (Arc::new(body), Arc::new(resolution)));
@@ -359,6 +364,20 @@ fn is_on_a_value(owner: LibraryOwner, body: &Body, resolution: &BodyResolution) 
         LibraryOwner::AnyValue => true,
         LibraryOwner::Everywhere | LibraryOwner::Types(_) => false,
     }
+}
+
+fn has_mark(attrs: &[Name], mark: &str) -> bool {
+    attrs.iter().any(|attr| attr.as_str() == mark)
+}
+
+/// The parameters with a `@plain`.
+fn plain_params(signature: &Signature) -> Vec<Name> {
+    let Signature::Function(function) = signature else {
+        return Vec::new();
+    };
+    let params = function.params.iter();
+    let plain = params.filter(|param| has_mark(&param.attrs, "plain"));
+    plain.map(|param| param.name.clone()).collect()
 }
 
 /// The text of the `@updates("…")` in the signature `body`.

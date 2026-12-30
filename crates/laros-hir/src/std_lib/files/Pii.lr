@@ -1,4 +1,4 @@
 <!-- `Pii<T>` (API reference → 4.1). -->
 record Pii<T> {}
 
-function T reveal<T>(Pii<T> value, string reason) {}
+function T reveal<T>(Pii<T> value, @plain string reason) {}
