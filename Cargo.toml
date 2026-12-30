@@ -74,3 +74,10 @@ dbg_macro = "warn"
 todo = "warn"
 unimplemented = "warn"
 wildcard_enum_match_arm = "warn"
+
+# In the plain build and in the light one (`.cargo/full-check.toml`) alike: where they differ, Cargo
+# builds every outside library once for each. An optimized crate of the light build would otherwise be
+# optimized once more across its own parts, which takes about 40% more time to build, and its tests
+# run no faster. The plain build isn't optimized, so nothing in it changes.
+[profile.dev]
+lto = "off"
