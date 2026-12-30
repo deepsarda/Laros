@@ -35,6 +35,7 @@ struct LostPart {
 
 const LR: &str = "lib/a.lr";
 const COMPONENT: &str = "ui/a.component.lr";
+const PAGE: &str = "routes/page.lr";
 
 const USER: &str = "record User { string name; number age }\n";
 

@@ -6,7 +6,7 @@ use laros_diagnostics::{
     words::Place,
 };
 
-use super::{COMPONENT, LR, LostPart, USER, mismatch, near_field, word};
+use super::{COMPONENT, LR, LostPart, PAGE, USER, mismatch, near_field, word};
 
 const ADD: &str = "function number add(number a, number b) { return a + b }\n";
 const TODO: &str = concat!(
@@ -25,6 +25,7 @@ pub(super) fn rows() -> Vec<LostPart> {
         open: "(",
         close: ")",
     };
+    let open_block = || Message::from(S021::Brace {});
     let no_argument = |callee, name| Message::from(T015::MissingArg { callee, name });
     vec![
         LostPart {
@@ -196,6 +197,54 @@ pub(super) fn rows() -> Vec<LostPart> {
                     vec![word("...", Place::Call), near_field("User", "agee", "age")],
                 ),
             ],
+        },
+        LostPart {
+            what: "the value of a field in a `head`",
+            path: PAGE,
+            head: "",
+            lost: vec![
+                (
+                    "page Home() {\n  head { title:«» }\n  <p>Hi</p>\n}\n",
+                    vec![no_value().into()],
+                ),
+                // The name isn't said to be wrong while it's being typed.
+                (
+                    "page Home() {\n  head { titel:«» }\n  <p>Hi</p>\n}\n",
+                    vec![no_value().into()],
+                ),
+                // The file ends there, so both blocks are open as well.
+                (
+                    "page Home() «{»\n  head «{» title:«»\n",
+                    vec![open_block(), open_block(), no_value().into()],
+                ),
+                (
+                    "page Home() «{»\n  head «{» g:«»",
+                    vec![open_block(), open_block(), no_value().into()],
+                ),
+            ],
+            there_and_wrong: vec![
+                (
+                    "page Home() {\n  head { title: «5» }\n  <p>Hi</p>\n}\n",
+                    vec![mismatch("string?", "number")],
+                ),
+                (
+                    "page Home() {\n  head { «titel»: \"Hi\" }\n  <p>Hi</p>\n}\n",
+                    vec![
+                        T015::NearArgName {
+                            callee: "head",
+                            name: "titel",
+                            near: "title",
+                        }
+                        .into(),
+                    ],
+                ),
+            ],
+            // Each field may be left out.
+            left_out: vec![],
+            lost_beside_another_mistake: vec![(
+                "page Home() {\n  head {\n    description: «5»\n    title:«»\n  }\n  <p>Hi</p>\n}\n",
+                vec![mismatch("string?", "number"), no_value().into()],
+            )],
         },
         LostPart {
             what: "a field in a record's value",
