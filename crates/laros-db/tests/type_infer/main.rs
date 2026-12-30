@@ -110,6 +110,7 @@ mod an_item_by_its_index;
 mod arguments_of_attributes;
 mod attributes_and_bindings;
 mod binding_files;
+mod calls_of_a_function_that_may_be_null;
 mod calls_of_a_unions_name;
 mod calls_to_other_services;
 mod cases_behind_their_unions_name;
