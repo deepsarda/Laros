@@ -2,6 +2,7 @@
 //! each form it's called in, so this finds the one that a call means.
 
 use std::collections::BTreeMap;
+use std::iter;
 use std::sync::Arc;
 
 use laros_base::{ItemKind, Name};
@@ -201,6 +202,30 @@ impl InferCtx<'_> {
     fn is_in_a_test(&self) -> bool {
         self.item.kind == ItemKind::Test
             || classify_file_kind(&self.item.file).kind == FileKind::Test
+    }
+
+    /// Checks a field of `head { … }` like an option of a call. The library's file `head.lr` declares them.
+    pub(in crate::infer) fn check_head_field(&mut self, field: Name, value: ExprId) {
+        let of_a_layout = (self.item.kind == ItemKind::Layout).then_some("layout");
+        let names = iter::once("page").chain(of_a_layout).map(Name::new);
+        let forms = names.flat_map(|name| LibraryFile::forms(LibraryOwner::Head, &name, false));
+        let mut forms: Vec<Form> = forms.map(|it| self.form(it)).collect();
+        let arg = [CallArg {
+            name: Some(field),
+            value,
+        }];
+        let read = self.find_form(&mut forms, None, false, &arg);
+        let Some(form) = forms.first() else { return };
+        let open = vec![Ty::Unknown; form.sig().type_params.len()];
+        let params = form.params().iter();
+        let params: Vec<(Name, Ty, bool)> = params
+            .map(|it| (it.name.clone(), it.ty.subst_params(&open), true))
+            .collect();
+        self.check_args(value, "head", &params, &arg, &read);
+        if let Some(data) = form.function.data {
+            let ty = self.expr_ty.get(value).cloned();
+            self.check_written_down(data, &[(value, ty.unwrap_or(Ty::Unknown))]);
+        }
     }
 
     /// The type of a function with these forms where it isn't called: that of the first form that `on`

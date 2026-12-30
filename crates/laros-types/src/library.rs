@@ -94,6 +94,7 @@ pub(crate) fn functions_of(def: &TypeDefId) -> Option<LibraryOwner> {
                 | LibraryOwner::AnyValue
                 | LibraryOwner::Everywhere
                 | LibraryOwner::Attributes
+                | LibraryOwner::Head
                 | LibraryOwner::Types(_) => false,
             };
             has_them.then_some(owner)

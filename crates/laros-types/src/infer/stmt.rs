@@ -7,7 +7,7 @@ use std::rc::Rc;
 use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T017, T018, T020, T021, T028};
-use laros_hir::{BlockId, BlockRole, ElseBranch, Expr, ExprId, Stmt, StmtId, ValueKind};
+use laros_hir::{BlockId, BlockRole, ElseBranch, Expr, ExprId, HeadEntry, Stmt, StmtId, ValueKind};
 
 use crate::fits::{FitSite, apply_pii, fits, is_result_ty, peel_pii, std_adt_named};
 use crate::ty::Ty;
@@ -224,7 +224,12 @@ impl InferCtx<'_> {
                 }
                 Stmt::Head(entries) => {
                     for entry in entries {
-                        let _ = self.type_expr(entry.value(), None);
+                        match entry {
+                            HeadEntry::Field { key, value } => self.check_head_field(key, value),
+                            HeadEntry::Line(call) => {
+                                let _ = self.type_expr(call, None);
+                            }
+                        }
                     }
                     Ty::Void
                 }

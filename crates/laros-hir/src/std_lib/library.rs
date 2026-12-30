@@ -65,6 +65,8 @@ pub enum LibraryOwner {
     Everywhere,
     /// Nothing, as they're no functions of the library: each is an attribute, and `@on` says what it goes on.
     Attributes,
+    /// Nothing, as nobody calls them: what `head { … }` takes in a `page`, and in a `layout` besides.
+    Head,
     /// The file has none. It declares several types of one topic, its name: `failures`, or the built-in
     /// `components`.
     Types(&'static str),
@@ -138,7 +140,7 @@ macro_rules! sources {
     };
 }
 
-static SOURCES: [Source; 94] = sources! {
+static SOURCES: [Source; 95] = sources! {
     types: {
         Action AppUpdate AriaRole Async BoundaryContext BrowserTab Bytes Counter Currency Draft
         Duration Field FieldName Form Gauge Histogram HttpResponse InstallPrompt Instant JsValue
@@ -161,6 +163,7 @@ static SOURCES: [Source; 94] = sources! {
         "failures": LibraryOwner::Types("failures"),
         "format": LibraryOwner::Std(StdId::must("format")),
         "forms": LibraryOwner::Types("forms"),
+        "head": LibraryOwner::Head,
         "html": LibraryOwner::Std(StdId::must("html")),
         "http": LibraryOwner::Std(StdId::must("http")),
         "identity": LibraryOwner::Std(StdId::must("identity")),
@@ -411,7 +414,10 @@ fn is_on_a_value(owner: LibraryOwner, body: &Body, resolution: &BodyResolution) 
         }
         LibraryOwner::Nullable => matches!(body.types[first], TypeRef::Nullable(_)),
         LibraryOwner::AnyValue => true,
-        LibraryOwner::Everywhere | LibraryOwner::Attributes | LibraryOwner::Types(_) => false,
+        LibraryOwner::Everywhere
+        | LibraryOwner::Attributes
+        | LibraryOwner::Head
+        | LibraryOwner::Types(_) => false,
     }
 }
 

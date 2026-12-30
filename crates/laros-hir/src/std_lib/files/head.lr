@@ -1,0 +1,7 @@
+<!-- The fields of `head { … }`, as options (API reference → 13.2). One that takes several types stands once for each. -->
+function void page(string? title = null, string? description = null, ImageAsset? image = null, Link? canonical = null) {}
+function void page(Url? image = null) {}
+@json function void page<T>(T structuredData) {}
+
+<!-- What a layout may write besides: a function that gets the title of the page. -->
+function void layout((string) => string title) {}
