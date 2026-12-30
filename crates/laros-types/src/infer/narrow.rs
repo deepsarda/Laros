@@ -163,11 +163,11 @@ impl Narrowing {
     }
 
     /// `a && b`: true gets `a.true` then `b.true`; false gets the intersection of `a.false` and
-    /// `b.false` joined per place.
+    /// `b.false` joined per place. `declared` says what a place is where the two have no type of their own in common.
     #[must_use]
-    pub fn and(db: &dyn DeclDb, mut a: Self, mut b: Self) -> Self {
+    pub fn and(db: &dyn DeclDb, declared: &BTreeMap<Place, Ty>, mut a: Self, mut b: Self) -> Self {
         a.if_true.append(&mut b.if_true);
-        let if_false = intersect_lists(db, &a.if_false, &b.if_false);
+        let if_false = intersect_lists(db, declared, &a.if_false, &b.if_false);
         Self {
             if_true: a.if_true,
             if_false,
@@ -177,8 +177,8 @@ impl Narrowing {
     /// `a || b`: true gets the intersection of `a.true` and `b.true` joined per place; false gets
     /// `a.false` then `b.false`.
     #[must_use]
-    pub fn or(db: &dyn DeclDb, mut a: Self, mut b: Self) -> Self {
-        let if_true = intersect_lists(db, &a.if_true, &b.if_true);
+    pub fn or(db: &dyn DeclDb, declared: &BTreeMap<Place, Ty>, mut a: Self, mut b: Self) -> Self {
+        let if_true = intersect_lists(db, declared, &a.if_true, &b.if_true);
         a.if_false.append(&mut b.if_false);
         Self {
             if_true,
@@ -189,25 +189,22 @@ impl Narrowing {
 
 fn intersect_lists(
     db: &dyn DeclDb,
+    declared: &BTreeMap<Place, Ty>,
     left: &[(Place, Narrowed)],
     right: &[(Place, Narrowed)],
 ) -> Vec<(Place, Narrowed)> {
     let mut out = Vec::new();
     for (place, ln) in left {
         if let Some((_, rn)) = right.iter().find(|(p, _)| p == place) {
-            if ln.case.is_some() && ln.case == rn.case && ln.ty == rn.ty {
+            if ln == rn {
                 out.push((place.clone(), ln.clone()));
-            } else if (ln.case.is_none() && rn.case.is_none()
-                || [ln, rn].contains(&&Narrowed::UNKNOWN))
-                && let Ok(joined) = join_types(db, &[ln.ty.clone(), rn.ty.clone()], FitSite::Normal)
+            } else if let Some(ty) =
+                join_types(db, &[ln.ty.clone(), rn.ty.clone()], FitSite::Normal)
+                    .ok()
+                    .or_else(|| declared.get(place).cloned())
             {
-                out.push((
-                    place.clone(),
-                    Narrowed {
-                        ty: joined,
-                        case: None,
-                    },
-                ));
+                // Two cases of one union, or two of its types, give the union, which may be any of its members.
+                out.push((place.clone(), Narrowed { ty, case: None }));
             }
         }
     }

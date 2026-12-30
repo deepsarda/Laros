@@ -159,9 +159,9 @@ impl InferCtx<'_> {
         }
         let rhs_narrow = self.types.narrowings.get(&rhs).cloned().unwrap_or_default();
         let combined = if op == BinaryOp::And {
-            Narrowing::and(self.db, lhs_narrow, rhs_narrow)
+            Narrowing::and(self.db, &self.tested_as, lhs_narrow, rhs_narrow)
         } else {
-            Narrowing::or(self.db, lhs_narrow, rhs_narrow)
+            Narrowing::or(self.db, &self.tested_as, lhs_narrow, rhs_narrow)
         };
         self.types.narrowings.insert(expr_id, combined);
         Ty::BOOLEAN

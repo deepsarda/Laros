@@ -94,6 +94,10 @@ impl InferCtx<'_> {
             case: says.case,
         };
         let (holds, fails) = says;
+        if let Some(place) = NarrowEnv::expr_place(self.body, self.res, value) {
+            let of = apply_pii(tested.behind_null().clone(), is_labeled);
+            self.tested_as.insert(place, of);
+        }
         self.narrows(expr_id, value, (label(holds), fails.map(label)));
     }
 
