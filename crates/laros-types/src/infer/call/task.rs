@@ -8,12 +8,13 @@ use laros_hir::{
     CallArg, Expr, ExprId, LibraryFile, LibraryOwner, LocalOrigin, Resolution, StdId, TypeRefId,
 };
 
-use crate::decl::{DeclDb, ItemSignatureKind};
+use crate::decl::{DeclDb, ItemSignatureKind, ParamSig};
 use crate::fits::{FormOf, as_result_ty, as_stream_ty, std_adt_named};
 use crate::library::declared_as;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
+use super::args::{AskedParam, params_of};
 use super::function::Receiver;
 
 /// What a run of a task takes, what it gives, its own errors and the progress it reports.
@@ -77,26 +78,44 @@ impl InferCtx<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         let name = Name::new(helper.name());
-        let Some((first, options)) = args.split_first() else {
-            self.emit_expr(expr_id, T015::InvalidTaskArg { name });
+        let forms = LibraryFile::forms(LibraryOwner::Declaration("Task"), &name, true);
+        let signature = self.db.signature(&forms[0].key);
+        let ItemSignatureKind::Function(sig) = &signature.kind else {
             return Ty::Unknown;
         };
+        let param = |it: &ParamSig| AskedParam::new(it.name.clone(), Ty::Unknown, it.has_default);
+        let params: Vec<_> = sig.params.iter().map(param).collect();
+        // The first one is the task. Like any other, it's passed by its place or by its name.
+        let of = params_of(&params, args);
+        let Some(at) = of.iter().position(|param| *param == Some(0)) else {
+            if of.contains(&None) {
+                for arg in args {
+                    self.takes_a_function(arg.value);
+                }
+                self.check_args_simple(expr_id, name.as_str(), &params, args);
+            } else {
+                self.emit_expr(expr_id, T015::InvalidTaskArg { name });
+                self.read_args(args);
+            }
+            return Ty::Unknown;
+        };
+        let mut options = args.to_vec();
+        let task_arg = options.remove(at).value;
         let wanted = expected.map(|expected| self.unifier.resolve_deep(expected));
         let wanted = wanted.as_ref().and_then(Task::of);
-        let Some(task) = self.check_task(expr_id, helper, first.value, wanted.as_ref()) else {
-            self.read_args(options);
+        let Some(task) = self.check_task(expr_id, helper, task_arg, wanted.as_ref()) else {
+            self.read_args(&options);
             return Ty::Unknown;
         };
         if helper == StdId::FORM_FOR {
-            self.check_form_fields(first.value, &task.takes, FormOf::Page);
-            self.check_fields_of_cases(first.value, &task.takes, &task.error);
+            self.check_form_fields(task_arg, &task.takes, FormOf::Page);
+            self.check_fields_of_cases(task_arg, &task.takes, &task.error);
         }
         let on = Receiver {
-            expr: first.value,
+            expr: task_arg,
             ty: task.into_ty(),
             is_labeled: false,
         };
-        let forms = LibraryFile::forms(LibraryOwner::Declaration("Task"), &name, true);
         let made = self.call_library(
             expr_id,
             callee,
@@ -104,13 +123,15 @@ impl InferCtx<'_> {
             forms,
             Some(on),
             type_args,
-            options,
+            &options,
             expected,
         );
-        made.unwrap_or(Ty::Unknown)
+        let made = made.unwrap_or(Ty::Unknown);
+        self.check_names_of_form_fields(task_arg, &made);
+        made
     }
 
-    /// Checks the first argument `task` of the `call` of `helper`. `None` where it can't be a task, which has its
+    /// Checks the argument `task` of the `call` of `helper`. `None` where it can't be a task, which has its
     /// error then.
     fn check_task(
         &mut self,

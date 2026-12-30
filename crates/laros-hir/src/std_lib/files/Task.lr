@@ -5,5 +5,5 @@ record Task<I, T, E, S, D> {}
 <!-- What a form's fields start as: an `I`, or braces with some of its fields, or a function that gives either. -->
 record Start<I> {}
 
-function Action<I, T, E, S> action<I, T, E, S, D, K>(Task<I, T, E, S, D> task, ((I) => K)? by = null, string? label = null, ((D) => void)? onDone = null, WaitingRuns waiting = KeepAll) {}
-function Form<I, T, E> formFor<I, T, E, S, D>(Task<I, T, E, S, D> task, Start<I>? start = null, AfterSubmit afterSubmit = Keep, string? label = null, ((D) => void)? onDone = null) {}
+function Action<I, T, E, S> action<I, T, E, S, D, K>(Task<I, T, E, S, D> f, ((I) => K)? by = null, string? label = null, ((D) => void)? onDone = null, WaitingRuns waiting = KeepAll) {}
+function Form<I, T, E> formFor<I, T, E, S, D>(Task<I, T, E, S, D> f, Start<I>? start = null, AfterSubmit afterSubmit = Keep, string? label = null, ((D) => void)? onDone = null) {}

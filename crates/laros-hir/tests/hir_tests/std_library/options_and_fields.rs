@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use laros_hir::{LibraryFile, LibraryOwner};
+use laros_hir::{LibraryFile, LibraryOwner, Signature};
 
 use super::entry::Entry;
 use super::{chapters, declared, names_table, spec};
@@ -35,6 +35,17 @@ fn functions_of(owner: LibraryOwner) -> Vec<Entry> {
     functions.map(|it| declared::function(file, it)).collect()
 }
 
+/// What `Task.lr` calls the function that `name` is given, which a call may pass by that name.
+fn name_of_the_task(name: &str) -> &str {
+    let file = LibraryFile::of(LibraryOwner::Declaration("Task")).expect("a file");
+    let mut items = file.items().items.iter();
+    let item = items.find(|it| it.name.as_str() == name);
+    let Some(Signature::Function(signature)) = item.map(|it| &it.signature) else {
+        panic!("`{name}` is a function");
+    };
+    signature.params[0].name.as_str()
+}
+
 /// How `Task.lr` writes the type of an option: what `onDone:` gets is a `D`, since it's the list of the chunks where
 /// the runs stream, and a form's `start:` has a type of its own.
 fn in_the_file(said: &str) -> &str {
@@ -58,7 +69,8 @@ fn action_and_form_for_take_the_options_of_their_tables_with_the_same_defaults()
         let signature = text.lines().find(|it| it.starts_with("| **Signature** |"));
         let signature = signature.and_then(|it| chapters::code(it).next());
         let said = signature.and_then(chapters::read).expect("a signature");
-        let options = &said.params.as_ref().expect("its parameters")[1..];
+        let params = said.params.as_ref().expect("its parameters");
+        let (task, options) = params.split_first().expect("its task");
         let table = table(text, "Option");
 
         assert_eq!(said.returns, function.returns, "{name}");
@@ -67,6 +79,7 @@ fn action_and_form_for_take_the_options_of_their_tables_with_the_same_defaults()
             Some("Task<I, T, E, S, D>"),
             "{name} is given the function that it runs"
         );
+        assert_eq!(name_of_the_task(name), task.name, "{name}");
         let declared = function.params.as_ref().expect("its options");
         let of_the_file = declared.iter().map(|it| it.name.as_str());
         let of_the_file: Vec<&str> = of_the_file.collect();
