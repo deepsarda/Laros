@@ -289,6 +289,9 @@ impl<'a> Reader<'a> {
                     ty.map_or(JsType::Unread, |ty| self.ty(ty, meanings))
                 });
                 let mut items: Vec<JsType> = items.collect();
+                if items.contains(&JsType::Unread) {
+                    return JsType::Unread;
+                }
                 items.dedup();
                 // One of several types isn't read yet.
                 match items.pop() {

@@ -43,16 +43,22 @@ pub struct Broken {
 /// Reads the `text` of a `.ts` file.
 ///
 /// # Errors
-/// When the parser finds no way on after a mistake. Smaller ones are for TypeScript's own checker.
+/// When the parser finds no way on after a mistake, or a comment is never closed, which takes the rest of the file
+/// with it. Smaller ones are for TypeScript's own checker.
 pub fn read_typescript(text: &str) -> Result<TsFile, Broken> {
     let read = with_room_for(text.len(), ROOM_PER_BYTE, || {
         let allocator = Allocator::default();
         let parsed = Parser::new(&allocator, text, SourceType::ts()).parse();
-        if parsed.fatal_error {
-            let error = parsed.diagnostics.errors().next();
-            let at = error.and_then(|error| Some(error.labels.first()?.offset()));
+        let errors = parsed.diagnostics.errors();
+        let mut places = errors.filter_map(|error| Some(error.labels.first()?.offset()));
+        let stops_at = if parsed.fatal_error {
+            Some(places.next().unwrap_or(0))
+        } else {
+            places.find(|&at| text.as_bytes()[at as usize..].starts_with(b"/*"))
+        };
+        if let Some(at) = stops_at {
             return Err(Broken {
-                line: line_of(text, at.unwrap_or(0)),
+                line: line_of(text, at),
             });
         }
         let program = &parsed.program;
