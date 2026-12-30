@@ -23,7 +23,7 @@ use laros_hir::{CallArg, CurrencyId, Expr, ExprId, Resolution, StdId, TypeRefId}
 use crate::decl::{DeclDb, ItemSignatureKind, Runs, TypeDeclKind};
 use crate::fits::FitSite;
 use crate::library::forms_of;
-use crate::packages::is_of_a_package;
+use crate::packages::{is_class_itself, is_of_a_package};
 use crate::ty::{FnOf, Ty, TypeDefId};
 
 use super::InferCtx;
@@ -285,6 +285,11 @@ impl InferCtx<'_> {
     ) -> Ty {
         let resolved = self.unifier.resolve_deep(callee_ty);
         if resolved.contains_unknown() {
+            self.read_args(args);
+            return Ty::Unknown;
+        }
+        if is_class_itself(&resolved) {
+            self.emit_expr(expr_id, T015::ClassNotCallable { name: callee_name });
             self.read_args(args);
             return Ty::Unknown;
         }

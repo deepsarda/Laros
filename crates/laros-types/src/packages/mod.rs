@@ -294,6 +294,11 @@ pub(crate) fn is_of_a_package(def: &TypeDefId) -> bool {
     def.key().is_some_and(|key| has_foreign_types(&key.file))
 }
 
+/// Whether `ty` is the type of a class itself, and not that of its objects: `typeof Figure`.
+pub(crate) fn is_class_itself(ty: &Ty) -> bool {
+    matches!(ty, Ty::Adt(adt) if is_of_a_package(&adt.def) && adt.def.name().starts_with(dom::VALUE))
+}
+
 /// The class of a package that `ty` is, or another type of its objects. A union of them isn't one.
 pub(crate) fn class_of_a_package<'t>(db: &dyn DeclDb, ty: &'t Ty) -> Option<&'t TypeDefId> {
     let Ty::Adt(adt) = ty else { return None };

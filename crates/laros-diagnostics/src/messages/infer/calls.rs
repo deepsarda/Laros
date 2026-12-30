@@ -92,6 +92,14 @@ messages! {
             text: "This is a `«found»`, so it can't be called",
             help: ["Remove the `( )`, or call a function or method instead."],
         }
+        ClassNotCallable {
+            holes: [name],
+            text: "The class `«name»` doesn't let you make one by calling it",
+            help: [
+                "If it's `abstract`, call a class that extends it.",
+                "If its constructor is `private`, call the function that the class has for making one.",
+            ],
+        }
         JsValueCall {
             holes: [],
             text: "Laros doesn't know what a `JsValue` is, so it can't be called",

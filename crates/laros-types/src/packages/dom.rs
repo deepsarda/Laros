@@ -23,7 +23,7 @@ use super::translate::of_javascript;
 const FOLDER: &str = ".laros/dom/";
 
 /// What stands in front of the name of a value: `dom.Event` is an `Event` as a type, and a `typeof Event` as a value.
-const VALUE: &str = "typeof ";
+pub(super) const VALUE: &str = "typeof ";
 
 /// The calls that can't fail, so each gives its value and no `Result`: they only read or change the page. A type without
 /// names has them all, with those that it gets from other types.
