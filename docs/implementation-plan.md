@@ -252,6 +252,7 @@ This was written before the work began, and it doesn't move.
 - A parameter where none may be: of a `forbidden.lr` (Parameters, rule 6), and of a function with `@schedule`.
 - A page's parameter that no folder on its path names (Parameters, rule 5).
 - An `expose` function or a raw route with neither `@public` nor a `requires` that can turn somebody away, or with both (Effects and contexts, under requires, rule 1).
+- An `expose` function that takes an `Owned` (API reference → 5.3).
 - A store read without `uses`, `Theme.mode` in a component that doesn't say `uses Theme`, and a store's field assigned from outside of it, `Theme.mode = "dark"` (Declarations, under Stores, rules 3 and 4).
 - A loop's key that reads Laros's `todo` where the row's name is meant, `@for (Todo t of todos; key todo.id)`: only types can tell. Say to write `t.id`.
 - In `app.config.lr`: what the plugins of `vite { }` are, and a variable that's both `public` and `@masked`.
