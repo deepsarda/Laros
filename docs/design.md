@@ -8694,8 +8694,8 @@ A **label** wraps a type and follows the value through your code. **`Pii<T>` is 
 
 ```
 boolean differ = self.email != self.confirmEmail        <!-- worked out: no label -->
-boolean smokes = patient.smokes                         <!-- error: the field is a Pii<boolean>, and a label comes off only with reveal -->
-if (patient.smokes) { ... }                             <!-- allowed: a branch may test it -->
+boolean smokes = self.smokes                            <!-- error: the field is a Pii<boolean>, and a label comes off only with reveal -->
+if (self.smokes) { ... }                                <!-- allowed: a branch may test it -->
 ```
 
 Rule 5's error, and rule 8's:
@@ -9708,6 +9708,7 @@ Providers, scheduled work and endpoints aren't separate declarations. They're fu
    - **Scopes nest like this:** the file, with its top-level names and its imports. Then each function, component, page, layout or store, with its parameters and the names its body declares. Then each block, lambda and `match` arm inside it. A loop variable belongs to the loop's body, so the list after `of` is outside its scope.
    - A parameter, a type parameter, a local, a loop variable or a name bound by a pattern **can't** take a name that's declared around it, all the way out to the file's top-level names and imports.
    - Two scopes side by side, like two `match` arms or two functions, **can** use the same name.
+   - **After the error, the name means the newer declaration**, from where it stands to the end of its block, so nothing else is reported there. In its own first value it still means the older one.
    - **Members aren't names in scope.** A record's or a case's field, a method, a named argument and the parameter names of a signature form are found through their type or their call. So `Note { title: title }` is fine: the first `title` is the field, and the second is the local. A union's new cases belong to the union, so two unions can each have a case `Missing`.
    - **The standard library's names can be reused.** A module like `text`, `format` or `session` isn't declared in your file. So a declaration or an import may take such a name: `string text = asha.label()`, or `import { format } from "date-fns"`. Inside that scope the name means your declaration, and the built-in one is out of reach, **already in the declaration's own value**: `Instant time = time.now()` is an error, and `Instant now = time.now()` isn't. This keeps two things working: a module added to the standard library later never breaks your code, and a package's export that shares a module's name can still be imported.
 4. A **type name used as a value** can build a value, as in `UserId("u_123")` or the record literal `User { name: "Asha", email: "asha@example.com" }`. It can name a union case, a built-in type's own member or a member of an npm class, as in `Shape.Circle(2)`, `Async.all(a, b)` and `Chart.register(BarController)`. Otherwise it means the one provided value of that type, like `Viewer.userId` or `Theme.toggle()`, which is available only under `requires` or `uses`. See **Expressions**, under **Type names as values**.

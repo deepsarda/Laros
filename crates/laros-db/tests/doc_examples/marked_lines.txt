@@ -137,6 +137,7 @@ function void work(User user, User other) {
 record Account {
 Pii<string> email
 Pii<string> confirmEmail
+Pii<boolean> smokes
 }
 impl Account {
 @validate
