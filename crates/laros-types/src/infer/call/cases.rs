@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use laros_base::Name;
 use laros_diagnostics::messages::T015;
-use laros_hir::{CallArg, Expr, ExprId, LibraryFile, LibraryOwner, StdId, TypeRefId};
+use laros_hir::{CallArg, Expr, ExprId, LibraryFile, LibraryOwner, Literal, StdId, TypeRefId};
 
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, std_adt_named};
@@ -12,7 +12,7 @@ use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::expr::said_by;
-use super::super::text::written_as_text;
+use super::super::text::{mistake_in_regex, written_as_text};
 use super::TypeParams;
 use super::args::with_param_types;
 
@@ -90,22 +90,28 @@ impl InferCtx<'_> {
         Ty::Unknown
     }
 
-    /// Whether the pattern or a flag of a `regex(…)` isn't written right there, where it can be checked, and says so
-    /// (Language specification → Modules → The pattern passed to regex).
+    /// Whether the pattern or a flag of a `regex(…)` isn't written right there, where it can be checked, and says so.
+    /// Of a pattern that is, it says what's wrong with it (Language specification → Modules → The pattern passed to
+    /// regex).
     fn is_pattern_from_elsewhere(&mut self, args: &[CallArg]) -> bool {
         let mut is_from_elsewhere = false;
         for (at, arg) in args.iter().enumerate() {
-            if let Expr::Lit(_) | Expr::Missing = self.body.exprs[arg.value] {
-                continue;
-            }
             let name = arg.name.as_ref().map(Name::as_str);
-            match name.or_else(|| (at == 0).then_some("pattern")) {
-                Some("pattern") => self.emit_expr(arg.value, T015::PatternNotWritten {}),
-                Some(name @ ("ignoreCase" | "multiline" | "dotAll")) => {
+            let goes_to = name.or_else(|| (at == 0).then_some("pattern"));
+            match (&self.body.exprs[arg.value], goes_to) {
+                (Expr::Lit(Literal::String(pattern)), Some("pattern")) => {
+                    if let Some(mistake) = mistake_in_regex(pattern) {
+                        self.emit_expr(arg.value, mistake);
+                    }
+                    continue;
+                }
+                (Expr::Lit(_) | Expr::Missing, _) => continue,
+                (_, Some("pattern")) => self.emit_expr(arg.value, T015::PatternNotWritten {}),
+                (_, Some(name @ ("ignoreCase" | "multiline" | "dotAll"))) => {
                     self.emit_expr(arg.value, T015::FlagNotWritten { name });
                 }
                 // An option without its name has an error about that.
-                Some(_) | None => continue,
+                (_, Some(_) | None) => continue,
             }
             is_from_elsewhere = true;
         }

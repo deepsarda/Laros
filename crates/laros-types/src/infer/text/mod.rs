@@ -3,12 +3,15 @@
 
 mod address;
 mod listed;
+mod pattern;
 mod time;
 
 use laros_diagnostics::{Message, messages::T040};
 use laros_hir::{Literal, StrPart};
 
 use crate::ty::{Prim, Ty, TypeDefId};
+
+pub(super) use pattern::mistake_in_regex;
 
 /// The library's types that a text can be a value of, each with such a text.
 const WRITTEN_AS_TEXT: [(&str, &str); 12] = [

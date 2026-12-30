@@ -16,6 +16,10 @@ use oxc_span::{GetSpan, SourceType};
 use crate::js::{JsExport, JsObject};
 use crate::roomy::with_room_for;
 
+/// How much of the stack Oxc takes for one byte of a file, at most. In a debug build it was 5.1 kB, for 4,000 `(`:
+/// the most among more than 80 texts, each with another construct in itself.
+const ROOM_PER_BYTE: usize = 16 * 1024;
+
 /// What a TypeScript file exports. It changes only with an export or a type that one writes, never with the code
 /// inside a function.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -41,7 +45,7 @@ pub struct Broken {
 /// # Errors
 /// When the parser finds no way on after a mistake. Smaller ones are for TypeScript's own checker.
 pub fn read_typescript(text: &str) -> Result<TsFile, Broken> {
-    let read = with_room_for(text, || {
+    let read = with_room_for(text.len(), ROOM_PER_BYTE, || {
         let allocator = Allocator::default();
         let parsed = Parser::new(&allocator, text, SourceType::ts()).parse();
         if parsed.fatal_error {

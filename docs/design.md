@@ -43282,7 +43282,7 @@ A reused library brings its own defaults, its own release schedule and its own i
 | **rowan** | **0.17.0** (August 2026) | The lossless syntax tree, its builder and `SyntaxNodePtr` (Compiler → **10. The front end**) |
 | **ungrammar** | **1.16.1** (March 2022) | The format of the grammar file the typed layer is generated from (Compiler → **10. The front end**, under **The typed layer over the tree**) |
 | **logos** | **0.16.2** (December 2026) | The lexers, one per mode (Compiler → **10. The front end**, under **The lexers**) |
-| **Oxc**: `oxc_parser` | **0.162.0** (December 2026) | Reading a binding file's exports and written types (Compiler → **10. The front end**, under **Imports**) |
+| **Oxc**: `oxc_parser` and `oxc_regular_expression` | **0.162.0** (December 2026) | Reading a binding file's exports and written types (Compiler → **10. The front end**, under **Imports**), and checking the pattern of a `regex("…")` (Language specification → **Modules**, under **The pattern passed to regex**) |
 | **html5ever**, with the markup5ever it brings | **0.40.1** (September 2026), with markup5ever **0.40.0** | Parsing each template back, through a tree of the compiler's own, and the `<select>` rules it follows (Compiler → **20. The parse-back check**, under **Handing a template to html5ever** and **Where html5ever and a listed browser could differ**) |
 | **line-index** | **0.1.2** (October 2024) | Turning an offset into a line and a column, in UTF-16 units and in code points (Compiler → **12. Diagnostics**) |
 | **stacker** | **0.1.25** (August 2026) | Growing the stack on demand, with `maybe_grow`, where a stage walks an unbounded chain of the tree by recursion, as rustc does (Compiler → **10. The front end**, under **Recovery**) |

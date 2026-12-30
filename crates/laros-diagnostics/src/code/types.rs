@@ -201,7 +201,7 @@ macro_rules! type_codes {
             T040 {
                 meaning: "text that isn't the value it should be",
                 severity: Error,
-                explain: "Some types have values that you write as a text, like a date, a `Duration` or a `TimeZone`. Laros reads such a text when it builds your app, so a mistake in it is an error here and not while your app runs. `PlainDate due = \"2026-13-03\"` has a month that doesn't exist, and `Duration wait = \"30 seconds\"` isn't written as a `Duration` is. A date is written `2026-10-03`, a time `09:30`, and a length of time `30s`.",
+                explain: "Some types have values that you write as a text, like a date, a `Duration` or a `TimeZone`. Laros reads such a text when it builds your app, so a mistake in it is an error here and not while your app runs. `PlainDate due = \"2026-13-03\"` has a month that doesn't exist, and `Duration wait = \"30 seconds\"` isn't written as a `Duration` is. A date is written `2026-10-03`, a time `09:30`, and a length of time `30s`. The pattern of a `regex` is read in the same way, as JavaScript reads one: `regex(\"^[a-z\")` has a `[` that's never closed.",
             }
             T041 {
                 meaning: "new amount in a currency that isn't used any more",

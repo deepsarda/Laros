@@ -1690,6 +1690,78 @@ messages! {
             text: "There's no time «time»",
             help: ["Hours go from 00 to 23, and minutes and seconds from 00 to 59, for example: `09:30`."],
         }
+        PatternSetOpen {
+            holes: [],
+            text: "The `[` in this pattern is never closed",
+            help: [
+                "If it starts a set of characters, write `]` where the set ends, for example: `regex(\"^[a-z]+$\")`.",
+                "To look for a `[` itself, write `\\\\[`.",
+            ],
+        }
+        PatternGroupOpen {
+            holes: [],
+            text: "The `(` in this pattern is never closed",
+            help: [
+                "If it starts a group, write `)` where the group ends, for example: `regex(\"^(ab)+$\")`.",
+                "To look for a `(` itself, write `\\\\(`.",
+            ],
+        }
+        PatternClosesNothing {
+            holes: [sign],
+            text: "This pattern has a `«sign»` that closes nothing",
+            help: [
+                "If it's left over, take it out.",
+                "To look for a `«sign»` itself, write `\\\\«sign»`.",
+            ],
+        }
+        PatternNothingToRepeat {
+            holes: [sign],
+            text: "The `«sign»` in this pattern has nothing in front of it that can repeat",
+            help: [
+                "To allow any text there, write a `.` in front: `.«sign»`.",
+                "To look for a `«sign»` itself, write `\\\\«sign»`.",
+            ],
+        }
+        PatternBrace {
+            holes: [],
+            text: "A `{` in a pattern needs the number of times that something repeats",
+            help: [
+                "For exactly four digits, for example, write: `regex(\"^\\\\d{4}$\")`.",
+                "To look for a `{` itself, write `\\\\{`, and `\\\\}` for the other one.",
+            ],
+        }
+        PatternBackslash {
+            holes: [behind],
+            text: "`\\\\«behind»` doesn't mean anything in a pattern",
+            help: ["To look for a `«behind»` itself, write it without the backslashes."],
+        }
+        PatternRangeWithSet {
+            holes: [set],
+            text: "`«set»` stands for many characters, so a `-` next to it can't make a range",
+            help: ["To look for a `-` itself, put it last in the `[ ]`, for example: `[\\\\w.-]`."],
+        }
+        // `[a-Z]`.
+        PatternLetters {
+            holes: [range],
+            text: "`«range»` doesn't work in a pattern, because capital letters come before small ones",
+            help: ["For all letters, write both: `a-zA-Z`."],
+        }
+        PatternRangeBackwards {
+            holes: [range, turned],
+            text: "`«range»` is the wrong way round in a pattern",
+            help: [
+                "If you mean everything from one to the other, start with the one that comes first: `«turned»`.",
+                "To look for a `-` itself, write `\\\\-`.",
+            ],
+        }
+        PatternUnreadable {
+            holes: [rest],
+            text: "Laros can't read this pattern from `«rest»` on",
+            help: [
+                "If it comes from another language, look up how JavaScript writes that part. Patterns in Laros are the same as in JavaScript.",
+                "To look for a sign itself, write `\\\\` in front of it, for example: `\\\\(`.",
+            ],
+        }
     }
     T041 {
         holes: [currency],
