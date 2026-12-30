@@ -78,7 +78,7 @@ impl InferCtx<'_> {
             return ret;
         }
         // The type's name around its text: `PlainDate("2026-10-03")`.
-        let ty = std_adt_named(name.as_str(), []);
+        let ty = Ty::std_adt(std_id, []);
         if let [arg] = args
             && arg.name.is_none()
             && written_as_text(&ty).is_some()

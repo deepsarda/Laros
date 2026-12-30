@@ -1,7 +1,7 @@
 //! Nominal type identity shared across `Ty`, `stdlib`, and declaration queries.
 
 use laros_base::ItemKey;
-use laros_hir::{CurrencyId, LibraryFile, LibraryOwner, Resolution, StdId};
+use laros_hir::{CurrencyId, LibraryFile, LibraryOwner, Resolution, StdId, StdKind};
 
 /// Identity of a nominal type declaration: a user item, a built-in standard library type, or an
 /// ISO 4217 currency record.
@@ -72,9 +72,19 @@ impl TypeDefId {
         matches!(self, Self::Std(other) if *other == id)
     }
 
-    /// Returns `true` if this is a standard library entry with declared name `name`.
+    /// Returns `true` if this is a standard library entry with declared name `name`, which only the compiler's own code
+    /// writes: a debug build panics at one that the library doesn't have.
     #[must_use]
     pub fn is_std_named(&self, name: &str) -> bool {
+        debug_assert!(
+            library_type(name).is_some(),
+            "the library has no type `{name}`"
+        );
         matches!(self, Self::Std(other) if other.name() == name)
     }
+}
+
+/// The library's type `name`. Some, like `Markup` and `Action`, stand among the names that code calls.
+pub(crate) fn library_type(name: &str) -> Option<StdId> {
+    StdId::of(name, StdKind::Type).or_else(|| StdId::of(name, StdKind::Api))
 }

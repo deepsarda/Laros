@@ -13,11 +13,11 @@ mod written;
 use std::collections::BTreeSet;
 
 use laros_base::ItemKind;
-use laros_hir::{StdId, StdKind};
+use laros_hir::StdId;
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::library::input_of_start;
-use crate::ty::{Prim, Ty, TypeDefId};
+use crate::ty::{Prim, Ty, TypeDefId, library_type};
 
 pub(crate) use across::{Border, Misfit, Why, across, as_function, is_of_javascript};
 pub(crate) use equality::{no_equality, one_of};
@@ -390,10 +390,15 @@ pub fn is_std_named(ty: &Ty, name: &str) -> bool {
 }
 
 /// Constructs a built-in nominal type by declared name (`"List"`, `"Result"`, `"Markup"`, ...).
+///
+/// # Panics
+///
+/// If the library has no such type. Only the compiler's own code writes these names, and [`Ty::Unknown`] in the place
+/// of a misspelled one would turn the checks around it off.
 #[must_use]
 pub fn std_adt_named(name: &str, args: impl Into<Box<[Ty]>>) -> Ty {
-    let id = StdId::of(name, StdKind::Type).or_else(|| StdId::of(name, StdKind::Api));
-    id.map_or(Ty::Unknown, |id| Ty::std_adt(id, args))
+    let id = library_type(name).unwrap_or_else(|| panic!("the library has no type `{name}`"));
+    Ty::std_adt(id, args)
 }
 
 /// Returns `true` if `ty` is a `Result<T, E>` type.
