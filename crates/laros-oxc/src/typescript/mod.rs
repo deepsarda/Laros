@@ -1,6 +1,7 @@
 //! What a TypeScript file exports, with the types that it writes (Language specification → Modules → Binding files).
 //! Nothing is worked out: a type that only TypeScript knows is a [`WorkedOut`](crate::js::JsType::WorkedOut).
 
+mod classes;
 mod members;
 mod types;
 
@@ -8,7 +9,7 @@ use std::collections::BTreeMap;
 
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
-    Comment, Declaration, ExportDefaultDeclarationKind, Expression, Function,
+    Class, Comment, Declaration, ExportDefaultDeclarationKind, Expression, Function,
     ImportDeclarationSpecifier, Statement, TSInterfaceDeclaration, TSType, TSTypeAliasDeclaration,
 };
 use oxc_parser::Parser;
@@ -108,7 +109,8 @@ struct File<'a> {
 enum DeclaredType<'a> {
     Alias(&'a TSTypeAliasDeclaration<'a>),
     Interface(&'a TSInterfaceDeclaration<'a>),
-    /// A class, an enum, a namespace, or an interface in several parts.
+    Class(&'a Class<'a>),
+    /// An enum, a namespace, or a type in several parts.
     Unread,
 }
 
@@ -123,7 +125,8 @@ enum DeclaredValue<'a> {
         /// Whether it's a `let` or a `var`.
         can_change: bool,
     },
-    /// A class, an enum or a namespace.
+    Class(&'a Class<'a>),
+    /// An enum or a namespace.
     Unread,
 }
 
@@ -193,9 +196,12 @@ impl<'a> File<'a> {
             self.declare_function(DEFAULT, function, nothrow);
         } else if let ExportDefaultDeclarationKind::TSInterfaceDeclaration(it) = declaration {
             self.types.insert(DEFAULT, DeclaredType::Interface(it));
-        } else {
-            self.types.insert(DEFAULT, DeclaredType::Unread);
-            self.values.insert(DEFAULT, DeclaredValue::Unread);
+        } else if let ExportDefaultDeclarationKind::ClassDeclaration(it) = declaration {
+            // Its own code calls it by its name.
+            let name = it.id.as_ref().map_or(DEFAULT, |id| id.name.as_str());
+            self.types.insert(name, DeclaredType::Class(it));
+            self.values.insert(name, DeclaredValue::Class(it));
+            return name;
         }
         DEFAULT
     }
@@ -232,6 +238,11 @@ impl<'a> File<'a> {
             && !self.types.contains_key(name)
         {
             self.types.insert(name, DeclaredType::Interface(interface));
+        } else if let Declaration::ClassDeclaration(class) = declaration
+            && !self.types.contains_key(name)
+        {
+            self.types.insert(name, DeclaredType::Class(class));
+            self.values.insert(name, DeclaredValue::Class(class));
         } else {
             self.types.insert(name, DeclaredType::Unread);
             self.values.entry(name).or_insert(DeclaredValue::Unread);

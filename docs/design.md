@@ -30704,9 +30704,11 @@ A failure of `getOrder` is the page's own, so it shows where The graph → **Fai
 | Arrays, `T[]` and `Array<T>` | Mapped types, `{ [K in keyof T]: … }` |
 | Function types, for a parameter that takes a callback | Template literal types, `` `id_${string}` `` |
 | `unknown`, `any`, `{}` and `object`: a `JsValue`, decoded whole where it's held as a type of yours (7.3, **Receiving**) | TypeScript's utility types, like `Partial`, `Pick`, `Omit` and `Record` (Language specification → **Modules**, under **Binding files**, rule 1) |
-| Type arguments to any of these, the file's own type aliases and interfaces, and types imported from other binding files or from packages | |
+| Type arguments to any of these, the file's own type aliases, interfaces and classes, and types imported from other binding files or from packages | |
 
 A written type's names resolve in the binding file's own type declarations, then its imports from other binding files, then its imports from packages, through their saved files. An alias is read through to what it names, so `type Database = LibSQLDatabase` is the package's class.
+
+**A class is read by what other code can use**: its public fields, methods and getters, its constructor, and the class that it extends, so `class SlugTaken extends Error { constructor(readonly slug: string) { … } }` has a `slug`, and the `message` of every `Error`. Each has its type written out. What's `private`, `protected` or a `#name` isn't there for Laros, so it needs none.
 
 *Three exports, one for each outcome*, imported by a `db/` file:
 

@@ -17,15 +17,20 @@ type Params<'a> = (TypeParams<'a>, &'a FormalParameters<'a>);
 impl<'a> Reader<'a> {
     /// The type of the function `name`, which can be called in each way of `calls`.
     pub(super) fn function(&mut self, name: &str, calls: Vec<JsSignature>) -> JsType {
+        let object = JsObject {
+            calls,
+            ..JsObject::default()
+        };
+        self.value_of_type(name, object)
+    }
+
+    /// The type of the value `name`, which is that `object`.
+    pub(super) fn value_of_type(&mut self, name: &str, object: JsObject) -> JsType {
         let is_type = self.file.types.contains_key(name);
         let name = if is_type {
             format!("typeof {name}")
         } else {
             name.to_owned()
-        };
-        let object = JsObject {
-            calls,
-            ..JsObject::default()
         };
         self.objects.insert(name.clone(), object);
         JsType::Named {
@@ -72,7 +77,7 @@ impl<'a> Reader<'a> {
     }
 
     /// Reads type parameters, whose names mean themselves from here on.
-    fn type_params(
+    pub(super) fn type_params(
         &mut self,
         params: TypeParams<'a>,
         meanings: &mut Vec<(&'a str, JsType)>,
@@ -100,7 +105,7 @@ impl<'a> Reader<'a> {
         let type_params = self.type_params(params, &mut meanings);
         let parents = parents.iter().map(|it| {
             let args = it.type_arguments.as_deref();
-            self.reference(&it.type_name, args, it.span, &meanings)
+            self.reference(&it.type_name.to_string(), args, it.span, &meanings)
         });
         JsObject {
             type_params,
@@ -114,47 +119,14 @@ impl<'a> Reader<'a> {
         for member in members {
             match member {
                 TSSignature::TSPropertySignature(it) => {
-                    // `[Symbol.toStringTag]`, which Laros can't name.
-                    let Some(name) = name_of(&it.key) else {
-                        continue;
-                    };
-                    object.fields.push(JsField {
-                        name,
-                        ty: self.written(it.type_annotation.as_deref(), meanings),
-                        optional: it.optional,
-                    });
+                    let ty = self.written(it.type_annotation.as_deref(), meanings);
+                    add_field(&mut object, &it.key, ty, it.optional);
                 }
                 TSSignature::TSMethodSignature(it) => {
                     let written = (it.type_parameters.as_deref(), &*it.params);
                     let returns = it.return_type.as_deref();
                     let signature = self.signature(written, returns, meanings, false);
-                    let Some(name) = name_of(&it.key) else {
-                        // `[Symbol.iterator](): ArrayIterator<Node>`.
-                        if self.text_of(it.key.span()) == "Symbol.iterator" {
-                            let item = signature.returns.parts().first().map(|&item| item.clone());
-                            object.items.get_or_insert(item.unwrap_or(JsType::Unread));
-                        }
-                        continue;
-                    };
-                    let ty = match it.kind {
-                        TSMethodSignatureKind::Get => signature.returns,
-                        // Its getter says what it is.
-                        TSMethodSignatureKind::Set => {
-                            if object.fields.iter().any(|field| field.name == name) {
-                                continue;
-                            }
-                            JsType::Unread
-                        }
-                        TSMethodSignatureKind::Method if it.optional => {
-                            JsType::Function(Box::new(signature))
-                        }
-                        TSMethodSignatureKind::Method => {
-                            object.functions.push(JsFunction { name, signature });
-                            continue;
-                        }
-                    };
-                    let optional = it.optional;
-                    object.fields.push(JsField { name, ty, optional });
+                    self.add_method(&mut object, &it.key, it.kind, it.optional, signature);
                 }
                 TSSignature::TSCallSignatureDeclaration(it) => {
                     let written = (it.type_parameters.as_deref(), &*it.params);
@@ -179,6 +151,41 @@ impl<'a> Reader<'a> {
             }
         }
         object
+    }
+
+    /// Adds a method to `object`, or the field that a getter or a setter is.
+    pub(super) fn add_method(
+        &self,
+        object: &mut JsObject,
+        key: &PropertyKey<'_>,
+        kind: TSMethodSignatureKind,
+        optional: bool,
+        signature: JsSignature,
+    ) {
+        let Some(name) = name_of(key) else {
+            // `[Symbol.iterator](): ArrayIterator<Node>`.
+            if self.text_of(key.span()) == "Symbol.iterator" {
+                let item = signature.returns.parts().first().map(|&item| item.clone());
+                object.items.get_or_insert(item.unwrap_or(JsType::Unread));
+            }
+            return;
+        };
+        let ty = match kind {
+            TSMethodSignatureKind::Get => signature.returns,
+            // Its getter says what it is.
+            TSMethodSignatureKind::Set => {
+                if object.fields.iter().any(|field| field.name == name) {
+                    return;
+                }
+                JsType::Unread
+            }
+            TSMethodSignatureKind::Method if optional => JsType::Function(Box::new(signature)),
+            TSMethodSignatureKind::Method => {
+                object.functions.push(JsFunction { name, signature });
+                return;
+            }
+        };
+        object.fields.push(JsField { name, ty, optional });
     }
 
     /// An object type that stands where a type is used, like that of `Promise<{ id: string }>`. The type parameters
@@ -236,6 +243,14 @@ pub(super) fn has_no_names(members: &[TSSignature<'_>]) -> bool {
     members.all(|member| matches!(member, TSSignature::TSIndexSignature(_)))
 }
 
-fn name_of(key: &PropertyKey<'_>) -> Option<String> {
+/// Adds a field to `object`, unless Laros can't name it, like `[Symbol.toStringTag]` and `#code`.
+pub(super) fn add_field(object: &mut JsObject, key: &PropertyKey<'_>, ty: JsType, optional: bool) {
+    let name = name_of(key);
+    object
+        .fields
+        .extend(name.map(|name| JsField { name, ty, optional }));
+}
+
+pub(super) fn name_of(key: &PropertyKey<'_>) -> Option<String> {
     Some(key.static_name()?.into_cow_str()?.into_owned())
 }

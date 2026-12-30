@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use laros_base::{Container, FilePath, ItemKey, ItemKind, ItemName, Name};
 use laros_hir::{LibraryFunction, LibraryMarks};
+use laros_oxc::TsFile;
 use laros_oxc::js::{JsExport, JsField, JsObject, JsSignature, JsType, JsTypeParam, SavedPackage};
 
 use crate::decl::{
@@ -17,6 +18,7 @@ use crate::fits::std_adt_named;
 use crate::ty::{FnOf, Prim, Ty, TypeDefId, TypeParamId};
 
 use super::dom::{self, type_declared_in};
+use super::parents::Elsewhere;
 use super::{PackageExport, PackageTypes, binding_file_at, with_args};
 
 /// What the names of the type parameters stand for at a place.
@@ -32,6 +34,8 @@ pub(super) struct Translator<'a> {
     pub(super) imports: Option<&'a dyn DeclDb>,
     /// What the names are that other binding files export, as far as they were asked for.
     imported: BTreeMap<(FilePath, String), Ty>,
+    /// The types of other files that one of this file extends, as far as they were asked for.
+    pub(super) elsewhere: BTreeMap<ItemKey, Option<Arc<Elsewhere>>>,
     pub(super) signatures: BTreeMap<ItemKey, Arc<ItemSignature>>,
     /// Each union that has more than one type besides `null`, and those of what's `imported`.
     pub(super) unions: BTreeMap<ItemKey, Arc<TypeDecl>>,
@@ -48,6 +52,7 @@ pub(super) fn translate(
         types: &saved.types,
         imports,
         imported: BTreeMap::new(),
+        elsewhere: BTreeMap::new(),
         signatures: BTreeMap::new(),
         unions: BTreeMap::new(),
     };
@@ -94,25 +99,28 @@ impl<'a> Translator<'a> {
         }
     }
 
-    fn object(&mut self, name: &'a str, object: &'a JsObject) -> TypeDecl {
-        let owner = (name, &object.type_params[..]);
+    pub(super) fn object(&mut self, name: &'a str, object: &'a JsObject) -> TypeDecl {
+        let own = own_params(&object.type_params);
+        let params = object.type_params.iter().enumerate();
+        let params = params.map(|(at, param)| self.type_param(at, param, &own[..at]));
+        let owner = (name, &*params.collect::<Vec<_>>());
         let mut it = Foreign::default();
         // Itself, and then what it extends. A name that it says anew is its own.
         let mut seen = BTreeSet::from([name]);
-        let mut left = VecDeque::from([(object, own_params(&object.type_params))]);
+        let mut left = VecDeque::from([(object, own)]);
         while let Some((object, in_scope)) = left.pop_front() {
             it.takes_any_name |= object.is_open;
             let mut names = BTreeSet::new();
             for field in &object.fields {
                 if !it.names.contains(field.name.as_str()) {
-                    names.insert(field.name.as_str());
+                    names.insert(Name::new(&field.name));
                     it.fields.push(self.field(field, &in_scope));
                 }
             }
             for function in &object.functions {
                 let name = function.name.as_str();
                 if !it.names.contains(name) {
-                    names.insert(name);
+                    names.insert(Name::new(name));
                     let function = self.function(owner, &in_scope, Some(name), &function.signature);
                     it.functions.push(function);
                 }
@@ -132,7 +140,7 @@ impl<'a> Translator<'a> {
                         left.push_back((object, params.zip(args).collect()));
                     }
                 } else {
-                    it.has_lost_parent = true;
+                    self.add_parent(&mut it, owner, parent, &in_scope);
                 }
             }
         }
@@ -143,15 +151,16 @@ impl<'a> Translator<'a> {
         };
         for signature in calls {
             it.functions
-                .push(self.function(owner, &[], None, signature));
+                .push(self.function((name, &[]), &[], None, signature));
         }
         self.sign(name, ItemKind::Interface, ItemSignatureKind::Interface);
         seen.remove(name);
         let extends = seen.into_iter().map(|parent| self.declared(parent));
+        it.extends.extend(extends);
         TypeDecl {
             has_lost_part: it.takes_any_name || it.has_lost_parent,
             ..no_mistakes(TypeDeclKind::Foreign {
-                extends: extends.collect(),
+                extends: it.extends,
                 fields: it.fields,
                 functions: it.functions,
                 is_class: !object.news.is_empty(),
@@ -161,7 +170,7 @@ impl<'a> Translator<'a> {
         }
     }
 
-    fn field(&mut self, field: &JsField, in_scope: &InScope<'_>) -> FieldDecl {
+    pub(super) fn field(&mut self, field: &JsField, in_scope: &InScope<'_>) -> FieldDecl {
         FieldDecl {
             name: Name::new(&field.name),
             ty: self.optional(&field.ty, field.optional, in_scope),
@@ -180,18 +189,12 @@ impl<'a> Translator<'a> {
     /// that the type is called by.
     fn function(
         &mut self,
-        (owner, of_type): (&str, &'a [JsTypeParam]),
+        (owner, of_type): (&str, &[TypeParamSig]),
         in_scope: &InScope<'a>,
         name: Option<&str>,
         signature: &'a JsSignature,
     ) -> LibraryFunction {
-        let on_a_value = name.is_some();
-        let of_type = if on_a_value { of_type } else { &[] };
-        let own = own_params(of_type);
-        let mut type_params = Vec::new();
-        for (at, param) in of_type.iter().enumerate() {
-            type_params.push(self.type_param(at, param, &own[..at]));
-        }
+        let mut type_params = of_type.to_vec();
         let mut in_scope = in_scope.to_vec();
         for param in &signature.type_params {
             let param_sig = self.type_param(type_params.len(), param, &in_scope);
@@ -199,17 +202,7 @@ impl<'a> Translator<'a> {
             type_params.push(param_sig);
         }
 
-        let param = |name: &str, ty: Ty, has_default: bool| ParamSig {
-            name: Name::new(name),
-            ty,
-            has_default,
-            is_lost: false,
-        };
         let mut params = Vec::new();
-        if on_a_value {
-            let args: Vec<Ty> = own.into_iter().map(|(_, ty)| ty).collect();
-            params.push(param("self", Ty::adt(self.declared(owner), args), false));
-        }
         for given in &signature.params {
             let ty = self.optional(&given.ty, given.optional, &in_scope);
             params.push(param(&given.name, ty, given.optional || given.rest));
@@ -217,8 +210,8 @@ impl<'a> Translator<'a> {
         let promised = promised_by(&signature.returns);
         let return_ty = self.ty(promised.unwrap_or(&signature.returns), &in_scope);
 
-        let key = self.key_of(owner, name);
-        let kind = ItemSignatureKind::Function(FnSig {
+        let takes_many = signature.params.last().is_some_and(|param| param.rest);
+        let signature = FnSig {
             runs: Runs::Foreign {
                 waits: promised.is_some(),
                 throws: !signature.nothrow,
@@ -230,12 +223,30 @@ impl<'a> Translator<'a> {
             requires: Vec::new(),
             uses: Vec::new(),
             reports: Vec::new(),
-        });
+        };
+        self.add_function((owner, of_type), name, signature, takes_many)
+    }
+
+    /// Declares a function of `owner` with this `signature`, whose parameters are those that a call writes.
+    pub(super) fn add_function(
+        &mut self,
+        (owner, of_type): (&str, &[TypeParamSig]),
+        name: Option<&str>,
+        mut signature: FnSig,
+        takes_many: bool,
+    ) -> LibraryFunction {
+        if name.is_some() {
+            let args: Vec<Ty> = of_type.iter().map(|param| Ty::Param(param.id)).collect();
+            let itself = Ty::adt(self.declared(owner), args);
+            signature.params.insert(0, param("self", itself, false));
+        }
+        let key = self.key_of(owner, name);
+        let kind = ItemSignatureKind::Function(signature);
         self.signatures.insert(key.clone(), signature_of(kind));
         LibraryFunction {
             key,
-            on_a_value,
-            takes_many: signature.params.last().is_some_and(|param| param.rest),
+            on_a_value: name.is_some(),
+            takes_many,
             marks: LibraryMarks::default(),
         }
     }
@@ -351,19 +362,35 @@ impl<'a> Translator<'a> {
         let export = read.exports.get(name)?;
         // One that leads back to itself is nothing.
         self.imported.insert(place.clone(), Ty::Unknown);
+        let ty = self.in_file(&place.0, &read, |there| there.export(export).ty)?;
+        self.imported.insert(place, ty.clone());
+        Some(ty)
+    }
+
+    /// Asks for something in the binding file `file`, of which `read` was read.
+    pub(super) fn in_file<'f, T>(
+        &mut self,
+        file: &'f FilePath,
+        read: &'f TsFile,
+        ask: impl FnOnce(&mut Translator<'f>) -> T,
+    ) -> T
+    where
+        'a: 'f,
+    {
         let mut there = Translator {
-            file: &place.0,
+            file,
             types: &read.types,
-            imports: Some(db),
+            imports: self.imports,
             imported: mem::take(&mut self.imported),
+            elsewhere: mem::take(&mut self.elsewhere),
             signatures: BTreeMap::new(),
             unions: mem::take(&mut self.unions),
         };
-        let ty = there.export(export).ty;
-        (self.imported, self.unions) = (there.imported, there.unions);
-        let ty = ty?;
-        self.imported.insert(place, ty.clone());
-        Some(ty)
+        let answer = laros_base::maybe_grow(|| ask(&mut there));
+        self.imported = there.imported;
+        self.elsewhere = there.elsewhere;
+        self.unions = there.unions;
+        answer
     }
 
     fn named(&mut self, name: &str, args: &[JsType], in_scope: &InScope<'_>) -> Ty {
@@ -418,15 +445,25 @@ pub(super) fn of_javascript(name: &str, mut args: Vec<Ty>) -> Option<Ty> {
 
 /// What an object is made of, as far as it and its parents are read.
 #[derive(Default)]
-struct Foreign<'a> {
-    fields: Vec<FieldDecl>,
-    functions: Vec<LibraryFunction>,
-    items: Option<Ty>,
-    names: BTreeSet<&'a str>,
+pub(super) struct Foreign {
+    pub(super) extends: Vec<TypeDefId>,
+    pub(super) fields: Vec<FieldDecl>,
+    pub(super) functions: Vec<LibraryFunction>,
+    pub(super) items: Option<Ty>,
+    pub(super) names: BTreeSet<Name>,
     /// Whether it says that it has other names too.
-    takes_any_name: bool,
+    pub(super) takes_any_name: bool,
     /// Whether it extends something that can't be read here, which may have any names.
-    has_lost_parent: bool,
+    pub(super) has_lost_parent: bool,
+}
+
+fn param(name: &str, ty: Ty, has_default: bool) -> ParamSig {
+    ParamSig {
+        name: Name::new(name),
+        ty,
+        has_default,
+        is_lost: false,
+    }
 }
 
 /// The type parameters of a type, which stand for themselves in it.

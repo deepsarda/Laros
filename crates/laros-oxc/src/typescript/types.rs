@@ -3,14 +3,14 @@
 use std::collections::BTreeMap;
 
 use oxc_ast::ast::{
-    Expression, TSLiteral, TSSignature, TSType, TSTypeAnnotation, TSTypeName,
-    TSTypeOperatorOperator, TSTypeParameterDeclaration, TSTypeParameterInstantiation,
+    Expression, TSLiteral, TSSignature, TSType, TSTypeAnnotation, TSTypeOperatorOperator,
+    TSTypeParameterDeclaration, TSTypeParameterInstantiation,
 };
 use oxc_span::{GetSpan, Span};
 
 use super::members::{has_no_names, members_of};
 use super::{DeclaredType, DeclaredValue, File, TsFile};
-use crate::js::{JsExport, JsObject, JsType};
+use crate::js::{JsExport, JsObject, JsSignature, JsType};
 
 /// The types that TypeScript has for working out another one.
 const UTILITIES: &str = "Awaited Capitalize ConstructorParameters Exclude Extract InstanceType \
@@ -18,7 +18,7 @@ const UTILITIES: &str = "Awaited Capitalize ConstructorParameters Exclude Extrac
     ThisParameterType ThisType Uncapitalize Uppercase";
 
 /// How deep a type may be in others. One that's deeper isn't read.
-const DEEPEST: usize = 100;
+pub(super) const DEEPEST: usize = 100;
 
 /// What the names of the type parameters mean at a place: themselves, or what a generic alias was given.
 pub(super) type Meanings<'a> = [(&'a str, JsType)];
@@ -94,6 +94,7 @@ impl<'a> Reader<'a> {
                     let members = members_of(&it.type_annotation).unwrap_or_default();
                     self.object(it.type_parameters.as_deref(), &[], members)
                 }
+                Some(DeclaredType::Class(it)) => self.class(it),
                 Some(DeclaredType::Unread) | None => continue,
             };
             self.objects.insert(name.to_owned(), object);
@@ -120,28 +121,43 @@ impl<'a> Reader<'a> {
             DeclaredValue::Constant {
                 ty, value, nothrow, ..
             } => (ty, value, *nothrow),
+            DeclaredValue::Class(it) => return self.class_value(name, it),
             DeclaredValue::Unread => return JsType::Unread,
         };
-        let (params, returns) = if let Some(TSType::TSFunctionType(it)) = ty {
+        let form = if let Some(TSType::TSFunctionType(it)) = ty {
             let params = (it.type_parameters.as_deref(), &*it.params);
-            (params, Some(&*it.return_type))
+            self.signature(params, Some(&it.return_type), &[], nothrow)
         } else if let Some(ty) = ty {
             let ty = self.ty(ty, &[]);
-            if let JsType::Function(form) = ty {
-                return self.function(name, vec![*form]);
-            }
-            return ty;
-        } else if let Some(Expression::ArrowFunctionExpression(it)) = value {
-            let params = (it.type_parameters.as_deref(), &*it.params);
-            (params, it.return_type.as_deref())
-        } else if let Some(Expression::FunctionExpression(it)) = value {
-            let params = (it.type_parameters.as_deref(), &*it.params);
-            (params, it.return_type.as_deref())
+            let JsType::Function(form) = ty else {
+                return ty;
+            };
+            *form
+        } else if let Some(form) = self.signature_of_value(value.as_deref(), &[], nothrow) {
+            form
         } else {
             return WITHOUT_TYPE;
         };
-        let form = self.signature(params, returns, &[], nothrow);
         self.function(name, vec![form])
+    }
+
+    /// How the function `value` is called, by the types that it writes. `None` for a value that's no function.
+    pub(super) fn signature_of_value(
+        &mut self,
+        value: Option<&'a Expression<'a>>,
+        meanings: &Meanings<'a>,
+        nothrow: bool,
+    ) -> Option<JsSignature> {
+        let (type_params, params, returns) = if let Expression::ArrowFunctionExpression(it) = value?
+        {
+            (&it.type_parameters, &it.params, &it.return_type)
+        } else if let Expression::FunctionExpression(it) = value? {
+            (&it.type_parameters, &it.params, &it.return_type)
+        } else {
+            return None;
+        };
+        let params = (type_params.as_deref(), &**params);
+        Some(self.signature(params, returns.as_deref(), meanings, nothrow))
     }
 
     pub(super) fn written(&mut self, ty: Written<'a>, meanings: &Meanings<'a>) -> JsType {
@@ -224,7 +240,7 @@ impl<'a> Reader<'a> {
                 JsType::Function(Box::new(form))
             }
             TSType::TSTypeReference(it) => self.reference(
-                &it.type_name,
+                &it.type_name.to_string(),
                 it.type_arguments.as_deref(),
                 it.span,
                 meanings,
@@ -285,19 +301,18 @@ impl<'a> Reader<'a> {
     /// The type `name<args>`, which stands at `span`.
     pub(super) fn reference(
         &mut self,
-        name: &TSTypeName<'a>,
+        name: &str,
         args: Option<&'a TSTypeParameterInstantiation<'a>>,
         span: Span,
         meanings: &Meanings<'a>,
     ) -> JsType {
-        let name = name.to_string();
         if let Some((_, meaning)) = meanings.iter().rfind(|(param, _)| *param == name) {
             return self.copy(meaning);
         }
         let args = args.into_iter().flat_map(|it| &it.params);
         let args = args.map(|arg| self.ty(arg, meanings)).collect();
-        let ty = self.named(&name, args);
-        let is_javascripts = !self.file.types.contains_key(&*name);
+        let ty = self.named(name, args);
+        let is_javascripts = !self.file.types.contains_key(name);
         if matches!(ty, JsType::Named { .. })
             && is_javascripts
             && UTILITIES.split_whitespace().any(|utility| utility == name)
@@ -308,7 +323,7 @@ impl<'a> Reader<'a> {
     }
 
     /// The type `name` of the file, of an import, or of JavaScript.
-    fn named(&mut self, name: &str, args: Vec<JsType>) -> JsType {
+    pub(super) fn named(&mut self, name: &str, args: Vec<JsType>) -> JsType {
         let file = self.file;
         let (head, rest) = match name.split_once('.') {
             Some((head, rest)) => (head, Some(rest)),
@@ -328,6 +343,7 @@ impl<'a> Reader<'a> {
             _ if rest.is_some() => return JsType::Unread,
             DeclaredType::Unread => return JsType::Unread,
             DeclaredType::Interface(it) => &it.type_parameters,
+            DeclaredType::Class(it) => &it.type_parameters,
             DeclaredType::Alias(it) => &it.type_parameters,
         };
         let mut args = args.into_iter();
@@ -352,7 +368,7 @@ impl<'a> Reader<'a> {
             DeclaredType::Interface(it) if it.extends.is_empty() => {
                 self.without_names(&it.body.body, &given)
             }
-            DeclaredType::Interface(_) | DeclaredType::Unread => None,
+            DeclaredType::Interface(_) | DeclaredType::Class(_) | DeclaredType::Unread => None,
         };
         self.inside.pop();
         if let Some(ty) = same {
