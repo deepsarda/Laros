@@ -9,6 +9,7 @@
 mod a_union_of_yours_for_a_package;
 mod calls_into_a_binding_file;
 mod cases_with_the_name_of_a_type_of_yours;
+mod constants_after_a_test;
 mod functions_of_a_binding_file;
 mod functions_that_give_a_promise;
 mod names_that_have_an_error_already;

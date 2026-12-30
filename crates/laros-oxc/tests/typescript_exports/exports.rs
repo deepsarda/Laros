@@ -99,11 +99,42 @@ fn a_value_with_the_type_behind_its_name() {
          export var old: unknown;",
         "\
 export name value worked-out()
-export old value unknown
+export old value unknown, can change
 export size value number
-export when value Date
+export when value Date, can change
 ",
     )]);
+}
+
+/// "Its `export let` never narrows, since the file can assign it at any time" (Language specification → Expressions →
+/// How long a narrowing lasts, rule 1). So it's noted for each way to export one.
+#[test]
+fn a_variable_that_its_file_can_assign_under_each_of_its_names() {
+    check(&[
+        (
+            "let live: number;
+             const fixed: number = 1;
+             export { live, live as latest, fixed, fixed as first };",
+            "\
+export first value number
+export fixed value number
+export latest value number, can change
+export live value number, can change
+",
+        ),
+        (
+            "export let run: (id: string) => void;
+             export function stop(id: string): void {}",
+            "\
+export run value run, can change
+export stop value stop
+run
+  (id: string): void
+stop
+  (id: string): void
+",
+        ),
+    ]);
 }
 
 /// Only the forms without a body can be called, unless there's a single one.

@@ -26,6 +26,8 @@ export function rowOf(id: string): Row {
 export function count(): number {
   return 1;
 }
+
+export const limit: string | null = null;
 ";
 
 const ROWS_TEXT: &str = "export type Row = { id: string; title: string };\n";
@@ -44,6 +46,13 @@ function number plain() { return 1 }
 const THROUGH_THE_DOT: &str = "\
 import * as store from \"~/bindings/store.ts\"
 function Result<number, JsError> counted() { return store.count() }
+function number plain() { return 1 }
+";
+
+/// A body that tests the file's constant, and one that doesn't use it.
+const AFTER_A_TEST: &str = "\
+import { limit } from \"~/bindings/store.ts\"
+function string shown() { return if (limit != null) limit else \"\" }
 function number plain() { return 1 }
 ";
 
@@ -231,5 +240,30 @@ fn a_body_that_uses_a_file_imported_whole_is_resolved_again_after_any_other_type
                 ("counted", &["body_resolution", "infer"]),
             ])
         )
+    );
+}
+
+/// The file can assign an `export let` at any time, so a test says nothing about it (Language specification →
+/// Expressions → How long a narrowing lasts, rule 1). Its type is the same.
+#[test]
+fn a_constant_that_becomes_an_export_let_checks_the_bodies_that_test_it() {
+    let after = |old, new| after_writing_beside(AFTER_A_TEST, STORE, old, new);
+    assert_eq!(
+        after("| null = null;", "| null = \"a\";"),
+        (vec![], queries(&[(STORE, &["binding_exports"])]))
+    );
+    let read_again: (&str, &[&str]) = (
+        STORE,
+        &["binding_exports", "package_types", "package_exports"],
+    );
+    let scope: (&str, &[&str]) = (USING, &["file_scope_with_errors"]);
+    // The type of an export that the body doesn't use.
+    assert_eq!(
+        after("count(): number", "count(): string"),
+        (vec![], queries(&[read_again, scope]))
+    );
+    assert_eq!(
+        after("export const limit", "export let limit"),
+        (vec![], queries(&[read_again, scope, ("shown", &["infer"])]))
     );
 }
