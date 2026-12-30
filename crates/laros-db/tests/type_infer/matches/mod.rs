@@ -12,6 +12,7 @@ mod live_values;
 mod names_of_patterns;
 mod null_inside_a_case;
 mod records_without_fields;
+pub(crate) mod what_a_pattern_keeps;
 mod wrong_patterns;
 
 use laros_diagnostics::messages::{T012, T025};

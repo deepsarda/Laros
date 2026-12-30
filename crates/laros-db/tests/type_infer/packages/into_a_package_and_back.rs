@@ -9,6 +9,7 @@ use laros_hir::ExprId;
 use laros_types::{BodyTypes, print_ty};
 
 use crate::binding_files::functions_that_a_package_hands_out::WORK;
+use crate::matches::what_a_pattern_keeps::patterns;
 use crate::rows_in_a_project::InProject;
 
 use super::records_from_a_package::BILLING;
@@ -72,6 +73,31 @@ fn a_value_of_a_database_crosses_into_the_type_that_it_is_held_as() {
             (
                 "function List<Customer> load() { List<Store.Customer> rows = store.customers()?\n return «rows» }",
                 &["List<Customer>"],
+            ),
+        ],
+    );
+}
+
+/// What a pattern holds is decoded by the pattern's type.
+#[test]
+fn a_pattern_that_holds_a_value_as_a_type_of_yours_has_that_type() {
+    let call = "Result<List<Store.Customer>, JsError>";
+    let (ok, err) = (
+        &*format!("{call}, as Result.Ok"),
+        &*format!("{call}, as Result.Err"),
+    );
+    CUSTOMERS.assert_kept(
+        BodyPart::Block,
+        patterns,
+        &[
+            (
+                "function List<Customer> load() { return match (store.customers()) { «Ok(«List<Customer> found»)» => found; «Err(«_»)» => [] } }",
+                &[ok, "List<Customer>", err, "JsError"],
+            ),
+            // A bare name holds what the package gave.
+            (
+                "function number load() { return match (store.customers()) { «Ok(«found»)» => found.length; «Err(«_»)» => 0 } }",
+                &[ok, "List<Store.Customer>", err, "JsError"],
             ),
         ],
     );

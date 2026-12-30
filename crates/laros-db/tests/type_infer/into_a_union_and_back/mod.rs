@@ -51,7 +51,7 @@ User first = User { name: \"Asha\" }",
 };
 
 /// Each case with its union's name, the outermost first.
-fn cases(db: &LarosDb, path: &[(TypeDefId, usize)]) -> String {
+pub(crate) fn cases(db: &LarosDb, path: &[(TypeDefId, usize)]) -> String {
     let named = path.iter().map(|(union_def, member)| {
         let key = union_def.key().expect("a union of this file");
         let declared = type_decl(db, ItemId::new(db, key.clone())).expect("its declaration");

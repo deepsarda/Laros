@@ -5,7 +5,7 @@ use std::ops::Range;
 
 use laros_db::{DbLocate, ItemId, LarosDb, infer};
 use laros_diagnostics::{Anchor, BodyNode, BodyPart, BodyRef, Locate, Message};
-use laros_hir::ExprId;
+use laros_hir::{ExprId, PatId};
 use laros_types::BodyTypes;
 
 use crate::lost_parts::{errors_in_the_project, shown_in_the_project, unmarked};
@@ -15,8 +15,25 @@ use crate::programs::{
 };
 use crate::{RenderedDiag, item_key, make_db};
 
-/// Reads what the result keeps for expressions of one body, each in words.
-type Kept = fn(&LarosDb, &BodyTypes) -> Vec<(ExprId, String)>;
+/// What the result keeps something for: an expression or a pattern.
+pub(crate) trait Node: Copy {
+    fn node(self) -> BodyNode;
+}
+
+impl Node for ExprId {
+    fn node(self) -> BodyNode {
+        BodyNode::Expr(self.into_raw())
+    }
+}
+
+impl Node for PatId {
+    fn node(self) -> BodyNode {
+        BodyNode::Pat(self.into_raw())
+    }
+}
+
+/// Reads what the result keeps for the expressions of one body, or for its patterns, each in words.
+type Kept<N> = fn(&LarosDb, &BodyTypes) -> Vec<(N, String)>;
 
 /// The declaration that a row stands in, and the files beside it.
 pub(crate) struct InProject<'a> {
@@ -77,9 +94,14 @@ impl InProject<'_> {
         assert_no_row_is_wrong(rows.len(), &wrong);
     }
 
-    /// Checks what's `kept` of right rows for the code that's made from them. A `«…»` stands around an expression of the
-    /// `part` for each thing that's kept for it, and nothing is kept for any other.
-    pub(crate) fn assert_kept(&self, part: BodyPart, kept: Kept, rows: &[(&str, &[&str])]) {
+    /// Checks what's `kept` of right rows for the code that's made from them. A `«…»` stands around an expression or a
+    /// pattern of the `part` for each thing that's kept for it, and nothing is kept for any other.
+    pub(crate) fn assert_kept<N: Node>(
+        &self,
+        part: BodyPart,
+        kept: Kept<N>,
+        rows: &[(&str, &[&str])],
+    ) {
         let mut wrong = Vec::new();
         for (row, says) in rows {
             let (source, places) = places_of_marks(&self.source(row));
@@ -103,19 +125,24 @@ impl InProject<'_> {
         assert_no_row_is_wrong(rows.len(), &wrong);
     }
 
-    fn kept_by_place(&self, source: &str, part: BodyPart, kept: Kept) -> Vec<(Range<u32>, String)> {
+    fn kept_by_place<N: Node>(
+        &self,
+        source: &str,
+        part: BodyPart,
+        kept: Kept<N>,
+    ) -> Vec<(Range<u32>, String)> {
         let mut files = self.beside.to_vec();
         files.push((self.path, source));
         let db = make_db(&files);
         let item = item_key(&db, self.path, self.item);
         let result = infer(&db, ItemId::new(&db, item.clone()));
         let locate = DbLocate::new(&db);
-        let place_of = |id: ExprId| {
+        let place_of = |id: N| {
             let body = BodyRef {
                 item: item.clone(),
                 part,
             };
-            let node = BodyNode::Expr(id.into_raw());
+            let node = id.node();
             let range = locate.range(&Anchor::Body { body, node }).expect("a place");
             u32::from(range.start())..u32::from(range.end())
         };

@@ -1,6 +1,6 @@
 //! Complete `InferenceResult` structural assertions for bidirectional checking, expected-type
 //! propagation, empty `{}`/`[]`/`null`, `CaseWaiting`/`FieldWaiting`, generic inference +
-//! constraints, `record.with`, `List.sum`/`join`/`map`, `newtype.value`, `match`/`pat_ty`,
+//! constraints, `record.with`, `List.sum`/`join`/`map`, `newtype.value`,
 //! `??`/`?.`, `impl` methods & `self`, `List` indexing, `Pii<T>`, positive `Result?`, and
 //! `compiled_against` isolation.
 
@@ -535,7 +535,7 @@ fn a_call_keeps_the_impl_that_it_chose_for_a_constraint() {
 }
 
 #[test]
-fn match_pat_ty_nullish_optional_chaining_impl_self_indexing_pii_and_result_try() {
+fn nullish_optional_chaining_impl_self_indexing_pii_and_result_try() {
     let src = concat!(
         "record User { string name }\n",
         "impl User {\n",
@@ -566,7 +566,6 @@ fn match_pat_ty_nullish_optional_chaining_impl_self_indexing_pii_and_result_try(
     let db = make_db(&[("lib/a.lr", src)]);
     let user_key = item_key(&db, "lib/a.lr", "User");
     let greet_key = item_key(&db, "lib/a.lr", "greeting");
-    let demo_key = item_key(&db, "lib/a.lr", "demo");
 
     // 1. `impl` method `self.name` resolves cleanly.
     let greet_res = infer_named(&db, "lib/a.lr", "greeting");
@@ -584,9 +583,8 @@ fn match_pat_ty_nullish_optional_chaining_impl_self_indexing_pii_and_result_try(
         }]
     );
 
-    // 2. `demo`: match `pat_ty`, `?.`, `??`, `nums[0]: number?`, positive `Result?` (zero
-    //    `plain_try_sites`), `Pii<string>`, and `ImplMethod` call.
-    let demo_body = body(&db, ItemId::new(&db, demo_key));
+    // 2. `demo`: `?.`, `??`, `nums[0]: number?`, positive `Result?` (zero `plain_try_sites`),
+    //    `Pii<string>`, and `ImplMethod` call.
     let demo_res = infer_named(&db, "lib/a.lr", "demo");
     assert_eq!(demo_res.diagnostics, vec![]);
     assert_eq!(
@@ -594,18 +592,6 @@ fn match_pat_ty_nullish_optional_chaining_impl_self_indexing_pii_and_result_try(
         vec![],
         "Result? must unwrap directly without recording a PlainTrySite"
     );
-    assert!(
-        !demo_body.pats.is_empty(),
-        "expected patterns in match arms"
-    );
-    for (pat_id, _) in demo_body.pats.iter() {
-        let ty = demo_res
-            .block
-            .pat_ty
-            .get(pat_id)
-            .unwrap_or_else(|| panic!("missing pat_ty for {pat_id:?}"));
-        assert!(!ty.is_unknown(), "unexpected Unknown pat_ty at {pat_id:?}");
-    }
     assert!(demo_res.block.members.values().any(|m| {
         matches!(
             m,
