@@ -58,6 +58,7 @@ mod misnamed_and_used_above;
 mod misnamed_database_files;
 mod misspelled_keywords_alone;
 mod names_a_lost_one_cannot_be;
+mod names_a_package_does_not_have;
 mod names_behind_an_else_without_its_if;
 mod names_beside_a_type_after_parts;
 mod names_declared_as_in_react;

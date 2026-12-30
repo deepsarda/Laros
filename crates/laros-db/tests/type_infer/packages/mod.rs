@@ -6,6 +6,7 @@
 //! several names, and `pay-kit.json`, with classes of errors. The others are parts of real ones, with the types that
 //! those declare as far as the rows need them: `stripe.json`, `resend.json`, `leaflet.json` and `fuse.js.json`.
 
+mod a_package_imported_whole;
 mod answers_with_data_and_error;
 mod braces_for_one_of_several_objects;
 mod calls_in_a_database_file;
