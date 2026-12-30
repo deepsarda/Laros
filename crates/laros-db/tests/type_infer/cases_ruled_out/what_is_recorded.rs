@@ -175,21 +175,6 @@ fn an_or_and_an_and_leave_what_is_left_in_one_of_the_two() {
     ]);
 }
 
-/// "`==` with a value that's never `null`" only says that there is one.
-#[test]
-fn a_comparison_with_a_case_says_nothing_about_the_cases() {
-    assert_says(&[
-        (
-            "function number work(Plan plan) {\n  if (plan == Free) { return 0 }\n  return 1\n}",
-            &[],
-        ),
-        (
-            "function number work(Plan? plan) {\n  if («plan == Free») { return 0 }\n  return 1\n}",
-            &["true: plan is Plan"],
-        ),
-    ]);
-}
-
 /// What's left of each value that a `match` goes through, where something is ruled out.
 pub(super) fn left_of_matched_values(db: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
     let left = types.cases_left.iter();

@@ -1,6 +1,7 @@
 //! "A case that a test rules out stays ruled out" (Language specification → Expressions → is, rule 4): what the code
 //! behind the test can read, which arms a `match` there needs, and how long it lasts.
 
+mod comparisons_with_a_case;
 mod fields_of_the_cases_left;
 mod how_long_it_lasts;
 mod matches_on_the_cases_left;

@@ -158,25 +158,3 @@ fn a_test_for_one_currency_takes_no_arm_away() {
         "function string work(Price price) {\n  if (price is Money<Usd>) { return \"dollars\" }\n  return match (price) { Money<Currency> sum => sum.decimal; OnRequest => \"\" }\n}",
     ]);
 }
-
-/// An `==` "with a value that's never `null`" says that there is one (Compiler → Type checking → Narrowing), and nothing
-/// about its case.
-#[test]
-fn a_comparison_with_a_case_rules_nothing_out() {
-    VISITORS.assert_right(&[
-        "function number work(Plan plan) {\n  if (plan == Free) { return 0 }\n  return match (plan) { Free => 0; Pro(seats) => seats; Team(seats, _) => seats }\n}",
-        "function number work(Plan plan) {\n  if (plan == Pro(1)) { return 1 }\n  return match (plan) { Free => 0; Pro(seats) => seats; Team(seats, _) => seats }\n}",
-    ]);
-    VISITORS.assert_mistakes(vec![
-        (
-            "function number work(Plan plan) {\n  if (plan == Free) { return 0 }\n  return «match (plan) { Pro(seats) => seats; Team(seats, _) => seats }»\n}",
-            left_out("`Free`", "Free"),
-            "function number work(Plan plan) {\n  if (plan is Free) { return 0 }\n  return match (plan) { Pro(seats) => seats; Team(seats, _) => seats }\n}",
-        ),
-        (
-            "function number work(Plan plan) {\n  if (plan == Free) { return 0 }\n  return «plan.seats»\n}",
-            super::fields_of_the_cases_left::not_in_every_case("Plan", "seats", "Free", ("plan", "Pro")),
-            "function number work(Plan plan) {\n  if (plan is Free) { return 0 }\n  return plan.seats\n}",
-        ),
-    ]);
-}

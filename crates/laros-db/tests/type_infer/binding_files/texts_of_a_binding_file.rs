@@ -276,6 +276,36 @@ fn a_union_of_texts_is_compared_with_its_own_texts() {
     ]);
 }
 
+/// "`plan == Free` says as much as `plan is Free`: a case without fields has only one value" (Language specification →
+/// Expressions → is, rule 3). No `is` can ask for a text that gives no name, like `"2d"`.
+#[test]
+fn a_comparison_with_a_text_rules_out_its_case() {
+    DRAWING.assert_right(&[
+        "function string sketch(Size size) {
+           if (size == \"small\") { return \"a\" }
+           return match (size) { \"2d\" | \"extra-large\" | \"extra_large\" => \"b\"
+             Unlisted(tag, _) => tag } }",
+        "function string sketch(Size size) {
+           if (\"2d\" == size || size is Small) { return \"a\" }
+           return match (size) { \"extra-large\" | \"extra_large\" => \"b\"
+             Unlisted(tag, _) => tag } }",
+        "function string sketch(Size size) {
+           if (size != \"2d\") { return \"a\" }
+           return match (size) { \"2d\" => \"b\" } }",
+    ]);
+    // Of the texts that the package doesn't list, nobody knows which one it is.
+    DRAWING.assert_mistakes(vec![(
+        "function string sketch(Size size) {
+           if (size == \"small\") { return \"a\" }
+           return «match (size) { \"2d\" | \"extra-large\" | \"extra_large\" => \"b\" }» }",
+        left_out("`Unlisted`", "Unlisted(tag, value)"),
+        "function string sketch(Size size) {
+           if (size == \"small\") { return \"a\" }
+           return match (size) { \"2d\" | \"extra-large\" | \"extra_large\" => \"b\"
+             Unlisted(_, _) => \"c\" } }",
+    )]);
+}
+
 /// Each of them is a text, also the one that isn't listed.
 #[test]
 fn a_union_of_texts_goes_where_a_string_is_expected() {
