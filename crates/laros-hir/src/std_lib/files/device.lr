@@ -1,5 +1,5 @@
 <!-- `device` (API reference → 19.3). -->
 function void install(InstallState state) {}
-function void appUpdate(boolean required) {}
+function void appUpdate(@option boolean required) {}
 function void pushStatus(PushStatus status) {}
 function void zone(TimeZone zone) {}

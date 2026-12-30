@@ -4,20 +4,25 @@ use std::collections::BTreeMap;
 
 use laros_base::Name;
 use laros_diagnostics::messages::T015;
-use laros_diagnostics::{Arg, BodyNode, Message};
-use laros_hir::{CallArg, Expr, ExprId, LibraryFunction, Literal};
+use laros_diagnostics::{Arg, BodyNode, Diagnostic, Message};
+use laros_hir::{CallArg, Expr, ExprId, Literal};
 
 use crate::cases::Union;
 use crate::fits::FitSite;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
+use super::super::member::written_path;
 use super::super::near_names::name_in;
+use super::function::Called;
 
 /// The parameter that each argument is for: by its name, or by its place. `None` where there's no such
-/// parameter, and for each one without a name behind one that's lost to an error.
+/// parameter, and for each one without a name behind one that's lost to an error. An option that has its name in the
+/// call is for no other argument.
 pub(super) fn params_of(params: &[(Name, Ty, bool)], args: &[CallArg]) -> Vec<Option<usize>> {
-    let mut places = 0..params.len();
+    let is_named = |name| args.iter().any(|arg| arg.name.as_ref() == Some(name));
+    let is_free = |at: &usize| !(params[*at].2 && is_named(&params[*at].0));
+    let mut places = (0..params.len()).filter(is_free);
     let mut has_lost = false;
     let param_of = |arg: &CallArg| {
         has_lost |= arg.is_lost();
@@ -50,8 +55,8 @@ impl InferCtx<'_> {
         self.check_args(expr_id, callee, params, args, &BTreeMap::new());
     }
 
-    /// Checks `args` against `params`: a name, a type, and whether it's an option, which has a default and is
-    /// passed by name. An argument in `read` was typed already.
+    /// Checks `args` against `params`: a name, a type, and whether it's an option, which is passed by name. An
+    /// argument in `read` was typed already.
     pub(in crate::infer) fn check_args(
         &mut self,
         expr_id: ExprId,
@@ -60,7 +65,7 @@ impl InferCtx<'_> {
         args: &[CallArg],
         read: &BTreeMap<ExprId, Ty>,
     ) {
-        for (value, ty) in self.check_args_but_open(expr_id, callee, params, args, read) {
+        for (value, ty) in self.check_args_but_open(expr_id, Err(callee), params, args, read) {
             self.check_value(value, &ty, read);
         }
     }
@@ -71,11 +76,12 @@ impl InferCtx<'_> {
     pub(in crate::infer::call) fn check_args_but_open(
         &mut self,
         expr_id: ExprId,
-        callee: &str,
+        called: Result<&Called<'_>, &str>,
         params: &[(Name, Ty, bool)],
         args: &[CallArg],
         read: &BTreeMap<ExprId, Ty>,
     ) -> Vec<(ExprId, Ty)> {
+        let callee = called.map_or_else(|it| it, |it| it.name);
         let mut waiting = Vec::new();
         // One lost to an error may have stood for several, so what's behind it can be for any parameter.
         let has_lost = args.iter().any(CallArg::is_lost);
@@ -89,7 +95,7 @@ impl InferCtx<'_> {
         let without_arg = (params.iter().enumerate()).filter(|(at, _)| !of.contains(&Some(*at)));
         let without_arg: Vec<Name> = without_arg.map(|(_, (name, _, _))| name.clone()).collect();
 
-        for (arg, param) in args.iter().zip(of) {
+        for (place, (arg, param)) in args.iter().zip(of).enumerate() {
             let mut wanted = &Ty::Unknown;
             let callee = callee.to_owned();
             if let Some(param) = param {
@@ -98,7 +104,7 @@ impl InferCtx<'_> {
                 if std::mem::replace(&mut provided[param], true) {
                     self.emit_expr(arg.value, T015::GivenTwice { name, callee });
                 } else if *is_option && arg.name.is_none() && !has_too_many && !has_lost_param {
-                    self.emit_expr(arg.value, T015::OptionByPosition { name, callee });
+                    self.emit_without_name(expr_id, called, params, args, (place, param));
                 } else {
                     wanted = ty;
                 }
@@ -131,9 +137,11 @@ impl InferCtx<'_> {
         if has_lost || has_unknown_name {
             return open;
         }
-        for (idx, (pname, ty, has_default)) in params.iter().enumerate() {
+        for (idx, (pname, ty, is_option)) in params.iter().enumerate() {
+            let is_required = called.is_ok_and(|it| it.has_required_option(pname));
             // Nothing can be passed for a `void`: `Ok()` of a `Result<void, E>`.
-            let may_be_left_off = *has_default || self.unifier.resolve_deep(ty) == Ty::Void;
+            let may_be_left_off =
+                *is_option && !is_required || self.unifier.resolve_deep(ty) == Ty::Void;
             if !provided[idx] && !may_be_left_off && !pname.is_missing() {
                 let (callee, name) = (callee.to_owned(), pname.clone());
                 let union = Union::of(self.db, ty);
@@ -151,25 +159,44 @@ impl InferCtx<'_> {
         open
     }
 
-    /// Says so for each option of `library` that has no default and is passed by its place all the same, like the key
-    /// in `crypto.hmac(body, key)`. What stands there has no other error then.
-    pub(super) fn check_required_options(
+    /// Says that the argument `place` of `call` goes by its name. In its order it's for the option `at`, and it could
+    /// be for any other that's left and takes the same. `called` is the function, or a name where only the parameters
+    /// are known.
+    fn emit_without_name(
         &mut self,
-        library: &LibraryFunction,
-        callee: &str,
-        params: &mut [(Name, Ty, bool)],
+        call: ExprId,
+        called: Result<&Called<'_>, &str>,
+        params: &[(Name, Ty, bool)],
         args: &[CallArg],
+        (place, at): (usize, usize),
     ) {
-        for (arg, param) in args.iter().zip(params_of(params, args)) {
-            let Some((name, ty, _)) = param.map(|at| &mut params[at]) else {
-                continue;
+        let (name, ty, _) = &params[at];
+        let could_be = |(it, of, is_option): &&(Name, Ty, bool)| {
+            *is_option && of == ty && args.iter().all(|arg| arg.name.as_ref() != Some(it))
+        };
+        let names: Vec<&Name> = params.iter().filter(could_be).map(|it| &it.0).collect();
+        // Once it has a name, a value behind it would be for the parameter before its own.
+        let is_last = args[place + 1..].iter().all(|arg| arg.name.is_some());
+        let has_fix = is_last && called.is_ok_and(|it| it.on.is_some());
+        let at = self.anchor_at(BodyNode::Expr(args[place].value.into_raw()));
+        let callee = called.map_or_else(|it| it, |it| it.name);
+        let mut error = Diagnostic::without_name(at, callee, &names, has_fix);
+        if let (Ok(called), [_]) = (called, &*names)
+            && called.library.is_some()
+            && called.on.is_none()
+            && let Expr::Call { callee: path, .. } = &self.body.exprs[call]
+            && let Some(path) = written_path(self.body, *path)
+        {
+            let is_shown = |(it, _, is_option): &&(Name, Ty, bool)| {
+                !is_option || it == name || called.has_required_option(it)
             };
-            if arg.name.is_none() && library.required_options.contains(name) {
-                *ty = Ty::Unknown;
-                let (name, callee) = (name.clone(), callee.to_owned());
-                self.emit_expr(arg.value, T015::OptionByPosition { name, callee });
-            }
+            let shown = params.iter().filter(is_shown);
+            let shown = shown.map(|it| format!("{}{}", it.0, if it.2 { ": …" } else { "" }));
+            let form = format!("{path}({})", shown.collect::<Vec<_>>().join(", "));
+            let name = name.clone();
+            error.message = T015::OptionOfModule { name, callee, form }.into();
         }
+        self.diagnostics.push(error);
     }
 
     /// The name in front of `value`, one of the arguments of `call`. Some may be checked before the others.

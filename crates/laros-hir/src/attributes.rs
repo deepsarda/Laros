@@ -352,9 +352,12 @@ fn check_arguments(
         let name = name.as_ref();
         if let Some(param) = attribute.param(position, name.map(SyntaxToken::text)) {
             if param.is_option && name.is_none() {
-                let name = param.name.clone();
-                let at = arg.syntax().text_range();
-                return Some(error(T015::OptionByPosition { name, callee }.into(), at));
+                let could_be = |it: &&AttributeParam| {
+                    it.is_option && it.takes == param.takes && !given[it.index]
+                };
+                let names = attribute.params.iter().filter(could_be).map(|it| it.name);
+                let (at, names) = (anchor(arg.syntax().text_range()), names.collect::<Vec<_>>());
+                return Some(Diagnostic::without_name(at, &callee, &names, false));
             }
             let is_second = std::mem::replace(&mut given[param.index], true);
             if is_second && !param.is_many {

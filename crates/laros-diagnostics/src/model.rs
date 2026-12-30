@@ -152,6 +152,24 @@ impl Diagnostic {
         Self::new(T015::NearArgName { callee, name, near }, at).with_edit(edit)
     }
 
+    /// The error that an argument of `callee` has no name in front, where it could be for each of `names`. Where
+    /// that's one, `has_fix` says whether a quick fix writes it.
+    #[must_use]
+    pub fn without_name(at: Anchor, callee: &str, names: &[&Name], has_fix: bool) -> Self {
+        let &[name] = names else {
+            let names = names.iter().map(|name| Name::new(&format!("{name}:")));
+            let names = Arg::names(NoteId::Names, names);
+            return Self::new(T015::SeveralOptions { callee, names }, at);
+        };
+        let name = name.clone();
+        let (place, text) = (Place::Before, format!("{name}: "));
+        let mut error = Self::new(T015::OptionByPosition { name, callee }, at.clone());
+        let changes = Box::new([Change::Text { at, place, text }]);
+        let safe = false;
+        error.edit = has_fix.then_some(Edit { changes, safe });
+        error
+    }
+
     /// Its message's code.
     #[must_use]
     pub const fn code(&self) -> Code {

@@ -4,7 +4,7 @@
 use laros_diagnostics::messages::{T010, T011, T018, T019};
 use laros_diagnostics::words::{Step, step_between};
 use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit, Message, NoteId};
-use laros_hir::{BinaryOp, Expr, ExprId, Literal};
+use laros_hir::{BinaryOp, CallArg, Expr, ExprId, Literal};
 
 use crate::cases::Union;
 use crate::fits::{FitSite, as_async_ty, as_result_ty, fits, needed_of};
@@ -193,6 +193,15 @@ impl InferCtx<'_> {
             found
         };
         let Step { before, after, why } = step_to(plain, expected)?;
+        // `days: 3d` asks for a number of days. `/ 1s` is only right for `seconds:`.
+        let is_other = |arg: &CallArg| {
+            arg.value == value && arg.name.as_ref().is_some_and(|it| it.as_str() != "seconds")
+        };
+        let has_other =
+            |call: &Expr| matches!(call, Expr::Call { args, .. } if args.iter().any(is_other));
+        if after == " / 1s" && self.body.exprs.iter().any(|(_, it)| has_other(it)) {
+            return None;
+        }
         let mut before = before.to_owned();
         let mut after = after.to_owned();
         if let Ty::Adt(money) = expected.behind_null()

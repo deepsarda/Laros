@@ -592,6 +592,17 @@ messages! {
             holes: [name, callee],
             text: "`«name»` is an option of `«callee»`, so it's passed by name",
             help: ["Write `«name»:` in front of the value."],
+            quick_fix: 0 => "writes it, for a function on a value",
+        }
+        OptionOfModule {
+            holes: [name, callee, form],
+            text: "`«name»` is an option of `«callee»`, so it's passed by name",
+            help: ["It's written `«form»`."],
+        }
+        SeveralOptions {
+            holes: [callee, names],
+            text: "`«callee»` takes its values by name: «names»",
+            help: ["Write the one that you mean in front of the value."],
         }
         GivenTwice {
             holes: [name, callee],

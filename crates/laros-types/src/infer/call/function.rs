@@ -80,6 +80,12 @@ impl<'a> Called<'a> {
         }
     }
 
+    /// Whether `name` is an option of it without a default, which only a library file can say.
+    pub(super) fn has_required_option(&self, name: &Name) -> bool {
+        let library = self.library;
+        library.is_some_and(|it| it.required_options.contains(name))
+    }
+
     /// `ty`, which stands in the signature, with the type arguments of this call.
     fn in_this_call(&self, ty: &Ty, targs: &[Ty]) -> Ty {
         let ty = ty.subst_params(targs);
@@ -183,6 +189,7 @@ impl InferCtx<'_> {
         let params = params.enumerate().map(|(at, param)| {
             let ty = called.in_this_call(&param.ty, &targs);
             let is_option = param.has_default && at >= options_from;
+            let is_option = is_option || called.has_required_option(&param.name);
             (param.name.clone(), ty, is_option)
         });
         let mut params: Vec<(Name, Ty, bool)> = params.collect();
@@ -208,9 +215,6 @@ impl InferCtx<'_> {
         let ret = self.type_given_by(expr_id, sig.runs, returns, reports);
 
         let mistakes_before = self.mistakes_so_far();
-        if let Some(library) = called.library {
-            self.check_required_options(library, called.name, &mut params, args);
-        }
         let of = TypeParams {
             of: called.name,
             params: &sig.type_params,
@@ -233,7 +237,7 @@ impl InferCtx<'_> {
         });
         let mut asked: Vec<(Name, Ty, bool)> = asked.collect();
         let has_labeled = self.let_labeled_in(called, &mut asked, args, &mut read);
-        let waiting = self.check_args_but_open(expr_id, called.name, &asked, args, &read);
+        let waiting = self.check_args_but_open(expr_id, Ok(called), &asked, args, &read);
         let mut has_mistake = self.mistakes_so_far() > mistakes_before;
         let is_open = |ty| matches!(self.unifier.resolve_deep(ty), Ty::Var(_));
         let open: Vec<bool> = targs.iter().map(is_open).collect();
