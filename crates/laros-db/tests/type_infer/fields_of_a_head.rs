@@ -108,6 +108,16 @@ fn each_field_of_a_page_takes_the_type_of_its_row() {
     ]);
 }
 
+/// An `href` takes a `Link` or an imported picture, and a text in quotes is a `Link` there, also as what a block gives.
+#[test]
+fn the_address_of_a_link_may_come_from_an_arm_or_a_branch() {
+    PAGE.assert_right(&[
+        "link(rel: Icon, href: match (name) { null => \"/a.svg\"; _ => \"/b.svg\" })",
+        "link(rel: Icon, href: match (name) { null => { \"/a.svg\" }; _ => \"/b.svg\" })",
+        "link(rel: Icon, href: if (name == null) { \"/a.svg\" } else { \"/b.svg\" })",
+    ]);
+}
+
 /// "`string`; in a layout, also `(string page) => string`": a layout's function wraps the title of each page below it.
 #[test]
 fn only_the_title_of_a_layout_takes_a_function() {

@@ -361,6 +361,14 @@ fn a_password_and_a_box_for_passwords_belong_together() {
                 "Password",
                 "<input type=@{if (shown) \"text\" else \"password\"} field=@{f} />",
             ),
+            (
+                "Password",
+                "<input type=@{if (shown) { \"text\" } else { \"password\" }} field=@{f} />",
+            ),
+            (
+                "Password",
+                "<input type=@{match (shown) { true => { \"text\" }; false => { \"password\" } }} field=@{f} />",
+            ),
             // People have to see the digits that they copy.
             (
                 "Password",
@@ -382,6 +390,16 @@ fn a_password_and_a_box_for_passwords_belong_together() {
             (
                 "string",
                 "<input type=@{if (shown) \"text\" else \"password\"} field=@{«f»} />",
+                other_type("<input type=\"password\">", "Password", "string"),
+            ),
+            (
+                "string",
+                "<input type=@{if (shown) { \"text\" } else { \"password\" }} field=@{«f»} />",
+                other_type("<input type=\"password\">", "Password", "string"),
+            ),
+            (
+                "string",
+                "<input type=@{match (shown) { true => { \"text\" }; false => { \"password\" } }} field=@{«f»} />",
                 other_type("<input type=\"password\">", "Password", "string"),
             ),
             (

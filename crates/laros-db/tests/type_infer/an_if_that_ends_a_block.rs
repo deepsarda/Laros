@@ -19,6 +19,33 @@ union Account = type Guest | type Admin
     after: "",
 };
 
+/// Where nothing says the type, the branches have "the one type among their own types that every one fits", and "another
+/// one that can't be read by itself, like a bare case or `[]`, is read against that type" (Types → The expected type,
+/// rule 3). Here only `plan` says it.
+#[test]
+fn an_if_inside_a_branch_is_read_by_the_type_of_the_other_branch() {
+    assert_rows(
+        FILE,
+        &[(
+            "function number f(boolean open, boolean late, Plan plan) {\n  return [if (open) { if (late) { Free } else { Pro } } else { plan }].length\n}",
+            &[
+                "open: boolean",
+                "late: boolean",
+                "Free: Plan",
+                "Pro: Plan",
+                // A block gives what its last statement does.
+                "{ if (late) { Free } else { Pro } }: Plan",
+                "plan: Plan",
+                "{ plan }: Plan",
+                "if (open) { if (late) { Free } else { Pro } } else { plan }: Plan",
+                "[if (open) { if (late) { Free } else { Pro } } else { plan }]: List<Plan>",
+                "[if (open) { if (late) { Free } else { Pro } } else { plan }].length: number",
+            ],
+        )],
+        vec![],
+    );
+}
+
 #[test]
 fn an_if_with_an_else_is_what_a_function_gives() {
     let rows: &[(&str, &[&str])] = &[
