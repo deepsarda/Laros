@@ -16,6 +16,7 @@ mod constants_after_a_test;
 mod exports_from_another_file;
 mod fields_typed_as_this;
 mod functions_handed_on_by_their_name;
+mod functions_marked_nothrow;
 mod functions_of_a_binding_file;
 pub(crate) mod functions_that_a_package_hands_out;
 mod functions_that_give_a_promise;

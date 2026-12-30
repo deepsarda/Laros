@@ -140,6 +140,81 @@ Twice
     ]);
 }
 
+/// "A doc comment may mark a function `@nothrow`" (Language specification → Modules → Binding files, rule 2), wherever an
+/// object type declares it. It counts for that one alone, and not for what a field's object can do.
+#[test]
+fn a_function_of_an_object_type_that_is_marked_nothrow() {
+    check(&[
+        (
+            "export interface Drawer {
+               /** @nothrow */
+               close(): void;
+               open(): void;
+               /** @nothrow */
+               readonly lift: (by: number) => number;
+               push: (by: number) => number;
+               /** @nothrow */
+               paint?(color: string): number;
+               /** @nothrow */
+               part(name: string): string;
+               part(at: number): number;
+               /** @nothrow */
+               box: Box;
+             }
+             type Box = { /** @nothrow */ shut(): void; tip(): void };",
+            "\
+export Drawer type Drawer
+Box
+  shut(): void @nothrow
+  tip(): void
+Drawer
+  lift: ((by: number): number @nothrow)
+  push: ((by: number): number)
+  paint?: ((color: string): number @nothrow)
+  box: Box
+  close(): void @nothrow
+  open(): void
+  part(name: string): string @nothrow
+  part(at: number): number
+",
+        ),
+        // One that can only be called is a function wherever it goes, and keeps its mark.
+        (
+            "interface Asked { /** @nothrow */ (id: string): string }
+             interface Told { (id: string): string }
+             export interface Form { asked: Asked; told: Told }
+             export const ask: Asked = (id) => id;
+             export const tell: Told = (id) => id;
+             /** @nothrow */
+             export const say: Told = tell;",
+            "\
+export Form type Form
+export ask value ask
+export say value say
+export tell value tell
+Form
+  asked: ((id: string): string @nothrow)
+  told: ((id: string): string)
+ask
+  (id: string): string @nothrow
+say
+  (id: string): string @nothrow
+tell
+  (id: string): string
+",
+        ),
+        (
+            "export interface Twice { /** @nothrow */ (at: number): void; (text: string): string }",
+            "\
+export Twice type Twice
+Twice
+  (at: number): void @nothrow
+  (text: string): string
+",
+        ),
+    ]);
+}
+
 /// What it gives is its getter's type, whichever of the two comes first.
 #[test]
 fn a_getter_is_a_field() {
