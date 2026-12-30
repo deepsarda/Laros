@@ -10231,7 +10231,7 @@ if (p.why is Offline) { ... }
 
    | The tested value is | On the right of `is` |
    | --- | --- |
-   | A nullable, `T?` | `T`, the value's own type without its `?`, or anything that may stand there for a `T`, like `Invalid` for a `FieldCheck?`. For a `Pii<string>?` it's `Pii<string>`, and `string` is an error, since the value keeps its label. A `null` is none of them, so where the test is true, there's a value |
+   | A nullable, `T?` | `T`, the value's own type without its `?`, or anything that may stand there for a `T`, like `Invalid` for a `FieldCheck?`. For a `Pii<string>?` it's `string` or `Pii<string>`, and the value keeps its label after either. A `null` is none of them, so where the test is true, there's a value |
    | A union | One of its **member types**, like `Admin` for an `Account`, or one of its **new cases**, like `Free` for a `Plan` |
    | A handle of a package's class, or the `thrown` of a `JsError` | A class from the package. The test is JavaScript's `instanceof`, so a package's error classes can be told apart |
 
