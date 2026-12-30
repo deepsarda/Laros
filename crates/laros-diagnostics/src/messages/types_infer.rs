@@ -649,7 +649,10 @@ messages! {
         DroppedWithoutCaller {
             holes: [],
             text: "This `Result` isn't used or handled, so nobody would notice an error",
-            help: ["Say what happens then, with `match`, for example: `match (save(note)) { Ok(_) => {}; Err(_) => { problem = \"It wasn't saved\" } }`."],
+            help: [
+                "Say what happens then, with `match`, for example: `match (save(note)) { Ok(_) => {}; Err(_) => { problem = \"It wasn't saved\" } }`.",
+                "If it can't go wrong here, as in a test, say why, for example: `save(note).orBug(\"the test's own note is right\")`.",
+            ],
         }
         DroppedSettled {
             holes: [],

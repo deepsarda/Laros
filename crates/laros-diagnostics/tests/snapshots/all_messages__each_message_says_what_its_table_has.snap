@@ -1623,6 +1623,7 @@ T017.dropped-result: This `Result` isn't used or handled
     - To handle the error here, use `match`, for example: `match (save(note)) { Ok(_) => {}; Err(_) => { problem = "It wasn't saved" } }`.
 T017.dropped-without-caller: This `Result` isn't used or handled, so nobody would notice an error
     - Say what happens then, with `match`, for example: `match (save(note)) { Ok(_) => {}; Err(_) => { problem = "It wasn't saved" } }`.
+    - If it can't go wrong here, as in a test, say why, for example: `save(note).orBug("the test's own note is right")`.
 T017.dropped-settled: Nothing looks at the list that `Async.settled` gives, so nobody would notice a failure
     - To look at each `Result`, keep the list in a variable.
     - To leave when a call fails, use `Async.all`, with a `?` behind each call.
