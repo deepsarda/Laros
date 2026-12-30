@@ -360,6 +360,16 @@ const CASES: &[ExplainCase] = &[
         ),
     },
     ExplainCase {
+        code: Code::T037,
+        path: "identity.server.lr",
+        breaking: "record SessionData { string id }\nsession SessionData\n",
+        passing: concat!(
+            "record SessionData { string id }\n",
+            "@maxAge(30d, renew: 1d)\n",
+            "session SessionData\n",
+        ),
+    },
+    ExplainCase {
         code: Code::T039,
         path: "components/a.component.lr",
         breaking: "component Back() { <a href=\"../orders\">Back</a> }\n",

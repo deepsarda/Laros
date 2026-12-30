@@ -234,7 +234,7 @@ fn the_provider_of_the_visitor_names_a_field_of_what_it_returns() {
     let provider = InProject {
         path: "lib/a.server.lr",
         item: "viewer",
-        before: "newtype UserId(string)\nrecord Visit { UserId userId }\nsession Visit\nrecord Viewer { UserId userId; string name }",
+        before: "newtype UserId(string)\nrecord Visit { UserId userId }\n@maxAge(30d) session Visit\nrecord Viewer { UserId userId; string name }",
         after: "function Viewer? viewer(Visit data) { return Viewer { userId: data.userId, name: \"Mira\" } }",
         ..FIELD
     };

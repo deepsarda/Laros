@@ -71,7 +71,7 @@ function List<Todo> forUser(UserId owner) { return [] }
 --- lib/a.server.lr
 newtype UserId(string)
 record Todo { string id; string title }
-session Session
+@maxAge(30d) session Session
 record Session { UserId userId }
 record Viewer { UserId userId }
 @identity(user: userId)
@@ -488,7 +488,7 @@ function void work(Order o) {
 ?? none
    graph: what a context allows, here through the function `clear`
 --- lib/a.server.lr
-session Session
+@maxAge(30d) session Session
 record Session { string userId }
 record Viewer { string userId }
 @identity(user: userId)
@@ -521,7 +521,7 @@ import { Viewer } from "~/lib/a.server"
 newtype UserId(string)
 record Org { string name }
 record Admin { UserId userId }
-session Session
+@maxAge(30d) session Session
 record Session { UserId userId }
 record Viewer { UserId userId }
 @identity(user: userId)
@@ -555,7 +555,7 @@ newtype UserId(string)
 newtype ProductId(string)
 newtype CartId(string)
 record Cart { CartId id }
-session Session
+@maxAge(30d) session Session
 record Session { UserId userId }
 record Viewer { UserId userId }
 @identity(user: userId)

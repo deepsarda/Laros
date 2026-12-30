@@ -10,7 +10,7 @@ const HEAD: &str = r#"newtype UserId(string)
 record SessionData { UserId userId }
 record Viewer { UserId userId }
 record Gone { string why }
-session SessionData
+@maxAge(30d, renew: 1d) session SessionData
 @identity(user: userId)
 "#;
 

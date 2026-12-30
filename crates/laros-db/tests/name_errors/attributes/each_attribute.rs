@@ -229,7 +229,7 @@ pub(super) const PLACES: [Place; 29] = [
         "a session",
         DECLARATION,
         "lib/a.server.lr",
-        "record Visit { string userId }\n§ session Visit\n",
+        "record Visit { string userId }\n§ @maxAge(30d) session Visit\n",
     ),
     place(
         "a cookie",

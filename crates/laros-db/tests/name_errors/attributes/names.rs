@@ -126,7 +126,7 @@ fn the_provider_of_the_visitor_says_which_field_is_the_person() {
     };
     assert_names(
         "lib/a.server.lr",
-        "record Visit { string userId }\nsession Visit\nrecord Viewer { string userId }\n§\nfunction Viewer? viewer(Visit data) { return Viewer { userId: data.userId } }\n",
+        "record Visit { string userId }\n@maxAge(30d) session Visit\nrecord Viewer { string userId }\n§\nfunction Viewer? viewer(Visit data) { return Viewer { userId: data.userId } }\n",
         &[
             ("@identity(user: userId)", "@«identity»", missing()),
             ("@identity(user: userId)", "@«identity»()", missing()),

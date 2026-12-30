@@ -7,6 +7,7 @@
 //! - `an_if_that_ends_a_block.rs`: an `if` with an `else` as the value of a function, a lambda, an arm or a branch.
 //! - `marks_of_reads_and_writes.rs`: which functions need `@reads` or `@writes`, and that none has both.
 //! - `where_a_functions_name_goes.rs`: the function of an action or a form, and an exposed one, named or called.
+//! - `sessions_and_sources.rs`: a `session` without an end, and a `source` that's more than one call.
 //! - `how_long_a_narrowing_lasts.rs`: what a test still says after a branch with an assignment in it.
 //! - `narrowing_of_state_and_constants.rs`: what a test says about state, which can change meanwhile, and a constant.
 //! - `lost_parts/`: no type error about a part that the parser lost, and every other one stays.
@@ -140,6 +141,7 @@ mod reasons_written_out;
 mod records_without_fields;
 mod regressions;
 mod rows_in_a_project;
+mod sessions_and_sources;
 mod soundness;
 mod texts_with_personal_data;
 mod the_expected_type;

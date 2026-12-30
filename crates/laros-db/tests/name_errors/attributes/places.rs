@@ -311,7 +311,7 @@ const RIGHT: &[(&str, &str, &str, &str)] = &[
         "identity",
         "a function",
         "lib/a.server.lr",
-        "record Visit { string userId }\nsession Visit\nrecord Viewer { string userId }\n@identity(user: userId) @fresh(5m)\nfunction Viewer? viewer(Visit data) { return Viewer { userId: data.userId } }\n",
+        "record Visit { string userId }\n@maxAge(30d) session Visit\nrecord Viewer { string userId }\n@identity(user: userId) @fresh(5m)\nfunction Viewer? viewer(Visit data) { return Viewer { userId: data.userId } }\n",
     ),
     (
         "maxAge",
