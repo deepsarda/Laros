@@ -10284,7 +10284,7 @@ if (p.why is Offline) { ... }
    - the other way round under `!`;
    - the `else` branch;
    - an arm of a `match`, for what its pattern says, and the arms below it, for what it doesn't (**Patterns**, under **Pattern forms**, rule 11);
-   - the code after an `if` whose other branch always leaves, with `return`, `raise`, `notFound`, `break`, `continue` or a panic, and the code after a `match`, for each arm that always leaves.
+   - the code after an `if` or a `match`, for what holds at the end of every branch (a missing `else` too) that doesn't leave with `return`, `raise`, `notFound`, `break`, `continue` or a panic.
 4. **A case that a test rules out stays ruled out.** Where `who is Admin` is false, `who` is one of the other cases. For a nullable, `null` counts as one. What you can do then depends on how many are left:
    - **One: the value is that one**, as where a test for it is true. Where `nickname == null` is false, `nickname` is a `string`. Where `who is Admin` is false on an `Account`, `who` is a `User`. With `union Toggle = On | Off`, `t` is `Off` where `t is On` is false. **A `null` beside it only adds the `?`**: what's left of a `(string | Customer)?` without its `string` is a `Customer?`.
    - **Several: the value keeps its type, and only the cases that are left count.** A field that each of them has can be read (Types → **A field that every case has**), and a `match` needs no arm for the others.
@@ -30480,7 +30480,7 @@ pub struct Narrowing { if_true: Vec<(Place, Narrowed)>, if_false: Vec<(Place, Na
 
 **Narrowing to a new case keeps the union's type, and one case is left** (**is**, rules 4 and 6): after `shape is Circle`, `shape` is a `Shape` in the case `Circle`. Member lookup on it reads that case's fields by name, so `shape.radius` is a `number`, and the walk records the case it's read out of, as point 5 of the fits test asks.
 
-**The walk carries the narrowed places as it goes**, one layer per block. A branch whose type is `never` (a `return`, `raise`, `notFound`, `break`, `continue` or panic) hands its sibling's list to the code after the `if`. **How long a place stays narrowed depends on what its name is** (Language specification → **Expressions**, under **How long a narrowing lasts**):
+**The walk carries the narrowed places as it goes**, one layer per block. Behind an `if` or a `match` holds what holds at the end of every branch whose type isn't `never`, a missing `else` included. **How long a place stays narrowed depends on what its name is** (Language specification → **Expressions**, under **How long a narrowing lasts**):
 
 | The name is | Stays narrowed |
 | --- | --- |
@@ -32497,8 +32497,7 @@ A body that takes none has a signed-out view equal to its own key, which the che
 | An arm of a `match` on the value | Its pattern binds or tests a type with no `null`, like `Viewer u => …`, or it stands below an arm for `null`. The `null` arm can run, and so can a `_` arm with no `null` arm above it |
 | The right side of `&&` or `\|\|` | It's reached only on a side whose list narrows the value to non-null: `f(v)` in `v != null && f(v)` |
 | A call through `?.` | `v?.name()` calls nothing when `v` is `null` |
-| The code after an `if` whose other branch always leaves (a `return`, `raise`, `notFound`, `break`, `continue` or a panic) | The `if`'s test narrows the value to non-null for the code after: `if (v == null) { return null }` ends the function when `v` is `null`, so nothing after it runs. That's the type checker's own hand-off ("a branch whose type is `never` … hands its sibling's list to the code after the `if`"), the last place of Language specification → **Expressions**, under **is**, rule 3 |
-| The code after a `match` whose `null` arm always leaves | The same, for a `match` on the value |
+| The code after an `if` or a `match` | None of its branches gets to its end, a missing `else` included: each one always leaves (a `return`, `raise`, `notFound`, `break`, `continue` or a panic) or can't run. `if (v == null) { return null }` ends the function when `v` is `null`, so nothing after it runs. That's the type checker's own rule, the last place of Language specification → **Expressions**, under **is**, rule 3 |
 | Anything inside code that can't run | Its lambdas and nested functions included |
 
 **Nothing else narrows, here or in the type checker.** A `??` whose right side leaves (`v ?? notFound`) and `v.orError(e)?` narrow nothing for the code after them (rule 3's list of places has no such entry), so the walk keeps that code, as it keeps code after a test on a computed value (below). The cure is the same: put the code that needs someone signed in inside the arm or the branch that tests the value, as `viewsFor` does below with its `Viewer u` arm.

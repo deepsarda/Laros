@@ -11,7 +11,7 @@ use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::cases_left::Narrowed;
-use super::super::narrow::{Place, one_of_lists};
+use super::super::narrow::Place;
 
 impl InferCtx<'_> {
     /// Types what decides whether code runs, which is a `boolean`.
@@ -97,8 +97,7 @@ impl InferCtx<'_> {
         ty
     }
 
-    /// Types the branches of an `if` or the arms of a `match`, each as if no other had run, with what a test says that
-    /// `holds` in it. Where one of them always leaves, what holds in each of the others does behind them too. `enter`
+    /// Types the branches of an `if` or the arms of a `match`, each with what a test says that `holds` in it. `enter`
     /// sets what else is so in one.
     fn type_branches(
         &mut self,
@@ -115,10 +114,9 @@ impl InferCtx<'_> {
             BlockRole::Value | BlockRole::Lambda => None,
         };
         let expected = of_role.as_ref().or(expected);
-        let saved = self.narrow.clone();
-        let assigned_before = std::mem::take(&mut self.assigned);
+        let before = self.narrow.clone();
         // By branch, since they aren't read in their order.
-        let mut left = BTreeMap::new();
+        let mut ends = BTreeMap::new();
         let values = bodies.iter().map(|body| match *body {
             MatchArmBody::Expr(body) => vec![body],
             MatchArmBody::Block(block) => self.body.given_by_block(block),
@@ -129,34 +127,18 @@ impl InferCtx<'_> {
             expected,
             |at| &values[at],
             |this, at, expected| {
-                this.narrow = saved.clone();
-                this.narrow_by(&holds[at]);
                 enter(this, at);
-                let ty = match bodies[at] {
+                let (ty, end) = this.read_branch(&before, &holds[at], |this| match bodies[at] {
                     MatchArmBody::Expr(body) => this.type_branch(body, role, expected),
                     MatchArmBody::Block(block) => this.check_arm_block(expr_id, block, expected),
-                };
-                let assigned = std::mem::take(&mut this.assigned);
-                left.insert(at, (assigned, matches!(ty, Ty::Never)));
+                });
+                ends.insert(at, end);
                 ty
             },
         );
-        self.narrow = saved;
-        self.assigned = assigned_before;
-        let go_on = left.iter().filter(|(_, (_, diverges))| !diverges);
-        let go_on: Vec<_> = go_on.map(|(at, _)| holds[*at].clone()).collect();
-        let none_goes_on = !left.is_empty() && go_on.is_empty();
-        if go_on.len() < left.len() {
-            let one_of =
-                |one: Vec<_>, other: Vec<_>| one_of_lists(self.db, &self.tested_as, &one, &other);
-            let one = go_on.into_iter().reduce(one_of).unwrap_or_default();
-            self.narrow_by(&one);
-        }
-        for (assigned, diverges) in left.into_values() {
-            self.leave_branch(assigned, diverges);
-        }
+        let all_leave = self.go_on_behind(before, ends.into_values());
         match joined {
-            Ok(_) if none_goes_on => Ty::Never,
+            Ok(_) if all_leave => Ty::Never,
             Ok(joined) => self.with_own_label(joined, &values.concat()),
             Err((first, second)) => {
                 let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));

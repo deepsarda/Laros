@@ -23,6 +23,8 @@ use super::assign::{Code, RunningCode, steps};
 use super::cases_left::{CasesLeft, Narrowed, VALUE};
 use super::member::written_path;
 
+mod branches;
+
 /// What a path starts at that a test can say something about.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum PlaceRoot {
@@ -174,7 +176,7 @@ impl Narrowing {
 }
 
 /// What holds where one of the two lists does.
-pub(super) fn one_of_lists(
+fn one_of_lists(
     db: &dyn DeclDb,
     tested_as: &BTreeMap<Place, Ty>,
     left: &[(Place, Narrowed)],
@@ -186,15 +188,23 @@ pub(super) fn one_of_lists(
         let Some((_, rn)) = right.iter().rfind(|(p, _)| p == place) else {
             continue;
         };
-        let one = if ln == rn {
-            Some(ln.clone())
-        } else {
-            let whole = tested_as.get(place);
-            whole.and_then(|whole| ln.or(rn, db, whole))
-        };
+        let one = one_of(db, tested_as.get(place), ln, rn);
         out.extend(one.map(|one| (place.clone(), one)));
     }
     out
+}
+
+/// What holds of a place where one of the two does. In front of the tests it was a `whole`.
+fn one_of(
+    db: &dyn DeclDb,
+    whole: Option<&Ty>,
+    one: &Narrowed,
+    other: &Narrowed,
+) -> Option<Narrowed> {
+    if one == other {
+        return Some(one.clone());
+    }
+    one.or(other, db, whole?)
 }
 
 /// How long a narrowing on a local stays valid (Language specification → Expressions → How long a
@@ -486,17 +496,6 @@ impl InferCtx<'_> {
         let changed = assigned.changed;
         self.narrow.forget_in_loop(&changed);
         self.assigned.extend(changed);
-    }
-
-    /// Ends what's narrowed on the places that a branch `assigned`, unless nothing after it runs.
-    pub(super) fn leave_branch(&mut self, assigned: BTreeSet<ChangedPlace>, diverges: bool) {
-        if diverges {
-            return;
-        }
-        for changed in &assigned {
-            self.narrow.forget(changed);
-        }
-        self.assigned.extend(assigned);
     }
 
     /// The error of `base` where a test said something about it that doesn't hold here any more, and with which it

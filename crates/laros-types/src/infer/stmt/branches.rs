@@ -1,7 +1,5 @@
 //! `if` as a statement: what each branch may take as true, what's true behind them, and the value of the whole.
 
-use std::collections::BTreeSet;
-
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T010;
 use laros_hir::{BlockId, BlockRole, ElseBranch, ExprId, StmtId};
@@ -28,22 +26,20 @@ impl InferCtx<'_> {
             .cloned()
             .unwrap_or_default();
 
-        let saved = self.narrow.clone();
-        let assigned_before = std::mem::take(&mut self.assigned);
+        let before = self.narrow.clone();
         let holds = [narrowing.if_true, narrowing.if_false];
         let role = self.body.blocks[then_block].role;
         let mut types = [Ty::Void, Ty::Void];
-        let mut assigned = [BTreeSet::new(), BTreeSet::new()];
+        let mut ends = [None, None];
         let mut read = |this: &mut Self, at: usize, expected: Option<&Ty>| {
-            this.narrow = saved.clone();
-            this.narrow_by(&holds[at]);
-            types[at] = match else_branch {
+            let read = |this: &mut Self| match else_branch {
                 _ if at == 0 => this.check_block(then_block, expected),
                 Some(ElseBranch::Block(block)) => this.check_block(*block, expected),
                 Some(ElseBranch::ElseIf(next)) => this.check_stmt(*next, role, expected),
+                // The test is false there, and nothing else happens.
                 None => Ty::Void,
             };
-            assigned[at] = std::mem::take(&mut this.assigned);
+            (types[at], ends[at]) = this.read_branch(&before, &holds[at], read);
             types[at].clone()
         };
         let gives_value = matches!(role, BlockRole::Value | BlockRole::Lambda);
@@ -61,23 +57,7 @@ impl InferCtx<'_> {
             read(self, 1, expected);
             Ok(Ty::Void)
         };
-        self.assigned = assigned_before;
-
-        self.narrow = saved;
-        // Apply early-exit narrowing FIRST, then invalidate locals mutated in any non-diverging
-        // branch so `if (s == null) { return 0 } else { s = null }; s.length` never resurrects `s`.
-        let [then_diverges, else_diverges] = types.each_ref().map(|ty| *ty == Ty::Never);
-        let [if_true, if_false] = &holds;
-        if then_diverges && !else_diverges {
-            self.narrow_by(if_false);
-        } else if else_diverges && !then_diverges {
-            self.narrow_by(if_true);
-        }
-        for (assigned, diverges) in assigned.into_iter().zip([then_diverges, else_diverges]) {
-            self.leave_branch(assigned, diverges);
-        }
-
-        if then_diverges && else_diverges {
+        if self.go_on_behind(before, ends) {
             return Ty::Never;
         }
         let Some(else_branch) = else_branch.filter(|_| gives_value) else {
