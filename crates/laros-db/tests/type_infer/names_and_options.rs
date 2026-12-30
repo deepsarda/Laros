@@ -243,6 +243,57 @@ fn a_call_that_does_not_fit_the_parameters_has_one_error() {
     assert_no_row_is_wrong(3 * rows().len(), &wrong);
 }
 
+/// `.with(…)` copies a record with some fields changed. Any of them can be left out, so each is written with its name.
+#[test]
+fn with_takes_each_field_of_a_record_as_an_option() {
+    const IN_RENAME: Around = Around {
+        path: "lib/a.lr",
+        item: "rename",
+        before: "\
+record User { string name; number age }
+function User rename(User user, string name) {
+  return ",
+        after: "\n}\n",
+    };
+    assert_rows(
+        IN_RENAME,
+        &[
+            (
+                "user.with(name: \"Asha\", age: 3)",
+                &[
+                    "user: User",
+                    "\"Asha\": string",
+                    "3: number",
+                    "user.with(name: \"Asha\", age: 3): User",
+                ],
+            ),
+            (
+                "user.with(name: name)",
+                &["user: User", "name: string", "user.with(name: name): User"],
+            ),
+            ("user.with()", &["user: User", "user.with(): User"]),
+        ],
+        vec![
+            ("user.with(«\"Asha\"»)", vec![by_position("with", "name")]),
+            (
+                "user.with(name: \"Asha\", name: «\"Bo\"»)",
+                vec![twice("with", "name")],
+            ),
+            (
+                "user.with(nam: «\"Asha\"»)",
+                vec![
+                    T015::UnknownField {
+                        record: "User",
+                        field: "nam",
+                    }
+                    .into(),
+                ],
+            ),
+            ("user.with(name: «5»)", vec![mismatch("number", "string")]),
+        ],
+    );
+}
+
 /// The names in `number f(number x)` only tell a reader what `f` gets (Types → Function types, rules 1 and 5).
 #[test]
 fn a_function_in_a_parameter_or_a_field_is_called_by_position() {

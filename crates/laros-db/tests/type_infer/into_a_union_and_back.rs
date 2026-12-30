@@ -138,6 +138,24 @@ fn a_value_goes_into_its_union_where_it_stands() {
 }
 
 #[test]
+fn a_value_in_a_call_of_the_unions_name_goes_into_it() {
+    assert_ways(&[
+        ("Account a = Account(«user»)", &["into Account.User"]),
+        (
+            "log.info(\"a\", b: Account(«admin») == who)",
+            &["into Account.Admin"],
+        ),
+        (
+            "Actor a = Actor(«admin»)",
+            &["into Actor.Account, Account.Admin"],
+        ),
+        ("Actor a = «Account(who)»", &["into Actor.Account"]),
+        // It has that type already.
+        ("Account a = Account(who)", &[]),
+    ]);
+}
+
+#[test]
 fn the_error_of_a_question_mark_goes_into_its_union_beside_the_value() {
     assert_ways(&[
         (

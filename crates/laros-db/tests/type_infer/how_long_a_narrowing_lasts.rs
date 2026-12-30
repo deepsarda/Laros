@@ -3,6 +3,7 @@
 
 use laros_db::{ItemId, body, placed_diagnostics};
 use laros_diagnostics::CommandKind;
+use laros_diagnostics::messages::T016;
 use laros_hir::{Expr, ExprId, Stmt};
 use laros_types::print_ty;
 
@@ -182,6 +183,57 @@ fn an_assignment_in_a_branch_that_panics_ends_no_narrowing_after_it() {
     IN_A_FUNCTION.assert_rows(&[("if (b) {\n  s = null\n  panic(\"no\")\n}", &["string"])]);
 }
 
+/// A round starts behind the one before it, so what a loop assigns further down counts at its top too.
+#[test]
+fn an_assignment_in_a_loop_ends_a_narrowing_in_the_whole_loop_and_after_it() {
+    IN_A_FUNCTION.assert_rows(&[
+        ("for (number x of xs) {\n  log.info(\"in\", s: s)\n  s = null\n}", &["string?", "string?"]),
+        ("while (b) {\n  log.info(\"in\", s: s)\n  s = null\n}", &["string?", "string?"]),
+        ("for (number x of xs) {\n  log.info(\"in\", s: s)\n  if (b) { s = null }\n}", &["string?", "string?"]),
+        (
+            "for (number x of xs) {\n  log.info(\"in\", s: s)\n  match (mode) {\n    Dark => { s = null }\n    Light => {}\n  }\n}",
+            &["string?", "string?"],
+        ),
+        (
+            "for (number x of xs) {\n  log.info(\"in\", s: s)\n  number n = if (b) {\n    s = null\n    1\n  } else { 2 }\n  log.info(\"n\", n: n)\n}",
+            &["string?", "string?"],
+        ),
+        ("while (b) {\n  log.info(\"in\", s: s)\n  for (number x of xs) { s = null }\n}", &["string?", "string?"]),
+        // Nothing in these assigns `s`.
+        ("for (number x of xs) { log.info(\"in\", s: s) }", &["string", "string"]),
+        ("while (s.length > 0 && b) { log.info(\"in\", s: s) }", &["string", "string", "string"]),
+    ]);
+}
+
+/// A `while` reads its condition again before each round, so that belongs to the loop too.
+#[test]
+fn an_assignment_in_the_condition_of_a_while_ends_a_narrowing_from_its_start() {
+    let row = "while (s.length > 0 && (if (b) {\n  s = null\n  true\n} else { false })) { log.info(\"in\") }";
+    let (reads, errors) = IN_A_FUNCTION.reads_of_s(row);
+    assert_eq!(reads, vec!["string?".into(), "string?".into()]);
+    let source = IN_A_FUNCTION.source(row);
+    let ended = T016::NarrowingEndedByLoop { name: "s" };
+    assert_eq!(
+        errors,
+        vec![RenderedDiag::expected(
+            ended,
+            IN_A_FUNCTION.path,
+            &source,
+            "s.length",
+            0
+        )]
+    );
+}
+
+/// A handler runs later, so it's no part of a round.
+#[test]
+fn an_assignment_in_a_handler_in_a_loop_ends_no_narrowing() {
+    IN_A_COMPONENT.assert_rows(&[(
+        "for (number x of [1, 2]; key x) {\n  <p>@{s}</p>\n  <button on:click=@{() => s = null}>Close</button>\n}",
+        &["string", "string"],
+    )]);
+}
+
 #[test]
 fn an_assignment_in_a_handler_in_a_branch_ends_no_narrowing_after_it() {
     let button = "<button on:click=@{() => s = null}>Close</button>";
@@ -220,6 +272,9 @@ fn an_assignment_that_a_function_does_not_allow_ends_no_narrowing() {
         "if (b) { log.info(\"b\") } else if (c) { xs.forEach((number x) => s = null) }",
         "match (mode) {\n  Dark => { xs.forEach((number x) => s = null) }\n  Light => { log.info(\"light\") }\n}",
         "number n = if (b) {\n  xs.forEach((number x) => s = null)\n  1\n} else { 2 }\nlog.info(\"n\", n: n)",
+        "for (number y of xs) { xs.forEach((number x) => s = null) }",
+        "for (number y of xs) { Timer later = after(3s) { s = null } }",
+        "while (b) { after response { s = null } }",
     ] {
         let (reads, errors) = IN_A_FUNCTION.reads_of_s(row);
         assert_eq!(reads, vec!["string".into()], "{row}");
