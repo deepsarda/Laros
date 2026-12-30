@@ -41,7 +41,6 @@ mod written;
 use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
-use std::slice;
 
 use laros_base::{ArenaMap, ItemKey, ItemKind, Name};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
@@ -52,6 +51,7 @@ use laros_hir::{
 
 use crate::decl::{DeclDb, ItemSignatureKind, lower_body_type_ref};
 use crate::fits::as_function;
+use crate::packages::type_named;
 use crate::ty::{Ty, TypeDefId, print_known};
 
 pub use body::{ReadBody, infer_body};
@@ -70,6 +70,10 @@ use named_functions::NamedFunctions;
 use narrow::{ChangedPlace, NarrowEnv, NarrowLifetime};
 use scope::ScopeState;
 use unify::Unifier;
+
+/// How many names may stand in front of a package's union, as three do in `Stripe.Checkout.Session.Status`. Every name
+/// of a chain is asked for the union in front of it, so without an end a long chain would take a long time.
+const MOST_NAMES_IN_FRONT: usize = 16;
 
 pub(in crate::infer) struct InferCtx<'a> {
     db: &'a TrackingInferDb<'a>,
@@ -264,19 +268,20 @@ impl InferCtx<'_> {
                 .any(|block| block.has_lost_part)
     }
 
-    /// The union that `base` names: `Shape` in `Shape.Circle`, `Result` in `Result.Ok(1)`, or `shop.Shape` in
-    /// `shop.Shape.Circle`, where `shop` is everything that a package exports.
+    /// The union that `base` names: `Shape` in `Shape.Circle`, `Result` in `Result.Ok(1)`, or a package's with names in
+    /// front, like `Stripe.Charge.Status`.
     fn union_named(&self, base: ExprId) -> Option<TypeDefId> {
-        let means = |name: ExprId| self.res.expr_resolutions.get(name);
-        let def = if let Expr::Field {
-            base: whole, name, ..
-        } = &self.body.exprs[base]
+        let (mut first, mut behind) = (base, Vec::new());
+        while behind.len() < MOST_NAMES_IN_FRONT
+            && let Expr::Field { base, name, .. } = &self.body.exprs[first]
         {
-            let whole = means(*whole).filter(|it| matches!(it, Resolution::External(_)))?;
-            self.type_named(whole, slice::from_ref(name))?
-        } else {
-            self.type_named(means(base)?, &[])?
-        };
+            behind.push(name);
+            first = *base;
+        }
+        let means = self.res.expr_resolutions.get(first);
+        let is_one =
+            |means: &&Resolution| behind.is_empty() || matches!(means, Resolution::External(_));
+        let def = type_named(self.db, means.filter(is_one)?, behind.iter().rev().copied())?;
         // No file declares the cases of `Currency`, only its facts.
         let is_union = def.is_std(StdId::CURRENCY) || def.key()?.kind == ItemKind::Union;
         is_union.then_some(def)

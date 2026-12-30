@@ -12,8 +12,9 @@ use laros_hir::{
     StdStatus, TypeRef, TypeRefId,
 };
 
+use crate::cases::Union;
 use crate::library::{is_an_interface, is_written_with_braces, left_off, type_params_of};
-use crate::packages::{DOM, path_of_binding_file};
+use crate::packages::{DOM, is_of_a_package, path_of_binding_file, type_named};
 use crate::ty::{Prim, Ty, TypeDefId, TypeParamId};
 
 use super::DeclDb;
@@ -55,6 +56,10 @@ pub(super) fn resolve_namespace_item(
 /// `Currency.Usd`. `None` where `of` has neither. It reads what the declaration writes, and not what that
 /// means, so a declaration may ask it about itself.
 fn is_a_case(db: &dyn DeclDb, of: &TypeDefId, name: &Name) -> Option<bool> {
+    if is_of_a_package(of) {
+        let (_, case) = Union::of(db, &Ty::adt(of.clone(), []))?.case_named(name.as_str())?;
+        return Some(case.member.is_none());
+    }
     if of.is_std(StdId::CURRENCY) {
         return CurrencyId::of(name.as_str()).map(|_| false);
     }
@@ -107,11 +112,22 @@ impl TyLowerCtx<'_> {
         let Some(res) = self.resolution.type_resolutions.get(ty_id) else {
             return Ty::Unknown;
         };
-        // A type of the project or of the library has no dot (Types → Writing types, rule 6).
-        let is_type = matches!(res, Resolution::Item(key) if key.kind.is_type())
+        // A type of the project or of the library has no dot (Types → Writing types, rule 6), nor has a case of a
+        // package's union.
+        let is_import = matches!(res, Resolution::External(_));
+        let is_type = is_import
+            || matches!(res, Resolution::Item(key) if key.kind.is_type())
             || matches!(res, Resolution::Std(id) if id.kind() == StdKind::Type);
-        if let (Some(def), true, [of, last, ..]) = (TypeDefId::named_by(res), is_type, segments) {
-            let (of, last, name) = (of.clone(), last.clone(), join_segments(segments));
+        let front = if is_import {
+            segments.len().saturating_sub(1)
+        } else {
+            1
+        };
+        if let Some((of @ [_, behind @ ..], [last, ..])) = segments.split_at_checked(front)
+            && let Some(def) = type_named(self.db, res, behind).filter(|_| is_type)
+        {
+            let (of, name) = (Name::new(&join_segments(of)), join_segments(segments));
+            let last = last.clone();
             match is_a_case(self.db, &def, &last) {
                 Some(true) => self.emit_body(T002::Case { name, union: of }, ty_id),
                 Some(false) => self.emit_body(T002::Alone { name: last, of }, ty_id),

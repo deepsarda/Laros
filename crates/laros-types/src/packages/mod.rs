@@ -14,10 +14,11 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKey, Name};
-use laros_hir::{is_local_path, path_in_project};
+use laros_hir::{FileBinding, ImportTarget, Resolution, is_local_path, path_in_project};
 use laros_oxc::TsFile;
 use laros_oxc::js::{JsExport, JsField, JsObject, JsType, SavedPackage};
 
+use crate::cases::Union;
 use crate::decl::{DeclDb, ItemSignature, TypeDecl};
 use crate::ty::{Ty, TypeDefId};
 
@@ -149,6 +150,53 @@ pub fn saved_file_of(path: &str) -> Option<FilePath> {
 /// The path by which the exports of the binding file `file` are looked up.
 pub(crate) fn path_of_binding_file(file: &FilePath) -> String {
     format!("~/{}", file.as_str())
+}
+
+/// Where what `binding` brings in from a package is looked up: the path of the import, and the name there.
+pub(crate) fn place_of_import(binding: &FileBinding) -> Option<(String, &str)> {
+    match binding {
+        FileBinding::PackageImport {
+            package,
+            export_name,
+        } => {
+            let name = export_name.as_ref().map_or("default", Name::as_str);
+            Some((package.clone(), name))
+        }
+        FileBinding::BindingFileExport { file, export_name } => {
+            Some((path_of_binding_file(file), export_name.as_str()))
+        }
+        FileBinding::ImportedNamespace {
+            target: ImportTarget::BindingFile(file),
+        } => Some((path_of_binding_file(file), WHOLE)),
+        FileBinding::ImportedNamespace {
+            target: ImportTarget::Package(package),
+        } => Some((package.clone(), WHOLE)),
+        FileBinding::LocalItem(_)
+        | FileBinding::ImportedItem(_)
+        | FileBinding::ImportedNamespace { .. }
+        | FileBinding::Asset { .. }
+        | FileBinding::ImportError => None,
+    }
+}
+
+/// The type of the project or of the library that a name `means`, or the union of a package that it means with the
+/// names `behind` it: `shop.Shape`.
+pub(crate) fn type_named<'n>(
+    db: &dyn DeclDb,
+    means: &'n Resolution,
+    behind: impl IntoIterator<Item = &'n Name>,
+) -> Option<TypeDefId> {
+    let Resolution::External(binding) = means else {
+        return TypeDefId::named_by(means);
+    };
+    let (path, first) = place_of_import(binding)?;
+    let first = Some(first).filter(|first| *first != WHOLE);
+    let names = first
+        .into_iter()
+        .chain(behind.into_iter().map(Name::as_str));
+    let name = names.collect::<Vec<_>>().join(".");
+    let ty = (db.package_exports(&path)?).type_with(&path, &name, Vec::new());
+    Some(Union::of(db, &ty)?.def().clone())
 }
 
 /// The binding file that the path of an import in the binding file `importer` names. TypeScript takes one without

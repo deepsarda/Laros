@@ -8,15 +8,14 @@ use laros_diagnostics::messages::{T018, T019};
 use laros_diagnostics::nearest_name;
 use laros_diagnostics::words::member_word;
 use laros_hir::{
-    AssetKind, BodyKind, CallArg, Expr, ExprId, FileBinding, FileKind, ImportTarget, InnerBodyId,
-    Literal, MapKey, Path, Resolution, classify_file_kind,
+    AssetKind, BodyKind, CallArg, Expr, ExprId, FileBinding, FileKind, InnerBodyId, Literal,
+    MapKey, Path, Resolution, classify_file_kind,
 };
 
-use crate::cases::Union;
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::fits::{FitSite, as_result_ty, std_adt_named};
 use crate::library::input_of_start;
-use crate::packages::{WHOLE, is_of_a_package, path_of_binding_file};
+use crate::packages::{is_of_a_package, place_of_import, type_named};
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
@@ -51,21 +50,7 @@ impl InferCtx<'_> {
         let [_, between @ .., _] = &*path.segments else {
             return None;
         };
-        self.type_named(means?, between)
-    }
-
-    /// The type of the project or of the library that a name `means`, or the union of a package that it means with the
-    /// names `behind` it: `shop.Shape`.
-    pub(super) fn type_named(&self, means: &Resolution, behind: &[Name]) -> Option<TypeDefId> {
-        let Resolution::External(binding) = means else {
-            return TypeDefId::named_by(means);
-        };
-        let (path, first) = place_of_import(binding)?;
-        let first = Some(first).filter(|first| *first != WHOLE);
-        let names = first.into_iter().chain(behind.iter().map(Name::as_str));
-        let name = names.collect::<Vec<_>>().join(".");
-        let ty = (self.db.package_exports(&path)?).type_with(&path, &name, Vec::new());
-        Some(Union::of(self.db, &ty)?.def().clone())
+        type_named(self.db, means?, between)
     }
 
     /// Notes that `args` are given to a package's call: a call into a package in one of them is a part of its chain
@@ -333,32 +318,5 @@ impl InferCtx<'_> {
             }
         }
         object.clone()
-    }
-}
-
-/// Where what `binding` brings in from a package is looked up: the path of the import, and the name there.
-fn place_of_import(binding: &FileBinding) -> Option<(String, &str)> {
-    match binding {
-        FileBinding::PackageImport {
-            package,
-            export_name,
-        } => {
-            let name = export_name.as_ref().map_or("default", Name::as_str);
-            Some((package.clone(), name))
-        }
-        FileBinding::BindingFileExport { file, export_name } => {
-            Some((path_of_binding_file(file), export_name.as_str()))
-        }
-        FileBinding::ImportedNamespace {
-            target: ImportTarget::BindingFile(file),
-        } => Some((path_of_binding_file(file), WHOLE)),
-        FileBinding::ImportedNamespace {
-            target: ImportTarget::Package(package),
-        } => Some((package.clone(), WHOLE)),
-        FileBinding::LocalItem(_)
-        | FileBinding::ImportedItem(_)
-        | FileBinding::ImportedNamespace { .. }
-        | FileBinding::Asset { .. }
-        | FileBinding::ImportError => None,
     }
 }
