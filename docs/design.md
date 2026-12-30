@@ -12407,7 +12407,7 @@ function Result<Admin, Denial> admin() requires Viewer {
 }
 ```
 
-1. A **provider** is a function marked `@provides`, or the one marked `@identity`, which needs no `@provides`. It produces a value of its return type for each request, and names other provided values in its `requires` and `uses` clauses. Its only parameter, if it has one, is the `Request`. The `@identity` provider's is the session's data instead.
+1. A **provider** is a function marked `@provides`, or the one marked `@identity`, which needs no `@provides`. It produces a value of its return type for each request, and names other provided values in its `requires` and `uses` clauses. Its only parameter, if it has one, is the `Request`. The `@identity` provider always has one, and it's the session's data.
 2. Each type has **one** provider. **Within one call it runs once, however it's called.** How often it runs across a batch, and after a lone call, is in Runtime → **Providers within one call**. Code can call it directly, like `admin()`, to branch on its answer: a direct call returns the call's value, running the provider first if nothing has yet. A direct call takes no `?`: see **Errors**, under **The ? operator**.
 3. **A provider learns who is signed in only from its clauses:** in any provider but the `@identity` one, a call to a function that knows who is signed in is a compile error. See Security → **Providers**.
 4. The name of a provided type, used as a value, is the provided value: `Viewer.userId`.
