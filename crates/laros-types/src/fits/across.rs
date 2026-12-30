@@ -14,7 +14,7 @@ use super::{
 use crate::cases::Union;
 use crate::decl::{DeclDb, FieldDecl, TypeDeclKind};
 use crate::library::{forms_of, is_written_with_braces};
-use crate::packages::is_of_a_package;
+use crate::packages::{is_of_a_package, is_or_extends};
 use crate::ty::{FnTy, Ty, TypeDefId};
 
 /// Where a value crosses.
@@ -294,8 +294,15 @@ impl Walk<'_> {
         members.try_for_each(|member| self.value(&member, to))
     }
 
-    /// Compares two objects by their fields.
+    /// Compares two objects by their fields and their methods. One has all that the types have which it extends, so
+    /// there's nothing to compare. Of one with type arguments, nothing says here which ones it has.
     fn fields(&mut self, from: &Ty, to: &Ty) -> Result<(), Misfit> {
+        if let (Ty::Adt(one), Ty::Adt(other)) = (from, to)
+            && other.args.is_empty()
+            && is_or_extends(self.db, &one.def, &other.def)
+        {
+            return Ok(());
+        }
         let (Some(mut given), Some(mut wanted)) = (self.object(from), self.object(to)) else {
             return Err(Misfit::Types);
         };
