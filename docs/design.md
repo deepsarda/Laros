@@ -17716,7 +17716,7 @@ error: `text` may have changed when this runs again, so an optimistic change can
 | `Outbox sources.outbox()` | A source: `record Outbox { List<OutboxEntry> waiting; List<OutboxEntry> failed }` | browser | `source Outbox box = sources.outbox()` | v1 |
 | `OutboxEntry` | `record OutboxEntry { string id; string name; string? label; Instant queuedAt; OutboxState state; boolean canRetry }`. `name` is the exposed function's name; **`label` is the action's or form's `label:`**; an entry never shows what was being saved. **`canRetry` is `false` where the run can't be sent again**: its input held a `Password`, its function is a browser or worker function, or a newer run of its action replaced it. `queuedAt` is made only when your code reads it | browser | `e.label ?? e.name` | v1 |
 | `OutboxState` | `union OutboxState = Waiting(WaitReason why) \| NotSaved(FailureGroup group)`, with `union FailureGroup = App \| Invalid \| Denied \| GaveUp \| Bug`, `RequestError`'s five words | browser | `NotSaved(GaveUp)` | v1 |
-| `void retry()`, `void discard()` | On an entry, in handler code: **send that run again with its key**, past the retention only asking what became of it; or let it go (its optimistic change is already undone) | browser | `e.retry()` | v1 |
+| `void retry()`, `void discard()` | On an `OutboxEntry`, in handler code: **send that run again with its key**, past the retention only asking what became of it; or let it go (its optimistic change is already undone) | browser | `e.retry()` | v1 |
 
 ```
 <!-- ui/outbox-notice.component.lr, an excerpt: Guide → **The outbox** -->
@@ -19248,11 +19248,20 @@ How each build's new worker takes over, what it undoes when a setting is removed
 
 | | |
 | --- | --- |
-| **Signature** | `AppUpdate? sources.appUpdate()`; `AppUpdate` has `string? build` (the build the tab now follows; `null` on `Static`, where the tab knows only that its own build is gone), `boolean required` (something on this page was refused), `void reload()`, `void dismiss()` |
+| **Signature** | `AppUpdate? sources.appUpdate()` |
 | **Runs** | browser |
 | **Reads · writes · fails** | **On while the build the tab follows isn't its own.** A tab follows the latest deploy it has seen an answer from. A rollback counts: it deploys an older build at a later time. Where the host gives no deploy time, any other build id is a new build. It turns off when the tab follows its own build again. In a test, `device.appUpdate(required:)` sets it (chapter 19.3) |
 | **Status** | v1 |
 | **Replaces** | Polling a version file |
+
+##### `AppUpdate`'s members
+
+| Member | Does | Example | Status |
+| --- | --- | --- | --- |
+| `string? build` | The build the tab now follows; `null` on `Static`, where the tab knows only that its own build is gone | `u.build` | v1 |
+| `boolean required` | Whether something on this page was refused | `if (u.required) { … }` | v1 |
+| `void reload()` | Loads this page in full, on the new build (below) | `u.reload()` | v1 |
+| `void dismiss()` | Makes the source `null` again (below) | `u.dismiss()` | v1 |
 
 **After a tab learns of a new build, going to another page loads it in full**, on the new build, **when something on the page was refused, or when nothing on the page, its layouts or their components reads `sources.appUpdate()`**: a click on a link, `navigate`, a `redirect`, or Back to a page the tab no longer keeps. A click whose request is refused "update required" completes as a full load of that link's address, a link that only changes `url` fields included. **Where the page reads the event and nothing was refused, your `reload()` is the only reload.** In a project `laros new` made, the root layout reads it, so your notice's Update button is the reload. A full load first waits for the outbox to send what it still can; offline, it waits as any navigation does (`sources.waiting()` with `Offline`), and loads when the connection is back.
 

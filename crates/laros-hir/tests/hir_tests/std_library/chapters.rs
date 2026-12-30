@@ -13,9 +13,10 @@ const COMPARES: [&str; 3] = [
 
 /// What the tables call a value of some types, and what a library file calls its type: `void form.reset()`. A type
 /// that's any, or that no code can write, has no other name there: `value.asOwner(string reason)`.
-const CALLED: [(&str, &str); 7] = [
+const CALLED: [(&str, &str); 8] = [
     ("value", "T"),
     ("content.<Collection>", "Collection<C>"),
+    ("d", "Draft<T>"),
     ("entry", "Entry"),
     ("form", "Form<I, T, E>"),
     ("req", "Request"),
@@ -168,7 +169,7 @@ fn entries_on(
         called.extend(declared_value(text));
         let on_a_value = called.iter().find_map(|(name, ty)| {
             let (returns, member) = text.split_once(&format!("{name}."))?;
-            let is_whole = returns.is_empty() || returns.ends_with(' ');
+            let is_whole = !returns.contains('(') && (returns.is_empty() || returns.ends_with(' '));
             let entry = is_whole.then(|| read(&format!("{returns}{member}")))??;
             Some(on(ty, entry))
         });

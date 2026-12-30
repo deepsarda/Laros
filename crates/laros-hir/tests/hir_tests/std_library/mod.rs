@@ -223,6 +223,7 @@ fn before_the_dot(file: &LibraryFile) -> Vec<&'static str> {
     match owner(file) {
         "Collection" => vec!["content.<Collection>", "entry"],
         "Cookie" | "Counter" | "Gauge" | "Histogram" => vec!["name"],
+        "Draft" => vec!["d"],
         "Field" => vec!["form.<field>"],
         "Form" => vec!["form"],
         "Request" => vec!["req"],
