@@ -1,17 +1,30 @@
 //! Values that go into a package or come out of one, and what's wrong with one that can't (API reference → 7.3 →
-//! Building a package's object, and receiving into your types).
+//! Building a package's object, and receiving into your types). What `http` sends to another service leaves the same
+//! way (API reference → 7.1).
 
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T020, T045};
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{Expr, ExprId};
+use laros_hir::{Body, Expr, ExprId};
 
-use crate::fits::{Border, FitSite, Misfit, Why, across, fits, is_of_javascript, label_in};
+use crate::fits::{
+    Border, FitSite, Misfit, Why, across, fits, is_of_javascript, is_std_named, label_in,
+};
 use crate::ty::Ty;
 
 use super::InferCtx;
 
 impl InferCtx<'_> {
+    /// Whether `value` is given to a package or to another service, which get no label.
+    pub(super) fn goes_out(&self, value: ExprId) -> bool {
+        self.joined.contains(&value) || self.sent.contains(&value)
+    }
+
+    /// Whether `value` is a `Password` that goes out, which has an error of its own.
+    pub(super) fn is_password_that_goes_out(&self, value: ExprId, ty: &Ty) -> bool {
+        self.goes_out(value) && is_std_named(ty.behind_null(), "Password")
+    }
+
     /// Where the `value`, of the type `from`, crosses if a `to` is expected of it.
     pub(super) fn border_of(&self, value: ExprId, from: &Ty, to: &Ty) -> Border {
         if self.goes_to_the_database(value) {
@@ -107,6 +120,20 @@ impl InferCtx<'_> {
         let Some((path, label)) = label_in(self.db, ty) else {
             return false;
         };
+        // Of a list or braces that are written right here, it's an entry that has the label.
+        let mut is_told = false;
+        for entry in written_entries(self.body, expr_id) {
+            let ty = self
+                .expr_ty
+                .get(entry)
+                .map(|ty| self.unifier.resolve_deep(ty));
+            is_told |= ty.is_some_and(|ty| {
+                laros_base::maybe_grow(|| self.emit_label_that_leaves(entry, &ty, site))
+            });
+        }
+        if is_told {
+            return true;
+        }
         if path.is_empty() {
             let plain = if let Ty::Fn(function) = ty {
                 Ty::func(function.params.clone(), function.ret.without_labels())
@@ -126,6 +153,17 @@ impl InferCtx<'_> {
             },
         );
         true
+    }
+}
+
+/// The values in the list or the braces that `value` writes.
+fn written_entries(body: &Body, value: ExprId) -> Vec<ExprId> {
+    if let Expr::List(items) = &body.exprs[value] {
+        items.clone()
+    } else if let Expr::Map(entries) = &body.exprs[value] {
+        entries.iter().map(|&(_, value)| value).collect()
+    } else {
+        Vec::new()
     }
 }
 

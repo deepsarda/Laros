@@ -196,6 +196,9 @@ impl InferCtx<'_> {
         {
             self.takes_a_function(mocked.value);
         }
+        if form.function.leaves {
+            self.sent.extend(args.iter().map(|arg| arg.value));
+        }
         let updates = form.function.updates.as_ref() == Some(name);
         let key = &form.function.key;
         self.members.insert(

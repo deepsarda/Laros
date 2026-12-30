@@ -44,7 +44,7 @@ impl InferCtx<'_> {
         let fit = fits(self.db, &a, &e, site);
         // With everything that's in it, also a label.
         let crosses_over = !fit.is_ok() && across(self.db, &a, &e, Border::IntoDatabase).is_ok();
-        let leaves = crosses_over || fit.is_ok() && self.joined.contains(&expr_id);
+        let leaves = crosses_over || fit.is_ok() && self.goes_out(expr_id);
         let is_known = if crosses_over && !is_of_javascript(&e) {
             self.check_read_from_package(expr_id, &e)
         } else if leaves {
@@ -56,8 +56,8 @@ impl InferCtx<'_> {
             return false;
         }
         // It needs a reason in every package, a database's too, whatever type the package says that it takes.
-        if self.joined.contains(&expr_id) && is_std_named(a.behind_null(), "Password") {
-            self.emit_expr(expr_id, T010::PasswordToPackage {});
+        if self.is_password_that_goes_out(expr_id, &a) {
+            self.emit_expr(expr_id, T010::PasswordLeaves {});
             return false;
         }
         let border = self.border_of(expr_id, &a, &e);
@@ -78,7 +78,7 @@ impl InferCtx<'_> {
                 Err(why) => misfit = why,
             }
         }
-        // The parameter of a package may be a type that has labels, like the `T` of a function that takes anything.
+        // The parameter may be a type that has labels, like the `T` of a function that takes anything.
         if leaves
             && border != Border::IntoDatabase
             && self.emit_label_that_leaves(expr_id, &a, site)

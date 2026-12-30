@@ -28,10 +28,11 @@
 //! not into the result: the `reason` of `orBug`. One with `@written` takes only a text written right in the call,
 //! with something in it: the `reason` of `reveal`. With `@json` in front of a function, its arguments are
 //! written as JSON, with `@body` its `body` is a request's or an answer's, and with `@form` its result is read
-//! from a form. One with `@test` is for tests only. A function's name can be a word of the language here, like the
-//! `number` of `format.number`. With `@events` in front of a component, its tag takes `on:` with every event of
-//! the browser, as an element's does. A function with `@mocks` takes the name of one of the project's, exposed or
-//! not, and answers for it: `network.fail(listTodos, 503)`.
+//! from a form. What one with `@leaves` is given goes to another service, so nothing in it has a label. One with
+//! `@test` is for tests only. A function's name can be a word of the language here, like the `number` of
+//! `format.number`. With `@events` in front of a component, its tag takes `on:` with every event of the browser,
+//! as an element's does. A function with `@mocks` takes the name of one of the project's, exposed or not, and
+//! answers for it: `network.fail(listTodos, 503)`.
 //!
 //! A file is read once per process, when it's first asked for, and it's no input of a query, so
 //! no edit reads it again.
@@ -105,6 +106,8 @@ pub struct LibraryFunction {
     /// What it writes its arguments as, or reads its result from. `None` where it only works with them, and where it
     /// reads JSON.
     pub data: Option<DataForm>,
+    /// Whether its arguments go to another service: the `body` of `http.post`.
+    pub leaves: bool,
     /// Whether only a test may call it: `Password("hunter2")`.
     pub is_for_tests: bool,
     /// Whether its first argument is the name of a function that it answers for: `network.fail(listTodos, 503)`.
@@ -346,6 +349,7 @@ impl LibraryFile {
                         has_mark(&it.attrs, "option")
                     }),
                     data: data_form(&item.attrs),
+                    leaves: has_mark(&item.attrs, "leaves"),
                     is_for_tests: has_mark(&item.attrs, "test"),
                     mocks: has_mark(&item.attrs, "mocks"),
                 });

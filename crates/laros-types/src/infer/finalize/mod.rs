@@ -70,6 +70,7 @@ impl InferCtx<'_> {
             field_reads,
             may_throw: _,
             joined: _,
+            sent: _,
             handlers: _,
             scope: _,
             choice: _,

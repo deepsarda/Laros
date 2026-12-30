@@ -16647,7 +16647,9 @@ error: `http` only works on a server, and this code runs in the browser.
        - For a service that anyone may ask, write `http.browser` instead,
          for example: `http.browser.get<Rates>("https://api.example.com/rates")`.
        - For one that needs a key, call it in a server function, and call that function here.
-error: contact.email is a Pii, and this http call's body sends it to another service. Write contact.email.reveal("…").
+error: `Contact` has a `Pii<string>` in `email`, which can't leave your app without a reason
+       Pass the values one by one, and reveal the labeled ones, for example: `user.name, user.email.reveal("…")`.
+       To send a record, make one with only what's needed, for example: `Contact { email: user.email.reveal("…") }`.
 ```
 
 #### `HttpError`

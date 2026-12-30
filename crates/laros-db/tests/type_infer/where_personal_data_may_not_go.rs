@@ -3,7 +3,7 @@
 //! table "Where a `Pii` may go"). A log takes it, since it prints `[pii]`.
 
 use laros_diagnostics::Code;
-use laros_diagnostics::messages::{T010, T039};
+use laros_diagnostics::messages::{T010, T038, T039};
 
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
@@ -253,7 +253,7 @@ fn a_package_gets_no_personal_data_inside_a_record_or_a_list() {
         ),
         // "A `Password` is left out, wherever it sits" (Types → How a value is written as JSON, rule 3).
         (
-            "db.prepare(\"q\").run(«[email]»).orBug(\"It's saved\")",
+            "db.prepare(\"q\").run([«email»]).orBug(\"It's saved\")",
             Says::Something(Code::T010),
             "db.prepare(\"q\").run(login).orBug(\"It's saved\")",
         ),
@@ -326,4 +326,64 @@ fn a_request_to_another_service_holds_no_personal_data_in_its_address_and_its_op
             &at("user.name"),
         ),
     ]);
+}
+
+/// The same for a body, where it may be a part of the value.
+#[test]
+fn a_request_to_another_service_holds_no_personal_data_in_its_body() {
+    let post = |body: &str| {
+        http(&format!(
+            "post<string>(\"https://a.example\", body: {body})"
+        ))
+    };
+    let rows = [
+        (
+            "«email»",
+            labeled("string"),
+            "email.reveal(\"their receipt\")",
+        ),
+        ("«user»", inside("User", "email"), "invoice"),
+        ("«group»", inside("Group", "head.email"), "group.name"),
+        ("«contact»", inside("Contact", "email"), "folder"),
+        ("«users»", inside("List<User>", "email"), "names"),
+        // The label is on what's in the braces, as in `query:` and `headers:`.
+        (
+            "{ \"to\": «email» }",
+            labeled("string"),
+            "{ \"to\": user.name }",
+        ),
+        (
+            "«password»",
+            T010::PasswordLeaves {}.into(),
+            "password.reveal(\"their old system\")",
+        ),
+    ];
+    let (texts, says): (Vec<_>, Vec<Says>) = rows
+        .into_iter()
+        .map(|(mistake, says, right)| ((post(mistake), post(right)), says))
+        .unzip();
+    let rows = texts.iter().zip(says);
+    let rows = rows.map(|((mistake, right), says)| (mistake.as_str(), says, right.as_str()));
+    SEND.assert_mistakes(rows.collect());
+}
+
+/// The caller knows whether a `T` has a label.
+#[test]
+fn a_request_to_another_service_takes_no_value_of_an_open_type() {
+    let anywhere = InProject {
+        before: "record Box<T> { string name; T value }\n@writes()\n",
+        after: "\n",
+        beside: &[],
+        ..SEND
+    };
+    anywhere.assert_mistakes(vec![(
+        "function Result<void, HttpError> send<T>(Box<T> box) { return http.post<void>(\"https://a.example\", body: «box») }",
+        T038::Leaves {
+            ty: "Box<T>",
+            function: "send",
+            param: "T",
+        }
+        .into(),
+        "function Result<void, HttpError> send<T>(Box<T> box) { return http.post<void>(\"https://a.example\", body: box.name) }",
+    )]);
 }

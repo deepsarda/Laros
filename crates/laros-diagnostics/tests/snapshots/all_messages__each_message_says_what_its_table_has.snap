@@ -1495,9 +1495,10 @@ T010.label-needs-reveal: This is a `Pii<«inner»>`, and a `«inner»` is expect
     - Keep the type as `Pii<«inner»>`, or call `reveal` where you have a reason to remove the label.
 T010.label-behind-null: This is a `Pii<«inner»>?`, and a `«inner»?` is expected. A label comes off only with `reveal`
     - Keep the type as `Pii<«inner»>?`, or call `?.reveal` where you have a reason to remove the label.
-T010.label-inside: `«ty»` has a `«label»` in `«field»`, and a package gets the plain value
+T010.label-inside: `«ty»` has a `«label»` in `«field»`, which can't leave your app without a reason
     - Pass the values one by one, and reveal the labeled ones, for example: `user.name, user.email.reveal("…")`.
-T010.password-to-package: A package can't have a `Password` as it is
+    - To send a record, make one with only what's needed, for example: `Contact { email: user.email.reveal("…") }`.
+T010.password-leaves: A `Password` can't leave your app as it is
     - To store it, keep its hash: `crypto.hashPassword(password)`.
     - To pass it on, say why: `password.reveal("…")`.
 T010.field-differs: `«from»`'s `«field»` is a `«found»`, and `«to»`'s `«field»` is a `«expected»`

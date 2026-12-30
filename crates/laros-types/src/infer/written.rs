@@ -33,7 +33,10 @@ impl InferCtx<'_> {
             DataForm::Form => return,
         };
         for (value, ty) in values {
-            self.check_kept(*value, ty, place);
+            let ty = self.unifier.resolve_deep(ty);
+            if !self.is_password_that_goes_out(*value, &ty) {
+                self.check_kept(*value, &ty, place);
+            }
         }
     }
 

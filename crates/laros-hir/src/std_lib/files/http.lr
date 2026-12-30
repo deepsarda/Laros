@@ -3,15 +3,15 @@ BrowserHttp browser = BrowserHttp {}
 
 <!-- The whole answer, whatever its status: it has no error of its own. -->
 function Async<T, never> get<T>(Url url, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) where T is HttpResponse {}
-@body function Async<T, never> post<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) where T is HttpResponse {}
-@body function Async<T, never> put<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) where T is HttpResponse {}
-@body function Async<T, never> patch<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) where T is HttpResponse {}
+@body @leaves function Async<T, never> post<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) where T is HttpResponse {}
+@body @leaves function Async<T, never> put<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) where T is HttpResponse {}
+@body @leaves function Async<T, never> patch<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) where T is HttpResponse {}
 function Async<T, never> delete<T>(Url url, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) where T is HttpResponse {}
 
 function Async<T, HttpError> get<T>(Url url, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) {}
-@body function Async<T, HttpError> post<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) {}
-@body function Async<T, HttpError> put<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) {}
-@body function Async<T, HttpError> patch<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) {}
+@body @leaves function Async<T, HttpError> post<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) {}
+@body @leaves function Async<T, HttpError> put<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) {}
+@body @leaves function Async<T, HttpError> patch<T, B>(Url url, B? body = null, Map<string, string>? form = null, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) {}
 function Async<T, HttpError> delete<T>(Url url, Map<string, string> query = {}, Map<string, string> headers = {}, Size maxSize = 10MB) {}
 
 <!-- `http.browser`, which takes a path of this app too. A text is read as a `Link`, since that holds both, so those
@@ -19,23 +19,23 @@ forms come first. -->
 record BrowserHttp {}
 
 function Async<T, never> get<T>(BrowserHttp browser, Link url, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
-@body function Async<T, never> post<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
-@body function Async<T, never> put<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
-@body function Async<T, never> patch<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
-@body function Async<T, never> delete<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
+@body @leaves function Async<T, never> post<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
+@body @leaves function Async<T, never> put<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
+@body @leaves function Async<T, never> patch<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
+@body @leaves function Async<T, never> delete<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
 function Async<T, never> get<T>(BrowserHttp browser, Url url, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
-@body function Async<T, never> post<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
-@body function Async<T, never> put<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
-@body function Async<T, never> patch<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
-@body function Async<T, never> delete<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
+@body @leaves function Async<T, never> post<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
+@body @leaves function Async<T, never> put<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
+@body @leaves function Async<T, never> patch<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
+@body @leaves function Async<T, never> delete<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) where T is HttpResponse {}
 
 function Async<T, HttpError> get<T>(BrowserHttp browser, Link url, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
-@body function Async<T, HttpError> post<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
-@body function Async<T, HttpError> put<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
-@body function Async<T, HttpError> patch<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
-@body function Async<T, HttpError> delete<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
+@body @leaves function Async<T, HttpError> post<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
+@body @leaves function Async<T, HttpError> put<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
+@body @leaves function Async<T, HttpError> patch<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
+@body @leaves function Async<T, HttpError> delete<T, B>(BrowserHttp browser, Link url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
 function Async<T, HttpError> get<T>(BrowserHttp browser, Url url, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
-@body function Async<T, HttpError> post<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
-@body function Async<T, HttpError> put<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
-@body function Async<T, HttpError> patch<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
-@body function Async<T, HttpError> delete<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
+@body @leaves function Async<T, HttpError> post<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
+@body @leaves function Async<T, HttpError> put<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
+@body @leaves function Async<T, HttpError> patch<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}
+@body @leaves function Async<T, HttpError> delete<T, B>(BrowserHttp browser, Url url, B? body = null, Map<string, string> query = {}, Map<string, string> headers = {}, Duration timeout = 60s) {}

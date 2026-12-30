@@ -114,7 +114,7 @@ fn a_database_takes_personal_data_as_it_is() {
 /// A `Password` stays out of a database too, and its hash goes in without `reveal`.
 #[test]
 fn a_package_takes_no_password() {
-    let password = || Says::from(T010::PasswordToPackage {});
+    let password = || Says::from(T010::PasswordLeaves {});
     PEOPLE.assert_mistakes(vec![(
         "function Result<void, JsError> draw(Chart chart, Password secret) { return chart.send(«secret») }",
         password(),

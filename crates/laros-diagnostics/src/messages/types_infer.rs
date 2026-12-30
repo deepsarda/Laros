@@ -129,12 +129,15 @@ messages! {
         }
         LabelInside {
             holes: [ty, label, field],
-            text: "`«ty»` has a `«label»` in `«field»`, and a package gets the plain value",
-            help: ["Pass the values one by one, and reveal the labeled ones, for example: `user.name, user.email.reveal(\"…\")`."],
+            text: "`«ty»` has a `«label»` in `«field»`, which can't leave your app without a reason",
+            help: [
+                "Pass the values one by one, and reveal the labeled ones, for example: `user.name, user.email.reveal(\"…\")`.",
+                "To send a record, make one with only what's needed, for example: `Contact { email: user.email.reveal(\"…\") }`.",
+            ],
         }
-        PasswordToPackage {
+        PasswordLeaves {
             holes: [],
-            text: "A package can't have a `Password` as it is",
+            text: "A `Password` can't leave your app as it is",
             help: [
                 "To store it, keep its hash: `crypto.hashPassword(password)`.",
                 "To pass it on, say why: `password.reveal(\"…\")`.",

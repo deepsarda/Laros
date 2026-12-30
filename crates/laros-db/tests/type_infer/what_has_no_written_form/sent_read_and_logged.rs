@@ -2,7 +2,7 @@
 //! Types → How a value is written as JSON; API reference → 5.4, 7.1 and 16.1). A file is sent as it is where it's the
 //! whole body, and a log hides a `Password` and a `Pii`.
 
-use laros_diagnostics::messages::T042;
+use laros_diagnostics::messages::{T010, T042};
 
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
@@ -64,7 +64,7 @@ fn a_body_is_a_file_or_what_has_a_json_form() {
         ),
         (
             "Result<void, HttpError> got = http.patch<void>(\"https://a.example\", body: «signIn.password»)",
-            whole("`Password`", VERB),
+            T010::PasswordLeaves {}.into(),
             "Result<void, HttpError> got = http.patch<void>(\"https://a.example\", body: signIn.name)",
         ),
         (
