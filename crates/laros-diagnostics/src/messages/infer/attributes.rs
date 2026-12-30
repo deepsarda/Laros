@@ -56,6 +56,15 @@ messages! {
                 "Or write it as `<«component» … />`, without anything between the tags.",
             ],
         }
+        // For a component with a `Markup` prop that nothing fills yet.
+        ContentWithoutSlot {
+            holes: [component, prop],
+            text: "`«component»` takes no content between its tags",
+            help: [
+                "For it to show what's there, write `Markup children` in its parentheses, and `@{children}` in its markup.",
+                "To fill `«prop»`, put it in `<slot «prop»>…</slot>`.",
+            ],
+        }
         BuiltInTakesNoContent {
             holes: [component],
             text: "`«component»` takes no content between its tags",

@@ -205,6 +205,9 @@ impl InferCtx<'_> {
                 let component = elem.tag.clone();
                 let mistake: Message = if props.is_built_in {
                     T023::BuiltInTakesNoContent { component }.into()
+                } else if let Some(prop) = self.open_slot(props, &passed) {
+                    passed.push(prop.clone());
+                    T023::ContentWithoutSlot { component, prop }.into()
                 } else {
                     T023::TakesNoContent { component }.into()
                 };

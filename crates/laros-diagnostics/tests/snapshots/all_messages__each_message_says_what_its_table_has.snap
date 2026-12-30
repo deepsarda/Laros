@@ -2002,6 +2002,9 @@ T023.built-in-takes-only-events: `«component»` has no prop called `«prop»`
 T023.takes-no-content: `«component»` takes no content between its tags
     - For it to show what's there, write `Markup children` in its parentheses, and `@{children}` in its markup.
     - Or write it as `<«component» … />`, without anything between the tags.
+T023.content-without-slot: `«component»` takes no content between its tags
+    - For it to show what's there, write `Markup children` in its parentheses, and `@{children}` in its markup.
+    - To fill `«prop»`, put it in `<slot «prop»>…</slot>`.
 T023.built-in-takes-no-content: `«component»` takes no content between its tags
     - Write it as `<«component» … />`, without anything between the tags.
 T023.near-prop: `«component»` has no prop called `«prop»`
