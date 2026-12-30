@@ -82,10 +82,16 @@ impl PartRanges {
 
     fn add_members(&mut self, union: &ast::UnionDecl) {
         for (member, case) in (0..).zip(union.union_members()) {
-            self.add([case.name_def()], |_| ItemPart::Member(member));
             let fields = param_places(case.param_list().as_ref());
             let names = fields.iter().map(|field| field.written()?.name_def());
-            self.add(names, |field| ItemPart::MemberField { member, field });
+            let field = |field| ItemPart::MemberField { member, field };
+            // All of it first, for one without a name: an attribute in front may have an error all the same. A name
+            // takes that place. An error about a member that's a type stands at the type.
+            let whole = case.ty().is_none().then(|| case.clone());
+            self.add([whole], |_| ItemPart::Member(member));
+            self.add([case.name_def()], |_| ItemPart::Member(member));
+            self.add(fields.iter().map(|it| it.written().cloned()), field);
+            self.add(names, field);
         }
     }
 

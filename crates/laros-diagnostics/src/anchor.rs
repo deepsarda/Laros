@@ -34,10 +34,10 @@ pub enum ItemPart {
     Attr(u32),
     /// The name of its `n`th type parameter, from `0`.
     TypeParam(u32),
-    /// The name of its `n`th member (a union's), from `0`: a case's name.
+    /// The name of its `n`th member (a union's), from `0`: a case's name. All of a case without one.
     Member(u32),
     /// The name of the `field`th field of its `member`th member, a union's case with fields,
-    /// each from `0`.
+    /// each from `0`. All of a field without one.
     MemberField { member: u32, field: u32 },
     /// The name of its `n`th setting (a config's), from `0`, a setting counted before the ones
     /// nested in it.
