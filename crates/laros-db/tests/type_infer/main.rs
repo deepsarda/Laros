@@ -16,6 +16,10 @@
 //! - `names_declared_further_down.rs`: a function called, and a value read by `head`, above the declaration.
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
+//! - `dates_and_times_as_text.rs`: `PlainDate due = "2026-10-03"`, and the texts that are no date or time.
+//! - `patterns_of_a_regex.rs`: a pattern and its flags, which are written right where `regex` is called.
+//! - `chunks_of_a_stream.rs`: what `send(…)` gives in the function of a stream.
+//! - `withdrawn_currencies.rs`: `Money(500, Bgn)`, and the `@allow` that silences its warning.
 //! - `values_of_a_package.rs`: what's allowed on a package's value, and the errors that stay beside one.
 //! - `the_expected_type.rs`: the places that say which type they want.
 //! - `defaults.rs`: the default of a parameter, a prop or a field, by the type in front of it.
@@ -49,7 +53,9 @@ mod an_entry_of_a_map;
 mod an_if_that_ends_a_block;
 mod an_item_by_its_index;
 mod attributes_and_bindings;
+mod chunks_of_a_stream;
 mod code_that_never_goes_on;
+mod dates_and_times_as_text;
 mod defaults;
 mod diagnostics;
 mod equality;
@@ -72,6 +78,7 @@ mod narrowing;
 mod narrowing_of_state_and_constants;
 mod parts_of_a_mut;
 mod parts_of_personal_data;
+mod patterns_of_a_regex;
 mod personal_data_in_a_lambda;
 mod programs;
 mod props_left_out;
@@ -87,6 +94,7 @@ mod what_a_call_gives;
 mod what_a_mock_gives;
 mod what_a_test_of_personal_data_gives;
 mod what_an_action_runs;
+mod withdrawn_currencies;
 
 use std::ops::Range;
 use std::sync::Arc;

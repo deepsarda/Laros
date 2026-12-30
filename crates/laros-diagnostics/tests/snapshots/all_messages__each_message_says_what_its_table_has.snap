@@ -1346,6 +1346,8 @@ T010.calls-of-two-errors: `«callee»` has one error type, and these calls fail 
 T010.string-for-link: This is a `«found»`, and a `Link` is expected
     - For a path in this app, write `Link.parse(…)`, which is `null` when it isn't one.
     - For another site, write `Link.from(…)` with a `Url`.
+T010.string-for-text: This is a `«found»`, and a `«expected»` is expected
+    - Write `«expected».parse(…)` around it, which is `null` when the text isn't one.
 T010.fn-return-union: `«found»` isn't a `«expected»` inside a function type. Putting it into `«union»` builds a case, so the function can't be used as it is
     - Write the conversion where it happens, with a lambda that calls `«union»(...)`.
 T010.pkg-type-arg-union: A `«found»` can't be passed where a package takes a `«expected»`: putting each value into a union is a conversion
@@ -1466,6 +1468,11 @@ T014.shadowed-std-module: `«name»` is a local value here, shadowing the built-
     - Rename the local variable so `«name»` refers to the built-in module.
 T014.field-not-on-union: `«name»` isn't a member of `«type»`
     - Check which case of `«type»` you meant with `is` or `match` first.
+T015.pattern-not-written: `regex` needs its pattern written right here, in quotes
+    - Laros checks a pattern when it builds your app, so it can't come from somewhere else, and it can't have `@{ }` in it. Write it like this: `regex("^[a-z]+$")`.
+    - To look for a text that's only known later, you don't need a pattern, for example: `title.includes(search)`.
+T015.flag-not-written: `«name»` needs `true` or `false` written right here
+    - Laros checks a pattern when it builds your app. To have both, write two patterns and choose between them, for example: `if (isOn) regex("^a", «name»: true) else regex("^a")`.
 T015.not-callable: This is a `«found»`, so it can't be called
     - Remove the `( )`, or call a function or method instead.
 T015.js-value-call: Laros doesn't know what a `JsValue` is, so it can't be called
@@ -1682,5 +1689,16 @@ T033.clause-missing-maybe: This reads `«value»`, and nothing says that it does
     - Write `uses «value»?` in front of the `{`, and say what happens without one.
 T033.read-in-a-helper: `«function»` reads `«value»`, and a helper function can't have a clause
     - Read `«value»` in the function that calls this one, and pass what's needed here as a parameter.
+T040.unreadable: Laros can't read `«text»` as the `«type»` that goes here
+    - Write it like this: `"«example»"`.
+T040.month: There's no month «month»
+    - The year comes first, then the month, then the day, for example: `2026-10-03` is 3 October.
+T040.day: `«date»` doesn't exist, because that month has «days» days
+    - Write a day from 01 to «days».
+T040.time: There's no time «time»
+    - Hours go from 00 to 23, and minutes and seconds from 00 to 59, for example: `09:30`.
+T041: `«currency»` isn't used any more, and this makes a new amount in it
+    - To make an amount in today's money, use a currency that's still used, for example: `Money(500, Eur)`.
+    - If you do need the old one, say why, in front of the function or the constant that this is in: `@allow(withdrawnCurrency, "your reason")`.
 L001: `Pii<«inner»?>` puts the `?` inside `Pii`
     - Put the `?` outside: `Pii<«inner»>?`. That way a missing value is `null`, not a hidden `null`.

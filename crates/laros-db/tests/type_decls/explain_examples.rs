@@ -302,6 +302,18 @@ const CASES: &[ExplainCase] = &[
         ),
     },
     ExplainCase {
+        code: Code::T040,
+        path: "lib/a.lr",
+        breaking: "PlainDate due = \"2026-13-03\"\n",
+        passing: "PlainDate due = \"2026-03-13\"\n",
+    },
+    ExplainCase {
+        code: Code::T041,
+        path: "lib/a.lr",
+        breaking: "Money<Bgn> fee = Money(500, Bgn)\n",
+        passing: "Money<Eur> fee = Money(500, Eur)\n",
+    },
+    ExplainCase {
         code: Code::L001,
         path: "lib/a.lr",
         breaking: "function void f(Pii<string?> email) {}\n",
