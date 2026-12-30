@@ -276,6 +276,7 @@ This was written before the work began, and it doesn't move.
 - A layout that doesn't place `children` exactly once, outside every branch (Slots, rule 6), also through a component that it hands them to.
 - A component with `uses Toasts` and no `<Toasts>` above it, which has no error yet.
 - A method of an own `impl` that logs, saves or sends, called on a labeled value like a `Pii<Basket>` (Labels, rule 1).
+- The four warnings about failed writes: `sources.outbox()` never shown, `Failed => nothing`, a `Failed` arm that raises `GaveUp`, and `add.run(f.input)` in a `Failed` arm (Guide → Writing data).
 - **Milestone**: `laros inspect` renders full placement plans and chains; graph diagnostics pass doc examples.
 
 ### Phase 4 — Styles, Content Collections & Accessibility (`laros-css`, `laros-styles`)
