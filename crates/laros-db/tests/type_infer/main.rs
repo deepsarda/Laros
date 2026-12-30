@@ -116,6 +116,7 @@ mod defaults;
 mod diagnostics;
 mod equality;
 mod everyday_mistakes;
+mod fallbacks_that_are_never_used;
 mod fields_named_by_a_field_error;
 mod fields_of_a_form;
 mod fields_of_a_head;

@@ -1854,6 +1854,10 @@ T019.never-null: `?.` is only for a value that may be `null`, and this is a `«f
     - Write a `.` instead.
       laros fix writes `.`
     - If the call in front can fail, its `?` goes at the end, for example: `db.habits.of(owner).count()?`.
+T019.never-used: `??` is only for a value that may be `null`, and this is a `«found»`
+    - Leave the `??` out, and what's behind it: it's never used.
+      laros fix takes it out, with what's behind it
+    - If the value can be missing, its type needs a `?`, for example: `string? nickname`.
 T019.in-settled: `Async.settled` keeps every failure in its list, and this `?` would leave at the first one
     - Remove the `?`. A call that fails is an `Err` in the list.
 T019.behind-all: `Async.all` doesn't fail itself, only the calls in it do

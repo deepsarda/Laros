@@ -54,6 +54,11 @@ fn a_live_value_is_not_what_it_holds() {
                 not_here_yet("List<Note>"),
             ),
             ("<p>@{«shown».text}</p>", not_here_yet("Note")),
+            // In front of a fallback, which is only for a `null`.
+            (
+                "List<Note> x = «listNotes()» ?? []",
+                not_here_yet("List<Note>"),
+            ),
             // What a loop goes over.
             (
                 "<ul>@for (Note note of «listNotes()»; key note.id) { <li>@{note.text}</li> }</ul>",
