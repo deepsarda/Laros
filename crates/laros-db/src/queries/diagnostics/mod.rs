@@ -4,7 +4,8 @@
 //!   [`front_end_diagnostics`], then of each declaration its [`decl_checks`], the types in its bodies
 //!   ([`infer`]), its `match`es ([`match_report`]), and its markup ([`parse_back`] and [`fit_checks`]).
 //! - [`project_and_route_diagnostics`] collects whole-project, route, and non-`.lr` diagnostics
-//!   (constant cycles, layout fit, project-level config checks, and `bindings/*.ts`).
+//!   (what an app has twice and may have only once, constant cycles, layout fit, project-level config checks, and
+//!   `bindings/*.ts`).
 //! - [`placed_diagnostics`] merges both tiers grouped by target file (including non-`.lr` files
 //!   and `Anchor::Project`), applies `@allow(lint, "reason")` suppression, `one_per_line`, and
 //!   rename quick fixes, then places and sorts the result.
@@ -38,7 +39,7 @@ use super::names_elsewhere::diagnostics_in_project;
 use super::project::project_modules;
 use super::renames::give_renames;
 use super::syntax::{file_kind, places_of_syntax_errors, validate};
-use super::types::{decl_checks, infer, match_report};
+use super::types::{decl_checks, infer, match_report, once_per_app};
 use super::types_of_params::give_types;
 use allow::suppress_allowed;
 pub use allow::suppress_allowed as suppress_allowed_diagnostics;
@@ -152,11 +153,11 @@ fn written_wrong(db: &dyn Db, file: SourceFile, found: &[Diagnostic]) -> HashSet
 
 /// Whole-project, route, and non-`.lr` diagnostic tier (unplaced).
 ///
-/// Still empty: it's the place for `constant_cycles`, `layout_fit`, project-level config checks, and
-/// `bindings/*.ts` checks.
+/// So far, what an app has twice and may have only once. It's also the place for `constant_cycles`, `layout_fit`,
+/// project-level config checks, and `bindings/*.ts` checks.
 #[salsa::tracked(returns(clone))]
-pub fn project_and_route_diagnostics(_db: &dyn Db) -> Arc<[Diagnostic]> {
-    Arc::from([])
+pub fn project_and_route_diagnostics(db: &dyn Db) -> Arc<[Diagnostic]> {
+    once_per_app(db).repeated.as_slice().into()
 }
 
 /// `S001` for a file that isn't valid UTF-8, at the whole file, with the line of its first bad byte.
@@ -169,6 +170,13 @@ fn bad_utf8_diagnostic(file: &FilePath, bad: BadUtf8) -> Diagnostic {
 /// first, then by line and column (API reference → 20.3 Diagnostics, What's printed).
 #[must_use]
 pub fn placed_diagnostics(db: &dyn Db, command: CommandKind) -> Vec<PlacedDiagnostic> {
+    place_all(&shown_in_project(db), &DbLocate::new(db), command)
+}
+
+/// The diagnostics of the whole project that people see, across both tiers. An error of the project counts for its
+/// line like one of the file, so it can take the place of one that [`shown_diagnostics`] has.
+#[must_use]
+pub fn shown_in_project(db: &dyn Db) -> Vec<Diagnostic> {
     let locate = DbLocate::new(db);
     let mut by_file: BTreeMap<Option<FilePath>, Vec<Diagnostic>> = BTreeMap::new();
 
@@ -194,8 +202,7 @@ pub fn placed_diagnostics(db: &dyn Db, command: CommandKind) -> Vec<PlacedDiagno
         let source = target_file.and_then(|path| file_at(db, FilePathId::new(db, path)));
         all.extend(finalize_file_diagnostics(db, &locate, source, diags));
     }
-
-    place_all(&all, &locate, command)
+    all
 }
 
 /// The diagnostics of `file` that people see, of [all it has](diagnostics_in_project). It reads where

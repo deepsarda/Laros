@@ -16,7 +16,7 @@ mod types_of_params;
 // `LarosFile`.
 pub use diagnostics::{
     as_shown, placed_diagnostics, project_and_route_diagnostics, shown_diagnostics,
-    suppress_allowed_diagnostics as suppress_allowed,
+    shown_in_project, suppress_allowed_diagnostics as suppress_allowed,
 };
 pub(crate) use diagnostics::{file_diagnostics, front_end_diagnostics};
 pub(crate) use files::line_map;

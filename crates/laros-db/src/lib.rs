@@ -38,7 +38,7 @@ pub use queries::{
     declared_names, destination_names, diagnostics_in_project, docs, env_names, file_at, file_kind,
     files_in, files_with_name, fit_checks, impls_of, infer, inhabited, item, markup_shape,
     match_report, package_exports, parse_back, placed_diagnostics, project_and_route_diagnostics,
-    project_modules, provided, shown_diagnostics, signature, signature_body,
+    project_modules, provided, shown_diagnostics, shown_in_project, signature, signature_body,
     signature_body_source_map, signature_resolution, signed_in, style_css, suppress_allowed,
     type_decl, unfit_in, written_markup,
 };

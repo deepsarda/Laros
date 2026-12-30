@@ -23,7 +23,7 @@ pub enum Provided {
     OrNone,
     /// A value, or the caller is turned away.
     OrRefusal,
-    /// Nothing provides it by its name, but what one of the providers gives isn't known.
+    /// Nothing provides it by its name, but what one of the providers gives isn't known. Or it has two that differ.
     Unknown,
 }
 
@@ -45,8 +45,7 @@ pub(crate) fn is_marked(item: &Item, with: &str) -> bool {
 
 /// The type that the function `item` provides, and how. `None` if it's no provider. A type that isn't known is
 /// `None`, and [`Provided::Unknown`].
-#[must_use]
-pub fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<(Option<TypeDefId>, Provided)> {
+pub(super) fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<(Option<TypeDefId>, Provided)> {
     let is_identity = is_marked(item, "identity");
     if !is_identity && !is_marked(item, "provides") {
         return None;
@@ -82,21 +81,6 @@ pub struct SignedIn {
     pub session: Option<Ty>,
     /// What its `@identity` provider gives.
     pub identity: Option<Ty>,
-}
-
-impl SignedIn {
-    /// Takes in the declaration `item` of a server file. The first of each kind counts.
-    pub fn add(&mut self, db: &dyn DeclDb, item: &Item) {
-        if item.kind() == ItemKind::Session {
-            if let ItemSignatureKind::Session { ty } = &db.signature(&item.key).kind {
-                self.session.get_or_insert_with(|| ty.clone());
-            }
-        } else if is_marked(item, "identity")
-            && let Some((Some(def), _)) = provided_by(db, item)
-        {
-            self.identity.get_or_insert_with(|| Ty::adt(def, []));
-        }
-    }
 }
 
 /// What a page, a layout or a component is called. They never read who is signed in.

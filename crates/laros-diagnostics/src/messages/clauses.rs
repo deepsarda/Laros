@@ -1,4 +1,4 @@
-//! Who may call a function, the clauses `requires` and `uses`, and the values they name.
+//! Who may call a function, the clauses `requires` and `uses`, the values they name, and what an app has only once.
 
 messages! {
     S207 {
@@ -154,6 +154,35 @@ messages! {
             help: [
                 "Return `«value»?`, and `null` for somebody who isn't signed in.",
                 "To say why, return a `Result<«value», Denial>`.",
+            ],
+        }
+    }
+    // `place` is where the first one stands, and the error is at the second.
+    T046 {
+        Session {
+            holes: [place],
+            text: "There's already a `session` in `«place»`, and an app has at most one",
+            help: ["Take one of the two out."],
+        }
+        Identity {
+            holes: [function, other, place],
+            text: "`«function»` and `«other»` in `«place»` are both marked `@identity`, and an app has at most one",
+            help: ["Mark one of them `@provides` instead, and let it require the other's value."],
+        }
+        Provider {
+            holes: [function, other, place, value],
+            text: "`«function»` and `«other»` in `«place»` both provide a `«value»`, and a type has only one provider",
+            help: [
+                "If they do the same, take one of them out.",
+                "If they don't, give one of them a type of its own.",
+            ],
+        }
+        Tag {
+            holes: [name, place],
+            text: "There's already a tag called `«name»` in `«place»`, and an app has only one of each name",
+            help: [
+                "If it's the same one, take this one out, and import the other where you need it.",
+                "If it isn't, give this one another name.",
             ],
         }
     }

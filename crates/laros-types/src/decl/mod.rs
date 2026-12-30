@@ -15,6 +15,7 @@ mod inhabited;
 mod lower_signature;
 mod lower_ty;
 mod members;
+mod once_per_app;
 mod overlap;
 mod page_params;
 mod provided;
@@ -33,8 +34,9 @@ pub use inhabited::{InhabitedFn, compute_inhabited};
 pub use lower_signature::{compute_signature, signature_of_inner};
 pub use lower_ty::{generic_record_of_literal, lower_body_type_ref};
 pub(crate) use lower_ty::{is_told, item_kind_label, join_segments};
+pub use once_per_app::OncePerApp;
 pub(crate) use overlap::overlap_in_generic;
-pub use provided::{Provided, SignedIn, provided_by};
+pub use provided::{Provided, SignedIn};
 pub(crate) use provided::{clause_with, is_marked, may_use, shown_as, without_failure};
 pub use runs::Runs;
 pub use signature::{

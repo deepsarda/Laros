@@ -1,21 +1,19 @@
 //! Tracked declaration-level type queries (`signature`, `type_decl`, `impls_of`, `inhabited`,
 //! `provided`, `decl_checks`) backed by the Salsa-free core in `laros-types`.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKey, ItemKind};
 use laros_diagnostics::{BodyPart, Diagnostic};
 use laros_hir::{
-    Body, BodyResolution, FileExports, Item, ItemTree, LibraryFile, classify_file_kind,
-    compute_body_kinds,
+    Body, BodyResolution, FileExports, Item, LibraryFile, classify_file_kind, compute_body_kinds,
 };
 use laros_types::{
-    Broken, DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MatchReport,
+    Broken, DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MatchReport, OncePerApp,
     PackageExports, PackageTypes, Provided, ReadBody, SignedIn, TsFile, TypeDecl, TypeDefId,
     check_matches, compute_decl_checks, compute_impls_of, compute_inhabited, compute_signature,
     compute_store_decl, compute_type_decl, has_foreign_types, infer_body, is_binding_file,
-    provided_by, read_typescript, saved_file_of, type_declared_in,
+    read_typescript, saved_file_of, type_declared_in,
 };
 
 use crate::Db;
@@ -249,48 +247,32 @@ fn inhabited_cycle_fn<'db>(
 /// provider comes, goes or changes.
 #[salsa::tracked(returns(clone))]
 pub fn provided<'db>(db: &'db dyn Db, def: TypeDefKeyId<'db>) -> Option<Provided> {
-    let providers = providers(db);
-    let known = providers.get(&Some(def.def(db).clone()));
-    known.or_else(|| providers.get(&None)).copied()
-}
-
-/// Each type that a function of a server file provides. Reads the declarations of those files, and the
-/// signatures of the providers alone. Under `None` stands a provider whose type isn't known.
-#[salsa::tracked(returns(clone))]
-fn providers(db: &dyn Db) -> Arc<BTreeMap<Option<TypeDefId>, Provided>> {
-    let decls = DbDecl { db };
-    let mut all = BTreeMap::new();
-    for items in items_of_server_files(db) {
-        for item in &items.items {
-            if let Some((def, provided)) = provided_by(&decls, item) {
-                all.entry(def).or_insert(provided);
-            }
-        }
-    }
-    Arc::new(all)
+    once_per_app(db).provided(def.def(db))
 }
 
 /// The project's session, and what its `@identity` provider gives. Comes out equal when anything else in a
 /// server file changes.
 #[salsa::tracked(returns(clone))]
 pub fn signed_in(db: &dyn Db) -> Arc<SignedIn> {
-    let decls = DbDecl { db };
-    let mut found = SignedIn::default();
-    for items in items_of_server_files(db) {
-        for item in &items.items {
-            found.add(&decls, item);
-        }
-    }
-    Arc::new(found)
+    Arc::new(once_per_app(db).signed_in.clone())
 }
 
-fn items_of_server_files(db: &dyn Db) -> impl Iterator<Item = Arc<ItemTree>> {
+/// What an app may have only once, like its session and a provider for each type, with the errors at each further one.
+/// Reads the declarations of the server files, and the signatures of the sessions and the providers alone.
+#[salsa::tracked(returns(clone))]
+pub(crate) fn once_per_app(db: &dyn Db) -> Arc<OncePerApp> {
+    let decls = DbDecl { db };
+    let mut found = OncePerApp::default();
     let is_server = |file: &laros::LarosFile| {
         let kind = classify_file_kind(file.source().path(db)).kind;
         kind.is_server_file()
     };
-    let files = laros::laros_files(db).filter(is_server);
-    files.map(|file| laros::file_items(db, file))
+    for file in laros::laros_files(db).filter(is_server) {
+        for item in &laros::file_items(db, file).items {
+            found.add(&decls, item);
+        }
+    }
+    Arc::new(found)
 }
 
 /// Declaration-level checks for `item` (strictly never reads block bodies or `body_resolution`).

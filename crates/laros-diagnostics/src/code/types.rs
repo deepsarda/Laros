@@ -229,6 +229,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "A type can pass its type parameter on twice, like the `T` in `record Node<T> { List<Node<Two<T, T>>> children }`. Then a child's type has twice as many parts, a grandchild's has four times as many, and after 13 steps it's over 10,000. Laros stops there. Pass the type parameter on once, or use a type without one.",
             }
+            T046 {
+                meaning: "second one of what an app may have only once: a `session`, an `@identity`, a provider of one type, or a tag of one name",
+                severity: Error,
+                explain: "An app has one `session`, one function with `@identity` that says who is signed in, one provider for each type, and one tag of each name. Every file that names a `Viewer` means the same one, and a save that writes the tag `Todos` refreshes everything that reads `Todos`, wherever it is. With two of them, nothing would say which one counts. It often happens when a file is copied: take one of the two out.",
+            }
         }
     };
 }
