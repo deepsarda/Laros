@@ -12,12 +12,14 @@ mod members;
 mod place;
 mod row;
 mod rows;
+mod steps;
 mod topic;
 
 pub use explain::explain;
 pub use members::{MemberWord, member_word};
 pub use place::Place;
 pub use row::{QuickFix, ReadAs, WordRow};
+pub use steps::{Step, step_between};
 pub use topic::Topic;
 
 use std::collections::HashMap;

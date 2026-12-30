@@ -76,6 +76,11 @@ messages! {
             text: "This has to be a `Result`, and it's only the error",
             help: ["Put it in `Err( )`, for example: `return Err(NotFound)`."],
         }
+        OneStepAway {
+            holes: [found, expected, before, value, after, why],
+            text: "Expected `«expected»`, and `«value»` has the type `«found»`",
+            help: ["Write `«before»«value»«after»`«why»."],
+        }
         StringForLink {
             holes: [found],
             text: "This is a `«found»`, and a `Link` is expected",

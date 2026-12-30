@@ -2,14 +2,26 @@
 //! where a number goes, a value that goes in `Ok( )`. The error says the step (Compiler → 12. Diagnostics).
 
 use laros_diagnostics::messages::{T010, T011, T018, T019};
+use laros_diagnostics::words::{Step, step_between};
 use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit, Message};
 use laros_hir::{BinaryOp, Expr, ExprId, Literal};
 
 use crate::cases::Union;
 use crate::fits::{FitSite, as_async_ty, as_result_ty, fits, needed_of};
-use crate::ty::Ty;
+use crate::library::members_of;
+use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
+use super::expr::currency_of;
+
+/// What makes a value of the library's type `found` an `expected`, if it's one step away.
+pub(super) fn step_to(found: &Ty, expected: &Ty) -> Option<Step> {
+    let name = |ty: &Ty| match members_of(ty)?.0 {
+        TypeDefId::Std(id) => Some(id.name()),
+        TypeDefId::Item(_) | TypeDefId::Currency(_) => None,
+    };
+    step_between(name(found)?, name(expected.behind_null())?)
+}
 
 impl InferCtx<'_> {
     /// Gives `expr`, of the type `found`, the error `otherwise`, or a better one if what it holds is what's wanted.
@@ -160,10 +172,54 @@ impl InferCtx<'_> {
         });
         let message = result.unwrap_or_else(|| {
             let expected = needed_of(found, expected);
-            let [found, expected] = [found, &expected].map(|ty| Arg::Ty(self.print_ty(ty)));
-            T010::Mismatch { found, expected }.into()
+            self.one_step_away(expr, found, &expected)
+                .unwrap_or_else(|| {
+                    let [found, expected] = [found, &expected].map(|ty| Arg::Ty(self.print_ty(ty)));
+                    T010::Mismatch { found, expected }.into()
+                })
         });
         self.emit_expr(expr, message);
+    }
+
+    /// The error of a `value` that one step more makes an `expected`: `order.placedAt.in(time.zone())`.
+    fn one_step_away(&self, value: ExprId, found: &Ty, expected: &Ty) -> Option<Message> {
+        let may_be_null = matches!((found, expected), (Ty::Nullable(_), Ty::Nullable(_)));
+        let plain = if may_be_null {
+            found.behind_null()
+        } else {
+            found
+        };
+        let Step { before, after, why } = step_to(plain, expected)?;
+        let mut before = before.to_owned();
+        let mut after = after.to_owned();
+        if let Ty::Adt(money) = expected.behind_null()
+            && let Some(currency) = money.args.first().and_then(currency_of)
+        {
+            after = after.replace("Inr", currency.name());
+        }
+        if may_be_null {
+            // Only a member has a way to leave `null` as it is.
+            if !after.starts_with('.') {
+                return None;
+            }
+            after.insert(0, '?');
+        } else if matches!(self.body.exprs[value], Expr::Lit(_)) {
+            // `500 * 1ms` is `500ms`.
+            after = after.replace(" * 1", "");
+        } else if before.is_empty() && matches!(self.body.exprs[value], Expr::Binary { .. }) {
+            before.push('(');
+            after.insert(0, ')');
+        }
+        let [found, expected] = [found, expected].map(|ty| Arg::Ty(self.print_ty(ty)));
+        let error = T010::OneStepAway {
+            found,
+            expected,
+            before,
+            value: self.quote(value),
+            after,
+            why,
+        };
+        Some(error.into())
     }
 
     /// Gives `left op right`, which is `expr`, its error. `compares` says whether two types can be compared: the

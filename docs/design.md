@@ -14495,9 +14495,10 @@ Because a clock read is a step, the second reading waits for `priceCart`: withou
 `format.relative(…, from: now)`, with `source Instant now = sources.clock(every: 1m)`, keeps "3 minutes ago" true while the page is open.
 
 ```
-error: format.date takes a date with its zone, and order.placedAt is an Instant.
-       Write order.placedAt.in(time.zone()) for the visitor's zone, or .in(TimeZone("…")) for a fixed one.
-error: format.money takes a Money, and s.revenueMinor is a number. Write Money(s.revenueMinor, Inr), or keep a Money in Stats.
+error: Expected `ZonedDateTime`, and `order.placedAt` has the type `Instant`
+       Write `order.placedAt.in(time.zone())` for the visitor's zone. For a fixed one, write `TimeZone("Asia/Kolkata")` in place of `time.zone()`.
+error: Expected `Money`, and `s.revenueMinor` has the type `number`
+       Write `Money(s.revenueMinor, Inr)`, which counts the smallest coin, like paise or cents.
 ```
 
 ### 3.5 `text`

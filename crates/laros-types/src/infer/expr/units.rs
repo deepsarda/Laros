@@ -49,7 +49,7 @@ impl Quantity {
     }
 }
 
-fn currency_of(ty: &Ty) -> Option<CurrencyId> {
+pub(in crate::infer) fn currency_of(ty: &Ty) -> Option<CurrencyId> {
     if let Ty::Adt(adt) = ty
         && let TypeDefId::Currency(currency) = adt.def
     {

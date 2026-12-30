@@ -21,6 +21,7 @@ use crate::ty::Ty;
 use super::super::InferCtx;
 use super::super::member::written_path;
 use super::super::near_names::left_of;
+use super::super::nearly::step_to;
 use super::super::result::MemberRef;
 use super::function::{Called, Receiver};
 
@@ -380,8 +381,8 @@ impl InferCtx<'_> {
             let ty = self.type_expr(arg.value, None);
             let ty = self.unifier.resolve_deep(&ty);
             // Where a value fits no form because it may be `null`, the form that takes it otherwise says so.
-            for ty in [&ty, ty.behind_null()] {
-                let is_found = narrow(forms, |form| {
+            let is_found = [&ty, ty.behind_null()].iter().any(|ty| {
+                narrow(forms, |form| {
                     let Some(wanted) = form.wanted(at, arg) else {
                         return false;
                     };
@@ -392,10 +393,14 @@ impl InferCtx<'_> {
                     });
                     has_shape(&wanted, ty, &mut form.given)
                         || self.is_taken(arg.value, ty, &wanted, FitSite::Normal)
+                })
+            });
+            if !is_found {
+                // The one that the shortest step leads to.
+                forms.sort_by_key(|form| {
+                    let step = form.wanted(at, arg).and_then(|wanted| step_to(&ty, wanted));
+                    step.map_or(usize::MAX, |step| step.after.len())
                 });
-                if is_found {
-                    break;
-                }
             }
             read.insert(arg.value, ty);
         }

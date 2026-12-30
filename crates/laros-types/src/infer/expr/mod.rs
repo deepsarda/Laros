@@ -9,6 +9,8 @@ mod one_type;
 mod ops;
 mod units;
 
+pub(super) use units::currency_of;
+
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T018, T024, T039};

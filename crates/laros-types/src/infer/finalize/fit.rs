@@ -12,6 +12,7 @@ use crate::fits::{
 use crate::ty::Ty;
 
 use super::super::InferCtx;
+use super::super::nearly::step_to;
 use super::super::result::Conversion;
 use super::super::text::written_as_text;
 
@@ -251,7 +252,11 @@ impl InferCtx<'_> {
             return;
         }
 
-        let does = |this: &Self, value: &Ty| this.is_taken(expr_id, value, expected, site);
+        let may_be_null = matches!(expected, Ty::Nullable(_));
+        let does = |this: &Self, value: &Ty| {
+            this.is_taken(expr_id, value, expected, site)
+                || (!may_be_null && step_to(value, expected).is_some())
+        };
         if let Some(message) = self.held_inside(actual, does) {
             self.emit_expr(expr_id, message);
             return;
