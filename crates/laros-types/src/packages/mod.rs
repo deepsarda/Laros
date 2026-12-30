@@ -8,6 +8,7 @@
 //! the project were a package called `~`, and the file of their keys is the binding file itself.
 
 mod translate;
+mod unions;
 mod written_out;
 
 use std::collections::BTreeMap;
