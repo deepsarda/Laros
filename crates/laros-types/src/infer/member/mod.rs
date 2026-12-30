@@ -197,6 +197,10 @@ impl InferCtx<'_> {
     pub(super) fn type_of_place(&mut self, expr_id: ExprId, declared: Ty) -> Ty {
         // It may have been read before, by another type.
         self.types.read_out_of.remove(&expr_id);
+        let had_none = |_: &Self, before: &Narrowed| !matches!(before.ty, Ty::Nullable(_));
+        if let Some(message) = self.mistake_of_ended_test(expr_id, had_none) {
+            self.null_is_back.insert(expr_id, message);
+        }
         let tested = self.tested(expr_id, &declared);
         let is_there = |it: &Narrowed| !matches!(it.ty, Ty::Nullable(_));
         let has_value = tested.as_ref().is_some_and(is_there);
@@ -237,7 +241,7 @@ impl InferCtx<'_> {
             } else if inner.is_live() && !self.has_member(inner, &CasesLeft::All, name) {
                 // `save.status.value`: with a `?.` it would have no such member either.
                 self.report_no_member(step, base, (inner, false), &CasesLeft::All, name);
-            } else if !self.check_null_is_back(step, base) {
+            } else {
                 self.emit_expr(
                     step,
                     T014::NullableReceiver {
@@ -327,7 +331,8 @@ impl InferCtx<'_> {
 
         let had_it =
             |this: &Self, before: &Narrowed| this.has_member(&before.ty, &before.left, name);
-        if self.check_narrowing_ended_diagnostic(expr_id, base_expr, had_it) {
+        if let Some(message) = self.mistake_of_ended_test(base_expr, had_it) {
+            self.emit_expr(expr_id, message);
             return None;
         }
         let has_it = |this: &Self, value: &Ty| this.has_member(value, &CasesLeft::All, name);

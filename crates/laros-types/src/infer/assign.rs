@@ -365,15 +365,12 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Reports that what's in front of the field `step` of a target may be `null`, or why a test doesn't count.
+    /// Reports that what's in front of the field `step` of a target may be `null`.
     pub(in crate::infer) fn emit_null_in_target(&mut self, step: ExprId) {
         let Expr::Field { base, name, .. } = &self.body.exprs[step] else {
             return;
         };
         let (base, name) = (*base, name.clone());
-        if self.check_null_is_back(step, base) {
-            return;
-        }
         let ty = self.types.expr_ty.get(base).cloned().unwrap_or(Ty::Unknown);
         let ty = self.unifier.resolve_deep(&ty);
         let inner = if let Ty::Nullable(inner) = &ty {

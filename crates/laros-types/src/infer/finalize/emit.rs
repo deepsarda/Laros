@@ -23,10 +23,14 @@ impl InferCtx<'_> {
     }
 
     /// Records an error at an expression. Every error at one goes through here, so none is ever at an
-    /// [`Expr::Missing`]: that may have no place in the text, and the parser has already said what's missing.
+    /// [`Expr::Missing`]: that may have no place in the text, and the parser has already said what's missing. And
+    /// none says "Test it first" about a value that was tested.
     pub(in crate::infer) fn emit_expr(&mut self, expr_id: ExprId, msg: impl Into<Message>) {
         if !matches!(self.body.exprs[expr_id], Expr::Missing) {
-            self.emit_at_node(BodyNode::Expr(expr_id.into_raw()), msg);
+            let msg = msg.into();
+            let instead = self.mistake_of_null_that_is_back(expr_id, &msg);
+            let node = BodyNode::Expr(expr_id.into_raw());
+            self.emit_at_node(node, instead.cloned().unwrap_or(msg));
         }
     }
 

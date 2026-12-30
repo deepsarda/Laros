@@ -5,7 +5,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{ItemKey, ItemKind, Name};
-use laros_diagnostics::messages::T016;
+use laros_diagnostics::messages::{T010, T011, T014, T016, T024, T028};
+use laros_diagnostics::{Message, MessageRow};
 use laros_hir::visit::{BodyVisitor, walk_expr, walk_stmt};
 use laros_hir::{
     BlockId, Body, BodyResolution, Expr, ExprId, InnerBodyId, LibraryFile, LocalId, ProjectMember,
@@ -498,36 +499,49 @@ impl InferCtx<'_> {
         self.assigned.extend(assigned);
     }
 
-    /// Emits `T016::NarrowingEndedByLoop` or `T016::NarrowingEndedByHandler` when a test said something about
-    /// `base` that doesn't hold here any more, and with which it `was_right`. So `s?.length` and `shape.area()`, which
-    /// the wider type has too, are no error.
-    pub(super) fn check_narrowing_ended_diagnostic(
-        &mut self,
-        expr_id: ExprId,
+    /// The error of `base` where a test said something about it that doesn't hold here any more, and with which it
+    /// `was_right`. So `s?.length` and `shape.area()`, which the wider type has too, are no error.
+    pub(super) fn mistake_of_ended_test(
+        &self,
         base: ExprId,
         was_right: impl Fn(&Self, &Narrowed) -> bool,
-    ) -> bool {
-        if let Some(place) = NarrowEnv::expr_place(self.body, self.res, base)
-            && let Some(name) = written_path(self.body, base)
-        {
-            let by_a_loop = self.narrow.ended_by_loop(&place);
-            if by_a_loop.is_some_and(|before| was_right(self, before)) {
-                self.emit_expr(expr_id, T016::NarrowingEndedByLoop { name });
-                return true;
-            }
-            let by_a_handler = self.narrow.ended_by_handler(&place);
-            if by_a_handler.is_some_and(|before| was_right(self, before)) {
-                self.emit_expr(expr_id, T016::NarrowingEndedByHandler { name });
-                return true;
-            }
+    ) -> Option<Message> {
+        let place = NarrowEnv::expr_place(self.body, self.res, base)?;
+        let was_right = |before: &Narrowed| was_right(self, before);
+        let name = || written_path(self.body, base);
+        if self.narrow.ended_by_loop(&place).is_some_and(was_right) {
+            Some(T016::NarrowingEndedByLoop { name: name()? }.into())
+        } else if self.narrow.ended_by_handler(&place).is_some_and(was_right) {
+            Some(T016::NarrowingEndedByHandler { name: name()? }.into())
+        } else {
+            None
         }
-        false
     }
 
-    /// The same for `base` where only its `null` is what's wrong here.
-    pub(super) fn check_null_is_back(&mut self, expr_id: ExprId, base: ExprId) -> bool {
-        let had_none = |_: &Self, before: &Narrowed| !matches!(before.ty, Ty::Nullable(_));
-        self.check_narrowing_ended_diagnostic(expr_id, base, had_none)
+    /// The error instead of a `message` at `expr` that says that a value may be `null`, where a test took the `null`
+    /// away and doesn't hold here any more: "Test it first" is what the reader has done. A new message that says so
+    /// goes into one of the two lists.
+    pub(super) fn mistake_of_null_that_is_back(
+        &self,
+        expr: ExprId,
+        message: &Message,
+    ) -> Option<&Message> {
+        let is_one_of = |rows: [&MessageRow; 3]| rows.iter().any(|row| message.is(row));
+        let of_base = [
+            &T014::NullableReceiver,
+            &T014::NullableTarget,
+            &T024::MaybeNull,
+        ];
+        let value = if is_one_of([&T010::MaybeNull, &T011::MaybeNullInText, &T028::MaybeNull]) {
+            expr
+        } else if is_one_of(of_base)
+            && let Expr::Field { base, .. } | Expr::Index { base, .. } = self.body.exprs[expr]
+        {
+            base
+        } else {
+            return None;
+        };
+        self.null_is_back.get(&value)
     }
 }
 

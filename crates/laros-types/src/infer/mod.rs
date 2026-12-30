@@ -45,7 +45,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use laros_base::{ArenaMap, ItemKey, ItemKind, Name};
-use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
+use laros_diagnostics::{BodyPart, BodyRef, Diagnostic, Message};
 use laros_hir::{
     Body, BodyKinds, BodyResolution, Expr, ExprId, InnerBodyId, LocalId, Resolution, StdId,
     TypeRefId,
@@ -98,6 +98,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     nulls_of_chain: BTreeSet<ExprId>,
     /// The names and field paths that may be `null`, where a test says that they aren't.
     tested_for_null: BTreeSet<ExprId>,
+    /// Those that may be `null` again although a test says that they aren't, with the error that says why.
+    null_is_back: BTreeMap<ExprId, Message>,
     /// What each tested place was in front of the tests of it.
     tested_as: BTreeMap<Place, Ty>,
     /// The target of every assignment, and what it's a part of.
@@ -176,6 +178,7 @@ impl<'a> InferCtx<'a> {
             local_mut: BTreeMap::new(),
             nulls_of_chain: BTreeSet::new(),
             tested_for_null: BTreeSet::new(),
+            null_is_back: BTreeMap::new(),
             tested_as: BTreeMap::new(),
             target_steps: BTreeMap::new(),
             local_lifetime: BTreeMap::new(),
