@@ -195,6 +195,8 @@ impl<'a> Reader<'a> {
         match ty {
             TSType::TSStringKeyword(_) => JsType::String,
             TSType::TSNumberKeyword(_) => JsType::Number,
+            // `asserts it is Dog` gives nothing, and throws if it isn't one.
+            TSType::TSTypePredicate(it) if it.asserts => JsType::Void,
             TSType::TSBooleanKeyword(_) | TSType::TSTypePredicate(_) => JsType::Boolean,
             TSType::TSNullKeyword(_) => JsType::Null,
             TSType::TSUndefinedKeyword(_) => JsType::Undefined,

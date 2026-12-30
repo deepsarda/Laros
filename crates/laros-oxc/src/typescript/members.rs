@@ -216,7 +216,11 @@ impl<'a> Reader<'a> {
             return;
         };
         let ty = match kind {
-            TSMethodSignatureKind::Get => signature.returns,
+            TSMethodSignatureKind::Get => {
+                // Its setter may stand in front of it.
+                object.fields.retain(|field| field.name != name);
+                signature.returns
+            }
             // Its getter says what it is.
             TSMethodSignatureKind::Set => {
                 if object.fields.iter().any(|field| field.name == name) {
