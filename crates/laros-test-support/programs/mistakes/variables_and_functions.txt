@@ -12,13 +12,13 @@ The word in front comes first on the line, so the error is about that one.
 «var» shown = true
 !! statement: var
 total += 1
-if (shown) { log.info(label, total: total) }
+if (shown) { log.info("seen", label: label, total: total) }
 --- corrected
 string label = "Tea"
 mut number total = 0
 boolean shown = true
 total += 1
-if (shown) { log.info(label, total: total) }
+if (shown) { log.info("seen", label: label, total: total) }
 
 === Names of JavaScript behind `const`, `let`, `var` and `new`
 From: JS, TS.
@@ -32,13 +32,13 @@ var theme = «localStorage».getItem("theme")!
 !! name: localStorage
 «const» saved = new Todo("a")
 !! statement: const
-log.info(theme, today: today, start: start, id: saved.id)
+log.info("seen", theme: theme, today: today, start: start, id: saved.id)
 --- corrected
 Instant today = time.now()
 Instant start = time.now()
 string theme = "light"
 Todo saved = Todo { id: "a", title: "Buy milk", done: false }
-log.info(theme, today: today, start: start, id: saved.id)
+log.info("seen", theme: theme, today: today, start: start, id: saved.id)
 --- lookalike, lib/a.lr
 record Date { number now }
 function number f(Date new, number const) { return new.now + const }
@@ -56,18 +56,18 @@ From: JS, Java, C.
 !! S182
 «number c, d»
 !! S182
-log.info(x + y + one + two + width + height + left + right + c + d)
+log.info("seen", value: x + y + one + two + width + height + left + right + c + d)
 --- corrected
 mut number x = 1
 mut number y = 2
 number one = 1
 number two = 2
 x += y
-log.info(x + one + two)
+log.info("seen", value: x + one + two)
 --- lookalike
 number x = 1; number y = 2
 List<number> xs = [x, y]
-log.info(xs.length, x: x, y: y)
+log.info("seen", length: xs.length, x: x, y: y)
 
 === Several variables over two lines
 From: JS.
@@ -75,11 +75,11 @@ From: JS.
 const x = 1,
 !! S182
   y = 2
-log.info(x + y)
+log.info("seen", value: x + y)
 --- corrected
 number x = 1
 number y = 2
-log.info(x + y)
+log.info("seen", value: x + y)
 
 === Several variables in a component
 From: JS, Java.
@@ -108,7 +108,7 @@ string? «note»
 mut number «total»
 !! S085.mut  name: total, example: mut number total = 0
 total += x
-log.info(label, shown: shown, tags: tags, note: note)
+log.info("seen", label: label, shown: shown, tags: tags, note: note)
 --- after the quick fix
 number x = 0
 string label = ""
@@ -117,11 +117,11 @@ List<string> tags = []
 string? note = null
 mut number total = 0
 total += x
-log.info(label, shown: shown, tags: tags, note: note)
+log.info("seen", label: label, shown: shown, tags: tags, note: note)
 --- lookalike
 number x = 1
 log.info(
-  x,
+  "seen", x: x,
 )
 
 === A variable without a value, whose type has no empty one
@@ -131,11 +131,11 @@ Todo «first»
 !! S085.plain  name: first, example: Todo first = …
 Duration «wait»
 !! S085.plain  name: wait, example: Duration wait = …
-log.info(first.title, wait: wait)
+log.info("seen", title: first.title, wait: wait)
 --- corrected
 Todo first = Todo { id: "1", title: "Milk", done: false }
 Duration wait = 5s
-log.info(first.title, wait: wait)
+log.info("seen", title: first.title, wait: wait)
 
 === `useState` with a type, and one behind a `let`
 From: React.
@@ -174,7 +174,7 @@ The parameters and the function's name are declared, and its body is read.
   log.info("saved")
 }
 save()
-log.info(add(1, 2), twice: twice(2))
+log.info("seen", value: add(1, 2), twice: twice(2))
 --- corrected
 function number add(number x, number y) {
   return x + y
@@ -184,10 +184,10 @@ function void save() {
   log.info("saved")
 }
 save()
-log.info(add(1, 2), twice: twice(2))
+log.info("seen", value: add(1, 2), twice: twice(2))
 --- lookalike
 (number) => number twice = (number x) => x * 2
-log.info(twice(2))
+log.info("seen", value: twice(2))
 
 === A handler kept in a variable
 From: React.
@@ -220,16 +220,16 @@ From: Java, C#, C, Dart.
 !! S196.function-without-its-word
   return price * 2
 }
-«void show»() { log.info(total(2)) }
+«void show»() { log.info("seen", value: total(2)) }
 !! S196.function-without-its-word
 --- after the quick fix
 function number total(number price) {
   return price * 2
 }
-function void show() { log.info(total(2)) }
+function void show() { log.info("seen", value: total(2)) }
 --- lookalike
 number total = (2 + 3) * 2
-() => void show = () => { log.info(total) }
+() => void show = () => { log.info("seen", total: total) }
 
 === Every type of a function behind its name
 From: TS.
@@ -237,7 +237,7 @@ What the function gives back is swapped as well.
 --- wrong
 function save(«title: string»): void {
 !! S104.function
-  log.info(title)
+  log.info("seen", title: title)
 }
 function number add(«a: number», b: number) {
 !! S104.function
@@ -245,7 +245,7 @@ function number add(«a: number», b: number) {
 }
 --- after the quick fix
 function void save(string title) {
-  log.info(title)
+  log.info("seen", title: title)
 }
 function number add(number a, number b) {
   return a + b
@@ -276,14 +276,14 @@ function void save(«title: string») {
 !! S104.variable  right: string title
   «label: string» = "Tea"
 !! S104.variable  right: string label
-  log.info(title, label: label)
+  log.info("seen", title: title, label: label)
 }
 function number size(«names: List<string>») { return names.length }
 !! S104.variable-with-a-longer-type
 --- after the quick fix
 function void save(string title) {
   string label = "Tea"
-  log.info(title, label: label)
+  log.info("seen", title: title, label: label)
 }
 function number size(List<string> names) { return names.length }
 --- lookalike
@@ -349,7 +349,7 @@ Each declares its name all the same, a type or a function, so using it adds no e
 !! declaration: fn
 function void show(User user, List<Point> points, Car? car) {
   Color color = Red
-  log.info(user.name, points: points, car: car, color: color, half: half(4))
+  log.info("seen", name: user.name, points: points, car: car, color: color, half: half(4))
 }
 --- corrected
 record User { string name }
@@ -359,5 +359,5 @@ union Color = Red | Green
 function number half(number price) { return price / 2 }
 function void show(User user, List<Point> points, Car? car) {
   Color color = Red
-  log.info(user.name, points: points, car: car, color: color, half: half(4))
+  log.info("seen", name: user.name, points: points, car: car, color: color, half: half(4))
 }

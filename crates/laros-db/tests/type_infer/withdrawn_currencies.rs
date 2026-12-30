@@ -134,7 +134,7 @@ fn an_allow_silences_nothing_else() {
         ),
         (
             LR,
-            "function void show() {\n  @allow(withdrawnCurrency, \"an invoice from 2024\")\n  Money<Bgn> old = Money(500, Bgn)\n  Money<Bgn> fee = Money(500, «Bgn»)\n  log.info((old + fee).decimal)\n}\n",
+            "function void show() {\n  @allow(withdrawnCurrency, \"an invoice from 2024\")\n  Money<Bgn> old = Money(500, Bgn)\n  Money<Bgn> fee = Money(500, «Bgn»)\n  log.info(\"seen\", value: (old + fee).decimal)\n}\n",
             withdrawn("Bgn"),
         ),
         (
@@ -151,7 +151,7 @@ fn an_allow_silences_nothing_else() {
         // An error in the same declaration.
         (
             LR,
-            "@allow(withdrawnCurrency, \"an invoice from 2024\")\nfunction boolean isDue(string name) {\n  log.info(Money(500, Bgn).decimal)\n  return «name»\n}\n",
+            "@allow(withdrawnCurrency, \"an invoice from 2024\")\nfunction boolean isDue(string name) {\n  log.info(\"seen\", value: Money(500, Bgn).decimal)\n  return «name»\n}\n",
             vec![
                 T010::Mismatch {
                     found: "string",
@@ -169,11 +169,11 @@ fn an_allow_may_stand_on_a_variable_a_field_and_a_mut() {
     let rows = [
         (
             LR,
-            "function void show() {\n  @allow(withdrawnCurrency, \"an invoice from 2024\")\n  Money<Bgn> fee = Money(500, Bgn)\n  log.info(fee.decimal)\n}\n",
+            "function void show() {\n  @allow(withdrawnCurrency, \"an invoice from 2024\")\n  Money<Bgn> fee = Money(500, Bgn)\n  log.info(\"seen\", decimal: fee.decimal)\n}\n",
         ),
         (
             LR,
-            "function void show() {\n  @allow(withdrawnCurrency, \"an invoice from 2024\")\n  function Money<Bgn> fee() { return Money(500, Bgn) }\n  log.info(fee().decimal)\n}\n",
+            "function void show() {\n  @allow(withdrawnCurrency, \"an invoice from 2024\")\n  function Money<Bgn> fee() { return Money(500, Bgn) }\n  log.info(\"seen\", value: fee().decimal)\n}\n",
         ),
         (
             LR,

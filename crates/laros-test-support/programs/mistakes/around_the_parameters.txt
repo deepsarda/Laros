@@ -38,11 +38,11 @@ The arrow is all that's too much.
 --- wrong
 function void save(string title) «=>» {
 !! S020.leftover  found: `=>`
-  log.info(title)
+  log.info("seen", title: title)
 }
 --- after the quick fix
 function void save(string title) {
-  log.info(title)
+  log.info("seen", title: title)
 }
 
 === What `T` can be, inside the `< >` of a function
@@ -165,10 +165,10 @@ function string joined(string first, List<string> rest) { return "@{first}, @{re
 === A `?` behind a parameter's name
 From: TS.
 --- wrong
-function void greet(string name«?») { log.info(name ?? "Guest") }
+function void greet(string name«?») { log.info("seen", value: name ?? "Guest") }
 !! S199.question-mark
 --- after the quick fix
-function void greet(string? name) { log.info(name ?? "Guest") }
+function void greet(string? name) { log.info("seen", value: name ?? "Guest") }
 
 === A default for a parameter of a lambda or a field of a case
 From: JS.

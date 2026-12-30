@@ -141,7 +141,7 @@ log.info("saved")
 --- lookalike, lib/a.lr
 function number f(number §) { return § + 1 }
 --- lookalike, lib/a.lr
-function void §(string text) { log.info(text) }
+function void §(string text) { log.info("seen", text: text) }
 function void f() { §("saved") }
 
 === name: Console.WriteLine
@@ -307,7 +307,7 @@ function string f() { return typeof(1) }
 --- corrected
 test "adds" { assert 1 + 1 == 2 }
 --- lookalike, lib/a.lr
-function void f(List<string> names) { names.forEach((string it) => log.info(it)) }
+function void f(List<string> names) { names.forEach((string it) => log.info("seen", it: it)) }
 
 === called name: describe
 --- wrong, lib/a.test.lr
@@ -316,7 +316,7 @@ function void f(List<string> names) { names.forEach((string it) => log.info(it))
 test "sum adds" { assert 1 + 1 == 2 }
 --- lookalike, lib/a.lr
 function string describe(number count) { return "@{count} items" }
-function void f() { log.info(describe(1)) }
+function void f() { log.info("seen", value: describe(1)) }
 
 === called name: assert_eq, expect
 --- wrong, lib/a.test.lr
@@ -473,7 +473,7 @@ function string greet(string name) {
 }
 --- lookalike
 function void g(string f) {
-  log.info(f)
+  log.info("seen", f: f)
 }
 
 === name: $state

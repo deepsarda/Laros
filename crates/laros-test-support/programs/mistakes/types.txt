@@ -36,7 +36,7 @@ function void show(List<string> names, Map<string, number> sizes) {
   string? first = names[0]
   List<List<number>> cells = [[1], []]
   number? size = sizes.get(first ?? "")
-  log.info(first ?? "", size: size, cells: cells.length)
+  log.info("seen", value: first ?? "", size: size, cells: cells.length)
 }
 
 === `| null` behind a type, in every place
@@ -134,12 +134,12 @@ record Row { «title string» }
 !! S104.variable  right: string title
 function number half(«price number») { return price / 2 }
 !! S104.variable  right: number price
-function void show(«row Row») { log.info(row.title) }
+function void show(«row Row») { log.info("seen", title: row.title) }
 !! S104.variable  right: Row row
 --- after the quick fix
 record Row { string title }
 function number half(number price) { return price / 2 }
-function void show(Row row) { log.info(row.title) }
+function void show(Row row) { log.info("seen", title: row.title) }
 
 === A longer type behind the name that isn't one in Laros
 From: TS.
@@ -147,14 +147,14 @@ Swapping the two would leave the next error, so there's no quick fix.
 --- wrong
 record Row { «names: string[]» }
 !! S104.variable-with-a-longer-type
-function void show(«note: string | null») { log.info(note ?? "") }
+function void show(«note: string | null») { log.info("seen", value: note ?? "") }
 !! S104.variable-with-a-longer-type
-function void tell(«note: string | undefined») { log.info(note ?? "") }
+function void tell(«note: string | undefined») { log.info("seen", value: note ?? "") }
 !! S104.variable-with-a-longer-type
 --- corrected
 record Row { List<string> names }
-function void show(string? note) { log.info(note ?? "") }
-function void tell(string? note) { log.info(note ?? "") }
+function void show(string? note) { log.info("seen", value: note ?? "") }
+function void tell(string? note) { log.info("seen", value: note ?? "") }
 
 === A longer type behind the name that's one in Laros too
 From: TS.
@@ -334,13 +334,13 @@ From: slips.
 --- wrong, in a function
 string label«?» = null
 !! S199.question-mark
-log.info(label ?? "Guest")
+log.info("seen", value: label ?? "Guest")
 --- after the quick fix
 string? label = null
-log.info(label ?? "Guest")
+log.info("seen", value: label ?? "Guest")
 --- lookalike
 string label = name ?? text
-log.info(label, first: names[0])
+log.info("seen", label: label, first: names[0])
 
 === `url` and `local` without `mut`
 From: people who know Laros.

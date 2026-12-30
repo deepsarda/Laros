@@ -177,7 +177,7 @@ fn a_result_is_not_what_it_holds() {
             ),
             ("Note x = «openNote(\"1\")»", still_in_result("Note")),
             (
-                "for (Note note of «listNotes()») { log.info(note.text) }",
+                "for (Note note of «listNotes()») { log.info(\"seen\", text: note.text) }",
                 still_in_result("List<Note>"),
             ),
         ],

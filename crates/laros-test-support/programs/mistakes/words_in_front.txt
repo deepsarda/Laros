@@ -22,7 +22,7 @@ page Home() {
   <button on:click=@{load}>Load</button>
 }
 --- lookalike, lib/a.lr
-function void private(boolean open) { log.info(open) }
+function void private(boolean open) { log.info("seen", open: open) }
 number static = 1
 number public = static + 1
 function void show(number default) {

@@ -21,7 +21,7 @@ while «left > 1» {
 }
 string state = if «ready» { "ready" } else { "waiting" }
 !! S194.parentheses-around-a-test  word: if
-log.info(state)
+log.info("seen", state: state)
 --- after the quick fix
 mut number left = count
 if (!open) {
@@ -36,11 +36,11 @@ while (left > 1) {
   left -= 1
 }
 string state = if (ready) { "ready" } else { "waiting" }
-log.info(state)
+log.info("seen", state: state)
 --- lookalike
 string state = if (ready) "ready" else "waiting"
 number least = if (a < b) -a else (a - b)
-if (!(open)) { log.info(state, least: least) }
+if (!(open)) { log.info("seen", state: state, least: least) }
 
 === A test without its parentheses that ends in a type's name
 From: Rust. `Free { … }` alone would be a record.
@@ -120,7 +120,7 @@ while «(left > 1) && !(open || ready)» {
 }
 string state = if «(open) || ready» { "yes" } else { "no" }
 !! S194.partly-in-parentheses  word: if
-log.info(state)
+log.info("seen", state: state)
 --- after the quick fix
 mut number left = count
 if ((open) && ready) {
@@ -132,7 +132,7 @@ while ((left > 1) && !(open || ready)) {
   left -= 1
 }
 string state = if ((open) || ready) { "yes" } else { "no" }
-log.info(state)
+log.info("seen", state: state)
 --- lookalike
 number least = if (open) (a + b) else -a
 if ((open) && (ready)) { log.info("both", least: least) }
@@ -156,13 +156,13 @@ string label = match «plan» { Free => "free"; Pro => "pro" }
 match «todo.title» {
 !! S194.parentheses-around-a-value  word: match
   "Milk" => log.info("milk")
-  _ => log.info(label)
+  _ => log.info("seen", label: label)
 }
 --- after the quick fix
 string label = match (plan) { Free => "free"; Pro => "pro" }
 match (todo.title) {
   "Milk" => log.info("milk")
-  _ => log.info(label)
+  _ => log.info("seen", label: label)
 }
 
 === Blocks without braces, on one line
@@ -175,7 +175,7 @@ if (count > 1)«» log.info("many")
 if (ready)«» log.info("ready");
 !! S194.braces-around-a-block  word: if
 !!   example: if (count > 1) { log.info("many") }
-for (string item of names)«» log.info(item)
+for (string item of names)«» log.info("seen", item: item)
 !! S194.braces-around-a-block  word: for
 !!   example: for (Todo todo of todos) { log.info("todo", title: todo.title) }
 while (left > 1)«» left -= 1
@@ -195,7 +195,7 @@ if (open) {
 mut number left = count
 if (count > 1) { log.info("many") }
 if (ready) { log.info("ready"); }
-for (string item of names) { log.info(item) }
+for (string item of names) { log.info("seen", item: item) }
 while (left > 1) { left -= 1 }
 if (open) {
   log.info("open")
@@ -205,8 +205,8 @@ if (open) {
 } else { log.info("closed") }
 --- lookalike
 number least = if (a < b) a else b
-log.info(if (open) "open" else "closed", least: least)
-names.forEach((string item) => if (item == "") log.info("empty") else log.info(item))
+log.info("seen", value: if (open) "open" else "closed", least: least)
+names.forEach((string item) => if (item == "") log.info("empty") else log.info("seen", item: item))
 
 === A `break` and a `continue` without braces
 From: JS.
@@ -218,13 +218,13 @@ for (string item of names) {
   if (item == "end")«» break
 !! S194.braces-around-a-block  word: if
 !!   example: if (count > 1) { log.info("many") }
-  log.info(item)
+  log.info("seen", item: item)
 }
 --- after the quick fix
 for (string item of names) {
   if (item == "") { continue }
   if (item == "end") { break }
-  log.info(item)
+  log.info("seen", item: item)
 }
 
 === Blocks without braces, on the line below
@@ -238,7 +238,7 @@ if (count > 1)«»
 for (string item of names)«»
 !! S194.braces-around-a-block  word: for
 !!   example: for (Todo todo of todos) { log.info("todo", title: todo.title) }
-  log.info(item)
+  log.info("seen", item: item)
 if (open) {
   log.info("open")
 } else«»
@@ -250,7 +250,7 @@ if (count > 1) {
   log.info("many")
 }
 for (string item of names) {
-  log.info(item)
+  log.info("seen", item: item)
 }
 if (open) {
   log.info("open")
@@ -278,7 +278,7 @@ if (open)«» log.info("open") else log.info("closed")
 if (open) { log.info("open") } else { log.info("closed") }
 --- lookalike
 string state = if (open) "open" else "closed"
-log.info(state)
+log.info("seen", state: state)
 
 === An `if` and its `else` on two lines, without braces
 From: JS.
@@ -297,13 +297,13 @@ else { log.info("closed") }
 From: JS.
 The one of the `if` shows on the next run: one error for a line.
 --- wrong, in a function
-for (string item of names)«» if (item == "a") log.info(item)
+for (string item of names)«» if (item == "a") log.info("seen", item: item)
 !! S194.braces-around-a-block  word: for
 !!   example: for (Todo todo of todos) { log.info("todo", title: todo.title) }
 --- left by the quick fix
-for (string item of names) { if (item == "a") log.info(item) }
+for (string item of names) { if (item == "a") log.info("seen", item: item) }
 --- corrected
-for (string item of names) { if (item == "a") { log.info(item) } }
+for (string item of names) { if (item == "a") { log.info("seen", item: item) } }
 
 === A `throw` behind an `if`, without braces
 From: JS.
@@ -349,7 +349,7 @@ function void start() {
   every(5s)«» seconds += 5
 !! S194.braces-around-a-block  word: every
 !!   example: every(5s) { count += 1 }
-  everyFrame (Duration step)«» log.info(step)
+  everyFrame (Duration step)«» log.info("seen", step: step)
 !! S194.braces-around-a-block  word: everyFrame
 !!   example: everyFrame (Duration step) { time += step }
 }
@@ -360,7 +360,7 @@ mut boolean shown = true
 after(4s) { shown = false }
 function void start() {
   every(5s) { seconds += 5 }
-  everyFrame (Duration step) { log.info(step) }
+  everyFrame (Duration step) { log.info("seen", step: step) }
 }
 <button on:click=@{start}>@{seconds} @{if (shown) "yes" else "no"}</button>
 --- lookalike

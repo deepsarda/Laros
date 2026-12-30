@@ -263,7 +263,7 @@ function Result<number, string> f(number a, number b, List<number> l, Box box, D
     / b
   List<number> y = [a / 2 / b, a/2/b, a /2/ b]
   Map<string, number> z = { "a": a / 2 / b, "/": b / 2 / a }
-  if (a / 2 / b > 1 && b / 2 / a > 1) { log.info("@{a / 2 / b} of /a/b") }
+  if (a / 2 / b > 1 && b / 2 / a > 1) { log.info("halves", of: "@{a / 2 / b} of /a/b") }
   log.info("a", c: c / 2 / a, d: d, e: e, g: g, h: h, i: i, j: j, k: k, m: m, n: n, o: o, p: p, q: q, r: r)
   log.info("b", s: s, u: u, w: w, x: x, y: y, z: z, t: t / 2 / 3)
   return Ok(a / 2 / b)

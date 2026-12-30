@@ -426,7 +426,7 @@ function Instant f(TimeSpan a) { return a.until }
 --- wrong
 function void f(«Guid» a) { }
 --- corrected
-function void f(string a) { log.info(random.uuid()) }
+function void f(string a) { log.info("seen", value: random.uuid()) }
 --- lookalike
 newtype Guid(string)
 function Guid f() { return Guid("g_1") }

@@ -12,7 +12,7 @@ const ADD: &str = "function number add(number a, number b) { return a + b }\n";
 const TODO: &str = concat!(
     "record Todo { string title }\n",
     "function Todo load(string id) { return Todo { title: id } }\n",
-    "function void save(Todo todo, string note) { log.info(todo.title, note: note) }\n",
+    "function void save(Todo todo, string note) { log.info(\"seen\", title: todo.title, note: note) }\n",
 );
 const CARD: &str = "component Card(string title, number size) { <p>@{title} @{size}</p> }\n";
 

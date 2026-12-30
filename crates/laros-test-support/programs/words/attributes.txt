@@ -65,7 +65,7 @@ component Row(void itemAdded(string item)) {
   <p>a</p>
 }
 component Card() {
-  function void add(string item) { log.info(item) }
+  function void add(string item) { log.info("seen", item: item) }
   <Row «onItemAdded»={add} />
 }
 --- after the quick fix
@@ -73,7 +73,7 @@ component Row(void itemAdded(string item)) {
   <p>a</p>
 }
 component Card() {
-  function void add(string item) { log.info(item) }
+  function void add(string item) { log.info("seen", item: item) }
   <Row on:itemAdded=@{add} />
 }
 --- lookalike, in a component

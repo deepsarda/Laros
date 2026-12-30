@@ -18,7 +18,7 @@ impl Basket {
   function U run<U>(U f(List<string> all)) { return f(self.names) }
 }
 function void keep(Pii<string> text) {}
-function void print(string text) { log.info(text) }
+function void print(string text) { log.info(\"seen\", text: text) }
 function void show(Pii<List<string>> emails, Pii<List<string>>? maybe, Pii<List<string?>> gaps, List<Pii<string>> secrets, Pii<string> email, Pii<Map<string, string>> phones, Pii<Basket> basket, Basket open, List<string> names, Pii<number> position, Person who) {
   ",
     after: "\n}\n",

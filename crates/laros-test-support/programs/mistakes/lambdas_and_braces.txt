@@ -6,12 +6,12 @@ From: people who know Laros.
 --- wrong, in a function
 List<string> xs = names.map((string s)«» s.trim())
 !! S145
-names.map((string s)«» { log.info(s) })
+names.map((string s)«» { log.info("seen", s: s) })
 !! S145
 log.info("a", n: xs.length)
 --- after the quick fix
 List<string> xs = names.map((string s) => s.trim())
-names.map((string s) => { log.info(s) })
+names.map((string s) => { log.info("seen", s: s) })
 log.info("a", n: xs.length)
 --- lookalike
 number n = (a) + b
@@ -23,9 +23,9 @@ The test makes a variable, and that's the mistake: the word in front of it goes 
 --- wrong
 function string? find() { return null }
 function void f() {
-  if («let name = find()») { log.info(name) }
+  if («let name = find()») { log.info("seen", name: name) }
 !! S176.variable
-  if («const name = find()») { log.info(name) }
+  if («const name = find()») { log.info("seen", name: name) }
 !! S176.variable
   while («string? name = find()») { log.info("a", name: name) }
 !! S176.variable
@@ -34,7 +34,7 @@ function void f() {
 function string? find() { return null }
 function void f() {
   string? name = find()
-  if (name != null) { log.info(name) }
+  if (name != null) { log.info("seen", name: name) }
 }
 --- lookalike
 function number f(number let, number const) { return if (let == const) let else const }
@@ -72,11 +72,11 @@ function string? next() { return null }
 function void f() {
   «while let» Some(line) = next() {
 !! S176.while-let
-    log.info(line)
+    log.info("seen", line: line)
   }
   «while let» line = next() {
 !! S176.while-let
-    log.info(line)
+    log.info("seen", line: line)
   }
 }
 --- corrected
@@ -85,7 +85,7 @@ function void f() {
   while (true) {
     string? line = next()
     if (line == null) { break }
-    log.info(line)
+    log.info("seen", line: line)
   }
 }
 --- lookalike
@@ -244,7 +244,7 @@ From: TS.
 names[0]«<Todo>»()
 !! S140
 --- corrected
-log.info(names[0])
+log.info("seen", value: names[0])
 --- lookalike
 log.info("a", v: json.parse<Todo>(text))
 boolean less = a < b && b > (a)

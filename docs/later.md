@@ -90,3 +90,4 @@ These work today; no test would notice if they broke. No fault is known.
 - S094 in a signature, as in `function number f(number a = match (1) { 1 => if (true) { 2 } })`.
 - `StmtHead` with an attribute in front of a second variable of the same name, and `pat_for_ptr` for a case that broke off.
 - A signature's type parameter as a taken name when an import is offered, and another file that declares the missing name twice.
+- About 710 log lines in the tests of names, words, the syntax tree and rebuilds have a value where the design wants a plain text. Those tests don't look at types, so nothing fails. Before `infer`'s errors count for every program, each needs one: `log.info("seen", item: item)`.

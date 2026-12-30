@@ -12,18 +12,18 @@ const «[first, second]» = names
 !! S108.square-brackets
 var «{ data, error }» = load()
 !! S108.braces
-log.info(title, id: id, key: key, done: done, rest: rest)
-log.info(first ?? "", second: second, data: data, error: error)
+log.info("seen", title: title, id: id, key: key, done: done, rest: rest)
+log.info("seen", value: first ?? "", second: second, data: data, error: error)
 --- corrected
 string id = todo.id
 string title = todo.title
 string? first = names[0]
 string? second = names[1]
-log.info(title, id: id, first: first, second: second)
+log.info("seen", title: title, id: id, first: first, second: second)
 --- lookalike
 List<number> pair = [1, 2]
 Todo copy = Todo { id: todo.id, title: todo.title, done: false }
-log.info(copy.title, pair: pair)
+log.info("seen", title: copy.title, pair: pair)
 
 === Parameters of a lambda taken apart
 From: JS, React.
@@ -35,21 +35,21 @@ function void show(List<Task> tasks, List<List<string>> rows) {
 !! S108.parameter-with-braces
   List<string> heads = rows.map((«[first, second]») => first + second)
 !! S108.parameter-with-square-brackets
-  log.info(titles.length, heads: heads.length)
+  log.info("seen", length: titles.length, heads: heads.length)
 }
 --- corrected
 record Task { string id; string title }
 function void show(List<Task> tasks, List<List<string>> rows) {
   List<string> titles = tasks.map((Task task) => "@{task.id}@{task.title}")
   List<string> heads = rows.map((List<string> row) => "@{row[0] ?? ""}@{row[1] ?? ""}")
-  log.info(titles.length, heads: heads.length)
+  log.info("seen", length: titles.length, heads: heads.length)
 }
 --- lookalike
 record Task { string id; string title }
 function void show(List<string> titles) {
   List<Task> tasks = titles.map((string title) => Task { id: "1", title: title })
   List<List<string>> rows = titles.map((string title) => [title, title])
-  log.info(tasks.length, rows: rows.length)
+  log.info("seen", length: tasks.length, rows: rows.length)
 }
 
 === Parameters of a function taken apart
@@ -78,26 +78,26 @@ From: JS, Python.
 --- wrong, in a function
 for (const «[key, price]» of prices) {
 !! S108.loop-with-square-brackets
-  log.info(key, price: price)
+  log.info("seen", key: key, price: price)
 }
 for (const «[key, price]» of Object.entries(prices)) {
 !! S108.loop-with-square-brackets
-  log.info(key, price: price)
+  log.info("seen", key: key, price: price)
 }
 for (const «[i, item]» of names.entries()) {
 !! S108.loop-with-square-brackets
-  log.info(item, i: i)
+  log.info("seen", item: item, i: i)
 }
 for («(item, i)» of names) {
 !! S108.loop-with-square-brackets
-  log.info(item, i: i)
+  log.info("seen", item: item, i: i)
 }
 --- corrected
 for (MapEntry<string, number> entry of prices.entries) {
-  log.info(entry.key, price: entry.value)
+  log.info("seen", key: entry.key, price: entry.value)
 }
 for (number i of List.range(0, names.length)) {
-  log.info(names[i] ?? "", i: i)
+  log.info("seen", value: names[i] ?? "", i: i)
 }
 
 === Records taken apart in a loop
@@ -107,14 +107,14 @@ record Task { string id; string title }
 function void show(List<Task> tasks) {
   for (const «{ id, title }» of tasks) {
 !! S108.loop-with-braces
-    log.info(title, id: id)
+    log.info("seen", title: title, id: id)
   }
 }
 --- corrected
 record Task { string id; string title }
 function void show(List<Task> tasks) {
   for (Task task of tasks) {
-    log.info(task.title, id: task.id)
+    log.info("seen", title: task.title, id: task.id)
   }
 }
 

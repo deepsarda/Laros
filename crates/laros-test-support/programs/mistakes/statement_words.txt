@@ -91,8 +91,8 @@ while (true) {
   if (left < 1) { break }
 }
 --- lookalike, lib/a.lr
-function void loop(number times) { log.info(times) }
-function void unless(boolean open) { log.info(open) }
+function void loop(number times) { log.info("seen", times: times) }
+function void unless(boolean open) { log.info("seen", open: open) }
 function void f(boolean do) {
   loop(3)
   unless(do)
@@ -216,7 +216,7 @@ others.removeAt(0)
 mut string? title = todo.title
 title = null
 --- lookalike, lib/a.lr
-function void delete(string id) { log.info(id) }
+function void delete(string id) { log.info("seen", id: id) }
 function void f(string del) {
   delete(del)
   delete ("a")
@@ -254,7 +254,7 @@ test "counts" {
   assert count > 0
 }
 --- lookalike, lib/a.lr
-function void assert(boolean right) { log.info(right) }
+function void assert(boolean right) { log.info("seen", right: right) }
 function void f(number count) {
   assert(count > 0)
 }
@@ -271,7 +271,7 @@ function void show() {
 !! statement: mock
   «provide» Person { name: "Asha" }
 !! statement: provide
-  log.info(load())
+  log.info("seen", value: load())
 }
 --- corrected, lib/a.test.lr
 record Person { string name }
@@ -284,7 +284,7 @@ test "shows what's loaded" {
   assert load() == 2
 }
 --- lookalike
-function void mock(number count) { log.info(count) }
+function void mock(number count) { log.info("seen", count: count) }
 function void show(number provide) {
   mock(provide)
 }

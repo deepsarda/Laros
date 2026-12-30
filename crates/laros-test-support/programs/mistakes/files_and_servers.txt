@@ -172,12 +172,12 @@ From: all.
 @public
 expose function void save(string title) {
 !! F060.expose  file: save.server.lr
-  log.info(title)
+  log.info("seen", title: title)
 }
 --- corrected, lib/save.server.lr
 @public
 expose function void save(string title) {
-  log.info(title)
+  log.info("seen", title: title)
 }
 
 === An `await` on the server

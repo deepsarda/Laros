@@ -41,11 +41,11 @@ From: JS.
 --- wrong
 async function void save(string title) {
 !! declaration: async
-  log.info(title)
+  log.info("seen", title: title)
 }
 --- after the quick fix
 function void save(string title) {
-  log.info(title)
+  log.info("seen", title: title)
 }
 
 === A lambda with no types
@@ -243,13 +243,13 @@ From: JS.
 function void show(List<string> tags) {
   for (let i = 0; i < tags.length; i++) {
 !! S195.counter
-    log.info(tags[i] ?? "")
+    log.info("seen", value: tags[i] ?? "")
   }
 }
 --- corrected
 function void show(List<string> tags) {
   for (number i of List.range(0, tags.length)) {
-    log.info(tags[i] ?? "")
+    log.info("seen", value: tags[i] ?? "")
   }
 }
 
@@ -259,13 +259,13 @@ From: JS.
 function void show(List<string> tags) {
   for (const tag of tags) {
 !! S195.item-with-const  word: const
-    log.info(tag)
+    log.info("seen", tag: tag)
   }
 }
 --- corrected
 function void show(List<string> tags) {
   for (string tag of tags) {
-    log.info(tag)
+    log.info("seen", tag: tag)
   }
 }
 

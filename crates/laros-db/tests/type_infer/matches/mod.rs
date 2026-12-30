@@ -33,9 +33,9 @@ union NoteError = type TitleError | type SaveError
 union Door = Open(boolean wide, Plan plan) | Closed
 union Setting = Amount(number amount) | Label(string text)
 union Loaded<T> = Got(T item) | Missed
-function void save(string title) { log.info(title) }
-function void open(Note note) { log.info(note.title) }
-function void warn(string message) { log.warn(message) }
+function void save(string title) { log.info(\"seen\", title: title) }
+function void open(Note note) { log.info(\"seen\", title: note.title) }
+function void warn(string message) { log.warn(\"seen\", message: message) }
 ";
 
 const FUNCTION: &str = "function void show(

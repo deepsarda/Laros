@@ -330,12 +330,12 @@ From: JS, Go, Swift.
 function void show(string? title) {
   if (string n = title) {
 !! S176.variable
-    log.info(n)
+    log.info("seen", n: n)
   }
 }
 --- corrected
 function void show(string? title) {
   if (title != null) {
-    log.info(title)
+    log.info("seen", title: title)
   }
 }

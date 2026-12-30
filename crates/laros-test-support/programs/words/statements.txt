@@ -43,10 +43,10 @@ function number f(number until) { return until + 1 }
 === statement: foreach
 --- wrong, in a function
 «foreach» (string s in names) {
-  log.info(s)
+  log.info("seen", s: s)
 }
 --- corrected
-for (string s of names) { log.info(s) }
+for (string s of names) { log.info("seen", s: s) }
 --- lookalike, lib/a.lr
 function number f(number foreach) { return foreach + 1 }
 
@@ -234,7 +234,7 @@ function number f(number final) { return final + 1 }
 --- corrected
 if (name == null) { return }
 --- lookalike
-if (name == null) { return } else { log.info(name) }
+if (name == null) { return } else { log.info("seen", name: name) }
 
 === statement: end
 --- wrong, in a function

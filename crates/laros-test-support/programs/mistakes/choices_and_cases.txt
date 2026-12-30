@@ -320,12 +320,12 @@ function number later(number when) {
 From: all.
 --- wrong
 function void show(List<string> names) {
-  names.forEach((string name) => «if» (name != "") { log.info(name) })
+  names.forEach((string name) => «if» (name != "") { log.info("seen", name: name) })
 !! S094.if-in-a-lambda
 }
 --- after the quick fix
 function void show(List<string> names) {
-  names.forEach((string name) => { if (name != "") { log.info(name) } })
+  names.forEach((string name) => { if (name != "") { log.info("seen", name: name) } })
 }
 --- lookalike
 function List<string> shown(List<string> names) {

@@ -346,9 +346,9 @@ fn a_value_that_may_be_null_has_a_text_for_it_inside_a_text() {
             "<a href=\"/users/@{nickname ?? \"\"}\">a</a>",
         ),
         (
-            "<button on:click=@{() => log.info(\"@{«left»} left\")}>a</button>",
+            "<button on:click=@{() => log.info(\"seen\", value: \"@{«left»} left\")}>a</button>",
             maybe_null("left", "number?"),
-            "<button on:click=@{() => log.info(\"@{left ?? 0} left\")}>a</button>",
+            "<button on:click=@{() => log.info(\"seen\", value: \"@{left ?? 0} left\")}>a</button>",
         ),
     ]);
 }

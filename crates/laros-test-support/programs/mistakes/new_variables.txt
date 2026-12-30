@@ -271,14 +271,14 @@ function void f(boolean open) {
   if (open) {
     «width» = 5
 !! F007.new-variable  name: width, type: number, value: 0
-    log.info("@{width}")
+    log.info("seen", width: width)
   }
 }
 --- after the quick fix
 function void f(boolean open) {
   if (open) {
     number width = 5
-    log.info("@{width}")
+    log.info("seen", width: width)
   }
 }
 --- lookalike
@@ -286,7 +286,7 @@ function void f(boolean open) {
   mut number width = 0
   if (open) {
     width = 5
-    log.info("@{width}")
+    log.info("seen", width: width)
   }
 }
 
@@ -320,7 +320,7 @@ function number f(boolean open) {
 function number f(boolean open) {
   if (open) {
     number width = 5
-    log.info("@{width}")
+    log.info("seen", width: width)
   }
   number width = 2
   return width * 2

@@ -343,7 +343,7 @@ function void start() {
 !! F034.near  name: duration, near: Duration
   «todo» t = load()
 !! F034.near  name: todo, near: Todo
-  log.info(t.title, timeout: timeout)
+  log.info("seen", title: t.title, timeout: timeout)
 }
 --- after the quick fix
 record Todo { string title }
@@ -352,7 +352,7 @@ function Todo load() { return Todo { title: "Buy milk" } }
 function void start() {
   Duration timeout = 5s
   Todo t = load()
-  log.info(t.title, timeout: timeout)
+  log.info("seen", title: t.title, timeout: timeout)
 }
 --- lookalike, ui/first.component.lr
 component First<T>(T first, Duration duration, string label(T item)) {
@@ -577,7 +577,7 @@ function void f(Node root) {
 }
 --- lookalike
 record Node { List<Node> children }
-function void count(Node n) { log.info(n.children.length) }
+function void count(Node n) { log.info("seen", length: n.children.length) }
 function void f(Node root) {
   (Node) => void walk = (Node n) => {
     for (Node c of n.children) { count(c) }

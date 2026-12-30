@@ -52,13 +52,13 @@ From: Rust, Python, Swift.
 function void show(List<string> tags) {
   for tag in tags {
 !! S195.in
-    log.info(tag)
+    log.info("seen", tag: tag)
   }
 }
 --- corrected
 function void show(List<string> tags) {
   for (string tag of tags) {
-    log.info(tag)
+    log.info("seen", tag: tag)
   }
 }
 
@@ -69,13 +69,13 @@ One error for the line, and none for `n` below.
 function void show(string? title) {
   if let Some(n) = title {
 !! S176.if-let
-    log.info(n)
+    log.info("seen", n: n)
   }
 }
 --- corrected
 function void show(string? title) {
   if (title != null) {
-    log.info(title)
+    log.info("seen", title: title)
   }
 }
 

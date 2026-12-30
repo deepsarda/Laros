@@ -7,21 +7,21 @@ From: JS, Java, C#.
 «for (let i = 0; i < names.length; i++)» {
 !! S195.counter
   if (i == 3) { continue }
-  log.info(names[i] ?? "")
+  log.info("seen", value: names[i] ?? "")
 }
 «for (int i = 10; i > 0; i--)» {
 !! S195.counter
-  log.info(i)
+  log.info("seen", i: i)
   break
 }
 «for (number i = 0, n = names.length; i < n; i += 2)» {
 !! S195.counter
-  log.info(names[i] ?? "", n: n)
+  log.info("seen", value: names[i] ?? "", n: n)
 }
 mut number at = 0
 «for (; at < 3; at++)» {
 !! S195.counter
-  log.info(at)
+  log.info("seen", at: at)
 }
 «for (;;)» {
 !! S195.counter
@@ -30,27 +30,27 @@ mut number at = 0
 --- corrected
 for (number i of List.range(0, names.length)) {
   if (i == 3) { continue }
-  log.info(names[i] ?? "")
+  log.info("seen", value: names[i] ?? "")
 }
 for (number i of List.range(1, 11).reversed()) {
-  log.info(i)
+  log.info("seen", i: i)
   break
 }
 mut number i = 0
 while (i < names.length) {
-  log.info(names[i] ?? "", n: names.length)
+  log.info("seen", value: names[i] ?? "", n: names.length)
   i += 2
 }
 mut number at = 0
 while (at < 3) {
-  log.info(at)
+  log.info("seen", at: at)
   at += 1
 }
 while (true) {
   break
 }
 --- lookalike
-for (number i of List.range(0, 3)) { log.info(i); log.info(i + 1) }
+for (number i of List.range(0, 3)) { log.info("seen", i: i); log.info("seen", value: i + 1) }
 
 === A loop that counts inside another one
 From: JS.
@@ -59,13 +59,13 @@ From: JS.
 !! S195.counter
   «for (let j = 0; j < i; j++)» {
 !! S195.counter
-    log.info(i, j: j)
+    log.info("seen", i: i, j: j)
   }
 }
 --- corrected
 for (number i of List.range(0, 3)) {
   for (number j of List.range(0, i)) {
-    log.info(i, j: j)
+    log.info("seen", i: i, j: j)
   }
 }
 
@@ -75,23 +75,23 @@ From: Python, Swift, Rust, Go.
 «for item in names» {
 !! S195.in
   if (item == "") { continue }
-  log.info(item)
+  log.info("seen", item: item)
 }
 «for item of names» {
 !! S195.in
-  log.info(item)
+  log.info("seen", item: item)
 }
 «for i in 0..3» {
 !! S195.in
-  log.info(i)
+  log.info("seen", i: i)
 }
 «for i in range(3)» {
 !! S195.in
-  log.info(i)
+  log.info("seen", i: i)
 }
 «for _, item := range names» {
 !! S195.in
-  log.info(item)
+  log.info("seen", item: item)
 }
 «for _ in 0..3» {
 !! S195.in
@@ -99,30 +99,30 @@ From: Python, Swift, Rust, Go.
 }
 «for i := 0; i < 3; i++» {
 !! S195.counter
-  log.info(i)
+  log.info("seen", i: i)
 }
 --- corrected
 for (string item of names) {
   if (item == "") { continue }
-  log.info(item)
+  log.info("seen", item: item)
 }
 for (string item of names) {
-  log.info(item)
+  log.info("seen", item: item)
 }
 for (number i of List.range(0, 3)) {
-  log.info(i)
+  log.info("seen", i: i)
 }
 for (number i of List.range(0, 3)) {
-  log.info(i)
+  log.info("seen", i: i)
 }
 for (string item of names) {
-  log.info(item)
+  log.info("seen", item: item)
 }
 for (number i of List.range(0, 3)) {
   log.info("again")
 }
 for (number i of List.range(0, 3)) {
-  log.info(i)
+  log.info("seen", i: i)
 }
 
 === A loop with a `:` and no braces
@@ -131,11 +131,11 @@ Its block isn't in braces, but the item is declared for it all the same.
 --- wrong, in a function
 «for item in names»:
 !! S195.in
-  log.info(item)
+  log.info("seen", item: item)
 log.info("done")
 --- corrected
 for (string item of names) {
-  log.info(item)
+  log.info("seen", item: item)
 }
 log.info("done")
 
@@ -144,18 +144,18 @@ From: JS, C#.
 --- wrong, in a function
 «for (item in names)» {
 !! S195.in
-  log.info(item)
+  log.info("seen", item: item)
 }
 «for (const key in prices)» {
 !! S195.in
-  log.info(key, price: prices[key])
+  log.info("seen", key: key, price: prices[key])
 }
 --- corrected
 for (string item of names) {
-  log.info(item)
+  log.info("seen", item: item)
 }
 for (string key of prices.keys) {
-  log.info(key, price: prices.get(key))
+  log.info("seen", key: key, price: prices.get(key))
 }
 
 === `in` or `:` where only the `of` is wrong
@@ -163,24 +163,24 @@ From: C#, Java.
 --- wrong, in a function
 «for (string item in names)» {
 !! S195.in
-  log.info(item)
+  log.info("seen", item: item)
 }
 «for (string item : names)» {
 !! S195.in
-  log.info(item)
+  log.info("seen", item: item)
 }
 --- after the quick fix
 for (string item of names) {
-  log.info(item)
+  log.info("seen", item: item)
 }
 for (string item of names) {
-  log.info(item)
+  log.info("seen", item: item)
 }
 --- lookalike
 number of = 1
 number in = 2
 for (string item of names) {
-  log.info(item, of: of, in: in)
+  log.info("seen", item: item, of: of, in: in)
 }
 
 === Items without a type
@@ -188,45 +188,45 @@ From: JS.
 --- wrong, in a function
 for («item» of names) {
 !! S195.item-without-a-type
-  log.info(item)
+  log.info("seen", item: item)
 }
 for («let» item of names) {
 !! S195.item-with-const  word: let
-  log.info(item)
+  log.info("seen", item: item)
 }
 for («var» item of names) {
 !! S195.item-with-const  word: var
-  log.info(item)
+  log.info("seen", item: item)
 }
 --- corrected
 for (string item of names) {
-  log.info(item)
+  log.info("seen", item: item)
 }
 for (string item of names) {
-  log.info(item)
+  log.info("seen", item: item)
 }
 for (string item of names) {
-  log.info(item)
+  log.info("seen", item: item)
 }
 --- lookalike
 for (string let of names) {
-  log.info(let)
+  log.info("seen", let: let)
 }
 
 === Loops of JavaScript without braces
 From: JS.
 The header is the error, not the braces, which start further right.
 --- wrong, in a function
-«for (let i = 0; i < 3; i++)» log.info(i)
+«for (let i = 0; i < 3; i++)» log.info("seen", i: i)
 !! S195.counter
-«for (const key in prices)» log.info(key)
+«for (const key in prices)» log.info("seen", key: key)
 !! S195.in
-for («const» item of names) log.info(item)
+for («const» item of names) log.info("seen", item: item)
 !! S195.item-with-const  word: const
 --- corrected
-for (number i of List.range(0, 3)) { log.info(i) }
-for (string key of prices.keys) { log.info(key) }
-for (string item of names) { log.info(item) }
+for (number i of List.range(0, 3)) { log.info("seen", i: i) }
+for (string key of prices.keys) { log.info("seen", key: key) }
+for (string item of names) { log.info("seen", item: item) }
 
 === Loops between tags
 From: JS, Angular, React, Vue.
@@ -294,7 +294,7 @@ They show tags without an `@`, so the word is `for`. One in a function shows non
 function void save() {
   «for (let i = 0; i < 3; i++)» {
 !! S195.counter
-    log.info(i)
+    log.info("seen", i: i)
   }
 }
 <button on:click=@{save}>Save</button>
@@ -313,7 +313,7 @@ function void save() {
 --- corrected
 function void save() {
   for (number i of List.range(0, 3)) {
-    log.info(i)
+    log.info("seen", i: i)
   }
 }
 <button on:click=@{save}>Save</button>

@@ -31,14 +31,14 @@ function save(
 !! S104.function
   done: boolean,
 ): void {
-  log.info(title, done: done)
+  log.info("seen", title: title, done: done)
 }
 --- after the quick fix
 function void save(
   string title,
   boolean done,
 ) {
-  log.info(title, done: done)
+  log.info("seen", title: title, done: done)
 }
 --- lookalike
 record Todo { string title; boolean done }
@@ -50,7 +50,7 @@ function void save(
     title: title,
     done: done,
   }
-  log.info(title, todo: todo)
+  log.info("seen", title: title, todo: todo)
 }
 
 === A function for every type, whose types stand behind their names
@@ -174,13 +174,13 @@ function void f(List<number> xs) {
 !! S104.variable  right: number x
   List<number> half = xs.map((number x)«: number» => x / 2)
 !! S020.leftover  found: `: number`
-  log.info(twice.length, half: half.length)
+  log.info("seen", length: twice.length, half: half.length)
 }
 --- corrected
 function void f(List<number> xs) {
   List<number> twice = xs.map((number x) => x * 2)
   List<number> half = xs.map((number x) => x / 2)
-  log.info(twice.length, half: half.length)
+  log.info("seen", length: twice.length, half: half.length)
 }
 --- lookalike
 function void f(boolean open, Map<string, (number) => number> parts) {

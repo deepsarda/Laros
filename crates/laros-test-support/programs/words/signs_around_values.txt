@@ -6,7 +6,7 @@ if (text is «"free"») { log.info("a") }
 --- corrected
 if (text == "free") { log.info("a") }
 --- lookalike
-if (name is string) { log.info(name) }
+if (name is string) { log.info("seen", name: name) }
 
 === before: function
 --- wrong, in a function
@@ -15,7 +15,7 @@ List<string> xs = names.map(«function» (v) { return v })
 List<string> xs = names.map((string v) => v)
 --- lookalike
 function string g() { return "a" }
-log.info(g())
+log.info("seen", value: g())
 
 === before: not
 --- wrong, in a function

@@ -65,7 +65,7 @@ function Markup row(string text) {
 }
 effect {
   if (open) { return }
-  log.info(title)
+  log.info("seen", title: title)
 }
 <div>@{row(label())}</div>
 (Task) => Markup item = (Task task) => { return <li>@{task.title}</li> }
@@ -292,7 +292,7 @@ expose function void save() {
 expose function number save(number count) {
   after response {
     List<number> twice = [count].map((number n) => { return n * 2 })
-    log.info(twice.length)
+    log.info("seen", length: twice.length)
   }
   return count
 }

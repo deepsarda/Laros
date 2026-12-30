@@ -201,7 +201,7 @@ fn nothing_else_looks_inside_a_value() {
         (
             "function void draw() { «anything()» }",
             T015::JsValueCall {}.into(),
-            "function void draw() { Point point = anything\n log.info(point.name) }",
+            "function void draw() { Point point = anything\n log.info(\"seen\", name: point.name) }",
         ),
         (
             "function number draw(JsValue value) { return if (value is string) value.length else «value.length» }",

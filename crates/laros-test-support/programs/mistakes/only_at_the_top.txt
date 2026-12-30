@@ -11,7 +11,7 @@ function void show() {
 !! S157.declaration  word: union
   Item milk = Item { title: "Milk" }
   Size size = Small
-  log.info(milk.title, small: size == Small)
+  log.info("seen", title: milk.title, small: size == Small)
 }
 --- corrected
 record Item { string title }
@@ -20,14 +20,14 @@ union Size = Small | Large
 function void show() {
   Item milk = Item { title: "Milk" }
   Size size = Small
-  log.info(milk.title, small: size == Small)
+  log.info("seen", title: milk.title, small: size == Small)
 }
 --- lookalike
 function void show(List<number> record) {
   mut number page = 1
   page = 2
   function number union(number a) { return a + page }
-  log.info(union(1), record: record)
+  log.info("seen", value: union(1), record: record)
 }
 
 === A `component` inside a component
@@ -64,7 +64,7 @@ From: Python, JS.
 function void show() {
   «import» { price } from "~/lib/b"
 !! S157.import
-  log.info(price)
+  log.info("seen", price: price)
 }
 --- with lib/b.lr
 number price = 1
@@ -72,7 +72,7 @@ number price = 1
 import { price } from "~/lib/b"
 
 function void show() {
-  log.info(price)
+  log.info("seen", price: price)
 }
 
 === `export` and `expose` inside a function
@@ -110,11 +110,11 @@ Without the `export`, the `record` would be the next mistake. So the error is ab
 function void show() {
   export «record» Item { string title }
 !! S157.declaration  word: record
-  log.info(Item { title: "Milk" }.title)
+  log.info("seen", value: Item { title: "Milk" }.title)
 }
 --- corrected
 record Item { string title }
 
 function void show() {
-  log.info(Item { title: "Milk" }.title)
+  log.info("seen", value: Item { title: "Milk" }.title)
 }

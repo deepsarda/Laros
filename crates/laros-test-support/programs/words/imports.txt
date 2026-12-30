@@ -114,7 +114,7 @@ import { b } from "./b"
 number b = 1
 --- lookalike, in a function
 string from = "a"
-log.info(from)
+log.info("seen", from: from)
 
 === import: use
 --- wrong

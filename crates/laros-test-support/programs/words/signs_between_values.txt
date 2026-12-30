@@ -334,7 +334,7 @@ if (name «is not» string) { log.info("a") }
 --- corrected
 if (!(name is string)) { log.info("a") }
 --- lookalike
-if (name is string) { log.info(name) }
+if (name is string) { log.info("seen", name: name) }
 
 === between: if
 --- wrong, in a function

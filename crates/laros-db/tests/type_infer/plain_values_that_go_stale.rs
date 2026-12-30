@@ -234,7 +234,7 @@ fn a_function_that_is_kept_reads_anything() {
         (
             at_once,
             says(),
-            "Button save = Button { label: \"Save\", press: () => log.info(initial) }",
+            "Button save = Button { label: \"Save\", press: () => log.info(\"seen\", initial: initial) }",
         ),
         (
             at_once,
@@ -245,7 +245,7 @@ fn a_function_that_is_kept_reads_anything() {
         (
             at_once,
             says(),
-            "Button save = button(() => log.info(initial))",
+            "Button save = button(() => log.info(\"seen\", initial: initial))",
         ),
     ]);
 }

@@ -12,7 +12,7 @@ From: all.
 }
 «fro» (string item of names) {
 !! S189  found: fro, near: for
-  log.info(item)
+  log.info("seen", item: item)
 }
 «iff» (open) {
 !! S189  found: iff, near: if
@@ -36,7 +36,7 @@ while (left > 1) {
   left -= 1
 }
 for (string item of names) {
-  log.info(item)
+  log.info("seen", item: item)
 }
 if (open) {
   log.info("open")
@@ -51,15 +51,15 @@ match (plan) {
   Pro => log.info("pro")
 }
 --- lookalike, lib/a.lr
-function void retrun(number n) { log.info(n) }
-function void whlie(boolean b) { log.info(b) }
+function void retrun(number n) { log.info("seen", n: n) }
+function void whlie(boolean b) { log.info("seen", b: b) }
 function number f(number fro, List<string> mtu) {
   mut number esle = fro
   esle = 3
   esle += fro
   retrun(esle)
   whlie (esle > 1)
-  mtu.forEach((string iff) => log.info(iff))
+  mtu.forEach((string iff) => log.info("seen", iff: iff))
   return esle
 }
 
@@ -73,7 +73,7 @@ mut number seconds = 0
 }
 «efect» {
 !! S189  found: efect, near: effect
-  log.info(seconds)
+  log.info("seen", seconds: seconds)
 }
 <p>@{seconds}</p>
 --- after the quick fix
@@ -82,13 +82,13 @@ every(5s) {
   seconds += 5
 }
 effect {
-  log.info(seconds)
+  log.info("seen", seconds: seconds)
 }
 <p>@{seconds}</p>
 --- lookalike
 Duration evry = 5s
 every(evry) {
-  log.info(title)
+  log.info("seen", title: title)
 }
 <p>evry efect @{title}</p>
 
@@ -197,7 +197,7 @@ function number twice(number price) {
   return (price * 2)
 }
 --- lookalike
-function void retrun(number price) { log.info(price) }
+function void retrun(number price) { log.info("seen", price: price) }
 function void show(number price) {
   retrun (price * 2)
 }

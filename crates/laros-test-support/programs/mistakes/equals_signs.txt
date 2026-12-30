@@ -61,7 +61,7 @@ function void f() {
 === `=` behind a named value
 From: Python, Kotlin, C#.
 --- wrong
-function void save(string title, boolean done) { log.info(title, done: done) }
+function void save(string title, boolean done) { log.info("seen", title: title, done: done) }
 function void f(number count) {
   save(title «=» "a", done: true)
 !! S173.field  kind: named value
@@ -69,13 +69,13 @@ function void f(number count) {
 !! S173.field  kind: named value
 }
 --- after the quick fix
-function void save(string title, boolean done) { log.info(title, done: done) }
+function void save(string title, boolean done) { log.info("seen", title: title, done: done) }
 function void f(number count) {
   save(title : "a", done: true)
   log.info("a", count : count)
 }
 --- lookalike
-function void save(string title, boolean done = false) { log.info(title, done: done) }
+function void save(string title, boolean done = false) { log.info("seen", title: title, done: done) }
 function void f() { save(title: "a = b") }
 
 === `=` behind a key

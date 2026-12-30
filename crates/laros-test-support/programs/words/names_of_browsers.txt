@@ -50,7 +50,7 @@ function number f(number navigator) { return navigator + 1 }
 --- lookalike, lib/a.lr
 function number f(number §) { return § + 1 }
 --- lookalike, lib/a.lr
-function void §(string text) { log.info(text) }
+function void §(string text) { log.info("seen", text: text) }
 function void f() { §("saved") }
 
 === name: history

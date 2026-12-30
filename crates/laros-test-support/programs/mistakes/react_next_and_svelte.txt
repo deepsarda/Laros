@@ -443,7 +443,7 @@ component AddTodo(string text) {
 --- with lib/todos.server.lr
 @public
 expose function void addTodo(string text) {
-  log.info(text)
+  log.info("seen", text: text)
 }
 --- corrected
 import { addTodo } from "~/lib/todos.server"
@@ -541,11 +541,11 @@ From: Next.js.
 !! top: "use server"
 
 function void save(string title) {
-  log.info(title)
+  log.info("seen", title: title)
 }
 --- corrected, lib/todos.server.lr
 expose function void save(string title) {
-  log.info(title)
+  log.info("seen", title: title)
 }
 --- lookalike, lib/actions.lr
 function number order(string mode) {

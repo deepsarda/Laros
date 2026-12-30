@@ -216,8 +216,8 @@ const CASES: &[ExplainCase] = &[
     ExplainCase {
         code: Code::T020,
         path: "lib/a.lr",
-        breaking: "function void f(Map<string, number> m) { for (string k of m) { log.info(k) } }\n",
-        passing: "function void f(Map<string, number> m) { for (string k of m.keys) { log.info(k) } }\n",
+        breaking: "function void f(Map<string, number> m) { for (string k of m) { log.info(\"seen\", k: k) } }\n",
+        passing: "function void f(Map<string, number> m) { for (string k of m.keys) { log.info(\"seen\", k: k) } }\n",
     },
     ExplainCase {
         code: Code::T021,
