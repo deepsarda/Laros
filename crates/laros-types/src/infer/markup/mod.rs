@@ -37,7 +37,7 @@ impl InferCtx<'_> {
     }
 
     fn check_element_inner(&mut self, elem_id: ElementId) -> Ty {
-        let elem = self.body.elements[elem_id].clone();
+        let mut elem = self.body.elements[elem_id].clone();
         let is_boundary = elem.is_component && elem.tag.as_str() == "Boundary";
 
         let choice = if elem.is_component {
@@ -79,6 +79,10 @@ impl InferCtx<'_> {
         let is_store = key.as_ref().is_some_and(|key| key.kind == ItemKind::Store);
         let takes_events = key.as_ref().is_some_and(LibraryFile::takes_events);
         let is_built_in = (key.as_ref()).is_some_and(|key| key.file.in_library().is_some());
+
+        if let Some(sig) = component.as_ref().filter(|_| !is_store) {
+            self.check_events_have_on(elem_id, &mut elem, &sig.params);
+        }
 
         // A generic component's tag is a call with its attributes as named arguments.
         let mut read = BTreeMap::new();

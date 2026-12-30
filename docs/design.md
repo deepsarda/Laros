@@ -9493,7 +9493,7 @@ HeadEntry     = FieldInit | identifier Call .
 | Layout | Its page, as `Markup children` |  |
 
 1. **Props are read-only**, all the way down. Assigning to one is a compile error that suggests an event.
-2. A prop whose type returns `void` is an **event**. It's optional: calling one the parent didn't pass does nothing.
+2. A prop whose type returns `void` is an **event**. A tag writes it with `on:`, as in `on:changed=@{…}`, and without that it's a compile error. It's optional: calling one the parent didn't pass does nothing.
 3. A component can take type parameters, like a function. It can't take a `where` clause. See **Generics**.
 4. **A route parameter is any type with a text form**, like a `string`, a `number` or a date, because one path segment is one piece of text. A catch-all parameter is a `List<string>`. A page's query parameters are its `url` fields, which follow the same rule. See API reference → **5.2 The text-form rule**.
 5. **Each route parameter is named by a folder.** A page's parameter has the name of a bracketed folder on its path, like `slug` in `routes/blog/[slug]/page.lr`. A parameter that no folder names is a compile error. A folder that no parameter names still matches its part of the URL, and its value isn't passed.

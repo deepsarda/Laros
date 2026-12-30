@@ -240,6 +240,6 @@ fn on_the_tag(param: &ParamSig) -> Name {
 }
 
 /// Whether this prop is an event, a function that returns `void`: `on:close` on a tag.
-fn is_event(param: &ParamSig) -> bool {
+pub(super) fn is_event(param: &ParamSig) -> bool {
     matches!(&param.ty, Ty::Fn(function) if function.ret == Ty::Void)
 }

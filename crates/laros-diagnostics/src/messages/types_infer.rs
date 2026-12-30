@@ -969,6 +969,13 @@ messages! {
                 "Or write `on:«prop»` here.",
             ],
         }
+        // As in React, where an event is a prop like any other.
+        EventWithoutOn {
+            holes: [component, event],
+            text: "`«event»` is an event of `«component»`, so it's written with `on:`",
+            help: ["Write `on:«event»=@{…}`."],
+            quick_fix: 0 => "writes `on:«event»`",
+        }
         // As in Vue and Svelte, where a component passes it on by itself, or can.
         NotPassedOn {
             holes: [component, event],

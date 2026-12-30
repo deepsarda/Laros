@@ -1,11 +1,11 @@
 //! `on:`: the function that an event runs (API reference → 12.5 Events).
 
 use laros_base::Name;
-use laros_diagnostics::Arg;
-use laros_diagnostics::messages::T026;
-use laros_hir::{AttrValue, Expr, ExprId, Stmt};
+use laros_diagnostics::messages::{T023, T026};
+use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit};
+use laros_hir::{AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId, Stmt};
 
-use crate::decl::DeclDb;
+use crate::decl::{DeclDb, ParamSig};
 use crate::fits::FitSite;
 use crate::packages::{DOM, is_of_a_package};
 use crate::ty::{Prim, Ty};
@@ -13,8 +13,39 @@ use crate::ty::{Prim, Ty};
 use super::super::InferCtx;
 use super::super::member::Member;
 use super::attribute::At;
+use super::left_out::is_event;
 
 impl InferCtx<'_> {
+    /// Gives each event among the `params` of a component that its tag writes as any other prop, `click=@{…}`, its
+    /// error. From here on it's read as the `on:click=@{…}` that it means.
+    pub(super) fn check_events_have_on(
+        &mut self,
+        id: ElementId,
+        tag: &mut Element,
+        params: &[ParamSig],
+    ) {
+        for (index, attr) in tag.attrs.iter_mut().enumerate() {
+            let is_it = |param: &ParamSig| param.name == attr.name && is_event(param);
+            // `key` is never a prop.
+            if attr.prefix != AttrPrefix::Plain
+                || attr.name.as_str() == "key"
+                || !params.iter().any(is_it)
+            {
+                continue;
+            }
+            attr.prefix = AttrPrefix::On;
+            let node = BodyNode::AttrName {
+                element: id.into_raw(),
+                attr: index as u32,
+            };
+            let (component, event) = (tag.tag.clone(), attr.name.clone());
+            let (at, with_on) = (self.anchor_at(node), written(&event));
+            let mut error = Diagnostic::new(T023::EventWithoutOn { component, event }, at.clone());
+            error.edit = Some(Edit::safe_replace(at, with_on.as_str()));
+            self.diagnostics.push(error);
+        }
+    }
+
     /// Checks the handler of an event of the browser. It takes the event or nothing, and gives nothing.
     pub(super) fn check_handler(&mut self, at: &At<'_>) {
         let AttrValue::Value(value) = at.attr.value else {
