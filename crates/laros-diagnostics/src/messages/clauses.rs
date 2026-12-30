@@ -161,6 +161,11 @@ messages! {
                 "Or, if the session should hold this instead, change the type that your `session` names.",
             ],
         }
+        IdentityHasNoClause {
+            holes: [function, clause, value, viewer],
+            text: "`«function»` is the `@identity` provider, so it can't have a `«clause»`: it depends on the session alone",
+            help: ["Read `«value»` in a provider that has `requires «viewer»`."],
+        }
         IdentityLetsEverybodyIn {
             holes: [function, returned, value],
             text: "`«function»` can't turn anybody away, since it returns `«returned»`",

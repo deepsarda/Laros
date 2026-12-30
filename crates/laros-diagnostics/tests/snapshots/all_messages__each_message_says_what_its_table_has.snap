@@ -2195,6 +2195,8 @@ T033.identity-takes-the-session: `@identity` hands `«function»` the session's 
 T033.identity-takes-another: `@identity` hands `«function»` the session's data, and that's a `«session»`
     - Take a `«session»` here.
     - Or, if the session should hold this instead, change the type that your `session` names.
+T033.identity-has-no-clause: `«function»` is the `@identity` provider, so it can't have a `«clause»`: it depends on the session alone
+    - Read `«value»` in a provider that has `requires «viewer»`.
 T033.identity-lets-everybody-in: `«function»` can't turn anybody away, since it returns `«returned»`
     - Return `«value»?`, and `null` for somebody who isn't signed in.
     - To say why, return a `Result<«value», Denial>`.

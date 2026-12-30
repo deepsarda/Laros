@@ -116,8 +116,14 @@ pub(crate) fn may_use(item: &Item) -> bool {
 }
 
 /// Checks what each `requires` and `uses` of `key` names, and whether its `?` fits (Clauses → requires; uses,
-/// rules 3 to 5).
+/// rules 3 to 5). The provider marked `@identity` has none, whatever they name: [`check_identity`] says so.
 pub(super) fn check_provided_values(db: &dyn DeclDb, key: &ItemKey, out: &mut Vec<Diagnostic>) {
+    if db
+        .item(key)
+        .is_some_and(|item| is_marked(&item, "identity"))
+    {
+        return;
+    }
     let body = db.signature_body(key);
     let resolution = db.signature_resolution(key);
     let named = body.signature_types.clauses.iter().flat_map(|clause| {
@@ -129,12 +135,9 @@ pub(super) fn check_provided_values(db: &dyn DeclDb, key: &ItemKey, out: &mut Ve
         types.iter().map(move |&ty| (is_required, ty))
     });
     for (is_required, written) in named {
-        let behind_null = match body.types[written] {
-            TypeRef::Nullable(inner) => Some(inner),
-            TypeRef::Named { .. } | TypeRef::Function { .. } | TypeRef::Missing => None,
-        };
-        let may_be_null = behind_null.is_some();
-        let def = resolve_def(db, &body, &resolution, behind_null.unwrap_or(written));
+        let named = behind_null(&body, written);
+        let may_be_null = named != written;
+        let def = resolve_def(db, &body, &resolution, named);
         let Some(def) = def else { continue };
         let (value, answer) = (def.name(), Provided::of(db, &def));
         let error: Message = match (answer, shown_as(key.kind)) {
@@ -167,6 +170,14 @@ pub(super) fn check_provided_values(db: &dyn DeclDb, key: &ItemKey, out: &mut Ve
             _ => continue,
         };
         out.push(Diagnostic::new(error, at_type(key, written)));
+    }
+}
+
+/// The type `written` without its `?`.
+fn behind_null(body: &Body, written: TypeRefId) -> TypeRefId {
+    match body.types[written] {
+        TypeRef::Nullable(inner) => inner,
+        TypeRef::Named { .. } | TypeRef::Function { .. } | TypeRef::Missing => written,
     }
 }
 
@@ -237,8 +248,8 @@ pub(super) fn check_provider(
     }
 }
 
-/// Checks that the function that says who the visitor is takes the session's data alone, and can say that
-/// nobody is signed in (Provided values, rule 7).
+/// Checks that the function that says who the visitor is takes the session's data alone, has no `requires` and no
+/// `uses`, and can say that nobody is signed in (Provided values, rule 7).
 pub(super) fn check_identity(
     db: &dyn DeclDb,
     item: &Item,
@@ -277,6 +288,25 @@ pub(super) fn check_identity(
         out.push(Diagnostic::new(error, at_type(key, *written)));
     }
     let returned = &function.return_ty;
+    for clause in &body.signature_types.clauses {
+        let (clause, types) = match clause {
+            ClauseTypes::Requires(types) => ("requires", types),
+            ClauseTypes::Uses(types) => ("uses", types),
+            ClauseTypes::Reports(_) | ClauseTypes::Where(_) => continue,
+        };
+        if let (Some(&first), Ty::Adt(viewer)) =
+            (types.first(), without_failure(returned).behind_null())
+            && let Some(value) = body.written_type(behind_null(&body, first))
+        {
+            let error = T033::IdentityHasNoClause {
+                function: name,
+                clause,
+                value: &*value,
+                viewer: viewer.def.name(),
+            };
+            out.push(Diagnostic::new(error, at_type(key, first)));
+        }
+    }
     let turns_away = as_result_ty(returned).is_some_and(
         |(_, error)| !matches!(error, Ty::Adt(error) if !error.def.is_std_named("Denial")),
     );

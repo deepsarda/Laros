@@ -41502,8 +41502,8 @@ Two checks keep it so:
 A clause on it is a compile error:
 
 ```
-error: currentViewer is the @identity provider, and it says `uses Group`.
-       The @identity provider depends on the session alone. Remove the clause, and read Group in a provider that requires Viewer.
+error: `currentViewer` is the `@identity` provider, so it can't have a `uses`: it depends on the session alone
+       Read `Group` in a provider that has `requires Viewer`.
 ```
 
 **An app marks at most one provider `@identity`.** It's the root that every other identity value builds on, and the only provider the runtime calls with the session's data, so one session has one answer to whose it is. A value worked out from the same session, like the visitor's organization, comes from a provider that requires the `@identity` provider's value, as `org` does. A second `@identity` is a compile error:
