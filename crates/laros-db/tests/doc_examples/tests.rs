@@ -3,9 +3,11 @@
 
 use laros_diagnostics::Code;
 use laros_docs::{ExtractionResult, extract_from_markdown};
+use laros_test_support::programs::blocks_of;
 
 use crate::check::{LeftOut, check_all};
 use crate::left_out::LEFT_OUT;
+use crate::marks::check_marks;
 use crate::project::NOT_PRINTED;
 use crate::whole_files::{Counts, path_of, whole_files};
 
@@ -216,4 +218,79 @@ fn nothing_is_listed_twice_and_no_file_is_listed_that_the_document_prints() {
             "the document prints {path} now, so take it out of `NOT_PRINTED`"
         );
     }
+}
+
+/// What the check of the marked lines says of `markdown`: its count, or its report.
+fn marks_checked(markdown: &str, list: &str) -> Result<String, String> {
+    check_marks(&extracted(markdown), &blocks_of("the list", list)).map(|marked| marked.to_string())
+}
+
+/// A document with one marked example, whose first line is marked.
+fn marked_example(first: &str, second: &str) -> String {
+    format!("# A\n```\n{first} <!-- error: no Tea -->\n{second}\n```\n")
+}
+
+/// A list with that example in a function, and `lines` that say what its errors are.
+fn listed(lines: &str) -> String {
+    format!("=== A\n{lines}--- lib/a.lr\nfunction void f() {{\n«example»\n}}\n")
+}
+
+#[test]
+fn a_marked_line_has_to_have_the_error_of_the_list() {
+    let wrong = marked_example("Tea a = 1", "number b = 2");
+    let right = marked_example("number a = 1", "number b = 2");
+    let with_error = listed("!! F034.unknown  name: Tea\n");
+    let without = listed("?? none\n   types: a type that isn't there\n");
+    let report = |today: &str, listed: &str| {
+        Err(format!(
+            "{DOC}:3 (`=== A`)\n  today: [\n    \"{today}\",\n]\n  in the list: [\n    \"{listed}\",\n]"
+        ))
+    };
+    assert_eq!(
+        marks_checked(&wrong, &with_error),
+        Ok(String::from("1 marked lines have their error"))
+    );
+    assert_eq!(
+        marks_checked(&right, &without),
+        Ok(String::from(
+            "0 marked lines have their error, 1 entries wait (types)"
+        ))
+    );
+    // Its error is gone, and one that wasn't there yet has come.
+    let tea = "F034.unknown  name: Tea";
+    assert_eq!(marks_checked(&right, &with_error), report("none", tea));
+    assert_eq!(marks_checked(&wrong, &without), report(tea, "none"));
+}
+
+#[test]
+fn a_line_without_a_mark_has_no_error_unless_the_list_has_it() {
+    let both = marked_example("Tea a = 1", "Cup b = 2");
+    let one = "!! F034.unknown  name: Tea\n";
+    let two = format!("{one}?+ F034.unknown  name: Cup\n   design: no Cup\n");
+    let tea = "    \"F034.unknown  name: Tea\",\n";
+    let cup = "    \"elsewhere: F034.unknown  name: Cup\",\n";
+    assert_eq!(
+        marks_checked(&both, &listed(one)),
+        Err(format!(
+            "{DOC}:3 (`=== A`)\n  today: [\n{tea}{cup}]\n  in the list: [\n{tea}]"
+        ))
+    );
+    assert!(marks_checked(&both, &listed(&two)).is_ok());
+    // A `...` stands for code that's left out.
+    let left_out = marked_example("Tea a = 1", "...");
+    assert!(marks_checked(&left_out, &listed(one)).is_ok());
+}
+
+#[test]
+fn each_marked_example_has_a_block_and_each_block_an_example() {
+    let wrong = marked_example("Tea a = 1", "number b = 2");
+    let block = listed("!! F034.unknown  name: Tea\n");
+    let two = format!("{block}{}", block.replace("=== A", "=== A 2"));
+    assert_eq!(
+        [marks_checked(&wrong, ""), marks_checked(&wrong, &two)],
+        [
+            Err(format!("{DOC}:3: no block `=== A`")),
+            Err(String::from("no marked example for the block `=== A 2`")),
+        ]
+    );
 }

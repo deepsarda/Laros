@@ -75,6 +75,7 @@ mod words;
 
 use std::path::PathBuf;
 
+pub use blocks::{At, Block, Section, blocks_of};
 pub use message::Message;
 pub use mistakes::{Mistake, Wanted, mistakes};
 pub use project::Project;

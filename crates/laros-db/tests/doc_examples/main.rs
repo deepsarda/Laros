@@ -15,10 +15,13 @@
 //!
 //! [`settings`] holds the document's config blocks and its tables of settings against the compiler's, and
 //! [`attribute_tables`] its tables of attributes. [`words`] looks at each attribute and each `await` of the examples.
+//! [`marks`] holds every line that's marked as a mistake, in fragments too, against `marked_lines.txt`: there the errors
+//! about types count as well.
 
 mod attribute_tables;
 mod check;
 mod left_out;
+mod marks;
 mod project;
 mod settings;
 mod tests;
@@ -27,6 +30,8 @@ mod words;
 
 use std::io::{self, Write};
 use std::path::Path;
+
+use laros_test_support::programs::blocks_of;
 
 /// How many whole files the document printed when this was last raised. Fewer means that
 /// examples went out of the check: find out why, and lower it only if they left the document.
@@ -48,5 +53,23 @@ fn every_whole_file_of_the_design_doc_has_the_name_errors_it_is_meant_to() {
         summary.whole_files >= WHOLE_FILES,
         "name lookup ran over {} whole files, fewer than the {WHOLE_FILES} it ran over before",
         summary.whole_files
+    );
+}
+
+/// How many `??` and `?+` stand in `marked_lines.txt`. It only gets lower.
+const NOT_YET: usize = 37;
+
+#[test]
+fn each_line_marked_as_a_mistake_has_its_error_and_no_line_around_it_has_one() {
+    let workspace_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let extracted =
+        laros_docs::design_doc_examples(&workspace_root).unwrap_or_else(|e| panic!("{e}"));
+    let list = blocks_of("marked_lines.txt", include_str!("marked_lines.txt"));
+    let marked = marks::check_marks(&extracted, &list).unwrap_or_else(|report| panic!("{report}"));
+    writeln!(io::stderr(), "{marked}").expect("write to stderr");
+    let not_yet: usize = marked.not_yet.values().sum();
+    assert_eq!(
+        not_yet, NOT_YET,
+        "with fewer `??` and `?+` than before, lower `NOT_YET`"
     );
 }

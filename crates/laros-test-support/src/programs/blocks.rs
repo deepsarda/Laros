@@ -5,34 +5,34 @@ use std::path::Path;
 
 /// What stands from a line `=== title` to the next one.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Block {
-    pub(super) at: At,
-    pub(super) title: String,
+pub struct Block {
+    pub at: At,
+    pub title: String,
     /// The lines above the first section.
-    pub(super) lines: Vec<String>,
-    pub(super) sections: Vec<Section>,
+    pub lines: Vec<String>,
+    pub sections: Vec<Section>,
 }
 
 /// What stands from a line `--- name` to the next one.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Section {
-    pub(super) at: At,
-    pub(super) name: String,
+pub struct Section {
+    pub at: At,
+    pub name: String,
     /// Without the empty lines at the end.
-    pub(super) lines: Vec<String>,
+    pub lines: Vec<String>,
 }
 
 /// A line of a file, from 1, to name in a message.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct At {
-    pub(super) file: String,
-    pub(super) line: usize,
+pub struct At {
+    pub file: String,
+    pub line: usize,
 }
 
 impl At {
     /// Ends the test: `what` is wrong in the text file here.
     #[track_caller]
-    pub(super) fn fail(&self, what: &str) -> ! {
+    pub fn fail(&self, what: &str) -> ! {
         panic!("{}:{}: {what}", self.file, self.line)
     }
 }
@@ -55,7 +55,7 @@ pub(super) fn read_file(path: &Path) -> Vec<Block> {
 }
 
 /// The blocks of `text`, which stands in the file `name`.
-pub(super) fn blocks_of(name: &str, text: &str) -> Vec<Block> {
+pub fn blocks_of(name: &str, text: &str) -> Vec<Block> {
     let mut blocks: Vec<Block> = Vec::new();
     for (index, line) in text.lines().enumerate() {
         let at = At {
