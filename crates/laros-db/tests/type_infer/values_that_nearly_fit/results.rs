@@ -119,7 +119,7 @@ function Result<void, TotalError> total(List<Money<Currency>> amounts, string te
         vec![
             (
                 "Money<Currency> sum = «amounts.sumIn(Usd)» ?? Money(0, Usd)",
-                still_in_result("Money<Currency>"),
+                still_in_result("Money<Usd>"),
             ),
             (
                 "number n = «json.parse<number>(text)» ?? 0",
@@ -138,7 +138,7 @@ function Result<void, TotalError> total(List<Money<Currency>> amounts, string te
             // Where nothing says which type is wanted.
             (
                 "log.info(\"seen\", sum: «amounts.sumIn(Usd)» ?? Money(0, Usd))",
-                still_in_result("Money<Currency>"),
+                still_in_result("Money<Usd>"),
             ),
             (
                 "log.info(\"seen\", n: «json.parse<number>(text)» ?? 0)",

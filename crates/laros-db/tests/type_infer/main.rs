@@ -97,6 +97,7 @@ mod a_test_with_is;
 mod a_type_around_its_text;
 mod a_visitor_who_may_be_missing;
 mod addresses_as_text;
+mod amounts_and_their_currency;
 mod an_entry_of_a_map;
 mod an_if_that_ends_a_block;
 mod an_item_by_its_index;
