@@ -95,8 +95,7 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - Two unions of records with about 100 cases each, one of them a package's, have an error though they fit: each case is compared with each.
 - `dom.URL` is refused, since Laros has a `Url` of its own. So there's no way to `URL.createObjectURL(…)`, and the design says nothing about it.
 - In a binding file, a tuple, a class, an enum, `A & B`, `export { x } from "…"` and an alias like `Maybe<T> = T | null` that another file exports aren't read. What uses them isn't checked and has no error. The design's table in 7.3 has tuples and the objects of a class for the first version.
-- An `else if` chain that nothing expects a type of depends on the order of its branches: in a `.map`, `if (…) 18 else if (…) null else u.age` is right, and with `null` in the middle and `18` at the end it has an error.
-- `compact([1, 2, null])` has an error, where `compact` is a function of yours that takes a `List<T?>`.
+- `[if (a) account else if (b) user else Banned]` has an error at `Banned`, a case of `Account`, where `User` is a member of it. With `user` in front of `account`, it's right.
 - `dom.window.innerWidth = 3` has no error, though TypeScript calls it read-only: `types.txt` doesn't keep that.
 - `e.currentTarget` still has the element's type inside `after(1s) { … }`, where the browser has set it to `null`.
 - Two messages about `dom` name what nobody writes: "`typeof dom.Notification` has no `requestPermission`" and "`dom.Window` has no `location =`".

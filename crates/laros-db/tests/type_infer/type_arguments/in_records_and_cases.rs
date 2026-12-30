@@ -1,7 +1,7 @@
 //! A generic record's literal and a case of a generic union: from the expected type, where that is this record or
 //! union, and from their fields otherwise (Language specification → Types → Generics, rule 5).
 
-use laros_diagnostics::messages::T010;
+use laros_diagnostics::messages::T013;
 
 use super::{IN_SHOW, mismatch, users_for_accounts};
 use crate::programs::{Around, assert_rows};
@@ -91,9 +91,17 @@ fn a_generic_record_and_a_generic_case_get_the_types_that_are_expected_or_else_t
                 "User found = «Found.Hit(user)»",
                 vec![mismatch("Found<User>", "User")],
             ),
+            // `Ok` is `Result`'s here, and nothing says what an error would be.
             (
-                "log.info(\"saved\", user: «Ok»(user))",
-                vec![T010::UnreadableBareCase { case: "Ok" }.into()],
+                "log.info(\"saved\", user: «Ok(user)»)",
+                vec![
+                    T013::OpenTypeArg {
+                        param: "E",
+                        of: "Result<User, E>",
+                        code: "Ok(user)",
+                    }
+                    .into(),
+                ],
             ),
         ],
     );

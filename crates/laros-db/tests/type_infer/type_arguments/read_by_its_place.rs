@@ -239,6 +239,19 @@ fn bare_cases_beside_a_value_take_its_type() {
                     "[plans, [Free, Pro], []].length: number",
                 ],
             ),
+            // `Ok` and `Err` are `Result`'s, and each says one part of it.
+            (
+                "number count = [Ok(n), Err(Plan.Free)].length",
+                &[
+                    "n: number",
+                    "Ok(n): Result<number, Plan>",
+                    "Plan: no type",
+                    "Plan.Free: Plan",
+                    "Err(Plan.Free): Result<number, Plan>",
+                    "[Ok(n), Err(Plan.Free)]: List<Result<number, Plan>>",
+                    "[Ok(n), Err(Plan.Free)].length: number",
+                ],
+            ),
             (
                 "match (maybe ?? if (a) Free else Pro) {\nFree => {}\nPro => {}\n}",
                 &[
@@ -269,6 +282,10 @@ fn bare_cases_beside_a_value_take_its_type() {
                     T010::UnreadableBareCase { case: "Free" }.into(),
                     T010::UnreadableBareCase { case: "Pro" }.into(),
                 ],
+            ),
+            (
+                "number count = [Ok(n), Err(«Free»), Ok(n)].length",
+                vec![T010::UnreadableBareCase { case: "Free" }.into()],
             ),
             (
                 "number count = [«Free», if (a) «Pro» else { «Free» }].length",
@@ -376,7 +393,9 @@ fn bare_cases_on_either_side_of_an_equals_sign_take_the_type_of_the_other() {
     );
 }
 
-/// As `same(null)` has it: the error is at the call, where the type can be written.
+/// An empty list can't name its type, so the error is at the call, where the type can be written. A bare case can:
+/// "where nothing names a union, the case must be qualified" (The expected type, rule 4), and one of two names it for
+/// both.
 #[test]
 fn a_call_with_only_a_bare_case_or_an_empty_list_has_an_error_where_nothing_expects_a_type() {
     let left_open = || {
@@ -388,24 +407,41 @@ fn a_call_with_only_a_bare_case_or_an_empty_list_has_an_error_where_nothing_expe
             .into(),
         ]
     };
+    let whose_free = || vec![T010::UnreadableBareCase { case: "Free" }.into()];
     assert_rows(
         IN_SHOW,
-        &[(
-            "log.info(\"a\", v: same<Plan>(Free))",
-            &[
-                "log: no type",
-                "\"a\": string",
-                "Free: Plan",
-                "same<Plan>(Free): Plan",
-                "log.info(\"a\", v: same<Plan>(Free)): void",
-            ],
-        )],
+        &[
+            (
+                "log.info(\"a\", v: same<Plan>(Free))",
+                &[
+                    "log: no type",
+                    "\"a\": string",
+                    "Free: Plan",
+                    "same<Plan>(Free): Plan",
+                    "log.info(\"a\", v: same<Plan>(Free)): void",
+                ],
+            ),
+            (
+                "log.info(\"a\", v: same(if (a) Plan.Free else Pro))",
+                &[
+                    "log: no type",
+                    "\"a\": string",
+                    "a: boolean",
+                    "Plan: no type",
+                    "Plan.Free: Plan",
+                    "Pro: Plan",
+                    "if (a) Plan.Free else Pro: Plan",
+                    "same(if (a) Plan.Free else Pro): Plan",
+                    "log.info(\"a\", v: same(if (a) Plan.Free else Pro)): void",
+                ],
+            ),
+        ],
         vec![
-            ("log.info(\"a\", v: «same(Free)»)", left_open()),
+            ("log.info(\"a\", v: same(«Free»))", whose_free()),
             ("log.info(\"a\", v: «same([])»)", left_open()),
             (
-                "log.info(\"a\", v: «same(if (a) Free else Pro)»)",
-                left_open(),
+                "log.info(\"a\", v: same(if (a) «Free» else Pro))",
+                whose_free(),
             ),
         ],
     );

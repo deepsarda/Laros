@@ -100,6 +100,7 @@ mod a_case_where_a_type_goes;
 mod a_lambdas_parameter_without_a_type;
 mod a_misspelled_field_or_prop;
 mod a_misspelled_option;
+mod a_null_beside_other_values;
 mod a_result_that_nothing_takes;
 mod a_test_with_is;
 mod a_type_around_its_text;
