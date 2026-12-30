@@ -2035,5 +2035,11 @@ T042.amount: An amount of money has no text form, so it can't be «place»
     - Take the amount as a `string`, and make it with `Money.of`, for example: `Money.of(input.price, Inr)`.
 T042.list-in-a-form: The field `«field»` of a form can't be a list
     - For a group of checkboxes, use a `Set`, for example: `Set<«item»> «field»`.
+T044.other-folder: Nothing fills `«name»`, because no folder on the path of this page is called `[«name»]`
+    - Call it `«folder»`, like the folder in brackets.
+    - Or rename that folder after it.
+T044.no-folder: Nothing fills `«name»`, because no folder on the path of this page is called `[«name»]`
+    - To take it from behind the `?` of the address, as in `/search?q=shoes`, write it in the page's body, for example: `url mut string «name» = ""`.
+    - To take it from the path, as in `/posts/42`, move this file into a folder called `[«name»]`.
 L001: `Pii<«inner»?>` puts the `?` inside `Pii`
     - Put the `?` outside: `Pii<«inner»>?`. That way a missing value is `null`, not a hidden `null`.

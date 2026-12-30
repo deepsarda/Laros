@@ -385,4 +385,20 @@ messages! {
         help: ["Write two imports, one for each."],
         quick_fix: 0 => "writes both imports",
     }
+    T044 {
+        // `folder` is one in brackets on the page's path that no parameter takes, without its brackets.
+        OtherFolder {
+            holes: [name, folder],
+            text: "Nothing fills `«name»`, because no folder on the path of this page is called `[«name»]`",
+            help: ["Call it `«folder»`, like the folder in brackets.", "Or rename that folder after it."],
+        }
+        NoFolder {
+            holes: [name],
+            text: "Nothing fills `«name»`, because no folder on the path of this page is called `[«name»]`",
+            help: [
+                "To take it from behind the `?` of the address, as in `/search?q=shoes`, write it in the page's body, for example: `url mut string «name» = \"\"`.",
+                "To take it from the path, as in `/posts/42`, move this file into a folder called `[«name»]`.",
+            ],
+        }
+    }
 }

@@ -13,6 +13,7 @@ mod impls;
 mod inhabited;
 mod lower_ty;
 mod members;
+mod page_params;
 mod provided;
 mod runs;
 mod signature;

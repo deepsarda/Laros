@@ -214,6 +214,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "What a visitor types as a secret lives only where it's dropped soon: in a form until it's sent, in a function while it runs, or in a `derived`, which is worked out from the form each time. State, a constant directly in the body of a component, and every field of a store stay for as long as the component or the store is there, so none of them can hold a `Password`, and neither can a record or a list with one in it. A generic component keeps whatever its type parameter stands for, so there the mistake is at the tag. Bind the input to a field of a form, as in `<input type=\"password\" field=@{form.password} />`, and send the form.",
             }
+            T044 {
+                meaning: "parameter of a page that no folder on its path fills",
+                severity: Error,
+                explain: "A page gets its parameters from its address. The page in `routes/blog/[slug]/page.lr` can take a `slug`, because that's the name of a folder in brackets, and it can leave it out. Nothing else can fill a parameter. What stands behind the `?` of an address, like the `q` in `/search?q=shoes`, is a `url` variable in the page's body.",
+            }
         }
     };
 }

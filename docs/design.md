@@ -2157,8 +2157,9 @@ page BlogPostPage(string slug) {
 **A page takes only the values it needs.** Each bracketed folder on the page's path goes to the parameter of the same name. A page with no parameter of that name still answers the URL, and doesn't get that part of it. But a parameter that no folder on the path names is a compile error, because nothing could fill it:
 
 ```
-error: BlogPostPage takes `string id`, and no folder on its path is named [id].
-       Rename the parameter after its folder, like `slug`, or rename the folder.
+error: Nothing fills `id`, because no folder on the path of this page is called `[id]`.
+       - Call it `slug`, like the folder in brackets.
+       - Or rename that folder after it.
 ```
 
 A parameter can be any type that can be written as text: a `string`, a `number`, a date, or a newtype like `OrderId`. If the value in the URL doesn't fit the type, the visitor gets a **404**:
