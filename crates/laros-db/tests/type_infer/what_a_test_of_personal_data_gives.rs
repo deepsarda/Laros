@@ -14,7 +14,10 @@ const IN_SHOW: Around = Around {
 record User { string id; Pii<string> email }
 record Team { string name; List<User> members }
 union Shape = Circle(number r) | Dot
-function void show(User me, User you, Team ours, Team theirs, Pii<number> salary, Pii<string>? maybe, Pii<Shape> shape, string typed, Pii<boolean> sure, boolean open) {
+record Mail { string address }
+record Phone { string digits }
+union Contact = type Mail | type Phone
+function void show(User me, User you, Team ours, Team theirs, Pii<number> salary, Pii<string>? maybe, Pii<Shape> shape, Pii<Contact> contact, string typed, Pii<boolean> sure, boolean open) {
   ",
     after: "\n}\n",
 };
@@ -154,6 +157,16 @@ fn a_branch_may_test_personal_data_and_its_names_stay_personal() {
                     "maybe: Pii<string>",
                 ],
             ),
+            // Where the test is false too.
+            (
+                "if (contact is Mail) { return }\nPii<string> digits = contact.digits",
+                &[
+                    "contact: Pii<Contact>",
+                    "contact is Mail: boolean",
+                    "contact: Pii<Phone>",
+                    "contact.digits: Pii<string>",
+                ],
+            ),
             // "No label follows a branch."
             (
                 "string word = if (sure) \"yes\" else \"no\"",
@@ -169,6 +182,10 @@ fn a_branch_may_test_personal_data_and_its_names_stay_personal() {
             (
                 "if (shape is Circle) { number r = «shape.r» }",
                 labeled("number"),
+            ),
+            (
+                "if (contact is Mail) { return }\nstring digits = «contact.digits»",
+                labeled("string"),
             ),
             (
                 "if (maybe != null) { string email = «maybe» }",

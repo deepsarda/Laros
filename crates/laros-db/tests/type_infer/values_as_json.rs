@@ -19,7 +19,14 @@ const IN_SHOW: Around = Around {
 record Config { string name; number size }
 record User { string name; Pii<string> email }
 record Team { string name; List<User> members }
-function void show(string text, Config config, User user, Team team, Pii<string> email, List<Config> all) {
+record Guest { string name }
+union Account = type User | type Guest
+union Shown = type Config | type Guest
+newtype Email(Pii<string>)
+newtype Slug(string)
+record Lead { Email email }
+record Post { Slug slug }
+function void show(string text, Config config, User user, Team team, Pii<string> email, List<Config> all, Account who, Shown shown, Lead lead, Post post) {
   ",
     after: "\n}\n",
 };
@@ -198,6 +205,40 @@ fn the_text_of_a_value_with_personal_data_is_personal_data() {
                     "json.stringify(team, indent: 2): Pii<string>",
                 ],
             ),
+            // A member of a union has it, and the base type of a newtype.
+            (
+                "Pii<string> sent = json.stringify(who)",
+                &[
+                    "json: no type",
+                    "who: Account",
+                    "json.stringify(who): Pii<string>",
+                ],
+            ),
+            (
+                "Pii<string> sent = json.stringify(lead)",
+                &[
+                    "json: no type",
+                    "lead: Lead",
+                    "json.stringify(lead): Pii<string>",
+                ],
+            ),
+            // The same two without one.
+            (
+                "string sent = json.stringify(shown)",
+                &[
+                    "json: no type",
+                    "shown: Shown",
+                    "json.stringify(shown): string",
+                ],
+            ),
+            (
+                "string sent = json.stringify(post)",
+                &[
+                    "json: no type",
+                    "post: Post",
+                    "json.stringify(post): string",
+                ],
+            ),
             // Only the part without one.
             (
                 "string sent = json.stringify(user.name)",
@@ -212,6 +253,8 @@ fn the_text_of_a_value_with_personal_data_is_personal_data() {
         vec![
             ("string sent = «json.stringify(email)»", has_a_label()),
             ("string sent = «json.stringify(user)»", has_a_label()),
+            ("string sent = «json.stringify(who)»", has_a_label()),
+            ("string sent = «json.stringify(lead)»", has_a_label()),
             (
                 "string sent = «json.stringify(team.members)»",
                 has_a_label(),
