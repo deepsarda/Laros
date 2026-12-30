@@ -10,8 +10,8 @@ use crate::cases::CasePath;
 use crate::fits::ImplOf;
 use crate::ty::{Ty, TypeDefId};
 
-use super::cases_left::CasesLeft;
-use super::narrow::Narrowing;
+use super::cases_left::{CasesLeft, Narrowed};
+use super::narrow::{Narrowing, Place};
 
 /// Concrete member selected for a field access or method call.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -202,6 +202,12 @@ pub struct BodyTypes {
     pub crossings: BTreeMap<ExprId, Ty>,
     /// Flow-sensitive narrowing facts computed for condition/test expressions.
     pub narrowings: BTreeMap<ExprId, Narrowing>,
+    /// The same for an arm of a `match`, by its pattern: what holds in it, on top of what the arms above have ruled out.
+    /// One that says nothing isn't in here.
+    pub arm_narrowings: BTreeMap<PatId, Vec<(Place, Narrowed)>>,
+    /// Each block that no code gets to the end of. What holds in the other branch then holds behind both. A branch
+    /// without braces says it by its type, which is `never`.
+    pub blocks_that_leave: BTreeSet<BlockId>,
     /// Of each matched value from which a test in front has ruled out cases, those that are left. They're cases of the
     /// type that it has in `expr_ty`.
     pub cases_left: BTreeMap<ExprId, CasesLeft>,
@@ -235,6 +241,8 @@ impl BodyTypes {
             read_out_of: _,
             crossings,
             narrowings,
+            arm_narrowings,
+            blocks_that_leave: _,
             cases_left: _,
             instantiations,
             tag_type_args,
@@ -244,6 +252,7 @@ impl BodyTypes {
         } = self;
         let narrowings = narrowings.values_mut();
         let narrowed = narrowings.flat_map(|it| it.if_true.iter_mut().chain(&mut it.if_false));
+        let narrowed = narrowed.chain(arm_narrowings.values_mut().flatten());
         expr_ty
             .values_mut()
             .chain(pat_ty.values_mut())

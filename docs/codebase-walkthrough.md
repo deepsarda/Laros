@@ -518,7 +518,8 @@ An arm of a `match` says the same as the test that asks for its case: in `User =
 | `pat_ty`, `pat_cases` | The type of each pattern, and the case it means | The check of the `match`es. Later lowering |
 | `local_ty` | The type of each local | The quick fix that writes a type in front of a lambda's parameter |
 | `members` | What each name behind a `.` is: a field, a method, a function of the library | Later the graph and lowering |
-| `narrowings` | What each test says | Later the graph and lowering |
+| `narrowings`, `arm_narrowings` | What each test says, and each arm of a `match` | Later the graph and lowering |
+| `blocks_that_leave` | The blocks that no code gets to the end of, so that what holds in the other branch holds behind both | Later the graph |
 | `cases_left` | Which cases the tests in front of a `match` have left of its value | The check of the `match`es. Later lowering |
 | `conversions`, `inner_conversions`, `error_conversions`, `read_out_of` | Where a value goes into a union, and where it's taken out again | Later lowering |
 | `crossings` | The values that go to JavaScript or come from there, and have another type on that side | Later lowering |

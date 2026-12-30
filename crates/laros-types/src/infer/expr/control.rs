@@ -85,6 +85,9 @@ impl InferCtx<'_> {
         let scrut_ty = self.read_for(None, |this| this.type_expr(value, None));
         let are_failed_arms = self.check_arm_pats(value, &scrut_ty, arms);
         let said = self.said_by_arms(value, arms);
+        let by_arm = arms.iter().map(|arm| arm.pat).zip(said.iter().cloned());
+        let by_arm = by_arm.filter(|(_, says)| !says.is_empty());
+        self.types.arm_narrowings.extend(by_arm);
         let bodies: Vec<MatchArmBody> = arms.iter().map(|arm| arm.body.clone()).collect();
         let in_failed_arm = self.scope.in_failed_arm;
         let ty = self.type_branches(expr_id, &bodies, role, expected, &said, |this, at| {

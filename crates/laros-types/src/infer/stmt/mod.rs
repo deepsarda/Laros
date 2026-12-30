@@ -46,6 +46,9 @@ impl InferCtx<'_> {
             }
         }
 
+        if last_ty == Ty::Never {
+            self.types.blocks_that_leave.insert(block_id);
+        }
         // Markup that ends in `notFound` gives none, and nothing after it runs.
         if block.role == BlockRole::Markup && last_ty != Ty::Never {
             std_adt_named("Markup", [])
