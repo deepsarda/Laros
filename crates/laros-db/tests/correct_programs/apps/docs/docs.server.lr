@@ -2,7 +2,7 @@ import { Doc, DocId, UserId, Comment } from "./docs"
 import { Viewer } from "./identity.server"
 
 union DocError = @status(404) NoSuchDoc
-union SaveError = Conflict(Doc latest) | Locked
+union SaveError = Outdated(Doc latest) | Locked
 record NewComment { DocId doc; string? to; @uuid string id; @length(min: 1, max: 2000) string text }
 
 function Result<Doc, DocError> mine(DocId id, UserId who) {
@@ -22,7 +22,7 @@ expose function Result<Doc, SaveError> saveDoc(Doc doc) requires Viewer {
   Doc? saved = db.docs.save(Viewer.userId, doc)?
   if (saved is Doc) { return Ok(saved) }
   Doc? latest = db.docs.byId(doc.id)?
-  return if (latest is Doc) Err(Conflict(latest)) else Err(Locked)
+  return if (latest is Doc) Err(Outdated(latest)) else Err(Locked)
 }
 
 expose function Result<List<Comment>, DocError> comments(DocId id) requires Viewer {

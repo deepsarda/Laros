@@ -1,9 +1,10 @@
 //! "A record with no fields is written by its name alone. `NotFound` means `NotFound {}`" (Language specification →
 //! Types → Records, rule 4). It has the record's type, for the library's own as for a project's.
 
-use laros_diagnostics::messages::{T010, T015};
+use laros_diagnostics::messages::{F005, T010, T015};
 
 use crate::programs::{Around, Says, assert_rows};
+use crate::rows_in_a_project::assert_files;
 
 const IN_SHOW: Around = Around {
     path: "lib/a.lr",
@@ -98,6 +99,33 @@ fn parentheses_behind_a_record_of_the_library_are_an_error() {
                 "Result<string, GetError> got = Err(Late(\"no order\"))",
                 vec![],
             ),
+        ],
+    );
+}
+
+/// The union has the error, so what's made with its case has no second one.
+#[test]
+fn a_case_with_the_name_of_a_standard_error_has_one_error_where_its_declared() {
+    let head = "record Doc { string title }\n";
+    let save = |case| {
+        format!(
+            "function Result<string, SaveError> save(Doc latest) {{ return Err({case}(latest)) }}\n"
+        )
+    };
+    let wrong = format!(
+        "{head}union SaveError = «Conflict»(Doc latest) | Locked\n{}",
+        save("Conflict")
+    );
+    let right = format!(
+        "{head}union SaveError = Outdated(Doc latest) | Locked\n{}",
+        save("Outdated")
+    );
+    let standard = F005::StandardError { name: "Conflict" };
+    assert_files(
+        &[],
+        vec![
+            ("lib/a.lr", &wrong, vec![standard.into()]),
+            ("lib/a.lr", &right, vec![]),
         ],
     );
 }

@@ -49,6 +49,50 @@ newtype Email(string)
     );
 }
 
+/// "`NotFound`, `Conflict`, `Gone` and `Unprocessable` in a union are the standard error types, each with its status …
+/// They can't be cases of your own."
+#[test]
+fn the_four_standard_errors_are_no_cases_of_a_projects_own() {
+    let standard = |name| vec![F005::StandardError { name }.into()];
+    let around = Around {
+        path: "lib/a.lr",
+        above: "record Doc { string title }\n",
+        beside: &[],
+    };
+    assert_rows(
+        around,
+        vec![
+            (
+                "union GetError = «NotFound»(string id) | Locked",
+                standard("NotFound"),
+            ),
+            (
+                "union SaveError = «Conflict»(Doc latest) | Locked",
+                standard("Conflict"),
+            ),
+            (
+                "union GetError = Locked | «Gone»(string since)",
+                standard("Gone"),
+            ),
+            (
+                "union CheckError = «Unprocessable»(List<string> reasons) | Locked",
+                standard("Unprocessable"),
+            ),
+            (
+                "union SaveError<T> = «Conflict»(T latest) | Locked",
+                standard("Conflict"),
+            ),
+            (
+                "union SaveError = @named(\"changed\") «Conflict»(Doc latest) | Locked",
+                standard("Conflict"),
+            ),
+            ("union GetError = NotFound | Locked", vec![]),
+            ("union GetError = type NotFound | Locked", vec![]),
+            ("union SaveError = Conflicting(Doc latest) | Locked", vec![]),
+        ],
+    );
+}
+
 fn fits_both(ty: &str, union: &str, first: &str, second: &str) -> Vec<Message> {
     vec![
         T034::FitsBoth {

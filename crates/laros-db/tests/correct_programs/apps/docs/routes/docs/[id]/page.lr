@@ -52,7 +52,7 @@ component Sheet(Draft<Doc> draft, Async<Doc, SaveError>? status, void save(), vo
     null                       => nothing
     Pending(p)                 => <p>@{match (p.why) { Offline => "It's saved when you're back online."; Queued | Loading => "Saving…"; _ => "Still saving…" }}</p>
     Done(saved)                => <p>Version @{saved.version} is saved.</p>
-    Failed(App(Conflict(_)))   => <p>Look at the changes first.</p>
+    Failed(App(Outdated(_)))   => <p>Look at the changes first.</p>
     Failed(App(Locked))        => <p>You can't change this document any more.</p>
     Failed(e)                  => raise e
   }
