@@ -22,7 +22,7 @@ function Viewer? currentViewer(SessionData data) { return Viewer { userId: data.
 ",
 );
 
-const FOR_ANYONE: InProject<'_> = InProject {
+pub(crate) const FOR_ANYONE: InProject<'_> = InProject {
     path: "greeting.server.lr",
     item: "greeting",
     before: "\

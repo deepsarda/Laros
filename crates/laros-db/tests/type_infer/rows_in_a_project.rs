@@ -121,7 +121,8 @@ impl InProject<'_> {
         };
         let kept = kept(&db, result.of(part)).into_iter();
         let mut kept: Vec<_> = kept.map(|(id, says)| (place_of(id), says)).collect();
-        kept.sort_by_key(|(place, _)| (place.end, Reverse(place.start)));
+        // As the marks come, one inside another behind it.
+        kept.sort_by_key(|(place, _)| (place.start, Reverse(place.end)));
         kept
     }
 
