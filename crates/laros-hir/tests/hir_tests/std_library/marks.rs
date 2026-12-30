@@ -31,7 +31,7 @@ fn functions() -> Vec<(String, &'static LibraryFile, &'static LibraryFunction)> 
 /// The names of the functions with the mark for `form`, each once.
 fn marked(form: DataForm) -> Vec<String> {
     let marked = functions().into_iter();
-    let marked = marked.filter(|(.., function)| function.data == Some(form));
+    let marked = marked.filter(|(.., function)| function.marks.data == Some(form));
     let mut names: Vec<String> = marked.map(|(name, ..)| name).collect();
     names.dedup();
     names
@@ -56,7 +56,7 @@ fn each_function_with_a_body_is_marked_and_no_other() {
         let mut params = entry.params.iter().flatten();
         let has_a_body = params.any(|param| param.name == "body");
         with_a_body += usize::from(has_a_body);
-        if has_a_body != (function.data == Some(DataForm::Body)) {
+        if has_a_body != (function.marks.data == Some(DataForm::Body)) {
             wrong.push(format!("{name}: `{entry}`"));
         }
     }
@@ -87,7 +87,7 @@ fn a_function_of_an_apps_own_type_or_module_that_is_for_tests_is_marked() {
             let mut rows = said.iter().filter(|it| it.fits(&entry));
             let says = rows.any(|it| it.is_for_tests);
             for_tests += usize::from(says);
-            if says != function.is_for_tests {
+            if says != function.marks.is_for_tests {
                 let (name, are) = (source.name, ["isn't", "is"][usize::from(says)]);
                 wrong.push(format!("{name}: `{entry}` {are} for tests"));
             }

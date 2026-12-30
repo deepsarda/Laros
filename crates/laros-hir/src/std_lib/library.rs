@@ -94,10 +94,16 @@ pub struct LibraryFunction {
     pub key: ItemKey,
     /// Whether its first parameter is the value before the dot.
     pub on_a_value: bool,
-    /// The name that changes a `mut` instead of giving a copy: `append` for `appended`.
-    pub updates: Option<Name>,
     /// Whether its last parameter, a list, takes the items one by one: `math.max(a, b, c)`.
     pub takes_many: bool,
+    pub marks: LibraryMarks,
+}
+
+/// What a library file says about its function in attributes. One of a package has none of it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
+pub struct LibraryMarks {
+    /// The name that changes a `mut` instead of giving a copy: `append` for `appended`.
+    pub updates: Option<Name>,
     /// Its parameters that take nothing with the label of personal data: the `reason` of `orBug`, and all of
     /// `redirect`'s.
     pub plain_params: Vec<Name>,
@@ -281,7 +287,7 @@ impl LibraryFile {
         let functions = Self::of(owner).map_or(&[][..], Self::functions);
         let is_called = |it: &&LibraryFunction| {
             it.on_a_value == on_a_value
-                && (it.key.name.ident() == Some(name) || it.updates.as_ref() == Some(name))
+                && (it.key.name.ident() == Some(name) || it.marks.updates.as_ref() == Some(name))
         };
         functions.iter().filter(is_called).cloned().collect()
     }
@@ -308,7 +314,7 @@ impl LibraryFile {
         let functions = functions
             .iter()
             .filter(move |it| it.on_a_value == on_a_value);
-        functions.flat_map(|it| it.key.name.ident().into_iter().chain(&it.updates))
+        functions.flat_map(|it| it.key.name.ident().into_iter().chain(&it.marks.updates))
     }
 
     /// The constants that code reads on the name of `owner`: `epoch` of `Instant`, `pi` of `math`.
@@ -324,7 +330,9 @@ impl LibraryFile {
     pub fn has_updating(name: &Name) -> bool {
         static NAMES: LazyLock<BTreeSet<&'static Name>> = LazyLock::new(|| {
             let functions = LibraryFile::all().flat_map(LibraryFile::functions);
-            functions.filter_map(|it| it.updates.as_ref()).collect()
+            functions
+                .filter_map(|it| it.marks.updates.as_ref())
+                .collect()
         });
         NAMES.contains(name)
     }
@@ -359,23 +367,23 @@ impl LibraryFile {
             );
             if item.kind() == ItemKind::Function {
                 let on_a_value = is_on_a_value(owner, &body, &resolution);
+                let params_marked =
+                    |mark| params_with(&item.signature, |it| has_mark(&it.attrs, mark));
                 functions.push(LibraryFunction {
                     key: item.key.clone(),
                     on_a_value,
-                    updates: updates(&body),
                     takes_many: has_mark(&item.attrs, "many"),
-                    plain_params: plain_params(&item.signature, on_a_value || works_out(owner)),
-                    written_params: params_with(&item.signature, |it| {
-                        has_mark(&it.attrs, "written")
-                    }),
-                    required_options: params_with(&item.signature, |it| {
-                        has_mark(&it.attrs, "option")
-                    }),
-                    data: data_form(&item.attrs),
-                    leaves: has_mark(&item.attrs, "leaves"),
-                    is_passed_on: has_mark(&item.attrs, "passed"),
-                    is_for_tests: has_mark(&item.attrs, "test"),
-                    mocks: has_mark(&item.attrs, "mocks"),
+                    marks: LibraryMarks {
+                        updates: updates(&body),
+                        plain_params: plain_params(&item.signature, on_a_value || works_out(owner)),
+                        written_params: params_marked("written"),
+                        required_options: params_marked("option"),
+                        data: data_form(&item.attrs),
+                        leaves: has_mark(&item.attrs, "leaves"),
+                        is_passed_on: has_mark(&item.attrs, "passed"),
+                        is_for_tests: has_mark(&item.attrs, "test"),
+                        mocks: has_mark(&item.attrs, "mocks"),
+                    },
                 });
             }
             signatures.insert(item.key.clone(), (Arc::new(body), Arc::new(resolution)));

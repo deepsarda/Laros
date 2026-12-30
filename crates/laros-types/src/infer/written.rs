@@ -67,7 +67,7 @@ impl InferCtx<'_> {
         if !self.check_read_as(call, callee, &ty) {
             return;
         }
-        if function.data == Some(DataForm::Form) {
+        if function.marks.data == Some(DataForm::Form) {
             self.check_form_fields(call, &ty, FormOf::Request);
         } else {
             self.check_kept(call, &ty, KeptAs::Read);

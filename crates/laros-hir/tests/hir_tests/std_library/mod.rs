@@ -340,6 +340,7 @@ fn each_reason_takes_no_personal_data() {
             let reasons = params.filter(|param| param.name == "reason");
             with_a_reason.extend(reasons.map(|_| format!("{name}: {called}")));
             if function
+                .marks
                 .plain_params
                 .iter()
                 .any(|it| it.as_str() == "reason")

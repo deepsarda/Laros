@@ -187,24 +187,24 @@ impl InferCtx<'_> {
         narrow(&mut forms, |form| form.is_for(&written));
         let read = self.find_form(&mut forms, self_ty.as_ref(), on_a_labeled, args);
         let form = forms.first()?;
-        if form.function.is_for_tests && !self.is_in_a_test() {
+        if form.function.marks.is_for_tests && !self.is_in_a_test() {
             let function = written_path(self.body, callee);
             let function = function.unwrap_or_else(|| name.as_str().to_owned());
             self.emit_expr(callee, T015::OnlyInTests { function });
         }
-        if form.function.mocks
+        if form.function.marks.mocks
             && let Some(mocked) = args.first()
         {
             self.takes_a_function(mocked.value);
         }
-        if form.function.leaves {
+        if form.function.marks.leaves {
             self.sent.extend(args.iter().map(|arg| arg.value));
             self.pass_on(args);
         }
-        if form.function.is_passed_on {
+        if form.function.marks.is_passed_on {
             self.check_passed_on(expr_id, on.as_ref().map(|on| on.expr));
         }
-        let updates = form.function.updates.as_ref() == Some(name);
+        let updates = form.function.marks.updates.as_ref() == Some(name);
         let key = &form.function.key;
         self.types.members.insert(
             callee,
@@ -268,7 +268,7 @@ impl InferCtx<'_> {
             .map(|it| (it.name.clone(), it.ty.subst_params(&open), true))
             .collect();
         self.check_args(value, "head", &params, &arg, &read);
-        if let Some(data) = form.function.data {
+        if let Some(data) = form.function.marks.data {
             let ty = self.types.expr_ty.get(value).cloned();
             self.check_written_down(data, &[(value, ty.unwrap_or(Ty::Unknown))]);
         }

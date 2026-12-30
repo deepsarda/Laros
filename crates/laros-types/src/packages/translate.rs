@@ -6,7 +6,7 @@ use std::mem;
 use std::sync::Arc;
 
 use laros_base::{Container, FilePath, ItemKey, ItemKind, ItemName, Name};
-use laros_hir::LibraryFunction;
+use laros_hir::{LibraryFunction, LibraryMarks};
 use laros_oxc::js::{JsExport, JsField, JsObject, JsSignature, JsType, JsTypeParam, SavedPackage};
 
 use crate::decl::{
@@ -234,16 +234,8 @@ impl<'a> Translator<'a> {
         LibraryFunction {
             key,
             on_a_value,
-            updates: None,
             takes_many: signature.params.last().is_some_and(|param| param.rest),
-            plain_params: Vec::new(),
-            written_params: Vec::new(),
-            required_options: Vec::new(),
-            data: None,
-            leaves: false,
-            is_passed_on: false,
-            is_for_tests: false,
-            mocks: false,
+            marks: LibraryMarks::default(),
         }
     }
 

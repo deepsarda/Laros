@@ -129,7 +129,7 @@ impl InferCtx<'_> {
 
         let updating = if let Member::Library { forms, .. } = &member {
             let mut forms = forms.iter();
-            forms.find(|form| form.updates.as_ref() == Some(name))
+            forms.find(|form| form.marks.updates.as_ref() == Some(name))
         } else {
             None
         };

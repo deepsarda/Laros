@@ -66,7 +66,7 @@ impl InferCtx<'_> {
             let ty = fitting.next().or(types.first()).unwrap_or(&Ty::Unknown);
             let mistakes_before = self.mistakes_so_far();
             self.check_expr(arg.value, ty, FitSite::Normal);
-            let is_reason = |form: &LibraryFunction| form.written_params.contains(param.name);
+            let is_reason = |form: &LibraryFunction| form.marks.written_params.contains(param.name);
             if self.mistakes_so_far() == mistakes_before && forms.iter().any(is_reason) {
                 self.check_reason(&format!("@{attr}"), arg.value);
             }

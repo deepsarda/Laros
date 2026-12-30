@@ -83,7 +83,7 @@ impl<'a> Called<'a> {
     /// Whether `name` is an option of it without a default, which only a library file can say.
     pub(super) fn has_required_option(&self, name: &Name) -> bool {
         let library = self.library;
-        library.is_some_and(|it| it.required_options.contains(name))
+        library.is_some_and(|it| it.marks.required_options.contains(name))
     }
 
     /// `ty`, which stands in the signature, with the type arguments of this call.
@@ -115,12 +115,12 @@ impl<'a> Called<'a> {
         let Some(library) = self.library else {
             return false;
         };
-        let mut updates = library.updates.iter();
+        let mut updates = library.marks.updates.iter();
         let has_result =
             !updates.any(|it| it.as_str() == self.name) && self.sig.return_ty != Ty::Void;
         (has_result || self.on_a_labeled)
             && !matches!(param.ty, Ty::Fn(_))
-            && !library.plain_params.contains(&param.name)
+            && !library.marks.plain_params.contains(&param.name)
     }
 
     /// The type of the first parameter, where the value before the `.` is its argument.
@@ -261,7 +261,9 @@ impl InferCtx<'_> {
         let declared = sig.params.iter().map(|param| &param.ty);
         self.check_made_unions(expr_id, declared.chain([&sig.return_ty]), &targs);
         has_mistake |= self.diagnostics.len() > errors_before;
-        let written = called.library.map_or(&[][..], |it| &it.written_params);
+        let written = called
+            .library
+            .map_or(&[][..], |it| &it.marks.written_params);
         for (param, arg) in params_of(&asked, args).into_iter().zip(args) {
             if !has_mistake && param.is_some_and(|it| written.contains(&asked[it].0)) {
                 self.check_reason(called.name, arg.value);
@@ -295,7 +297,7 @@ impl InferCtx<'_> {
                 self.unifier.give_up_on(&found);
             }
         }
-        if let Some(form) = called.library.and_then(|it| it.data) {
+        if let Some(form) = called.library.and_then(|it| it.marks.data) {
             self.check_written_down(form, &values);
         }
         // A label follows the text that the library builds from a value of any type, `json.stringify(user)`, or from
