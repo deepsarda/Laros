@@ -83,6 +83,49 @@ Pen
     )]);
 }
 
+/// "A doc comment may mark a function `@nothrow`" (Language specification → Modules → Binding files, rule 2), also one
+/// that a field holds. It counts for that one alone.
+#[test]
+fn a_method_and_a_function_in_a_field_that_are_marked_nothrow() {
+    check(&[(
+        "type Check = () => boolean;
+         export class Timer {
+           /** @nothrow */
+           now(): number { return 1 }
+           /** @nothrow */
+           read = (): number => 1;
+           stop = (): number => 1;
+           /** @nothrow */
+           readonly label = function (): string { return \"\" };
+           /** @nothrow */
+           isDone: () => boolean = () => true;
+           /** @nothrow */
+           isLate?: Check;
+           isOpen: Check = () => true;
+           isOver: () => boolean = () => true;
+           /** @nothrow */
+           static made = (): Timer => new Timer();
+           wait(): void {}
+         }",
+        "\
+export Timer type Timer value `typeof Timer`
+Timer
+  read: ((): number @nothrow)
+  stop: ((): number)
+  label: ((): string @nothrow)
+  isDone: ((): boolean @nothrow)
+  isLate?: ((): boolean @nothrow)
+  isOpen: ((): boolean)
+  isOver: ((): boolean)
+  now(): number @nothrow
+  wait(): void
+`typeof Timer`
+  made: ((): Timer @nothrow)
+  new (): Timer
+",
+    )]);
+}
+
 /// The last form has the code, and isn't one that others can call.
 #[test]
 fn an_overloaded_method_or_constructor_has_the_forms_without_code() {

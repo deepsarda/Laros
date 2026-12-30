@@ -102,7 +102,7 @@ const REFUSALS: InProject<'static> = InProject {
     path: "lib/refusals.lr",
     before: "\
 import Cart from \"~/bindings/refusals.ts\"
-import { PayError, SlugTaken, OldSlug, OutOfStock, Returned, Lost, Retried, Figure, Square, Ticket, Span } from \"~/bindings/refusals.ts\"
+import { PayError, SlugTaken, OldSlug, OutOfStock, Returned, Lost, Retried, Figure, Square, Ticket, Span, Timer } from \"~/bindings/refusals.ts\"
 import { Shelf, Rows, Sales, Printed, Luggage, Right, Mixed, find, report, log, area } from \"~/bindings/refusals.ts\"
 import { ShopError, Pages } from \"~/bindings/base.ts\"
 import Chart from \"chart-kit\"

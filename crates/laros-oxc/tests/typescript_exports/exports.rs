@@ -432,6 +432,10 @@ other
              /** @nothrow */
              function e(id: string): string { return id }
              export { e };
+             type Cut = (id: string) => string;
+             /** @nothrow */
+             export const f: Cut = c;
+             export const g: Cut = c;
              /** @nothrow */
              export default function (id: string): string { return id }",
             "\
@@ -441,6 +445,8 @@ export c value c
 export d value d
 export default value default
 export e value e
+export f value f
+export g value g
 a
   (id: string): string @nothrow
 b
@@ -453,6 +459,10 @@ default
   (id: string): string @nothrow
 e
   (id: string): string @nothrow
+f
+  (id: string): string @nothrow
+g
+  (id: string): string
 ",
         ),
         (

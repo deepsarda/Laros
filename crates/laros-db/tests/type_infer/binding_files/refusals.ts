@@ -58,6 +58,15 @@ export class Span {
   constructor(from: number, to: number);
   constructor(from: any, to?: any) {}
 }
+export class Timer {
+  /** @nothrow */
+  read = (): number => 1;
+  /** @nothrow */
+  readonly label = (): string => "";
+  /** @nothrow */
+  isDone: () => boolean = () => true;
+  stop = (): number => 1;
+}
 export default class Cart {
   total(): number { return 0; }
   join(other: Cart): Cart { return other; }

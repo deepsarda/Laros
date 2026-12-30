@@ -53,6 +53,25 @@ fn an_object_has_the_fields_the_getters_and_the_methods_of_its_class() {
             "function number show(SlugTaken taken) { return taken.size() }",
             &["taken: SlugTaken", "taken.size(): number"],
         ),
+        // And so do those of functions that stand in a field.
+        (
+            "function string show(Timer timer) { return \"@{timer.label()}: @{timer.read()}\" }",
+            &[
+                "timer: Timer",
+                "timer.label(): string",
+                "timer: Timer",
+                "timer.read(): number",
+                "\"@{timer.label()}: @{timer.read()}\": string",
+            ],
+        ),
+        (
+            "function boolean show(Timer timer) { return timer.isDone() }",
+            &["timer: Timer", "timer.isDone(): boolean"],
+        ),
+        (
+            "function Result<number, JsError> show(Timer timer) { return timer.stop() }",
+            &["timer: Timer", "timer.stop(): Result<number, JsError>"],
+        ),
         // `part` has two forms, and its code is none of them.
         (
             "function Result<number, JsError> show(SlugTaken taken) { return taken.part(2) }",
