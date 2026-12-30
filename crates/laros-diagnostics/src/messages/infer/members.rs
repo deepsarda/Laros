@@ -86,8 +86,8 @@ messages! {
         }
         FieldNotOnUnion {
             holes: [r#type, name],
-            text: "`«name»` isn't a member of `«type»`",
-            help: ["Check which case of `«type»` you meant with `is` or `match` first."],
+            text: "A `«type»` can be one of several things, so it has no `«name»` of its own",
+            help: ["Find out which one it is first, with `is` or `match`. That's needed for a field that all of them have too."],
         }
         // `photo.value` behind `photo is Done`, where `photo` is an `Async`.
         FieldNotOnLive {

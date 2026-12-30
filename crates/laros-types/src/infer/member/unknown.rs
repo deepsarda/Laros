@@ -39,6 +39,9 @@ impl InferCtx<'_> {
         // `members` are the cases behind the name of a union, and the library's functions there.
         let is_name_of_union = self.union_named(base).is_some();
 
+        // The one that a test found: `shape.side` behind `shape is Circle`.
+        let case = narrowed_case.and_then(|at| Union::of(self.db, ty)?.case(at));
+
         let is_live = ty.is_live();
         let written = self.as_written(base, ty).map(String::into_boxed_str);
         let ty = Arg::Ty(written.unwrap_or_else(|| self.print_ty(ty)));
@@ -55,6 +58,9 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, error);
         } else if is_union && is_live {
             self.emit_expr(expr_id, T014::FieldNotOnLive { r#type: ty, name });
+        } else if let Some(case) = case {
+            let ty = Arg::Ty(case.name.as_str().into());
+            self.emit_expr(expr_id, T014::NoSuchMember { ty, name });
         } else if is_union {
             self.emit_expr(expr_id, T014::FieldNotOnUnion { r#type: ty, name });
         } else {

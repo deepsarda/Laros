@@ -1727,8 +1727,8 @@ T014.list-sum-currency: Can't sum a `List<Money<Currency>>` directly because the
     - Use `.sumIn(Currency)` or sum a list of one known currency like `List<Money<Inr>>`.
 T014.shadowed-std-module: `«name»` is a local value here, shadowing the built-in `«name»` module
     - Rename the local variable so `«name»` refers to the built-in module.
-T014.field-not-on-union: `«name»` isn't a member of `«type»`
-    - Check which case of `«type»` you meant with `is` or `match` first.
+T014.field-not-on-union: A `«type»` can be one of several things, so it has no `«name»` of its own
+    - Find out which one it is first, with `is` or `match`. That's needed for a field that all of them have too.
 T014.field-not-on-live: `«name»` isn't a member of `«type»`
     - Use a `match` to get what's in it, with the case `Done(value)`. An `is` only tells you which case it is.
 T014.no-such-case: `«type»` has no case called `«name»`
