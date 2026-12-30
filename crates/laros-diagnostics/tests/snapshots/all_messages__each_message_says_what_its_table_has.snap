@@ -1729,7 +1729,7 @@ T014.shadowed-std-module: `«name»` is a local value here, shadowing the built-
     - Rename the local variable so `«name»` refers to the built-in module.
 T014.field-not-on-union: A `«type»` can be one of several things, so it has no `«name»` of its own
     - Find out which one it is first, with `is` or `match`. That's needed for a field that all of them have too.
-T014.field-not-on-live: `«name»` isn't a member of `«type»`
+T014.field-not-on-live: A `«type»` can be `Pending`, `Done` or `Failed`, so it has no `«name»` of its own
     - Use a `match` to get what's in it, with the case `Done(value)`. An `is` only tells you which case it is.
 T014.no-such-case: `«type»` has no case called `«name»`
     - It has «cases».

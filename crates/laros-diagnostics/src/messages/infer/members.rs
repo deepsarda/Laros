@@ -92,7 +92,7 @@ messages! {
         // `photo.value` behind `photo is Done`, where `photo` is an `Async`.
         FieldNotOnLive {
             holes: [r#type, name],
-            text: "`«name»` isn't a member of `«type»`",
+            text: "A `«type»` can be `Pending`, `Done` or `Failed`, so it has no `«name»` of its own",
             help: ["Use a `match` to get what's in it, with the case `Done(value)`. An `is` only tells you which case it is."],
         }
         NoSuchCase {
