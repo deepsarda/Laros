@@ -1880,8 +1880,10 @@ T015.needs-mut-receiver: Calling `«name»` changes the value, and this variable
     - Make the variable `mut`, or use `.«twin»(...)` to get a new value.
 T015.missing-field: `«record»` is missing required field `«field»`
     - Add `«field»: ...` inside the braces.
-T015.braces-for-class: `«name»` is a class, so braces can't make one
-    - Call it instead, with what its constructor takes: `«name»(…)`.
+T015.braces-for-call: `«name»` can't be made with braces
+    - Write what it's made from in parentheses: `«name»(…)`.
+T015.braces-for-union: `«name»` can't be made with braces
+    - Write one of its cases. It has «cases».
 T015.unknown-field: `«record»` has no field called `«field»`
     - It has «fields».
 T015.near-field: `«record»` has no field called `«field»`

@@ -373,7 +373,7 @@ fn an_object_with_its_name_is_checked_where_nothing_is_expected() {
 /// "Called by the class's name": only its constructor makes an object that has the methods too.
 #[test]
 fn a_class_is_called_and_not_built_with_braces() {
-    let is_a_class = |name: &str| -> Message { T015::BracesForClass { name }.into() };
+    let is_a_class = |name: &str| -> Message { T015::BracesForCall { name }.into() };
     let price = "function Result<void, JsError> work() { return pay(Price(5, \"INR\")?) }";
     assert_mistakes_on_both_ways(
         &MAILS,

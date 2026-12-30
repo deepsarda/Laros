@@ -27,6 +27,7 @@
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
 //! - `dates_and_times_as_text.rs`: `PlainDate due = "2026-10-03"`, and the texts that are no date or time.
 //! - `a_type_around_its_text.rs`: `PlainDate("2026-10-03")`, for where nothing says which type is expected.
+//! - `braces_behind_a_type_without_fields.rs`: `Weight { value: 5 }` for a newtype, a union and other types.
 //! - `cases_behind_their_unions_name.rs`: `Plan.Free`, and a slip in the name of the case.
 //! - `cases_without_their_unions_name.rs`: `Free` alone, which the type that's expected says the union of.
 //! - `a_case_where_a_type_goes`: `OrderError.Expired x`, where the type is `OrderError`, and other types with a dot.
@@ -129,6 +130,7 @@ mod arguments_of_attributes;
 mod arms_that_narrow;
 mod attributes_and_bindings;
 mod binding_files;
+mod braces_behind_a_type_without_fields;
 mod calls_of_a_function_that_may_be_null;
 mod calls_of_a_unions_name;
 mod calls_to_other_services;
