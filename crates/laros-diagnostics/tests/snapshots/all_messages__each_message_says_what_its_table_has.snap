@@ -1659,5 +1659,28 @@ T027.not-a-control: `field` goes on an `<input>`, a `<select>` or a `<textarea>`
     - Move it to the control inside.
 T027.no-variable: `field` needs a variable that it can change
     - Write its name in `@{ }`, for example: `field=@{title}`.
+T033.visitor-on-a-page: A «place» can't use `«value»`, because that's who is signed in
+    - To let in only people who are signed in, write `requires «value»`.
+    - To show something about them, get it from a server function, for example: `getMe()`.
+T033.visitor-on-a-component: A component can't use `«value»`, because that's who is signed in
+    - To show something about them, get it from a server function, for example: `getMe()`.
+T033.visitor-read: A «place» can't read `«value»`
+    - Read it in a server function, like `getMe()`, and show what that returns.
+T033.may-be-missing: There may be no `«value»` here, and `uses «value»` says there always is
+    - Write `uses «value»?`, and say what happens without one.
+    - Or turn those callers away with `requires «value»`.
+T033.may-be-missing-no-gate: There may be no `«value»` here, and `uses «value»` says there always is
+    - Write `uses «value»?`, and say what happens without one.
+T033.always-there: There's always a `«value»`, so the `?` doesn't fit here
+    - Write `uses «value»`.
+T033.clause-missing: This reads `«value»`, and nothing says that it does
+    - Write `uses «value»` in front of the `{`.
+T033.clause-missing-gate: This reads `«value»`, and nothing says that it does
+    - Write `requires «value»` in front of the `{`, to turn away callers without one.
+    - Or write `uses «value»?`, and say what happens without one.
+T033.clause-missing-maybe: This reads `«value»`, and nothing says that it does
+    - Write `uses «value»?` in front of the `{`, and say what happens without one.
+T033.read-in-a-helper: `«function»` reads `«value»`, and a helper function can't have a clause
+    - Read `«value»` in the function that calls this one, and pass what's needed here as a parameter.
 L001: `Pii<«inner»?>` puts the `?` inside `Pii`
     - Put the `?` outside: `Pii<«inner»>?`. That way a missing value is `null`, not a hidden `null`.

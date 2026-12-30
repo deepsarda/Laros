@@ -16,6 +16,7 @@ use crate::ty::TypeDefId;
 use super::DeclDb;
 use super::implements::check_functions;
 use super::lower_ty::{item_kind_label, signature_body_ref};
+use super::provided::check_uses;
 use super::signature::{ConstraintSig, ItemSignatureKind, ParamSig};
 use super::type_decl::TypeDeclKind;
 
@@ -47,12 +48,14 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
         ItemSignatureKind::Function(fn_sig) => {
             check_default_param_order(key, &fn_sig.params, &mut out);
             check_constraints(db, key, &fn_sig.constraints, &mut out);
+            check_uses(db, key, &mut out);
         }
         ItemSignatureKind::Component(_)
         | ItemSignatureKind::Page(_)
         | ItemSignatureKind::Layout(_) => {
             // Components, pages, and layouts receive props by name, so props with defaults may
             // precede required props or callback signatures (e.g. `number price = 5, void onSave()`).
+            check_uses(db, key, &mut out);
         }
         ItemSignatureKind::Tag { params } => {
             check_default_param_order(key, params, &mut out);

@@ -1,11 +1,15 @@
-//! Provided values: which type each provider gives, and whether there always is one (Language specification →
-//! Effects and contexts → Provided values).
+//! Provided values, and the clauses that name them (Language specification → Effects and contexts → Clauses,
+//! Provided values).
 
-use laros_hir::Item;
+use laros_base::{ItemKey, ItemKind};
+use laros_diagnostics::{Anchor, BodyNode, Diagnostic, Message, messages::T033};
+use laros_hir::{ClauseTypes, Item, Shared, TypeRef};
 
 use crate::fits::as_result_ty;
 use crate::ty::{Ty, TypeDefId};
 
+use super::lower_ty::signature_body_ref;
+use super::signature::resolve_def;
 use super::{DeclDb, ItemSignatureKind};
 
 /// What code gets that names a store, or a type with a provider.
@@ -17,6 +21,17 @@ pub enum Provided {
     OrNone,
     /// A value, or the caller is turned away.
     OrRefusal,
+}
+
+impl Provided {
+    /// What the name `def` gives, or `None` for a type that nothing provides.
+    pub(crate) fn of(db: &dyn DeclDb, def: &TypeDefId) -> Option<Self> {
+        match def {
+            TypeDefId::Item(key) if key.kind == ItemKind::Store => Some(Self::Always),
+            TypeDefId::Item(_) => db.provided(def),
+            TypeDefId::Std(_) | TypeDefId::Currency(_) => None,
+        }
+    }
 }
 
 /// The type that the function `item` provides, and how. `None` if it's no provider.
@@ -44,4 +59,61 @@ pub fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<(TypeDefId, Provided)
         Provided::Always
     };
     Some((provided.def.clone(), answer))
+}
+
+/// What a page, a layout or a component is called. They never read who is signed in.
+pub(crate) fn shown_as(kind: ItemKind) -> Option<&'static str> {
+    let names = [
+        (ItemKind::Page, "page"),
+        (ItemKind::Layout, "layout"),
+        (ItemKind::Component, "component"),
+    ];
+    names.into_iter().find(|it| it.0 == kind).map(|it| it.1)
+}
+
+/// Whether the function `item` may have a `uses` (Clauses, the table): an exposed function, a raw route and a
+/// provider. Any other takes what it needs as a parameter.
+pub(crate) fn may_use(item: &Item) -> bool {
+    const MARKS: [&str; 6] = ["provides", "get", "post", "put", "patch", "delete"];
+    item.shared == Shared::Expose || item.attrs.iter().any(|it| MARKS.contains(&it.as_str()))
+}
+
+/// Checks what each `uses` of `key` names, and whether its `?` fits (Clauses → uses, rules 3 to 5).
+pub(super) fn check_uses(db: &dyn DeclDb, key: &ItemKey, out: &mut Vec<Diagnostic>) {
+    let body = db.signature_body(key);
+    let resolution = db.signature_resolution(key);
+    let used = body
+        .signature_types
+        .clauses
+        .iter()
+        .flat_map(|clause| match clause {
+            ClauseTypes::Uses(types) => types.as_slice(),
+            ClauseTypes::Requires(_) | ClauseTypes::Reports(_) | ClauseTypes::Where(_) => &[],
+        });
+    for &written in used {
+        let behind_null = match body.types[written] {
+            TypeRef::Nullable(inner) => Some(inner),
+            TypeRef::Named { .. } | TypeRef::Function { .. } | TypeRef::Missing => None,
+        };
+        let may_be_null = behind_null.is_some();
+        let def = resolve_def(db, &body, &resolution, behind_null.unwrap_or(written));
+        let Some((def, answer)) = def.and_then(|def| Some((def.clone(), Provided::of(db, &def)?)))
+        else {
+            continue;
+        };
+        let value = def.name();
+        let error: Message = match (answer, shown_as(key.kind)) {
+            (Provided::OrRefusal, Some("component")) => T033::VisitorOnAComponent { value }.into(),
+            (Provided::OrRefusal, Some(place)) => T033::VisitorOnAPage { place, value }.into(),
+            (Provided::OrRefusal, None) if !may_be_null => T033::MayBeMissing { value }.into(),
+            (Provided::OrNone, _) if !may_be_null => T033::MayBeMissingNoGate { value }.into(),
+            (Provided::Always, _) if may_be_null => T033::AlwaysThere { value }.into(),
+            _ => continue,
+        };
+        let anchor = Anchor::Body {
+            body: signature_body_ref(key),
+            node: BodyNode::Type(written.into_raw()),
+        };
+        out.push(Diagnostic::new(error, anchor));
+    }
 }

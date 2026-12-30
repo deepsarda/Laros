@@ -298,6 +298,7 @@ T024  invalid indexing with `[ ]`
 T025  arms of a `match` that don't fit its value or each other
 T026  value that an attribute can't take
 T027  `field` that doesn't fit its control or its variable
+T033  `uses` that doesn't fit what it names, or a value read without its clause
 
 # L — Labels (personal data)
 L001  `Pii<T?>` written with `?` inside `Pii` instead of outside

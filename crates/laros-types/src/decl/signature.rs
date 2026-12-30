@@ -549,6 +549,12 @@ fn lower_session_target(ty_id: TypeRefId, ctx: &mut TyLowerCtx<'_>) -> Ty {
 }
 
 fn lower_clause_ref(ty_id: TypeRefId, allowed_kind: ItemKind, ctx: &mut TyLowerCtx<'_>) -> Ty {
+    if let TypeRef::Nullable(inner) = ctx.body.types[ty_id] {
+        let ty = lower_clause_ref(inner, allowed_kind, ctx);
+        // There's always a store, and the `?` behind one has its error.
+        let is_store = matches!(&ty, Ty::Adt(adt) if adt.def.key().is_some_and(|key| key.kind == ItemKind::Store));
+        return if is_store { ty } else { Ty::nullable(ty) };
+    }
     match ctx.resolution.type_resolutions.get(ty_id) {
         Some(Resolution::Item(key)) if key.kind == allowed_kind => {
             return Ty::adt(TypeDefId::Item(key.clone()), []);
@@ -577,7 +583,7 @@ fn lower_clause_ref(ty_id: TypeRefId, allowed_kind: ItemKind, ctx: &mut TyLowerC
     ctx.lower(ty_id)
 }
 
-fn resolve_def(
+pub(super) fn resolve_def(
     db: &dyn DeclDb,
     body: &laros_hir::Body,
     resolution: &laros_hir::BodyResolution,

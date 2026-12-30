@@ -284,6 +284,24 @@ const CASES: &[ExplainCase] = &[
         passing: "component Edit() {\n  mut boolean done = false\n  <label>Done <input type=\"checkbox\" field=@{done} /></label>\n}\n",
     },
     ExplainCase {
+        code: Code::T033,
+        path: "lib/a.server.lr",
+        breaking: concat!(
+            "record Rollout { boolean newCheckout }\n",
+            "@provides\n",
+            "function Rollout rollout() { return Rollout { newCheckout: true } }\n",
+            "@public\n",
+            "expose function string label() uses Rollout? { return \"a\" }\n",
+        ),
+        passing: concat!(
+            "record Rollout { boolean newCheckout }\n",
+            "@provides\n",
+            "function Rollout rollout() { return Rollout { newCheckout: true } }\n",
+            "@public\n",
+            "expose function string label() uses Rollout { return \"a\" }\n",
+        ),
+    },
+    ExplainCase {
         code: Code::L001,
         path: "lib/a.lr",
         breaking: "function void f(Pii<string?> email) {}\n",

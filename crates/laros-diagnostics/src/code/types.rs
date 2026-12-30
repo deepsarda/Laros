@@ -143,6 +143,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "`field` keeps an `<input>`, a `<select>` or a `<textarea>` and a variable in step, so it needs a variable that it can change, of the type that the control gives: a `string` for a box of text, a `boolean` for a checkbox, a `PlainDate?` for a date, a `Set` for several choices. A `Password` goes only with an input that hides it, or with one for a one-time code.",
             }
+            T033 {
+                meaning: "`uses` that doesn't fit what it names, or a value read without its clause",
+                severity: Error,
+                explain: "A store and a provided value, like `Viewer`, are read by the name of their type, and only where a clause names them: `uses Theme`. So the first line of a function or a component shows what it depends on. A `?` says that there may be no value: `uses Viewer?` where nobody may be signed in. A page, a layout and a component never read who is signed in. They call a server function for it, so nothing about a person gets into a page that others see too.",
+            }
         }
     };
 }
