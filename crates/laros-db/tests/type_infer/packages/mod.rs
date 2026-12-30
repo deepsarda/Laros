@@ -12,6 +12,7 @@ pub(crate) mod cases_behind_their_unions_name;
 mod classes_in_a_match;
 mod classes_of_a_package;
 mod components_of_a_package;
+mod dom;
 mod into_a_package_and_back;
 mod lambdas_given_to_a_package;
 mod objects_built_with_braces;

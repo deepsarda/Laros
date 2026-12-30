@@ -1,9 +1,9 @@
 //! `on:` takes a function with no parameter, or with the event. What it gives is dropped, unless it's a `Result`.
-//! Which `dom` type an event has isn't checked here.
+//! Which type of the browser an event has is in `packages::dom`.
 
 use laros_diagnostics::messages::{T017, T026};
 
-use crate::programs::{Around, Program, Says, assert_rows_alone, wrong_errors};
+use crate::programs::{Around, Says, assert_rows_alone};
 
 use super::mismatch;
 
@@ -122,26 +122,27 @@ fn a_handler_is_a_function_with_no_parameter_or_with_the_event() {
     );
 }
 
-/// The types of `dom` are the browser's own, and don't print as they're written yet, so the row lists no types.
 #[test]
 fn a_handler_may_take_the_event() {
-    for handler in [
-        "(dom.KeyboardEvent e) => save()",
-        "(dom.KeyboardEvent e) => { save(); add(2) }",
-        "typed",
-    ] {
-        let source = format!(
-            "{}  function void typed(dom.KeyboardEvent e) {{ save() }}\n  <label>a <input on:keydown=@{{{handler}}} /></label>{}",
-            EDIT.before, EDIT.after
-        );
-        let edit = Program {
-            path: EDIT.path,
-            item: EDIT.item,
-            source: &source,
-            beside: &[],
-        };
-        assert_eq!(wrong_errors(edit, &[]), None, "{handler}");
-    }
+    assert_rows_alone(
+        EDIT,
+        &[
+            (
+                "<label>a <input on:keydown=@{(dom.KeyboardEvent e) => { save(); add(2) }} /></label>",
+                &[
+                    "save(): void",
+                    "2: number",
+                    "add(2): void",
+                    "(dom.KeyboardEvent e) => { save(); add(2) }: (dom.KeyboardEvent) => void",
+                ],
+            ),
+            (
+                "function void typed(dom.KeyboardEvent e) { save() }\n<label>a <input on:keydown=@{typed} /></label>",
+                &["save(): void", "typed: (dom.KeyboardEvent) => void"],
+            ),
+        ],
+        vec![],
+    );
 }
 
 #[test]

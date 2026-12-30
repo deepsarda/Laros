@@ -20,7 +20,7 @@
 //! - `fields_of_a_head.rs`: what `title:` and the other fields of `head { … }` take, in a page and in a layout.
 //! - `names_declared_further_down.rs`: a function called, and a value read by `head`, above the declaration.
 //! - `or_and_and_beside_other_values.rs`: `||` in place of `??`, and `&&` in front of a tag.
-//! - `packages`: calls into packages whose types are saved, and the values that they give.
+//! - `packages`: calls into packages whose types are saved, and the values that they give. The browser's own types too.
 //! - `binding_files`: what a query in `bindings/` hands back, and what it takes.
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
