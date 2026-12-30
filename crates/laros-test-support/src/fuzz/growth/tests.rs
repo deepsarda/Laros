@@ -7,7 +7,7 @@ use std::hint::black_box;
 use std::panic;
 
 use super::pairs::{drawn, every_pair};
-use super::shapes::{constructs, nest};
+use super::shapes::{constructs, nest, row};
 use super::text::Part;
 use super::*;
 use crate::fuzz::Rng;
@@ -31,6 +31,19 @@ fn a_shape_writes_its_construct_as_many_times_as_asked() {
     // Eight times 120 levels is just under the limit of 1,000; the other starts past it.
     assert_eq!(nest.counts(), [120, 1_040]);
     assert_eq!(row.counts(), [400]);
+}
+
+/// Behind an odd number of them, the last one is open, and all the code is a string.
+#[test]
+fn quotes_are_closed_in_both_texts_or_in_none() {
+    let quotes = row("quotes before calls", ["a = ", "\"\"\"a b c d e f g ", ""]);
+    let calls = row("calls", ["", "g(1)\n", ""]);
+    let mut pairs = every_pair(&[&quotes, &calls]).into_iter();
+    let then = pairs.find(|pair| pair.name == "quotes before calls, then calls");
+    // Both together have 22 bytes, so 91 of each are about 2,000.
+    assert_eq!(then.expect("a pair").counts(), [92]);
+    let deep = nest("eight at once", 8, ["", "((((((((", "1", "))))))))", ""]);
+    assert_eq!(Text::from(&deep).counts(), [14, 130]);
 }
 
 /// Parentheses, and then as many again inside them.

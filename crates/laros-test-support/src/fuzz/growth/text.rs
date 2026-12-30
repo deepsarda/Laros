@@ -81,14 +81,18 @@ impl Text {
     /// nests, one whose larger text stays under the limit, and one that's past it, each of its
     /// constructs alone, so that no level of the larger text is deeper. What's past the limit is
     /// read in another way, at another cost, so both texts have to hold some.
+    ///
+    /// Each is even, as that of the larger text always is. Of an odd number of quotes the last one stays open, so
+    /// what's behind them would be a string in the smaller text alone.
     pub(super) fn counts(&self) -> Vec<usize> {
         let per_repetition = (self.text(200).len() - self.text(100).len()).div_ceil(100);
         let long = SMALL_BYTES.div_ceil(per_repetition.max(1));
+        let even = |count: usize| count.next_multiple_of(2);
         match self.levels {
-            0 => vec![long],
+            0 => vec![even(long)],
             levels => vec![
-                LEVELS / levels / GROWTH,
-                long.max(PAST_THE_LIMIT.div_ceil(self.fewest_levels)),
+                LEVELS / levels / GROWTH / 2 * 2,
+                even(long.max(PAST_THE_LIMIT.div_ceil(self.fewest_levels))),
             ],
         }
     }
