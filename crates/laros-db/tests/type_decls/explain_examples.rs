@@ -342,6 +342,24 @@ const CASES: &[ExplainCase] = &[
         passing: "@reads()\nfunction number count() { return 1 }\n",
     },
     ExplainCase {
+        code: Code::T036,
+        path: "components/a.component.lr",
+        breaking: concat!(
+            "component A() {\n",
+            "  function number send(number n) { return n }\n",
+            "  Action<number, number> sending = action(send)\n",
+            "  <button on:click=@{() => log.info(\"sent\", n: send(1))}>Send</button>\n",
+            "}\n",
+        ),
+        passing: concat!(
+            "component A() {\n",
+            "  function number send(number n) { return n }\n",
+            "  Action<number, number> sending = action(send)\n",
+            "  <button on:click=@{() => sending.run(1)}>Send</button>\n",
+            "}\n",
+        ),
+    },
+    ExplainCase {
         code: Code::T039,
         path: "components/a.component.lr",
         breaking: "component Back() { <a href=\"../orders\">Back</a> }\n",

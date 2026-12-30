@@ -198,8 +198,7 @@ component A(SignUp form) {
 }
 
 === Functions 2
-?? none
-   types: an exposed function as a value
+!! T036.exposed-as-value  function: listTodos
 --- lib/a.server.lr
 newtype TodoId(string)
 record Todo { TodoId id; string title }
