@@ -69,8 +69,9 @@ pub(super) fn mistake_in_text(ty: &Ty, text: &str) -> Option<Message> {
     let shown = if text.is_empty() { "\"\"" } else { text };
     match written_as_text(ty)? {
         "AriaRole" => listed::mistake_in_role(shown),
+        "TimeZone" => listed::mistake_in_zone(shown),
         "Link" => address::mistake_in_address(text),
-        "TimeZone" | "Url" => None,
+        "Url" => None,
         ty @ ("Duration" | "Percent" | "Size") => mistake_in_unit(ty, shown),
         ty => time::mistake_in_time(ty, shown),
     }

@@ -3,6 +3,7 @@
 
 use laros_diagnostics::{Message, messages::T040};
 
+use super::listed::mistake_in_zone;
 use super::unreadable;
 
 /// What's wrong with `text`, which stands where the date or the time called `ty` goes.
@@ -21,8 +22,11 @@ pub(super) fn mistake_in_time(ty: &str, text: &str) -> Option<Message> {
     }
     let clock = time?.split('.').next()?;
     let mut parts = clock.split(':').map(number);
-    let is_right = parts.next()? < 24 && parts.all(|part| part < 60);
-    (!is_right).then(|| T040::Time { time: clock }.into())
+    if parts.next()? >= 24 || parts.any(|part| part >= 60) {
+        return Some(T040::Time { time: clock }.into());
+    }
+    let (_, zone) = text.strip_suffix(']')?.split_once('[')?;
+    mistake_in_zone(zone)
 }
 
 /// The date and the time that `text` holds, as far as `ty` has them. `None` where it's written in another way.

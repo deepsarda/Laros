@@ -1054,6 +1054,22 @@ messages! {
                 "An `<input>` for text is a `textbox`, a `<select>` is a `combobox`, and an `<img>` is an `img`.",
             ],
         }
+        NearZone {
+            holes: [name, near],
+            text: "There's no time zone called `«name»`",
+            help: [
+                "Did you mean `«near»`?",
+                "If your city has none of its own, write the one that its clocks follow, for example: `Asia/Kolkata` for Mumbai.",
+            ],
+        }
+        NoZone {
+            holes: [name],
+            text: "There's no time zone called `«name»`",
+            help: [
+                "Write its area and a big city in it, for example: `America/New_York` or `Asia/Kolkata`.",
+                "For the time that servers use, write `UTC`.",
+            ],
+        }
         Month {
             holes: [month],
             text: "There's no month «month»",
