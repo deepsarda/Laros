@@ -43,6 +43,8 @@
 //!   the items of a labeled list.
 //! - `what_an_action_runs.rs`: the types of an `Action` and a `Form`, by the function that they run.
 //! - `what_a_mock_gives.rs`: the value and the states that a `mock` takes.
+//! - `what_an_insertion_shows.rs`: the values that `@{ }` between tags can show, and what the others say.
+//! - `what_nothing_shows.rs`: a value or a tag on a line of its own that isn't on the page.
 //! - `everyday_mistakes.rs`: mistakes that look like right code.
 //! - `attributes_and_bindings`: what an attribute, `field=`, `class:`, `style:`, `key` and `on:` take in markup.
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
@@ -96,6 +98,8 @@ mod what_a_call_gives;
 mod what_a_mock_gives;
 mod what_a_test_of_personal_data_gives;
 mod what_an_action_runs;
+mod what_an_insertion_shows;
+mod what_nothing_shows;
 mod withdrawn_currencies;
 
 use std::ops::Range;

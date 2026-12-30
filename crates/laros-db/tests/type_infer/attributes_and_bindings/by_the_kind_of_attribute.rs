@@ -29,6 +29,11 @@ fn list_of_classes() -> Vec<Says> {
     vec![T026::Class { found }.into()]
 }
 
+fn null_in_a_text() -> Vec<Says> {
+    let (shown, ty) = ("subtitle", "string?");
+    vec![T011::MaybeNullInText { shown, ty }.into()]
+}
+
 fn not_text(found: &str) -> Vec<Says> {
     vec![T011::NotTextInterp { found }.into()]
 }
@@ -315,7 +320,7 @@ fn every_other_attribute_takes_a_text_value() {
             ("<p title=@{«user.email»}>a</p>", private("title")),
             ("<p «title»=\"Hi @{user.email}\">a</p>", private("title")),
             // In quotes, `null` leaves nothing out.
-            ("<p class=\"card @{«subtitle»}\">a</p>", not_text("string?")),
+            ("<p class=\"card @{«subtitle»}\">a</p>", null_in_a_text()),
             ("<p title=\"On @{«day»}\">a</p>", not_text("PlainDate")),
             ("<p title=\"@{«price»}\">a</p>", not_text("Money<Inr>")),
         ],
