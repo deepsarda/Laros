@@ -39,7 +39,7 @@ macro_rules! syntax_codes_s200_to_s209 {
                 explain: "A call to your server takes a moment. In a component, a page or a layout, a `derived` with an `await` waits for it: `derived Post post = await getPost(slug)`. What shows `post` appears once it's there, and it's loaded again when `slug` changes. A handler never waits: what a click starts there is an action, and its `status` says how far it is. In a function outside of them, each line waits for the one before it anyway, so there's no `await`.",
             }
             S206 {
-                meaning: "`@` with a name that's no attribute, like `@pubic`, or an attribute in front of something else than it goes on, like `@length` on a page",
+                meaning: "`@` with a name that's no attribute, like `@pubic`, or an attribute in front of something else than it goes on, like `@length` on a page, or an `@allow` with a name that no warning has",
                 severity: Error,
                 explain: "An attribute stands in front of a declaration or a field and says something more about it: `@public` lets everybody call a function, and `@email` checks what's typed into a field. Each goes on certain ones only: `@email` on a field or a newtype, `@owner` on a tag's parameter. Laros has a fixed list of them, and you can't write your own, as you can in TypeScript, Java or C#. To run some code around a function, call it in there.",
             }

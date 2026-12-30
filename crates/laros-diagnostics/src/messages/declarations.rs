@@ -391,6 +391,20 @@ messages! {
             text: "`@«name»` goes on «places», not on «here»",
             help: ["Take it out, or write it in front of «places»."],
         }
+        NearLint {
+            holes: [name, near],
+            text: "There's no warning called `«name»`",
+            help: ["Did you mean `«near»`?"],
+            quick_fix: 0 => "writes `«near»`",
+        }
+        UnknownLint {
+            holes: [name],
+            text: "There's no warning called `«name»`",
+            help: [
+                "A warning that you can turn off says how in its last line, for example: `@allow(unusedSelector, \"the editor adds it\")`. Copy the name from there.",
+                "An error can't be turned off, so mend what it's about.",
+            ],
+        }
     }
     S208 {
         NotInAFunction {

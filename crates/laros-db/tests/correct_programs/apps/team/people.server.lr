@@ -11,7 +11,7 @@ expose function Page<Person> people(string? after, string q = "") requires Viewe
   return db.people.list(after, q)?
 }
 
-@trace("change a role")
+@trace
 expose function Result<void, RoleError> setRole(SetRole change) requires Admin {
   Role old = db.people.roleOf(change.id).orError(NoSuchPerson)?
   if (change.id == Admin.personId && !(change.role is Admin)) { return Err(LastAdmin) }

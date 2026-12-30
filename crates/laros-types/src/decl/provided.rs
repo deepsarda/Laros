@@ -47,7 +47,7 @@ pub fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<(TypeDefId, Provided)
         return None;
     };
     let returned = &function.return_ty;
-    let value = as_result_ty(returned).map_or(returned, |(value, _)| value);
+    let value = without_failure(returned);
     let Ty::Adt(provided) = value.behind_null() else {
         return None;
     };
@@ -59,6 +59,11 @@ pub fn provided_by(db: &dyn DeclDb, item: &Item) -> Option<(TypeDefId, Provided)
         Provided::Always
     };
     Some((provided.def.clone(), answer))
+}
+
+/// What a function that gives `returned` gives where nothing goes wrong.
+pub(crate) fn without_failure(returned: &Ty) -> &Ty {
+    as_result_ty(returned).map_or(returned, |(value, _)| value)
 }
 
 /// What a page, a layout or a component is called. They never read who is signed in.

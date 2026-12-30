@@ -1,4 +1,4 @@
-<!-- Every attribute, and what each goes on: `@on`. Its name is the function's. -->
+<!-- Every attribute as a function: its name, what it takes, and what it goes on, in its `@on`. -->
 
 <!-- What an attribute can stand in front of, with the words that an error has for it. -->
 union AttributePlace =
@@ -34,18 +34,43 @@ union AttributePlace =
   | @named("a declaration") Declarations
   | @named("a function of the library") LibraryFunctions
 
+<!-- What an argument names that is no value: a tag, with or without its own arguments, the name of a type, and one
+     that no code declares, like a lint's. -->
+newtype Tag(string)
+newtype TypeName(string)
+newtype Name(string)
+
+<!-- 20.3 Diagnostics, Lints: the warnings that `@allow` silences, whose names begin with a small letter in it. -->
+union Lint =
+  CallKeyedByTurn | ClaimIntoSession | FailedArmDoesNothing | FailedArmRaisesGaveUp
+  | GateWiderThanRead | GroupReferenceInText | KeyInSource | LoosenedCheck | MarkdownImageTitle
+  | MissingAuthorizationCheck | MissingOwner | NoAccessKey | NoAmbiguousAnchorText
+  | NoAriaHiddenOnFocusable | NoAriaUnsupportedElements | NoAutofocus | NoDistractingElements
+  | NoHeaderScope | NoInteractiveElementToNoninteractiveRole | NoLabelWithoutControl
+  | NoNoninteractiveElementInteractions | NoNoninteractiveElementToInteractiveRole
+  | NoNoninteractiveTabindex | NoPositiveTabindex | NoRedundantAlt | NoRedundantRoles
+  | NoStaticElementInteractions | NoSvgWithoutTitle | NoUpdateNotice | OverlappingSelector
+  | PasswordField | PiiByTypeFallback | RunInFailedArm | SuspiciousInputField | UnmaskedKey
+  | UnreadField | UnusedSelector | UseAnchorContent | UseAriaActivedescendantWithTabindex
+  | UseAriaPropsForRole | UseAriaPropsSupportedByRole | UseButtonType | UseFocusableInteractive
+  | UseHeadingContent | UseHtmlLang | UseIframeTitle | UseKeyWithClickEvents | UseKeyWithMouseEvents
+  | UseMediaCaption | UseSemanticElements | UseValidAnchor | UseValidAriaProps | UseValidAriaRole
+  | UseValidAriaValues | UseValidAutocomplete | UseValidLang | WithdrawnCurrency
+
+union SameSite = Strict | None
+
 <!-- 11.1 Forms, 11.2 Uploads and 3.7 `json` -->
-@on(Fields, CaseFields, Newtypes) function void email() {}
-@on(Fields, CaseFields, Newtypes) function void uuid() {}
-@on(Fields, CaseFields, Newtypes) function void length() {}
+@on(Fields, CaseFields, Newtypes) function void email(string? message = null) {}
+@on(Fields, CaseFields, Newtypes) function void uuid(string? message = null) {}
+@on(Fields, CaseFields, Newtypes) function void length(number? min = null, number? max = null, string? message = null) {}
 @on(Methods) function void validate() {}
-@on(Cases) function void field() {}
-@on(Fields, CaseFields) function void maxSize() {}
-@on(Fields, CaseFields) function void accept() {}
-@on(Fields, CaseFields, Cases) function void named() {}
+@on(Cases) function void field<T>(FieldName<T> name, string message) {}
+@on(Fields, CaseFields) function void maxSize(Size size, string? message = null) {}
+@on(Fields, CaseFields) @many function void accept(string type, List<string> others, string? message = null) {}
+@on(Fields, CaseFields, Cases) function void named(string name) {}
 
 <!-- 2.2 `@status(code)`, and 12.2 What a body declares -->
-@on(Records, Newtypes, Cases) function void status() {}
+@on(Records, Newtypes, Cases) function void status(number code) {}
 @on(Locals, Cookies) function void keepAtSignOut() {}
 
 <!-- 5.1 Declaring an endpoint, 5.3 Limits and permissions on an endpoint, and 2.5 Deadlines -->
@@ -55,47 +80,49 @@ union AttributePlace =
 @on(Functions) function void put() {}
 @on(Functions) function void patch() {}
 @on(Functions) function void delete() {}
-@on(ExposedFunctions, RawRoutes) function void rateLimit() {}
-@on(ExposedFunctions, RawRoutes) function void cors() {}
-@on(ExposedFunctions, RawRoutes) function void maxBody() {}
-@on(ExposedFunctions, RawRoutes) function void actsFor() {}
-@on(ExposedFunctions) function void deadline() {}
+@on(ExposedFunctions, RawRoutes) function void rateLimit(Rate rate, RateKey by) {}
+@on(ExposedFunctions, RawRoutes) function void rateLimit(Rate rate, TypeName by) {}
+@on(ExposedFunctions, RawRoutes) function void rateLimit<T, K>(Rate rate, K by(T input)) {}
+@on(ExposedFunctions, RawRoutes) function void cors(List<string> allow, List<string> headers = []) {}
+@on(ExposedFunctions, RawRoutes) function void maxBody(Size size) {}
+@on(ExposedFunctions, RawRoutes) function void actsFor(TypeName of) {}
+@on(ExposedFunctions) function void deadline(Duration d) {}
 
 <!-- 5.5 Scheduled work, and 15.5 Web push -->
-@on(Functions) function void schedule() {}
+@on(Functions) function void schedule(string cron, TimeZone zone = "UTC") {}
 @on(ExposedFunctions) function void pushDevice() {}
 
 <!-- 6. Providers, the session, cookies and webhooks -->
 @on(Functions) function void provides() {}
-@on(Functions) function void identity() {}
-@on(Sessions, Cookies) function void maxAge() {}
-@on(Cookies) function void sameSite() {}
+@on(Functions) function void identity<T>(FieldName<T> user) {}
+@on(Sessions, Cookies) function void maxAge(Duration d, Duration? renew = null, Duration? total = null) {}
+@on(Cookies) function void sameSite(SameSite value) {}
 @on(Fields) function void eventId() {}
 
 <!-- 8. Data, 7.3 npm packages and JavaScript, and 4.3 `@masked` on an environment variable -->
-@on(Functions) function void reads() {}
-@on(Functions) function void writes() {}
+@on(Functions) @many function void reads(List<Tag> tags) {}
+@on(Functions) @many function void writes(List<Tag> tags) {}
 @on(TagParameters) function void owner() {}
-@on(Functions) function void fresh() {}
+@on(Functions) function void fresh(Duration d) {}
 @on(ExposedFunctions) function void device() {}
 @on(Functions) function void clock() {}
 @on(EnvVariables) function void masked() {}
 
 <!-- 13.3 Files, folders and routes -->
-@on(Pages, Components, Values) function void shared() {}
+@on(Pages, Components, Values) function void shared(List<Link>? paths = null) {}
 @on(Pages, Components, Values) function void client() {}
 
 <!-- 16.3 Traces, and 20.3 Diagnostics -->
 @on(Functions) function void trace() {}
-@on(Declarations, Fields, TagParameters) function void allow() {}
+@on(Declarations, Fields, TagParameters) function void allow(Lint lint, string reason) {}
 
 <!-- These ship later. -->
 @on(Functions) function void queue() {}
 @on(Pages) function void confidential() {}
-@on(Declarations) function void deprecated() {}
+@on(Declarations) function void deprecated(string reason, Name? replacedBy = null) {}
 
 <!-- For the library's own files: `updates` names the function that changes a `mut`, and `many`
      takes the items of its list one by one. -->
-@on(LibraryFunctions) function void on() {}
-@on(LibraryFunctions) function void updates() {}
+@on(LibraryFunctions) @many function void on(List<AttributePlace> places) {}
+@on(LibraryFunctions) function void updates(string name) {}
 @on(LibraryFunctions) function void many() {}

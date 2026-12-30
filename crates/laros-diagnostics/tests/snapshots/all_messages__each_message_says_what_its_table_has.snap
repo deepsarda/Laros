@@ -867,6 +867,12 @@ S207.requires-maybe: `requires «value»?` turns nobody away, because the `?` le
     - To turn people away, take out the `?`.
 S207.requires-maybe-on-a-page: `requires «value»?` turns nobody away, because the `?` lets everyone in
     - To turn people away, take out the `?`.
+S206.near-lint: There's no warning called `«name»`
+    - Did you mean `«near»`?
+      laros fix writes `«near»`
+S206.unknown-lint: There's no warning called `«name»`
+    - A warning that you can turn off says how in its last line, for example: `@allow(unusedSelector, "the editor adds it")`. Copy the name from there.
+    - An error can't be turned off, so mend what it's about.
 S208.not-in-a-function: `«word»` doesn't go in a function
     - It goes in a component, a page or a layout.
 S208.not-in-a-branch: `«word»` can't be inside «branch»
@@ -1525,6 +1531,10 @@ T015.given-twice: `«callee»` gets `«name»` twice here
     - Take one of the two out. Values without a name fill the parameters in their order, so one of those can be the first.
 T015.missing-arg: Missing required argument `«name»` for `«callee»`
     - Pass a value for `«name»`.
+T015.no-length: `@length` doesn't say how long it may be
+    - Write the least, the most or both, for example: `@length(min: 1, max: 100)`.
+T015.no-tags: `«callee»` doesn't say which data it's about
+    - Name it with its tags, for example: `«callee»(Todos)`. For data without a tag, write `«callee»()`.
 T015.record-call: Records are built with `{ }`, not `( )`
     - Write the record's fields in braces, for example: `Point { x: 1, y: 2 }`.
 T015.fieldless-case-call: `«case»` has no fields, so write it without `( )`

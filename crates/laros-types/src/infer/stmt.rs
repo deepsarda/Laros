@@ -120,8 +120,13 @@ impl InferCtx<'_> {
             let stmt = self.body.stmts[stmt_id].clone();
             match stmt {
                 Stmt::Value {
-                    kind, local, init, ..
+                    kind,
+                    local,
+                    init,
+                    attr_args,
+                    ..
                 } => {
+                    self.check_args_of_attributes(&attr_args);
                     let lowered = self.declared_ty(local);
                     if let Some(init_expr) = init {
                         let saved_derived = std::mem::replace(
@@ -283,6 +288,7 @@ impl InferCtx<'_> {
             around.functions.push(function);
         }
         let outside = std::mem::replace(&mut self.around, Rc::new(around));
+        self.check_args_of_attributes(&inner.attr_args);
         let code = Code::Function(inner.name.clone().unwrap_or_else(Name::missing));
         let (body_ty, _) = self.with_closure_scope(code, Some(ret_ty.clone()), |this| {
             this.enter(ib_id);

@@ -4,6 +4,7 @@
 use laros_base::Name;
 use laros_syntax::values_of_check;
 
+use crate::attributes::{AttributeParam, Takes, params_of_attribute};
 use crate::body::{AttrArgs, Body, CallArg, Expr, ExprId, LocalId};
 use crate::filled_text::{FilledText, holes_of, in_a_hole};
 
@@ -43,24 +44,52 @@ impl ResolveCtx<'_> {
     /// so no initializer around it runs them.
     pub(super) fn resolve_attribute(&mut self, attr: &Name, args: &Option<Vec<CallArg>>) {
         let args = args.as_deref().unwrap_or_default();
+        // An attribute of the library's own files says how those are read, and names nothing.
+        let params = if self.at.item.file.in_library().is_some() {
+            vec![None; args.len()]
+        } else {
+            params_of_attribute(attr, args)
+        };
         self.with_enclosing(self.enclosing.runs_later(), |ctx| {
-            for (position, arg) in args.iter().enumerate() {
+            for (arg, param) in args.iter().zip(params) {
                 if let Some(text) = message_of_check(ctx.body, attr, args, arg) {
                     for hole in holes_of(ctx.body, arg.value) {
                         let at = ctx.anchor(ResolveAnchor::Expr(hole));
                         let error = text.wrong_value(ctx.body, hole, at, in_a_hole);
                         ctx.out.diagnostics.extend(error);
                     }
-                } else if names_a_field(attr, position, arg) {
-                    ctx.resolve_field_name(arg.value);
-                } else if !names_no_value(ctx, attr, position, arg) {
-                    ctx.caseless = caseless_name(ctx.body, attr, arg);
-                    ctx.resolve_expr(arg.value);
-                } else if matches!(attr.as_str(), "reads" | "writes") {
-                    ctx.check_destination(arg.value);
+                } else {
+                    ctx.resolve_argument(arg.value, param);
                 }
             }
         });
+    }
+
+    /// The argument `value` for `param`, or for none that the attribute has.
+    fn resolve_argument(&mut self, value: ExprId, param: Option<&AttributeParam>) {
+        let name = bare_value_name(self.body, value);
+        let place = match param.map_or(Takes::Value, |it| it.takes) {
+            Takes::Field => return self.resolve_field_name(value),
+            // It's left out of the resolutions, for the check that knows those names.
+            Takes::Name | Takes::Lint if name.is_some() => return,
+            Takes::Type => {
+                let is_case =
+                    |name: &Name| param.is_some_and(|it| it.cases.contains(&name.as_str()));
+                if let Some(name) = name.filter(|it| it.is_capitalized() && !is_case(it)) {
+                    let at = ResolveAnchor::Expr(value);
+                    let found = self.resolve_global(name, Namespace::Type, at);
+                    self.out.expr_resolutions.insert(value, found);
+                    return;
+                }
+                None
+            }
+            Takes::Tag if self.names_a_destination(value) => return self.check_destination(value),
+            Takes::Tag => Some(Place::Tag),
+            Takes::List => Some(Place::List),
+            Takes::Name | Takes::Lint | Takes::Value => None,
+        };
+        self.caseless = place.and_then(|place| Some((start_of(self.body, value)?, place)));
+        self.resolve_expr(value);
     }
 
     /// Checks the name `value`, a destination's: one that the config file declares, or `push`, which Laros
@@ -82,11 +111,16 @@ impl ResolveCtx<'_> {
         }
     }
 
-    /// Whether `name` is a destination of the config file. A tag of the file by that name, or an
-    /// imported one, comes first.
-    fn finds_destination(&self, name: &Name) -> bool {
-        !self.file_scope.bindings.contains_key(name)
-            && (self.project.destination_names()).is_some_and(|names| names.contains(name))
+    /// Whether `value`, where a tag goes, is the name of a destination, `@writes(stripe)`: a tag that the config file
+    /// declares, whose spelling the casing rules don't bind (Lexical structure → Names, rule 7). A capitalized name
+    /// that the config file doesn't declare is a tag of the project's own, in scope like any declaration. One of the
+    /// file by a destination's name, or an imported one, comes first.
+    fn names_a_destination(&self, value: ExprId) -> bool {
+        bare_value_name(self.body, value).is_some_and(|name| {
+            let is_declared = !self.file_scope.bindings.contains_key(name)
+                && (self.project.destination_names()).is_some_and(|names| names.contains(name));
+            !name.is_capitalized() || is_declared
+        })
     }
 }
 
@@ -109,47 +143,13 @@ fn message_of_check(
     Some(FilledText { name, values })
 }
 
-/// Whether the argument at `position` of `@attr` is a field's name: the first one of `@field`,
-/// as in `@field(email, "…")` (Expressions → Type names as values).
-fn names_a_field(attr: &Name, position: usize, arg: &CallArg) -> bool {
-    attr.as_str() == "field" && position == 0 && arg.name.is_none()
-}
-
-/// The name that `arg` of `@attr` starts with where no union's case can stand, and what that place is:
-/// a tag, like `Todos` in `@reads(Todos(owner: owner))` or in `@writes(Todos)`, or the function in
-/// `@shared(paths: articlePaths())`.
-fn caseless_name(body: &Body, attr: &Name, arg: &CallArg) -> Option<(ExprId, Place)> {
-    let place = match (attr.as_str(), arg.name.as_ref().map(Name::as_str)) {
-        ("reads" | "writes", None) => Place::Tag,
-        ("shared", Some("paths")) => Place::List,
-        _ => return None,
-    };
-    let name = if let Expr::Call { callee, .. } = &body.exprs[arg.value] {
+/// The name that `value` starts with: a tag, like `Todos` in `@reads(Todos(owner: owner))` or in `@writes(Todos)`, or
+/// the function in `@shared(paths: articlePaths())`.
+fn start_of(body: &Body, value: ExprId) -> Option<ExprId> {
+    let name = if let Expr::Call { callee, .. } = &body.exprs[value] {
         *callee
     } else {
-        arg.value
+        value
     };
-    matches!(body.exprs[name], Expr::Path(_)).then_some((name, place))
-}
-
-/// Whether the argument at `position` of `@attr` is a bare name of something no scope holds.
-/// Such a name is left out of the resolutions, for the check that knows those names to read
-/// (a destination's is [`ResolveCtx::check_destination`]):
-///
-/// - a lint's name, `@allow(unusedSelector, "…")` (Attributes → Silencing a lint, rule 1);
-/// - the field of the function's result that holds the user's id, `@identity(user: userId)`,
-///   which isn't one of the three places a field's name is read (API reference → 6.1 The session);
-/// - a destination's name, `@writes(stripe)`: a tag the config file declares, whose spelling
-///   the casing rules don't bind (Lexical structure → Names, rule 7). A capitalized name that
-///   the config file doesn't declare is a tag of the project's own, in scope like any declaration.
-fn names_no_value(ctx: &ResolveCtx<'_>, attr: &Name, position: usize, arg: &CallArg) -> bool {
-    let Some(written) = bare_value_name(ctx.body, arg.value) else {
-        return false;
-    };
-    match (attr.as_str(), arg.name.as_ref().map(Name::as_str)) {
-        ("allow", None) => position == 0,
-        ("identity", Some("user")) => true,
-        ("reads" | "writes", None) => !written.is_capitalized() || ctx.finds_destination(written),
-        _ => false,
-    }
+    matches!(body.exprs[name], Expr::Path(_)).then_some(name)
 }

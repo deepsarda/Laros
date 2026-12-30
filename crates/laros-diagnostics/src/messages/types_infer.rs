@@ -429,6 +429,16 @@ messages! {
             text: "Missing required argument `«name»` for `«callee»`",
             help: ["Pass a value for `«name»`."],
         }
+        NoLength {
+            holes: [],
+            text: "`@length` doesn't say how long it may be",
+            help: ["Write the least, the most or both, for example: `@length(min: 1, max: 100)`."],
+        }
+        NoTags {
+            holes: [callee],
+            text: "`«callee»` doesn't say which data it's about",
+            help: ["Name it with its tags, for example: `«callee»(Todos)`. For data without a tag, write `«callee»()`."],
+        }
         RecordCall {
             holes: [],
             text: "Records are built with `{ }`, not `( )`",

@@ -1,17 +1,18 @@
-//! What stands behind each `@`: an attribute that Laros has, in front of something it goes on (Language
-//! specification → Attributes → Syntax, rules 3 and 4). Which there are, and what each goes on, is written down
-//! once, in the library's file `attributes.lr`.
+//! What stands behind each `@`: an attribute that Laros has, in front of something it goes on, with the arguments
+//! that it takes (Language specification → Attributes → Syntax, rules 3 to 5). All of that is written down once, in
+//! the library's file `attributes.lr`, where each attribute is a function.
 
 use std::sync::LazyLock;
 
-use laros_base::{FilePath, Name};
-use laros_diagnostics::messages::S206;
-use laros_diagnostics::{Anchor, Diagnostic, Edit, Message, nearest_name};
+use laros_base::{FilePath, Name, TextRange};
+use laros_diagnostics::messages::{S206, T015};
+use laros_diagnostics::{Anchor, Arg, Diagnostic, Edit, Message, nearest_name};
 use laros_syntax::ast::{self, AstNode};
-use laros_syntax::{SyntaxKind, SyntaxNode};
+use laros_syntax::{SyntaxKind, SyntaxNode, SyntaxToken};
 
-use crate::body::{Body, Expr};
+use crate::body::{Body, CallArg, Expr, TypeRef, TypeRefId};
 use crate::item_tree::Signature;
+use crate::resolve::{BodyResolution, Resolution};
 use crate::std_lib::{LibraryFile, LibraryOwner, text_argument};
 
 /// An attribute, as `attributes.lr` declares it.
@@ -19,6 +20,49 @@ struct Attribute {
     name: &'static str,
     /// The names of the places in its `@on`.
     goes_on: Vec<&'static str>,
+    params: Vec<AttributeParam>,
+}
+
+/// A parameter of an attribute.
+#[derive(Debug)]
+pub struct AttributeParam {
+    name: &'static Name,
+    has_default: bool,
+    /// Its position among the attribute's parameters.
+    pub index: usize,
+    /// Whether it's a list that takes its items one by one: `@reads(Todos, Users)`. The arguments behind them all
+    /// have a name, like the `message:` of `@accept("image/png", "image/webp", message: "…")`.
+    pub is_many: bool,
+    pub(crate) takes: Takes,
+    /// The cases that it takes, where it takes one of a union of the library: `Ip`.
+    pub(crate) cases: Vec<&'static str>,
+}
+
+impl AttributeParam {
+    /// The names of warnings that it takes: `unusedSelector` for the case `UnusedSelector` of the union `Lint`.
+    fn lints(&self) -> impl Iterator<Item = String> {
+        let cases = self.cases.iter().filter(|_| self.takes == Takes::Lint);
+        cases.map(|case| case[..1].to_ascii_lowercase() + &case[1..])
+    }
+}
+
+/// What an argument is for the one who looks up its names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Takes {
+    /// A field's name.
+    Field,
+    /// A name that no code declares.
+    Name,
+    /// The name of a warning.
+    Lint,
+    /// A tag, the project's own or one that the config file declares.
+    Tag,
+    /// The name of a type, like `Viewer` in `by: Viewer`.
+    Type,
+    /// A list, so the name it starts with is no union's case.
+    List,
+    /// Any other value.
+    Value,
 }
 
 /// What `attributes.lr` says.
@@ -30,39 +74,126 @@ struct Attributes {
 
 static ATTRIBUTES: LazyLock<Attributes> = LazyLock::new(|| {
     let file = LibraryFile::of(LibraryOwner::Attributes).expect("the library has the file");
-    let bodies = file.items().items.iter().filter_map(|item| {
-        let (body, _) = file.signature(&item.key)?;
-        Some((item, &**body))
-    });
-    let (mut all, mut places) = (Vec::new(), Vec::new());
-    for (item, body) in bodies {
+    let (mut all, mut places) = (Vec::<Attribute>::new(), Vec::new());
+    for item in &file.items().items {
+        let Some((body, names)) = file.signature(&item.key) else {
+            continue;
+        };
         if let Signature::Union(union) = &item.signature {
-            places.extend(
-                body.signature_entries
-                    .union_attr_args
-                    .iter()
-                    .filter_map(|named| {
-                        let member = union.members.get(named.member)?;
-                        Some((member.name.as_str(), text_argument(body, &named.args)?))
-                    }),
-            );
-        } else {
-            let name = item.name.as_str();
-            let goes_on = places_in_its_on(body);
-            all.push(Attribute { name, goes_on });
+            let named = body.signature_entries.union_attr_args.iter();
+            places.extend(named.filter_map(|named| {
+                let member = union.members.get(named.member)?;
+                Some((member.name.as_str(), text_argument(body, &named.args)?))
+            }));
+        } else if let Signature::Function(function) = &item.signature {
+            let takes_many = item.attrs.iter().any(|it| it.as_str() == "many");
+            let params = function.params.iter().zip(&body.signature_types.params);
+            let params = params.enumerate().map(|(index, (param, &ty))| {
+                let is_many = takes_many && takes(body, ty, false) == Takes::List;
+                AttributeParam {
+                    name: &param.name,
+                    has_default: param.has_default,
+                    index,
+                    is_many,
+                    takes: takes(body, ty, is_many),
+                    cases: cases(file, names, ty),
+                }
+            });
+            let attribute = Attribute {
+                name: item.name.as_str(),
+                goes_on: places_in_its_on(body),
+                params: params.collect(),
+            };
+            // One that takes different types has a form for each.
+            match all.iter_mut().find(|it| it.name == attribute.name) {
+                Some(first) => first.add_form(attribute),
+                None => all.push(attribute),
+            }
         }
     }
     Attributes { all, places }
 });
+
+/// What a parameter of the type `ty` takes, or one of its items where they're given one by one.
+fn takes(body: &Body, ty: TypeRefId, is_many: bool) -> Takes {
+    match &body.types[ty] {
+        TypeRef::Nullable(ty) => takes(body, *ty, is_many),
+        TypeRef::Named { path, args } => {
+            match (path.segments.last().map(Name::as_str), &args[..]) {
+                (Some("List"), &[item]) if is_many => takes(body, item, false),
+                (Some("List"), _) => Takes::List,
+                (Some("FieldName"), _) => Takes::Field,
+                (Some("Name"), _) => Takes::Name,
+                (Some("Lint"), _) => Takes::Lint,
+                (Some("Tag"), _) => Takes::Tag,
+                (Some("TypeName"), _) => Takes::Type,
+                _ => Takes::Value,
+            }
+        }
+        TypeRef::Function { .. } | TypeRef::Missing => Takes::Value,
+    }
+}
+
+/// The cases of `ty` if it's a union of the library, or one of `file` that no project can name.
+fn cases(file: &'static LibraryFile, names: &BodyResolution, ty: TypeRefId) -> Vec<&'static str> {
+    let named = names.type_resolutions.get(ty);
+    let declared = if let Some(&Resolution::Std(id)) = named {
+        LibraryFile::declaration(id)
+    } else if let Some(Resolution::Item(key)) = named {
+        let name = key.name.ident();
+        name.and_then(|name| file.type_named(name.as_str()))
+    } else {
+        None
+    };
+    let Some(Signature::Union(union)) = declared.map(|it| &it.signature) else {
+        return Vec::new();
+    };
+    union.members.iter().map(|it| it.name.as_str()).collect()
+}
+
+/// The parameter of `@attr` that each of its arguments `args` is for: `None` for one that it doesn't have, and for
+/// all of an attribute that Laros doesn't have.
+#[must_use]
+pub fn params_of_attribute(attr: &Name, args: &[CallArg]) -> Vec<Option<&'static AttributeParam>> {
+    let mut attributes = ATTRIBUTES.all.iter();
+    let attribute = attributes.find(|it| it.name == attr.as_str());
+    let param = |(position, arg): (usize, &CallArg)| {
+        attribute?.param(position, arg.name.as_ref().map(Name::as_str))
+    };
+    args.iter().enumerate().map(param).collect()
+}
+
+impl Attribute {
+    /// Adds what `form`, another one of the same attribute, takes.
+    fn add_form(&mut self, form: Self) {
+        for (param, other) in self.params.iter_mut().zip(form.params) {
+            param.cases.extend(other.cases);
+            if other.takes != Takes::Value {
+                param.takes = other.takes;
+            }
+        }
+    }
+
+    /// The parameter for the argument at `position`, or for the one called `name`.
+    fn param(&self, position: usize, name: Option<&str>) -> Option<&AttributeParam> {
+        let mut params = self.params.iter();
+        match name {
+            Some(name) => params.find(|it| it.name.as_str() == name),
+            None => params.find(|it| it.is_many || it.index == position),
+        }
+    }
+}
 
 /// The names in the `@on` of the attribute with the signature `body`.
 fn places_in_its_on(body: &Body) -> Vec<&str> {
     let mut attributes = body.signature_entries.attr_args.iter();
     let on = attributes.find(|it| it.attr.as_str() == "on");
     let places = on.into_iter().flat_map(|it| it.args.iter().flatten());
-    let names = places.filter_map(|place| match &body.exprs[place.value] {
-        Expr::Path(path) => path.segments.first().map(Name::as_str),
-        _ => None,
+    let names = places.filter_map(|place| {
+        let Expr::Path(path) = &body.exprs[place.value] else {
+            return None;
+        };
+        path.segments.first().map(Name::as_str)
     });
     names.collect()
 }
@@ -87,7 +218,8 @@ impl Attributes {
 /// The place that only the library's own files have.
 const LIBRARY_FUNCTIONS: &str = "LibraryFunctions";
 
-/// Checks each attribute in the tree `root` of `file`: its name, and what it stands in front of (`S206`).
+/// Checks each attribute in the tree `root` of `file`: its name and what it stands in front of (`S206`), and whether
+/// each of its parameters has an argument, and each argument a parameter (`T015`).
 #[must_use]
 pub fn check_attributes(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
     let attributes = root.descendants().filter_map(ast::Attribute::cast);
@@ -96,40 +228,136 @@ pub fn check_attributes(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
         .collect()
 }
 
-fn check_attribute(file: &FilePath, attribute: &ast::Attribute) -> Option<Diagnostic> {
-    let token = attribute.name_ref()?.syntax().first_token()?;
+fn check_attribute(file: &FilePath, written: &ast::Attribute) -> Option<Diagnostic> {
+    let token = written.name_ref()?.syntax().first_token()?;
     let name = token.text();
-    let at = Anchor::Syntax {
-        file: file.clone(),
-        range: token.text_range(),
+    let error = |message: Message, range| {
+        let file = file.clone();
+        Diagnostic::new(message, Anchor::Syntax { file, range })
     };
-    let error = |message: Message| Some(Diagnostic::new(message, at.clone()));
     let names: Vec<&str> = ATTRIBUTES.names(file).collect();
     if !names.contains(&name) {
         let Some(near) = nearest_name(name, names) else {
-            return error(S206::Unknown { name }.into());
+            return Some(error(S206::Unknown { name }.into(), token.text_range()));
         };
-        let edit = Edit::unsafe_replace(at.clone(), near);
-        return error(S206::Near { name, near }.into()).map(|error| error.with_edit(edit));
+        let error = error(S206::Near { name, near }.into(), token.text_range());
+        let edit = Edit::unsafe_replace(error.anchor.clone(), near);
+        return Some(error.with_edit(edit));
     }
-    let goes_on = &ATTRIBUTES.all.iter().find(|it| it.name == name)?.goes_on;
-    let stands_on = places_of(
-        &attribute.syntax().parent()?,
-        LibraryFile::at(file).is_some(),
-    );
-    let here = stands_on.first()?;
-    if stands_on.iter().any(|place| goes_on.contains(place)) {
+    let attribute = ATTRIBUTES.all.iter().find(|it| it.name == name)?;
+    let in_library = LibraryFile::at(file).is_some();
+    let stands_on = places_of(&written.syntax().parent()?, in_library);
+    let here = ATTRIBUTES.words(stands_on.first()?);
+    if !stands_on.iter().any(|it| attribute.goes_on.contains(it)) {
+        let places = either(attribute.goes_on.iter().map(|it| ATTRIBUTES.words(it)));
+        return Some(error(
+            S206::Misplaced { name, places, here }.into(),
+            token.text_range(),
+        ));
+    }
+    if let Some((message, at)) = check_arguments(written, attribute) {
+        return Some(error(message, at.unwrap_or(token.text_range())));
+    }
+    // The rules that a test checks a page by are those of axe-core, and it's axe-core that knows their names.
+    if stands_on.contains(&"Tests") {
         return None;
     }
-    let places: Vec<&str> = goes_on.iter().map(|it| ATTRIBUTES.words(it)).collect();
-    let (last, others) = places.split_last()?;
-    let places = if others.is_empty() {
-        String::from(*last)
-    } else {
-        format!("{} or {last}", others.join(", "))
+    let (lint, at) = unknown_lint(written, attribute)?;
+    let lints = attribute.params.iter().flat_map(AttributeParam::lints);
+    let lints: Vec<String> = lints.collect();
+    let Some(near) = nearest_name(&lint, lints.iter().map(String::as_str)) else {
+        return Some(error(S206::UnknownLint { name: lint }.into(), at));
     };
-    let here = ATTRIBUTES.words(here);
-    error(S206::Misplaced { name, places, here }.into())
+    let error = error(S206::NearLint { name: lint, near }.into(), at);
+    let edit = Edit::unsafe_replace(error.anchor.clone(), near);
+    Some(error.with_edit(edit))
+}
+
+/// The name in `@allow(…)` that no warning has, and its place.
+fn unknown_lint(written: &ast::Attribute, attribute: &Attribute) -> Option<(String, TextRange)> {
+    let args = written.attr_arg_list()?;
+    args.args().enumerate().find_map(|(position, arg)| {
+        let name = arg.name_ref().and_then(|it| it.syntax().first_token());
+        let param = attribute.param(position, name.as_ref().map(SyntaxToken::text))?;
+        let ast::Expr::PathExpr(lint) = arg.expr()? else {
+            return None;
+        };
+        let (text, at) = (lint.syntax().text().to_string(), lint.syntax().text_range());
+        let is_unknown = param.takes == Takes::Lint && param.lints().all(|it| it != text);
+        is_unknown.then_some((text, at))
+    })
+}
+
+/// `words` as an error lists them: "a field, a case's field or a case of a union".
+fn either(words: impl Iterator<Item = &'static str>) -> String {
+    let words: Vec<&str> = words.collect();
+    match words.split_last() {
+        Some((last, [])) => String::from(*last),
+        Some((last, others)) => format!("{} or {last}", others.join(", ")),
+        None => String::new(),
+    }
+}
+
+/// The first mistake in what the attribute is given, and its place if that's an argument.
+fn check_arguments(
+    written: &ast::Attribute,
+    attribute: &Attribute,
+) -> Option<(Message, Option<TextRange>)> {
+    let callee = format!("@{}", attribute.name);
+    let list = written.attr_arg_list();
+    let args: Vec<ast::Arg> = list.iter().flat_map(ast::AttrArgList::args).collect();
+    if args.iter().any(|arg| arg.expr().is_none()) {
+        return None; // the parser reported it
+    }
+    let mut given = vec![false; attribute.params.len()];
+    for (position, arg) in args.iter().enumerate() {
+        let name = arg.name_ref().and_then(|it| it.syntax().first_token());
+        let name = name.as_ref();
+        if let Some(param) = attribute.param(position, name.map(SyntaxToken::text)) {
+            if param.has_default && name.is_none() {
+                let name = param.name.clone();
+                let at = arg.syntax().text_range();
+                return Some((T015::OptionByPosition { name, callee }.into(), Some(at)));
+            }
+            let is_second = std::mem::replace(&mut given[param.index], true);
+            if is_second && !param.is_many {
+                let at = name.map_or(arg.syntax().text_range(), SyntaxToken::text_range);
+                let name = param.name.clone();
+                return Some((T015::GivenTwice { name, callee }.into(), Some(at)));
+            }
+        } else if let Some(name) = name {
+            let at = name.text_range();
+            let name = Name::new(name.text());
+            return Some((T015::UnknownArgName { callee, name }.into(), Some(at)));
+        } else {
+            let expected = match attribute.params.len() {
+                0 => String::from("no arguments"),
+                1 => String::from("1 argument"),
+                count => format!("{count} arguments"),
+            };
+            let found = Arg::Count(u32::try_from(args.len()).unwrap_or(u32::MAX));
+            let message = T015::WrongArgCount {
+                callee,
+                expected,
+                found,
+            };
+            return Some((message.into(), Some(arg.syntax().text_range())));
+        }
+    }
+    let is_bound =
+        |it: &AttributeParam| matches!(it.name.as_str(), "min" | "max") && given[it.index];
+    if attribute.name == "length" && !attribute.params.iter().any(is_bound) {
+        return Some((T015::NoLength {}.into(), None));
+    }
+    let missing = attribute.params.iter().find(|param| {
+        let may_be_none = param.has_default || param.is_many && list.is_some();
+        !given[param.index] && !may_be_none
+    })?;
+    if missing.takes == Takes::Tag {
+        return Some((T015::NoTags { callee }.into(), None));
+    }
+    let name = missing.name.clone();
+    Some((T015::MissingArg { callee, name }.into(), None))
 }
 
 /// The place that a node of each of these kinds is.
