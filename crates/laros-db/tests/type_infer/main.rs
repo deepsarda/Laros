@@ -14,6 +14,7 @@
 //! - `members_of_declarations/`: what a store, a collection, a metric, a cookie and an owned id have behind the `.`.
 //! - `fields_of_a_form`: what `form.title` gives, where it goes, and who sets it.
 //! - `names_declared_further_down.rs`: a function called, and a value read by `head`, above the declaration.
+//! - `or_and_and_beside_other_values.rs`: `||` in place of `??`, and `&&` in front of a tag.
 //! - `packages`: calls into packages whose types are saved, and the values that they give.
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
@@ -102,6 +103,7 @@ mod names_of_modules;
 mod names_of_other_languages;
 mod narrowing;
 mod narrowing_of_state_and_constants;
+mod or_and_and_beside_other_values;
 mod packages;
 mod parts_of_a_mut;
 mod parts_of_personal_data;
