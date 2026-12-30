@@ -1,7 +1,8 @@
-//! `form.title`, one field of a form or a draft: what reading it gives, where it's passed on, and who sets it (API
-//! reference → 11.1 Forms → A form's members, and 11.3 Drafts).
+//! `form.title`, one field of a form or a draft: what reading it gives, where it's passed on, who sets it, and which
+//! name it can't have (API reference → 11.1 Forms → A form's members, and 11.3 Drafts).
 
 mod kept;
+mod named_like_a_member;
 mod passed_on;
 mod read;
 mod recorded;
