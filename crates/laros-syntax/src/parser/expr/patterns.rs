@@ -137,7 +137,10 @@ fn at_typed_binding(p: &mut Parser<'_>, read_to: &mut usize) -> bool {
         let is_a_case = ends_a_pattern(next)
             || matches!(
                 next,
-                SyntaxKind::PIPE | SyntaxKind::L_PAREN | SyntaxKind::UNDERSCORE
+                SyntaxKind::PIPE
+                    | SyntaxKind::L_PAREN
+                    | SyntaxKind::UNDERSCORE
+                    | SyntaxKind::R_BRACE
             );
         return !is_a_case && (!p.nth_break_before(1) || p.in_list_or_parens());
     }

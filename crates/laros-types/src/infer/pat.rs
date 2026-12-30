@@ -32,11 +32,11 @@ enum BareFailed {
 
 /// The value that a pattern is held against.
 #[derive(Clone, Copy)]
-struct Held<'t> {
-    ty: &'t Ty,
+pub(super) struct Held<'t> {
+    pub(super) ty: &'t Ty,
     failed: BareFailed,
     /// What the run started with whose status it is, if it's that of a run.
-    input: Option<&'t Ty>,
+    pub(super) input: Option<&'t Ty>,
 }
 
 /// The type a pattern is held against, without what it looks through: `?`, `Owned` and the label
@@ -233,8 +233,7 @@ impl InferCtx<'_> {
             self.check_inner_pats(inside, []);
             return None;
         }
-        self.check_case_pat(pat_id, path, args, &matched, held.input)
-            .then(|| held.ty.clone())
+        self.check_case_pat(pat_id, path, args, held, &matched)
     }
 
     /// `User u`: the value itself, without its `null`, or a member of it as far down as a fit reaches.

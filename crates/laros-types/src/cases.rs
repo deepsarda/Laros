@@ -23,8 +23,9 @@ pub(crate) struct Case {
     pub(crate) name: Name,
     /// The type, when it's a type case.
     pub(crate) member: Option<Ty>,
-    /// Whether a pattern finds it by its name. The name doesn't say which one of two `List`s is meant, and neither a
-    /// `string` nor a type that a type parameter stands for nor `Chart.Bar` has a name that a pattern can start with.
+    /// Whether the pattern that a message shows for it starts with its name: `Admin(value)`. The name doesn't say which
+    /// one of two `List`s is meant, and a type that a type parameter stands for and `Chart.Bar` have none that a pattern
+    /// can start with. A `string` is shown as `string value`.
     has_own_name: bool,
     /// The field whose text says that an object of a package's union is this one. The case is named from that text, and
     /// not from its type.
@@ -63,7 +64,7 @@ impl Case {
 
     /// The pattern that takes the whole case and names what it holds: `Rect(width, height)`,
     /// `Admin(value)` or `Free`. `Admin value` would only work in a file that imports `Admin`, but one without a name of
-    /// its own has no other form: `string value`. `print` writes a type.
+    /// its own is shown that way: `string value`. `print` writes a type.
     pub(crate) fn as_pattern(
         &self,
         db: &dyn DeclDb,

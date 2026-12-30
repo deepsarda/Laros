@@ -15,26 +15,26 @@ use crate::ty::{Ty, TypeDefId, TypeParamId};
 
 use super::InferCtx;
 use super::narrow::NarrowEnv;
-use super::pat::Matched;
+use super::pat::{Held, Matched};
 
 impl InferCtx<'_> {
     /// Finds the case that `path` names in the matched union and types the patterns inside it. A name alone has no
-    /// `args`, and takes the case whatever it holds. `input` is what the run started with whose status is matched, if
-    /// it's that of a run. Gives whether the pattern is right.
+    /// `args`, and takes the case whatever it holds. Gives the type of the pattern, if it's right: the one that `User u`
+    /// has for `User` alone, and otherwise that of the value it's `held` against.
     pub(super) fn check_case_pat(
         &mut self,
         pat_id: PatId,
         path: &Path,
         args: Option<&[PatId]>,
+        held: Held<'_>,
         matched: &Matched,
-        input: Option<&Ty>,
-    ) -> bool {
+    ) -> Option<Ty> {
         let inside = args.unwrap_or_default();
         let means = self.res.pat_resolutions.get(pat_id);
         if let Some(message) = self.names_two_things(path, means, &matched.ty) {
             self.check_inner_pats(inside, []);
             self.emit_pat(pat_id, message);
-            return false;
+            return None;
         }
         let union = Union::of(self.db, &matched.ty);
         let found = union.as_ref();
@@ -51,7 +51,7 @@ impl InferCtx<'_> {
         });
         if union.is_none() && inside.is_empty() && self.is_record_named(path, &matched.ty) {
             self.types.pat_cases.insert(pat_id, Vec::new());
-            return true;
+            return Some(held.ty.clone());
         }
         let Some((index, mut case)) = found else {
             self.check_inner_pats(inside, []);
@@ -64,11 +64,12 @@ impl InferCtx<'_> {
                 let message = self.not_a_case(path, args, other.as_ref(), matched);
                 self.emit_pat(pat_id, message);
             }
-            return false;
+            return None;
         };
         if case.name.as_str() == "Failed"
             && let Some((_, facts)) = case.fields.last_mut()
-            && let Some(of_a_run) = input.and_then(|it| facts_of_a_failed_run(&matched.ty, it))
+            && let Some(input) = held.input
+            && let Some(of_a_run) = facts_of_a_failed_run(&matched.ty, input)
         {
             *facts = of_a_run;
         }
@@ -79,13 +80,15 @@ impl InferCtx<'_> {
             if !self.has_lost_part(&matched.ty) {
                 self.emit_pat(pat_id, message);
             }
-            return false;
+            return None;
         }
         let way = union.map(|union| (union.def().clone(), index));
         self.types
             .pat_cases
             .insert(pat_id, way.into_iter().collect());
-        true
+        let is_a_type_alone = args.is_none() && case.is_a_type();
+        let own = case.member.filter(|_| is_a_type_alone);
+        Some(own.unwrap_or_else(|| held.ty.clone()))
     }
 
     /// The case of the `union` itself that `path` names, whose first name `means` this: `Circle`, or `Shape.Circle`.
