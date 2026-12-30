@@ -13992,7 +13992,9 @@ error: `ignoreCase` needs `true` or `false` written right here
 | `string Url.encode(string text)`, `string? Url.decode(string text)` | Encodes text for one part of a URL, and back | `Url.encode(q)` | v1 | `encodeURIComponent` |
 
 ```
-error: a Url is a web address, and this one starts with ftp: (files.server.lr:9). A Url is http or https.
+error: A `Url` starts with `https://` or `http://`, and this one with `ftp:` (files.server.lr:9)
+       - Write the whole address of a website, for example: `https://example.com`.
+       - For an address like `mailto:hi@example.com`, use a `Link` instead of a `Url`.
 ```
 
 ### 1.15 `Link`

@@ -66,7 +66,7 @@ pub(super) fn text_of(parts: &[StrPart]) -> String {
     texts.collect()
 }
 
-/// What's wrong with `text`, which is written as a value of `ty`. Not every such type is read.
+/// What's wrong with `text`, which is written as a value of `ty`.
 pub(super) fn mistake_in_text(ty: &Ty, text: &str) -> Option<Message> {
     // A message can't show nothing.
     let shown = if text.is_empty() { "\"\"" } else { text };
@@ -74,7 +74,7 @@ pub(super) fn mistake_in_text(ty: &Ty, text: &str) -> Option<Message> {
         "AriaRole" => listed::mistake_in_role(shown),
         "TimeZone" => listed::mistake_in_zone(shown),
         "Link" => address::mistake_in_address(text),
-        "Url" => None,
+        "Url" => address::mistake_in_url(shown),
         ty @ ("Duration" | "Percent" | "Size") => mistake_in_unit(ty, shown),
         ty => time::mistake_in_time(ty, shown),
     }

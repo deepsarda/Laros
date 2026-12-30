@@ -1049,6 +1049,22 @@ messages! {
             text: "Laros can't read `«text»` as the `«type»` that goes here",
             help: ["Write it like this: `\"«example»\"`."],
         }
+        UrlScheme {
+            holes: [scheme],
+            text: "A `Url` starts with `https://` or `http://`, and this one with `«scheme»:`",
+            help: [
+                "Write the whole address of a website, for example: `https://example.com`.",
+                "For an address like `mailto:hi@example.com`, use a `Link` instead of a `Url`.",
+            ],
+        }
+        UrlFromValue {
+            holes: [],
+            text: "A `Url` in quotes starts with `https://` or `http://` written out, and not with a value",
+            help: [
+                "To add a path to an address that you have, use `with`, for example: `base.with(path: \"/v1/orders\")`.",
+                "To read a whole address from a text, write `Url.parse(text)`, which is `null` when it isn't one.",
+            ],
+        }
         NearRole {
             holes: [name, near],
             text: "There's no role called `«name»`",

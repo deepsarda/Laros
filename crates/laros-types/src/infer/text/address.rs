@@ -1,10 +1,13 @@
 //! An address in quotes: a text where a `Link` is expected, like an `href` or the one of `redirect("/blog")`
-//! (Language specification → Markup → Links). Whether a page is there depends on the project's routes, and isn't
-//! asked here.
+//! (Language specification → Markup → Links), and one where a `Url` is (API reference → 1.14 `Url`). Whether a page
+//! is there depends on the project's routes, and isn't asked here.
 
-use laros_diagnostics::{Message, messages::T039};
+use laros_diagnostics::{
+    Message,
+    messages::{T039, T040},
+};
 
-use super::VALUE;
+use super::{VALUE, unreadable};
 
 /// What's wrong with the address `text`, if it leads neither to a place in the app or on the page, nor to another
 /// site.
@@ -34,6 +37,26 @@ pub(super) fn mistake_in_address(text: &str) -> Option<Message> {
             )
         }
     }
+}
+
+/// What's wrong with the address `text`, if it isn't one of the web, written out as far as its scheme at least.
+pub(super) fn mistake_in_url(text: &str) -> Option<Message> {
+    if text.starts_with(VALUE) {
+        return Some(T040::UrlFromValue {}.into());
+    }
+    let Some(scheme) = scheme_of(text) else {
+        return Some(unreadable("Url", text));
+    };
+    if !["http", "https"]
+        .iter()
+        .any(|web| scheme.eq_ignore_ascii_case(web))
+    {
+        return Some(T040::UrlScheme { scheme }.into());
+    }
+    let behind = text[scheme.len()..].strip_prefix("://");
+    let host = behind.and_then(|it| it.split(['/', '?', '#']).next());
+    let has_host = host.is_some_and(|it| !it.is_empty() && !it.contains(char::is_whitespace));
+    (!has_host).then(|| unreadable("Url", text))
 }
 
 /// The scheme that `address` starts with: the `mailto` of `mailto:hi@example.com`.
