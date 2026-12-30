@@ -495,7 +495,8 @@ derived number left = todos.filter((Todo t) => !t.done).length
 | What does an arm of a `match` know of the matched value? | [expr/arms.rs](../crates/laros-types/src/infer/expr/arms.rs) |
 | May a value stand in a text or on the page, like `@{stock ?? "none"}`? | [inserted.rs](../crates/laros-types/src/infer/inserted.rs), and `SeveralIn` in [scope.rs](../crates/laros-types/src/infer/scope.rs) for the places that ask each value of a choice by itself |
 | What does an HTML attribute take? | The table in [markup/kinds.rs](../crates/laros-types/src/infer/markup/kinds.rs) |
-| Which type does a written type mean? | [decl/lower_ty.rs](../crates/laros-types/src/decl/lower_ty.rs) |
+| Which type does a written type mean? | [decl/lower_ty.rs](../crates/laros-types/src/decl/lower_ty.rs), and [decl/type_args.rs](../crates/laros-types/src/decl/type_args.rs) for what may stand in its `< >` |
+| May this object go to a package? | [infer/packages.rs](../crates/laros-types/src/infer/packages.rs) for one that's written in braces, and [fits/across.rs](../crates/laros-types/src/fits/across.rs) for two types of packages |
 | May personal data go there? | [fits/labels.rs](../crates/laros-types/src/fits/labels.rs), and [fit/crossing.rs](../crates/laros-types/src/infer/fit/crossing.rs) for what leaves the app |
 
 **Narrowing** is what a test adds to a type. In `if (user != null) { … }`, `user` is a `User` inside the braces, though it was declared as a `User?`. `NarrowEnv` keeps this for each `Place`, which is a name or a path like `user.address`. An assignment to the place ends it. A `mut` can also change before a handler runs, so inside a handler nothing is left of what a test outside said about it.
@@ -519,7 +520,7 @@ An arm of a `match` says the same as the test that asks for its case: in `User =
 | `local_ty` | The type of each local | The quick fix that writes a type in front of a lambda's parameter |
 | `members` | What each name behind a `.` is: a field, a method, a function of the library | Later the graph and lowering |
 | `narrowings`, `arm_narrowings` | What each test says, and each arm of a `match` | Later the graph and lowering |
-| `blocks_that_leave` | The blocks that no code gets to the end of, so that what holds in the other branch holds behind both | Later the graph |
+| `blocks_that_leave` | The blocks that no code gets to the end of. Behind an `if` or a `match` holds what holds at the end of all others | Later the graph |
 | `cases_left` | Which cases the tests in front of a `match` have left of its value | The check of the `match`es. Later lowering |
 | `conversions`, `inner_conversions`, `error_conversions`, `read_out_of` | Where a value goes into a union, and where it's taken out again | Later lowering |
 | `crossings` | The values that go to JavaScript or come from there, and have another type on that side | Later lowering |
