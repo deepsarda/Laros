@@ -197,6 +197,15 @@ fn state_and_a_prop_are_narrowed_in_markup_and_in_initializers() {
             "note.length",
             length,
         ),
+        // Behind an arm that ends the page.
+        (
+            [
+                "match (note) { null => notFound; _ => {} }\n<p>§</p>",
+                "if (note == null) { notFound }\n<p>§</p>",
+            ],
+            "@{note.length}",
+            length,
+        ),
         // A name that a loop in markup gives.
         (
             [

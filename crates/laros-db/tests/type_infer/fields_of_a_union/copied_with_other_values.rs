@@ -180,6 +180,12 @@ fn a_new_value_fits_the_field_in_each_case() {
             T010::NullNotTaken { expected: "string" }.into(),
             "function Account work(Account who) { return if (who is User) who.with(phone: null) else who }",
         ),
+        // The other way around, with the `?` in the last case.
+        (
+            "union Turned = type Admin | type User\nfunction Turned work(Turned who) { return who.with(phone: «null») }",
+            T010::NullNotTaken { expected: "string" }.into(),
+            "union Turned = type Admin | type User\nfunction Turned work(Turned who) { return if (who is User) who.with(phone: null) else who }",
+        ),
         (
             "function Account work(Account who) { return who.with(name: «5») }",
             T010::NumberForText {}.into(),

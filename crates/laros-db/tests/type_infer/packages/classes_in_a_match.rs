@@ -1,7 +1,7 @@
 //! A `match` on a class of a package names the classes that extend it, and ends with the class itself or with `_`
 //! (Language specification → Patterns, rule 9, and Exhaustiveness).
 
-use laros_diagnostics::messages::{T012, T014, T025};
+use laros_diagnostics::messages::{T010, T012, T014, T025};
 
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
@@ -260,6 +260,10 @@ fn an_arm_for_a_class_narrows_the_matched_value_and_rules_nothing_out() {
         "function void draw(PayError problem) { match (problem) { CardError | RateError => { § }; PayError => {} } }",
         "function void draw(PayError problem) { if (problem is CardError || problem is RateError) { § } }",
     ];
+    let labeled = [
+        "function void draw(Pii<PayError> problem) { match (problem) { CardError => { § }; PayError => {} } }",
+        "function void draw(Pii<PayError> problem) { if (problem is CardError) { § } }",
+    ];
     ERRORS.assert_types_both_ways(&[
         (
             [
@@ -276,6 +280,12 @@ fn an_arm_for_a_class_narrows_the_matched_value_and_rules_nothing_out() {
             ],
             "string code = e.thrown.code",
             &["e: JsError", "e.thrown: CardError", "e.thrown.code: string"],
+        ),
+        // The value keeps its label.
+        (
+            labeled,
+            "Pii<string> code = problem.code",
+            &["problem: Pii<CardError>", "problem.code: Pii<string>"],
         ),
         (
             several,
@@ -298,13 +308,20 @@ fn an_arm_for_a_class_narrows_the_matched_value_and_rules_nothing_out() {
             ],
         ),
     ]);
-    ERRORS.assert_mistakes_both_ways(vec![(
-        several,
-        "string code = «problem.code»",
-        T014::NoSuchMember {
-            ty: "PayError",
-            name: "code",
-        }
-        .into(),
-    )]);
+    ERRORS.assert_mistakes_both_ways(vec![
+        (
+            several,
+            "string code = «problem.code»",
+            T014::NoSuchMember {
+                ty: "PayError",
+                name: "code",
+            }
+            .into(),
+        ),
+        (
+            labeled,
+            "string code = «problem.code»",
+            T010::LabelNeedsReveal { inner: "string" }.into(),
+        ),
+    ]);
 }

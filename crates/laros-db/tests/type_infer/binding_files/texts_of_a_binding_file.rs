@@ -292,6 +292,12 @@ fn a_comparison_with_a_text_rules_out_its_case() {
         "function string sketch(Size size) {
            if (size != \"2d\") { return \"a\" }
            return match (size) { \"2d\" => \"b\" } }",
+        // An arm for a text rules it out too.
+        "function string sketch(Size size) {
+           match (size) { \"small\" => { return \"a\" }
+             \"2d\" | \"extra-large\" | \"extra_large\" | Unlisted => {} }
+           return match (size) { \"2d\" | \"extra-large\" | \"extra_large\" => \"b\"
+             Unlisted(tag, _) => tag } }",
     ]);
     // Of the texts that the package doesn't list, nobody knows which one it is.
     DRAWING.assert_mistakes(vec![(

@@ -206,6 +206,8 @@ fn the_code_behind_a_comparison_needs_no_arm_for_the_case_and_reads_what_the_oth
         "function number work(Plan plan) { return if (!(plan is Free)) plan.seats else 0 }",
         "function boolean work(Plan plan) { return !(plan is Free) && plan.seats > 3 }",
         "function boolean work(Plan plan) { return plan is Free || plan.seats > 3 }",
+        // One with a label.
+        "function Pii<number> work(Pii<Plan> plan) {\n  if (plan is Free) { return 0 }\n  return plan.seats\n}",
         // With another test.
         "function string work(Plan plan) {\n  if (plan is Free || plan is Pro) { return \"\" }\n  return plan.owner\n}",
         "function string work(Plan plan) {\n  if (plan is Pro) { return \"\" }\n  if (plan is Free) { return \"\" }\n  return plan.owner\n}",
@@ -350,6 +352,11 @@ fn a_comparison_with_another_value_says_only_that_there_is_one() {
     assert_keeps(&[
         (
             "function boolean work(Plan plan, Plan other) { return plan == other }",
+            &[],
+        ),
+        // There are many `Broken`s.
+        (
+            "function boolean work(Trouble trouble, Broken other) { return trouble == other }",
             &[],
         ),
         (
