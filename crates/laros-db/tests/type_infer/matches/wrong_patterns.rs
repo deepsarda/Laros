@@ -407,10 +407,10 @@ fn a_member_that_is_a_type_is_named_or_taken_with_an_underscore() {
     );
 }
 
-/// The parser has its error at the `_` and reads each as `User(_)`, so the checker only has one of its own where the case
-/// holds more than that one value.
+/// The parser has its error at the `_` and reads each as `User(_)`. That a `Rect` holds two values is said once there's
+/// no syntax error left.
 #[test]
-fn an_underscore_without_its_parentheses_counts_as_one_value() {
+fn an_underscore_without_its_parentheses_has_the_parsers_error_alone() {
     let behind = |case| Message::from(S013::BehindACase { case });
     let rows = [
         (
@@ -423,19 +423,9 @@ fn an_underscore_without_its_parentheses_counts_as_one_value() {
         (
             "number x = match (shape) {
               Shape.Circle «_» => 1
-              «Rect «_»»         => 2
+              Rect «_»         => 2
             }",
-            vec![
-                behind("Shape.Circle"),
-                T015::WrongValueCount {
-                    case: "Rect",
-                    holds: "2 values",
-                    found: "1",
-                    example: "Rect(width, height)",
-                }
-                .into(),
-                behind("Rect"),
-            ],
+            vec![behind("Shape.Circle"), behind("Rect")],
         ),
     ];
     for (body, messages) in rows {

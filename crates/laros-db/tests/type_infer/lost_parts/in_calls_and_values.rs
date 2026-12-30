@@ -44,28 +44,7 @@ pub(super) fn rows() -> Vec<LostPart> {
                 "function number f() { return «add(1)» }\n",
                 vec![no_argument("add", "b")],
             )],
-            lost_beside_another_mistake: vec![
-                (
-                    "function number f(List<number> n) { return add(«\"two\"», «...»n) }\n",
-                    vec![mismatch("number", "string"), word("...", Place::Call)],
-                ),
-                (
-                    "function number f(List<number> n) { return add(«...»n, b: «\"two\"») }\n",
-                    vec![word("...", Place::Call), mismatch("number", "string")],
-                ),
-                (
-                    "function number f(List<number> n) { return add(«...»n, «c»: 1) }\n",
-                    vec![
-                        word("...", Place::Call),
-                        T015::UnknownArgName {
-                            callee: "add",
-                            name: "c",
-                            left: "`a` and `b`",
-                        }
-                        .into(),
-                    ],
-                ),
-            ],
+            lost_beside_another_mistake: vec![],
         },
         LostPart {
             what: "the value of a named argument",
@@ -83,10 +62,7 @@ pub(super) fn rows() -> Vec<LostPart> {
                 "function number f() { return «add(1)» }\n",
                 vec![no_argument("add", "b")],
             )],
-            lost_beside_another_mistake: vec![(
-                "function number f() { return add(«\"one\"», b:«» ) }\n",
-                vec![mismatch("number", "string"), no_value().into()],
-            )],
+            lost_beside_another_mistake: vec![],
         },
         LostPart {
             what: "the arguments of a call that breaks off",
@@ -130,10 +106,7 @@ pub(super) fn rows() -> Vec<LostPart> {
                     vec![no_argument("save", "note")],
                 ),
             ],
-            lost_beside_another_mistake: vec![(
-                "function void f() {\n  save«(»«\"a\"», \n}\n",
-                vec![never_closed().into(), mismatch("Todo", "string")],
-            )],
+            lost_beside_another_mistake: vec![],
         },
         LostPart {
             what: "the function that `action` takes",
@@ -188,16 +161,7 @@ pub(super) fn rows() -> Vec<LostPart> {
                 ),
             ],
             left_out: vec![],
-            lost_beside_another_mistake: vec![
-                (
-                    "function User f(User u) { return u.with(«...»u, age: «\"3\"») }\n",
-                    vec![word("...", Place::Call), mismatch("number", "string")],
-                ),
-                (
-                    "function User f(User u) { return u.with(«...»u, «agee»: 3) }\n",
-                    vec![word("...", Place::Call), near_field("User", "agee", "age")],
-                ),
-            ],
+            lost_beside_another_mistake: vec![],
         },
         LostPart {
             what: "the value of a field in a `head`",
@@ -242,10 +206,7 @@ pub(super) fn rows() -> Vec<LostPart> {
             ],
             // Each field may be left out.
             left_out: vec![],
-            lost_beside_another_mistake: vec![(
-                "page Home() {\n  head {\n    description: «5»\n    title:«»\n  }\n  <p>Hi</p>\n}\n",
-                vec![mismatch("string?", "number"), no_value().into()],
-            )],
+            lost_beside_another_mistake: vec![],
         },
         LostPart {
             what: "a field in a record's value",
@@ -279,19 +240,7 @@ pub(super) fn rows() -> Vec<LostPart> {
                     .into(),
                 ],
             )],
-            lost_beside_another_mistake: vec![
-                (
-                    "function User f(User u) { return User { «...»u, age: «\"3\"» } }\n",
-                    vec![word("...", Place::Record), mismatch("number", "string")],
-                ),
-                (
-                    "function User f(User u) { return User { «...»u, «agee»: 3 } }\n",
-                    vec![
-                        word("...", Place::Record),
-                        near_field("User", "agee", "age"),
-                    ],
-                ),
-            ],
+            lost_beside_another_mistake: vec![],
         },
         LostPart {
             what: "an attribute of a tag",
@@ -321,24 +270,7 @@ pub(super) fn rows() -> Vec<LostPart> {
                     .into(),
                 ],
             )],
-            lost_beside_another_mistake: vec![
-                (
-                    "component B(string title) { <Card «{title}» size=@{«\"big\"»} /> }\n",
-                    vec![S078 {}.into(), mismatch("number", "string")],
-                ),
-                (
-                    "component B(string title) { <Card «{title}» «sise»=@{1} /> }\n",
-                    vec![
-                        S078 {}.into(),
-                        T023::NearProp {
-                            component: "Card",
-                            prop: "sise",
-                            near: "size",
-                        }
-                        .into(),
-                    ],
-                ),
-            ],
+            lost_beside_another_mistake: vec![],
         },
     ]
 }

@@ -1,8 +1,9 @@
 //! A body has a mark where an error lost something: a value that's `Missing`, or an attribute with no name
 //! (Compiler → 10. The front end → Bodies, its table). Type checking says nothing about such a place, so a
 //! mark in correct code would hide a real mistake there. So no body of an app has one, and none of any
-//! other text without a syntax error, like the examples of `docs/design.md`. A declaration whose error took
-//! a word out says so with a mark too (the same chapter, `Item`), and none of these has it.
+//! other text without a syntax error, like the examples of `docs/design.md`. A declaration with a syntax
+//! error outside of a function's braces says so with a mark too (the same chapter, `Item`), and none of these
+//! has it.
 
 use laros_base::FilePath;
 use laros_db::{ItemId, LarosDb, LarosFile, body, file_items, parse, signature_body, validate};
@@ -101,10 +102,10 @@ fn each_mark_of_something_lost_is_counted() {
         ("union T = \"small\" | \"large\"", 1),
         ("interface T { foo bar baz }", 1),
         ("impl T { foo bar baz }", 1),
-        ("record T { string a,, string b }", 0),
-        ("record T { string a string b }", 0),
-        ("union T = A || B", 0),
-        ("impl T {\n  function void a() { }\n  +\n}", 0),
+        ("record T { string a,, string b }", 1),
+        ("record T { string a string b }", 1),
+        ("union T = A || B", 1),
+        ("impl T {\n  function void a() { }\n  +\n}", 1),
         // An error in a function's body takes nothing out of what's around it.
         ("impl T { function void a() { f(1 2) } }", 1),
     ]

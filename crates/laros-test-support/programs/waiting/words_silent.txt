@@ -1,9 +1,2 @@
 The words that give no error at all today. Each stands on the list of those not done too. This list only
 gets shorter.
-
-attribute: v-for
-attribute: v-if
-attribute: v-model
-attribute: v-show
-behind is: None
-name: None

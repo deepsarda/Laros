@@ -1,5 +1,6 @@
 //! Where the parser lost a part of a call, a value, a tag or a declaration, its own error is the only one: what's
-//! missing there may be the lost part, so type checking says nothing about it. What was read is checked as ever.
+//! missing there may be the lost part, so type checking says nothing about it. The types of a body wait until its
+//! declaration has no syntax error, and every other declaration is checked as ever.
 //!
 //! Each kind of part is a row of four columns, and a test goes through each column. Without the other three, a type
 //! checker that finds nothing at all would pass as well.
@@ -10,7 +11,7 @@ mod in_declarations;
 use laros_db::{DbLocate, ItemId, LarosDb, file_diagnostics, file_items, infer};
 use laros_diagnostics::{
     Diagnostic, LineMap, Locate, Message, NoSource,
-    messages::T015,
+    messages::{S078, T015},
     one_per_line,
     words::{Place, row},
 };
@@ -31,6 +32,7 @@ struct LostPart {
     there_and_wrong: Vec<Program>,
     /// Nothing in its place. Empty where that has no error.
     left_out: Vec<Program>,
+    /// The mistake is in another declaration, which uses this one. Empty for a part of a body, which no other reads.
     lost_beside_another_mistake: Vec<Program>,
 }
 
@@ -185,8 +187,44 @@ fn a_part_that_is_left_out_has_a_type_error() {
     assert_column(|part| &part.left_out);
 }
 
-/// A named argument and one in front of the lost part are read, and so is every other field, case or method.
+/// Every other field, case or method is read.
 #[test]
-fn another_mistake_beside_a_lost_part_keeps_its_type_error() {
+fn a_mistake_beside_a_declaration_with_a_lost_part_keeps_its_type_error() {
     assert_column(|part| &part.lost_beside_another_mistake);
+}
+
+/// Of a syntax error and a wrong type in one declaration, people see the syntax error first. The same mistake in the
+/// next declaration has its error beside it.
+#[test]
+fn the_types_of_a_body_wait_until_its_declaration_has_no_syntax_error() {
+    let rows = [
+        (
+            LR,
+            "\
+function number add(number a, number b) { return a + b }
+function number f(List<number> n) {
+  number one = add(\"one\", 1)
+  return add(«...»n, one)
+}
+function number g() { return add(«\"two\"», 1) }
+",
+            word("...", Place::Call),
+        ),
+        (
+            COMPONENT,
+            "\
+component Card(string title, number size) { <p>@{title} @{size}</p> }
+component Lost(string title) {
+  <Card title=\"a\" size=@{\"big\"} />
+  <Card «{title}» size=@{1} />
+}
+component Next() { <Card title=\"a\" size=@{«\"big\"»} /> }
+",
+            S078 {}.into(),
+        ),
+    ];
+    for (path, marked, lost) in rows {
+        let (text, expected) = unmarked(path, marked, &[lost, mismatch("number", "string")]);
+        assert_eq!(errors_of_all_stages(path, &text), expected, "{text}");
+    }
 }
