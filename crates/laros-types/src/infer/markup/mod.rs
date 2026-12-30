@@ -5,6 +5,7 @@ mod attribute;
 mod control;
 mod handler;
 mod kinds;
+mod labels;
 mod left_out;
 
 use std::collections::BTreeMap;

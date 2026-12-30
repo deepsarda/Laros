@@ -11,8 +11,7 @@ use laros_hir::{CallArg, ExprId, LibraryFunction, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignatureKind, ParamSig, Runs, TypeParamSig};
 use crate::fits::{
-    FitResult, FitSite, apply_pii, as_list_ty, fits, for_a_labeled, holds_label,
-    with_labeled_answer,
+    FitResult, FitSite, apply_pii, as_list_ty, fits, for_a_labeled, with_labeled_answer,
 };
 use crate::keys::has_open_key;
 use crate::ty::{Prim, Ty};
@@ -284,16 +283,21 @@ impl InferCtx<'_> {
                 self.unifier.bind(var, Ty::Unknown);
             }
         }
-        // A label follows the text that the library builds from a value of any type: `json.stringify(user)` (Types →
-        // Labels, rule 2).
+        // A label follows the text that the library builds from a value of any type, `json.stringify(user)`, or from
+        // markup, `html.render(<Receipt order=@{order} />)` (Types → Labels, rule 2).
         let is_text = called.library.is_some() && sig.return_ty == Ty::Prim(Prim::String);
-        let mut built_from = targs.iter().map(|ty| self.unifier.resolve_deep(ty));
-        let is_labeled = is_text && built_from.any(|ty| holds_label(self.db, &ty));
+        let is_labeled = if is_text {
+            self.is_text_labeled(&targs, args)
+        } else {
+            Some(false)
+        };
         self.keep_generic_use(expr_id, sig, called.outer, targs);
 
         let params: Vec<Ty> = params.into_iter().map(|(_, ty, _)| ty).collect();
         self.record_expr_ty(callee, Ty::func(params, returns));
-        apply_pii(self.unifier.resolve_deep(&ret), has_labeled || is_labeled)
+        is_labeled.map_or(Ty::Unknown, |is_labeled| {
+            apply_pii(self.unifier.resolve_deep(&ret), has_labeled || is_labeled)
+        })
     }
 
     /// Reads the arguments that may give their label to the result of `called`, and lets a labeled one be what's
