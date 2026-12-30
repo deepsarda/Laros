@@ -183,7 +183,7 @@ fn a_comparison_with_a_case_says_nothing_about_the_cases() {
 }
 
 /// What's left of each value that a `match` goes through, where something is ruled out.
-fn left_of_matched_values(db: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
+pub(super) fn left_of_matched_values(db: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
     let left = types.cases_left.iter();
     left.map(|(value, left)| (*value, cases_left(db, &types.expr_ty[*value], left)))
         .collect()
