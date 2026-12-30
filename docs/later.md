@@ -93,7 +93,6 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `==`, `json.stringify` and `log.info` don't look into a type with more than 10,000 parts, so a function that far inside has no error.
 - A generic type that holds itself with a longer type argument each time is compared with a package's type only five levels deep. A mistake further inside has no error.
 - Two unions of records with about 100 cases each, one of them a package's, have an error though they fit: each case is compared with each.
-- `dom.document.createElement("p")` has no type yet, so a forgotten `?` there has no error. Its type depends on the tag's name, which isn't read.
 - `dom.URL` is refused, since Laros has a `Url` of its own. So there's no way to `URL.createObjectURL(…)`, and the design says nothing about it.
 - In a binding file, a tuple, a class, an enum, `A & B` and `export { x } from "…"` aren't read. What uses them isn't checked and has no error. The design's table in 7.3 has tuples and the objects of a class for the first version.
 - An `else if` chain that nothing expects a type of depends on the order of its branches: in a `.map`, `if (…) 18 else if (…) null else u.age` is right, and with `null` in the middle and `18` at the end it has an error.

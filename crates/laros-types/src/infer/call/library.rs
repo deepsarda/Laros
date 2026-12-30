@@ -15,7 +15,7 @@ use laros_hir::{
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
 use crate::fits::{FitSite, as_list_ty, for_a_labeled, with_labeled_answer};
-use crate::packages::has_foreign_types;
+use crate::packages::{has_foreign_types, is_list_of_elements};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -157,7 +157,7 @@ impl InferCtx<'_> {
         args: &[CallArg],
         expected: Option<&Ty>,
     ) -> Option<Ty> {
-        let mut forms: Vec<Form> = forms.into_iter().map(|it| self.form(it)).collect();
+        let mut forms = self.forms_for(forms, args);
         let is_of_package = has_foreign_types(&forms.first()?.function.key.file);
         if is_of_package {
             self.join_args(args);
@@ -285,7 +285,7 @@ impl InferCtx<'_> {
         forms: Vec<LibraryFunction>,
         on: Option<&Ty>,
     ) -> Option<(MemberRef, Ty)> {
-        let mut forms: Vec<Form> = forms.into_iter().map(|it| self.form(it)).collect();
+        let mut forms = self.forms_for(forms, &[]);
         self.find_form(&mut forms, on, false, &[]);
         let form = forms.into_iter().next()?;
         let targs: Vec<Ty> = form
@@ -320,6 +320,31 @@ impl InferCtx<'_> {
             function,
             signature,
         }
+    }
+
+    /// The forms of these functions that a call with these `args` can mean.
+    fn forms_for(&self, functions: Vec<LibraryFunction>, args: &[CallArg]) -> Vec<Form> {
+        let forms = functions.into_iter().map(|it| self.form(it));
+        forms.filter_map(|it| self.with_element(it, args)).collect()
+    }
+
+    /// The form of `dom.document.createElement("p")` with the type of a `<p>` in it: its type parameter is the element
+    /// that a list of the browser has for the text. `None` where no text is written, or the list doesn't have it.
+    fn with_element(&self, mut form: Form, args: &[CallArg]) -> Option<Form> {
+        let param = form.sig().type_params.first();
+        let list = param.and_then(|it| it.left_open.as_ref());
+        let Some(list) = list.filter(|list| is_list_of_elements(list)) else {
+            return Some(form);
+        };
+        let at = form.params().iter().position(|it| it.ty == Ty::STRING)?;
+        let Expr::Lit(Literal::String(tag)) = &self.body.exprs[args.get(at)?.value] else {
+            return None;
+        };
+        let element = self.entry_of(list, &Name::new(tag))?;
+        if let ItemSignatureKind::Function(sig) = &mut Arc::make_mut(&mut form.signature).kind {
+            sig.return_ty = sig.return_ty.subst_params(&[element]);
+        }
+        Some(form)
     }
 
     /// The name of the first function of the library's `module` whose first argument may be a `ty`.

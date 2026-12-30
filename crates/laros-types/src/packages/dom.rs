@@ -79,6 +79,17 @@ pub fn type_declared_in(file: &FilePath) -> Option<&str> {
     file.as_str().strip_prefix(FOLDER)
 }
 
+/// Whether `ty` is a list with the type of an element for each tag, like `HTMLElementTagNameMap`.
+pub(crate) fn is_list_of_elements(ty: &Ty) -> bool {
+    let key = if let Ty::Adt(adt) = ty {
+        adt.def.key()
+    } else {
+        None
+    };
+    let name = key.and_then(|key| type_declared_in(&key.file));
+    name.is_some_and(|name| name.ends_with("TagNameMap"))
+}
+
 /// The type `name` as code writes it.
 pub(crate) fn written(name: &str) -> String {
     match name.strip_prefix(VALUE) {

@@ -77,6 +77,7 @@ struct Declaration<'a> {
 fn data_of(text: &str) -> Result<String, String> {
     // JavaScript's own names are in the browser's window too. Laros has names of its own for them.
     let text = text.replace(" & typeof globalThis", "");
+    let text: String = text.split_inclusive('\n').map(with_the_element).collect();
     let declarations = declarations_of(&text);
     let mut helpers = BTreeMap::new();
     for declaration in &declarations {
@@ -132,6 +133,19 @@ fn data_of(text: &str) -> Result<String, String> {
         data.push_str(&format!("{name}\t{json}\n"));
     }
     Ok(data)
+}
+
+/// Reads `<K extends keyof List>(name: K): List[K]`, where the `List` has an element for each tag, as
+/// `<K extends List>(name: string): K`. Such a `K` is the element that the list has for the text in the call.
+fn with_the_element(line: &str) -> String {
+    let limit = line.split_once("<K extends keyof ");
+    match limit.and_then(|(_, rest)| rest.split_once('>')) {
+        Some((list, _)) if list.ends_with("TagNameMap") => line
+            .replace("keyof ", "")
+            .replace(": K", ": string")
+            .replace(&format!("{list}[K]"), "K"),
+        _ => line.to_owned(),
+    }
 }
 
 /// The interfaces, aliases and variables of the file. Each starts at the start of a line.

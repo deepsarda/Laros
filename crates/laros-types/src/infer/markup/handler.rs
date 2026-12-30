@@ -113,7 +113,7 @@ impl InferCtx<'_> {
     }
 
     /// The type of the field `name` of the browser's type `list`.
-    fn entry_of(&self, list: &Ty, name: &Name) -> Option<Ty> {
+    pub(in crate::infer) fn entry_of(&self, list: &Ty, name: &Name) -> Option<Ty> {
         let Ty::Adt(list) = list else {
             return None;
         };
@@ -138,7 +138,9 @@ impl InferCtx<'_> {
             .into_iter()
             .filter_map(|of| type_of_browser(self.db, &format!("{of}EventMap"), Vec::new()));
         let event = lists.find_map(|list| self.entry_of(&list, name));
-        event.unwrap_or(Ty::Unknown)
+        // An element of a project's own has events that nobody lists.
+        let own = || type_of_browser(self.db, "Event", Vec::new()).filter(|_| tag.contains('-'));
+        event.or_else(own).unwrap_or(Ty::Unknown)
     }
 
     /// The `e.currentTarget` in the lambda `handler`, which takes an event `e`.
