@@ -35,10 +35,11 @@ macro_rules! in_a_lambda {
     };
 }
 
+/// One case of each names its union, which says whose the others are: the first one or the last one.
 const CHAINS: [Shape; 3] = [
     chain(
         "an `Err` in each branch, and the `?` in the last",
-        in_a_lambda!("Err(Empty)"),
+        in_a_lambda!("Err(LineError.Empty)"),
         " else if (i.count == #) Err(TooMany(#))",
         " else Ok(check(i)?))\n}\n",
     ),
@@ -46,11 +47,11 @@ const CHAINS: [Shape; 3] = [
         "a `?` in each branch",
         in_a_lambda!("Err(Empty)"),
         " else if (i.count == #) Ok(check(i)?)",
-        " else Err(Empty))\n}\n",
+        " else Err(LineError.Empty))\n}\n",
     ),
     chain(
         "a `return` for each number",
-        in_a_lambda!("Err(Empty) else {\n"),
+        in_a_lambda!("Err(LineError.Empty) else {\n"),
         "    if (i.count == #) { return Err(TooMany(#)) }\n",
         "    Ok(check(i)?)\n  })\n}\n",
     ),
