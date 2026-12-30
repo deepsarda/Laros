@@ -138,6 +138,14 @@ impl InferCtx<'_> {
             self.read_attribute(at.attr);
             return;
         }
+        // Anywhere else the whole `<html>` has to go.
+        let is_of_the_document = tag == "html" && self.item.is_root_layout();
+        if is_of_the_document && matches!(name.as_str(), "lang" | "dir") {
+            let attribute = name.clone();
+            self.emit_at(at, T026::FromTheSettings { attribute });
+            self.read_attribute(at.attr);
+            return;
+        }
         let is_in_quotes = matches!(
             at.attr.value,
             AttrValue::Text(_) | AttrValue::TextWithHoles(_)

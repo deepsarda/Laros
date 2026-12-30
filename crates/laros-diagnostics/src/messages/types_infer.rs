@@ -1192,6 +1192,14 @@ messages! {
             text: "Laros sets `«attribute»` by itself while a newer value is on its way, so you can't write it",
             help: ["To style the wait, use it in your styles, for example: `[«attribute»] { opacity: 0.6 }`."],
         }
+        FromTheSettings {
+            holes: [attribute],
+            text: "Laros writes the `«attribute»` of `<html>` by itself, from the language of your app",
+            help: [
+                "Take this one out.",
+                "To choose the language, write it in the `config` of `app.config.lr`, for example: `locales { default: \"hi\" }`.",
+            ],
+        }
         OffInQuotes {
             holes: [attribute],
             text: "`«attribute»` is on as soon as it's there, also with `\"false\"`",
