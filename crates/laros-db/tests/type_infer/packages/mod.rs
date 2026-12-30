@@ -1,0 +1,45 @@
+//! Calls into packages whose types are saved in `.laros/npm/`, and the values that they give (API reference → 7.3 npm
+//! packages and JavaScript). A package that nobody has saved is in `values_of_a_package`.
+//!
+//! Both packages are made up, so that each one shows exactly what the rows need. Their saved files are
+//! `chart-kit.json`, which draws charts, and `row-store.json`, a database.
+
+mod calls_in_a_database_file;
+mod one_result_for_a_chain;
+mod overloads_and_options;
+
+use laros_diagnostics::messages::{T010, T017, T019};
+
+use crate::programs::Says;
+use crate::rows_in_a_project::InProject;
+
+pub(crate) const CHART_KIT: (&str, &str) =
+    (".laros/npm/chart-kit.json", include_str!("chart-kit.json"));
+const ROW_STORE: (&str, &str) = (".laros/npm/row-store.json", include_str!("row-store.json"));
+
+/// A row is a whole function `draw` of an ordinary file, which decides about each throw.
+const DRAW: InProject<'static> = InProject {
+    path: "lib/draw.lr",
+    item: "draw",
+    before: "\
+import Chart from \"chart-kit\"
+import { measure, parse, plain, anything, Series } from \"chart-kit\"
+import { darker } from \"chart-kit/colors\"
+union DrawError = NoBar
+function number twice(number n) { return n * 2 }",
+    after: "",
+    beside: &[CHART_KIT],
+    without_a_type: &[],
+};
+
+fn mismatch(found: &'static str, expected: &'static str) -> Says {
+    T010::Mismatch { found, expected }.into()
+}
+
+fn still_in_result(value: &'static str) -> Says {
+    T019::StillInResult { value }.into()
+}
+
+fn dropped() -> Says {
+    T017::DroppedResult {}.into()
+}

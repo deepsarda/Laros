@@ -1,0 +1,179 @@
+{
+  "name": "chart-kit",
+  "exports": {
+    ".": {
+      "default": { "type": { "named": { "name": "Chart" } }, "value": { "named": { "name": "ChartClass" } } },
+      "default.Options": { "type": { "named": { "name": "Chart.Options" } } },
+      "default.Data": { "type": { "named": { "name": "Chart.Data" } } },
+      "default.Bar": { "type": { "named": { "name": "Chart.Bar" } } },
+      "default.Size": { "type": { "named": { "name": "Chart.Size" } } },
+      "measure": { "value": { "named": { "name": "measure" } } },
+      "parse": { "value": { "named": { "name": "parse" } } },
+      "plain": { "value": { "named": { "name": "Chart.Options" } } },
+      "anything": { "value": "unknown" },
+      "Series": {
+        "type": { "named": { "name": "Series", "args": ["unknown"] } },
+        "value": { "named": { "name": "SeriesClass" } }
+      }
+    },
+    "./colors": { "darker": { "value": { "named": { "name": "darker" } } } }
+  },
+  "types": {
+    "ChartClass": {
+      "functions": [
+        {
+          "name": "register",
+          "params": [{ "name": "parts", "type": { "named": { "name": "Array", "args": ["unknown"] } }, "rest": true }],
+          "returns": "void"
+        },
+        {
+          "name": "load",
+          "params": [{ "name": "name", "type": "string" }],
+          "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Chart" } }] } }
+        }
+      ],
+      "news": [
+        {
+          "params": [
+            { "name": "place", "type": "string" },
+            { "name": "options", "type": { "named": { "name": "Chart.Options" } } }
+          ],
+          "returns": { "named": { "name": "Chart" } }
+        },
+        {
+          "params": [{ "name": "options", "type": { "named": { "name": "Chart.Options" } } }],
+          "returns": { "named": { "name": "Chart" } }
+        }
+      ]
+    },
+    "Chart": {
+      "fields": [
+        { "name": "data", "type": { "named": { "name": "Chart.Data" } } },
+        { "name": "width", "type": "number" },
+        { "name": "title", "type": "string", "optional": true }
+      ],
+      "functions": [
+        {
+          "name": "bar",
+          "params": [{ "name": "at", "type": "number" }],
+          "returns": { "named": { "name": "Chart.Bar" } }
+        },
+        {
+          "name": "find",
+          "params": [{ "name": "label", "type": "string" }],
+          "returns": { "union": [{ "named": { "name": "Chart.Bar" } }, "null"] }
+        },
+        {
+          "name": "bars",
+          "params": [],
+          "returns": { "named": { "name": "Array", "args": [{ "named": { "name": "Chart.Bar" } }] } }
+        },
+        {
+          "name": "add",
+          "params": [{ "name": "bar", "type": { "named": { "name": "Chart.Bar" } } }],
+          "returns": "this"
+        },
+        {
+          "name": "resize",
+          "params": [{ "name": "width", "type": "number" }, { "name": "height", "type": "number", "optional": true }],
+          "returns": "this"
+        },
+        {
+          "name": "tag",
+          "params": [{ "name": "names", "type": { "named": { "name": "Array", "args": ["string"] } }, "rest": true }],
+          "returns": "this"
+        },
+        { "name": "update", "params": [], "returns": "void" },
+        { "name": "destroy", "params": [], "returns": "void" },
+        {
+          "name": "png",
+          "params": [],
+          "returns": { "named": { "name": "Promise", "args": [{ "named": { "name": "Uint8Array" } }] } }
+        },
+        { "name": "raw", "params": [{ "name": "key", "type": "string" }], "returns": "unknown" },
+        { "name": "send", "params": [{ "name": "value", "type": "unknown" }], "returns": "void" }
+      ]
+    },
+    "Chart.Bar": {
+      "fields": [
+        { "name": "label", "type": "string" },
+        { "name": "value", "type": "number" },
+        { "name": "size", "type": { "union": ["number", "string"] } },
+        { "name": "made", "type": { "named": { "name": "Date" } }, "optional": true }
+      ],
+      "functions": [
+        { "name": "color", "params": [{ "name": "name", "type": "string" }], "returns": "this" },
+        {
+          "name": "next",
+          "params": [],
+          "returns": { "union": [{ "named": { "name": "Chart.Bar" } }, "undefined"] }
+        }
+      ]
+    },
+    "Chart.Data": {
+      "fields": [
+        { "name": "labels", "type": { "named": { "name": "Array", "args": ["string"] } } },
+        { "name": "title", "type": "string", "optional": true },
+        { "name": "function", "type": "string", "optional": true }
+      ]
+    },
+    "Chart.Options": {
+      "fields": [
+        { "name": "kind", "type": "string" },
+        { "name": "data", "type": { "named": { "name": "Chart.Data" } }, "optional": true },
+        { "name": "size", "type": { "union": ["number", "string"] }, "optional": true },
+        { "name": "extra", "type": "unknown", "optional": true }
+      ]
+    },
+    "Chart.Size": { "fields": [{ "name": "width", "type": "number" }, { "name": "height", "type": "number" }] },
+    "measure": {
+      "calls": [
+        { "params": [{ "name": "text", "type": "string" }], "returns": "number" },
+        {
+          "params": [{ "name": "chart", "type": { "named": { "name": "Chart" } } }],
+          "returns": { "named": { "name": "Chart.Size" } }
+        },
+        {
+          "params": [
+            { "name": "text", "type": "string" },
+            { "name": "options", "type": { "named": { "name": "Chart.Options" } } }
+          ],
+          "returns": "string"
+        }
+      ]
+    },
+    "parse": {
+      "calls": [{ "params": [{ "name": "text", "type": "string" }], "returns": { "named": { "name": "Chart.Data" } } }]
+    },
+    "darker": {
+      "calls": [
+        {
+          "params": [{ "name": "color", "type": "string" }, { "name": "by", "type": "number", "optional": true }],
+          "returns": "string"
+        }
+      ]
+    },
+    "Series": {
+      "typeParams": [{ "name": "T" }],
+      "fields": [{ "name": "value", "type": { "param": "T" } }],
+      "functions": [
+        { "name": "first", "params": [], "returns": { "union": [{ "param": "T" }, "undefined"] } },
+        {
+          "name": "with",
+          "typeParams": [{ "name": "U" }],
+          "params": [{ "name": "value", "type": { "param": "U" } }],
+          "returns": { "named": { "name": "Series", "args": [{ "param": "U" }] } }
+        }
+      ]
+    },
+    "SeriesClass": {
+      "news": [
+        {
+          "typeParams": [{ "name": "T" }],
+          "params": [{ "name": "values", "type": { "named": { "name": "Array", "args": [{ "param": "T" }] } } }],
+          "returns": { "named": { "name": "Series", "args": [{ "param": "T" }] } }
+        }
+      ]
+    }
+  }
+}

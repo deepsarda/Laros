@@ -1,0 +1,51 @@
+{
+  "name": "row-store",
+  "exports": {
+    ".": {
+      "default": { "type": { "named": { "name": "Store" } }, "value": { "named": { "name": "StoreClass" } } },
+      "default.Done": { "type": { "named": { "name": "Store.Done" } } }
+    }
+  },
+  "types": {
+    "StoreClass": { "news": [{ "params": [{ "name": "path", "type": "string" }], "returns": { "named": { "name": "Store" } } }] },
+    "Store": {
+      "functions": [
+        {
+          "name": "query",
+          "params": [
+            { "name": "text", "type": "string" },
+            { "name": "values", "type": { "named": { "name": "Array", "args": ["unknown"] } }, "rest": true }
+          ],
+          "returns": { "named": { "name": "Array", "args": ["unknown"] } }
+        },
+        {
+          "name": "one",
+          "params": [
+            { "name": "text", "type": "string" },
+            { "name": "values", "type": { "named": { "name": "Array", "args": ["unknown"] } }, "rest": true }
+          ],
+          "returns": "unknown"
+        },
+        {
+          "name": "run",
+          "params": [
+            { "name": "text", "type": "string" },
+            { "name": "values", "type": { "named": { "name": "Array", "args": ["unknown"] } }, "rest": true }
+          ],
+          "returns": { "named": { "name": "Store.Done" } }
+        },
+        {
+          "name": "count",
+          "params": [{ "name": "table", "type": "string" }],
+          "returns": { "named": { "name": "Promise", "args": ["number"] } }
+        },
+        {
+          "name": "rename",
+          "params": [{ "name": "from", "type": "string" }, { "name": "to", "type": "string" }],
+          "returns": "void"
+        }
+      ]
+    },
+    "Store.Done": { "fields": [{ "name": "changes", "type": "number" }] }
+  }
+}
