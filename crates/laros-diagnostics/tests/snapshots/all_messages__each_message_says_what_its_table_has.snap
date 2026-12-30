@@ -856,6 +856,8 @@ S206.near: There's no attribute called `@«name»`
 S206.unknown: There's no attribute called `@«name»`
     - Take it out. Laros only has its own ones, like `@public` or `@email`.
     - To check a field's value, write a function with `@validate` in front, in an `impl` of its record. For the length of a text, use `@length`, for example: `@length(min: 5) string zip`.
+S206.misplaced: `@«name»` goes on «places», not on «here»
+    - Take it out, or write it in front of «places».
 S207.requires-on-a-component: A component can't require anything
     - Put `requires «value»` on the page that shows it.
     - To show something about the visitor, get it from a server function.

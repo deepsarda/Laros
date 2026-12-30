@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use laros_db::{DbLocate, LarosDb};
 use laros_diagnostics::{Code, Locate};
 use laros_docs::{DocExample, Entry, choose_entry, design_doc_examples, read_design_doc};
+use laros_hir::check_attributes;
 use laros_syntax::{SyntaxKind, parse_example_file, validate_words};
 
 use crate::project::file_path;
@@ -40,8 +41,10 @@ fn wrong_words(text: &str) -> Vec<(Code, usize, String)> {
     db.set_file(path.clone(), text);
     let root = parse_example_file(&path, text).syntax();
     let locate = DbLocate::new(&db);
-    validate_words(&path, &root)
+    let errors = [validate_words(&path, &root), check_attributes(&path, &root)];
+    errors
         .iter()
+        .flatten()
         .map(|error| {
             let at = locate.range(&error.anchor).expect("an error in the file");
             let at = usize::from(at.start())..usize::from(at.end());

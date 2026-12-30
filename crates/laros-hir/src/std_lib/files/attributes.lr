@@ -1,0 +1,101 @@
+<!-- Every attribute, and what each goes on: `@on`. Its name is the function's. -->
+
+<!-- What an attribute can stand in front of, with the words that an error has for it. -->
+union AttributePlace =
+  | @named("a function") Functions
+  | @named("an `expose function`") ExposedFunctions
+  | @named("a raw route") RawRoutes
+  | @named("a method") Methods
+  | @named("a page") Pages
+  | @named("a layout") Layouts
+  | @named("a component") Components
+  | @named("a store") Stores
+  | @named("a value") Values
+  | @named("a `local`") Locals
+  | @named("a record") Records
+  | @named("a field") Fields
+  | @named("a newtype") Newtypes
+  | @named("a union") Unions
+  | @named("a case of a union") Cases
+  | @named("a case's field") CaseFields
+  | @named("an interface") Interfaces
+  | @named("an `impl`") Impls
+  | @named("a collection") Collections
+  | @named("a tag") Tags
+  | @named("a tag's parameter") TagParameters
+  | @named("a session") Sessions
+  | @named("a cookie") Cookies
+  | @named("a metric") Metrics
+  | @named("the config") Configs
+  | @named("an environment variable") EnvVariables
+  | @named("`tokens`") Tokens
+  | @named("a theme") Themes
+  | @named("a test") Tests
+  | @named("a declaration") Declarations
+  | @named("a function of the library") LibraryFunctions
+
+<!-- 11.1 Forms, 11.2 Uploads and 3.7 `json` -->
+@on(Fields, CaseFields, Newtypes) function void email() {}
+@on(Fields, CaseFields, Newtypes) function void uuid() {}
+@on(Fields, CaseFields, Newtypes) function void length() {}
+@on(Methods) function void validate() {}
+@on(Cases) function void field() {}
+@on(Fields, CaseFields) function void maxSize() {}
+@on(Fields, CaseFields) function void accept() {}
+@on(Fields, CaseFields, Cases) function void named() {}
+
+<!-- 2.2 `@status(code)`, and 12.2 What a body declares -->
+@on(Records, Newtypes, Cases) function void status() {}
+@on(Locals, Cookies) function void keepAtSignOut() {}
+
+<!-- 5.1 Declaring an endpoint, 5.3 Limits and permissions on an endpoint, and 2.5 Deadlines -->
+@on(ExposedFunctions, RawRoutes) function void public() {}
+@on(Functions) function void get() {}
+@on(Functions) function void post() {}
+@on(Functions) function void put() {}
+@on(Functions) function void patch() {}
+@on(Functions) function void delete() {}
+@on(ExposedFunctions, RawRoutes) function void rateLimit() {}
+@on(ExposedFunctions, RawRoutes) function void cors() {}
+@on(ExposedFunctions, RawRoutes) function void maxBody() {}
+@on(ExposedFunctions, RawRoutes) function void actsFor() {}
+@on(ExposedFunctions) function void deadline() {}
+
+<!-- 5.5 Scheduled work, and 15.5 Web push -->
+@on(Functions) function void schedule() {}
+@on(ExposedFunctions) function void pushDevice() {}
+
+<!-- 6. Providers, the session, cookies and webhooks -->
+@on(Functions) function void provides() {}
+@on(Functions) function void identity() {}
+@on(Sessions, Cookies) function void maxAge() {}
+@on(Cookies) function void sameSite() {}
+@on(Fields) function void eventId() {}
+
+<!-- 8. Data, 7.3 npm packages and JavaScript, and 4.3 `@masked` on an environment variable -->
+@on(Functions) function void reads() {}
+@on(Functions) function void writes() {}
+@on(TagParameters) function void owner() {}
+@on(Functions) function void fresh() {}
+@on(ExposedFunctions) function void device() {}
+@on(Functions) function void clock() {}
+@on(EnvVariables) function void masked() {}
+
+<!-- 13.3 Files, folders and routes -->
+@on(Pages, Components, Values) function void shared() {}
+@on(Pages, Components, Values) function void client() {}
+
+<!-- 16.3 Traces, and 20.3 Diagnostics -->
+@on(Functions) function void trace() {}
+@on(Declarations, Fields, TagParameters) function void allow() {}
+
+<!-- These ship later. -->
+@on(Functions) function void queue() {}
+@on(Pages) function void confidential() {}
+@on(Declarations) function void deprecated() {}
+
+<!-- For the library's own files: `updates` names the function that changes a `mut`, and `many`
+     takes the items of its list one by one. -->
+@on(LibraryFunctions) function void on() {}
+@on(LibraryFunctions) function void updates() {}
+@on(LibraryFunctions) function void many() {}

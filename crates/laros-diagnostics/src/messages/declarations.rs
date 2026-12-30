@@ -386,6 +386,11 @@ messages! {
                 "To check a field's value, write a function with `@validate` in front, in an `impl` of its record. For the length of a text, use `@length`, for example: `@length(min: 5) string zip`.",
             ],
         }
+        Misplaced {
+            holes: [name, places, here],
+            text: "`@«name»` goes on «places», not on «here»",
+            help: ["Take it out, or write it in front of «places»."],
+        }
     }
     S208 {
         NotInAFunction {

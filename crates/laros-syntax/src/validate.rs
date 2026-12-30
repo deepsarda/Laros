@@ -97,9 +97,9 @@ pub fn validate(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
     errors.list
 }
 
-/// Checks the words in the tree `root` of `file` that the grammar takes in more places, or in more spellings,
-/// than Laros does: an `await` outside of a `derived` (`S205`), what only a component's body has (`S208`), and an
-/// attribute's name (`S206`). Apart from [`validate`], since a piece of code alone doesn't show what's around it.
+/// Checks the words in the tree `root` of `file` that the grammar takes in more places than Laros does: an `await`
+/// outside of a `derived` (`S205`), and what only a component's body has (`S208`). Apart from [`validate`], since a
+/// piece of code alone doesn't show what's around it.
 #[must_use]
 pub fn validate_words(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
     let mut errors = Errors {
@@ -109,9 +109,6 @@ pub fn validate_words(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
     let mut places = places::Places::default();
     for node in root.descendants() {
         places.enter(&node, &mut errors);
-        if node.kind() == SyntaxKind::ATTRIBUTE {
-            decls::validate_attribute(&node, &mut errors);
-        }
     }
     errors.list
 }

@@ -13093,10 +13093,10 @@ Every attribute, by what it's about. The entry has its parameters, each with its
 
 | Attribute | Goes on | Entry, in the API reference |
 | --- | --- | --- |
-| `@email`, `@uuid`, `@length(min:, max:)` | A field, or a newtype | **11.1 Forms** |
+| `@email`, `@uuid`, `@length(min:, max:)` | A field, a field of a union's case, or a newtype | **11.1 Forms** |
 | `@validate` | A method in a record's `impl` | **11.1 Forms** |
 | `@field(name, message)` | A case of a save's error union | **11.1 Forms** |
-| `@maxSize(size)`, `@accept(types…)` | An `Upload` field | **11.2 Uploads** |
+| `@maxSize(size)`, `@accept(types…)` | An `Upload` field, in a union's case too | **11.2 Uploads** |
 | `@named(name)` | A field, a field of a union's case, or a member of a union | **3.7 `json`** |
 | `@status(code)` | An error type, or a case of an error union | **2.2 `@status(code)`** |
 | `@keepAtSignOut` | A `local` field or a `cookie` | **12.2 What a body declares**, **6.3 Cookies** |
@@ -13150,7 +13150,7 @@ Every attribute, by what it's about. The entry has its parameters, each with its
 | Attribute | Goes on | Entry, in the API reference |
 | --- | --- | --- |
 | `@trace` | A function | **16.3 Traces** |
-| `@allow(lint, reason)` | Any declaration, or a field of a record | **20.3 Diagnostics** |
+| `@allow(lint, reason)` | Any declaration, a field of a record, or a tag's parameter | **20.3 Diagnostics** |
 | `@deprecated(reason, replacedBy:)` | Any declaration. *Later* | **20.3 Diagnostics** |
 
 `@nothrow` and `@clock` in a binding file's doc comment are TypeScript comments, not Laros attributes: see **Modules**, under **Binding files**. `@if`, `@for`, `@match` and `@catch` aren't attributes either (**Syntax**, rule 8).
@@ -21098,7 +21098,7 @@ What hover and `laros inspect` say about placement, case by case, is in The grap
 | **One message shape** | `error[CODE]: what's wrong (path:line).`, then the source line with marks under the part that's wrong (`docs/errors.md`, **What an error looks like**), then the fix, indented: one line, or one for each thing the reader could have meant, each behind `- `. No line of the fix is wider than 100 columns, the indent included: a longer one goes on below. `warning[CODE]:` the same. The path is from the project root. **About a whole file**, the first line ends `(path)`, with no line and no source line; **about the whole project**, with no place. **An error with a chain** (a fact refused by the graph; a generic union whose members clash only after the calls a type came through: Language specification → **Types**, under **Generic unions**, rule 4; and a top-level constant whose value needs itself: Language specification → **Declarations**, under **Constants**, rule 6) has one line per link between the two, each ending with its own `(path:line)`. **The chain sits between the source line and the fix**: its first link two spaces in from the fix, each later link behind `→ `, two spaces further in, and each link's note three spaces past the end of the longest link, so the notes line up. **When the same error was found on other routes too**, the chain shown is the first route's, by path, and a last line counts the others: `and 149 more`. **The same error** means copies of one mistake: the same code, the same end that refused it, and the same start, as one component's error has on each route that shows it. Two different values sent into one call, like `o.email` and `o.phone`, are two errors, each with its own message. A lint's message ends with the `@allow` that silences it. **Most examples in this document leave the code and the paths out**, to keep them short | v1 |
 | **What's printed** | **Every diagnostic**, never a first few, and **one count line at the end**, like `3 errors, 1 warning`, then one line on how to read more, with the first diagnostic's code: `Read more: laros explain S159`. **The order:** the diagnostics about the whole project first; then each file's, by path, with its diagnostics about the whole file first, then the rest by line, then column. **A clean run prints nothing**, and exits `0`. The same in `laros check`, `laros build` and `laros dev` | v1 |
 | **`--json`** | `{ "diagnostics": [ { "severity": "error" \| "warning", "code": "H002", "lint": "useAltText" \| null, "message": "…", "fix": "…", "file": "routes/page.lr", "line": 12, "column": 3, "endLine": 12, "endColumn": 24, "chain": [], "more": 0 } ] }`. **A column counts characters (code points), from 1**, as Laros's own strings do, and **`endColumn` is the column just after the range**; the editor, whose protocol counts UTF-16 units, gets its own. **About a whole file**, `line`, `column`, `endLine` and `endColumn` are `null`; **about the project**, `file` is too. **`chain`** lists an error's links, each `{ "text": "o.email", "note": "Pii<string>", "file": "orders/receipt.server.lr", "line": 20, "column": 9 }`, and is empty for most. **`more`** is the count of the other ways the same error was found, the terminal's `and 149 more`: `"more": 149`, and `0` for most. **`fix`** holds each of its lines whole, with a line break between two | v1 |
-| `@allow(lint, string reason)` | On a declaration or a field: silences that lint there. The reason is non-empty; `laros inspect` lists each | v1 |
+| `@allow(lint, string reason)` | On a declaration, a field or a tag's parameter: silences that lint there. The reason is non-empty; `laros inspect` lists each | v1 |
 | `@deprecated(reason, replacedBy:)` | Warns wherever it's used; with `replacedBy:`, `laros fix` swaps the name | later |
 
 ```

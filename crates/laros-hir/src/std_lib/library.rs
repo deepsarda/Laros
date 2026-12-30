@@ -35,7 +35,7 @@ use laros_base::{FilePath, Name};
 
 use super::table::STD_TABLE;
 use super::{StdId, StdKind, find};
-use crate::body::{Body, BodyOwner, Expr, TypeRef, lower_signature_body};
+use crate::body::{Body, BodyOwner, CallArg, Expr, TypeRef, lower_signature_body};
 use crate::file_kind::FileKind;
 use crate::item_tree::{Item, ItemKey, ItemKind, ItemTree, Signature, lower_item_tree};
 use crate::literal::Literal;
@@ -56,6 +56,8 @@ pub enum LibraryOwner {
     AnyValue,
     /// Nothing: they're called by their name alone, `redirect("/blog")`.
     Everywhere,
+    /// Nothing, as they're no functions of the library: each is an attribute, and `@on` says what it goes on.
+    Attributes,
     /// The file has none. It declares several types of one topic, its name: `failures`, or the built-in
     /// `components`.
     Types(&'static str),
@@ -113,7 +115,7 @@ macro_rules! sources {
     };
 }
 
-static SOURCES: [Source; 75] = sources! {
+static SOURCES: [Source; 76] = sources! {
     types: {
         Action AppUpdate AriaRole Async BoundaryContext BrowserTab Bytes Counter Currency Draft
         Duration Field FieldName Form Gauge Histogram HttpResponse InstallPrompt Instant JsValue
@@ -125,6 +127,7 @@ static SOURCES: [Source; 75] = sources! {
         "Collection": LibraryOwner::Declaration("Collection"),
         "Cookie": LibraryOwner::Declaration("Cookie"),
         "any": LibraryOwner::AnyValue,
+        "attributes": LibraryOwner::Attributes,
         "browser": LibraryOwner::Types("browser"),
         "components": LibraryOwner::Types("components"),
         "config": LibraryOwner::Types("config"),
@@ -364,7 +367,7 @@ fn is_on_a_value(owner: LibraryOwner, body: &Body, resolution: &BodyResolution) 
         }
         LibraryOwner::Nullable => matches!(body.types[first], TypeRef::Nullable(_)),
         LibraryOwner::AnyValue => true,
-        LibraryOwner::Everywhere | LibraryOwner::Types(_) => false,
+        LibraryOwner::Everywhere | LibraryOwner::Attributes | LibraryOwner::Types(_) => false,
     }
 }
 
@@ -393,9 +396,14 @@ fn plain_params(signature: &Signature, takes_labels: bool) -> Vec<Name> {
 fn updates(body: &Body) -> Option<Name> {
     let attrs = &body.signature_entries.attr_args;
     let attr = attrs.iter().find(|attr| attr.attr.as_str() == "updates")?;
-    let argument = attr.args.as_ref()?.first()?;
+    text_argument(body, &attr.args).map(Name::new)
+}
+
+/// The text that the attribute with the arguments `args` in `body` is given first, as in `@updates("append")`.
+pub(crate) fn text_argument<'a>(body: &'a Body, args: &Option<Vec<CallArg>>) -> Option<&'a str> {
+    let argument = args.as_ref()?.first()?;
     let Expr::Lit(Literal::String(text)) = &body.exprs[argument.value] else {
         return None;
     };
-    Some(Name::new(text))
+    Some(text)
 }

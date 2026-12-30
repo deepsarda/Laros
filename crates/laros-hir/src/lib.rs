@@ -5,6 +5,7 @@
 //! `ItemTree`, `Body`, `FileExports`, `FileScope`, `BodyResolution`, or `BodyKinds`.
 //! Source mappings live strictly in `ItemSourceMap`, `BodySourceMap`, and `StyleCss`.
 
+mod attributes;
 mod body;
 mod body_kinds;
 mod browser_names;
@@ -33,6 +34,7 @@ pub mod visit {
     };
 }
 
+pub use attributes::check_attributes;
 pub use body::{
     AssignOp, Attr, AttrArgs, AttrPrefix, AttrValue, BinaryOp, Block, BlockId, BlockRole, Body,
     BodyDiagnostic, BodyOwner, BodySourceMap, CallArg, ClauseTypes, ConstraintTypes, Element,

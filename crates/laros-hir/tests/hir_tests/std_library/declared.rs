@@ -18,6 +18,7 @@ pub(super) fn owner(file: &LibraryFile) -> &'static str {
         LibraryOwner::Nullable => "T?",
         LibraryOwner::AnyValue => "T",
         LibraryOwner::Everywhere => "",
+        LibraryOwner::Attributes => "attributes",
         LibraryOwner::Types(name) | LibraryOwner::Declaration(name) => name,
     }
 }

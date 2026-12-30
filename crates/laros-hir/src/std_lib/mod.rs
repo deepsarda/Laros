@@ -10,6 +10,7 @@ use std::fmt;
 
 pub use currency::CurrencyId;
 pub(crate) use keeps::{KeptAs, KeptParam, is_keeping_method};
+pub(crate) use library::text_argument;
 pub use library::{LibraryFile, LibraryFunction, LibraryOwner};
 
 use keeps::Keeps;
