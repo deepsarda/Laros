@@ -2,7 +2,7 @@
 //! where a number goes, a value that goes in `Ok( )`. The error says the step (Compiler → 12. Diagnostics).
 
 use laros_diagnostics::messages::{T010, T011, T018, T019};
-use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, Edit, Message};
+use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit, Message};
 use laros_hir::{BinaryOp, Expr, ExprId, Literal};
 
 use crate::cases::Union;
@@ -68,10 +68,7 @@ impl InferCtx<'_> {
                 name: 0,
             },
         ]
-        .map(|node| Anchor::Body {
-            body: self.body_ref.clone(),
-            node,
-        });
+        .map(|node| self.anchor_at(node));
         let error = Diagnostic::new(T011::OrForNull { found }, at);
         let error = error.with_edit(Edit::unsafe_replace(sign, "??"));
         self.diagnostics.push(error);
@@ -121,10 +118,7 @@ impl InferCtx<'_> {
         };
         let union = Union::of(self.db, expected.behind_null())?;
         let (_, case) = union.case_named(text).filter(|it| it.1.fields.is_empty())?;
-        let at = Anchor::Body {
-            body: self.body_ref.clone(),
-            node,
-        };
+        let at = self.anchor_at(node);
         let edit = Edit::unsafe_replace(at.clone(), case.name.as_str());
         let message = T010::CaseAsText {
             case: case.name,

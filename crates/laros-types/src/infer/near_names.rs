@@ -3,7 +3,7 @@
 
 use laros_base::Name;
 use laros_diagnostics::messages::T015;
-use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, Edit, Message, nearest_name};
+use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit, Message, nearest_name};
 use laros_hir::ExprId;
 
 use crate::ty::Ty;
@@ -70,16 +70,14 @@ impl InferCtx<'_> {
         name: &Name,
         left: &[Name],
     ) {
-        let body = self.body_ref.clone();
-        let (at, left) = (Anchor::Body { body, node }, left.iter().map(Name::as_str));
-        let error = Diagnostic::no_parameter(at, callee, name.as_str(), left);
+        let left = left.iter().map(Name::as_str);
+        let error = Diagnostic::no_parameter(self.anchor_at(node), callee, name.as_str(), left);
         self.diagnostics.push(error);
     }
 
     /// Puts `message` at the name `node`, with a quick fix that writes `near` there.
     pub(super) fn emit_name(&mut self, node: BodyNode, message: Message, near: Option<&Name>) {
-        let body = self.body_ref.clone();
-        let at = Anchor::Body { body, node };
+        let at = self.anchor_at(node);
         let mut error = Diagnostic::new(message, at.clone());
         error.edit = near.map(|near| Edit::unsafe_replace(at, near.as_str()));
         self.diagnostics.push(error);

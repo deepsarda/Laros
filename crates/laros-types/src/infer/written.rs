@@ -2,7 +2,7 @@
 //! line of the log, and what functions like `json.stringify` and `http.get` take and give (Language specification →
 //! Declarations → url and local; API reference → 5.2, 5.4, 11.1 and 16.1).
 
-use laros_diagnostics::{Anchor, BodyNode, Diagnostic};
+use laros_diagnostics::BodyNode;
 use laros_hir::{DataForm, ExprId, LibraryFunction, TypeRefId, ValueKind};
 
 use crate::decl::{DeclDb, FnSig, TypeDeclKind};
@@ -20,12 +20,9 @@ impl InferCtx<'_> {
             ValueKind::LocalMut => without_json_form(self.db, ty, KeptAs::LocalField, print),
             ValueKind::Const | ValueKind::Mut | ValueKind::Derived | ValueKind::Source => None,
         };
-        let at = Anchor::Body {
-            body: self.body_ref.clone(),
-            node: BodyNode::Type(written.into_raw()),
-        };
-        self.diagnostics
-            .extend(error.map(|it| Diagnostic::new(it, at)));
+        if let Some(error) = error {
+            self.emit_at_node(BodyNode::Type(written.into_raw()), error);
+        }
     }
 
     /// Checks the arguments `values` of a call that writes them as `form` says, with the types that it asks of them.

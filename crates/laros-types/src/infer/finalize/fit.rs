@@ -1,239 +1,19 @@
-//! Finalization (`into_result`), `fits` recording, and diagnostic emission helpers for [`InferCtx`].
+//! Whether a value fits where it goes, and the error of one that doesn't. What a package takes and gives is in
+//! [`crossing`](crate::infer::crossing), and a value that's wrong by one step only in
+//! [`nearly`](crate::infer::nearly).
 
-use laros_base::ArenaMap;
-use laros_diagnostics::messages::{T010, T017};
-use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
-use laros_hir::{ElementId, Expr, ExprId, InnerBodyId, PatId, StmtId, TypeRef};
+use laros_diagnostics::messages::T010;
+use laros_diagnostics::{Arg, BodyNode, Message};
+use laros_hir::{Expr, ExprId, InnerBodyId, TypeRef};
 
 use crate::fits::{Border, FitResult, FitSite, Misfit, across, fits, is_std_named, peel_pii};
 use crate::ty::Ty;
 
-use super::InferCtx;
-use super::narrow::{Narrowed, Narrowing};
-use super::result::{BodyTypes, CatchBlockInfo, Conversion, PlainTrySite};
-use super::text::written_as_text;
+use super::super::InferCtx;
+use super::super::result::Conversion;
+use super::super::text::written_as_text;
 
 impl InferCtx<'_> {
-    /// What the walk through one body found out: finalizes every type-bearing field in `InferCtx`, so zero
-    /// [`Ty::Var`] ever escapes [`BodyTypes`].
-    pub(in crate::infer) fn into_result(
-        mut self,
-    ) -> (BodyTypes, Vec<CatchBlockInfo>, Vec<Diagnostic>) {
-        let instantiations = self.instantiate();
-        let Self {
-            db: _,
-            item: _,
-            body_ref: _,
-            body: _,
-            res: _,
-            body_kinds: _,
-            around: _,
-            inner_functions: _,
-            local_ty,
-            local_mut: _,
-            nulls_of_chain: _,
-            target_steps: _,
-            local_lifetime: _,
-            local_task_uses: _,
-            expr_ty,
-            read_alone: _,
-            unknown_exprs: _,
-            pat_ty,
-            cases,
-            pat_cases,
-            members,
-            conversions,
-            error_conversions,
-            read_out_of,
-            crossings,
-            narrowings,
-            generic_uses: _,
-            tag_type_args,
-            catch_blocks,
-            plain_try_sites,
-            unifier,
-            narrow: _,
-            assigned: _,
-            failing_calls: _,
-            field_reads,
-            may_throw: _,
-            joined: _,
-            handlers: _,
-            scope: _,
-            choice: _,
-            unused: _,
-            self_ty: _,
-            diagnostics,
-        } = self;
-
-        let mut final_expr_ty = ArenaMap::new();
-        for (id, ty) in expr_ty.iter() {
-            final_expr_ty.insert(id, unifier.finalize_ty(ty));
-        }
-        let mut final_pat_ty = ArenaMap::new();
-        for (id, ty) in pat_ty.iter() {
-            final_pat_ty.insert(id, unifier.finalize_ty(ty));
-        }
-        let mut final_local_ty = ArenaMap::new();
-        for (id, ty) in local_ty.iter() {
-            final_local_ty.insert(id, unifier.finalize_ty(ty));
-        }
-        let crossings = crossings.into_iter();
-        let final_crossings = crossings
-            .map(|(id, ty)| (id, unifier.finalize_ty(&ty)))
-            .collect();
-        let final_narrowings = narrowings
-            .into_iter()
-            .map(|(id, n)| {
-                (
-                    id,
-                    Narrowing {
-                        if_true: n
-                            .if_true
-                            .into_iter()
-                            .map(|(p, nr)| {
-                                (
-                                    p,
-                                    Narrowed {
-                                        ty: unifier.finalize_ty(&nr.ty),
-                                        case: nr.case,
-                                    },
-                                )
-                            })
-                            .collect(),
-                        if_false: n
-                            .if_false
-                            .into_iter()
-                            .map(|(p, nr)| {
-                                (
-                                    p,
-                                    Narrowed {
-                                        ty: unifier.finalize_ty(&nr.ty),
-                                        case: nr.case,
-                                    },
-                                )
-                            })
-                            .collect(),
-                    },
-                )
-            })
-            .collect();
-        let final_tag_type_args = tag_type_args
-            .into_iter()
-            .map(|(id, tys)| (id, tys.iter().map(|ty| unifier.finalize_ty(ty)).collect()))
-            .collect();
-        let final_plain_try_sites = plain_try_sites
-            .into_iter()
-            .map(|site| PlainTrySite {
-                try_expr: site.try_expr,
-                operand_expr: site.operand_expr,
-                value_ty: unifier.finalize_ty(&site.value_ty),
-            })
-            .collect();
-
-        let types = BodyTypes {
-            expr_ty: final_expr_ty,
-            pat_ty: final_pat_ty,
-            local_ty: final_local_ty,
-            cases,
-            pat_cases,
-            members,
-            conversions,
-            error_conversions,
-            read_out_of,
-            crossings: final_crossings,
-            narrowings: final_narrowings,
-            instantiations,
-            tag_type_args: final_tag_type_args,
-            plain_try_sites: final_plain_try_sites,
-            field_reads,
-        };
-        (types, catch_blocks, diagnostics)
-    }
-
-    /// Records an error at an expression. Every error at one goes through here, so none is ever at an
-    /// [`Expr::Missing`]: that may have no place in the text, and the parser has already said what's missing.
-    pub(in crate::infer) fn emit_expr(&mut self, expr_id: ExprId, msg: impl Into<Message>) {
-        if matches!(self.body.exprs[expr_id], Expr::Missing) {
-            return;
-        }
-        self.diagnostics.push(Diagnostic::new(
-            msg,
-            Anchor::Body {
-                body: self.body_ref.clone(),
-                node: BodyNode::Expr(expr_id.into_raw()),
-            },
-        ));
-    }
-
-    /// The code of an expression, for a message that names it.
-    pub(in crate::infer) fn quote(&self, expr_id: ExprId) -> Arg {
-        Arg::Quote(Anchor::Body {
-            body: self.body_ref.clone(),
-            node: BodyNode::Expr(expr_id.into_raw()),
-        })
-    }
-
-    pub(in crate::infer) fn emit_pat(&mut self, pat_id: PatId, msg: impl Into<Message>) {
-        self.diagnostics.push(Diagnostic::new(
-            msg,
-            Anchor::Body {
-                body: self.body_ref.clone(),
-                node: BodyNode::Pat(pat_id.into_raw()),
-            },
-        ));
-    }
-
-    pub(in crate::infer) fn emit_stmt(&mut self, stmt_id: StmtId, msg: impl Into<Message>) {
-        self.diagnostics.push(Diagnostic::new(
-            msg,
-            Anchor::Body {
-                body: self.body_ref.clone(),
-                node: BodyNode::Stmt(stmt_id.into_raw()),
-            },
-        ));
-    }
-
-    pub(in crate::infer) fn emit_element_attr(
-        &mut self,
-        elem_id: ElementId,
-        attr_idx: u32,
-        msg: impl Into<Message>,
-    ) {
-        self.diagnostics.push(Diagnostic::new(
-            msg,
-            Anchor::Body {
-                body: self.body_ref.clone(),
-                node: BodyNode::AttrName {
-                    element: elem_id.into_raw(),
-                    attr: attr_idx,
-                },
-            },
-        ));
-    }
-
-    pub(in crate::infer) fn emit_element(&mut self, elem_id: ElementId, msg: impl Into<Message>) {
-        self.diagnostics.push(Diagnostic::new(
-            msg,
-            Anchor::Body {
-                body: self.body_ref.clone(),
-                node: BodyNode::ElementName(elem_id.into_raw()),
-            },
-        ));
-    }
-
-    pub(in crate::infer) fn emit_item_missing_return(&mut self, expected: &Ty) {
-        self.diagnostics.push(Diagnostic::new(
-            T017::MissingReturn {
-                expected: Arg::Ty(self.print_ty(expected)),
-            },
-            Anchor::Item {
-                item: self.item.clone(),
-                part: ItemPart::Name,
-            },
-        ));
-    }
-
     pub(in crate::infer) fn check_fit_and_record(
         &mut self,
         expr_id: ExprId,
@@ -312,7 +92,7 @@ impl InferCtx<'_> {
     }
 
     /// Whether `value` is a lambda that leaves off the type of a parameter, which is an error.
-    pub(super) fn has_param_without_type(&self, value: ExprId) -> bool {
+    pub(in crate::infer) fn has_param_without_type(&self, value: ExprId) -> bool {
         let Expr::Lambda(lambda) = self.body.exprs[value] else {
             return false;
         };
@@ -375,23 +155,20 @@ impl InferCtx<'_> {
             if name.is_missing() {
                 continue;
             }
-            self.diagnostics.push(Diagnostic::new(
-                T010::LambdaParam {
-                    name: name.clone(),
-                    written: Arg::Ty(self.print_ty(written)),
-                    given: Arg::Ty(self.print_ty(given)),
-                },
-                Anchor::Body {
-                    body: self.body_ref.clone(),
-                    node: BodyNode::Local(local.into_raw()),
-                },
-            ));
+            let [written, given] = [written, given].map(|ty| Arg::Ty(self.print_ty(ty)));
+            let name = name.clone();
+            let mistake = T010::LambdaParam {
+                name,
+                written,
+                given,
+            };
+            self.emit_at_node(BodyNode::Local(local.into_raw()), mistake);
         }
         has_mistake
     }
 
     /// The error of an `actual` that only its label keeps from being an `expected`.
-    pub(super) fn mistake_of_label(
+    pub(in crate::infer) fn mistake_of_label(
         &self,
         actual: &Ty,
         expected: &Ty,
@@ -406,7 +183,7 @@ impl InferCtx<'_> {
         is_right.then(|| T010::LabelNeedsReveal { inner }.into())
     }
 
-    pub(super) fn emit_fit_error(
+    pub(in crate::infer) fn emit_fit_error(
         &mut self,
         expr_id: ExprId,
         actual: &Ty,

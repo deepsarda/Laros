@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use laros_base::Name;
 use laros_diagnostics::messages::T010;
-use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, Message};
+use laros_diagnostics::{Arg, BodyNode, Message};
 use laros_hir::{Expr, ExprId, MapKey, TypeRefId};
 
 use crate::decl::{DeclDb, TypeDeclKind, generic_record_of_literal};
@@ -197,9 +197,7 @@ impl InferCtx<'_> {
             expr: expr_id.into_raw(),
             name: at,
         };
-        let body = self.body_ref.clone();
-        self.diagnostics
-            .push(Diagnostic::new(message, Anchor::Body { body, node }));
+        self.emit_at_node(node, message);
     }
 
     pub(in crate::infer::expr) fn type_empty_braces(

@@ -369,13 +369,10 @@ impl InferCtx<'_> {
     }
 
     fn anchor_of(&self, at: &At<'_>) -> Anchor {
-        Anchor::Body {
-            body: self.body_ref.clone(),
-            node: BodyNode::AttrName {
-                element: at.element.into_raw(),
-                attr: at.index as u32,
-            },
-        }
+        self.anchor_at(BodyNode::AttrName {
+            element: at.element.into_raw(),
+            attr: at.index as u32,
+        })
     }
 
     pub(super) fn emit_at(&mut self, at: &At<'_>, message: impl Into<Message>) {
