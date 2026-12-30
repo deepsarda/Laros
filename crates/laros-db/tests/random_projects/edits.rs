@@ -57,9 +57,9 @@ fn read_label(file: &(String, String)) -> (usize, Change) {
 /// Cases per run, sized for a few seconds in a debug build. `LAROS_FUZZ_CASES` overrides it.
 const CASES: usize = 600;
 
-/// A project, and an edit to one of its files: a comment line or a blank line added where a
-/// line starts, or one or two mutations. Half the projects are one well-formed file, most of
-/// whose lines are neutral places for one more.
+/// A project, and an edit to one of its files: in three of four, a comment line or a blank line
+/// added where a line starts, and in the others one or two mutations. Half the projects are one
+/// well-formed file, most of whose lines are neutral places for one more.
 fn edited_project(rng: &mut Rng) -> Input {
     let mut input = match rng.below(6) {
         0..=2 => smooth_file(rng),
@@ -68,7 +68,7 @@ fn edited_project(rng: &mut Rng) -> Input {
         _ => mutated_example_group(rng),
     };
     let (path, before) = input.files[rng.below(input.files.len())].clone();
-    let after = if rng.below(3) < 2 {
+    let after = if rng.below(4) < 3 {
         add_a_line(rng, &before)
     } else {
         let count = rng.between(1, 2);
