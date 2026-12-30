@@ -172,6 +172,7 @@ mod patterns_of_a_regex;
 mod personal_data_in_a_lambda;
 mod personal_data_in_an_address;
 mod personal_data_in_an_argument;
+mod places_of_personal_data;
 mod plain_values_that_go_stale;
 mod programs;
 mod props_left_out;
