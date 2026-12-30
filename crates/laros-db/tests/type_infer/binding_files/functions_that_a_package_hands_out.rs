@@ -2,7 +2,7 @@
 //! called, and "a type that hides it is a compile error, like `() => void stop`" (API reference → 7.3 npm packages and
 //! JavaScript → Calling package values, tagged strings and callbacks).
 
-use laros_diagnostics::messages::{T010, T017, T019};
+use laros_diagnostics::messages::{T010, T017, T018, T019};
 
 use crate::packages::CHART_KIT;
 use crate::programs::Says;
@@ -276,5 +276,13 @@ fn a_function_that_gives_a_promise_goes_nowhere_as_one_that_does_something() {
         }
         .into(),
         "function void work() { (string) => void go = (string from) => load(from).orBug(\"it's there\")\n go(\"tea\") }",
+    )]);
+    BELL.assert_mistakes(vec![(
+        "<button on:click=@{«socket.later»}>Load</button>",
+        T018::PromiseInHandler {
+            call: "socket.later",
+        }
+        .into(),
+        "Action<void, string, JsError> start = action(() => socket.later())\n <button on:click=@{() => start.run()}>Load</button>",
     )]);
 }

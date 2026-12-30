@@ -1,7 +1,7 @@
 //! `titles.map(slug)`, where `slug` is a function of a package. It may throw, and it may give a promise. A call of it
 //! settles both, and its name neither, so what's said shows the lambda with the call, and each right row is that lambda.
 
-use laros_diagnostics::messages::{T010, T013};
+use laros_diagnostics::messages::{T010, T013, T018};
 
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
@@ -11,6 +11,7 @@ export async function load(id: string): Promise<string> { return id; }
 /** @nothrow */
 export async function calm(id: string): Promise<string> { return id; }
 export async function drop(id: string): Promise<void> {}
+export async function refresh(): Promise<void> {}
 export function slug(title: string): string { return title; }
 export interface Shelf { find(id: string): Promise<string>; name(id: string): string }
 "#;
@@ -22,10 +23,23 @@ const SERVER: InProject<'static> = InProject {
     before: "\
 import { load, calm, drop, slug, Shelf } from \"~/bindings/shelf.ts\"
 record Job { (string) => Result<string, JsError> run }
-record Sure { (string) => string run }",
+record Sure { (string) => string run }
+function List<U> eachIn<T, U>(List<T> many, (T) => U make) { return many.map(make) }",
     after: "",
     beside: &[("bindings/shelf.ts", SHELF)],
     without_a_type: &[],
+};
+
+/// A row is a part of a component.
+const SHELVES: InProject<'static> = InProject {
+    path: "ui/shelves.component.lr",
+    item: "Shelves",
+    before: "\
+import { load, slug, refresh, Shelf } from \"~/bindings/shelf.ts\"
+component Heading((string) => string write) { <h2>@{write(\"tea\")}</h2> }
+component Shelves(List<string> ids, Shelf shelf) {",
+    after: "  <p>Shelves</p>\n}",
+    ..SERVER
 };
 
 /// `work`, which gives a list that `body` makes.
@@ -54,10 +68,26 @@ fn one_that_gives_a_promise_goes_in_a_lambda_where_a_result_is_expected() {
             &results("ids.map((string id) => load(id))"),
         ),
         (
+            &results("ids.map(«shelf.find»)"),
+            nobody_waits("(string a) => shelf.find(a)"),
+            &results("ids.map((string a) => shelf.find(a))"),
+        ),
+        (
+            &results("eachIn(ids, «shelf.find»)"),
+            nobody_waits("(string a) => shelf.find(a)"),
+            &results("eachIn(ids, (string a) => shelf.find(a))"),
+        ),
+        (
             "function Job work() { return Job { run: «load» } }",
             nobody_waits("(string id) => load(id)"),
             "function Job work() { return Job { run: (string id) => load(id) } }",
         ),
+    ]);
+    // One that gives no promise says by its name what a call gives.
+    SERVER.assert_right(&[
+        &results("ids.map(slug)"),
+        &results("ids.map(shelf.name)"),
+        &results("eachIn(ids, shelf.name)"),
     ]);
 }
 
@@ -104,6 +134,48 @@ fn one_that_gives_a_promise_goes_in_a_lambda_where_its_value_is_expected() {
             &values("ids.map(«calm»)"),
             nobody_waits("(string id) => calm(id)"),
             &values("ids.map((string id) => calm(id))"),
+        ),
+    ]);
+}
+
+/// "A handler never waits": a call that waits is a compile error there, in an `effect` and in markup (Language
+/// specification → Expressions → Calls, rule 8). So a lambda that calls it would be the next error.
+#[test]
+fn one_that_gives_a_promise_needs_an_action_in_a_component() {
+    let promise = |call: &'static str| -> Says { T018::PromiseInHandler { call }.into() };
+    let write = "ids.map((string title) => slug(title).orBug(\"it has letters\"))";
+    SHELVES.assert_mistakes(vec![
+        (
+            "<button on:click=@{«refresh»}>Load</button>",
+            promise("refresh"),
+            "Action<void, void, JsError> start = action(() => refresh())\n <button on:click=@{() => start.run()}>Load</button>",
+        ),
+        (
+            "<p>@{ids.map(«load»).join(\", \")}</p>",
+            promise("load"),
+            &format!("<p>@{{{write}.join(\", \")}}</p>"),
+        ),
+        (
+            "<p>@{ids.map(«shelf.find»).join(\", \")}</p>",
+            promise("shelf.find"),
+            &format!("<p>@{{{write}.join(\", \")}}</p>"),
+        ),
+        (
+            "effect { log.info(\"shown\", names: ids.map(«load»).join(\", \")) }",
+            promise("load"),
+            // There "a package call gives its value directly" (API reference → 7.3, rule 3).
+            "effect { log.info(\"shown\", names: ids.map((string title) => slug(title)).join(\", \")) }",
+        ),
+        (
+            "<Heading write=@{«load»} />",
+            promise("load"),
+            "<Heading write=@{(string title) => slug(title).orBug(\"it has letters\")} />",
+        ),
+        // An action's own function waits, so there it's the lambda.
+        (
+            "Action<void, string, JsError> start = action(() => { return Ok(ids.map(«load»).join(\", \")) })",
+            nobody_waits("(string id) => load(id).orBug(\"…\")"),
+            "Action<void, string, JsError> start = action(() => { return Ok(ids.map((string id) => load(id).orBug(\"each has one\")).join(\", \")) })",
         ),
     ]);
 }
