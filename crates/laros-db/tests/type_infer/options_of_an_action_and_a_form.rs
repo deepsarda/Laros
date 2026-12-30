@@ -343,6 +343,18 @@ fn the_task_may_be_passed_by_its_name() {
             no_task(),
             format!("{add} action(addTodo, label: \"Adding\")"),
         ),
+        // "Positional arguments come first."
+        (
+            format!("{add} action(label: \"Adding\", «addTodo»)"),
+            T015::PositionalBehindNamed {}.into(),
+            format!("{add} action(addTodo, label: \"Adding\")"),
+        ),
+        (
+            // It's still the task and no handler, so its `Result` isn't lost.
+            format!("{add} action(label: \"Adding\", «(NewTodo n) => addTodo(n)»)"),
+            T015::PositionalBehindNamed {}.into(),
+            format!("{add} action((NewTodo n) => addTodo(n), label: \"Adding\")"),
+        ),
     ];
     let rows = rows.iter();
     let rows =

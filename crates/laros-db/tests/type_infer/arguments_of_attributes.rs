@@ -279,24 +279,34 @@ fn the_pages_to_build_ahead_are_a_list_of_links() {
     ]);
 }
 
-/// `zone:` takes "an IANA zone literal" (API reference → 5.5 Scheduled work).
+/// `@schedule(string cron, zone: TimeZone = "UTC")`, where `zone:` takes "an IANA zone literal" (API reference → 5.5
+/// Scheduled work).
 #[test]
-fn the_zone_of_a_schedule_is_one_that_there_is() {
+fn a_schedule_takes_its_times_and_then_a_zone_that_there_is() {
     let nightly = InProject {
         item: "remind",
         before: "",
         after: "@writes()\nfunction void remind() { log.info(\"sent\") }\n",
         ..EXPOSED
     };
-    nightly.assert_mistakes(vec![(
-        "@schedule(\"0 9 * * *\", zone: «\"Asia/Kolkatta\"»)",
-        T040::NearZone {
-            name: "Asia/Kolkatta",
-            near: "Asia/Kolkata",
-        }
-        .into(),
-        "@schedule(\"0 9 * * *\", zone: \"Asia/Kolkata\")",
-    )]);
+    let right = "@schedule(\"0 9 * * *\", zone: \"Asia/Kolkata\")";
+    nightly.assert_mistakes(vec![
+        (
+            "@schedule(\"0 9 * * *\", zone: «\"Asia/Kolkatta\"»)",
+            T040::NearZone {
+                name: "Asia/Kolkatta",
+                near: "Asia/Kolkata",
+            }
+            .into(),
+            right,
+        ),
+        // The times aren't read as a zone.
+        (
+            "@schedule(zone: \"Asia/Kolkata\", «\"0 9 * * *\"»)",
+            T015::PositionalBehindNamed {}.into(),
+            right,
+        ),
+    ]);
 }
 
 /// A nested function and a value in a body have their attributes checked with the body's own code.

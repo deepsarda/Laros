@@ -245,6 +245,65 @@ fn a_call_that_does_not_fit_the_parameters_has_one_error() {
     assert_no_row_is_wrong(3 * rows().len(), &wrong);
 }
 
+/// "Positional arguments come first, in the order declared. Named arguments follow." Which parameter one behind them is
+/// for, nobody can say, so nothing is said about a parameter that's missing or given twice.
+#[test]
+fn an_argument_without_a_name_behind_one_with_a_name_is_the_one_error_of_its_call() {
+    const IN_SHOW: Around = Around {
+        path: "lib/a.lr",
+        item: "show",
+        before: "\
+union Choice = One(string id, string name) | Two
+record Box { number size }
+impl Box { function number grown(number by, number times) { return (self.size + by) * times } }
+function string greet(string name, string greeting = \"Hi\") { return \"@{greeting}, @{name}!\" }
+function number area(number width, number height) { return width * height }
+function number volume(number width, number height, number depth) { return width * height * depth }
+function void show(Box box, number count) {
+  ",
+        after: "\n}\n",
+    };
+    assert_rows(
+        IN_SHOW,
+        &[
+            (
+                "number a = area(2, height: 3)",
+                &["2: number", "3: number", "area(2, height: 3): number"],
+            ),
+            (
+                "Choice a = One(\"a\", name: \"b\")",
+                &[
+                    "\"a\": string",
+                    "\"b\": string",
+                    "One(\"a\", name: \"b\"): Choice",
+                ],
+            ),
+            (
+                "number a = box.grown(2, times: 3)",
+                &[
+                    "box: Box",
+                    "2: number",
+                    "3: number",
+                    "box.grown(2, times: 3): number",
+                ],
+            ),
+        ],
+        [
+            "string a = greet(greeting: \"Hello\", «\"Asha\"»)",
+            // `width` isn't given twice, and `height` isn't missing.
+            "number a = area(width: 2, «3»)",
+            "number a = area(height: 2, «3»)",
+            "Choice a = One(id: \"a\", «\"b\"»)",
+            "number a = box.grown(times: 2, «3»)",
+            "number a = math.clamp(min: 0, max: 10, «count»)",
+            // Two of them are one mistake.
+            "number a = volume(depth: 1, «2», 3)",
+        ]
+        .map(|row| (row, vec![T015::PositionalBehindNamed {}.into()]))
+        .into(),
+    );
+}
+
 /// `.with(…)` copies a record with some fields changed. Any of them can be left out, so each is written with its name.
 #[test]
 fn with_takes_each_field_of_a_record_as_an_option() {
