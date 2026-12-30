@@ -387,4 +387,47 @@ messages! {
             ],
         }
     }
+    S208 {
+        NotInAFunction {
+            holes: [word],
+            text: "`«word»` doesn't go in a function",
+            help: ["It goes in a component, a page or a layout."],
+        }
+        // `branch` has its article: an `if`, a `for`.
+        NotInABranch {
+            holes: [word, branch],
+            text: "`«word»` can't be inside «branch»",
+            help: ["Write it at the top of the component."],
+        }
+        EffectInABranch {
+            holes: [branch],
+            text: "`effect` can't be inside «branch»",
+            help: ["Write it at the top of the component, and put «branch» in it."],
+        }
+        StateInARow {
+            holes: [name],
+            text: "`«name»` is declared inside a `for`, so there would be one for each row",
+            help: ["Make the row a component, and declare `«name»` in it."],
+        }
+        EffectGivesNothing {
+            holes: [],
+            text: "An `effect` doesn't give a value",
+            help: ["For what has to end with it, write `cleanup { … }` behind the `effect`."],
+        }
+        RefMayBeMissing {
+            holes: [name, ty],
+            text: "The tag of `«name»` is inside an `if` or a `match`, so it may not be there",
+            help: ["Put a `?` behind its type: `ref «ty»? «name»`."],
+        }
+        RefInARow {
+            holes: [name],
+            text: "The tag of `«name»` is inside a `for`, so there would be one for each row",
+            help: ["Make the row a component, and declare `«name»` in it."],
+        }
+        DerivedNotNeeded {
+            holes: [word],
+            text: "`derived` isn't needed inside «word»",
+            help: ["Take it out. What stands here is worked out again when something changes."],
+        }
+    }
 }

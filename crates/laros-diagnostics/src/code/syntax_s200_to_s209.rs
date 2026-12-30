@@ -43,6 +43,11 @@ macro_rules! syntax_codes_s200_to_s209 {
                 severity: Error,
                 explain: "An attribute stands in front of a declaration or a field and says something more about it: `@public` lets everybody call a function, and `@email` checks what's typed into a field. Laros has a fixed list of them, and you can't write your own, as you can in TypeScript, Java or C#. To run some code around a function, call it in there.",
             }
+            S208 {
+                meaning: "declaration in a place that can't have it, like an `effect` inside an `if`",
+                severity: Error,
+                explain: "A component, a page or a layout has its state, its effects and its refs once, for as long as it's on the page. So `mut`, `derived`, `source`, `url mut`, `local mut`, `ref`, `mount` and `effect` stand directly in its body, outside of every `if`, `match` and `for`. What's inside of those comes and goes. A row that needs state of its own becomes a component. A function runs from top to bottom and is done, so of these it can only have a `mut`.",
+            }
         }
     };
 }

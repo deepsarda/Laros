@@ -848,12 +848,30 @@ S205.not-needed: `await` isn't needed here
 S205.anywhere-else: `await` only works in a `derived`
     - To show the value, make a variable for it, for example: `derived Post post = await getPost(slug)`.
     - To wait for something in a handler, run it as an action, for example: `action(() => addTodo(text))`.
+S205.in-a-store: A `store` can't wait, so it can't have an `await`
+    - Keep the `Async`, for example: `derived Async<number> count = getCount()`, and use `match` where you show it.
 S206.near: There's no attribute called `@«name»`
     - Did you mean `@«near»`?
       laros fix writes `«near»`
 S206.unknown: There's no attribute called `@«name»`
     - Take it out. Laros only has its own ones, like `@public` or `@email`.
     - To check a field's value, write a function with `@validate` in front, in an `impl` of its record. For the length of a text, use `@length`, for example: `@length(min: 5) string zip`.
+S208.not-in-a-function: `«word»` doesn't go in a function
+    - It goes in a component, a page or a layout.
+S208.not-in-a-branch: `«word»` can't be inside «branch»
+    - Write it at the top of the component.
+S208.effect-in-a-branch: `effect` can't be inside «branch»
+    - Write it at the top of the component, and put «branch» in it.
+S208.state-in-a-row: `«name»` is declared inside a `for`, so there would be one for each row
+    - Make the row a component, and declare `«name»` in it.
+S208.effect-gives-nothing: An `effect` doesn't give a value
+    - For what has to end with it, write `cleanup { … }` behind the `effect`.
+S208.ref-may-be-missing: The tag of `«name»` is inside an `if` or a `match`, so it may not be there
+    - Put a `?` behind its type: `ref «ty»? «name»`.
+S208.ref-in-a-row: The tag of `«name»` is inside a `for`, so there would be one for each row
+    - Make the row a component, and declare `«name»` in it.
+S208.derived-not-needed: `derived` isn't needed inside «word»
+    - Take it out. What stands here is worked out again when something changes.
 F002.near: There's no file at `«found»`
     - Did you mean `«near»`?
       laros fix writes `«near»`

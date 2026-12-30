@@ -360,5 +360,11 @@ messages! {
                 "To wait for something in a handler, run it as an action, for example: `action(() => addTodo(text))`.",
             ],
         }
+        // In the value of one of its variables.
+        InAStore {
+            holes: [],
+            text: "A `store` can't wait, so it can't have an `await`",
+            help: ["Keep the `Async`, for example: `derived Async<number> count = getCount()`, and use `match` where you show it."],
+        }
     }
 }
