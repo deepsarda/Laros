@@ -7,7 +7,7 @@ use crate::programs::{Says, does_not_fit};
 use crate::rows_in_a_project::InProject;
 
 const PAGE: InProject<'static> = InProject {
-    path: "routes/tea/page.lr",
+    path: "routes/tea/[name]/page.lr",
     item: "Tea",
     before: "\
 import hero from \"./hero.png\"
@@ -15,7 +15,7 @@ record Article { string headline }
 page Tea(string? name) {
   head {",
     after: "  }\n  <p>Hi</p>\n}",
-    beside: &[("routes/tea/hero.png", "")],
+    beside: &[("routes/tea/[name]/hero.png", "")],
     without_a_type: &[],
 };
 

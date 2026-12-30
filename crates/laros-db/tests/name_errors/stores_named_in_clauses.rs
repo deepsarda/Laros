@@ -7,7 +7,7 @@
 use crate::{Expected, assert_errors, no_type, no_type_near, unknown};
 
 const STORE: (&str, &str) = ("lib/cart.store.lr", "store Cart { mut number n = 0 }\n");
-const IMPORT: &str = "import { Cart } from \"../lib/cart.store\"\n";
+const IMPORT: &str = "import { Cart } from \"~/lib/cart.store\"\n";
 
 /// `header`, before a component's body, in a file that imports the store `Cart`.
 #[track_caller]
@@ -17,12 +17,12 @@ fn assert_in_a_component(header: &str, expected: &[Expected]) {
     assert_errors(&[("components/a.component.lr", &file), STORE], expected);
 }
 
-/// The same before the body of a page, which can have a `requires` too.
+/// The same before the body of a page, which can have a `requires` too. Its folder `[c]` fills a parameter `c`.
 #[track_caller]
 fn assert_in_a_page(header: &str, expected: &[Expected]) {
     println!("{header}");
     let file = format!("{IMPORT}page A{header} {{ <p>a</p> }}\n");
-    assert_errors(&[("routes/page.lr", &file), STORE], expected);
+    assert_errors(&[("routes/[c]/page.lr", &file), STORE], expected);
 }
 
 #[test]

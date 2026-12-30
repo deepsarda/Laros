@@ -11,7 +11,7 @@ const SERVER: (&str, &str) = (
     "lib/todos.server.lr",
     concat!(
         "record Todo { string id }\n",
-        "expose function void listTodos() { }\n",
+        "@public expose function void listTodos() { }\n",
         "export function void countFor() { }\n",
         "function void clean() { }\n",
     ),

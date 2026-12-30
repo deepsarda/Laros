@@ -16,7 +16,7 @@ fn a_refused_type_parameter_is_silent_all_through_its_declaration() {
     assert_errors(
         &[
             (
-                "routes/page.lr",
+                "routes/[a]/page.lr",
                 "page Home«<T>»(T a) { T b = a; <p>@{b}</p> }\n",
             ),
             (
@@ -59,7 +59,7 @@ fn an_unknown_name_beside_a_refused_type_parameter_is_reported() {
     assert_errors(
         &[
             (
-                "routes/page.lr",
+                "routes/[a]/[b]/page.lr",
                 "page Home«<T>»(T a, «Nope» b) { <p>@{«nope»}</p> }\n",
             ),
             (

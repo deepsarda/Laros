@@ -135,7 +135,7 @@ fn a_name_that_an_ordinary_file_declares_is_told_with_its_import() {
 /// called only by server code, so that's where it's told.
 #[test]
 fn a_name_that_a_server_or_a_database_file_shares_is_told_where_it_can_be_used() {
-    let exposed = "expose function number total() { return 1 }\n";
+    let exposed = "@public expose function number total() { return 1 }\n";
     let exported = "export function number total() { return 1 }\n";
     let rows: [Row<'_>; 10] = [
         (

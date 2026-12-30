@@ -18,7 +18,7 @@ const TEXTS: [&str; 8] = [
     "layout Main(Markup children) { <p>a</p> }\nlayout Wide(Markup children) { <p>a</p> }\n",
     "tag Todos\ncollection Post from \"content/blog/*.md\" { string title }\n",
     "export function number one() { return 1 }\nexport record Todo { string title }\n",
-    "expose function number one() { return 1 }\n",
+    "@public expose function number one() { return 1 }\n",
     "expose record Todo { string title }\nexport theme Dark { }\n",
 ];
 

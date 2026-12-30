@@ -388,6 +388,7 @@ page Home() {
   <p>@{all.length} tasks</p>
 }
 --- with lib/tasks.server.lr
+@public
 expose function List<string> loadAll() {
   return ["Buy milk"]
 }
@@ -544,6 +545,7 @@ function void save(string title) {
   log.info("seen", title: title)
 }
 --- corrected, lib/todos.server.lr
+@public
 expose function void save(string title) {
   log.info("seen", title: title)
 }

@@ -15,20 +15,20 @@ const HALF_TYPED: [(&str, &str, &str, &str); 27] = [
     ("lib/a.server.lr", "", "@public ", "expose function string"),
     (
         "lib/a.server.lr",
-        "",
         "@public ",
+        "@deadline(5m) ",
         "expose function string a",
     ),
     (
         "lib/a.server.lr",
-        "",
         "@public ",
+        "@deadline(5m) ",
         "expose function string a(",
     ),
     (
         "lib/a.server.lr",
-        "",
         "@public ",
+        "@deadline(5m) ",
         "expose function string a() {",
     ),
     ("lib/a.server.lr", "", "@public\n", "exp"),
@@ -173,11 +173,11 @@ fn an_attribute_that_is_half_typed_itself_has_one_error() {
         ),
         ("@rateLimit«(»\n", never_closed()),
         (
-            "@rateLimit«(»5 per 1m, by: \nexpose function void a() { }\n",
+            "@public @rateLimit«(»5 per 1m, by: \nexpose function void a() { }\n",
             never_closed().inserting(")", " \nexpose"),
         ),
         (
-            "@rateLimit(5 per 1m, by:«» )\nexpose function void a() { }\n",
+            "@public @rateLimit(5 per 1m, by:«» )\nexpose function void a() { }\n",
             missing(NoteId::MissingValue, ":"),
         ),
     ] {

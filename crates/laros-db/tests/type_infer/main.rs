@@ -76,6 +76,7 @@
 //! - `what_a_text_in_quotes_shows.rs`: the same for a `@{ }` inside a text in quotes.
 //! - `what_nothing_shows.rs`: a value or a tag on a line of its own that isn't on the page.
 //! - `who_steers_a_live_value.rs`: `refresh`, `run`, `submit` and the like, which only the owner of the value calls.
+//! - `types_that_ship_later.rs`: `Component<P>` and `Locale`, which this version doesn't have.
 //! - `everyday_mistakes.rs`: mistakes that look like right code.
 //! - `arguments_of_attributes.rs`: what `@rateLimit(…)` and the like take.
 //! - `variables_of_env.rs`: the type of `env.name`, and of a default in the config.
@@ -156,6 +157,7 @@ mod texts_with_personal_data;
 mod the_expected_type;
 mod type_arguments;
 mod type_parameters_left_open;
+mod types_that_ship_later;
 mod units;
 mod values_as_json;
 mod values_as_text;

@@ -270,7 +270,7 @@ fn requires_stands_on_no_component_and_has_no_question_mark() {
         ),
         (
             SERVER,
-            "@public\nexpose function string greeting() requires «Viewer?» { return \"Hello\" }",
+            "expose function string greeting() requires «Viewer?» { return \"Hello\" }",
             vec![S207::RequiresMaybe { value }.into()],
         ),
         (

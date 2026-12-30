@@ -109,19 +109,19 @@ fn bare_braces_and_an_if_without_its_at_are_marked_in_a_page() {
         "}\n",
     );
     assert_eq!(
-        check(&[("routes/page.lr", text)]),
+        check(&[("routes/[name]/[late]/page.lr", text)]),
         concat!(
-            "error[S191]: Without an `@` in front, these braces would just be text (routes/page.lr:2).\n",
+            "error[S191]: Without an `@` in front, these braces would just be text (routes/[name]/[late]/page.lr:2).\n",
             "           2 |   <h1>Hello {name}</h1>\n",
             "             |             ^^^^^^\n",
             "             - To insert a value, write `@{name}` instead.\n",
             "             - To keep the braces as text, put a `\\` in front of each: `\\{` and `\\}`.\n",
-            "error[S192]: This `if` would show up on your page as text (routes/page.lr:4).\n",
+            "error[S192]: This `if` would show up on your page as text (routes/[name]/[late]/page.lr:4).\n",
             "           4 |     if (late) { <b>Hurry</b> }\n",
             "             |     ^^\n",
             "             - If it's code, put an `@` in front: `@if`.\n",
             "             - If it's part of your text, put a `\\` in front of each brace: `\\{` and `\\}`.\n",
-            "error[S191]: This brace would show up on your page (routes/page.lr:6).\n",
+            "error[S191]: This brace would show up on your page (routes/[name]/[late]/page.lr:6).\n",
             "           6 |   <p>:-}</p>\n",
             "             |        ^\n",
             "             - If it's left over, take it out.\n",

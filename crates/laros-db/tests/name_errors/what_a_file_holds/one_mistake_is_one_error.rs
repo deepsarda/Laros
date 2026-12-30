@@ -219,7 +219,7 @@ fn a_misplaced_declaration_used_in_other_files_is_the_one_error() {
                 "lib/money.server.lr",
                 concat!(
                     "import { currency } from \"~/lib/money\"\n",
-                    "expose function string now() { return currency.value }\n",
+                    "@public expose function string now() { return currency.value }\n",
                 ),
             ),
         ],

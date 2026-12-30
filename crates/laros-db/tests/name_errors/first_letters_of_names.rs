@@ -86,7 +86,7 @@ const UPPERCASE: &[Declared] = &[
 #[rustfmt::skip]
 const LOWERCASE: &[Declared] = &[
     declared("a function", LR, "function number «§»(number n) { return n }\nfunction number twice() { return §(1) + §(2) }\n", ["Date", "date"]),
-    declared("a function", SERVER, "expose function number «§»() { return 1 }\nfunction number twice() { return §() * 2 }\n", ["Date", "date"]),
+    declared("a function", SERVER, "@public expose function number «§»() { return 1 }\nfunction number twice() { return §() * 2 }\n", ["Date", "date"]),
     declared("a function", LR, "function number f() {\n  function number «§»() { return 1 }\n  return §()\n}\n", ["Date", "date"]),
     declared("a function", STORE, "store Cart {\n  function number «§»() { return 1 }\n  function number twice() { return §() * 2 }\n}\n", ["Date", "date"]),
     declared("a function", LR, "record R { string s }\nimpl R { function string «§»() { return self.s } }\nfunction string f(R r) { return r.§() }\n", ["Label", "label"]),

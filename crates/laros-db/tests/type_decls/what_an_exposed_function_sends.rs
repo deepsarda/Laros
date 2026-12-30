@@ -3,8 +3,9 @@
 //! only, and a stream stays where it is, while its chunks and its error travel.
 
 use laros_diagnostics::Message;
-use laros_diagnostics::messages::T042;
+use laros_diagnostics::messages::{T031, T042};
 
+use crate::marked_rows::{Around, assert_rows};
 use crate::what_a_declaration_writes_down::assert_errors;
 
 const TO_A_SERVER: &str = "sent to a server";
@@ -117,4 +118,73 @@ fn a_function_that_is_not_exposed_takes_and_gives_anything() {
         vec![in_a_field("Watch", "stop", "a function", TO_A_SERVER)],
         "function Watch run(Watch watch, Regex pattern) reports Watch { return watch }",
     )]);
+}
+
+fn no_request(function: &str) -> Vec<Message> {
+    vec![T031::TakesRequest { function }.into()]
+}
+
+/// "A raw route … takes a `Request` and returns a `Response`. A provider also gets the `Request`. No other code sees
+/// it" (API reference → 5.4 Raw routes).
+#[test]
+fn only_a_raw_route_and_a_provider_take_the_request() {
+    const FILE: &str = "shop.server.lr";
+    const ROUTE: &str = "routes/stats/route.server.lr";
+    let rows = [
+        (
+            FILE,
+            "@public\nexpose function string getStats(«Request» req) { return req.path }",
+            no_request("getStats"),
+        ),
+        (
+            FILE,
+            "@public\nexpose function string getStats(string month, «Request» req) { return month }",
+            no_request("getStats"),
+        ),
+        // A raw route with an `expose` too many.
+        (
+            ROUTE,
+            "@public @get\nexpose function string getStats(«Request» req) { return req.path }",
+            no_request("getStats"),
+        ),
+        (
+            ROUTE,
+            "@public @get\nfunction Response getStats(Request req) { return Response(200, body: req.path) }",
+            vec![],
+        ),
+        (
+            ROUTE,
+            "@public @get\nfunction Response getStats(Request req, string? month) { return Response(200) }",
+            vec![],
+        ),
+        // What it needs of the request comes from a provider.
+        (
+            FILE,
+            "\
+record Client { string name }
+
+@provides
+function Result<Client, Denial> client(Request req) {
+  string? key = req.header(\"x-api-key\")
+  if (key == null) { return Err(Unauthenticated) }
+  return Ok(Client { name: key })
+}
+
+expose function string getStats() requires Client { return Client.name }
+",
+            vec![],
+        ),
+        (
+            FILE,
+            "@public\nexpose function string getStats(string month) { return month }",
+            vec![],
+        ),
+    ];
+    for (path, file, says) in rows {
+        let around = Around {
+            path,
+            ..Around::default()
+        };
+        assert_rows(around, vec![(file, says)]);
+    }
 }

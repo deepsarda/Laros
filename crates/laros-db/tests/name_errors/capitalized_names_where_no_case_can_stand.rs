@@ -199,7 +199,7 @@ fn an_unknown_capitalized_name_that_a_mock_replaces_is_an_error_at_once() {
             &[
                 (
                     "lib/s.server.lr",
-                    "expose function number listTodos() { return 1 }\n",
+                    "@public expose function number listTodos() { return 1 }\n",
                 ),
                 (
                     "db/todos.lr",

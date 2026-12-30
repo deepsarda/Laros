@@ -43,8 +43,9 @@ const PLACES: [(&str, &str); 6] = [
         COMPONENT,
         "component A(§) { <button on:click=@{() => log.info(¤, «wrong1»)}>a</button> }\n",
     ),
+    // A folder for each parameter below.
     (
-        "routes/page.lr",
+        "routes/[rest]/[others]/[other]/page.lr",
         "page Home(§) { <button on:click=@{() => log.info(¤, «wrong1»)}>a</button> }\n",
     ),
 ];

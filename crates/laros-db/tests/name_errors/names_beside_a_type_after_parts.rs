@@ -64,7 +64,7 @@ const WITH_PROPS: [(&str, &str, &str); 3] = [
         "component Card(string title, number price)",
     ),
     (
-        "routes/page.lr",
+        "routes/[other]/page.lr",
         "page Home(§) {\n  <p>a</p>\n  <p>@{[¤]}</p>\n}\n",
         "page Post(string slug)",
     ),

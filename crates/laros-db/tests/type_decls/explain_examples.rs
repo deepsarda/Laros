@@ -296,6 +296,12 @@ const CASES: &[ExplainCase] = &[
         passing: "component Save() { <button>Save</button> }\n",
     },
     ExplainCase {
+        code: Code::T031,
+        path: "lib/a.server.lr",
+        breaking: "expose function string greeting() { return \"Hello\" }\n",
+        passing: "@public\nexpose function string greeting() { return \"Hello\" }\n",
+    },
+    ExplainCase {
         code: Code::T032,
         path: "components/a.component.lr",
         breaking: concat!(
@@ -414,6 +420,12 @@ const CASES: &[ExplainCase] = &[
             "  <button on:click=@{() => pin = null}>Clear</button>\n",
             "}\n",
         ),
+    },
+    ExplainCase {
+        code: Code::T044,
+        path: "routes/blog/[slug]/page.lr",
+        breaking: "page BlogPost(string id) { <p>@{id}</p> }\n",
+        passing: "page BlogPost(string slug) { <p>@{slug}</p> }\n",
     },
     ExplainCase {
         code: Code::L001,

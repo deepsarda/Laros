@@ -138,6 +138,8 @@ fn export_and_expose_are_errors_at_the_word_in_every_kind_of_file_that_does_not_
                     let (before, behind) = declaration.written.split_at(declaration.start());
                     let text = match &expected {
                         Some(_) => format!("{before}«{word}» {behind}"),
+                        // An exposed function says who may call it.
+                        None if word == "expose" => format!("{before}@public {word} {behind}"),
                         None => format!("{before}{word} {behind}"),
                     };
                     (text, expected)

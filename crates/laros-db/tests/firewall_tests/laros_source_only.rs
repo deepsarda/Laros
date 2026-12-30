@@ -86,7 +86,7 @@ fn mixed_project() -> LarosDb {
         ),
         (
             "lib/jobs.server.lr",
-            "expose function number count() { return 0 }\n",
+            "@public expose function number count() { return 0 }\n",
         ),
         (
             "lib/sum.test.lr",

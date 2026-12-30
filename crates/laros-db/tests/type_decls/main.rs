@@ -13,6 +13,7 @@ mod keys_of_maps_and_sets;
 mod marked_rows;
 mod members_of_a_union;
 mod names_of_fields_outside_the_code;
+mod parameters_of_a_page;
 mod queries;
 mod what_a_declaration_writes_down;
 mod what_an_exposed_function_sends;

@@ -15,7 +15,7 @@ const OTHERS: [(&str, &str); 5] = [
     ("lib/b.lr", "number other = 3\n"),
     (
         "lib/shop.server.lr",
-        "expose function number stock() { return 4 }\n",
+        "@public expose function number stock() { return 4 }\n",
     ),
     ("app/shop.lr", "number tables = 6\n"),
     ("app/hall/hall.lr", "number seats = 7\n"),

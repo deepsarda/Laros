@@ -453,7 +453,7 @@ fn t007_default_param_before_required_is_error_on_functions_and_methods_but_allo
     let db = make_db(&[
         ("lib/a.lr", fn_src),
         ("components/button.component.lr", ui_src),
-        ("routes/search/page.lr", page_src),
+        ("routes/search/[page]/[query]/page.lr", page_src),
     ]);
 
     assert_eq!(
@@ -485,7 +485,10 @@ fn t007_default_param_before_required_is_error_on_functions_and_methods_but_allo
         file_diags_rendered(&db, "components/button.component.lr"),
         vec![]
     );
-    assert_eq!(file_diags_rendered(&db, "routes/search/page.lr"), vec![]);
+    assert_eq!(
+        file_diags_rendered(&db, "routes/search/[page]/[query]/page.lr"),
+        vec![]
+    );
 }
 
 #[test]

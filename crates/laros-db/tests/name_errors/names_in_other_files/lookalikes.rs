@@ -133,8 +133,8 @@ fn a_function_of_the_server_or_the_browser_is_not_told_to_a_database_file() {
         "db/a.lr",
         "@reads()\nfunction number f() { return «total»() }\n",
     );
-    let shared =
-        ["expose", "export"].map(|word| format!("{word} function number total() {{ return 1 }}\n"));
+    let shared = ["@public expose", "export"]
+        .map(|words| format!("{words} function number total() {{ return 1 }}\n"));
     for shared in &shared {
         for path in [SERVER, "routes/shop/route.server.lr"] {
             assert_says_nothing_of_the_file(&[(Name, "total", (path, shared), used)]);
@@ -297,7 +297,10 @@ fn a_mock_is_told_no_function_of_another_file() {
         (
             Name,
             "total",
-            (SERVER, "expose function number total() { return 1 }\n"),
+            (
+                SERVER,
+                "@public expose function number total() { return 1 }\n",
+            ),
             test,
         ),
     ]);

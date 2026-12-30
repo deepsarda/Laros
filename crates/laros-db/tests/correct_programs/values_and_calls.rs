@@ -403,7 +403,7 @@ component Changes(number a, number b) {
     /// rule 1), and the call that an action runs needs none (Calls, rule 7).
     awaits_in_every_place_of_a_deriveds_value_have_no_error: [
         (
-            "routes/blog/[slug]/page.lr",
+            "routes/blog/[slug]/[open]/page.lr",
             r#"import { Post, addTodo, getPost, getPosts, getRate } from "~/lib/posts.server"
 page Blog(string slug, boolean open) {
   derived Post post = await getPost(slug)
