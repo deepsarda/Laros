@@ -1,6 +1,7 @@
 //! `names.withoutNulls()` "on a `List<T?>`: the items that aren't `null`" (API reference → 1.4 `List<T>`). What it gives is
 //! a `List<T>`, so nothing behind it has to ask for `null` again. A list never becomes one by itself: "a `List<string>`
-//! isn't a `List<string?>`" (Language specification → Types → Conversions).
+//! isn't a `List<string?>`" (Language specification → Types → Using one type where
+//! another is expected).
 
 use laros_diagnostics::messages::{T010, T014};
 
