@@ -617,6 +617,7 @@ dependencies = [
 name = "laros-oxc"
 version = "0.1.0"
 dependencies = [
+ "insta",
  "laros-workspace-features",
  "oxc_allocator",
  "oxc_ast",

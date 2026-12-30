@@ -1,0 +1,37 @@
+---
+source: crates/laros-oxc/tests/typescript_exports/whole_files.rs
+expression: exports_of(text)
+---
+export DeviceRow type DeviceRow
+export HabitRow type HabitRow
+export add value add
+export devicesOf value devicesOf
+export forget value forget
+export habitsOf value habitsOf
+export mark value mark
+export owners value owners
+export saveDevice value saveDevice
+DeviceRow
+  endpoint: string
+  p256dh: string
+  auth: string
+  expires: (string | null)
+HabitRow
+  id: string
+  name: string
+  rhythm: unknown
+  done: Array<string>
+add
+  (owner: string, json: string): Promise<void>
+devicesOf
+  (owner: string): Promise<Array<DeviceRow>>
+forget
+  (owner: string, endpoint: string): Promise<void>
+habitsOf
+  (owner: string): Promise<Array<HabitRow>>
+mark
+  (owner: string, id: string, day: string, done: boolean): Promise<void>
+owners
+  (): Promise<Array<string>>
+saveDevice
+  (owner: string, json: string): Promise<void>

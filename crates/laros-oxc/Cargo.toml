@@ -17,3 +17,6 @@ oxc_ast.workspace = true
 oxc_parser.workspace = true
 oxc_span.workspace = true
 serde.workspace = true
+
+[dev-dependencies]
+insta.workspace = true

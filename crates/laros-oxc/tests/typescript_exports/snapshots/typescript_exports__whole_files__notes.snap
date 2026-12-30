@@ -1,0 +1,19 @@
+---
+source: crates/laros-oxc/tests/typescript_exports/whole_files.rs
+expression: exports_of(text)
+---
+export Doc type Doc
+export Hit type Hit
+export makeIndex value makeIndex
+export searchIds value searchIds
+Doc
+  id: string
+  title: string
+  body: string
+Hit
+  id: string
+  score: number
+makeIndex
+  (docs: Array<Doc>): "minisearch".default<Doc>
+searchIds
+  (index: "minisearch".default<Doc>, q: string): Array<Hit>

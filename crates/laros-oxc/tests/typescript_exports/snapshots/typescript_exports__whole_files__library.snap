@@ -1,0 +1,61 @@
+---
+source: crates/laros-oxc/tests/typescript_exports/whole_files.rs
+expression: exports_of(LIBRARY)
+---
+export BookRow type BookRow
+export Branch type "./branches".Branch value unread
+export Database type "postgres".Sql
+export Page type Page<unknown, (string | null)>
+export Shelf type Shelf<BookRow>
+export books value worked-out()
+export byBranch value byBranch
+export connect value connect
+export count value count
+export default value find
+export find value find
+export isbn value isbn
+export lend value lend
+export limit value number
+export loans value worked-out()
+export members value worked-out()
+export open value open
+export pageOf value pageOf
+export shut value close
+export … from
+BookRow
+  id: string
+  title: string
+  due?: (Date | null)
+  tags: Array<string>
+  cover: Uint8Array
+Page<T, Next = (string | null)>
+  items: Array<'T>
+  next: 'Next
+Shelf<T = BookRow>
+  size: number
+  first(): ('T | undefined)
+  sorted<Key extends string>(by: 'Key, down?: boolean): Shelf<'T>
+byBranch
+  (db: "postgres".Sql, branch: "./branches".Branch): Promise<Array<BookRow>>
+close
+  (db: "postgres".Sql): Promise<void>
+connect
+  (url: string): "postgres".Sql
+count
+  (db: "postgres".Sql): Promise<number>
+  (db: "postgres".Sql, title: string, limit?: number): Promise<Array<`{ title: string; count: number }`>>
+find
+  (db: "postgres".Sql, id: string): Promise<(BookRow | null)>
+isbn
+  (text: string): string @nothrow
+lend
+  (db: "postgres".Sql, ...ids: Array<string>): Promise<void>
+open
+  (id: string): worked-out()
+pageOf
+  <T extends `{ id: string }`>(items: Array<'T>, size?: worked-out()): Page<'T, (string | null)> @nothrow
+`{ id: string }`
+  id: string
+`{ title: string; count: number }`
+  title: string
+  count: number

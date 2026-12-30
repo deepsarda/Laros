@@ -1,0 +1,72 @@
+---
+source: crates/laros-oxc/tests/typescript_exports/whole_files.rs
+expression: exports_of(text)
+---
+export Database type "drizzle-orm/postgres-js".PostgresJsDatabase
+export LineRow type LineRow
+export Money type Money
+export NewLine type NewLine
+export OrderRow type OrderRow
+export ProductRow type ProductRow
+export UserRow type UserRow
+export connect value connect
+export insertOrder value insertOrder
+export orderById value orderById
+export ordersOf value ordersOf
+export productRows value productRows
+export roleOf value roleOf
+export setPaid value setPaid
+export takeFromStock value takeFromStock
+export userByEmail value userByEmail
+export userById value userById
+LineRow
+  product: string
+  name: string
+  price: Money
+  count: number
+Money
+  minor: number
+  currency: string
+NewLine
+  product: string
+  count: number
+  price: Money
+OrderRow
+  id: string
+  customer: string
+  lines: Array<LineRow>
+  status: string
+ProductRow
+  id: string
+  name: string
+  price: Money
+  was: (Money | null)
+  category: string
+  light: string
+  tags: Array<string>
+  left: number
+UserRow
+  id: string
+  name: string
+  email: string
+  passwordHash: string
+connect
+  (url: string): "drizzle-orm/postgres-js".PostgresJsDatabase
+insertOrder
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, owner: string, id: string, lines: Array<NewLine>): Promise<OrderRow>
+orderById
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, owner: string, id: string): Promise<(OrderRow | undefined)>
+ordersOf
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, owner: string): Promise<Array<OrderRow>>
+productRows
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, id: (string | null)): Promise<Array<ProductRow>>
+roleOf
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, id: string): Promise<(string | null)>
+setPaid
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, owner: string, id: string): Promise<void>
+takeFromStock
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, id: string, count: number): Promise<boolean>
+userByEmail
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, email: string): Promise<(UserRow | undefined)>
+userById
+  (db: "drizzle-orm/postgres-js".PostgresJsDatabase, id: string): Promise<(UserRow | undefined)>
