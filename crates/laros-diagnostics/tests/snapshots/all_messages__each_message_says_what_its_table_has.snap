@@ -2111,6 +2111,7 @@ T026.not-a-text: `«attribute»` takes a text or a number, and this is a `«foun
     - For a date or an amount of money, use `format`, for example: `format.money(price)`.
     - For one of several cases, say the text for each with `match`.
 T026.not-a-source: `«attribute»` takes an address, an imported file or an `Upload`, and this is a `«found»`
+    - For an address from your data, write `«attribute»=@{Url.parse(user.photo)}`, or make the field a `Url`.
     - For a file of your project, import it, for example: `import hero from "./hero.jpg"`, then write `«attribute»=@{hero}`.
     - For a path of your app, write it as text, for example: `«attribute»="/photos/@{id}.jpg"`.
 T026.form-action: `action` on a `<form>` takes the form that `formFor` gives, and this is a `«found»`
@@ -2297,7 +2298,11 @@ T039.leads-nowhere: `«address»` doesn't say where it leads from
     - For another site, write all of it, for example: `https://example.com`.
 T039.one-value: This address is one value, so it doesn't go in quotes
     - Write it without them, for example: `href=@{link}`.
-    - If it's a text, make a `Link` of it first, for example: `Link.parse(text)`.
+    - If it's a text with a path in this app, make a `Link` of it first, for example: `Link.parse(text)`.
+    - For another site, write `Link.from(…)` with a `Url`.
+T039.one-source: This address is one value, so it doesn't go in quotes
+    - Write it without them, for example: `«attribute»=@{photo}`.
+    - If it's a text from your data, write `«attribute»=@{Url.parse(user.photo)}`, or make the field a `Url`.
 T039.runs-code: A link can't run code
     - To do something on a click, use a button: `<button on:click=@{save}>`.
 T039.personal-data: This address would have personal data in it, and everyone who sees the link can read it

@@ -149,6 +149,7 @@ messages! {
             holes: [attribute, found],
             text: "`«attribute»` takes an address, an imported file or an `Upload`, and this is a `«found»`",
             help: [
+                "For an address from your data, write `«attribute»=@{Url.parse(user.photo)}`, or make the field a `Url`.",
                 "For a file of your project, import it, for example: `import hero from \"./hero.jpg\"`, then write `«attribute»=@{hero}`.",
                 "For a path of your app, write it as text, for example: `«attribute»=\"/photos/@{id}.jpg\"`.",
             ],
@@ -250,7 +251,17 @@ messages! {
             text: "This address is one value, so it doesn't go in quotes",
             help: [
                 "Write it without them, for example: `href=@{link}`.",
-                "If it's a text, make a `Link` of it first, for example: `Link.parse(text)`.",
+                "If it's a text with a path in this app, make a `Link` of it first, for example: `Link.parse(text)`.",
+                "For another site, write `Link.from(…)` with a `Url`.",
+            ],
+        }
+        // `<img src="@{user.photo}">`
+        OneSource {
+            holes: [attribute],
+            text: "This address is one value, so it doesn't go in quotes",
+            help: [
+                "Write it without them, for example: `«attribute»=@{photo}`.",
+                "If it's a text from your data, write `«attribute»=@{Url.parse(user.photo)}`, or make the field a `Url`.",
             ],
         }
         RunsCode {

@@ -55,7 +55,7 @@ pub(super) fn type_of_text(expected: Option<&Ty>, has_values: bool) -> Ty {
 }
 
 /// What stands for a value in the text of its parts.
-const VALUE: &str = "@{…}";
+pub(super) const VALUE: &str = "@{…}";
 
 /// The text that `parts` make, with `@{…}` for each value in it.
 pub(super) fn text_of(parts: &[StrPart]) -> String {

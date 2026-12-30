@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use laros_base::Name;
-use laros_diagnostics::messages::{T010, T026};
+use laros_diagnostics::messages::{T010, T026, T039};
 use laros_diagnostics::words::{self, Place};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, Message};
 use laros_hir::{
@@ -20,7 +20,7 @@ use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::super::scope::SeveralIn;
-use super::super::text::{mistake_in_text, text_of, type_of_text};
+use super::super::text::{VALUE, mistake_in_text, text_of, type_of_text};
 use super::control::Bound;
 use super::kinds::{Address, Kind};
 
@@ -318,7 +318,10 @@ impl InferCtx<'_> {
     }
 
     fn check_quoted(&mut self, at: &At<'_>, address: Address, link: &Ty, text: &str) {
-        if address != Address::Sources
+        if address == Address::Source && text.trim() == VALUE {
+            let attribute = at.attr.name.clone();
+            self.emit_at(at, T039::OneSource { attribute });
+        } else if address != Address::Sources
             && let Some(mistake) = mistake_in_text(link, text)
         {
             self.emit_at(at, mistake);
