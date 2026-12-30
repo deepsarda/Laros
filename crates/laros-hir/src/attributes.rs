@@ -12,7 +12,9 @@ use laros_syntax::{SyntaxKind, SyntaxNode, SyntaxToken};
 
 use crate::body::{Body, CallArg, Expr, TypeRef, TypeRefId};
 use crate::item_tree::Signature;
+use crate::literal::Literal;
 use crate::resolve::{BodyResolution, Resolution};
+use crate::settings::any_of;
 use crate::std_lib::{LibraryFile, LibraryOwner, has_mark, text_argument};
 
 /// An attribute, as `attributes.lr` declares it.
@@ -20,6 +22,8 @@ struct Attribute {
     name: &'static str,
     /// The names of the places in its `@on`.
     goes_on: Vec<&'static str>,
+    /// The types in its `@holds`, of which it needs one behind it. Empty if it goes on any type.
+    holds: Vec<&'static str>,
     /// Whether it's only planned: its name is reserved, and writing it is an error.
     is_later: bool,
     params: Vec<AttributeParam>,
@@ -107,7 +111,8 @@ static ATTRIBUTES: LazyLock<Attributes> = LazyLock::new(|| {
             });
             let attribute = Attribute {
                 name: item.name.as_str(),
-                goes_on: places_in_its_on(body),
+                goes_on: written_in(body, "on"),
+                holds: written_in(body, "holds"),
                 is_later: has("later"),
                 params: params.collect(),
             };
@@ -197,18 +202,34 @@ impl Attribute {
     }
 }
 
-/// The names in the `@on` of the attribute with the signature `body`.
-fn places_in_its_on(body: &Body) -> Vec<&str> {
+/// The types that `@attr` goes on, as an error lists them, if `written` isn't one of them: "`string` or `List`". A
+/// `List` there is one of anything. None where it doesn't go on the `place` at all, which has its own error.
+#[must_use]
+pub fn types_beside(attr: &Name, place: &str, written: &str) -> Option<String> {
+    let mut attributes = ATTRIBUTES.all.iter();
+    let attribute = attributes.find(|it| it.name == attr.as_str() && it.goes_on.contains(&place));
+    let holds = &attribute?.holds;
+    let name = written.split('<').next();
+    let is_one = |it: &&str| *it == written || Some(*it) == name;
+    let is_beside = !holds.is_empty() && !holds.iter().any(is_one);
+    is_beside.then(|| any_of(holds.iter().map(|it| format!("`{it}`"))))
+}
+
+/// The names or the texts in the `@mark(…)` of the attribute with the signature `body`.
+fn written_in<'b>(body: &'b Body, mark: &str) -> Vec<&'b str> {
     let mut attributes = body.signature_entries.attr_args.iter();
-    let on = attributes.find(|it| it.attr.as_str() == "on");
-    let places = on.into_iter().flat_map(|it| it.args.iter().flatten());
-    let names = places.filter_map(|place| {
-        let Expr::Path(path) = &body.exprs[place.value] else {
+    let mark = attributes.find(|it| it.attr.as_str() == mark);
+    let args = mark.into_iter().flat_map(|it| it.args.iter().flatten());
+    let written = args.filter_map(|arg| {
+        if let Expr::Lit(Literal::String(text)) = &body.exprs[arg.value] {
+            return Some(&**text);
+        }
+        let Expr::Path(path) = &body.exprs[arg.value] else {
             return None;
         };
         path.segments.first().map(Name::as_str)
     });
-    names.collect()
+    written.collect()
 }
 
 impl Attributes {
@@ -283,7 +304,8 @@ fn check_attribute(
     }
     let here = ATTRIBUTES.words(stands_on.first()?);
     if !stands_on.iter().any(|it| attribute.goes_on.contains(it)) {
-        let places = either(attribute.goes_on.iter().map(|it| ATTRIBUTES.words(it)));
+        let places = attribute.goes_on.iter();
+        let places = any_of(places.map(|it| ATTRIBUTES.words(it).to_owned()));
         return Some(error(
             S206::Misplaced { name, places, here }.into(),
             token.text_range(),
@@ -320,16 +342,6 @@ fn unknown_lint(written: &ast::Attribute, attribute: &Attribute) -> Option<(Stri
         let is_unknown = param.takes == Takes::Lint && param.lints().all(|it| it != text);
         is_unknown.then_some((text, at))
     })
-}
-
-/// `words` as an error lists them: "a field, a case's field or a case of a union".
-fn either(words: impl Iterator<Item = &'static str>) -> String {
-    let words: Vec<&str> = words.collect();
-    match words.split_last() {
-        Some((last, [])) => String::from(*last),
-        Some((last, others)) => format!("{} or {last}", others.join(", ")),
-        None => String::new(),
-    }
 }
 
 /// The first mistake in what the attribute is given: at an argument, or at the attribute's name, which is `at_name`.

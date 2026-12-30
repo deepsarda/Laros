@@ -35,7 +35,7 @@ pub mod visit {
 }
 
 pub use attributes::{
-    AttributeParam, METHODS, check_attributes, is_attribute, params_of_attribute,
+    AttributeParam, METHODS, check_attributes, is_attribute, params_of_attribute, types_beside,
 };
 pub use body::{
     AssignOp, Attr, AttrArgs, AttrPrefix, AttrValue, BinaryOp, Block, BlockId, BlockRole, Body,

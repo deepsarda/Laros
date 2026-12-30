@@ -5,8 +5,7 @@ use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T027;
 use laros_hir::{Attr, AttrValue, Body, Element, Expr, ExprId, Literal, MatchArmBody};
 
-use crate::decl::{DeclDb, TypeDeclKind};
-use crate::fits::{as_field_ty, as_list_ty, is_std_named, std_adt_named};
+use crate::fits::{as_field_ty, as_list_ty, is_std_named, std_adt_named, without_wrappers};
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
@@ -90,7 +89,7 @@ impl InferCtx<'_> {
         if holds.contains_unknown() {
             return;
         }
-        let plain = self.without_wrappers(holds);
+        let plain = without_wrappers(self.db, holds);
         let expected = match &bound.control.gives {
             Gives::Unknown => return,
             Gives::Text if is_std_named(&plain, "Password") => {
@@ -132,32 +131,9 @@ impl InferCtx<'_> {
     /// Whether what `bound` holds takes the type `given` by its control.
     fn is_given(&self, bound: &Bound, given: &Ty) -> bool {
         if bound.is_of_a_form {
-            self.without_wrappers(&bound.holds) == *given.behind_null()
+            without_wrappers(self.db, &bound.holds) == *given.behind_null()
         } else {
             bound.holds == *given
-        }
-    }
-
-    /// `ty` without its `?`, its label and the newtypes around it.
-    fn without_wrappers(&self, ty: &Ty) -> Ty {
-        let mut plain = ty.clone();
-        let mut opened = Vec::new();
-        loop {
-            if let Ty::Nullable(inner) | Ty::Pii(inner) | Ty::Owned(inner) = plain {
-                plain = inner.as_ref().clone();
-                continue;
-            }
-            // A newtype that's made of itself has its error where it's declared.
-            if let Ty::Adt(adt) = &plain
-                && !opened.contains(&adt.def)
-                && let Some(decl) = adt.def.key().and_then(|key| self.db.type_decl(key))
-                && let TypeDeclKind::Newtype { inner, .. } = &decl.kind
-            {
-                opened.push(adt.def.clone());
-                plain = inner.clone();
-                continue;
-            }
-            return plain;
         }
     }
 

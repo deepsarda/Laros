@@ -1728,6 +1728,9 @@ T015.missing-choice: `«callee»` has no default for `«name»`, so you have to 
     - Add it to the call, for example: `«name»: «case»`.
 T015.no-length: `@length` doesn't say how long it may be
     - Write the least, the most or both, for example: `@length(min: 1, max: 100)`.
+T015.check-of-another-type: `@«name»` can't check a `«found»`
+    - `@«name»` goes on a field of the type «types».
+    - To check a `«found»`, write a function with `@validate` in front, in an `impl` of its record.
 T015.no-tags: `«callee»` doesn't say which data it's about
     - Name it with its tags, for example: `«callee»(Todos)`. For data without a tag, write `«callee»()`.
 T015.record-call: Records are built with `{ }`, not `( )`

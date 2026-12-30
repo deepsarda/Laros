@@ -1,7 +1,7 @@
 //! The label of personal data, `Pii<T>`: taken off, put back on, and found inside a type, as a `Password` is
 //! (Language specification → Types → Labels).
 
-use laros_base::Name;
+use laros_base::{ItemKind, Name};
 use laros_hir::StdId;
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
@@ -14,6 +14,30 @@ pub fn peel_pii(ty: &Ty) -> (&Ty, bool) {
         (inner, true)
     } else {
         (ty, false)
+    }
+}
+
+/// `ty` without its `?`, its label and the newtypes around it.
+pub(crate) fn without_wrappers(db: &dyn DeclDb, ty: &Ty) -> Ty {
+    let mut plain = ty.clone();
+    let mut opened = Vec::new();
+    loop {
+        if let Ty::Nullable(inner) | Ty::Pii(inner) | Ty::Owned(inner) = plain {
+            plain = inner.as_ref().clone();
+            continue;
+        }
+        // A newtype that's made of itself has its error where it's declared.
+        if let Ty::Adt(adt) = &plain
+            && !opened.contains(&adt.def)
+            && let Some(key) = adt.def.key().filter(|key| key.kind == ItemKind::Newtype)
+            && let Some(decl) = db.type_decl(key)
+            && let TypeDeclKind::Newtype { inner, .. } = &decl.kind
+        {
+            opened.push(adt.def.clone());
+            plain = inner.clone();
+            continue;
+        }
+        return plain;
     }
 }
 

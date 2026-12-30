@@ -196,7 +196,7 @@ impl Takes {
 }
 
 /// The `items` with an "or" before the last.
-fn any_of(items: impl Iterator<Item = String>) -> String {
+pub(crate) fn any_of(items: impl Iterator<Item = String>) -> String {
     let mut items: Vec<String> = items.collect();
     let last = items.pop().unwrap_or_default();
     if items.is_empty() {

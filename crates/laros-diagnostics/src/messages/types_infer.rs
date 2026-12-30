@@ -691,6 +691,14 @@ messages! {
             text: "`@length` doesn't say how long it may be",
             help: ["Write the least, the most or both, for example: `@length(min: 1, max: 100)`."],
         }
+        CheckOfAnotherType {
+            holes: [name, found, types],
+            text: "`@«name»` can't check a `«found»`",
+            help: [
+                "`@«name»` goes on a field of the type «types».",
+                "To check a `«found»`, write a function with `@validate` in front, in an `impl` of its record.",
+            ],
+        }
         NoTags {
             holes: [callee],
             text: "`«callee»` doesn't say which data it's about",

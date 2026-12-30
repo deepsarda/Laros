@@ -60,13 +60,13 @@ union Lint =
 union SameSite = Strict | None
 
 <!-- 11.1 Forms, 11.2 Uploads and 3.7 `json` -->
-@on(Fields, CaseFields, Newtypes) function void email(string? message = null) {}
-@on(Fields, CaseFields, Newtypes) function void uuid(string? message = null) {}
-@on(Fields, CaseFields, Newtypes) function void length(number? min = null, number? max = null, string? message = null) {}
+@on(Fields, CaseFields, Newtypes) @holds("string") function void email(string? message = null) {}
+@on(Fields, CaseFields, Newtypes) @holds("string") function void uuid(string? message = null) {}
+@on(Fields, CaseFields, Newtypes) @holds("string", "Password", "List", "Set") function void length(number? min = null, number? max = null, string? message = null) {}
 @on(Methods) function void validate() {}
 @on(Cases) function void field<T>(FieldName<T> name, string message) {}
-@on(Fields, CaseFields) function void maxSize(Size size, string? message = null) {}
-@on(Fields, CaseFields) @many function void accept(string type, List<string> others, string? message = null) {}
+@on(Fields, CaseFields) @holds("Upload", "List<Upload>") function void maxSize(Size size, string? message = null) {}
+@on(Fields, CaseFields) @holds("Upload", "List<Upload>") @many function void accept(string type, List<string> others, string? message = null) {}
 @on(Fields, CaseFields, Cases) function void named(string name) {}
 
 <!-- 2.2 `@status(code)`, and 12.2 What a body declares -->
@@ -121,9 +121,11 @@ union SameSite = Strict | None
 @on(Pages) @later function void confidential() {}
 @on(Declarations) @later function void deprecated(string reason, Name? replacedBy = null) {}
 
-<!-- For the library's own files: `updates` names the function that changes a `mut`, `many` takes
-     the items of its list one by one, and `later` marks what isn't in this version yet. -->
+<!-- For the library's own files: `holds` lists the types that an attribute can check, `updates` names the function
+     that changes a `mut`, `many` takes the items of its list one by one, and `later` marks what isn't in this version
+     yet. -->
 @on(LibraryFunctions) @many function void on(List<AttributePlace> places) {}
+@on(LibraryFunctions) @many function void holds(List<string> types) {}
 @on(LibraryFunctions) function void updates(string name) {}
 @on(LibraryFunctions) function void many() {}
 @on(LibraryFunctions) function void later() {}

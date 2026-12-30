@@ -292,7 +292,9 @@ impl InferCtx<'_> {
             if *found == Ty::STRING && self.emit_text_for(side, other) {
                 return;
             }
-            if is_literal(side) && *found == Ty::NUMBER && *other == Ty::STRING {
+            // Not for `text < 5`: two texts are compared by their letters, so the text has to become a number.
+            let is_equality = matches!(op, BinaryOp::Eq | BinaryOp::Ne);
+            if is_literal(side) && is_equality && *found == Ty::NUMBER && *other == Ty::STRING {
                 self.emit_expr(side, T010::NumberForText {});
                 return;
             }

@@ -1,15 +1,16 @@
 //! What two members of one declaration can't share: a value that fits both members of a union, the name that two
 //! members or two fields have outside the code, and the name of an interface's functions (Language specification →
-//! Types → What can be a member, rule 1; Type cases, rule 2; A field's name outside the code, rule 3).
+//! Types → What can be a member, rule 1; Type cases, rule 2; A field's name outside the code, rule 3). And the checks
+//! in front of a field, each of which goes on some types only.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use laros_base::{ItemKey, ItemKind};
-use laros_diagnostics::messages::{T006, T034};
+use laros_base::{ItemKey, ItemKind, Name};
+use laros_diagnostics::messages::{T006, T015, T034};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart, Message};
-use laros_hir::Body;
+use laros_hir::{Body, types_beside};
 
-use crate::fits::{FitSite, fits};
+use crate::fits::{FitSite, fits, without_wrappers};
 use crate::ty::{Ty, TypeDefId, print_ty};
 
 use super::DeclDb;
@@ -28,13 +29,15 @@ pub(super) fn check_members(db: &dyn DeclDb, key: &ItemKey, out: &mut Vec<Diagno
             check.union_members(members);
             check.fields_of_cases(members, &db.signature_body(key));
         }
-        TypeDeclKind::Record { .. } | TypeDeclKind::Collection { .. } => {
+        TypeDeclKind::Record { fields, .. } | TypeDeclKind::Collection { fields } => {
             check.fields(&db.signature_body(key));
+            for (n, field) in (0..).zip(fields) {
+                check.checks(&field.attrs, &field.ty, ItemPart::Field(n));
+            }
         }
         TypeDeclKind::Interface { methods } => check.functions(methods),
-        TypeDeclKind::Newtype { .. }
-        | TypeDeclKind::Store { .. }
-        | TypeDeclKind::Foreign { .. } => {}
+        TypeDeclKind::Newtype { inner, attrs } => check.checks(attrs, inner, ItemPart::Name),
+        TypeDeclKind::Store { .. } | TypeDeclKind::Foreign { .. } => {}
     }
 }
 
@@ -121,7 +124,11 @@ impl Members<'_> {
         let pinned = names_in_a_union(body);
         let written = body.signature_types.members.iter();
         for (member, (declared, case)) in members.iter().zip(written).enumerate() {
-            let UnionMemberKind::NewCase { name: owner, .. } = &declared.kind else {
+            let UnionMemberKind::NewCase {
+                name: owner,
+                fields: declared,
+            } = &declared.kind
+            else {
                 continue;
             };
             let fields = case.fields.iter().enumerate();
@@ -129,10 +136,11 @@ impl Members<'_> {
                 .map(|(n, (name, _))| (name.as_str(), pinned.get(&(member, Some(n))).copied()))
                 .collect();
             let member = member as u32;
-            self.outside_names(owner.as_str(), &fields, |field| ItemPart::MemberField {
-                member,
-                field,
-            });
+            let part = |field| ItemPart::MemberField { member, field };
+            self.outside_names(owner.as_str(), &fields, part);
+            for (n, field) in (0..).zip(declared) {
+                self.checks(&field.attrs, &field.ty, part(n));
+            }
         }
     }
 
@@ -156,6 +164,23 @@ impl Members<'_> {
                 None => {
                     seen.insert(outside, name);
                 }
+            }
+        }
+    }
+
+    /// Reports each of `attrs`, which stand in front of a `ty` at `part`, that checks values of another type (API
+    /// reference → 11.1 Forms, Field checks).
+    fn checks(&mut self, attrs: &[Name], ty: &Ty, part: ItemPart) {
+        let is_newtype = part == ItemPart::Name;
+        let place = if is_newtype { "Newtypes" } else { "Fields" };
+        for attr in attrs {
+            let held = without_wrappers(self.db, ty);
+            let found = print_ty(&held);
+            if !is_open(&held)
+                && let Some(types) = types_beside(attr, place, &found)
+            {
+                let (name, found) = (attr.clone(), Arg::Ty(found));
+                self.report(T015::CheckOfAnotherType { name, found, types }, part);
             }
         }
     }
