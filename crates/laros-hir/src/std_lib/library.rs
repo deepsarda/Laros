@@ -26,9 +26,9 @@
 //! parameter, a list, takes its items one by one: `math.max(a, b, c)`. A parameter with `@plain` takes
 //! nothing with the label of personal data, because the value goes on to a log or to code of the project, and
 //! not into the result: the `reason` of `orBug`. With `@json` in front of a function, its arguments are
-//! written as JSON. A function's name can be a word of the language here, like the `number` of
-//! `format.number`. With `@events` in front of a component, its tag takes `on:` with every event of the
-//! browser, as an element's does.
+//! written as JSON, and one with `@test` is for tests only. A function's name can be a word of the language
+//! here, like the `number` of `format.number`. With `@events` in front of a component, its tag takes `on:`
+//! with every event of the browser, as an element's does.
 //!
 //! A file is read once per process, when it's first asked for, and it's no input of a query, so
 //! no edit reads it again.
@@ -84,6 +84,8 @@ pub struct LibraryFunction {
     pub plain_params: Vec<Name>,
     /// Whether its arguments are written as JSON: `json.stringify(cart)`.
     pub writes_json: bool,
+    /// Whether only a test may call it: `Password("hunter2")`.
+    pub is_for_tests: bool,
 }
 
 /// One library file, as the front end reads it.
@@ -307,6 +309,7 @@ impl LibraryFile {
                     takes_many: has_mark(&item.attrs, "many"),
                     plain_params: plain_params(&item.signature, on_a_value || works_out(owner)),
                     writes_json: has_mark(&item.attrs, "json"),
+                    is_for_tests: has_mark(&item.attrs, "test"),
                 });
             }
             signatures.insert(item.key.clone(), (Arc::new(body), Arc::new(resolution)));

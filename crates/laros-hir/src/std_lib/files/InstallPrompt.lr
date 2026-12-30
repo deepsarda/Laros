@@ -3,4 +3,5 @@ record InstallPrompt {}
 
 function void show(InstallPrompt prompt) {}
 
+@test
 function InstallPrompt forTest(boolean accept = true) {}

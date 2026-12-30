@@ -397,6 +397,14 @@ messages! {
             text: "`«name»` needs `true` or `false` written right here",
             help: ["Laros checks a pattern when it builds your app. To have both, write two patterns and choose between them, for example: `if (isOn) regex(\"^a\", «name»: true) else regex(\"^a\")`."],
         }
+        OnlyInTests {
+            holes: [function],
+            text: "Only a test can call `«function»`",
+            help: [
+                "To test with it, call it in a `test` block, or in a file that ends in `.test.lr`.",
+                "In your app, take what a person gives you, like a field of a form.",
+            ],
+        }
         NotCallable {
             holes: [found],
             text: "This is a `«found»`, so it can't be called",

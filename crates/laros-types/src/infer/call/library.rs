@@ -4,10 +4,11 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use laros_base::Name;
+use laros_base::{ItemKind, Name};
+use laros_diagnostics::messages::T015;
 use laros_hir::{
-    CallArg, Expr, ExprId, LibraryFile, LibraryFunction, LibraryOwner, Literal, Resolution, StdId,
-    TypeRefId,
+    CallArg, Expr, ExprId, FileKind, LibraryFile, LibraryFunction, LibraryOwner, Literal,
+    Resolution, StdId, TypeRefId, classify_file_kind,
 };
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
@@ -16,6 +17,7 @@ use crate::packages::is_saved_file;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
+use super::super::member::written_path;
 use super::super::result::MemberRef;
 use super::function::{Called, Receiver};
 
@@ -163,6 +165,11 @@ impl InferCtx<'_> {
         narrow(&mut forms, |form| form.is_for(&written));
         let read = self.find_form(&mut forms, self_ty.as_ref(), on_a_labeled, args);
         let form = forms.first()?;
+        if form.function.is_for_tests && !self.is_in_a_test() {
+            let function = written_path(self.body, callee);
+            let function = function.unwrap_or_else(|| name.as_str().to_owned());
+            self.emit_expr(callee, T015::OnlyInTests { function });
+        }
         let updates = form.function.updates.as_ref() == Some(name);
         let key = &form.function.key;
         self.members.insert(
@@ -183,6 +190,12 @@ impl InferCtx<'_> {
         };
         let ret = self.call_function(expr_id, callee, &called, type_args, args, expected);
         Some(if updates { Ty::Void } else { ret })
+    }
+
+    /// Whether the code here is a test, or helps one.
+    fn is_in_a_test(&self) -> bool {
+        self.item.kind == ItemKind::Test
+            || classify_file_kind(&self.item.file).kind == FileKind::Test
     }
 
     /// The type of a function with these forms where it isn't called: that of the first form that `on`

@@ -168,6 +168,7 @@ impl Translator<'_> {
             takes_many: signature.params.last().is_some_and(|param| param.rest),
             plain_params: Vec::new(),
             writes_json: false,
+            is_for_tests: false,
         }
     }
 
