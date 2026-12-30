@@ -3,7 +3,7 @@
 use super::{GROWTH, LEVELS, PAST_THE_LIMIT, SMALL_BYTES};
 
 /// One construct and where it stands: `before`, then `open` n times, `middle`, `close` n times,
-/// then `after`. A `#` in `open` is the repetition's number.
+/// then `after`. A `#` in `open` or `close` is the repetition's number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Shape {
     pub name: &'static str,

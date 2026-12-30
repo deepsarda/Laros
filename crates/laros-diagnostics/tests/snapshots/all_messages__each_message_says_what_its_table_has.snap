@@ -921,6 +921,9 @@ F005.variable: There's already something called `«name»`: «first»
     - To have two of them, give this one another name.
 F005.anything-else: There's already something called `«name»`: «first»
     - Give this one another name.
+F005.case-like-a-type: `«name»` is a new case here, and there's a type called `«name»` too
+    - To hold that type, write `type «name»`.
+    - For a case of its own, give it another name.
 F005.import: There's already something called `«name»`: «first»
     - To keep the name of the import, give the other one another name.
     - To keep the name of the other one, give the import another name, for example: `import { greet as hello } from "~/lib/greetings"`.
@@ -1383,8 +1386,10 @@ T001.higher-kinded: Type parameter `«name»` can't take type arguments in `< >`
 T001.field-is-a-prop: A `Field` can only be passed to a component as a prop. Nothing else can hold one
     - To take a form's field, write it as a prop, for example: `component TextField(Field<string> field)`.
     - For the value in it, write the value's own type, for example: `string title = form.title`.
-T002: `«name»` is «kind», not a type
+T002.anything-else: `«name»` is «kind», not a type
     - Write a type here instead, such as a `record`, a `union`, a `newtype`, or a built-in type.
+T002.interface: `«name»` is an `interface`, not a type
+    - To take any type that can do it, write a type parameter, for example: `function void show<T>(T value) where T is «name» { … }`.
 T003.not-an-interface: `«name»` isn't an `interface`
     - Write the name of an `interface` here, like `Comparable`.
 T003.live-not-a-constraint: `Live` is built in and can't be written as a constraint or implemented by hand
@@ -1401,6 +1406,8 @@ T006.method: `«type»` already has a method called `«name»`
     - Give one of them another name. The first one is on line «first».
 T006.built-in: `«name»` is a built-in member of `«type»`, so a method can't use that name
     - Give the method another name.
+T006.in-interface: `«interface»` already has a function called `«name»`
+    - Give one of them another name.
 T007: Parameter `«name»` has a default, and `«required»` after it doesn't
     - Move `«required»` before `«name»`, or give `«required»` a default too.
 T008.record: A `«name»` always holds another `«name»`, so no value of it could ever be finished
@@ -1933,6 +1940,12 @@ T033.identity-takes-the-session: `@identity` hands `«function»` the session's 
 T033.identity-lets-everybody-in: `«function»` can't turn anybody away, since it returns `«returned»`
     - Return `«value»?`, and `null` for somebody who isn't signed in.
     - To say why, return a `Result<«value», Denial>`.
+T034.fits-both: A `«ty»` fits both members of `«union»`, `«first»` and `«second»`, so it could go in either case
+    - Remove one of them, or name the cases yourself, for example: `union Text = Plain(string text) | Rich(Markup markup)`.
+T034.same-tag: Two members of `«union»` are called `«tag»` outside the code
+    - Give one of them another name there, for example: `@named("Staff")`.
+T034.same-field-name: Two fields of `«type»` are called `«name»` outside the code
+    - Give one of them another name there, for example: `@named("otherName")`.
 T039.leads-nowhere: `«address»` doesn't say where it leads from
     - For a page of your app, begin with a `/`, for example: `/«path»`.
     - For another site, write all of it, for example: `https://example.com`.

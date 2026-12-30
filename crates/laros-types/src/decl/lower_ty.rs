@@ -12,7 +12,7 @@ use laros_hir::{
     TypeRef, TypeRefId,
 };
 
-use crate::library::{is_written_with_braces, left_off, type_params_of};
+use crate::library::{is_an_interface, is_written_with_braces, left_off, type_params_of};
 use crate::packages::DOM;
 use crate::ty::{Prim, Ty, TypeDefId, TypeParamId};
 
@@ -135,7 +135,7 @@ impl TyLowerCtx<'_> {
                         target: ImportTarget::LarosFile { .. },
                     } if segments.len() == 1 => {
                         self.emit_body(
-                            T002 {
+                            T002::AnythingElse {
                                 name: join_segments(segments),
                                 kind: "a module",
                             },
@@ -145,7 +145,7 @@ impl TyLowerCtx<'_> {
                     }
                     FileBinding::Asset { .. } => {
                         self.emit_body(
-                            T002 {
+                            T002::AnythingElse {
                                 name: join_segments(segments),
                                 kind: "an asset",
                             },
@@ -176,7 +176,7 @@ impl TyLowerCtx<'_> {
             Resolution::Local(_) => {
                 let name = join_segments(segments);
                 self.emit_body(
-                    T002 {
+                    T002::AnythingElse {
                         name,
                         kind: "a value",
                     },
@@ -227,7 +227,7 @@ impl TyLowerCtx<'_> {
                 return Ty::Unknown;
             }
             self.emit_body(
-                T002 {
+                T002::AnythingElse {
                     name: join_segments(segments),
                     kind: std_kind_label(std_id.kind()),
                 },
@@ -235,6 +235,12 @@ impl TyLowerCtx<'_> {
             );
             return Ty::Unknown;
         };
+
+        if is_an_interface(std_id) {
+            let name = join_segments(segments);
+            self.emit_body(T002::Interface { name }, ty_id);
+            return Ty::Unknown;
+        }
 
         let max = params.len();
         let may_be_left_off = |param: &Name| std_id.is_live() && left_off(param).is_some();
@@ -286,12 +292,18 @@ impl TyLowerCtx<'_> {
     ) -> Ty {
         if !item_key.kind.is_type() {
             self.emit_body(
-                T002 {
+                T002::AnythingElse {
                     name: join_segments(segments),
                     kind: item_kind_label(item_key.kind),
                 },
                 ty_id,
             );
+            return Ty::Unknown;
+        }
+
+        if item_key.kind == ItemKind::Interface {
+            let name = join_segments(segments);
+            self.emit_body(T002::Interface { name }, ty_id);
             return Ty::Unknown;
         }
 

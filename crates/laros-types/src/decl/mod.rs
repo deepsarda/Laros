@@ -10,6 +10,7 @@ mod implements;
 mod impls;
 mod inhabited;
 mod lower_ty;
+mod members;
 mod provided;
 mod runs;
 mod signature;

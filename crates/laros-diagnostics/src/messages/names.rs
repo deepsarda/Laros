@@ -16,6 +16,15 @@ messages! {
             text: "There's already something called `«name»`: «first»",
             help: ["Give this one another name."],
         }
+        // A new case of a union with the name of a type of the project.
+        CaseLikeAType {
+            holes: [name],
+            text: "`«name»` is a new case here, and there's a type called `«name»` too",
+            help: [
+                "To hold that type, write `type «name»`.",
+                "For a case of its own, give it another name.",
+            ],
+        }
         Import {
             holes: [name, first],
             text: "There's already something called `«name»`: «first»",

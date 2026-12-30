@@ -16,7 +16,7 @@ macro_rules! type_codes {
             T002 {
                 meaning: "declaration that isn't a type used where a type goes",
                 severity: Error,
-                explain: "Only a `record`, `union`, `newtype`, `interface`, `collection`, type parameter, or built-in type can be written where a type is expected. Functions, components, constants, and other values cannot.",
+                explain: "Only a `record`, `union`, `newtype`, `collection`, type parameter, or built-in type can be written where a type is expected. Functions, components, constants, and other values cannot.",
             }
             T003 {
                 meaning: "constraint or `impl` names something that isn't a usable interface",
@@ -162,6 +162,11 @@ macro_rules! type_codes {
                 meaning: "`uses` that doesn't fit what it names, a value read without its clause, or an `@identity` function that can't do its job",
                 severity: Error,
                 explain: "A store and a provided value, like `Viewer`, are read by the name of their type, and only where a clause names them: `uses Theme`. So the first line of a function or a component shows what it depends on. A `?` says that there may be no value: `uses Viewer?` where nobody may be signed in. A page, a layout and a component never read who is signed in. They call a server function for it, so nothing about a person gets into a page that others see too. The function with `@identity` says who is signed in: it gets the session's data, and gives `null` or a `Denial` where nobody is.",
+            }
+            T034 {
+                meaning: "two members of a type that can't be told apart",
+                severity: Error,
+                explain: "Every value goes into exactly one case of a union, and every field and member has one name outside the code: in JSON, in stored data and in what other programs send you. So no value may fit two members, and no two of them may have the same name there. A name that's taken gets another one with `@named`, for example: `@named(\"Staff\") type Employee`.",
             }
             T039 {
                 meaning: "address in quotes that leads nowhere, or that has personal data in it",

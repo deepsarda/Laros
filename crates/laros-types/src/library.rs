@@ -1,6 +1,6 @@
 //! What the standard library's declarations say about its types ([`LibraryFile`]).
 
-use laros_base::Name;
+use laros_base::{ItemKind, Name};
 use laros_hir::{Item, LibraryFile, LibraryFunction, LibraryOwner, StdId, StdKind};
 
 use crate::decl::{DeclDb, TypeDeclKind};
@@ -13,6 +13,12 @@ pub(crate) fn type_params_of(id: StdId) -> Option<&'static [Name]> {
     let key = &LibraryFile::declaration(id)?.key;
     let (signature, _) = LibraryFile::at(&key.file)?.signature(key)?;
     Some(&signature.type_params)
+}
+
+/// Whether the library's type `id` is an interface, like `Comparable`.
+#[must_use]
+pub(crate) fn is_an_interface(id: StdId) -> bool {
+    LibraryFile::declaration(id).is_some_and(|it| it.key.kind == ItemKind::Interface)
 }
 
 /// What a type parameter of a live type means where it's left off: `Async<Stats>` has no errors of its

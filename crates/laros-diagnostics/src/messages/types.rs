@@ -104,9 +104,16 @@ messages! {
         }
     }
     T002 {
-        holes: [name, kind],
-        text: "`«name»` is «kind», not a type",
-        help: ["Write a type here instead, such as a `record`, a `union`, a `newtype`, or a built-in type."],
+        AnythingElse {
+            holes: [name, kind],
+            text: "`«name»` is «kind», not a type",
+            help: ["Write a type here instead, such as a `record`, a `union`, a `newtype`, or a built-in type."],
+        }
+        Interface {
+            holes: [name],
+            text: "`«name»` is an `interface`, not a type",
+            help: ["To take any type that can do it, write a type parameter, for example: `function void show<T>(T value) where T is «name» { … }`."],
+        }
     }
     T003 {
         NotAnInterface {
@@ -153,6 +160,11 @@ messages! {
             text: "`«name»` is a built-in member of `«type»`, so a method can't use that name",
             help: ["Give the method another name."],
         }
+        InInterface {
+            holes: [interface, name],
+            text: "`«interface»` already has a function called `«name»`",
+            help: ["Give one of them another name."],
+        }
     }
     T007 {
         holes: [name, required],
@@ -191,6 +203,23 @@ messages! {
             holes: [interface, r#type, method],
             text: "`«interface»` has no function called `«method»`",
             help: ["Move `«method»` into an `impl` of its own: `impl «type» { … }`."],
+        }
+    }
+    T034 {
+        FitsBoth {
+            holes: [ty, union, first, second],
+            text: "A `«ty»` fits both members of `«union»`, `«first»` and `«second»`, so it could go in either case",
+            help: ["Remove one of them, or name the cases yourself, for example: `union Text = Plain(string text) | Rich(Markup markup)`."],
+        }
+        SameTag {
+            holes: [union, tag],
+            text: "Two members of `«union»` are called `«tag»` outside the code",
+            help: ["Give one of them another name there, for example: `@named(\"Staff\")`."],
+        }
+        SameFieldName {
+            holes: [r#type, name],
+            text: "Two fields of `«type»` are called `«name»` outside the code",
+            help: ["Give one of them another name there, for example: `@named(\"otherName\")`."],
         }
     }
 }

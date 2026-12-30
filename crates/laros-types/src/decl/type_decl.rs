@@ -1,11 +1,12 @@
 //! Declaration `type_decl` query: record fields, union members + canonical tags, newtype inner
 //! type, interface methods, and collection fields.
 
+use std::collections::BTreeMap;
+
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::Diagnostic;
 use laros_hir::{
-    Body, CallArg, Expr, Item, ItemKind, LibraryFunction, Literal, Signature, UnionAttrArgs,
-    ValueKind,
+    Body, CallArg, Expr, Item, ItemKind, LibraryFunction, Literal, Signature, ValueKind,
 };
 
 use crate::library::entry_of_a_collection;
@@ -289,17 +290,14 @@ fn lower_union_members(
         return Vec::new();
     };
 
+    let pinned = names_in_a_union(sig_body);
     union_sig
         .members
         .iter()
         .zip(&sig_body.signature_types.members)
         .enumerate()
         .map(|(member_idx, (sig_member, types_member))| {
-            let pinned_tag = find_named_tag(
-                &sig_body.signature_entries.union_attr_args,
-                member_idx,
-                sig_body,
-            );
+            let pinned_tag = pinned.get(&(member_idx, None)).map(|&tag| tag.into());
 
             if let Some(ty_ref) = types_member.ty {
                 let ty = ctx.lower(ty_ref);
@@ -341,20 +339,25 @@ fn lower_union_members(
         .collect()
 }
 
-fn find_named_tag(
-    union_attrs: &[UnionAttrArgs],
-    member_idx: usize,
-    sig_body: &Body,
-) -> Option<Box<str>> {
-    for attr in union_attrs {
-        if attr.member == member_idx
-            && attr.field.is_none()
-            && attr.attr.as_str() == "named"
-            && let Some([CallArg { value, .. }]) = attr.args.as_deref()
-            && let Expr::Lit(Literal::String(text)) = &sig_body.exprs[*value]
-        {
-            return Some(text.clone().into_boxed_str());
+/// The names that `@named` gives in the union of `body`, by the member's position and the field's. A member's own has
+/// no field.
+pub(super) fn names_in_a_union(body: &Body) -> BTreeMap<(usize, Option<usize>), &str> {
+    let mut names = BTreeMap::new();
+    for it in &body.signature_entries.union_attr_args {
+        if let Some(name) = named(&it.attr, it.args.as_deref(), body) {
+            names.entry((it.member, it.field)).or_insert(name);
         }
+    }
+    names
+}
+
+/// The name that the attribute `attr` of `body` gives, if it's `@named("…")`.
+pub(super) fn named<'b>(attr: &Name, args: Option<&[CallArg]>, body: &'b Body) -> Option<&'b str> {
+    if attr.as_str() == "named"
+        && let Some([CallArg { value, .. }]) = args
+        && let Expr::Lit(Literal::String(text)) = &body.exprs[*value]
+    {
+        return Some(text);
     }
     None
 }

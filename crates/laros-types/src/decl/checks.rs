@@ -17,6 +17,7 @@ use crate::ty::TypeDefId;
 use super::DeclDb;
 use super::implements::check_functions;
 use super::lower_ty::{item_kind_label, signature_body_ref};
+use super::members::check_members;
 use super::provided::{check_identity, check_uses};
 use super::signature::{ConstraintSig, ItemSignatureKind, ParamSig};
 use super::type_decl::TypeDeclKind;
@@ -81,12 +82,14 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
         ItemSignatureKind::Record { .. }
         | ItemSignatureKind::Union { .. }
         | ItemSignatureKind::Newtype => {
+            check_members(db, key, &mut out);
             check_inhabited(db, key, &mut out);
             check_type_impl_members(db, key, &mut out);
         }
-        ItemSignatureKind::Interface
-        | ItemSignatureKind::Collection
-        | ItemSignatureKind::Constant { .. }
+        ItemSignatureKind::Interface | ItemSignatureKind::Collection => {
+            check_members(db, key, &mut out);
+        }
+        ItemSignatureKind::Constant { .. }
         | ItemSignatureKind::Metric { .. }
         | ItemSignatureKind::Store
         | ItemSignatureKind::Config { .. }
@@ -407,7 +410,15 @@ fn check_type_impl_members(db: &dyn DeclDb, key: &ItemKey, out: &mut Vec<Diagnos
     };
 
     let mut seen_methods: BTreeMap<Name, ItemKey> = BTreeMap::new();
+    let mut seen_interfaces = Vec::new();
     for block in &impls.blocks {
+        if let Some(interface) = &block.interface {
+            // An interface that the type has already is one error (`T004`), and not one more for each function.
+            if seen_interfaces.contains(&interface) {
+                continue;
+            }
+            seen_interfaces.push(interface);
+        }
         for method in &block.methods {
             if method.name.is_missing() {
                 continue;
