@@ -159,10 +159,7 @@ impl InferCtx<'_> {
                 && CurrencyId::of(currency.as_str()).is_some_and(CurrencyId::is_withdrawn)
             {
                 let currency = currency.clone();
-                let anchor = Anchor::Body {
-                    body: self.body_ref.clone(),
-                    node: BodyNode::Expr(arg.value.into_raw()),
-                };
+                let anchor = self.anchor_at(BodyNode::Expr(arg.value.into_raw()));
                 let allow_on = Anchor::Item {
                     item: self.body_ref.item.clone(),
                     part: ItemPart::Name,

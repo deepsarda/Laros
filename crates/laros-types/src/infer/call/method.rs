@@ -2,8 +2,7 @@
 //! `Shape.Circle(1)`, `number.parse(...)`).
 
 use laros_base::Name;
-use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T014, T015};
+use laros_diagnostics::messages::T015;
 use laros_hir::{
     CallArg, Expr, ExprId, LibraryFile, LibraryOwner, Literal, ProjectMember, Resolution, TypeRefId,
 };
@@ -15,7 +14,6 @@ use crate::ty::Ty;
 use super::super::InferCtx;
 use super::super::assign::UpdatingCall;
 use super::super::member::Member;
-use super::super::narrow::NarrowEnv;
 use super::super::near_names::{left_of, name_in};
 use super::super::result::MemberRef;
 use super::function::{Called, Receiver};
@@ -119,28 +117,7 @@ impl InferCtx<'_> {
         }
 
         let (effective_base, null_skips_it) = self.start_of_step(base, base_resolved, optional);
-        if let Ty::Nullable(inner) = &effective_base {
-            // Only emit `T016` when the call actually fails on the wide nullable type.
-            if !self.check_narrowing_ended_diagnostic(callee, base) {
-                self.emit_expr(
-                    callee,
-                    T014::NullableReceiver {
-                        inner: Arg::Ty(self.print_ty(inner)),
-                        name: name.clone(),
-                    },
-                );
-            }
-            self.read_args(args);
-            return Ty::Unknown;
-        }
-
-        let narrowed_case = NarrowEnv::expr_place(self.body, self.res, base)
-            .and_then(|p| self.narrow.get(&p))
-            .and_then(|n| n.case);
-
-        let Some(member) =
-            self.resolve_instance_member(callee, base, &effective_base, narrowed_case, name)
-        else {
+        let Some(member) = self.member_of_step(callee, base, &effective_base, name) else {
             self.read_args(args);
             return Ty::Unknown;
         };

@@ -128,36 +128,8 @@ impl InferCtx<'_> {
             return self.record_expr_ty(expr_id, Ty::Unknown);
         }
 
-        // Handle nullable receiver. Only report `T016` (ended narrowing) when member access
-        // actually fails on the wide nullable type — never on valid `s?.length`.
         let (effective_base, null_skips_it) = self.start_of_step(base, base_resolved, optional);
-        if let Ty::Nullable(inner) = &effective_base {
-            if self.target_steps.contains_key(&expr_id) {
-                self.emit_null_in_target(expr_id);
-            } else if inner.is_live() && !self.has_member(inner, None, name) {
-                // `save.status.value`: with a `?.` it would have no such member either.
-                self.report_no_member(expr_id, base, (inner, false), None, name);
-            } else if !self.check_narrowing_ended_diagnostic(expr_id, base) {
-                self.emit_expr(
-                    expr_id,
-                    T014::NullableReceiver {
-                        inner: Arg::Ty(self.print_ty(inner)),
-                        name: name.clone(),
-                    },
-                );
-            }
-            self.types.members.insert(expr_id, MemberRef::Unknown);
-            return self.record_expr_ty(expr_id, Ty::Unknown);
-        }
-
-        // Check union narrowed to a new case (`shape is Circle; shape.radius`).
-        let narrowed_case = NarrowEnv::expr_place(self.body, self.res, base)
-            .and_then(|p| self.narrow.get(&p))
-            .and_then(|n| n.case);
-
-        let resolved =
-            self.resolve_instance_member(expr_id, base, &effective_base, narrowed_case, name);
-        let Some(member) = resolved else {
+        let Some(member) = self.member_of_step(expr_id, base, &effective_base, name) else {
             self.types.members.insert(expr_id, MemberRef::Unknown);
             return self.record_expr_ty(expr_id, Ty::Unknown);
         };
@@ -248,8 +220,41 @@ impl InferCtx<'_> {
         ty
     }
 
+    /// The member `name` that the `step` behind `base` reads or calls, or an error at that step. `on` is what
+    /// [`start_of_step`](Self::start_of_step) gives for the base.
+    pub(super) fn member_of_step(
+        &mut self,
+        step: ExprId,
+        base: ExprId,
+        on: &Ty,
+        name: &Name,
+    ) -> Option<Member> {
+        if let Ty::Nullable(inner) = on {
+            if self.target_steps.contains_key(&step) {
+                self.emit_null_in_target(step);
+            } else if inner.is_live() && !self.has_member(inner, None, name) {
+                // `save.status.value`: with a `?.` it would have no such member either.
+                self.report_no_member(step, base, (inner, false), None, name);
+            } else if !self.check_narrowing_ended_diagnostic(step, base) {
+                self.emit_expr(
+                    step,
+                    T014::NullableReceiver {
+                        inner: Arg::Ty(self.print_ty(inner)),
+                        name: name.clone(),
+                    },
+                );
+            }
+            return None;
+        }
+        // The case that a test found: `if (shape is Circle) { shape.radius }`.
+        let place = NarrowEnv::expr_place(self.body, self.res, base);
+        let tested = place.and_then(|place| self.narrow.get(&place));
+        let case = tested.and_then(|tested| tested.case);
+        self.resolve_instance_member(step, base, on, case, name)
+    }
+
     /// Finds the member `name` of a value of type `receiver`, or gives an error at `expr_id`.
-    pub(super) fn resolve_instance_member(
+    fn resolve_instance_member(
         &mut self,
         expr_id: ExprId,
         base_expr: ExprId,
