@@ -194,7 +194,7 @@ fn a_call_that_does_not_fit_the_parameters_has_one_error() {
                 vec![by_position("greet", "greeting")],
             ),
             (
-                "string said = greet(\"Asha\", loud: «true»)",
+                "string said = greet(\"Asha\", «loud»: true)",
                 vec![unknown("greet", "loud")],
             ),
             (
@@ -339,7 +339,7 @@ function number apply(number f(number x), number n, Form form) {
             ),
         ],
         vec![
-            ("return f(x: «n»)", vec![unknown("f", "x")]),
+            ("return f(«x»: n)", vec![unknown("f", "x")]),
             ("return «f()»", vec![count(0)]),
             ("return «f(n, n)»", vec![count(2)]),
             ("return f(«\"a\"»)", vec![mismatch("string", "number")]),
@@ -402,7 +402,7 @@ function void grow<T>(Size size, T any) where T is Scaled {
                 vec![by_position("scaled", "times")],
             ),
             (
-                "Size big = size.scaled(by: «3»)",
+                "Size big = size.scaled(«by»: 3)",
                 vec![unknown("scaled", "by")],
             ),
             (
@@ -411,7 +411,7 @@ function void grow<T>(Size size, T any) where T is Scaled {
             ),
             ("T big = «any.scaled()»", vec![missing("scaled", "by")]),
             (
-                "T big = any.scaled(times: «3»)",
+                "T big = any.scaled(«times»: 3)",
                 // Whether `by` is missing too is the same mistake, so only the code and the place count.
                 vec![Says::Something(Code::T015)],
             ),

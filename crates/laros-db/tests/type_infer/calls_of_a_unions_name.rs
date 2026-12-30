@@ -45,7 +45,7 @@ fn a_unions_name_takes_one_value_that_goes_into_the_union() {
         ],
         vec![
             (
-                "Account a = Account(it: «user»)",
+                "Account a = Account(«it»: user)",
                 vec![T015::UnknownArgName { callee, name: "it" }.into()],
             ),
             (

@@ -12,6 +12,7 @@ mod entry;
 mod facts;
 mod marks;
 mod names_of_other_languages;
+mod options_and_fields;
 mod types;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -68,8 +69,8 @@ const SAID_IN_WORDS: &[(&str, &[&str], &str)] = &[
 /// A number, and the four unit types (Language specification → Types → Unit types).
 const NUMBER_OR_UNIT: &[&str] = &["number", "Duration", "Size", "Percent", "Rate"];
 
-/// The functions called by their name alone that no file declares: their types follow from the code they're given or
-/// stand in (10.1, 11.1, 10.3).
+/// The functions called by their name alone that `everywhere.lr` doesn't declare: their types follow from the code
+/// they're given or stand in (10.1, 11.1, 10.3). `options_and_fields` compares the first two.
 const NOT_DECLARED: [&str; 4] = ["action", "formFor", "send", "report"];
 
 /// What these give depends on the body they stand in, so the checker knows them without a declaration (9.3, 1.15).
@@ -85,10 +86,15 @@ struct Source {
     text: String,
 }
 
-/// The files that a chapter describes: all but `attributes.lr`. The document has attributes in tables of another kind,
-/// and `doc_examples` of `laros-db` compares those.
+/// The files that a chapter describes: all but three, which the document has in tables of another kind.
+/// `options_and_fields` compares `Task.lr` and `head.lr`, and `doc_examples` of `laros-db` compares `attributes.lr`.
 fn sources() -> impl Iterator<Item = Source> {
-    all_sources().filter(|it| it.file.owner() != LibraryOwner::Attributes)
+    let others = [
+        LibraryOwner::Attributes,
+        LibraryOwner::Declaration("Task"),
+        LibraryOwner::Head,
+    ];
+    all_sources().filter(move |it| !others.contains(&it.file.owner()))
 }
 
 fn all_sources() -> impl Iterator<Item = Source> {

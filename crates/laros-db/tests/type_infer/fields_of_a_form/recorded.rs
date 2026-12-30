@@ -40,6 +40,8 @@ fn each_field_is_one_of_its_record_and_is_marked_where_its_value_is_read() {
             ("a member", owner, index)
         } else if let MemberRef::FormField { owner, index } = member {
             ("a field", owner, index)
+        } else if let MemberRef::StdMember { key, .. } = member {
+            return (*id, format!("a function of {}", key.file));
         } else {
             panic!("{member:?}")
         };
@@ -70,6 +72,7 @@ fn each_field_is_one_of_its_record_and_is_marked_where_its_value_is_read() {
     assert_eq!(
         kept,
         [
+            "formFor: a function of .laros/std/Task.lr",
             "form.title: a field of Input, number 0",
             "form.title: its value is read",
             "form.title: a field of Input, number 0",

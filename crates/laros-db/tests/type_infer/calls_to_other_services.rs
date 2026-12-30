@@ -389,24 +389,24 @@ fn an_option_that_the_call_does_not_have_is_an_error() {
     ON_A_SERVER.assert_mistakes(vec![
         // "Not on `get` or `delete`."
         (
-            "Result<void, HttpError> got = http.get<void>(\"https://rates.example\", body: «contact»)",
+            "Result<void, HttpError> got = http.get<void>(\"https://rates.example\", «body»: contact)",
             no_option("get", "body"),
             "Result<void, HttpError> got = http.post<void>(\"https://rates.example\", body: contact)",
         ),
         (
-            "Result<void, HttpError> got = http.delete<void>(\"https://rates.example\", body: «contact»)",
+            "Result<void, HttpError> got = http.delete<void>(\"https://rates.example\", «body»: contact)",
             no_option("delete", "body"),
             "Result<void, HttpError> got = http.patch<void>(\"https://rates.example\", body: contact)",
         ),
         // The browser's own.
         (
-            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", timeout: «5s»)",
+            "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", «timeout»: 5s)",
             no_option("get", "timeout"),
             "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", maxSize: 1MB)",
         ),
         // With `HttpResponse`, too.
         (
-            "Result<HttpResponse, never> got = http.get<HttpResponse>(\"https://rates.example\", params: «{ \"page\": \"2\" }»)",
+            "Result<HttpResponse, never> got = http.get<HttpResponse>(\"https://rates.example\", «params»: { \"page\": \"2\" })",
             no_option("get", "params"),
             "Result<HttpResponse, never> got = http.get<HttpResponse>(\"https://rates.example\", query: { \"page\": \"2\" })",
         ),
@@ -414,12 +414,12 @@ fn an_option_that_the_call_does_not_have_is_an_error() {
     IN_THE_BROWSER.assert_mistakes(vec![
         // The server's own.
         (
-            "Result<Rate, HttpError> got = http.browser.get<Rate>(\"https://rates.example\", maxSize: «1MB»)",
+            "Result<Rate, HttpError> got = http.browser.get<Rate>(\"https://rates.example\", «maxSize»: 1MB)",
             no_option("get", "maxSize"),
             "Result<Rate, HttpError> got = http.browser.get<Rate>(\"https://rates.example\", timeout: 5s)",
         ),
         (
-            "Result<Rate, HttpError> got = http.browser.post<Rate>(\"https://rates.example\", form: «{ \"code\": city }»)",
+            "Result<Rate, HttpError> got = http.browser.post<Rate>(\"https://rates.example\", «form»: { \"code\": city })",
             no_option("post", "form"),
             "Result<Rate, HttpError> got = http.browser.post<Rate>(\"https://rates.example\", body: contact)",
         ),

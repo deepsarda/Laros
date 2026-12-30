@@ -53,7 +53,7 @@ pub(super) fn rows() -> Vec<LostPart> {
                     vec![word("...", Place::Call), mismatch("number", "string")],
                 ),
                 (
-                    "function number f(List<number> n) { return add(«...»n, c: «1») }\n",
+                    "function number f(List<number> n) { return add(«...»n, «c»: 1) }\n",
                     vec![
                         word("...", Place::Call),
                         T015::UnknownArgName {

@@ -151,7 +151,7 @@ pub(super) fn rows() -> Vec<LostPart> {
             left_out: vec![(
                 concat!(
                     "function number area(number height) { return height }\n",
-                    "function number f() { return area(width: «1», height: 2) }\n",
+                    "function number f() { return area(«width»: 1, height: 2) }\n",
                 ),
                 vec![
                     T015::UnknownArgName {

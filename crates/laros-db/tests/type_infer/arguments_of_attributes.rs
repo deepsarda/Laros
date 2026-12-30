@@ -212,7 +212,7 @@ fn a_tag_takes_its_own_parameters() {
             "@reads(Orders(id: id))",
         ),
         (
-            "@writes(Teas, Orders(order: «id»))",
+            "@writes(Teas, Orders(«order»: id))",
             T015::UnknownArgName {
                 callee: "Orders",
                 name: "order",
@@ -242,9 +242,9 @@ fn the_provider_of_the_visitor_names_a_field_of_what_it_returns() {
         // The field's type in place of its name.
         (
             "@identity(user: «UserId»)",
-            T014::Near {
-                ty: "Viewer",
-                name: "UserId",
+            T015::NearField {
+                record: "Viewer",
+                field: "UserId",
                 near: "userId",
             }
             .into(),
