@@ -20,5 +20,5 @@ test "a finished game is in the list" {
   clock.advance(10s)
   assert s.getByRole("dialog").isVisible()
   s.getByRole("button", name: "Play again").click()
-  assert s.getByText("0 points").exists()
+  assert s.getByText("0 points").isVisible()
 }

@@ -13289,7 +13289,7 @@ They come first because they let you guess most of the library.
 | 11 | **The clock, randomness and the visitor's time zone are inputs**: a part that reads one is filled where that input is known; in server code it's a step. The zone is there **when a visitor's browser made the request** | `time.now()`, `random.id()`, `time.zone()` |
 | 12 | **A record with no fields is written by its name**, and each currency is one | `Err(NotFound)`, `Money(500, Usd)` |
 | 13 | **Any type with a text form may be used where a value arrives as text**: `url` fields, query and path parameters, form fields, `env` values, `<option value>`, a row's `key` | `url mut Show show = All` |
-| 14 | **Every default is one fixed value**, written where its setting is described, never worked out from another setting or your code; where no value is safe, the setting is required. The one exception is `with` of a date or a time: a part that's left out keeps the value's own | `waiting:` defaults to `KeepAll`; `Vercel(plan:)` is required, and so is `Node(proxies:)` once the app reads a caller's address |
+| 14 | **Every default is one fixed value**, written where its setting is described, never worked out from another setting or your code; where no value is safe, the setting is required. The one exception is `with`, of a date, a time or a `Url`: a part that's left out keeps the value's own | `waiting:` defaults to `KeepAll`; `Vercel(plan:)` is required, and so is `Node(proxies:)` once the app reads a caller's address |
 | 15 | **Anything that can fall between two results says how it rounds, and currencies never mix by accident**: one `Rounding` everywhere; two run-time currencies are checked in writing | `18pct.of(total, rounding: Nearest)`, `a.plusSame(b)?`, `[a, b, c].sumIn(cur)?` |
 | 16 | **A page downloads only the APIs it calls**: every method lowers to its own function, and the runtime's modules run nothing when they load | `name.trim()` ships `trim` alone |
 | 17 | **The compiler's own choices shorten the wait, and never change meaning**: where a part is filled, what ships and what loads ahead are chosen for the time until the screen shows what was asked; what you wrote, and what leaves the device, never change | `@client`, `.client.lr` and `prefetch="none"` always win |
@@ -20663,7 +20663,7 @@ error: monthlyReport requires Admin, and this test has no signed-in user.
 | `string? title` | On a `Screen`: its `head`'s title | tooling | `assert s.title == "Todos"` | v1 | |
 | `Locator getByRole(AriaRole role, name: string? = null, exact: boolean = false)`, `getByLabel(string text, exact: boolean = false)`, `getByText(…)`, `getByPlaceholder(…)`, `getByAltText(…)`, `getByTitle(…)`, `getByTestId(string id)` | On a `Screen`, a `BrowserTab` or a `Locator`: finds elements by what a person sees. Finding never fails. A literal label or text no markup under the render can show is a warning | tooling | `s.getByRole("button", name: "Save")` | v1 | Playwright's queries |
 | `AriaRole` | **A role, written as its ARIA name in a string literal**, exactly as Playwright takes it: `"button"`, `"link"`, `"listitem"`, `"dialog"`. Its text form is the role's name; a literal is checked against every WAI-ARIA 1.2 role when you compile (rule 6 of **The rules every API follows**) | tooling | `"heading"` | v1 | role strings |
-| `Locator` | One element, or a set of them, to act on and read. Acting dispatches real events, so handlers, bindings and checks run as they would for a person. Acting or reading on a locator that matches none, or several (but `count`, `isVisible` and the narrowing methods), fails the test, naming what it found | tooling | `s.getByLabel("Photo").setInputFiles([Upload.forTest("me.png", "image/png")])` | v1 | `fireEvent`, `userEvent` |
+| `Locator` | One element, or a set of them, to act on and read. Acting dispatches real events, so handlers, bindings and checks run as they would for a person. Acting or reading on a locator that matches none, or several (but `count`, `isVisible`, `all` and the narrowing methods), fails the test, naming what it found | tooling | `s.getByLabel("Photo").setInputFiles([Upload.forTest("me.png", "image/png")])` | v1 | `fireEvent`, `userEvent` |
 
 ```
 error: "buton" isn't an ARIA role. Did you mean "button"?
@@ -20682,6 +20682,7 @@ error: "buton" isn't an ARIA role. Did you mean "button"?
 | `boolean isVisible()`, `isEnabled()`, `isChecked()` | Reads its state. **Visible, in a component test**: in the document, and neither it nor an element around it hidden by CSS (`display: none`, `visibility: hidden`, `opacity: 0`) or by the `hidden` attribute; its size is ignored, since a component test lays nothing out. **In a browser test** (19.4), Playwright's own rule: a box with a size on the screen, and no `visibility: hidden` | `assert s.getByText("Saved").isVisible()` | v1 |
 | `string textContent()`, `inputValue()`, `string? getAttribute(string name)`, `number count()` | Reads its text, value, an attribute, or how many match | `assert s.getByRole("listitem").count() == 3` | v1 |
 | `Locator first()`, `last()`, `nth(number index)`, `filter(hasText: string)` | Narrows the set | `s.getByRole("listitem").first()` | v1 |
+| `List<Locator> all()` | Each element that it matches at that moment, as a `Locator` of its own. Empty when there's none | `for (Locator box of s.getByRole("checkbox").all()) { box.check() }` | v1 |
 
 ##### The finding options
 
@@ -22108,6 +22109,7 @@ warning: messages/fr.json is for "fr", which isn't in locales.supported, so it i
 | `locales` | setting | build | no |  |  | 17.1 General |
 | `Location` | api | both | no | nothing |  | 13.1 Going somewhere → `uses Location` |
 | `Locator` | api | tooling | no |  |  | 19.2 Rendering and finding → `Locator`'s members |
+| `Locator.all` | member | tooling | no |  |  | 19.2 Rendering and finding → `Locator`'s members |
 | `Locator.blur` | member | tooling | no |  |  | 19.2 Rendering and finding → `Locator`'s members |
 | `Locator.check` | member | tooling | no |  |  | 19.2 Rendering and finding → `Locator`'s members |
 | `Locator.clear` | member | tooling | no |  |  | 19.2 Rendering and finding → `Locator`'s members |

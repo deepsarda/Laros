@@ -49,7 +49,7 @@ test "a guest asks" {
   s.getByLabel("Question").fill("Where is my order?")
   s.getByLabel("How urgent").selectOption("Today")
   s.getByLabel("Question").press("Enter")
-  assert s.getByText("Your ticket is").exists()
+  assert s.getByText("Your ticket is").isVisible()
 }
 
 test "signing out in one tab signs out the other" {

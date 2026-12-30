@@ -35,3 +35,4 @@ function Locator first(Locator locator) {}
 function Locator last(Locator locator) {}
 function Locator nth(Locator locator, number index) {}
 function Locator filter(Locator locator, string hasText) {}
+function List<Locator> all(Locator locator) {}
