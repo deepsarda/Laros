@@ -21,6 +21,7 @@
 //! - `names_declared_further_down.rs`: a function called, and a value read by `head`, above the declaration.
 //! - `or_and_and_beside_other_values.rs`: `||` in place of `??`, and `&&` in front of a tag.
 //! - `packages`: calls into packages whose types are saved, and the values that they give.
+//! - `binding_files`: what a query in `bindings/` hands back, and what it takes.
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
 //! - `dates_and_times_as_text.rs`: `PlainDate due = "2026-10-03"`, and the texts that are no date or time.
@@ -106,6 +107,7 @@ mod an_if_that_ends_a_block;
 mod an_item_by_its_index;
 mod arguments_of_attributes;
 mod attributes_and_bindings;
+mod binding_files;
 mod calls_of_a_unions_name;
 mod calls_to_other_services;
 mod cases_behind_their_unions_name;
