@@ -27,6 +27,7 @@
 //! - `a_type_around_its_text.rs`: `PlainDate("2026-10-03")`, for where nothing says which type is expected.
 //! - `cases_behind_their_unions_name.rs`: `Plan.Free`, and a slip in the name of the case.
 //! - `cases_without_their_unions_name.rs`: `Free` alone, which the type that's expected says the union of.
+//! - `cases_inside_another_case.rs`: `Full` alone, where it goes in an `App(Full)`.
 //! - `calls_of_a_unions_name.rs`: `Account(asha)`, for where nothing says which type is expected.
 //! - `patterns_of_a_regex.rs`: a pattern and its flags, which are written right where `regex` is called.
 //! - `chunks_of_a_stream.rs`: what `send(…)` gives in the function of a stream.
@@ -107,6 +108,7 @@ mod attributes_and_bindings;
 mod calls_of_a_unions_name;
 mod calls_to_other_services;
 mod cases_behind_their_unions_name;
+mod cases_inside_another_case;
 mod cases_without_their_unions_name;
 mod chunks_of_a_stream;
 mod clauses;

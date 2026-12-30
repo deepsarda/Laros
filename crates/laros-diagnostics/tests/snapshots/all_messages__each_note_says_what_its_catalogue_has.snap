@@ -111,6 +111,9 @@ BinaryDigits: the digits 0 and 1
 OctalDigits: the digits 0 to 7
 ATheme: a theme
 AnyOther: any other `«0»`
+ComparedWithAll: «0» == «1»
+LookedInside: match («0») { «1» => … }
+WriteThis: Write `«0»`.
 ThisElement: This `<«0»>`
 ThisInsertedValue: This value
 StartsWith: The «0» that `«1»` starts with

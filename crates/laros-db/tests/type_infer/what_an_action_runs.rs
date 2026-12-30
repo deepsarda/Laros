@@ -283,6 +283,31 @@ fn a_status_is_compared_with_is_and_not_with_an_equals_sign() {
     }
 }
 
+/// The function's own error arrives "wrapped in `App(...)`" (Data → Loading data → Handle the function's own errors).
+#[test]
+fn an_error_of_the_function_stands_in_app_in_the_status() {
+    for (ty, made) in WITH_A_STATUS {
+        let line = |full| {
+            format!(
+                "{ty} save = {made}
+                match (save.status) {{
+                  null | Pending | Done => nothing
+                  Failed({full}) => <p>The list is full</p>
+                  Failed(App(Closed)) => <p>The list is closed</p>
+                  Failed(e) => raise e
+                }}"
+            )
+        };
+        let says = T012::CaseOfAMember {
+            case: "Full",
+            member: "SaveError",
+            found: "RequestError",
+            right: "App(Full)",
+        };
+        IN_A_COMPONENT.assert_mistakes(vec![(&line("«Full»"), says.into(), &line("App(Full)"))]);
+    }
+}
+
 /// "`f` is an exposed function …, taking one parameter at most."
 #[test]
 fn a_function_with_two_parameters_is_an_error_that_asks_for_a_record() {
