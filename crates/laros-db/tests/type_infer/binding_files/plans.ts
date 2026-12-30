@@ -15,3 +15,13 @@ export async function currency(): Promise<"INR" | "USD"> { return "INR"; }
 export async function oldPlan(): Promise<"Free" | "Gone"> { return "Free"; }
 export async function oldRows(): Promise<OldRow[]> { return []; }
 export async function planOrYears(): Promise<Plan | number> { return 1; }
+
+export function pay(plan: Plan): void {}
+export function payAll(plans: Plan[]): void {}
+export function payMaybe(plan?: Plan): void {}
+export function payShort(plan: "free" | "paid"): void {}
+export function buy(row: PlanRow): void {}
+export function charge(it: { id: string; plan?: Plan }): void {}
+export function choose(pick: (at: number) => Plan): void {}
+export function byName(plans: { [name: string]: Plan }): void {}
+export function note(plan: string): void {}

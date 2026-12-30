@@ -7,7 +7,7 @@ use laros_diagnostics::messages::T010;
 use crate::programs::{Says, does_not_fit};
 use crate::rows_in_a_project::InProject;
 
-const PLANS: InProject<'static> = InProject {
+pub(super) const PLANS: InProject<'static> = InProject {
     path: "lib/plans.server.lr",
     item: "load",
     before: "\
@@ -24,7 +24,7 @@ record Buyer { string id; Plan plan }",
     without_a_type: &[],
 };
 
-fn mismatch(found: &'static str, expected: &'static str) -> Says {
+pub(super) fn mismatch(found: &'static str, expected: &'static str) -> Says {
     does_not_fit(found, expected).into()
 }
 

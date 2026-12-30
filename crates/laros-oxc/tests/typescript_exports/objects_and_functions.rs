@@ -190,5 +190,20 @@ Bag
   other names
 ",
         ),
+        // Only that is no object with fields, and it's not the file's own `Record`.
+        (
+            "export type Points = { [name: string]: number };
+             export function send(points: Points, all: { [name: string]: Record }): void {}
+             export type Record = { id: string };",
+            "\
+export Points type {[name]: number}
+export Record type Record
+export send value send
+Record
+  id: string
+send
+  (points: {[name]: number}, all: {[name]: Record}): void
+",
+        ),
     ]);
 }

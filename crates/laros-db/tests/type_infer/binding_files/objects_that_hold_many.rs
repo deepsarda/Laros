@@ -2,7 +2,7 @@
 //! "A package's plain iterable is read with `for`" (API reference → 7.3 → Reading a package's stream), and "where the
 //! package takes an index signature, which declares every name: a bare name is a key" (Building a package's object).
 
-use laros_diagnostics::messages::{T010, T015, T020, T024};
+use laros_diagnostics::messages::{T010, T014, T015, T020, T024};
 
 use crate::programs::{Says, does_not_fit};
 use crate::rows_in_a_project::InProject;
@@ -90,15 +90,31 @@ fn an_object_that_holds_nothing_is_refused_by_a_for_and_an_index() {
 /// `{ size: number; [name: string]: unknown }`.
 #[test]
 fn an_object_with_an_index_signature_may_have_any_name_beside_its_fields() {
-    DRAWING.assert_types(&[(
-        "function number sketch(Bag bag) { return bag.size }",
-        &["bag: Bag", "bag.size: number"],
-    )]);
+    DRAWING.assert_types(&[
+        (
+            "function number sketch(Bag bag) { return bag.size }",
+            &["bag: Bag", "bag.size: number"],
+        ),
+        (
+            "function string sketch(Bag bag) { return bag.colour }",
+            &["bag: Bag", "bag.colour: JsValue"],
+        ),
+    ]);
     DRAWING.assert_right(&[
-        "function string sketch(Bag bag) { return bag.colour }",
+        "function string sketch(Bag bag) { return if (bag.colour is string) bag.colour else \"\" }",
         "function Result<void, JsError> sketch() { return pack({ size: 3 }) }",
     ]);
     DRAWING.assert_mistakes(vec![
+        (
+            "function string sketch(Bag bag) { return «bag.colour.name» }",
+            T014::InsideJsValue { name: "name" }.into(),
+            "function string sketch(Bag bag) { Named colour = bag.colour\n return colour.name }",
+        ),
+        (
+            "function string sketch(Bag bag) { return «bag.colour()» }",
+            T015::JsValueCall {}.into(),
+            "function string sketch(Bag bag) { return bag.colour }",
+        ),
         (
             "function string sketch(Bag bag) { return «bag.size» }",
             mismatch("number", "string"),
@@ -213,4 +229,46 @@ fn a_database_reads_an_object_with_any_names_as_a_map() {
         mismatch("Map<string, number>", "Map<string, string>"),
         "@reads(Shop)\nfunction Map<string, number> sketch() { return points()? }",
     )]);
+}
+
+/// TypeScript calls `{ [name: string]: number }` a `Record<string, number>` too. A file may use that name for a type of its
+/// own, like the lines that a name server keeps.
+#[test]
+fn a_type_called_record_is_the_files_own_beside_objects_with_any_names() {
+    let with_records = InProject {
+        before: "import { Record, found, counts, keep, send } from \"~/bindings/names.ts\"",
+        beside: &[(
+            "bindings/names.ts",
+            "\
+export type Record = { id: string };
+export function found(): Record { return { id: \"\" }; }
+export function counts(): { [name: string]: number } { return {}; }
+export function keep(it: Record): void {}
+export function send(counts: { [name: string]: number }): void {}
+",
+        )],
+        ..DRAWING
+    };
+    with_records.assert_types(&[
+        (
+            "function Result<Map<string, number>, JsError> sketch() { return counts() }",
+            &["counts(): Result<Map<string, number>, JsError>"],
+        ),
+        (
+            "function Result<Record, JsError> sketch() { return found() }",
+            &["found(): Result<Record, JsError>"],
+        ),
+    ]);
+    with_records.assert_mistakes(vec![
+        (
+            "function Result<void, JsError> sketch() { return send({ id: «\"a\"» }) }",
+            mismatch("string", "number"),
+            "function Result<void, JsError> sketch() { return send({ id: 1 }) }",
+        ),
+        (
+            "function Result<void, JsError> sketch() { return keep({ id: «1» }) }",
+            mismatch("number", "string"),
+            "function Result<void, JsError> sketch() { return keep({ id: \"a\" }) }",
+        ),
+    ]);
 }

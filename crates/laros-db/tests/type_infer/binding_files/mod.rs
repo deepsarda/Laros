@@ -6,9 +6,11 @@
 //! `store.ts` has the queries of a shop, and `people.ts` types that it uses. `drawing.ts` has the types of a library that
 //! somebody wrapped: texts, parents, callbacks and objects that hold many. `plans.ts` has texts that are cases of a union.
 
+mod a_union_of_yours_for_a_package;
 mod calls_into_a_binding_file;
 mod cases_with_the_name_of_a_type_of_yours;
 mod functions_of_a_binding_file;
+mod functions_that_give_a_promise;
 mod names_that_have_an_error_already;
 mod objects_that_hold_many;
 mod parents_of_a_type;
@@ -65,7 +67,7 @@ const DRAWING: InProject<'static> = InProject {
     before: "\
 import { lastSize, draw, drawAll, frame, named, counted, round, near, plot, whole } from \"~/bindings/drawing.ts\"
 import { on, listen, each, sized, asked, later, beep, pen, open, circles, names, pack, tagged } from \"~/bindings/drawing.ts\"
-import { roman, spoken, either, itself, points, totals, colours, send, make } from \"~/bindings/drawing.ts\"
+import { roman, letters, spoken, either, itself, wind, Clock, points, totals, colours, send, make } from \"~/bindings/drawing.ts\"
 import { Size, Step, Width, Named, Shape, Circle, Label, Pair, Turned, Dot, Half } from \"~/bindings/drawing.ts\"
 import Chart from \"chart-kit\"
 import { Shop, Ground, Stage, Words, Loop, Egg, Listener, Writer, Circles, Names, Bag, Points, Style } from \"~/bindings/drawing.ts\"

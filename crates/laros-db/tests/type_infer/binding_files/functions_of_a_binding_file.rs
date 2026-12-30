@@ -235,6 +235,60 @@ fn a_function_that_a_file_exports_is_a_value() {
         "function Result<void, JsError> sketch() { return frame({ size: \"2d\", done: roman }) }",
         "function List<string> sketch() { return [1, 2].map(roman) }",
     ]);
+    DRAWING.assert_mistakes(vec![
+        (
+            "function Result<void, JsError> sketch() { return each(«letters») }",
+            mismatch("(string) => string", "(number) => string"),
+            "function Result<void, JsError> sketch() { return each(roman) }",
+        ),
+        (
+            "function Result<void, JsError> sketch() { return each(«beep») }",
+            mismatch(CALL, "(number) => string"),
+            "function Result<void, JsError> sketch() { return listen(beep) }",
+        ),
+        // No form of it takes a `number` and gives a `Size`. The first one is named.
+        (
+            "function Result<void, JsError> sketch() { return sized(«either») }",
+            mismatch(
+                "(string) => number",
+                "(number) => \"small\" | \"extra-large\" | \"extra_large\" | \"2d\"",
+            ),
+            "function Result<void, JsError> sketch() { return each(either) }",
+        ),
+        (
+            "function Result<void, JsError> sketch() { return frame({ size: \"2d\", done: «letters» }) }",
+            mismatch("(string) => string", "((number) => void)?"),
+            "function Result<void, JsError> sketch() { return frame({ size: \"2d\", done: roman }) }",
+        ),
+        (
+            "function string sketch() { return «roman» }",
+            mismatch("(number) => string", "string"),
+            "function string sketch() { return roman(3).orBug(\"it writes any number\") }",
+        ),
+    ]);
+}
+
+/// JavaScript calls a class only with `new`, so it isn't a function that a package can call.
+#[test]
+fn a_class_goes_where_a_class_is_expected() {
+    let class = "{ new (at: number): Clock }";
+    DRAWING.assert_right(&[
+        "function Result<void, JsError> sketch() { return wind(Clock) }",
+        "function Result<Clock, JsError> sketch() { return Clock(3) }",
+    ]);
+    DRAWING.assert_mistakes(vec![
+        (
+            "function Result<void, JsError> sketch() { return each(«Clock») }",
+            mismatch(class, "(number) => string"),
+            "function Result<void, JsError> sketch() { return each(roman) }",
+        ),
+        // `=> void` takes any result, but a class doesn't get that far.
+        (
+            "function Result<void, JsError> sketch() { return frame({ size: \"2d\", done: «Clock» }) }",
+            mismatch(class, "((number) => void)?"),
+            "function Result<void, JsError> sketch() { return frame({ size: \"2d\", done: (number at) => log.info(\"at\", at: at) }) }",
+        ),
+    ]);
 }
 
 /// "Held in a variable it's a function like yours, so what it throws is a panic."

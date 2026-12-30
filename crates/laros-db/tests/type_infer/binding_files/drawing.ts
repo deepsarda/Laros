@@ -61,11 +61,15 @@ export function asked(answer: (at: number) => Promise<boolean> | boolean): void 
 export function later(call: (at?: number) => void): void {}
 export const beep: Listener = () => {};
 export function roman(at: number): string { return ""; }
+export function letters(from: string): string { return ""; }
 export function spoken(at: number, language?: string): string { return ""; }
 export function either(text: string): number;
 export function either(at: number): string;
 export function either(from: any): any { return from; }
 export function itself<T>(it: T): T { return it; }
+export interface Clock { at: number }
+export const Clock: { new (at: number): Clock } = Date as any;
+export function wind(kind: new (at: number) => Clock): void {}
 
 export function pen(kind: "2d", width: number): Circle;
 export function pen(kind: "webgl", width: number): Named;
