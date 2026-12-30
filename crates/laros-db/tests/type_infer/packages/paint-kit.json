@@ -1,0 +1,20 @@
+{
+  "name": "paint-kit",
+  "exports": {
+    ".": {
+      "default": { "value": { "named": { "name": "Paint" } } },
+      "default.Tone": { "type": { "union": [{ "text": "small" }, { "text": "large" }] } },
+      "Tone": { "type": { "union": [{ "text": "small" }, { "text": "large" }] } }
+    }
+  },
+  "types": {
+    "Paint": {
+      "calls": [
+        {
+          "params": [{ "name": "tone", "type": { "union": [{ "text": "small" }, { "text": "large" }] } }],
+          "returns": "void"
+        }
+      ]
+    }
+  }
+}
