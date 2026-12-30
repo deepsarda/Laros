@@ -13583,7 +13583,8 @@ A count (`n`, `times`) is a whole number of 0 or more. Anything else **panics** 
 **`@length` and the browser's `maxlength`.** `@length(max: 100)` counts characters, as Postgres's and MySQL's `varchar(100)` do. A browser's `maxlength` counts UTF-16 units, so the runtime **never writes `maxlength` from `@length`**: the check runs as the person types.
 
 ```
-error: split("") would split between characters. Use .characters, which gives each one.
+error: `split` needs a text to split at, and this one is empty.
+       To get each character, write `.characters` instead, for example: `name.characters`.
 
 warning: "$1" in `with` is plain text here, not the first group.
          Pass a function, like (RegexMatch m) => m.groups[0] ?? "", or @allow(groupReferenceInText, "…").

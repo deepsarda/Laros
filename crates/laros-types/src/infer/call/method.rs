@@ -4,7 +4,9 @@
 use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T014, T015};
-use laros_hir::{CallArg, ExprId, LibraryFile, LibraryOwner, ProjectMember, Resolution, TypeRefId};
+use laros_hir::{
+    CallArg, Expr, ExprId, LibraryFile, LibraryOwner, Literal, ProjectMember, Resolution, TypeRefId,
+};
 
 use crate::decl::{DeclDb, ItemSignatureKind};
 use crate::fits::{KeptAs, apply_pii};
@@ -184,6 +186,9 @@ impl InferCtx<'_> {
                     expected,
                 );
                 self.check_steering(base, name, args);
+                if name.as_str() == "split" {
+                    self.check_split(args);
+                }
                 apply_pii(ret.unwrap_or(Ty::Unknown), is_pii)
             }
             Member::With { member, ty, fields } => {
@@ -225,6 +230,16 @@ impl InferCtx<'_> {
         };
 
         self.end_of_step(expr_id, ret, null_skips_it)
+    }
+
+    /// Reports the empty text right in a `split("")`, which gives the characters in JavaScript.
+    fn check_split(&mut self, args: &[CallArg]) {
+        if let [at, ..] = args
+            && let Expr::Lit(Literal::String(text)) = &self.body.exprs[at.value]
+            && text.is_empty()
+        {
+            self.emit_expr(at.value, T015::SplitAtNothing {});
+        }
     }
 
     /// Checks the arguments of `call`, a `.with(…)` on the record `record`, which has these `fields`. Each may be left
