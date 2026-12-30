@@ -268,6 +268,11 @@ impl Union {
         self.declared().iter().filter_map(text_that_is)
     }
 
+    /// The only text that a value of it can be, like the `"order.created"` that tells an event from others.
+    pub(crate) fn only_text(&self) -> Option<&str> {
+        self.texts().next().filter(|_| self.len() == 2)
+    }
+
     /// The case of a package's union that the `text` is (API reference → 7.3 → Naming a package's union members).
     pub(crate) fn case_of_text(&self, text: &str) -> Option<usize> {
         let mut members = self.declared().iter();

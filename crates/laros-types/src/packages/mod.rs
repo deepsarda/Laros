@@ -299,6 +299,29 @@ pub(crate) fn is_class_itself(ty: &Ty) -> bool {
     matches!(ty, Ty::Adt(adt) if is_of_a_package(&adt.def) && adt.def.name().starts_with(dom::VALUE))
 }
 
+/// Whether `ty` is a class that its own file exports, so that calling it makes one.
+pub(crate) fn is_class(db: &dyn DeclDb, ty: &Ty) -> bool {
+    let Ty::Adt(adt) = ty else { return false };
+    let Some(key) = adt.def.key().filter(|_| is_of_a_package(&adt.def)) else {
+        return false;
+    };
+    let package = key.file.as_str().strip_prefix(FOLDER);
+    let package = package.and_then(|name| name.strip_suffix(".json"));
+    let path = package.map_or_else(|| path_of_binding_file(&key.file), str::to_owned);
+    let makes_one = |value: &Ty| {
+        let Ty::Adt(value) = value else { return false };
+        let decl = value.def.key().and_then(|key| db.type_decl(key));
+        let kind = decl.as_ref().map(|decl| &decl.kind);
+        matches!(kind, Some(TypeDeclKind::Foreign { is_class: true, .. }))
+    };
+    let exports = db.package_exports(&path);
+    let mut exports = exports.iter().flat_map(|it| it.0.values().flatten());
+    exports.any(|(_, export)| {
+        matches!(&export.ty, Some(Ty::Adt(it)) if it.def == adt.def)
+            && export.value.as_ref().is_some_and(makes_one)
+    })
+}
+
 /// The class of a package that `ty` is, or another type of its objects. A union of them isn't one.
 pub(crate) fn class_of_a_package<'t>(db: &dyn DeclDb, ty: &'t Ty) -> Option<&'t TypeDefId> {
     let Ty::Adt(adt) = ty else { return None };

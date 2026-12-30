@@ -212,10 +212,8 @@ impl Translator<'_> {
             return Vec::new();
         };
         let texts = fields.iter().filter_map(|field| {
-            let union = Union::of(db, &field.ty)?;
-            let mut texts = union.texts();
-            let text = texts.next().filter(|_| union.len() == 2)?;
-            Some((field.name.clone(), text.to_owned()))
+            let text = Union::of(db, &field.ty)?.only_text()?.to_owned();
+            Some((field.name.clone(), text))
         });
         texts.collect()
     }

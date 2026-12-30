@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use laros_base::{ItemKind, Name};
-use laros_diagnostics::messages::{T018, T019};
+use laros_diagnostics::messages::{T015, T018, T019};
 use laros_diagnostics::words::member_word;
 use laros_diagnostics::{Arg, BodyNode, Message, nearest_name};
 use laros_hir::{
@@ -16,7 +16,7 @@ use crate::cases::Union;
 use crate::decl::{DeclDb, FieldDecl, TypeDeclKind};
 use crate::fits::{FitSite, as_result_ty, std_adt_named};
 use crate::library::input_of_start;
-use crate::packages::{is_of_a_package, place_of_import, type_named};
+use crate::packages::{is_class, is_of_a_package, place_of_import, type_named};
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
@@ -74,6 +74,11 @@ impl InferCtx<'_> {
                 items.iter().for_each(|&item| self.join(item));
             } else if let Expr::Map(entries) = &body.exprs[value] {
                 entries.iter().for_each(|&(_, value)| self.join(value));
+            } else if let Expr::Record { ty, fields } = &body.exprs[value] {
+                let named = self.res.type_resolutions.get(*ty);
+                if !matches!(named, Some(Resolution::Item(_) | Resolution::Std(_))) {
+                    fields.iter().for_each(|&(_, value)| self.join(value));
+                }
             }
             self.joined.insert(value);
         });
@@ -280,7 +285,7 @@ impl InferCtx<'_> {
         entries: &[(MapKey, ExprId)],
     ) -> Option<Ty> {
         let mut objects = self.objects_in(expected);
-        // Of several, it's the first one that these fields say most about.
+        // Of several, it's the first one that these fields say most about. Braces can't make a class.
         objects.reverse();
         objects.into_iter().max_by_key(|object| {
             let fields = self.fields_of_object(object);
@@ -296,7 +301,7 @@ impl InferCtx<'_> {
                     None => -1,
                 };
             }
-            fits
+            (!is_class(self.db, object), fits)
         })
     }
 
@@ -425,6 +430,36 @@ impl InferCtx<'_> {
         Some(union)
     }
 
+    /// Builds the object of a package whose type `ty` is written in front of its braces, as without that name:
+    /// `Mail { to: "asha@example.com" }`. A field that can only be one text may be left out, like the `type` of an
+    /// `OrderCreated { id: "a" }`: the compiler writes it.
+    pub(super) fn build_named(
+        &mut self,
+        expr_id: ExprId,
+        ty: &Ty,
+        fields: &[(Name, ExprId)],
+        expected: Option<&Ty>,
+    ) -> Option<Ty> {
+        let expected = expected.map(|ty| self.unifier.resolve_deep(ty).behind_null().clone());
+        // `Page { … }` of a generic type is the one that's expected.
+        let is_same = |it: &Ty| matches!((it, ty), (Ty::Adt(it), Ty::Adt(ty)) if it.def == ty.def);
+        let ty = &expected.filter(is_same).unwrap_or_else(|| ty.clone());
+
+        let entries = fields.iter();
+        let entries = entries.map(|(name, value)| (MapKey::Name(name.clone()), *value));
+        let object = self.object_of_braces(ty, &entries.collect::<Vec<_>>())?;
+        self.in_objects
+            .extend(fields.iter().map(|&(_, value)| value));
+        let known = self.fields_of_object(&object).into_iter();
+        let known = known.filter(|field| {
+            object == *ty
+                && Union::of(self.db, &field.ty).is_some_and(|it| it.only_text().is_some())
+        });
+        let known: Vec<Name> = known.map(|field| field.name).collect();
+        self.build_fields(expr_id, &object, fields, |name| known.contains(name));
+        Some(object)
+    }
+
     /// Checks the fields that are `written` for an `object`, of which some `may_be_left_out`.
     fn build_fields(
         &mut self,
@@ -439,8 +474,15 @@ impl InferCtx<'_> {
             None
         };
         let decl = def.and_then(|key| self.db.type_decl(key));
-        if let Some(TypeDeclKind::Foreign { fields, .. } | TypeDeclKind::Record { fields, .. }) =
-            decl.as_ref().map(|decl| &decl.kind)
+        if let Ty::Adt(adt) = object
+            && is_class(self.db, object)
+        {
+            let class = Ty::adt(adt.def.clone(), []);
+            let name = Arg::Ty(self.print_ty(&class));
+            self.emit_expr(expr_id, T015::BracesForClass { name });
+        } else if let Some(
+            TypeDeclKind::Foreign { fields, .. } | TypeDeclKind::Record { fields, .. },
+        ) = decl.as_ref().map(|decl| &decl.kind)
         {
             let mut fields = fields.to_vec();
             for field in &mut fields {
@@ -449,10 +491,10 @@ impl InferCtx<'_> {
             let has_lost_part = self.has_lost_part(object);
             let read = BTreeMap::new();
             self.check_fields(expr_id, object, &fields, written, &read, has_lost_part);
-        } else {
-            for &(_, value) in written {
-                let _ = self.type_expr(value, Some(&Ty::Unknown));
-            }
+            return;
+        }
+        for &(_, value) in written {
+            let _ = self.type_expr(value, Some(&Ty::Unknown));
         }
     }
 }

@@ -282,6 +282,9 @@ impl InferCtx<'_> {
             self.check_fields(expr_id, &rec_r, decl_fields, fields, &read, has_lost_part);
             return rec_r;
         }
+        if let Some(object) = self.build_named(expr_id, &rec_r, fields, expected) {
+            return object;
+        }
         for (_, fval) in fields {
             let _ = self.type_expr(*fval, None);
         }
