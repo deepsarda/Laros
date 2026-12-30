@@ -7,7 +7,7 @@ messages! {
             text: "This `Result` isn't used or handled",
             help: [
                 "To pass the error up, write `?` behind it. The function around it has to return a `Result` too.",
-                "To handle the error here, use `match`, for example: `match (save(note)) { Ok(_) => {}; Err(_) => { problem = \"It wasn't saved\" } }`.",
+                "To handle the error here, use `match`, for example: `match (save(note)) { Ok => {}; Err => { problem = \"It wasn't saved.\" } }`.",
             ],
         }
         // In the handler of an event, an `effect` or a test, which return nothing to anybody.
@@ -15,7 +15,7 @@ messages! {
             holes: [],
             text: "This `Result` isn't used or handled, so nobody would notice an error",
             help: [
-                "Say what happens then, with `match`, for example: `match (save(note)) { Ok(_) => {}; Err(_) => { problem = \"It wasn't saved\" } }`.",
+                "Say what happens then, with `match`, for example: `match (save(note)) { Ok => {}; Err => { problem = \"It wasn't saved.\" } }`.",
                 "If it can't go wrong here, as in a test, say why, for example: `save(note).orBug(\"the test's own note is right\")`.",
             ],
         }
