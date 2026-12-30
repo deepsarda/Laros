@@ -10,6 +10,7 @@
 mod a_union_of_yours_for_a_package;
 mod calls_into_a_binding_file;
 mod cases_with_the_name_of_a_type_of_yours;
+mod checks_that_give_nothing;
 mod classes_of_a_binding_file;
 mod classes_that_extend_others;
 mod constants_after_a_test;

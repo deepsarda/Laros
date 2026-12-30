@@ -232,6 +232,75 @@ Pen
     )]);
 }
 
+/// It stands where the getter is. One that can only be set has no type to read.
+#[test]
+fn a_getter_behind_its_setter_is_one_field_with_its_type() {
+    check(&[
+        (
+            "export interface Pen {
+               set ink(name: \"red\" | \"blue\"); size: number; get ink(): string;
+               set width(to: number | string);
+             }",
+            "\
+export Pen type Pen
+Pen
+  size: number
+  ink: string
+  width: unread
+",
+        ),
+        (
+            "export class Brush {
+               set ink(name: \"red\" | \"blue\") {}
+               get ink(): string { return \"\" }
+               size: number = 1;
+             }",
+            "\
+export Brush type Brush value `typeof Brush`
+Brush
+  ink: string
+  size: number
+`typeof Brush`
+  new (): Brush
+",
+        ),
+    ]);
+}
+
+/// `asserts it is Row` gives nothing, and `it is Row` says yes or no.
+#[test]
+fn a_function_that_asserts_something_gives_nothing() {
+    check(&[(
+        "export interface Row { id: string }
+         export function isRow(it: unknown): it is Row { return true; }
+         export function assertRow(it: unknown): asserts it is Row {}
+         export function assertThere(it: unknown): asserts it {}
+         export const check: (it: unknown) => asserts it is Row = assertRow;
+         export interface Table { isOpen(): this is Row; assertOpen(): asserts this is Row }",
+        "\
+export Row type Row
+export Table type Table
+export assertRow value assertRow
+export assertThere value assertThere
+export check value check
+export isRow value isRow
+Row
+  id: string
+Table
+  isOpen(): boolean
+  assertOpen(): void
+assertRow
+  (it: unknown): void
+assertThere
+  (it: unknown): void
+check
+  (it: unknown): void
+isRow
+  (it: unknown): boolean
+",
+    )]);
+}
+
 #[test]
 fn an_object_that_holds_many_says_what_they_are() {
     check(&[
