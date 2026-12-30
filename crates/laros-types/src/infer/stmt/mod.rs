@@ -234,13 +234,15 @@ impl InferCtx<'_> {
                 Stmt::While { cond, body } => self.check_while_stmt(cond, body),
                 Stmt::Return(opt_val) => self.check_return_stmt(stmt_id, opt_val),
                 Stmt::Break => {
-                    if self.scope.in_loop == 0 {
+                    if let Some(is_left) = &mut self.scope.in_loop {
+                        *is_left = true;
+                    } else {
                         self.emit_stmt(stmt_id, T018::BreakOutsideLoop {});
                     }
                     Ty::Never
                 }
                 Stmt::Continue => {
-                    if self.scope.in_loop == 0 {
+                    if self.scope.in_loop.is_none() {
                         self.emit_stmt(stmt_id, T018::ContinueOutsideLoop {});
                     }
                     Ty::Never

@@ -25,7 +25,8 @@ pub(super) struct ScopeState {
     pub(super) sends: Option<Ty>,
     /// The type of the progress that its function reports, by its `reports` clause.
     pub(super) reports: Option<Ty>,
-    pub(super) in_loop: usize,
+    /// In a loop, whether a `break` leaves it.
+    pub(super) in_loop: Option<bool>,
     /// Whether a `raise` on its own has a failure to pass on: that of the `Failed` arm around it.
     pub(super) in_failed_arm: bool,
     pub(super) in_derived_init: bool,
@@ -53,7 +54,7 @@ impl ScopeState {
             expected_ret: None,
             sends: None,
             reports: None,
-            in_loop: 0,
+            in_loop: None,
             in_failed_arm: false,
             in_derived_init: false,
             in_component: false,

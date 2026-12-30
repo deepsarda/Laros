@@ -2,7 +2,7 @@
 
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T020;
-use laros_hir::{BlockId, Expr, ExprId, LocalId, TypeRefId};
+use laros_hir::{BlockId, Expr, ExprId, Literal, LocalId, TypeRefId};
 
 use crate::fits::{FitSite, apply_pii, fits, peel_pii, std_adt_named};
 use crate::ty::Ty;
@@ -76,11 +76,16 @@ impl InferCtx<'_> {
         // Save narrowings AFTER pre-loop invalidation and restore after the loop body so
         // early-return narrowings inside one loop iteration never leak past the loop.
         let saved = self.narrow.clone();
-        self.scope.in_loop += 1;
-        let _ = self.check_block(body, None);
-        self.scope.in_loop -= 1;
+        let _ = self.check_round(body);
         self.narrow = saved;
         Ty::Void
+    }
+
+    /// Checks the `body` of a loop. Gives whether a `break` leaves the loop.
+    fn check_round(&mut self, body: BlockId) -> bool {
+        let around = self.scope.in_loop.replace(false);
+        let _ = self.check_block(body, None);
+        std::mem::replace(&mut self.scope.in_loop, around) == Some(true)
     }
 
     pub(super) fn check_while_stmt(&mut self, cond: ExprId, body: BlockId) -> Ty {
@@ -95,10 +100,10 @@ impl InferCtx<'_> {
             .unwrap_or_default();
         let saved = self.narrow.clone();
         self.narrow_by(&narrowing.if_true);
-        self.scope.in_loop += 1;
-        let _ = self.check_block(body, None);
-        self.scope.in_loop -= 1;
+        let is_left = self.check_round(body);
         self.narrow = saved;
-        Ty::Void
+        // Only a `return` or the like gets out of a `while (true)` without a `break`, so nothing runs after it.
+        let is_endless = self.body.exprs[cond] == Expr::Lit(Literal::Bool(true)) && !is_left;
+        if is_endless { Ty::Never } else { Ty::Void }
     }
 }
