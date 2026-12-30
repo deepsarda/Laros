@@ -4,7 +4,7 @@
 
 use laros_db::{ItemId, LarosDb, type_decl};
 use laros_diagnostics::BodyPart;
-use laros_diagnostics::messages::{T010, T012, T014, T015, T025};
+use laros_diagnostics::messages::{T002, T010, T012, T014, T015, T025};
 use laros_hir::ExprId;
 use laros_types::{BodyTypes, TypeDeclKind, UnionMemberKind};
 
@@ -22,7 +22,7 @@ const EVENTS: InProject<'static> = InProject {
     item: "work",
     before: "\
 import { Event, StripeEvent, CheckoutPaidEvent, CheckoutExpiredEvent } from \"~/bindings/events.ts\"
-import { Message, send, Means, Card, Cash, Flight, Plane, Balloon } from \"~/bindings/events.ts\"",
+import { Message, send, Means, Card, Cash, Flight, Plane, Balloon, Stamp, press } from \"~/bindings/events.ts\"",
     after: "",
     beside: &[("bindings/events.ts", include_str!("events.ts"))],
     without_a_type: &[],
@@ -257,6 +257,31 @@ fn the_braces_behind_a_case_have_each_required_field_and_no_other() {
             right,
         ),
     ]);
+}
+
+/// Its name is found through the `null` that the union ends in, and beside a type of yours with the case's name.
+#[test]
+fn a_case_in_front_of_braces_may_be_of_a_union_with_null() {
+    let right = "function Result<void, JsError> work() { return press(Stamp.Round { size: 1 }) }";
+    let beside_a_round = InProject {
+        before: "import { Stamp, press } from \"~/bindings/events.ts\"\nrecord Round { number size }",
+        ..EVENTS
+    };
+    EVENTS.assert_right(&[
+        "function Result<void, JsError> work() { return press(Round { size: 1 }) }",
+        "function Result<void, JsError> work() { return press(null) }",
+        "function Stamp work() { return Stamp.Flat { side: 2 } }",
+    ]);
+    beside_a_round.assert_right(&[right]);
+    EVENTS.assert_mistakes(vec![(
+        "function Result<void, JsError> work() { return press(«Stamp.Roun» { size: 1 }) }",
+        T002::NothingInIt {
+            name: "Roun",
+            of: "Stamp",
+        }
+        .into(),
+        right,
+    )]);
 }
 
 /// Where one of them has no tag, or two tags give one name, the objects are types and nothing more. Such a union has no
