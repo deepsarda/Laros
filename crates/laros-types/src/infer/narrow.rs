@@ -19,7 +19,7 @@ use crate::packages::{WHOLE, place_of_import};
 use crate::ty::Ty;
 
 use super::InferCtx;
-use super::assign::{Code, steps};
+use super::assign::{Code, RunningCode, steps};
 use super::member::written_path;
 
 /// What a path starts at that a test can say something about.
@@ -87,7 +87,7 @@ impl Place {
     }
 }
 
-/// What an assignment changes: `user.address`, with everything below it. Of a list or a map that it changes an
+/// What an assignment or an updating call changes: `user.address`, with everything below it. Of a list or a map that it changes an
 /// item of, it's only what's below, like `todos.first`: `todos` itself stays what a test said.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct ChangedPlace {
@@ -110,6 +110,18 @@ impl ChangedPlace {
         Some(Self {
             place: NarrowEnv::expr_place(body, res, list.unwrap_or(target))?,
             only_below: list.is_some(),
+        })
+    }
+
+    /// What the updating call `callee(…)`, like `todos.append(todo)`, changes: `todos` is still there after it, with
+    /// other items.
+    pub(super) fn of_call(body: &Body, res: &BodyResolution, callee: ExprId) -> Option<Self> {
+        let Expr::Field { base, .. } = body.exprs[callee] else {
+            return None;
+        };
+        Some(Self {
+            only_below: true,
+            ..Self::of_target(body, res, base)?
         })
     }
 
@@ -436,19 +448,29 @@ impl InferCtx<'_> {
         }
     }
 
+    /// Ends what a test said about what an assignment or an updating call `changed`, from here on.
+    pub(super) fn end_narrowing_of(&mut self, changed: Option<ChangedPlace>) {
+        if let Some(changed) = changed {
+            self.narrow.forget(&changed);
+            self.assigned.insert(changed);
+        }
+    }
+
     /// Ends what's narrowed on everything that a loop assigns in its `block`, or in the `cond` of a `while`: a round
     /// starts behind the one before it, and so does the code after the loop, where a `break` may leave it.
     pub(super) fn enter_loop(&mut self, cond: Option<ExprId>, block: BlockId) {
         let mut assigned = AssignedInARound {
             res: self.res,
+            muts: &self.local_mut,
             changed: BTreeSet::new(),
         };
         if let Some(cond) = cond {
             assigned.visit_expr(self.body, cond);
         }
         assigned.visit_block(self.body, block);
-        self.narrow.forget_in_loop(&assigned.changed);
-        self.assigned.extend(assigned.changed);
+        let changed = assigned.changed;
+        self.narrow.forget_in_loop(&changed);
+        self.assigned.extend(changed);
     }
 
     /// Ends what's narrowed on the places that a branch `assigned`, unless nothing after it runs.
@@ -490,6 +512,8 @@ impl InferCtx<'_> {
 /// has code of its own, which doesn't run as a part of the round.
 struct AssignedInARound<'a> {
     res: &'a BodyResolution,
+    /// The `mut` variables in front of the loop.
+    muts: &'a BTreeMap<LocalId, RunningCode>,
     changed: BTreeSet<ChangedPlace>,
 }
 
@@ -509,6 +533,16 @@ impl BodyVisitor for AssignedInARound<'_> {
     }
 
     fn visit_expr(&mut self, body: &Body, expr: ExprId) {
+        // Of anything but a `mut`, a method with such a name is the project's own, and only reads it.
+        if let Expr::Call { callee, .. } = body.exprs[expr]
+            && let Expr::Field { name, .. } = &body.exprs[callee]
+            && LibraryFile::has_updating(name)
+            && let Some(changed) = ChangedPlace::of_call(body, self.res, callee)
+            && let PlaceRoot::Local(local) = changed.place.root
+            && self.muts.contains_key(&local)
+        {
+            self.changed.insert(changed);
+        }
         if !matches!(body.exprs[expr], Expr::Timer { .. }) {
             walk_expr(self, body, expr);
         }

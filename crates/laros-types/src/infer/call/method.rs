@@ -14,6 +14,7 @@ use crate::ty::Ty;
 use super::super::InferCtx;
 use super::super::assign::UpdatingCall;
 use super::super::member::Member;
+use super::super::narrow::ChangedPlace;
 use super::super::near_names::{left_of, name_in};
 use super::super::result::MemberRef;
 use super::function::{Called, Receiver};
@@ -137,6 +138,7 @@ impl InferCtx<'_> {
             twin: form.key.name.ident().cloned().unwrap_or_else(Name::missing),
         });
         self.check_receiver(callee, base, updating.as_ref());
+        let updates = updating.is_some();
 
         let ret = match member {
             Member::Library { forms, on, is_pii } => {
@@ -199,6 +201,10 @@ impl InferCtx<'_> {
                 self.call_value(expr_id, callee, name, &ty, type_args, args, expected)
             }
         };
+        if updates {
+            // Last, since what's given to it is read before the change.
+            self.end_narrowing_of(ChangedPlace::of_call(self.body, self.res, callee));
+        }
 
         self.end_of_step(expr_id, ret, null_skips_it)
     }

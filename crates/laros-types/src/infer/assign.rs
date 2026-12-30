@@ -100,10 +100,7 @@ impl InferCtx<'_> {
             let _ = self.check_expr(value, &target_ty, FitSite::Normal);
         }
         // Last, since the value is read before the target changes.
-        if let Some(changed) = ChangedPlace::of_target(self.body, self.res, target) {
-            self.narrow.forget(&changed);
-            self.assigned.insert(changed);
-        }
+        self.end_narrowing_of(ChangedPlace::of_target(self.body, self.res, target));
     }
 
     /// Says what Laros has for an assignment to a field of the page, like `box.innerHTML = …`, where `dom` leaves that
