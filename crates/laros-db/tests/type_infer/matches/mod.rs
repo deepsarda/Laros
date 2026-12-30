@@ -5,6 +5,7 @@ mod arms_never_reached;
 mod details_of_states;
 mod every_case_covered;
 mod every_case_named;
+mod in_defaults;
 mod live_values;
 mod names_of_patterns;
 mod wrong_patterns;

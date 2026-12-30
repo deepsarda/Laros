@@ -16,7 +16,6 @@ const RULE_2_OWNERS: &[(&str, &str)] = &[
     ("oxc_parser", "laros-oxc"),
     ("html5ever", "laros-parse-back"),
     ("markup5ever", "laros-parse-back"),
-    ("ra-ap-rustc_pattern_analysis", "laros-types"),
 ];
 
 /// Crates that must never depend on `laros-syntax` (CST firewall).

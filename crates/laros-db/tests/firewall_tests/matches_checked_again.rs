@@ -71,15 +71,20 @@ struct Edit {
 
 /// Every error in the body of a function: what `infer` and `match_report` find.
 fn errors(db: &LarosDb) -> Vec<Shown> {
+    PROJECT
+        .iter()
+        .flat_map(|(path, _)| errors_in(db, path))
+        .collect()
+}
+
+fn errors_in(db: &LarosDb, path: &str) -> Vec<Shown> {
     let mut found = Vec::new();
-    for (path, _) in PROJECT {
-        let file = db.laros_file(&fp(path)).expect("a Laros file");
-        for item in file_items(db, file).all_items() {
-            if item.key.kind == ItemKind::Function {
-                let id = ItemId::new(db, item.key.clone());
-                found.extend(shown(db, &infer(db, id).diagnostics));
-                found.extend(shown(db, &match_report(db, id).diagnostics));
-            }
+    let file = db.laros_file(&fp(path)).expect("a Laros file");
+    for item in file_items(db, file).all_items() {
+        if item.key.kind == ItemKind::Function {
+            let id = ItemId::new(db, item.key.clone());
+            found.extend(shown(db, &infer(db, id).diagnostics));
+            found.extend(shown(db, &match_report(db, id).diagnostics));
         }
     }
     found
@@ -239,4 +244,44 @@ fn another_field_of_a_record_checks_no_match_on_its_union_again() {
         runs: &[("label", &["infer"])],
         says: &[],
     }]);
+}
+
+/// "`infer` reads `signature_body` where that has an attribute or a default", and so does `match_report`: `price` has
+/// no code in its signature, and `priceOrMore` has a default.
+#[test]
+fn a_type_written_in_another_way_checks_only_the_matches_beside_a_default_again() {
+    let source = "\
+union Plan = Free | Pro
+function string price(Plan plan, Async<string> note) {
+  return match (plan) { Free => \"0\"; Pro => \"5\" }
+}
+function string priceOrMore(Plan plan, Async<string> note, number more = 1) {
+  return match (plan) { Free => \"0\"; Pro => \"@{more}\" }
+}
+";
+    let mut db = LarosDb::with_event_logging();
+    db.set_file(fp(MATCHES), source);
+    assert_eq!(errors_in(&db, MATCHES), []);
+    let keys = Keys::files(&db, &[MATCHES]).items(&db, MATCHES);
+    forget_executed_queries(&db);
+
+    // The same type: an `Async` that says nothing of its error has none.
+    db.set_file(
+        fp(MATCHES),
+        source.replace("Async<string>", "Async<string, never>"),
+    );
+    assert_eq!(errors_in(&db, MATCHES), []);
+    let mut ran = executed_queries(&db, &keys);
+    ran.retain(|(query, _)| {
+        [&CHECKS[..], &["signature_body"]]
+            .concat()
+            .contains(&query.as_str())
+    });
+    assert_eq!(
+        ran,
+        queries(&[
+            ("price", &["signature_body"]),
+            ("priceOrMore", &["infer", "match_report", "signature_body"]),
+        ])
+    );
 }
