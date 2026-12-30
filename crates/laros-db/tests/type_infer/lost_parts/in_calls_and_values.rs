@@ -60,6 +60,7 @@ pub(super) fn rows() -> Vec<LostPart> {
                         T015::UnknownArgName {
                             callee: "add",
                             name: "c",
+                            left: "`a` and `b`",
                         }
                         .into(),
                     ],

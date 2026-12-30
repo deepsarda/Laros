@@ -115,7 +115,7 @@ impl InferCtx<'_> {
     pub(super) fn emit_no_prop<'n>(
         &mut self,
         (element, at): (ElementId, usize),
-        props: &Props<'_>,
+        props: &Props<'n>,
         (prefix, prop): (AttrPrefix, &Name),
         passed: impl Iterator<Item = &'n Name>,
     ) -> Option<Name> {

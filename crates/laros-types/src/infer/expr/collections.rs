@@ -308,13 +308,15 @@ impl InferCtx<'_> {
         };
         let field_of = |name: &Name| declared.iter().find(|field| field.name == *name);
         let names = || written.iter().map(|(name, _)| name);
-        let left = left_of(declared.iter().map(|field| &field.name), names());
+        let fields: Vec<Name> = declared.iter().map(|field| field.name.clone()).collect();
+        let left = left_of(fields.iter(), names());
         // The fields that the written names mean, also where one is misspelled.
         let mut meant = Vec::new();
         for (at, (name, value)) in written.iter().enumerate() {
             let mut name = name.clone();
             if field_of(&name).is_none() && !name.is_missing() && !has_lost_part {
-                let near = self.emit_no_field(name_in(expr_id, at), object, &name, &left);
+                let node = name_in(expr_id, at);
+                let near = self.emit_no_field(node, object, &name, &fields, &left);
                 name = near.unwrap_or(name);
             }
             if let Some(field) = field_of(&name) {

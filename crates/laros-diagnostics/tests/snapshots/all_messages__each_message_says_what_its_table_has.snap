@@ -1707,7 +1707,9 @@ T015.js-value-call: Laros doesn't know what a `JsValue` is, so it can't be calle
 T015.wrong-arg-count: `«callee»` takes «expected», and «found» were given
     - Pass «expected» to `«callee»`.
 T015.unknown-arg-name: `«callee»` has no parameter called `«name»`
-    - Check the parameter names of `«callee»`.
+    - You can still pass «left».
+T015.nothing-by-name: `«callee»` has no parameter called `«name»`
+    - There's nothing left that you can pass by name.
 T015.near-arg-name: `«callee»` has no parameter called `«name»`
     - Did you mean `«near»`?
       laros fix writes `«near»`
@@ -1766,7 +1768,7 @@ T015.needs-mut-receiver: Calling `«name»` changes the value, and this variable
 T015.missing-field: `«record»` is missing required field `«field»`
     - Add `«field»: ...` inside the braces.
 T015.unknown-field: `«record»` has no field called `«field»`
-    - Remove `«field»` or check the fields declared on `«record»`.
+    - It has «fields».
 T015.near-field: `«record»` has no field called `«field»`
     - Did you mean `«near»`?
       laros fix writes `«near»`
@@ -1899,7 +1901,7 @@ T019.behind-all: `Async.all` doesn't fail itself, only the calls in it do
 T019.still-in-result: This is a `Result`, so it holds a `«value»` or an error
     - To pass the error up, write `?` behind it.
     - To handle the error here, use `match`, with the arms `Ok(value)` and `Err(e)`.
-    - If it can't fail here, say why: `.orBug("the note was just saved")`.
+    - If it can't fail here, say why: `.orBug("…")`.
 T019.err-mismatch: This `?` can return a `«found»`, and this function's error type is `«expected»`
     - Convert the error with `.mapError(...)`, or change this function's error type.
 T019.lambda-mixed-result: This lambda's value is a `«ok»`, and its `?` can return an `Err`, so it has no one return type

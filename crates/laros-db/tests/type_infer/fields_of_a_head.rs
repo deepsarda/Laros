@@ -37,9 +37,9 @@ fn near(name: &'static str, near: &'static str) -> Says {
     T015::NearArgName { callee, name, near }.into()
 }
 
-fn unknown(name: &'static str) -> Says {
+fn unknown(name: &'static str, left: &'static str) -> Says {
     let callee = "head";
-    T015::UnknownArgName { callee, name }.into()
+    T015::UnknownArgName { callee, name, left }.into()
 }
 
 /// "A field whose value is `null` writes nothing", so one that may be `null` fits everywhere.
@@ -157,13 +157,19 @@ fn a_misspelled_field_names_the_right_one_and_an_unknown_one_none() {
     PAGE.assert_mistakes(vec![
         (
             "«author»: \"Mira\"",
-            unknown("author"),
+            unknown(
+                "author",
+                "`title:`, `description:`, `image:`, `canonical:` and `structuredData:`",
+            ),
             "meta(name: \"author\", content: \"Mira\")",
         ),
         // The one that it's nearly the name of is there already.
         (
             "title: \"Tea\"\n«titel»: \"Tea\"",
-            unknown("titel"),
+            unknown(
+                "titel",
+                "`description:`, `image:`, `canonical:` and `structuredData:`",
+            ),
             "title: \"Tea\"\ndescription: \"Tea\"",
         ),
     ]);

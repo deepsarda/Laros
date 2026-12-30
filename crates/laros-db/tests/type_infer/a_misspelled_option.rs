@@ -31,8 +31,8 @@ fn near(callee: &'static str, name: &'static str, near: &'static str) -> Says {
     T015::NearArgName { callee, name, near }.into()
 }
 
-fn unknown(callee: &'static str, name: &'static str) -> Says {
-    T015::UnknownArgName { callee, name }.into()
+fn unknown(callee: &'static str, name: &'static str, left: &'static str) -> Says {
+    T015::UnknownArgName { callee, name, left }.into()
 }
 
 #[test]
@@ -63,16 +63,16 @@ fn a_misspelled_name_is_mended_to_the_one_that_it_looks_like() {
 }
 
 #[test]
-fn a_name_like_none_of_those_that_are_left_names_none() {
+fn a_name_like_none_of_those_that_are_left_names_them_all() {
     IN_SHOW.assert_mistakes(vec![
         (
             "string a = pad(\"x\", «whatever»: 5)",
-            unknown("pad", "whatever"),
+            unknown("pad", "whatever", "`length:` and `fill:`"),
             "string a = pad(\"x\", fill: \"-\")",
         ),
         (
             "string a = pad(\"x\", length: 5, «lenght»: 5)",
-            unknown("pad", "lenght"),
+            unknown("pad", "lenght", "`fill:`"),
             "string a = pad(\"x\", length: 5, fill: \"-\")",
         ),
     ]);

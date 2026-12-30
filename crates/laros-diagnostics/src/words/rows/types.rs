@@ -124,6 +124,9 @@ pub(super) const ROWS: &[WordRow] = &[
         "Call `format` right where you show the text, for example: `format.money(total)`. There's nothing to keep in a variable.",
     ]),
     ty(&["JSON"], NO_TYPE, Json, &["Write `Json` instead."]).swap("Json"),
+    ty(&["JsonError", "SyntaxError"], NO_TYPE, Json, &[
+        "Write `DecodeError` instead. That's what `json.parse` gives when a text doesn't fit.",
+    ]).swap("DecodeError"),
     ty(&["Promise"], NOT_NEEDED, Waiting, &[
         "In server code, write only the type inside it. Laros waits for the result by itself.",
         "In a component, use `Async` for something that's still loading, for example: `Async<string> name = loadName()`.",

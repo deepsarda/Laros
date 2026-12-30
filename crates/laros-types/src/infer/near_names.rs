@@ -3,23 +3,25 @@
 
 use laros_base::Name;
 use laros_diagnostics::messages::T015;
-use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit, Message, nearest_name};
+use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit, Message, NoteId, nearest_name};
 use laros_hir::ExprId;
 
 use crate::ty::Ty;
 
 use super::InferCtx;
 
-/// The `declared` names that aren't `written`: what a misspelled one may mean.
-pub(super) fn left_of<'d, 'w>(
-    declared: impl Iterator<Item = &'d Name>,
-    written: impl Iterator<Item = &'w Name>,
+/// The `declared` names that aren't `written`, each once: what a misspelled one may mean.
+pub(super) fn left_of<'n>(
+    declared: impl Iterator<Item = &'n Name>,
+    written: impl Iterator<Item = &'n Name>,
 ) -> Vec<Name> {
-    let written: Vec<&Name> = written.collect();
-    declared
-        .filter(|name| !written.contains(name))
-        .cloned()
-        .collect()
+    let mut seen: Vec<&Name> = written.collect();
+    let is_left = |name: &&'n Name| {
+        let is_left = !seen.contains(name);
+        seen.push(name);
+        is_left
+    };
+    declared.filter(is_left).cloned().collect()
 }
 
 /// The one of `left` that `name` is nearly the same as.
@@ -36,13 +38,14 @@ pub(super) fn name_in(expr: ExprId, at: usize) -> BodyNode {
 }
 
 impl InferCtx<'_> {
-    /// Gives `field`, which stands at `node`, the error that `record` has no such field. Gives the one of `left` that
-    /// it's nearly the name of.
+    /// Gives `field`, which stands at `node`, the error that `record` has no such one of its `fields`. Gives the one
+    /// of `left` that it's nearly the name of.
     pub(super) fn emit_no_field(
         &mut self,
         node: BodyNode,
         record: &Ty,
         field: &Name,
+        fields: &[Name],
         left: &[Name],
     ) -> Option<Name> {
         let (record, field) = (Arg::Ty(self.print_ty(record)), field.clone());
@@ -55,22 +58,27 @@ impl InferCtx<'_> {
             }
             .into()
         } else {
-            T015::UnknownField { record, field }.into()
+            let fields = Arg::names(NoteId::Names, fields.iter().cloned());
+            T015::UnknownField {
+                record,
+                field,
+                fields,
+            }
+            .into()
         };
         self.emit_name(node, message, near.as_ref());
         near
     }
 
-    /// Gives `name`, which stands at `node`, the error that `callee` has no such parameter, with the one of `left` that
-    /// it's nearly the name of.
+    /// Gives `name`, which stands at `node`, the error that `callee` has no such parameter, with those that
+    /// are `left`, as [`Diagnostic::no_parameter`] takes them.
     pub(super) fn emit_no_parameter(
         &mut self,
         node: BodyNode,
         callee: &str,
         name: &Name,
-        left: &[Name],
+        left: &[(Name, bool)],
     ) {
-        let left = left.iter().map(Name::as_str);
         let error = Diagnostic::no_parameter(self.anchor_at(node), callee, name.as_str(), left);
         self.diagnostics.push(error);
     }

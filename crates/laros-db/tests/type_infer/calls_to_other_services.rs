@@ -70,8 +70,8 @@ fn mismatch(expected: &str, found: &str) -> Says {
     does_not_fit(found, expected).into()
 }
 
-fn no_option(callee: &'static str, name: &'static str) -> Says {
-    T015::UnknownArgName { callee, name }.into()
+fn no_option(callee: &'static str, name: &'static str, left: &'static str) -> Says {
+    T015::UnknownArgName { callee, name, left }.into()
 }
 
 /// Checks that each call `on`, with each of these types in its `< >`, gives the type beside it. The `url` is written in
@@ -396,24 +396,24 @@ fn an_option_that_the_call_does_not_have_is_an_error() {
         // "Not on `get` or `delete`."
         (
             "Result<void, HttpError> got = http.get<void>(\"https://rates.example\", «body»: contact)",
-            no_option("get", "body"),
+            no_option("get", "body", "`query:`, `headers:` and `maxSize:`"),
             "Result<void, HttpError> got = http.post<void>(\"https://rates.example\", body: contact)",
         ),
         (
             "Result<void, HttpError> got = http.delete<void>(\"https://rates.example\", «body»: contact)",
-            no_option("delete", "body"),
+            no_option("delete", "body", "`query:`, `headers:` and `maxSize:`"),
             "Result<void, HttpError> got = http.patch<void>(\"https://rates.example\", body: contact)",
         ),
         // The browser's own.
         (
             "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", «timeout»: 5s)",
-            no_option("get", "timeout"),
+            no_option("get", "timeout", "`query:`, `headers:` and `maxSize:`"),
             "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", maxSize: 1MB)",
         ),
         // With `HttpResponse`, too.
         (
             "Result<HttpResponse, never> got = http.get<HttpResponse>(\"https://rates.example\", «params»: { \"page\": \"2\" })",
-            no_option("get", "params"),
+            no_option("get", "params", "`query:`, `headers:` and `maxSize:`"),
             "Result<HttpResponse, never> got = http.get<HttpResponse>(\"https://rates.example\", query: { \"page\": \"2\" })",
         ),
     ]);
@@ -421,12 +421,12 @@ fn an_option_that_the_call_does_not_have_is_an_error() {
         // The server's own.
         (
             "Result<Rate, HttpError> got = http.browser.get<Rate>(\"https://rates.example\", «maxSize»: 1MB)",
-            no_option("get", "maxSize"),
+            no_option("get", "maxSize", "`query:`, `headers:` and `timeout:`"),
             "Result<Rate, HttpError> got = http.browser.get<Rate>(\"https://rates.example\", timeout: 5s)",
         ),
         (
             "Result<Rate, HttpError> got = http.browser.post<Rate>(\"https://rates.example\", «form»: { \"code\": city })",
-            no_option("post", "form"),
+            no_option("post", "form", "`body:`, `query:`, `headers:` and `timeout:`"),
             "Result<Rate, HttpError> got = http.browser.post<Rate>(\"https://rates.example\", body: contact)",
         ),
     ]);

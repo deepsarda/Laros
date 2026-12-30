@@ -213,7 +213,8 @@ impl InferCtx<'_> {
     /// out, so they're options.
     fn check_with(&mut self, call: ExprId, record: &Ty, fields: &[(Name, Ty)], args: &[CallArg]) {
         let written = args.iter().filter_map(|arg| arg.name.as_ref());
-        let left = left_of(fields.iter().map(|(name, _)| name), written);
+        let names: Vec<Name> = fields.iter().map(|(name, _)| name.clone()).collect();
+        let left = left_of(names.iter(), written);
         let is_field = |name: &Name| fields.iter().any(|(field, _)| field == name);
         let mut given = Vec::with_capacity(args.len());
         for (at, arg) in args.iter().enumerate() {
@@ -223,7 +224,7 @@ impl InferCtx<'_> {
                 continue;
             };
             if !self.has_lost_part(record) {
-                self.emit_no_field(name_in(call, at), record, name, &left);
+                self.emit_no_field(name_in(call, at), record, name, &names, &left);
             }
             self.read_args(std::slice::from_ref(arg));
         }

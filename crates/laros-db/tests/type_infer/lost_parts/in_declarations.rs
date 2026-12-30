@@ -66,8 +66,8 @@ pub(super) fn rows() -> Vec<LostPart> {
                         name: "name",
                     }
                     .into(),
-                    unknown_field("Admin", "name"),
-                    unknown_field("Admin", "name"),
+                    unknown_field("Admin", "name", "`role`"),
+                    unknown_field("Admin", "name", "`role`"),
                 ],
             )],
             lost_beside_another_mistake: vec![(
@@ -154,7 +154,7 @@ pub(super) fn rows() -> Vec<LostPart> {
                     "function number f() { return area(«width»: 1, height: 2) }\n",
                 ),
                 vec![
-                    T015::UnknownArgName {
+                    T015::NothingByName {
                         callee: "area",
                         name: "width",
                     }

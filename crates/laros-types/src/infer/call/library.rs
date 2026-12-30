@@ -251,7 +251,8 @@ impl InferCtx<'_> {
         if !fields.clone().any(|it| *it == field) {
             // One without a value, like the `g:` of a half-typed line, has its syntax error.
             if !matches!(self.body.exprs[value], Expr::Missing) {
-                let left = left_of(fields, written.iter());
+                let left = left_of(fields, written.iter()).into_iter();
+                let left: Vec<(Name, bool)> = left.map(|name| (name, true)).collect();
                 let node = BodyNode::HeadField(value.into_raw());
                 self.emit_no_parameter(node, "head", &field, &left);
             }

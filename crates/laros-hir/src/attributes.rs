@@ -366,14 +366,16 @@ fn check_arguments(
                 return Some(error(T015::GivenTwice { name, callee }.into(), at));
             }
         } else if let Some(name) = name {
-            let is_written = |it: &&str| {
+            // The items of a list have no name.
+            let is_left = |it: &&AttributeParam| {
                 let mut names = args.iter().filter_map(ast::Arg::name_ref);
-                names.any(|name| name.syntax().text() == *it)
+                let is_written = names.any(|name| name.syntax().text() == it.name.as_str());
+                !it.is_many && !given[it.index] && !is_written
             };
-            let left = attribute.params.iter().map(|it| it.name.as_str());
-            let left = left.filter(|it| !is_written(it));
+            let left = attribute.params.iter().filter(is_left);
+            let left: Vec<_> = left.map(|it| (it.name.clone(), it.is_option)).collect();
             let at = anchor(name.text_range());
-            return Some(Diagnostic::no_parameter(at, &callee, name.text(), left));
+            return Some(Diagnostic::no_parameter(at, &callee, name.text(), &left));
         } else {
             let expected = match attribute.params.len() {
                 0 => String::from("no arguments"),

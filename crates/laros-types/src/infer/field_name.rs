@@ -136,7 +136,8 @@ impl InferCtx<'_> {
             && let Some(names) = self.names_of_fields(record)
             && !names.contains(name)
         {
-            self.emit_no_field(BodyNode::Expr(expr.into_raw()), record, name, &names);
+            let node = BodyNode::Expr(expr.into_raw());
+            self.emit_no_field(node, record, name, &names, &names);
         }
         expected.clone()
     }

@@ -124,7 +124,14 @@ fn a_name_that_no_field_has_is_an_error() {
         }
         .into()
     };
-    let unknown = |record, field| -> Says { T015::UnknownField { record, field }.into() };
+    let unknown = |record, field, fields| -> Says {
+        T015::UnknownField {
+            record,
+            field,
+            fields,
+        }
+        .into()
+    };
     let of_the_record = "return [FieldError { field: confirm, message: \"a\" }]";
     let of_an_item =
         "return [FieldError { field: lines, item: 2, itemField: quantity, message: \"a\" }]";
@@ -148,13 +155,17 @@ fn a_name_that_no_field_has_is_an_error() {
     IN_A_CHECK.assert_mistakes(vec![
         (
             "return [FieldError { field: «phone», message: \"a\" }]",
-            unknown("Signup", "phone"),
+            unknown(
+                "Signup",
+                "phone",
+                "`email`, `confirm`, `agreed`, `lines`, `gifts` and `parcels`",
+            ),
             of_the_record,
         ),
         // A field of the record, and none of its items'.
         (
             "return [FieldError { field: lines, item: 2, itemField: «email», message: \"a\" }]",
-            unknown("Line", "email"),
+            unknown("Line", "email", "`item` and `quantity`"),
             of_an_item,
         ),
     ]);

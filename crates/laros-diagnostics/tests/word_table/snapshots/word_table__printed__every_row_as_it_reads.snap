@@ -770,6 +770,11 @@ the word stands:
     - Write `Json` instead.
     Quick fix: Json
 
+  JsonError, SyntaxError (json)
+    Laros doesn't have a type `JsonError`.
+    - Write `DecodeError` instead. That's what `json.parse` gives when a text doesn't fit.
+    Quick fix: DecodeError
+
   Promise (waiting)
     You don't need `Promise` in Laros.
     - In server code, write only the type inside it. Laros waits for the result by itself.

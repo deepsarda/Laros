@@ -50,8 +50,12 @@ fn several(callee: &str, names: &str) -> Expected {
     error(T015::SeveralOptions { callee, names })
 }
 
-fn unknown(callee: &str, name: &str) -> Expected {
-    error(T015::UnknownArgName { callee, name })
+fn unknown(callee: &str, name: &str, left: &str) -> Expected {
+    error(T015::UnknownArgName { callee, name, left })
+}
+
+fn nothing_by_name(callee: &str, name: &str) -> Expected {
+    error(T015::NothingByName { callee, name })
 }
 
 fn near(callee: &str, name: &str, near: &str) -> Expected {
@@ -261,19 +265,19 @@ fn an_argument_by_a_name_that_no_parameter_has_is_an_error_at_the_name() {
             FIELD,
             "@length(min: 5)",
             "@length(«minimum»: 5)",
-            unknown("@length", "minimum"),
+            unknown("@length", "minimum", "`min:`, `max:` and `message:`"),
         ),
         (
             EXPOSED,
             "@rateLimit(5 per 1m, by: Ip)",
             "@rateLimit(5 per 1m, «per»: Ip)",
-            unknown("@rateLimit", "per"),
+            unknown("@rateLimit", "per", "`by:`"),
         ),
         (
             UPLOAD,
             "@accept(\"image/png\", message: \"Choose a picture.\")",
             "@accept(\"image/png\", «text»: \"Choose a picture.\")",
-            unknown("@accept", "text"),
+            unknown("@accept", "text", "`message:`"),
         ),
         (
             FIELD,
@@ -286,14 +290,14 @@ fn an_argument_by_a_name_that_no_parameter_has_is_an_error_at_the_name() {
             FIELD,
             "@length(min: 5, max: 6)",
             "@length(«mx»: 5, max: 6)",
-            unknown("@length", "mx"),
+            unknown("@length", "mx", "`min:` and `message:`"),
         ),
         // It takes nothing at all.
         (
             FUNCTION,
             "@trace",
             "@trace(«name»: \"one\")",
-            unknown("@trace", "name"),
+            nothing_by_name("@trace", "name"),
         ),
     ]);
 }
@@ -355,7 +359,7 @@ fn each_attribute_of_a_declaration_has_its_own_error() {
         &[(path, &text.replace('§', wrong))],
         &[
             missing("@rateLimit", "by"),
-            unknown("@rateLimit", "each"),
+            unknown("@rateLimit", "each", "`by:`"),
             missing("@deadline", "d"),
         ],
     );

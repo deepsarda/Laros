@@ -216,6 +216,7 @@ fn a_tag_takes_its_own_parameters() {
             T015::UnknownArgName {
                 callee: "Orders",
                 name: "order",
+                left: "`id`",
             }
             .into(),
             "@writes(Teas, Orders(id: id))",
@@ -254,6 +255,7 @@ fn the_provider_of_the_visitor_names_a_field_of_what_it_returns() {
         T015::UnknownField {
             record: "Viewer",
             field: "account",
+            fields: "`userId` and `name`",
         }
         .into(),
         "@identity(user: userId)",

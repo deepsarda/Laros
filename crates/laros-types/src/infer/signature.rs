@@ -94,7 +94,8 @@ impl InferCtx<'_> {
         let names: Vec<Name> = fields.iter().map(|it| it.name.clone()).collect();
         let name = path.segments.last().filter(|_| is_field);
         if let Some(name) = name.filter(|name| !names.contains(name)) {
-            self.emit_no_field(BodyNode::Expr(value.into_raw()), given, name, &names);
+            let node = BodyNode::Expr(value.into_raw());
+            self.emit_no_field(node, given, name, &names, &names);
         }
     }
 

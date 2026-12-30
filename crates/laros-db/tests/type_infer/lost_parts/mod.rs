@@ -48,8 +48,13 @@ fn mismatch(expected: &str, found: &str) -> Message {
     does_not_fit(found, expected)
 }
 
-fn unknown_field(record: &str, field: &str) -> Message {
-    T015::UnknownField { record, field }.into()
+fn unknown_field(record: &str, field: &str, fields: &str) -> Message {
+    T015::UnknownField {
+        record,
+        field,
+        fields,
+    }
+    .into()
 }
 
 /// A slip in the name of a field: `near` is the right one.

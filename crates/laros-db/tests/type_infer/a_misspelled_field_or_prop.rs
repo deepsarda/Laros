@@ -25,7 +25,15 @@ function void show(User user) {
         }
         .into()
     };
-    let unknown = |field| -> Says { T015::UnknownField { record, field }.into() };
+    let fields = "`name`, `age` and `active`";
+    let unknown = |field| -> Says {
+        T015::UnknownField {
+            record,
+            field,
+            fields,
+        }
+        .into()
+    };
     let missing = |field| -> Says { T015::MissingField { record, field }.into() };
     assert_rows(
         IN_SHOW,

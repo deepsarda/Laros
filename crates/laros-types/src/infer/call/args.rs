@@ -93,7 +93,8 @@ impl InferCtx<'_> {
         let has_too_many = !has_lost && left.clone().any(|(arg, _)| arg.name.is_none());
         let has_unknown_name = left.any(|(arg, _)| arg.name.is_some());
         let without_arg = (params.iter().enumerate()).filter(|(at, _)| !of.contains(&Some(*at)));
-        let without_arg: Vec<Name> = without_arg.map(|(_, (name, _, _))| name.clone()).collect();
+        let without_arg = without_arg.map(|(_, (name, _, is_option))| (name.clone(), *is_option));
+        let without_arg: Vec<(Name, bool)> = without_arg.collect();
 
         for (place, (arg, param)) in args.iter().zip(of).enumerate() {
             let mut wanted = &Ty::Unknown;

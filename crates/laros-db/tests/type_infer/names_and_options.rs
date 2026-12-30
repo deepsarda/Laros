@@ -93,8 +93,8 @@ fn missing(callee: &'static str, name: &'static str) -> Says {
     T015::MissingArg { callee, name }.into()
 }
 
-fn unknown(callee: &'static str, name: &'static str) -> Says {
-    T015::UnknownArgName { callee, name }.into()
+fn unknown(callee: &'static str, name: &'static str, left: &'static str) -> Says {
+    T015::UnknownArgName { callee, name, left }.into()
 }
 
 fn by_position(callee: &'static str, name: &'static str) -> Says {
@@ -195,7 +195,7 @@ fn a_call_that_does_not_fit_the_parameters_has_one_error() {
             ),
             (
                 "string said = greet(\"Asha\", «loud»: true)",
-                vec![unknown("greet", "loud")],
+                vec![unknown("greet", "loud", "`greeting:`")],
             ),
             (
                 "string said = greet(\"Asha\", name: «\"Ravi\"»)",
@@ -339,7 +339,16 @@ function number apply(number f(number x), number n, Form form) {
             ),
         ],
         vec![
-            ("return f(«x»: n)", vec![unknown("f", "x")]),
+            (
+                "return f(«x»: n)",
+                vec![
+                    T015::NothingByName {
+                        callee: "f",
+                        name: "x",
+                    }
+                    .into(),
+                ],
+            ),
             ("return «f()»", vec![count(0)]),
             ("return «f(n, n)»", vec![count(2)]),
             ("return f(«\"a\"»)", vec![mismatch("string", "number")]),
@@ -403,7 +412,7 @@ function void grow<T>(Size size, T any) where T is Scaled {
             ),
             (
                 "Size big = size.scaled(«by»: 3)",
-                vec![unknown("scaled", "by")],
+                vec![unknown("scaled", "by", "`times:`")],
             ),
             (
                 "Size big = size.scaled(times: 3, times: «4»)",

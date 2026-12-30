@@ -637,9 +637,15 @@ messages! {
             help: ["Pass «expected» to `«callee»`."],
         }
         UnknownArgName {
+            holes: [callee, name, left],
+            text: "`«callee»` has no parameter called `«name»`",
+            help: ["You can still pass «left»."],
+        }
+        // Each has a value already, or it has none with a name, like `Async.all` and a function in a value.
+        NothingByName {
             holes: [callee, name],
             text: "`«callee»` has no parameter called `«name»`",
-            help: ["Check the parameter names of `«callee»`."],
+            help: ["There's nothing left that you can pass by name."],
         }
         NearArgName {
             holes: [callee, name, near],
@@ -785,9 +791,9 @@ messages! {
             help: ["Add `«field»: ...` inside the braces."],
         }
         UnknownField {
-            holes: [record, field],
+            holes: [record, field, fields],
             text: "`«record»` has no field called `«field»`",
-            help: ["Remove `«field»` or check the fields declared on `«record»`."],
+            help: ["It has «fields»."],
         }
         NearField {
             holes: [record, field, near],
@@ -1129,7 +1135,7 @@ messages! {
             help: [
                 "To pass the error up, write `?` behind it.",
                 "To handle the error here, use `match`, with the arms `Ok(value)` and `Err(e)`.",
-                "If it can't fail here, say why: `.orBug(\"the note was just saved\")`.",
+                "If it can't fail here, say why: `.orBug(\"…\")`.",
             ],
         }
         ErrMismatch {

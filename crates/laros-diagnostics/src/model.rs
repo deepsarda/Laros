@@ -137,16 +137,19 @@ impl Diagnostic {
     }
 
     /// The error that `callee` has no parameter called `name`, a name that stands `at`. Gives the one of `left`, the
-    /// parameters without an argument yet, that it's nearly the name of.
+    /// parameters without an argument yet, that it's nearly the name of, or names them all. Each says whether it's an
+    /// option, which is shown with its `:`.
     #[must_use]
-    pub fn no_parameter<'a>(
-        at: Anchor,
-        callee: &str,
-        name: &str,
-        left: impl IntoIterator<Item = &'a str>,
-    ) -> Self {
-        let Some(near) = nearest_name(name, left) else {
-            return Self::new(T015::UnknownArgName { callee, name }, at);
+    pub fn no_parameter(at: Anchor, callee: &str, name: &str, left: &[(Name, bool)]) -> Self {
+        let Some(near) = nearest_name(name, left.iter().map(|(name, _)| name.as_str())) else {
+            if left.is_empty() {
+                return Self::new(T015::NothingByName { callee, name }, at);
+            }
+            let colon = |is_option| if is_option { ":" } else { "" };
+            let left = left.iter();
+            let left = left.map(|(name, is_option)| format!("{name}{}", colon(*is_option)));
+            let left = Arg::names(NoteId::Names, left.map(|it| Name::new(&it)));
+            return Self::new(T015::UnknownArgName { callee, name, left }, at);
         };
         let edit = Edit::unsafe_replace(at.clone(), near);
         Self::new(T015::NearArgName { callee, name, near }, at).with_edit(edit)

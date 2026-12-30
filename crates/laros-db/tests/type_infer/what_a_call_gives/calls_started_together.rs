@@ -519,7 +519,7 @@ fn there_has_to_be_a_call_and_none_has_a_name() {
             ),
             (
                 "List<Note> x = Async.all(«first»: saveNote(\"a\")?)",
-                says(T015::UnknownArgName {
+                says(T015::NothingByName {
                     callee: "Async.all",
                     name: "first",
                 }),

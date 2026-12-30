@@ -19,8 +19,13 @@ function void draw(Chart chart, Chart.Bar bar, string kind, string? title, Point
     ..DRAW
 };
 
-fn unknown_field(record: &'static str, field: &'static str) -> Says {
-    T015::UnknownField { record, field }.into()
+fn unknown_field(record: &'static str, field: &'static str, fields: &'static str) -> Says {
+    T015::UnknownField {
+        record,
+        field,
+        fields,
+    }
+    .into()
 }
 
 #[test]
@@ -90,7 +95,11 @@ fn braces_have_each_required_field_and_no_other() {
     BRACES.assert_mistakes(vec![
         (
             "Chart.Options options = { kind: \"bar\", «colour»: \"red\" }",
-            unknown_field("Chart.Options", "colour"),
+            unknown_field(
+                "Chart.Options",
+                "colour",
+                "`kind`, `data`, `size` and `extra`",
+            ),
             right,
         ),
         (

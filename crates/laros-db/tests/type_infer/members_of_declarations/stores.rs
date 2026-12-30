@@ -330,6 +330,7 @@ fn a_wrong_argument_for_a_function_of_a_store() {
             T015::UnknownArgName {
                 callee: "pick",
                 name: "kept",
+                left: "`keep:`",
             }
             .into(),
             "function void dark() { Theme.pick(\"dark\", keep: false) }",

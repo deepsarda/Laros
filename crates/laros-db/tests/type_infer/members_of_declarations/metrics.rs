@@ -230,6 +230,7 @@ fn a_label_that_is_missing_or_one_too_many_or_of_another_type() {
             T015::UnknownField {
                 record,
                 field: "country",
+                fields: "`plan` and `firstOrder`",
             }
             .into(),
             right,

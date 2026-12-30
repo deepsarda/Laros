@@ -53,6 +53,7 @@ pub(super) const MORE_CODE: &[(Around, &[&str])] = &[
         PARAMETER,
         &[
             "Regex pattern",
+            "DecodeError e",
             "dom.CanvasRenderingContext2D pen",
             "dom.AnimationEvent e",
             "dom.SubmitEvent e",
