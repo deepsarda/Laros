@@ -15,7 +15,7 @@ const TEXTS: [&str; 8] = [
     "",
     "store Cart { mut number count = 0 }\n",
     "page Home() { <h1>Home</h1> }\npage About() { <h1>About</h1> }\n",
-    "layout Main(Markup children) { <p>a</p> }\nlayout Wide(Markup children) { <p>a</p> }\n",
+    "layout Main(Markup children) { <p>@{children}</p> }\nlayout Wide(Markup children) { <p>@{children}</p> }\n",
     "tag Todos\ncollection Post from \"content/blog/*.md\" { string title }\n",
     "export function number one() { return 1 }\nexport record Todo { string title }\n",
     "@public expose function number one() { return 1 }\n",

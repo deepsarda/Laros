@@ -907,6 +907,10 @@ S208.ref-in-a-row: The tag of `«name»` is inside a `for`, so there would be on
     - Make the row a component, and declare `«name»` in it.
 S208.children-in-a-branch: `children` is inside «branch», so the page could disappear while its layout stays
     - Write `children` once in the layout, outside of every `if`, `match` and `for`.
+S208.no-children: `@{children}` isn't in this layout, so none of its pages would show
+    - Write it where the page belongs, for example: `<main>@{children}</main>`. The page comes in through the parameter `Markup children`.
+S208.children-twice: This layout has its `children` in another place already, and a page can only show in one
+    - Keep the place where the page belongs, and take the other one out.
 S208.derived-not-needed: `derived` isn't needed inside «word»
     - Take it out. What stands here is worked out again when something changes.
 S209.clause-not-here: A `db/` function and a helper can't write `«clause»`

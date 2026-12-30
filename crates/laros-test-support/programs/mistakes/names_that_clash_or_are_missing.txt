@@ -459,17 +459,17 @@ impl Cart {
 
 === `self` in a layout
 --- wrong, routes/layout.lr
-layout Main(Markup content) {
+layout Main(Markup children) {
   mut boolean open = false
   <button type="button" on:click=@{() => «self».open = true}>Menu</button>
 !! F039.in-a-component  name: open
-  <main>@{content}</main>
+  <main>@{children}</main>
 }
 --- after the quick fix
-layout Main(Markup content) {
+layout Main(Markup children) {
   mut boolean open = false
   <button type="button" on:click=@{() => open = true}>Menu</button>
-  <main>@{content}</main>
+  <main>@{children}</main>
 }
 --- lookalike, lib/a.lr
 record Menu { boolean open }

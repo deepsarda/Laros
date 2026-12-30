@@ -217,23 +217,29 @@ fn a_page_or_a_layout_with_parts_of_every_kind_in_its_head_is_the_one_its_file_m
         "lib/viewer.server.lr",
         "record Viewer { string id }\n@provides\nfunction Viewer viewer() { return Viewer { id: \"a\" } }\n",
     );
-    for (path, head) in [
-        ("routes/blog/[slug]/page.lr", "page Post(string slug)"),
+    let text = "<p>a</p>";
+    for (path, head, body) in [
+        ("routes/blog/[slug]/page.lr", "page Post(string slug)", text),
         (
             "routes/docs/[...path]/page.lr",
             "page Docs(List<string> path)",
+            text,
         ),
-        ("routes/inbox/page.lr", "page Inbox() requires Viewer"),
-        ("routes/inbox/not-found.lr", "page NoMail() requires Viewer"),
+        ("routes/inbox/page.lr", "page Inbox() requires Viewer", text),
+        (
+            "routes/inbox/not-found.lr",
+            "page NoMail() requires Viewer",
+            text,
+        ),
         (
             "routes/inbox/layout.lr",
             "layout Mail(Markup children) requires Viewer",
+            "<main>@{children}</main>",
         ),
     ] {
         println!("{path}: {head}");
-        let file = format!(
-            "import {{ Viewer }} from \"~/lib/viewer.server\"\n{head} {{\n  <p>a</p>\n}}\n"
-        );
+        let file =
+            format!("import {{ Viewer }} from \"~/lib/viewer.server\"\n{head} {{\n  {body}\n}}\n");
         assert_no_errors(&[viewer, (path, &file)]);
     }
 }

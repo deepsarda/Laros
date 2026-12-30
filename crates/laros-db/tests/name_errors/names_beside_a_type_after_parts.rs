@@ -70,7 +70,7 @@ const WITH_PROPS: [(&str, &str, &str); 3] = [
     ),
     (
         "routes/layout.lr",
-        "layout Frame(§) { <p>@{[¤]}</p> }\n",
+        "layout Frame(Markup children, §) {\n  <p>@{[¤]}</p>\n  <main>@{children}</main>\n}\n",
         "layout Main(Markup children)",
     ),
 ];

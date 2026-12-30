@@ -131,17 +131,19 @@ fn a_page_and_a_layout_read_a_store_like_a_component() {
         path: "routes/layout.lr",
         item: "Root",
         before: "import { Theme } from \"~/lib/theme.store\"\nlayout Root(Markup children) uses Theme {",
+        after: "<main>@{children}</main>\n}\n",
         ..COMPONENT
     };
-    for around in [page, layout] {
+    for (around, behind) in [(page, vec![]), (layout, vec!["children: Markup"])] {
+        let types = |own: [&'static str; 2]| [own.to_vec(), behind.clone()].concat();
         around.assert_types(&[
             (
                 "derived string now = Theme.mode",
-                &["Theme: Theme", "Theme.mode: string"],
+                &types(["Theme: Theme", "Theme.mode: string"]),
             ),
             (
                 "number left = Theme.left()",
-                &["Theme: Theme", "Theme.left(): number"],
+                &types(["Theme: Theme", "Theme.left(): number"]),
             ),
         ]);
         around.assert_mistakes(vec![(
