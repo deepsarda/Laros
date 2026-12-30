@@ -55,7 +55,7 @@ pub(crate) use foreign_function::{member_at, method_at, parse_foreign_item, pars
 pub(crate) use junk::{at_text_line, ends_line, parse_text_line};
 pub(crate) use keyword_of_value::{parse_switch_of_value, read_misspelled_keyword_of_value};
 pub(crate) use leading_minus::refuse_minus_below;
-pub(crate) use loops::{LoopWord, in_loop_from, parse_for_header, parse_for_stmt};
+pub(crate) use loops::{LoopWord, in_loop_from, parse_for_header};
 pub(crate) use misplaced::{
     at_top_level_item, parse_top_level_item, skip_brackets, skip_declaration,
 };

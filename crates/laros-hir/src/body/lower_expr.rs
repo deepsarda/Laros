@@ -307,7 +307,7 @@ impl LowerCtx {
         } else if let Some(expr) = arm.expr() {
             MatchArmBody::Expr(self.lower_expr(expr.syntax(), role))
         } else if let Some(stmt) = arm.stmt() {
-            // `=> for (…) { … }` and `=> if (…) { … }`: a block of that one statement.
+            // `=> return post` and `=> for (…) { … }`: a block of that one statement.
             let mut stmts = Vec::new();
             self.lower_stmt_into(stmt.syntax(), role, &mut stmts);
             MatchArmBody::Block(self.body.blocks.alloc(Block { stmts, role }))

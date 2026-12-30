@@ -1,12 +1,12 @@
 //! `match (value) { arms }` and its arms (Language specification → Patterns → Arms).
 //!
-//! **An arm without braces is a value, or one statement**: an `if` or a `for`. Anything more on its
-//! line is one mistake, whatever it's made of, and so is another statement after the `=>`: those go
+//! **An arm without braces is a value, or one statement** where the `match` is one. Anything more on its
+//! line is one mistake, whatever it's made of, and so is a declaration after the `=>`: those go
 //! in braces. The next arm starts on the next line, or after an `=>` further on in this one.
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Edit, Message,
+    Edit,
     messages::{S065, S147, S203},
 };
 
@@ -17,13 +17,13 @@ use crate::parser::expr::arm_commas::ArmCommas;
 use crate::parser::expr::arm_patterns::parse_patterns;
 use crate::parser::expr::foreign_arms::{parse_arm_from_word, word_at};
 use crate::parser::expr::if_expr::parse_arm_if;
+use crate::parser::expr::lambda::parse_value_or_assignment;
 use crate::parser::expr::pratt::parse_rest_of_expr;
 use crate::parser::expr::record_map::parse_value_or_block;
 use crate::parser::expr::rest_of_arm::RestOfArm;
 use crate::parser::expr::unopened_arms::parse_unopened_arms;
 use crate::parser::expr::{
-    at_assign_op, at_statement_only, expect_expr_after, expect_expr_in, is_test_word,
-    missing_value_at_line_end,
+    at_statement_only, expect_expr_after, expect_expr_in, is_test_word, missing_value_at_line_end,
 };
 use crate::parser::lines::{LineItems, first_line_of};
 use crate::parser::parts::{end_nearby, read_near};
@@ -48,7 +48,10 @@ pub(crate) fn parse_match_stmt(p: &mut Parser<'_>, list: StmtList) -> CompletedM
     let whole = match list {
         // The value of its `@{ }`.
         StmtList::Insertion => parse_match_expr(p),
-        StmtList::UiBody | StmtList::Code => parse_match(p, list),
+        StmtList::UiBody | StmtList::Code => {
+            let ctx = p.ctx().in_match_stmt();
+            p.with_ctx(ctx, |p| parse_match(p, list))
+        }
     };
     match list {
         StmtList::UiBody => whole,
@@ -265,7 +268,7 @@ fn skip_to_arrow(p: &mut Parser<'_>, has_pattern: bool) -> bool {
 /// What an arm that starts at `arm` holds after its `=>`, and what [belongs to it](RestOfArm) behind that.
 /// Whoever asks reports the rest.
 fn parse_after_arrow(p: &mut Parser<'_>, arm: Checkpoint, list: StmtList) -> Option<RestOfArm> {
-    if !at_statement_word_below(p) && missing_value_at_line_end(p, "=>") {
+    if !at_statement_below(p) && missing_value_at_line_end(p, "=>") {
         return None;
     }
     if list != StmtList::UiBody {
@@ -276,47 +279,37 @@ fn parse_after_arrow(p: &mut Parser<'_>, arm: Checkpoint, list: StmtList) -> Opt
     RestOfArm::read(p, held, list)
 }
 
-/// A block, an `if` or a `for`, or a value, for an arm that began at `arm`.
+/// A block, a value or a statement, for an arm that began at `arm`.
 fn parse_held(p: &mut Parser<'_>, arm: Checkpoint, list: StmtList) {
-    let from = p.checkpoint();
+    let takes_values = list == StmtList::UiBody || p.ctx().arms_give_values();
     let at = usize::from(stray_at_keyword(p).is_some());
-    let value = match p.nth(at) {
+    let held = match p.nth(at) {
         SyntaxKind::L_BRACE => Some(parse_value_or_block(p, list)),
-        SyntaxKind::KW_FOR if list == StmtList::UiBody => p.node_of(|p| stmt::parse_stmt(p, list)),
-        SyntaxKind::KW_FOR => p.node_of(stmt::parse_for_stmt),
+        SyntaxKind::KW_FOR => p.node_of(|p| stmt::parse_stmt(p, list)),
         SyntaxKind::KW_IF => Some(parse_arm_if(p, list)),
-        SyntaxKind::KW_MATCH if list == StmtList::UiBody => {
-            let inner = parse_match(p, list);
+        SyntaxKind::KW_MATCH => {
+            let inner = laros_base::maybe_grow(|| parse_match(p, list));
             Some(parse_rest_of_expr(p, inner))
         }
-        _ if at_statement(p) => {
-            parse_statement_without_braces(p, list);
-            return;
+        // As a value, an assignment is the same mistake as in any other.
+        _ if at_statement(p) && !(takes_values && stmt::at_assignment(p)) => {
+            parse_statement(p, list, takes_values)
         }
         _ if list == StmtList::UiBody && at_text(p) => {
             stmt::parse_text_line(p);
             return;
         }
-        _ => expect_expr_after(p, "=>"),
+        _ if takes_values => expect_expr_after(p, "=>"),
+        _ => parse_value_or_assignment(p),
     };
-    let Some(value) = value.filter(|_| !at_arm_end(p)) else {
-        return;
-    };
-    if p.found_mistake_since(arm) {
-        p.recover_rest_of_statement();
+    if held.is_none() || at_arm_end(p) {
         return;
     }
-    if at_assign_op(p, 0) {
-        let whole = value.precede(p);
-        p.skip_rest_of_line();
-        whole.complete(p, SyntaxKind::ERROR);
-        report_statement(p, from, true);
-    } else {
-        let from = p.checkpoint();
-        p.recover_rest_of_statement();
-        if let Some(rest) = p.span_since(from) {
-            p.error_over(S147::SeveralThings {}, rest);
-        }
+    let from = p.checkpoint();
+    let is_said = p.found_mistake_since(arm);
+    p.recover_rest_of_statement();
+    if let Some(rest) = p.span_since(from).filter(|_| !is_said) {
+        p.error_over(S147::SeveralThings {}, rest);
     }
 }
 
@@ -344,19 +337,21 @@ fn ends_after_comma(p: &mut Parser<'_>, n: usize) -> bool {
         )
 }
 
-/// Whether the line below the arm's `=>` starts with a word that starts a statement and nothing
-/// else. It's the arm's, since a `match` holds nothing but arms: a `for` is all right there, and the
-/// others need braces.
-fn at_statement_word_below(p: &mut Parser<'_>) -> bool {
-    p.current_break_before() && p.current().is_statement_word()
+/// Whether the line below the arm's `=>` starts with a statement that starts like no value and no
+/// declaration. It's the arm's, since a `match` holds nothing but arms.
+fn at_statement_below(p: &mut Parser<'_>) -> bool {
+    let starts_with_name = is_test_word(p, 0) || p.at_contextual_kw("after");
+    p.current_break_before()
+        && (p.current().is_statement_word()
+            || stmt::at_assignment(p)
+            || (starts_with_name && at_statement_only(p)))
 }
 
-/// Whether a statement that no arm holds without braces starts at the cursor, on the line of the
-/// arm's `=>` or the one below. A type and a name with no `=` after them are two words, not a
-/// declaration.
+/// Whether a statement that starts like no value stands at the cursor, on the line of the arm's `=>` or
+/// the one below. A type and a name with no `=` after them are two words, not a declaration.
 fn at_statement(p: &mut Parser<'_>) -> bool {
     if p.current_break_before() {
-        return at_statement_word_below(p);
+        return at_statement_below(p);
     }
     if p.is_type_then_value_ident() {
         let name = p.scan_type_lookahead(0).unwrap_or_default();
@@ -365,35 +360,54 @@ fn at_statement(p: &mut Parser<'_>) -> bool {
     at_statement_only(p)
 }
 
-/// The statement at the cursor as an error node with one error. It's read as a statement, so what's
-/// wrong in it is reported as it would be in braces, and then that's the one error.
-fn parse_statement_without_braces(p: &mut Parser<'_>, list: StmtList) {
+/// The statement at the cursor. A declaration is an error node with one error, since nothing could read what it
+/// declares, and so is any statement in an arm that `takes_values`. What's wrong in one is reported as it
+/// would be in braces, and then that's the one error.
+fn parse_statement(
+    p: &mut Parser<'_>,
+    list: StmtList,
+    takes_values: bool,
+) -> Option<CompletedMarker> {
     let from = p.checkpoint();
-    let err = p.start();
-    let is_assignment = stmt::at_assignment(p);
-    stmt::parse_stmt(p, list);
-    err.complete_unless_empty(p, SyntaxKind::ERROR);
-    if !p.found_mistake_since(from) {
-        report_statement(p, from, is_assignment);
+    let read = p.node_of(|p| stmt::parse_stmt(p, list))?;
+    if !takes_values && is_statement_alone(read.kind(p)) {
+        return Some(read);
     }
+    let refused = read.precede(p).complete(p, SyntaxKind::ERROR);
+    if !p.found_mistake_since(from) {
+        report_statement(p, from);
+    }
+    Some(refused)
+}
+
+/// Whether a node of `kind` is a statement that does something by itself, and no declaration.
+const fn is_statement_alone(kind: SyntaxKind) -> bool {
+    matches!(
+        kind,
+        SyntaxKind::ASSIGN_STMT
+            | SyntaxKind::WHILE_STMT
+            | SyntaxKind::RETURN_STMT
+            | SyntaxKind::BREAK_STMT
+            | SyntaxKind::CONTINUE_STMT
+            | SyntaxKind::AFTER_RESPONSE_STMT
+            | SyntaxKind::ASSERT_STMT
+            | SyntaxKind::MOCK_STMT
+            | SyntaxKind::PROVIDE_STMT
+    )
 }
 
 /// Reports the statement read since `from` as one that needs braces. Writing them is a guess for a `return`, which
-/// may also be meant for the whole `match`, and for an assignment, whose value alone may be meant.
-fn report_statement(p: &mut Parser<'_>, from: Checkpoint, is_assignment: bool) {
+/// may also be meant for the whole `match`.
+fn report_statement(p: &mut Parser<'_>, from: Checkpoint) {
     let Some(statement) = p.span_since(from) else {
         return;
     };
-    let first_line = first_line_of(p.text(), statement);
     let word = code_at(p, statement.start().into());
-    let (message, at): (Message, _) = if word.kind == SyntaxKind::KW_RETURN {
-        (S147::Return {}.into(), range_usize(word.start, word.end))
-    } else if is_assignment {
-        (S147::Assignment {}.into(), first_line)
-    } else {
+    if word.kind != SyntaxKind::KW_RETURN {
+        let first_line = first_line_of(p.text(), statement);
         p.error_over(S147::SeveralThings {}, first_line);
         return;
-    };
+    }
     let braces = [
         (TextRange::empty(statement.start()), "{ ".to_owned()),
         (TextRange::empty(statement.end()), " }".to_owned()),
@@ -402,7 +416,7 @@ fn report_statement(p: &mut Parser<'_>, from: Checkpoint, is_assignment: bool) {
         safe: false,
         ..p.edit_of(braces)
     };
-    p.error_with_edit(message, at, edit);
+    p.error_with_edit(S147::Return {}, range_usize(word.start, word.end), edit);
 }
 
 /// Whether the arm holds text where its value would be, as in `Loading => Loading more`. A `,` that

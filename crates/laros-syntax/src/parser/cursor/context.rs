@@ -78,6 +78,9 @@ pub(crate) struct Ctx {
     markup_body: Option<NoteId>,
     /// What the code around the cursor belongs to.
     code_of: CodeOf,
+    /// An arm of the innermost `match` around the cursor gives a value to the code around that `match`,
+    /// which is no statement.
+    arms_give_values: bool,
     /// That code is an `after response` block's (Language specification → Statements → after response,
     /// on a server, rule 3).
     after_response: bool,
@@ -213,7 +216,18 @@ impl Ctx {
 
     /// In an `if` or a `match` that is a value.
     pub(crate) const fn in_value(self) -> Self {
-        self.in_code_of(CodeOf::Value)
+        Self {
+            arms_give_values: true,
+            ..self.in_code_of(CodeOf::Value)
+        }
+    }
+
+    /// In a `match` that is a statement, or all that a lambda does.
+    pub(crate) const fn in_match_stmt(self) -> Self {
+        Self {
+            arms_give_values: false,
+            ..self
+        }
     }
 
     /// In the code of a statement or a value, which has the `return` of the function around it.
@@ -245,6 +259,11 @@ impl Ctx {
     /// What the code around the cursor belongs to.
     pub(crate) const fn code_of(self) -> CodeOf {
         self.code_of
+    }
+
+    /// Whether an arm of the innermost `match` gives a value to the code around that `match`.
+    pub(crate) const fn arms_give_values(self) -> bool {
+        self.arms_give_values
     }
 
     /// Whether that code is an `after response` block's.

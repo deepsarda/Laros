@@ -36,7 +36,7 @@ macro_rules! syntax_codes_s140_to_s149 {
             S147 {
                 meaning: "more than one thing after a `match` arm's `=>`, or a statement that needs braces, with none around it",
                 severity: Error,
-                explain: "Without braces, a case holds one value, or one `if` or `for` where nothing uses the value of the `match`, and it ends at its line's end. Anything else goes in braces, which hold any number of statements: `Free => { log.info(\"free\"); 0 }`.",
+                explain: "Without braces, a case holds one value, or one statement where nothing uses the value of the `match`, and it ends at its line's end. Anything else goes in braces, which hold any number of statements: `Free => { log.info(\"free\"); 0 }`.",
             }
             S148 {
                 meaning: "`)`, `]` or `}` that's one too many",

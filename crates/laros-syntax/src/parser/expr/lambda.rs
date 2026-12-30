@@ -21,7 +21,7 @@ use crate::parser::expr::arrow_member::touches_member_name;
 use crate::parser::expr::atoms::is_primary_start;
 use crate::parser::expr::{
     at_assign_op, at_expr_start, bump_assign_op, expect_body_after, expect_expr_after, parse_expr,
-    parse_expr_or_target, record_map,
+    parse_expr_or_target, parse_match_stmt, record_map,
 };
 use crate::parser::foreign::{
     Pair, Place, TypeNames, join_type_errors, pair_at, parse_type_in_a_mistake,
@@ -424,11 +424,19 @@ fn skip_return_type(p: &mut Parser<'_>, before: Checkpoint) {
 fn parse_body(p: &mut Parser<'_>) {
     if p.at(SyntaxKind::L_BRACE) {
         record_map::parse_value_or_block(p, StmtList::Code);
-        return;
+    } else if p.at(SyntaxKind::KW_MATCH) {
+        // Only the lambda's type says whether something uses its value.
+        parse_match_stmt(p, StmtList::Code);
+    } else {
+        parse_value_or_assignment(p);
     }
-    let body = p.start();
-    // On the line below it's the body too, which no other value there could be.
-    let _ = if at_assignment(p) {
+}
+
+/// A value or an assignment, behind the `=>` of a lambda or of an arm whose value nothing has to use.
+pub(super) fn parse_value_or_assignment(p: &mut Parser<'_>) -> Option<CompletedMarker> {
+    let whole = p.start();
+    // On the line below it's what the `=>` has too, which no other value there could be.
+    let value = if at_assignment(p) {
         parse_expr_or_target(p)
     } else {
         expect_body_after(p, "=>")
@@ -437,9 +445,10 @@ fn parse_body(p: &mut Parser<'_>) {
     if at_assign_op(p, 0) && !p.statement_ends_at_line_break(false) {
         let op = bump_assign_op(p);
         let _ = expect_expr_after(p, op.text);
-        body.complete(p, SyntaxKind::ASSIGN_STMT);
+        Some(whole.complete(p, SyntaxKind::ASSIGN_STMT))
     } else {
-        body.abandon(p);
+        whole.abandon(p);
+        value
     }
 }
 

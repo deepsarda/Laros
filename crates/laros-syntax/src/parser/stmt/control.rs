@@ -195,6 +195,7 @@ pub(super) fn parse_return_stmt(p: &mut Parser<'_>) {
     if !p.at(SyntaxKind::EOF)
         && !p.at(SyntaxKind::R_BRACE)
         && !p.at(SyntaxKind::SEMI)
+        && !p.at(SyntaxKind::COMMA)
         && !p.at(SyntaxKind::KW_ELSE)
         && !p.current_break_before()
     {

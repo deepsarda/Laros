@@ -29,11 +29,6 @@ pub(crate) struct LoopWord {
     pub(crate) is_said: bool,
 }
 
-/// `for (Type item of list; key item.id) { … }`, in code that produces no markup.
-pub(crate) fn parse_for_stmt(p: &mut Parser<'_>) {
-    parse_for_stmt_in(p, StmtList::Code);
-}
-
 /// `for (Type item of list; key item.id) { … }`, whose body holds statements of `list`.
 pub(super) fn parse_for_stmt_in(p: &mut Parser<'_>, list: StmtList) {
     let m = p.start();

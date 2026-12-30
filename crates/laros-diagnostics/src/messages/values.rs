@@ -194,15 +194,9 @@ messages! {
             text: "A case without braces holds only one thing",
             help: ["Put everything that belongs to it in braces, for example: `Free => { log.info(\"free\"); 0 }`."],
         }
-        Assignment {
-            holes: [],
-            text: "An assignment as a case goes in braces",
-            help: ["Put them around it, for example: `Free => { price = 0 }`."],
-            quick_fix: 0 => "writes the braces",
-        }
         Return {
             holes: [],
-            text: "A `return` in a case needs braces",
+            text: "This `match` gives you a value, so a `return` in a case needs braces",
             help: [
                 "To leave the function here, put them around it, for example: `1 => { return \"one\" }`.",
                 "To give back what the whole `match` gives you, write the `return` in front of it, for example: `return match (count) { 1 => \"one\"; _ => \"many\" }`.",
