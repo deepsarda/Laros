@@ -8,6 +8,7 @@
 
 mod calls_into_a_binding_file;
 mod functions_of_a_binding_file;
+mod names_that_have_an_error_already;
 mod objects_that_hold_many;
 mod parents_of_a_type;
 mod rows_of_a_binding_file;

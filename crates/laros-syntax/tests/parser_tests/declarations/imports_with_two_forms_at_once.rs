@@ -42,6 +42,25 @@ fn the_errors_of_imports_with_two_forms_at_once() {
     assert_eq!(checked.count(SyntaxKind::VALUE_DECL), 1);
 }
 
+/// A binding file may have a default export, as a package may. From a Laros file the first name only lacks its braces,
+/// which `imports_with_a_slip.rs` has.
+#[test]
+fn two_forms_from_a_binding_file_are_two_imports_too() {
+    let input = concat!(
+        "import total, { slug } from \"~/bindings/store.ts\"\n",
+        "import sum, * as store from \"../bindings/store.ts\"\n",
+    );
+    let fixed = |names, path| two_imports(input, names, path, "\n");
+    assert_errors(
+        Entry::File,
+        input,
+        &[
+            fixed("total, { slug }", "~/bindings/store.ts"),
+            fixed("sum, * as store", "../bindings/store.ts"),
+        ],
+    );
+}
+
 #[test]
 fn the_fix_keeps_a_list_over_lines_and_the_line_breaks_of_windows() {
     let names = "dayjs,\r\n{\r\n  isDayjs, <!-- a -->\r\n  extend,\r\n}";

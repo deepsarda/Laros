@@ -631,7 +631,7 @@ the word stands:
 
   import X from (sharing)
     This name needs braces around it.
-    - Put it between `{` and `}`, for example: `import { Card } from "~/ui/card.component"`. Only a package or a file like a picture or a PDF can go without them.
+    - Put it between `{` and `}`, for example: `import { Card } from "~/ui/card.component"`. Only a package, a file in `bindings/`, or one like a picture or a PDF can go without them.
 
   from (sharing)
     In Laros, an import starts with `import`.

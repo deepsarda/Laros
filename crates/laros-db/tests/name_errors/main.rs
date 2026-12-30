@@ -52,6 +52,7 @@ mod lambdas_given_to_words_of_laros;
 mod lists_of_many_names;
 mod loops_with_track_and_index;
 mod lost_names;
+mod members_of_a_binding_file;
 mod members_without_their_self;
 mod misnamed_and_used_above;
 mod misnamed_database_files;

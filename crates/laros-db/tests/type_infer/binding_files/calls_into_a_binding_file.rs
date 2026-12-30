@@ -103,12 +103,6 @@ fn a_member_that_is_not_there_is_an_error() {
             .into(),
             "function string show(CustomerRow row) { return row.id }",
         ),
-        // One of all that `import * as store` brings in.
-        (
-            "function string show() { return «store.slgu»(\"Green tea\") }",
-            near("bindings/store.ts", "slgu", "slug"),
-            "function string show() { return store.slug(\"Green tea\") }",
-        ),
     ]);
 }
 

@@ -40,6 +40,13 @@ function Result<number, JsError> counted() { return count() }
 function number plain() { return 1 }
 ";
 
+/// The same file imported whole, with a body that uses one of its functions.
+const THROUGH_THE_DOT: &str = "\
+import * as store from \"~/bindings/store.ts\"
+function Result<number, JsError> counted() { return store.count() }
+function number plain() { return 1 }
+";
+
 fn check(db: &LarosDb) -> Vec<Code> {
     let file = db.laros_file(&fp(USING)).expect("a Laros file");
     for item in file_items(db, file).all_items() {
@@ -54,6 +61,8 @@ fn items_of_the_bindings(db: &LarosDb, mut keys: Keys) -> Keys {
         (ROWS, ItemKind::Interface, "Row", "Row"),
         (STORE, ItemKind::Interface, "rowOf", "typeof rowOf"),
         (STORE, ItemKind::Interface, "count", "typeof count"),
+        // All of its exports, as `import * as store` has them: a type with the name of the file.
+        (STORE, ItemKind::Interface, STORE, "typeof store"),
         (STORE, ItemKind::Function, "rowOf", "rowOf()"),
         (STORE, ItemKind::Function, "count", "count()"),
     ] {
@@ -69,12 +78,23 @@ fn items_of_the_bindings(db: &LarosDb, mut keys: Keys) -> Keys {
     keys
 }
 
-/// The errors of the imports, and what runs again, after `new` is written in place of `old` in the binding file `path`.
+/// [`after_writing_beside`] the file [`SRC`].
 fn after_writing(path: &str, old: &str, new: &str) -> (Vec<Code>, Vec<(String, String)>) {
+    after_writing_beside(SRC, path, old, new)
+}
+
+/// The errors of the imports of `src`, and what runs again, after `new` is written in place of `old` in the binding file
+/// `path`.
+fn after_writing_beside(
+    src: &str,
+    path: &str,
+    old: &str,
+    new: &str,
+) -> (Vec<Code>, Vec<(String, String)>) {
     let mut db = LarosDb::with_event_logging();
     db.set_file(fp(STORE), STORE_TEXT);
     db.set_file(fp(ROWS), ROWS_TEXT);
-    db.set_file(fp(USING), SRC);
+    db.set_file(fp(USING), src);
     assert_eq!(check(&db), []);
     let keys = Keys::files(&db, &[STORE, ROWS, USING]).items(&db, USING);
     let keys = items_of_the_bindings(&db, keys);
@@ -167,5 +187,49 @@ fn an_export_whose_type_is_taken_away_has_its_error_and_resolves_no_body_again()
             ("count()", &["signature"]),
             ("counted", &["infer"]),
         ])
+    );
+}
+
+/// What's behind the dot of `import * as store` is looked up as the body's names are, so a body that has one is resolved
+/// again after another export's type changed too. It resolves to what it did, so its types stay as they were.
+#[test]
+fn a_body_that_uses_a_file_imported_whole_is_resolved_again_after_any_other_type() {
+    let after = |old, new| after_writing_beside(THROUGH_THE_DOT, STORE, old, new);
+    assert_eq!(
+        after("return 1;", "return Math.max(1, 2);"),
+        (vec![], queries(&[(STORE, &["binding_exports"])]))
+    );
+    let read_again: (&str, &[&str]) = (
+        STORE,
+        &["binding_exports", "package_types", "package_exports"],
+    );
+    // Of a function that the body doesn't use.
+    assert_eq!(
+        after("rowOf(id: string)", "rowOf(id: string | null)"),
+        (
+            vec![],
+            queries(&[
+                read_again,
+                (USING, &["file_scope_with_errors"]),
+                ("typeof store", &["type_decl"]),
+                ("typeof count", &["type_decl"]),
+                ("count()", &["signature"]),
+                ("counted", &["body_resolution"]),
+            ])
+        )
+    );
+    assert_eq!(
+        after("count(): number", "count(): string"),
+        (
+            vec![],
+            queries(&[
+                read_again,
+                (USING, &["file_scope_with_errors"]),
+                ("typeof store", &["type_decl"]),
+                ("typeof count", &["type_decl"]),
+                ("count()", &["signature"]),
+                ("counted", &["body_resolution", "infer"]),
+            ])
+        )
     );
 }

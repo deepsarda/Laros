@@ -17,7 +17,10 @@ use crate::types_through_star::{LIB, lib};
 use crate::{Expected, assert_errors, error, fp, near_in_file, unmark};
 
 /// Another file that a name may lead to, a binding file.
-const OWN: (&str, &str) = ("bindings/own.ts", "export class Thing {}\n");
+const OWN: (&str, &str) = (
+    "bindings/own.ts",
+    "export class Thing {}\n/** @nothrow */\nexport function make(): Thing { return new Thing(); }\n",
+);
 
 /// Asserts the errors of `marked`, a file beside [`LIB`] that imports it as `lib`, and what each
 /// dotted name in it resolves to, by the name.
