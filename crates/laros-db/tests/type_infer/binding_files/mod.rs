@@ -21,6 +21,7 @@ mod functions_of_a_binding_file;
 pub(crate) mod functions_that_a_package_hands_out;
 mod functions_that_give_a_promise;
 mod literals_of_a_binding_file;
+mod methods_built_with_braces;
 mod names_that_are_only_a_type;
 mod names_that_have_an_error_already;
 mod objects_that_hold_many;
