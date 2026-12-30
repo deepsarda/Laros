@@ -61,12 +61,12 @@ fn what_a_function_gives_has_the_label_of_its_argument() {
                 ],
             ),
             (
-                "Pii<string> text = name.replaceAll(\"a\", email)",
+                "Pii<string> text = name.replaceAll(\"a\", with: email)",
                 &[
                     "name: string",
                     "\"a\": string",
                     "email: Pii<string>",
-                    "name.replaceAll(\"a\", email): Pii<string>",
+                    "name.replaceAll(\"a\", with: email): Pii<string>",
                 ],
             ),
             // How much is left says how old the person is.
@@ -198,7 +198,7 @@ fn what_a_function_gives_has_the_label_of_its_argument() {
             ("boolean same = «name.endsWith(email)»", labeled("boolean")),
             ("User? one = «byName.get(email)»", labeled_or_null("User")),
             (
-                "string text = «name.replaceAll(\"a\", email)»",
+                "string text = «name.replaceAll(\"a\", with: email)»",
                 labeled("string"),
             ),
             (
@@ -406,7 +406,7 @@ fn a_function_of_the_project_takes_what_it_declares() {
             ),
             // The text that a function of its own gives isn't followed by the label.
             (
-                "Pii<string> text = name.replaceAll(\"a\", (RegexMatch m) => «email»)",
+                "Pii<string> text = name.replaceAll(\"a\", with: (RegexMatch m) => «email»)",
                 labeled("string"),
             ),
         ],

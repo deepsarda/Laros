@@ -83,7 +83,7 @@ fn a_lambda_gets_labeled_entries_matches_and_names() {
                 ],
             ),
             (
-                "Pii<string> loud = email.replaceAll(\"a\", (Pii<RegexMatch> m) => m.text.toUpperCase())",
+                "Pii<string> loud = email.replaceAll(\"a\", with: (Pii<RegexMatch> m) => m.text.toUpperCase())",
                 &[
                     "email: Pii<string>",
                     "\"a\": string",
@@ -91,7 +91,7 @@ fn a_lambda_gets_labeled_entries_matches_and_names() {
                     "m.text: Pii<string>",
                     "m.text.toUpperCase(): Pii<string>",
                     "(Pii<RegexMatch> m) => m.text.toUpperCase(): (Pii<RegexMatch>) => Pii<string>",
-                    "email.replaceAll(\"a\", (Pii<RegexMatch> m) => m.text.toUpperCase()): Pii<string>",
+                    "email.replaceAll(\"a\", with: (Pii<RegexMatch> m) => m.text.toUpperCase()): Pii<string>",
                 ],
             ),
             (
@@ -142,7 +142,7 @@ fn a_lambda_gets_labeled_entries_matches_and_names() {
                 needs_reveal("Map<string, number>"),
             ),
             (
-                "Pii<string> loud = email.replaceAll(\"a\", (RegexMatch «m») => m.text.toUpperCase())",
+                "Pii<string> loud = email.replaceAll(\"a\", with: (RegexMatch «m») => m.text.toUpperCase())",
                 is_given("m", "RegexMatch", "Pii<RegexMatch>"),
             ),
             (

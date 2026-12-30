@@ -1461,6 +1461,7 @@ T010.null-not-taken: `null` isn't a `«expected»`
     - If there may be nothing here, write the type with a `?`: `«expected»?`.
 T010.text-for-number: This is a `string`, and a `number` is expected
     - `number.parse(…)` reads a number from a text, and gives `null` when there's none in it.
+    - If `null` can't go here, add `??` and what counts instead, for example: `number.parse(…) ?? 0`.
 T010.number-for-text: This is a `number`, and a `string` is expected
     - Put it in a text, for example: `"@{count}"`.
 T010.case-as-text: `«case»` is a case of `«union»`, not a text
@@ -1477,9 +1478,11 @@ T010.one-step-away: Expected `«expected»`, and `«value»` has the type `«fou
     - Write `«before»«value»«after»`«why».
 T010.string-for-link: This is a `«found»`, and a `Link` is expected
     - For a path in this app, write `Link.parse(…)`, which is `null` when it isn't one.
+    - If `null` can't go here, add `??` and what counts instead, for example: `Link.parse(…) ?? "/"`.
     - For another site, write `Link.from(…)` with a `Url`.
 T010.string-for-text: This is a `«found»`, and a `«expected»` is expected
     - Write `«expected».parse(…)` around it, which is `null` when the text isn't one.
+    - If `null` can't go here, add `??` and what counts instead.
 T010.fn-return-union: `«found»` isn't a `«expected»` inside a function type. Putting it into `«union»` builds a case, so the function can't be used as it is
     - Write the conversion where it happens, with a lambda that calls `«union»(...)`.
 T010.pkg-type-arg-union: A `«found»` can't be passed where a package takes a `«expected»`: putting each value into a union is a conversion

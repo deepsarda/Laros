@@ -23,7 +23,7 @@ const IN_A_ZONE: &[&str] = &[
     " for the visitor's zone. For a fixed one, write `TimeZone(\"Asia/Kolkata\")` in place of `time.zone()`",
 ];
 const IN_COINS: &[&str] = &[", which counts the smallest coin, like paise or cents"];
-const AS_TYPED: &[&str] = &[", which is `null` when the text isn't an amount"];
+const AS_TYPED: &[&str] = &[". `Money.of` gives `null` when the text isn't an amount"];
 const IN_MS: &[&str] =
     &[" for milliseconds. A length that's always the same has its unit behind it, like `30s`"];
 const IN_SECONDS: &[&str] = &[" for its seconds, or `/ 1ms` for its milliseconds"];
@@ -31,6 +31,11 @@ const AS_TEXT: &[&str] = &[
     " for hex, like most signatures. To compare two of them, use `crypto.safeEqual`.",
     "For base64, write `.toBase64()` in place of `.toHex()`.",
     "For the text that the bytes are, put them in `string.from( )`",
+];
+const OF_TEXT: &[&str] = &[
+    " for hex, like most signatures. `Bytes.fromHex` gives `null` when the text isn't hex.",
+    "For base64, write `Bytes.fromBase64` in place of `Bytes.fromHex`, which may give `null` too.",
+    "For the bytes of any other text, write `Bytes.from( )`",
 ];
 
 /// A line with its one wrong value marked, the type of that value and the one that's expected, what the error writes in
@@ -61,6 +66,9 @@ const ROWS: &[Row] = &[
     ("string total = line(«500»)", ["number", "Money<Inr>"], ["Money(", ", Inr)"], IN_COINS),
     // An amount in any currency: what isn't known is never written as `Unknown`.
     ("string total = format.money(«order.paid»)", ["number", "Money"], ["Money(", ", Inr)"], IN_COINS),
+    // What counts in place of `null` is only written where `null` can't go.
+    ("Money<Inr> total = «typed»", ["string", "Money<Inr>"], ["Money.of(", ", Inr) ?? Money(0, Inr)"], AS_TYPED),
+    ("Money<Usd> total = «typed»", ["string", "Money<Usd>"], ["Money.of(", ", Usd) ?? Money(0, Usd)"], AS_TYPED),
     ("Money<Inr>? total = «typed»", ["string", "Money<Inr>?"], ["Money.of(", ", Inr)"], AS_TYPED),
     ("number coins = «price»", ["Money<Inr>", "number"], ["", ".minor"], IN_COINS),
     ("number coins = «price + price»", ["Money<Inr>", "number"], ["(", ").minor"], IN_COINS),
@@ -70,6 +78,9 @@ const ROWS: &[Row] = &[
     ("number seconds = «wait»", ["Duration", "number"], ["", " / 1s"], IN_SECONDS),
     ("string signature = «digest»", ["Bytes", "string"], ["", ".toHex()"], AS_TEXT),
     ("string signature = «crypto.hmac(typed, using: \"key\")»", ["Bytes", "string"], ["", ".toHex()"], AS_TEXT),
+    ("Bytes sent = «typed»", ["string", "Bytes"], ["Bytes.fromHex(", ") ?? Bytes.from(\"\")"], OF_TEXT),
+    ("Bytes? sent = «typed»", ["string", "Bytes?"], ["Bytes.fromHex(", ")"], OF_TEXT),
+    ("boolean isRight = crypto.safeEqual(digest, «typed»)", ["string", "Bytes"], ["Bytes.fromHex(", ") ?? Bytes.from(\"\")"], OF_TEXT),
 ];
 
 #[test]
@@ -105,6 +116,13 @@ fn the_other_ways_that_the_error_names_are_right_too() {
         "number milliseconds = wait / 1ms",
         "string signature = digest.toBase64()",
         "string signature = string.from(digest)",
+        "Bytes sent = Bytes.fromBase64(typed) ?? Bytes.from(\"\")",
+        "Bytes? sent = Bytes.fromBase64(typed)",
+        "Bytes sent = Bytes.from(typed)",
+        // The same advice in the sentences about `number.parse`, `Link.parse` and the other `parse` functions.
+        "number age = number.parse(typed) ?? 0",
+        "Link next = Link.parse(typed) ?? \"/\"",
+        "PlainDate day = PlainDate.parse(typed) ?? meeting.date",
         "boolean isRight = crypto.safeEqual(digest.toHex(), typed)",
         "boolean isRight = crypto.safeEqual(digest, crypto.hmac(typed, using: \"key\"))",
     ]);

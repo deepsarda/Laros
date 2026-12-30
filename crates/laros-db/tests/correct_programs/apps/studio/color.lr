@@ -12,7 +12,7 @@ function Rgb? parse(string text) {
   string clean = text.trim().toLowerCase()
   Rgb? byName = named.get(clean)
   if (byName is Rgb) { return byName }
-  Bytes? bytes = Bytes.fromHex(clean.replaceFirst("#", ""))
+  Bytes? bytes = Bytes.fromHex(clean.replaceFirst("#", with: ""))
   if (bytes == null || bytes.size != 3B) { return null }
   return Rgb { red: bytes[0] ?? 0, green: bytes[1] ?? 0, blue: bytes[2] ?? 0 }
 }

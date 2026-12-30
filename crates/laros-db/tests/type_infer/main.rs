@@ -141,6 +141,7 @@ mod names_of_other_languages;
 mod narrowing;
 mod narrowing_of_state_and_constants;
 mod options_of_an_action_and_a_form;
+mod options_without_a_default;
 mod or_and_and_beside_other_values;
 mod packages;
 mod parts_of_a_mut;
