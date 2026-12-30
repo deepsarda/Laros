@@ -25,6 +25,7 @@ mod parents_of_a_type;
 mod rows_of_a_binding_file;
 mod texts_as_a_union_of_yours;
 mod texts_of_a_binding_file;
+mod tuples_of_a_binding_file;
 mod types_of_a_binding_file;
 mod unions_inside_another_union;
 mod unions_that_print_alike;

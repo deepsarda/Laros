@@ -250,7 +250,7 @@ fn a_type_that_is_not_read_yet() {
                make: new () => Date;
                both: { id: string } & { title: string };
                items: { [at: number]: number };
-               mixed: [string, number]; rest: [string, ...string[]]; none: [];
+               rest: [string, ...string[]]; none: [];
                other: import(\"./rows\").Row; never: never;
                after: string;
              };",
@@ -260,7 +260,6 @@ Row
   make: unread
   both: unread
   items: unread
-  mixed: unread
   rest: unread
   none: unread
   other: unread
@@ -280,12 +279,9 @@ export Open type unread
         ),
         // Of two types that aren't read, nobody knows that they're the same, so neither is a list.
         (
-            "export type Pair = [name: string, count: number];
-             export type State = [() => string, (text: string) => void];",
-            "\
-export Pair type unread
-export State type unread
-",
+            "enum Kind { Book }
+             export type Pair = [first: Kind, last: Kind];",
+            "export Pair type unread\n",
         ),
         // It has no end if it's read through.
         (

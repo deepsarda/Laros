@@ -8,6 +8,7 @@ mod exports;
 mod objects_and_functions;
 mod same_answer;
 mod shown;
+mod tuples;
 mod whole_files;
 mod worked_out;
 mod written_types;

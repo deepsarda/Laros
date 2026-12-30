@@ -1577,6 +1577,8 @@ T010.password-revealed: The text of a `Password` can only go straight into a cal
 T010.field-differs: `«from»`'s `«field»` is a `«found»`, and `«to»`'s `«field»` is a `«expected»`
     - Build the `«to»` field by field, and convert `«field»` there.
     - Or give `«field»` the other type in your own record.
+T010.item-differs: The fields of `«record»` go by the order of the items in `«tuple»`, so `«field»` should be a `«item»`, and it's a `«written»`
+    - Write the fields of `«record»` in the same order as the items, each with the type of its item.
 T010.texts-not-named: Expected `«expected»`, and this is a `«found»`
     - Say in your union which text each case is: `«line»`.
 T010.field-texts-not-named: `«from»`'s `«field»` is a `«found»`, and `«to»`'s `«field»` is a `«expected»`
@@ -2074,6 +2076,8 @@ T024.maybe-null: This is a `«found»`, so it may be `null`, and then there's no
     - Test it first, for example: `if (prices != null) { prices[name] = 1 }`.
 T024.not-indexable: Can't index a `«found»` with `[ ]`
     - Use `[ ]` only on a `List` or a `Map`.
+T024.item-of-tuple: This is a `«found»`, and Laros has no tuples, so `[ ]` can't read one item of it
+    - Hold it as a record of yours with a field for each item, in the same order, for example: `record Counted { string name; number count }`.
 T024.index-not-number: A list index must be a `number`, and this is a `«found»`
     - Pass a `number` inside `[ ]`.
 T025.left-out: This `match` has no arm for «cases»
