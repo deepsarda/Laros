@@ -8663,7 +8663,7 @@ A **label** wraps a type and follows the value through your code. **`Pii<T>` is 
 2. **A label follows text built from the value.** A string with a `Pii` inserted by `@{}`, the result of `html.render` on markup that shows one, `text.csv` with one in a field, and `json.stringify` of a value that holds one are each a `Pii<string>`. So a label can't be lost by passing the value through a helper that builds text.
 3. **A plain value can be used where a labeled one is expected**, and it takes the label: `Pii<string> email = "asha@example.com"`. The reverse never holds. See **Using one type where another is expected**.
 4. **`value.reveal("reason")` removes the label** and gives the plain value. The reason is a string literal, and `laros inspect` lists every one.
-5. **A labeled value is never used where its base type is expected**: not as the argument of a function that takes a plain `string`, and not to fill a plain field. Give the function or the field the labeled type, or `reveal`.
+5. **A labeled value is never used where its base type is expected**: not as the argument of a function that takes a plain `string`, and not to fill a plain field. Give the function or the field the labeled type, or `reveal`. **A function of the library that's called on a value or on a type, and one of `math` or `format`, takes a labeled argument, and its result has the label**: `math.round(user.salary)` is a `Pii<number>`. A reason, like that of `orBug`, takes none, because it goes to a log.
 6. **A test gives a labeled boolean, and a branch may test one.** A comparison, `!`, `&&`, `||` and an `is` test on a labeled value give a `Pii<boolean>`. An `if`, `@if`, `while` or `match` may branch on it. A name that a pattern binds, or that a test narrows, keeps the label. **No label follows a branch**: what the branch decides isn't labeled. **The test that a function of the library takes is a branch too**, like that of `filter`, `find` or `all`: it may give a `Pii<boolean>`, and the result has no label from it. The same goes for an order, like that of `sortedWith`, which may give a `Pii<number>`. So `users.find((User u) => u.email == email)` is a plain `User?`.
 7. A test against `null` is a plain `boolean`, because the `null` sits outside the label.
 8. **The `?` goes outside the label: `Pii<string>?`.** `Pii<string?>` is a compile error that says so.
@@ -30181,6 +30181,7 @@ The compiler infers only a lambda's return type and a generic call's type argume
 | `P?` | `A?` | Matches `P` with `A` |
 | `P?` | `A`, not nullable | Matches `P` with `A`: a `string` against `T?` gives `T` a `string` (**Nullable types**, rule 5) |
 | `Pii<P>` | `Pii<A>`, or a plain `A` | Matches `P` with `A` |
+| `P`, with no label, and not a var | `Pii<A>` | Matches `P` with `A`: step 4 says whether the call takes a label |
 | The same generic type, like `List<P>` and `List<A>` | | Matches each type argument with its pair |
 | `(P1) => R`, a function type | `(A1) => B` | Matches each parameter, then the return |
 | Anything | `Unknown` | Nothing: an unknown argument says nothing about `T` |

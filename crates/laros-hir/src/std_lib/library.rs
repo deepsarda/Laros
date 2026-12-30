@@ -34,7 +34,7 @@ use std::sync::{Arc, LazyLock, OnceLock};
 use laros_base::{FilePath, Name};
 
 use super::table::STD_TABLE;
-use super::{StdId, find};
+use super::{StdId, StdKind, find};
 use crate::body::{Body, BodyOwner, Expr, TypeRef, lower_signature_body};
 use crate::file_kind::FileKind;
 use crate::item_tree::{Item, ItemKey, ItemKind, ItemTree, Signature, lower_item_tree};
@@ -71,7 +71,8 @@ pub struct LibraryFunction {
     pub updates: Option<Name>,
     /// Whether its last parameter, a list, takes the items one by one: `math.max(a, b, c)`.
     pub takes_many: bool,
-    /// Its parameters that take nothing with the label of personal data: the `reason` of `orBug`.
+    /// Its parameters that take nothing with the label of personal data: the `reason` of `orBug`, and all of
+    /// `redirect`'s.
     pub plain_params: Vec<Name>,
 }
 
@@ -269,12 +270,13 @@ impl LibraryFile {
                 &ProjectModules::default(),
             );
             if item.kind() == ItemKind::Function {
+                let on_a_value = is_on_a_value(owner, &body, &resolution);
                 functions.push(LibraryFunction {
                     key: item.key.clone(),
-                    on_a_value: is_on_a_value(owner, &body, &resolution),
+                    on_a_value,
                     updates: updates(&body),
                     takes_many: has_mark(&item.attrs, "many"),
-                    plain_params: plain_params(&item.signature),
+                    plain_params: plain_params(&item.signature, on_a_value || works_out(owner)),
                 });
             }
             signatures.insert(item.key.clone(), (Arc::new(body), Arc::new(resolution)));
@@ -370,13 +372,20 @@ fn has_mark(attrs: &[Name], mark: &str) -> bool {
     attrs.iter().any(|attr| attr.as_str() == mark)
 }
 
-/// The parameters with a `@plain`.
-fn plain_params(signature: &Signature) -> Vec<Name> {
+/// Whether the functions of `owner` do nothing but work out a result, so that a label on what they take is on the
+/// result too. What any other module takes may leave the program, like the body of `http.post`.
+fn works_out(owner: LibraryOwner) -> bool {
+    const MODULES: [StdId; 2] = [StdId::must("format"), StdId::must("math")];
+    matches!(owner, LibraryOwner::Std(id) if id.kind() == StdKind::Type || MODULES.contains(&id))
+}
+
+/// The parameters with a `@plain`, and all of a function that takes no labels.
+fn plain_params(signature: &Signature, takes_labels: bool) -> Vec<Name> {
     let Signature::Function(function) = signature else {
         return Vec::new();
     };
     let params = function.params.iter();
-    let plain = params.filter(|param| has_mark(&param.attrs, "plain"));
+    let plain = params.filter(|param| !takes_labels || has_mark(&param.attrs, "plain"));
     plain.map(|param| param.name.clone()).collect()
 }
 

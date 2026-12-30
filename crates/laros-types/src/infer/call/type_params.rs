@@ -48,7 +48,7 @@ impl Given {
             | (Ty::Pii(param), Ty::Pii(argument))
             | (Ty::Owned(param), Ty::Owned(argument)) => self.read(param, argument),
             (Ty::Nullable(param) | Ty::Pii(param), _) => self.read(param, argument),
-            (_, Ty::Owned(argument)) => self.read(param, argument),
+            (_, Ty::Owned(argument) | Ty::Pii(argument)) => self.read(param, argument),
             (Ty::Adt(param), Ty::Adt(argument)) if param.def == argument.def => {
                 self.read_each(&param.args, &argument.args);
             }

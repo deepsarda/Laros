@@ -112,8 +112,7 @@ impl<'a> Called<'a> {
         let mut updates = library.updates.iter();
         let has_result =
             !updates.any(|it| it.as_str() == self.name) && self.sig.return_ty != Ty::Void;
-        library.on_a_value
-            && (has_result || self.on_a_labeled)
+        (has_result || self.on_a_labeled)
             && !matches!(param.ty, Ty::Fn(_))
             && !library.plain_params.contains(&param.name)
     }
