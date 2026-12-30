@@ -77,7 +77,7 @@ impl CasesLeft {
 
     /// What's left of a `ty` without the case at the end of `way`. `None` where that's nothing. Where an error took
     /// a case out of a declaration, nobody knows what's left of it, so it stays as it was.
-    fn without(&self, db: &dyn DeclDb, ty: &Ty, way: &[usize]) -> Option<Self> {
+    pub(super) fn without(&self, db: &dyn DeclDb, ty: &Ty, way: &[usize]) -> Option<Self> {
         let (case, way) = way.split_first()?;
         let Some(count) = count(db, ty) else {
             return Some(self.clone());

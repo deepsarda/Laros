@@ -1,6 +1,7 @@
 //! Bidirectional expression typing (`check_expr` / `type_expr`): literals, paths,
 //! `null`, `raise`/`notFound`, indexing, strings, and timers.
 
+mod arms;
 mod collections;
 mod compare;
 mod control;

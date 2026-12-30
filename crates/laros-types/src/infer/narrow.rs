@@ -173,7 +173,7 @@ impl Narrowing {
 }
 
 /// What holds where one of the two lists does.
-fn one_of_lists(
+pub(super) fn one_of_lists(
     db: &dyn DeclDb,
     tested_as: &BTreeMap<Place, Ty>,
     left: &[(Place, Narrowed)],
@@ -387,19 +387,21 @@ impl InferCtx<'_> {
         }
     }
 
-    /// What a test says where only a `value` that isn't `null` passes it: that it's `what`, and that nothing in front
-    /// of a `?.` in it is `null` either, like the `post` of `post?.author`.
+    /// What a test says where a `value` passes it that's `what`: just that, and where that's no `null`, that nothing in
+    /// front of a `?.` in it is `null` either, like the `post` of `post?.author`.
     pub(super) fn says_of(&self, value: ExprId, what: Narrowed) -> Vec<(Place, Narrowed)> {
         let place_of = |step| NarrowEnv::expr_place(self.body, self.res, step);
         let Some(place) = place_of(value) else {
             return Vec::new();
         };
+        let is_there = !matches!(what.ty, Ty::Nullable(_));
         let in_front = steps(self.body, value).filter_map(|step| {
-            if let Expr::Field {
-                base,
-                optional: true,
-                ..
-            } = self.body.exprs[step]
+            if is_there
+                && let Expr::Field {
+                    base,
+                    optional: true,
+                    ..
+                } = self.body.exprs[step]
                 && let tested = self.in_front_of_test(base)
                 && matches!(tested.ty, Ty::Nullable(_))
             {

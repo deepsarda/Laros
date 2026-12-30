@@ -60,7 +60,10 @@ messages! {
         NarrowingEndedByHandler {
             holes: [name],
             text: "`«name»` may have changed by the time this code runs, so it has its wider type again",
-            help: ["Unpack it with `match`, or copy it into a constant and test the constant."],
+            help: [
+                "In a `match`, use the name that the arm gives the value, like `u` in `User u => …`.",
+                "Or copy it into a constant and test the constant.",
+            ],
         }
     }
     T032 {

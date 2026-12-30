@@ -17,7 +17,7 @@ use super::super::InferCtx;
 use super::super::call::Together;
 use super::super::case_pat::{Written, names_in_front};
 use super::super::cases_left::{CasesLeft, Narrowed, VALUE, way_into};
-use super::super::narrow::{NarrowEnv, Narrowing};
+use super::super::narrow::{NarrowEnv, Narrowing, Place};
 use super::super::result::{Conversion, PlainTrySite};
 use super::said_by;
 
@@ -122,10 +122,15 @@ impl InferCtx<'_> {
         };
         let narrowing = if holds { narrowing } else { narrowing.negate() };
         self.types.narrowings.insert(test, narrowing);
-        // Behind another test it's a part of what that one saw.
-        if self.narrow.get(&place).is_none() || !self.tested_as.contains_key(&place) {
+        self.note_tested(&place, value);
+    }
+
+    /// Notes what the `value` at `place` is in front of a test of it. Behind another test it's a part of what that one
+    /// saw.
+    pub(super) fn note_tested(&mut self, place: &Place, value: ExprId) {
+        if self.narrow.get(place).is_none() || !self.tested_as.contains_key(place) {
             let whole = self.in_front_of_test(value).ty;
-            self.tested_as.insert(place, whole);
+            self.tested_as.insert(place.clone(), whole);
         }
     }
 

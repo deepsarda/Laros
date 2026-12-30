@@ -947,7 +947,7 @@ A `match` **must handle every case**. If you leave one out, your code doesn't co
 
 Each arm goes on a line of its own. To put two on one line, write a `;` between them: `match (shape) { Circle(r) => r; Rect(w, h) => w }`. A comma there is an error.
 
-**When you don't need what a case holds, its name is enough**: `Circle => "round"`. It's the same for a member that is a type, like `Staff => "Staff"`.
+**When you don't need what a case holds, its name is enough**: `Circle => "round"`. It's the same for a member that is a type, like `Staff => "Staff"`. Inside the arm, the value you match is that case, so `Staff => who.permissions.length` works too.
 
 To handle several cases in one arm, separate them with `|`:
 
@@ -10283,7 +10283,8 @@ if (p.why is Offline) { ... }
    - the right side of `&&`, where the left side held, and of `||`, where it didn't;
    - the other way round under `!`;
    - the `else` branch;
-   - the code after an `if` whose other branch always leaves, with `return`, `raise`, `notFound`, `break`, `continue` or a panic.
+   - an arm of a `match`, for what its pattern says, and the arms below it, for what it doesn't (**Patterns**, under **Pattern forms**, rule 11);
+   - the code after an `if` whose other branch always leaves, with `return`, `raise`, `notFound`, `break`, `continue` or a panic, and the code after a `match`, for each arm that always leaves.
 4. **A case that a test rules out stays ruled out.** Where `who is Admin` is false, `who` is one of the other cases. For a nullable, `null` counts as one. What you can do then depends on how many are left:
    - **One: the value is that one**, as where a test for it is true. Where `nickname == null` is false, `nickname` is a `string`. Where `who is Admin` is false on an `Account`, `who` is a `User`. With `union Toggle = On | Off`, `t` is `Off` where `t is On` is false. **A `null` beside it only adds the `?`**: what's left of a `(string | Customer)?` without its `string` is a `Customer?`.
    - **Several: the value keeps its type, and only the cases that are left count.** A field that each of them has can be read (Types → **A field that every case has**), and a `match` needs no arm for the others.
@@ -10342,7 +10343,8 @@ match (update) {
 
 ```
 error: `update` is a source, so it may have changed by the time this handler runs. Here it's an AppUpdate? again.
-       Unpack it with match, or copy it into a constant and test the constant.
+       - In a match, use the name that the arm gives the value, like u in `User u => …`.
+       - Or copy it into a constant and test the constant.
 ```
 
 In a function, copy state into a constant first:
@@ -10943,7 +10945,7 @@ number area = match (shape) {
 8. **A new case's name names a case of the matched union itself**, never a case of one of its members. `Empty` isn't a case of `NoteError` when `union NoteError = type TitleError | type SaveError`: write `TitleError(Empty)`.
 9. **A package's class is matched by a typed binding too**, tested as JavaScript's `instanceof` tests it. See **Exhaustiveness** below.
 10. **A name never means two things in one file**, in a pattern as anywhere: a package's case that has the name of a type of yours is written with its union, or as its string. See **Types**, under **What can be a member**.
-11. **An arm gives its type to the name it binds, and to nothing else.** In `match (who) { User u => … }`, `u` is a `User`, and `who` stays an `Account`. So `match (text) { null => 0; t => t.length }` binds `t` to have a `string`. **What the arms above have taken is gone at every depth**: behind an arm `Done(null)`, the `u` of `Done(u)` isn't `null`.
+11. **An arm narrows the matched value as `is` does.** In `match (who) { User => who.name; … }`, `who` is a `User` in that arm, and so is the `u` of `User u`. In an arm for several cases, `Refunded | Failed`, those are the ones that are left, and behind an arm `null`, a `_` or a name has a value: `match (text) { null => 0; _ => text.length }`. **Behind the `match`**, the cases whose arms always leave are ruled out, as they are behind an `if`. Everything about `is` holds here too: which values narrow, for how long, and that a live value doesn't (Expressions → **is**). **What the arms above have taken is gone at every depth**: behind an arm `Done(null)`, the `u` of `Done(u)` isn't `null`.
 
 ### Arms
 
@@ -30454,7 +30456,7 @@ pub struct Narrowed { ty: Ty, left: CasesLeft }                // a type, and wh
 pub struct Narrowing { if_true: Vec<(Place, Narrowed)>, if_false: Vec<(Place, Narrowed)> }
 ```
 
-**A test gives two lists**: what holds where it's true, and where it's false. The tests are those of Language specification → **Expressions**, under **is**: an `is`, which reaches through members as far as a fit does; a test against `null`; an `==` with a value that's never `null`, which says as much; an `==` with a case without fields, which says what an `is` with it says; and a `match` arm, whose pattern gives its type to the name it binds, never to the matched name. One more: `==` with an owned value (API reference → **5.3 Limits and permissions on an endpoint**, under **`Owned<T>`**). **Where false, the tested case is ruled out**, on top of what the tests before it have ruled out. **A test that no `null` passes also lists each step in front of a `?.`**: `post?.author != null` says of `post`, too, that it isn't `null`.
+**A test gives two lists**: what holds where it's true, and where it's false. The tests are those of Language specification → **Expressions**, under **is**: an `is`, which reaches through members as far as a fit does; a test against `null`; an `==` with a value that's never `null`, which says as much; an `==` with a case without fields, which says what an `is` with it says; and a `match` arm, which says of the matched value what an `is` with its case says, on top of what the arms above it have ruled out. One more: `==` with an owned value (API reference → **5.3 Limits and permissions on an endpoint**, under **`Owned<T>`**). **Where false, the tested case is ruled out**, on top of what the tests before it have ruled out. **A test that no `null` passes also lists each step in front of a `?.`**: `post?.author != null` says of `post`, too, that it isn't `null`.
 
 | `Narrowed` | Given by | Example |
 | --- | --- | --- |
@@ -32486,13 +32488,14 @@ A body that takes none has a signed-out view equal to its own key, which the che
 | The code | Can't run when the value is `null`, when |
 | --- | --- |
 | A branch of an `if`, as a statement or a value | Its test's list for that side narrows the value to a type with no `null` in it: the `then` of `if (v != null)`, the `else` of `if (v == null)`, the `then` of `if (v is Admin)` |
-| An arm of a `match` on the value | Its pattern binds or tests a type with no `null`: `Viewer u => …`. The `null` arm and a `_` arm can run |
+| An arm of a `match` on the value | Its pattern binds or tests a type with no `null`, like `Viewer u => …`, or it stands below an arm for `null`. The `null` arm can run, and so can a `_` arm with no `null` arm above it |
 | The right side of `&&` or `\|\|` | It's reached only on a side whose list narrows the value to non-null: `f(v)` in `v != null && f(v)` |
 | A call through `?.` | `v?.name()` calls nothing when `v` is `null` |
 | The code after an `if` whose other branch always leaves (a `return`, `raise`, `notFound`, `break`, `continue` or a panic) | The `if`'s test narrows the value to non-null for the code after: `if (v == null) { return null }` ends the function when `v` is `null`, so nothing after it runs. That's the type checker's own hand-off ("a branch whose type is `never` … hands its sibling's list to the code after the `if`"), the last place of Language specification → **Expressions**, under **is**, rule 3 |
+| The code after a `match` whose `null` arm always leaves | The same, for a `match` on the value |
 | Anything inside code that can't run | Its lambdas and nested functions included |
 
-**Nothing else narrows, here or in the type checker.** A `match` statement whose `null` arm leaves, a `??` whose right side leaves (`v ?? notFound`) and `v.orError(e)?` narrow nothing for the code after them (rule 3's list of places has no such entry), so the walk keeps that code, as it keeps code after a test on a computed value (below). The cure is the same: put the code that needs someone signed in inside the arm or the branch that tests the value, as `viewsFor` does below with its `Viewer u` arm.
+**Nothing else narrows, here or in the type checker.** A `??` whose right side leaves (`v ?? notFound`) and `v.orError(e)?` narrow nothing for the code after them (rule 3's list of places has no such entry), so the walk keeps that code, as it keeps code after a test on a computed value (below). The cure is the same: put the code that needs someone signed in inside the arm or the branch that tests the value, as `viewsFor` does below with its `Viewer u` arm.
 
 **"The value" is the value, wherever it's held.** A test on the `uses T?` value itself, on a parameter it's passed to, or on a constant that holds it unchanged (`Viewer? me = Viewer`) is a test on the value. A test on something computed from it (`UserId? id = Viewer?.userId`, then `if (id != null)`) isn't: the narrowing is of `id`, so the walk keeps both sides. That's The graph's rule 2 as written, "after narrowing the value to non-null". **For the key it can only make the view finer. For two other answers it costs something a user sees**: code kept because its test was on a computed value can keep a `db.` return that can't run with nobody signed in, so `returns_pii` is set and a correct function gets case 5 (below, under **What reads it**), and `data_free` turns false, so the signed-out copy leaves open a part it could have held. `getMe()` written as `UserId? id = Viewer?.userId`, then `if (id == null) { return null }`, then `return db.users.byId(id)?`, with a `Pii` email on `User`, is refused that way; written `if (Viewer == null) { return null }`, or with a `match` on `Viewer` and a `Viewer v` arm, a test on the value itself, it passes. **So that the message says so**, the walk records, with the return that can hold a `Pii`, the test that would have dropped it had it been on the value: a test that guards the return and narrows a local whose initializer reads the identity value (`id` above). When there is one, case 5's message takes its second fix line, "Test Viewer itself", printed in The graph → **Errors: one rule**, under **What every message is made of**.
 
