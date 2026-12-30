@@ -32,7 +32,7 @@ union AttributePlace =
   | @named("a theme") Themes
   | @named("a test") Tests
   | @named("a declaration") Declarations
-  | @named("a function of the library") LibraryFunctions
+  | @named("a declaration of the library") Library
 
 <!-- What an argument names that is no value: a tag, with or without its own arguments, the name of a type, and one
      that no code declares, like a lint's. -->
@@ -93,7 +93,7 @@ union SameSite = Strict | None
 @on(ExposedFunctions) function void pushDevice() {}
 
 <!-- 6. Providers, the session, cookies and webhooks -->
-@on(Functions) function void provides() {}
+@on(Functions, Library) function void provides() {}
 @on(Functions) function void identity<T>(@option FieldName<T> user) {}
 @on(Sessions, Cookies) function void maxAge(Duration d, Duration? renew = null, Duration? total = null) {}
 @on(Cookies) function void sameSite(SameSite value) {}
@@ -121,11 +121,25 @@ union SameSite = Strict | None
 @on(Pages) @later function void confidential() {}
 @on(Declarations) @later function void deprecated(string reason, Name? replacedBy = null) {}
 
-<!-- For the library's own files: `holds` lists the types that an attribute can check, `updates` names the function
+<!-- For the library's own files: `body`, `json` and `form` say what a function writes its arguments as, `leaves` and
+     `passed` that they leave the app, `plain` that a parameter takes no label, `written` that it takes only a text written
+     there, `option` that it has a name, `test` that only a test calls it, `mocks` that it stands in for a call, `events`
+     that a tag takes `on:`, `holds` lists the types that an attribute can check, `updates` names the function
      that changes a `mut`, `many` takes the items of its list one by one, and `later` marks what isn't in this version
      yet. -->
-@on(LibraryFunctions) @many function void on(List<AttributePlace> places) {}
-@on(LibraryFunctions) @many function void holds(List<string> types) {}
-@on(LibraryFunctions) function void updates(string name) {}
-@on(LibraryFunctions) function void many() {}
-@on(LibraryFunctions) function void later() {}
+@on(Library) @many function void on(List<AttributePlace> places) {}
+@on(Library) @many function void holds(List<string> types) {}
+@on(Library) function void updates(string name) {}
+@on(Library) function void many() {}
+@on(Library) function void later() {}
+@on(Library) function void body() {}
+@on(Library) function void json() {}
+@on(Library) function void form() {}
+@on(Library) function void leaves() {}
+@on(Library) function void passed() {}
+@on(Library) function void plain() {}
+@on(Library) function void written() {}
+@on(Library) function void option() {}
+@on(Library) function void test() {}
+@on(Library) function void mocks() {}
+@on(Library) function void events() {}

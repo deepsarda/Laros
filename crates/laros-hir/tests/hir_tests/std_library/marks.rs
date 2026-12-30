@@ -2,9 +2,12 @@
 //! a test may call it. The checker asks more of a call with a mark, so a function without the one it needs takes
 //! anything.
 
-use laros_hir::{DataForm, LibraryFile, LibraryFunction, LibraryOwner, StdKind};
+use laros_hir::{DataForm, LibraryFile, LibraryFunction, LibraryOwner, StdKind, check_attributes};
+use laros_syntax::parse_file;
 
-use super::{Source, declared, names_table, sources, spec};
+use crate::fp;
+
+use super::{Source, all_sources, declared, names_table, sources, spec};
 
 /// Each function that has a signature, with its file, as `json.stringify` or `Response`.
 fn functions() -> Vec<(String, &'static LibraryFile, &'static LibraryFunction)> {
@@ -92,4 +95,34 @@ fn a_function_of_an_apps_own_type_or_module_that_is_for_tests_is_marked() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     assert!(for_tests > 0, "`Upload.forTest` is one");
+}
+
+/// A misspelled mark would say nothing, and on `@leaves` or `@plain` that loses what protects a value.
+#[test]
+fn every_mark_in_the_library_is_declared_and_each_one_for_the_library_is_used() {
+    let mut written = String::new();
+    let mut declared = String::new();
+    for Source { file, name, text } in all_sources() {
+        let path = fp(&format!(".laros/std/{name}"));
+        let parsed = parse_file(&path, text.as_str());
+        assert_eq!(check_attributes(&path, &parsed.syntax()), [], "{name}");
+        if file.owner() == LibraryOwner::Attributes {
+            declared = text;
+        } else {
+            written += &text;
+        }
+    }
+    let of_the_library = declared
+        .lines()
+        .filter_map(|line| line.strip_prefix("@on(Library) "));
+    for line in of_the_library {
+        let (_, name) = line.split_once("void ").expect("a mark is a function");
+        let (name, _) = name.split_once('(').expect("with parentheses");
+        // `option`, `written` and the like stand on parameters in `attributes.lr` too.
+        let is_used = [&written, &declared].iter().any(|text| {
+            let mut marks = text.split('@').skip(1);
+            marks.any(|it| it.split(|c: char| !c.is_ascii_alphabetic()).next() == Some(name))
+        });
+        assert!(is_used, "nothing has `@{name}`");
+    }
 }

@@ -240,17 +240,17 @@ impl Attributes {
         found.expect("`attributes.lr` names every place").1
     }
 
-    /// The attributes that `file` knows. Those of the library's own files are unknown in a project.
+    /// The attributes that `file` knows. Those that are only for the library's own files are unknown in a project.
     fn known_in(&self, file: &FilePath) -> impl Iterator<Item = &Attribute> {
         let in_library = LibraryFile::at(file).is_some();
         let is_known =
-            move |it: &&Attribute| in_library || !it.goes_on.contains(&LIBRARY_FUNCTIONS);
+            move |it: &&Attribute| in_library || it.goes_on.iter().any(|&place| place != LIBRARY);
         self.all.iter().filter(is_known)
     }
 }
 
-/// The place that only the library's own files have.
-const LIBRARY_FUNCTIONS: &str = "LibraryFunctions";
+/// The place that only the library's own files have: a function, a record or a component of them.
+const LIBRARY: &str = "Library";
 
 /// Checks each attribute in the tree `root` of `file`: its name and what it stands in front of (`S206`), and whether
 /// each of its parameters has an argument, and each argument a parameter (`T015`).
@@ -304,7 +304,7 @@ fn check_attribute(
     }
     let here = ATTRIBUTES.words(stands_on.first()?);
     if !stands_on.iter().any(|it| attribute.goes_on.contains(it)) {
-        let places = attribute.goes_on.iter();
+        let places = attribute.goes_on.iter().filter(|&&place| place != LIBRARY);
         let places = any_of(places.map(|it| ATTRIBUTES.words(it).to_owned()));
         return Some(error(
             S206::Misplaced { name, places, here }.into(),
@@ -471,6 +471,9 @@ fn places_of(node: &SyntaxNode, in_library: bool) -> Vec<&'static str> {
         return vec![];
     };
     let mut places = vec![place, "Declarations"];
+    if in_library && matches!(kind, SyntaxKind::RECORD_DECL | SyntaxKind::COMPONENT_DECL) {
+        places.push(LIBRARY);
+    }
     if kind == SyntaxKind::FIELD_DECL || kind == SyntaxKind::UNION_MEMBER {
         places.pop();
     } else if kind == SyntaxKind::VALUE_DECL && has(SyntaxKind::LOCAL_KW) {
@@ -479,7 +482,7 @@ fn places_of(node: &SyntaxNode, in_library: bool) -> Vec<&'static str> {
         match around(1) {
             Some(SyntaxKind::INTERFACE_DECL) => return vec![],
             Some(SyntaxKind::IMPL_DECL) => places[0] = "Methods",
-            _ if in_library => places[0] = LIBRARY_FUNCTIONS,
+            _ if in_library => places[0] = LIBRARY,
             _ => {
                 if is_raw_route(node) {
                     places.insert(0, "RawRoutes");

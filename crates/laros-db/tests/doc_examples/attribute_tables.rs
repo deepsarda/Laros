@@ -153,9 +153,10 @@ fn declared() -> BTreeMap<&'static str, Vec<Declared>> {
             continue;
         };
         let (body, _) = file.signature(&item.key).expect("its signature");
-        let goes_on = places(body, &body.signature_entries.attr_args, "on");
+        let mut goes_on = places(body, &body.signature_entries.attr_args, "on");
         // For the library's own files.
-        if goes_on == ["LibraryFunctions"] {
+        goes_on.retain(|place| place != "Library");
+        if goes_on.is_empty() {
             continue;
         }
         let params = function.params.iter();
