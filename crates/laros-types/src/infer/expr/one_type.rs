@@ -4,7 +4,7 @@
 use laros_base::Name;
 use laros_hir::{BinaryOp, CallArg, Expr, ExprId, Resolution};
 
-use crate::fits::{FitSite, as_list_ty, join_types};
+use crate::fits::{FitSite, apply_pii, as_list_ty, join_types};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -182,18 +182,21 @@ impl InferCtx<'_> {
     /// Whether `value` can be a `joined`, the type of the values beside it. In a place whose type isn't known, it
     /// needn't be one of them.
     fn can_be_one(&self, value: ExprId, joined: &Ty) -> bool {
-        let written = &self.body.exprs[value];
-        if matches!(written, Expr::Null) {
-            true
-        } else if matches!(written, Expr::List(_)) {
-            as_list_ty(joined).is_some()
-        } else if matches!(written, Expr::Lambda(_)) {
-            matches!(joined, Ty::Fn(_))
-        } else if matches!(written, Expr::EmptyBraces) {
-            self.takes_braces(joined)
-        } else {
-            self.is_declared_union(joined)
-        }
+        let can = |value: ExprId| {
+            let written = &self.body.exprs[value];
+            if matches!(written, Expr::Null) {
+                true
+            } else if matches!(written, Expr::List(_)) {
+                as_list_ty(joined).is_some()
+            } else if matches!(written, Expr::Lambda(_)) {
+                matches!(joined, Ty::Fn(_))
+            } else if matches!(written, Expr::EmptyBraces) {
+                self.takes_braces(joined)
+            } else {
+                self.is_declared_union(joined)
+            }
+        };
+        self.body.values_of(value).into_iter().all(can)
     }
 
     /// Reads several values that have one type: the `expected` one, or the one of their own types that each of them
@@ -244,13 +247,15 @@ impl InferCtx<'_> {
             if next.is_empty() {
                 continue;
             }
-            let others = joined.unwrap_or(Ty::Unknown);
+            let others = joined.unwrap_or_else(|_| self.type_of_several(&types, expected));
+            // One that can't be a text beside others says so, as if it stood there alone.
+            let alone = expected.filter(|_| !self.scope.gives_texts || others.is_unknown());
             for at in next {
                 let mut beside = value(at).and_then(|value| self.type_beside(value, &others));
-                if let Some(expected) = expected {
+                if expected.is_some() {
                     let can_be_one = value(at).is_some_and(|value| self.can_be_one(value, &others));
                     let said = said_by(beside.as_ref()).filter(|_| can_be_one);
-                    beside = Some(said.unwrap_or(expected).clone());
+                    beside = said.or(alone).cloned();
                 }
                 types.push(read(self, at, beside.as_ref()));
             }
@@ -260,7 +265,8 @@ impl InferCtx<'_> {
             // Nobody says that they have one type, so it's no error if they don't. One that's no address has its error
             // already.
             let is_right = |ty: &Ty| !says_its_own || self.is_address(ty, expected);
-            joined.ok().filter(is_right).unwrap_or(Ty::Unknown)
+            let joined = joined.ok().filter(is_right);
+            joined.unwrap_or_else(|| self.type_of_several(&types, Some(expected)))
         } else {
             of_first.and(joined)?
         };
@@ -268,5 +274,26 @@ impl InferCtx<'_> {
         let or_null = Ty::nullable(joined.clone());
         self.note_ways_into((0..count).flat_map(given).copied(), &or_null);
         Ok(joined)
+    }
+
+    /// The type of a choice between values of these `types`, which have none together, where an `expected` goes: a text
+    /// where each is written as one. It has the label and the `?` of any of them. `Unknown` would hide them from the
+    /// graph, so only a place that nobody knows, like a package's, has that.
+    pub(in crate::infer) fn type_of_several(&self, types: &[Ty], expected: Option<&Ty>) -> Ty {
+        match expected {
+            Some(address) if self.scope.address.is_some() => return address.clone(),
+            Some(_) if self.scope.gives_texts => {}
+            Some(_) | None => return Ty::Unknown,
+        }
+        let types: Vec<Ty> = types
+            .iter()
+            .map(|ty| self.unifier.resolve_deep(ty))
+            .collect();
+        let text = apply_pii(Ty::STRING, types.iter().any(Ty::contains_label));
+        if types.iter().any(|ty| matches!(ty, Ty::Nullable(_))) {
+            Ty::nullable(text)
+        } else {
+            text
+        }
     }
 }

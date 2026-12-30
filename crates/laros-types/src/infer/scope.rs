@@ -38,6 +38,8 @@ pub(super) struct ScopeState {
     pub(super) of_lambda: OfLambda,
     /// The attribute whose address the code gives, `src` in `src=@{photo ?? "/none.png"}`.
     pub(super) address: Option<AddressOf>,
+    /// Whether the code gives anything that has a text, as in `title=@{size ?? "none"}`.
+    pub(super) gives_texts: bool,
     /// What starts this code together with other code, if anything does.
     pub(super) together: Option<Together>,
     /// What a `?` leaves, where that's the code around this lambda and not the lambda.
@@ -62,6 +64,7 @@ impl ScopeState {
             mount_value: None,
             of_lambda: OfLambda::new(),
             address: None,
+            gives_texts: false,
             together: None,
             left_by_try: None,
         }

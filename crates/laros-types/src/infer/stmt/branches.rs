@@ -8,6 +8,7 @@ use crate::fits::FitSite;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
+use super::super::expr::said_by;
 
 impl InferCtx<'_> {
     pub(super) fn check_if_stmt(
@@ -65,12 +66,14 @@ impl InferCtx<'_> {
         let Some(else_branch) = else_branch.filter(|_| gives_value) else {
             return Ty::Void;
         };
-        let Some(expected) = expected else {
-            return match self.join_with_unify(&[then_ty, else_ty], FitSite::Normal) {
+        let Some(expected) = said_by(expected) else {
+            let types = [then_ty, else_ty];
+            return match self.join_with_unify(&types, FitSite::Normal) {
                 Ok(joined) => {
                     self.note_ways_into(self.body.given_by_last(stmt_id), &joined);
                     joined
                 }
+                Err(_) if expected.is_some() => self.type_of_several(&types, expected),
                 Err((first, second)) => {
                     let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
                     self.emit_stmt(stmt_id, T010::BranchJoinMismatch { first, second });

@@ -154,10 +154,12 @@ impl InferCtx<'_> {
                 type_args,
                 args,
             } => {
-                // What a call is given is no address of the attribute's own.
+                // What a call is given is no address of the attribute's own, and no text.
                 let address = self.scope.address.take();
+                let gives_texts = std::mem::take(&mut self.scope.gives_texts);
                 let ty = self.type_call(expr_id, callee, &type_args, &args, expected);
                 self.scope.address = address;
+                self.scope.gives_texts = gives_texts;
                 ty
             }
             Expr::Field {

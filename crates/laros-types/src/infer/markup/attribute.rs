@@ -228,10 +228,7 @@ impl InferCtx<'_> {
     ) {
         match &at.attr.value {
             AttrValue::Value(value) => {
-                let ty = self.type_of_any(*value);
-                if let Some(mistake) = self.mistake_of_text(name, &ty, takes) {
-                    self.emit_expr(*value, mistake);
-                }
+                self.check_texts(*value, |this, ty| this.mistake_of_text(name, ty, &takes));
             }
             AttrValue::TextWithHoles(parts) => {
                 let ty = self.type_text(parts, None);
@@ -245,25 +242,36 @@ impl InferCtx<'_> {
 
     /// Checks the key of a loop's row: anything that has one text.
     pub(in crate::infer) fn check_key(&mut self, value: ExprId) {
-        let ty = self.type_of_any(value);
-        if let Some(mistake) = self.mistake_of_text(&Name::new("key"), &ty, has_text_form) {
-            self.emit_expr(value, mistake);
-        }
+        let key = Name::new("key");
+        self.check_texts(value, |this, ty| {
+            this.mistake_of_text(&key, ty, has_text_form)
+        });
     }
 
-    /// The type of `value` where nothing says one, but a `null` has its meaning, and two branches needn't
-    /// have one type.
-    fn type_of_any(&mut self, value: ExprId) -> Ty {
-        let written = &self.body.exprs[value];
-        let is_null = matches!(written, Expr::Null);
-        let is_braces = matches!(written, Expr::Map(_) | Expr::EmptyBraces);
-        let needs_a_type = !self.is_read_alone(value) && !is_null && !is_braces;
-        let ty = self.type_expr(value, (!needs_a_type).then_some(&Ty::Unknown));
-        if is_braces {
-            // They're no text, whatever stands in them.
-            return std_adt_named("Map", []);
+    /// Checks `value`, which goes where any text is taken, also a number's or a date's. The values of a choice needn't
+    /// have one type there, so each is asked for its `mistake` as if it stood there alone.
+    pub(in crate::infer) fn check_texts(
+        &mut self,
+        value: ExprId,
+        mistake: impl Fn(&Self, &Ty) -> Option<Message>,
+    ) {
+        let is_braces =
+            |this: &Self, it| matches!(this.body.exprs[it], Expr::Map(_) | Expr::EmptyBraces);
+        let is_null = matches!(self.body.exprs[value], Expr::Null);
+        let says_nothing = is_null || is_braces(self, value) || self.is_read_alone(value);
+        let around = std::mem::replace(&mut self.scope.gives_texts, true);
+        let _ = self.type_expr(value, says_nothing.then_some(&Ty::Unknown));
+        self.scope.gives_texts = around;
+        for value in self.body.values_of(value) {
+            let ty = self.types.expr_ty.get(value).unwrap_or(&Ty::Unknown);
+            let ty = self.unifier.resolve_deep(ty);
+            // Braces are no text, whatever stands in them.
+            let is_map = is_braces(self, value) && ty != Ty::Void;
+            let ty = if is_map { std_adt_named("Map", []) } else { ty };
+            if let Some(mistake) = mistake(self, &ty) {
+                self.emit_expr(value, mistake);
+            }
         }
-        self.unifier.resolve_deep(&ty)
     }
 
     fn mistake_of_text(
