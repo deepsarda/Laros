@@ -69,6 +69,11 @@ const NAMES: &[&str] = &[
     "ul",
 ];
 
+/// Elements that go inside each other in any order. Of the others, a few with a branch among them hardly ever fit.
+const IN_ANY_ORDER: &[&str] = &[
+    "article", "div", "fieldset", "img", "input", "section", "span",
+];
+
 const CASES: usize = 3_000;
 
 #[test]
@@ -83,8 +88,9 @@ fn a_misfit_is_found_exactly_when_a_browser_builds_another_page() {
 }
 
 fn markup(rng: &mut Rng) -> Input {
+    let all = if rng.one_in(6) { IN_ANY_ORDER } else { NAMES };
     // Few names at a time, so that they meet each other.
-    let names: Vec<&str> = (0..rng.between(2, 6)).map(|_| *rng.pick(NAMES)).collect();
+    let names: Vec<&str> = (0..rng.between(2, 6)).map(|_| *rng.pick(all)).collect();
     let mut out = String::new();
     element(rng, &names, 4, &mut out);
     Input::one("the content of a component", out)
