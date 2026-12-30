@@ -25,6 +25,11 @@ fn takes_the_session() -> Message {
     T033::IdentityTakesTheSession { function: "viewer" }.into()
 }
 
+fn takes_another(session: &str) -> Vec<Message> {
+    let function = "viewer";
+    vec![T033::IdentityTakesAnother { function, session }.into()]
+}
+
 fn lets_everybody_in(returned: &str) -> Message {
     T033::IdentityLetsEverybodyIn {
         function: "viewer",
@@ -50,6 +55,90 @@ fn it_takes_the_sessions_data_and_nothing_else() {
             vec![takes_the_session()],
         ),
     ]);
+}
+
+/// "The session's data is all it's given" (Language specification → Effects and contexts → Providers, rule 7).
+#[test]
+fn its_parameter_is_what_the_session_holds() {
+    assert_identity(vec![
+        // The parameter of every other provider.
+        (
+            "function Viewer? viewer(«Request» req) { return null }",
+            takes_another("SessionData"),
+        ),
+        (
+            "function Viewer? viewer(«UserId» user) { return Viewer { userId: user } }",
+            takes_another("SessionData"),
+        ),
+        (
+            "function Viewer? viewer(«Gone» data) { return null }",
+            takes_another("SessionData"),
+        ),
+        (
+            "function Viewer? viewer(«List<SessionData>» data) { return null }",
+            takes_another("SessionData"),
+        ),
+        // What's wrong with the type itself is its only error.
+        (
+            "function Viewer? viewer(«SesionData» data) { return null }",
+            vec![
+                F034::Near {
+                    name: "SesionData",
+                    near: "SessionData",
+                }
+                .into(),
+            ],
+        ),
+    ]);
+}
+
+#[test]
+fn the_session_can_stand_in_another_file_and_hold_any_record() {
+    let session = (
+        "lib/session.server.lr",
+        "export record Claims { string user }\n@maxAge(30d) session Claims\n",
+    );
+    let head = |_: &str| {
+        String::from(
+            "import { Claims } from \"~/lib/session.server\"\nrecord Viewer { string user }\n@identity(user: user)\n",
+        )
+    };
+    let file = "identity.server.lr";
+    assert_errors_beside(
+        &[session],
+        head,
+        vec![
+            (
+                file,
+                "function Viewer? viewer(Claims claims) { return Viewer { user: claims.user } }",
+                vec![],
+            ),
+            (
+                file,
+                "function Viewer? viewer(«Viewer» claims) { return claims }",
+                takes_another("Claims"),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn a_session_of_a_type_that_does_not_exist_is_the_only_error() {
+    let program = "\
+record Claims { string user }
+record Viewer { string user }
+@maxAge(30d) session «Clams»
+@identity(user: user)
+function Viewer? viewer(Claims claims) { return Viewer { user: claims.user } }";
+    let near = F034::Near {
+        name: "Clams",
+        near: "Claims",
+    };
+    assert_errors_beside(
+        &[],
+        |_| String::new(),
+        vec![("identity.server.lr", program, vec![near.into()])],
+    );
 }
 
 #[test]
