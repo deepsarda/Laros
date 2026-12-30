@@ -20,6 +20,7 @@ mod into_a_package_and_back;
 mod lambdas_given_to_a_package;
 mod names_inside_a_packages_type;
 mod objects_built_with_braces;
+mod objects_named_by_their_tag;
 mod one_result_for_a_chain;
 mod overloads_and_options;
 mod personal_data;

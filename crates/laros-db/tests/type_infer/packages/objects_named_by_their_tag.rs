@@ -1,0 +1,258 @@
+//! "A tagged member is named from its tag's value": of `{ type: "payment.done"; … } | { type: "payment.failed"; … }`, the
+//! cases are `PaymentDone` and `PaymentFailed` (API reference → 7.3 → Naming a package's union members). An arm holds the
+//! whole object, and in braces "the compiler writes the tag".
+
+use laros_db::{ItemId, LarosDb, type_decl};
+use laros_diagnostics::BodyPart;
+use laros_diagnostics::messages::{T010, T012, T015, T025};
+use laros_hir::ExprId;
+use laros_types::{BodyTypes, TypeDeclKind, UnionMemberKind};
+
+use crate::programs::Says;
+use crate::rows_in_a_project::InProject;
+
+use super::mismatch;
+
+const EVENT: &str =
+    "{ type: \"payment.done\"; amount: number } | { type: \"payment.failed\"; why: string }";
+
+/// A row is a whole function `work`.
+const EVENTS: InProject<'static> = InProject {
+    path: "lib/work.server.lr",
+    item: "work",
+    before: "\
+import { Event, StripeEvent, CheckoutPaidEvent, CheckoutExpiredEvent } from \"~/bindings/events.ts\"
+import { Message, send, Means, Card, Cash, Flight, Plane, Balloon } from \"~/bindings/events.ts\"",
+    after: "",
+    beside: &[("bindings/events.ts", include_str!("events.ts"))],
+    without_a_type: &[],
+};
+
+#[test]
+fn a_case_named_from_its_tag_holds_the_whole_object() {
+    let event = format!("event: {EVENT}");
+    EVENTS.assert_types(&[
+        (
+            "function number work(Event event) { return if (event is PaymentDone) event.amount else 0 }",
+            &[
+                &event,
+                "event is PaymentDone: boolean",
+                "event: { type: \"payment.done\"; amount: number }",
+                "event.amount: number",
+                "0: number",
+                "if (event is PaymentDone) event.amount else 0: number",
+            ],
+        ),
+        (
+            "function string work(Event event) { return match (event) { PaymentDone(done) => done.type; PaymentFailed(failed) => failed.why; Unlisted(tag, _) => tag } }",
+            &[
+                &event,
+                "done: { type: \"payment.done\"; amount: number }",
+                "done.type: \"payment.done\"",
+                "failed: { type: \"payment.failed\"; why: string }",
+                "failed.why: string",
+                "tag: string",
+                "match (event) { PaymentDone(done) => done.type; PaymentFailed(failed) => failed.why; Unlisted(tag, _) => tag }: string",
+            ],
+        ),
+        // An object that the package's types don't list has no known shape.
+        (
+            "function JsValue? work(Event event) { return match (event) { PaymentDone(_) | PaymentFailed(_) => null; Unlisted(_, value) => value } }",
+            &[
+                &event,
+                "null: JsValue?",
+                "value: JsValue",
+                "match (event) { PaymentDone(_) | PaymentFailed(_) => null; Unlisted(_, value) => value }: JsValue?",
+            ],
+        ),
+    ]);
+    EVENTS.assert_right(&[
+        "function string work(Event? event) { return match (event) { null => \"\"
+           Event.PaymentDone(_) | Event.PaymentFailed(_) => \"known\"
+           Event.Unlisted(tag, _) => tag } }",
+        "function boolean work(Event? event) { return event is Event.PaymentFailed }",
+        // The object of a named type has its tag's name, and its type's as well.
+        "function string work(StripeEvent event) { return if (event is CheckoutSessionExpired) event.reason else \"\" }",
+        "function string work(StripeEvent event) { return if (event is CheckoutExpiredEvent) event.reason else \"\" }",
+        "function number work(StripeEvent event) { return match (event) { CheckoutPaidEvent paid => paid.total
+           CheckoutSessionExpired(expired) => expired.reason.length
+           Unlisted(_, _) => 0 } }",
+    ]);
+}
+
+/// "A `match` on a package's union names every case the package lists, and `Unlisted`. A `_` arm there is a compile error."
+#[test]
+fn a_match_names_each_object_and_unlisted() {
+    let right =
+        "function string work(Event event) { return match (event) { PaymentDone(_) => \"paid\"
+           PaymentFailed(failed) => failed.why
+           Unlisted(tag, _) => tag } }";
+    let left_out = |cases, example| -> Says { T025::LeftOut { cases, example }.into() };
+    let nearly = || -> Says {
+        T012::NotMemberNear {
+            target: "PaymentDon",
+            found: EVENT,
+            near: "PaymentDone",
+        }
+        .into()
+    };
+    EVENTS.assert_mistakes(vec![
+        (
+            "function string work(Event event) { return «match (event) { PaymentDone(_) => \"paid\"
+           Unlisted(tag, _) => tag }» }",
+            left_out("`PaymentFailed`", "PaymentFailed(value)"),
+            right,
+        ),
+        (
+            "function string work(Event event) { return «match (event) { PaymentDone(_) => \"paid\"
+           PaymentFailed(failed) => failed.why }» }",
+            left_out("`Unlisted`", "Unlisted(tag, value)"),
+            right,
+        ),
+        (
+            "function string work(Event event) { return match (event) { PaymentDone(_) => \"paid\"
+           «_» => \"\" } }",
+            T025::AlsoCatches {
+                cases: "`PaymentFailed` and `Unlisted`",
+                example: "PaymentFailed(value)",
+            }
+            .into(),
+            right,
+        ),
+        (
+            "function string work(Event event) { return match (event) { «PaymentDon(_)» => \"paid\"
+           PaymentFailed(failed) => failed.why
+           Unlisted(tag, _) => tag } }",
+            nearly(),
+            right,
+        ),
+        (
+            "function boolean work(Event event) { return «event is PaymentDon» }",
+            nearly(),
+            "function boolean work(Event event) { return event is PaymentDone }",
+        ),
+    ]);
+}
+
+/// The field with the tag and its text, for each case that's built.
+fn written_tags(db: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
+    let built = types.cases.iter().map(|(id, (union, member))| {
+        let key = union.key().expect("a union of the package");
+        let declared = type_decl(db, ItemId::new(db, key.clone())).expect("its declaration");
+        let TypeDeclKind::Union { members, .. } = &declared.kind else {
+            panic!("{key:?} is no union");
+        };
+        let member = &members[*member];
+        let UnionMemberKind::TaggedObject { field, .. } = &member.kind else {
+            panic!("{member:?} has no tag");
+        };
+        (*id, format!("{}: {}", field.as_str(), member.tag))
+    });
+    built.collect()
+}
+
+#[test]
+fn a_case_in_front_of_braces_writes_the_tag() {
+    EVENTS.assert_types(&[(
+        "function Message work(string q) { return Message.System { content: q } }",
+        &[
+            "q: string",
+            "Message.System { content: q }: SystemMessage | UserMessage",
+        ],
+    )]);
+    EVENTS.assert_kept(
+        BodyPart::Block,
+        written_tags,
+        &[(
+            "function Result<void, JsError> work(string q) { return send([«Message.System { content: \"Be brief.\" }», «Message.User { content: q, name: \"Asha\" }»]) }",
+            &["role: system", "role: user"],
+        )],
+    );
+    EVENTS.assert_right(&[
+        "function Message work(string q) { return Message.System { role: \"system\", content: q } }",
+        // Without a name, the fields say which object it is.
+        "function Message work(string q) { return { role: \"system\", content: q } }",
+        "function Message? work(string q) { return Message.User { content: q } }",
+    ]);
+}
+
+#[test]
+fn the_braces_behind_a_case_have_each_required_field_and_no_other() {
+    let right = "function Message work(string q) { return Message.User { content: q } }";
+    let record = "UserMessage";
+    EVENTS.assert_mistakes(vec![
+        (
+            "function Message work(string q) { return «Message.User { name: q }» }",
+            T015::MissingField {
+                record,
+                field: "content",
+            }
+            .into(),
+            right,
+        ),
+        (
+            "function Message work(string q) { return Message.User { content: q, «colour»: q } }",
+            T015::UnknownField {
+                record,
+                field: "colour",
+                fields: "`role`, `content` and `name`",
+            }
+            .into(),
+            right,
+        ),
+        (
+            "function Message work(string q) { return Message.User { «contnt»: q } }",
+            T015::NearField {
+                record,
+                field: "contnt",
+                near: "content",
+            }
+            .into(),
+            right,
+        ),
+        (
+            "function Message work(string q) { return Message.User { content: «3» } }",
+            mismatch("number", "string"),
+            right,
+        ),
+        // It's no value without its fields.
+        (
+            "function Message work(string q) { return «Message.User» }",
+            T010::RecordForAValue { name: "User" }.into(),
+            right,
+        ),
+    ]);
+}
+
+/// Where one of them has no tag, or two tags give one name, the objects are types and nothing more. Such a union has no
+/// `Unlisted` either.
+#[test]
+fn objects_that_no_tag_names_are_matched_by_their_types() {
+    EVENTS.assert_right(&[
+        "function number work(Means means) { return match (means) { Card card => card.digits.length
+           Cash cash => cash.amount } }",
+        "function number work(Means means) { return if (means is Card) means.digits.length else means.amount }",
+        "function number work(Flight flight) { return match (flight) { Plane plane => plane.seats
+           Balloon balloon => balloon.height } }",
+    ]);
+    EVENTS.assert_mistakes(vec![
+        (
+            "function boolean work(Means means) { return «means is Credit» }",
+            T012::NotMember {
+                target: "Credit",
+                found: "Card | Cash",
+            }
+            .into(),
+            "function boolean work(Means means) { return means is Card }",
+        ),
+        (
+            "function boolean work(Flight flight) { return «flight is ByAir» }",
+            T012::NotMember {
+                target: "ByAir",
+                found: "Plane | Balloon",
+            }
+            .into(),
+            "function boolean work(Flight flight) { return flight is Plane }",
+        ),
+    ]);
+}

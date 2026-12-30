@@ -1,0 +1,22 @@
+// What a payment service and a chat hand over: objects that say in one field which of them they are.
+// Nothing here runs: the tests only read the types.
+export type Event = { type: "payment.done"; amount: number } | { type: "payment.failed"; why: string };
+
+export interface CheckoutPaidEvent { id: string; object: "event"; type: "checkout.session.completed"; total: number }
+export interface CheckoutExpiredEvent { id: string; object: "event"; type: "checkout.session.expired"; reason: string }
+export type StripeEvent = CheckoutPaidEvent | CheckoutExpiredEvent;
+
+export interface SystemMessage { role: "system"; content: string }
+export interface UserMessage { role: "user"; content: string; name?: string }
+export type Message = SystemMessage | UserMessage;
+export function send(messages: Message[]): void {}
+
+// Only one of them has a `kind`.
+export interface Card { kind: "credit"; digits: string }
+export interface Cash { amount: number }
+export type Means = Card | Cash;
+
+// Both texts would give the name `ByAir`.
+export interface Plane { way: "by.air"; seats: number }
+export interface Balloon { way: "by_air"; height: number }
+export type Flight = Plane | Balloon;
