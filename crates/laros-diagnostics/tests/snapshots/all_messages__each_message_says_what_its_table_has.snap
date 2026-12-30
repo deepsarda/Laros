@@ -426,6 +426,15 @@ S103.function-with-nothing: `«name»` doesn't say what it gives back
       laros fix writes `void`
 S103.lambda: `«name»` doesn't have a type
     - Write it in parentheses with its type in front, for example: `(number price) => price * 2`.
+S103.known-type: `«name»` doesn't have a type
+    - Put it in front of the name: `«right»`.
+      laros fix writes it
+S103.known-types: «names» don't have a type
+    - Put one in front of each name: `«right»`.
+      laros fix writes each one
+S103.known-type-in-parentheses: `«name»` doesn't have a type
+    - Write it in parentheses with its type in front: `«right»`.
+      laros fix writes the two and the parentheses
 S104.variable: In Laros, the type comes in front of the name
     - Swap the two, like this: `«right»`.
       laros fix swaps the two and takes out the `:`, and does the same with the others in the same parentheses

@@ -10,8 +10,8 @@ use laros_db::{
 };
 use laros_diagnostics::messages::T010;
 use laros_diagnostics::{
-    Anchor, BodyNode, BodyPart, BodyRef, Change, Code, CommandKind, Locate, Message, NoSource,
-    Place,
+    Anchor, BodyNode, BodyPart, BodyRef, Change, Code, CommandKind, Diagnostic, Locate, Message,
+    NoSource, Place,
 };
 use laros_hir::{Body, Expr, ExprId};
 use laros_types::{ImplOf, Ty, print_ty_with};
@@ -382,16 +382,20 @@ fn wrong_errors_among(
 
 /// The text of a program with marks, like that of [`wrong_errors`], once each quick fix of its errors is made.
 pub(crate) fn after_the_quick_fixes(program: Program<'_>) -> String {
-    let (mut source, _) = unmarked(program.source);
+    let (source, _) = unmarked(program.source);
     let db = program.db(&source);
     let item = ItemId::new(&db, item_key(&db, program.path, program.item));
-    let edits = infer(&db, item).diagnostics.clone().into_iter();
-    let changes = edits.filter_map(|it| it.edit).flat_map(|it| it.changes);
-    let changes = changes.map(|change| {
+    with_the_edits_of(&db, source, &infer(&db, item).diagnostics)
+}
+
+/// `source`, the text of the file that `errors` are in, once each of their quick fixes is made.
+pub(crate) fn with_the_edits_of(db: &LarosDb, mut source: String, errors: &[Diagnostic]) -> String {
+    let edits = errors.iter().filter_map(|it| it.edit.as_ref());
+    let changes = edits.flat_map(|it| &it.changes).map(|change| {
         let Change::Text { at, place, text } = change else {
             panic!("a slip in a name renames no file: {change:?}");
         };
-        let range = DbLocate::new(&db).range(&at).expect("its place");
+        let range = DbLocate::new(db).range(at).expect("its place");
         let (start, end) = (usize::from(range.start()), usize::from(range.end()));
         let range = match place {
             Place::Before => start..start,
@@ -400,10 +404,10 @@ pub(crate) fn after_the_quick_fixes(program: Program<'_>) -> String {
         };
         (range, text)
     });
-    let mut changes: Vec<(Range<usize>, String)> = changes.collect();
+    let mut changes: Vec<(Range<usize>, &String)> = changes.collect();
     changes.sort_by_key(|(range, _)| Reverse(range.start));
     for (range, text) in changes {
-        source.replace_range(range, &text);
+        source.replace_range(range, text);
     }
     source
 }

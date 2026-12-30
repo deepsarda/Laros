@@ -53,9 +53,9 @@ From: JS.
 --- wrong
 function List<number> twice(List<number> xs) {
   return xs.map(x => x * 2)
-!! S103.lambda  name: x
+!! S103.known-type-in-parentheses  name: x, right: (number x)
 }
---- corrected
+--- after the quick fix
 function List<number> twice(List<number> xs) {
   return xs.map((number x) => x * 2)
 }

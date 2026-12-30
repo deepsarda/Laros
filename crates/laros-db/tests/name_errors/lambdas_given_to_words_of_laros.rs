@@ -31,6 +31,11 @@ fn no_type(name: &str) -> Expected {
     error(S103::VariableOrParameter { name })
 }
 
+/// The same where the function that gets the lambda says the type: `right` is the parameter with it.
+fn needs(name: &str, right: &str) -> Expected {
+    error(S103::KnownType { name, right }).rewritten_as(right)
+}
+
 /// What stands in the parentheses: lambdas with parameters that have no type, whose names count as
 /// declared.
 const GIVEN: [&str; 8] = [
@@ -131,7 +136,7 @@ fn another_mistake_in_such_a_lambda_is_an_error_of_its_own() {
         let file = format!(
             "function void go(List<string> xs) {{\n  «{word}»((x) => {{\n    xs.forEach((«y») => log.info(x, y))\n  }})\n}}\n"
         );
-        assert_errors(&[(LR, &file)], &[no_function(word), no_type("y")]);
+        assert_errors(&[(LR, &file)], &[no_function(word), needs("y", "string y")]);
     }
 }
 
@@ -139,14 +144,25 @@ fn another_mistake_in_such_a_lambda_is_an_error_of_its_own() {
 #[test]
 fn a_lambda_with_no_types_given_to_a_function_of_the_files_own_lacks_them() {
     for word in WORDS.into_iter().chain(FUNCTIONS) {
-        for file in [
-            "function void §((number) => void f) { f(1) }\nfunction void go() { §((«x») => { log.info(x) }) }\n",
-            "import { § } from \"timers\"\nfunction void go() { §((«x») => { log.info(x) }) }\n",
-            "function void go(((number) => void) => void §) { §((«x») => { log.info(x) }) }\n",
+        let number = needs("x", "number x");
+        for (file, expected) in [
+            (
+                "function void §((number) => void f) { f(1) }\nfunction void go() { §((«x») => { log.info(x) }) }\n",
+                &number,
+            ),
+            // Nobody has read what this package's function takes.
+            (
+                "import { § } from \"timers\"\nfunction void go() { §((«x») => { log.info(x) }) }\n",
+                &no_type("x"),
+            ),
+            (
+                "function void go(((number) => void) => void §) { §((«x») => { log.info(x) }) }\n",
+                &number,
+            ),
         ] {
             let file = file.replace('§', word);
             println!("{file}");
-            assert_errors(&[(LR, &file)], &[no_type("x")]);
+            assert_errors(&[(LR, &file)], std::slice::from_ref(expected));
         }
     }
 }

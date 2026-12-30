@@ -96,6 +96,7 @@
 //! - `rows_in_a_project.rs`: the same, for rows that need other files beside them.
 
 mod a_case_where_a_type_goes;
+mod a_lambdas_parameter_without_a_type;
 mod a_misspelled_field_or_prop;
 mod a_misspelled_option;
 mod a_result_that_nothing_takes;

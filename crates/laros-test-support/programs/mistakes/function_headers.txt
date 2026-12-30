@@ -244,9 +244,14 @@ component Panel(«title, price», List<number> xs) {
 !!   names: `title` and `price`
 !!   first: title
   derived number total = xs.reduce(0, («sum, x») => sum + x)
-!! S103.several
+!! S103.known-types
 !!   names: `sum` and `x`
-!!   first: sum
+!!   right: number sum, number x
+  <h2>@{title} @{price + total}</h2>
+}
+--- left by the quick fix
+component Panel(title, price, List<number> xs) {
+  derived number total = xs.reduce(0, (number sum, number x) => sum + x)
   <h2>@{title} @{price + total}</h2>
 }
 --- corrected

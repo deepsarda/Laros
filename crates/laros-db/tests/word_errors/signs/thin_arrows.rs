@@ -6,7 +6,7 @@ use laros_diagnostics::words::Place::{Between, Lambda};
 use super::in_values::WHOLE;
 use super::{COMPONENT, File, Found, LR, assert_all, check_sign, program, row_of};
 use crate::places::VALUES;
-use crate::{Code, error_of_row, errors_of, shown_in};
+use crate::{Code, Fixed, error_of_row, errors_of, shown_in};
 
 #[test]
 fn a_thin_arrow_of_a_lambda_is_one_error_wherever_a_lambda_stands() {
@@ -75,14 +75,18 @@ fn each_thin_arrow_has_the_error_of_what_it_means() {
 #[test]
 fn a_thin_arrow_behind_a_parameter_with_no_type_is_found_beside_the_missing_type() {
     let file = "function void go() {\n  counts.map(§)\n  save()\n}\n";
-    for (code, like) in [
+    for (code, like, shown, with_type) in [
         (
             "«n» «->» n + 1",
             "Write it in parentheses with its type in front, for example: `(number price) => price * 2`.",
+            "Write it in parentheses with its type in front: `(number n)`.",
+            "(number n) -> n + 1",
         ),
         (
             "(«n») «->» n + 1",
             "Put one in front of the name, for example: `string n`.",
+            "Put it in front of the name: `number n`.",
+            "(number n) -> n + 1",
         ),
     ] {
         let (text, marks) = program(file, code);
@@ -98,7 +102,16 @@ fn a_thin_arrow_behind_a_parameter_with_no_type_is_found_beside_the_missing_type
             [no_type.clone(), arrow],
             "{text}"
         );
-        assert_eq!(shown_in(&[(LR, &text)]), [no_type], "{text}");
+        // `counts` says the type, once the whole file is read.
+        let with_its_type = Found {
+            said: [String::from("`n` doesn't have a type"), String::from(shown)],
+            fixed: Some(Fixed {
+                text: program(file, with_type).0,
+                safe: true,
+            }),
+            ..no_type
+        };
+        assert_eq!(shown_in(&[(LR, &text)]), [with_its_type], "{text}");
     }
 }
 
