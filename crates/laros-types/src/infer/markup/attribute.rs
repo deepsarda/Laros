@@ -47,20 +47,27 @@ pub(super) struct At<'a> {
     pub(super) tag: &'a str,
 }
 
+impl<'a> At<'a> {
+    /// Each attribute of `elem`.
+    pub(super) fn each(element: ElementId, elem: &'a Element) -> impl Iterator<Item = Self> {
+        let tag = elem.tag.as_str();
+        let attrs = elem.attrs.iter().enumerate();
+        attrs.map(move |(index, attr)| Self {
+            element,
+            index,
+            attr,
+            tag,
+        })
+    }
+}
+
 impl InferCtx<'_> {
     /// Checks the attributes of `elem`, an HTML or SVG element. Gives what an `<option>` in it chooses, if
     /// it's a `<select>` with a `field`.
     pub(super) fn check_attributes(&mut self, element: ElementId, elem: &Element) -> Option<Ty> {
         let tag = elem.tag.as_str();
-        let at = |(index, attr)| At {
-            element,
-            index,
-            attr,
-            tag,
-        };
         // What `field` names says what a `value` beside it chooses, wherever the two stand.
-        let field = elem.attrs.iter().enumerate().map(at);
-        let field = field.clone().find(|at| is_plain(at.attr, "field"));
+        let field = At::each(element, elem).find(|at| is_plain(at.attr, "field"));
         let bound = field.map(|field| self.type_field(&field, elem));
         let choice = if tag == "option" {
             self.choice.clone()
@@ -69,13 +76,13 @@ impl InferCtx<'_> {
             let of = |bound: &Option<Bound>| bound.as_ref().map_or(Ty::Unknown, Bound::choice);
             bound.as_ref().map(of)
         };
-        for at in elem.attrs.iter().enumerate().map(at) {
+        for at in At::each(element, elem) {
             let attr = at.attr;
             let name = attr.name.as_str();
             match attr.prefix {
                 AttrPrefix::Plain if name == "field" => {}
                 AttrPrefix::Plain if name == "value" && is_choice(elem) => {
-                    self.check_choice(&at, elem, choice.as_ref());
+                    self.check_choice(&at, choice.as_ref());
                 }
                 AttrPrefix::Plain if name != "ref" => self.check_plain(&at, tag),
                 AttrPrefix::Plain => self.check_ref(&at),
@@ -358,7 +365,7 @@ impl InferCtx<'_> {
 
     /// Checks the `value` of an `<option>`, a radio button or a checkbox: what the `field` beside or around it
     /// holds, or anything with a text form where there's none.
-    fn check_choice(&mut self, at: &At<'_>, elem: &Element, choice: Option<&Ty>) {
+    fn check_choice(&mut self, at: &At<'_>, choice: Option<&Ty>) {
         // Where a `field` holds something that has no text, like a record, no `value` can stand for it.
         let can_be_chosen = |ty: &&Ty| ty.contains_unknown() || has_text_form(self.db, ty);
         let Some(choice) = choice.filter(can_be_chosen) else {
@@ -384,7 +391,7 @@ impl InferCtx<'_> {
             | AttrValue::Missing => {}
         }
         if let Some(found) = self.type_without_code(&at.attr.value, choice) {
-            self.check_prop_without_code(at, elem, choice, &found);
+            self.check_prop_without_code(at, choice, &found);
         }
     }
 
@@ -428,7 +435,8 @@ impl InferCtx<'_> {
     }
 }
 
-fn is_plain(attr: &Attr, name: &str) -> bool {
+/// Whether it's the attribute `name`, without a prefix.
+pub(super) fn is_plain(attr: &Attr, name: &str) -> bool {
     attr.prefix == AttrPrefix::Plain && attr.name.as_str() == name
 }
 

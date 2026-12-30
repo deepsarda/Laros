@@ -21,7 +21,7 @@ use laros_hir::{
 use crate::decl::{
     CallableSig, DeclDb, ItemSignatureKind, ParamSig, TypeDeclKind, item_kind_label,
 };
-use crate::fits::{FitSite, fits, has_text_form};
+use crate::fits::{FitSite, fits, has_text_form, std_adt_named};
 use crate::ty::{Prim, Ty};
 
 use super::InferCtx;
@@ -30,250 +30,227 @@ use super::result::CatchBlockInfo;
 use super::text::{mistake_in_text, text_of, type_of_text};
 
 pub(super) use attribute::AddressOf;
-use attribute::At;
+use attribute::{At, is_plain};
 use left_out::Props;
+
+/// The attributes of a component's tag that were read for its type parameters.
+#[derive(Default)]
+struct Read {
+    values: BTreeMap<ExprId, Ty>,
+    /// Those without `@{ }`, like `first="a"` and `open`, by where they stand.
+    without_code: BTreeMap<usize, Ty>,
+}
 
 impl InferCtx<'_> {
     pub(super) fn check_element(&mut self, elem_id: ElementId) -> Ty {
         laros_base::maybe_grow(|| self.check_element_inner(elem_id))
     }
 
-    fn check_element_inner(&mut self, elem_id: ElementId) -> Ty {
-        let mut elem = self.body.elements[elem_id].clone();
-        let is_boundary = elem.is_component && elem.tag.as_str() == "Boundary";
-
-        let choice = if elem.is_component {
-            None
+    fn check_element_inner(&mut self, id: ElementId) -> Ty {
+        let mut elem = self.body.elements[id].clone();
+        let around = self.choice.clone();
+        if elem.is_component {
+            self.check_component(id, &mut elem);
         } else {
-            self.check_attributes(elem_id, &elem)
-        };
-
-        // Component prop checks (unknown prop names, prop value types, missing required props).
-        let key = self.component_of(elem_id).filter(|_| elem.is_component);
-        let component = if let Some(comp_key) = &key {
-            match &self.db.signature(comp_key).kind {
-                ItemSignatureKind::Component(sig)
-                | ItemSignatureKind::Page(sig)
-                | ItemSignatureKind::Layout(sig) => Some(sig.clone()),
-                ItemSignatureKind::Store => self.starting_values_of(comp_key),
-                ItemSignatureKind::Function(_)
-                | ItemSignatureKind::Record { .. }
-                | ItemSignatureKind::Union { .. }
-                | ItemSignatureKind::Newtype
-                | ItemSignatureKind::Interface
-                | ItemSignatureKind::Collection
-                | ItemSignatureKind::Tag { .. }
-                | ItemSignatureKind::Impl { .. }
-                | ItemSignatureKind::Constant { .. }
-                | ItemSignatureKind::Cookie { .. }
-                | ItemSignatureKind::Metric { .. }
-                | ItemSignatureKind::Session { .. }
-                | ItemSignatureKind::Config { .. }
-                | ItemSignatureKind::Tokens
-                | ItemSignatureKind::Theme
-                | ItemSignatureKind::Test
-                | ItemSignatureKind::Setup
-                | ItemSignatureKind::Missing => None,
+            let choice = self.check_attributes(id, &elem);
+            if elem.tag.as_str() == "select" {
+                self.choice = choice;
             }
-        } else {
-            None
-        };
-        let is_store = key.as_ref().is_some_and(|key| key.kind == ItemKind::Store);
-        if let Some(key) = &key
-            && !is_store
-            && !matches!(
-                key.kind,
-                ItemKind::Component | ItemKind::Page | ItemKind::Layout
-            )
-        {
-            let (name, kind) = (elem.tag.clone(), item_kind_label(key.kind));
-            self.emit_element(elem_id, T029::NotAComponent { name, kind });
         }
-        let takes_events = key.as_ref().is_some_and(LibraryFile::takes_events);
-        let is_built_in = (key.as_ref()).is_some_and(|key| key.file.in_library().is_some());
+        self.check_children(id, &elem);
+        self.choice = around;
+        std_adt_named("Markup", [])
+    }
 
-        if let Some(sig) = component.as_ref().filter(|_| !is_store) {
-            self.check_events_have_on(elem_id, &mut elem, &sig.params);
-        }
-
-        // A generic component's tag is a call with its attributes as named arguments.
-        let mut read = BTreeMap::new();
-        let mut found_without_code = BTreeMap::new();
-        let component_params = component.map(|sig: CallableSig| {
-            let targs = self.fresh_type_args(&sig.type_params);
-            let mut params = sig.params;
-            for param in &mut params {
-                param.ty = param.ty.subst_params(&targs);
-            }
-            let type_of =
-                |name: &Name| params.iter().find(|it| it.is_called(name)).map(|it| &it.ty);
-            let values = elem.attrs.iter().filter_map(|attr| {
-                let AttrValue::Value(value) = attr.value else {
-                    return None;
-                };
-                Some((value, type_of(&attr.name)?.clone()))
-            });
-            let values: Vec<(ExprId, Ty)> = values.collect();
-            let mut without_code = Vec::new();
-            for (index, attr) in elem.attrs.iter().enumerate() {
-                if attr.prefix == AttrPrefix::Plain
-                    && let Some(param) = type_of(&attr.name)
-                    && let Some(found) = self.type_without_code(&attr.value, param)
-                {
-                    without_code.push((param.clone(), found.clone()));
-                    found_without_code.insert(index, found);
-                }
-            }
-            let of = TypeParams {
-                of: elem.tag.as_str(),
-                params: &sig.type_params,
-                tys: &targs,
-                without_code: Some(&without_code),
-            };
-            for mistake in self.solve_type_params(&of, &values, &mut read) {
-                self.emit_element(elem_id, mistake);
-            }
-            if !targs.is_empty() {
-                self.types.tag_type_args.insert(elem_id, targs);
-            }
-            params
-        });
-
-        let props = component_params.as_ref().map(|params| Props {
-            component: &elem.tag,
-            params,
-            is_built_in,
-        });
-        let mut passed = Vec::new();
-        let attrs = elem.attrs.iter().enumerate();
-        for (attr_idx, attr) in attrs.filter(|_| elem.is_component) {
-            let at = At {
-                element: elem_id,
-                index: attr_idx,
-                attr,
-                tag: elem.tag.as_str(),
-            };
-            // It's no prop: a new value starts the component over.
-            if attr.prefix == AttrPrefix::Plain && attr.name.as_str() == "key" {
-                self.check_text(&at, &attr.name, has_text_form);
-                continue;
-            }
-            if takes_events && attr.prefix == AttrPrefix::On {
-                self.check_handler(&at);
-                passed.push(attr.name.clone());
-                continue;
-            }
-            if props.is_some() && self.refuse_binding(&at, &elem.tag) {
-                continue;
-            }
-            let mut meant = attr.name.clone();
-            if let Some(props) = &props
-                && matches!(attr.prefix, AttrPrefix::Plain | AttrPrefix::On)
-                && !attr.name.is_missing()
-                && !(props.params.iter()).any(|p| p.is_lost || p.is_called(&attr.name))
-            {
-                if is_store {
-                    let (store, name) = (elem.tag.clone(), attr.name.clone());
-                    let no_state = T023::NotAStartingValue { store, name };
-                    self.emit_element_attr(elem_id, attr_idx as u32, no_state);
+    /// Checks what the tag `elem` of a component passes, and that it leaves out nothing it has to pass.
+    fn check_component(&mut self, id: ElementId, elem: &mut Element) {
+        let key = self.component_of(id);
+        let sig = (key.as_ref()).and_then(|key| self.signature_of_tag(id, &elem.tag, key));
+        let Some((key, sig)) = key.zip(sig) else {
+            for at in At::each(id, elem) {
+                // It's no prop: a new value starts the component over.
+                if is_plain(at.attr, "key") {
+                    self.check_text(&at, &at.attr.name, has_text_form);
                 } else {
-                    let named = (attr.prefix, &attr.name);
-                    let written = elem.attrs.iter().map(|attr| &attr.name);
-                    let near = self.emit_no_prop((elem_id, attr_idx), props, named, written);
-                    meant = near.unwrap_or(meant);
+                    self.read_attribute(at.attr);
                 }
             }
-            let param = component_params
-                .iter()
-                .flatten()
-                .find(|it| it.is_called(&meant));
-            let expected_prop_ty = param.map(|it| it.ty.clone());
-            passed.push(meant);
-
-            if expected_prop_ty.is_some() && attr.prefix == AttrPrefix::On {
-                self.check_event_without_code(&at);
-            }
-            match &attr.value {
-                AttrValue::Bare
-                | AttrValue::Text(_)
-                | AttrValue::TextWithHoles(_)
-                | AttrValue::Missing => {
-                    let found = found_without_code.remove(&attr_idx);
-                    if let Some((expected, found)) = expected_prop_ty.as_ref().zip(found) {
-                        self.check_prop_without_code(&at, &elem, expected, &found);
-                    } else {
-                        self.read_attribute(attr);
-                    }
-                }
-                AttrValue::Value(expr_id) => {
-                    if let Some(expected) = expected_prop_ty.as_ref() {
-                        // A tag has no `< >`, so what nothing says a type for has its error itself.
-                        let is_open = self.unifier.resolve_deep(expected).contains_var();
-                        let is_lambda = matches!(self.body.exprs[*expr_id], Expr::Lambda(_));
-                        if is_open && !is_lambda && !self.is_read_alone(*expr_id) {
-                            let _ = self.type_expr(*expr_id, None);
-                        } else if attr.prefix == AttrPrefix::On {
-                            let ty = match read.get(expr_id) {
-                                Some(ty) => ty.clone(),
-                                None => self.type_expr(*expr_id, Some(expected)),
-                            };
-                            self.check_function(*expr_id, &attr.name, &ty, expected);
-                        } else {
-                            self.check_value(*expr_id, expected, &read);
-                        }
-                    } else {
-                        self.read_attribute(attr);
-                    }
-                }
+            return;
+        };
+        let is_store = key.kind == ItemKind::Store;
+        if !is_store {
+            self.check_events_have_on(id, elem, &sig.params);
+        }
+        let (params, read) = self.solve_type_params_of_tag(id, elem, sig);
+        let props = Props {
+            component: &elem.tag,
+            params: &params,
+            is_built_in: key.file.in_library().is_some(),
+            is_store,
+        };
+        let takes_events = LibraryFile::takes_events(&key);
+        let mut passed = Vec::new();
+        for at in At::each(id, elem) {
+            if is_plain(at.attr, "key") {
+                self.check_text(&at, &at.attr.name, has_text_form);
+            } else if takes_events && at.attr.prefix == AttrPrefix::On {
+                self.check_handler(&at);
+                passed.push(at.attr.name.clone());
+            } else if !self.refuse_binding(&at, &elem.tag) {
+                passed.push(self.check_prop(&at, elem, &props, &read));
             }
         }
-
-        if let Some(key) = key.as_ref().filter(|_| !is_built_in) {
-            self.check_tag_keeps_no_password(elem_id, key);
+        if !props.is_built_in {
+            self.check_tag_keeps_no_password(id, &key);
         }
-        if let Some(props) = props.filter(|_| !is_store) {
-            self.check_the_other_props(elem_id, &elem, &props, passed);
+        if !is_store {
+            self.check_the_other_props(id, elem, &props, passed);
         }
+    }
 
-        let is_select = elem.tag.as_str() == "select";
-        let around = is_select.then(|| std::mem::replace(&mut self.choice, choice));
+    /// What the attributes of a tag that names `key` are for: the parameters of a component, a page or a layout, or the
+    /// starting values of a store. Anything else has its error then.
+    fn signature_of_tag(
+        &mut self,
+        id: ElementId,
+        tag: &Name,
+        key: &ItemKey,
+    ) -> Option<CallableSig> {
+        if key.kind == ItemKind::Store {
+            return self.starting_values_of(key);
+        }
+        if let ItemSignatureKind::Component(sig)
+        | ItemSignatureKind::Page(sig)
+        | ItemSignatureKind::Layout(sig) = &self.db.signature(key).kind
+        {
+            return Some(sig.clone());
+        }
+        let (name, kind) = (tag.clone(), item_kind_label(key.kind));
+        self.emit_element(id, T029::NotAComponent { name, kind });
+        None
+    }
 
-        // Children: skip `<Boundary>` `@catch` blocks and record them for Phase 3.
-        for child in elem.children {
+    /// Decides the type parameters of a generic component: its tag is a call with its attributes as named arguments.
+    /// Gives its parameters with those types, and what was read for it.
+    fn solve_type_params_of_tag(
+        &mut self,
+        id: ElementId,
+        elem: &Element,
+        sig: CallableSig,
+    ) -> (Vec<ParamSig>, Read) {
+        let targs = self.fresh_type_args(&sig.type_params);
+        let mut params = sig.params;
+        for param in &mut params {
+            param.ty = param.ty.subst_params(&targs);
+        }
+        let mut read = Read::default();
+        let (mut values, mut without_code) = (Vec::new(), Vec::new());
+        for (index, attr) in elem.attrs.iter().enumerate() {
+            let Some(param) = params.iter().find(|it| it.is_called(&attr.name)) else {
+                continue;
+            };
+            if let AttrValue::Value(value) = attr.value {
+                values.push((value, param.ty.clone()));
+            } else if attr.prefix == AttrPrefix::Plain
+                && let Some(found) = self.type_without_code(&attr.value, &param.ty)
+            {
+                without_code.push((param.ty.clone(), found.clone()));
+                read.without_code.insert(index, found);
+            }
+        }
+        let of = TypeParams {
+            of: elem.tag.as_str(),
+            params: &sig.type_params,
+            tys: &targs,
+            without_code: Some(&without_code),
+        };
+        for mistake in self.solve_type_params(&of, &values, &mut read.values) {
+            self.emit_element(id, mistake);
+        }
+        if !targs.is_empty() {
+            self.types.tag_type_args.insert(id, targs);
+        }
+        (params, read)
+    }
+
+    /// Checks the attribute `at` of `elem` against the prop that it passes. Gives that one's name: a misspelled one
+    /// passes the prop that it means.
+    fn check_prop(&mut self, at: &At<'_>, elem: &Element, props: &Props<'_>, read: &Read) -> Name {
+        let attr = at.attr;
+        let mut meant = attr.name.clone();
+        if !meant.is_missing() && !props.params.iter().any(|it| it.is_lost || it.name == meant) {
+            if props.is_store {
+                let (store, name) = (elem.tag.clone(), meant.clone());
+                self.emit_at(at, T023::NotAStartingValue { store, name });
+            } else {
+                let named = (attr.prefix, &attr.name);
+                let written = elem.attrs.iter().map(|attr| &attr.name);
+                let near = self.emit_no_prop((at.element, at.index), props, named, written);
+                meant = near.unwrap_or(meant);
+            }
+        }
+        let Some(param) = props.params.iter().find(|it| it.is_called(&meant)) else {
+            self.read_attribute(attr);
+            return meant;
+        };
+        let expected = &param.ty;
+        if attr.prefix == AttrPrefix::On {
+            self.check_event_without_code(at);
+        }
+        if let AttrValue::Value(value) = attr.value {
+            // A tag has no `< >`, so what nothing says a type for has its error itself.
+            let is_open = self.unifier.resolve_deep(expected).contains_var();
+            let is_lambda = matches!(self.body.exprs[value], Expr::Lambda(_));
+            if is_open && !is_lambda && !self.is_read_alone(value) {
+                let _ = self.type_expr(value, None);
+            } else if attr.prefix == AttrPrefix::On {
+                let ty = match read.values.get(&value) {
+                    Some(ty) => ty.clone(),
+                    None => self.type_expr(value, Some(expected)),
+                };
+                self.check_function(value, &attr.name, &ty, expected);
+            } else {
+                self.check_value(value, expected, &read.values);
+            }
+        } else if let Some(found) = read.without_code.get(&at.index) {
+            self.check_prop_without_code(at, expected, found);
+        } else {
+            self.read_attribute(attr);
+        }
+        meant
+    }
+
+    /// Checks what's between the tags of `elem`. The `@catch` of a `<Boundary>` isn't checked yet, only kept.
+    fn check_children(&mut self, id: ElementId, elem: &Element) {
+        let is_boundary = elem.is_component && elem.tag.as_str() == "Boundary";
+        for child in &elem.children {
             match child {
-                MarkupChild::Element(child_el) => {
-                    let _ = self.check_element(child_el);
+                MarkupChild::Element(child) => {
+                    let _ = self.check_element(*child);
                 }
                 MarkupChild::Text(_) => {}
-                MarkupChild::Insertion(expr_id) => {
-                    self.check_inserted(expr_id);
-                }
-                MarkupChild::Stmt(stmt_id) => {
+                MarkupChild::Insertion(value) => self.check_inserted(*value),
+                MarkupChild::Stmt(stmt) => {
                     if is_boundary
                         && let Stmt::Catch {
                             error_local,
                             retry_local,
                             block,
-                        } = self.body.stmts[stmt_id]
+                        } = self.body.stmts[*stmt]
                     {
                         self.catch_blocks.push(CatchBlockInfo {
-                            boundary_element: elem_id,
-                            catch_stmt: stmt_id,
+                            boundary_element: id,
+                            catch_stmt: *stmt,
                             error_local,
                             retry_local,
                             block,
                         });
-                        continue;
+                    } else {
+                        let _ = self.check_stmt(*stmt, BlockRole::Markup, None);
                     }
-                    let _ = self.check_stmt(stmt_id, BlockRole::Markup, None);
                 }
             }
         }
-
-        if let Some(around) = around {
-            self.choice = around;
-        }
-        crate::fits::std_adt_named("Markup", [])
     }
 
     /// The declaration that the tag `elem` of a component names. The built-in ones and what an imported SVG gives have
@@ -322,7 +299,7 @@ impl InferCtx<'_> {
 
     /// Checks a prop of the type `expected` whose attribute is a text in quotes or its name alone, and so is a
     /// `found` (Language specification → Markup → Attributes).
-    fn check_prop_without_code(&mut self, at: &At<'_>, elem: &Element, expected: &Ty, found: &Ty) {
+    fn check_prop_without_code(&mut self, at: &At<'_>, expected: &Ty, found: &Ty) {
         let attr = at.attr;
         let expected = self.unifier.resolve_deep(expected);
         let mistake = match &attr.value {
@@ -345,7 +322,7 @@ impl InferCtx<'_> {
             let found = Arg::Ty(self.print_ty(found));
             self.emit_at(at, T010::Mismatch { found, expected });
         } else {
-            let component = elem.tag.clone();
+            let component = Name::new(at.tag);
             let prop = attr.name.clone();
             let no_text = T023::PropIsNoText {
                 component,

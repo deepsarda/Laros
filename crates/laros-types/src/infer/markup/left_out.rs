@@ -22,6 +22,8 @@ pub(super) struct Props<'a> {
     pub(super) params: &'a [ParamSig],
     /// Whether it's the library's, so nobody can declare another prop for it.
     pub(super) is_built_in: bool,
+    /// Whether it's a store, whose tag gives it starting values.
+    pub(super) is_store: bool,
 }
 
 impl Props<'_> {
