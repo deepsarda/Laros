@@ -153,7 +153,7 @@ function Result<void, TotalError> total(List<Money<Currency>> amounts, string te
                 vec![],
             ),
             // One that may be `null`, and is of another type.
-            ("number n = «word» ?? 0", far_off("string?", "number?")),
+            ("number n = «word» ?? 0", far_off("string", "number")),
             (
                 "log.info(\"seen\", n: «word ?? 1»)",
                 neither_fits("string", "number"),

@@ -275,7 +275,12 @@ impl InferCtx<'_> {
     }
 
     /// The error of a `value` that one step more makes an `expected`: `order.placedAt.in(time.zone())`.
-    fn one_step_away(&self, value: ExprId, found: &Ty, expected: &Ty) -> Option<Message> {
+    pub(in crate::infer) fn one_step_away(
+        &self,
+        value: ExprId,
+        found: &Ty,
+        expected: &Ty,
+    ) -> Option<Message> {
         let may_be_null = matches!((found, expected), (Ty::Nullable(_), Ty::Nullable(_)));
         let plain = if may_be_null {
             found.behind_null()

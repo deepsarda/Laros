@@ -1548,6 +1548,8 @@ T010.label-needs-reveal: This is a `Pii<«inner»>`, and a `«inner»` is expect
     - Keep the type as `Pii<«inner»>`, or call `reveal` where you have a reason to remove the label.
 T010.label-behind-null: This is a `Pii<«inner»>?`, and a `«inner»?` is expected. A label comes off only with `reveal`
     - Keep the type as `Pii<«inner»>?`, or call `?.reveal` where you have a reason to remove the label.
+T010.label-before-fallback: This is a `Pii<«inner»>`, and a `«inner»` is expected. A label comes off only with `reveal`
+    - Keep the type as `Pii<«inner»>`, or call `?.reveal` where you have a reason to remove the label.
 T010.label-inside: `«ty»` has a `«label»` in `«field»`, which can't leave your app without a reason
     - Pass the values one by one, and reveal the labeled ones, for example: `user.name, user.email.reveal("…")`.
     - To send a record, make one with only what's needed, for example: `Contact { email: user.email.reveal("…") }`.

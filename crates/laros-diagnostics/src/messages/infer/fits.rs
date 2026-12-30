@@ -156,6 +156,12 @@ messages! {
             text: "This is a `Pii<«inner»>?`, and a `«inner»?` is expected. A label comes off only with `reveal`",
             help: ["Keep the type as `Pii<«inner»>?`, or call `?.reveal` where you have a reason to remove the label."],
         }
+        // In front of a `??`, the value may be `null`, though neither type is written with a `?`.
+        LabelBeforeFallback {
+            holes: [inner],
+            text: "This is a `Pii<«inner»>`, and a `«inner»` is expected. A label comes off only with `reveal`",
+            help: ["Keep the type as `Pii<«inner»>`, or call `?.reveal` where you have a reason to remove the label."],
+        }
         LabelInside {
             holes: [ty, label, field],
             text: "`«ty»` has a `«label»` in `«field»`, which can't leave your app without a reason",

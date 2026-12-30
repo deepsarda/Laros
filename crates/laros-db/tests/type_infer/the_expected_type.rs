@@ -20,7 +20,7 @@ function string code(Currency of) { return of.code }
 
 fn function(body: &str) -> String {
     format!(
-        "{TYPES}function void show(Plan plan, string? s, User? maybe, User user, Result<number, string> saved, List<Plan> plans, number n, Currency currency) {{\n{body}\n}}\n"
+        "{TYPES}function void show(Plan plan, string? s, User? maybe, User user, Result<number, string> saved, List<Plan> plans, List<Plan>? some, number n, Currency currency) {{\n{body}\n}}\n"
     )
 }
 
@@ -273,6 +273,61 @@ fn a_chain_with_an_optional_step_is_null_as_a_whole() {
             (
                 "number length = «s?.trim().length»",
                 mismatch("number?", "number"),
+            ),
+        ],
+    );
+}
+
+/// The left side of a `??` may be `null` whatever is expected, so an error there names both types without a `?`, which
+/// nobody wrote.
+#[test]
+fn the_left_side_of_a_fallback_is_read_by_the_type_that_is_expected() {
+    assert_read(
+        &[
+            (
+                "List<Plan> all = some ?? []",
+                &[
+                    "some: List<Plan>?",
+                    "[]: List<Plan>",
+                    "some ?? []: List<Plan>",
+                ],
+            ),
+            (
+                "Pii<string> domain = user.email.split(\"@\").last ?? \"none\"",
+                &[
+                    "user: User",
+                    "user.email: Pii<string>",
+                    "\"@\": string",
+                    "user.email.split(\"@\"): Pii<List<string>>",
+                    "user.email.split(\"@\").last: Pii<string>?",
+                    "\"none\": string",
+                    "user.email.split(\"@\").last ?? \"none\": Pii<string>",
+                ],
+            ),
+            (
+                "string domain = user.email.split(\"@\").last?.reveal(\"It's their own page\") ?? \"none\"",
+                &[
+                    "user: User",
+                    "user.email: Pii<string>",
+                    "\"@\": string",
+                    "user.email.split(\"@\"): Pii<List<string>>",
+                    "user.email.split(\"@\").last: Pii<string>?",
+                    "\"It's their own page\": string",
+                    "user.email.split(\"@\").last?.reveal(\"It's their own page\"): string?",
+                    "\"none\": string",
+                    "user.email.split(\"@\").last?.reveal(\"It's their own page\") ?? \"none\": string",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "List<Light> all = «some» ?? []",
+                mismatch("List<Plan>", "List<Light>"),
+            ),
+            // A label has its own sentence, which names the way out: `?.reveal`, since there may be no value.
+            (
+                "string domain = «user.email.split(\"@\").last» ?? \"none\"",
+                T010::LabelBeforeFallback { inner: "string" }.into(),
             ),
         ],
     );

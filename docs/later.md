@@ -110,7 +110,6 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - With a `mut number total` outside and a `number total = 5` in an inner block, each later `total = …` there has a `T016` beside the first error.
 - `User { content: [q].map((string it) => Text { text: it }) }`, for a package's `Message`, doesn't know `Text`. With its union's name in front, `Part.Text { … }`, it's right.
 - `if (i.done) null else Ok(check(i)?)` in a lambda has an error at the `?`, since the lambda gives a `Result?` then.
-- `List<Item> all = rows ?? []`, where `rows` is a `List<Row>?`, says "Expected `List<Item>?`" at `rows`. Nobody wrote that `?`.
 - `<Layout><slot /></Layout>`, as in Vue to pass the content on, says that the `<slot>` names no prop. `@{children}` is what's meant.
 - `<h1 slot="header">` between a component's tags, as in Astro, has no error, and it goes into `children`. The same for more attributes on a `<slot header>`.
 - A generic function that's handed on, like `names.map(wrap)`, isn't checked for a union that a value fits in two ways. Called directly, it is.

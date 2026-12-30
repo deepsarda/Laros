@@ -254,8 +254,8 @@ fn nullish_coalescing_checks_lhs_against_expected_and_records_behind_null_conver
         infer_diags_rendered(&db, "lib/a.lr", "badSimple"),
         vec![RenderedDiag::expected(
             T010::Mismatch {
-                found: "number?",
-                expected: "string?",
+                found: "number",
+                expected: "string",
             },
             "lib/a.lr",
             src,
@@ -267,8 +267,8 @@ fn nullish_coalescing_checks_lhs_against_expected_and_records_behind_null_conver
         infer_diags_rendered(&db, "lib/a.lr", "badChained"),
         vec![RenderedDiag::expected(
             T010::Mismatch {
-                found: "number?",
-                expected: "string?",
+                found: "number",
+                expected: "string",
             },
             "lib/a.lr",
             src,

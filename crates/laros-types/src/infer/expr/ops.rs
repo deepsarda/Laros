@@ -3,8 +3,8 @@
 
 use std::slice::from_ref;
 
-use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T011, T018};
+use laros_diagnostics::{Arg, Message};
 use laros_hir::{BinaryOp, ExprId, UnaryOp};
 
 use crate::fits::{FitSite, apply_pii, as_async_ty, as_stream_ty, fits, is_std_named, peel_pii};
@@ -220,6 +220,26 @@ impl InferCtx<'_> {
             && let Some(mistake) = self.still_closed(&found, |_, _| true)
         {
             self.emit_expr(left, mistake);
+        } else if is_known
+            && matches!(found, Ty::Nullable(_))
+            && !self.is_taken(left, &found, &expected, FitSite::Normal)
+            && !self.is_other_address(&found, &expected)
+            && self.one_step_away(left, &found, &expected).is_none()
+        {
+            // The `?` on either side is from the `??`: nobody wrote it.
+            let (found, expected) = (found.behind_null(), expected.behind_null());
+            let is_only_labeled =
+                (self.mistake_of_label(found, expected, FitSite::Normal)).is_some();
+            let message: Message = if let Ty::Pii(inner) = found
+                && is_only_labeled
+            {
+                let inner = Arg::Ty(self.print_ty(inner));
+                T010::LabelBeforeFallback { inner }.into()
+            } else {
+                let [found, expected] = [found, expected].map(|ty| Arg::Ty(self.print_ty(ty)));
+                T010::Mismatch { found, expected }.into()
+            };
+            self.emit_expr(left, message);
         } else {
             self.check_fit_and_record(left, &ty, &expected, FitSite::Normal);
         }
