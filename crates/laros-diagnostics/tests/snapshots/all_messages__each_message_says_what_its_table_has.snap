@@ -1613,6 +1613,9 @@ T010.union-for-a-value: `«name»` is a type, and a value goes here
     - Write one of its cases. It has «cases».
 T010.type-for-a-value: `«name»` is a type, and a value goes here
     - Write a value of this type, for example a variable that holds one.
+T010.not-a-label: `«labels»` can't be the labels of a metric, because its field `«field»` is a `«ty»`
+    - A label is a `boolean`, a `Currency` or a union whose cases hold nothing, so it only has a few values.
+    - Write a union in place of a text, for example: `union Route = Home | Shop | Other`.
 T010.module-for-a-value: `«name»` is a module, and a value goes here
     - Write a `.` behind it and what you need from it, for example: `math.round(2.5)`.
 T010.bare-key: `«name»` is only a name here, and a map's key has to be a value

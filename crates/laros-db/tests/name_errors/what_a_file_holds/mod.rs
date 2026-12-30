@@ -227,7 +227,7 @@ const TYPES_FILE: (&str, &str) = (
     "lib/types.lr",
     concat!(
         "record Visit { string id }\n",
-        "record Labels { string plan }\n",
+        "record Labels { boolean isNew }\n",
         "record Shelf { string title }\n",
     ),
 );

@@ -241,7 +241,7 @@ pub(super) const PLACES: [Place; 29] = [
         "a metric",
         DECLARATION,
         "lib/a.server.lr",
-        "record Labels { string tea }\n§ metric Counter<Labels> poured\n",
+        "record Labels { boolean isGreen }\n§ metric Counter<Labels> poured\n",
     ),
     place(
         "the config",

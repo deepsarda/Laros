@@ -25,6 +25,7 @@ mod places_of_a_type;
 mod places_of_an_owned_value;
 mod types_from_the_address;
 mod what_a_declaration_writes_down;
+mod what_a_metric_takes;
 mod what_a_signature_says;
 mod what_a_type_consists_of;
 mod what_an_app_has_only_once;
