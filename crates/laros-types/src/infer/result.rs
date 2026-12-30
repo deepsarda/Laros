@@ -120,8 +120,8 @@ pub struct InferenceResult {
     pub signature: BodyTypes,
     /// `<Boundary>` `@catch` blocks deferred to Phase 3.
     pub catch_blocks: Vec<CatchBlockInfo>,
-    /// Every other [`ItemKey`] queried while inferring this body (recorded automatically by
-    /// `TrackingInferDb`).
+    /// Every [`ItemKey`] queried while inferring this body, that of the declaration itself too, but none of the
+    /// library's (recorded automatically by `TrackingInferDb`).
     pub compiled_against: BTreeSet<ItemKey>,
     /// All type-inference diagnostics for this body.
     pub diagnostics: Vec<Diagnostic>,

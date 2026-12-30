@@ -131,9 +131,8 @@ impl InferCtx<'_> {
             Some(Ty::Adt(element)) => element.def.name(),
             _ => "HTMLElement",
         };
-        let is_svg = element.starts_with("SVG");
-        let of_all = if is_svg { "SVGElement" } else { "HTMLElement" };
-        let mut lists = [element, of_all]
+        // `SVGElementEventMap` has the same events as `HTMLElementEventMap`.
+        let mut lists = [element, "HTMLElement"]
             .into_iter()
             .filter_map(|of| type_of_browser(self.db, &format!("{of}EventMap"), Vec::new()));
         let event = lists.find_map(|list| self.entry_of(&list, name));
