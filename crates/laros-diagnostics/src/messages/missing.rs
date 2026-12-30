@@ -125,6 +125,15 @@ messages! {
                 "If the `«sign»` is left over, take it out.",
             ],
         }
+        // `List<string> => …` in a pattern, where only `List` can stand alone.
+        NameBehindAType {
+            holes: [ty, case],
+            text: "There should be a name after this `«ty»`",
+            help: [
+                "Give the value a name, for example: `«ty» value`.",
+                "If you don't need it, write just `«case»`.",
+            ],
+        }
         Percentage {
             holes: [digits],
             text: "There should be a value after this `%`",

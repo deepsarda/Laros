@@ -2,14 +2,14 @@
 
 use laros_diagnostics::{
     Edit, NoteId,
-    messages::{S013, S021, S200},
+    messages::{S013, S021, S065, S200},
 };
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
 use crate::name_case::{needs_uppercase, starts_uppercase};
 use crate::parser::expr::strings::parse_string_of_pattern;
-use crate::parser::foreign::type_in_code_at;
+use crate::parser::foreign::{last_of_name, type_in_code_at};
 use crate::parser::parts::end_of_brackets;
 use crate::parser::{Checkpoint, CompletedMarker, ListItemEnd, Missing, Nest, Parser, decls};
 
@@ -42,6 +42,9 @@ fn parse_single_pattern(p: &mut Parser<'_>, read_to: &mut usize) -> Option<Compl
         let _ = decls::parse_type_of_value(p);
         decls::parse_name_def(p);
         return Some(m.complete(p, SyntaxKind::TYPED_PAT));
+    }
+    if let Some(pattern) = parse_type_without_a_name(p) {
+        return Some(pattern);
     }
     let pattern = match p.current() {
         SyntaxKind::UNDERSCORE => {
@@ -141,6 +144,7 @@ fn at_typed_binding(p: &mut Parser<'_>, read_to: &mut usize) -> bool {
                     | SyntaxKind::L_PAREN
                     | SyntaxKind::UNDERSCORE
                     | SyntaxKind::R_BRACE
+                    | SyntaxKind::EOF
             );
         return !is_a_case && (!p.nth_break_before(1) || p.in_list_or_parens());
     }
@@ -158,6 +162,26 @@ fn at_typed_binding(p: &mut Parser<'_>, read_to: &mut usize) -> bool {
     p.nth(ty.end) == SyntaxKind::NAME
         && (!p.nth_break_before(ty.end) || p.in_list_or_parens())
         && ends_a_pattern(p.nth(ty.end + 1))
+}
+
+/// Reads `List<string>`, if it stands at the cursor and [no name follows](at_typed_binding), and says that `List` alone
+/// would do. Its `<` touches the name: in `Done <Card>Saved</Card>` the arrow is what's missing.
+fn parse_type_without_a_name(p: &mut Parser<'_>) -> Option<CompletedMarker> {
+    let last = last_of_name(p, 0);
+    let is_one = p.at(SyntaxKind::NAME)
+        && p.nth(last + 1) == SyntaxKind::LT
+        && p.nth_is_contiguous_with_prev(last + 1)
+        && p.scan_type_lookahead(0).is_some();
+    if !is_one {
+        return None;
+    }
+    let case = p.current_range().cover(p.nth_range(last));
+    let m = p.start();
+    decls::parse_type(p);
+    let ty = p.quote(case.cover(p.place_of_missing()));
+    let case = p.quote(case);
+    p.error_missing_here(S065::NameBehindAType { ty, case });
+    Some(m.complete(p, SyntaxKind::TYPED_PAT))
 }
 
 /// Whether the `next` token stands behind a whole pattern.

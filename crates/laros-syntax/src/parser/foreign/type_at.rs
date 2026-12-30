@@ -179,7 +179,7 @@ fn starts_type(p: &mut Parser<'_>, n: usize, names: TypeNames) -> bool {
 }
 
 /// The last token of the name at lookahead token `n`, a member's after its module's: `dom.Event`.
-fn last_of_name(p: &mut Parser<'_>, n: usize) -> usize {
+pub(crate) fn last_of_name(p: &mut Parser<'_>, n: usize) -> usize {
     let mut last = n;
     while p.nth(last + 1) == SyntaxKind::DOT && p.nth(last + 2) == SyntaxKind::NAME {
         last += 2;
