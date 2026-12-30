@@ -1,6 +1,6 @@
 //! Which props a tag may leave out (Language specification → Declarations → Parameters, the table and rule 2; Markup →
 //! Slots, rules 1 to 4): one that may be `null`, one with a default, and an event. What stands between the tags is
-//! the prop `children`, which follows the same rule.
+//! the prop `children`, which follows the same rule. The error for a prop that isn't there lists what's left out.
 
 use laros_diagnostics::messages::{T010, T023};
 
@@ -19,6 +19,7 @@ component Dialog(Markup title, Markup children) { <div><h2>@{title}</h2>@{childr
 component Step(string label, string? hint, number size = 1, () => void next) {
   <button title=@{hint} data-size=@{size} on:click=@{next}>@{label}</button>
 }
+component Logo() { <b>Shop</b> }
 component Show(boolean shown) {
   <div>",
     after: "</div>\n}\n",
@@ -39,6 +40,10 @@ fn unknown_prop(component: &str, prop: &str, left: &str) -> Says {
         left,
     }
     .into()
+}
+
+fn nothing_left(component: &str, prop: &str) -> Says {
+    T023::NoPropLeft { component, prop }.into()
 }
 
 /// "Empty content is always written on purpose, so a card with a forgotten body can't render empty unnoticed."
@@ -167,6 +172,74 @@ fn an_event_a_nullable_prop_and_one_with_a_default_may_be_left_out() {
             (
                 "<««Card»» />",
                 vec![no_prop("Card", "title"), no_children("Card")],
+            ),
+        ],
+    );
+}
+
+/// In the order of their declaration, each as a tag writes it. What stands between the tags is no attribute, so
+/// `children` isn't one of them.
+#[test]
+fn a_prop_that_is_not_there_lists_those_that_the_tag_can_still_pass() {
+    let all = "`hint`, `size` and `on:next`";
+    assert_rows(
+        IN_SHOW,
+        &[
+            // Each prop that the errors below name.
+            ("<Step label=\"a\" hint=\"b\" />", &[]),
+            ("<Step label=\"a\" size=@{2} />", &["2: number"]),
+            (
+                "<Step label=\"a\" on:next=@{() => {}} />",
+                &["{}: void", "() => {}: () => void"],
+            ),
+            (
+                "<Card title=\"a\" footer=@{<i>Bye</i>}>Hello</Card>",
+                &["<i>Bye</i>: Markup"],
+            ),
+            ("<Logo />", &[]),
+        ],
+        vec![
+            (
+                "<Step label=\"a\" «colour»=\"red\" />",
+                vec![unknown_prop("Step", "colour", all)],
+            ),
+            (
+                "<Step label=\"a\" size=@{2} «colour»=\"red\" />",
+                vec![unknown_prop("Step", "colour", "`hint` and `on:next`")],
+            ),
+            // One that stands behind it is passed too.
+            (
+                "<Step label=\"a\" «colour»=\"red\" hint=\"b\" on:next=@{() => {}} />",
+                vec![unknown_prop("Step", "colour", "`size`")],
+            ),
+            // Each of the two has its error, and neither counts as passed.
+            (
+                "<Step label=\"a\" «colour»=\"red\" «weight»=\"2\" />",
+                vec![
+                    unknown_prop("Step", "colour", all),
+                    unknown_prop("Step", "weight", all),
+                ],
+            ),
+            (
+                "<Card title=\"a\" «colour»=\"red\">Hello</Card>",
+                vec![unknown_prop("Card", "colour", "`footer`")],
+            ),
+            (
+                "<Step label=\"a\" hint=\"b\" size=@{2} on:next=@{() => {}} «colour»=\"red\" />",
+                vec![nothing_left("Step", "colour")],
+            ),
+            (
+                "<Logo «colour»=\"red\" />",
+                vec![nothing_left("Logo", "colour")],
+            ),
+            // `Note` has nothing but its content, and `Logo` not even that.
+            (
+                "<Note «colour»=\"red\">Hello</Note>",
+                vec![nothing_left("Note", "colour")],
+            ),
+            (
+                "<«Logo»>Hello</Logo>",
+                vec![nothing_left("Logo", "children")],
             ),
         ],
     );

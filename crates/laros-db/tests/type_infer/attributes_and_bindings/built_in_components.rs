@@ -177,6 +177,15 @@ fn a_modal_has_content_and_a_label_and_is_told_whether_it_is_open() {
             unknown("Modal", "footer", &["open", "label"], None),
             "<Modal open label=\"Rename\">a<footer>b</footer></Modal>",
         ),
+        (
+            "<Modal open label=\"Rename\" on:close=@{done} closeOnBackdrop class=\"wide\" «title»=\"Rename\">a</Modal>",
+            T023::NoPropLeft {
+                component: "Modal",
+                prop: "title",
+            }
+            .into(),
+            "<Modal open label=\"Rename\" on:close=@{done} closeOnBackdrop class=\"wide\">a</Modal>",
+        ),
         // Its one event is `close`, and `on:` stands in front of it.
         (
             "<Modal open label=\"Rename\" «onClose»=@{done}>a</Modal>",
