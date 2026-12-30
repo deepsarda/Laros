@@ -100,7 +100,19 @@ impl InferCtx<'_> {
             let (found, expected) = (Arg::Ty("null".into()), print(expected));
             T010::Mismatch { found, expected }.into()
         } else {
-            let expected = print(wanted);
+            self.null_not_taken(wanted)
+        }
+    }
+
+    /// Says that a `null` is no `ty`, and how the type is written that has one.
+    pub(in crate::infer) fn null_not_taken(&self, ty: &Ty) -> Message {
+        let expected = Arg::Ty(self.print_ty(ty));
+        if let Ty::Fn(it) = ty {
+            // A `?` on the result was most likely meant for the function.
+            let function = Ty::function(it.params.clone(), it.ret.behind_null().clone(), it.of);
+            let nullable = Arg::Ty(self.print_ty(&Ty::nullable(function)));
+            T010::NullForAFunction { expected, nullable }.into()
+        } else {
             T010::NullNotTaken { expected }.into()
         }
     }

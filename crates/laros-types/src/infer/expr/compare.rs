@@ -116,8 +116,7 @@ impl InferCtx<'_> {
             if let Some(message) = self.held_inside(&ty, may_be_null) {
                 self.emit_expr(other, message);
             } else {
-                let expected = Arg::Ty(self.print_ty(&ty));
-                self.emit_expr(null, T010::NullNotTaken { expected });
+                self.emit_expr(null, self.null_not_taken(&ty));
             }
         }
         Ty::BOOLEAN

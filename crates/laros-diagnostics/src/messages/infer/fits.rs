@@ -65,6 +65,12 @@ messages! {
             text: "`null` isn't a `«expected»`",
             help: ["If there may be nothing here, write the type with a `?`: `«expected»?`."],
         }
+        // `(T, T) => number? compare = null`
+        NullForAFunction {
+            holes: [expected, nullable],
+            text: "`null` isn't a `«expected»`",
+            help: ["If there may be nothing here, put `( )` around the type and a `?` behind: `«nullable»`. Without the `( )`, the `?` is for what the function gives."],
+        }
         TextForNumber {
             holes: [],
             text: "This is a `string`, and a `number` is expected",

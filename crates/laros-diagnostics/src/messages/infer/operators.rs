@@ -107,6 +107,11 @@ messages! {
             text: "A condition must be a `boolean`, and this is a `«found»`",
             help: ["Write a comparison that gives `true` or `false`, such as `!= null` or `.length > 0`."],
         }
+        NotOfNoBool {
+            holes: [found],
+            text: "`!` takes a `boolean`, and this is a `«found»`",
+            help: ["Say what you mean, for example: `name == null`, `names.isEmpty` or `count == 0`."],
+        }
         LogicNotBool {
             holes: [op, found],
             text: "`«op»` takes a `boolean`, and this is a `«found»`",

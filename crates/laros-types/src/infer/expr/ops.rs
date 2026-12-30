@@ -25,7 +25,7 @@ impl InferCtx<'_> {
         match op {
             UnaryOp::Not => {
                 if let Some(found) = self.type_boolean(operand) {
-                    let no_boolean = |found| T011::LogicNotBool { op: "!", found }.into();
+                    let no_boolean = |found| T011::NotOfNoBool { found }.into();
                     self.emit_no_boolean(operand, &found, no_boolean);
                 }
                 if let Some(n) = self.types.narrowings.get(&operand).cloned() {

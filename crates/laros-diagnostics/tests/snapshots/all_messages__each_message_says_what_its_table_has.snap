@@ -1513,6 +1513,8 @@ T010.maybe-null: This is a `«found»`, so it may be `null` here
     - Or say what counts instead of `null`, for example: `name ?? "nobody"`.
 T010.null-not-taken: `null` isn't a `«expected»`
     - If there may be nothing here, write the type with a `?`: `«expected»?`.
+T010.null-for-a-function: `null` isn't a `«expected»`
+    - If there may be nothing here, put `( )` around the type and a `?` behind: `«nullable»`. Without the `( )`, the `?` is for what the function gives.
 T010.text-for-number: This is a `string`, and a `number` is expected
     - `number.parse(…)` reads a number from a text, and gives `null` when there's none in it.
     - If `null` can't go here, add `??` and what counts instead, for example: `number.parse(…) ?? 0`.
@@ -1666,6 +1668,8 @@ T011.set-item: A `Set` compares its items with `==`, which can't compare «what�
     - Keep them in a `List` instead.
 T011.condition-not-bool: A condition must be a `boolean`, and this is a `«found»`
     - Write a comparison that gives `true` or `false`, such as `!= null` or `.length > 0`.
+T011.not-of-no-bool: `!` takes a `boolean`, and this is a `«found»`
+    - Say what you mean, for example: `name == null`, `names.isEmpty` or `count == 0`.
 T011.logic-not-bool: `«op»` takes a `boolean`, and this is a `«found»`
     - Compare the value explicitly so both sides of `«op»` are `boolean`.
 T011.maybe-null-in-text: `«shown»` is a `«ty»`, so it may be `null`, and a text can't hold `null`

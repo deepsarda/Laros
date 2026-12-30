@@ -369,8 +369,7 @@ impl InferCtx<'_> {
         }
         let matched = Matched::of(scrutinee);
         if !matched.is_unknown() && !matched.ty.contains_unknown() {
-            let expected = Arg::Ty(self.print_ty(&matched.ty));
-            self.emit_pat(pat_id, T010::NullNotTaken { expected });
+            self.emit_pat(pat_id, self.null_not_taken(&matched.ty));
         }
         None
     }
