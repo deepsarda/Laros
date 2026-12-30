@@ -187,6 +187,7 @@ mod texts_with_personal_data;
 mod the_expected_type;
 mod the_language_of_the_page;
 mod the_text_of_a_password;
+mod times_of_timers;
 mod type_arguments;
 mod type_parameters_left_open;
 mod types_that_ship_later;
