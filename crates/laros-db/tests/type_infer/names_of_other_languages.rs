@@ -58,6 +58,7 @@ const NOT_NEEDED: &str =
     "`map` and `filter` work on the list itself and give a new one, so leave this out";
 
 const BACK_IN_TIME: &str = "To go back in time, write a `-`, for example: `time.now() - 30d`";
+const RIGHT_NOW: &str = "To get the current time, write `time.now()`";
 const TWO_DATES: &str = "Compare two dates with `<`, `<=` and so on, for example: `start <= end`";
 
 /// The type, its words, what Laros has for them, and a line that has one of them for `WORD`. The same line
@@ -77,6 +78,7 @@ const ROWS: &[Row] = &[
     ("Field", &["value"], Instead(IS_ITS_VALUE, "<p>@{form.email}</p>"), "<p>@{«form.email.WORD»}</p>"),
     ("Form", &["isDirty"], Called("edited"), "<button disabled=@{«form.WORD»}>Save</button>"),
     ("Form", &["value", "error"], Instead(IN_STATUS, "<div>@match (form.status) { Done(value) => <p>Saved</p>; Failed(e) => <p>Try again</p>; null | Pending => nothing }</div>"), "<p>@{«form.WORD»}</p>"),
+    ("Instant", &["now"], Instead(RIGHT_NOW, "log.info(\"v\", v: time.now())"), "log.info(\"v\", v: «Instant.WORD»())"),
     ("Instant", &["subtract"], Instead(BACK_IN_TIME, "log.info(\"v\", v: time.now() - 30d)"), "log.info(\"v\", v: «time.now().WORD»(30d))"),
     ("Link", &["path"], Called("text"), "log.info(\"v\", v: «Link.parse(word).orBug(\"it's ours\").WORD»)"),
     ("List", &["len", "size"], Called("length"), "log.info(\"v\", v: «names.WORD»)"),

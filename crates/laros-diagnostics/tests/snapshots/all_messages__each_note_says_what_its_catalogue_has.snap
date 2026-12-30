@@ -112,6 +112,8 @@ OctalDigits: the digits 0 to 7
 ATheme: a theme
 AnyOther: any other `«0»`
 ComparedWithAll: «0» == «1»
+Tested: «0» is «1»
+TestedInside: «0» is «1» && «0»«2» is «3»
 LookedInside: match («0») { «1» => … }
 WriteThis: Write `«0»`.
 ThisElement: This `<«0»>`

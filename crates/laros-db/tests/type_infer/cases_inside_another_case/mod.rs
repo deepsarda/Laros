@@ -2,6 +2,8 @@
 //! where it goes, as a pattern, behind an `is` and as a value (Language specification → Types → Unions, rule 8, and
 //! API reference → 2.1 The types).
 
+mod behind_an_is;
+
 use laros_diagnostics::messages::{T010, T011, T012};
 use laros_diagnostics::{Arg, Message, NoteId};
 
@@ -20,13 +22,19 @@ union Twice = From(Inner i) | To(Inner i) | Nowhere
 union Pair = Both(Inner a, Inner b) | Neither
 union Plan = Free | Pro
 union MoveError = type NotFound | type Clash
-record Clash {}
+record Clash { string by }
 union OrderError = Expired | Lost
 union CouponError = Expired | Used
 union PayError = type OrderError | type CouponError
+union LoadError = Slow(number ms) | Broken
+union BigError = type LoadError | type TitleError
+union Tariff = Free | Paid
+record Order { RequestError<SaveError>? failure }
+function RequestError<SaveError> make() { return App(Full) }
 function void show(
   RequestError<SaveError> e, RequestError<NotFound> gone, RequestError<never> bare, Outer outer, Deep deep, Twice twice, Pair pair,
   RequestError<MoveError> moved, RequestError<PayError> paid, Result<void, NotFound> found, SaveError mine,
+  RequestError<Clash> clash, PayError pay, BigError big, Plan plan, Order order,
 ) {
   ",
     after: "\n}\n",
@@ -164,47 +172,6 @@ fn two_such_arms_have_an_error_each_and_the_match_has_none() {
             (
                 "string said = match (e) { App(SaveError s) => \"a\"; _ => \"b\" }",
                 vec![],
-            ),
-        ],
-    );
-}
-
-/// No pattern can stand behind an `is` (Expressions → `is`, rule 1), so what's shown is a test that works.
-#[test]
-fn a_test_with_is_is_shown_a_comparison_or_a_match() {
-    assert_shown(
-        "if (HERE) { log.info(\"seen\") }",
-        vec![
-            (
-                "e is Full",
-                of_e("Full", "SaveError", "e == App(Full)"),
-                &["e == App(Full)"],
-            ),
-            (
-                "e is Empty",
-                of_e("Empty", "TitleError", "e == App(TitleError.Empty)"),
-                &["e == App(TitleError.Empty)"],
-            ),
-            (
-                "e is Timeout",
-                only_inside(
-                    "Timeout",
-                    "RequestError",
-                    &["e == App(Timeout)", "e == GaveUp(Timeout)"],
-                ),
-                &["e == App(Timeout)", "e == GaveUp(Timeout)"],
-            ),
-            (
-                "gone is NotFound",
-                only_inside("NotFound", "RequestError", &["gone == App(NotFound)"]),
-                &["gone == App(NotFound)"],
-            ),
-            // Nothing can be compared with it, since what it holds isn't known, and a `match` would have to name every
-            // other case too.
-            (
-                "e is TooLong",
-                of_e("TooLong", "SaveError", "e is App && e.error is TooLong"),
-                &["e is App && e.error is TooLong"],
             ),
         ],
     );
