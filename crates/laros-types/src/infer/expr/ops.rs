@@ -5,8 +5,8 @@ use laros_diagnostics::{Arg, Message};
 use laros_hir::{BinaryOp, Expr, ExprId, Literal, StdId, UnaryOp};
 
 use crate::fits::{
-    NoEquality, apply_pii, as_async_ty, as_stream_ty, fit_each_other, holds_label, no_equality,
-    one_of, peel_pii,
+    Part, apply_pii, as_async_ty, as_stream_ty, fit_each_other, holds_label, no_equality, one_of,
+    peel_pii,
 };
 use crate::ty::{Prim, Ty, TypeDefId};
 
@@ -331,17 +331,17 @@ impl InferCtx<'_> {
         let print = |ty: &Ty| self.print_ty(ty);
         let found = sides.find_map(|ty| no_equality(self.db, ty))?;
         let message = match &found {
-            NoEquality::Param(param) => T011::EqualsTypeParam {
+            Part::Param(param) => T011::EqualsTypeParam {
                 op,
                 param: Arg::Ty(print(param)),
             }
             .into(),
-            NoEquality::Whole(_) => T011::EqualsNever {
+            Part::Whole(_) => T011::EqualsNever {
                 op,
                 what: found.what(print),
             }
             .into(),
-            NoEquality::Field { of, field, holds } => T011::EqualsInside {
+            Part::Field { of, field, holds } => T011::EqualsInside {
                 op,
                 ty: Arg::Ty(print(of)),
                 field: field.clone(),

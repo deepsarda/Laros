@@ -179,6 +179,11 @@ macro_rules! type_codes {
                 lint: "withdrawnCurrency",
                 explain: "Some currencies were replaced, like Bulgaria's lev by the euro in 2026. Laros still knows them, so that old amounts can be read, added up and shown. `Money(500, Bgn)` makes a new one, which is hardly ever what you want. If it is, say why with `@allow(withdrawnCurrency, \"your reason\")`.",
             }
+            T042 {
+                meaning: "value that can't be written as JSON or as text, where it has to be",
+                severity: Error,
+                explain: "`json.stringify`, a cookie, the session and a `local` field write a value as JSON. JSON holds data, so a function, markup, a `Regex`, a `Password`, an `Upload` or a value that changes by itself, like an `Async`, can't be written, and neither can a record with one of them in it. A `url` field, a tag's parameter and a field of a form go further: the value is one text there, like `?sort=Newest`. A `string`, a `number`, a `boolean`, a date, a `Link`, a newtype of those and a union whose cases hold nothing can be one, and a record can't. A form also takes a `Password` and an `Upload`.",
+            }
         }
     };
 }

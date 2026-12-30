@@ -81,6 +81,9 @@ impl InferCtx<'_> {
         if helper == StdId::ACTION {
             std_adt_named("Action", [task.takes, task.gives, task.error, task.reports])
         } else {
+            if let Some(sends) = args.first() {
+                self.check_form_fields(sends.value, &task.takes);
+            }
             std_adt_named("Form", [task.takes, task.gives, task.error])
         }
     }

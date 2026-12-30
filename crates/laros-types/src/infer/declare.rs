@@ -35,8 +35,9 @@ impl InferCtx<'_> {
         }
     }
 
-    fn declare_value(&mut self, kind: ValueKind, ty: TypeRefId, local: LocalId) {
-        let ty = self.lower_type_ref(ty);
+    fn declare_value(&mut self, kind: ValueKind, written: TypeRefId, local: LocalId) {
+        let ty = self.lower_type_ref(written);
+        self.check_kept_value(kind, written, &ty);
         self.local_ty.insert(local, ty);
         if matches!(
             kind,

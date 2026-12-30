@@ -5,7 +5,9 @@
 mod equality;
 mod impls;
 mod labels;
+mod parts;
 mod text;
+mod written;
 
 use laros_base::ItemKind;
 use laros_hir::{StdId, StdKind};
@@ -13,14 +15,16 @@ use laros_hir::{StdId, StdKind};
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
 use crate::ty::{Prim, Ty, TypeDefId};
 
-pub(crate) use equality::{NoEquality, no_equality, one_of};
+pub(crate) use equality::{no_equality, one_of};
 pub use impls::{ImplOf, impl_of};
 pub use labels::{apply_pii, peel_pii};
 pub(crate) use labels::{
     for_a_labeled, holds_label, label_in, method_of_a_labeled, needed_of, with_labeled_answer,
     with_labeled_parts,
 };
+pub(crate) use parts::Part;
 pub use text::{has_text_form, is_text_value};
+pub(crate) use written::{KeptAs, WrittenIn, without_json_form, without_text_form};
 
 /// Where a [`fits`] check takes place.
 ///

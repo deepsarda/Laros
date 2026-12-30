@@ -15,6 +15,7 @@ mod runs;
 mod signature;
 mod store_decl;
 mod type_decl;
+mod written;
 
 pub use checks::compute_decl_checks;
 pub use db::DeclDb;

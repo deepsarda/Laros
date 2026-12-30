@@ -27,6 +27,7 @@ mod stale;
 mod stmt;
 mod text;
 mod unify;
+mod written;
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};

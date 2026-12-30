@@ -1199,4 +1199,31 @@ messages! {
             "If you do need the old one, say why, in front of the function or the constant that this is in: `@allow(withdrawnCurrency, \"your reason\")`.",
         ],
     }
+    T042 {
+        Json {
+            holes: [what, verb],
+            text: "«what» can't be «verb»",
+            help: ["Only data can, like a `string`, a `number`, a date, a record or a list of those."],
+        }
+        JsonField {
+            holes: [ty, verb, field, inner],
+            text: "`«ty»` can't be «verb», because the field `«field»` is «inner»",
+            help: ["Leave `«field»` out, for example with a record that has only the fields you need."],
+        }
+        Text {
+            holes: [what, place],
+            text: "«what» has no text form, so it can't be «place»",
+            help: ["Use what can be written as one text, like an id, a `number`, a date or a union whose cases hold nothing."],
+        }
+        Amount {
+            holes: [place],
+            text: "An amount of money has no text form, so it can't be «place»",
+            help: ["Take the amount as a `string`, and make it with `Money.of`, for example: `Money.of(input.price, Inr)`."],
+        }
+        ListInAForm {
+            holes: [field, item],
+            text: "The field `«field»` of a form can't be a list",
+            help: ["For a group of checkboxes, use a `Set`, for example: `Set<«item»> «field»`."],
+        }
+    }
 }

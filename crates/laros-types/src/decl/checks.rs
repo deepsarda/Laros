@@ -10,6 +10,7 @@ use laros_diagnostics::{
 };
 use laros_hir::{Item, Resolution, StdId};
 
+use crate::fits::KeptAs;
 use crate::keys::KeyParams;
 use crate::ty::TypeDefId;
 
@@ -19,6 +20,7 @@ use super::lower_ty::{item_kind_label, signature_body_ref};
 use super::provided::check_uses;
 use super::signature::{ConstraintSig, ItemSignatureKind, ParamSig};
 use super::type_decl::TypeDeclKind;
+use super::written::{check_kept, check_tag_params};
 
 /// Computes all declaration-level diagnostics for `key`.
 #[must_use]
@@ -59,6 +61,13 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
         }
         ItemSignatureKind::Tag { params } => {
             check_default_param_order(key, params, &mut out);
+            check_tag_params(db, key, params, &mut out);
+        }
+        ItemSignatureKind::Cookie { ty } => {
+            check_kept(db, key, ty, KeptAs::Cookie, &mut out);
+        }
+        ItemSignatureKind::Session { ty } => {
+            check_kept(db, key, ty, KeptAs::Session, &mut out);
         }
         ItemSignatureKind::Impl {
             interface,
@@ -76,9 +85,7 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
         ItemSignatureKind::Interface
         | ItemSignatureKind::Collection
         | ItemSignatureKind::Constant { .. }
-        | ItemSignatureKind::Cookie { .. }
         | ItemSignatureKind::Metric { .. }
-        | ItemSignatureKind::Session { .. }
         | ItemSignatureKind::Store
         | ItemSignatureKind::Config { .. }
         | ItemSignatureKind::Tokens

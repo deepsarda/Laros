@@ -133,6 +133,8 @@ impl StdId {
     pub const MONEY: Self = Self::must("Money");
     /// The label `Pii<T>` of personal data.
     pub const PII: Self = Self::must("Pii");
+    /// The type `Bytes`: data that isn't text, like a picture.
+    pub const BYTES: Self = Self::must("Bytes");
     /// The type `Link`.
     pub const LINK: Self = Self::must("Link");
     pub const DURATION: Self = Self::must("Duration");
@@ -254,6 +256,19 @@ impl StdId {
             StdId::must("WorkerValue"),
         ];
         !self.is_live() && !WITHOUT.contains(&self)
+    }
+
+    /// Whether its values can be written as JSON, as far as this type itself goes (Language specification →
+    /// Types → How a value is written as JSON). What `==` can't compare isn't data, and these can be compared,
+    /// but not written.
+    #[must_use]
+    pub fn has_json_form(self) -> bool {
+        const WITHOUT: [StdId; 3] = [
+            StdId::must("Password"),
+            StdId::must("RegexMatch"),
+            StdId::must("Upload"),
+        ];
+        self.has_equality() && !WITHOUT.contains(&self)
     }
 
     /// Every entry, sorted by name.

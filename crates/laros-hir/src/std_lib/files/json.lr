@@ -1,3 +1,4 @@
 <!-- `json` (API reference → 3.7). A text that's built from a value with a label has it too. -->
 function Result<T, DecodeError> parse<T>(string text) {}
+@json
 function string stringify<T>(T value, number indent = 0) {}
