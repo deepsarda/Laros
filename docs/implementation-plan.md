@@ -251,16 +251,17 @@ This was written before the work began, and it doesn't move.
 - **`?.` behind a value that's never `null`**, as in `db.users.all()?.map((User u) => u.name)`. The `?` was meant for the failure, as in Rust. "It needs a `?`" would send people in a circle, since they see one there. Say that it goes behind the whole chain: `db.users.all().map(…)?`.
 - A `source` that starts with more than one call of the `sources` module, like `source boolean narrow = sources.windowSize().width < 600`. The message stands in API reference → 12.2.
 - A parameter where none may be: of a `forbidden.lr` (Parameters, rule 6), and of a function with `@schedule`.
+- A page's parameter that no folder on its path names (Parameters, rule 5).
+- An `expose` function or a raw route with neither `@public` nor a `requires` that can turn somebody away, or with both (Effects and contexts, under requires, rule 1).
 - A store read without `uses`, `Theme.mode` in a component that doesn't say `uses Theme`, and a store's field assigned from outside of it, `Theme.mode = "dark"` (Declarations, under Stores, rules 3 and 4).
 - A loop's key that reads Laros's `todo` where the row's name is meant, `@for (Todo t of todos; key todo.id)`: only types can tell. Say to write `t.id`.
 - In `app.config.lr`: what the plugins of `vite { }` are, and a variable that's both `public` and `@masked`.
 - The example type in a loop's message, `for (string x of xs)`, becomes the list's own type.
 
 **To settle before type checking starts:**
-- **The standard library's functions have no types yet**: the compiler knows their names and nothing more. Write them down as small Laros files inside the compiler, one for each type or module, where a member is an ordinary function whose first parameter is the value before the dot: `function void append<T>(List<T> list, T item)`. Its names in other languages, like `push`, stay in the word tables of `laros-diagnostics`, with all the other words. A test compares the files with the names table. Begin with `List`, `Map`, `string`, `number` and `Result`. The few that fit no signature, like `sum()` and `.with(field: …)`, get a rule in Rust.
-- **Every signature is stored twice**: as text in the list of a file's declarations (`item_tree/signature/`), and as types (`body/lower_signature.rs`). Keep the types, and only names in the list.
+- **The standard library's functions had no types.** Done: they're declared in small Laros files inside the compiler, one for each type or module, in `crates/laros-hir/src/std_lib/files/`. Their names in other languages, like `push`, stay in the word tables of `laros-diagnostics`.
+- **Every signature was stored twice**, as text and as types. Done: the list of a file's declarations has names only.
 - **A file's errors come from two places then**, the front end and type checking. Both go through the same choice of one error for a line.
-- An error can't point at the name of a markup attribute yet. At a named argument's name it can.
 - **Whether a lambda is an event handler depends on how it's written** (`body/lower_expr.rs` in `laros-hir`). In a function that returns markup, the one in `on:click=@{() => save()}` counts as code that runs later, as Calls, rule 6 says. In parentheses, or picked by an `if` or a `match`, it counts as code whose calls are waited for. Nothing shows today, but type checking and the graph read this, so decide it from the lowered expression.
 - The spec names no kind for constants, config, setup and `impl` methods in the table of Calls, rule 6, and no stage for rule 7.
 
@@ -269,10 +270,10 @@ This was written before the work began, and it doesn't move.
 - Salsa fixed-point iteration for mutually recursive summaries.
 - Keys, signed-out views, part skeletons, route table, route graphs, node IDs, awaited regions.
 - Page plan: copies (shared / signed-out / signed-in), two answers per part (ships? who fills first?), cuts, pre-flush sets, transport/headers/CSP, tag refresh graph, trip counts & savers, pins, server body schedule, HTML markers/ids.
-- Two mistakes that nothing notices until this phase, so each gets a test of its own: an `effect` that writes state, as `useEffect` does in React, and an `expose` function with neither `@public` nor `requires`.
-- Two more like them: a write called straight from a handler, `on:click=@{() => addTodo(input)}` (Reads and writes, rule 1), and a read started in markup, `match (getReviews(id))` (Contexts, rule 8).
+- A mistake that nothing notices until this phase, so it gets a test of its own: an `effect` that writes state, as `useEffect` does in React.
+- Two more like it: a write called straight from a handler, `on:click=@{() => addTodo(input)}` (Reads and writes, rule 1), and a read started in markup, `match (getReviews(id))` (Contexts, rule 8).
 - Two pages that answer one address, like `pricing/page.lr` in two route groups (API reference → 13.3 Files, folders and routes), reported by the route table.
-- A page's parameter that no folder of its path names (Parameters, rule 5), and a folder inside a catch-all.
+- A folder inside a catch-all (Parameters, rule 5).
 - A layout that doesn't place `children` exactly once, outside every branch (Slots, rule 6), also through a component that it hands them to.
 - A component with `uses Toasts` and no `<Toasts>` above it, which has no error yet.
 - A method of an own `impl` that logs, saves or sends, called on a labeled value like a `Pii<Basket>` (Labels, rule 1).
