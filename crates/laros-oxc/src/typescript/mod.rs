@@ -28,7 +28,7 @@ const ROOM_PER_BYTE: usize = 16 * 1024;
 pub struct TsFile {
     /// Each export by its name, the default export as `default`.
     pub exports: BTreeMap<String, JsExport>,
-    /// Whether it may export others too: an `export … from "…"` and an `export =` aren't read yet.
+    /// Whether it may export others too: an `export * from "…"` and an `export =` aren't read yet.
     pub exports_more: bool,
     /// Each object type and function of the file that the exports reach. An object type without a name goes by its
     /// text, and a function that shares its name with a type by `typeof name`.
@@ -72,6 +72,7 @@ pub fn read_typescript(text: &str) -> Result<TsFile, Broken> {
             values: BTreeMap::new(),
             imports: BTreeMap::new(),
             exports: Vec::new(),
+            from_others: BTreeMap::new(),
             exports_more: false,
         };
         for statement in &program.body {
@@ -102,6 +103,8 @@ struct File<'a> {
     imports: BTreeMap<&'a str, (&'a str, Option<String>)>,
     /// Each exported name, with the name it has in the file.
     exports: Vec<(String, String)>,
+    /// What it exports of others, by its name: `export { name } from "…"`.
+    from_others: BTreeMap<String, JsExport>,
     exports_more: bool,
 }
 
@@ -165,11 +168,21 @@ impl<'a> File<'a> {
         } else if let Statement::ExportDefaultDeclaration(export) = statement {
             let name = self.declare_default(&export.declaration, nothrow);
             self.exports.push((DEFAULT.to_owned(), name.to_owned()));
+        } else if let Statement::ExportFromDeclaration(export) = statement {
+            let path = export.source.value.as_str().unwrap_or_default();
+            for it in &export.specifiers {
+                let name = Some(it.local.to_string());
+                let is_type = export.export_kind.is_type() || it.export_kind.is_type();
+                let export = JsExport {
+                    ty: Some(types::imported(path, name.clone(), Vec::new())),
+                    value: (!is_type).then(|| types::value_of(path, name)),
+                    can_change: false,
+                };
+                self.from_others.insert(it.exported.to_string(), export);
+            }
         } else if matches!(
             statement,
-            Statement::ExportFromDeclaration(_)
-                | Statement::ExportAllDeclaration(_)
-                | Statement::TSExportAssignment(_)
+            Statement::ExportAllDeclaration(_) | Statement::TSExportAssignment(_)
         ) {
             self.exports_more = true;
         }

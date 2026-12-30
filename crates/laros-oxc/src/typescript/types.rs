@@ -54,7 +54,7 @@ impl<'a> Reader<'a> {
 
     pub(super) fn read(mut self) -> TsFile {
         let file = self.file;
-        let mut exports = BTreeMap::new();
+        let mut exports = file.from_others.clone();
         for (exported, name) in &file.exports {
             let is_type = file.types.contains_key(&**name) || file.imports.contains_key(&**name);
             let mut ty = is_type.then(|| self.named(name, Vec::new()));
@@ -74,8 +74,9 @@ impl<'a> Reader<'a> {
                 })
             );
             let value = value.map(|value| self.value(name, value));
-            let is_import = file.imports.contains_key(&**name);
-            let value = value.or_else(|| is_import.then_some(JsType::Unread));
+            let import = file.imports.get(&**name);
+            let import = import.map(|(path, name)| value_of(path, name.clone()));
+            let value = value.or(import);
             exports.insert(
                 exported.clone(),
                 JsExport {
@@ -504,9 +505,15 @@ fn array_of(item: JsType) -> JsType {
 }
 
 /// The type `name` of the module `path`. A module itself is none.
-fn imported(path: &str, name: Option<String>, args: Vec<JsType>) -> JsType {
+pub(super) fn imported(path: &str, name: Option<String>, args: Vec<JsType>) -> JsType {
     let path = path.to_owned();
     name.map_or(JsType::Unread, |name| JsType::Imported { path, name, args })
+}
+
+/// The type of the value `name` of the module `path`.
+pub(super) fn value_of(path: &str, name: Option<String>) -> JsType {
+    let path = path.to_owned();
+    name.map_or(JsType::Unread, |name| JsType::ValueOf { path, name })
 }
 
 /// How many types `ty` is made of, and how deep they are in each other.

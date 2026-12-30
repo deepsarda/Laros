@@ -32,8 +32,8 @@ pub(super) struct Translator<'a> {
     pub(super) types: &'a BTreeMap<String, JsObject>,
     /// Where a binding file's imports are looked up. A saved file has none.
     pub(super) imports: Option<&'a dyn DeclDb>,
-    /// What the names are that other binding files export, as far as they were asked for.
-    imported: BTreeMap<(FilePath, String), Ty>,
+    /// What other binding files export, as far as it was asked for.
+    imported: BTreeMap<(FilePath, String), PackageExport>,
     /// The types of other files that one of this file extends, as far as they were asked for.
     pub(super) elsewhere: BTreeMap<ItemKey, Option<Arc<Elsewhere>>>,
     pub(super) signatures: BTreeMap<ItemKey, Arc<ItemSignature>>,
@@ -83,6 +83,9 @@ pub(super) fn translate(
 
 impl<'a> Translator<'a> {
     fn export(&mut self, export: &JsExport) -> PackageExport {
+        if let Some(JsType::ValueOf { path, name }) = &export.value {
+            return self.exported_by(path, name);
+        }
         // `interface Database` and `var Database: { new(): Database }` are a class too, but only a value has the name
         // where the interface goes by another.
         let made = || {
@@ -333,38 +336,52 @@ impl<'a> Translator<'a> {
                 let args = args.iter().map(|arg| self.ty(arg, in_scope)).collect();
                 self.imported(path, name, args)
             }
+            JsType::ValueOf { path, name } => {
+                let export = self.exported_by(path, name);
+                export.value.unwrap_or(Ty::Unknown)
+            }
             JsType::Unread | JsType::WorkedOut(_) => Ty::Unknown,
         })
     }
 
     /// The type that the module `path` exports as `name`, with the type arguments `args`.
     fn imported(&mut self, path: &str, name: &str, args: Vec<Ty>) -> Ty {
-        let Some(db) = self.imports else {
-            return Ty::Unknown;
-        };
-        if let Some(file) = binding_file_at(self.file, path) {
-            let ty = self.exported_by(db, file, name);
-            ty.map_or(Ty::Unknown, |ty| with_args(&ty, args))
-        } else {
-            let exports = db.package_exports(path);
-            exports.map_or(Ty::Unknown, |them| them.type_with(path, name, args))
-        }
+        let ty = self.exported_by(path, name).ty;
+        ty.map_or(Ty::Unknown, |ty| with_args(&ty, args))
     }
 
-    /// The type that the binding file `file` exports as `name`. It's read out of what the file writes and not out of
-    /// its [`PackageTypes`], so that two files can import from each other.
-    fn exported_by(&mut self, db: &dyn DeclDb, file: FilePath, name: &str) -> Option<Ty> {
+    /// What the module `path` exports as `name`, a package or another binding file. Nothing is known of one that isn't
+    /// found.
+    fn exported_by(&mut self, path: &str, name: &str) -> PackageExport {
+        let found = self.imports.and_then(|db| {
+            if let Some(file) = binding_file_at(self.file, path) {
+                self.exported_by_file(db, file, name)
+            } else {
+                db.package_exports(path)?.get(path, name).cloned()
+            }
+        });
+        found.unwrap_or_else(unknown_export)
+    }
+
+    /// What the binding file `file` exports as `name`. It's read out of what the file writes and not out of its
+    /// [`PackageTypes`], so that two files can import from each other.
+    fn exported_by_file(
+        &mut self,
+        db: &dyn DeclDb,
+        file: FilePath,
+        name: &str,
+    ) -> Option<PackageExport> {
         let place = (file, name.to_owned());
-        if let Some(ty) = self.imported.get(&place) {
-            return Some(ty.clone());
+        if let Some(export) = self.imported.get(&place) {
+            return Some(export.clone());
         }
         let read = db.binding_exports(&place.0)?;
         let export = read.exports.get(name)?;
         // One that leads back to itself is nothing.
-        self.imported.insert(place.clone(), Ty::Unknown);
-        let ty = self.in_file(&place.0, &read, |there| there.export(export).ty)?;
-        self.imported.insert(place, ty.clone());
-        Some(ty)
+        self.imported.insert(place.clone(), unknown_export());
+        let export = self.in_file(&place.0, &read, |there| there.export(export));
+        self.imported.insert(place, export.clone());
+        Some(export)
     }
 
     /// Asks for something in the binding file `file`, of which `read` was read.
@@ -423,6 +440,14 @@ impl<'a> Translator<'a> {
         let waits = promised.is_some();
         let throws = !it.nothrow;
         Ty::function(params.into(), returns, FnOf::Package { waits, throws })
+    }
+}
+
+const fn unknown_export() -> PackageExport {
+    PackageExport {
+        ty: Some(Ty::Unknown),
+        value: Some(Ty::Unknown),
+        can_change: false,
     }
 }
 

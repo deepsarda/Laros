@@ -127,6 +127,12 @@ pub enum JsType {
         name: String,
         args: Vec<JsType>,
     },
+    /// The type of the value `name` that the module `path` exports, where a file exports it again:
+    /// `export { name } from "path"`.
+    ValueOf {
+        path: String,
+        name: String,
+    },
     /// An object that only says what each name in it holds: `{ [name: string]: number }`.
     AnyNames(Box<JsType>),
     Union(Vec<JsType>),
@@ -159,6 +165,7 @@ impl JsType {
             | Self::Unknown
             | Self::This
             | Self::Param(_)
+            | Self::ValueOf { .. }
             | Self::Text(_)
             | Self::Unread
             | Self::WorkedOut(_) => Vec::new(),
