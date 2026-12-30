@@ -6,7 +6,7 @@ mod function;
 mod here;
 mod library;
 mod method;
-mod redirect;
+mod places;
 mod sending;
 mod steering;
 mod task;

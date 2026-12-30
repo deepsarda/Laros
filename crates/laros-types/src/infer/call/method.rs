@@ -72,6 +72,10 @@ impl InferCtx<'_> {
 
         // A function on a type's or a module's name: `List.range(0, 5)`, `number.parse(text)`.
         if let Some(&Resolution::Std(std_id)) = self.res.expr_resolutions.get(base) {
+            if std_id.name() == "http" && self.is_http_in_browser(base) {
+                self.read_args(args);
+                return Ty::Unknown;
+            }
             if let Some(ty) = self.call_together(expr_id, std_id, name, args, expected) {
                 return ty;
             }

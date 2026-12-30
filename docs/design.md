@@ -16619,7 +16619,10 @@ error: http.get can fail with an HttpError, which doesn't fit where a RateError 
        Add HttpError to RateError, convert it with .mapError(…), or write .orBug("why it can't happen").
 error: rates adds its own credentials, so an authorization header here would send two. Remove one.
 error: weather adds appid to every call as its credentials, so query: { "appid": … } would send two. Remove it here.
-error: http runs on a server. In browser code, use http.browser.
+error: `http` only works on a server, and this code runs in the browser.
+       - For a service that anyone may ask, write `http.browser` instead,
+         for example: `http.browser.get<Rates>("https://api.example.com/rates")`.
+       - For one that needs a key, call it in a server function, and call that function here.
 error: contact.email is a Pii, and this http call's body sends it to another service. Write contact.email.reveal("…").
 ```
 

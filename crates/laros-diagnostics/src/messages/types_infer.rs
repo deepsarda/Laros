@@ -869,6 +869,14 @@ messages! {
             text: "`redirect` ends a page, and this function answers a request itself",
             help: ["Return `Response.redirect` instead, for example: `return Response.redirect(\"/account\")`."],
         }
+        HttpInBrowser {
+            holes: [],
+            text: "`http` only works on a server, and this code runs in the browser",
+            help: [
+                "For a service that anyone may ask, write `http.browser` instead, for example: `http.browser.get<Rates>(\"https://api.example.com/rates\")`.",
+                "For one that needs a key, call it in a server function, and call that function here.",
+            ],
+        }
         RaiseOutsideFailed {
             holes: [],
             text: "`raise` on its own passes on the failure of a `Failed` arm, and this isn't in one",

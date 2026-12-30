@@ -1,5 +1,5 @@
-//! Where `redirect` may stand: it ends a page, so it goes where a page, a layout or a component would show something
-//! (API reference → 13.1 Going somewhere).
+//! The calls that only work in some places. `redirect` ends a page, so it goes where a page, a layout or a component
+//! would show something (API reference → 13.1 Going somewhere). `http` runs on a server (7.2 `http.browser`).
 
 use laros_diagnostics::Message;
 use laros_diagnostics::messages::T018;
@@ -31,5 +31,17 @@ impl InferCtx<'_> {
             return;
         };
         self.emit_expr(callee, mistake);
+    }
+
+    /// Whether `http`, whose function is called, stands in code of the browser, and says so. A function that's shared
+    /// may run on a server, and what calls it isn't followed.
+    pub(super) fn is_http_in_browser(&mut self, http: ExprId) -> bool {
+        let file = classify_file_kind(&self.item.file).kind;
+        let is_wrong =
+            self.scope.in_component || matches!(file, FileKind::Client | FileKind::Worker);
+        if is_wrong {
+            self.emit_expr(http, T018::HttpInBrowser {});
+        }
+        is_wrong
     }
 }
