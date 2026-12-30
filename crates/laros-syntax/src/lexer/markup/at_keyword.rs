@@ -156,11 +156,8 @@ fn check_misspelled(
     {
         return None;
     }
-    let only_its_case = |kw: &&AtKeyword| kw.word.eq_ignore_ascii_case(word);
-    let kw = AT_KEYWORDS.iter().find(only_its_case).or_else(|| {
-        let meant = nearest_name(word, AT_KEYWORDS.iter().map(|kw| kw.word))?;
-        AT_KEYWORDS.iter().find(|kw| kw.word == meant)
-    })?;
+    let meant = nearest_name(word, AT_KEYWORDS.iter().map(|kw| kw.word))?;
+    let kw = AT_KEYWORDS.iter().find(|kw| kw.word == meant)?;
     let end = offset + 1 + len;
     let near = format!("@{}", kw.word);
     let message = S189 {

@@ -4,8 +4,8 @@
 //! (Compiler -> 12. Diagnostics -> A nearest name: every "Did you mean" line):
 //! 1. Distance is optimal string alignment (Damerau-Levenshtein with adjacent
 //!    character swaps counting as 1 edit) over Unicode scalar values (code points).
-//! 2. Threshold is `max(1, written_chars / 3)` (integer division). A one-letter name takes only
-//!    itself in the other letter case or a longer name.
+//! 2. The same letters in another case are always near, and nearer than any other name. Of the others, the threshold
+//!    is `max(1, written_chars / 3)` (integer division), and a one-letter name takes only a longer one.
 //! 3. Smallest distance within threshold wins; ties break deterministically by
 //!    lexicographic code-point order (never by candidate input order).
 //!
@@ -112,15 +112,15 @@ impl Table {
 }
 
 /// Whether `candidate` may be offered for `written` at all, however close it is. One edit
-/// turns any letter into any other, so a one-letter name takes only itself in the other letter
-/// case or a longer name: an unknown `x` never suggests `y`. A candidate with no letters names
-/// nothing.
+/// turns any letter into any other, so a one-letter name takes only a longer name: an unknown `x`
+/// never suggests `y`. A candidate with no letters names nothing.
 fn may_suggest(written: &[char], candidate: &[char]) -> bool {
-    match (written, candidate) {
-        (_, []) => false,
-        ([written], [candidate]) => written.to_lowercase().eq(candidate.to_lowercase()),
-        _ => true,
-    }
+    !candidate.is_empty() && (written.len() > 1 || candidate.len() > 1)
+}
+
+/// `name` with each of its letters in lowercase: two names with the same letters give the same.
+pub(crate) fn in_lowercase(name: &str) -> impl Iterator<Item = char> {
+    name.chars().flat_map(char::to_lowercase)
 }
 
 /// Finds the single closest candidate name to `written`, or `None` if none that
@@ -140,6 +140,7 @@ pub fn nearest_name<'a>(
 #[derive(Debug)]
 pub struct NearestName<'a> {
     written: Vec<char>,
+    lowercase: String,
     table: Table,
     best: Option<(usize, &'a str)>,
 }
@@ -149,6 +150,7 @@ impl<'a> NearestName<'a> {
     pub fn to(written: &str) -> Self {
         Self {
             written: written.chars().collect(),
+            lowercase: in_lowercase(written).collect(),
             table: Table::default(),
             best: None,
         }
@@ -170,6 +172,10 @@ impl<'a> NearestName<'a> {
         for name in names {
             letters.clear();
             letters.extend(name.chars());
+            if in_lowercase(name).eq(self.lowercase.chars()) {
+                self.keep_same_letters(name);
+                continue;
+            }
             // One that's too far away is passed over.
             let _ = self.compare(name, &letters, 0, self.limit());
         }
@@ -179,6 +185,9 @@ impl<'a> NearestName<'a> {
     pub fn look_through(&mut self, names: &'a SortedNames) {
         if self.written.is_empty() {
             return;
+        }
+        for (_, name) in names.with_letters_of(&self.lowercase) {
+            self.keep_same_letters(name.as_str());
         }
         let length = self.written.len();
         // The nearest are most often as long, and the first one found narrows the rest.
@@ -191,6 +200,15 @@ impl<'a> NearestName<'a> {
                 self.look_through_equally_long(names.of_length(length + difference));
             }
             difference += 1;
+        }
+    }
+
+    /// Keeps `name`, which has the letters of the written one, unless it is the written one. It's nearer than any with
+    /// other letters, however many of its own differ in their case.
+    fn keep_same_letters(&mut self, name: &'a str) {
+        let is_other = !name.chars().eq(self.written.iter().copied());
+        if is_other && self.best.is_none_or(|best| (0, name) < best) {
+            self.best = Some((0, name));
         }
     }
 
