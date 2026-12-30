@@ -179,6 +179,20 @@ pub(crate) fn types_beside_errors_of_imports(
     Ok(typed.into_iter().map(|(_, line)| line).collect())
 }
 
+/// The lines of [`types_of_all_expressions`] for the expressions that stand within `place`.
+///
+/// # Errors
+///
+/// The errors that the front end or the checker has on the file.
+pub(crate) fn types_of_expressions_within(
+    program: Program<'_>,
+    place: &Range<usize>,
+) -> Result<Vec<String>, String> {
+    let mut typed = typed_expressions(program, &[])?;
+    typed.retain(|(at, _)| place.start <= at.start && at.end <= place.end);
+    Ok(typed.into_iter().map(|(_, line)| line).collect())
+}
+
 /// The lines of [`types_of_all_expressions`], each with the place of its expression.
 fn typed_expressions(
     program: Program<'_>,
@@ -476,12 +490,7 @@ fn wrong_types(
     for (row, types) in right {
         let place = place_of(row);
         let source = around.source(row);
-        let found = typed_expressions(around.program(&source), &[]).map(|typed| {
-            let inside = |at: &Range<usize>| place.start <= at.start && at.end <= place.end;
-            let typed = typed.into_iter().filter(|(at, _)| inside(at));
-            typed.map(|(_, line)| line).collect::<Vec<_>>()
-        });
-        match found {
+        match types_of_expressions_within(around.program(&source), &place) {
             Ok(found) if found == *types => {}
             Ok(found) => wrong.push(format!("{row}\n  has the types {found:#?}")),
             Err(errors) => wrong.push(format!("{row}\n  is right, and has:\n{errors}")),

@@ -120,6 +120,7 @@ mod an_if_that_ends_a_block;
 mod an_index_of_what_may_be_missing;
 mod an_item_by_its_index;
 mod arguments_of_attributes;
+mod arms_that_narrow;
 mod attributes_and_bindings;
 mod binding_files;
 mod calls_of_a_function_that_may_be_null;

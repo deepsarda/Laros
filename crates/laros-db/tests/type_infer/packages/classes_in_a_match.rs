@@ -252,3 +252,59 @@ union Shown = type Chart.Bar | type Mine | Nothing",
         ),
     ]);
 }
+
+/// "An arm narrows the matched value as `is` does" (Patterns, rule 11), and behind the arm it may be of the class still.
+#[test]
+fn an_arm_for_a_class_narrows_the_matched_value_and_rules_nothing_out() {
+    let several = [
+        "function void draw(PayError problem) { match (problem) { CardError | RateError => { § }; PayError => {} } }",
+        "function void draw(PayError problem) { if (problem is CardError || problem is RateError) { § } }",
+    ];
+    ERRORS.assert_types_both_ways(&[
+        (
+            [
+                "function void draw(PayError problem) { match (problem) { CardError => { § }; PayError => {} } }",
+                "function void draw(PayError problem) { if (problem is CardError) { § } }",
+            ],
+            "string code = problem.code",
+            &["problem: CardError", "problem.code: string"],
+        ),
+        (
+            [
+                "function void draw(JsError e) { match (e.thrown) { CardError card => { § }; _ => {} } }",
+                "function void draw(JsError e) { if (e.thrown is CardError) { § } }",
+            ],
+            "string code = e.thrown.code",
+            &["e: JsError", "e.thrown: CardError", "e.thrown.code: string"],
+        ),
+        (
+            several,
+            "string message = problem.message",
+            &["problem: PayError", "problem.message: string"],
+        ),
+        (
+            [
+                "function void draw(PayError problem) {\n  match (problem) { CardError => { return }; PayError => {} }\n  §\n}",
+                "function void draw(PayError problem) {\n  if (problem is CardError) { return }\n  §\n}",
+            ],
+            "string said = match (problem) { CardError card => card.code; PayError other => other.message }",
+            &[
+                "problem: PayError",
+                "card: CardError",
+                "card.code: string",
+                "other: PayError",
+                "other.message: string",
+                "match (problem) { CardError card => card.code; PayError other => other.message }: string",
+            ],
+        ),
+    ]);
+    ERRORS.assert_mistakes_both_ways(vec![(
+        several,
+        "string code = «problem.code»",
+        T014::NoSuchMember {
+            ty: "PayError",
+            name: "code",
+        }
+        .into(),
+    )]);
+}

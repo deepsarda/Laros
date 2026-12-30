@@ -1,7 +1,6 @@
-//! The type of each name that a pattern makes, and of the matched value beside it (Language specification → Patterns →
-//! Pattern forms).
+//! The type of each name that a pattern makes (Language specification → Patterns → Pattern forms).
 
-use laros_diagnostics::messages::{T014, T025};
+use laros_diagnostics::messages::T025;
 
 use crate::programs::{assert_no_row_is_wrong, types_of_all_expressions};
 
@@ -150,48 +149,21 @@ fn a_name_has_the_type_of_what_it_stands_for() {
 }
 
 #[test]
-fn an_arm_gives_its_type_to_the_name_and_not_to_the_matched_value() {
+fn a_name_below_null_has_a_value() {
     assert_types(
         In::Function,
         &[
             (
-                "Account x = match (who) {
-                  User u  => who
-                  Admin a => a
-                }",
-                &[
-                    "who: Account",
-                    "who: Account",
-                    "a: Admin",
-                    "match (who) { User u => who Admin a => a }: Account",
-                ],
-            ),
-            // Below `null`, a name holds a value, and the matched variable may still be `null`.
-            (
                 "string? x = match (text) {
-                  null => text
+                  null => null
                   t    => t.trim()
                 }",
                 &[
                     "text: string?",
-                    "text: string?",
+                    "null: string?",
                     "t: string",
                     "t.trim(): string",
-                    "match (text) { null => text t => t.trim() }: string?",
-                ],
-            ),
-            (
-                r#"string x = match (text) {
-                  string t => t
-                  _        => text ?? ""
-                }"#,
-                &[
-                    "text: string?",
-                    "t: string",
-                    "text: string?",
-                    "\"\": string",
-                    "text ?? \"\": string",
-                    "match (text) { string t => t _ => text ?? \"\" }: string",
+                    "match (text) { null => null t => t.trim() }: string?",
                 ],
             ),
             (
@@ -255,25 +227,5 @@ fn a_name_on_both_sides_of_a_bar_has_one_type() {
                 ],
             ),
         ],
-    );
-}
-
-#[test]
-fn the_matched_value_may_still_be_null_in_an_arm_below_null() {
-    assert_errors(
-        In::Function,
-        vec![(
-            r#"string x = match (text) {
-              null => ""
-              _    => «text.trim»()
-            }"#,
-            vec![
-                T014::NullableReceiver {
-                    inner: "string",
-                    name: "trim",
-                }
-                .into(),
-            ],
-        )],
     );
 }

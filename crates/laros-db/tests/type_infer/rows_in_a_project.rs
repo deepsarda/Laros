@@ -11,7 +11,7 @@ use laros_types::BodyTypes;
 use crate::lost_parts::{errors_in_the_project, shown_in_the_project, unmarked};
 use crate::programs::{
     Program, Says, after_the_quick_fixes, assert_no_row_is_wrong, types_of_all_expressions,
-    unmarked as places_of_marks, wrong_errors,
+    types_of_expressions_within, unmarked as places_of_marks, wrong_errors,
 };
 use crate::{RenderedDiag, item_key, make_db};
 
@@ -47,6 +47,17 @@ pub(crate) struct InProject<'a> {
     /// The names that `docs/design.md` gives no type of their own, like `content.Recipe` in front of its `.all()`.
     /// Their lines are left out.
     pub without_a_type: &'a [&'a str],
+}
+
+/// Two ways to the same code, which stands at the `§` of each: an arm of a `match`, for example, and the branch of the
+/// test with `is` that says the same.
+pub(crate) type BothWays<'a> = [&'a str; 2];
+
+/// `way` with `code` at its `§`, and the place of that.
+fn with_code(way: &str, code: &str) -> (String, Range<usize>) {
+    let (before, after) = way.split_once('§').expect("a `§` where the code goes");
+    let place = before.len()..before.len() + code.len();
+    (format!("{before}{code}{after}"), place)
 }
 
 impl InProject<'_> {
@@ -92,6 +103,43 @@ impl InProject<'_> {
             }
         }
         assert_no_row_is_wrong(rows.len(), &wrong);
+    }
+
+    /// Checks that right code says the same on both ways to it: each of its expressions has the type of the row there.
+    pub(crate) fn assert_types_both_ways(&self, rows: &[(BothWays<'_>, &str, &[&str])]) {
+        let mut wrong = Vec::new();
+        for (ways, code, types) in rows {
+            for way in ways {
+                let (source, place) = with_code(&self.source(way), code);
+                match types_of_expressions_within(self.program(&source), &place) {
+                    Ok(found) if found == *types => {}
+                    Ok(found) => {
+                        wrong.push(format!("{way}\n  § {code}\n  has the types {found:#?}"));
+                    }
+                    Err(errors) => {
+                        wrong.push(format!("{way}\n  § {code}\n  is right, and has:\n{errors}"));
+                    }
+                }
+            }
+        }
+        assert_no_row_is_wrong(2 * rows.len(), &wrong);
+    }
+
+    /// Checks that a mistake is the same one on both ways to it. The mark may also stand in front of the `§`, in the
+    /// pattern and in the test.
+    pub(crate) fn assert_mistakes_both_ways(&self, rows: Vec<(BothWays<'_>, &str, Says)>) {
+        let count = 2 * rows.len();
+        let mut wrong = Vec::new();
+        for (ways, code, says) in rows {
+            let says = [says];
+            for way in ways {
+                let (source, _) = with_code(&self.source(way), code);
+                if let Some(difference) = wrong_errors(self.program(&source), &says) {
+                    wrong.push(format!("{way}\n  § {code}\n{difference}"));
+                }
+            }
+        }
+        assert_no_row_is_wrong(count, &wrong);
     }
 
     /// Checks what's `kept` of right rows for the code that's made from them. A `«…»` stands around an expression or a

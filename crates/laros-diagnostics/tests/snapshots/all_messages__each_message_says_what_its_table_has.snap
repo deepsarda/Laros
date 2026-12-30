@@ -1887,7 +1887,8 @@ T016.not-a-field: `«name»` isn't a field, so nothing can be assigned to it
 T016.narrowing-ended-by-loop: `«name»` is assigned inside a loop here, so its narrowing ended where the loop started
     - Copy `«name»` into a constant before or after the loop and test that constant.
 T016.narrowing-ended-by-handler: `«name»` may have changed by the time this code runs, so it has its wider type again
-    - Unpack it with `match`, or copy it into a constant and test the constant.
+    - In a `match`, use the name that the arm gives the value, like `u` in `User u => …`.
+    - Or copy it into a constant and test the constant.
 T017.dropped-result: This `Result` isn't used or handled
     - To pass the error up, write `?` behind it. The function around it has to return a `Result` too.
     - To handle the error here, use `match`, for example: `match (save(note)) { Ok => {}; Err => { problem = "It wasn't saved." } }`.

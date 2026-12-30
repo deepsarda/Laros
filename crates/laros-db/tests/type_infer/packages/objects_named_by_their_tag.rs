@@ -451,3 +451,44 @@ fn objects_that_no_tag_names_are_matched_by_their_types() {
         ),
     ]);
 }
+
+/// "An arm narrows the matched value as `is` does" (Language specification → Patterns → Pattern forms, rule 11).
+#[test]
+fn an_arm_for_a_tagged_object_narrows_the_matched_value() {
+    EVENTS.assert_types_both_ways(&[
+        (
+            [
+                "function void work(Event event) { match (event) { PaymentDone => { § }; PaymentFailed | Unlisted => {} } }",
+                "function void work(Event event) { if (event is PaymentDone) { § } }",
+            ],
+            "number amount = event.amount",
+            &[
+                "event: { type: \"payment.done\"; amount: number }",
+                "event.amount: number",
+            ],
+        ),
+        (
+            [
+                "function void work(StripeEvent event) { match (event) { CheckoutSessionCompleted | CheckoutSessionExpired => { § }; Unlisted => {} } }",
+                "function void work(StripeEvent event) { if (event is CheckoutSessionCompleted || event is CheckoutSessionExpired) { § } }",
+            ],
+            "string id = event.id",
+            &[
+                "event: CheckoutPaidEvent | CheckoutExpiredEvent",
+                "event.id: string",
+            ],
+        ),
+        // The last one that's left.
+        (
+            [
+                "function void work(Event event) {\n  match (event) { PaymentDone | Unlisted => { return }; PaymentFailed(failed) => {} }\n  §\n}",
+                "function void work(Event event) {\n  if (event is PaymentDone || event is Unlisted) { return }\n  §\n}",
+            ],
+            "string why = event.why",
+            &[
+                "event: { type: \"payment.failed\"; why: string }",
+                "event.why: string",
+            ],
+        ),
+    ]);
+}
