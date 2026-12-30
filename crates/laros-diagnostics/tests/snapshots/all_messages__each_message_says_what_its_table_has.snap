@@ -2288,6 +2288,8 @@ T043.kept: `«name»` is «what», and its type holds a `Password`, which lives 
     - Bind the input to a form field instead: `field=@{form.«field»}`.
 T043.kept-by-a-tag: `«component»` keeps `«name»` as state, and here `«param»` is «what», which lives only in a form until it's sent
     - Pass `«component»` a value that isn't a `Password`, or bind the input to a form field.
+T044.takes-the-rest: The folder `[...«name»]` takes all the rest of an address, so `«name»` has to be a `List<string>`
+    - Write `List<string> «name»`. For `/setup/install`, it holds `setup` and `install`.
 T044.other-folder: Nothing fills `«name»`, because no folder on the path of this page is called `[«name»]`
     - Call it `«folder»`, like the folder in brackets.
     - Or rename that folder after it.
