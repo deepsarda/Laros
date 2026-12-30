@@ -17,7 +17,9 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - Blazor: `@bind="name"` is told about `on:` (better: `field=@{name}`), `[Authorize]` that it stands outside any function, and `@code { … }` that there's no such attribute.
 - `<DataTable<Fruit> rows=@{…} />`, types on a tag as in TSX, says that the tag is never closed. Better: a message of its own where `<Type>` follows a tag's name.
 - `record Column<T> { function string text(T row) }` is told to write the function below the record. A field was meant: `(T) => string text`. Say that when no `{ … }` follows.
-- "Did you mean" can name a type of another kind: `Size2D` gets `Size`, and `JsonError` gets `JsError`.
+- "Did you mean" can name a type of another kind: `Size2D` gets `Size`.
+- With a `record Slow` of your own in the file, an arm `Slow x => …` on a union that has a case `Slow` says that `Slow` isn't a case of it.
+- `http.post(url, order, form: { … })` has no error, though `form:` can't go with a body.
 - `@for … { } else { }`, `mock f = () => …`, `mock db.x.sent => ()` and `assert a == b, "text"` get errors that only help halfway.
 - `@writes(psh)` and `@writes(Push)` don't offer `push`.
 - `@writes(resend())` says that there's no tag called `resend`, although the config lists that service.

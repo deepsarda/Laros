@@ -74,6 +74,25 @@ fn a_function_of_a_module_shows_how_its_written_and_has_no_quick_fix() {
     assert_eq!(mended(&IN_SHOW, HMAC), HMAC.replace(['«', '»'], ""));
 }
 
+/// A name that the call doesn't have leads to the ones that it has. That the one without a default is missing isn't
+/// said, too.
+#[test]
+fn another_name_for_the_key_shows_the_right_one() {
+    let unknown = |callee, name, left| T015::UnknownArgName { callee, name, left }.into();
+    IN_SHOW.assert_mistakes(vec![
+        (
+            "Bytes signature = crypto.hmac(body, «using»: secret)",
+            unknown("hmac", "using", "`key:` and `algorithm:`"),
+            "Bytes signature = crypto.hmac(body, key: secret)",
+        ),
+        (
+            "Bytes signature = crypto.hmac(body, algorithm: Sha512, «secret»: secret)",
+            unknown("hmac", "secret", "`key:`"),
+            "Bytes signature = crypto.hmac(body, algorithm: Sha512, key: secret)",
+        ),
+    ]);
+}
+
 /// Nothing says which of them a value without a name is for, so the error lists each that it could be.
 #[test]
 fn a_value_that_could_be_for_several_options_has_all_their_names() {
