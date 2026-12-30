@@ -18863,9 +18863,9 @@ Relative (`./`, `../`) or root (`~/`) paths, without `.lr`; bare names are packa
 
 | File | Gives | Type | Status |
 | --- | --- | --- | --- |
-| An image: `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif` | The image, with its size, at a hashed URL | `record ImageAsset { string url; number width; number height }` | v1 |
+| An image: `.png`, `.jpg`, `.jpeg`, `.webp`, `.avif`, `.gif` | The image, with its size, at a hashed URL | `record ImageAsset { string url; number width; number height }` | v1 |
 | An SVG | A component, optimized at build, with `string? class` on its `<svg>` and a required `alt`, as on `<img>` (`alt=""` marks it decorative) | a component | v1 |
-| Video, audio, PDF or WebAssembly: `.mp4`, `.webm`, `.mp3`, `.ogg`, `.pdf`, `.wasm` | Its hashed URL | `record FileAsset { string url }` | v1 |
+| Video, audio, PDF or WebAssembly: `.mp4`, `.webm`, `.mp3`, `.wav`, `.ogg`, `.pdf`, `.wasm` | Its hashed URL | `record FileAsset { string url }` | v1 |
 | `.json`, a font | A compile error: decode data with `json.parse` or a collection; put fonts in `static/` with `@font-face` in `app.css` | | |
 
 #### `collection Name from "glob" { fields }`
@@ -18876,7 +18876,7 @@ Relative (`./`, `../`) or root (`~/`) paths, without `.lr`; bare names are packa
 | --- | --- |
 | **Signature** | `collection Name from "folder/*.md" { fields }`, in a `.content.lr` file |
 | **Runs** | build |
-| **Reads · writes · fails** | Frontmatter is YAML 1.2, checked against the fields at build; a missing or wrong field points into the Markdown file. A relative image in the Markdown is imported like an image in code: a `.png`, `.jpg`, `.jpeg`, `.webp` or `.gif` goes through `<Image>`'s pipeline and gets a hashed URL, an SVG becomes its component, and each needs `alt` (rule 7); a broken path is an error that points into the Markdown file. **A field of type `ImageAsset` reads a relative path from the frontmatter the same way**. Each entry has `slug`, `body` and `bodyText` (chapter 3.9) |
+| **Reads · writes · fails** | Frontmatter is YAML 1.2, checked against the fields at build; a missing or wrong field points into the Markdown file. A relative image in the Markdown is imported like an image in code: a `.png`, `.jpg`, `.jpeg`, `.webp`, `.avif` or `.gif` goes through `<Image>`'s pipeline and gets a hashed URL, an SVG becomes its component, and each needs `alt` (rule 7); a broken path is an error that points into the Markdown file. **A field of type `ImageAsset` reads a relative path from the frontmatter the same way**. Each entry has `slug`, `body` and `bodyText` (chapter 3.9) |
 | **Status** | v1 |
 | **Replaces** | Content layers, gray-matter |
 
@@ -18905,7 +18905,7 @@ The example app's `BlogPost` is declared the same way, and taught in the Guide's
 5. **Links in the Markdown are checked** like an `href` in markup. A relative link, like `[next](second-post)`, is a compile error, because an entry has no URL of its own. Only Markdown links are checked, not a link written as HTML in the file.
 6. **HTML written in a Markdown file is kept, not sanitized**: the file is part of your source. The page's Content Security Policy still applies to it (Security → **Output and the Content Security Policy**).
 7. **Images in the Markdown**, by the path they're written with:
-   - **A relative path** (`./team.jpg`) is imported like an image in code, by its file: a `.png`, `.jpg`, `.jpeg`, `.webp` or `.gif` goes through `<Image>`'s pipeline, as `<Image>` with its defaults (chapter 14.3); **an SVG becomes its component**, as an imported SVG does (above, under **Imported files, and their types**), with the alt text as its `alt`. **Any other file is a compile error**: a PDF is a link, not an image.
+   - **A relative path** (`./team.jpg`) is imported like an image in code, by its file: a `.png`, `.jpg`, `.jpeg`, `.webp`, `.avif` or `.gif` goes through `<Image>`'s pipeline, as `<Image>` with its defaults (chapter 14.3); **an SVG becomes its component**, as an imported SVG does (above, under **Imported files, and their types**), with the alt text as its `alt`. **Any other file is a compile error**: a PDF is a link, not an image.
    - **A path from the root** (`/images/og.png`) names a file in `static/`, and is checked as a link to the same path is: no such file is an error. It renders as a plain `<img>`, as written, not resized.
    - **A full address** (`https://…`) is neither imported nor checked, but it needs its alt text, as every image does.
    - **An image with a relative path or a path from the root needs its alt text.** `![](./team.jpg)`, with nothing between the brackets, has none, and stops the build as `H002`, the error an `<img>` with no `alt` gives (chapter 20.3). Markdown can't tell an empty alt text from a missing one, so **a decorative image is written in HTML**, `<img src="/divider.svg" alt="">`, with its file in `static/` (rule 6: HTML isn't imported or checked).
@@ -18933,7 +18933,7 @@ error: line 3 uses the alias *base, and frontmatter takes only plain values (con
 error: no page matches "/abuot" (content/recipes/dal.md:12).
        Did you mean "/about"?
 
-error: ./menu.pdf isn't an image: a Markdown image takes a .png, .jpg, .jpeg, .webp, .gif or .svg file (content/recipes/dal.md:9).
+error: ./menu.pdf isn't an image: a Markdown image takes a .png, .jpg, .jpeg, .webp, .avif, .gif or .svg file (content/recipes/dal.md:9).
        Link to it instead: [The menu](./menu.pdf) is a link, not an image.
 
 error: no file in static/ matches "/images/dal-hero.png" (content/recipes/dal.md:7).
@@ -34847,7 +34847,7 @@ The messages are API 13.3's. *A failing case:* `BlogPost` declares `PlainDate pu
 **A relative path, step by step:**
 
 1. **Its path is resolved from the Markdown file's folder**, against the file list, in exact letter case by the same two steps as an import. A path to no file is "a broken image path", an error at the image.
-2. **Its file's kind decides what it becomes**, by its extension, as an import's does (API reference → **13.3 Files, folders and routes**, under **Imported files, and their types**). **`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`**: an `ImageAsset`, through `<Image>`'s pipeline. **`.svg`**: the SVG's component, the same one `import Logo from "./logo.svg"` gives, with the alt text as its `alt` prop; the output step renders it as that component renders, so how `alt` is written on an SVG is the same answer as in code. **Anything else**, a PDF or a video: the error API 13.3 prints, "isn't an image", whose fix is a link. It isn't "a broken image path": the file is there.
+2. **Its file's kind decides what it becomes**, by its extension, as an import's does (API reference → **13.3 Files, folders and routes**, under **Imported files, and their types**). **`.png`, `.jpg`, `.jpeg`, `.webp`, `.avif`, `.gif`**: an `ImageAsset`, through `<Image>`'s pipeline. **`.svg`**: the SVG's component, the same one `import Logo from "./logo.svg"` gives, with the alt text as its `alt` prop; the output step renders it as that component renders, so how `alt` is written on an SVG is the same answer as in code. **Anything else**, a PDF or a video: the error API 13.3 prints, "isn't an image", whose fix is a link. It isn't "a broken image path": the file is there.
 
 **For a relative path or a path from the root, one more check:**
 
