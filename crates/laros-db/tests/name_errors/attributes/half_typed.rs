@@ -41,7 +41,12 @@ const HALF_TYPED: [(&str, &str, &str, &str); 27] = [
     ("db/a.lr", "", "@reads()\n", "function void"),
     ("db/a.lr", "tag A(", "@owner ", "string)\n"),
     ("lib/a.lr", "record A {\n  ", "@email ", "string\n}\n"),
-    ("lib/a.lr", "record A {\n  ", "@email ", "List<string\n}\n"),
+    (
+        "lib/a.lr",
+        "record A {\n  ",
+        "@length(min: 1) ",
+        "List<string\n}\n",
+    ),
     ("lib/a.lr", "union A = B(", "@email ", "string)\n"),
     ("lib/a.lr", "", "@email ", "newtype"),
     ("lib/a.lr", "", "@email ", "newtype A("),

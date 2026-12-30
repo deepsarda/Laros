@@ -4,6 +4,7 @@
 //! - Tables of small files with their errors: interfaces, the members of a union, and names outside the code.
 //! - Automated `explain` compilation check for every `T001`–`T009` code.
 
+mod checks_in_front_of_a_field;
 mod defaults_of_parameters;
 mod errors_in_a_written_type;
 mod errors_in_an_impl;
