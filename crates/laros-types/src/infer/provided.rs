@@ -8,6 +8,7 @@ use laros_hir::{Expr, ExprId};
 
 use crate::cases::Union;
 use crate::decl::{DeclDb, Provided, TypeDeclKind, clause_with, may_use, shown_as};
+use crate::library::is_a_module;
 use crate::packages::is_of_a_package;
 use crate::ty::{Ty, TypeDefId};
 
@@ -134,6 +135,9 @@ impl InferCtx<'_> {
                 Some(ItemKind::Record) => T010::RecordForAValue { name }.into(),
                 Some(_) if is_of_a_package(def) => T010::RecordForAValue { name }.into(),
                 Some(ItemKind::Newtype) => T010::NewtypeForAValue { name }.into(),
+                _ if matches!(def, TypeDefId::Std(id) if is_a_module(*id)) => {
+                    T010::ModuleForAValue { name }.into()
+                }
                 _ => T010::TypeForAValue { name }.into(),
             }
         };

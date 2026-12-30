@@ -313,6 +313,11 @@ messages! {
             text: "`«name»` is a type, and a value goes here",
             help: ["Write a value of this type, for example a variable that holds one."],
         }
+        ModuleForAValue {
+            holes: [name],
+            text: "`«name»` is a module, and a value goes here",
+            help: ["Write a `.` behind it and what you need from it, for example: `math.round(2.5)`."],
+        }
         BareKey {
             holes: [name],
             text: "`«name»` is only a name here, and a map's key has to be a value",
