@@ -69,3 +69,28 @@ fn a_comparison_with_one_equals_sign_too_many_is_mended_as_a_whole() {
         assert_eq!(errors_of("body", right).1, [], "{right:?}");
     }
 }
+
+/// `if (open) return (<p>Hi</p>);`, as in React. The braces that the branch gets stand where the parentheses and the `;`
+/// go away.
+#[test]
+fn a_return_in_parentheses_with_a_semicolon_becomes_a_branch_in_braces() {
+    let card = |line: &str| format!("component Card(boolean open) {{\n  {line}\n}}\n");
+    for (line, right) in [
+        ("if (open) return (<p>Hi</p>);", "if (open) { <p>Hi</p> }"),
+        (
+            "if (open) { <p>Hi</p> } else return (<p>Bye</p>);",
+            "if (open) { <p>Hi</p> } else { <p>Bye</p> }",
+        ),
+    ] {
+        let (text, right) = (card(line), card(right));
+        let (_, errors) = errors_of("file", &text);
+        let edits: Vec<String> = errors.iter().filter_map(|e| edited(&text, e)).collect();
+        assert_eq!(edits, [right.as_str()], "{text:?}");
+        assert_eq!(errors_of("file", &right).1, [], "{right:?}");
+    }
+    // The random programs found it in this one, where only making the edits matters.
+    let text = "component)if()return();";
+    for error in errors_of("file", text).1 {
+        edited(text, &error);
+    }
+}
