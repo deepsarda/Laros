@@ -549,9 +549,9 @@ fn or_pattern_bindings_allow_shared_names_and_diagnose_intra_arm_or_outer_duplic
         .find(|(_, e)| matches!(e, Expr::Path(p) if *p == Path::single(Name::new("r"))))
         .map(|(id, _)| id)
         .expect("r use");
-    // A redeclared name doesn't take over: the first declaration stays the one uses see.
+    // The use means the newer one, which the arm declares.
     assert_eq!(
         sh_res.expr_resolutions.get(r_use),
-        Some(&Resolution::Local(outer_r))
+        Some(&Resolution::Local(r1))
     );
 }

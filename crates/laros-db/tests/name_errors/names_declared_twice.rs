@@ -1,7 +1,7 @@
 //! "A parameter, a local, a loop variable or a name bound by a pattern can't take a name that's
 //! declared around it, all the way out to the file's top-level names and imports" (Language
 //! specification → Declarations → Scope, rule 3). The second declaration's error is the one: a
-//! use in its scope may mean either, so `lib.nope()` there says nothing about what `lib` imports.
+//! use behind it means the newer one, so `lib.nope()` there says nothing about what `lib` imports.
 //! Outside that scope it's looked up as ever.
 
 use laros_diagnostics::NoteId;
