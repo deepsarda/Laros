@@ -92,14 +92,27 @@ fn editing_callee_signature_reruns_infer_of_caller() {
     );
     prime_infer(&db, &[lib_path, caller_path]);
 
-    let ran = executed_queries(&db, &keys);
-    assert!(
-        ran.contains(&(String::from("infer"), String::from("quad"))),
-        "caller `quad` must re-run `infer` when callee signature changes; ran: {ran:?}"
-    );
-    assert!(
-        ran.contains(&(String::from("infer"), String::from("double"))),
-        "edited callee `double` must re-run `infer`; ran: {ran:?}"
+    assert_eq!(
+        executed_queries(&db, &keys),
+        queries(&[
+            (lib_path, REPARSE),
+            (lib_path, &["file_item_source_map"]),
+            (
+                "double",
+                &[
+                    "lowered_body_pair",
+                    "body",
+                    "body_kinds",
+                    "body_resolution",
+                    "lowered_signature_body_pair",
+                    "signature_body",
+                    "signature_resolution",
+                    "signature",
+                    "infer",
+                ],
+            ),
+            ("quad", &["infer"]),
+        ])
     );
 }
 
@@ -224,13 +237,30 @@ fn adding_field_to_record_reruns_infer_of_field_reading_function() {
     db.set_file(fp(todo_path), "record Todo { string id; boolean done }\n");
     prime_infer(&db, &[todo_path, reader_path]);
 
-    let ran = executed_queries(&db, &keys);
-    assert!(
-        ran.contains(&(String::from("type_decl"), String::from("Todo"))),
-        "`type_decl(Todo)` must re-run when Todo gains a field; ran: {ran:?}"
-    );
-    assert!(
-        ran.contains(&(String::from("infer"), String::from("readId"))),
-        "field-reading function `readId` must re-run `infer` when Todo's fields change; ran: {ran:?}"
+    assert_eq!(
+        executed_queries(&db, &keys),
+        queries(&[
+            (todo_path, REPARSE),
+            (
+                todo_path,
+                &[
+                    "file_exports",
+                    "file_item_source_map",
+                    "file_scope_with_errors",
+                ],
+            ),
+            (
+                "Todo",
+                &[
+                    "lowered_body_pair",
+                    "lowered_signature_body_pair",
+                    "signature_body",
+                    "signature_resolution",
+                    "signature",
+                    "type_decl",
+                ],
+            ),
+            ("readId", &["infer"]),
+        ])
     );
 }

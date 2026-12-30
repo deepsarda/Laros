@@ -6,6 +6,8 @@
 //! item it ran for ([`executed_queries`]): which ran, and which downstream queries were
 //! **backdated and did NOT execute**.
 
+mod accounts_checked_again;
+mod after_an_edit;
 mod allowed_lints;
 mod broken_edits;
 mod bytes_from_disk;
@@ -31,6 +33,7 @@ mod long_quotes;
 mod matches_checked_again;
 mod members_of_declarations;
 mod members_of_self;
+mod methods_checked_again;
 mod name_errors_after_an_edit;
 mod names_of_other_files;
 mod names_to_offer;
@@ -39,8 +42,12 @@ mod places_of_attribute_names;
 mod programs_that_differ;
 mod project_names;
 mod provided_values;
+mod providers_checked_again;
+mod receipts_checked_again;
 mod saved_types_of_packages;
+mod settings_checked_again;
 mod signature_types;
+mod todos_checked_again;
 mod type_declarations;
 mod variables_of_env;
 mod what_a_file_holds;
@@ -52,7 +59,7 @@ use std::fmt::Debug;
 use std::ops::Range;
 use std::sync::Arc;
 
-use laros_base::FilePath;
+use laros_base::{FilePath, ItemKey, ItemName};
 use laros_db::{
     DbLocate, FilePathId, FolderPathId, ItemId, LarosDb, LarosFile, TypeDefKeyId, file_items,
     file_scope, file_scope_errors,
@@ -144,24 +151,7 @@ impl Keys {
     pub fn items(mut self, db: &LarosDb, path: &str) -> Self {
         let file = db.laros_file(&fp(path)).expect("a Laros file");
         for item in file_items(db, file).all_items() {
-            let base = match &item.key.name {
-                laros_base::ItemName::Ident(name) => name.to_string(),
-                laros_base::ItemName::Impl(impl_key) => match &impl_key.interface_name {
-                    Some(iface) => format!("impl {} for {}", iface, impl_key.target_type),
-                    None => format!("impl {}", impl_key.target_type),
-                },
-                other @ (laros_base::ItemName::Sole
-                | laros_base::ItemName::Session(_)
-                | laros_base::ItemName::Test(_)
-                | laros_base::ItemName::Setup(_)
-                | laros_base::ItemName::Missing) => {
-                    panic!("a declaration with a name, got {other:?}")
-                }
-            };
-            let label = match item.key.nth {
-                0 => base,
-                nth => format!("{base}#{nth}"),
-            };
+            let label = name_of(&item.key);
             self = self.item(ItemId::new(db, item.key.clone()), &label);
             if item.key.kind.is_type() {
                 let def = TypeDefKeyId::new(db, TypeDefId::Item(item.key.clone()));
@@ -176,6 +166,26 @@ impl Keys {
         if let Some(earlier) = self.0.insert(id.clone(), String::from(label)) {
             assert_eq!(earlier, label, "{id} is named twice");
         }
+    }
+}
+
+/// What a test calls the declaration `key`: by its own name, `impl Todo`, `session Visit`, `test a title`, or by its
+/// word where it has none, like `config`. The second one of a name is `name#1`.
+fn name_of(key: &ItemKey) -> String {
+    let name = match &key.name {
+        ItemName::Ident(name) => name.to_string(),
+        ItemName::Impl(written) => match &written.interface_name {
+            Some(interface) => format!("impl {interface} for {}", written.target_type),
+            None => format!("impl {}", written.target_type),
+        },
+        ItemName::Sole => String::from(key.kind.word().expect("a word for one without a name")),
+        ItemName::Session(data) => format!("session {data}"),
+        ItemName::Test(title) => format!("test {title}"),
+        ItemName::Setup(_) | ItemName::Missing => panic!("a declaration with a name, got {key:?}"),
+    };
+    match key.nth {
+        0 => name,
+        nth => format!("{name}#{nth}"),
     }
 }
 
