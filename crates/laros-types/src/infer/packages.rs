@@ -72,15 +72,25 @@ impl InferCtx<'_> {
         classify_file_kind(&self.item.file).kind == FileKind::Database
     }
 
+    /// Whether the code here makes a constant at the top of its file.
+    fn makes_a_constant(&self) -> bool {
+        self.scope.running.code == Code::Item && self.item.kind == ItemKind::Constant
+    }
+
+    /// Whether the code here makes a constant of a worker, which waits for all of them before its first call.
+    fn starts_a_worker(&self) -> bool {
+        self.makes_a_constant() && classify_file_kind(&self.item.file).kind == FileKind::Worker
+    }
+
     /// What `call` into a package gives, which returns a `value`, or with `waits` a promise of one. The code decides
     /// about a throw, unless it couldn't do anything about it (rule 3).
     pub(super) fn type_given_by_package(&mut self, call: ExprId, value: Ty, waits: bool) -> Ty {
         let is_at_the_top = self.scope.running.code == Code::Item;
         let has_a_lifetime = self.scope.kind == BodyKind::Lifetime;
-        let is_setup = self.item.kind == ItemKind::Setup;
-        let is_constant = self.item.kind == ItemKind::Constant;
-        let nobody_decides =
-            self.scope.throws_are_bugs || (is_at_the_top && (is_setup || (is_constant && !waits)));
+        let is_setup = is_at_the_top && self.item.kind == ItemKind::Setup;
+        let nobody_decides = self.scope.throws_are_bugs
+            || is_setup
+            || (self.makes_a_constant() && !(waits && self.starts_a_worker()));
         if waits && (nobody_decides || has_a_lifetime) {
             if self.scope.mount_value == Some(call) {
                 let error = std_adt_named("JsError", []);
@@ -192,10 +202,11 @@ impl InferCtx<'_> {
         if null_skips_it { Ty::nullable(ok) } else { ok }
     }
 
-    /// Whether the `?` behind `operand` hands the error of a database's package to the runtime (rule 4), so that the
-    /// function around it needs no `Result`.
+    /// Whether the `?` behind `operand` hands a package's error to the runtime, so that nothing around it needs a
+    /// `Result`: that of a database's package (rule 4), and one in a worker's constant, without which the worker
+    /// doesn't start (Errors → The ? operator).
     pub(super) fn runtime_takes_error_of(&self, operand: ExprId) -> bool {
-        self.ends_in_a_result(operand) && self.is_in_db()
+        self.ends_in_a_result(operand) && (self.is_in_db() || self.starts_a_worker())
     }
 
     /// Checks what a `mount` keeps, a `declared`. Only there a promise gives an `Async`.

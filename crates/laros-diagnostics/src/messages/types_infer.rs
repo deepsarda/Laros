@@ -592,7 +592,10 @@ messages! {
         PromiseWhereNothingWaits {
             holes: [],
             text: "This call returns a promise, and nothing here can wait for it",
-            help: ["Load it in a `mount` instead. That gives an `Async`."],
+            help: [
+                "In a component, load it in a `mount` instead. That gives an `Async`.",
+                "Anywhere else, make the call in the function that needs it.",
+            ],
         }
         PromiseInHandler {
             holes: [call],

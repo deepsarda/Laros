@@ -1585,7 +1585,8 @@ T018.all-of-list-in-component: `Async.all` can't run a function for each item he
 T018.send-together: Chunks sent from calls started together would arrive in whatever order they finish
     - Send them after the `«callee»`.
 T018.promise-where-nothing-waits: This call returns a promise, and nothing here can wait for it
-    - Load it in a `mount` instead. That gives an `Async`.
+    - In a component, load it in a `mount` instead. That gives an `Async`.
+    - Anywhere else, make the call in the function that needs it.
 T018.promise-in-handler: `«call»` returns a promise, and nothing here can wait for it
     - Run it as an action, for example: `Action<void, void, JsError> start = action(() => «call»())`.
 T018.raise-outside-component: `raise` and `notFound` work only in components, pages, and layouts
