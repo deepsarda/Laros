@@ -188,7 +188,6 @@ fn an_allow_may_stand_on_a_variable_a_field_and_a_mut() {
 }
 
 #[test]
-#[ignore = "waits for the functions of `Money`, like `converted`"]
 fn a_conversion_into_a_withdrawn_currency_has_a_warning() {
     assert_files(vec![
         (

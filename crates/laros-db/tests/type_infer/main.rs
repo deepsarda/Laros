@@ -18,6 +18,8 @@
 //! - `parts_of_a_mut`: who may assign or update a field, an item or an entry, and who may not.
 //! - `units.rs`: every operator on every pair of numbers, units, amounts, dates and times.
 //! - `dates_and_times_as_text.rs`: `PlainDate due = "2026-10-03"`, and the texts that are no date or time.
+//! - `a_type_around_its_text.rs`: `PlainDate("2026-10-03")`, for where nothing says which type is expected.
+//! - `cases_behind_their_unions_name.rs`: `Plan.Free`, and a slip in the name of the case.
 //! - `patterns_of_a_regex.rs`: a pattern and its flags, which are written right where `regex` is called.
 //! - `chunks_of_a_stream.rs`: what `send(…)` gives in the function of a stream.
 //! - `withdrawn_currencies.rs`: `Money(500, Bgn)`, and the `@allow` that silences its warning.
@@ -56,11 +58,13 @@
 //! - `rows_in_a_project.rs`: the same, for rows that need other files beside them.
 
 mod a_test_with_is;
+mod a_type_around_its_text;
 mod a_visitor_who_may_be_missing;
 mod an_entry_of_a_map;
 mod an_if_that_ends_a_block;
 mod an_item_by_its_index;
 mod attributes_and_bindings;
+mod cases_behind_their_unions_name;
 mod chunks_of_a_stream;
 mod clauses;
 mod code_that_never_goes_on;

@@ -189,7 +189,6 @@ fn the_address_of_a_link_is_a_link() {
 }
 
 #[test]
-#[ignore = "waits for the functions behind a type's name, like `Link.from`"]
 fn an_address_from_elsewhere_is_made_a_link_first() {
     assert_rows_alone(
         WITH_PROPS,

@@ -122,7 +122,6 @@ fn amounts_in_the_currency_of_a_type_parameter_have_no_order() {
 
 /// What the error says to write.
 #[test]
-#[ignore = "waits for the functions of `Money`, like `converted`"]
 fn amounts_in_several_currencies_are_sorted_by_what_they_are_worth_in_one() {
     let in_show = Around {
         path: "lib/a.lr",

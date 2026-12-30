@@ -15,8 +15,17 @@ use crate::lost_parts::{errors_of_all_stages, unmarked};
 
 /// A server file, since only there code has a cookie.
 const PATH: &str = "lib/a.server.lr";
-/// The forms, drafts and streams are in a component.
+/// The forms, drafts and live values are in a component.
 const COMPONENT: &str = "ui/a.component.lr";
+const IN_A_COMPONENT: [&str; 7] = [
+    "Draft",
+    "FailedFacts",
+    "FailedRun",
+    "Field",
+    "Form",
+    "PendingFacts",
+    "Stream",
+];
 /// The name of the cookie in the rows of `Cookie`, which is no name in code, so an error says what the code says.
 const COOKIE: &str = "city";
 
@@ -33,6 +42,11 @@ const NO_COPY: &str = "values are immutable in Laros";
 const IN_TEXT: &str = "string interpolation `\"@{value}\"`";
 const IS_ITS_VALUE: &str = "The field itself gives its value, for example: `form.email`";
 const ALREADY_SENDS: &str = "A stream sends its own updates, so leave this out";
+const ONLY_A_STREAM: &str = "Only a stream keeps what arrived before it failed. The last value that loaded is in `previous`";
+const ONLY_A_STREAM_OF_A_RUN: &str =
+    "Only a stream keeps what arrived before it failed, so leave this out";
+const NOTHING_REPORTED: &str =
+    "It's there for a stream, and for a function that says how far it is with `reports`";
 const NOT_NEEDED: &str =
     "`map` and `filter` work on the list itself and give a new one, so leave this out";
 
@@ -45,6 +59,8 @@ const ROWS: &[Row] = &[
     ("Cookie", &["get"], Called("value"), "log.info(\"v\", v: «city.WORD»)"),
     ("Cookie", &["delete", "remove"], Called("clear"), "«city.WORD»()"),
     ("Draft", &["isDirty"], Called("edited"), "<button disabled=@{«draft.WORD»}>Save</button>"),
+    ("FailedFacts", &["partial"], Instead(ONLY_A_STREAM, "<div>@match (note) { Failed(e, f) => <p>@{f.previous ?? \"\"}</p>; Pending | Done => nothing }</div>"), "<div>@match (note) { Failed(e, f) => <p>@{«f.WORD»}</p>; Pending | Done => nothing }</div>"),
+    ("FailedRun", &["partial"], Instead(ONLY_A_STREAM_OF_A_RUN, "<div>@match (save.status) { Failed(e, f) => <p>@{f.input}</p>; null | Pending | Done => nothing }</div>"), "<div>@match (save.status) { Failed(e, f) => <p>@{«f.WORD»}</p>; null | Pending | Done => nothing }</div>"),
     ("Field", &["error"], Called("check"), "if («email.WORD» is Invalid) { <p>Look again</p> }"),
     ("Field", &["isDirty"], Called("edited"), "<button disabled=@{«form.email.WORD»}>Save</button>"),
     ("Field", &["value"], Instead(IS_ITS_VALUE, "<p>@{form.email}</p>"), "<p>@{«form.email.WORD»}</p>"),
@@ -72,6 +88,7 @@ const ROWS: &[Row] = &[
     ("Set", &["delete"], Called("remove"), "«tags.WORD»(\"tea\")"),
     ("Set", &["contains"], Called("has"), "log.info(\"v\", v: «tags.WORD»(\"tea\"))"),
     ("Set", &["clone"], Instead(NO_COPY, "tags = seen"), "tags = «seen.WORD»()"),
+    ("PendingFacts", &["partial"], Instead(NOTHING_REPORTED, "<div>@match (note) { Pending(p) => <p class:slow=@{p.slow}>Loading</p>; Done | Failed => nothing }</div>"), "<div>@match (note) { Pending(p) => <p>@{«p.WORD»}</p>; Done | Failed => nothing }</div>"),
     ("Result", &["unwrap", "expect"], Called("orBug"), "log.info(\"v\", v: «saved.WORD»(\"it's saved\"))"),
     ("Result", &["clone"], Instead(NO_COPY, "again = saved"), "again = «saved.WORD»()"),
     ("Stream", &["poll"], Instead(ALREADY_SENDS, "<button on:click=@{() => answer.refresh()}>Ask again</button>"), "<button on:click=@{() => «answer.WORD»(5s)}>Ask again</button>"),
@@ -92,12 +109,13 @@ const ROWS: &[Row] = &[
 /// The errors in a component with `line`, for the types that only a component or a page has, and in a function with
 /// it for all others.
 fn errors(ty: &str, line: &str, messages: &[Message]) -> (Vec<RenderedDiag>, Vec<RenderedDiag>) {
-    if ["Draft", "Field", "Form", "Stream"].contains(&ty) {
+    if IN_A_COMPONENT.contains(&ty) {
         let marked = format!(
             "record SignUp {{ string email }}
 record SignUpError {{}}
 component Fields(
-  Form<SignUp, void, SignUpError> form, Draft<SignUp> draft, Field<string> email, Stream<string, SignUpError> answer
+  Form<SignUp, void, SignUpError> form, Draft<SignUp> draft, Field<string> email, Stream<string, SignUpError> answer,
+  Async<string, SignUpError> note, Action<string, string, SignUpError> save,
 ) {{
   <input field=@{{email}} />
   {line}
@@ -133,7 +151,13 @@ fn a_name_of_another_language_has_its_error_alone_and_the_name_that_laros_has_ha
         }
     };
     for &(ty, words, ref laros, line) in ROWS {
-        let owner = if ty == "Cookie" { COOKIE } else { ty };
+        // The details of a state have no type that code can write either.
+        let owner = match ty {
+            "Cookie" => COOKIE,
+            "FailedFacts" | "FailedRun" => "f",
+            "PendingFacts" => "p",
+            ty => ty,
+        };
         for &foreign in words {
             let message = match *laros {
                 Called(member) => T014::ForeignMember {

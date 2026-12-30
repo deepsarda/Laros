@@ -11,6 +11,9 @@ const COMPARES: [&str; 3] = [
     "by a `Comparable`",
 ];
 
+/// How a table says that a type's name around a text is how a literal of the type is written.
+const A_LITERAL: &str = "A literal, checked when you compile";
+
 /// What the tables call a value of some types, and what a library file calls its type: `void form.reset()`. A type
 /// that's any, or that no code can write, has no other name there: `value.asOwner(string reason)`.
 const CALLED: [(&str, &str); 10] = [
@@ -171,8 +174,8 @@ fn entries_on(
     called.extend(declared_value(heading));
     let types: Vec<&str> = code(column("Type")).collect();
     for (at, text) in signatures.into_iter().enumerate() {
-        // `Url(string literal)` is how the type's literal is written, and no function.
-        if text.ends_with("(string literal)") {
+        // `Url(string literal)` is how the type's literal is written, and no function like `Password(string literal)`.
+        if text.ends_with("(string literal)") && does.starts_with(A_LITERAL) {
             continue;
         }
         called.extend(declared_value(text));

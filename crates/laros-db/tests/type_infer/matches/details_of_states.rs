@@ -1,8 +1,10 @@
 //! What each state of a live value holds, and what each failure does (API reference → 9.1 The types).
 
-use crate::programs::{assert_no_row_is_wrong, types_of_all_expressions};
+use laros_diagnostics::messages::T014;
 
-use super::In;
+use crate::programs::{Says, assert_no_row_is_wrong, types_of_all_expressions};
+
+use super::{In, assert_errors};
 
 /// Checks right `derived` values, and the types of all their expressions but `p`, `d` and `f` alone. The details of a
 /// state have no type that anybody could write (API reference → 9.1 The types).
@@ -279,4 +281,55 @@ fn a_name_has_the_type_of_what_its_state_holds() {
             ],
         ),
     ]);
+}
+
+/// "`f.partial` exists only on a stream", and `p.partial` where the function `reports` too. The details have no type to
+/// name, so the error says what the code calls them.
+#[test]
+fn what_has_arrived_so_far_is_there_only_for_a_stream_and_a_function_that_reports() {
+    let missing = |owner, guidance| -> Vec<Says> {
+        let foreign = "partial";
+        vec![
+            T014::ForeignGuidance {
+                owner,
+                foreign,
+                guidance,
+            }
+            .into(),
+        ]
+    };
+    let of_a_failure = "Only a stream keeps what arrived before it failed. The last value that loaded is in `previous`";
+    let of_a_wait =
+        "It's there for a stream, and for a function that says how far it is with `reports`";
+    assert_errors(
+        In::Component,
+        vec![
+            (
+                "derived string x = match (post) {
+                  Pending(p)    => «p.partial»
+                  Done | Failed => \"\"
+                }
+                <p>@{x}</p>",
+                missing("p", of_a_wait),
+            ),
+            (
+                "derived string x = match (post) {
+                  Failed(_, f)   => «f.partial»
+                  Pending | Done => \"\"
+                }
+                <p>@{x}</p>",
+                missing("f", of_a_failure),
+            ),
+            // Its progress is gone once it has failed.
+            (
+                "derived number x = match (report) {
+                  Pending(p)     => p.partial.done
+                  Failed(_, f)   => «f.partial».done
+                  Done           => 100
+                }
+                <p>@{x}</p>",
+                missing("f", of_a_failure),
+            ),
+        ],
+    );
 }
