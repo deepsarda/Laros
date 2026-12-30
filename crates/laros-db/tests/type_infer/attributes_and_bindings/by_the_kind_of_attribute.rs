@@ -176,8 +176,8 @@ fn the_address_of_a_link_is_a_link() {
             ("<a href=@{«user.name»}>a</a>", not_a_link("string")),
             ("<a href=@{«subtitle»}>a</a>", not_a_link("string?")),
             ("<a href=@{«site»}>a</a>", not_a_link("Url")),
-            // The most common use of an email address in a link.
-            ("<a «href»=\"mailto:@{user.email}\">a</a>", private("href")),
+            // In quotes, it has an error of its own: `personal_data_in_an_address.rs`.
+            ("<a href=@{«user.email»}>a</a>", private("href")),
             // Only an `<a>` leads to an imported file, and what someone just picked has no address yet.
             (
                 "<button formaction=@{«clip»}>a</button>",

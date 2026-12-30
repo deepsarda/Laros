@@ -1800,6 +1800,9 @@ T039.one-value: This address is one value, so it doesn't go in quotes
     - If it's a text, make a `Link` of it first, for example: `Link.parse(text)`.
 T039.runs-code: A link can't run code
     - To do something on a click, use a button: `<button on:click=@{save}>`.
+T039.personal-data: This address would have personal data in it, and everyone who sees the link can read it
+    - Use something that says nothing about the person, like an id, for example: `/members/@{user.id}`.
+    - If it has to be in there, say why, for example: `@{user.email.reveal("…")}`.
 T040.unreadable: Laros can't read `«text»` as the `«type»` that goes here
     - Write it like this: `"«example»"`.
 T040.url-scheme: A `Url` starts with `https://` or `http://`, and this one with `«scheme»:`

@@ -49,6 +49,7 @@
 //! - `personal_data_in_a_lambda.rs`: a `Pii` in the test of `filter`, `find` and the like, in your own functions, and in
 //!   the items of a labeled list.
 //! - `personal_data_in_an_argument.rs`: `name.endsWith(email)`, and what takes no labeled argument.
+//! - `personal_data_in_an_address.rs`: `href="/members/@{user.email}"`, and a `Url` or a `Link` in code.
 //! - `where_personal_data_may_not_go.rs`: a reason, a metric, a cookie, an address, a package, and a log, which it may.
 //! - `lists_of_personal_data.rs`: a labeled list, and what `map` and the like give for one.
 //! - `what_an_action_runs.rs`: the types of an `Action` and a `Form`, by the function that they run.
@@ -99,6 +100,7 @@ mod parts_of_a_mut;
 mod parts_of_personal_data;
 mod patterns_of_a_regex;
 mod personal_data_in_a_lambda;
+mod personal_data_in_an_address;
 mod personal_data_in_an_argument;
 mod plain_values_that_go_stale;
 mod programs;

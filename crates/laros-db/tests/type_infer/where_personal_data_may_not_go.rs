@@ -3,7 +3,7 @@
 //! table "Where a `Pii` may go"). A log takes it, since it prints `[pii]`.
 
 use laros_diagnostics::Code;
-use laros_diagnostics::messages::T010;
+use laros_diagnostics::messages::{T010, T039};
 
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
@@ -166,8 +166,8 @@ fn an_address_holds_no_personal_data() {
             "redirect(link.reveal(\"It's their own page\"))",
         ),
         (
-            "redirect(«\"/users/@{email}\"»)",
-            Says::Something(Code::T010),
+            "redirect(\"/users/@{«email»}\")",
+            T039::PersonalData {}.into(),
             "redirect(\"/users/@{user.name}\")",
         ),
     ]);
