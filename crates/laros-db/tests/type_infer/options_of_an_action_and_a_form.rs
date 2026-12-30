@@ -1,6 +1,7 @@
 //! The options of `action(f, by:, label:, onDone:, waiting:)` and of `formFor(f, start:, afterSubmit:, label:, onDone:)`
 //! (API reference → 10.1 and 11.1). What the two give is in `what_an_action_runs`.
 
+use laros_diagnostics::Message;
 use laros_diagnostics::messages::{T010, T012, T015};
 
 use crate::programs::{Says, does_not_fit};
@@ -264,4 +265,87 @@ fn what_runs_when_it_is_done_gets_what_the_run_made() {
             "mut string last = \"\"\nAction<void, void> leave = action(signOut, onDone: () => last = \"\")",
         ),
     ]);
+}
+
+/// "A parameter with no default … may be passed by position, or by name", and named arguments stand "in any order"
+/// (Expressions → Calls, rules 1 and 2). So the task may be `f:`, and it's the same task.
+#[test]
+fn the_task_may_be_passed_by_its_name() {
+    IN_A_COMPONENT.assert_types(&[
+        (
+            "Action<NewTodo, Todo, AddError> add = action(label: \"Adding\", f: addTodo)",
+            &[
+                "\"Adding\": string",
+                "action(label: \"Adding\", f: addTodo): Action<NewTodo, Todo, AddError>",
+            ],
+        ),
+        (
+            "Form<NewTodo, Todo, AddError> form = formFor(start: begin, f: addTodo)",
+            &[
+                "begin: NewTodo",
+                "formFor(start: begin, f: addTodo): Form<NewTodo, Todo, AddError>",
+            ],
+        ),
+        // A task waits for its calls, so this one gives no `Async`.
+        (
+            "Action<string, void> leave = action(by: (string id) => id, f: (string id) => signOut())",
+            &[
+                "id: string",
+                "(string id) => id: (string) => string",
+                "signOut(): void",
+                "(string id) => signOut(): (string) => void",
+                "action(by: (string id) => id, f: (string id) => signOut()): Action<string, void>",
+            ],
+        ),
+        // So does a function of the component, and its `?` passes a failure up.
+        (
+            "function Result<Todo, AddError> own(NewTodo n) { return Ok(addTodo(n)?) }\nAction<NewTodo, Todo, AddError> add = action(label: \"Adding\", f: own)",
+            &[
+                "n: NewTodo",
+                "addTodo(n): Result<Todo, AddError>",
+                "addTodo(n)?: Todo",
+                "Ok(addTodo(n)?): Result<Todo, AddError>",
+                "\"Adding\": string",
+                "own: (NewTodo) => Result<Todo, AddError>",
+                "action(label: \"Adding\", f: own): Action<NewTodo, Todo, AddError>",
+            ],
+        ),
+    ]);
+    let add = "Action<NewTodo, Todo, AddError> add =";
+    let form = "Form<NewTodo, Todo, AddError> form =";
+    let no_task = || Message::from(T015::InvalidTaskArg { name: "action" });
+    let unknown = |callee, left| {
+        let name = "task";
+        Message::from(T015::UnknownArgName { callee, name, left })
+    };
+    let rows = [
+        // The task isn't missing too.
+        (
+            format!("{add} action(«task»: addTodo, waiting: KeepLatest)"),
+            unknown("action", "`f`, `by:`, `label:` and `onDone:`"),
+            format!("{add} action(f: addTodo, waiting: KeepLatest)"),
+        ),
+        (
+            format!("{form} formFor(«task»: addTodo)"),
+            unknown(
+                "formFor",
+                "`f`, `start:`, `afterSubmit:`, `label:` and `onDone:`",
+            ),
+            format!("{form} formFor(f: addTodo)"),
+        ),
+        (
+            format!("{add} action(label: \"Adding\", f: «42»)"),
+            no_task(),
+            format!("{add} action(label: \"Adding\", f: addTodo)"),
+        ),
+        (
+            format!("{add} «action(label: \"Adding\")»"),
+            no_task(),
+            format!("{add} action(addTodo, label: \"Adding\")"),
+        ),
+    ];
+    let rows = rows.iter();
+    let rows =
+        rows.map(|(wrong, says, right)| (wrong.as_str(), says.clone().into(), right.as_str()));
+    IN_A_COMPONENT.assert_mistakes(rows.collect());
 }

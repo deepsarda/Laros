@@ -93,11 +93,18 @@ fn a_field_cannot_have_the_name_of_a_member_of_its_form_or_draft() {
 
 #[test]
 fn each_field_with_such_a_name_has_an_error() {
-    assert_says(vec![(
-        &["reset", "title", "status"],
-        "Form<Order, string> form = formFor(««send»»)",
-        vec![own_name("form", "reset"), own_name("form", "status")],
-    )]);
+    assert_says(vec![
+        (
+            &["reset", "title", "status"],
+            "Form<Order, string> form = formFor(««send»»)",
+            vec![own_name("form", "reset"), own_name("form", "status")],
+        ),
+        (
+            &["reset"],
+            "Form<Order, string> form = formFor(label: \"Sending\", f: «send»)",
+            vec![own_name("form", "reset")],
+        ),
+    ]);
 }
 
 #[test]
