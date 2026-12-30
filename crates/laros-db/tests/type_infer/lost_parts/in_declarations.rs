@@ -56,8 +56,8 @@ pub(super) fn rows() -> Vec<LostPart> {
                 concat!(
                     "record Admin { string role }\n",
                     "function string f(Admin a) { return «a.name» }\n",
-                    "function Admin g() { return Admin { name: «\"x\"», role: \"y\" } }\n",
-                    "function Admin h(Admin a) { return a.with(name: «\"x\"») }\n",
+                    "function Admin g() { return Admin { «name»: \"x\", role: \"y\" } }\n",
+                    "function Admin h(Admin a) { return a.with(«name»: \"x\") }\n",
                 ),
                 vec![
                     T014::NoSuchMember {

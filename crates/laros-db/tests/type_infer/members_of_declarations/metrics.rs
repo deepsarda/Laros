@@ -226,7 +226,7 @@ fn a_label_that_is_missing_or_one_too_many_or_of_another_type() {
             right,
         ),
         (
-            "checkouts.add(CheckoutLabels { plan: Pro, firstOrder: true, country: «\"in\"» })",
+            "checkouts.add(CheckoutLabels { plan: Pro, firstOrder: true, «country»: \"in\" })",
             T015::UnknownField {
                 record,
                 field: "country",

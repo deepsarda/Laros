@@ -123,9 +123,10 @@ component Edit(number start) {
             (
                 "<Picker value=@{1} «on:change»=@{add} />",
                 vec![
-                    T023::UnknownProp {
+                    T023::NearProp {
                         component: "Picker",
                         prop: "change",
+                        near: "changed",
                     }
                     .into(),
                 ],

@@ -6,7 +6,7 @@ use laros_diagnostics::{
     words::Place,
 };
 
-use super::{COMPONENT, LR, LostPart, USER, mismatch, unknown_field, word};
+use super::{COMPONENT, LR, LostPart, USER, mismatch, near_field, word};
 
 const ADD: &str = "function number add(number a, number b) { return a + b }\n";
 const TODO: &str = concat!(
@@ -181,8 +181,8 @@ pub(super) fn rows() -> Vec<LostPart> {
                     vec![mismatch("number", "string")],
                 ),
                 (
-                    "function User f(User u) { return u.with(agee: «3») }\n",
-                    vec![unknown_field("User", "agee")],
+                    "function User f(User u) { return u.with(«agee»: 3) }\n",
+                    vec![near_field("User", "agee", "age")],
                 ),
             ],
             left_out: vec![],
@@ -192,8 +192,8 @@ pub(super) fn rows() -> Vec<LostPart> {
                     vec![word("...", Place::Call), mismatch("number", "string")],
                 ),
                 (
-                    "function User f(User u) { return u.with(«...»u, agee: «3») }\n",
-                    vec![word("...", Place::Call), unknown_field("User", "agee")],
+                    "function User f(User u) { return u.with(«...»u, «agee»: 3) }\n",
+                    vec![word("...", Place::Call), near_field("User", "agee", "age")],
                 ),
             ],
         },
@@ -235,8 +235,11 @@ pub(super) fn rows() -> Vec<LostPart> {
                     vec![word("...", Place::Record), mismatch("number", "string")],
                 ),
                 (
-                    "function User f(User u) { return User { «...»u, agee: «3» } }\n",
-                    vec![word("...", Place::Record), unknown_field("User", "agee")],
+                    "function User f(User u) { return User { «...»u, «agee»: 3 } }\n",
+                    vec![
+                        word("...", Place::Record),
+                        near_field("User", "agee", "age"),
+                    ],
                 ),
             ],
         },
@@ -277,9 +280,10 @@ pub(super) fn rows() -> Vec<LostPart> {
                     "component B(string title) { <Card «{title}» «sise»=@{1} /> }\n",
                     vec![
                         S078 {}.into(),
-                        T023::UnknownProp {
+                        T023::NearProp {
                             component: "Card",
                             prop: "sise",
+                            near: "size",
                         }
                         .into(),
                     ],

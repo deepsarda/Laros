@@ -89,7 +89,7 @@ fn braces_have_each_required_field_and_no_other() {
     let right = "Chart.Options options = { kind: \"bar\" }";
     BRACES.assert_mistakes(vec![
         (
-            "Chart.Options options = { kind: \"bar\", colour: «\"red\"» }",
+            "Chart.Options options = { kind: \"bar\", «colour»: \"red\" }",
             unknown_field("Chart.Options", "colour"),
             right,
         ),
@@ -124,8 +124,13 @@ fn braces_have_each_required_field_and_no_other() {
         ),
         // Further in.
         (
-            "Chart.Options options = { kind: \"bar\", data: { labels: [], titel: «\"Sales\"» } }",
-            unknown_field("Chart.Data", "titel"),
+            "Chart.Options options = { kind: \"bar\", data: { labels: [], «titel»: \"Sales\" } }",
+            T015::NearField {
+                record: "Chart.Data",
+                field: "titel",
+                near: "title",
+            }
+            .into(),
             "Chart.Options options = { kind: \"bar\", data: { labels: [], title: \"Sales\" } }",
         ),
     ]);

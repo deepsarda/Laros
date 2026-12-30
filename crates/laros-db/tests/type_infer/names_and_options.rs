@@ -282,11 +282,12 @@ function User rename(User user, string name) {
                 vec![twice("with", "name")],
             ),
             (
-                "user.with(nam: «\"Asha\"»)",
+                "user.with(«nam»: \"Asha\")",
                 vec![
-                    T015::UnknownField {
+                    T015::NearField {
                         record: "User",
                         field: "nam",
+                        near: "name",
                     }
                     .into(),
                 ],

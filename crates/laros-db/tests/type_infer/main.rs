@@ -44,6 +44,7 @@
 //! - `an_item_by_its_index.rs`: what `[0]` gives, and on what it works.
 //! - `equality.rs`: what `==` can compare.
 //! - `keys_of_maps_and_items_of_sets.rs`: which types can be a key or an item.
+//! - `a_misspelled_field_or_prop.rs`: one error for a slip in the name of a field or a prop.
 //! - `props_left_out.rs`: which props a tag may leave out, `children` and the slots included.
 //! - `a_visitor_who_may_be_missing.rs`: what `uses Viewer?` gives a body.
 //! - `an_entry_of_a_map.rs`: the types of a `MapEntry`, by its key and its value.
@@ -64,6 +65,7 @@
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
 //! - `rows_in_a_project.rs`: the same, for rows that need other files beside them.
 
+mod a_misspelled_field_or_prop;
 mod a_test_with_is;
 mod a_type_around_its_text;
 mod a_visitor_who_may_be_missing;

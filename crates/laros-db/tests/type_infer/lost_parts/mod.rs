@@ -51,6 +51,16 @@ fn unknown_field(record: &str, field: &str) -> Message {
     T015::UnknownField { record, field }.into()
 }
 
+/// A slip in the name of a field: `near` is the right one.
+fn near_field(record: &str, field: &str, near: &str) -> Message {
+    T015::NearField {
+        record,
+        field,
+        near,
+    }
+    .into()
+}
+
 /// The errors of all stages in the file at `path` with `text`, in the order of their places. One that only says
 /// again what the parser said about the same mistake [counts with that one](laros_diagnostics::Diagnostic::repeats).
 pub(super) fn errors_of_all_stages(path: &str, text: &str) -> Vec<RenderedDiag> {
