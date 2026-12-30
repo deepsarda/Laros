@@ -142,9 +142,12 @@ impl<'a> Translator<'a> {
                 .push(self.function(owner, &[], None, signature));
         }
         self.sign(name, ItemKind::Interface, ItemSignatureKind::Interface);
+        seen.remove(name);
+        let extends = seen.into_iter().map(|parent| self.declared(parent));
         TypeDecl {
             has_lost_part: it.takes_any_name || it.has_lost_parent,
             ..no_mistakes(TypeDeclKind::Foreign {
+                extends: extends.collect(),
                 fields: it.fields,
                 functions: it.functions,
                 is_class: !object.news.is_empty(),

@@ -22,7 +22,7 @@ use laros_oxc::TsFile;
 use laros_oxc::js::{JsExport, JsField, JsObject, JsType, SavedPackage};
 
 use crate::cases::Union;
-use crate::decl::{DeclDb, ItemSignature, TypeDecl};
+use crate::decl::{DeclDb, ItemSignature, TypeDecl, TypeDeclKind};
 use crate::ty::{Ty, TypeDefId};
 
 pub use dom::type_declared_in;
@@ -280,4 +280,23 @@ pub fn has_foreign_types(file: &FilePath) -> bool {
 /// Whether `def` is a type of a package. A binding file counts as the packages that it uses.
 pub(crate) fn is_of_a_package(def: &TypeDefId) -> bool {
     def.key().is_some_and(|key| has_foreign_types(&key.file))
+}
+
+/// The class of a package that `ty` is, or another type of its objects. A union of them isn't one.
+pub(crate) fn class_of_a_package<'t>(db: &dyn DeclDb, ty: &'t Ty) -> Option<&'t TypeDefId> {
+    let Ty::Adt(adt) = ty else { return None };
+    (is_of_a_package(&adt.def) && Union::of(db, ty).is_none()).then_some(&adt.def)
+}
+
+/// Whether what a `ty` is, only JavaScript's `instanceof` and `typeof` tell: a package's object, or a `JsValue`.
+pub(crate) fn is_told_by_javascript(db: &dyn DeclDb, ty: &Ty) -> bool {
+    *ty == Ty::JsValue || class_of_a_package(db, ty).is_some()
+}
+
+/// Whether each object of a package's `class` is one of the class `of` too.
+pub(crate) fn is_or_extends(db: &dyn DeclDb, class: &TypeDefId, of: &TypeDefId) -> bool {
+    let decl = class.key().and_then(|key| db.type_decl(key));
+    let kind = decl.as_ref().map(|decl| &decl.kind);
+    class == of
+        || matches!(kind, Some(TypeDeclKind::Foreign { extends, .. }) if extends.contains(of))
 }

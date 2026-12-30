@@ -35,7 +35,7 @@ pub(crate) fn names_behind_a_null(
     if !all.any(|pat| may_be_null(&pat)) || !can_have_a_value(db, matched) {
         return found;
     }
-    let mut lowering = Lowering::new(db, body, inferred);
+    let mut lowering = Lowering::new(db, body, inferred, arms);
     let matched = lowering.number(matched);
     let mut above = Vec::with_capacity(arms.len());
     for arm in arms {

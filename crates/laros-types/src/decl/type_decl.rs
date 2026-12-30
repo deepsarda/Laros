@@ -10,7 +10,7 @@ use laros_hir::{
 };
 
 use crate::library::entry_of_a_collection;
-use crate::ty::{Ty, TypeParamId, print_ty};
+use crate::ty::{Ty, TypeDefId, TypeParamId, print_ty};
 
 use super::DeclDb;
 use super::lower_ty::{TyLowerCtx, signature_body_ref};
@@ -108,6 +108,8 @@ pub enum TypeDeclKind {
     /// A class, an interface or an object type of a package. Its functions that aren't called on a value are
     /// those that the type is called by itself, as a class is: `Stripe(env.stripeKey)`.
     Foreign {
+        /// Every type that it extends, those that its parents extend too.
+        extends: Vec<TypeDefId>,
         fields: Vec<FieldDecl>,
         functions: Vec<LibraryFunction>,
         /// Whether calling it makes a new object. JavaScript does that with `new`, so no other code can call it.

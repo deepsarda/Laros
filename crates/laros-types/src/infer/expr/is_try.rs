@@ -10,7 +10,7 @@ use crate::fits::{
     FitResult, FitSite, apply_pii, as_async_ty, as_result_ty, as_stream_ty, fits, std_adt_named,
     without_label,
 };
-use crate::packages::is_of_a_package;
+use crate::packages::is_told_by_javascript;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -122,10 +122,8 @@ impl InferCtx<'_> {
         let of = tested.behind_null();
         let may_be_null = of != tested;
         let union = Union::of(self.db, of);
-        // What a package's object or a `JsValue` is, JavaScript's `instanceof` and `typeof` tell. They hold for no
-        // `null`.
-        let is_foreign = matches!(of, Ty::Adt(adt) if is_of_a_package(&adt.def));
-        if *of == Ty::JsValue || (is_foreign && union.is_none()) {
+        // JavaScript's tests hold for no `null`.
+        if is_told_by_javascript(self.db, of) {
             let ty = self.lower_type_ref(target);
             return Ok((Narrowed { ty, case: None }, None));
         }

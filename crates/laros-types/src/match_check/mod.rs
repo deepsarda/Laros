@@ -4,7 +4,8 @@
 //!
 //! It reads the types that inference gave the patterns. A `match` stays without an error where a
 //! pattern has one already, or waits for what isn't known yet and so has the type `Unknown`: a
-//! package's types, and the `Failed` of a call, which is the platform's when the call can fail.
+//! `JsValue` read as a type of the project, and the `Failed` of a call, which is the platform's when
+//! the call can fail.
 
 mod lower;
 mod null;
@@ -81,7 +82,7 @@ fn check_match(
     (id, value): (ExprId, ExprId),
     arms: &[MatchArm],
 ) -> Vec<(BodyNode, Message)> {
-    let mut lowering = Lowering::new(db, body, inferred);
+    let mut lowering = Lowering::new(db, body, inferred, arms);
     let matched = inferred.expr_ty.get(value);
     let shapes = matched
         .filter(|ty| can_have_a_value(db, ty))

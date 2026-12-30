@@ -1,16 +1,18 @@
 //! A `match` of a program as the plain data that the walk reads: each type with its cases, and
 //! each pattern with what it takes.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::Name;
-use laros_hir::{Body, DurationUnit, Literal, NumberBits, Pat, PatId, SizeUnit};
+use laros_hir::{Body, DurationUnit, Literal, MatchArm, NumberBits, Pat, PatId, SizeUnit};
 
 use crate::cases::{CasePath, Union};
 use crate::decl::{DeclDb, can_have_a_value};
 use crate::infer::BodyTypes;
-use crate::ty::{Prim, Ty};
+use crate::packages::{class_of_a_package, is_or_extends};
+use crate::ty::{Prim, Ty, TypeDefId};
 
+use super::pats_in;
 use super::values::{CaseValues, Shape, Values};
 
 /// `null` and a value, the cases of a nullable, in the order that a message lists them in.
@@ -39,20 +41,35 @@ pub(super) struct Lowering<'a> {
     /// The type of each number, without its label, and what it is.
     types: Vec<(Ty, Kind)>,
     numbers: BTreeMap<Ty, usize>,
-    literals: BTreeMap<LiteralValue<'a>, u32>,
+    /// The number of each single value that a pattern names.
+    singles: BTreeMap<Single<'a>, u32>,
+    /// The classes of packages that the arms name.
+    classes: BTreeSet<&'a TypeDefId>,
     /// The name that's read as a `null` ([`shape_with_null`](Self::shape_with_null)).
     as_null: Option<&'a Name>,
 }
 
-/// A literal by its value, so that `60s` and `1m` are one.
+/// What a pattern names of a type whose values can't be listed.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-enum LiteralValue<'a> {
+enum Single<'a> {
+    /// A literal by its value, so that `60s` and `1m` are one.
     Number(u64),
     Text(&'a str),
+    /// The objects that a class of a package made, without those of the classes that extend it.
+    MadeBy(&'a TypeDefId),
 }
 
 impl<'a> Lowering<'a> {
-    pub(super) fn new(db: &'a dyn DeclDb, body: &'a Body, inferred: &'a BodyTypes) -> Self {
+    pub(super) fn new(
+        db: &'a dyn DeclDb,
+        body: &'a Body,
+        inferred: &'a BodyTypes,
+        arms: &[MatchArm],
+    ) -> Self {
+        let named = arms.iter().flat_map(|arm| pats_in(body, arm.pat));
+        let named = named.filter(|&pat| matches!(body.pats[pat], Pat::Typed { .. }));
+        let classes = named.filter_map(|pat| class_of_a_package(db, inferred.pat_ty.get(pat)?));
+        let classes = classes.collect();
         Self {
             db,
             body,
@@ -60,7 +77,8 @@ impl<'a> Lowering<'a> {
             values: Vec::new(),
             types: Vec::new(),
             numbers: BTreeMap::new(),
-            literals: BTreeMap::new(),
+            singles: BTreeMap::new(),
+            classes,
             as_null: None,
         }
     }
@@ -87,14 +105,14 @@ impl<'a> Lowering<'a> {
     }
 
     /// Finds the cases of the type `number`. `None` when they aren't all known: an error took one out
-    /// of the union, or the type is unknown or a package's.
+    /// of the union, or the type is unknown.
     pub(super) fn read(&mut self, number: usize) -> Option<()> {
         if !matches!(self.types[number].1, Kind::Unread) {
             return Some(());
         }
         let ty = self.types[number].0.clone();
         let (kind, values) = match &ty {
-            Ty::Unknown | Ty::Var(_) | Ty::JsValue | Ty::CatchErr(_) => {
+            Ty::Unknown | Ty::Var(_) | Ty::CatchErr(_) => {
                 return None;
             }
             Ty::Nullable(inner) => {
@@ -124,6 +142,7 @@ impl<'a> Lowering<'a> {
             | Ty::Never
             | Ty::SelfTy
             | Ty::Param(_)
+            | Ty::JsValue
             | Ty::Fn(_)
             | Ty::Pii(_)
             | Ty::Owned(_) => (Kind::Endless, Values::Endless),
@@ -199,9 +218,9 @@ impl<'a> Lowering<'a> {
                     .collect::<Option<_>>()
                     .map(Shape::Or),
                 Pat::Typed { .. } if without_label(ty) == self.ty(number) => Some(Shape::Any),
-                Pat::Typed { .. } => {
-                    self.inside(number, &self.way(pat), &mut |_, _| Some(Shape::Any))
-                }
+                Pat::Typed { .. } => self.inside(number, &self.way(pat), &mut |this, number| {
+                    this.instances(ty, number)
+                }),
                 Pat::Lit(literal) => self.inside(number, &self.way(pat), &mut |this, number| {
                     this.literal(literal, number)
                 }),
@@ -233,7 +252,7 @@ impl<'a> Lowering<'a> {
     fn inside(
         &mut self,
         number: usize,
-        way: &[(crate::ty::TypeDefId, usize)],
+        way: &[(TypeDefId, usize)],
         last: &mut dyn FnMut(&mut Self, usize) -> Option<Shape>,
     ) -> Option<Shape> {
         self.read(number)?;
@@ -281,15 +300,35 @@ impl<'a> Lowering<'a> {
                     let fields = Vec::new();
                     return Some(Shape::Case { case, fields });
                 }
-                LiteralValue::Text(text)
+                Single::Text(text)
             }
             Literal::Number(value) | Literal::Percent(value) => in_units(*value, 1.0)?,
             Literal::Duration { value, unit } => in_units(*value, milliseconds(*unit))?,
             Literal::Size { value, unit } => in_units(*value, bytes(*unit))?,
             Literal::Rate { .. } => return None,
         };
-        let next = u32::try_from(self.literals.len()).ok()?;
-        Some(Shape::One(*self.literals.entry(value).or_insert(next)))
+        self.single(value)
+    }
+
+    fn single(&mut self, value: Single<'a>) -> Option<Shape> {
+        let next = u32::try_from(self.singles.len()).ok()?;
+        Some(Shape::One(*self.singles.entry(value).or_insert(next)))
+    }
+
+    /// What a `ty` takes of a value of the type `number`, which it isn't: everything, unless it's one of the classes
+    /// that a package's object may be of. Then it takes what that class made, and each class that extends it.
+    fn instances(&mut self, ty: &'a Ty, number: usize) -> Option<Shape> {
+        let Some(class) = class_of_a_package(self.db, ty) else {
+            return Some(Shape::Any);
+        };
+        let db = self.db;
+        if matches!(self.ty(number), Ty::Adt(matched) if is_or_extends(db, &matched.def, class)) {
+            return Some(Shape::Any);
+        }
+        let classes = self.classes.clone().into_iter();
+        let taken = classes.filter(|named| is_or_extends(db, named, class));
+        let taken = taken.map(|named| self.single(Single::MadeBy(named)));
+        taken.collect::<Option<_>>().map(Shape::Or)
     }
 }
 
@@ -302,9 +341,9 @@ fn without_label(mut ty: &Ty) -> &Ty {
 }
 
 /// `None` for a number that the lexer refused.
-fn in_units<'a>(value: NumberBits, unit: f64) -> Option<LiteralValue<'a>> {
+fn in_units<'a>(value: NumberBits, unit: f64) -> Option<Single<'a>> {
     let value = NumberBits::from_f64(value.to_f64()? * unit).to_f64()?;
-    Some(LiteralValue::Number(value.to_bits()))
+    Some(Single::Number(value.to_bits()))
 }
 
 const fn milliseconds(unit: DurationUnit) -> f64 {

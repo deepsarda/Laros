@@ -11,9 +11,9 @@ use laros_hir::{
 
 use crate::cases::{Case, Union, Way, way_to};
 use crate::decl::join_segments;
-use crate::fits::{across, apply_pii, is_of_javascript, std_adt_named};
+use crate::fits::{Border, across, apply_pii, is_of_javascript, std_adt_named};
 use crate::match_check::{names_behind_a_null, pats_in};
-use crate::packages::is_of_a_package;
+use crate::packages::{class_of_a_package, is_of_a_package, is_told_by_javascript};
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -238,7 +238,17 @@ impl InferCtx<'_> {
         if ty == *scrutinee {
             return Some(ty);
         }
-        if matched.is_unknown() || ty.contains_unknown() || matched.ty.contains_unknown() {
+        if ty.contains_unknown() || matched.ty.contains_unknown() {
+            return None;
+        }
+        // One of a package's classes, which fits by what it has.
+        if is_told_by_javascript(self.db, &matched.ty)
+            && class_of_a_package(self.db, &ty).is_some()
+            && across(self.db, &ty, &matched.ty, Border::Anywhere).is_ok()
+        {
+            return Some(ty);
+        }
+        if matched.is_unknown() {
             return None;
         }
         // What a package gave is decoded where a pattern holds it too: `Ok(List<Doctor> found)`.
