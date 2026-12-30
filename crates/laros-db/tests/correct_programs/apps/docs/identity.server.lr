@@ -5,11 +5,8 @@ session Session
 record Session { UserId userId }
 record Viewer { UserId userId }
 
-@identity(user: UserId)
+@identity(user: userId)
 @provides
-function Result<Viewer, Denial> viewer() {
-  Session? s = session.get()
-  return if (s is Session) Ok(Viewer { userId: s.userId }) else Err(Unauthenticated)
-}
+function Result<Viewer, Denial> viewer(Session data) { return Ok(Viewer { userId: data.userId }) }
 
 expose function Viewer getMe() requires Viewer { return Viewer }

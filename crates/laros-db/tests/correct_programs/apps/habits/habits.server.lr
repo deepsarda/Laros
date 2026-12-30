@@ -5,15 +5,12 @@ session Session
 record Session { UserId userId }
 record Viewer { UserId userId }
 
-@identity(user: UserId)
+@identity(user: userId)
 @provides
-function Viewer viewer() {
-  Session? s = session.get()
-  if (s is Session) { return Viewer { userId: s.userId } }
-  Session fresh = Session { userId: UserId(random.uuid()) }
-  session.start(fresh)
-  return Viewer { userId: fresh.userId }
-}
+function Viewer? viewer(Session data) { return Viewer { userId: data.userId } }
+
+@public @rateLimit(5 per 10m, by: Ip)
+expose function void begin() { session.start(Session { userId: UserId(random.uuid()) }) }
 
 record Mark { HabitId id; PlainDate day; boolean done }
 record NewHabit { HabitId id; @length(min: 1, max: 60) string name; Rhythm rhythm = Daily }

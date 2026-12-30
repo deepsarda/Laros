@@ -9,11 +9,10 @@ record Session { UserId userId; SessionId id }
 record Viewer { UserId userId; SessionId sessionId }
 record Staff { UserId userId }
 
-@identity(user: UserId)
+@identity(user: userId)
 @provides
-function Result<Viewer, Denial> viewer() {
-  Session s = session.get().orError(Unauthenticated)?
-  return Ok(Viewer { userId: s.userId, sessionId: s.id })
+function Result<Viewer, Denial> viewer(Session data) {
+  return Ok(Viewer { userId: data.userId, sessionId: data.id })
 }
 
 @provides

@@ -1,0 +1,14 @@
+import { begin } from "~/habits.server"
+
+page Welcome() {
+  url mut Link? next = null
+  Action<void, void> starting = action(begin, onDone: () => navigate(next ?? "/", replace: true))
+
+  <h1>Your habits, without an account</h1>
+  <button disabled=@{starting.status is Pending} on:click=@{() => starting.run()}>Start</button>
+  match (starting.status) {
+    null | Pending | Done         => nothing
+    Failed(Denied(Limited(wait))) => <p role="alert">Try again in @{format.duration(wait)}.</p>
+    Failed(e)                     => raise e
+  }
+}

@@ -8,13 +8,11 @@ record Session { PersonId personId; string device }
 record Viewer { PersonId personId; Role role }
 record Admin { PersonId personId }
 
-@identity(user: PersonId)
+@identity(user: personId)
 @provides
-function Result<Viewer, Denial> viewer() {
-  Session? s = session.get()
-  if (s == null) { return Err(Unauthenticated) }
-  Role role = db.people.roleOf(s.personId).orError(Unauthenticated)?
-  return Ok(Viewer { personId: s.personId, role: role })
+function Result<Viewer, Denial> viewer(Session data) {
+  Role role = db.people.roleOf(data.personId).orError(Unauthenticated)?
+  return Ok(Viewer { personId: data.personId, role: role })
 }
 
 expose function Viewer getMe() requires Viewer { return Viewer }
@@ -39,4 +37,4 @@ function Density tableDensity() {
 expose function void chooseDensity(Density next) { density.set(next) }
 
 @public
-expose function void signOut() { session.end() }
+expose function void signOut() { session.clear() }
