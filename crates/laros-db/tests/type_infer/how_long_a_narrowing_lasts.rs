@@ -205,6 +205,38 @@ fn an_assignment_in_a_loop_ends_a_narrowing_in_the_whole_loop_and_after_it() {
     ]);
 }
 
+/// The list of a `for` is read once, before the first round, so nothing in the loop has run by then.
+#[test]
+fn an_assignment_in_a_for_ends_no_narrowing_in_the_list_of_its_header() {
+    IN_A_FUNCTION.assert_rows(&[
+        (
+            "for (string letter of s.characters) { s = null }",
+            &["string", "string?"],
+        ),
+        (
+            "for (string letter of s.characters) {\n  log.info(\"in\", s: s)\n  s = null\n}",
+            &["string", "string?", "string?"],
+        ),
+    ]);
+    // A loop around it goes through its header again.
+    let row = "while (b) {\n  for (string letter of s.characters) { s = null }\n}";
+    let (reads, errors) = IN_A_FUNCTION.reads_of_s(row);
+    assert_eq!(reads, vec!["string?".into(), "string?".into()]);
+    let source = IN_A_FUNCTION.source(row);
+    let ended = T016::NarrowingEndedByLoop { name: "s" };
+    let path = IN_A_FUNCTION.path;
+    assert_eq!(
+        errors,
+        [RenderedDiag::expected(
+            ended,
+            path,
+            &source,
+            "s.characters",
+            0
+        )]
+    );
+}
+
 /// A `while` reads its condition again before each round, so that belongs to the loop too.
 #[test]
 fn an_assignment_in_the_condition_of_a_while_ends_a_narrowing_from_its_start() {
