@@ -208,6 +208,15 @@ export Store type unread value unread
 export default type unread value unread
 ",
         ),
+        // Of two types that aren't read, nobody knows that they're the same, so neither is a list.
+        (
+            "export type Pair = [name: string, count: number];
+             export type State = [() => string, (text: string) => void];",
+            "\
+export Pair type unread
+export State type unread
+",
+        ),
         // It has no end if it's read through.
         (
             "export type Tree = string | Tree[];",

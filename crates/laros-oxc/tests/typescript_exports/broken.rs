@@ -151,6 +151,11 @@ fn a_text_that_is_never_closed() {
             "const a = 1;\nimport { b } from \"./b\nexport const c = 1;\n",
             2,
         ),
+        // Read on, each export behind it would be missing without a word.
+        (
+            "const a = 1;\n/** The open books.\nexport const b = 1;\n",
+            2,
+        ),
     ]);
 }
 
