@@ -1,9 +1,10 @@
-<!-- `PlainTime` (API reference → 1.10). -->
+<!-- `PlainTime` (API reference → 1.10, and 1.7 for `compare`). -->
 record PlainTime { number hour; number minute; number second; number millisecond; string text }
 
 function PlainTime plus(PlainTime time, number hours = 0, number minutes = 0, number seconds = 0, number milliseconds = 0) {}
 function PlainTime minus(PlainTime time, number hours = 0, number minutes = 0, number seconds = 0, number milliseconds = 0) {}
 function PlainTime with(PlainTime time, number hour = time.hour, number minute = time.minute, number second = time.second, number millisecond = time.millisecond) {}
+function number compare(PlainTime time, PlainTime other) {}
 
 function PlainTime? of(number hour, number minute, number second = 0) {}
 function PlainTime? parse(string text) {}

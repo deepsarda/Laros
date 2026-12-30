@@ -1,8 +1,9 @@
-<!-- `Instant` (API reference → 1.10). -->
+<!-- `Instant` (API reference → 1.10, and 1.7 for `compare`). -->
 record Instant { string text }
 
 Instant epoch = Instant("1970-01-01T00:00:00Z")
 
 function ZonedDateTime in(Instant instant, TimeZone zone) {}
+function number compare(Instant instant, Instant other) {}
 
 function Instant? parse(string text) {}

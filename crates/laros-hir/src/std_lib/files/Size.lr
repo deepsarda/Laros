@@ -1,4 +1,6 @@
-<!-- `Size` (API reference → 1.8). -->
+<!-- `Size` (API reference → 1.8, and 1.7 for `compare`). -->
 record Size {}
+
+function number compare(Size size, Size other) {}
 
 function Size? parse(string text) {}

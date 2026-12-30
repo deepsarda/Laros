@@ -1,4 +1,6 @@
-<!-- `Duration` (API reference → 1.8). -->
+<!-- `Duration` (API reference → 1.8, and 1.7 for `compare`). -->
 record Duration {}
+
+function number compare(Duration duration, Duration other) {}
 
 function Duration? parse(string text) {}

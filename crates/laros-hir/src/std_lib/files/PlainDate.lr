@@ -1,4 +1,4 @@
-<!-- `PlainDate` (API reference → 1.10). -->
+<!-- `PlainDate` (API reference → 1.10, and 1.7 for `compare`). -->
 record PlainDate {
   number year
   number month
@@ -15,6 +15,7 @@ function PlainDate minus(PlainDate date, number years = 0, number months = 0, nu
 function PlainDate with(PlainDate date, number year = date.year, number month = date.month, number day = date.day) {}
 function number until(PlainDate date, PlainDate other, DateUnit unit = Days) {}
 function PlainDateTime at(PlainDate date, PlainTime t) {}
+function number compare(PlainDate date, PlainDate other) {}
 
 function PlainDate? of(number year, number month, number day) {}
 function PlainDate? parse(string text) {}

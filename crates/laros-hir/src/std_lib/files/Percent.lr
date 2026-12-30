@@ -1,7 +1,8 @@
-<!-- `Percent` (API reference → 1.8 and 1.9). -->
+<!-- `Percent` (API reference → 1.8, 1.9, and 1.7 for `compare`). -->
 record Percent {}
 
 function number of(Percent percent, number whole) {}
 function Money<C> of<C>(Percent percent, Money<C> m, @option Rounding rounding) {}
+function number compare(Percent percent, Percent other) {}
 
 function Percent? parse(string text) {}

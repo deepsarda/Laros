@@ -1,4 +1,4 @@
-<!-- `ZonedDateTime` (API reference → 1.10). -->
+<!-- `ZonedDateTime` (API reference → 1.10, and 1.7 for `compare`). -->
 record ZonedDateTime {
   number year
   number month
@@ -24,5 +24,6 @@ function ZonedDateTime minus(ZonedDateTime moment, number years = 0, number mont
 function ZonedDateTime with(ZonedDateTime moment, number year = moment.year, number month = moment.month, number day = moment.day, number hour = moment.hour, number minute = moment.minute, number second = moment.second, number millisecond = moment.millisecond) {}
 function ZonedDateTime in(ZonedDateTime moment, TimeZone zone) {}
 function ZonedDateTime startOfDay(ZonedDateTime moment) {}
+function number compare(ZonedDateTime moment, ZonedDateTime other) {}
 
 function ZonedDateTime? parse(string text) {}

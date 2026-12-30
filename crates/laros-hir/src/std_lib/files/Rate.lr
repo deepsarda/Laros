@@ -1,2 +1,4 @@
-<!-- `Rate` (API reference → 1.8). -->
+<!-- `Rate` (API reference → 1.8, and 1.7 for `compare`). -->
 record Rate { number count; Duration per }
+
+function number compare(Rate rate, Rate other) {}
