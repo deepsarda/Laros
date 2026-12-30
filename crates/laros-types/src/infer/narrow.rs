@@ -127,6 +127,14 @@ pub struct Narrowed {
     pub case: Option<usize>,
 }
 
+impl Narrowed {
+    /// A place that nothing is known about.
+    pub(super) const UNKNOWN: Self = Self {
+        ty: Ty::Unknown,
+        case: None,
+    };
+}
+
 /// Two narrowing environments produced by a test expression: when true vs when false.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct Narrowing {
@@ -177,8 +185,8 @@ fn intersect_lists(
         if let Some((_, rn)) = right.iter().find(|(p, _)| p == place) {
             if ln.case.is_some() && ln.case == rn.case && ln.ty == rn.ty {
                 out.push((place.clone(), ln.clone()));
-            } else if ln.case.is_none()
-                && rn.case.is_none()
+            } else if (ln.case.is_none() && rn.case.is_none()
+                || [ln, rn].contains(&&Narrowed::UNKNOWN))
                 && let Ok(joined) = join_types(db, &[ln.ty.clone(), rn.ty.clone()], FitSite::Normal)
             {
                 out.push((

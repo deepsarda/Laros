@@ -262,6 +262,7 @@ impl InferCtx<'_> {
                 self.not_a_member(&named, &matched.ty, Written::AsAPattern(&[], None))
             });
             self.emit_pat(pat_id, message);
+            self.bind(local, Ty::Unknown);
         }
         is_member.then_some(ty)
     }

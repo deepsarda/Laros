@@ -20,6 +20,12 @@ use super::super::narrow::{NarrowEnv, Narrowed, Narrowing};
 use super::super::result::{Conversion, PlainTrySite};
 use super::said_by;
 
+/// What a test says the tested value is: where it holds, and where it doesn't, if that's one thing.
+type Said = (Narrowed, Option<Narrowed>);
+
+/// What a wrong test says, so that no other error follows from it, whether it holds or not.
+const NOTHING_KNOWN: Said = (Narrowed::UNKNOWN, Some(Narrowed::UNKNOWN));
+
 impl InferCtx<'_> {
     pub(in crate::infer::expr) fn type_is(
         &mut self,
@@ -56,50 +62,64 @@ impl InferCtx<'_> {
                 | laros_hir::TypeRef::Missing => Name::missing(),
             };
             self.emit_expr(expr_id, T012::ValueOnRight { name });
+            self.narrows(expr_id, value, NOTHING_KNOWN);
             return;
         }
 
-        let place = NarrowEnv::expr_place(self.body, self.res, value);
         let says = match self.what_is_says(value, tested, target) {
             Ok(says) => says,
             Err(message) => {
                 // A test before this one may have said it all, as in `item is Todo || item is Tag`. It takes nothing
                 // away that `is` may ask, so this one asks the declared type, and learns nothing new.
+                let place = NarrowEnv::expr_place(self.body, self.res, value);
                 if let Some((place, known)) = place.and_then(|place| self.narrow.take(&place)) {
                     let _ = self.type_is(expr_id, value, target);
-                    self.types.narrowings.remove(&expr_id);
+                    let says = self.types.narrowings.get(&expr_id);
+                    let mut holds = says.iter().flat_map(|says| &says.if_true);
+                    if !holds.any(|(_, it)| it.ty.contains_unknown()) {
+                        self.types.narrowings.remove(&expr_id);
+                    }
                     self.narrow.apply(place, known);
-                } else {
-                    self.emit_expr(expr_id, message);
+                    return;
                 }
-                return;
+                self.emit_expr(expr_id, message);
+                NOTHING_KNOWN
             }
         };
-        let is_live = tested.behind_null().is_live();
         // On a live value it's a plain test (rule 7).
-        if let Some((place, (holds, fails))) = place.zip(says).filter(|_| !is_live) {
-            let label = |says: Narrowed| Narrowed {
-                ty: apply_pii(says.ty, is_labeled),
-                case: says.case,
-            };
-            let if_false = fails.map(|fails| (place, label(fails)));
-            let narrowing = Narrowing {
-                if_true: self.says_of(value, label(holds)),
-                if_false: if_false.into_iter().collect(),
-            };
-            self.types.narrowings.insert(expr_id, narrowing);
+        if tested.behind_null().is_live() && says != NOTHING_KNOWN {
+            return;
         }
+        let label = |says: Narrowed| Narrowed {
+            ty: apply_pii(says.ty, is_labeled),
+            case: says.case,
+        };
+        let (holds, fails) = says;
+        self.narrows(expr_id, value, (label(holds), fails.map(label)));
     }
 
-    /// What a `value` of the type `tested` is where the test for `target` holds, and where it doesn't, if that's one
-    /// thing. `None` if the test says nothing that's known here. On a `T?` stands `T`, or what may stand there for a
-    /// `T`, and a `null` is none of them (rules 1 and 4).
+    /// Notes what the test `expr_id` says about its `value`.
+    fn narrows(&mut self, expr_id: ExprId, value: ExprId, (holds, fails): Said) {
+        let if_true = self.says_of(value, holds);
+        let Some((place, _)) = if_true.first() else {
+            return;
+        };
+        let if_false = fails.map(|fails| (place.clone(), fails));
+        let narrowing = Narrowing {
+            if_false: if_false.into_iter().collect(),
+            if_true,
+        };
+        self.types.narrowings.insert(expr_id, narrowing);
+    }
+
+    /// What a `value` of the type `tested` is where the test for `target` holds, and where it doesn't. On a `T?` stands
+    /// `T`, or what may stand there for a `T`, and a `null` is none of them (rules 1 and 4).
     fn what_is_says(
         &mut self,
         value: ExprId,
         tested: &Ty,
         target: TypeRefId,
-    ) -> Result<Option<(Narrowed, Option<Narrowed>)>, Message> {
+    ) -> Result<Said, Message> {
         let of = tested.behind_null();
         let may_be_null = of != tested;
         let union = Union::of(self.db, of);
@@ -108,7 +128,7 @@ impl InferCtx<'_> {
         let is_foreign = matches!(of, Ty::Adt(adt) if is_of_a_package(&adt.def));
         if *of == Ty::JsValue || (is_foreign && union.is_none()) {
             let ty = self.lower_type_ref(target);
-            return Ok(Some((Narrowed { ty, case: None }, None)));
+            return Ok((Narrowed { ty, case: None }, None));
         }
         if union.is_none() && !may_be_null {
             let found = Arg::Ty(self.print_ty(tested));
@@ -157,13 +177,13 @@ impl InferCtx<'_> {
                     member
                 } else {
                     let name = name.filter(|_| !self.has_lost_part(of));
-                    return name.map_or(Ok(None), |name| {
+                    return name.map_or(Ok(NOTHING_KNOWN), |name| {
                         let written = Written::BehindIs(value, other.as_ref());
                         Err(self.not_a_member(name.as_str(), found_in, written))
                     });
                 };
                 if ty.contains_unknown() {
-                    return Ok(None);
+                    return Ok(NOTHING_KNOWN);
                 }
                 let fit = fits(self.db, &ty, of, FitSite::Normal);
                 let is_member = matches!(fit, FitResult::IntoUnion(way) if !way.is_empty());
@@ -191,7 +211,7 @@ impl InferCtx<'_> {
             let ty = other.member.unwrap_or_else(|| of.clone());
             Some(Narrowed { ty, case })
         });
-        Ok(Some((holds, fails)))
+        Ok((holds, fails))
     }
 
     /// Types `operand?`. What a call gives says what its `?` may pass on, also where members and methods
