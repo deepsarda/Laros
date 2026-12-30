@@ -100,7 +100,9 @@ impl TyLowerCtx<'_> {
 pub(super) fn check_labels(db: &dyn DeclDb, key: &ItemKey, ty: &Ty, out: &mut Vec<Diagnostic>) {
     let body = db.signature_body(key);
     let written = body.signature_types.declared.map(|ty| &body.types[ty]);
-    if let Some(TypeRef::Named { args, .. }) = written
+    let kinds = ["Counter", "Gauge", "Histogram"];
+    if kinds.iter().any(|name| is_std_named(ty, name))
+        && let Some(TypeRef::Named { args, .. }) = written
         && let (Some(&at), Ty::Adt(metric)) = (args.first(), ty)
         && let Some(labels @ Ty::Adt(record)) = metric.args.first()
         && let Some(decl) = record.def.key().and_then(|key| db.type_decl(key))
