@@ -38,11 +38,11 @@ mod text;
 mod unify;
 mod written;
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-use laros_base::{ArenaMap, ItemKey, ItemKind};
+use laros_base::{ArenaMap, ItemKey, ItemKind, Name};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic};
 use laros_hir::{Body, BodyKinds, BodyResolution, ExprId, InnerBodyId, LocalId, StdId, TypeRefId};
 
@@ -89,6 +89,8 @@ pub(in crate::infer) struct InferCtx<'a> {
     /// What's found out so far. Until [`Self::into_result`], a type in it may hold a [`Ty::Var`], and
     /// `instantiations` is empty: those wait in `generic_uses`.
     types: BodyTypes,
+    /// What [`Self::name_behind`] answers for each expression, once it's asked.
+    names_behind: OnceCell<BTreeMap<ExprId, &'a Name>>,
     /// What [`Self::is_read_alone`] answered for an expression.
     read_alone: RefCell<ArenaMap<ExprId, bool>>,
     /// How often an expression's type was unknown.
@@ -158,6 +160,7 @@ impl<'a> InferCtx<'a> {
             local_lifetime: BTreeMap::new(),
             named_functions: NamedFunctions::default(),
             types: BodyTypes::default(),
+            names_behind: OnceCell::new(),
             read_alone: RefCell::new(ArenaMap::new()),
             unknown_exprs: 0,
             generic_uses: BTreeMap::new(),

@@ -133,14 +133,19 @@ impl InferCtx<'_> {
         Ty::Unknown
     }
 
-    /// What stands behind the `.` after `expr_id`: `name` in `Admin.name`.
+    /// What stands behind the `.` after `expr_id`: `name` in `Admin.name`. One walk through the body finds all of them,
+    /// so that a body with many names of types takes no longer for each.
     pub(super) fn name_behind(&self, expr_id: ExprId) -> Option<&Name> {
-        self.body.exprs.iter().find_map(|(_, it)| {
-            let Expr::Field { base, name, .. } = it else {
-                return None;
-            };
-            (*base == expr_id).then_some(name)
-        })
+        let names = self.names_behind.get_or_init(|| {
+            let fields = self.body.exprs.iter().filter_map(|(_, it)| {
+                let Expr::Field { base, name, .. } = it else {
+                    return None;
+                };
+                Some((*base, name))
+            });
+            fields.collect()
+        });
+        names.get(&expr_id).copied()
     }
 
     /// Whether the name of `key` alone makes one: a record without fields, like `NotFound`.
