@@ -4,7 +4,7 @@
 
 use laros_db::{ItemId, LarosDb, type_decl};
 use laros_diagnostics::BodyPart;
-use laros_diagnostics::messages::{T010, T012, T015, T025};
+use laros_diagnostics::messages::{T010, T012, T014, T015, T025};
 use laros_hir::ExprId;
 use laros_types::{BodyTypes, TypeDeclKind, UnionMemberKind};
 
@@ -77,6 +77,41 @@ fn a_case_named_from_its_tag_holds_the_whole_object() {
         "function number work(StripeEvent event) { return match (event) { CheckoutPaidEvent paid => paid.total
            CheckoutSessionExpired(expired) => expired.reason.length
            Unlisted(_, _) => 0 } }",
+    ]);
+}
+
+/// Both events have an `id`. An `Unlisted` one may have none, and it's still possible behind the `else`.
+#[test]
+fn a_field_of_every_listed_object_needs_a_test_too() {
+    let no_id = || -> Says {
+        T014::FieldNotOnUnion {
+            r#type: "CheckoutPaidEvent | CheckoutExpiredEvent",
+            name: "id",
+        }
+        .into()
+    };
+    EVENTS.assert_mistakes(vec![
+        (
+            "function string work(StripeEvent event) { return «event.id» }",
+            no_id(),
+            "function string work(StripeEvent event) { return match (event) { CheckoutSessionCompleted(paid) => paid.id
+           CheckoutSessionExpired(expired) => expired.id
+           Unlisted(_, _) => \"\" } }",
+        ),
+        (
+            "function string work(StripeEvent event) { return if (event is CheckoutSessionCompleted) event.id else «event.id» }",
+            no_id(),
+            "function string work(StripeEvent event) { return if (event is CheckoutSessionCompleted) event.id else \"\" }",
+        ),
+        (
+            "function string work(StripeEvent event) { return if (event is CheckoutSessionCompleted) «event.reason» else \"\" }",
+            T014::NoSuchMember {
+                ty: "CheckoutPaidEvent",
+                name: "reason",
+            }
+            .into(),
+            "function string work(StripeEvent event) { return if (event is CheckoutSessionExpired) event.reason else \"\" }",
+        ),
     ]);
 }
 
