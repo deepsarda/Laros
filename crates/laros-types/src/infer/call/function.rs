@@ -6,7 +6,7 @@ use std::iter;
 
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T013, T014};
+use laros_diagnostics::messages::{T010, T011, T013, T014};
 use laros_hir::{CallArg, ExprId, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, FnSig, ItemSignatureKind, Runs, TypeParamSig};
@@ -126,7 +126,7 @@ impl InferCtx<'_> {
         let sig = called.sig;
         let targs = self.type_args_of(expr_id, called, type_args);
         if let (Some(on), Some(first)) = (&called.on, called.first())
-            && !self.fits_the_receiver(expr_id, on, first, &targs)
+            && !self.fits_the_receiver(expr_id, called, on, first, &targs)
         {
             self.read_args(args);
             return Ty::Unknown;
@@ -168,6 +168,7 @@ impl InferCtx<'_> {
         };
         let mut read = called.read.clone();
         let values = with_param_types(&params, args);
+        self.read_currencies(called, &targs, &values, &mut read);
         for mistake in self.solve_type_params(&of, &values, &mut read) {
             self.emit_expr(expr_id, mistake);
         }
@@ -233,6 +234,49 @@ impl InferCtx<'_> {
         let params: Vec<Ty> = params.into_iter().map(|(_, ty, _)| ty).collect();
         self.record_expr_ty(callee, Ty::func(params, returns));
         ret
+    }
+
+    /// Reads the arguments that name a currency, `Usd` in `price.converted(to: Usd, …)`: those for a type
+    /// parameter that the signature has in a `Money< >`. A currency is expected there, so its bare name is
+    /// one, and nothing else fits (Language specification → Types → Money and Currency, rule 2).
+    fn read_currencies(
+        &mut self,
+        called: &Called<'_>,
+        targs: &[Ty],
+        values: &[(ExprId, Ty)],
+        read: &mut BTreeMap<ExprId, Ty>,
+    ) {
+        let sig = called.sig;
+        let types = sig.params.iter().map(|param| &param.ty);
+        let types: Vec<&Ty> = types.chain([&sig.return_ty]).collect();
+        let is_of_an_amount = |param: &TypeParamSig| {
+            let amount = Ty::std_adt(StdId::MONEY, [Ty::Param(param.id)]);
+            types.iter().any(|ty| ty.any_node(&|part| *part == amount))
+        };
+        let params = sig.type_params.iter().zip(targs);
+        let currencies: Vec<&Ty> = params
+            .filter(|(param, targ)| matches!(targ, Ty::Var(_)) && is_of_an_amount(param))
+            .map(|(_, targ)| targ)
+            .collect();
+        let any = Ty::std_adt(StdId::CURRENCY, []);
+        for (value, _) in values.iter().filter(|(_, ty)| currencies.contains(&ty)) {
+            let ty = match read.get(value) {
+                Some(ty) => ty.clone(),
+                None => self.type_expr(*value, Some(&any)),
+            };
+            let ty = self.unifier.resolve_deep(&ty);
+            let is_one = fits(self.db, &ty, &any, FitSite::Normal).is_ok();
+            if !is_one {
+                self.emit_expr(
+                    *value,
+                    T010::Mismatch {
+                        found: Arg::Ty(self.print_ty(&ty)),
+                        expected: Arg::Ty(self.print_ty(&any)),
+                    },
+                );
+            }
+            read.insert(*value, if is_one { ty } else { Ty::Unknown });
+        }
     }
 
     /// Whether no type parameter that's still open in `given` could make it fit `expected`.
@@ -316,6 +360,7 @@ impl InferCtx<'_> {
     fn fits_the_receiver(
         &mut self,
         expr_id: ExprId,
+        called: &Called<'_>,
         on: &Receiver,
         first: &Ty,
         targs: &[Ty],
@@ -331,15 +376,24 @@ impl InferCtx<'_> {
             );
             return false;
         }
-        // Each amount in a `List<Money<Currency>>` has a currency of its own, so no one `C` is all of
-        // theirs. Of the library, only `sum` asks for a list of one currency.
-        let wants_one = matches!(first, Ty::Adt(list) if list.args.iter().any(|item| {
-            matches!(item, Ty::Adt(money) if money.def.is_std(StdId::MONEY)
-                && matches!(money.args[..], [Ty::Param(_)]))
-        }));
+        // Two amounts in any `Currency` may have two, so no one `C` is that of both. Of the library, only
+        // `sum` asks for a list of one currency, and only `compare` for a second amount in the same one.
+        let is_amount = |ty: &Ty| {
+            matches!(ty, Ty::Adt(money) if money.def.is_std(StdId::MONEY)
+            && matches!(money.args[..], [Ty::Param(_)]))
+        };
         let is_any = |ty: &Ty| matches!(ty, Ty::Adt(adt) if adt.def.is_std(StdId::CURRENCY));
-        if wants_one && self.unifier.resolve_deep(&wanted).any_node(&is_any) {
+        if !self.unifier.resolve_deep(&wanted).any_node(&is_any) {
+            return true;
+        }
+        if matches!(first, Ty::Adt(list) if list.args.iter().any(is_amount)) {
             self.emit_expr(expr_id, T014::ListSumCurrency {});
+            return false;
+        }
+        let mut others = called.sig.params.iter().skip(1);
+        if is_amount(first) && others.any(|param| param.ty == *first) {
+            let (op, method) = ("compare", "compareSame");
+            self.emit_expr(expr_id, T011::OpenCurrency { op, method });
             return false;
         }
         true

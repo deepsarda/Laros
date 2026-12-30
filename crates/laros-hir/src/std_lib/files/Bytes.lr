@@ -1,2 +1,12 @@
 <!-- `Bytes` (API reference → 1.11). -->
 record Bytes { Size size; boolean isEmpty }
+
+function Bytes take(Bytes bytes, number n) {}
+function Bytes skip(Bytes bytes, number n) {}
+function string toBase64(Bytes bytes, boolean urlSafe = false) {}
+function string toHex(Bytes bytes) {}
+
+function Bytes from(string text) {}
+function Bytes? fromBase64(string text) {}
+function Bytes? fromHex(string text) {}
+function Bytes join(List<Bytes> parts) {}

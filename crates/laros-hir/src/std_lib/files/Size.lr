@@ -1,2 +1,4 @@
 <!-- `Size` (API reference → 1.8). -->
 record Size {}
+
+function Size? parse(string text) {}

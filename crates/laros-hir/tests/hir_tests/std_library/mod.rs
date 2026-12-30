@@ -75,8 +75,7 @@ const NOT_YET: [&str; 7] = [
 
 /// The types that the spec gives functions and whose files have none yet. This list only gets shorter: a file
 /// that has functions and is still on it fails, and one that isn't on it is compared.
-const WITHOUT_FUNCTIONS: &str = "Async BoundaryContext Bytes Currency Duration HttpResponse \
-    InstallPrompt Link Money Password Percent Pii Response Size Url WorkerValue";
+const WITHOUT_FUNCTIONS: &str = "BoundaryContext Link Password Pii Response Url WorkerValue";
 
 /// What no declaration can say: `f.input` has the type of what a run was started with, and an `Async` has no
 /// type parameter for it (9.1).

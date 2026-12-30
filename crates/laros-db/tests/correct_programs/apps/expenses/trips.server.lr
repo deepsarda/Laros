@@ -47,7 +47,7 @@ expose function Result<List<Debt>, SplitError> debts(TripId id) {
 @public @rateLimit(60 per 1h, by: Ip)
 expose function Result<Expense, AddError> addExpense(NewExpense n) {
   Trip trip = db.trips.byId(n.trip).orError(NoSuchTrip)?
-  Money<Currency> typed = Money.of(n.amount, n.currency).orBug("the check read it")?
+  Money<Currency> typed = Money.of(n.amount, n.currency).orBug("the check read it")
   Money<Currency> amount = if (n.currency == trip.currency) typed else inTripsCurrency(typed, trip.currency)?
   Expense e = Expense { id: n.id, paidBy: n.paidBy, amount: amount, what: n.what.trim(), day: n.day, between: n.between.items }
   db.trips.add(n.trip, e)?

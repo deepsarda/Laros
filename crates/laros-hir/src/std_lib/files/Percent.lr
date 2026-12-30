@@ -1,2 +1,7 @@
-<!-- `Percent` (API reference → 1.8). -->
+<!-- `Percent` (API reference → 1.8 and 1.9). -->
 record Percent {}
+
+function number of(Percent percent, number whole) {}
+function Money<C> of<C>(Percent percent, Money<C> m, Rounding rounding) {}
+
+function Percent? parse(string text) {}

@@ -1,2 +1,4 @@
 <!-- `Duration` (API reference → 1.8). -->
 record Duration {}
+
+function Duration? parse(string text) {}

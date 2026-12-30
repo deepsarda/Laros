@@ -1,4 +1,4 @@
-<!-- `Async<T, E, S>` (API reference → 9.1). What `p`, `d` and `f` hold has no type that code can write,
+<!-- `Async<T, E, S>` (API reference → 9.1 and 9.2). What `p`, `d` and `f` hold has no type that code can write,
      so its records are named only here. -->
 union Async<T, E, S> =
   | Pending(PendingFacts<S> p)
@@ -8,3 +8,8 @@ union Async<T, E, S> =
 record PendingFacts<S> { WaitReason why; boolean slow; S partial; UploadProgress? upload }
 record DoneFacts { Instant fetchedAt; Freshness freshness }
 record FailedFacts<T> { number attempt; T? previous }
+
+function Async<T, E, S> debounce<T, E, S>(Async<T, E, S> read, Duration d) {}
+function Async<T, E, S> poll<T, E, S>(Async<T, E, S> read, Duration d, ((T) => boolean)? until = null) {}
+function void refresh<T, E, S>(Async<T, E, S> read) {}
+function void retry<T, E, S>(Async<T, E, S> read) {}

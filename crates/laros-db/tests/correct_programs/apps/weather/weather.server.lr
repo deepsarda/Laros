@@ -20,7 +20,7 @@ expose function Result<Forecast, WeatherError> getForecast(CityId city) {
 expose function List<Alert> alertsFor(CityId city) {
   HttpResponse answer = http.get<HttpResponse>("https://alerts.example/v2/@{city.value}", headers: { "accept": "application/json" }).orUnavailable("the alerts have one address")?
   if (answer.status == 204) { return [] }
-  return answer.json<List<Alert>>().orBug("the alerts are a list")?
+  return answer.json<List<Alert>>()?
 }
 
 @writes(alerts) @schedule("*/15 6-22 * * MON-FRI", zone: "Asia/Kolkata")

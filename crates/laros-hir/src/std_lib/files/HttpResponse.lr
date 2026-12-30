@@ -1,2 +1,8 @@
 <!-- `HttpResponse` (API reference → 7.1). -->
 record HttpResponse { number status }
+
+function string? header(HttpResponse response, string name) {}
+function string text(HttpResponse response) {}
+function Bytes bytes(HttpResponse response) {}
+<!-- A body that doesn't fit is a `Bug`, which the `?` passes on, so there's no error to handle. -->
+function Result<T, never> json<T>(HttpResponse response) {}

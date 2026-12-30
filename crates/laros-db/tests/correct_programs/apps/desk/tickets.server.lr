@@ -46,7 +46,7 @@ expose function Result<void, TicketError> takeTicket(TicketId id) requires Staff
 }
 
 expose function void note(NewNote n) requires Staff {
-  Bytes key = Bytes.fromBase64(env.sealingKey).orBug("the key is base64")?
+  Bytes key = Bytes.fromBase64(env.sealingKey).orBug("the key is base64")
   Bytes? sealed = if (n.secret) crypto.encrypt(n.text, using: key) else null
   db.tickets.note(n.ticket, Note { id: n.id, by: Staff.userId, text: if (n.secret) "" else n.text, sealed: sealed })?
 }

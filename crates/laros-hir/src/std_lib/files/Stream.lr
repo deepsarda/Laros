@@ -1,4 +1,4 @@
-<!-- `Stream<C, E>` (API reference → 9.1 and 10.3): an `Async` of the list of its chunks. -->
+<!-- `Stream<C, E>` (API reference → 9.1, 9.2 and 10.3): an `Async` of the list of its chunks. -->
 union Stream<C, E> =
   | Pending(PendingFacts<C> p)
   | Done(List<C> value, DoneFacts d)
@@ -7,5 +7,12 @@ union Stream<C, E> =
 record PendingFacts<C> { WaitReason why; boolean slow; List<C> partial; UploadProgress? upload }
 record DoneFacts { Instant fetchedAt; Freshness freshness }
 record FailedFacts<C> { number attempt; List<C> partial }
+
+<!-- It sends its own updates, so there's no `poll`. -->
+function Stream<C, E> debounce<C, E>(Stream<C, E> stream, Duration d) {}
+function Stream<C, E> keepLast<C, E>(Stream<C, E> stream, number n) {}
+function void refresh<C, E>(Stream<C, E> stream) {}
+function void retry<C, E>(Stream<C, E> stream) {}
+function void cancel<C, E>(Stream<C, E> stream) {}
 
 function Stream<C, F> mapError<C, E, F>(Stream<C, E> stream, F f(E error)) {}

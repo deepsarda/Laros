@@ -6,3 +6,20 @@ record Money<C> {
   boolean isZero
   boolean isNegative
 }
+
+function Money<C> Money<C>(number minor, C currency) {}
+function Money<C>? of<C>(string amount, C currency) {}
+
+function Money<C> abs<C>(Money<C> money) {}
+function number compare<C>(Money<C> money, Money<C> other) {}
+function Money<C> times<C>(Money<C> money, number factor, Rounding rounding) {}
+function List<Money<C>> split<C>(Money<C> money, number parts) {}
+function List<Money<C>> allocate<C>(Money<C> money, List<number> weights) {}
+function Money<D> converted<C, D>(Money<C> money, D to, number rate, Rounding rounding) {}
+function Money<C>? inCurrency<C>(Money<Currency> money, C currency) {}
+
+<!-- Two amounts whose currencies are known only while the app runs. -->
+function Result<Money<Currency>, CurrencyMismatch> plusSame(Money<Currency> money, Money<Currency> other) {}
+function Result<Money<Currency>, CurrencyMismatch> minusSame(Money<Currency> money, Money<Currency> other) {}
+function Result<number, CurrencyMismatch> compareSame(Money<Currency> money, Money<Currency> other) {}
+function Result<number, CurrencyMismatch> ratioSame(Money<Currency> money, Money<Currency> other) {}

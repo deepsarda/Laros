@@ -98,14 +98,15 @@ impl InferCtx<'_> {
         }
         for (value, param) in values {
             let param = self.unifier.resolve_deep(param);
-            if !param.contains_var() || !self.is_read_alone(*value) {
+            if !param.contains_var() {
                 continue;
             }
             // `form.day` says what `T` is of a `Field<T>`, and gives its value anywhere else.
             let field = as_field_ty(param.behind_null()).map(|_| &param);
             let ty = match read.get(value) {
                 Some(ty) => ty.clone(),
-                None => self.type_expr(*value, field),
+                None if self.is_read_alone(*value) => self.type_expr(*value, field),
+                None => continue,
             };
             given.read(&param, &self.unifier.resolve_deep(&ty));
             read.insert(*value, ty);

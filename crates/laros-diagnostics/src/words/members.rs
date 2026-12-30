@@ -26,6 +26,8 @@ const NO_COPY: MemberWord = MemberWord::Guidance("values are immutable in Laros"
 const NOT_NEEDED: MemberWord = MemberWord::Guidance(
     "`map` and `filter` work on the list itself and give a new one, so leave this out",
 );
+const ALREADY_SENDS: MemberWord =
+    MemberWord::Guidance("A stream sends its own updates, so leave this out");
 
 /// The type, the names of other languages, and what Laros has for them.
 #[rustfmt::skip]
@@ -64,6 +66,7 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("Result", &["clone"], NO_COPY),
     ("number", &["parseInt", "parseFloat"], MemberWord::Member("parse")),
     ("number", &["toString"], IN_TEXT),
+    ("Stream", &["poll"], ALREADY_SENDS),
     ("string", &["len", "size"], MemberWord::Member("length")),
     ("string", &["charAt"], MemberWord::Member("characters")),
     ("string", &["lower", "toLower"], MemberWord::Member("toLowerCase")),
