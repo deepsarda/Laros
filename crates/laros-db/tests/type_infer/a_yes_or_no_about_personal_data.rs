@@ -19,7 +19,7 @@ impl Patient {
 }
 union Check = Done(boolean passed) | Open
 newtype Consent(boolean)
-function void show(Patient patient, Patient other, List<Patient> patients, Pii<Patient> hidden, Pii<List<boolean>> flags, Pii<Consent> consent, Pii<Check> check, Pii<number> salary, boolean isOpen) {",
+function void show(Patient patient, Patient other, List<Patient> patients, Pii<Patient> hidden, Pii<List<boolean>> flags, Pii<Consent> consent, Pii<Check> check, Pii<Result<boolean, string>> answer, Pii<number> salary, boolean isOpen) {",
     after: "}\n",
     beside: &[(
         "ui/mail.component.lr",
@@ -93,7 +93,7 @@ fn a_stored_yes_or_no_keeps_its_label() {
             labeled("boolean"),
             "Pii<boolean> a = patient.smokes",
         ),
-        // It's stored in a record, a list, a newtype or a case that has the label as a whole.
+        // It's stored in a record, a list, a newtype, a case or a result that has the label as a whole.
         (
             "boolean a = «hidden.isNew»",
             labeled("boolean"),
@@ -113,6 +113,11 @@ fn a_stored_yes_or_no_keeps_its_label() {
             "if (check is Done) { boolean a = «check.passed» }",
             labeled("boolean"),
             "if (check is Done) { Pii<boolean> a = check.passed }",
+        ),
+        (
+            "boolean a = «answer.orBug(\"no answer\")»",
+            labeled("boolean"),
+            "Pii<boolean> a = answer.orBug(\"no answer\")",
         ),
     ]);
 }

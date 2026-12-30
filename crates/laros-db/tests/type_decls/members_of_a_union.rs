@@ -147,6 +147,19 @@ union Account = type User | type Admin
             ("union Someone = type User | type Admin", vec![]),
             ("union Subject = type UserId | type OrderId", vec![]),
             ("union Column = List<string> | List<number>", vec![]),
+            // Of a generic union, what's inside of it with its type arguments.
+            (
+                "union Found<T> = type T | Nothing\nunion Page = type Found<User> | type «User»",
+                fits_both("User", "Page", "Found<User>", "User"),
+            ),
+            (
+                "union Found<T> = type T | Nothing\nunion Page = type Found<User> | type Admin",
+                vec![],
+            ),
+            (
+                "union Found<T> = type T | Nothing\nunion Page = type Found<User> | type Found<string>",
+                vec![],
+            ),
         ],
     );
 }

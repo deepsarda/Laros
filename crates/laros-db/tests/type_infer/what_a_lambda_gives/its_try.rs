@@ -248,6 +248,39 @@ fn a_lambda_with_a_try_gives_a_result_with_its_error() {
     );
 }
 
+/// A value waits for the others to say the type of the error, and is read with what a test said where it stands.
+#[test]
+fn a_try_behind_a_test_for_null_reads_the_tested_value() {
+    let may_be_null = T010::MaybeNull { found: "string?" }.into();
+    assert_rows(
+        OF_A_LIST,
+        &[(
+            "items.map((Item i) => {\nif (i.note != null) { return Ok(short(i.note)?) }\nErr(LineError.Refused)\n})",
+            &[
+                "items: List<Item>",
+                "i: Item",
+                "i.note: string?",
+                "null: string?",
+                "i.note != null: boolean",
+                "i: Item",
+                "i.note: string",
+                "short(i.note): Result<string, LineError>",
+                "short(i.note)?: string",
+                "Ok(short(i.note)?): Result<string, LineError>",
+                "LineError: no type",
+                "LineError.Refused: LineError",
+                "Err(LineError.Refused): Result<string, LineError>",
+                "(Item i) => { if (i.note != null) { return Ok(short(i.note)?) } Err(LineError.Refused) }: (Item) => Result<string, LineError>",
+                "items.map((Item i) => { if (i.note != null) { return Ok(short(i.note)?) } Err(LineError.Refused) }): List<Result<string, LineError>>",
+            ],
+        )],
+        vec![(
+            "items.map((Item i) => {\nif (i.count == 0) { return Ok(short(«i.note»)?) }\nErr(LineError.Refused)\n})",
+            vec![may_be_null],
+        )],
+    );
+}
+
 fn whose(case: &'static str) -> Says {
     T010::UnreadableBareCase { case }.into()
 }

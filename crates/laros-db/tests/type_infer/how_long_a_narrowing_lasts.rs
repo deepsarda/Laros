@@ -2,10 +2,11 @@
 //! assignment stands in code that runs later.
 
 use laros_db::{ItemId, body, file_diagnostics};
-use laros_diagnostics::messages::T016;
+use laros_diagnostics::messages::{T010, T016};
 use laros_hir::{Expr, ExprId, Stmt};
 use laros_types::print_ty;
 
+use crate::rows_in_a_project::InProject;
 use crate::{RenderedDiag, fp, infer_named, item_key, make_db, render_diags};
 
 /// The body of a declaration, inside `if (s != null) { … }`. What stands below the row reads `s` once more.
@@ -112,6 +113,41 @@ fn an_assigned_value_still_has_what_the_test_said() {
             &["string", "string", "string?"],
         ),
     ]);
+}
+
+const SUM: InProject<'static> = InProject {
+    path: "lib/a.lr",
+    item: "sum",
+    before: "function number sum(List<number> all) {\n  mut number? total = all.first",
+    after: "  return total ?? 0\n}\n",
+    beside: &[],
+    without_a_type: &[],
+};
+
+/// `total += 1` reads `total` before it assigns it.
+#[test]
+fn an_updating_assignment_reads_what_the_test_said() {
+    SUM.assert_types(&[(
+        "  if (total != null) { total += 1 }",
+        &[
+            "all: List<number>",
+            "all.first: number?",
+            "total: number?",
+            "null: number?",
+            "total != null: boolean",
+            "total: number?",
+            "1: number",
+            // Behind it, its declared type again.
+            "total: number?",
+            "0: number",
+            "total ?? 0: number",
+        ],
+    )]);
+    SUM.assert_mistakes(vec![(
+        "  «total» += 1",
+        T010::MaybeNull { found: "number?" }.into(),
+        "  if (total != null) { total += 1 }",
+    )]);
 }
 
 #[test]

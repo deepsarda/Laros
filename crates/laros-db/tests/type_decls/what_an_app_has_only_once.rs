@@ -4,7 +4,7 @@
 
 use laros_db::shown_in_project;
 use laros_diagnostics::Message;
-use laros_diagnostics::messages::{F005, T033, T046};
+use laros_diagnostics::messages::{F005, F034, T033, T046};
 
 use crate::marked_rows::without_marks;
 use crate::{make_db, render_diags};
@@ -113,6 +113,20 @@ import { Lang } from \"./types\"
 ";
     let reader = (reads, vec![T033::AlwaysThere { value: "Lang" }.into()]);
     Twice { files, reader }.assert_one_provider(["lang", "german"], "Lang");
+}
+
+/// Nobody knows what it provides, so that may be the `Lang` that others read.
+#[test]
+fn a_provider_with_a_misspelled_type_is_one_error() {
+    let server = "\
+import { Lang } from \"./types\"
+@provides function «Langg» lang() { return Lang { code: \"en\" } }
+@public expose function string f() uses Lang { return Lang.code }
+@public expose function string g() uses Lang? { return Lang?.code ?? \"en\" }
+";
+    let (name, near) = ("Langg", "Lang");
+    let files = [("lib/a.server.lr", server), TYPES];
+    assert_errors(&files, vec![F034::Near { name, near }.into()]);
 }
 
 const VIEWER: &str = "\

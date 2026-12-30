@@ -161,6 +161,27 @@ fn a_lambda_gets_labeled_entries_matches_and_names() {
     );
 }
 
+/// So nobody gets the plain text by holding the method first.
+#[test]
+fn a_method_that_is_held_gives_a_labeled_value() {
+    assert_rows(
+        IN_SHOW,
+        &[(
+            "() => Pii<string> lower = email.toLowerCase\n  keep(lower())",
+            &[
+                "email: Pii<string>",
+                "email.toLowerCase: () => Pii<string>",
+                "lower(): Pii<string>",
+                "keep(lower()): void",
+            ],
+        )],
+        vec![(
+            "() => string lower = «email.toLowerCase»\n  print(lower())",
+            mismatch("() => Pii<string>", "() => string"),
+        )],
+    );
+}
+
 #[test]
 fn an_item_of_a_loop_and_of_an_index_is_labeled() {
     assert_rows(

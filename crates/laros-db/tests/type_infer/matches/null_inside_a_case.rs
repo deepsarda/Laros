@@ -13,8 +13,9 @@ const IN_SAY: InProject<'static> = InProject {
 record User { string id }
 union GetError = NotFound | Gone
 union Side = Left | Right
+union Load = Ready(User? user) | Old(User? user) | Nothing
 union Name = Full(string? first, string? last) | At(string? first, number place) | On(string? first, Side side)
-function string say(Result<User?, GetError> found, Result<Result<string?, GetError>, GetError> both, Name name) {
+function string say(Result<User?, GetError> found, Result<Result<string?, GetError>, GetError> both, Load load, Name name) {
 ",
     after: "}\n",
     beside: &[],
@@ -57,6 +58,27 @@ fn a_bare_name_below_an_arm_for_null_in_its_case_is_never_null() {
         "  <p>@{match (me) { Pending | Failed(_) | Done(null) => \"\"; Done(u) => u.id }}</p>",
         "  <p>@{match (me) { Pending | Failed(_) | Done(null) => \"\"; Done(User u) => u.id }}</p>",
     ]);
+}
+
+/// The name in `Ready(u) | Old(u)` is one, so the arm above it has to take the `null` of each case.
+#[test]
+fn a_name_in_several_cases_below_an_arm_for_null_in_each_is_never_null() {
+    IN_SAY.assert_types(&[(
+        "return match (load) { Ready(null) | Old(null) => \"nobody\"; Ready(u) | Old(u) => u.id; Nothing => \"\" }",
+        &[
+            "load: Load",
+            "\"nobody\": string",
+            "u: User",
+            "u.id: string",
+            "\"\": string",
+            "match (load) { Ready(null) | Old(null) => \"nobody\"; Ready(u) | Old(u) => u.id; Nothing => \"\" }: string",
+        ],
+    )]);
+    IN_SAY.assert_mistakes(vec![(
+        "return match (load) { Ready(u) | Old(u) => «u.id»; Nothing => \"\" }",
+        may_be_null("User", "id"),
+        "return match (load) { Ready(u) | Old(u) => u?.id ?? \"nobody\"; Nothing => \"\" }",
+    )]);
 }
 
 #[test]
