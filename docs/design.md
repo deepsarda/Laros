@@ -17395,7 +17395,9 @@ What happens, line by line:
 ```
 error: action(moveTodo) takes a function with one parameter at most, and moveTodo takes two.
        Make moveTodo take one record that holds both.
-error: on:done isn't an event. To run code when a save succeeds, use onDone: on the action or the form.
+error: There's no event called `done`.
+       To run code when a save succeeds, give the action or the form an `onDone:`,
+       for example: `formFor(addNote, onDone: (Note note) => last = note.id)`.
 ```
 
 **An action over a sign-out function** is `Done` when the device's steps are done, and `onDone:` runs then; it's never an outbox entry, so `label:` on it is a compile error (chapter 6.1).

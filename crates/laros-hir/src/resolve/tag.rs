@@ -92,7 +92,8 @@ impl ResolveCtx<'_> {
         }
     }
 
-    /// Reports each event with nearly the name of one that browsers send. Any other may come from a script.
+    /// Reports each event with nearly the name of one that browsers send, and `done`, which an action and a form
+    /// have. Any other may come from a script.
     fn check_events(&mut self, id: ElementId) {
         for (attr, on) in self.body.elements[id].attrs.iter().enumerate() {
             let event = on.name.as_str();
@@ -101,9 +102,11 @@ impl ResolveCtx<'_> {
             if on.prefix != AttrPrefix::On || on.name.is_missing() || is_known {
                 continue;
             }
-            if let Some(near) = nearest_name(event, event_names()).map(Name::new) {
-                let attr = attr as u32;
-                let at = ResolveAnchor::AttrName { element: id, attr };
+            let attr = attr as u32;
+            let at = ResolveAnchor::AttrName { element: id, attr };
+            if event == "done" {
+                self.report(T029::DoneIsNoEvent {}, at);
+            } else if let Some(near) = nearest_name(event, event_names()).map(Name::new) {
                 let edit = Edit::unsafe_replace(self.anchor(at), format!("on:{near}"));
                 let event = on.name.clone();
                 self.report_with(T029::NoSuchEvent { event, near }, at, Some(edit));

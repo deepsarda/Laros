@@ -1331,6 +1331,12 @@ messages! {
             text: "There's no event called `«event»`",
             help: ["Did you mean `on:«near»`?"],
         }
+        // An action and a form have it.
+        DoneIsNoEvent {
+            holes: [],
+            text: "There's no event called `done`",
+            help: ["To run code when a save succeeds, give the action or the form an `onDone:`, for example: `formFor(addNote, onDone: (Note note) => last = note.id)`."],
+        }
     }
     T032 {
         GoesStale {
