@@ -55,6 +55,9 @@ const FIXED: &str = "Write `text.fixed` instead, for example: `text.fixed(n, pla
 const NOT_NEEDED: &str =
     "`map` and `filter` work on the list itself and give a new one, so leave this out";
 
+const BACK_IN_TIME: &str = "To go back in time, write a `-`, for example: `time.now() - 30d`";
+const TWO_DATES: &str = "Compare two dates with `<`, `<=` and so on, for example: `start <= end`";
+
 /// The type, its words, what Laros has for them, and a line that has one of them for `WORD`. The same line
 /// is right with the name that Laros has.
 type Row = (&'static str, &'static [&'static str], Laros, &'static str);
@@ -70,6 +73,8 @@ const ROWS: &[Row] = &[
     ("Field", &["isDirty"], Called("edited"), "<button disabled=@{«form.email.WORD»}>Save</button>"),
     ("Field", &["value"], Instead(IS_ITS_VALUE, "<p>@{form.email}</p>"), "<p>@{«form.email.WORD»}</p>"),
     ("Form", &["isDirty"], Called("edited"), "<button disabled=@{«form.WORD»}>Save</button>"),
+    ("Instant", &["subtract"], Instead(BACK_IN_TIME, "log.info(\"v\", v: time.now() - 30d)"), "log.info(\"v\", v: «time.now().WORD»(30d))"),
+    ("Link", &["path"], Called("text"), "log.info(\"v\", v: «Link.parse(word).orBug(\"it's ours\").WORD»)"),
     ("List", &["len", "size"], Called("length"), "log.info(\"v\", v: «names.WORD»)"),
     ("List", &["push"], Called("append"), "«names.WORD»(\"Ravi\")"),
     ("List", &["concat"], Called("appendedAll"), "log.info(\"v\", v: «names.WORD»(given))"),
@@ -94,6 +99,8 @@ const ROWS: &[Row] = &[
     ("Set", &["contains"], Called("has"), "log.info(\"v\", v: «tags.WORD»(\"tea\"))"),
     ("Set", &["clone"], Instead(NO_COPY, "tags = seen"), "tags = «seen.WORD»()"),
     ("PendingFacts", &["partial"], Instead(NOTHING_REPORTED, "<div>@match (note) { Pending(p) => <p class:slow=@{p.slow}>Loading</p>; Done | Failed => nothing }</div>"), "<div>@match (note) { Pending(p) => <p>@{«p.WORD»}</p>; Done | Failed => nothing }</div>"),
+    ("PlainDate", &["compare"], Instead(TWO_DATES, "log.info(\"v\", v: PlainDate(\"2027-01-01\") <= PlainDate(\"2027-02-01\"))"), "log.info(\"v\", v: «PlainDate.WORD»(PlainDate(\"2027-01-01\"), PlainDate(\"2027-02-01\")))"),
+    ("PlainDate", &["subtract"], Called("minus"), "log.info(\"v\", v: «PlainDate(\"2027-01-01\").WORD»(days: 1))"),
     ("Result", &["unwrap", "expect"], Called("orBug"), "log.info(\"v\", v: «saved.WORD»(\"it's saved\"))"),
     ("Result", &["clone"], Instead(NO_COPY, "again = saved"), "again = «saved.WORD»()"),
     ("crypto", &["createHash"], Called("hash"), "log.info(\"v\", v: «crypto.WORD»(word).toHex())"),
@@ -116,6 +123,7 @@ const ROWS: &[Row] = &[
     ("string", &["match", "exec"], Called("find"), "log.info(\"v\", v: «word.WORD»(regex(\"[a-z]+\")))"),
     ("string", &["matchAll"], Called("findAll"), "log.info(\"v\", v: «word.WORD»(regex(\"[a-z]+\")))"),
     ("string", &["toString"], Instead(IN_TEXT, "log.info(\"v\", v: \"@{word}\")"), "log.info(\"v\", v: «word.WORD»())"),
+    ("ZonedDateTime", &["toPlainDate"], Called("date"), "log.info(\"v\", v: «ZonedDateTime(\"2026-03-28T09:00+00:00[Europe/London]\").WORD»)"),
 ];
 
 /// The errors in a component with `line`, for the types that only a component or a page has, and in a function with

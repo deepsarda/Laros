@@ -106,6 +106,33 @@ fn a_live_value_whose_value_does_not_fit_either_has_the_ordinary_error() {
     );
 }
 
+/// "`is` on a live value is a plain test, and **never narrows**. Only `match` unpacks a live value" (Language
+/// specification → Expressions → is, rule 7).
+#[test]
+fn a_test_with_is_gets_nothing_out_of_a_live_value() {
+    let value_of = |r#type| {
+        let name = "value";
+        says(T014::FieldNotOnLive { r#type, name })
+    };
+    assert_errors(
+        &[COMPONENT],
+        vec![
+            (
+                "derived boolean x = shown is Done && «shown.value».text == \"a\"",
+                value_of("Async<Note, NoteError>"),
+            ),
+            (
+                "derived boolean x = match (shown) { Done(value) => value.text == \"a\"; Pending | Failed => false }",
+                vec![],
+            ),
+            (
+                "Stream<string, NoteError> words = readAloud(\"1\")\nderived boolean x = words is Done && «words.value».isEmpty",
+                value_of("Stream<string, NoteError>"),
+            ),
+        ],
+    );
+}
+
 /// "If `getPost` can return a `PostError`, its read is an `Async<Post, PostError>`", and the other way round.
 #[test]
 fn a_read_names_exactly_the_errors_and_the_progress_of_its_function() {

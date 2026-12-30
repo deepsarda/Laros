@@ -163,3 +163,34 @@ fn a_name_for_an_arms_value_in_a_component_is_no_text_before_the_next_arm() {
         assert_eq!(checked.count(SyntaxKind::MATCH_ARM), 2, "{input}");
     }
 }
+
+/// Braces don't end a line either. Both ways that the help names are right: a `;`, and a line for each.
+#[test]
+fn two_cases_on_one_line_are_one_error_that_starts_a_new_line_at_the_second() {
+    for (marked, right) in [
+        (
+            "Light => \"a\"  «Dark => \"b\"»",
+            "Light => \"a\"; Dark => \"b\"",
+        ),
+        (
+            "Light => \"a\" «Dark => \"b\"» Auto => \"c\"",
+            "Light => \"a\"; Dark => \"b\"; Auto => \"c\"",
+        ),
+        (
+            "Light => { f() } «Dark => { g() }»",
+            "Light => { f() }; Dark => { g() }",
+        ),
+    ] {
+        let (first, rest) = marked.split_once('«').expect("a mark");
+        let (second, others) = rest.split_once('»').expect("its end");
+        let input = format!("match (theme) {{ {first}{second}{others} }}\n");
+        let place = at(&input, second, 0);
+        let gap = place.start - (first.len() - first.trim_end().len())..place.start;
+        let error = diag(S067::TwoCases {}, place, second).not_safe_over(gap, "\n");
+        assert_errors(Entry::Body, &input, &[error]);
+        for right in [right.to_owned(), right.replace("; ", "\n")] {
+            let input = format!("match (theme) {{ {right} }}\n");
+            assert_errors(Entry::Body, &input, &[]);
+        }
+    }
+}

@@ -162,7 +162,7 @@ component Edit(number start) {
                     T023::NearProp {
                         component: "Picker",
                         prop: "change",
-                        near: "changed",
+                        near: "on:changed",
                     }
                     .into(),
                 ],

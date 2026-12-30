@@ -288,6 +288,46 @@ fn a_pattern_has_one_place_for_each_value_of_its_case() {
     );
 }
 
+/// "In an or-pattern, every alternative must bind the same names", so the example for one side makes none.
+#[test]
+fn a_case_beside_another_one_is_shown_with_underscores() {
+    let count = |case, holds, example| {
+        Says::from(T015::WrongValueCount {
+            case,
+            holds,
+            found: "none",
+            example,
+        })
+    };
+    assert_errors(
+        In::Function,
+        vec![
+            (
+                "number x = match (shape) { «Circle» | «Rect» => 1 }",
+                vec![
+                    count("Circle", "1 value", "Circle(_)"),
+                    count("Rect", "2 values", "Rect(_, _)"),
+                ],
+            ),
+            // Alone, each is shown with a name for its value: `User value`.
+            (
+                "number x = match (who) { «User» | «Admin» => 1 }",
+                vec![
+                    count("User", "1 value", "User(_)"),
+                    count("Admin", "1 value", "Admin(_)"),
+                ],
+            ),
+        ],
+    );
+    assert_right(
+        In::Function,
+        &[
+            "number x = match (shape) { Circle(_) | Rect(_, _) => 1 }",
+            "number x = match (who) { User(_) | Admin(_) => 1 }",
+        ],
+    );
+}
+
 /// "When you don't need the value, it's `User(_)`."
 #[test]
 fn a_member_that_is_a_type_is_named_or_taken_with_an_underscore() {

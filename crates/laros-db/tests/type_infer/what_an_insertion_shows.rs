@@ -1,11 +1,12 @@
 //! What `@{ }` between tags can show (Language specification → Markup → Inserting values): text, markup and a list of
 //! texts. Everything else says how to make a text of it.
 
-use laros_diagnostics::messages::{T011, T014, T018, T019, T028};
+use laros_diagnostics::messages::{T014, T018, T019, T028};
 
 use crate::rows_in_a_project::InProject;
 
-const SHOWN: InProject<'_> = InProject {
+/// A component with a value of each kind.
+pub(crate) const SHOWN: InProject<'_> = InProject {
     path: "ui/a.component.lr",
     item: "Shown",
     before: "\
@@ -21,7 +22,7 @@ component Card(Markup children) { <div>@{children}</div> }
 component Named(string? name) { <p>@{name ?? \"nobody\"}</p> }
 component Shown(
   User user, List<User> users, List<string> names, List<number> sizes, List<Slug> slugs, Set<string> tags,
-  Map<string, number> counts, boolean done, Plan plan, Contact contact, Slug slug, Points points, Url site,
+  Map<string, number> counts, boolean done, Plan plan, Pii<Plan> own, Contact contact, Slug slug, Points points, Url site, Url? home,
   Markup greeting, List<Markup> parts, SafeHtml bio, Pii<string> email, Pii<number> pin, Pii<PlainDate> born,
   Async<string> title, PlainDate day, PlainTime opening, PlainDateTime meeting, ZonedDateTime start, Instant placed, Instant now,
   Duration pause, Size upload, Percent share, Money<Inr> price, string label(),
@@ -90,6 +91,21 @@ fn a_value_with_several_parts_is_shown_by_one_of_them() {
             }
             .into(),
             "<p>@{site.text}</p>",
+        ),
+        (
+            "<p>@{«time.zone()»}</p>",
+            T028::HasText {
+                found: "TimeZone",
+                shown: "time.zone()",
+            }
+            .into(),
+            "<p>@{time.zone().text}</p>",
+        ),
+        // `home.text` would be the next error.
+        (
+            "<p>@{«home»}</p>",
+            not_shown("Url?"),
+            "<p>@{home?.text ?? nothing}</p>",
         ),
         // Between the tags of a component, in a tag inside a branch, and in a row.
         (
@@ -410,35 +426,6 @@ fn an_arm_that_may_give_null_says_what_shows_instead() {
             "match (motto) {\n  Pending => nothing\n  Failed => raise\n  Done(text) => «text»\n}",
             maybe_null("text", "string?"),
             "match (motto) {\n  Pending => nothing\n  Failed => raise\n  Done(null) => nothing\n  Done(string text) => text\n}",
-        ),
-    ]);
-}
-
-/// "In a string, the value must be a text value", so what stands there for `null` is one too.
-#[test]
-fn a_value_that_may_be_null_has_a_text_for_it_inside_a_text() {
-    let maybe_null = |shown, ty| T011::MaybeNullInText { shown, ty }.into();
-    SHOWN.assert_mistakes(vec![
-        (
-            "derived string hello = \"Hi @{«nickname»}\"",
-            maybe_null("nickname", "string?"),
-            "derived string hello = \"Hi @{nickname ?? \"\"}\"",
-        ),
-        (
-            "<p title=\"Hi @{«user.nickname»}\">a</p>",
-            maybe_null("user.nickname", "string?"),
-            "<p title=\"Hi @{user.nickname ?? \"\"}\">a</p>",
-        ),
-        // An address is a text too.
-        (
-            "<a href=\"/users/@{«nickname»}\">a</a>",
-            maybe_null("nickname", "string?"),
-            "<a href=\"/users/@{nickname ?? \"\"}\">a</a>",
-        ),
-        (
-            "<button on:click=@{() => log.info(\"seen\", value: \"@{«left»} left\")}>a</button>",
-            maybe_null("left", "number?"),
-            "<button on:click=@{() => log.info(\"seen\", value: \"@{left ?? 0} left\")}>a</button>",
         ),
     ]);
 }

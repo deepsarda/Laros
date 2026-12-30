@@ -98,3 +98,44 @@ function Result<number, string> total() {
         ],
     );
 }
+
+/// `??` is for what may be `null`. Each way that the help names is right.
+#[test]
+fn a_result_in_front_of_two_question_marks_is_no_null() {
+    const TOTAL: Around = Around {
+        path: "lib/a.lr",
+        item: "total",
+        before: "\
+union TotalError = type DecodeError | type CurrencyMismatch
+function Result<void, TotalError> total(List<Money<Currency>> amounts, string text, string? word) {
+  ",
+        after: "\n  return Ok()\n}\n",
+    };
+    let still_in_result = |value| says(T019::StillInResult { value });
+    assert_rows(
+        TOTAL,
+        &[],
+        vec![
+            (
+                "Money<Currency> sum = «amounts.sumIn(Usd)» ?? Money(0, Usd)",
+                still_in_result("Money<Currency>"),
+            ),
+            (
+                "number n = «json.parse<number>(text)» ?? 0",
+                still_in_result("number"),
+            ),
+            ("Money<Currency> sum = amounts.sumIn(Usd)?", vec![]),
+            ("number n = json.parse<number>(text)?", vec![]),
+            (
+                "Money<Currency> sum = match (amounts.sumIn(Usd)) { Ok(value) => value; Err(e) => Money(0, Usd) }",
+                vec![],
+            ),
+            (
+                "number n = json.parse<number>(text).orBug(\"we wrote it ourselves\")",
+                vec![],
+            ),
+            // One that may be `null`, and is of another type.
+            ("number n = «word» ?? 0", far_off("string?", "number?")),
+        ],
+    );
+}

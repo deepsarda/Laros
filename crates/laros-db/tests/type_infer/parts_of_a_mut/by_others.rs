@@ -3,6 +3,7 @@
 use laros_diagnostics::messages::T016;
 
 use crate::programs::Says;
+use crate::rows_in_a_project::assert_files;
 
 use super::{In, assert_errors, needs_mut, not_mutable, owned_outside};
 
@@ -186,4 +187,47 @@ fn a_function_inside_a_function_changes_no_part_of_the_outer_mut() {
             owned_outside("copy", "count", "this block"),
         ),
     ]);
+}
+
+/// "A variable at the top of a file can't be `mut`." Each of the ways out that the help names is right.
+#[test]
+fn what_is_at_the_top_of_a_file_never_changes() {
+    let at_the_top = || vec![T016::AtTheTopOfAFile { name: "count" }.into()];
+    let store = "store Cart {\n  mut number count = 0\n  function void add() { count += 1 }\n}\n";
+    let database = "tag Visits\n\n@writes(Visits)\nfunction void add() { todo() }\n";
+    assert_files(
+        &[("lib/cart.store.lr", store), ("db/visits.lr", database)],
+        vec![
+            (
+                "lib/a.lr",
+                "number count = 1\nfunction void next() { «count» = 2 }\n",
+                at_the_top(),
+            ),
+            (
+                "ui/a.component.lr",
+                "number count = 0\ncomponent A() { <button on:click=@{() => «count» += 1}>@{count}</button> }\n",
+                at_the_top(),
+            ),
+            (
+                "lib/a.lr",
+                "number count = 1\nfunction number next() {\n  mut number left = count\n  left += 1\n  return left\n}\n",
+                vec![],
+            ),
+            (
+                "ui/a.component.lr",
+                "component A() {\n  mut number count = 0\n  <button on:click=@{() => count += 1}>@{count}</button>\n}\n",
+                vec![],
+            ),
+            (
+                "ui/a.component.lr",
+                "import { Cart } from \"~/lib/cart.store\"\ncomponent A() uses Cart { <button on:click=@{() => Cart.add()}>@{Cart.count}</button> }\n",
+                vec![],
+            ),
+            (
+                "lib/a.server.lr",
+                "@public\nexpose function void next() { db.visits.add()? }\n",
+                vec![],
+            ),
+        ],
+    );
 }

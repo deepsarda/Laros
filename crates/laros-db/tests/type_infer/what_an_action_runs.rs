@@ -106,6 +106,27 @@ fn the_type_has_the_input_the_value_the_errors_and_the_progress_of_the_function(
     ]);
 }
 
+/// Nobody knows which of the two types is meant, so what's done with the action has no error of its own.
+#[test]
+fn an_action_declared_with_other_types_than_its_function_has_one_error() {
+    let shown = "match (importing.status) { null | Done => nothing; Failed => raise; Pending(p) => <p>@{p.partial.done}</p> }";
+    let run = "function void go(string csv) { importing.run(csv) }";
+    let right = "Action<string, number, SaveError, Progress>";
+    let rows = [
+        ("Action<string, number, SaveError>", shown),
+        ("Action<string, number, SaveError, Todo>", shown),
+        ("Action<NewTodo, number, SaveError, Progress>", run),
+    ];
+    for (declared, used) in rows {
+        let line = |ty, value| format!("{ty} importing = {value}\n{used}");
+        IN_A_COMPONENT.assert_mistakes(vec![(
+            &line(declared, "«action(importTodos)»"),
+            mismatch(declared, right),
+            &line(right, "action(importTodos)"),
+        )]);
+    }
+}
+
 /// What a run gets goes to the function on the server, so it's an argument of that one: "a labeled value is never used
 /// where its base type is expected" (Language specification → Types → Labels, rule 5).
 #[test]

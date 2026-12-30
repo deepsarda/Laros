@@ -18,6 +18,7 @@ component Editor(string title, void onSave(string text), void closed()) {
 component Chip(string label, void click(), void save(string text)) {
   <button on:click=@{() => { click(); save(label) }}>@{label}</button>
 }
+component Clock(string onTick, void click()) { <button on:click=@{click}>@{onTick}</button> }
 component Show(string title) {",
     after: "}\n",
     beside: &[],
@@ -85,27 +86,59 @@ fn an_event_of_the_browser_reaches_no_component_without_a_prop_for_it() {
     ]);
 }
 
+fn near(component: &str, prop: &str, near: &str) -> Says {
+    T023::NearProp {
+        component,
+        prop,
+        near,
+    }
+    .into()
+}
+
 #[test]
 fn a_misspelled_event_is_mended_and_stays_an_event() {
-    let near = |component: &str, prop: &str, near: &str| -> Says {
-        T023::NearProp {
-            component,
-            prop,
-            near,
-        }
-        .into()
-    };
     IN_SHOW.assert_mended(vec![
         (
             r#"<Chip label="a" «on:clik»=@{() => log.info("a")} />"#,
-            near("Chip", "clik", "click"),
+            near("Chip", "clik", "on:click"),
             r#"<Chip label="a" on:click=@{() => log.info("a")} />"#,
         ),
         // A browser has a `close` too, but this component's event is nearly called that.
         (
             r#"<Editor title="a" «on:close»=@{() => log.info("a")} />"#,
-            near("Editor", "close", "closed"),
+            near("Editor", "close", "on:closed"),
             r#"<Editor title="a" on:closed=@{() => log.info("a")} />"#,
         ),
     ]);
+}
+
+/// `onClick` is how React writes it, and `onclick` HTML. The advice has the `on:`, since the name alone would be the
+/// next error.
+#[test]
+fn an_event_that_is_written_as_in_react_or_html_is_mended_to_on() {
+    let rows = [
+        ("Chip", "label", "onClick", "click", "()"),
+        ("Chip", "label", "onclick", "click", "()"),
+        ("Chip", "label", "on:onClick", "click", "()"),
+        ("Chip", "label", "clik", "click", "()"),
+        // This component names its events as in React itself.
+        ("Editor", "title", "save", "onSave", "(string text)"),
+        ("Editor", "title", "onsave", "onSave", "(string text)"),
+        ("Editor", "title", "onClosed", "closed", "()"),
+        ("Editor", "title", "onClose", "closed", "()"),
+        // Another prop is spelled more like it.
+        ("Clock", "onTick", "onClick", "click", "()"),
+    ];
+    for (component, prop, written, event, takes) in rows {
+        let tag = |name: &str| {
+            format!("<{component} {prop}=\"a\" {name}=@{{{takes} => log.info(\"a\")}} />")
+        };
+        let event = format!("on:{event}");
+        let name = written.trim_start_matches("on:");
+        IN_SHOW.assert_mended(vec![(
+            &tag(&format!("«{written}»")),
+            near(component, name, &event),
+            &tag(&event),
+        )]);
+    }
 }
