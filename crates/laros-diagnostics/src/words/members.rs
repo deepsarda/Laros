@@ -29,12 +29,24 @@ const NOT_NEEDED: MemberWord = MemberWord::Guidance(
 const ALREADY_SENDS: MemberWord =
     MemberWord::Guidance("A stream sends its own updates, so leave this out");
 
-/// The type, the names of other languages, and what Laros has for them.
+const ONLY_A_STREAM: MemberWord = MemberWord::Guidance(
+    "Only a stream keeps what arrived before it failed. The last value that loaded is in `previous`",
+);
+const ONLY_A_STREAM_OF_A_RUN: MemberWord =
+    MemberWord::Guidance("Only a stream keeps what arrived before it failed, so leave this out");
+const NOTHING_REPORTED: MemberWord = MemberWord::Guidance(
+    "It's there for a stream, and for a function that says how far it is with `reports`",
+);
+
+/// The type, the names of other languages, and what Laros has for them. `partial` is a name of Laros, and is there
+/// for some calls only.
 #[rustfmt::skip]
 const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("Cookie", &["get"], MemberWord::Member("value")),
     ("Cookie", &["delete", "remove"], MemberWord::Member("clear")),
     ("Draft", &["isDirty"], MemberWord::Member("edited")),
+    ("FailedFacts", &["partial"], ONLY_A_STREAM),
+    ("FailedRun", &["partial"], ONLY_A_STREAM_OF_A_RUN),
     ("Field", &["error"], MemberWord::Member("check")),
     ("Field", &["isDirty"], MemberWord::Member("edited")),
     ("Field", &["value"], IS_ITS_VALUE),
@@ -66,6 +78,7 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("Result", &["clone"], NO_COPY),
     ("number", &["parseInt", "parseFloat"], MemberWord::Member("parse")),
     ("number", &["toString"], IN_TEXT),
+    ("PendingFacts", &["partial"], NOTHING_REPORTED),
     ("Stream", &["poll"], ALREADY_SENDS),
     ("string", &["len", "size"], MemberWord::Member("length")),
     ("string", &["charAt"], MemberWord::Member("characters")),

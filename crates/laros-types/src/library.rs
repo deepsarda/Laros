@@ -69,6 +69,16 @@ pub(crate) fn members_of(ty: &Ty) -> Option<(TypeDefId, &[Ty])> {
     }
 }
 
+/// Whether the library declares the type `def`.
+#[must_use]
+pub(crate) fn is_of_library(def: &TypeDefId) -> bool {
+    match def {
+        TypeDefId::Std(_) => true,
+        TypeDefId::Item(key) => LibraryFile::at(&key.file).is_some(),
+        TypeDefId::Currency(_) => false,
+    }
+}
+
 /// Where the functions are that the library gives a value of the type `def`: `add` of a `List` and of a
 /// `Counter`, `set` of a cookie.
 #[must_use]

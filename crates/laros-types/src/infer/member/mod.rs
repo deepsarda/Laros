@@ -406,11 +406,13 @@ impl InferCtx<'_> {
                 let Some(index) = fields.iter().position(|field| field.name == *name) else {
                     return self.field_of_form(def, args, name);
                 };
+                let ty = fields[index].ty.subst_params(args);
+                // A read whose function reports nothing has no `p.partial`.
+                if ty == Ty::Void {
+                    return None;
+                }
                 let owner = def.clone();
-                value(
-                    MemberRef::Field { owner, index },
-                    fields[index].ty.subst_params(args),
-                )
+                value(MemberRef::Field { owner, index }, ty)
             }
             TypeDeclKind::Store { values, functions } => {
                 if let Some(index) = values.iter().position(|value| value.name == *name) {

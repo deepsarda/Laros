@@ -8,7 +8,7 @@ use laros_diagnostics::{Arg, nearest_name};
 use laros_hir::{Body, Expr, ExprId, LibraryFile, LibraryOwner, Resolution, StdId};
 
 use crate::decl::{DeclDb, TypeDeclKind, UnionMemberKind};
-use crate::library::{functions_of, is_written_with_braces, members_of};
+use crate::library::{functions_of, is_of_library, is_written_with_braces, members_of};
 use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
@@ -56,7 +56,7 @@ impl InferCtx<'_> {
     ) -> bool {
         // The table is about the library's types, and a project may have a `record Cookie` of its own.
         let def = members_of(ty).map(|(def, _)| def);
-        let Some(def) = def.filter(|def| functions_of(def).is_some()) else {
+        let Some(def) = def.filter(is_of_library) else {
             return false;
         };
         let Some(laros) = member_word(def.name(), name.as_str()) else {
@@ -143,11 +143,11 @@ impl InferCtx<'_> {
         }
     }
 
-    /// The text of `base`, where its type has no name that code can write: of the cookie `currency`, and of the
-    /// collection `content.Recipe`.
+    /// The text of `base`, where its type has no name that code can write: of the cookie `currency`, of the
+    /// collection `content.Recipe`, and of the `f` in `Failed(e, f)`.
     fn as_written(&self, base: ExprId, ty: &Ty) -> Option<String> {
-        let owner = members_of(ty).and_then(|(def, _)| functions_of(&def))?;
-        let has_no_name = matches!(owner, LibraryOwner::Declaration(_));
+        let (def, _) = members_of(ty)?;
+        let has_no_name = matches!(def, TypeDefId::Item(_)) && is_of_library(&def);
         has_no_name.then(|| written_path(self.body, base)).flatten()
     }
 
