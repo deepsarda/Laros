@@ -4,6 +4,8 @@
 
 use laros_diagnostics::{Message, messages::T039};
 
+use super::VALUE;
+
 /// What's wrong with the address `text`, if it leads neither to a place in the app or on the page, nor to another
 /// site.
 pub(super) fn mistake_in_address(text: &str) -> Option<Message> {
@@ -16,6 +18,7 @@ pub(super) fn mistake_in_address(text: &str) -> Option<Message> {
     match scheme_of(address) {
         Some(scheme) if scheme.eq_ignore_ascii_case("javascript") => Some(T039::RunsCode {}.into()),
         Some(_) => None,
+        None if address == VALUE => Some(T039::OneValue {}.into()),
         None => {
             let steps = address
                 .split('/')

@@ -1770,6 +1770,9 @@ T033.read-in-a-helper: `«function»` reads `«value»`, and a helper function c
 T039.leads-nowhere: `«address»` doesn't say where it leads from
     - For a page of your app, begin with a `/`, for example: `/«path»`.
     - For another site, write all of it, for example: `https://example.com`.
+T039.one-value: This address is one value, so it doesn't go in quotes
+    - Write it without them, for example: `href=@{link}`.
+    - If it's a text, make a `Link` of it first, for example: `Link.parse(text)`.
 T039.runs-code: A link can't run code
     - To do something on a click, use a button: `<button on:click=@{save}>`.
 T040.unreadable: Laros can't read `«text»` as the `«type»` that goes here

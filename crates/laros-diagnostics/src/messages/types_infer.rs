@@ -1029,6 +1029,14 @@ messages! {
                 "For another site, write all of it, for example: `https://example.com`.",
             ],
         }
+        OneValue {
+            holes: [],
+            text: "This address is one value, so it doesn't go in quotes",
+            help: [
+                "Write it without them, for example: `href=@{link}`.",
+                "If it's a text, make a `Link` of it first, for example: `Link.parse(text)`.",
+            ],
+        }
         RunsCode {
             holes: [],
             text: "A link can't run code",

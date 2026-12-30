@@ -169,7 +169,7 @@ impl InferCtx<'_> {
             match &attr.value {
                 AttrValue::Bare | AttrValue::Text(_) | AttrValue::Missing => {}
                 AttrValue::TextWithHoles(parts) => {
-                    let _ = self.type_text(parts, None);
+                    let _ = self.type_text(parts, expected_prop_ty.as_ref());
                 }
                 AttrValue::Value(expr_id) => {
                     if let Some(expected) = expected_prop_ty.as_ref() {

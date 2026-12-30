@@ -54,11 +54,14 @@ pub(super) fn type_of_text(expected: Option<&Ty>, has_values: bool) -> Ty {
     wanted.cloned().unwrap_or(Ty::Prim(Prim::String))
 }
 
+/// What stands for a value in the text of its parts.
+const VALUE: &str = "@{…}";
+
 /// The text that `parts` make, with `@{…}` for each value in it.
 pub(super) fn text_of(parts: &[StrPart]) -> String {
     let texts = parts.iter().map(|part| match part {
         StrPart::Text(text) => text.as_str(),
-        StrPart::Interp(_) => "@{…}",
+        StrPart::Interp(_) => VALUE,
     });
     texts.collect()
 }
