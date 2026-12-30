@@ -1,0 +1,97 @@
+//! `for` and `while` (Language specification → Statements).
+
+use laros_diagnostics::Arg;
+use laros_diagnostics::messages::T020;
+use laros_hir::{BlockId, Expr, ExprId, LocalId, TypeRefId};
+
+use crate::fits::{FitSite, apply_pii, fits, peel_pii, std_adt_named};
+use crate::ty::Ty;
+
+use super::super::InferCtx;
+
+/// The type of what a `for` over a `ty` takes one by one: the items of a list or a set, the chunks of a
+/// stream.
+fn element_of(ty: &Ty) -> Option<&Ty> {
+    let Ty::Adt(adt) = ty else {
+        return None;
+    };
+    let holds_many = ["List", "Set", "Stream"];
+    let is_one = holds_many.iter().any(|name| adt.def.is_std_named(name));
+    adt.args.first().filter(|_| is_one)
+}
+
+impl InferCtx<'_> {
+    pub(super) fn check_for_stmt(
+        &mut self,
+        local: LocalId,
+        ty_ref: TypeRefId,
+        items: ExprId,
+        key: Option<ExprId>,
+        body: BlockId,
+    ) -> Ty {
+        self.enter_loop(None, body);
+
+        let declared_elem = self.lower_type_ref(ty_ref);
+        // A list written in the header is read by the type of the variable. Anything else has a type of its own.
+        let list = (matches!(self.body.exprs[items], Expr::List(_)) && !declared_elem.is_unknown())
+            .then(|| std_adt_named("List", [declared_elem.clone()]));
+        let items_ty = self.type_expr(items, list.as_ref());
+        let items_r = self.unifier.resolve_deep(&items_ty);
+        // An item has the label of its list.
+        let (many, is_labeled) = peel_pii(&items_r);
+
+        let actual_elem = if items_r.contains_unknown() {
+            Ty::Unknown
+        } else if let Some(elem) = element_of(many) {
+            apply_pii(elem.clone(), is_labeled)
+        } else if matches!(many, Ty::Adt(adt) if adt.def.is_std_named("Map")) {
+            self.emit_expr(items, T020::ForOnMap {});
+            Ty::Unknown
+        } else {
+            let found = Arg::Ty(self.print_ty(&items_r));
+            let otherwise = T020::NotIterable { found };
+            let does = |_: &Self, value: &Ty| element_of(peel_pii(value).0).is_some();
+            self.emit_unless_inside(items, &items_r, does, otherwise);
+            Ty::Unknown
+        };
+
+        let is_known = !declared_elem.contains_unknown() && !actual_elem.contains_unknown();
+        if is_known && !fits(self.db, &actual_elem, &declared_elem, FitSite::Normal).is_ok() {
+            self.check_items(items, &items_r, &actual_elem, &declared_elem);
+        }
+
+        let elem_ty = if declared_elem.is_unknown() {
+            actual_elem
+        } else {
+            declared_elem
+        };
+        self.bind(local, elem_ty);
+
+        if let Some(key) = key {
+            self.check_key(key);
+        }
+
+        // Save narrowings AFTER pre-loop invalidation and restore after the loop body so
+        // early-return narrowings inside one loop iteration never leak past the loop.
+        let saved = self.narrow.clone();
+        self.scope.in_loop += 1;
+        let _ = self.check_block(body, None);
+        self.scope.in_loop -= 1;
+        self.narrow = saved;
+        Ty::Void
+    }
+
+    pub(super) fn check_while_stmt(&mut self, cond: ExprId, body: BlockId) -> Ty {
+        self.enter_loop(Some(cond), body);
+
+        self.type_condition(cond);
+        let narrowing = self.narrowings.get(&cond).cloned().unwrap_or_default();
+        let saved = self.narrow.clone();
+        self.narrow_by(&narrowing.if_true);
+        self.scope.in_loop += 1;
+        let _ = self.check_block(body, None);
+        self.scope.in_loop -= 1;
+        self.narrow = saved;
+        Ty::Void
+    }
+}

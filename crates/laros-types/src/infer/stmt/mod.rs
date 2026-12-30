@@ -1,32 +1,23 @@
-//! Statement and block checking: `mut`/record-field assignments, pre-loop narrowing invalidation,
-//! unused values / dropped `Result`, implicit return, `break`/`continue`/`return`, `for` loops,
-//! `setup` statements, and nested functions.
+//! Blocks and the statements in them: what a block gives, what nothing uses, functions in functions, `return`. An
+//! `if` and the loops are in files of their own (Language specification → Statements).
+
+mod branches;
+mod loops;
 
 use std::rc::Rc;
 
 use laros_base::Name;
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T017, T018, T020, T021, T028};
-use laros_hir::{BlockId, BlockRole, ElseBranch, Expr, ExprId, HeadEntry, Stmt, StmtId, ValueKind};
+use laros_diagnostics::messages::{T017, T018, T021, T028};
+use laros_hir::{BlockId, BlockRole, Expr, ExprId, HeadEntry, Stmt, StmtId, ValueKind};
 
-use crate::fits::{FitSite, apply_pii, fits, is_result_ty, peel_pii, std_adt_named};
+use crate::fits::{FitSite, is_result_ty, std_adt_named};
 use crate::ty::Ty;
 
 use super::InferCtx;
 use super::assign::Code;
 use super::call::Together;
 use super::constraints::Around;
-
-/// The type of what a `for` over a `ty` takes one by one: the items of a list or a set, the chunks of a
-/// stream.
-fn element_of(ty: &Ty) -> Option<&Ty> {
-    let Ty::Adt(adt) = ty else {
-        return None;
-    };
-    let holds_many = ["List", "Set", "Stream"];
-    let is_one = holds_many.iter().any(|name| adt.def.is_std_named(name));
-    adt.args.first().filter(|_| is_one)
-}
 
 impl InferCtx<'_> {
     pub(super) fn check_block(&mut self, block_id: BlockId, expected: Option<&Ty>) -> Ty {
@@ -332,153 +323,6 @@ impl InferCtx<'_> {
         let last_stmt = self.body.blocks[block].stmts.last();
         let is_if = last_stmt.is_some_and(|&it| matches!(self.body.stmts[it], Stmt::If { .. }));
         is_if && *last != Ty::Void
-    }
-
-    fn check_if_stmt(
-        &mut self,
-        stmt_id: StmtId,
-        cond: ExprId,
-        then_block: BlockId,
-        else_branch: Option<&ElseBranch>,
-        expected: Option<&Ty>,
-    ) -> Ty {
-        self.type_condition(cond);
-        let narrowing = self.narrowings.get(&cond).cloned().unwrap_or_default();
-
-        let saved = self.narrow.clone();
-        let assigned_before = std::mem::take(&mut self.assigned);
-        self.narrow_by(&narrowing.if_true);
-        let then_ty = self.check_block(then_block, expected);
-        let then_diverges = matches!(then_ty, Ty::Never);
-        let assigned_in_then = std::mem::take(&mut self.assigned);
-
-        self.narrow = saved.clone();
-        self.narrow_by(&narrowing.if_false);
-        let else_ty = match else_branch {
-            Some(ElseBranch::Block(b)) => self.check_block(*b, expected),
-            Some(ElseBranch::ElseIf(s)) => {
-                let role = self.body.blocks[then_block].role;
-                self.check_stmt(*s, role, expected)
-            }
-            None => Ty::Void,
-        };
-        let else_diverges = matches!(else_ty, Ty::Never);
-        let assigned_in_else = std::mem::replace(&mut self.assigned, assigned_before);
-
-        self.narrow = saved;
-        // Apply early-exit narrowing FIRST, then invalidate locals mutated in any non-diverging
-        // branch so `if (s == null) { return 0 } else { s = null }; s.length` never resurrects `s`.
-        if then_diverges && !else_diverges {
-            self.narrow_by(&narrowing.if_false);
-        } else if else_diverges && !then_diverges {
-            self.narrow_by(&narrowing.if_true);
-        }
-        self.leave_branch(assigned_in_then, then_diverges);
-        self.leave_branch(assigned_in_else, else_diverges);
-
-        if then_diverges && else_diverges {
-            return Ty::Never;
-        }
-        let role = self.body.blocks[then_block].role;
-        let gives_value = matches!(role, BlockRole::Value | BlockRole::Lambda);
-        let Some(else_branch) = else_branch.filter(|_| gives_value) else {
-            return Ty::Void;
-        };
-        let Some(expected) = expected else {
-            return match self.join_with_unify(&[then_ty, else_ty], FitSite::Normal) {
-                Ok(joined) => joined,
-                Err((first, second)) => {
-                    let [first, second] = [first, second].map(|ty| Arg::Ty(self.print_ty(&ty)));
-                    self.emit_stmt(stmt_id, T010::BranchJoinMismatch { first, second });
-                    Ty::Unknown
-                }
-            };
-        };
-        let has_first = self.check_end(then_block, &then_ty, expected);
-        let has_second = match else_branch {
-            ElseBranch::Block(block) => self.check_end(*block, &else_ty, expected),
-            // It has looked at its own branches.
-            ElseBranch::ElseIf(_) => else_ty != Ty::Void,
-        };
-        if has_first && has_second {
-            expected.clone()
-        } else {
-            Ty::Void
-        }
-    }
-
-    fn check_for_stmt(
-        &mut self,
-        local: laros_hir::LocalId,
-        ty_ref: laros_hir::TypeRefId,
-        items: ExprId,
-        key: Option<ExprId>,
-        body: BlockId,
-    ) -> Ty {
-        self.enter_loop(None, body);
-
-        let declared_elem = self.lower_type_ref(ty_ref);
-        // A list written in the header is read by the type of the variable. Anything else has a type of its own.
-        let list = (matches!(self.body.exprs[items], Expr::List(_)) && !declared_elem.is_unknown())
-            .then(|| std_adt_named("List", [declared_elem.clone()]));
-        let items_ty = self.type_expr(items, list.as_ref());
-        let items_r = self.unifier.resolve_deep(&items_ty);
-        // An item has the label of its list.
-        let (many, is_labeled) = peel_pii(&items_r);
-
-        let actual_elem = if items_r.contains_unknown() {
-            Ty::Unknown
-        } else if let Some(elem) = element_of(many) {
-            apply_pii(elem.clone(), is_labeled)
-        } else if matches!(many, Ty::Adt(adt) if adt.def.is_std_named("Map")) {
-            self.emit_expr(items, T020::ForOnMap {});
-            Ty::Unknown
-        } else {
-            let found = Arg::Ty(self.print_ty(&items_r));
-            let otherwise = T020::NotIterable { found };
-            let does = |_: &Self, value: &Ty| element_of(peel_pii(value).0).is_some();
-            self.emit_unless_inside(items, &items_r, does, otherwise);
-            Ty::Unknown
-        };
-
-        let is_known = !declared_elem.contains_unknown() && !actual_elem.contains_unknown();
-        if is_known && !fits(self.db, &actual_elem, &declared_elem, FitSite::Normal).is_ok() {
-            self.check_items(items, &items_r, &actual_elem, &declared_elem);
-        }
-
-        let elem_ty = if declared_elem.is_unknown() {
-            actual_elem
-        } else {
-            declared_elem
-        };
-        self.bind(local, elem_ty);
-
-        if let Some(key) = key {
-            self.check_key(key);
-        }
-
-        // Save narrowings AFTER pre-loop invalidation and restore after the loop body so
-        // early-return narrowings inside one loop iteration never leak past the loop.
-        let saved = self.narrow.clone();
-        self.scope.in_loop += 1;
-        let _ = self.check_block(body, None);
-        self.scope.in_loop -= 1;
-        self.narrow = saved;
-        Ty::Void
-    }
-
-    fn check_while_stmt(&mut self, cond: ExprId, body: BlockId) -> Ty {
-        self.enter_loop(Some(cond), body);
-
-        self.type_condition(cond);
-        let narrowing = self.narrowings.get(&cond).cloned().unwrap_or_default();
-        let saved = self.narrow.clone();
-        self.narrow_by(&narrowing.if_true);
-        self.scope.in_loop += 1;
-        let _ = self.check_block(body, None);
-        self.scope.in_loop -= 1;
-        self.narrow = saved;
-        Ty::Void
     }
 
     fn check_return_stmt(&mut self, stmt_id: StmtId, opt_val: Option<ExprId>) -> Ty {
