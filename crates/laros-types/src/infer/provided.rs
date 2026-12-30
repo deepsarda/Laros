@@ -12,53 +12,51 @@ use super::InferCtx;
 use super::assign::Code;
 
 impl InferCtx<'_> {
-    /// The type of the store or the provided value that has the type `ty`. Under `uses Viewer?` it's a `Viewer?`,
-    /// since nobody may be signed in.
-    pub(super) fn type_of_provided(&self, ty: Ty) -> Ty {
-        let nullable = Ty::nullable(ty.clone());
-        if self.is_used(|used| *used == nullable) {
-            nullable
-        } else {
-            ty
-        }
-    }
-
     /// Whether a `uses` of the declaration names a type that isn't known. That has its error there, and a name in
     /// the body that isn't known either may be the same one.
     pub(super) fn uses_an_unknown_type(&self) -> bool {
-        self.is_used(Ty::contains_unknown)
-    }
-
-    fn is_used(&self, is_it: impl Fn(&Ty) -> bool) -> bool {
         let signature = self.db.signature(self.item);
-        signature.requires_and_uses().1.iter().any(is_it)
+        let (_, uses) = signature.requires_and_uses();
+        uses.iter().any(Ty::contains_unknown)
     }
 
-    /// Checks that `key`, which `expr_id` reads by its name, may be read here if it's a store or has a provider.
-    /// The declaration needs a clause for it, and a page, a layout or a component never reads who is signed in.
-    pub(super) fn check_provided(&mut self, expr_id: ExprId, key: &ItemKey) {
+    /// The type of `key`, which `expr_id` reads by its name. If it's a store or has a provider, the declaration needs
+    /// a clause for it, and a page, a layout or a component never reads who is signed in. Where the clause or the
+    /// lack of one has an error, the type is unknown, so that nothing else is said about the value.
+    pub(super) fn type_of_provided(&mut self, expr_id: ExprId, key: &ItemKey) -> Ty {
+        let def = TypeDefId::Item(key.clone());
+        let ty = Ty::adt(def.clone(), []);
         let shown_as = shown_as(self.item.kind);
         // A test provides its values itself, and nothing has a clause for its own name.
         let is_code = matches!(self.item.kind, ItemKind::Function | ItemKind::Store);
         if (!is_code && shown_as.is_none()) || key == self.item {
-            return;
+            return ty;
         }
-        let def = TypeDefId::Item(key.clone());
         let is_it = |ty: &Ty| matches!(ty.behind_null(), Ty::Adt(adt) if adt.def == def);
         let signature = self.db.signature(self.item);
         let (requires, uses) = signature.requires_and_uses();
         // The `requires` of a page or a layout only decides who may see it.
         let is_required = shown_as.is_none() && requires.iter().any(is_it);
-        if is_required || uses.iter().any(is_it) || self.is_built_by_its_name(key) {
-            return;
+        if is_required {
+            return ty;
         }
+        let used = uses.iter().find(|ty| is_it(ty)).cloned();
         let Some(provided) = Provided::of(self.db, &def) else {
-            return;
+            return used.unwrap_or(ty);
         };
+        if let Some(used) = used {
+            let may_be_null = matches!(used, Ty::Nullable(_));
+            let is_right = may_be_null == (provided != Provided::Always)
+                && (shown_as.is_none() || provided != Provided::OrRefusal);
+            return if is_right { used } else { Ty::Unknown };
+        }
+        if self.is_built_by_its_name(key) {
+            return ty;
+        }
         let value = def.name();
         if let (Provided::OrRefusal, Some(place)) = (provided, shown_as) {
             self.emit_expr(expr_id, T033::VisitorRead { place, value });
-            return;
+            return Ty::Unknown;
         }
         let may_use = shown_as.is_some() || self.db.item(self.item).is_some_and(|it| may_use(&it));
         let error: Message = match provided {
@@ -81,6 +79,7 @@ impl InferCtx<'_> {
         if self.diagnostics.iter().all(|it| it.message != error) {
             self.emit_expr(expr_id, error);
         }
+        Ty::Unknown
     }
 
     /// Whether the name of `key` alone makes one: a record without fields, like `NotFound`.

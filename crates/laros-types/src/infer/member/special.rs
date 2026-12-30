@@ -54,10 +54,7 @@ impl InferCtx<'_> {
             | ItemSignatureKind::Theme
             | ItemSignatureKind::Test
             | ItemSignatureKind::Setup
-            | ItemSignatureKind::Missing => {
-                self.check_provided(expr_id, key);
-                self.type_of_provided(Ty::adt(TypeDefId::Item(key.clone()), []))
-            }
+            | ItemSignatureKind::Missing => self.type_of_provided(expr_id, key),
         }
     }
 
