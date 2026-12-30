@@ -17,7 +17,9 @@ pub(super) use units::{currency_of, written_number};
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T018};
-use laros_hir::{Expr, ExprId, Literal, MapKey, Resolution, StdKind, StrPart};
+use laros_hir::{
+    Expr, ExprId, FileBinding, ImportTarget, Literal, MapKey, Resolution, StdKind, StrPart,
+};
 
 use crate::cases::Union;
 use crate::fits::{FitSite, std_adt_named, with_labeled_parts};
@@ -277,6 +279,14 @@ impl InferCtx<'_> {
             Resolution::CaseWaiting => self.type_bare_case(expr_id, path, expected),
             Resolution::FieldWaiting => {
                 self.type_field_name(expr_id, path.segments.last(), expected)
+            }
+            // `string a = lib`, with `import * as lib from "~/lib/x"`
+            Resolution::External(FileBinding::ImportedNamespace {
+                target: ImportTarget::LarosFile { .. },
+            }) if self.name_behind(expr_id).is_none() => {
+                let name = path.segments.last().map_or("", Name::as_str);
+                self.emit_expr(expr_id, T010::ModuleForAValue { name });
+                Ty::Unknown
             }
             Resolution::External(binding) => {
                 let Some(declared) = self.type_of_import(&binding) else {

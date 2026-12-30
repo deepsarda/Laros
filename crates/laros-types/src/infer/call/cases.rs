@@ -8,6 +8,7 @@ use laros_hir::{CallArg, Expr, ExprId, LibraryFile, LibraryOwner, Literal, StdId
 
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, std_adt_named};
+use crate::library::is_a_module;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -86,6 +87,10 @@ impl InferCtx<'_> {
         {
             let _ = self.check_expr(arg.value, &ty, FitSite::Normal);
             return ty;
+        }
+        // `time()`: nothing can be called by the name of a module.
+        if is_a_module(std_id) {
+            let _ = self.type_expr(callee, None);
         }
         self.read_args(args);
         Ty::Unknown
