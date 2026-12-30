@@ -51,6 +51,10 @@ impl InferCtx<'_> {
             return std_adt_named("Regex", []);
         }
 
+        if name == "redirect" {
+            self.check_redirect(callee);
+        }
+
         let name = Name::new(name);
         // `Set("rust", "web")`: the file of a type has the function that makes one, under the type's own name.
         let forms = [LibraryOwner::Everywhere, LibraryOwner::Std(std_id)]

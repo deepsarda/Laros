@@ -837,8 +837,37 @@ messages! {
         }
         RaiseOutsideComponent {
             holes: [],
-            text: "`raise` and `notFound` work only in components, pages, and layouts",
+            text: "`raise`, `notFound` and `redirect` work only in components, pages, and layouts",
             help: ["Return a `Result` instead in a function."],
+        }
+        RedirectInHandler {
+            holes: [],
+            text: "`redirect` ends a page, and this code only runs later, for example on a click",
+            help: ["Write `navigate` instead, for example: `navigate(\"/posts\")`."],
+        }
+        RedirectInTask {
+            holes: [],
+            text: "`redirect` ends a page, so it doesn't work in the function of an action or a form",
+            help: ["Write it in a `match` on the status instead, for example: `Done => redirect(\"/posts\")`."],
+        }
+        RedirectInEffect {
+            holes: [],
+            text: "`redirect` ends a page, so it doesn't work in an `effect`",
+            help: ["Write it in the component itself, for example: `if (expired) { redirect(\"/login\") }`."],
+        }
+        RedirectOnServer {
+            holes: [],
+            text: "`redirect` ends a page, so it doesn't work in a function on the server",
+            help: [
+                "To go to another page after a save, write it in the page, in a `match` on the save's status, for example: `Done => redirect(\"/posts\")`.",
+                "To go there for another reason, return an error here, and write the `redirect` in the page, in the arm for that error.",
+                "To send away a visitor who may not see a page, do it in the `@provides` function that the page requires, for example: `return Err(Redirect(\"/welcome\"))`.",
+            ],
+        }
+        RedirectInRawRoute {
+            holes: [],
+            text: "`redirect` ends a page, and this function answers a request itself",
+            help: ["Return `Response.redirect` instead, for example: `return Response.redirect(\"/account\")`."],
         }
         RaiseOutsideFailed {
             holes: [],

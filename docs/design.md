@@ -18651,9 +18651,15 @@ page Login() {
 
 ```
 error: no page matches "/settngs". Did you mean "/settings"?
-error: a server function can't redirect: its caller decides where the visitor goes.
-       Return a value, like Err(NeedsPlan), and redirect in the page, or check this in a provider that returns Redirect.
-error: redirect ends a page, and this is a handler. To go somewhere from a handler, write navigate("/posts").
+error: `redirect` ends a page, so it doesn't work in a function on the server.
+       - To go to another page after a save, write it in the page, in a `match` on the save's status,
+         for example: `Done => redirect("/posts")`.
+       - To go there for another reason, return an error here, and write the `redirect` in the page,
+         in the arm for that error.
+       - To send away a visitor who may not see a page, do it in the `@provides` function that the
+         page requires, for example: `return Err(Redirect("/welcome"))`.
+error: `redirect` ends a page, and this code only runs later, for example on a click.
+       Write `navigate` instead, for example: `navigate("/posts")`.
 error: this redirect is reached while a server renders the page, and the Static host has no server.
        Redirect from a value the browser has, like a save's status, or add a redirect to the config file.
 ```
