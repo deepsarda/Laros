@@ -12694,7 +12694,7 @@ error: A type is always written without the name of its file.
 
 **An import with one name**
 
-10. From a package, the one-name form takes the **default export**, and the name's casing follows what the export is: a class or a type starts uppercase, a function or a value lowercase.
+10. From a package or a binding file, the one-name form takes the **default export**, and the name's casing follows what the export is: a class or a type starts uppercase, a function or a value lowercase.
 11. From a file, it imports an **asset**. One list says what an asset is:
 
 | File | The import gives |
@@ -13023,7 +13023,7 @@ import { postsByAuthor } from "~/bindings/posts.queries.ts"
 
 A **binding file** is an ordinary TypeScript file in the project's **`bindings/` folder**, for the few places where a package needs TypeScript itself.
 
-1. It's imported by its `.ts` path, and **every export a Laros file imports has its type written** (rule 4): written out, as `UserRow` is (API reference → **6.1 The session**). A type TypeScript has to work out, like `typeof users.$inferSelect`, or one of its utility types, like `Partial<PostRow>`, isn't read: it's an error at the import, which says to write the type out. It reads no `process.env`.
+1. It's imported by its `.ts` path, and **every export a Laros file imports has its type written** (rule 4): written out, as `UserRow` is (API reference → **6.1 The session**). A type TypeScript has to work out, like `typeof users.$inferSelect`, or one of its utility types, like `Partial<PostRow>`, isn't read: it's an error at the import, which says to write the type out. With `import * as store`, the error is at the name behind the dot, as in `store.draftOf`, so an export that nothing uses needs no type. It reads no `process.env`.
 
    ```
    error: `draftOf` uses the type `Partial<PostRow>`, which only TypeScript can work out.
