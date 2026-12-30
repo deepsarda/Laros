@@ -12,12 +12,20 @@ use super::mismatch;
 
 const SIZE: &str = "\"small\" | \"large\"";
 
-/// The same two texts under each kind of name: imported by its name, behind `import * as`, inside a default export, and
-/// from a binding file or a saved package.
-const SIZES: [&str; 5] = ["Size", "shop.Size", "Paint.Tone", "kit.Tone", "Tone"];
+/// The same two texts under each kind of name: imported by its name, behind `import * as`, inside a default export and
+/// in what's inside one, and from a binding file or a saved package.
+pub(crate) const SIZES: [&str; 7] = [
+    "Size",
+    "shop.Size",
+    "Tone",
+    "kit.Tone",
+    "Paint.Tone",
+    "Paint.Brush.Tip.Tone",
+    "kit.default.Brush.Tip.Tone",
+];
 
 /// A row is a whole function `work`.
-const SHOP: InProject<'static> = InProject {
+pub(crate) const SHOP: InProject<'static> = InProject {
     path: "lib/work.server.lr",
     item: "work",
     before: "\
@@ -187,6 +195,7 @@ fn a_case_behind_a_packages_union_is_a_value() {
     SHOP.assert_right(&[
         "function Result<void, JsError> work() { return pack(Size.Small) }",
         "function Result<void, JsError> work() { return Paint(Paint.Tone.Small) }",
+        "function Result<void, JsError> work(Paint.Brush.Tip tip) { return Paint(if (tip.width > 3) tip.tone else Paint.Brush.Tip.Tone.Small) }",
         "function Result<void, JsError> work() { return packAll([Size.Small, Large, shop.Size.Small]) }",
         "function Result<void, JsError> work() { return label({ size: Size.Small }) }",
         "function Result<void, JsError> work() { return sized((number at) => Size.Small) }",

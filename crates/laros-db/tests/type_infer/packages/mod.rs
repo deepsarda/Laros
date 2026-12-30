@@ -2,13 +2,13 @@
 //! packages and JavaScript). A package that nobody has saved is in `values_of_a_package`.
 //!
 //! Three packages are made up, so that each one shows exactly what the rows need. Their saved files are
-//! `chart-kit.json`, which draws charts, `row-store.json`, a database, and `paint-kit.json`, with one union of texts. The
+//! `chart-kit.json`, which draws charts, `row-store.json`, a database, and `paint-kit.json`, with a union of texts under several names. The
 //! others are parts of real ones, with the types that those declare as far as the rows need them: `stripe.json`,
 //! `resend.json`, `leaflet.json` and `fuse.js.json`.
 
 mod answers_with_data_and_error;
 mod calls_in_a_database_file;
-mod cases_behind_their_unions_name;
+pub(crate) mod cases_behind_their_unions_name;
 mod classes_of_a_package;
 mod components_of_a_package;
 mod lambdas_given_to_a_package;

@@ -4,10 +4,18 @@
     ".": {
       "default": { "value": { "named": { "name": "Paint" } } },
       "default.Tone": { "type": { "union": [{ "text": "small" }, { "text": "large" }] } },
+      "default.Brush.Tip": { "type": { "named": { "name": "Tip" } } },
+      "default.Brush.Tip.Tone": { "type": { "union": [{ "text": "small" }, { "text": "large" }] } },
       "Tone": { "type": { "union": [{ "text": "small" }, { "text": "large" }] } }
     }
   },
   "types": {
+    "Tip": {
+      "fields": [
+        { "name": "width", "type": "number" },
+        { "name": "tone", "type": { "union": [{ "text": "small" }, { "text": "large" }] } }
+      ]
+    },
     "Paint": {
       "calls": [
         {

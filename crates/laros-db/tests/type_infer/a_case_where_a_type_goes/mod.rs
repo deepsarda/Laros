@@ -2,9 +2,11 @@
 //! types, rule 6), so a case of a union is no type, as a member of an `enum` is in TypeScript.
 //!
 //! - `in_an_arm.rs`: `Slow x => …`, where the case stands in front of a name.
+//! - `of_a_package.rs`: `Size.Small`, where `Size` is a union of a package.
 //! - `other_names_behind_a_dot.rs`: `Money<Currency.Usd>` and `User.Name`, where it's no case.
 
 mod in_an_arm;
+mod of_a_package;
 mod other_names_behind_a_dot;
 
 use laros_diagnostics::Message;

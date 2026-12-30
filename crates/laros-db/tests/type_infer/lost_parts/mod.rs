@@ -74,7 +74,8 @@ pub(super) fn errors_of_all_stages(path: &str, text: &str) -> Vec<RenderedDiag> 
     errors_in_the_project(&[(path, text)])
 }
 
-/// The same, for all `files` of a project: those of the first one stand first.
+/// The same, for all `files` of a project: those of the first one stand first. A binding file and a saved package have
+/// none of their own.
 pub(super) fn errors_in_the_project(files: &[(&str, &str)]) -> Vec<RenderedDiag> {
     errors_by(files, |_, _, errors| errors)
 }
@@ -97,7 +98,8 @@ fn errors_by(
 ) -> Vec<RenderedDiag> {
     let db = make_db(files);
     let mut errors = Vec::new();
-    for (path, text) in files {
+    let of_laros = files.iter().filter(|(path, _)| path.ends_with(".lr"));
+    for (path, text) in of_laros {
         let file = db.laros_file(&fp(path)).expect("a Laros file");
         let mut found = file_diagnostics(&db, file).to_vec();
         found.retain(|error| !error.repeats);
