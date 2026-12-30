@@ -81,6 +81,9 @@ const WITHOUT_FUNCTIONS: &str = "BoundaryContext Link Password Pii Response Url 
 /// type parameter for it (9.1).
 const NOT_DECLARED: [&str; 1] = ["Async.input"];
 
+/// What these give depends on the body they stand in, so the checker knows them without a declaration (9.3).
+const WITHOUT_A_SIGNATURE: [&str; 2] = ["Async.all", "Async.settled"];
+
 const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/std_lib/files");
 
 /// A library file with its text.
@@ -261,7 +264,7 @@ fn each_member_in_the_names_table_is_declared_and_each_function_declared_has_its
     let kinds = ["api", "field", "member"];
     let members = table.iter().filter(|it| {
         let is_a_member = kinds.iter().any(|kind| it.kind.starts_with(kind));
-        is_a_member && it.status != "later" && !NOT_DECLARED.contains(&it.name)
+        is_a_member && it.status != "later"
     });
     for row in members {
         let Some((owner, name)) = row.name.rsplit_once('.') else {
@@ -269,8 +272,11 @@ fn each_member_in_the_names_table_is_declared_and_each_function_declared_has_its
         };
         // `form.<field>` stands for each field of the form's record.
         let names = declared.get(owner).filter(|_| !name.contains('<'));
-        if names.is_some_and(|names| !names.contains(name)) {
-            wrong.push(format!("{} isn't declared", row.name));
+        let mut listed = NOT_DECLARED.iter().chain(&WITHOUT_A_SIGNATURE);
+        let is_listed = listed.any(|it| *it == row.name);
+        if names.is_some_and(|names| names.contains(name) == is_listed) {
+            let is_wrong = ["isn't declared", "is declared: take it off its list"];
+            wrong.push(format!("{} {}", row.name, is_wrong[usize::from(is_listed)]));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));

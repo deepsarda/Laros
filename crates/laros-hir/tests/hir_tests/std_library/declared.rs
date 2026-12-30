@@ -74,7 +74,15 @@ fn written(body: &Body, ty: TypeRefId, names: &[&str]) -> String {
             let path: Vec<&str> = path.segments.iter().map(AsRef::as_ref).collect();
             with_arguments(&path.join("."), &all(args))
         }
-        TypeRef::Nullable(ty) => written(body, *ty, &[]) + "?",
+        TypeRef::Nullable(ty) => {
+            let is_a_callback = matches!(body.types[*ty], TypeRef::Function { .. });
+            let ty = written(body, *ty, &[]);
+            if is_a_callback {
+                format!("({ty})?")
+            } else {
+                ty + "?"
+            }
+        }
         TypeRef::Function { params, ret } => {
             let params = all(params).into_iter().enumerate();
             let params = params.map(|(at, ty)| match names.get(at) {

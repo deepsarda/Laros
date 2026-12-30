@@ -13705,7 +13705,7 @@ error: `chart.data.datasets.first?.data` can't be assigned to: where `chart.data
 | `number * unit`, `unit * number` | A unit value | `retries * 500ms` | v1 | |
 | `number of(number whole)` | On a `Percent`: that share of a number. **Of a `Money`, it takes `rounding:`** (1.9) | `25pct.of(width)` | v1 | `price * 0.18` |
 | `number count`, `Duration per` | On a `Rate`: its parts | `limit.count` | v1 | |
-| `Duration.parse`, `Size.parse`, `Percent.parse(string text)` | The literal form, as a `T?` | `Duration.parse(input) ?? 30s` | v1 | the `ms` package |
+| `Duration? Duration.parse(string text)`, `Size? Size.parse(string text)`, `Percent? Percent.parse(string text)` | Reads the literal form | `Duration.parse(input) ?? 30s` | v1 | the `ms` package |
 
 Showing a unit to a person: `format.duration`, `format.size`, `format.percent` (chapter 3).
 
@@ -13776,7 +13776,7 @@ error: 18pct of a Money<Inr> can fall between two paise. Say how it rounds: 18pc
 | `m * n`, `n * m` | Times a **whole** number: exact. A factor that isn't whole panics, naming `times` | `l.price * l.quantity` | v1 | |
 | `number a / b` | Two amounts of one known currency: their ratio, a plain `number` (the units rule) | `spent / budget` | v1 | |
 | `Money<C> times(number factor, rounding: Rounding)` | Times any number, rounded as said | `hourly.times(1.5, rounding: Nearest)` | v1 | |
-| `Money<C> Percent.of(Money<C> m, rounding: Rounding)` | That share of an amount, rounded as said | `18pct.of(subtotal, rounding: Nearest)` | v1 | `price * 0.18` |
+| `Money<C> of(Money<C> m, rounding: Rounding)` | On a `Percent`: that share of an amount, rounded as said | `18pct.of(subtotal, rounding: Nearest)` | v1 | `price * 0.18` |
 | `List<Money<C>> split(number parts)` | Shares it into that many parts **that add up exactly**: each part is the whole divided and rounded toward zero, and the minor units left over go one each to the first parts. ₹100.00 in 3 is ₹33.34, ₹33.33, ₹33.33; a refund of −₹100.00 is −₹33.34, −₹33.33, −₹33.33 | `bill.split(3)` | v1 | hand-written remainders |
 | `List<Money<C>> allocate(List<number> weights)` | Shares it by whole-number weights, the same way: each share rounded toward zero, the leftover units one each to the first parts | `fee.allocate([70, 30])` | v1 | |
 | `Money<D> converted(to: D, rate: number, rounding: Rounding)` | The amount in another currency. `rate` is how many of `D`'s major units one of `C`'s buys, read as the decimal it prints as (`0.012` is exactly 0.012) | `price.converted(to: Usd, rate: 0.0113, rounding: Nearest)` | v1 | |
@@ -17188,13 +17188,13 @@ A platform union's new case waits for a **major toolchain version**, and `laros 
 
 | API | Does | Runs | Options · default | Example | Status | Replaces |
 | --- | --- | --- | --- | --- | --- | --- |
-| `.debounce(Duration d)` | Loads again only once the read's inputs have been quiet for `d`. It applies to changes made after the page is open: a first load is never delayed. Enter in an input bound with `field` ends the wait; so does `.refresh()` | browser | `d` a literal, required | `search(query).debounce(300ms)` | v1 | debounce helpers |
-| `.poll(Duration d, until: ((T value) => boolean)? = null)` | Reloads a read every `d` while it's on screen; tightens its freshness limit to `d` when that's shorter. One visible tab polls for every tab of the browser. A failed reload keeps the value, marked `Stale`. **`until:` stops polling once a loaded value passes the test.** **On a function that returns a `Stream` it's a compile error**: a stream sends its own updates, and only a read that holds one value can be polled | browser | `d` a literal, required · `until:` a pure test, or none (polls while shown) | `getOrder(id).poll(2s, until: (Order o) => o.paid)` | v1 | `setInterval` around a fetch |
-| `void refresh()` | The owner loads the value again; ends a debounce wait | browser | | `stats.refresh()` | v1 | `refetch()` |
-| `void retry()` | The owner tries a failed value again | browser | | `stats.retry()` | v1 | |
-| `.keepLast(number n)` | On the call that makes a stream: keeps only the last `n` chunks | browser | `n` a whole-number literal above 0, required | `tail(serviceId).keepLast(200)` | v1 | |
-| `void cancel()` | On a stream the owner holds: **Stop**. It closes the request: a read's function stops where it next waits (chapter 10.2) | browser | | `answer.cancel()` | v1 | `AbortController.abort()` |
-| `Async<C, E> latest()` | On a stream: an `Async` holding its newest chunk only. Awaited, it updates like any refresh. *Later*: in v1, `.keepLast(1)` keeps the newest chunk | browser | | `answer.latest()` | later | |
+| `.debounce(Duration d)` | On an `Async` or a `Stream`: loads again only once the read's inputs have been quiet for `d`. It applies to changes made after the page is open: a first load is never delayed. Enter in an input bound with `field` ends the wait; so does `.refresh()` | browser | `d` a literal, required | `search(query).debounce(300ms)` | v1 | debounce helpers |
+| `.poll(Duration d, until: ((T value) => boolean)? = null)` | On an `Async`: reloads a read every `d` while it's on screen; tightens its freshness limit to `d` when that's shorter. One visible tab polls for every tab of the browser. A failed reload keeps the value, marked `Stale`. **`until:` stops polling once a loaded value passes the test.** **On a function that returns a `Stream` it's a compile error**: a stream sends its own updates, and only a read that holds one value can be polled | browser | `d` a literal, required · `until:` a pure test, or none (polls while shown) | `getOrder(id).poll(2s, until: (Order o) => o.paid)` | v1 | `setInterval` around a fetch |
+| `void refresh()` | On an `Async` or a `Stream`: the owner loads the value again; ends a debounce wait | browser | | `stats.refresh()` | v1 | `refetch()` |
+| `void retry()` | On an `Async` or a `Stream`: the owner tries a failed value again | browser | | `stats.retry()` | v1 | |
+| `.keepLast(number n)` | On a `Stream`, on the call that makes it: keeps only the last `n` chunks | browser | `n` a whole-number literal above 0, required | `tail(serviceId).keepLast(200)` | v1 | |
+| `void cancel()` | On a `Stream` that the owner holds: **Stop**. It closes the request: a read's function stops where it next waits (chapter 10.2) | browser | | `answer.cancel()` | v1 | `AbortController.abort()` |
+| `Async<C, E> latest()` | On a `Stream`: an `Async` holding its newest chunk only. Awaited, it updates like any refresh. *Later*: in v1, `.keepLast(1)` keeps the newest chunk | browser | | `answer.latest()` | later | |
 
 ```
 error: tail returns a Stream, which sends its own updates, so .poll(5s) would only reconnect it. Remove .poll.

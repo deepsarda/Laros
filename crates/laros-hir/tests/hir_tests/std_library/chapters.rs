@@ -13,12 +13,13 @@ const COMPARES: [&str; 3] = [
 
 /// What the tables call a value of some types, and what a library file calls its type: `void form.reset()`. A type
 /// that's any, or that no code can write, has no other name there: `value.asOwner(string reason)`.
-const CALLED: [(&str, &str); 8] = [
+const CALLED: [(&str, &str); 9] = [
     ("value", "T"),
     ("content.<Collection>", "Collection<C>"),
     ("d", "Draft<T>"),
     ("entry", "Entry"),
     ("form", "Form<I, T, E>"),
+    ("prompt", "InstallPrompt"),
     ("req", "Request"),
     ("run", "Run"),
     ("timer", "Timer"),
@@ -117,6 +118,9 @@ fn entries_of_a_row(
     header: &[String],
     cells: &[String],
 ) -> Vec<Entry> {
+    if column(header, cells, "Status") == "later" {
+        return Vec::new();
+    }
     // The types of the values that they're on: "On a `Screen`, a `BrowserTab` or a `Locator`: finds …".
     let said = column(header, cells, "Does").strip_prefix("On a");
     let said = said.and_then(|it| it.split_once(':'));
@@ -355,6 +359,17 @@ fn read_param(text: &str) -> Param {
         Some((name, ty)) => (ty.trim(), name),
         None => written.rsplit_once(' ').unwrap_or(("", written)),
     };
+    // `until: ((T value) => boolean)? = null` names what the callback takes, and `((T) => boolean)?` as code has no
+    // place for the name.
+    let nullable = ty.strip_prefix("((").and_then(|it| it.split_once(") => "));
+    let nullable = nullable.map(|(takes, gives)| {
+        let takes = split(takes, ", ").into_iter();
+        let takes: Vec<&str> = takes
+            .filter_map(|it| split(it, " ").first().copied())
+            .collect();
+        format!("(({}) => {gives}", takes.join(", "))
+    });
+    let ty = nullable.as_deref().unwrap_or(ty);
     Param {
         name: name.to_owned(),
         ty: (!["", "…"].contains(&ty)).then(|| ty.to_owned()),
