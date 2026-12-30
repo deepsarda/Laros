@@ -81,6 +81,9 @@ S013.starts-with-a-digit: `«found»` can't be a name, because a name starts wit
 S013.underscore: `_` alone can't be a name. It stands for something you don't need
     - To use it, give it a real name, for example: `count`.
     - If you don't need it, start its name with a `_`, for example: `_item`.
+S013.behind-a-case: The `_` behind `«case»` goes in parentheses
+    - Write `«case»(_)`.
+      laros fix writes the parentheses
 S013.dash: A name can't have a `-` in it, because Laros would subtract
     - Write the words together, each new one with a capital letter: `«right»`.
       laros fix writes the name that way
@@ -1636,6 +1639,9 @@ T015.fieldless-case-call: `«case»` has no fields, so write it without `( )`
     - Remove the empty parentheses and write just `«case»`.
 T015.wrong-value-count: `«case»` holds «holds», and this pattern has «found»
     - Write a name for each, in their order, and `_` for one you don't need, for example: `«example»`.
+T015.unnamed-member: `«case»` holds 1 value, and this pattern has «found»
+    - Give the value a name, for example: `«example»`.
+    - If you don't need it, write `«case»(_)`.
 T015.map-call: Maps are written with `{ }`, not `Map()`
     - Write `{}` for an empty map, or `{ "key": value }` with entries.
 T015.log-unnamed-arg: `log` calls take named fields after the message

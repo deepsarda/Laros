@@ -263,7 +263,14 @@ fn a_pattern_has_one_place_for_each_value_of_its_case() {
                   «User»    => 1
                   Admin a => 2
                 }",
-                count("User", "1 value", "none", "User value"),
+                vec![
+                    T015::UnnamedMember {
+                        case: "User",
+                        found: "none",
+                        example: "User value",
+                    }
+                    .into(),
+                ],
             ),
             (
                 "number x = match (checked) {

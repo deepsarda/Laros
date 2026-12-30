@@ -172,6 +172,13 @@ messages! {
                 "If you don't need it, start its name with a `_`, for example: `_item`.",
             ],
         }
+        // `User _` in a pattern, as C# writes it.
+        BehindACase {
+            holes: [case],
+            text: "The `_` behind `«case»` goes in parentheses",
+            help: ["Write `«case»(_)`."],
+            quick_fix: 0 => "writes the parentheses",
+        }
         Dash {
             holes: [right],
             text: "A name can't have a `-` in it, because Laros would subtract",

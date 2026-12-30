@@ -233,21 +233,33 @@ impl InferCtx<'_> {
             let case = case.name.clone();
             return Some(T015::FieldlessCaseCall { case }.into());
         }
-        let holds = match holds {
-            1 => String::from("1 value"),
-            _ => format!("{holds} values"),
-        };
         let found = match found {
             0 => String::from("none"),
             _ => found.to_string(),
         };
-        let message = T015::WrongValueCount {
-            case: case.name.clone(),
-            holds,
-            found,
-            example: case.as_pattern(self.db, &|ty| self.print_ty(ty)),
-        };
-        Some(message.into())
+        let example = case.as_pattern(self.db, &|ty| self.print_ty(ty));
+        let is_member = case.member.is_some();
+        let case = case.name.clone();
+        Some(if is_member {
+            T015::UnnamedMember {
+                case,
+                found,
+                example,
+            }
+            .into()
+        } else {
+            let holds = match holds {
+                1 => String::from("1 value"),
+                _ => format!("{holds} values"),
+            };
+            T015::WrongValueCount {
+                case,
+                holds,
+                found,
+                example,
+            }
+            .into()
+        })
     }
 }
 

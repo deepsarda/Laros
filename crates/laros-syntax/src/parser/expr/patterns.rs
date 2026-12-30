@@ -2,7 +2,7 @@
 
 use laros_diagnostics::{
     Edit, NoteId,
-    messages::{S021, S200},
+    messages::{S013, S021, S200},
 };
 
 use crate::SyntaxKind;
@@ -11,7 +11,7 @@ use crate::name_case::{needs_uppercase, starts_uppercase};
 use crate::parser::expr::strings::parse_string_of_pattern;
 use crate::parser::foreign::type_in_code_at;
 use crate::parser::parts::end_of_brackets;
-use crate::parser::{CompletedMarker, ListItemEnd, Missing, Nest, Parser, decls};
+use crate::parser::{Checkpoint, CompletedMarker, ListItemEnd, Missing, Nest, Parser, decls};
 
 /// A pattern, or `A | B`. Returns `false` when no pattern can start at the cursor: then
 /// its one error is reported there, with no node.
@@ -76,6 +76,7 @@ fn parse_single_pattern(p: &mut Parser<'_>, read_to: &mut usize) -> Option<Compl
         SyntaxKind::NAME => {
             // Case (`Circle(r)`, `Pending`) vs Bind (`x`).
             if starts_uppercase(p.current_text()) || p.nth(1) == SyntaxKind::DOT {
+                let case = p.checkpoint();
                 let m = p.start();
                 p.bump();
                 while p.eat(SyntaxKind::DOT) {
@@ -84,6 +85,7 @@ fn parse_single_pattern(p: &mut Parser<'_>, read_to: &mut usize) -> Option<Compl
                     }
                     decls::parse_name_ref(p);
                 }
+                parse_underscore_behind(p, case);
                 parse_case_fields(p);
                 m.complete(p, SyntaxKind::CASE_PAT)
             } else if p.nth(1) == SyntaxKind::L_PAREN && !p.nth_break_before(1) {
@@ -162,6 +164,25 @@ fn report_lowercase_case(p: &mut Parser<'_>) {
     }
     let range = p.current_range();
     p.error_at(needs_uppercase(NoteId::ACase, text), range);
+}
+
+/// Reads the `_` of `User _`, as C# writes it, as the one of `User(_)`. The case's name was read since `case`.
+fn parse_underscore_behind(p: &mut Parser<'_>, case: Checkpoint) {
+    if !p.at(SyntaxKind::UNDERSCORE) || p.current_break_before() {
+        return;
+    }
+    let Some(name) = p.span_since(case) else {
+        return;
+    };
+    let underscore = p.current_range();
+    let message = S013::BehindACase {
+        case: p.quote(name),
+    };
+    let in_parens = (p.with_blanks_before(underscore), "(_)".to_owned());
+    p.error_with_changes(message, underscore, [in_parens]);
+    let any = p.start();
+    p.bump();
+    any.complete(p, SyntaxKind::WILDCARD_PAT);
 }
 
 /// The fields after a case's name, if its `(` stands there.
