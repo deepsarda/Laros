@@ -44,7 +44,7 @@ pub(in crate::infer) struct RunningCode {
 }
 
 /// Why this code can't change a value.
-enum Refused {
+pub(super) enum Refused {
     /// The variable that it belongs to isn't `mut`. Without a name, it belongs to none.
     NotMut(Option<Name>),
     Prop(Name),
@@ -296,7 +296,7 @@ impl InferCtx<'_> {
         self.item.kind == ItemKind::Component && self.body.params.contains(&local)
     }
 
-    fn emit_refused(
+    pub(super) fn emit_refused(
         &mut self,
         target: ExprId,
         refused: Refused,
@@ -357,7 +357,7 @@ impl InferCtx<'_> {
     }
 
     /// What the declaration is called, or "the block around it" for one without a name, like a test.
-    fn name_of_item(&self) -> Arg {
+    pub(super) fn name_of_item(&self) -> Arg {
         let name = self.item.name.ident().cloned();
         name.map_or_else(|| "the block around it".into(), Arg::Name)
     }

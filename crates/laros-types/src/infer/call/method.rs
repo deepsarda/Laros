@@ -172,6 +172,7 @@ impl InferCtx<'_> {
                     args,
                     expected,
                 );
+                self.check_steering(base, name, args);
                 apply_pii(ret.unwrap_or(Ty::Unknown), is_pii)
             }
             Member::With { member, ty, fields } => {

@@ -1604,6 +1604,9 @@ T016.not-mutable: `«name»` isn't `mut`, so it can't change
     - If it's a parameter, copy it into a `mut` variable first, for example: `mut number left = count`.
 T016.prop: `«name»` is a prop, so `«component»` can't change it
     - Call an event, for example `toggle(«name»)`, and let the parent change it.
+T016.steered: `«name»` is a prop, so `«component»` can't call `«method»` on it
+    - Let the parent do it: give `«component»` a prop `void «method»()`, and call `«method»()` here.
+    - Where you use `«component»`, say what it does, for example: `on:«method»=@{() => posts.«method»()}`.
 T016.owned-outside: `«name»` belongs to «owner», so «here» can't assign it
     - Use a `for` loop, or return a value and assign it in «owner».
 T016.store: `«name»` is a store, so only its own functions can change it

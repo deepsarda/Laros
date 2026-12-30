@@ -39,7 +39,10 @@ impl InferCtx<'_> {
         otherwise: impl FnOnce(Arg) -> Message,
     ) {
         let otherwise = otherwise(Arg::Ty(self.print_ty(found)));
-        self.emit_unless_inside(expr, found, |_, value| *value == Ty::BOOLEAN, otherwise);
+        // What a `Result` or an `Async` holds can be tested, whatever it is, and it can't be itself.
+        let does =
+            |_: &Self, value: &Ty| *value == Ty::BOOLEAN || !matches!(found, Ty::Nullable(_));
+        self.emit_unless_inside(expr, found, does, otherwise);
     }
 
     pub(in crate::infer::expr) fn type_if_expr(

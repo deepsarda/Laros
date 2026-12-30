@@ -1,7 +1,7 @@
 //! A value or an error that's missing its `Ok( )` or `Err( )`, and a `Result` used as if it were its value.
 
 use laros_diagnostics::Message;
-use laros_diagnostics::messages::{T010, T011, T019};
+use laros_diagnostics::messages::{T010, T019};
 
 use super::far_off;
 use crate::programs::{Around, Says, assert_rows};
@@ -82,12 +82,10 @@ function Result<number, string> total() {
                 "if («isOpen()») {}",
                 says(T019::StillInResult { value: "boolean" }),
             ),
-            // What's in it is no `boolean` either.
+            // What's in it is no `boolean` either, and nothing can be compared with it before the `?`.
             (
                 "if («count()») {}",
-                says(T011::ConditionNotBool {
-                    found: "Result<number, string>",
-                }),
+                says(T019::StillInResult { value: "number" }),
             ),
             ("number sum = count()? + 1", vec![]),
             ("if (isOpen()?) {}", vec![]),

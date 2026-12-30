@@ -599,6 +599,14 @@ messages! {
             text: "`«name»` is a prop, so `«component»` can't change it",
             help: ["Call an event, for example `toggle(«name»)`, and let the parent change it."],
         }
+        Steered {
+            holes: [name, method, component],
+            text: "`«name»` is a prop, so `«component»` can't call `«method»` on it",
+            help: [
+                "Let the parent do it: give `«component»` a prop `void «method»()`, and call `«method»()` here.",
+                "Where you use `«component»`, say what it does, for example: `on:«method»=@{() => posts.«method»()}`.",
+            ],
+        }
         OwnedOutside {
             holes: [name, owner, here],
             text: "`«name»` belongs to «owner», so «here» can't assign it",

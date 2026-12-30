@@ -36,8 +36,8 @@ impl InferCtx<'_> {
                 [param] if is_lambda || may_be_an_event(param) => {
                     expected = Ty::func(event, Ty::Void);
                 }
-                // Each parameter of a lambda has an error of its own.
-                _ if is_lambda || resolved.contains_unknown() => {}
+                // A parameter without a type has an error of its own.
+                _ if self.has_param_without_type(value) => {}
                 params => {
                     let found = match params.len() {
                         1 => "1 value".to_owned(),

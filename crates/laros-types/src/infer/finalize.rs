@@ -322,19 +322,26 @@ impl InferCtx<'_> {
         true
     }
 
+    /// Whether `value` is a lambda that leaves off the type of a parameter, which is an error.
+    pub(super) fn has_param_without_type(&self, value: ExprId) -> bool {
+        let Expr::Lambda(lambda) = self.body.exprs[value] else {
+            return false;
+        };
+        let mut types = self.body.inner[lambda].params.iter().map(|&(_, ty)| ty);
+        types.any(|ty| matches!(self.body.types[ty], TypeRef::Missing))
+    }
+
     /// Gives the error of a lambda that has more or fewer parameters than it's called with. `false` where it has as
     /// many, or where no function is expected.
     fn emit_lambda_count(&mut self, expr_id: ExprId, actual: &Ty, expected: &Ty) -> bool {
-        let Expr::Lambda(lambda) = self.body.exprs[expr_id] else {
+        if !matches!(self.body.exprs[expr_id], Expr::Lambda(_)) {
             return false;
-        };
+        }
         let (Ty::Fn(written), Ty::Fn(given)) = (actual, expected.behind_null()) else {
             return false;
         };
         // One without a type has its error, so what's written may be meant otherwise.
-        let mut types = self.body.inner[lambda].params.iter().map(|&(_, ty)| ty);
-        let has_lost = types.any(|ty| matches!(self.body.types[ty], TypeRef::Missing));
-        if has_lost || written.params.len() == given.params.len() {
+        if self.has_param_without_type(expr_id) || written.params.len() == given.params.len() {
             return false;
         }
         let count = |params: &[Ty]| match params.len() {
