@@ -13045,8 +13045,9 @@ regex(userInput)                         <!-- error: not a string literal -->
 5. What `regex` gives, its flags, and the string methods that take a `Regex` are in API reference → **1.12 `Regex` and `RegexMatch`**.
 
 ```
-error: regex needs its pattern as a string literal, so it can be checked when you compile.
-       Write the pattern in quotes, with no @{} in it.
+error: `regex` needs its pattern written right here, in quotes
+       - Laros checks a pattern when it builds your app, so it can't come from somewhere else, and it can't have `@{ }` in it. Write it like this: `regex("^[a-z]+$")`.
+       - To look for a text that's only known later, you don't need a pattern, for example: `title.includes(search)`.
 ```
 
 ## Attributes
@@ -13964,8 +13965,8 @@ A package's `Buffer`, `Uint8Array` and `ArrayBuffer` cross into Laros as `Bytes`
 JavaScript's `g` and `y` flags have no form: `findAll`, `replaceAll` and `split` do their job. `d` isn't needed: a `RegexMatch` always says where it starts. A `Regex` has no methods: you pass it to a string's.
 
 ```
-error: a regex flag is written as true or false, so the pattern can be checked when you compile.
-       Write ignoreCase: true, or build two patterns and choose between them.
+error: `ignoreCase` needs `true` or `false` written right here
+       Laros checks a pattern when it builds your app. To have both, write two patterns and choose between them, for example: `if (isOn) regex("^a", ignoreCase: true) else regex("^a")`.
 ```
 
 ### 1.13 `Json`

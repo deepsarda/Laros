@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T014, T015, T018};
-use laros_hir::{CallArg, ExprId, LibraryFile, LibraryOwner, Path, StdId, TypeRefId};
+use laros_hir::{CallArg, Expr, ExprId, LibraryFile, LibraryOwner, Path, StdId, TypeRefId};
 
 use crate::decl::DeclDb;
 use crate::ty::Ty;
@@ -51,6 +51,10 @@ impl InferCtx<'_> {
             return self.call_with_task(expr_id, std_id, args, expected);
         }
 
+        if name == "regex" {
+            self.check_pattern_is_written(args);
+        }
+
         let name = Name::new(name);
         // `Set("rust", "web")`: the file of a type has the function that makes one, under the type's own name.
         let forms = [LibraryOwner::Everywhere, LibraryOwner::Std(std_id)]
@@ -63,6 +67,26 @@ impl InferCtx<'_> {
         }
         self.read_args(args);
         Ty::Unknown
+    }
+
+    /// Reports a pattern or a flag of a `regex(…)` that isn't written right there, where it can be checked
+    /// (Language specification → Modules → The pattern passed to regex).
+    fn check_pattern_is_written(&mut self, args: &[CallArg]) {
+        for (at, arg) in args.iter().enumerate() {
+            // A literal of another type has the error about its type.
+            if let Expr::Lit(_) = self.body.exprs[arg.value] {
+                continue;
+            }
+            let name = arg.name.as_ref().map(Name::as_str);
+            match name.or_else(|| (at == 0).then_some("pattern")) {
+                Some("pattern") => self.emit_expr(arg.value, T015::PatternNotWritten {}),
+                Some(name @ ("ignoreCase" | "multiline" | "dotAll")) => {
+                    self.emit_expr(arg.value, T015::FlagNotWritten { name });
+                }
+                // An option without its name has an error about that.
+                Some(_) | None => {}
+            }
+        }
     }
 
     /// Checks the fields of a case of the union `of`. Where the expected type is that union, it says its

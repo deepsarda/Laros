@@ -351,6 +351,19 @@ messages! {
         }
     }
     T015 {
+        PatternNotWritten {
+            holes: [],
+            text: "`regex` needs its pattern written right here, in quotes",
+            help: [
+                "Laros checks a pattern when it builds your app, so it can't come from somewhere else, and it can't have `@{ }` in it. Write it like this: `regex(\"^[a-z]+$\")`.",
+                "To look for a text that's only known later, you don't need a pattern, for example: `title.includes(search)`.",
+            ],
+        }
+        FlagNotWritten {
+            holes: [name],
+            text: "`«name»` needs `true` or `false` written right here",
+            help: ["Laros checks a pattern when it builds your app. To have both, write two patterns and choose between them, for example: `if (isOn) regex(\"^a\", «name»: true) else regex(\"^a\")`."],
+        }
         NotCallable {
             holes: [found],
             text: "This is a `«found»`, so it can't be called",
