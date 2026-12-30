@@ -329,10 +329,15 @@ messages! {
             text: "`«record»` is missing required field `«field»`",
             help: ["Add `«field»: ...` inside the braces."],
         }
-        BracesForClass {
+        BracesForCall {
             holes: [name],
-            text: "`«name»` is a class, so braces can't make one",
-            help: ["Call it instead, with what its constructor takes: `«name»(…)`."],
+            text: "`«name»` can't be made with braces",
+            help: ["Write what it's made from in parentheses: `«name»(…)`."],
+        }
+        BracesForUnion {
+            holes: [name, cases],
+            text: "`«name»` can't be made with braces",
+            help: ["Write one of its cases. It has «cases»."],
         }
         UnknownField {
             holes: [record, field, fields],

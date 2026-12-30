@@ -479,7 +479,7 @@ impl InferCtx<'_> {
         {
             let class = Ty::adt(adt.def.clone(), []);
             let name = Arg::Ty(self.print_ty(&class));
-            self.emit_expr(expr_id, T015::BracesForClass { name });
+            self.emit_expr(expr_id, T015::BracesForCall { name });
         } else if let Some(
             TypeDeclKind::Foreign { fields, .. } | TypeDeclKind::Record { fields, .. },
         ) = decl.as_ref().map(|decl| &decl.kind)

@@ -127,7 +127,7 @@ impl InferCtx<'_> {
         name: &str,
     ) -> Ty {
         let error: Message = if let Some(union) = Union::of(self.db, &Ty::adt(def.clone(), [])) {
-            let cases = Arg::names(NoteId::Names, union.cases().map(|case| case.name));
+            let cases = Arg::names(NoteId::Names, union.names_to_write());
             T010::UnionForAValue { name, cases }.into()
         } else {
             match def.as_item().map(|key| key.kind) {

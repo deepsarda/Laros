@@ -3,13 +3,13 @@
 use std::collections::BTreeMap;
 use std::slice::from_ref;
 
-use laros_base::Name;
+use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::{T010, T015};
-use laros_diagnostics::{Arg, BodyNode, Message};
-use laros_hir::{ExprId, MapKey, TypeRefId};
+use laros_diagnostics::{Arg, BodyNode, Message, NoteId};
+use laros_hir::{ExprId, MapKey, Path, TypeRef, TypeRefId};
 
 use crate::cases::Union;
-use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, generic_record_of_literal};
+use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, generic_record_of_literal, join_segments};
 use crate::fits::{as_list_ty, std_adt_named};
 use crate::library::is_written_with_braces;
 use crate::ty::Ty;
@@ -285,10 +285,30 @@ impl InferCtx<'_> {
         if let Some(object) = self.build_named(expr_id, &rec_r, fields, expected) {
             return object;
         }
-        for (_, fval) in fields {
-            let _ = self.type_expr(*fval, None);
+        if let TypeRef::Named { path, .. } = &self.body.types[ty_ref]
+            && !rec_r.is_unknown()
+        {
+            self.emit_expr(expr_id, self.not_made_with_braces(path, &rec_r));
+        }
+        for (_, value) in fields {
+            let _ = self.type_expr(*value, Some(&Ty::Unknown));
         }
         rec_r
+    }
+
+    /// What's said where the braces behind the name `written` can't make a `ty`: how code makes one.
+    fn not_made_with_braces(&self, written: &Path, ty: &Ty) -> Message {
+        let name = join_segments(&written.segments);
+        if let Some(union) = Union::of(self.db, ty) {
+            let cases = Arg::names(NoteId::Names, union.names_to_write());
+            return T015::BracesForUnion { name, cases }.into();
+        }
+        if let Ty::Adt(adt) = ty
+            && (adt.def.key()).is_some_and(|key| key.kind == ItemKind::Newtype)
+        {
+            return T015::BracesForCall { name }.into();
+        }
+        T010::TypeForAValue { name }.into()
     }
 
     /// Checks the fields that braces give an `object` which declares `declared`: that each is one of them and fits,

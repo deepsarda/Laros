@@ -308,6 +308,17 @@ impl Union {
     pub(crate) fn cases(&self) -> impl Iterator<Item = Case> {
         (0..self.len()).filter_map(|index| self.case(index))
     }
+
+    /// The names of the cases that code can make. The one for a value that isn't listed only comes out of a package.
+    pub(crate) fn names_to_write(&self) -> Vec<Name> {
+        let rest = self
+            .declared()
+            .iter()
+            .position(|it| self.is_for_the_rest(it));
+        let cases = self.cases().enumerate();
+        let cases = cases.filter(|(at, _)| Some(*at) != rest);
+        cases.map(|(_, case)| case.name).collect()
+    }
 }
 
 /// The text that `member` of a package's union is. Its case for a value that isn't listed holds that value.
