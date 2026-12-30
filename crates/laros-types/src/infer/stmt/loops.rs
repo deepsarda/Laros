@@ -31,13 +31,13 @@ impl InferCtx<'_> {
         key: Option<ExprId>,
         body: BlockId,
     ) -> Ty {
-        self.enter_loop(None, body);
-
         let declared_elem = self.lower_type_ref(ty_ref);
         // A list written in the header is read by the type of the variable. Anything else has a type of its own.
         let list = (matches!(self.body.exprs[items], Expr::List(_)) && !declared_elem.is_unknown())
             .then(|| std_adt_named("List", [declared_elem.clone()]));
         let items_ty = self.type_expr(items, list.as_ref());
+        // The list is read once, in front of the first round.
+        self.enter_loop(None, body);
         let items_r = self.unifier.resolve_deep(&items_ty);
         // An item has the label of its list.
         let (many, is_labeled) = peel_pii(&items_r);
