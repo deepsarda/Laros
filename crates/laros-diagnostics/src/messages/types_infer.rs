@@ -1192,6 +1192,11 @@ messages! {
                 "Or give this option a value, for example: `value=@{Red}`.",
             ],
         }
+        NotARef {
+            holes: [],
+            text: "`ref` takes the name of a `ref` that this component declares",
+            help: ["Declare one at the top of the component, for example: `ref dom.HTMLInputElement box`. Then write `ref=@{box}`."],
+        }
         SetByLaros {
             holes: [attribute],
             text: "Laros sets `«attribute»` by itself while a newer value is on its way, so you can't write it",

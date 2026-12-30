@@ -7,7 +7,8 @@ use laros_diagnostics::messages::{T010, T026};
 use laros_diagnostics::words::{self, Place};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, Message};
 use laros_hir::{
-    Attr, AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId, Literal, is_handler_attribute,
+    Attr, AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId, Literal, LocalOrigin,
+    Resolution, is_handler_attribute,
 };
 
 use crate::decl::DeclDb;
@@ -74,12 +75,7 @@ impl InferCtx<'_> {
                     self.check_choice(&at, elem, choice.as_ref());
                 }
                 AttrPrefix::Plain if name != "ref" => self.check_plain(&at, tag),
-                // Nothing checks yet that it names a variable, so a `null` there has the error of a `null`.
-                AttrPrefix::Plain => {
-                    if let AttrValue::Value(value) = attr.value {
-                        let _ = self.type_expr(value, None);
-                    }
-                }
+                AttrPrefix::Plain => self.check_ref(&at),
                 AttrPrefix::On => self.check_handler(&at),
                 AttrPrefix::Class => self.check_typed(&at, &BOOLEAN),
                 AttrPrefix::Style => {
@@ -114,6 +110,27 @@ impl InferCtx<'_> {
             AttrValue::Value(value) => {
                 let _ = self.type_expr(*value, Some(&Ty::Unknown));
             }
+        }
+    }
+
+    /// Checks a `ref=@{box}`: it names a `ref` of this body (Language specification → Declarations → ref, mount and
+    /// effect).
+    fn check_ref(&mut self, at: &At<'_>) {
+        self.read_attribute(at.attr);
+        let is_right = match at.attr.value {
+            AttrValue::Value(value) => match self.res.expr_resolutions.get(value) {
+                Some(Resolution::Local(local)) => {
+                    self.body.locals[*local].origin == LocalOrigin::Ref
+                }
+                // An unknown name has its error.
+                Some(Resolution::Unknown) => true,
+                _ => matches!(self.body.exprs[value], Expr::Missing | Expr::Refused { .. }),
+            },
+            AttrValue::Missing => true,
+            AttrValue::Bare | AttrValue::Text(_) | AttrValue::TextWithHoles(_) => false,
+        };
+        if !is_right {
+            self.emit_at(at, T026::NotARef {});
         }
     }
 
