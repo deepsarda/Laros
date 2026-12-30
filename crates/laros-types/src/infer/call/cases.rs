@@ -26,6 +26,13 @@ impl InferCtx<'_> {
         args: &[CallArg],
         expected: Option<&Ty>,
     ) -> Ty {
+        if self.library_record(std_id).is_some() {
+            return self.call_library_record(expr_id, std_id, args, expected);
+        }
+        if let Some(case) = self.case_named_like(std_id, expected) {
+            return self.call_named_case(expr_id, case, args, None);
+        }
+
         let name = std_id.name();
 
         if name == "send" {
@@ -78,9 +85,6 @@ impl InferCtx<'_> {
         {
             let _ = self.check_expr(arg.value, &ty, FitSite::Normal);
             return ty;
-        }
-        if self.library_record(std_id).is_some() {
-            return self.call_library_record(expr_id, std_id, args, expected);
         }
         self.read_args(args);
         Ty::Unknown

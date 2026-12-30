@@ -134,19 +134,6 @@ impl InferCtx<'_> {
         is_empty_record(self.db, &record).then_some(record)
     }
 
-    /// The type of `record`, which `expr_id` names, unless the `expected` union has a case of that name:
-    /// `union LoadError = NotFound | Offline`.
-    pub(super) fn type_library_record(
-        &mut self,
-        expr_id: ExprId,
-        id: StdId,
-        record: Ty,
-        expected: Option<&Ty>,
-    ) -> Ty {
-        let case = self.case_named_like(id, expected);
-        case.map_or(record, |case| self.type_named_case(expr_id, case))
-    }
-
     /// Gives the call `expr_id` of the library's record `id` its error: `NotFound()`, which has no fields. A union that
     /// has a case of this name with fields has its error where it's declared.
     pub(super) fn call_library_record(
@@ -165,10 +152,13 @@ impl InferCtx<'_> {
         Ty::Unknown
     }
 
-    /// The case of the `expected` union that has the name of the library's `id`.
-    fn case_named_like(&self, id: StdId, expected: Option<&Ty>) -> Option<NamedCase> {
+    /// The case of the `expected` union that the library's name `id` means there: a standard error, or one of the
+    /// union's own, like the `Draft` of `union PostState = Draft | Published` (Types → Unions, rules 3 and 4).
+    pub(super) fn case_named_like(&self, id: StdId, expected: Option<&Ty>) -> Option<NamedCase> {
         let wanted = Matched::of(&self.unifier.resolve_deep(expected?)).ty;
-        self.case_named(&wanted, &Name::new(id.name()))
+        let case = self.case_named(&wanted, &Name::new(id.name()))?;
+        let is_own = case.ty == wanted;
+        (is_own || self.library_record(id).is_some()).then_some(case)
     }
 
     /// The case that `path`, which stands at `named`, means as a part of the value `whole`. `None` if it's none of the

@@ -217,6 +217,9 @@ impl InferCtx<'_> {
             }
             Resolution::External(binding) => self.type_of_import(&binding),
             Resolution::Std(std_id) => {
+                if let Some(case) = self.case_named_like(std_id, expected) {
+                    return self.type_named_case(expr_id, case);
+                }
                 if let Some(provided) = provided_type(std_id) {
                     let declared = self.type_of_provided(expr_id, &TypeDefId::Std(std_id));
                     return self.type_of_place(
@@ -225,10 +228,9 @@ impl InferCtx<'_> {
                         declared,
                     );
                 }
-                match self.library_record(std_id) {
-                    Some(record) => self.type_library_record(expr_id, std_id, record, expected),
-                    None => type_of_module(self.db, std_id).unwrap_or(Ty::Unknown),
-                }
+                let record = self.library_record(std_id);
+                let ty = record.or_else(|| type_of_module(self.db, std_id));
+                ty.unwrap_or(Ty::Unknown)
             }
             Resolution::TypeParam(_) | Resolution::SelfType | Resolution::Unknown => Ty::Unknown,
         }

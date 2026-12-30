@@ -1,6 +1,7 @@
 //! Several values that have one type: the items of a list, the branches of an `if`, both sides of `??`. Those that
 //! can't say their own type take it from the others (Language specification → Types → The expected type, rule 3).
 
+use laros_base::Name;
 use laros_hir::{BinaryOp, Expr, ExprId, MatchArmBody, Resolution};
 
 use crate::fits::{FitSite, as_list_ty, join_types};
@@ -61,7 +62,11 @@ impl InferCtx<'_> {
         let is_any = |parts: &[ExprId]| parts.iter().any(|&part| self.is_read_alone(part));
         match &self.body.exprs[expr] {
             Expr::Null | Expr::EmptyBraces | Expr::Lambda(_) => false,
-            Expr::Call { callee, .. } => self.is_read_alone(*callee),
+            Expr::Call { callee, .. } => {
+                // The library's `Set(…)` says what it makes.
+                let named = self.res.expr_resolutions.get(*callee);
+                matches!(named, Some(Resolution::Std(_))) || self.is_read_alone(*callee)
+            }
             Expr::List(items) => is_any(items),
             Expr::Map(entries) => {
                 let has_name = entries.iter().any(|(key, _)| key.is_name());
@@ -83,8 +88,8 @@ impl InferCtx<'_> {
                     Some(Resolution::CaseWaiting | Resolution::FieldWaiting)
                 );
                 // The place may ask for a union that has a case of this name.
-                let is_record = matches!(named, Some(Resolution::Std(id)) if self.library_record(*id).is_some());
-                !is_waiting && !is_record
+                let is_type = matches!(named, Some(Resolution::Std(id)) if Name::new(id.name()).is_capitalized());
+                !is_waiting && !is_type
             }
             Expr::Missing
             | Expr::Refused { .. }
