@@ -3,14 +3,15 @@
 //! values). "The branches need no one type" there, and one that can't be shown "has its error at that branch" (Types → The
 //! expected type, rule 3).
 //!
-//! What a value that stands alone says is in `what_an_insertion_shows` and `what_a_text_in_quotes_shows`.
+//! What a value that stands alone says is in `what_an_insertion_shows` and `what_a_text_in_quotes_shows`, and a choice on a
+//! line of its own in `a_choice_on_a_line_of_its_own`.
 
 use laros_diagnostics::Message;
 use laros_diagnostics::messages::{T010, T011, T014, T019, T028};
 
 use crate::rows_in_a_project::InProject;
 
-const IN_THE_PAGE: InProject<'_> = InProject {
+pub(crate) const IN_THE_PAGE: InProject<'_> = InProject {
     path: "ui/a.component.lr",
     item: "Shown",
     before: "\
@@ -183,47 +184,6 @@ fn page_text_shows_markup_html_or_a_list_of_texts_in_one_branch_and_a_text_in_th
                 "\"none\": string",
                 "toppings ?? \"none\": Markup",
             ],
-        ),
-    ]);
-}
-
-/// A choice on a line of its own in a component takes what `@{ }` takes. A single number there is most likely left over,
-/// and so is a choice between two numbers.
-#[test]
-fn a_choice_on_a_line_of_its_own_shows_what_page_text_shows() {
-    IN_THE_PAGE.assert_types(&[
-        (
-            "phone ?? nothing",
-            &[
-                "phone: Pii<string>?",
-                "nothing: Markup",
-                "phone ?? nothing: Markup",
-            ],
-        ),
-        (
-            "stock ?? \"none\"",
-            &[
-                "stock: number?",
-                "\"none\": string",
-                "stock ?? \"none\": string",
-            ],
-        ),
-    ]);
-    IN_THE_PAGE.assert_mistakes(vec![
-        (
-            "«boss» ?? nothing",
-            T028::NotShown { found: "User" }.into(),
-            "boss?.name ?? nothing",
-        ),
-        (
-            "«count»",
-            T028::NotOnItsOwn { found: "number" }.into(),
-            "<p>@{count}</p>",
-        ),
-        (
-            "«stock ?? 0»",
-            T028::NotOnItsOwn { found: "number" }.into(),
-            "<p>@{stock ?? 0}</p>",
         ),
     ]);
 }

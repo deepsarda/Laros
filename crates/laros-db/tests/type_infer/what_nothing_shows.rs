@@ -41,58 +41,71 @@ fn a_body_shows_its_tags_its_texts_and_its_markup() {
 
 #[test]
 fn a_value_that_is_no_text_isnt_shown_on_a_line_of_its_own() {
-    let not_shown = |found| T028::NotOnItsOwn { found }.into();
+    // `@{ }` shows what's written, or it's an example.
+    let not_shown = |found, shown| T028::NotOnItsOwn { found, shown }.into();
     SHOWN.assert_mistakes(vec![
-        ("«total»", not_shown("number"), "<p>@{total}</p>"),
+        ("«total»", not_shown("number", "total"), "<p>@{total}</p>"),
         (
             "<p>a</p>\n«total + 1»",
-            not_shown("number"),
+            not_shown("number", "total + 1"),
             "<p>a</p>\n<p>@{total + 1}</p>",
         ),
         (
             "«names.length»",
-            not_shown("number"),
+            not_shown("number", "names.length"),
             "<p>@{names.length}</p>",
         ),
-        ("«left»", not_shown("number?"), "<p>@{left ?? 0}</p>"),
-        ("«user»", not_shown("User"), "user.name"),
-        ("«names»", not_shown("List<string>"), "names.join(\", \")"),
-        ("«day»", not_shown("PlainDate"), "format.date(day)"),
-        ("«done»", not_shown("boolean"), "if (done) { \"Done\" }"),
+        (
+            "«left»",
+            not_shown("number?", "count"),
+            "<p>@{left ?? 0}</p>",
+        ),
+        ("«user»", not_shown("User", "count"), "user.name"),
+        (
+            "«names»",
+            not_shown("List<string>", "names"),
+            "<p>@{names}</p>",
+        ),
+        ("«day»", not_shown("PlainDate", "count"), "format.date(day)"),
+        (
+            "«done»",
+            not_shown("boolean", "count"),
+            "if (done) { \"Done\" }",
+        ),
         (
             "«total == 1»",
-            not_shown("boolean"),
+            not_shown("boolean", "count"),
             "if (total == 1) { \"One\" }",
         ),
         // In every block that shows what's in it.
         (
             "if (done) { «total» }",
-            not_shown("number"),
+            not_shown("number", "total"),
             "if (done) { <b>@{total}</b> }",
         ),
         (
             "if (done) { \"Done\" } else { «total» }",
-            not_shown("number"),
+            not_shown("number", "total"),
             "if (done) { \"Done\" } else { <b>@{total}</b> }",
         ),
         (
             "for (string name of names; key name) { «name.length» }",
-            not_shown("number"),
+            not_shown("number", "name.length"),
             "for (string name of names; key name) { name }",
         ),
         (
             "match (plan) {\n  Free => «total»\n  Pro => nothing\n}",
-            not_shown("number"),
+            not_shown("number", "total"),
             "match (plan) {\n  Free => <b>@{total}</b>\n  Pro => nothing\n}",
         ),
         (
             "match (plan) {\n  Free => { «total» }\n  Pro => nothing\n}",
-            not_shown("number"),
+            not_shown("number", "total"),
             "match (plan) {\n  Free => { <b>@{total}</b> }\n  Pro => nothing\n}",
         ),
         (
             "<div>@if (done) { «total» }</div>",
-            not_shown("number"),
+            not_shown("number", "total"),
             "<div>@if (done) { <b>@{total}</b> }</div>",
         ),
     ]);
@@ -143,7 +156,11 @@ fn a_page_and_a_layout_show_what_a_component_shows() {
         };
         file.assert_mistakes(vec![(
             "«total»",
-            T028::NotOnItsOwn { found: "number" }.into(),
+            T028::NotOnItsOwn {
+                found: "number",
+                shown: "total",
+            }
+            .into(),
             "<p>@{total}</p>",
         )]);
     }

@@ -100,6 +100,7 @@
 //! - `rows_in_a_project.rs`: the same, for rows that need other files beside them.
 
 mod a_case_where_a_type_goes;
+mod a_choice_on_a_line_of_its_own;
 mod a_lambdas_parameter_without_a_type;
 mod a_method_without_its_call;
 mod a_misspelled_field_or_prop;

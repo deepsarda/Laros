@@ -2148,7 +2148,7 @@ T028.case-shown: `@{ }` can't show a `«found»`
 T028.list-of-tags: `@{ }` can't show a list of tags
     - Write a loop in the markup, for example: `@for (Item item of items; key item.id) { <li>@{item.name}</li> }`.
 T028.not-on-its-own: A `«found»` on a line of its own isn't shown
-    - To show it, put it in a tag, for example: `<p>@{count}</p>`.
+    - To show it, put it in a tag, for example: `<p>@{«shown»}</p>`.
     - Otherwise take it out.
 T028.tag-not-used: Nothing shows this tag
     - A function gives only its last value. Put both in one `<div>`, or take this one out.
