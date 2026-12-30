@@ -1709,6 +1709,8 @@ T015.map-call: Maps are written with `{ }`, not `Map()`
     - Write `{}` for an empty map, or `{ "key": value }` with entries.
 T015.split-at-nothing: `split` needs a text to split at, and this one is empty
     - To get each character, write `.characters` instead, for example: `name.characters`.
+T015.message-not-written: `«call»` needs its message written right here, in quotes and without `@{ }`
+    - Put the value behind a name, for example: `«call»("signed up", plan: user.plan)`. All lines of one kind then have the same message, and you can search for it.
 T015.log-unnamed-arg: `log` calls take named fields after the message
     - Give each value after the message a name, for example: `log.info("saved", id: user.id)`.
 T015.invalid-task-arg: `«name»` takes a task function: a local function or an exposed server function

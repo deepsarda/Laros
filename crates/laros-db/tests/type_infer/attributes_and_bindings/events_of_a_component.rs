@@ -39,15 +39,15 @@ fn on_has_the_name_of_the_prop_also_where_that_starts_with_on() {
     };
     IN_SHOW.assert_mistakes(vec![
         (
-            r#"<Editor title="a" «on:save»=@{(string text) => log.info(text)} />"#,
+            r#"<Editor title="a" «on:save»=@{(string text) => log.info("saved", text: text)} />"#,
             calls_it_on_save(),
-            r#"<Editor title="a" on:onSave=@{(string text) => log.info(text)} />"#,
+            r#"<Editor title="a" on:onSave=@{(string text) => log.info("saved", text: text)} />"#,
         ),
         // Nearly the name of the event, which it has only by React's custom.
         (
-            r#"<Editor title="a" «on:svae»=@{(string text) => log.info(text)} />"#,
+            r#"<Editor title="a" «on:svae»=@{(string text) => log.info("saved", text: text)} />"#,
             calls_it_on_save(),
-            r#"<Chip label="a" on:save=@{(string text) => log.info(text)} />"#,
+            r#"<Chip label="a" on:save=@{(string text) => log.info("saved", text: text)} />"#,
         ),
     ]);
 }

@@ -102,9 +102,9 @@ function void f(List<number> items) {
 --- lookalike
 function void f(List<number> items) {
   items.forEach((number item) => {
-    log.info("a".trim())
+    log.info("a", text: "b".trim())
     log.info(
-      "a".trim())
+      "a", text: "b".trim())
   })
   log.info("b")
 }

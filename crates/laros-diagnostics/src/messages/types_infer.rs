@@ -670,6 +670,11 @@ messages! {
             text: "`split` needs a text to split at, and this one is empty",
             help: ["To get each character, write `.characters` instead, for example: `name.characters`."],
         }
+        MessageNotWritten {
+            holes: [call],
+            text: "`«call»` needs its message written right here, in quotes and without `@{ }`",
+            help: ["Put the value behind a name, for example: `«call»(\"signed up\", plan: user.plan)`. All lines of one kind then have the same message, and you can search for it."],
+        }
         LogUnnamedArg {
             holes: [],
             text: "`log` calls take named fields after the message",

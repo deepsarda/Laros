@@ -9,7 +9,7 @@ use laros_hir::{
 };
 
 use crate::decl::{DeclDb, ItemSignatureKind};
-use crate::fits::{KeptAs, apply_pii};
+use crate::fits::apply_pii;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -33,20 +33,11 @@ impl InferCtx<'_> {
         args: &[CallArg],
         expected: Option<&Ty>,
     ) -> Ty {
-        // Check `log.info` / `log.warn` / `log.error` / `log.debug` unnamed args after message.
         if let Some(&Resolution::Std(std_id)) = self.res.expr_resolutions.get(base)
             && std_id.name() == "log"
             && !LibraryFile::forms(LibraryOwner::Std(std_id), name, false).is_empty()
         {
-            for (idx, a) in args.iter().enumerate() {
-                let is_wrong = idx > 0 && a.name.is_none();
-                if is_wrong {
-                    self.emit_expr(a.value, T015::LogUnnamedArg {});
-                }
-                let ty = self.type_expr(a.value, is_wrong.then_some(&Ty::Unknown));
-                self.check_logged(a.value, &ty);
-                self.check_kept(a.value, &ty, KeptAs::Log);
-            }
+            self.call_log(expr_id, name, args);
             self.members.insert(expr_id, MemberRef::ProjectMember);
             return Ty::Void;
         }

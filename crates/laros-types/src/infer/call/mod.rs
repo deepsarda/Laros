@@ -5,6 +5,7 @@ mod cases;
 mod function;
 mod here;
 mod library;
+mod log;
 mod method;
 mod places;
 mod sending;

@@ -135,6 +135,7 @@ mod lost_parts;
 mod marks_of_reads_and_writes;
 mod matches;
 mod members_of_declarations;
+mod messages_of_a_log_line;
 mod names_and_options;
 mod names_declared_further_down;
 mod names_of_library_functions;
