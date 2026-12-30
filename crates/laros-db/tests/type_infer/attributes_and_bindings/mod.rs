@@ -5,6 +5,7 @@ mod built_in_components;
 mod by_the_kind_of_attribute;
 mod choices_with_a_value;
 mod classes_styles_and_keys;
+mod events_of_a_component;
 mod handlers;
 mod props_of_a_component;
 mod what_a_control_is_bound_to;

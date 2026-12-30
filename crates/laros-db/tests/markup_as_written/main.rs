@@ -8,6 +8,7 @@
 //! - `whole_shapes.rs`: what the check reads of a body, all of it.
 //! - `edits.rs`: which edits give the same shape, so that nothing is checked again.
 //! - `used/`: the same where the markup of two bodies meets: a component that doesn't fit where it's used.
+//! - `said/`: the sentence of each mistake with its place, and what `laros fix` writes.
 //! - `random_markup.rs`: a misfit is found exactly when the page that a browser builds is another one.
 //! - `size.rs`: very deep markup, and hundreds of mistakes.
 //!
@@ -21,6 +22,7 @@ mod everyday_markup;
 mod finished_page;
 mod kinds;
 mod random_markup;
+mod said;
 mod shapes;
 mod shown;
 mod size;
