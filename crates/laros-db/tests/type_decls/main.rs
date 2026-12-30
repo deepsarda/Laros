@@ -4,6 +4,7 @@
 //! - Tables of small files with their errors: interfaces, the members of a union, and names outside the code.
 //! - Automated `explain` compilation check for every `T001`–`T009` code.
 
+mod a_currency_behind_its_dot;
 mod checks_in_front_of_a_field;
 mod defaults_of_parameters;
 mod each_name_of_the_library_as_a_type;

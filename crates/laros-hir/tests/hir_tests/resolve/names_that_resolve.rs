@@ -15,7 +15,8 @@ use laros_hir::{
 
 use crate::resolve::whole_file::resolve_whole_file;
 use crate::resolve::{
-    Full, full, full_at, named_resolutions, resolve_first_item, resolve_first_signature, type_names,
+    Full, fixed, full, full_at, named_resolutions, resolve_first_item, resolve_first_signature,
+    type_names,
 };
 use crate::same_lines::assert_same_lines;
 
@@ -77,13 +78,25 @@ fn a_name_in_moneys_type_argument_that_is_no_currency_is_an_unknown_type() {
     );
 }
 
-/// "Anywhere else it's qualified": a currency's bare name is no type, so in another type's
-/// arguments it's unknown.
+/// "Anywhere else it's qualified: `Currency.Inr`". So in another type's arguments, a currency's bare
+/// name is no type, and it's offered with its dot.
 #[test]
 fn a_currency_is_written_bare_only_in_moneys_type_argument() {
     let src = "function void f(List<Inr> xs, Map<string, All> m) {\n}\n";
     let (body, res) = resolve_first_signature("lib/m.lr", FileKind::Ordinary, src);
-    assert_eq!(full(&res), [no_type(1, "Inr"), no_type(4, "All")]);
+    let without_its_dot = |at, name, near| {
+        let at = ResolveAnchor::TypeSegment {
+            ty: Idx::from_raw(at),
+            segment: 0,
+        };
+        let error = full_at(at, F034::Near { name, near }, None);
+        fixed(error, &format!("not safe: `{near}`"))
+    };
+    let errors = [
+        without_its_dot(1, "Inr", "Currency.Inr"),
+        without_its_dot(4, "All", "Currency.All"),
+    ];
+    assert_eq!(full(&res), errors);
     assert_eq!(
         type_names(&body, &res),
         pairs(&[
