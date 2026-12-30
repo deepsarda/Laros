@@ -286,6 +286,9 @@ S067.two-things: There are two things on this line, with nothing between them
     - If they have nothing to do with each other, move this one to the next line, or write a `;` between the two.
       laros fix starts a new line there
     - If they're meant to be one value, something is missing between them, like a `+`, or the parentheses of a call, for example: `log.info("saved")`.
+S067.two-cases: There are two cases on this line, with nothing between them
+    - Put each case on a line of its own, or write a `;` between them.
+      laros fix starts a new line there
 S067.comma: A comma can't join two things to do
     - Write each one on a line of its own, or put a `;` in place of the comma.
 S068: `...` isn't valid Laros code
@@ -562,6 +565,9 @@ S145: There should be an arrow after the parentheses
       laros fix writes `=>`
 S147.several-things: A case without braces holds only one thing
     - Put everything that belongs to it in braces, for example: `Free => { log.info("free"); 0 }`.
+S147.assignment: An assignment as a case goes in braces
+    - Put them around it, for example: `Free => { price = 0 }`.
+      laros fix writes the braces
 S147.return: A `return` in a case needs braces
     - To leave the function here, put them around it, for example: `1 => { return "one" }`.
     - To give back what the whole `match` gives you, write the `return` in front of it, for example: `return match (count) { 1 => "one"; _ => "many" }`.

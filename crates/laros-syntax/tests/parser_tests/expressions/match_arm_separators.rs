@@ -147,7 +147,7 @@ fn a_name_for_an_arms_value_in_a_component_is_no_text_before_the_next_arm() {
         ),
         (
             " A => loading B => <p>b</p> ",
-            Message::from(S067::TwoThings {}),
+            Message::from(S067::TwoCases {}),
             "B => <p>b</p>",
             None,
         ),

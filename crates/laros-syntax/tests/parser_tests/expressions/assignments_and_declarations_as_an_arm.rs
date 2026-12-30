@@ -96,15 +96,16 @@ fn a_declaration_with_its_type_after_its_name_as_an_arm_is_one_error() {
     assert_none(&wrong, ARMS.len() * declarations.len());
 }
 
-/// The error over `written`, a statement of Laros that starts at `start`.
+/// The error over `written`, an assignment of Laros that starts at `start`, with the braces that its quick fix
+/// writes.
 fn needs_braces(start: usize, written: &str) -> Diag {
     let at = start..start + written.len();
-    diag(S147::SeveralThings {}, at, written)
+    diag(S147::Assignment {}, at, written).not_safe(&format!("{{ {written} }}"))
 }
 
 #[test]
-fn an_assignment_or_a_declaration_as_an_arm_is_one_error_over_it() {
-    let statements = [
+fn an_assignment_as_an_arm_is_one_error_over_it_that_writes_the_braces() {
+    let assignments = [
         "x = 2",
         "x += 2",
         "a.b = 2",
@@ -112,19 +113,34 @@ fn an_assignment_or_a_declaration_as_an_arm_is_one_error_over_it() {
         "l[0] += 2",
         "l[0][1] = f(2)",
         "l[l[0]].b = \"c\"",
-        "number x = 2",
-        "mut number x = 2",
-        "List<string> x = f(2)",
     ];
     let mut wrong = Vec::new();
     for place in ARMS {
-        for written in statements {
+        for written in assignments {
             wrong.extend(differs(place, written, "{ g() }", |start| {
                 needs_braces(start, written)
             }));
         }
     }
-    assert_none(&wrong, ARMS.len() * statements.len());
+    assert_none(&wrong, ARMS.len() * assignments.len());
+}
+
+#[test]
+fn a_declaration_as_an_arm_is_one_error_over_it() {
+    let declarations = ["number x = 2", "mut number x = 2", "List<string> x = f(2)"];
+    let mut wrong = Vec::new();
+    for place in ARMS {
+        for written in declarations {
+            wrong.extend(differs(place, written, "{ g() }", |start| {
+                diag(
+                    S147::SeveralThings {},
+                    start..start + written.len(),
+                    written,
+                )
+            }));
+        }
+    }
+    assert_none(&wrong, ARMS.len() * declarations.len());
 }
 
 /// What starts like an assignment to an item and is a value, or the next arm's pattern.

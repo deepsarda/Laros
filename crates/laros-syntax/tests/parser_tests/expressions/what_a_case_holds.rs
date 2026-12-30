@@ -3,6 +3,8 @@
 //! Patterns → Arms, rule 3), and "arms are tried in order, and the first that matches runs" (rule 1), so
 //! an `if` in front of the arrow can't send a value on to the next case. A list has no pattern at all.
 
+use std::ops::Range;
+
 use laros_diagnostics::{
     Message,
     messages::{S147, S200, S203},
@@ -31,6 +33,16 @@ const PLACES: [(Entry, &str); 7] = [
 /// Puts each wrong case in each place. The first `«…»` of a case is what its one error marks.
 #[track_caller]
 fn assert_one_error(cases: &[(&str, &str)], places: &[(Entry, &str)], says: impl Fn() -> Message) {
+    assert_one_error_as(cases, places, |at, mark| diag(says(), at, mark));
+}
+
+/// [`assert_one_error`], where `error` makes the error from its place and the text there.
+#[track_caller]
+fn assert_one_error_as(
+    cases: &[(&str, &str)],
+    places: &[(Entry, &str)],
+    error: impl Fn(Range<usize>, &str) -> Diag,
+) {
     let mut wrong = Vec::new();
     for (marked, right) in cases {
         let (before, rest) = marked.split_once('«').expect("a mark");
@@ -39,7 +51,7 @@ fn assert_one_error(cases: &[(&str, &str)], places: &[(Entry, &str)], says: impl
             let case = format!("{before}{mark}{after}");
             wrong.extend(differs(*place, &case, right, |start| {
                 let start = start + before.len();
-                diag(says(), start..start + mark.len(), mark)
+                error(start..start + mark.len(), mark)
             }));
         }
     }
@@ -83,16 +95,28 @@ fn a_statement_that_needs_braces_is_one_error_over_it() {
                 "A => «mut Todo t = f(a, b)»",
                 "A => { mut Todo t = f(a, b) }",
             ),
-            ("A(b) => «n = b»", "A(b) => { n = b }"),
-            ("A => «n += 1»", "A => { n += 1 }"),
-            ("A => «a.b = c»", "A => { a.b = c }"),
-            ("A => «l[0] = c»", "A => { l[0] = c }"),
             ("A => «break»", "A => { break }"),
             ("A => «continue»", "A => { continue }"),
             ("A => «while (b) { g() }»", "A => { while (b) { g() } }"),
         ],
         &PLACES,
         || S147::SeveralThings {}.into(),
+    );
+}
+
+#[test]
+fn an_assignment_behind_an_arrow_is_one_error_that_writes_the_braces() {
+    assert_one_error_as(
+        &[
+            ("A(b) => «n = b»", "A(b) => { n = b }"),
+            ("A => «n += 1»", "A => { n += 1 }"),
+            ("A => «a.b = c»", "A => { a.b = c }"),
+            ("A => «l[0] = c»", "A => { l[0] = c }"),
+        ],
+        &PLACES,
+        |at, assignment| {
+            diag(S147::Assignment {}, at, assignment).not_safe(&format!("{{ {assignment} }}"))
+        },
     );
 }
 

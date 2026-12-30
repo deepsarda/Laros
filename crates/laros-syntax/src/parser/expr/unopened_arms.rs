@@ -29,7 +29,7 @@ pub(super) fn parse_unopened_arms(p: &mut Parser<'_>, list: StmtList) {
     }
     p.read_unopened(|p| {
         p.arm_lists.push(p.nest.len());
-        let mut lines = LineItems::default();
+        let mut lines = LineItems::of_cases();
         let mut commas = ArmCommas::default();
         loop {
             let before = p.checkpoint();

@@ -161,13 +161,13 @@ function number pointsFor(string mark) {
   mut number points = 0
   match (mark) {
     "a" => «points = 3»
-!! S147.several-things
+!! S147.assignment
     _ => «points += 1»
-!! S147.several-things
+!! S147.assignment
   }
   return points
 }
---- corrected
+--- after the quick fix
 function number pointsFor(string mark) {
   mut number points = 0
   match (mark) {

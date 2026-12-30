@@ -4,7 +4,7 @@
 //! → Imports).
 
 use laros_base::TextRange;
-use laros_diagnostics::{Edit, messages::S067};
+use laros_diagnostics::{Edit, Message, messages::S067};
 
 use crate::SyntaxKind;
 use crate::lexer::range_usize;
@@ -24,6 +24,8 @@ pub(crate) struct LineItems {
     prev_needs_end: bool,
     /// This line has reported a missing end already.
     line_reported: bool,
+    /// The items are the cases of a `match`.
+    are_cases: bool,
 }
 
 /// One item of a [`LineItems`] list, from [`LineItems::start`] to [`LineItems::finish`].
@@ -35,6 +37,14 @@ pub(crate) struct LineItem {
 }
 
 impl LineItems {
+    /// The list of a `match`'s cases.
+    pub(crate) fn of_cases() -> Self {
+        Self {
+            are_cases: true,
+            ..Self::default()
+        }
+    }
+
     /// Records that something other than an item ended the one before the cursor: a `;`,
     /// or a stray token reported on its own.
     pub(crate) const fn separated(&mut self) {
@@ -105,7 +115,12 @@ impl LineItems {
             && clean
             && let Some(span) = p.span_since(item.before)
         {
-            report_missing_end(p, item.first_token, span);
+            let message: Message = if self.are_cases {
+                S067::TwoCases {}.into()
+            } else {
+                S067::TwoThings {}.into()
+            };
+            report_missing_end(p, message, item.first_token, span);
             self.line_reported = true;
         }
         let semi = p.eat(SyntaxKind::SEMI);
@@ -113,11 +128,11 @@ impl LineItems {
     }
 }
 
-/// Reports that the item with its text at `span`, which starts with the token at `first`, stands on the
+/// Reports with `message` that the item with its text at `span`, which starts with the token at `first`, stands on the
 /// line of the one before it, with nothing between them.
-fn report_missing_end(p: &mut Parser<'_>, first: TextRange, span: TextRange) {
+fn report_missing_end(p: &mut Parser<'_>, message: Message, first: TextRange, span: TextRange) {
     let first_line = first_line_of(p.text(), span);
-    p.error_said_at(S067::TwoThings {}, first, first_line);
+    p.error_said_at(message, first, first_line);
     let start = usize::from(first.start());
     let before = p.text()[..start].trim_end_matches([' ', '\t']).len();
     let line = &p.text()[p.line_starts[p.next_line(start).saturating_sub(1)]..];

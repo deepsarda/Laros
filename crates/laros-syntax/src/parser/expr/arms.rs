@@ -6,7 +6,7 @@
 
 use laros_base::TextRange;
 use laros_diagnostics::{
-    Edit,
+    Edit, Message,
     messages::{S065, S147, S203},
 };
 
@@ -137,7 +137,7 @@ pub(crate) fn parse_match_arm_list(p: &mut Parser<'_>, end: SyntaxKind) {
 
 fn parse_arms(p: &mut Parser<'_>, end: SyntaxKind, list: StmtList) {
     p.arm_lists.push(p.nest.len());
-    let mut lines = LineItems::default();
+    let mut lines = LineItems::of_cases();
     let mut commas = ArmCommas::default();
     while !p.at(end) && !p.at(SyntaxKind::EOF) {
         // An arm takes the `;` after it, so one here follows another, or no arm.
@@ -310,7 +310,7 @@ fn parse_held(p: &mut Parser<'_>, arm: Checkpoint, list: StmtList) {
         let whole = value.precede(p);
         p.skip_rest_of_line();
         whole.complete(p, SyntaxKind::ERROR);
-        report_statement(p, from);
+        report_statement(p, from, true);
     } else {
         let from = p.checkpoint();
         p.recover_rest_of_statement();
@@ -370,25 +370,30 @@ fn at_statement(p: &mut Parser<'_>) -> bool {
 fn parse_statement_without_braces(p: &mut Parser<'_>, list: StmtList) {
     let from = p.checkpoint();
     let err = p.start();
+    let is_assignment = stmt::at_assignment(p);
     stmt::parse_stmt(p, list);
     err.complete_unless_empty(p, SyntaxKind::ERROR);
     if !p.found_mistake_since(from) {
-        report_statement(p, from);
+        report_statement(p, from, is_assignment);
     }
 }
 
-/// Reports the statement read since `from` as one that needs braces. A `return` may also be meant for the
-/// whole `match`, so writing its braces is a guess.
-fn report_statement(p: &mut Parser<'_>, from: Checkpoint) {
+/// Reports the statement read since `from` as one that needs braces. Writing them is a guess for a `return`, which
+/// may also be meant for the whole `match`, and for an assignment, whose value alone may be meant.
+fn report_statement(p: &mut Parser<'_>, from: Checkpoint, is_assignment: bool) {
     let Some(statement) = p.span_since(from) else {
         return;
     };
+    let first_line = first_line_of(p.text(), statement);
     let word = code_at(p, statement.start().into());
-    if word.kind != SyntaxKind::KW_RETURN {
-        let first_line = first_line_of(p.text(), statement);
+    let (message, at): (Message, _) = if word.kind == SyntaxKind::KW_RETURN {
+        (S147::Return {}.into(), range_usize(word.start, word.end))
+    } else if is_assignment {
+        (S147::Assignment {}.into(), first_line)
+    } else {
         p.error_over(S147::SeveralThings {}, first_line);
         return;
-    }
+    };
     let braces = [
         (TextRange::empty(statement.start()), "{ ".to_owned()),
         (TextRange::empty(statement.end()), " }".to_owned()),
@@ -397,8 +402,7 @@ fn report_statement(p: &mut Parser<'_>, from: Checkpoint) {
         safe: false,
         ..p.edit_of(braces)
     };
-    let word = range_usize(word.start, word.end);
-    p.error_with_edit(S147::Return {}, word, edit);
+    p.error_with_edit(message, at, edit);
 }
 
 /// Whether the arm holds text where its value would be, as in `Loading => Loading more`. A `,` that

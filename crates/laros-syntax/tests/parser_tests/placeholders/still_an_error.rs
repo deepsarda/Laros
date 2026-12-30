@@ -3,7 +3,7 @@
 //! constant, an entry or a parameter could stand.
 
 use laros_diagnostics::{
-    NoteId,
+    Message, NoteId,
     messages::{S020, S067},
 };
 
@@ -108,18 +108,18 @@ fn an_item_on_another_items_line() {
         "}\n",
         "record A { string id } ...\n",
     );
-    let not_ended = |nth: usize, line_break: &str| {
+    let not_ended = |says: Message, nth: usize, line_break: &str| {
         let place = at(input, "...", nth);
         let start = place.start;
-        diag(S067::TwoThings {}, place, "...").not_safe_over(start - 1..start, line_break)
+        diag(says, place, "...").not_safe_over(start - 1..start, line_break)
     };
     assert_errors(
         Entry::Example,
         input,
         &[
-            not_ended(0, "\n  "),
-            not_ended(1, "\n    "),
-            not_ended(2, "\n"),
+            not_ended(S067::TwoThings {}.into(), 0, "\n  "),
+            not_ended(S067::TwoCases {}.into(), 1, "\n    "),
+            not_ended(S067::TwoThings {}.into(), 2, "\n"),
         ],
     );
 }

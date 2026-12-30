@@ -201,6 +201,13 @@ messages! {
             ],
             quick_fix: 0 => "starts a new line there",
         }
+        // The same among the cases of a `match`, where it can only be the next one.
+        TwoCases {
+            holes: [],
+            text: "There are two cases on this line, with nothing between them",
+            help: ["Put each case on a line of its own, or write a `;` between them."],
+            quick_fix: 0 => "starts a new line there",
+        }
         Comma {
             holes: [],
             text: "A comma can't join two things to do",
