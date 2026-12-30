@@ -1,6 +1,7 @@
 //! What the type parameters of a call, a value and a tag become (Compiler → Type checking → Generic calls, and
 //! inference). And what a function may do with a value whose type is its own type parameter.
 
+mod amounts_without_an_order;
 mod chosen_impls;
 mod in_a_generic_function;
 mod in_calls;
