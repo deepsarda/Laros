@@ -12,16 +12,16 @@ mod together;
 mod type_params;
 
 use laros_base::Name;
-use laros_diagnostics::messages::{T010, T015, T041};
+use laros_diagnostics::messages::{T015, T041};
 use laros_diagnostics::{Anchor, Arg, BodyNode, Diagnostic, ItemPart};
 use laros_hir::{CallArg, CurrencyId, Expr, ExprId, Resolution, StdId, TypeRefId};
 
 use crate::decl::{DeclDb, ItemSignatureKind, Runs, TypeDeclKind};
-use crate::fits::{FitSite, fits};
 use crate::library::forms_of;
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
+use super::expr::said_by;
 use super::packages::is_of_a_package;
 
 pub(in crate::infer) use function::{Called, InnerFunction};
@@ -203,47 +203,21 @@ impl InferCtx<'_> {
                 self.check_args_simple(expr_id, &name, &[(Name::new("value"), inner, false)], args);
                 Ty::adt(TypeDefId::Item(key.clone()), [])
             }
-            ItemSignatureKind::Union { type_params } => {
-                let targs: Vec<Ty> = if !type_args.is_empty() {
-                    type_args.iter().map(|&t| self.lower_type_ref(t)).collect()
-                } else {
-                    type_params
-                        .iter()
-                        .map(|_| Ty::Var(self.unifier.fresh()))
-                        .collect()
-                };
-                let union_ty = Ty::adt(TypeDefId::Item(key.clone()), targs);
-                if args.len() != 1 {
-                    self.emit_expr(
-                        expr_id,
-                        T015::WrongArgCount {
-                            callee: name,
-                            expected: "1 argument".to_owned(),
-                            found: Arg::Count(args.len() as u32),
-                        },
-                    );
-                    self.read_args(args);
-                    return union_ty;
+            // It puts a member's value into its case (Language specification → Types → Using one type where another is
+            // expected).
+            ItemSignatureKind::Union { .. } => {
+                let def = TypeDefId::Item(key.clone());
+                let type_args = self.type_args_of_union(&def, type_args);
+                let union = Ty::adt(def, type_args);
+                if let Some(expected) = said_by(expected) {
+                    self.unifier.solve_vars(&union, expected);
                 }
-                let val_expr = args[0].value;
-                let arg_ty = self.type_expr(val_expr, Some(&union_ty));
-                let arg_r = self.unifier.resolve_deep(&arg_ty);
-                let union_r = self.unifier.resolve_deep(&union_ty);
-                if !arg_r.contains_unknown()
-                    && !union_r.contains_unknown()
-                    && !union_r.contains_var()
-                    && !fits(self.db, &arg_r, &union_r, FitSite::Normal).is_ok()
-                {
-                    self.emit_expr(
-                        val_expr,
-                        T010::Mismatch {
-                            found: Arg::Ty(self.print_ty(&arg_r)),
-                            expected: Arg::Ty(self.print_ty(&union_r)),
-                        },
-                    );
-                }
-                let _ = expected;
-                union_ty
+                let union = self.unifier.resolve_deep(&union);
+                // A value can't be held against a type parameter that nothing has said yet.
+                let is_open = union.contains_var();
+                let value = if is_open { Ty::Unknown } else { union.clone() };
+                self.check_args_simple(expr_id, &name, &[(Name::new("value"), value, false)], args);
+                union
             }
             ItemSignatureKind::Function(sig) => {
                 let called = Called::new(sig, &name);
