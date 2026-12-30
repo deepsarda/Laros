@@ -8139,7 +8139,9 @@ A `Money<Inr>` fits where a `Money<Currency>` is expected: see **Using one type 
 error: `+` needs two amounts in one currency, and these are in `Inr` and `Usd`
        Convert one of them first, for example: `fee.converted(to: Inr, rate: 88.62, rounding: Nearest)`.
 
-error: Inr is a currency only where one is expected. Here nothing is: write Currency.Inr.
+error: `Inr` is a currency only where one is expected, and nothing here expects one
+       - For the currency, write `Currency.Inr`.
+       - For a case of a union of your own, write that union's name in front of it.
 ```
 
 ### Dates and times
@@ -13920,7 +13922,9 @@ error: `*` multiplies an amount of money by a whole number, and `0.5` isn't one
        To take a part of it, say how it rounds, for example: `subtotal.times(0.5, rounding: Nearest)`.
 error: sum() on a List<Money<Currency>> can't see one currency, and an empty list has none.
        Write prices.sumIn(order.currency), which checks every amount and gives Money(0, order.currency) when empty.
-error: Inr is a currency only where one is expected. Here nothing is: write Currency.Inr.
+error: `Inr` is a currency only where one is expected, and nothing here expects one
+       - For the currency, write `Currency.Inr`.
+       - For a case of a union of your own, write that union's name in front of it.
 ```
 
 **Runs:** both, and in a worker; pulls in nothing beyond its own code (exact decimal arithmetic for `converted` and `Money.of`). **Replaces:** a `number` of minor units by convention; dinero.js, currency.js (`laros add` warns about them).
@@ -17616,7 +17620,7 @@ error: `send` only works right in the body of a server function that returns a `
 
 error: `report` only works right in the body of a function that says what it `reports`
        - Name the record for the progress behind the parameters, for example: `@public expose function void importAll() reports ImportProgress { … }`.
-       - In a lambda, use a `for` instead, for example: `for (Row row of rows) { report(ImportProgress { done: row.number }) }`.
+       - In a lambda, use a `for` instead, for example: `for (Row row of rows) { report(ImportProgress { done: row.line }) }`.
 
 error: chunks sent from calls started together would arrive in whatever order they finish. Send them after the Async.all.
 error: send here is the built-in that sends a chunk, and this file declares its own send. Rename yours.

@@ -3,8 +3,8 @@
 
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T015};
-use laros_diagnostics::{Arg, Message};
-use laros_hir::{CallArg, ExprId, Path, StdId};
+use laros_diagnostics::{Arg, BodyNode, Message};
+use laros_hir::{CallArg, CurrencyId, ExprId, Path, StdId};
 
 use crate::cases::{Union, is_empty_record};
 use crate::fits::FitSite;
@@ -187,7 +187,12 @@ impl InferCtx<'_> {
         };
         // A value needs no label to go where one is expected, and none of its cases is `null`.
         let wanted = Matched::of(&expected).ty;
-        let case = self.case_named(&wanted, name);
+        // An amount in one currency expects that one: `amount.currency == Inr`.
+        let of_currency = || {
+            let case = self.case_named(&Ty::std_adt(StdId::CURRENCY, []), name);
+            case.filter(|case| case.ty == wanted)
+        };
+        let case = self.case_named(&wanted, name).or_else(of_currency);
         if case.is_some()
             || expected.contains_unknown()
             || expected.contains_var()
@@ -212,7 +217,16 @@ impl InferCtx<'_> {
     pub(super) fn emit_unreadable_case(&mut self, named: ExprId, case: Name) {
         if let Some(message) = word_of_another_language(case.as_str()) {
             self.emit_expr(named, message);
-        } else if !self.uses_an_unknown_type() {
+            return;
+        }
+        if self.uses_an_unknown_type() {
+            return;
+        }
+        if CurrencyId::of(case.as_str()).is_some() {
+            let right = Name::new(&format!("Currency.{case}"));
+            let message = T010::CurrencyNotExpected { name: case }.into();
+            self.emit_name(BodyNode::Expr(named.into_raw()), message, Some(&right));
+        } else {
             self.emit_expr(named, T010::UnreadableBareCase { case });
         }
     }

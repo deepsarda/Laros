@@ -1505,6 +1505,10 @@ T010.unreadable-empty-map: `{}` doesn't say what it holds, and nothing here expe
     - Declare it with its type first, for example: `Map<string, number> counts = {}`.
 T010.unreadable-bare-case: `«case»` is a bare case here, and nothing says which union it belongs to
     - Write it with its union's name, for example: `UnionName.«case»`.
+T010.currency-not-expected: `«name»` is a currency only where one is expected, and nothing here expects one
+    - For the currency, write `Currency.«name»`.
+      laros fix writes `Currency.«name»`
+    - For a case of a union of your own, write that union's name in front of it.
 T010.bare-key: `«name»` is only a name here, and a map's key has to be a value
     - For the text, put it in quotes: `"«name»"`.
     - For what's in your variable `«name»`, put it in parentheses: `(«name»)`.
@@ -1765,7 +1769,7 @@ T018.send-outside-stream: `send` only works right in the body of a server functi
     - On a page or in a component, call a server function that returns a `Stream`.
 T018.report-without-clause: `report` only works right in the body of a function that says what it `reports`
     - Name the record for the progress behind the parameters, for example: `@public expose function void importAll() reports ImportProgress { … }`.
-    - In a lambda, use a `for` instead, for example: `for (Row row of rows) { report(ImportProgress { done: row.number }) }`.
+    - In a lambda, use a `for` instead, for example: `for (Row row of rows) { report(ImportProgress { done: row.line }) }`.
 T018.send-together: Chunks sent from calls started together would arrive in whatever order they finish
     - Send them after the `«callee»`.
 T018.promise-where-nothing-waits: This call returns a promise, and nothing here can wait for it

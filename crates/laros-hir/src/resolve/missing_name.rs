@@ -5,13 +5,14 @@
 use laros_base::Name;
 use laros_diagnostics::{
     BodyPart, Change, Diagnostic, Edit, Message, Place as Side,
-    messages::{F007, F034},
+    messages::{F007, F034, T010},
 };
 
 use crate::body::{Body, TypeRef, TypeRefId};
 use crate::declared::right_name;
 use crate::item_tree::ItemKind;
 use crate::scope::FileBinding;
+use crate::std_lib::CurrencyId;
 
 use super::ResolveAnchor;
 use super::ctx::ResolveCtx;
@@ -34,6 +35,12 @@ impl ResolveCtx<'_> {
         (namespace, wanted): (Namespace<'_>, Wanted),
         at: ResolveAnchor,
     ) {
+        if matches!(namespace, Namespace::Value { .. }) && CurrencyId::of(name.as_str()).is_some() {
+            let edit = self.renaming(at, &format!("Currency.{name}"));
+            let name = name.clone();
+            self.report_with(T010::CurrencyNotExpected { name }, at, Some(edit));
+            return;
+        }
         // The nearest name that may stand here, or with none near, the keyword that this one misspells.
         let near = self
             .nearest_name_of_kind(name, wanted)

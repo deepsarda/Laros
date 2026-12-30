@@ -177,6 +177,15 @@ messages! {
             text: "`«case»` is a bare case here, and nothing says which union it belongs to",
             help: ["Write it with its union's name, for example: `UnionName.«case»`."],
         }
+        CurrencyNotExpected {
+            holes: [name],
+            text: "`«name»` is a currency only where one is expected, and nothing here expects one",
+            help: [
+                "For the currency, write `Currency.«name»`.",
+                "For a case of a union of your own, write that union's name in front of it.",
+            ],
+            quick_fix: 0 => "writes `Currency.«name»`",
+        }
         BareKey {
             holes: [name],
             text: "`«name»` is only a name here, and a map's key has to be a value",
@@ -849,7 +858,7 @@ messages! {
             text: "`report` only works right in the body of a function that says what it `reports`",
             help: [
                 "Name the record for the progress behind the parameters, for example: `@public expose function void importAll() reports ImportProgress { … }`.",
-                "In a lambda, use a `for` instead, for example: `for (Row row of rows) { report(ImportProgress { done: row.number }) }`.",
+                "In a lambda, use a `for` instead, for example: `for (Row row of rows) { report(ImportProgress { done: row.line }) }`.",
             ],
         }
         SendTogether {
