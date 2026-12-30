@@ -10,7 +10,7 @@ use laros_hir::{CallArg, Expr, ExprId, LibraryFile, LibraryOwner, Path, StdId, T
 
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, std_adt_named};
-use crate::ty::Ty;
+use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
 use super::super::expr::said_by;
@@ -30,11 +30,14 @@ impl InferCtx<'_> {
     ) -> Ty {
         let name = std_id.name();
 
-        if name == "send"
-            && let Some(together) = &self.scope.together
-        {
-            let callee = together.callee().to_owned();
-            self.emit_expr(expr_id, T018::SendTogether { callee });
+        if name == "send" {
+            if let Some(together) = &self.scope.together {
+                let callee = together.callee().to_owned();
+                self.emit_expr(expr_id, T018::SendTogether { callee });
+            }
+            // What it takes depends on the function that it's in, so no file of the library declares it.
+            self.read_args(args);
+            return Ty::Prim(Prim::Boolean);
         }
 
         if name == "Map" {
