@@ -8671,7 +8671,7 @@ record User { UserId id; string name; Pii<string> email }
 
 Pii<string> email = user.email
 Pii<string> greeting = "Hi @{user.email}"              <!-- text built from a Pii is a Pii -->
-Pii<boolean> same = user.email == other.email          <!-- and so is a comparison -->
+boolean same = user.email == other.email               <!-- a yes or no has no label -->
 
 string plain = user.email                              <!-- error: a label comes off only with reveal -->
 string shown = user.email.reveal("shown on the person's own profile")
@@ -8683,19 +8683,19 @@ A **label** wraps a type and follows the value through your code. **`Pii<T>` is 
 | --- | --- |
 | `Pii<T>` | Personal data, like an email. Where it may go, and where it's refused, is in API reference → **4.1 `Pii<T>`** |
 
-1. **A label sticks through everything the base type can do.** The methods and operators of the base type apply to a labeled value, and the result carries the label: `user.email.toLowerCase()` is a `Pii<string>`, `user.email.length` a `Pii<number>`, and a record with a labeled field carries it as a whole. An argument, or the other operand, takes the label: `user.email == typed` is a `Pii<boolean>`. A lambda passed to such a method takes the label on its parameters: on a `Pii<List<string>>`, `emails.filter((Pii<string> e) => e.endsWith("@example.com"))` is a `Pii<List<string>>`, and `emails.map((Pii<string> e) => e.length)` a `Pii<List<number>>`. A method from an `impl` of your own is called on a labeled value only if it does nothing but work out its result (`pure`). Inside the method the value has no label, so one that logs, saves or sends could let it out, and calling it is an error.
+1. **A label sticks through everything the base type can do.** The methods and operators of the base type apply to a labeled value, and the result carries the label: `user.email.toLowerCase()` is a `Pii<string>`, `user.email.length` a `Pii<number>`, and a record with a labeled field carries it as a whole. An argument, or the other operand, gives it to the result too: `bonus + user.salary` is a `Pii<number>`. A lambda passed to such a method takes the label on its parameters: on a `Pii<List<string>>`, `emails.filter((Pii<string> e) => e.endsWith("@example.com"))` is a `Pii<List<string>>`, and `emails.map((Pii<string> e) => e.length)` a `Pii<List<number>>`. A method from an `impl` of your own is called on a labeled value only if it does nothing but work out its result (`pure`). Inside the method the value has no label, so one that logs, saves or sends could let it out, and calling it is an error.
 2. **A label follows text built from the value.** A string with a `Pii` inserted by `@{}`, the result of `html.render` on markup that shows one, `text.csv` with one in a field, and `json.stringify` of a value that holds one are each a `Pii<string>`. So a label can't be lost by passing the value through a helper that builds text.
 3. **A plain value can be used where a labeled one is expected**, and it takes the label: `Pii<string> email = "asha@example.com"`. The reverse never holds. See **Using one type where another is expected**.
 4. **`value.reveal("reason")` removes the label** and gives the plain value. The reason is a string literal, and `laros inspect` lists every one.
 5. **A labeled value is never used where its base type is expected**: not as the argument of a function that takes a plain `string`, and not to fill a plain field. Give the function or the field the labeled type, or `reveal`. **A function of the library that's called on a value or on a type, and one of `math` or `format`, takes a labeled argument, and its result has the label**: `math.round(user.salary)` is a `Pii<number>`. A reason, like that of `orBug`, takes none, because it goes to a log.
-6. **A test gives a labeled boolean, and a branch may test one.** A comparison, `!`, `&&`, `||` and an `is` test on a labeled value give a `Pii<boolean>`. An `if`, `@if`, `while` or `match` may branch on it. A name that a pattern binds, or that a test narrows, keeps the label. **No label follows a branch**: what the branch decides isn't labeled. **The test that a function of the library takes is a branch too**, like that of `filter`, `find` or `all`: it may give a `Pii<boolean>`, and the result has no label from it. The same goes for an order, like that of `sortedWith`, which may give a `Pii<number>`. So `users.find((User u) => u.email == email)` is a plain `User?`.
-7. A test against `null` is a plain `boolean`, because the `null` sits outside the label.
+6. **A yes or no that's worked out has no label.** A comparison, `!`, `&&`, `||`, an `is` test, and every property or function that answers with a `boolean`, like `user.email.isEmpty` or `user.email.endsWith("@example.com")`, give a plain `boolean`. A branch on it would tell as much, and **no label follows a branch**: what the branch decides isn't labeled. So `users.find((User u) => u.email == email)` is a plain `User?`. The same goes for an order, like that of `sortedWith`, which may give a `Pii<number>`. **A yes or no that's stored keeps its label**: a field that's declared `Pii<boolean>` is one when it's read, and an `if`, `@if`, `while` or `match` may branch on it. A name that a pattern binds, or that a test narrows, keeps the label.
+7. A test against `null` says nothing about the value, because the `null` sits outside the label.
 8. **The `?` goes outside the label: `Pii<string>?`.** `Pii<string?>` is a compile error that says so.
 
 ```
-Pii<boolean> differ = self.email != self.confirmEmail
-if (differ) { ... }               <!-- allowed: the condition is a labeled boolean -->
-boolean plain = differ            <!-- error: a label comes off only with reveal -->
+boolean differ = self.email != self.confirmEmail        <!-- worked out: no label -->
+boolean smokes = patient.smokes                         <!-- error: the field is a Pii<boolean>, and a label comes off only with reveal -->
+if (patient.smokes) { ... }                             <!-- allowed: a branch may test it -->
 ```
 
 Rule 5's error, and rule 8's:
@@ -9984,13 +9984,13 @@ error: `==` can't compare two Settings values, because the field `onSave` is a f
        Compare the fields you need, like a.name == b.name.
 ```
 
-With a labeled value on either side, or inside either side, a comparison gives a **labeled boolean**, `Pii<boolean>`. See **Types**, under **Labels**.
+A comparison of labeled values gives a plain `boolean`. See **Types**, under **Labels**, rule 6.
 
 #### Logic
 
 `!`, `&&` and `||` work on `boolean` only. There's **no truthiness**: `if (name)` is a compile error when `name` is a `string?`. Write `if (name is string)` or `if (name != null)`. Both narrow `name`: see **is**.
 
-A **labeled boolean**, `Pii<boolean>`, counts as a `boolean` here: `!`, `&&` and `||` take one, and the result keeps the label. See **Types**, under **Labels**.
+A **labeled boolean**, like a field that's declared `Pii<boolean>`, counts as a `boolean` here, and the result has no label. See **Types**, under **Labels**, rule 6.
 
 ### Calls
 
@@ -14825,7 +14825,7 @@ Leave the email out, and the post's page shares its copy with every visitor. Wha
 | Member | Does | Example | Status |
 | --- | --- | --- | --- |
 | `T reveal(string reason)` | The plain value. The reason is a string literal; `laros inspect` lists every one | `author.email.reveal("shown on the author's own profile, with consent")` | v1 |
-| Methods and operators | Keep the label: `email.toLowerCase()` is a `Pii<string>`; two `Pii` values compared give a `Pii<boolean>`, which a validator and a branch may test | `self.email == self.confirmEmail` | v1 |
+| Methods and operators | Keep the label: `email.toLowerCase()` is a `Pii<string>`; two `Pii` values compared give a plain `boolean` | `self.email == self.confirmEmail` | v1 |
 
 `req.ip` is a `Pii<string>`, so an address is masked and refused in labels with no new rule.
 
@@ -30230,9 +30230,9 @@ The walk visits a block's statements in order. For each kind, what it checks, th
 | A name | Its local's type, its declaration's type, or `Unknown` |
 | `a.b`, `a?.b` | The member's type; for `?.`, `a` is nullable and the result is the member's type made nullable |
 | `a ?? b` | `a` is a `T?`; `b` is checked against `T`, or `T?`; the result is `T`, or `T?` when `b` is |
-| `!a`, `-a` | `a`'s type: a `boolean` or `Pii<boolean>`; a `number` or a unit type |
+| `!a`, `-a` | A `boolean`; `a`'s type, a `number` or a unit type |
 | `a + b`, `a * b` and the rest of arithmetic | By **Operators**, under **Arithmetic**, and **Unit types** |
-| `a < b`, `a == b`, `a && b`, `a is T` | `boolean`, or `Pii<boolean>` when a side holds a label |
+| `a < b`, `a == b`, `a && b`, `a is T` | `boolean` |
 | `a[i]` | By the collection's own entry in the names data: a `List<T>` with a `number` index gives a `T?`. As the target of an assignment it's a `T`, also for `scores[i] += 1`, since an index out of range panics there |
 | `x?` | By the `?` table (**Errors**, under **The ? operator**). **A `?` on a call whose value isn't a `Result`** is accepted: the call gets its value's type, and the site is recorded for **The fact engine**, which decides it from the callee's `fails`, since whether such a call can fail depends on the callee's body (its section, under **`raises` and `fails`**, check 2) |
 | `await x` | `T`, for an `Async<T, E>`; allowed only in a `derived` initializer |
