@@ -152,7 +152,12 @@ impl InferCtx<'_> {
     }
 
     /// Every name that `resolve_instance_member` finds a member by.
-    fn names_of_members(&self, base: ExprId, ty: &Ty, narrowed_case: Option<usize>) -> Vec<Name> {
+    pub(in crate::infer) fn names_of_members(
+        &self,
+        base: ExprId,
+        ty: &Ty,
+        narrowed_case: Option<usize>,
+    ) -> Vec<Name> {
         let (def, args) = members_of(ty).unzip();
 
         let mut names = Vec::new();

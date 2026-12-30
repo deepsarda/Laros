@@ -4,8 +4,9 @@
 use std::collections::BTreeMap;
 
 use laros_base::{ItemKind, Name};
-use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T015, T018};
+use laros_diagnostics::words::member_word;
+use laros_diagnostics::{Arg, nearest_name};
 use laros_hir::{
     BodyKind, CallArg, Expr, ExprId, FileBinding, FileKind, InnerBodyId, Literal, MapKey,
     classify_file_kind,
@@ -142,6 +143,28 @@ impl InferCtx<'_> {
         };
         self.may_throw.insert(step);
         self.record_expr_ty(base, value)
+    }
+
+    /// What the member `name` behind `base`, of the type `ty`, is looked up in. A name that the value of a chain
+    /// doesn't have is a mistake about the value, unless it looks like one about the `Result`: `.mapEror(…)`, or
+    /// Rust's `.unwrap()`.
+    pub(super) fn go_on_to_member(
+        &mut self,
+        step: ExprId,
+        base: ExprId,
+        ty: Ty,
+        name: &Name,
+    ) -> Ty {
+        let result = ty.clone();
+        self.go_on_with_chain(step, base, ty, |this, value| {
+            let is_of_result = || {
+                let names = this.names_of_members(base, &result, None);
+                member_word("Result", name.as_str()).is_some()
+                    || nearest_name(name.as_str(), names.iter().map(Name::as_str)).is_some()
+            };
+            this.has_member(value, None, name)
+                || !(this.has_member(&result, None, name) || is_of_result())
+        })
     }
 
     /// What a step behind `?.` works on, where `base` in front of it is a `ty`. The `?` passes on the error of a

@@ -135,9 +135,7 @@ impl InferCtx<'_> {
         let base_resolved = if optional {
             self.behind_question_dot(expr_id, expr_id, base, base_resolved)
         } else {
-            self.go_on_with_chain(expr_id, base, base_resolved, |this, value| {
-                this.has_member(value, None, name)
-            })
+            self.go_on_to_member(expr_id, base, base_resolved, name)
         };
         if base_resolved.contains_unknown() {
             self.members.insert(expr_id, MemberRef::Unknown);
