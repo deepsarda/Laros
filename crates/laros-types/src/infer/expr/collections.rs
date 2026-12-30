@@ -256,6 +256,8 @@ impl InferCtx<'_> {
                 ..
             } = &decl.kind
         {
+            let of_error = self.fields_of_field_error(expr_id, &adt.def, decl_fields, fields);
+            let decl_fields = of_error.as_deref().unwrap_or(decl_fields);
             let type_of = |name: &Name| {
                 let field = decl_fields.iter().find(|field| field.name == *name)?;
                 Some(field.ty.subst_params(&adt.args))

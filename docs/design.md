@@ -18156,8 +18156,9 @@ error: a Field is passed to a component as a prop, and can't be kept in state (u
 | `@maxSize`, `@accept` | On an `Upload` field: below | both | `@maxSize(4MB) Upload photo` | v1 |
 
 ```
-error: a FieldError is built only inside a @validate method, where `field:` names one of its record's fields.
-       To mark a field when a save fails, put @field(email, "…") before the error's case.
+error: Only a `@validate` method makes a `FieldError`, and its `field:` names a field of its own record
+       - To check a field's value, write the method in an `impl` of the record.
+       - To mark a field when a save fails, put `@field(email, "…")` in front of the error's case.
 ```
 
 **A form over a value your server returned shows a check's error on its field**: a result isn't checked on its way to the page, only when it's sent back.

@@ -69,6 +69,12 @@ messages! {
             help: ["Write it without the quotes: `«case»`."],
             quick_fix: 0 => "takes the quotes away",
         }
+        FieldNameNotBare {
+            holes: [name],
+            text: "This takes the name of a field, which has no quotes and no `self.`",
+            help: ["Write just the name: `«name»`."],
+            quick_fix: 0 => "writes `«name»`",
+        }
         MissingOk {
             holes: [],
             text: "This has to be a `Result`, and it's only the value",
@@ -864,6 +870,14 @@ messages! {
             help: [
                 "Name the record for the progress behind the parameters, for example: `@public expose function void importAll() reports ImportProgress { … }`.",
                 "In a lambda, use a `for` instead, for example: `for (Row row of rows) { report(ImportProgress { done: row.line }) }`.",
+            ],
+        }
+        FieldErrorOutsideValidate {
+            holes: [field],
+            text: "Only a `@validate` method makes a `FieldError`, and its `field:` names a field of its own record",
+            help: [
+                "To check a field's value, write the method in an `impl` of the record.",
+                "To mark a field when a save fails, put `@field(«field», \"…\")` in front of the error's case.",
             ],
         }
         SendTogether {

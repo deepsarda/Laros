@@ -212,7 +212,9 @@ impl InferCtx<'_> {
             }
             Resolution::Currency(c) => Ty::adt(TypeDefId::Currency(c), []),
             Resolution::CaseWaiting => self.type_bare_case(expr_id, path, expected),
-            Resolution::FieldWaiting => expected.cloned().unwrap_or(Ty::Unknown),
+            Resolution::FieldWaiting => {
+                self.type_field_name(expr_id, path.segments.last(), expected)
+            }
             Resolution::External(binding) => self.type_of_import(&binding),
             Resolution::Std(std_id) => {
                 if let Some(provided) = provided_type(std_id) {

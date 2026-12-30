@@ -1464,6 +1464,9 @@ T010.number-for-text: This is a `number`, and a `string` is expected
 T010.case-as-text: `«case»` is a case of `«union»`, not a text
     - Write it without the quotes: `«case»`.
       laros fix takes the quotes away
+T010.field-name-not-bare: This takes the name of a field, which has no quotes and no `self.`
+    - Write just the name: `«name»`.
+      laros fix writes `«name»`
 T010.missing-ok: This has to be a `Result`, and it's only the value
     - Put it in `Ok( )`, for example: `return Ok(count)`.
 T010.missing-err: This has to be a `Result`, and it's only the error
@@ -1772,6 +1775,9 @@ T018.send-outside-stream: `send` only works right in the body of a server functi
 T018.report-without-clause: `report` only works right in the body of a function that says what it `reports`
     - Name the record for the progress behind the parameters, for example: `@public expose function void importAll() reports ImportProgress { … }`.
     - In a lambda, use a `for` instead, for example: `for (Row row of rows) { report(ImportProgress { done: row.line }) }`.
+T018.field-error-outside-validate: Only a `@validate` method makes a `FieldError`, and its `field:` names a field of its own record
+    - To check a field's value, write the method in an `impl` of the record.
+    - To mark a field when a save fails, put `@field(«field», "…")` in front of the error's case.
 T018.send-together: Chunks sent from calls started together would arrive in whatever order they finish
     - Send them after the `«callee»`.
 T018.promise-where-nothing-waits: This call returns a promise, and nothing here can wait for it

@@ -11,6 +11,7 @@ mod db;
 mod declare;
 mod expr;
 mod field;
+mod field_name;
 mod finalize;
 mod given;
 mod kept;

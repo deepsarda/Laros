@@ -160,6 +160,9 @@ impl InferCtx<'_> {
 
     /// Gives `expr`, of the type `found`, the error of a value that doesn't fit where an `expected` goes.
     pub(super) fn emit_mismatch(&mut self, expr: ExprId, found: &Ty, expected: &Ty, site: FitSite) {
+        if self.emit_field_by_name(expr, expected) {
+            return;
+        }
         if *found == Ty::STRING && self.emit_text_for(expr, expected) {
             return;
         }
