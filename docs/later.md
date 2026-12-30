@@ -69,6 +69,8 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `Account.User(user)`, where `User` is a member that's a type, says that `User` takes 0 arguments, and `Account a = Account.User` has no error. Better: write `Account(user)`.
 - `boolean done = False` only says that this is a `False`, though `True` says to write `true`.
 - `Tree(5)`, the name of a union with type parameters that nothing around it says, isn't checked: the value would have to say them.
+- `session.start(…)` in a project without a `session` has no error, and a misspelled `session.clr()` doesn't suggest `clear`.
+- A table for `text.csv` that's written right in the call and has personal data in one of its rows gets the error about a list with two types. Once the list has a name and a type, it's right.
 
 ## Later phases
 

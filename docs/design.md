@@ -10852,7 +10852,7 @@ number area = match (shape) {
 | `Failed(App(NotFound))` | Nested cases | Whatever the inner patterns bind |
 | `Pro \| Team` | Either case | Names that every alternative binds |
 
-1. A bare name starting **lowercase** binds. A bare name starting **uppercase** is a union case. The grammar decides by the first letter: see **Lexical structure**, under **Names**.
+1. A bare name starting **lowercase** binds. A bare name starting **uppercase** is a union case, or a record without fields, as in `Err(Gone)`. The grammar decides by the first letter: see **Lexical structure**, under **Names**.
 2. A case's fields are matched **by position**.
 3. In an or-pattern, every alternative must bind the same names, with the same types.
 4. **A typed binding names a type case.** A union's member that is a type, like `type User` in `Account`, is a case named by that type, and it holds one value. `User u` matches that case and binds its value. It's the same form that matches a nullable: `Viewer v`.
