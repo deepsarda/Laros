@@ -7,6 +7,7 @@ pub struct Step {
     pub before: &'static str,
     /// An `Inr` in it stands for the currency that's asked for.
     pub after: &'static str,
+    /// A line for each other thing that could be meant comes behind it.
     pub why: &'static str,
 }
 
@@ -25,9 +26,13 @@ const IN_MS: &str =
     " for milliseconds. A length that's always the same has its unit behind it, like `30s`";
 const IN_SECONDS: &str = " for its seconds, or `/ 1ms` for its milliseconds";
 
+const AS_TEXT: &str = " for hex, like most signatures. To compare two of them, use `crypto.safeEqual`.\n\
+    For base64, write `.toBase64()` in place of `.toHex()`.\n\
+    For the text that the bytes are, put them in `string.from( )`";
+
 /// The two types, and what a [`Step`] has.
 #[rustfmt::skip]
-const ROWS: [[&str; 5]; 11] = [
+const ROWS: [[&str; 5]; 12] = [
     ["Instant", "ZonedDateTime", "", ".in(time.zone())", IN_A_ZONE],
     ["Instant", "PlainDate", "", ".in(time.zone()).date", IN_A_ZONE],
     ["Instant", "PlainTime", "", ".in(time.zone()).time", IN_A_ZONE],
@@ -39,4 +44,5 @@ const ROWS: [[&str; 5]; 11] = [
     ["Money", "number", "", ".minor", IN_COINS],
     ["number", "Duration", "", " * 1ms", IN_MS],
     ["Duration", "number", "", " / 1s", IN_SECONDS],
+    ["Bytes", "string", "", ".toHex()", AS_TEXT],
 ];

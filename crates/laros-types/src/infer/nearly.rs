@@ -3,7 +3,7 @@
 
 use laros_diagnostics::messages::{T010, T011, T018, T019};
 use laros_diagnostics::words::{Step, step_between};
-use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit, Message};
+use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit, Message, NoteId};
 use laros_hir::{BinaryOp, Expr, ExprId, Literal};
 
 use crate::cases::Union;
@@ -217,7 +217,7 @@ impl InferCtx<'_> {
             before,
             value: self.quote(value),
             after,
-            why,
+            why: Arg::Note(NoteId::Lines, why.split('\n').map(Arg::from).collect()),
         };
         Some(error.into())
     }
