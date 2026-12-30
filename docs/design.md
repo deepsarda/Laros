@@ -16897,6 +16897,7 @@ CreatedBucket made = storage.createBucket(name)?            <!-- the package han
 | --- | --- |
 | `{ field: value, … }` | Builds the package's object, **checked field by field, with no type name**: a field it doesn't declare is an error, and so is a required field left out. A misspelled field or case lists the right ones. A bare name in front of a `:` is the field's name, never a variable |
 | A case's name, or the string itself | A string-literal union's member is a case: `mode: Payment`, or `mode: "payment"`. A member of a tagged union is built by its case name, `System { content: "Answer briefly." }`, and the compiler writes the tag |
+| A union of yours | Where the package takes a union of string literals: fits when each of its cases is one of those texts, and goes as its text. So a `Plan p` that you received from `"Free" \| "Paid"` can go back as it is, on its own or as a field of a record |
 | A field whose name is a reserved word | Written quoted: `{ "function": tool }`. Reading one needs nothing: a reserved word may follow a `.` |
 | A field typed as one literal, outside a tag | May be written, must match, and takes part in choosing an overload: `stream: true` |
 | `{ name: value, … }` with any names | Where the package takes an index signature, which declares every name: a bare name is a key, as in `{ status: "open" }` for a filter of mongodb. A key that isn't a name is quoted |

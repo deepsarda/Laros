@@ -20,6 +20,7 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - "Did you mean" can name a type of another kind: `Size2D` gets `Size`.
 - With a `record Slow` of your own in the file, an arm `Slow x => …` on a union that has a case `Slow` says that `Slow` isn't a case of it.
 - `http.post(url, order, form: { … })` has no error, though `form:` can't go with a body.
+- A package's `"Free" | "Paid"` held as a union of yours with a `@named` case in it isn't compared when you compile. A text that's no case is found when it arrives.
 - A `for` over a TypeScript object that only has `[index: number]`, and `[0]` on one that only has `[Symbol.iterator]`, have no error.
 - A TypeScript setter that takes another type than its getter is checked against the getter's: `el.style = "color: red"` is an error, and `el.style.cssText = …` works.
 - `@for … { } else { }`, `mock f = () => …`, `mock db.x.sent => ()` and `assert a == b, "text"` get errors that only help halfway.
