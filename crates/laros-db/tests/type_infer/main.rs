@@ -22,6 +22,8 @@
 //! - `cases_behind_their_unions_name.rs`: `Plan.Free`, and a slip in the name of the case.
 //! - `patterns_of_a_regex.rs`: a pattern and its flags, which are written right where `regex` is called.
 //! - `chunks_of_a_stream.rs`: what `send(…)` gives in the function of a stream.
+//! - `what_send_and_report_take.rs`: the chunk of a `Stream`, the record of a `reports`, and where neither works.
+//! - `values_as_text.rs`: `Duration wait = "30s"`, `getByRole("button")` and `"Asia/Kolkata"`, and the texts that are none.
 //! - `withdrawn_currencies.rs`: `Money(500, Bgn)`, and the `@allow` that silences its warning.
 //! - `values_of_a_package.rs`: what's allowed on a package's value, and the errors that stay beside one.
 //! - `the_expected_type.rs`: the places that say which type they want.
@@ -106,6 +108,7 @@ mod the_expected_type;
 mod type_arguments;
 mod type_parameters_left_open;
 mod units;
+mod values_as_text;
 mod values_of_a_package;
 mod what_a_call_gives;
 mod what_a_mock_gives;
@@ -113,6 +116,7 @@ mod what_a_test_of_personal_data_gives;
 mod what_an_action_runs;
 mod what_an_insertion_shows;
 mod what_nothing_shows;
+mod what_send_and_report_take;
 mod where_personal_data_may_not_go;
 mod withdrawn_currencies;
 

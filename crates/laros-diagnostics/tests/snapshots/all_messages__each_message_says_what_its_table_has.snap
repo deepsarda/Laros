@@ -1589,6 +1589,15 @@ T018.settled-in-component: `Async.settled` waits for its calls, and nothing wait
     - Keep each read as an `Async` of its own, and use `match` on each one.
 T018.all-of-list-in-component: `Async.all` can't run a function for each item here, because nothing waits in a component
     - Load the values for the whole list on the server, in one read.
+T018.send-without-stream: `send` sends one chunk of a `Stream`, and `«function»` returns `«returns»`
+    - To send many values over time, let `«function»` return a `Stream`, for example: `Stream<string, LoadError>`.
+    - To give back one value, write `return` instead of `send`.
+T018.send-outside-stream: `send` only works right in the body of a server function that returns a `Stream`
+    - In a lambda, use a `for` instead, for example: `for (string word of words) { send(word) }`.
+    - On a page or in a component, call a server function that returns a `Stream`.
+T018.report-without-clause: `report` only works right in the body of a function that says what it `reports`
+    - Name the record for the progress behind the parameters, for example: `expose function void importAll() reports ImportProgress { … }`.
+    - In a lambda, use a `for` instead, for example: `for (Row row of rows) { report(ImportProgress { done: row.number }) }`.
 T018.send-together: Chunks sent from calls started together would arrive in whatever order they finish
     - Send them after the `«callee»`.
 T018.promise-where-nothing-waits: This call returns a promise, and nothing here can wait for it
@@ -1765,6 +1774,17 @@ T039.runs-code: A link can't run code
     - To do something on a click, use a button: `<button on:click=@{save}>`.
 T040.unreadable: Laros can't read `«text»` as the `«type»` that goes here
     - Write it like this: `"«example»"`.
+T040.near-role: There's no role called `«name»`
+    - Did you mean `«near»`?
+T040.no-role: There's no role called `«name»`
+    - Write the role that the element has, for example: `button`, `link` or `heading`.
+    - An `<input>` for text is a `textbox`, a `<select>` is a `combobox`, and an `<img>` is an `img`.
+T040.near-zone: There's no time zone called `«name»`
+    - Did you mean `«near»`?
+    - If your city has none of its own, write the one that its clocks follow, for example: `Asia/Kolkata` for Mumbai.
+T040.no-zone: There's no time zone called `«name»`
+    - Write its area and a big city in it, for example: `America/New_York` or `Asia/Kolkata`.
+    - For the time that servers use, write `UTC`.
 T040.month: There's no month «month»
     - The year comes first, then the month, then the day, for example: `2026-10-03` is 3 October.
 T040.day: `«date»` doesn't exist, because that month has «days» days
