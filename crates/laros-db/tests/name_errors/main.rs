@@ -30,6 +30,7 @@ mod declarations_behind_words_of_other_languages;
 mod declarations_in_their_place;
 mod declarations_with_a_slip;
 mod declarations_without_a_value;
+mod default_exports_of_a_package;
 mod edits;
 mod edits_that_write_the_declaration;
 mod empty_import_names;
