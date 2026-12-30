@@ -104,7 +104,11 @@ fn assert_errors(rows: Vec<Row>) {
 
 /// The same beside other files, with what `head` puts above each program.
 #[track_caller]
-fn assert_errors_beside(beside: &[(&str, &str)], head: impl Fn(&str) -> String, rows: Vec<Row>) {
+pub(crate) fn assert_errors_beside(
+    beside: &[(&str, &str)],
+    head: impl Fn(&str) -> String,
+    rows: Vec<Row>,
+) {
     let with_head = |(path, program, says): Row| {
         let marked = format!("{}{program}\n", head(program));
         (path, marked, says)

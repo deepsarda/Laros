@@ -905,6 +905,8 @@ S208.ref-may-be-missing: The tag of `«name»` is inside an `if` or a `match`, s
     - Put a `?` behind its type: `ref «ty»? «name»`.
 S208.ref-in-a-row: The tag of `«name»` is inside a `for`, so there would be one for each row
     - Make the row a component, and declare `«name»` in it.
+S208.children-in-a-branch: `children` is inside «branch», so the page could disappear while its layout stays
+    - Write `children` once in the layout, outside of every `if`, `match` and `for`.
 S208.derived-not-needed: `derived` isn't needed inside «word»
     - Take it out. What stands here is worked out again when something changes.
 S209.clause-not-here: A `db/` function and a helper can't write `«clause»`
@@ -1689,6 +1691,8 @@ T015.unnamed-member: `«case»` holds 1 value, and this pattern has «found»
     - If you don't need it, write `«case»(_)`.
 T015.map-call: Maps are written with `{ }`, not `Map()`
     - Write `{}` for an empty map, or `{ "key": value }` with entries.
+T015.split-at-nothing: `split` needs a text to split at, and this one is empty
+    - To get each character, write `.characters` instead, for example: `name.characters`.
 T015.log-unnamed-arg: `log` calls take named fields after the message
     - Give each value after the message a name, for example: `log.info("saved", id: user.id)`.
 T015.invalid-task-arg: `«name»` takes a task function: a local function or an exposed server function
@@ -1785,8 +1789,23 @@ T018.promise-where-nothing-waits: This call returns a promise, and nothing here 
     - Anywhere else, make the call in the function that needs it.
 T018.promise-in-handler: `«call»` returns a promise, and nothing here can wait for it
     - Run it as an action, for example: `Action<void, void, JsError> start = action(() => «call»())`.
-T018.raise-outside-component: `raise` and `notFound` work only in components, pages, and layouts
+T018.raise-outside-component: `raise`, `notFound` and `redirect` work only in components, pages, and layouts
     - Return a `Result` instead in a function.
+T018.redirect-in-handler: `redirect` ends a page, and this code only runs later, for example on a click
+    - Write `navigate` instead, for example: `navigate("/posts")`.
+T018.redirect-in-task: `redirect` ends a page, so it doesn't work in the function of an action or a form
+    - Write it in a `match` on the status instead, for example: `Done => redirect("/posts")`.
+T018.redirect-in-effect: `redirect` ends a page, so it doesn't work in an `effect`
+    - Write it in the component itself, for example: `if (expired) { redirect("/login") }`.
+T018.redirect-on-server: `redirect` ends a page, so it doesn't work in a function on the server
+    - To go to another page after a save, write it in the page, in a `match` on the save's status, for example: `Done => redirect("/posts")`.
+    - To go there for another reason, return an error here, and write the `redirect` in the page, in the arm for that error.
+    - To send away a visitor who may not see a page, do it in the `@provides` function that the page requires, for example: `return Err(Redirect("/welcome"))`.
+T018.redirect-in-raw-route: `redirect` ends a page, and this function answers a request itself
+    - Return `Response.redirect` instead, for example: `return Response.redirect("/account")`.
+T018.http-in-browser: `http` only works on a server, and this code runs in the browser
+    - For a service that anyone may ask, write `http.browser` instead, for example: `http.browser.get<Rates>("https://api.example.com/rates")`.
+    - For one that needs a key, call it in a server function, and call that function here.
 T018.raise-outside-failed: `raise` on its own passes on the failure of a `Failed` arm, and this isn't in one
     - Write what to raise, for example: `raise e`.
 T018.raise-wrong-type: `raise` takes a `RequestError`, and this is a `«found»`
@@ -1903,8 +1922,13 @@ T026.handler-parameters: A handler takes the event or nothing, and this one take
 T026.nothing-chosen: `value=""` stands for nothing chosen, and `«expected»` has no `null`
     - Write the variable's type with a `?`: `«expected»?`.
     - Or give this option a value, for example: `value=@{Red}`.
+T026.not-a-ref: `ref` takes the name of a `ref` that this component declares
+    - Declare one at the top of the component, for example: `ref dom.HTMLInputElement box`. Then write `ref=@{box}`.
 T026.set-by-laros: Laros sets `«attribute»` by itself while a newer value is on its way, so you can't write it
     - To style the wait, use it in your styles, for example: `[«attribute»] { opacity: 0.6 }`.
+T026.from-the-settings: Laros writes the `«attribute»` of `<html>` by itself, from the language of your app
+    - Take this one out.
+    - To choose the language, write it in the `config` of `app.config.lr`, for example: `locales { default: "hi" }`.
 T026.off-in-quotes: `«attribute»` is on as soon as it's there, also with `"false"`
     - Take it out, or give it a value, for example: `«attribute»=@{saving}`.
 T027.other-type: `field` on `«control»` needs a `«expected»`, and this is a `«found»`
@@ -1946,6 +1970,9 @@ T029.near-element: There's no element called `<«tag»>`
 T029.component-in-lowercase: There's no element called `<«tag»>`
     - A component starts with a capital letter: `<«component»>`.
     - An element of your own has a `-` in its name.
+T029.not-a-component: `«name»` is «kind», not a component
+    - To show something with a tag, make a component for it, for example: `component «name»Card(string title) { … }`.
+    - To use an element of HTML, write it in lowercase, for example: `<p>`.
 T029.no-such-element: There's no element called `<«tag»>`
     - An element of your own has a `-` in its name.
 T029.from-a-package: `«tag»` comes from `«from»`, and a tag takes only a component written in Laros
@@ -1958,8 +1985,13 @@ T029.style: Markup can't hold a `<style>`
     - Move these rules into the `style` block of this component.
 T029.stylesheet: Markup can't hold a stylesheet `<link>`
     - Import the CSS in this file, for example: `import "leaflet/dist/leaflet.css"`.
+T029.only-in-the-root-layout: `<«tag»>` only works in the layout around every page, `routes/layout.lr`
+    - Laros writes it by itself, so take this one out.
+    - To give it an attribute, write it in that layout, for example: `<«tag» data-theme=@{theme}>`.
 T029.no-such-event: There's no event called `«event»`
     - Did you mean `on:«near»`?
+T029.done-is-no-event: There's no event called `done`
+    - To run code when a save succeeds, give the action or the form an `onDone:`, for example: `formFor(addNote, onDone: (Note note) => last = note.id)`.
 T031.not-said: Nothing says who may call `«function»`
     - To let everyone on the internet call it, write `@public` in front of it.
     - To let in only some people, write `requires` behind its parameters, for example: `requires Viewer`. That lets in everyone who's signed in.

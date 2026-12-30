@@ -81,6 +81,12 @@
 //! - `arguments_of_attributes.rs`: what `@rateLimit(…)` and the like take.
 //! - `variables_of_env.rs`: the type of `env.name`, and of a default in the config.
 //! - `attributes_and_bindings`: what an attribute, `field=`, `class:`, `style:`, `key` and `on:` take in markup.
+//! - `where_a_redirect_may_stand.rs`: `redirect` in a page, and what a handler, an action and a server file write.
+//! - `http_in_browser_code.rs`: `http`, which a component, a client file and a worker file can't call.
+//! - `texts_split_at_nothing.rs`: `split("")`, in place of `characters`.
+//! - `tags_that_are_no_component.rs`: a record, a union or a newtype as a tag.
+//! - `refs_in_markup.rs`: what `ref=` takes.
+//! - `the_language_of_the_page.rs`: `lang` and `dir` on `<html>`.
 //! - `programs.rs`: tables of small programs, with the types of all expressions or the exact errors.
 //! - `rows_in_a_project.rs`: the same, for rows that need other files beside them.
 
@@ -115,6 +121,7 @@ mod fields_of_a_head;
 mod fits;
 mod functions_given_to_an_option;
 mod how_long_a_narrowing_lasts;
+mod http_in_browser_code;
 mod imported_files;
 mod infer_core;
 mod into_a_union_and_back;
@@ -149,12 +156,16 @@ mod programs;
 mod props_left_out;
 mod reasons_written_out;
 mod records_without_fields;
+mod refs_in_markup;
 mod regressions;
 mod rows_in_a_project;
 mod sessions_and_sources;
 mod soundness;
+mod tags_that_are_no_component;
+mod texts_split_at_nothing;
 mod texts_with_personal_data;
 mod the_expected_type;
+mod the_language_of_the_page;
 mod type_arguments;
 mod type_parameters_left_open;
 mod types_that_ship_later;
@@ -176,6 +187,7 @@ mod what_nothing_shows;
 mod what_only_a_test_may_make;
 mod what_send_and_report_take;
 mod where_a_functions_name_goes;
+mod where_a_redirect_may_stand;
 mod where_personal_data_may_not_go;
 mod who_steers_a_live_value;
 mod withdrawn_currencies;

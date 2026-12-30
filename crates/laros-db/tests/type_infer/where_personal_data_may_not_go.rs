@@ -162,7 +162,15 @@ fn a_metric_and_a_cookie_hold_no_personal_data() {
 /// "Addresses are logged and shared."
 #[test]
 fn an_address_holds_no_personal_data() {
-    SEND.assert_mistakes(vec![
+    let profile = InProject {
+        path: "ui/profile.component.lr",
+        item: "Profile",
+        before: "\
+record User { string name; Pii<string> email }
+component Profile(User user, Pii<string> email, Pii<Link> link) {",
+        ..SEND
+    };
+    profile.assert_mistakes(vec![
         (
             "redirect(«link»)",
             labeled("Link"),

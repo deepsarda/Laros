@@ -220,8 +220,8 @@ layout Shop(Markup children) {
   <header>Shop</header>
   children
 }
---- lookalike, routes/layout.lr
-layout Shop(Markup children, string? note) {
+--- lookalike, ui/shop.component.lr
+component Shop(Markup children, string? note) {
   match (note) {
     null => { children }
     string text => {text}

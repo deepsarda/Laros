@@ -104,7 +104,7 @@ template 0
 fn the_html_and_the_body_of_the_root_layout_are_no_elements() {
     let root = r#"layout Root(Markup children) {
   head { title: "Home" }
-  <html lang="en">
+  <html class="app">
     <body class="page">
       <header>Top</header>
       <main>@{children}</main>

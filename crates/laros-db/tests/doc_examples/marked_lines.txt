@@ -87,8 +87,8 @@ return todos
 !! T010.string-for-text  expected: PlainDate, found: string
 --- routes/blog/page.lr
 page Blog() { <h1>Blog</h1> }
---- lib/a.server.lr
-@public expose function void work(string input, string base) {
+--- routes/old/[input]/[base]/page.lr
+page Old(string input, string base) {
 «example»
 }
 
