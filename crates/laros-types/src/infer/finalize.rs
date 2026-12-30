@@ -475,8 +475,10 @@ impl InferCtx<'_> {
                 return;
             }
         }
+        // Each of them reads a text while the app runs, except for a role.
+        let has_parse = written_as_text(expected).filter(|&name| name != "AriaRole");
         if *actual.behind_null() == Ty::STRING
-            && let Some(name) = written_as_text(expected)
+            && let Some(name) = has_parse
         {
             let (found, expected) = (Arg::Ty(self.print_ty(actual)), Arg::Ty(name.into()));
             self.emit_expr(expr_id, T010::StringForText { found, expected });

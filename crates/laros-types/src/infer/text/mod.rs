@@ -2,6 +2,7 @@
 //! (Language specification → Lexical structure → A string literal as another type's literal).
 
 mod address;
+mod listed;
 mod time;
 
 use laros_diagnostics::{Message, messages::T040};
@@ -67,8 +68,9 @@ pub(super) fn mistake_in_text(ty: &Ty, text: &str) -> Option<Message> {
     // A message can't show nothing.
     let shown = if text.is_empty() { "\"\"" } else { text };
     match written_as_text(ty)? {
+        "AriaRole" => listed::mistake_in_role(shown),
         "Link" => address::mistake_in_address(text),
-        "AriaRole" | "TimeZone" | "Url" => None,
+        "TimeZone" | "Url" => None,
         ty @ ("Duration" | "Percent" | "Size") => mistake_in_unit(ty, shown),
         ty => time::mistake_in_time(ty, shown),
     }

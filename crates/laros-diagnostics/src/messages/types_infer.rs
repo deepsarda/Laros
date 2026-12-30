@@ -1041,6 +1041,19 @@ messages! {
             text: "Laros can't read `«text»` as the `«type»` that goes here",
             help: ["Write it like this: `\"«example»\"`."],
         }
+        NearRole {
+            holes: [name, near],
+            text: "There's no role called `«name»`",
+            help: ["Did you mean `«near»`?"],
+        }
+        NoRole {
+            holes: [name],
+            text: "There's no role called `«name»`",
+            help: [
+                "Write the role that the element has, for example: `button`, `link` or `heading`.",
+                "An `<input>` for text is a `textbox`, a `<select>` is a `combobox`, and an `<img>` is an `img`.",
+            ],
+        }
         Month {
             holes: [month],
             text: "There's no month «month»",
