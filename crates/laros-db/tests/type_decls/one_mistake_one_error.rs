@@ -74,7 +74,7 @@ fn unknown_types_and_broken_syntax_suppress_cascading_t_diagnostics() {
         "  function string label() { return self.name }\n",
         "}\n",
         "function string show<T>(T x, string prefix = \"\") where T is Labeled {\n",
-        "  return prefix + x.label()\n",
+        "  return \"@{prefix}@{x.label()}\"\n",
         "}\n",
     );
     let db3 = make_db(&[("lib/c.lr", clean)]);

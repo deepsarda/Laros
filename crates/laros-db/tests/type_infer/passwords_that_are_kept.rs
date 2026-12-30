@@ -25,7 +25,7 @@ component Picker<T>(T pick()) {
 }
 component Shown<T>(T value) {
   derived T now = value
-  <p>@{if (now == value) \"same\" else \"other\"}</p>
+  <p>@{[now].length}</p>
 }
 ",
     ),

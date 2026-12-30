@@ -211,7 +211,7 @@ component EditNote() {
                 "\
 import { Note } from \"./profile\"
 @public
-expose function Note getNote() { return Note { title: \"Tea\", day: time.today() } }
+expose function Note getNote() { return Note { title: \"Tea\", day: \"2026-10-03\" } }
 ",
             ),
         ],

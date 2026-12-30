@@ -22,14 +22,20 @@ component Pick(void onPick(string id)) {
 }
 component Table<T>(List<T> rows, Markup row(T value), string format(number n), void picked(T value)) {
   <p>@{format(rows.length)}</p>
-  T? first = rows[0]
-  if (first != null) { <button type=\"button\" on:click=@{() => picked(first)}>@{row(first)}</button> }
+  derived T? first = rows[0]
+  match (first) {
+    null => nothing
+    T value => <button type=\"button\" on:click=@{() => picked(value)}>@{row(value)}</button>
+  }
 }
 component Menu(List<() => void> actions, () => void done) {
   <button type=\"button\" on:click=@{done}>@{actions.length}</button>
 }
 component Ask<T>(T value, Markup row(T value), ((T) => void)? onDone = null) {
-  <button type=\"button\" on:click=@{() => { if (onDone != null) { onDone(value) } }}>@{row(value)}</button>
+  <button type=\"button\" on:click=@{() => {
+    ((T) => void)? done = onDone
+    if (done != null) { done(value) }
+  }}>@{row(value)}</button>
 }
 component Pad(void key(string k), string label = \"\") {
   <input aria-label=@{label} on:keydown=@{(dom.KeyboardEvent e) => key(e.key)} />
