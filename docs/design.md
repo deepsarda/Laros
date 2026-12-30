@@ -13789,7 +13789,7 @@ error: 18pct of a Money<Inr> can fall between two paise. Say how it rounds: 18pc
 | `a + b`, `a - b`, `-a` | Adds, subtracts, negates. Adding and subtracting need one known currency (rule 3); `-a` works on any amount | `subtotal + shipping` | v1 | `+` on numbers |
 | `<`, `<=`, `>`, `>=`, `number compare(Money<C> other)` | Compares; one known currency. `Money<C>` is `Comparable` for a known `C`; a `List<Money<Currency>>` can't be `sorted()`: sort by a converted amount | `total > freeShippingFrom` | v1 | |
 | `a == b`, `a != b` | Equal when both parts are. On two currencies the compiler knows differ, a compile error (it's always `false`). On `Money<Currency>`, allowed: two currencies are simply not equal | `paid == due` | v1 | |
-| `m * n`, `n * m` | Times a **whole** number: exact. A factor that isn't whole panics, naming `times` | `l.price * l.quantity` | v1 | |
+| `m * n`, `n * m` | Times a **whole** number: exact. A factor that isn't whole panics, naming `times`; one that's written there, like `m * 0.5`, is an error when you compile | `l.price * l.quantity` | v1 | |
 | `number a / b` | Two amounts of one known currency: their ratio, a plain `number` (the units rule) | `spent / budget` | v1 | |
 | `Money<C> times(number factor, rounding: Rounding)` | Times any number, rounded as said | `hourly.times(1.5, rounding: Nearest)` | v1 | |
 | `Money<C> of(Money<C> m, rounding: Rounding)` | On a `Percent`: that share of an amount, rounded as said | `18pct.of(subtotal, rounding: Nearest)` | v1 | `price * 0.18` |
@@ -13892,6 +13892,8 @@ error: a Money has no text form, so it can't be a form field.
 error: Dividing an amount of money by a number can leave a part of its smallest coin
        To share it out, use `.split`, whose parts add up to the whole, for example: `total.split(3)`.
        To take a part of it, say how it rounds, for example: `total.times(0.5, rounding: Nearest)`.
+error: `*` multiplies an amount of money by a whole number, and `0.5` isn't one
+       To take a part of it, say how it rounds, for example: `subtotal.times(0.5, rounding: Nearest)`.
 error: sum() on a List<Money<Currency>> can't see one currency, and an empty list has none.
        Write prices.sumIn(order.currency), which checks every amount and gives Money(0, order.currency) when empty.
 error: Inr is a currency only where one is expected. Here nothing is: write Currency.Inr.

@@ -3,12 +3,13 @@
 
 use laros_diagnostics::messages::{T010, T011};
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{BinaryOp, CurrencyId, ExprId, StdId};
+use laros_hir::{BinaryOp, Body, CurrencyId, Expr, ExprId, Literal, StdId, UnaryOp};
 
 use crate::fits::{apply_pii, peel_pii, std_adt_named};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::super::InferCtx;
+use super::super::member::written_path;
 
 /// What a value is to an operator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,6 +94,19 @@ pub(super) fn error_of_currencies(op: BinaryOp, left: &Ty, right: &Ty) -> Option
     }
 }
 
+/// Whether `expr` is a number that's written there and isn't whole, like `0.5` or `-1.5`.
+fn is_fraction(body: &Body, expr: ExprId) -> bool {
+    if let Expr::Unary {
+        op: UnaryOp::Neg,
+        operand,
+    } = body.exprs[expr]
+    {
+        return is_fraction(body, operand);
+    }
+    matches!(&body.exprs[expr], Expr::Lit(Literal::Number(value))
+        if value.to_f64().is_some_and(|value| value.fract() != 0.0))
+}
+
 impl InferCtx<'_> {
     /// Gives `side`, of the type `found`, the error of a value that `op` can't take.
     pub(super) fn emit_no_quantity(&mut self, side: ExprId, op: &'static str, found: &Ty) {
@@ -138,6 +152,16 @@ impl InferCtx<'_> {
         let (Some(l), Some(r)) = (Quantity::of(left), Quantity::of(right)) else {
             return Ok(Ty::Unknown);
         };
+        let product = match (l, op, r) {
+            (Money(_), Mul, Number) => Some((sides[0].0, sides[1].0)),
+            (Number, Mul, Money(_)) => Some((sides[1].0, sides[0].0)),
+            _ => None,
+        };
+        if let Some((amount, factor)) = product.filter(|it| is_fraction(self.body, it.1)) {
+            let amount = written_path(self.body, amount).unwrap_or_else(|| "total".to_owned());
+            let factor = self.quote(factor);
+            return Err(T011::MoneyTimesAFraction { amount, factor }.into());
+        }
         let result = match (l, op, r) {
             (Number, _, Number) => left.clone(),
             (Unit(_) | Money(Some(_)), Add | Sub, _) if l == r => left.clone(),

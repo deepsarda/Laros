@@ -245,6 +245,11 @@ messages! {
                 "To take a part of it, say how it rounds, for example: `total.times(0.5, rounding: Nearest)`.",
             ],
         }
+        MoneyTimesAFraction {
+            holes: [amount, factor],
+            text: "`*` multiplies an amount of money by a whole number, and `«factor»` isn't one",
+            help: ["To take a part of it, say how it rounds, for example: `«amount».times(«factor», rounding: Nearest)`."],
+        }
         CalendarMove {
             holes: [calendar, method],
             text: "A `«calendar»` moves with `.«method»(...)`, so a calendar day and 24 hours can't be mixed up",
