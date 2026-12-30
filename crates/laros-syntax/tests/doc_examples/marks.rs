@@ -207,7 +207,7 @@ fn an_example_under_a_later_heading_or_in_a_subsection_of_one_may_say_it_ships_l
 fn an_example_under_no_later_heading_must_not_say_it_ships_later() {
     for headings in ["", "# Fonts *(later)*\n# What comes later"] {
         let ex = example_under(headings, &messages_then(""));
-        let later = S035 { word: "messages" };
+        let later = S035::Messages { word: "messages" };
         assert_eq!(
             check_example(&ex),
             ExampleCheck {

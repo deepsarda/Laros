@@ -141,7 +141,7 @@ macro_rules! syntax_codes_s001_to_s046 {
             S035 {
                 meaning: "a feature that ships later, written in v1",
                 severity: Error,
-                explain: "A `messages` block, for an app in more than one language, is designed in full and reserved in v1: writing one is an error until it ships.",
+                explain: "A `messages` block, for an app in more than one language, is designed in full and reserved in v1: writing one is an error until it ships. So is the type `Component`. In v1, every tag names its component.",
             }
             S037 {
                 meaning: "typographic quote in code, where strings use `\"`",

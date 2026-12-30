@@ -13,7 +13,7 @@ fn a_messages_block_is_one_error_and_one_error_node() {
         Entry::File,
         input,
         &[diag(
-            S035 { word: "messages" },
+            S035::Messages { word: "messages" },
             at(input, "messages", 0),
             "messages",
         )],

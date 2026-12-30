@@ -8644,8 +8644,9 @@ match (widget) {
 In v1, writing the type anywhere gives this error:
 
 ```
-error: `Component<P>` ships later, so it isn't available in this version.
-       Write a match that renders each component by name.
+error: The type `Component` isn't in this version of Laros yet.
+       - To take something that's already a tag, like `<Card />`, use the type `Markup`.
+       - To choose between components, write a `match` with a tag for each one, for example: `match (isOpen) { true => <Open />; false => <Closed /> }`.
 ```
 
 The entries of these types are in API reference → **14.1 Markup types**, and `html`'s functions in **3.8 `html`**.

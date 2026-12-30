@@ -370,9 +370,24 @@ messages! {
         }
     }
     S035 {
-        holes: [word],
-        text: "`«word»` isn't in this version of Laros yet",
-        help: ["It's planned for a later one. For now, an app has one language, so write its text right into your tags."],
+        Messages {
+            holes: [word],
+            text: "`«word»` isn't in this version of Laros yet",
+            help: ["It's planned for a later one. For now, an app has one language, so write its text right into your tags."],
+        }
+        Component {
+            holes: [],
+            text: "The type `Component` isn't in this version of Laros yet",
+            help: [
+                "To take something that's already a tag, like `<Card />`, use the type `Markup`.",
+                "To choose between components, write a `match` with a tag for each one, for example: `match (isOpen) { true => <Open />; false => <Closed /> }`.",
+            ],
+        }
+        Type {
+            holes: [name],
+            text: "The type `«name»` isn't in this version of Laros yet",
+            help: ["Take it out for now. It's planned for a later one."],
+        }
     }
     S117 {
         holes: [],

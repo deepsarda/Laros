@@ -30,5 +30,5 @@ SOURCE_FILE@0..52
     R_BRACE@50..51 "}"
   NEWLINE@51..52 "\n"
 === DIAGNOSTICS ===
-S035@0..8 "messages"
+S035.messages@0..8 "messages"
     word: messages

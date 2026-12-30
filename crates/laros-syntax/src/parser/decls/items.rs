@@ -249,7 +249,7 @@ pub(super) fn parse_later_messages(p: &mut Parser<'_>) -> SyntaxKind {
     let keyword = p.current_range();
     if !p.is_misspelled(keyword) {
         let quoted = p.quote(keyword);
-        p.error_at(S035 { word: quoted }, keyword);
+        p.error_at(S035::Messages { word: quoted }, keyword);
     }
     p.bump(); // `messages`
     if p.at(SyntaxKind::L_BRACE) {

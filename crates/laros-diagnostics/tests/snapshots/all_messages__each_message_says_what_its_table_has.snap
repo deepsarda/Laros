@@ -211,8 +211,13 @@ S031.other: An `@{ }` shows a value, so it can't hold this
     - To work something out, do it above the tags, and show only the result here, for example: `@{total}`.
 S034: You don't need the `@` here, because this is code already
     - Write `«word»` instead. The `@` is only for page text, between the tags.
-S035: `«word»` isn't in this version of Laros yet
+S035.messages: `«word»` isn't in this version of Laros yet
     - It's planned for a later one. For now, an app has one language, so write its text right into your tags.
+S035.component: The type `Component` isn't in this version of Laros yet
+    - To take something that's already a tag, like `<Card />`, use the type `Markup`.
+    - To choose between components, write a `match` with a tag for each one, for example: `match (isOpen) { true => <Open />; false => <Closed /> }`.
+S035.type: The type `«name»` isn't in this version of Laros yet
+    - Take it out for now. It's planned for a later one.
 S037: This is a curly quote `«found»`, and Laros only knows the straight one, `"`
     - Write `"` instead. Documents and chats turn quotes into curly ones by themselves.
 S038.invisible: There's a character here that you can't see, `«code»`

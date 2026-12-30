@@ -5,7 +5,7 @@ use std::iter;
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, BodyRef, Diagnostic,
-    messages::{L001, T001, T002},
+    messages::{L001, S035, T001, T002},
 };
 use laros_hir::{
     Body, BodyResolution, FileBinding, ImportTarget, Resolution, StdId, StdKind, StdStatus,
@@ -221,9 +221,16 @@ impl TyLowerCtx<'_> {
             return Ty::Unknown;
         }
 
+        if std_id.status() == StdStatus::Later {
+            match name {
+                "Component" => self.emit_body(S035::Component {}, ty_id),
+                _ => self.emit_body(S035::Type { name }, ty_id),
+            }
+            return Ty::Unknown;
+        }
+
         let Some(params) = type_params_of(std_id) else {
-            // A type that ships later has no declaration yet.
-            if std_id.kind() == StdKind::Type || std_id.status() == StdStatus::Later {
+            if std_id.kind() == StdKind::Type {
                 return Ty::Unknown;
             }
             self.emit_body(
