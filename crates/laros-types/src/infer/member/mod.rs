@@ -293,7 +293,7 @@ impl InferCtx<'_> {
             forms = LibraryFile::forms(LibraryOwner::AnyValue, name, true);
         }
         if !forms.is_empty() {
-            let on = base_ty.clone();
+            let (on, is_pii) = self.receiver_for(&forms, base_ty, is_pii);
             return Some(Member::Library { forms, on, is_pii });
         }
         if *base_ty == Ty::JsValue {

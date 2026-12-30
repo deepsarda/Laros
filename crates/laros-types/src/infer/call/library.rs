@@ -347,6 +347,27 @@ impl InferCtx<'_> {
         Some(form)
     }
 
+    /// What the value `on` in front of a `.` is for a function with these forms, and whether it's labeled. A list with
+    /// labeled items is one that's labeled as a whole where no form takes such items, as for `pays.sum()`.
+    pub(in crate::infer) fn receiver_for(
+        &self,
+        forms: &[LibraryFunction],
+        on: &Ty,
+        is_labeled: bool,
+    ) -> (Ty, bool) {
+        let takes = |form: &LibraryFunction| {
+            let mut form = self.form(form.clone());
+            let first = form.sig().params[0].ty.clone();
+            has_shape(&first, on, &mut form.given)
+        };
+        let plain = on.without_labels();
+        if plain == *on || forms.iter().any(takes) {
+            (on.clone(), is_labeled)
+        } else {
+            (plain, true)
+        }
+    }
+
     /// The name of the first function of the library's `module` whose first argument may be a `ty`.
     pub(in crate::infer) fn library_function_for(&self, module: StdId, ty: &Ty) -> Option<Name> {
         let file = LibraryFile::of(LibraryOwner::Std(module))?;

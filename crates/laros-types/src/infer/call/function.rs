@@ -332,8 +332,15 @@ impl InferCtx<'_> {
                 continue;
             };
             let mut params = called.sig.params.iter();
-            let param = params.find(|param| param.name == *name);
-            if !param.is_some_and(|param| called.passes_label_on(param)) {
+            let Some(param) = params.find(|param| param.name == *name) else {
+                continue;
+            };
+            if called.library.is_some()
+                && matches!(&param.ty, Ty::Fn(it) if as_list_ty(&it.ret).is_some())
+            {
+                has_labeled |= self.let_labeled_list_in(asked, arg.value, read);
+            }
+            if !called.passes_label_on(param) {
                 continue;
             }
             let plain = self.unifier.resolve_deep(asked);
@@ -357,6 +364,37 @@ impl InferCtx<'_> {
             }
         }
         has_labeled
+    }
+
+    /// Reads `value`, a function that gives a list and that's for a parameter of the type `asked`, and lets it give one
+    /// that's labeled as a whole. Whether it does: how many items there are is personal too then.
+    fn let_labeled_list_in(
+        &mut self,
+        asked: &mut Ty,
+        value: ExprId,
+        read: &mut BTreeMap<ExprId, Ty>,
+    ) -> bool {
+        let Ty::Fn(function) = self.unifier.resolve_deep(asked) else {
+            return false;
+        };
+        let is_open = function.ret.contains_var();
+        let labeled = Ty::pii(function.ret.without_labels());
+        let labeled = Ty::func(function.params.clone(), labeled);
+        let given = match read.get(&value) {
+            Some(ty) => ty.clone(),
+            None if is_open => self.type_expr(value, Some(asked)),
+            None if function.ret.contains_label() => self.type_expr(value, Some(&labeled)),
+            None => return false,
+        };
+        let given = self.unifier.resolve_deep(&given);
+        let is_right = !is_open && fits(self.db, &given, &labeled, FitSite::Normal).is_ok();
+        let gives_labeled = matches!(&given, Ty::Fn(it) if matches!(it.ret, Ty::Pii(_)));
+        if gives_labeled {
+            *asked = labeled;
+        }
+        // Where the expected type says what an item is, one without a label takes it.
+        read.insert(value, if is_right { asked.clone() } else { given });
+        gives_labeled
     }
 
     /// Reads the arguments that name a currency, `Usd` in `price.converted(to: Usd, …)`: those for a type

@@ -6,7 +6,7 @@ use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T017, T019};
 use laros_hir::{BinaryOp, Expr, ExprId, InnerBodyId, Resolution};
 
-use crate::fits::{FitSite, as_result_ty, peel_pii, std_adt_named};
+use crate::fits::{FitSite, as_result_ty, fits, peel_pii, std_adt_named, with_labeled_parts};
 use crate::library::input_of_start;
 use crate::ty::Ty;
 
@@ -111,10 +111,21 @@ impl InferCtx<'_> {
                 self.emit_expr(expr_id, T017::MissingReturn { expected });
             }
             // Its own type says whether what it gives has the label, which nothing asks for.
-            let mut given = inner_scope.of_lambda.types.iter().chain([&body_ty]);
-            let has_label = given.any(|ty| self.unifier.resolve_deep(ty).contains_label());
+            let given = inner_scope.of_lambda.types.iter().chain([&body_ty]);
+            let given: Vec<Ty> = given.map(|ty| self.unifier.resolve_deep(ty)).collect();
             let (plain, _) = peel_pii(exp_ret);
-            if has_label { exp_ret } else { plain }.clone()
+            let on_its_parts = with_labeled_parts(plain);
+            if !given.iter().any(Ty::contains_label) {
+                plain.clone()
+            } else if exp_ret != plain
+                && given
+                    .iter()
+                    .all(|ty| fits(self.db, ty, &on_its_parts, FitSite::Normal).is_ok())
+            {
+                on_its_parts
+            } else {
+                exp_ret.clone()
+            }
         } else {
             let mut all_rets = inner_scope.of_lambda.types;
             all_rets.push(body_ty.clone());
