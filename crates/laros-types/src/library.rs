@@ -113,6 +113,29 @@ pub(crate) fn declared_as(name: &'static str, of: Ty) -> Ty {
     Ty::adt(TypeDefId::Item(declared.key.clone()), [of])
 }
 
+/// What `f` holds in the `Failed(e, f)` of a run that started with `input`, where `status` is the state of the
+/// run: the record `FailedRun` in the file of its type.
+#[must_use]
+pub(crate) fn facts_of_a_failed_run(status: &Ty, input: &Ty) -> Option<Ty> {
+    let Ty::Adt(status) = status else {
+        return None;
+    };
+    let TypeDefId::Std(id) = status.def else {
+        return None;
+    };
+    let file = LibraryFile::of(LibraryOwner::Std(id))?;
+    let run = &file.type_named("FailedRun")?.key;
+    let (signature, _) = file.signature(run)?;
+    let args = signature.type_params.iter().map(|param| {
+        let at = type_params_of(id)?.iter().position(|name| name == param);
+        Some(at.map_or(input, |at| &status.args[at]).clone())
+    });
+    Some(Ty::adt(
+        TypeDefId::Item(run.clone()),
+        args.collect::<Option<Vec<_>>>()?,
+    ))
+}
+
 /// The record with the fields that every entry of a collection has.
 #[must_use]
 pub(crate) fn entry_of_a_collection() -> Option<&'static Item> {

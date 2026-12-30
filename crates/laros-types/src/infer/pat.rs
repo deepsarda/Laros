@@ -5,7 +5,7 @@
 use laros_base::Name;
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::{T010, T025};
-use laros_hir::{ExprId, Literal, LocalId, Pat, PatId, Path, TypeRefId};
+use laros_hir::{Expr, ExprId, Literal, LocalId, Pat, PatId, Path, TypeRefId};
 
 use crate::cases::{Way, way_to};
 use crate::fits::{apply_pii, crosses, std_adt_named};
@@ -31,6 +31,8 @@ struct Held<'t> {
     /// What the arms above leave of it, which is what a name gets: `T` for a `T?` behind `null => …`.
     left: &'t Ty,
     failed: BareFailed,
+    /// What the run started with whose status it is, if it's that of a run.
+    input: Option<&'t Ty>,
 }
 
 /// The type a pattern is held against, without what it looks through: `?`, `Owned` and the label
@@ -80,8 +82,36 @@ impl InferCtx<'_> {
         } else {
             BareFailed::Case
         };
-        self.check_pat(pat_id, Held { ty, left, failed });
+        let input = self.input_of_run(value).filter(|_| is_live);
+        let input = input.as_ref();
+        let held = Held {
+            ty,
+            left,
+            failed,
+            input,
+        };
+        self.check_pat(pat_id, held);
         self.is_failed_arm(pat_id)
+    }
+
+    /// What the runs start with whose status `value` is: `Todo` for `adding.status` and `adding.for(id)`, where
+    /// `adding` is an `Action<Todo, …>` or a `Form<Todo, …>`.
+    fn input_of_run(&self, value: ExprId) -> Option<Ty> {
+        let member = if let Expr::Call { callee, .. } = self.body.exprs[value] {
+            callee
+        } else {
+            value
+        };
+        let Expr::Field { base, .. } = self.body.exprs[member] else {
+            return None;
+        };
+        let Ty::Adt(runs) = self.unifier.resolve_deep(self.expr_ty.get(base)?) else {
+            return None;
+        };
+        let has_runs = ["Action", "Form"]
+            .iter()
+            .any(|name| runs.def.is_std_named(name));
+        runs.args.first().filter(|_| has_runs).cloned()
     }
 
     /// Whether every `null` matches the pattern.
@@ -130,9 +160,13 @@ impl InferCtx<'_> {
             let ty = &self
                 .unifier
                 .resolve_deep(&tys.next().unwrap_or(Ty::Unknown));
-            let failed = BareFailed::Case;
-            let left = ty;
-            self.check_pat(pat, Held { ty, left, failed });
+            let held = Held {
+                ty,
+                left: ty,
+                failed: BareFailed::Case,
+                input: None,
+            };
+            self.check_pat(pat, held);
         }
     }
 
@@ -161,7 +195,7 @@ impl InferCtx<'_> {
                     self.check_inner_pats(args, []);
                     return None;
                 }
-                self.check_case_pat(pat_id, path, args, &matched)
+                self.check_case_pat(pat_id, path, args, &matched, held.input)
                     .then(|| scrutinee.clone())
             }
             Pat::Or(alternatives) => {

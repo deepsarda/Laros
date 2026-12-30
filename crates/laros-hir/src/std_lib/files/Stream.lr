@@ -7,6 +7,8 @@ union Stream<C, E> =
 record PendingFacts<C> { WaitReason why; boolean slow; List<C> partial; UploadProgress? upload }
 record DoneFacts { Instant fetchedAt; Freshness freshness }
 record FailedFacts<C> { number attempt; List<C> partial }
+<!-- What `f` holds in the status of a run. `I` is what the run started with. -->
+record FailedRun<C, I> { number attempt; List<C> partial; I input }
 
 <!-- It sends its own updates, so there's no `poll`. -->
 function Stream<C, E> debounce<C, E>(Stream<C, E> stream, Duration d) {}

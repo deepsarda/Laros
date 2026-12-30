@@ -8,20 +8,22 @@ use laros_hir::{Pat, PatId, Path, Resolution};
 
 use crate::cases::{Case, Union};
 use crate::fits::apply_pii;
+use crate::library::facts_of_a_failed_run;
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
 use super::pat::Matched;
 
 impl InferCtx<'_> {
-    /// Finds the case that `path` names in the matched union and types the patterns inside it. Gives whether
-    /// the pattern is right.
+    /// Finds the case that `path` names in the matched union and types the patterns inside it. `input` is what
+    /// the run started with whose status is matched, if it's that of a run. Gives whether the pattern is right.
     pub(super) fn check_case_pat(
         &mut self,
         pat_id: PatId,
         path: &Path,
         args: &[PatId],
         matched: &Matched,
+        input: Option<&Ty>,
     ) -> bool {
         let union = Union::of(self.db, &matched.ty);
         let written_in = self.union_written_before(pat_id);
@@ -33,7 +35,7 @@ impl InferCtx<'_> {
             let (index, case) = union.case_named(name.as_str())?;
             Some((vec![(union.def().clone(), index)], case))
         });
-        let Some((way, case)) = found else {
+        let Some((way, mut case)) = found else {
             self.check_inner_pats(args, []);
             if self.should_be_a_case(pat_id, matched) {
                 let other = written_in.filter(|_| !is_its_own);
@@ -42,6 +44,12 @@ impl InferCtx<'_> {
             }
             return false;
         };
+        if case.name.as_str() == "Failed"
+            && let Some((_, facts)) = case.fields.last_mut()
+            && let Some(of_a_run) = input.and_then(|it| facts_of_a_failed_run(&matched.ty, it))
+        {
+            *facts = of_a_run;
+        }
         let fields = case.fields.iter().map(|(_, ty)| ty.clone());
         self.check_inner_pats(args, fields.map(|ty| apply_pii(ty, matched.is_labeled)));
         if let Some(message) = self.wrong_count(&case, args.len()) {

@@ -154,7 +154,12 @@ impl InferCtx<'_> {
         }
         // Nothing can be passed for a `void`: `signups.add()` of a `Counter<void>`.
         params.retain(|(_, ty, _)| self.unifier.resolve_deep(ty) != Ty::Void);
-        let returns = called.in_this_call(&sig.return_ty, &targs);
+        // What the value before the `.` says is put in first: the `Async` of a stream is that stream.
+        let known: Vec<Ty> = targs
+            .iter()
+            .map(|ty| self.unifier.resolve_deep(ty))
+            .collect();
+        let returns = called.in_this_call(&sig.return_ty, &known);
         let reports = sig.reports.first();
         let reports = reports.map_or(Ty::Void, |ty| called.in_this_call(ty, &targs));
         let ret = self.type_given_by(expr_id, sig.runs, returns.clone(), reports);

@@ -8,6 +8,8 @@ union Async<T, E, S> =
 record PendingFacts<S> { WaitReason why; boolean slow; S partial; UploadProgress? upload }
 record DoneFacts { Instant fetchedAt; Freshness freshness }
 record FailedFacts<T> { number attempt; T? previous }
+<!-- What `f` holds in the status of a run. `I` is what the run started with. -->
+record FailedRun<I> { number attempt; I input }
 
 function Async<T, E, S> debounce<T, E, S>(Async<T, E, S> read, Duration d) {}
 function Async<T, E, S> poll<T, E, S>(Async<T, E, S> read, Duration d, ((T) => boolean)? until = null) {}
