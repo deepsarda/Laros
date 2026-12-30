@@ -7,8 +7,8 @@ use laros_base::{Container, FilePath, Name};
 use laros_diagnostics::{BodyPart, BodyRef, Diagnostic, NoteId};
 use laros_hir::{
     Body, BodyKinds, BodyOwner, BodyResolution, BodySourceMap, FileExports, FileKind, FileScope,
-    ItemKey, ItemSourceMap, ItemTree, NamesToOffer, ProjectModules, ProjectNames, ProjectView,
-    Signature, StyleCss, classify_file_kind, compute_body_kinds, compute_file_exports,
+    Item, ItemKey, ItemSourceMap, ItemTree, NamesToOffer, ProjectModules, ProjectNames,
+    ProjectView, Signature, StyleCss, classify_file_kind, compute_body_kinds, compute_file_exports,
     docs_for_item, lower_body, lower_item_tree, lower_signature_body, resolve_body,
     resolve_file_scope, resolve_signature_body,
 };
@@ -113,35 +113,34 @@ pub(crate) fn file_scope_errors(db: &dyn Db, file: SourceFile) -> Arc<[Diagnosti
     file_scope_with_errors(db, file).1
 }
 
-/// The names a use of a case of the union `union` may have
-/// ([`names_of_cases`](laros_hir::UnionSig::names_of_cases)). Apart from its file's items, so an
-/// edit to another declaration there resolves no body that asks for them again.
+/// One declaration, out of the [`file_items`] of its file. `None` if it's gone.
+///
+/// Firewall: comes out equal when only others of the file change. A query about one declaration reads this,
+/// and never the whole file's.
 #[salsa::tracked(returns(clone))]
-fn union_cases<'db>(db: &'db dyn Db, union: ItemId<'db>) -> Arc<[Name]> {
-    let key = union.key(db);
-    let Some(file) = source_of(db, key) else {
-        return Arc::default();
-    };
-    let items = laros::file_items(db, file);
-    let Some(Signature::Union(sig)) = items.find_item(key).map(|item| &item.signature) else {
-        return Arc::default();
-    };
-    sig.names_of_cases().collect()
+pub fn item<'db>(db: &'db dyn Db, id: ItemId<'db>) -> Option<Arc<Item>> {
+    let key = id.key(db);
+    let items = laros::file_items(db, source_of(db, key)?);
+    items.find_item(key).cloned().map(Arc::new)
 }
 
-/// The names a use of a case may have, of the unions `file` declares or imports.
+/// The names a use of a case may have ([`names_of_cases`](laros_hir::UnionSig::names_of_cases)), of the
+/// unions `file` declares or imports.
 #[salsa::tracked(returns(clone))]
 fn own_cases(db: &dyn Db, file: SourceFile) -> Arc<BTreeSet<Name>> {
     let mut cases = BTreeSet::new();
     for union in file_scope(db, file).unions() {
-        let names = union_cases(db, ItemId::new(db, union.clone()));
-        cases.extend(names.iter().cloned());
+        if let Some(union) = item(db, ItemId::new(db, union.clone()))
+            && let Signature::Union(sig) = &union.signature
+        {
+            cases.extend(sig.names_of_cases());
+        }
     }
     Arc::new(cases)
 }
 
-/// What `self` has in `function`, one of an `impl` ([`ItemTree::members_of`]). Apart from its file's items, as
-/// [`union_cases`] is.
+/// What `self` has in `function`, one of an `impl` ([`ItemTree::members_of`]). Apart from its file's items, so
+/// an edit of another declaration there resolves no body that asks for it again.
 #[salsa::tracked(returns(clone))]
 fn members_of_self<'db>(db: &'db dyn Db, function: ItemId<'db>) -> Arc<BTreeMap<Name, NoteId>> {
     let key = function.key(db);

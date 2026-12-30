@@ -232,6 +232,24 @@ pub struct ItemKey {
     pub container: Option<Container>,
 }
 
+impl ItemKey {
+    /// For a function in an `impl`, the key of the first `impl` of its file that's written with the same types.
+    /// The function's own key doesn't say which of them it's in, and `self` is the same in each.
+    #[must_use]
+    pub fn first_impl(&self) -> Option<Self> {
+        let Some(Container::Impl(of)) = &self.container else {
+            return None;
+        };
+        Some(Self {
+            file: self.file.clone(),
+            kind: ItemKind::Impl,
+            name: ItemName::Impl(of.clone()),
+            nth: 0,
+            container: None,
+        })
+    }
+}
+
 /// The identity of an `import` declaration: its file and the path it imports, written as it
 /// is in the file.
 ///

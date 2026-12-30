@@ -164,12 +164,12 @@ use std::sync::Arc;
 use laros_base::{FilePath, ItemKey, ItemName};
 use laros_db::{
     DbLocate, ItemId, LarosDb, TypeDefKeyId, file_exports, file_items, impls_of, infer, inhabited,
-    package_exports, provided, signature, signature_body, signature_resolution, signed_in,
+    item, package_exports, provided, signature, signature_body, signature_resolution, signed_in,
     type_decl,
 };
 use laros_diagnostics::{Code, Diagnostic, Locate, Message, NoSource};
 use laros_hir::{
-    Body, BodyResolution, FileExports, ItemTree, LibraryFile, LibraryOwner, StdId, StdKind,
+    Body, BodyResolution, FileExports, Item, LibraryFile, LibraryOwner, StdId, StdKind,
 };
 use laros_types::{
     DeclDb, ImplsOf, InferenceResult, InhabitedFn, ItemSignature, MemberRef, PackageExports,
@@ -282,9 +282,8 @@ pub fn assert_no_leaked_vars(res: &InferenceResult) {
 pub struct TestDeclDb<'a>(pub &'a LarosDb);
 
 impl DeclDb for TestDeclDb<'_> {
-    fn file_items(&self, file: &FilePath) -> Option<Arc<ItemTree>> {
-        let lf = self.0.laros_file(file)?;
-        Some(file_items(self.0, lf))
+    fn item(&self, key: &ItemKey) -> Option<Arc<Item>> {
+        item(self.0, ItemId::new(self.0, key.clone()))
     }
 
     fn file_exports(&self, file: &FilePath) -> Option<Arc<FileExports>> {

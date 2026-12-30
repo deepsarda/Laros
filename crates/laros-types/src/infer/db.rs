@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKey};
-use laros_hir::{Body, BodyResolution, FileExports, Item, ItemTree, LibraryFile};
+use laros_hir::{Body, BodyResolution, FileExports, Item, LibraryFile};
 
 use crate::decl::{DeclDb, ImplsOf, InhabitedFn, ItemSignature, Provided, SignedIn, TypeDecl};
 use crate::packages::PackageExports;
@@ -51,15 +51,11 @@ impl<'a> TrackingInferDb<'a> {
 }
 
 impl DeclDb for TrackingInferDb<'_> {
-    fn file_items(&self, file: &FilePath) -> Option<Arc<ItemTree>> {
-        self.inner.file_items(file)
-    }
-
     fn file_exports(&self, file: &FilePath) -> Option<Arc<FileExports>> {
         self.inner.file_exports(file)
     }
 
-    fn item(&self, key: &ItemKey) -> Option<Item> {
+    fn item(&self, key: &ItemKey) -> Option<Arc<Item>> {
         self.record(key);
         self.inner.item(key)
     }

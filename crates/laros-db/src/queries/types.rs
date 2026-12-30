@@ -7,7 +7,7 @@ use std::sync::Arc;
 use laros_base::{FilePath, ItemKey, ItemKind};
 use laros_diagnostics::{BodyPart, Diagnostic};
 use laros_hir::{
-    Body, BodyResolution, FileExports, FileKind, ItemTree, LibraryFile, classify_file_kind,
+    Body, BodyResolution, FileExports, FileKind, Item, ItemTree, LibraryFile, classify_file_kind,
     compute_body_kinds,
 };
 use laros_types::{
@@ -23,7 +23,7 @@ use crate::laros_file as laros;
 
 use super::files::file_at;
 use super::hir::{
-    body, body_kinds, body_resolution, kind_of_file, laros_file_at, signature_body,
+    body, body_kinds, body_resolution, item, kind_of_file, laros_file_at, signature_body,
     signature_resolution,
 };
 
@@ -44,12 +44,11 @@ fn library_signature(key: &ItemKey) -> Option<&'static (Arc<Body>, Arc<BodyResol
 }
 
 impl DeclDb for DbDecl<'_> {
-    fn file_items(&self, file: &FilePath) -> Option<Arc<ItemTree>> {
-        if let Some(library) = LibraryFile::at(file) {
-            return Some(library.items().clone());
+    fn item(&self, key: &ItemKey) -> Option<Arc<Item>> {
+        match LibraryFile::at(&key.file) {
+            Some(library) => library.items().find_item(key).cloned().map(Arc::new),
+            None => item(self.db, ItemId::new(self.db, key.clone())),
         }
-        let laros_file = laros_file_at(self.db, file)?;
-        Some(laros::file_items(self.db, laros_file))
     }
 
     fn file_exports(&self, file: &FilePath) -> Option<Arc<FileExports>> {
@@ -161,7 +160,15 @@ pub fn type_decl<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Option<Arc<TypeDecl
 /// Local `impl` blocks for `def` (Language specification → Types → Where an impl block goes).
 #[salsa::tracked(returns(clone))]
 pub fn impls_of<'db>(db: &'db dyn Db, def: TypeDefKeyId<'db>) -> Arc<ImplsOf> {
-    Arc::new(compute_impls_of(&DbDecl { db }, def.def(db)))
+    let TypeDefId::Item(ty) = def.def(db) else {
+        return Arc::default();
+    };
+    let items = match LibraryFile::at(&ty.file) {
+        Some(library) => Some(library.items().clone()),
+        None => laros_file_at(db, &ty.file).map(|file| laros::file_items(db, file)),
+    };
+    let impls = items.map(|items| compute_impls_of(&DbDecl { db }, &items, ty));
+    Arc::new(impls.unwrap_or_default())
 }
 
 /// Salsa fixed-point type-inhabitation query returning a canonical DNF antichain of minimal

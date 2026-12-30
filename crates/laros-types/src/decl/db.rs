@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use laros_base::{FilePath, ItemKey};
-use laros_hir::{Body, BodyResolution, FileExports, Item, ItemTree};
+use laros_hir::{Body, BodyResolution, FileExports, Item};
 
 use crate::packages::PackageExports;
 use crate::ty::TypeDefId;
@@ -16,19 +16,15 @@ use super::{ImplsOf, InhabitedFn, ItemSignature, Provided, SignedIn, TypeDecl};
 /// `inhabited`, `decl_checks`).
 ///
 /// Compile-time firewall: exposes NO `body` or `infer` methods, so declaration checks can never
-/// depend on function/component bodies.
+/// depend on function/component bodies. Nor does it give a file's whole `ItemTree`, which any new name in
+/// the file changes: what's about one declaration reads its `item`.
 pub trait DeclDb {
-    /// Returns the `ItemTree` for `file`, if it exists in the project as Laros source.
-    fn file_items(&self, file: &FilePath) -> Option<Arc<ItemTree>>;
-
     /// Returns the `FileExports` for `file`, preserving the cross-file firewall for namespace
     /// imports (`import * as m from "./m"`).
     fn file_exports(&self, file: &FilePath) -> Option<Arc<FileExports>>;
 
     /// Returns the `Item` summary for `key`, if it still exists.
-    fn item(&self, key: &ItemKey) -> Option<Item> {
-        self.file_items(&key.file)?.find_item(key).cloned()
-    }
+    fn item(&self, key: &ItemKey) -> Option<Arc<Item>>;
 
     /// Returns the signature `Body` of `key` (written types, defaults, attribute arguments).
     fn signature_body(&self, key: &ItemKey) -> Arc<Body>;

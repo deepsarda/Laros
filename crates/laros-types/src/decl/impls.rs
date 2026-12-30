@@ -2,6 +2,7 @@
 //! type's own file (Language specification → Types → Where an impl block goes). Never scans the whole project.
 
 use laros_base::{ItemKey, ItemKind, Name};
+use laros_hir::ItemTree;
 
 use crate::ty::TypeDefId;
 
@@ -53,16 +54,9 @@ impl ImplsOf {
     }
 }
 
-/// Computes `impls_of(def)` reading only `def`'s own file (`ItemTree` + each `impl`'s `signature`).
+/// Computes `impls_of` for the type `ty`, from the items of its file, `tree`, and each `impl`'s `signature`.
 #[must_use]
-pub fn compute_impls_of(db: &dyn DeclDb, def: &TypeDefId) -> ImplsOf {
-    let TypeDefId::Item(target_key) = def else {
-        return ImplsOf::default();
-    };
-    let Some(tree) = db.file_items(&target_key.file) else {
-        return ImplsOf::default();
-    };
-
+pub fn compute_impls_of(db: &dyn DeclDb, tree: &ItemTree, ty: &ItemKey) -> ImplsOf {
     let mut blocks = Vec::new();
     for item in &tree.items {
         if item.kind() != ItemKind::Impl {
@@ -77,7 +71,7 @@ pub fn compute_impls_of(db: &dyn DeclDb, def: &TypeDefId) -> ImplsOf {
         else {
             continue;
         };
-        if target_def.as_ref() != Some(def) {
+        if !matches!(target_def, Some(TypeDefId::Item(target)) if target == ty) {
             continue;
         }
 

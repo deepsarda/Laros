@@ -126,32 +126,13 @@ pub fn infer_body(
         .and_then(as_stream_ty);
     let failing = sends.map(|(_, error)| std_adt_named("Result", [Ty::Void, error.clone()]));
 
-    // Resolve `self` inside `impl` methods from the enclosing `impl` declaration's signature.
-    let self_ty = match &item.container {
-        Some(Container::Impl(impl_name)) => db
-            .file_items(&item.file)
-            .and_then(|tree| {
-                tree.items
-                    .iter()
-                    .find(|it| {
-                        it.kind() == ItemKind::Impl
-                            && matches!(&it.key.name, laros_base::ItemName::Impl(k) if k == impl_name)
-                    })
-                    .map(|it| it.key.clone())
-            })
-            .and_then(|impl_key| {
-                if let ItemSignatureKind::Impl { target, .. } = &db.signature(&impl_key).kind {
-                    if target.is_unknown() {
-                        None
-                    } else {
-                        Some(target.clone())
-                    }
-                } else {
-                    None
-                }
-            }),
-        Some(Container::Interface(_)) | None => None,
-    };
+    let self_ty = item.first_impl().and_then(|of| {
+        if let ItemSignatureKind::Impl { target, .. } = &db.signature(&of).kind {
+            Some(target.clone()).filter(|target| !target.is_unknown())
+        } else {
+            None
+        }
+    });
 
     let in_component = is_component || matches!(item.kind, ItemKind::Store);
     let param_types = |body: &Body| {

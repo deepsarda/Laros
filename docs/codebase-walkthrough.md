@@ -411,7 +411,7 @@ After a comment is added, the pair is different, but `body` alone is equal. So w
 | Another function exported | its imports, which come out equal, so nothing after them |
 | `open` renamed | its imports, its names and its errors. It now has one: "There's nothing called `open` in `lib/todos.lr`" |
 
-**When you add a query, ask what it reads.** A query that reads a file's whole item tree runs again when any declaration in that file changes. That's why there are small ones like `union_cases`, which hands out only the names of one union's cases.
+**When you add a query, ask what it reads.** A query that reads a file's whole item tree runs again when any declaration in that file changes. That's why there's a small one, `item`, which hands out one declaration: a query about that one asks `item`, and runs again only when that one changes.
 
 `LarosFile` in [laros_file.rs](../crates/laros-db/src/laros_file.rs) is worth copying as a technique. Only a file whose path makes it Laros source can become one, and the database parses nothing else. So code that uses the database can't send a stylesheet to the parser by mistake: it wouldn't compile.
 

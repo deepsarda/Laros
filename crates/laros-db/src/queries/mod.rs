@@ -20,7 +20,7 @@ pub use diagnostics::{
 pub(crate) use files::line_map;
 pub use files::{content_files, file_at, files_in};
 pub use hir::{
-    body, body_kinds, body_resolution, body_source_map, docs, signature_body,
+    body, body_kinds, body_resolution, body_source_map, docs, item, signature_body,
     signature_body_source_map, signature_resolution, style_css,
 };
 pub(crate) use hir::{
