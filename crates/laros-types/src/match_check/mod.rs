@@ -7,6 +7,7 @@
 //! package's types, and the `Failed` of a call, which is the platform's when the call can fail.
 
 mod lower;
+mod null;
 mod places;
 mod print;
 pub mod values;
@@ -15,10 +16,12 @@ pub mod walk;
 use laros_base::ItemKey;
 use laros_diagnostics::messages::T025;
 use laros_diagnostics::{Anchor, BodyNode, BodyPart, BodyRef, Diagnostic, Message};
-use laros_hir::{Body, Expr, ExprId, MatchArm};
+use laros_hir::{Body, Expr, ExprId, MatchArm, Pat, PatId};
 
 use crate::decl::{DeclDb, can_have_a_value};
 use crate::infer::BodyTypes;
+
+pub(crate) use null::names_behind_a_null;
 
 use lower::Lowering;
 use walk::{STEPS, TooComplex, cover};
@@ -55,6 +58,19 @@ pub fn check_matches(
         }
     }
     report
+}
+
+/// The pattern `pat` with each one inside it, those of each side of a `|` too. The outer ones come first.
+pub(crate) fn pats_in(body: &Body, pat: PatId) -> Vec<PatId> {
+    let mut all = vec![pat];
+    let mut at = 0;
+    while let Some(&pat) = all.get(at) {
+        if let Pat::Case { args: inside, .. } | Pat::Or(inside) = &body.pats[pat] {
+            all.extend(inside);
+        }
+        at += 1;
+    }
+    all
 }
 
 /// The errors of the `match` `id` on `value`, each with its place.

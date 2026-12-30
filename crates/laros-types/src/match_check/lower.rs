@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use laros_base::Name;
 use laros_hir::{Body, DurationUnit, Literal, NumberBits, Pat, PatId, SizeUnit};
 
 use crate::cases::{CasePath, Union};
@@ -39,6 +40,8 @@ pub(super) struct Lowering<'a> {
     types: Vec<(Ty, Kind)>,
     numbers: BTreeMap<Ty, usize>,
     literals: BTreeMap<LiteralValue<'a>, u32>,
+    /// The name that's read as a `null` ([`shape_with_null`](Self::shape_with_null)).
+    as_null: Option<&'a Name>,
 }
 
 /// A literal by its value, so that `60s` and `1m` are one.
@@ -58,6 +61,7 @@ impl<'a> Lowering<'a> {
             types: Vec::new(),
             numbers: BTreeMap::new(),
             literals: BTreeMap::new(),
+            as_null: None,
         }
     }
 
@@ -148,13 +152,36 @@ impl<'a> Lowering<'a> {
         }
     }
 
+    /// What `pat` would take if `null` stood where it has `name`. It's nothing where no `null` can be.
+    pub(super) fn shape_with_null(
+        &mut self,
+        pat: PatId,
+        number: usize,
+        name: &'a Name,
+    ) -> Option<Shape> {
+        self.as_null = Some(name);
+        let shape = self.shape(pat, number);
+        self.as_null = None;
+        shape
+    }
+
     /// What the pattern `pat` takes of a value of the type `number`. `None` when the pattern or the
     /// type has an error already or waits for something, so nothing can be said about the `match`.
     pub(super) fn shape(&mut self, pat: PatId, number: usize) -> Option<Shape> {
         laros_base::maybe_grow(|| {
             let body = self.body;
-            if matches!(body.pats[pat], Pat::Wildcard | Pat::Bind(_)) {
-                return Some(Shape::Any);
+            match &body.pats[pat] {
+                Pat::Bind(local) if self.as_null == Some(&body.locals[*local].name) => {
+                    self.read(number)?;
+                    return Some(self.null(number).unwrap_or(Shape::Or(Vec::new())));
+                }
+                Pat::Wildcard | Pat::Bind(_) => return Some(Shape::Any),
+                Pat::Missing
+                | Pat::Typed { .. }
+                | Pat::Case { .. }
+                | Pat::Lit(_)
+                | Pat::Null
+                | Pat::Or(_) => {}
             }
             let ty = self
                 .inferred
@@ -165,10 +192,7 @@ impl<'a> Lowering<'a> {
             match &body.pats[pat] {
                 Pat::Missing => None,
                 Pat::Wildcard | Pat::Bind(_) => Some(Shape::Any),
-                Pat::Null => matches!(self.kind(number), Kind::Nullable(_)).then(|| Shape::Case {
-                    case: NULL,
-                    fields: Vec::new(),
-                }),
+                Pat::Null => self.null(number),
                 Pat::Or(sides) => sides
                     .iter()
                     .map(|&side| self.shape(side, number))
@@ -192,6 +216,12 @@ impl<'a> Lowering<'a> {
                 }
             }
         })
+    }
+
+    /// The `null` of the type `number`, if it has one.
+    fn null(&self, number: usize) -> Option<Shape> {
+        let (case, fields) = (NULL, Vec::new());
+        matches!(self.kind(number), Kind::Nullable(_)).then_some(Shape::Case { case, fields })
     }
 
     fn way(&self, pat: PatId) -> CasePath {

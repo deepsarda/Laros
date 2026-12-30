@@ -5,11 +5,14 @@
 use laros_base::Name;
 use laros_diagnostics::messages::{T002, T010, T025};
 use laros_diagnostics::{Arg, BodyNode};
-use laros_hir::{Expr, ExprId, Literal, LocalId, Pat, PatId, Path, Resolution, TypeRef, TypeRefId};
+use laros_hir::{
+    Expr, ExprId, Literal, LocalId, MatchArm, Pat, PatId, Path, Resolution, TypeRef, TypeRefId,
+};
 
 use crate::cases::{Case, Union, Way, way_to};
 use crate::decl::join_segments;
 use crate::fits::{across, apply_pii, is_of_javascript, std_adt_named};
+use crate::match_check::{names_behind_a_null, pats_in};
 use crate::packages::is_of_a_package;
 use crate::ty::Ty;
 
@@ -31,8 +34,6 @@ enum BareFailed {
 #[derive(Clone, Copy)]
 struct Held<'t> {
     ty: &'t Ty,
-    /// What the arms above leave of it, which is what a name gets: `T` for a `T?` behind `null => …`.
-    left: &'t Ty,
     failed: BareFailed,
     /// What the run started with whose status it is, if it's that of a run.
     input: Option<&'t Ty>,
@@ -67,16 +68,14 @@ impl Matched {
 }
 
 impl InferCtx<'_> {
-    /// Types the pattern of an arm that `value`, of the type `scrutinee_ty`, is held against, where the arms
-    /// above leave `left` of it. Gives whether it's a `Failed` arm, where a `raise` on its own passes the
-    /// failure on.
-    pub(super) fn check_arm_pat(
+    /// Types the patterns of the `arms` that `value`, of the type `scrutinee_ty`, is held against. Says of each
+    /// whether it's a `Failed` arm, where a `raise` on its own passes the failure on.
+    pub(super) fn check_arm_pats(
         &mut self,
-        pat_id: PatId,
         value: ExprId,
         scrutinee_ty: &Ty,
-        left: &Ty,
-    ) -> bool {
+        arms: &[MatchArm],
+    ) -> Vec<bool> {
         let ty = &self.unifier.resolve_deep(scrutinee_ty);
         let matched = Matched::of(ty);
         let is_live = matched.ty.is_live();
@@ -87,14 +86,23 @@ impl InferCtx<'_> {
         };
         let input = self.input_of_run(value).filter(|_| is_live);
         let input = input.as_ref();
-        let held = Held {
-            ty,
-            left,
-            failed,
-            input,
-        };
-        self.check_pat(pat_id, held);
-        self.is_failed_arm(pat_id)
+        for arm in arms {
+            self.check_pat(arm.pat, Held { ty, failed, input });
+        }
+        for (pat, local) in names_behind_a_null(self.db, self.body, &self.types, ty, arms) {
+            let value = self.declared_ty(local).behind_null().clone();
+            self.types.pat_ty.insert(pat, value.clone());
+            self.types.local_ty.insert(local, value);
+        }
+        // One with a wrong name on a side has the type `Unknown`.
+        for pat in arms.iter().flat_map(|arm| pats_in(self.body, arm.pat)) {
+            if let Pat::Or(sides) = &self.body.pats[pat]
+                && !self.names_have_one_type(sides)
+            {
+                self.types.pat_ty.insert(pat, Ty::Unknown);
+            }
+        }
+        arms.iter().map(|arm| self.is_failed_arm(arm.pat)).collect()
     }
 
     /// What the runs start with whose status `value` is: `Todo` for `adding.status` and `adding.for(id)`, where
@@ -115,20 +123,6 @@ impl InferCtx<'_> {
             .iter()
             .any(|name| runs.def.is_std_named(name));
         runs.args.first().filter(|_| has_runs).cloned()
-    }
-
-    /// Whether every `null` matches the pattern.
-    pub(super) fn takes_null(&self, pat_id: PatId) -> bool {
-        match &self.body.pats[pat_id] {
-            Pat::Null => true,
-            Pat::Or(alternatives) => alternatives.iter().any(|&pat| self.takes_null(pat)),
-            Pat::Missing
-            | Pat::Wildcard
-            | Pat::Bind(_)
-            | Pat::Typed { .. }
-            | Pat::Lit(_)
-            | Pat::Case { .. } => false,
-        }
     }
 
     /// Whether every way into the arm is a `Failed` that's no case of a union of the project's.
@@ -165,7 +159,6 @@ impl InferCtx<'_> {
                 .resolve_deep(&tys.next().unwrap_or(Ty::Unknown));
             let held = Held {
                 ty,
-                left: ty,
                 failed: BareFailed::Case,
                 input: None,
             };
@@ -180,11 +173,11 @@ impl InferCtx<'_> {
         let scrutinee = held.ty;
         match &body.pats[pat_id] {
             Pat::Missing => None,
-            Pat::Wildcard => Some(held.left.clone()),
+            Pat::Wildcard => Some(scrutinee.clone()),
             Pat::Null => self.type_null_pat(pat_id, scrutinee),
             Pat::Bind(local) => {
-                self.bind(*local, held.left.clone());
-                Some(held.left.clone())
+                self.bind(*local, scrutinee.clone());
+                Some(scrutinee.clone())
             }
             Pat::Typed { ty, local } => self.type_typed_pat(pat_id, *ty, *local, scrutinee),
             Pat::Lit(literal) => self.type_literal_pat(pat_id, literal, scrutinee),
@@ -205,8 +198,7 @@ impl InferCtx<'_> {
                 for &alternative in alternatives {
                     self.check_pat(alternative, held);
                 }
-                self.names_have_one_type(alternatives)
-                    .then(|| scrutinee.clone())
+                Some(scrutinee.clone())
             }
         }
     }
