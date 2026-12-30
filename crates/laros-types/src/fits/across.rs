@@ -89,6 +89,22 @@ pub(crate) fn is_of_javascript(ty: &Ty) -> bool {
 
 /// The type of the function that a package exports, where `ty` is one: that of its first form.
 pub(crate) fn as_function(db: &dyn DeclDb, ty: &Ty) -> Option<Ty> {
+    let function = as_value(db, &first_form(db, ty)?, usize::MAX);
+    (!function.contains_unknown()).then_some(function)
+}
+
+/// The names of the parameters of the function that a package exports, where `ty` is one.
+pub(crate) fn names_of_params(db: &dyn DeclDb, ty: &Ty) -> Vec<String> {
+    let signature = first_form(db, ty).map(|form| db.signature(&form.key));
+    let kind = signature.as_ref().map(|signature| &signature.kind);
+    let Some(ItemSignatureKind::Function(function)) = kind else {
+        return Vec::new();
+    };
+    let names = function.params.iter().map(|param| param.name.to_string());
+    names.collect()
+}
+
+fn first_form(db: &dyn DeclDb, ty: &Ty) -> Option<LibraryFunction> {
     let Ty::Adt(adt) = ty else {
         return None;
     };
@@ -103,11 +119,8 @@ pub(crate) fn as_function(db: &dyn DeclDb, ty: &Ty) -> Option<Ty> {
     else {
         return None;
     };
-    let first = functions
-        .first()
-        .filter(|it| fields.is_empty() && !it.on_a_value)?;
-    let function = as_value(db, first, usize::MAX);
-    (!function.contains_unknown()).then_some(function)
+    let first = functions.first()?;
+    (fields.is_empty() && !first.on_a_value).then(|| first.clone())
 }
 
 /// The type of the function `form` as a value that's called with `given` arguments, without the parameters that it can

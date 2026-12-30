@@ -20,7 +20,8 @@ use crate::library::input_of_start;
 use crate::ty::{Prim, Ty, TypeDefId, library_type};
 
 pub(crate) use across::{
-    Border, Misfit, Why, across, as_function, as_given, as_held, is_of_javascript, of_a_package,
+    Border, Misfit, Why, across, as_function, as_given, as_held, is_of_javascript, names_of_params,
+    of_a_package,
 };
 pub(crate) use equality::{no_equality, one_of};
 pub use impls::{ImplOf, impl_of};

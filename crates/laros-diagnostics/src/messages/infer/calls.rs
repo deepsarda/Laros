@@ -37,6 +37,12 @@ messages! {
             text: "`«ty»` doesn't implement `«interface»`",
             help: ["Use a type that implements `«interface»`, or add `impl «interface» for «ty»`."],
         }
+        // `titles.sortedBy(slug)`, where `slug` can fail.
+        ResultForValue {
+            holes: [ty, interface, example],
+            text: "A `«ty»` can be an error, so it doesn't implement `«interface»`",
+            help: ["Say what counts when it fails, for example: `«example»`."],
+        }
         NoOrder {
             holes: [callee, ty, by, item, field],
             text: "`«callee»` needs items that have an order, and a `«ty»` has none",

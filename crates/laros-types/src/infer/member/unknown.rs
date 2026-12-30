@@ -43,6 +43,11 @@ impl InferCtx<'_> {
         let case = narrowed_case.and_then(|at| Union::of(self.db, ty)?.case(at));
 
         let is_live = ty.is_live();
+        // An object that a package's types write out, like `{ ok: true; id: string }`, has no name to ask for.
+        let is_nameless = Union::of(self.db, ty).is_some_and(|union| {
+            let mut cases = union.cases();
+            cases.any(|case| case.is_a_type() && case.name.as_str().starts_with('{'))
+        });
         let written = self.as_written(base, ty).map(String::into_boxed_str);
         let ty = Arg::Ty(written.unwrap_or_else(|| self.print_ty(ty)));
         let name = name.clone();
@@ -61,6 +66,8 @@ impl InferCtx<'_> {
         } else if let Some(case) = case {
             let ty = Arg::Ty(case.name.as_str().into());
             self.emit_expr(expr_id, T014::NoSuchMember { ty, name });
+        } else if is_nameless {
+            self.emit_expr(expr_id, T014::FieldNotOnNameless { r#type: ty, name });
         } else if is_union {
             self.emit_expr(expr_id, T014::FieldNotOnUnion { r#type: ty, name });
         } else {

@@ -103,6 +103,8 @@ impl InferCtx<'_> {
                 T013::AmountsWithoutOrder {}.into()
             } else if let Some(error) = self.sorts_no_records(expr, ty).filter(|_| has_no_order) {
                 error
+            } else if let Some(error) = self.mistake_of_result_for(expr, ty, interface) {
+                error
             } else {
                 T013::ConstraintNotMet {
                     ty: Arg::Ty(self.print_ty(ty)),

@@ -195,6 +195,7 @@ impl InferCtx<'_> {
             let expected = needed_of(found, expected);
             self.one_step_away(expr, found, &expected)
                 .or_else(|| self.case_by_case(expr, found, &expected))
+                .or_else(|| self.mistake_of_call_with(expr, found, &expected))
                 .unwrap_or_else(|| {
                     let found = Arg::Ty(self.print_given(found, &expected));
                     let expected = Arg::Ty(self.print_ty(&expected));

@@ -130,6 +130,12 @@ messages! {
                 "If it isn't, write a function here that calls this one, for example: `«example»`.",
             ],
         }
+        // `ids.map(load)`, where `load` gives a promise.
+        NobodyWaits {
+            holes: [example],
+            text: "A JavaScript function that takes a while can't be handed on by its name, because nothing would wait for it",
+            help: ["Write a function here that calls it, for example: `«example»`."],
+        }
         FnReturnUnion {
             holes: [found, expected, r#union],
             text: "`«found»` isn't a `«expected»` inside a function type. Putting it into `«union»` builds a case, so the function can't be used as it is",

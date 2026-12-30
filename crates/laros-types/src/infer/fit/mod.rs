@@ -2,6 +2,7 @@
 //! [`crossing`], and a value that's wrong by one step only in [`nearly`].
 
 mod crossing;
+mod handed_on;
 mod nearly;
 
 use laros_diagnostics::messages::T010;
@@ -100,7 +101,7 @@ impl InferCtx<'_> {
             }
             FitResult::Mismatch if self.is_other_address(&a, &e) => true,
             FitResult::Mismatch => {
-                let mistake = self.mistake_of_hidden_error(expr_id, &a, &e);
+                let mistake = self.mistake_of_handed_on(expr_id, &a, &e);
                 if let Some(mistake) = mistake.or_else(|| self.mistake_of_crossing(misfit)) {
                     self.emit_expr(expr_id, mistake);
                 } else {

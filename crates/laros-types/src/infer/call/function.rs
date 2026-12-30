@@ -541,13 +541,9 @@ impl InferCtx<'_> {
             fits(self.db, &found, &wanted, FitSite::Normal) == FitResult::Exact
         };
         if !is_right {
-            self.emit_expr(
-                on.expr,
-                T010::Mismatch {
-                    found: Arg::Ty(self.print_ty(&on.ty)),
-                    expected: Arg::Ty(self.print_ty(&wanted)),
-                },
-            );
+            let found = self.unifier.resolve_deep(&on.ty);
+            let wanted = self.unifier.resolve_deep(&wanted);
+            self.emit_mismatch(on.expr, &found, &wanted, FitSite::Normal);
             return false;
         }
         // Two amounts in any `Currency` may have two, so no one `C` is that of both. Of the library, only

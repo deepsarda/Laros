@@ -89,6 +89,15 @@ messages! {
             text: "A `«type»` can be one of several things, so it has no `«name»` of its own",
             help: ["Find out which one it is first, with `is` or `match`. That's needed for a field that all of them have too."],
         }
+        // `save(id)?.ok`, where a package gives a `{ ok: true; id: string } | { ok: false; error: string }`.
+        FieldNotOnNameless {
+            holes: [r#type, name],
+            text: "A `«type»` can be one of several things, so it has no `«name»` of its own",
+            help: [
+                "Make it a record of yours with the fields of all of them, for example: `record Saved { boolean ok; string? id; string? error }`.",
+                "Or give each of them a name in the binding file, for example: `export type Saved = { ok: true; id: string }`. Then a `match` can tell them apart.",
+            ],
+        }
         // `photo.value` behind `photo is Done`, where `photo` is an `Async`.
         FieldNotOnLive {
             holes: [r#type, name],
