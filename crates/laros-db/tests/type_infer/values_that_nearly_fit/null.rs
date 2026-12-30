@@ -4,6 +4,7 @@ use laros_diagnostics::messages::{T010, T011};
 
 use super::far_off;
 use crate::programs::{Around, Says, assert_rows};
+use crate::rows_in_a_project::assert_files;
 
 const IN_SHOW: Around = Around {
     path: "lib/a.lr",
@@ -239,4 +240,64 @@ fn a_default_of_null_needs_a_type_with_a_question_mark() {
             ],
         );
     }
+}
+
+/// "A nullable function type needs parentheses: `((number) => void)?`" (Language specification → Types → Function types).
+/// A `?` behind the type is for what the function gives, so a second one there would be no Laros.
+#[test]
+fn a_function_that_may_be_null_has_its_type_in_parentheses() {
+    let for_a_function =
+        |expected: &str, nullable: &str| vec![T010::NullForAFunction { expected, nullable }.into()];
+    let table =
+        |ty: &str, null: &str| format!("component Table({ty} onPick = {null}) {{ <p>a</p> }}\n");
+    let kept = |ty: &str, null: &str| {
+        format!(
+            "function void show() {{\n  mut {ty} twice = (number n) => n + n\n  twice = {null}\n}}\n"
+        )
+    };
+    let sorts = [
+        "function void sort<T>((T, T) => number? compare = «null») {}\n",
+        "function void sort<T>((T, T) => number compare = «null») {}\n",
+    ];
+    let right = "((T, T) => number)?";
+    let mended = "\
+function List<T> arranged<T>(List<T> rows, ((T, T) => number)? compare = null) {
+  if (compare == null) { return rows }
+  return rows.sortedWith(compare)
+}
+";
+    assert_files(
+        &[],
+        vec![
+            (
+                "lib/a.lr",
+                sorts[0],
+                for_a_function("(T, T) => number?", right),
+            ),
+            (
+                "lib/a.lr",
+                sorts[1],
+                for_a_function("(T, T) => number", right),
+            ),
+            ("lib/a.lr", mended, vec![]),
+            (
+                "ui/a.component.lr",
+                &table("() => void", "«null»"),
+                for_a_function("() => void", "(() => void)?"),
+            ),
+            ("ui/a.component.lr", &table("(() => void)?", "null"), vec![]),
+            (
+                "lib/a.lr",
+                &kept("(number) => number", "«null»"),
+                for_a_function("(number) => number", "((number) => number)?"),
+            ),
+            ("lib/a.lr", &kept("((number) => number)?", "null"), vec![]),
+            // This one gives a `null` at times, and is always there.
+            (
+                "lib/a.lr",
+                "function void read((string) => number? parse = (string text) => null) {}\n",
+                vec![],
+            ),
+        ],
+    );
 }
