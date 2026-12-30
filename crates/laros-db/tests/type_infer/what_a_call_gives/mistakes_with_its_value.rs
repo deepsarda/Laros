@@ -131,6 +131,14 @@ fn a_test_with_is_gets_nothing_out_of_a_live_value() {
                 vec![],
             ),
             (
+                "function string first() {\n  if (shown is Done) { return «shown.value».text }\n  return \"\"\n}",
+                value_of("Async<Note, NoteError>"),
+            ),
+            (
+                "function string first() { return match (shown) { Done(value) => value.text; Pending | Failed => \"\" } }",
+                vec![],
+            ),
+            (
                 "Stream<string, NoteError> words = readAloud(\"1\")\nderived boolean x = words is Done && «words.value».isEmpty",
                 value_of("Stream<string, NoteError>"),
             ),
