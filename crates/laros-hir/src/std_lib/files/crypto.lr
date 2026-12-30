@@ -1,17 +1,17 @@
 <!-- `crypto` (API reference → 3.6). -->
 function Bytes hash(string data, HashAlgorithm algorithm = Sha256) {}
 function Bytes hash(Bytes data, HashAlgorithm algorithm = Sha256) {}
-function Bytes hmac(string data, string using, HashAlgorithm algorithm = Sha256) {}
-function Bytes hmac(string data, Bytes using, HashAlgorithm algorithm = Sha256) {}
-function Bytes hmac(Bytes data, string using, HashAlgorithm algorithm = Sha256) {}
-function Bytes hmac(Bytes data, Bytes using, HashAlgorithm algorithm = Sha256) {}
+function Bytes hmac(string data, @option string using, HashAlgorithm algorithm = Sha256) {}
+function Bytes hmac(string data, @option Bytes using, HashAlgorithm algorithm = Sha256) {}
+function Bytes hmac(Bytes data, @option string using, HashAlgorithm algorithm = Sha256) {}
+function Bytes hmac(Bytes data, @option Bytes using, HashAlgorithm algorithm = Sha256) {}
 function boolean safeEqual(string a, string b) {}
 function boolean safeEqual(Bytes a, Bytes b) {}
 
 function string hashPassword(Password password) {}
-function boolean checkPassword(Password password, string? against) {}
-function boolean checkCode(Password typed, string? against) {}
+function boolean checkPassword(Password password, @option string? against) {}
+function boolean checkCode(Password typed, @option string? against) {}
 
-function Bytes encrypt(string data, Bytes using) {}
-function Bytes encrypt(Bytes data, Bytes using) {}
-function Bytes? decrypt(Bytes sealed, Bytes using) {}
+function Bytes encrypt(string data, @option Bytes using) {}
+function Bytes encrypt(Bytes data, @option Bytes using) {}
+function Bytes? decrypt(Bytes sealed, @option Bytes using) {}

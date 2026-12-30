@@ -19,7 +19,7 @@ function number trunc(number x) {}
 function number round(number x, number places = 0, Rounding rounding = Nearest) {}
 @many function T min<T>(T a, T b, List<T> others) where T is Comparable {}
 @many function T max<T>(T a, T b, List<T> others) where T is Comparable {}
-function T clamp<T>(T x, T min, T max) where T is Comparable {}
+function T clamp<T>(T x, @option T min, @option T max) where T is Comparable {}
 
 function number pow(number a, number b) {}
 function number sqrt(number x) {}

@@ -1,4 +1,4 @@
 <!-- `identity` (API reference → 19.3). What stands behind its name is about what the `@identity` provider gives. -->
 record Identity<T> {}
 
-function void change<T>(Identity<T> identity, T? to) {}
+function void change<T>(Identity<T> identity, @option T? to) {}

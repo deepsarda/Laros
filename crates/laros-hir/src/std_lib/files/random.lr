@@ -7,4 +7,4 @@ function List<T> shuffled<T>(List<T> items) {}
 function Bytes bytes(number count) {}
 function string uuid() {}
 function string id(number length = 21) {}
-function List<number> seeded(string seed, number count) {}
+function List<number> seeded(@option string seed, @option number count) {}

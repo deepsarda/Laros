@@ -13,7 +13,7 @@ use laros_syntax::{SyntaxKind, SyntaxNode, SyntaxToken};
 use crate::body::{Body, CallArg, Expr, TypeRef, TypeRefId};
 use crate::item_tree::Signature;
 use crate::resolve::{BodyResolution, Resolution};
-use crate::std_lib::{LibraryFile, LibraryOwner, text_argument};
+use crate::std_lib::{LibraryFile, LibraryOwner, has_mark, text_argument};
 
 /// An attribute, as `attributes.lr` declares it.
 struct Attribute {
@@ -30,6 +30,8 @@ struct Attribute {
 pub struct AttributeParam {
     pub name: &'static Name,
     has_default: bool,
+    /// Whether it's passed by its name alone, as each one with a default is.
+    is_option: bool,
     /// Its position among the attribute's parameters.
     pub index: usize,
     /// Whether it's a list that takes its items one by one: `@reads(Todos, Users)`. The arguments behind them all
@@ -88,7 +90,7 @@ static ATTRIBUTES: LazyLock<Attributes> = LazyLock::new(|| {
                 Some((member.name.as_str(), text_argument(body, &named.args)?))
             }));
         } else if let Signature::Function(function) = &item.signature {
-            let has = |mark| item.attrs.iter().any(|it| it.as_str() == mark);
+            let has = |mark| has_mark(&item.attrs, mark);
             let takes_many = has("many");
             let params = function.params.iter().zip(&body.signature_types.params);
             let params = params.enumerate().map(|(index, (param, &ty))| {
@@ -96,6 +98,7 @@ static ATTRIBUTES: LazyLock<Attributes> = LazyLock::new(|| {
                 AttributeParam {
                     name: &param.name,
                     has_default: param.has_default,
+                    is_option: param.has_default || has_mark(&param.attrs, "option"),
                     index,
                     is_many,
                     takes: takes(body, ty, is_many),
@@ -348,7 +351,7 @@ fn check_arguments(
         let name = arg.name_ref().and_then(|it| it.syntax().first_token());
         let name = name.as_ref();
         if let Some(param) = attribute.param(position, name.map(SyntaxToken::text)) {
-            if param.has_default && name.is_none() {
+            if param.is_option && name.is_none() {
                 let name = param.name.clone();
                 let at = arg.syntax().text_range();
                 return Some(error(T015::OptionByPosition { name, callee }.into(), at));

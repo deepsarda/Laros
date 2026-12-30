@@ -17,10 +17,10 @@ function void sleep(Duration d) {}
 function T untrack<T>(T expr) {}
 
 <!-- 13.2 The head and the document -->
-function void meta(string name, string content) {}
-function void meta(string property, string content) {}
-function void link(LinkRel rel, Link href, string? type = null, string? sizes = null, string? title = null) {}
-function void link(LinkRel rel, ImageAsset href, string? type = null, string? sizes = null, string? title = null) {}
+function void meta(@option string name, @option string content) {}
+function void meta(@option string property, @option string content) {}
+function void link(@option LinkRel rel, @option Link href, string? type = null, string? sizes = null, string? title = null) {}
+function void link(@option LinkRel rel, @option ImageAsset href, string? type = null, string? sizes = null, string? title = null) {}
 
 <!-- 11.3 Drafts -->
 function Async<Draft<T>, E> draftOf<T, E>(Async<T, E> read) {}

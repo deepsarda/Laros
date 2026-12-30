@@ -208,6 +208,9 @@ impl InferCtx<'_> {
         let ret = self.type_given_by(expr_id, sig.runs, returns, reports);
 
         let mistakes_before = self.mistakes_so_far();
+        if let Some(library) = called.library {
+            self.check_required_options(library, called.name, &mut params, args);
+        }
         let of = TypeParams {
             of: called.name,
             params: &sig.type_params,

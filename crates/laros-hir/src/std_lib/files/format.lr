@@ -12,5 +12,5 @@ function string time(PlainDateTime value, TimeStyle style = Short, boolean zone 
 function string time(ZonedDateTime value, TimeStyle style = Short, boolean zone = false) {}
 function string dateTime(PlainDateTime value, DateStyle date = Medium, TimeStyle time = Short, boolean zone = false) {}
 function string dateTime(ZonedDateTime value, DateStyle date = Medium, TimeStyle time = Short, boolean zone = false) {}
-function string relative(Instant moment, Instant from, Numeric numeric = Auto) {}
+function string relative(Instant moment, @option Instant from, Numeric numeric = Auto) {}
 function string list(List<string> items, ListKind kind = And) {}

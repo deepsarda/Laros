@@ -100,6 +100,8 @@ pub struct LibraryFunction {
     pub plain_params: Vec<Name>,
     /// Its parameters that take only a text written right in the call: the `reason` of `reveal`.
     pub written_params: Vec<Name>,
+    /// Its options that have no default. A call passes each by its name, like any other: the `using` of `crypto.hmac`.
+    pub required_options: Vec<Name>,
     /// What it writes its arguments as, or reads its result from. `None` where it only works with them, and where it
     /// reads JSON.
     pub data: Option<DataForm>,
@@ -334,6 +336,9 @@ impl LibraryFile {
                     written_params: params_with(&item.signature, |it| {
                         has_mark(&it.attrs, "written")
                     }),
+                    required_options: params_with(&item.signature, |it| {
+                        has_mark(&it.attrs, "option")
+                    }),
                     data: data_form(&item.attrs),
                     is_for_tests: has_mark(&item.attrs, "test"),
                     mocks: has_mark(&item.attrs, "mocks"),
@@ -432,7 +437,7 @@ fn is_on_a_value(owner: LibraryOwner, body: &Body, resolution: &BodyResolution) 
     }
 }
 
-fn has_mark(attrs: &[Name], mark: &str) -> bool {
+pub(crate) fn has_mark(attrs: &[Name], mark: &str) -> bool {
     attrs.iter().any(|attr| attr.as_str() == mark)
 }
 

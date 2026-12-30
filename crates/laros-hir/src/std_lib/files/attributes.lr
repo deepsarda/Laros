@@ -80,10 +80,10 @@ union SameSite = Strict | None
 @on(Functions) function void put() {}
 @on(Functions) function void patch() {}
 @on(Functions) function void delete() {}
-@on(ExposedFunctions, RawRoutes) function void rateLimit(Rate rate, RateKey by) {}
-@on(ExposedFunctions, RawRoutes) function void rateLimit(Rate rate, TypeName by) {}
-@on(ExposedFunctions, RawRoutes) function void rateLimit<T, K>(Rate rate, K by(T input)) {}
-@on(ExposedFunctions, RawRoutes) function void cors(List<string> allow, List<string> headers = []) {}
+@on(ExposedFunctions, RawRoutes) function void rateLimit(Rate rate, @option RateKey by) {}
+@on(ExposedFunctions, RawRoutes) function void rateLimit(Rate rate, @option TypeName by) {}
+@on(ExposedFunctions, RawRoutes) function void rateLimit<T, K>(Rate rate, @option K by(T input)) {}
+@on(ExposedFunctions, RawRoutes) function void cors(@option List<string> allow, List<string> headers = []) {}
 @on(ExposedFunctions, RawRoutes) function void maxBody(Size size) {}
 @on(ExposedFunctions, RawRoutes) function void actsFor(TypeName of) {}
 @on(ExposedFunctions) function void deadline(Duration d) {}
@@ -94,7 +94,7 @@ union SameSite = Strict | None
 
 <!-- 6. Providers, the session, cookies and webhooks -->
 @on(Functions) function void provides() {}
-@on(Functions) function void identity<T>(FieldName<T> user) {}
+@on(Functions) function void identity<T>(@option FieldName<T> user) {}
 @on(Sessions, Cookies) function void maxAge(Duration d, Duration? renew = null, Duration? total = null) {}
 @on(Cookies) function void sameSite(SameSite value) {}
 @on(Fields) function void eventId() {}

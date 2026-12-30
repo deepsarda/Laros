@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use laros_base::Name;
 use laros_diagnostics::messages::T015;
 use laros_diagnostics::{Arg, BodyNode, Message};
-use laros_hir::{CallArg, Expr, ExprId, Literal};
+use laros_hir::{CallArg, Expr, ExprId, LibraryFunction, Literal};
 
 use crate::cases::Union;
 use crate::fits::FitSite;
@@ -149,6 +149,27 @@ impl InferCtx<'_> {
             }
         }
         open
+    }
+
+    /// Says so for each option of `library` that has no default and is passed by its place all the same, like the key
+    /// in `crypto.hmac(body, key)`. What stands there has no other error then.
+    pub(super) fn check_required_options(
+        &mut self,
+        library: &LibraryFunction,
+        callee: &str,
+        params: &mut [(Name, Ty, bool)],
+        args: &[CallArg],
+    ) {
+        for (arg, param) in args.iter().zip(params_of(params, args)) {
+            let Some((name, ty, _)) = param.map(|at| &mut params[at]) else {
+                continue;
+            };
+            if arg.name.is_none() && library.required_options.contains(name) {
+                *ty = Ty::Unknown;
+                let (name, callee) = (name.clone(), callee.to_owned());
+                self.emit_expr(arg.value, T015::OptionByPosition { name, callee });
+            }
+        }
     }
 
     /// The name in front of `value`, one of the arguments of `call`. Some may be checked before the others.

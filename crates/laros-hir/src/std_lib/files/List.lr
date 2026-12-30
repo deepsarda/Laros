@@ -10,11 +10,11 @@ record List<T> {
 @updates("append") function List<T> appended<T>(List<T> list, T x) {}
 @updates("appendAll") function List<T> appendedAll<T>(List<T> list, List<T> more) {}
 @updates("prepend") function List<T> prepended<T>(List<T> list, T x) {}
-@updates("insert") function List<T> inserted<T>(List<T> list, T x, number at) {}
+@updates("insert") function List<T> inserted<T>(List<T> list, T x, @option number at) {}
 @updates("removeAt") function List<T> removedAt<T>(List<T> list, number i) {}
 @updates("removeWhere") function List<T> removedWhere<T>(List<T> list, boolean test(T item)) {}
 function List<T> with<T>(List<T> list, number i, T x) {}
-@updates("move") function List<T> moved<T>(List<T> list, number from, number to) {}
+@updates("move") function List<T> moved<T>(List<T> list, @option number from, @option number to) {}
 @updates("sort") function List<T> sorted<T>(List<T> list, boolean descending = false) where T is Comparable {}
 @updates("sortBy") function List<T> sortedBy<T, K>(List<T> list, K by(T item), boolean descending = false) where K is Comparable {}
 @updates("sortWith") function List<T> sortedWith<T>(List<T> list, number compare(T a, T b)) {}

@@ -2,6 +2,6 @@
 record Percent {}
 
 function number of(Percent percent, number whole) {}
-function Money<C> of<C>(Percent percent, Money<C> m, Rounding rounding) {}
+function Money<C> of<C>(Percent percent, Money<C> m, @option Rounding rounding) {}
 
 function Percent? parse(string text) {}

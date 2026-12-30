@@ -7,7 +7,7 @@ function boolean inView(dom.Element? element, number margin = 0) {}
 function boolean mediaQuery(string query) {}
 function boolean tabVisible() {}
 function boolean online() {}
-function Instant clock(Duration every) {}
+function Instant clock(@option Duration every) {}
 function PageWait? waiting() {}
 function Outbox outbox() {}
 function AppUpdate? appUpdate() {}

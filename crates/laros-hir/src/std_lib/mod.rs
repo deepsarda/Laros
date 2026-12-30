@@ -10,8 +10,8 @@ use std::fmt;
 
 pub use currency::CurrencyId;
 pub(crate) use keeps::{KeptAs, KeptParam, is_keeping_method};
-pub(crate) use library::text_argument;
 pub use library::{DataForm, LibraryFile, LibraryFunction, LibraryOwner};
+pub(crate) use library::{has_mark, text_argument};
 
 use keeps::Keeps;
 use table::STD_TABLE;
