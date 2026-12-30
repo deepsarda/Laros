@@ -10211,7 +10211,7 @@ error: this lambda's value is a Line, and its `?` can return an Err, so it has n
 | `a?.b` | `a.b`, or `null` when `a` is `null` |
 | `a is T`, `a != null` | `true` when `a` isn't `null`, and narrows `a` to `T`. See **is** |
 
-**Where `a` is never `null`, `a ?? b` is a compile error**, since the `b` would never be used. After a test for `null` it does no harm, and stays right, as with `?.`.
+**Where `a` is never `null`, `a ?? b` is a compile error**, since the `b` would never be used. After a test for `null` it does no harm, and stays right, as with `?.` and with a second test for `null`.
 
 **A missing value isn't a failure.** The postfix `?` passes a failure up, and nothing else: on a value that can be `null` it's a compile error. To leave a function when a value is missing, turn the `null` into an error first, with `.orError(e)`, and pass that up: `coupons.get(code).orError(UnknownCode)?`. Where a value is always there, `.orBug("reason")` says why. Both are in API reference → **1.7 Nullable values, records and newtypes**. The `?` operator is in **Errors**.
 
@@ -10236,7 +10236,7 @@ if (p.why is Offline) { ... }
 
    Anything else is a compile error. **A test that ran before never takes one of these away**, so `item is Todo || item is Tag` is fine on a union of the two, though `item` can only be a `Tag` by the time the right side runs. **Two habits from other languages** are one error each, with the Laros form as advice: `x is null`, and `undefined` or `nil` there, is `x == null`; `x is not null`, and with `None`, `undefined` or `nil`, is `x != null`; and `x is not Admin` is `!(x is Admin)`.
 2. **A test reaches as far as a fit does.** With `union Account = type User | type Admin` and `union Actor = type Account | type Guest`, `a is User` is allowed on an `Actor`, and narrows `a` to `User`. No value may fit two members of a union, so there's only one way from `Actor` down to `User`. See **Types**, under **Unions**.
-3. **A test narrows the tested value wherever the compiler knows the test's outcome.** `nickname is string` and `nickname != null` narrow `nickname` to `string` where the test is true. The compiler knows the outcome in these places:
+3. **A test narrows the tested value wherever the compiler knows the test's outcome.** `nickname is string` and `nickname != null` narrow `nickname` to `string` where the test is true. So does `nickname == "ann"`, or an `==` with any other value that's never `null`. The compiler knows the outcome in these places:
    - the branch the test guards, in an `if`, an `@if` or a `while`;
    - the right side of `&&`, where the left side held, and of `||`, where it didn't;
    - the other way round under `!`;
