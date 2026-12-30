@@ -4,7 +4,7 @@ use laros_base::{ItemKind, maybe_grow};
 use laros_hir::visit::{BodyVisitor, walk_stmt};
 use laros_hir::{
     BinaryOp, BlockId, BlockRole, Body, CallArg, ElementId, ElseBranch, Expr, ExprId, InnerBodyId,
-    LocalId, MatchArmBody, Resolution, Stmt, StmtId, TypeRefId,
+    LocalId, MatchArm, MatchArmBody, Resolution, Stmt, StmtId, TypeRefId,
 };
 
 use super::{Builder, Inserted};
@@ -30,7 +30,14 @@ impl Builder<'_> {
         let body = self.body;
         maybe_grow(|| match &body.stmts[id] {
             Stmt::Markup(element) => self.element(*element, out),
-            Stmt::Expr(value) => self.value(*value, out),
+            // An `@match` is a statement as an `@if` is, while an `@{ }` holds a value.
+            Stmt::Expr(value) => {
+                if let Expr::Match { arms, .. } = &body.exprs[*value] {
+                    self.arms(arms, Origin::Stmt(id), out);
+                } else {
+                    self.value(*value, out);
+                }
+            }
             Stmt::If { .. } => {
                 let mut children = Vec::new();
                 self.if_chain(id, &mut children);
@@ -72,6 +79,18 @@ impl Builder<'_> {
         }
     }
 
+    /// The content of each arm of a `match`.
+    fn arms(&mut self, arms: &[MatchArm], origin: Origin, out: &mut Vec<ShapeId>) {
+        let mut children = Vec::new();
+        for arm in arms {
+            match arm.body {
+                MatchArmBody::Expr(value) => self.value(value, &mut children),
+                MatchArmBody::Block(block) => self.block(block, &mut children),
+            }
+        }
+        self.branch(BranchKind::Match, children, origin, out);
+    }
+
     fn branch(
         &mut self,
         kind: BranchKind,
@@ -103,16 +122,7 @@ impl Builder<'_> {
                 self.value(*else_expr, &mut children);
                 self.branch(BranchKind::If, children, origin, out);
             }
-            Expr::Match { arms, .. } => {
-                let mut children = Vec::new();
-                for arm in arms {
-                    match arm.body {
-                        MatchArmBody::Expr(value) => self.value(value, &mut children),
-                        MatchArmBody::Block(block) => self.block(block, &mut children),
-                    }
-                }
-                self.branch(BranchKind::Match, children, origin, out);
-            }
+            Expr::Match { arms, .. } => self.arms(arms, origin, out),
             Expr::Block(block) => self.block(*block, out),
             Expr::Lit(_) | Expr::Str { tag: None, .. } => {
                 out.push(self.add(ShapeKind::TextHole, Vec::new(), origin));

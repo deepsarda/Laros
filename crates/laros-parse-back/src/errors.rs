@@ -254,8 +254,8 @@ impl WrittenMarkup<'_> {
         }
     }
 
-    /// Writes a `<tbody>` around the rows `nodes` of a table. If they come from an `@for` or an `@if`, it
-    /// goes around all of that. `None` where they stand in no table of this body, or in a value.
+    /// Writes a `<tbody>` around the rows `nodes` of a table. If they come from an `@for`, an `@if` or
+    /// an `@match`, it goes around all of that. `None` where they stand in no table of this body, or in a value.
     fn tbody_around(&self, nodes: &[ShapeId]) -> Option<Edit> {
         let (first, last) = (*nodes.first()?, *nodes.last()?);
         let mut tables = self.shape.nodes.iter().filter_map(|(_, node)| {
