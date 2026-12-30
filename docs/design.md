@@ -30510,7 +30510,7 @@ The `for` assigns `current`, so its narrowing ends where the loop starts: from t
 
 **A narrowed name keeps its label**, and a labeled boolean may be tested (Language specification → **Types**, under **Labels**, rule 6).
 
-The result keeps each test's `Narrowing` by expression, and each narrowed use's type. **The graph reads them**: a body's signed-out summary drops what the code reaches only after narrowing a nullable identity value to non-null (The graph → **Facts**, under **The signed-out summary**). So does the check that server code covers a provider it calls by narrowing (Language specification → **Effects and contexts**, under **requires**, rule 3).
+The result keeps each test's `Narrowing` by expression, each arm's by its pattern, and each narrowed use's type. **The graph reads them**: a body's signed-out summary drops what the code reaches only after narrowing a nullable identity value to non-null (The graph → **Facts**, under **The signed-out summary**). So does the check that server code covers a provider it calls by narrowing (Language specification → **Effects and contexts**, under **requires**, rule 3).
 
 *In the example*, `who is Admin` narrows `who` to `Admin` in the branch, and its `return` makes the code after the `if` the false side. `Account` has two members, so there `who` is a `User`, and `who.name` reads `User`'s field, out of the case `User`. Add a record `Guest` with a `nickname`, and `type Guest` to `Account`, and two members are left there: a `User` or a `Guest`. The second `who.name` becomes "`name` isn't in every case of `Account`: `Guest` has none".
 
@@ -30816,7 +30816,10 @@ pub struct BodyTypes {
     error_conversions: FxHashMap<ExprId, Conversion>, // the error of a `?` that enters the function's error union
     read_out_of: FxHashMap<ExprId, Vec<CaseRef>>,   // a narrowed value read as its member
     crossings: FxHashMap<ExprId, Crossing>,         // a value to or from JavaScript
-    narrowings: FxHashMap<ExprId, Narrowing>,
+    narrowings: FxHashMap<ExprId, Narrowing>,       // what each test says
+    arm_narrowings: FxHashMap<PatId, Vec<(Place, Narrowed)>>, // what each arm of a match says of the matched value
+    blocks_that_leave: FxHashSet<BlockId>,          // those whose end no code gets to
+    cases_left: FxHashMap<ExprId, CasesLeft>,       // the cases that tests have left of a matched value
     instantiations: FxHashMap<ExprId, Instantiation>, // type arguments, and the impl for each constraint
     tag_type_args: FxHashMap<ElementId, Vec<Ty>>,   // of each tag of a generic component
     obligations: Vec<Obligation>,                   // this body's own, in its own type parameters

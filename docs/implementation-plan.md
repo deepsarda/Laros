@@ -280,6 +280,7 @@ This was written before the work began, and it doesn't move.
 - A method of an own `impl` that logs, saves or sends, called on a labeled value like a `Pii<Basket>` (Labels, rule 1).
 - Providers that need each other in a circle (requires, rule 6), and an `@identity` function that calls one which names a provided value (Provided values, rule 7).
 - The four warnings about failed writes: `sources.outbox()` never shown, `Failed => nothing`, a `Failed` arm that raises `GaveUp`, and `add.run(f.input)` in a `Failed` arm (Guide → Writing data).
+- **What the design's list of recorded facts has and type checking doesn't keep yet**, each to be added by the first step that reads it: a body's own `obligations`, a `Crossing` as `Decode` or `Encode` with its reading row, and a tag's props and events in `members`.
 - **Milestone**: `laros inspect` renders full placement plans and chains; graph diagnostics pass doc examples.
 
 ### Phase 4 — Styles, Content Collections & Accessibility (`laros-css`, `laros-styles`)
