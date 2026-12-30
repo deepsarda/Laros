@@ -11,7 +11,7 @@ use crate::alone::lower_signature_alone;
 use crate::{fp, shown_errors, syntax_range};
 
 /// Declarations with a slip, and the same ones without it.
-const SLIPS: [(&str, &str); 36] = [
+const SLIPS: [(&str, &str); 38] = [
     // Fields in an interface.
     (
         "interface User { name: string }",
@@ -107,6 +107,15 @@ const SLIPS: [(&str, &str); 36] = [
     (
         "union Shape = Circle | \"dot\" | Square",
         "union Shape = Circle | Square",
+    ),
+    // The `?` of a field that may be missing.
+    (
+        "record Order { title?: string; number sum }",
+        "record Order { string? title; number sum }",
+    ),
+    (
+        "record Order { string title?; number sum }",
+        "record Order { string? title; number sum }",
     ),
     // Fields and functions beside something else.
     (

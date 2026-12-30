@@ -5,6 +5,7 @@
 //! Each kind of part is a row of four columns, and a test goes through each column. Without the other three, a type
 //! checker that finds nothing at all would pass as well.
 
+mod heads_that_broke_off;
 mod in_calls_and_values;
 mod in_declarations;
 

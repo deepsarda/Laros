@@ -16,6 +16,7 @@ mod body_walk_and_source_map;
 mod braces_in_page_text;
 mod config_env_types;
 mod config_settings;
+mod declarations_that_lost_a_part;
 mod deep_nesting;
 mod doc_comments;
 mod ended_chains;
