@@ -87,7 +87,7 @@ pub(crate) fn method_of_a_labeled(method: &Ty) -> Ty {
 /// What a `found` has to be to fit `expected`. A value without a label needs none, so one in `expected` isn't what's
 /// wrong with it (Types → Labels, rule 3).
 pub(crate) fn needed_of(found: &Ty, expected: &Ty) -> Ty {
-    match (found, expected) {
+    match (found.behind_null(), expected) {
         (Ty::Pii(_), _) => expected.clone(),
         (_, Ty::Pii(plain)) => plain.as_ref().clone(),
         (Ty::Fn(found), Ty::Fn(function)) => {

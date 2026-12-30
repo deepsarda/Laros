@@ -360,12 +360,16 @@ impl InferCtx<'_> {
         if let Ty::Pii(inner) = actual
             && (fits(self.db, inner, expected, site).is_ok() || crosses(inner, expected, false))
         {
-            self.emit_expr(
-                expr_id,
-                T010::LabelNeedsReveal {
-                    inner: Arg::Ty(self.print_ty(inner)),
-                },
-            );
+            let inner = Arg::Ty(self.print_ty(inner));
+            self.emit_expr(expr_id, T010::LabelNeedsReveal { inner });
+            return;
+        }
+        if let (Ty::Nullable(actual), Ty::Nullable(expected)) = (actual, expected)
+            && let Ty::Pii(inner) = actual.as_ref()
+            && fits(self.db, inner, expected, site).is_ok()
+        {
+            let inner = Arg::Ty(self.print_ty(inner));
+            self.emit_expr(expr_id, T010::LabelBehindNull { inner });
             return;
         }
 

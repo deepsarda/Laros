@@ -65,6 +65,11 @@ messages! {
             text: "This is a `Pii<«inner»>`, and a `«inner»` is expected. A label comes off only with `reveal`",
             help: ["Keep the type as `Pii<«inner»>`, or call `reveal` where you have a reason to remove the label."],
         }
+        LabelBehindNull {
+            holes: [inner],
+            text: "This is a `Pii<«inner»>?`, and a `«inner»?` is expected. A label comes off only with `reveal`",
+            help: ["Keep the type as `Pii<«inner»>?`, or call `?.reveal` where you have a reason to remove the label."],
+        }
         UnreadableNull {
             holes: [],
             text: "`null` doesn't say what type it is, and nothing here expects one",

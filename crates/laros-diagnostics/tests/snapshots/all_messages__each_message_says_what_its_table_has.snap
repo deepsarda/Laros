@@ -1381,6 +1381,8 @@ T010.pkg-type-arg-union: A `«found»` can't be passed where a package takes a `
     - Convert each item first, for example with `.map(...)`.
 T010.label-needs-reveal: This is a `Pii<«inner»>`, and a `«inner»` is expected. A label comes off only with `reveal`
     - Keep the type as `Pii<«inner»>`, or call `reveal` where you have a reason to remove the label.
+T010.label-behind-null: This is a `Pii<«inner»>?`, and a `«inner»?` is expected. A label comes off only with `reveal`
+    - Keep the type as `Pii<«inner»>?`, or call `?.reveal` where you have a reason to remove the label.
 T010.unreadable-null: `null` doesn't say what type it is, and nothing here expects one
     - Declare it with a nullable type first, for example: `string? name = null`.
 T010.unreadable-empty-list: `[]` doesn't say what it holds, and nothing here expects a type
