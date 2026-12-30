@@ -66,6 +66,9 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `json.stringify([])`, `(null)` and `({})` ask for a type in `< >`, though the text would be the same for each.
 - No error yet where a value that has to be written out comes from a variable: the reason of `reveal`, the time of `.poll` and `.debounce`, the number of `.keepLast`.
 - `[password]` given to a package, and `redirect(email)`, have the plain "Expected … and this is a …", and not the help of a `Password` or a label alone.
+- `Account.User(user)`, where `User` is a member that's a type, says that `User` takes 0 arguments, and `Account a = Account.User` has no error. Better: write `Account(user)`.
+- `boolean done = False` only says that this is a `False`, though `True` says to write `true`.
+- `Tree(5)`, the name of a union with type parameters that nothing around it says, isn't checked: the value would have to say them.
 
 ## Later phases
 
