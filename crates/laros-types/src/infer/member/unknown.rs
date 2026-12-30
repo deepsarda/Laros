@@ -35,7 +35,7 @@ impl InferCtx<'_> {
             members.extend(LibraryFile::names_of_functions(of_the_label, true).cloned());
         }
         // `members` are the cases behind the name of a union, and the library's functions there.
-        let is_name_of_union = self.union_named(base).is_some();
+        let is_name_of_union = self.union_without_value(base).is_some();
         let in_cases = if is_name_of_union {
             InCases::default()
         } else {
@@ -225,12 +225,12 @@ impl InferCtx<'_> {
     ) -> Vec<Name> {
         let mut names = self.names_behind_union(base);
         // `code` is a member of one currency, and `Currency.code` is nothing.
-        if !names.is_empty() {
+        if !names.is_empty() && self.union_without_value(base).is_some() {
             return names;
         }
         let (def, args) = members_of(ty).unzip();
         if let Some(def) = &def {
-            names = self.declared_names(def, None);
+            names.extend(self.declared_names(def, None));
             names.extend(self.names_of_form_fields(def, args.unwrap_or_default()));
             let impls = self.db.impls_of(def);
             let methods = impls.blocks.iter().flat_map(|block| &block.methods);

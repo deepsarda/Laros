@@ -77,9 +77,9 @@ impl InferCtx<'_> {
         }
 
         // A case written with its union's name: `Shape.Circle`, `Weekday.Monday`.
-        let union_def = self.union_named(base);
-        if let Some(union_def) = &union_def {
-            let union = Ty::adt(union_def.clone(), self.type_args_of_union(union_def, &[]));
+        if let Some(union_def) = self.union_named(base) {
+            let type_args = self.type_args_of_union(&union_def, &[]);
+            let union = Ty::adt(union_def, type_args);
             if let Some(case) = self.case_named(&union, name) {
                 self.types.members.insert(expr_id, case.as_member());
                 let ty = self.type_named_case(expr_id, case);
@@ -107,7 +107,7 @@ impl InferCtx<'_> {
             }
         }
 
-        if let Some(union_def) = union_def {
+        if let Some(union_def) = self.union_without_value(base) {
             let union = Ty::adt(union_def, []);
             if !self.has_lost_part(&union) {
                 let all = &CasesLeft::All;

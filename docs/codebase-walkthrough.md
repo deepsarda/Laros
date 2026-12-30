@@ -499,7 +499,7 @@ derived number left = todos.filter((Todo t) => !t.done).length
 
 **Narrowing** is what a test adds to a type. In `if (user != null) { … }`, `user` is a `User` inside the braces, though it was declared as a `User?`. `NarrowEnv` keeps this for each `Place`, which is a name or a path like `user.address`. An assignment to the place ends it. A `mut` can also change before a handler runs, so inside a handler nothing is left of what a test outside said about it.
 
-What's kept is a `Narrowed`: a type, and in `CasesLeft` which of its cases are left. Behind `if (who is Guest) { return }`, a `Visitor` is still a `Visitor`, but without its `Guest`. The next test takes its case away from what's left then. Once only a `User` is left, the type is `User`. `null` is a case like any other here, that of a `T?`. A field of `who` has to be in each case that's left, and a `match` on `who` needs an arm for each of those.
+What's kept is a `Narrowed`: a type, and in `CasesLeft` which of its cases are left. Behind `if (who is Guest) { return }`, a `Visitor` is still a `Visitor`, but without its `Guest`. The next test takes its case away from what's left then. Once only a `User` is left, the type is `User`, or `User?` with a `null` beside it. `null` is a case like any other here, that of a `T?`. A field of `who` has to be in each case that's left, and a `match` on `who` needs an arm for each of those.
 
 **Labels** mark personal data. `Pii<string>` is a string with such a label, and the label is part of the type. So it travels with the value, and a place that takes a plain `string` refuses it.
 

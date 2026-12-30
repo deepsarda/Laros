@@ -51,7 +51,7 @@ use laros_hir::{
     TypeRefId,
 };
 
-use crate::decl::{DeclDb, ItemSignatureKind, lower_body_type_ref};
+use crate::decl::{DeclDb, ItemSignatureKind, Provided, lower_body_type_ref};
 use crate::fits::as_function;
 use crate::packages::type_named;
 use crate::ty::{Ty, TypeDefId, print_known};
@@ -294,6 +294,12 @@ impl InferCtx<'_> {
         // No file declares the cases of `Currency`, only its facts.
         let is_union = def.is_std(StdId::CURRENCY) || def.key()?.kind == ItemKind::Union;
         is_union.then_some(def)
+    }
+
+    /// The union whose cases are all that `base` names. The name of one that's provided is a value too: `Viewer.name`.
+    fn union_without_value(&self, base: ExprId) -> Option<TypeDefId> {
+        let union = self.union_named(base)?;
+        Provided::of(self.db, &union).is_none().then_some(union)
     }
 
     pub(in crate::infer) fn last_stmt_expr(&self, block_id: laros_hir::BlockId) -> Option<ExprId> {

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::cases::{Union, Way, way_to};
 use crate::decl::DeclDb;
-use crate::fits::{FitSite, apply_pii, fits, without_label};
+use crate::fits::{apply_pii, without_label};
 use crate::ty::Ty;
 
 /// `null` and a value, the cases of a `T?`, in the order that a message lists them in.
@@ -138,7 +138,7 @@ pub(super) fn way_into(db: &dyn DeclDb, whole: &Ty, ty: &Ty) -> Option<Vec<usize
 }
 
 /// What tests say a value is: a type, and which cases of it are left. One that's left alone and has a type of its own is
-/// that type, with all of its cases.
+/// that type, with all of its cases. A `null` beside it only adds the `?`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Narrowed {
     pub ty: Ty,
@@ -155,14 +155,21 @@ impl Narrowed {
         Self { ty, left }
     }
 
-    fn new(db: &dyn DeclDb, ty: &Ty, mut left: CasesLeft) -> Self {
-        let (mut ty, is_labeled) = without_label(ty);
-        while let Some(case) = left.only()
-            && let Some(own) = type_of_case(db, &ty, case)
-        {
-            ty = own;
-            left = left.inside(case);
-        }
+    fn new(db: &dyn DeclDb, ty: &Ty, left: CasesLeft) -> Self {
+        let (ty, is_labeled) = without_label(ty);
+        let only = left.only();
+        let own = only.and_then(|case| Some((case, type_of_case(db, &ty, case)?)));
+        let Self { ty, left } = if let Some((case, own)) = own {
+            Self::new(db, &own, left.inside(case))
+        } else if let (Ty::Nullable(value), None) = (&ty, only) {
+            let value = Self::new(db, value, left.inside(VALUE));
+            let ty = Ty::nullable(value.ty);
+            let cases = BTreeMap::from([(NULL, CasesLeft::All), (VALUE, value.left)]);
+            let left = CasesLeft::of(db, &ty, cases);
+            Self { ty, left }
+        } else {
+            Self { ty, left }
+        };
         let ty = apply_pii(ty, is_labeled);
         Self { ty, left }
     }
@@ -190,21 +197,29 @@ impl Narrowed {
         Some(Self::new(db, whole, left))
     }
 
-    /// What it leaves of a `whole`, which it's a part of.
+    /// What it leaves of a `whole`, which it's a part of. `None` where it's no case of it.
     fn within(&self, db: &dyn DeclDb, whole: &Ty) -> Option<CasesLeft> {
         let (ty, _) = without_label(&self.ty);
         if ty == *whole {
             return Some(self.left.clone());
         }
-        if let Ty::Nullable(value) = whole {
-            let left = self.within(db, value)?;
+        let Ty::Nullable(value) = whole else {
+            let way = way_into(db, whole, &ty)?;
+            return Some(CasesLeft::only_at(&way, self.left.clone()));
+        };
+        // A class of a package that extends the one of the `value` is no case of it, so any value may be left.
+        let of_the_value = |left: &CasesLeft| {
+            let (ty, left) = (ty.behind_null().clone(), left.clone());
+            Self { ty, left }.within(db, value).unwrap_or_default()
+        };
+        if !matches!(ty, Ty::Nullable(_)) {
+            let left = of_the_value(&self.left);
             return Some(CasesLeft::only_at(&[VALUE], left));
         }
-        if let Some(way) = way_into(db, whole, &ty) {
-            return Some(CasesLeft::only_at(&way, self.left.clone()));
-        }
-        // A class of a package that extends the `whole` is no case of it, so any value may be left.
-        let is_one = fits(db, &ty, whole, FitSite::Normal).is_ok();
-        is_one.then_some(CasesLeft::All)
+        let null = self.left.at(&[NULL]).map(|left| (NULL, left.clone()));
+        let there = self.left.at(&[VALUE]);
+        let there = there.map(|left| (VALUE, of_the_value(left)));
+        let cases = null.into_iter().chain(there).collect();
+        Some(CasesLeft::of(db, whole, cases))
     }
 }

@@ -70,16 +70,21 @@ impl InferCtx<'_> {
             Ok(says) => says,
             Err(message) => {
                 // A test before this one may have said it all, as in `item is Todo || item is Tag`. It takes nothing
-                // away that `is` may ask, so this one asks the declared type, and learns nothing new.
+                // away that `is` may ask, so this one asks the declared type. All that's new is that there's a value.
                 let place = NarrowEnv::expr_place(self.body, self.res, value);
                 if let Some((place, known)) = place.and_then(|place| self.narrow.take(&place)) {
                     let _ = self.type_is(expr_id, value, target);
                     let says = self.types.narrowings.get(&expr_id);
                     let mut holds = says.iter().flat_map(|says| &says.if_true);
-                    if !holds.any(|(_, it)| it.ty.contains_unknown()) {
+                    let is_unknown = holds.any(|(_, it)| it.ty.contains_unknown());
+                    self.narrow.apply(place, known.clone());
+                    if !is_unknown {
                         self.types.narrowings.remove(&expr_id);
+                        if matches!(known.ty, Ty::Nullable(_)) {
+                            let there = known.with(self.db, &[VALUE]);
+                            self.narrows((expr_id, true), value, (there, None));
+                        }
                     }
-                    self.narrow.apply(place, known);
                     return;
                 }
                 self.emit_expr(expr_id, message);

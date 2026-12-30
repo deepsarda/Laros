@@ -432,20 +432,15 @@ impl InferCtx<'_> {
     /// Which cases the tests in front have left of `value`, where code works on a `ty`: its own type, or the one behind
     /// its `?`.
     pub(super) fn left_of(&self, value: ExprId, ty: &Ty) -> CasesLeft {
-        let known = self.in_front_of_test(value);
-        if matches!(ty, Ty::Nullable(_)) {
-            known.left
-        } else {
-            known.left.behind_null(&known.ty)
-        }
+        let tested = self.tested(value, ty);
+        tested.map_or(CasesLeft::All, |tested| tested.left)
     }
 
     /// What `value`, whose type is known already, is in front of a test of it.
     pub(super) fn in_front_of_test(&self, value: ExprId) -> Narrowed {
         let ty = self.types.expr_ty.get(value).unwrap_or(&Ty::Unknown);
         let ty = self.unifier.resolve_deep(ty);
-        let tested = self.tested(value, &ty);
-        let left = tested.map_or(CasesLeft::All, |tested| tested.left);
+        let left = self.left_of(value, &ty);
         Narrowed { ty, left }
     }
 

@@ -10285,7 +10285,7 @@ if (p.why is Offline) { ... }
    - the `else` branch;
    - the code after an `if` whose other branch always leaves, with `return`, `raise`, `notFound`, `break`, `continue` or a panic.
 4. **A case that a test rules out stays ruled out.** Where `who is Admin` is false, `who` is one of the other cases. For a nullable, `null` counts as one. What you can do then depends on how many are left:
-   - **One: the value is that one**, as where a test for it is true. Where `nickname == null` is false, `nickname` is a `string`. Where `who is Admin` is false on an `Account`, `who` is a `User`. With `union Toggle = On | Off`, `t` is `Off` where `t is On` is false.
+   - **One: the value is that one**, as where a test for it is true. Where `nickname == null` is false, `nickname` is a `string`. Where `who is Admin` is false on an `Account`, `who` is a `User`. With `union Toggle = On | Off`, `t` is `Off` where `t is On` is false. **A `null` beside it only adds the `?`**: what's left of a `(string | Customer)?` without its `string` is a `Customer?`.
    - **Several: the value keeps its type, and only the cases that are left count.** A field that each of them has can be read (Types → **A field that every case has**), and a `match` needs no arm for the others.
 
    ```
@@ -10480,7 +10480,8 @@ A type name can stand where a value is expected. What follows it decides what it
 | `Chart.register(BarController)` | A **static member of a class imported from an npm package**, as the package's types declare it | No |
 | `Viewer.userId`, `Theme.toggle()`, `match (Viewer)` | **The one provided value** of that type in scope | Yes |
 
-- The first eight are told apart by what's written and by what the name is: a call, a `{`, a record with no fields, a union before the dot, a member the standard library declares, or a class from an npm package. Everything else is the provided value. **A type that nothing provides is no value**, so with a `record Admin { string name }`, `Admin a = Admin` is a compile error.
+- The first eight are told apart by what's written and by what the name is: a call, a `{`, a record with no fields, a union before the dot and one of its cases behind it, a member the standard library declares, or a class from an npm package. Everything else is the provided value. **A type that nothing provides is no value**, so with a `record Admin { string name }`, `Admin a = Admin` is a compile error.
+- **The name of a provided union is its value too.** With `union Viewer = type Member | type Admin`, `Viewer.Member` is the case, and `Viewer.name` is a field of the provided value that every case has. See **Types**, under **A field that every case has**.
 - **A dotted name whose first part is an import from a package, or `dom`, is that package's type**, like `Stripe.Checkout.Session` or `dom.HTMLCanvasElement`, and not a union case. The compiler tells the two apart by what the first name is: a union of yours, or a name an import brought in.
 - Among Laros's own types, only built-in ones have members of their own. `impl` adds methods to values of your types, never to the type's name.
 - **A provided type is your own**, never a built-in one, so its name as a value means one thing: see **Effects and contexts**, under **Provided values**.
@@ -27402,7 +27403,7 @@ pub enum CallTarget {
 | **Named arguments and options** | Arguments by position, in declared order. A left-out option is left out, and the callee's own default fills it, so a default sees the parameters before it as the spec says | Language specification → **Expressions**, under **Calls**, rules 1 to 3; **Declarations**, under **Scope** |
 | **A record built** with a field left out | The field's default: **a literal default is written in place; any other default is a call of its function in the type's own module** (above, under **What each kind of declaration becomes**) | Language specification → **Declarations**, under **Scope**, rule 7 |
 | **A value entering a union**, at each spot that `conversions` recorded, and each item or result where `inner_conversions` did | `Case { tag, … }`, built behind a test for `null` where the fit was under a `?` | Language specification → **Types**, under **What a union compiles to**; **Type checking**, under **The fits test, and the conversions it records** |
-| **A narrowed value used as its member**, at each spot `read_out_of` recorded | `Unwrap`: `.value` | Language specification → **Types**, under **What a union compiles to**, rule 3 |
+| **A narrowed value used as its member**, at each spot `read_out_of` recorded | `Unwrap`: `.value`, behind a test for `null` where the member's type has a `?` | Language specification → **Types**, under **What a union compiles to**, rule 3 |
 | **A field that every case of a union has**, `event.id` | `Field`, read out of the `Unwrap` where the cases are types; a `Switch` on `$` in a union that has both kinds | Same rule |
 | **A crossing** into or out of a package or a binding file | `Decode { pair }` around the value that comes back, `Encode { pair }` around the value that goes in | **Type checking**, under **At a package's and a binding file's boundary** |
 | **`?` on a `Result`** | The call into a slot, then `ReturnIfErr`, with the conversion that `error_conversions` recorded at the `?` when the error enters the function's error union, then the slot's `.value` | Language specification → **Errors**, under **The ? operator** |
