@@ -371,14 +371,17 @@ impl InferCtx<'_> {
         let means = self.res.type_resolutions.get(written)?;
         let union = match self.type_in_front(Some(means), path) {
             Some(union) => Ty::adt(union, []),
-            None if *means == Resolution::Unknown && path.segments.len() == 1 => {
-                self.expected_of_written(expected)?
-            }
+            None if path.segments.len() == 1 => self.expected_of_written(expected)?,
             None => return None,
         };
         let of = Union::of(self.db, &union)?;
         let (index, case) = of.case_named(path.segments.last()?.as_str())?;
         let (object, told_by) = case.member.zip(case.told_by)?;
+        if let Some(message) = self.names_two_things(path, Some(means), &union) {
+            self.emit_expr(expr_id, message);
+        } else if path.segments.len() == 1 && *means != Resolution::Unknown {
+            return None;
+        }
         self.in_objects
             .extend(fields.iter().map(|&(_, value)| value));
         self.build_fields(expr_id, &object, fields, |name| *name == told_by);
