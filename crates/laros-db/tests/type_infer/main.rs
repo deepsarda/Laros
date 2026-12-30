@@ -22,6 +22,7 @@
 //! - `withdrawn_currencies.rs`: `Money(500, Bgn)`, and the `@allow` that silences its warning.
 //! - `values_of_a_package.rs`: what's allowed on a package's value, and the errors that stay beside one.
 //! - `the_expected_type.rs`: the places that say which type they want.
+//! - `plain_values_that_go_stale.rs`: a plain value in a body that reads what changes later.
 //! - `defaults.rs`: the default of a parameter, a prop or a field, by the type in front of it.
 //! - `what_a_call_gives`: the value, an `Async` or a `Result`, by the body that calls, and how it's used.
 //! - `code_that_never_goes_on.rs`: `panic`, `redirect` and the like, and the code behind them.
@@ -80,6 +81,7 @@ mod parts_of_a_mut;
 mod parts_of_personal_data;
 mod patterns_of_a_regex;
 mod personal_data_in_a_lambda;
+mod plain_values_that_go_stale;
 mod programs;
 mod props_left_out;
 mod regressions;
