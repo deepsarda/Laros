@@ -4,10 +4,13 @@
 
 use laros_base::{FilePath, is_invisible_char};
 use laros_db::{
-    ItemId, LarosDb, LarosFile, file_diagnostics, file_items, infer, parse, placed_diagnostics,
-    shown_diagnostics, validate,
+    DbLocate, ItemId, LarosDb, LarosFile, file_diagnostics, file_items, infer, parse,
+    placed_diagnostics, project_and_route_diagnostics, shown_diagnostics, shown_in_project,
+    validate,
 };
-use laros_diagnostics::{CommandKind, Diagnostic, PlacedDiagnostic, render_json, render_terminal};
+use laros_diagnostics::{
+    CommandKind, Diagnostic, PlacedDiagnostic, Source, render_json, render_terminal,
+};
 use laros_syntax::SyntaxKind;
 use laros_test_support::fuzz::Failure;
 
@@ -105,7 +108,7 @@ pub(crate) fn observe(db: &LarosDb, files: &[ProjectFile]) -> Result<Observation
     laros.sort_by(|(a, _), (b, _)| a.cmp(b));
 
     let mut diagnostics = Vec::new();
-    let mut unplaced: Vec<Diagnostic> = Vec::new();
+    let mut of_files: Vec<Diagnostic> = Vec::new();
     for (path, file) in &laros {
         let text = text_of(files, path);
         check_tree(db, *file, text)?;
@@ -120,8 +123,10 @@ pub(crate) fn observe(db: &LarosDb, files: &[ProjectFile]) -> Result<Observation
             check_anchors(db, files, &res.diagnostics)?;
         }
         diagnostics.push((path.clone(), list));
-        unplaced.extend(shown);
+        of_files.extend(shown);
     }
+    let unplaced = shown_in_project(db);
+    check_files_are_in_project(db, &of_files, &unplaced)?;
     let placed_check = placed_diagnostics(db, CommandKind::Check);
     let placed_build = placed_diagnostics(db, CommandKind::Build);
     check_placed(db, files, &unplaced, &placed_check)?;
@@ -142,6 +147,27 @@ pub(crate) fn observe(db: &LarosDb, files: &[ProjectFile]) -> Result<Observation
         terminal,
         json,
     })
+}
+
+/// What's shown of each file is shown of the project too, or an error of the project stands on the same line: a line
+/// shows one.
+fn check_files_are_in_project(
+    db: &LarosDb,
+    of_files: &[Diagnostic],
+    of_project: &[Diagnostic],
+) -> Result<(), Failure> {
+    let locate = DbLocate::new(db);
+    let line = |error: &Diagnostic| (error.anchor.file().cloned(), locate.line(&error.anchor));
+    let taken: Vec<_> = project_and_route_diagnostics(db).iter().map(line).collect();
+    let is_there = |error: &&Diagnostic| of_project.contains(error) || taken.contains(&line(error));
+    let Some(gone) = of_files.iter().find(|error| !is_there(error)) else {
+        return Ok(());
+    };
+    Err(Failure::new(
+        "an error of a file is one of the project",
+        "the project doesn't show what its file shows",
+        format!("{gone:?}"),
+    ))
 }
 
 /// No character of a file reaches the terminal that could hide something, or act on what's around

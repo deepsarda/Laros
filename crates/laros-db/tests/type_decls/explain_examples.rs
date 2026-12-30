@@ -458,6 +458,20 @@ const CASES: &[ExplainCase] = &[
         ),
     },
     ExplainCase {
+        code: Code::T046,
+        path: "lib/a.server.lr",
+        breaking: concat!(
+            "record Lang { string code }\n",
+            "@provides function Lang lang() { return Lang { code: \"en\" } }\n",
+            "@provides function Lang german() { return Lang { code: \"de\" } }\n",
+        ),
+        passing: concat!(
+            "record Lang { string code }\n",
+            "@provides function Lang lang() { return Lang { code: \"en\" } }\n",
+            "function Lang german() { return Lang { code: \"de\" } }\n",
+        ),
+    },
+    ExplainCase {
         code: Code::L001,
         path: "lib/a.lr",
         breaking: "function void f(Pii<string?> email) {}\n",

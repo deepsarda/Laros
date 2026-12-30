@@ -1,6 +1,7 @@
-//! What an edit of the server files with the session and the providers checks again. `signed_in` and `providers` read the
-//! declarations of every server file, so they run again after each new name there. They come out equal, and that keeps
-//! everything else from being checked again.
+//! What an edit of the server files with the session and the providers checks again. `once_per_app` reads the
+//! declarations of every server file, so it runs again after each new name there. It comes out equal, and that keeps
+//! everything else from being checked again. Where a provider or the session changed, `signed_in` and `provided` are
+//! asked again too.
 //!
 //! What `signed_in` gives after an edit is in `who_is_signed_in`, and which types a provider's edit asks about again in
 //! `provided_values`.
@@ -89,8 +90,17 @@ expose function string whoIsIt() requires Viewer { return Viewer.name }
     ),
 ];
 
-/// The two queries that read every server file.
-const OF_ALL_SERVER_FILES: (&str, &[&str]) = ("", &["providers", "signed_in"]);
+/// The query that reads every server file.
+const OF_ALL_SERVER_FILES: (&str, &[&str]) = ("", &["once_per_app"]);
+
+/// What runs once that query comes out different. Each of these may still give what it gave.
+const ASKED_AGAIN: [(&str, &[&str]); 5] = [
+    OF_ALL_SERVER_FILES,
+    ("", &["signed_in"]),
+    ("type:Cart", &["provided"]),
+    ("type:Rollout", &["provided"]),
+    ("type:Viewer", &["provided"]),
+];
 
 fn edit(path: &'static str, from: &'static str, to: &'static str, runs: Runs) -> Edit {
     Edit {
@@ -156,8 +166,8 @@ fn another_field_of_the_session_checks_what_reads_or_starts_one_again() {
 #[test]
 fn a_session_of_another_type_checks_everyone_who_names_the_session_again() {
     let mut runs = looks_for_impls(OF_IDENTITY);
+    runs.extend(ASKED_AGAIN);
     runs.extend([
-        OF_ALL_SERVER_FILES,
         ("session Guest", NEW),
         ("currentViewer", &["signature", "decl_checks"]),
         ("currentViewer", CHECKED),
@@ -201,6 +211,7 @@ fn another_type_of_the_visitor_checks_everyone_who_names_the_visitor_again() {
                 "function Guest? currentViewer(SessionData data) { return Guest { userId: data.userId, name: \"Asha\" } }",
                 vec![
                     OF_ALL_SERVER_FILES,
+                    ("", &["signed_in"]),
                     ("currentViewer", &["signature", "decl_checks"]),
                     ("currentViewer", CHECKED),
                     ("test nobody is signed in", CHECKED),
@@ -260,6 +271,13 @@ fn another_field_of_what_is_provided_checks_what_reads_its_fields_again() {
 #[test]
 fn another_answer_of_a_provider_checks_only_who_uses_its_type_again() {
     let value = "Cart";
+    let mut runs = Vec::from(ASKED_AGAIN);
+    runs.extend([
+        ("cart", ["signature", "decl_checks"].as_slice()),
+        ("cart", CHECKED),
+        ("inCart", &["decl_checks"]),
+        ("inCart", CHECKED),
+    ]);
     assert_edits(
         PROJECT,
         &[Edit {
@@ -268,18 +286,40 @@ fn another_answer_of_a_provider_checks_only_who_uses_its_type_again() {
                 SHOP,
                 "function Cart? cart() { return null }",
                 "function Cart cart() { return Cart { count: 1 } }",
-                vec![
-                    ("", &["providers"]),
-                    ("type:Cart", &["provided"]),
-                    ("type:Rollout", &["provided"]),
-                    ("type:Viewer", &["provided"]),
-                    ("cart", &["signature", "decl_checks"]),
-                    ("cart", CHECKED),
-                    ("inCart", &["decl_checks"]),
-                    ("inCart", CHECKED),
-                ],
+                runs,
             )
         }],
+    );
+}
+
+/// The error at the second is one of the project. Here it's about who reads a `Cart`: where the two give the same,
+/// nothing changes for them, and where they don't, neither counts.
+#[test]
+fn a_second_provider_of_a_type_checks_who_uses_it_again_only_if_the_two_differ() {
+    let mut runs = looks_for_impls(OF_SHOP);
+    runs.extend(ASKED_AGAIN);
+    runs.push(("savedCart", NEW));
+    let mut runs_of_one_that_differs = runs.clone();
+    runs_of_one_that_differs.push(("inCart", &["decl_checks", "infer"]));
+    assert_edits(
+        PROJECT,
+        &[
+            edit(
+                SHOP,
+                "\nfunction number twice",
+                "\n@provides\nfunction Cart? savedCart() { return null }\nfunction number twice",
+                runs,
+            ),
+            Edit {
+                equal: &["inCart"],
+                ..edit(
+                    SHOP,
+                    "\nfunction number twice",
+                    "\n@provides\nfunction Cart savedCart() { return Cart { count: 1 } }\nfunction number twice",
+                    runs_of_one_that_differs,
+                )
+            },
+        ],
     );
 }
 

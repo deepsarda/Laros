@@ -2,7 +2,7 @@
 //! signatures of the providers, and nothing else of them (Language specification → Effects and contexts → Provided
 //! values).
 //!
-//! The rows list `providers` and `provided` alone. When a `signature` is worked out again is in `type_declarations`.
+//! The rows list `once_per_app` and `provided` alone. When a `signature` is worked out again is in `type_declarations`.
 
 use laros_db::{LarosDb, TypeDefKeyId, file_items, provided};
 use laros_types::{Provided, TypeDefId};
@@ -47,7 +47,7 @@ struct Edit {
     path: &'static str,
     from: &'static str,
     to: &'static str,
-    /// What runs of `providers`, which reads all of them, and of `provided`.
+    /// What runs of `once_per_app`, which reads all of them, and of `provided`.
     runs: Runs,
     gives: Gives,
 }
@@ -55,7 +55,7 @@ struct Edit {
 /// Each type is asked about again, since one of the providers changed.
 fn each_type() -> Runs {
     vec![
-        ("", &["providers"]),
+        ("", &["once_per_app"]),
         ("type:Cart", &["provided"]),
         ("type:Rollout", &["provided"]),
         ("type:Stock", &["provided"]),
@@ -89,7 +89,7 @@ fn difference(edit: &Edit) -> Option<String> {
     db.set_file(fp(edit.path), before.replace(edit.from, edit.to));
     let gives = given(&db);
     let mut ran = executed_queries(&db, &keys);
-    ran.retain(|(query, _)| ["providers", "provided"].contains(&query.as_str()));
+    ran.retain(|(query, _)| ["once_per_app", "provided"].contains(&query.as_str()));
     let expected = queries(&edit.runs);
     (ran != expected || gives != edit.gives).then(|| {
         format!(
@@ -148,7 +148,7 @@ fn another_field_of_a_provided_type_asks_about_no_type_again() {
         path: SHOP,
         from: "number count }",
         to: "number count; string? note }",
-        runs: vec![("", &["providers"])],
+        runs: vec![("", &["once_per_app"])],
         gives: [Some(OrNone), Some(Always), None],
     }]);
 }
@@ -178,6 +178,21 @@ fn another_answer_of_a_provider_changes_what_its_own_type_gets() {
             to: "@provides\nfunction Stock stock() { return Stock { left: 3 } }",
             runs: each_type(),
             gives: [Some(OrNone), Some(Always), Some(Always)],
+        },
+        // A second one for a type, which is an error. Where the two differ, neither counts.
+        Edit {
+            path: SHOP,
+            from: "function Stock stock(number most) { return Stock { left: most } }",
+            to: "@provides\nfunction Cart? savedCart() { return null }",
+            runs: each_type(),
+            gives: [Some(OrNone), Some(Always), None],
+        },
+        Edit {
+            path: SHOP,
+            from: "function Stock stock(number most) { return Stock { left: most } }",
+            to: "@provides\nfunction Cart savedCart() { return Cart { count: 1 } }",
+            runs: each_type(),
+            gives: [Some(Provided::Unknown), Some(Always), None],
         },
         // One that's gone.
         Edit {

@@ -1,6 +1,6 @@
-//! Which edits ask again what the project's session holds and what its `@identity` function gives: `signed_in` reads
-//! both signatures, and nothing else of them. The types of `session.start` and `identity.change` come from it (API
-//! reference → 6.1 The session, and 19.3).
+//! Which edits ask again what the project's session holds and what its `@identity` function gives: `once_per_app` reads
+//! both signatures, and nothing else of them, and `signed_in` is a part of it. The types of `session.start` and
+//! `identity.change` come from that (API reference → 6.1 The session, and 19.3).
 
 use std::sync::Arc;
 
@@ -47,7 +47,7 @@ fn types(found: &SignedIn) -> [Option<String>; 2] {
 struct Edit {
     from: &'static str,
     to: &'static str,
-    /// What runs of `signed_in`, and of `infer` for the function that starts a session.
+    /// What runs of the two, and of `infer` for the function that starts a session.
     runs: &'static [(&'static str, &'static [&'static str])],
     /// The types of the session and of who is signed in after it.
     gives: [&'static str; 2],
@@ -77,7 +77,7 @@ fn assert_edit(edit: &Edit) {
     db.set_file(fp(IDENTITY), before.replace(edit.from, edit.to));
     let found = ask(&db);
     let mut ran = executed_queries(&db, &keys);
-    ran.retain(|(query, _)| ["signed_in", "infer"].contains(&query.as_str()));
+    ran.retain(|(query, _)| ["once_per_app", "signed_in", "infer"].contains(&query.as_str()));
     let edited = format!("`{}` to `{}`", edit.from, edit.to);
     assert_eq!(ran, queries(edit.runs), "{edited}");
     assert_eq!(types(&found), session(edit.gives), "{edited}");
@@ -105,7 +105,8 @@ fn a_comment_and_a_body_ask_nothing_again() {
     }
 }
 
-/// Both are looked for again, and are the same, so no code that uses the session is checked again.
+/// They're looked for again, and are the same, so `signed_in` isn't asked again, and no code that uses the session is
+/// checked again.
 #[test]
 fn another_function_in_a_server_file_leaves_who_is_signed_in_equal() {
     for (from, to) in [
@@ -121,7 +122,7 @@ fn another_function_in_a_server_file_leaves_who_is_signed_in_equal() {
         assert_edit(&Edit {
             from,
             to,
-            runs: &[("", &["signed_in"])],
+            runs: &[("", &["once_per_app"])],
             gives: ["SessionData", "Viewer"],
         });
     }
@@ -132,7 +133,7 @@ fn another_record_in_the_session_checks_the_function_that_starts_one_again() {
     assert_edit(&Edit {
         from: "session SessionData",
         to: "session Visit",
-        runs: &[("", &["signed_in"]), ("enter", &["infer"])],
+        runs: &[("", &["once_per_app", "signed_in"]), ("enter", &["infer"])],
         gives: ["Visit", "Viewer"],
     });
 }

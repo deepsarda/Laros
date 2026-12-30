@@ -22,6 +22,7 @@ mod parameters_of_a_page;
 mod what_a_declaration_writes_down;
 mod what_a_signature_says;
 mod what_a_type_consists_of;
+mod what_an_app_has_only_once;
 mod what_an_exposed_function_sends;
 
 use std::ops::Range;

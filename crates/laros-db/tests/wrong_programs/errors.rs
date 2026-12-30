@@ -4,7 +4,7 @@ use std::fmt;
 use std::ops::{Range, RangeInclusive};
 
 use laros_base::FilePath;
-use laros_db::{DbLocate, LarosDb, project_and_route_diagnostics, shown_diagnostics};
+use laros_db::{DbLocate, LarosDb, shown_in_project};
 use laros_diagnostics::{Change, Diagnostic, Edit, Locate, Place};
 use laros_test_support::programs::{Message, Project};
 
@@ -72,17 +72,18 @@ pub(crate) fn line_at(text: &str, at: usize) -> usize {
     text[..at].matches('\n').count() + 1
 }
 
-/// The errors of `project` that people see across both diagnostic tiers (`shown_diagnostics` for
-/// each Laros file and `project_and_route_diagnostics` for whole-project, route, and non-`.lr`
-/// diagnostics), by its files and then by where each starts.
+/// The errors of `project` that people see, by its files and then by where each starts.
 pub(crate) fn errors_of(project: &Project) -> Vec<Found> {
     let mut db = LarosDb::default();
     for (path, text) in &project.files {
         db.set_file(file_path(path), text.as_str());
     }
     let locate = DbLocate::new(&db);
-    let to_found = |error: &Diagnostic, path: String, text: Option<&str>| {
+    let to_found = |error: &Diagnostic| {
         let range = bytes(&locate, &error.anchor);
+        let file = error.anchor.file().map(FilePath::as_str);
+        let text = project.files.iter().find(|(path, _)| Some(&**path) == file);
+        let text = text.map(|(_, text)| text.as_str());
         let lines = range.as_ref().and_then(|range| {
             let text = text?;
             Some(line_at(text, range.start)..=line_at(text, range.end))
@@ -92,7 +93,7 @@ pub(crate) fn errors_of(project: &Project) -> Vec<Found> {
             _ => String::new(),
         };
         Found {
-            path,
+            path: file.unwrap_or_default().to_owned(),
             lines,
             marked,
             range,
@@ -106,50 +107,12 @@ pub(crate) fn errors_of(project: &Project) -> Vec<Found> {
             code: error.code().as_str(),
         }
     };
-
-    let mut found = Vec::new();
-    for (path, text) in &project.files {
-        let Some(file) = db.laros_file(&file_path(path)) else {
-            continue;
-        };
-        let errors = shown_diagnostics(&db, file);
-        let mut of_file: Vec<Found> = errors
-            .iter()
-            .map(|error| to_found(error, path.clone(), Some(text.as_str())))
-            .collect();
-        of_file.sort_by_key(|error| error.range.as_ref().map(|range| range.start));
-        found.extend(of_file);
-    }
-
-    let project_diags = project_and_route_diagnostics(&db);
-    if !project_diags.is_empty() {
-        let mut extra: Vec<Found> = project_diags
-            .iter()
-            .map(|error| {
-                let target_path = error
-                    .anchor
-                    .file()
-                    .map(|f| f.as_str().to_owned())
-                    .unwrap_or_default();
-                let source_text = error
-                    .anchor
-                    .file()
-                    .and_then(|f| db.source_file(f))
-                    .map(|sf| sf.text(&db).to_string());
-                to_found(error, target_path, source_text.as_deref())
-            })
-            .collect();
-        extra.sort_by(|a, b| {
-            a.path.cmp(&b.path).then_with(|| {
-                a.range
-                    .as_ref()
-                    .map(|r| r.start)
-                    .cmp(&b.range.as_ref().map(|r| r.start))
-            })
-        });
-        found.extend(extra);
-    }
-
+    let mut found: Vec<Found> = shown_in_project(&db).iter().map(to_found).collect();
+    found.sort_by_key(|error| {
+        let mut paths = project.files.iter().map(|(path, _)| path);
+        let file = paths.position(|path| *path == error.path);
+        (file, error.range.as_ref().map(|range| range.start))
+    });
     found
 }
 

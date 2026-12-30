@@ -42,7 +42,11 @@ pub(crate) fn assert_rows(around: Around<'_>, rows: Vec<Row<'_>>) {
 }
 
 /// `marked` without its marks, and `says` as the errors at them.
-fn without_marks(path: &str, marked: &str, says: &[Message]) -> (String, Vec<RenderedDiag>) {
+pub(crate) fn without_marks(
+    path: &str,
+    marked: &str,
+    says: &[Message],
+) -> (String, Vec<RenderedDiag>) {
     let mut parts = marked.split('«');
     let mut text = parts.next().unwrap_or_default().to_owned();
     let mut places = Vec::new();

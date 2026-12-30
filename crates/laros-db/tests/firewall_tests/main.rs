@@ -6,6 +6,7 @@
 //! item it ran for ([`executed_queries`]): which ran, and which downstream queries were
 //! **backdated and did NOT execute**.
 
+mod a_second_provider;
 mod accounts_checked_again;
 mod after_an_edit;
 mod allowed_lints;
@@ -225,7 +226,7 @@ const KEYLESS: &[&str] = &[
     "destination_names",
     "declared_names",
     "project_and_route_diagnostics",
-    "providers",
+    "once_per_app",
     "signed_in",
 ];
 

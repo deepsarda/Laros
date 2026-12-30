@@ -361,6 +361,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
                     "content_files",
                     "env_names",
                     "project_and_route_diagnostics",
+                    "once_per_app",
                 ],
             ),
         ])
@@ -381,7 +382,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
                 ("routes/page.lr", &["file_at"]),
                 (CONFIG, &["file_at"]),
                 ("db/", &["files_in"]),
-                ("", &["content_files", "env_names"]),
+                ("", &["content_files", "env_names", "once_per_app"]),
             ]),
             "{edit}"
         );

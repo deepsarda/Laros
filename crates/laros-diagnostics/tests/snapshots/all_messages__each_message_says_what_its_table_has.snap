@@ -2296,5 +2296,15 @@ T044.no-folder: Nothing fills `«name»`, because no folder on the path of this 
     - To take it from the path, as in `/posts/42`, move this file into a folder called `[«name»]`.
 T045: This type is too large: it has more than 10,000 parts
     - Take a type parameter out of the types that it's made of.
+T046.session: There's already a `session` in `«place»`, and an app has at most one
+    - Take one of the two out.
+T046.identity: `«function»` and `«other»` in `«place»` are both marked `@identity`, and an app has at most one
+    - Mark one of them `@provides` instead, and let it require the other's value.
+T046.provider: `«function»` and `«other»` in `«place»` both provide a `«value»`, and a type has only one provider
+    - If they do the same, take one of them out.
+    - If they don't, give one of them a type of its own.
+T046.tag: There's already a tag called `«name»` in `«place»`, and an app has only one of each name
+    - If it's the same one, take this one out, and import the other where you need it.
+    - If it isn't, give this one another name.
 L001: `Pii<«inner»?>` puts the `?` inside `Pii`
     - Put the `?` outside: `Pii<«inner»>?`. That way a missing value is `null`, not a hidden `null`.
