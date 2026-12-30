@@ -222,6 +222,35 @@ fn a_function_that_javascript_hands_out_gives_a_result() {
     ]);
 }
 
+/// "A callable value or a handle the package handed you can be handed back as itself." Its form has to fit: `spoken`
+/// can do without its second parameter, and `either` has a form for a `number`.
+#[test]
+fn a_function_that_a_file_exports_is_a_value() {
+    DRAWING.assert_right(&[
+        "function Result<void, JsError> sketch() { return listen(beep) }",
+        "function Result<void, JsError> sketch() { return each(roman) }",
+        "function Result<void, JsError> sketch() { return each(spoken) }",
+        "function Result<void, JsError> sketch() { return each(either) }",
+        "function Result<void, JsError> sketch() { return listen(itself) }",
+        "function Result<void, JsError> sketch() { return frame({ size: \"2d\", done: roman }) }",
+        "function List<string> sketch() { return [1, 2].map(roman) }",
+    ]);
+}
+
+/// "Held in a variable it's a function like yours, so what it throws is a panic."
+#[test]
+fn a_function_of_javascript_that_a_variable_holds_gives_its_value() {
+    DRAWING.assert_mistakes(vec![(
+        "function string sketch() { return «roman(3)» }",
+        T019::StillInResult { value: "string" }.into(),
+        "function string sketch() { (number) => string write = roman\n return write(3) }",
+    )]);
+    DRAWING.assert_right(&[
+        "function Result<void, JsError> sketch() { () => void stop = on(\"pick\", beep)?\n stop()\n return Ok() }",
+        "function void sketch(Named by) { (number, Named) => void ring = beep\n ring(1, by) }",
+    ]);
+}
+
 /// `pen` is two signatures, for `"2d"` and for `"webgl"`. `open` has one for `"2d"`, and one for any other text.
 #[test]
 fn a_text_picks_the_signature_that_names_it() {

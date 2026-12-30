@@ -4,7 +4,7 @@
 //! package's types is in `packages`, and here's what a binding file has of its own.
 //!
 //! `store.ts` has the queries of a shop, and `people.ts` types that it uses. `drawing.ts` has the types of a library that
-//! somebody wrapped: texts, parents, callbacks and objects that hold many.
+//! somebody wrapped: texts, parents, callbacks and objects that hold many. `plans.ts` has texts that are cases of a union.
 
 mod calls_into_a_binding_file;
 mod functions_of_a_binding_file;
@@ -12,6 +12,7 @@ mod names_that_have_an_error_already;
 mod objects_that_hold_many;
 mod parents_of_a_type;
 mod rows_of_a_binding_file;
+mod texts_as_a_union_of_yours;
 mod texts_of_a_binding_file;
 mod types_of_a_binding_file;
 mod what_is_not_read_yet;
@@ -61,10 +62,12 @@ const DRAWING: InProject<'static> = InProject {
     path: "lib/sketch.lr",
     item: "sketch",
     before: "\
-import { lastSize, draw, drawAll, frame, named, counted, round, near } from \"~/bindings/drawing.ts\"
+import { lastSize, draw, drawAll, frame, named, counted, round, near, plot, whole } from \"~/bindings/drawing.ts\"
 import { on, listen, each, sized, asked, later, beep, pen, open, circles, names, pack, tagged } from \"~/bindings/drawing.ts\"
-import { Size, Step, Width, Named, Shape, Circle, Label, Pair, Turned, Dot } from \"~/bindings/drawing.ts\"
-import { Shop, Ground, Stage, Words, Loop, Egg, Listener, Writer, Circles, Names, Bag } from \"~/bindings/drawing.ts\"
+import { roman, spoken, either, itself, points, totals, colours, send, make } from \"~/bindings/drawing.ts\"
+import { Size, Step, Width, Named, Shape, Circle, Label, Pair, Turned, Dot, Half } from \"~/bindings/drawing.ts\"
+import Chart from \"chart-kit\"
+import { Shop, Ground, Stage, Words, Loop, Egg, Listener, Writer, Circles, Names, Bag, Points, Style } from \"~/bindings/drawing.ts\"
 record Note { string id; string value }
 record Sum { string id; number value }",
     beside: &[

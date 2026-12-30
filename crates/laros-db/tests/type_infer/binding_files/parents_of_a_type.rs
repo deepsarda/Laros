@@ -140,6 +140,12 @@ fn a_type_goes_where_one_of_its_parents_is_expected() {
             mismatch("Named", "Circle"),
             "function Result<void, JsError> sketch(Circle it) { return round(it) }",
         ),
+        // It has each field, and lacks a function.
+        (
+            "function Result<void, JsError> sketch(Half half) { return whole(«half») }",
+            mismatch("Half", "Shape<number>"),
+            "function Result<void, JsError> sketch(Circle circle) { return whole(circle) }",
+        ),
         // One of yours is compared with the parents' fields too.
         (
             "function Note sketch(Circle circle) { return «circle» }",
@@ -169,7 +175,10 @@ fn a_name_that_may_come_from_a_parent_outside_the_file_has_no_error() {
         "function string sketch(Stage stage) { return stage.innerText }",
         "function string sketch(Words words) { return words[0] ?? \"none\" }",
         "function void sketch(Words words) { for (string word of words) { string same = word } }",
+        // It goes where that parent is expected, with its fields or its functions.
         "function Result<void, JsError> sketch(Shop shop) { return near(shop) }",
+        "function Result<void, JsError> sketch(Ground ground) { return plot(ground) }",
+        "function Chart sketch(Ground ground) { return ground }",
     ]);
     DRAWING.assert_mistakes(vec![
         (

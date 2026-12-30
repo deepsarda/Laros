@@ -34,6 +34,9 @@ export interface Dot extends Point { ink: string }
 export function named(it: Named): void {}
 export function counted(it: Shape<number>): void {}
 export function round(it: Circle): void {}
+// It has all of a `Shape` but `copy`.
+export interface Half { id: string; value: number; tags: number[]; put(value: number): void }
+export function whole(it: Shape<number>): void {}
 
 // The parents of these aren't in this file, and the browser's aren't in any.
 export interface Shop extends Address { floor: number }
@@ -41,6 +44,7 @@ export interface Ground extends Chart { depth: number }
 export interface Stage extends HTMLDivElement { width: number }
 export interface Words extends Array<string> { count: number }
 export function near(it: Address): void {}
+export function plot(it: Chart): void {}
 
 // TypeScript refuses these three.
 export interface Loop extends Loop { knot: string }
@@ -56,6 +60,12 @@ export function sized(choose: (at: number) => Size): void {}
 export function asked(answer: (at: number) => Promise<boolean> | boolean): void {}
 export function later(call: (at?: number) => void): void {}
 export const beep: Listener = () => {};
+export function roman(at: number): string { return ""; }
+export function spoken(at: number, language?: string): string { return ""; }
+export function either(text: string): number;
+export function either(at: number): string;
+export function either(from: any): any { return from; }
+export function itself<T>(it: T): T { return it; }
 
 export function pen(kind: "2d", width: number): Circle;
 export function pen(kind: "webgl", width: number): Named;
@@ -76,3 +86,13 @@ export function circles(): Circles { throw 1; }
 export function names(): Names { throw 1; }
 export function pack(bag: Bag): void {}
 export function tagged(tags: { [name: string]: string }): void {}
+
+// Objects with any names, and nothing else.
+export type Points = { [name: string]: number };
+export interface Colours { [name: string]: string }
+export interface Style { size: Size; colours?: Colours }
+export function points(): Points { return {}; }
+export function totals(): { [name: string]: { [name: string]: number } } { return {}; }
+export function colours(): Colours { return {}; }
+export function send(points: Points): void {}
+export function make(style: Style): void {}

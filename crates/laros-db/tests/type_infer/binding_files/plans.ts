@@ -1,0 +1,17 @@
+// The plans of a shop as texts, as a database's library often types them. Nothing here runs: the tests only read the
+// types.
+export type Plan = "Free" | "Paid";
+export interface PlanRow { id: string; plan: Plan }
+export interface OldRow { id: string; plan: "Free" | "Gone" }
+
+export async function plan(): Promise<Plan> { return "Free"; }
+export async function plans(): Promise<Plan[]> { return []; }
+export async function lastPlan(): Promise<Plan | null> { return null; }
+export async function first(): Promise<"Free"> { return "Free"; }
+export async function short(): Promise<"free" | "paid"> { return "free"; }
+export async function rows(): Promise<PlanRow[]> { return []; }
+export async function currency(): Promise<"INR" | "USD"> { return "INR"; }
+
+export async function oldPlan(): Promise<"Free" | "Gone"> { return "Free"; }
+export async function oldRows(): Promise<OldRow[]> { return []; }
+export async function planOrYears(): Promise<Plan | number> { return 1; }
