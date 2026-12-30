@@ -1,5 +1,5 @@
 //! No element sends `on:done`: the action or the form has an `onDone:` (API reference → 10.1). On a component, `on:done`
-//! is a prop of its own, and an element that a script defines sends what it likes.
+//! is a prop of its own, and an element that a script defines, whose name has a `-`, sends what it likes.
 
 use laros_diagnostics::messages::T029;
 
@@ -69,5 +69,30 @@ fn an_option_and_a_prop_of_a_component_are_right() {
         let file = component(&body);
         println!("{file}");
         assert_no_errors(&[("ui/todos.component.lr", &file), SERVER]);
+    }
+}
+
+/// Beside the same events on a `<dialog>`, whose own are known.
+#[test]
+fn an_element_that_a_script_defines_sends_events_of_its_own() {
+    let event = "closed";
+    let near = "close";
+    let on_a_dialog = [
+        ("done", no_event()),
+        (
+            "closed",
+            error(T029::NoSuchEvent { event, near }).rewritten_to_do("on:close"),
+        ),
+    ];
+    for (event, wrong) in on_a_dialog {
+        let own = component(&format!(
+            "  <my-dialog on:{event}=@{{() => {{ open = false }}}}>a</my-dialog>"
+        ));
+        assert_no_errors(&[("ui/todos.component.lr", &own), SERVER]);
+        let known = component(&format!(
+            "  <dialog «on:{event}»=@{{() => {{ open = false }}}}>a</dialog>"
+        ));
+        println!("{known}");
+        assert_errors(&[("ui/todos.component.lr", &known), SERVER], &[wrong]);
     }
 }

@@ -148,11 +148,24 @@ fn so_do_the_files_that_run_only_in_the_browser() {
     assert_errors(vec![
         (
             CLIENT,
+            "export function Result<string, HttpError> rate() { return «http».get<string>(\"https://rates.example/inr\") }",
+            on_a_server(),
+        ),
+        (
+            CLIENT,
             "\
 export function Result<string, HttpError> rate() {
   return Ok(http.browser.get<string>(\"https://rates.example/inr\")?)
 }",
             vec![],
+        ),
+        (
+            WORKER,
+            "\
+export function Result<string, HttpError> rate() {
+  return Ok(«http».get<string>(\"https://rates.example/inr\")?)
+}",
+            on_a_server(),
         ),
         (
             WORKER,

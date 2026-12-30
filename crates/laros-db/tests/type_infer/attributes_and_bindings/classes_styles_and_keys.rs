@@ -1,6 +1,9 @@
-//! `class:` takes a `boolean`, `style:` a text value, and a `key` any type that can be written as text.
+//! `class:` takes a `boolean`, `style:` a text value, and a `key` any type that can be written as text. The first two
+//! go on an element, and not on a component.
 
-use crate::programs::{Around, assert_rows_alone};
+use laros_diagnostics::messages::T023;
+
+use crate::programs::{Around, Says, assert_rows_alone};
 
 use super::{WITH_PROPS, boolean_as_text, mismatch, not_a_text};
 
@@ -81,6 +84,84 @@ fn a_style_binding_takes_a_text_value() {
             (
                 "<p style:display=@{«open»}>a</p>",
                 boolean_as_text("style:display"),
+            ),
+        ],
+    );
+}
+
+/// "A component has no classes or styles of its own, and every attribute on its tag sets a prop."
+#[test]
+fn a_class_and_a_style_binding_go_on_an_element_and_not_on_a_component() {
+    let around = Around {
+        path: "ui/todo.component.lr",
+        item: "Todo",
+        before: "\
+component Card(string title, string? class) { <article class=@{class}>@{title}</article> }
+component Panel(boolean open = false) { <p>@{if (open) \"Open\" else \"Shut\"}</p> }
+component Todo(boolean done, string color) {
+",
+        after: "\n}\n",
+    };
+    let no_element = |component, binding| -> Vec<Says> {
+        vec![T023::OnlyOnAnElement { component, binding }.into()]
+    };
+    assert_rows_alone(
+        around,
+        &[
+            (
+                "<p class:done=@{done} style:color=@{color}>a</p>",
+                &["done: boolean", "color: string"],
+            ),
+            // An element that a script defines is an element too.
+            (
+                "<my-dialog class:open=@{done} style:color=\"red\">a</my-dialog>",
+                &["done: boolean"],
+            ),
+            // What the message shows.
+            ("<Card title=\"a\" class=\"wide\" />", &[]),
+            (
+                "<Card title=\"a\" class=@{if (done) \"done\" else null} />",
+                &[
+                    "done: boolean",
+                    "\"done\": string",
+                    "null: string?",
+                    "if (done) \"done\" else null: string?",
+                ],
+            ),
+            (
+                "<div style:--card-color=@{color}><Card title=\"a\" /></div>",
+                &["color: string"],
+            ),
+        ],
+        vec![
+            (
+                "<Card title=\"a\" «class:done»=@{done} />",
+                no_element("Card", "class:done"),
+            ),
+            (
+                "<Card title=\"a\" «class:done» />",
+                no_element("Card", "class:done"),
+            ),
+            (
+                "<Card title=\"a\" «style:color»=@{color} />",
+                no_element("Card", "style:color"),
+            ),
+            (
+                "<Card title=\"a\" «style:color»=\"red\" />",
+                no_element("Card", "style:color"),
+            ),
+            (
+                "<Card title=\"a\" «style:--card-color»=@{color} />",
+                no_element("Card", "style:--card-color"),
+            ),
+            // It isn't the prop called `open` either.
+            (
+                "<Panel «class:open»=@{done} />",
+                no_element("Panel", "class:open"),
+            ),
+            (
+                "<Markdown text=\"*Hi*\" «class:wide»=@{done} />",
+                no_element("Markdown", "class:wide"),
             ),
         ],
     );
