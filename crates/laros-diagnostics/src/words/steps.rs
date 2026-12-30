@@ -30,9 +30,13 @@ const AS_TEXT: &str = " for hex, like most signatures. To compare two of them, u
     For base64, write `.toBase64()` in place of `.toHex()`.\n\
     For the text that the bytes are, put them in `string.from( )`";
 
+const OF_TEXT: &str = " for hex, like most signatures. It's `null` when the text isn't hex.\n\
+    For base64, write `Bytes.fromBase64( )`, which may be `null` too.\n\
+    For the bytes of any other text, write `Bytes.from( )`";
+
 /// The two types, and what a [`Step`] has.
 #[rustfmt::skip]
-const ROWS: [[&str; 5]; 12] = [
+const ROWS: [[&str; 5]; 13] = [
     ["Instant", "ZonedDateTime", "", ".in(time.zone())", IN_A_ZONE],
     ["Instant", "PlainDate", "", ".in(time.zone()).date", IN_A_ZONE],
     ["Instant", "PlainTime", "", ".in(time.zone()).time", IN_A_ZONE],
@@ -45,4 +49,5 @@ const ROWS: [[&str; 5]; 12] = [
     ["number", "Duration", "", " * 1ms", IN_MS],
     ["Duration", "number", "", " / 1s", IN_SECONDS],
     ["Bytes", "string", "", ".toHex()", AS_TEXT],
+    ["string", "Bytes", "Bytes.fromHex(", ")", OF_TEXT],
 ];
