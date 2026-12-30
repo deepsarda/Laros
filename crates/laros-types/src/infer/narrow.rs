@@ -5,7 +5,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laros_base::{ItemKey, ItemKind, Name};
-use laros_hir::{BlockId, Body, Expr, ExprId, LocalId, MapKey, Resolution, Stmt};
+use laros_hir::visit::{BodyVisitor, walk_expr, walk_stmt};
+use laros_hir::{
+    BlockId, Body, BodyResolution, Expr, ExprId, InnerBodyId, LocalId, Resolution, Stmt, StmtId,
+};
 
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, join_types};
@@ -69,11 +72,7 @@ pub(super) struct ChangedPlace {
 
 impl ChangedPlace {
     /// What an assignment to `target` changes, if it starts at a variable. No test speaks of anything else.
-    pub(super) fn of_target(
-        body: &Body,
-        res: &laros_hir::BodyResolution,
-        target: ExprId,
-    ) -> Option<Self> {
+    pub(super) fn of_target(body: &Body, res: &BodyResolution, target: ExprId) -> Option<Self> {
         let mut steps: Vec<ExprId> = steps(body, target).collect();
         let Some(Resolution::Local(local)) = res.expr_resolutions.get(steps.pop()?) else {
             return None;
@@ -267,11 +266,7 @@ impl NarrowEnv {
     }
 
     /// Extracts a [`Place`] from a bare local or field-access chain (`x`, `d.conflict`, `Shop.cart`).
-    pub(super) fn expr_place(
-        body: &Body,
-        res: &laros_hir::BodyResolution,
-        expr_id: ExprId,
-    ) -> Option<Place> {
+    pub(super) fn expr_place(body: &Body, res: &BodyResolution, expr_id: ExprId) -> Option<Place> {
         let mut fields = Vec::new();
         let mut cur = expr_id;
         loop {
@@ -359,215 +354,50 @@ impl InferCtx<'_> {
             }
         }
     }
+
+    /// Ends what's narrowed on everything that a loop assigns in its `block`, or in the `cond` of a `while`: a round
+    /// starts behind the one before it, and so does the code after the loop, where a `break` may leave it.
+    pub(super) fn enter_loop(&mut self, cond: Option<ExprId>, block: BlockId) {
+        let mut assigned = AssignedInARound {
+            res: self.res,
+            changed: BTreeSet::new(),
+        };
+        if let Some(cond) = cond {
+            assigned.visit_expr(self.body, cond);
+        }
+        assigned.visit_block(self.body, block);
+        self.narrow.forget_in_loop(&assigned.changed);
+        self.assigned.extend(assigned.changed);
+    }
 }
 
-/// Resolution-aware helper finding all `LocalId`s assigned anywhere inside `block_id`.
-pub(super) fn collect_assigned_locals_resolved(
-    body: &Body,
-    res: &laros_hir::BodyResolution,
-    block_id: BlockId,
-    out: &mut BTreeSet<ChangedPlace>,
-) {
-    laros_base::maybe_grow(|| {
-        for &stmt_id in &body.blocks[block_id].stmts {
-            collect_assigned_stmt_resolved(body, res, stmt_id, out);
-        }
-    });
+/// Collects what the code of a loop assigns in each round. A function, a lambda, a timer or an effect in there
+/// has code of its own, which doesn't run as a part of the round.
+struct AssignedInARound<'a> {
+    res: &'a BodyResolution,
+    changed: BTreeSet<ChangedPlace>,
 }
 
-fn collect_assigned_expr_resolved(
-    body: &Body,
-    res: &laros_hir::BodyResolution,
-    expr_id: ExprId,
-    out: &mut BTreeSet<ChangedPlace>,
-) {
-    laros_base::maybe_grow(|| match &body.exprs[expr_id] {
-        Expr::Block(b) => collect_assigned_locals_resolved(body, res, *b, out),
-        Expr::Match { value, arms, .. } => {
-            collect_assigned_expr_resolved(body, res, *value, out);
-            for arm in arms {
-                match arm.body {
-                    laros_hir::MatchArmBody::Expr(e) => {
-                        collect_assigned_expr_resolved(body, res, e, out);
-                    }
-                    laros_hir::MatchArmBody::Block(b) => {
-                        collect_assigned_locals_resolved(body, res, b, out);
-                    }
-                }
-            }
+impl BodyVisitor for AssignedInARound<'_> {
+    fn visit_stmt(&mut self, body: &Body, stmt: StmtId) {
+        let written = &body.stmts[stmt];
+        if let Stmt::Assign { target, .. } = written {
+            let changed = ChangedPlace::of_target(body, self.res, *target);
+            self.changed.extend(changed);
         }
-        Expr::If {
-            cond,
-            then_expr,
-            else_expr,
-        } => {
-            collect_assigned_expr_resolved(body, res, *cond, out);
-            collect_assigned_expr_resolved(body, res, *then_expr, out);
-            collect_assigned_expr_resolved(body, res, *else_expr, out);
+        if !matches!(
+            written,
+            Stmt::Mount { .. } | Stmt::Effect { .. } | Stmt::AfterResponse(_)
+        ) {
+            walk_stmt(self, body, stmt);
         }
-        Expr::Element(elem_id) => collect_assigned_element_resolved(body, res, *elem_id, out),
-        Expr::ChainEnd(inner) | Expr::Try(inner) | Expr::Unary { operand: inner, .. } => {
-            collect_assigned_expr_resolved(body, res, *inner, out);
-        }
-        Expr::Binary { lhs, rhs, .. }
-        | Expr::Index {
-            base: lhs,
-            index: rhs,
-        } => {
-            collect_assigned_expr_resolved(body, res, *lhs, out);
-            collect_assigned_expr_resolved(body, res, *rhs, out);
-        }
-        Expr::Field { base, .. } | Expr::Is { value: base, .. } => {
-            collect_assigned_expr_resolved(body, res, *base, out);
-        }
-        Expr::Call { callee, args, .. } => {
-            collect_assigned_expr_resolved(body, res, *callee, out);
-            for a in args {
-                collect_assigned_expr_resolved(body, res, a.value, out);
-            }
-        }
-        Expr::List(items) => {
-            for &it in items {
-                collect_assigned_expr_resolved(body, res, it, out);
-            }
-        }
-        Expr::Map(entries) => {
-            for (key, value) in entries {
-                if let MapKey::Value(key) = key {
-                    collect_assigned_expr_resolved(body, res, *key, out);
-                }
-                collect_assigned_expr_resolved(body, res, *value, out);
-            }
-        }
-        Expr::Record { fields, .. } => {
-            for &(_, v) in fields {
-                collect_assigned_expr_resolved(body, res, v, out);
-            }
-        }
-        Expr::Str { parts, tag } => {
-            if let Some(t) = tag {
-                collect_assigned_expr_resolved(body, res, *t, out);
-            }
-            for p in parts {
-                if let laros_hir::StrPart::Interp(e) = p {
-                    collect_assigned_expr_resolved(body, res, *e, out);
-                }
-            }
-        }
-        Expr::Refused { value, .. } => collect_assigned_expr_resolved(body, res, *value, out),
-        Expr::Raise(Some(e)) => collect_assigned_expr_resolved(body, res, *e, out),
-        // Stop at closure/timer boundaries: assignments inside them don't run inline in the loop.
-        Expr::Lambda(_)
-        | Expr::Timer { .. }
-        | Expr::Missing
-        | Expr::Path(_)
-        | Expr::Lit(_)
-        | Expr::EmptyBraces
-        | Expr::Raise(None)
-        | Expr::NotFound
-        | Expr::Nothing
-        | Expr::Null
-        | Expr::SelfValue => {}
-    });
-}
+    }
 
-fn collect_assigned_element_resolved(
-    body: &Body,
-    res: &laros_hir::BodyResolution,
-    elem_id: laros_hir::ElementId,
-    out: &mut BTreeSet<ChangedPlace>,
-) {
-    laros_base::maybe_grow(|| {
-        let elem = &body.elements[elem_id];
-        for attr in &elem.attrs {
-            match &attr.value {
-                laros_hir::AttrValue::Value(e) => {
-                    collect_assigned_expr_resolved(body, res, *e, out);
-                }
-                laros_hir::AttrValue::TextWithHoles(parts) => {
-                    for p in parts {
-                        if let laros_hir::StrPart::Interp(e) = p {
-                            collect_assigned_expr_resolved(body, res, *e, out);
-                        }
-                    }
-                }
-                laros_hir::AttrValue::Bare
-                | laros_hir::AttrValue::Text(_)
-                | laros_hir::AttrValue::Missing => {}
-            }
+    fn visit_expr(&mut self, body: &Body, expr: ExprId) {
+        if !matches!(body.exprs[expr], Expr::Timer { .. }) {
+            walk_expr(self, body, expr);
         }
-        for child in &elem.children {
-            match child {
-                laros_hir::MarkupChild::Element(e) => {
-                    collect_assigned_element_resolved(body, res, *e, out);
-                }
-                laros_hir::MarkupChild::Insertion(e) => {
-                    collect_assigned_expr_resolved(body, res, *e, out);
-                }
-                laros_hir::MarkupChild::Stmt(s) => {
-                    collect_assigned_stmt_resolved(body, res, *s, out);
-                }
-                laros_hir::MarkupChild::Text(_) => {}
-            }
-        }
-    });
-}
+    }
 
-fn collect_assigned_stmt_resolved(
-    body: &Body,
-    res: &laros_hir::BodyResolution,
-    stmt_id: laros_hir::StmtId,
-    out: &mut BTreeSet<ChangedPlace>,
-) {
-    laros_base::maybe_grow(|| match &body.stmts[stmt_id] {
-        Stmt::Assign { target, value, .. } => {
-            out.extend(ChangedPlace::of_target(body, res, *target));
-            collect_assigned_expr_resolved(body, res, *value, out);
-        }
-        Stmt::If {
-            cond,
-            then_block,
-            else_branch,
-        } => {
-            collect_assigned_expr_resolved(body, res, *cond, out);
-            collect_assigned_locals_resolved(body, res, *then_block, out);
-            if let Some(eb) = else_branch {
-                match eb {
-                    laros_hir::ElseBranch::Block(b) => {
-                        collect_assigned_locals_resolved(body, res, *b, out);
-                    }
-                    laros_hir::ElseBranch::ElseIf(s) => {
-                        collect_assigned_stmt_resolved(body, res, *s, out);
-                    }
-                }
-            }
-        }
-        Stmt::For { body: inner, .. } | Stmt::While { body: inner, .. } => {
-            collect_assigned_locals_resolved(body, res, *inner, out);
-        }
-        Stmt::Value {
-            init: Some(init), ..
-        } => collect_assigned_expr_resolved(body, res, *init, out),
-        Stmt::Markup(elem_id) => collect_assigned_element_resolved(body, res, *elem_id, out),
-        Stmt::Expr(e) => collect_assigned_expr_resolved(body, res, *e, out),
-        Stmt::Value { init: None, .. }
-        | Stmt::Ref { .. }
-        | Stmt::Mount { .. }
-        | Stmt::Effect { .. }
-        | Stmt::Function(_)
-        | Stmt::Return(_)
-        | Stmt::Break
-        | Stmt::Continue
-        | Stmt::AfterResponse(_)
-        | Stmt::Head(_)
-        | Stmt::Style(_)
-        | Stmt::Assert(_)
-        | Stmt::Mock { .. }
-        | Stmt::Provide(_)
-        | Stmt::Setting { .. }
-        | Stmt::EnvDefault { .. }
-        | Stmt::Catch { .. }
-        | Stmt::Refused(_)
-        | Stmt::Missing => {}
-    });
+    fn visit_inner_body(&mut self, _: &Body, _: InnerBodyId) {}
 }

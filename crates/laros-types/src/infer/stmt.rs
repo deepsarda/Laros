@@ -2,7 +2,6 @@
 //! unused values / dropped `Result`, implicit return, `break`/`continue`/`return`, `for` loops,
 //! `setup` statements, and nested functions.
 
-use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use laros_base::Name;
@@ -17,7 +16,7 @@ use super::InferCtx;
 use super::assign::Code;
 use super::call::Together;
 use super::constraints::Around;
-use super::narrow::{NarrowLifetime, collect_assigned_locals_resolved};
+use super::narrow::NarrowLifetime;
 
 /// The type of what a `for` over a `ty` takes one by one: the items of a list or a set, the chunks of a
 /// stream.
@@ -410,15 +409,6 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Ends what's narrowed on everything that a loop's body assigns: a round starts behind the one before it, and
-    /// so does the code after the loop, where a `break` may leave it.
-    fn enter_loop(&mut self, body: BlockId) {
-        let mut assigned = BTreeSet::new();
-        collect_assigned_locals_resolved(self.body, self.res, body, &mut assigned);
-        self.narrow.forget_in_loop(&assigned);
-        self.assigned.extend(assigned);
-    }
-
     fn check_for_stmt(
         &mut self,
         _stmt_id: StmtId,
@@ -428,7 +418,7 @@ impl InferCtx<'_> {
         key: Option<ExprId>,
         body: BlockId,
     ) -> Ty {
-        self.enter_loop(body);
+        self.enter_loop(None, body);
 
         let declared_elem = self.lower_type_ref(ty_ref);
         // A list written in the header is read by the type of the variable. Anything else has a type of its own.
@@ -509,7 +499,7 @@ impl InferCtx<'_> {
     }
 
     fn check_while_stmt(&mut self, cond: ExprId, body: BlockId) -> Ty {
-        self.enter_loop(body);
+        self.enter_loop(Some(cond), body);
 
         let cond_ty = self.type_expr(cond, Some(&Ty::Prim(Prim::Boolean)));
         let cond_r = self.unifier.resolve_deep(&cond_ty);
