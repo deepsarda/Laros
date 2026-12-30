@@ -5,11 +5,13 @@ use laros_diagnostics::messages::{T010, T011};
 use laros_diagnostics::{Arg, Message};
 use laros_hir::{BinaryOp, Expr, ExprId, Literal, StdId};
 
-use crate::fits::{Part, fit_each_other, no_equality, one_of};
+use crate::cases::{Union, is_empty_record};
+use crate::fits::{Part, fit_each_other, no_equality, one_of, without_label};
 use crate::packages::is_of_a_package;
 use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
+use super::super::cases_left::way_into;
 use super::super::{NULL, VALUE};
 use super::is_try::may_be_null;
 use super::units::error_of_currencies;
@@ -43,19 +45,49 @@ impl InferCtx<'_> {
                     };
                 let ty = self.type_comparison(expr_id, op, (lhs, &left), (rhs, &right));
                 let [left, right] = [left, right].map(|ty| self.unifier.resolve_deep(&ty));
-                // What's equal to a value isn't `null`.
-                for (side, ty, other) in [(lhs, &left, &right), (rhs, &right, &left)] {
-                    if matches!(ty, Ty::Nullable(_))
-                        && !may_be_null(other)
-                        && !other.contains_unknown()
+                let (left, right) = ((lhs, &left), (rhs, &right));
+                for ((side, ty), other) in [(left, right), (right, left)] {
+                    let tested = self.in_front_of_test(side);
+                    let says = if let Some(way) = self.way_to_only_value(ty, other) {
+                        // `plan == Free` says as much as `plan is Free`.
+                        (tested.with(self.db, &way), tested.without(self.db, &way))
+                    } else if matches!(ty, Ty::Nullable(_))
+                        && !may_be_null(other.1)
+                        && !other.1.contains_unknown()
                     {
-                        let there = self.in_front_of_test(side).with(self.db, &[VALUE]);
-                        self.narrows((expr_id, op == BinaryOp::Eq), side, (there, None));
-                    }
+                        // What's equal to a value isn't `null`.
+                        (tested.with(self.db, &[VALUE]), None)
+                    } else {
+                        continue;
+                    };
+                    self.narrows((expr_id, op == BinaryOp::Eq), side, says);
                 }
                 ty
             }
         }
+    }
+
+    /// The way from a `whole` to the case that a `value` of the type `ty` is written as, where that has only one value:
+    /// `Free`, or a record without fields. `None` for any other value (Language specification → Expressions → is, rule 3).
+    fn way_to_only_value(&self, whole: &Ty, (value, ty): (ExprId, &Ty)) -> Option<Vec<usize>> {
+        let (whole, _) = without_label(whole);
+        let mut way = way_into(self.db, whole.behind_null(), ty)?;
+        if let Some(union) = Union::of(self.db, ty) {
+            let case = if let Expr::Lit(Literal::String(text)) = &self.body.exprs[value] {
+                union.case_of_text(text)?
+            } else {
+                let written = self.types.cases.get(&value);
+                written.filter(|(def, _)| def == union.def())?.1
+            };
+            union.case(case).filter(|it| it.holds_nothing(self.db))?;
+            way.push(case);
+        } else if !is_empty_record(self.db, ty) {
+            return None;
+        }
+        if matches!(whole, Ty::Nullable(_)) {
+            way.insert(0, VALUE);
+        }
+        (!way.is_empty()).then_some(way)
     }
 
     /// Whether a side of `==` is read by the type of the other one: `"2026-10-03" == due` compares two dates.
