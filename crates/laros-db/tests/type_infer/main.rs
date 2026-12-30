@@ -179,6 +179,7 @@ mod rows_in_a_project;
 mod sessions_and_sources;
 mod soundness;
 mod tags_that_are_no_component;
+mod tests_of_a_path_with_a_question_mark;
 mod texts_split_at_nothing;
 mod texts_with_personal_data;
 mod the_expected_type;
