@@ -4,7 +4,7 @@
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T023};
 use laros_diagnostics::{Arg, BodyNode, Message, NoteId, nearest_name};
-use laros_hir::{AttrPrefix, Element, ElementId, MarkupChild, is_browser_event};
+use laros_hir::{AttrPrefix, AttrValue, Element, ElementId, MarkupChild, is_browser_event};
 
 use crate::decl::ParamSig;
 use crate::fits::{FitSite, fits, std_adt_named};
@@ -12,7 +12,7 @@ use crate::ty::Ty;
 
 use super::super::InferCtx;
 use super::super::near_names::{left_of, near_of};
-use super::attribute::At;
+use super::attribute::{At, is_plain};
 use super::handler::written;
 
 /// The component that a tag names, and its props.
@@ -78,6 +78,12 @@ impl Props<'_> {
             left,
         }
         .into()
+    }
+
+    /// The error for a tag that fills `prop` more than once.
+    fn filled_twice(&self, prop: Name) -> Message {
+        let component = self.component.clone();
+        T023::FilledTwice { component, prop }.into()
     }
 
     /// The event of `left` that `event` or nearly that means, whether the component names its events as in React or
@@ -184,13 +190,7 @@ impl InferCtx<'_> {
         for child in &elem.children {
             match child {
                 MarkupChild::Element(slot) if self.body.elements[*slot].tag.as_str() == "slot" => {
-                    let name = self.body.elements[*slot]
-                        .attrs
-                        .first()
-                        .map(|attr| &attr.name);
-                    let name = name.cloned().unwrap_or_else(Name::missing);
-                    let near = self.check_slot(*slot, &name, props, &passed);
-                    passed.push(near.unwrap_or(name));
+                    passed.push(self.check_slot(*slot, props, &passed));
                 }
                 MarkupChild::Text(text) if text.bytes().all(|byte| byte.is_ascii_whitespace()) => {}
                 MarkupChild::Element(_)
@@ -209,11 +209,13 @@ impl InferCtx<'_> {
                     T023::TakesNoContent { component }.into()
                 };
                 self.emit_element(elem_id, mistake);
+            } else if passed.contains(&children) {
+                self.emit_element(elem_id, props.filled_twice(children.clone()));
             }
             passed.push(children);
         }
 
-        // A `<slot>` without a name may be for any prop.
+        // A `<slot>` that names no prop may be for any.
         if passed.iter().any(Name::is_missing) {
             return;
         }
@@ -235,29 +237,60 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Checks that `<slot name>` fills a prop of the component that takes markup. Gives the one that a misspelled name
-    /// means, if the tag hasn't `passed` it.
-    fn check_slot(
-        &mut self,
-        slot: ElementId,
-        name: &Name,
-        props: &Props<'_>,
-        passed: &[Name],
-    ) -> Option<Name> {
+    /// Checks that `<slot name>` fills a prop of the component that takes markup, and that the tag hasn't `passed` it
+    /// already. Gives its name, or the one that a misspelled name means. The missing name where the slot has none.
+    fn check_slot(&mut self, slot: ElementId, props: &Props<'_>, passed: &[Name]) -> Name {
         let params = props.params;
-        if name.is_missing() || params.iter().any(|it| it.is_lost) {
-            return None;
-        }
-        let Some(param) = params.iter().find(|it| it.name == *name) else {
-            return self.emit_no_prop((slot, 0), props, (AttrPrefix::Plain, name), passed.iter());
+        let attr = self.body.elements[slot].attrs.first();
+        let bare = attr.filter(|it| matches!(it.value, AttrValue::Bare));
+        let Some(name) = bare.map(|it| it.name.clone()) else {
+            let prop = if let Some(attr) = attr.filter(|it| is_plain(it, "name"))
+                && let AttrValue::Text(written) = &attr.value
+                && !written.is_empty()
+            {
+                Name::new(written)
+            } else {
+                let open = self.open_slot(props, passed);
+                open.unwrap_or_else(|| Name::new("footer"))
+            };
+            self.emit_element(slot, T023::SlotWithoutAProp { prop });
+            return Name::missing();
         };
-        let markup = std_adt_named("Markup", []);
-        let expected = self.unifier.resolve_deep(&param.ty);
-        if !fits(self.db, &markup, &expected, FitSite::Normal).is_ok() {
-            let [found, expected] = [&markup, &expected].map(|ty| Arg::Ty(self.print_ty(ty)));
+        if params.iter().any(|it| it.is_lost) {
+            return name;
+        }
+        let Some(param) = params.iter().find(|it| it.name == name) else {
+            let named = (AttrPrefix::Plain, &name);
+            let near = self.emit_no_prop((slot, 0), props, named, passed.iter());
+            return near.unwrap_or(name);
+        };
+        if passed.contains(&name) {
+            self.emit_element_attr(slot, 0, props.filled_twice(name.clone()));
+        } else if !self.takes_markup(param) {
+            let expected = self.unifier.resolve_deep(&param.ty);
+            let [found, expected] =
+                [&std_adt_named("Markup", []), &expected].map(|ty| Arg::Ty(self.print_ty(ty)));
             self.emit_element_attr(slot, 0, T010::Mismatch { found, expected });
         }
-        None
+        name
+    }
+
+    /// The prop that a `<slot>` on a tag may still fill, which has `passed` those. One that it needs comes first.
+    fn open_slot(&self, props: &Props<'_>, passed: &[Name]) -> Option<Name> {
+        let is_open = |it: &&ParamSig| {
+            let is_named = !it.name.is_missing() && it.name.as_str() != "children";
+            is_named && !passed.contains(&it.name) && self.takes_markup(it)
+        };
+        let open = props.params.iter().filter(is_open);
+        let first = open.min_by_key(|it| may_be_left_out(it));
+        first.map(|it| it.name.clone())
+    }
+
+    /// Whether a `<slot>` can fill this prop.
+    fn takes_markup(&self, param: &ParamSig) -> bool {
+        let expected = self.unifier.resolve_deep(&param.ty);
+        let markup = std_adt_named("Markup", []);
+        fits(self.db, &markup, &expected, FitSite::Normal).is_ok()
     }
 }
 

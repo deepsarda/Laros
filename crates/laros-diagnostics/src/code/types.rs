@@ -121,7 +121,7 @@ macro_rules! type_codes {
             T023 {
                 meaning: "invalid component prop",
                 severity: Error,
-                explain: "Every attribute on a component tag must match one of its declared props, and every required prop without a default must be provided.",
+                explain: "Every attribute on a component tag must match one of its declared props, and every required prop without a default must be provided. A `<slot footer>` between the tags fills the prop `footer`, and a prop is filled only once.",
             }
             T024 {
                 meaning: "invalid indexing with `[ ]`",

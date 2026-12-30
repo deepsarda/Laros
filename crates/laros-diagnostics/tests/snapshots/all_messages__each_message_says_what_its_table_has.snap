@@ -922,6 +922,9 @@ S208.children-twice: This layout has its `children` in another place already, an
     - Keep the place where the page belongs, and take the other one out.
 S208.derived-not-needed: `derived` isn't needed inside «word»
     - Take it out. What stands here is worked out again when something changes.
+S208.slot-in-no-component: A `<slot>` only works directly between the tags of a component, where it fills one of its props
+    - To show what's between the tags of your own component, write `Markup «prop»` in its parentheses, and `@{«prop»}` here.
+    - For a part that only shows sometimes, pass it as an attribute, for example: `footer=@{if (editing) <SaveBar /> else null}`.
 S209.clause-not-here: A `db/` function and a helper can't write `«clause»`
     - Take the value as a parameter, and pass it from the exposed function.
 F002.near: There's no file at `«found»`
@@ -2012,6 +2015,10 @@ T023.missing-prop: `«component»` requires prop `«prop»`
 T023.missing-children: `«component»` needs `children`, and this tag has none
     - Put content between `<«component»>` and `</«component»>`.
     - If it may be empty, declare the prop as `Markup? children`.
+T023.slot-without-a-prop: This `<slot>` doesn't say which prop it fills
+    - Write the prop's name in the tag, for example: `<slot «prop»>…</slot>`.
+T023.filled-twice: `«component»` already has its `«prop»`
+    - Keep one of the two, or put both into one.
 T023.built-in-needs-content: `«component»` needs `children`, and this tag has none
     - Put content between `<«component»>` and `</«component»>`.
 T023.prop-is-no-text: `«prop»` of `«component»` is a `«expected»`, and a value in quotes is always text

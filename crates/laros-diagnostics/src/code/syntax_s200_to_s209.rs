@@ -49,9 +49,9 @@ macro_rules! syntax_codes_s200_to_s209 {
                 explain: "`requires Viewer` lets in only people who are signed in. It goes on a page, a layout or a function that the browser can call. A component can't turn anyone away, since the page around it is shown already. With a `?` it would let everyone in, and that's what `uses Viewer?` says: the value may be missing, and your code decides what happens then.",
             }
             S208 {
-                meaning: "declaration in a place that can't have it, like an `effect` inside an `if`",
+                meaning: "declaration or `<slot>` in a place that can't have it, like an `effect` inside an `if`",
                 severity: Error,
-                explain: "A component, a page or a layout has its state, its effects and its refs once, for as long as it's on the page. So `mut`, `derived`, `source`, `url mut`, `local mut`, `ref`, `mount` and `effect` stand directly in its body, outside of every `if`, `match` and `for`. What's inside of those comes and goes. A row that needs state of its own becomes a component. A layout shows its page there too, with one `children`: without it no page would show. A function runs from top to bottom and is done, so of these it can only have a `mut`.",
+                explain: "A component, a page or a layout has its state, its effects and its refs once, for as long as it's on the page. So `mut`, `derived`, `source`, `url mut`, `local mut`, `ref`, `mount` and `effect` stand directly in its body, outside of every `if`, `match` and `for`. What's inside of those comes and goes. A row that needs state of its own becomes a component. A layout shows its page there too, with one `children`: without it no page would show. A function runs from top to bottom and is done, so of these it can only have a `mut`. A `<slot>` fills a prop of the component that it's in, so it stands directly between the tags of one.",
             }
             S209 {
                 meaning: "`requires` or `uses` on a function that can't have one",

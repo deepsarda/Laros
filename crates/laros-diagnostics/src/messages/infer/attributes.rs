@@ -88,6 +88,17 @@ messages! {
                 "If it may be empty, declare the prop as `Markup? children`.",
             ],
         }
+        // As in HTML, which writes `<slot name="header">`.
+        SlotWithoutAProp {
+            holes: [prop],
+            text: "This `<slot>` doesn't say which prop it fills",
+            help: ["Write the prop's name in the tag, for example: `<slot «prop»>…</slot>`."],
+        }
+        FilledTwice {
+            holes: [component, prop],
+            text: "`«component»` already has its `«prop»`",
+            help: ["Keep one of the two, or put both into one."],
+        }
         BuiltInNeedsContent {
             holes: [component],
             text: "`«component»` needs `children`, and this tag has none",

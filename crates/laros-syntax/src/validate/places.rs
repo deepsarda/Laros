@@ -1,6 +1,6 @@
 //! Where the words may stand that a component, a page or a layout has once: `mut`, `derived`, `source`, `url mut`,
 //! `local mut`, `ref`, `mount` and `effect` (Language specification → Declarations → Values, The body, rule 7), the
-//! `children` of a layout, and an [`await`](super::awaits).
+//! `children` of a layout, a `<slot>`, and an [`await`](super::awaits).
 //!
 //! What's around a node is kept on one walk through the tree, so a text of nothing but `if (a) { if (a) { …` takes
 //! no longer than any other.
@@ -15,6 +15,7 @@ use super::Errors;
 use crate::ast::support::{own_tokens, token_of};
 use crate::ast::{self, AstNode, ValueModifier};
 use crate::lexer::syntax_anchor;
+use crate::name_case::starts_uppercase;
 use crate::{SyntaxKind, SyntaxNode, SyntaxToken};
 
 /// What the statements around a node are the body of.
@@ -146,6 +147,7 @@ impl Places {
             | SyntaxKind::MOUNT_DECL
             | SyntaxKind::EFFECT_DECL => self.check_declaration(node, errors),
             SyntaxKind::TAG_ATTRIBUTE => self.check_tag_of_a_ref(node, errors),
+            SyntaxKind::ELEMENT => check_slot(node, errors),
             SyntaxKind::PREFIX_EXPR => self.check_await(node, errors),
             // The page must not go while its layout stays (Markup → Slots, rule 6).
             SyntaxKind::PATH_EXPR if self.here.is_a_layout && node.text() == "children" => {
@@ -251,6 +253,35 @@ impl Places {
             errors.push(S208::RefMayBeMissing { name, ty }, at);
         }
     }
+}
+
+/// Checks that the element at `node`, if it's a `<slot>`, stands directly between the tags of a component (Markup →
+/// Slots, rule 5). In an element that's never closed, it may be meant to, and that one has its error.
+fn check_slot(node: &SyntaxNode, errors: &mut Errors<'_>) {
+    let tag_of = |element: ast::Element| element.start_tag()?.name_token();
+    let element = ast::Element::cast(node.clone());
+    let Some(slot) = element.and_then(tag_of).filter(|it| it.text() == "slot") else {
+        return;
+    };
+    let content = node.parent().filter(|it| it.kind() == SyntaxKind::CONTENT);
+    let around = content.and_then(|it| ast::Element::cast(it.parent()?));
+    let is_right = around.is_some_and(|around| {
+        around.end_tag().is_none() || tag_of(around).is_some_and(|it| starts_uppercase(it.text()))
+    });
+    if !is_right {
+        let prop = prop_of_slot(node).unwrap_or_else(|| "children".to_owned());
+        errors.push(S208::SlotInNoComponent { prop }, slot.text_range());
+    }
+}
+
+/// The prop that a `<slot>` means: `header` in `<slot header>`, and in the `<slot name="header">` of other languages.
+fn prop_of_slot(slot: &SyntaxNode) -> Option<String> {
+    let tag = ast::Element::cast(slot.clone())?.start_tag()?;
+    let written = tag.tag_attributes().next()?.syntax().text().to_string();
+    let name = written.strip_prefix("name=").unwrap_or(&written);
+    let name = name.trim_matches('"');
+    let is_a_name = !name.is_empty() && name.chars().all(char::is_alphanumeric);
+    is_a_name.then(|| name.to_owned())
 }
 
 /// The word or the two words that a declaration starts with, `effect` or `url mut`, and where they stand.

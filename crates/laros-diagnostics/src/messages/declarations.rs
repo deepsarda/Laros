@@ -473,5 +473,14 @@ messages! {
             text: "`derived` isn't needed inside «word»",
             help: ["Take it out. What stands here is worked out again when something changes."],
         }
+        // As in Vue, Svelte and Astro, where a component writes `<slot />` to show its content.
+        SlotInNoComponent {
+            holes: [prop],
+            text: "A `<slot>` only works directly between the tags of a component, where it fills one of its props",
+            help: [
+                "To show what's between the tags of your own component, write `Markup «prop»` in its parentheses, and `@{«prop»}` here.",
+                "For a part that only shows sometimes, pass it as an attribute, for example: `footer=@{if (editing) <SaveBar /> else null}`.",
+            ],
+        }
     }
 }
