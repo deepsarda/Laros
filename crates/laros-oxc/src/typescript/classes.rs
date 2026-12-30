@@ -140,16 +140,18 @@ impl<'a> Reader<'a> {
                 }
                 ClassElement::PropertyDefinition(it) if is_here(it.r#static, it.accessibility) => {
                     let (written, value) = (it.type_annotation.as_deref(), it.value.as_ref());
-                    let nothrow = self.file.is_marked_nothrow(it.span.start);
                     let function = if written.is_none() {
-                        self.signature_of_value(value, meanings, nothrow)
+                        self.signature_of_value(value, meanings, false)
                     } else {
                         None
                     };
-                    let ty = match function {
+                    let mut ty = match function {
                         Some(function) => JsType::Function(Box::new(function)),
                         None => self.written_or_said(written, value, meanings),
                     };
+                    if let JsType::Function(form) = &mut ty {
+                        form.nothrow = self.file.is_marked_nothrow(it.span.start);
+                    }
                     add_field(&mut object, &it.key, ty, it.optional);
                 }
                 ClassElement::AccessorProperty(it) if is_here(it.r#static, it.accessibility) => {

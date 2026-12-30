@@ -131,15 +131,12 @@ impl<'a> Reader<'a> {
             DeclaredValue::Class(it) => return self.class_value(name, it),
             DeclaredValue::Unread => return JsType::Unread,
         };
-        let form = if let Some(TSType::TSFunctionType(it)) = ty {
-            let params = (it.type_parameters.as_deref(), &*it.params);
-            self.signature(params, Some(&it.return_type), &[], nothrow)
-        } else if let Some(ty) = ty {
+        let form = if let Some(ty) = ty {
             let ty = self.ty(ty, &[]);
             let JsType::Function(form) = ty else {
                 return ty;
             };
-            *form
+            JsSignature { nothrow, ..*form }
         } else if let Some(form) = self.signature_of_value(value.as_deref(), &[], nothrow) {
             form
         } else {
