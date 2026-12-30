@@ -80,10 +80,15 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `prices.sum()` on a `List<Money<Currency>>` advises `.sumIn(Currency)`, which is no currency. Better: `.sumIn(…)` with one that's in the code, like `order.currency`.
 - `FieldError(field: email, …)` outside a function for `@validate` says that there's nothing called `email`, and not that a field's bare name only stands there.
 - Two tags in one `@{ }` that isn't a block have the error of the parser, and `T028.tag-not-used` would say it better.
+- Calling a `@validate` method, like `s.passwordsMatch()`, has no error, though the design has one. The call gives what the check finds, and nothing goes wrong.
+- `req.cookies` in a raw route doesn't say that cookies are declared, as the design does. Its place is a row in the table of members.
+- `f.input` has no error where the input holds a `Password`, though it's dropped when the run ends.
+- `ref="box"`, in quotes, has no error.
 
 ## Later phases
 
 - Tests (phase 7): the spec doesn't say how to mock a `db/` function that returns `void`.
+- The lints (phase 4): `groupReferenceInText`, for a `"$1"` in `replaceAll`, and `keyInSource`, for a key written into the code. Neither has any code yet.
 - The graph (phase 3): `names.sorted()` alone on a line does nothing, and has no error until the graph knows which functions only give a value.
 - Packages (phase 2, or when an app needs it): a package's tagged strings other than `sql`, and types like `K extends keyof M`, are read as a `JsValue`.
 

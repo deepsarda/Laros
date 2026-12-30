@@ -8970,7 +8970,7 @@ A value of type `A` can be used where `B` is expected **only** when:
 2. `B` is `A?`;
 3. `A` is `never`;
 4. `B` is `Markup`, and `A` is a text value or a list of them;
-5. both are function types with the same parameter types, and either `A`'s return type can be used where `B`'s is expected, by any rule but rule 9, or `B` returns `void` **and `A` doesn't return a `Result`**;
+5. both are function types with the same parameter types, and either `A`'s return type can be used where `B`'s is expected, by any rule but rule 9, or `B` returns `void` **and `A` doesn't return a `Result`**. A parameter of the type `void` counts as none: where a call hands its result to an `onDone` and gives a `void`, `() => close()` fits;
 6. `B` is `Pii<A>`: a plain value can take the label;
 7. `A` is `Owned<B>`: an owned value can be used as a plain one. The reverse never holds;
 8. `A` is `C?`, `B` is `D?`, and a `C` can be used where a `D` is expected;
