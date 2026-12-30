@@ -4,18 +4,23 @@
 //! - Tables of small files with their errors: interfaces, the members of a union, and names outside the code.
 //! - Automated `explain` compilation check for every `T001`–`T009` code.
 
-mod diagnostics;
+mod defaults_of_parameters;
+mod errors_in_a_written_type;
+mod errors_in_an_impl;
 mod explain_examples;
 mod impls;
+mod impls_of_a_type;
 mod inhabited;
 mod interfaces;
 mod keys_of_maps_and_sets;
 mod marked_rows;
 mod members_of_a_union;
 mod names_of_fields_outside_the_code;
+mod one_mistake_one_error;
 mod parameters_of_a_page;
-mod queries;
 mod what_a_declaration_writes_down;
+mod what_a_signature_says;
+mod what_a_type_consists_of;
 mod what_an_exposed_function_sends;
 
 use std::ops::Range;
@@ -25,6 +30,7 @@ use laros_db::{
     DbLocate, ItemId, LarosDb, TypeDefKeyId, file_diagnostics, file_items, placed_diagnostics,
 };
 use laros_diagnostics::{Code, CommandKind, Diagnostic, Locate, Message, NoSource};
+use laros_hir::{StdId, StdKind};
 use laros_types::TypeDefId;
 
 pub fn fp(s: &str) -> FilePath {
@@ -55,6 +61,12 @@ pub fn item_id_by_name<'db>(db: &'db LarosDb, path: &str, name: &str) -> ItemId<
 
 pub fn type_def_key_by_name<'db>(db: &'db LarosDb, path: &str, name: &str) -> TypeDefKeyId<'db> {
     TypeDefKeyId::new(db, TypeDefId::Item(item_key_by_name(db, path, name)))
+}
+
+pub fn std_id(name: &str) -> StdId {
+    StdId::of(name, StdKind::Type)
+        .or_else(|| StdId::of(name, StdKind::Api))
+        .unwrap_or_else(|| panic!("missing StdId `{name}`"))
 }
 
 pub fn impl_keys(db: &LarosDb, path: &str) -> Vec<ItemKey> {
