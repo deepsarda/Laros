@@ -1,6 +1,6 @@
 # A walk through the Laros codebase
 
-This is meant to be read once, from top to bottom, in about half an hour. It describes the code at commit `8720f4f5` (27 December 2026). All output shown is real. `…` marks what was cut.
+This is meant to be read once, from top to bottom, in about three quarters of an hour. It describes the code at commit `e9e9c84c` (30 December 2026). All output shown is real. `…` marks what was cut.
 
 **Errors are short, fixed messages**, as described in [errors.md](./errors.md). Section 5 is about code from other languages.
 
@@ -8,34 +8,36 @@ Where the code and the spec ([design.md](./design.md)) differ, this describes th
 
 ## 1. The big picture
 
-**What exists is the front end of a compiler.** It reads `.lr` files, builds a syntax tree for each, works out what every name refers to, and lists the mistakes it finds. It does this incrementally: after an edit, it redoes only the work that the edit affects.
+**What exists is the half of a compiler that finds mistakes.** It reads `.lr` files, builds a syntax tree for each, works out what every name refers to, gives every value a type, and lists the mistakes it finds. `laros check` prints that list. All of it is incremental: after an edit, it redoes only the work that the edit affects.
 
 **What doesn't exist yet:**
 
-- **Type checking.** `todos.fliter(…)` gets no error today, because only the type of `todos` says which members it has.
+- **The graph.** Nothing knows yet where each part of a page runs, what it reads, and who may see it. This is the next stage.
 - **Everything after it:** code generation, the server and browser runtimes, the formatter and the language server.
-- **The `laros` command.** The front end is a library. Its last function, `placed_diagnostics`, is called only by tests, so nothing in the repo runs it on a file for you. Section 7 has a short program that does.
 
-The [implementation plan](./implementation-plan.md) has eight phases. Phase 0 is done, phase 1 (this front end) is built and being finished, and phases 2 to 7 haven't started. The README's list of crates is a plan too: 12 of the crates it names don't exist.
+The [implementation plan](./implementation-plan.md) has the phases, and how far each one is. The [README](../README.md) lists the crates that exist and those that are only planned.
 
 An arrow below means "uses":
 
 ```mermaid
 flowchart TD
-  db["laros-db<br/>runs the stages, and only when needed"] --> hir["laros-hir<br/>declarations, bodies and names"]
-  db --> syntax["laros-syntax<br/>text to tree"]
-  hir --> syntax
-  hir --> diag["laros-diagnostics<br/>errors as data, and their wording"]
-  db --> diag
-  syntax --> diag
+  cli["laros-cli<br/>the laros command"] --> db["laros-db<br/>runs the stages, and only when needed"]
+  db --> types["laros-types<br/>types, and the check of every match"]
+  db --> back["laros-parse-back<br/>markup, as a browser reads it"]
+  types --> oxc["laros-oxc<br/>reads TypeScript"]
+  types --> hir["laros-hir<br/>declarations, bodies and names"]
+  back --> hir
+  hir --> syntax["laros-syntax<br/>text to tree"]
+  syntax --> diag["laros-diagnostics<br/>errors as data, and their wording"]
   diag --> base["laros-base<br/>small shared types"]
-  support["laros-test-support<br/>random tests"] --> docs["laros-docs<br/>reads design.md"]
-  xtask["xtask<br/>maintenance commands"] --> docs
+  xtask["xtask<br/>maintenance commands"] --> oxc
+  xtask --> docs["laros-docs<br/>reads design.md"]
+  support["laros-test-support<br/>random tests"] --> docs
 ```
 
-`laros-syntax`, `laros-hir` and `laros-db` also use `laros-base` directly. The tests of `laros-syntax` and `laros-db` use `laros-test-support` and `laros-docs`, and those of `laros-diagnostics` use `laros-test-support`.
+Arrows that others already lead to are left out: `laros-db` also uses `laros-hir` and `laros-syntax` directly, for example. What's missing is on purpose: `laros-types` and `laros-parse-back` don't use `laros-syntax`, so they can't look at the tree. The tests of several crates also use `laros-test-support` and `laros-docs`. The last crate, `laros-workspace-features`, has no code, and its `Cargo.toml` says what it's for.
 
-By size, `laros-syntax` is about half of all source code, and `laros-hir` comes second. `laros-db` is tiny, though it ties everything together. There's more test code than source code.
+By size, `laros-syntax` comes first, then `laros-types`, then `laros-hir`. `laros-db` is small, though it ties everything together. There's more test code than source code.
 
 ## 2. One program, through every stage
 
@@ -48,13 +50,15 @@ record Todo {
 }
 
 component TodoList(List<Todo> todos) {
-  number left = todos.filter((Todo t) => !t.done).length
+  derived number left = todos.filter((Todo t) => !t.done).length
   <p>@{left} left</p>
-  for (Todo t of todos) {
+  for (Todo t of todos; key t.title) {
     <li>@{t.title}</li>
   }
 }
 ```
+
+`derived` means that `left` is worked out again when `todos` changes. The `key` tells the rows of the loop apart.
 
 ### Stage 1: tokens
 
@@ -77,21 +81,21 @@ MARKUP_TEXT " left"   LT_SLASH "</"   TAG_NAME "p"   GT ">"
 The **parser** turns the tokens into a tree. This is line 8, `<p>@{left} left</p>`. The numbers are byte positions in the file:
 
 ```text
-EXPR_STMT@145..164
-  ELEMENT@145..164
-    START_TAG@145..148
-      LT@145..146 "<"
-      TAG_NAME@146..147 "p"
-      GT@147..148 ">"
-    CONTENT@148..160
-      INSERTION_EXPR@148..155
-        AT_BRACE@148..150 "@{"
-        EXPR_STMT@150..154
-          PATH_EXPR@150..154
-            NAME@150..154 "left"
-        R_BRACE@154..155 "}"
-      MARKUP_TEXT@155..160 " left"
-    END_TAG@160..164
+EXPR_STMT@153..172
+  ELEMENT@153..172
+    START_TAG@153..156
+      LT@153..154 "<"
+      TAG_NAME@154..155 "p"
+      GT@155..156 ">"
+    CONTENT@156..168
+      INSERTION_EXPR@156..163
+        AT_BRACE@156..158 "@{"
+        EXPR_STMT@158..162
+          PATH_EXPR@158..162
+            NAME@158..162 "left"
+        R_BRACE@162..163 "}"
+      MARKUP_TEXT@163..168 " left"
+    END_TAG@168..172
       …
 ```
 
@@ -117,11 +121,11 @@ The code inside each declaration is turned ("lowered") into a **body**: flat lis
 ```text
 locals:
   l0: Local { name: Name("todos"), origin: Param }
-  l1: Local { name: Name("left"), origin: Value(Const) }
+  l1: Local { name: Name("left"), origin: Value(Derived) }
   l3: Local { name: Name("t"), origin: ForItem }
 stmts:
-  s1: Value { kind: Const, ty: Idx(0), local: Idx(1), init: Some(Idx(7)), … }
-  s4: For { local: Idx(3), ty: Idx(2), items: Idx(9), key: None, body: Idx(1) }
+  s1: Value { kind: Derived, ty: Idx(0), local: Idx(1), init: Some(Idx(7)), … }
+  s4: For { local: Idx(3), ty: Idx(2), items: Idx(9), body: Idx(1), … }
 exprs:
   e0: Path(Path { segments: [Name("todos")] })
   e1: Field { base: Idx(0), name: Name("filter"), optional: false }
@@ -139,7 +143,7 @@ A declaration has two bodies: its block, and a **signature body** with its param
 
 ### Stage 5: names
 
-**Name resolution** decides what each name means. For the component's body (the notes on the right were added here):
+**Name resolution** decides what each name means. Here's a part of it for the component's body (the notes on the right were added):
 
 ```text
 expr_resolutions:
@@ -151,18 +155,52 @@ type_resolutions:
   t1: Item(ItemKey { …, kind: Record, name: Ident(Name("Todo")), … })
 ```
 
-`filter`, `length` and `title` are missing because they're members, which wait for types.
+`filter`, `length`, `done` and `title` are missing. They're members, and only the type of what's before the dot says which members there are. So they wait for the next stage.
 
-### Stage 6: errors, and what an edit costs
+### Stage 6: types
 
-The program has no mistakes, so its list of errors is empty. What's worth seeing is what runs again after an edit. Every stage is a **query**: a function whose result is remembered. This was measured for the file above:
+**Type checking** gives every value a type, and settles the names that waited. It takes one declaration at a time. This is what it finds in line 7:
 
-| Edit | Parse and lower again | Names resolved again | Errors collected again |
-|---|---|---|---|
-| A comment and a blank line above everything | yes | none | no |
-| `left` → `to do` in the `<p>` | yes | the component's block | yes |
-| A field added to `Todo` | yes | the record's signature | yes |
-| The component renamed | yes | all four bodies | yes |
+| Value | Its type | Why |
+|---|---|---|
+| `todos` | `List<Todo>` | The parameter says so |
+| `t` | `Todo` | The lambda says so, and `filter` gives it one |
+| `t.done` | `boolean` | It's a field of `Todo` |
+| `(Todo t) => !t.done` | `(Todo) => boolean` | It's a function of that kind, and `filter` asks for one |
+| `todos.filter(…)` | `List<Todo>` | [List.lr](../crates/laros-hir/src/std_lib/files/List.lr), a file of the standard library, says that `filter` gives a list of the same type |
+| `todos.filter(…).length` | `number` | It's a field of every list. And `left` is declared as a `number`, so it fits |
+
+> **Idea: types come from two sides.** Where code says which type it expects, that type goes down into the value. `[]` alone could be any list, but in `List<Todo> open = []` it's a list of todos. The type that's found comes up from the parts of the value, as in the table. Then the two are compared, always by the same function, `fits`.
+
+Two more checks belong to this stage. This program has nothing for them, so here's a mistake for each. The first asks **whether every `match` names every case**:
+
+```text
+error[T025]: This `match` has no arm for `Yellow` (lib/account.lr:3).
+           3 |   return match (light) {
+             |          ^^^^^^^^^^^^^
+             Add an arm for what's missing, for example: `Yellow => …`.
+```
+
+The second asks **whether a browser builds the markup as it's written**. It prints the tags as HTML, reads them with a real HTML parser and compares:
+
+```text
+error[H003]: This `<div>` can't go in the `<p>` around it, so a browser ends the `<p>` too early (components/a.component.lr:2).
+           2 |   <p>First <div>second</div></p>
+             |             ^^^
+             - Use a `<div>` in place of the `<p>`.
+             - To keep the `<p>`, move the `<div>` out of it.
+```
+
+### Stage 7: errors, and what an edit costs
+
+The program has no mistakes, so its list of errors is empty. What's worth seeing is what runs again after an edit. Every stage is a **query**: a function whose result is remembered. For the file above:
+
+| Edit | Parse and lower again | Names resolved again | Types checked again | Errors collected again |
+|---|---|---|---|---|
+| A comment and a blank line above everything | yes | none | none | no |
+| `left` → `to do` in the `<p>` | yes | the component's block | the component | yes |
+| A field added to `Todo` | yes | the record's signature | the record, and the component, which reads its fields | yes |
+| The component renamed | yes | all four bodies | the component | yes |
 
 > **Idea: stop as soon as a result comes out the same.** A library called Salsa remembers each query's result, and which other queries it read. After an edit it runs the affected queries again, but if one gives the same result as before, whatever depends on it isn't run. The comment changes the tree, so the file is parsed and lowered again. The item tree, the bodies and the parser's errors come out equal, and everything stops there. The code calls such a stopping point a *firewall*, and the early stop *backdating*.
 
@@ -173,21 +211,12 @@ An edit always costs one full parse of its file, and lowering of all its bodies.
 Now the `)` after `!t.done` is missing on line 7:
 
 ```text
-  number left = todos.filter((Todo t) => !t.done.length
+  derived number left = todos.filter((Todo t) => !t.done.length
   <p>@{left} left</p>
-  for (Todo t of todos) {
+  for (Todo t of todos; key t.title) {
 ```
 
-**Found.** Inside `( )` a line break ends nothing, so the parser reads past the end of the line. After the lambda it expects `,` or `)`, and finds the `<` of `<p>`. This first attempt goes badly. It does say that the `(` is never closed, but it skips everything up to the loop's `{`:
-
-```text
-ERROR@144..187
-  LT@144..145 "<"
-  ATTR_NAME@145..146 "p"
-  …
-  KW_FOR@166..169 "for"
-  …
-```
+**Found.** Inside `( )` a line break ends nothing, so the parser reads past the end of the line. After the lambda it expects `,` or `)`, and finds the `<` of `<p>`. This first attempt goes badly. It does say that the `(` is never closed, but everything from the `<p>` to the loop's `{` ends up in one `ERROR` node, so the paragraph and the loop are lost.
 
 **Recovered.** The parser noted that the `(` was never closed. When that happens, the whole file is parsed a second time, with the indentation as a hint. This is the core of `parse_with_entry` in [parser/mod.rs](../crates/laros-syntax/src/parser/mod.rs):
 
@@ -212,9 +241,9 @@ In the second parse, a suspicious opening ends at the first line below it that i
 
 ```text
 Diagnostic {
-    message: S021.bracket { open: Quote(… 114..115), close: Text(")") },
-    anchor: Syntax { file: "components/todo-list.component.lr", range: 114..115 },
-    edit: Some(…),   // write a `)` at 141
+    message: S021.bracket { open: Quote(… 122..123), close: Text(")") },
+    anchor: Syntax { file: "components/todo-list.component.lr", range: 122..123 },
+    edit: Some(…),   // write a `)` at 149
     …
 }
 ```
@@ -236,16 +265,16 @@ Bracket {
 
 ```text
 error[S021]: This `(` is never closed (components/todo-list.component.lr:7).
-           7 |   number left = todos.filter((Todo t) => !t.done.length
-             |                             ^
+           7 |   derived number left = todos.filter((Todo t) => !t.done.length
+             |                                     ^
              Add the missing `)`.
 1 error
 Read more: laros explain S021
 ```
 
-`!t.done.length` is still wrong, since a boolean has no length. Nothing says so, because that needs types.
+`!t.done.length` is wrong too, since a boolean has no length. Nothing says so yet, because the types of a declaration with a syntax error keep their errors to themselves: they may only follow from the syntax error. Once the `(` is closed, they speak up.
 
-**A mistake from another stage.** With `@{lefts}` in the `<p>`, the syntax is right, so the parser has nothing to say. Name resolution finds nothing, and reports `F007`:
+**Mistakes from other stages.** With `@{lefts}` in the `<p>`, the syntax is right, so the parser has nothing to say. Name resolution finds nothing, and reports `F007`:
 
 ```text
 error[F007]: There's nothing called `lefts` here (components/todo-list.component.lr:8).
@@ -255,6 +284,17 @@ error[F007]: There's nothing called `lefts` here (components/todo-list.component
 ```
 
 Its place isn't a byte range but "expression 8 in the block of `TodoList`". So the error, too, survives a comment added above it: only its line number is worked out again.
+
+With `todos.fliter(…)` in line 7, names have nothing to say either, since `fliter` waits for the types. They know what a list has:
+
+```text
+error[T014]: `List<Todo>` has no member called `fliter` (components/todo-list.component.lr:7).
+           7 |   derived number left = todos.fliter((Todo t) => !t.done).length
+             |                         ^^^^^^^^^^^^
+             Did you mean `filter`?
+```
+
+What `todos.fliter(…)` gives is unknown now. An unknown type fits everywhere, so nothing complains about `.length` or about `left`.
 
 ## 4. The crates, one by one
 
@@ -343,7 +383,7 @@ Everything about errors that doesn't depend on how they were found.
 
 - [model.rs](../crates/laros-diagnostics/src/model.rs) has `Diagnostic`, `Arg` and `Edit`. An `Edit` is a suggested change to the text, marked as safe or not.
 - [anchor.rs](../crates/laros-diagnostics/src/anchor.rs) has `Anchor`, the ways to say where an error is. Only errors about the text itself hold byte ranges. The others name a declaration, or a node in a body.
-- [code/](../crates/laros-diagnostics/src/code/mod.rs) is the table of codes. `S` is syntax, `F` is files and names, `G` is the config file, and `H` is markup and accessibility.
+- [code/](../crates/laros-diagnostics/src/code/mod.rs) is the table of codes. `S` is syntax, `F` is files and names, `G` is the config file, `T` is types, `L` is labels of personal data, and `H` is markup and accessibility.
 - [messages/](../crates/laros-diagnostics/src/messages/mod.rs) has the sentences, one file for each area. [words/rows/](../crates/laros-diagnostics/src/words/mod.rs) has the table of words from other languages. [note/](../crates/laros-diagnostics/src/note/mod.rs) has the phrases that fill a hole of a message, like "after this text".
 - [codes.list](../crates/laros-diagnostics/codes.list) lists every code ever used, retired ones included. A test keeps it in step with the table, so that a code is never reused.
 - [one_per_line.rs](../crates/laros-diagnostics/src/one_per_line.rs) chooses the errors that are shown, one for a line. Every stage hands over all it finds.
@@ -357,11 +397,11 @@ Tree in, meaning out. HIR stands for "high-level intermediate representation": t
 
 - **[file_kind.rs](../crates/laros-hir/src/file_kind.rs)** decides from the path alone whether a file is a page, a component, server code, a test and so on. It never reads the text.
 - **[item_tree/](../crates/laros-hir/src/item_tree/mod.rs)** is stage 3.
-- **[body/](../crates/laros-hir/src/body/mod.rs)** is stage 4. [body/model/mod.rs](../crates/laros-hir/src/body/model/mod.rs) defines `Expr`, `Stmt` and the rest. It's worth reading in full, since type checking will be written against it. The `lower_*.rs` files next to it produce them.
+- **[body/](../crates/laros-hir/src/body/mod.rs)** is stage 4. [body/model/mod.rs](../crates/laros-hir/src/body/model/mod.rs) defines `Expr`, `Stmt` and the rest. It's worth reading in full, since type checking works on it, and the graph will too. The `lower_*.rs` files next to it produce them.
 - **[scope/](../crates/laros-hir/src/scope/mod.rs)** works out which names a file has at its top level: its own declarations, then its imports. It also builds `db`, `content` and `env`, whose members come from the project's files: `db.orders` is the file `db/orders.lr`.
 - **[resolve/](../crates/laros-hir/src/resolve/mod.rs)** is stage 5, names inside bodies.
 - **[settings/](../crates/laros-hir/src/settings/mod.rs)** has the table of `app.config.lr`'s settings, and checks the file against it.
-- **[std_lib/](../crates/laros-hir/src/std_lib/mod.rs)** has the table of the standard library's names. When a name is found nowhere, resolve also asks the table of words from other languages. It's never asked before that, so it can't affect correct code.
+- **[std_lib/](../crates/laros-hir/src/std_lib/mod.rs)** has the standard library: the table of its names, and its declarations, which the next part is about. When a name is found nowhere, resolve also asks the table of words from other languages. It's never asked before that, so it can't affect correct code.
 
 **How a value's name is looked up** (`lookup_value` in [resolve/lookup.rs](../crates/laros-hir/src/resolve/lookup.rs)):
 
@@ -381,15 +421,130 @@ error[F010]: `sum` calls `total`, and that uses `shipping`, which only gets its 
              Move the line with `shipping` above this one.
 ```
 
-**How broken code passes through.** Lowering never fails. Where the tree has an error, the body gets `Expr::Refused`, `Stmt::Refused` or a missing name, and later stages skip it silently. If a declaration lost its name, an unknown name nearby may be that one, so it gets no error ([resolve/lost.rs](../crates/laros-hir/src/resolve/lost.rs)). A name that can't be judged before types exist is marked as waiting, like `Sent`, which may be a case of some union.
+**How broken code passes through.** Lowering never fails. Where the tree has an error, the body gets `Expr::Refused`, `Stmt::Refused` or a missing name, and later stages skip it silently. If a declaration lost its name, an unknown name nearby may be that one, so it gets no error ([resolve/lost.rs](../crates/laros-hir/src/resolve/lost.rs)). A name that only the types can judge is marked as waiting, like `Sent`, which may be a case of some union.
+
+### laros-hir: the standard library's files
+
+The standard library is declared in Laros itself, in the files of [std_lib/files/](../crates/laros-hir/src/std_lib/files). The compiler has them built in, and reads them with the same parser as yours. This is from `List.lr`:
+
+```text
+record List<T> {
+  number length
+  …
+}
+function List<T> filter<T>(List<T> list, boolean test(T item)) {}
+```
+
+- **The fields of the record are the facts** that you read without a call, like `length`.
+- **A function whose first parameter has the file's type is called on a value**, as `todos.filter(…)` is. Any other is called on the type's name, like `List.range(0, 5)`.
+- **Two functions of one name are two forms of it.** A call means the one that its arguments fit.
+- **The braces are empty.** The files say what a function takes and gives, and not what it does.
+
+Most files are about one type or one module, like `Upload.lr` and `http.lr`. Types without functions stand together by topic, like those in `failures.lr`. A few files have a job of their own: `attributes.lr` has every attribute, `head.lr` what goes into `head { }`, `components.lr` the built-in components, `nullable.lr` what every `T?` has, and `everywhere.lr` the functions without anything in front, like `redirect`.
+
+**Marks** in front of a function or a parameter, like `@leaves`, say what the types can't. Section 7 says when you need which. The comment at the top of [library.rs](../crates/laros-hir/src/std_lib/library.rs) has all the rules, and `LibraryFile` there is how the rest of the compiler asks for a declaration.
+
+Not everything about the library is in these files. [table.rs](../crates/laros-hir/src/std_lib/table.rs) says which names exist. [mod.rs](../crates/laros-hir/src/std_lib/mod.rs) has lists of types with something in common, like `is_live`, and [keeps.rs](../crates/laros-hir/src/std_lib/keeps.rs) the functions that `action` and `formFor` keep to run later.
+
+### laros-types: the parts
+
+Gives every value a type, and finds the mistakes that types show. It reads bodies and resolved names. It knows neither the syntax tree nor Salsa.
+
+- **[ty/](../crates/laros-types/src/ty/mod.rs)** has `Ty`, what a type is. `print_ty` writes one as an error shows it.
+- **[decl/](../crates/laros-types/src/decl/mod.rs)** says what a declaration means to others, without looking into its block. `compute_signature` gives the types of its parameters and its result, and `compute_type_decl` the fields of a record or the cases of a union. `compute_decl_checks` in [checks.rs](../crates/laros-types/src/decl/checks.rs) finds what's wrong with the declaration itself.
+- **[infer/](../crates/laros-types/src/infer/mod.rs)** walks through the code in a body. It's the largest part, and the next heading is about it.
+- **[fits/](../crates/laros-types/src/fits/mod.rs)** answers one question: can a value of this type go where that type is expected? The comments number its rules like the spec does.
+- **[match_check/](../crates/laros-types/src/match_check/mod.rs)** finds the cases that a `match` leaves out, and the arms that can never match. `cover` in [walk.rs](../crates/laros-types/src/match_check/walk.rs) is its core.
+- **[packages/](../crates/laros-types/src/packages/mod.rs)** turns JavaScript's types into Laros's: those of an npm package, which `laros add` will save under `.laros/npm/`, those of the files in `bindings/`, and those of the browser, from [dom/types.txt](../crates/laros-types/src/packages/dom/types.txt). From then on, they're declarations like any other.
+
+**How this crate asks for another declaration:** through a trait, `DeclDb` in [decl/db.rs](../crates/laros-types/src/decl/db.rs), which `laros-db` implements. The trait has no function that gives somebody else's block. So a check here can't depend on one by accident: it wouldn't compile.
+
+### laros-types: how a body is walked
+
+`infer_body` in [infer/body.rs](../crates/laros-types/src/infer/body.rs) is the start. It does this for each declaration:
+
+1. **It asks for the declaration's own signature,** so it knows the types of the parameters and what has to come back. Then it makes an `InferCtx`, which holds everything that's known during the walk.
+2. **`check_block` goes through the statements** from top to bottom, and `check_stmt` in [stmt/mod.rs](../crates/laros-types/src/infer/stmt/mod.rs) handles each one. Tags and their attributes are in [markup/](../crates/laros-types/src/infer/markup/mod.rs).
+3. **Every value goes through `check_expr` or `type_expr`** in [expr/mod.rs](../crates/laros-types/src/infer/expr/mod.rs). The first is for a value that has to be of some type, and the second only asks which type it has. Behind both is `type_expr_inner`, a `match` with an arm for every kind of expression.
+4. **`check_fit_and_record`** in [fit/mod.rs](../crates/laros-types/src/infer/fit/mod.rs) compares what was found with what was expected. It writes down what the generated code will need, or gives the error.
+5. **`into_result`** in [finalize/mod.rs](../crates/laros-types/src/infer/finalize/mod.rs) ends the walk. While it goes on, a type can still be open, like that of an empty list. An open one is a `Ty::Var`, and [unify.rs](../crates/laros-types/src/infer/unify.rs) keeps what's known of it. In the result there are none left.
+
+If the parameters have defaults, or attributes have arguments, the same walk goes over the signature body first.
+
+**Line 7 of our program** takes this way:
+
+```text
+derived number left = todos.filter((Todo t) => !t.done).length
+```
+
+1. `check_stmt` sees that a `number` is declared, and calls `check_expr` for the value.
+2. The value ends in `.length`. `type_field_access` in [member/mod.rs](../crates/laros-types/src/infer/member/mod.rs) has to know first what's before the dot.
+3. That's a call, so `type_call` in [call/mod.rs](../crates/laros-types/src/infer/call/mod.rs) looks at `todos.filter`. `todos` is a `List<Todo>`, and `List.lr` has a `filter`, whose `T` is `Todo` here.
+4. The parameter `test` is a `boolean test(T item)`. So the lambda is checked with a `(Todo) => boolean` as its expected type, and `!t.done` has to be a `boolean`. It is.
+5. The call gives a `List<Todo>`, its `length` is a `number`, and `fits` agrees.
+
+**Where to look for what:**
+
+| Question | Where |
+|---|---|
+| What does the name behind a `.` mean? | [member/mod.rs](../crates/laros-types/src/infer/member/mod.rs) |
+| Do the arguments of a call fit? | [call/args.rs](../crates/laros-types/src/infer/call/args.rs), and [call/function.rs](../crates/laros-types/src/infer/call/function.rs) for the type arguments |
+| Does a call give a value, an `Async` or a `Result`? | `given` in [given.rs](../crates/laros-types/src/infer/given.rs), and nowhere else. The answer depends on where the function runs and where the call stands |
+| What does code know behind a test like `if (user != null)`? | [narrow.rs](../crates/laros-types/src/infer/narrow.rs) |
+| What does an HTML attribute take? | The table in [markup/kinds.rs](../crates/laros-types/src/infer/markup/kinds.rs) |
+| Which type does a written type mean? | [decl/lower_ty.rs](../crates/laros-types/src/decl/lower_ty.rs) |
+| May personal data go there? | [fits/labels.rs](../crates/laros-types/src/fits/labels.rs), and [fit/crossing.rs](../crates/laros-types/src/infer/fit/crossing.rs) for what leaves the app |
+
+**Narrowing** is what a test adds to a type. In `if (user != null) { … }`, `user` is a `User` inside the braces, though it was declared as a `User?`. `NarrowEnv` keeps this for each `Place`, which is a name or a path like `user.address`. An assignment to the place ends it. A `mut` can also change before a handler runs, so inside a handler nothing is left of what a test outside said about it.
+
+**Labels** mark personal data. `Pii<string>` is a string with such a label, and the label is part of the type. So it travels with the value, and a place that takes a plain `string` refuses it.
+
+**What's broken stays silent.** A value with an error has the type `Ty::Unknown`. `fits` says yes to it everywhere, so one mistake gives one error here, too.
+
+### laros-types: what comes out
+
+`InferenceResult` in [infer/result.rs](../crates/laros-types/src/infer/result.rs) has everything the walk found. It has a `BodyTypes` for the block and one for the signature body, because each counts its expressions from zero. Much of it is there for later stages:
+
+| Field | What it says | Who reads it |
+|---|---|---|
+| `expr_ty` | The type of each value, with its labels | The check of the `match`es and that of the markup. Later the graph and lowering |
+| `pat_ty`, `pat_cases` | The type of each pattern, and the case it means | The check of the `match`es. Later lowering |
+| `local_ty` | The type of each local | The quick fix that writes a type in front of a lambda's parameter |
+| `members` | What each name behind a `.` is: a field, a method, a function of the library | Later the graph and lowering |
+| `narrowings` | What each test says | Later the graph and lowering |
+| `conversions`, `error_conversions`, `read_out_of` | Where a value goes into a union, and where it's taken out again | Later lowering |
+| `crossings` | The values that go to JavaScript or come from there, and have another type on that side | Later lowering |
+| `instantiations`, `tag_type_args` | What the type parameters are in each use of generic code | Later lowering |
+| `plain_try_sites`, `catch_blocks` | What types alone can't decide | Later the graph |
+| `settled` | Names that name resolution didn't find, but the types did. Their errors go away | `file_diagnostics` |
+| `compiled_against` | Every declaration that was asked for | Later the gate that decides what's compiled |
+| `diagnostics` | The errors | `file_diagnostics` |
+
+### laros-parse-back
+
+Finds markup that a browser would build in another way than it's written. It has no list of which tag may stand where. It asks html5ever, an HTML parser that works like a browser's:
+
+1. `markup_shape` in [build/mod.rs](../crates/laros-parse-back/src/build/mod.rs) keeps only what can change how the tags are read. Texts and classes can't, so rewording a page checks nothing again.
+2. [print.rs](../crates/laros-parse-back/src/print.rs) writes that as HTML, with a number on everything, and [html.rs](../crates/laros-parse-back/src/html.rs) has it parsed.
+3. [misfits.rs](../crates/laros-parse-back/src/misfits.rs) finds what ended up somewhere else than it was written.
+4. [fits.rs](../crates/laros-parse-back/src/fits.rs) does the same where a component's markup meets the page that uses it.
+5. [errors.rs](../crates/laros-parse-back/src/errors.rs) says it in the words of the code.
+
+What an `@{ }` inserts, a text or markup, depends on its type. So the types come first, and this check is handed the answer.
+
+### laros-oxc
+
+The only crate that names Oxc, a parser of JavaScript and TypeScript. `read_typescript` in [typescript/mod.rs](../crates/laros-oxc/src/typescript/mod.rs) reads what a TypeScript file exports, and gives it back as plain data, which [js.rs](../crates/laros-oxc/src/js.rs) defines. `mistake_in_pattern` in [pattern.rs](../crates/laros-oxc/src/pattern.rs) finds what's wrong with the text of a `regex("…")`.
 
 ### laros-db
 
 Decides what runs, and remembers the results. It's small because the work is done elsewhere: a query mostly calls one function of another crate. It's the only crate that uses Salsa.
 
 - [inputs.rs](../crates/laros-db/src/inputs.rs): what comes from outside, which is each file's path and text, and the list of files.
-- [queries/hir.rs](../crates/laros-db/src/queries/hir.rs), with [syntax.rs](../crates/laros-db/src/queries/syntax.rs), [files.rs](../crates/laros-db/src/queries/files.rs) and [project.rs](../crates/laros-db/src/queries/project.rs) beside it: the stages. Reading `hir.rs` from top to bottom is the best way to see how they connect.
-- [queries/diagnostics.rs](../crates/laros-db/src/queries/diagnostics.rs): `front_end_diagnostics` collects a file's errors, stage by stage. `placed_diagnostics` does it for the whole project, keeps one error for a line, and adds the line numbers. On the way, [names_elsewhere.rs](../crates/laros-db/src/queries/names_elsewhere.rs) adds to an unknown name the files that have it.
+- [queries/hir.rs](../crates/laros-db/src/queries/hir.rs), with [syntax.rs](../crates/laros-db/src/queries/syntax.rs), [files.rs](../crates/laros-db/src/queries/files.rs) and [project.rs](../crates/laros-db/src/queries/project.rs) beside it: the stages up to the names. Reading `hir.rs` from top to bottom is the best way to see how they connect.
+- [queries/types.rs](../crates/laros-db/src/queries/types.rs): the types. `signature` and `type_decl` say what other declarations may know of one. `decl_checks` has the errors of the declaration itself, `infer` walks its body, and `match_report` checks its `match`es. `DbDecl` implements the trait `DeclDb`.
+- [queries/markup.rs](../crates/laros-db/src/queries/markup.rs): `markup_shape`, then `parse_back` for the markup inside a declaration, and `fit_checks` for where two meet.
+- [queries/diagnostics/mod.rs](../crates/laros-db/src/queries/diagnostics/mod.rs): the errors. `front_end_diagnostics` collects those of a file up to the names, and `file_diagnostics` adds those of the types and the markup. `project_and_route_diagnostics` has those that only the whole project shows, like a second `session`. `placed_diagnostics` puts all of them together, takes out what an `@allow` silences, keeps one error for a line, and adds the line numbers. On the way, [names_elsewhere.rs](../crates/laros-db/src/queries/names_elsewhere.rs) adds to an unknown name the files that have it.
 
 **How a firewall looks in code.** Lowering gives a body *and* its positions. Two tiny queries each hand out one half:
 
@@ -402,18 +557,23 @@ pub fn body<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<Body> {
 
 After a comment is added, the pair is different, but `body` alone is equal. So whatever read only `body` stops there.
 
-**What an edit costs other files.** Take two files: `lib/todos.lr` exports a record `Todo` and a function `open`, and `components/todo-list.component.lr` imports both. Measured:
+**What an edit costs other files.** Take two files: `lib/todos.lr` exports a record `Todo` and a function `open`, and `components/todo-list.component.lr` imports both:
 
 | Edit in `lib/todos.lr` | What runs again for `components/todo-list.component.lr` |
 |---|---|
 | A comment, or a change inside the function | nothing |
-| A field added to `Todo` | nothing (once there are types, this will matter) |
+| A field added to `Todo` | the types of each body that reads a field of a `Todo` or makes one. A body that only passes one on isn't checked again |
+| Another type for a parameter of `open` | the types of each body that calls it |
 | Another function exported | its imports, which come out equal, so nothing after them |
-| `open` renamed | its imports, its names and its errors. It now has one: "There's nothing called `open` in `lib/todos.lr`" |
+| `open` renamed | its imports, its names, its types and its errors. It now has one: "There's nothing called `open` in `lib/todos.lr`" |
 
 **When you add a query, ask what it reads.** A query that reads a file's whole item tree runs again when any declaration in that file changes. That's why there's a small one, `item`, which hands out one declaration: a query about that one asks `item`, and runs again only when that one changes.
 
 `LarosFile` in [laros_file.rs](../crates/laros-db/src/laros_file.rs) is worth copying as a technique. Only a file whose path makes it Laros source can become one, and the database parses nothing else. So code that uses the database can't send a stylesheet to the parser by mistake: it wouldn't compile.
+
+### laros-cli
+
+The `laros` command. So far it can `check` a project, `explain` a code, and print its `help`. [walk.rs](../crates/laros-cli/src/walk.rs) reads the files of a folder into a `LarosDb`, and leaves out folders like `node_modules/`. [check.rs](../crates/laros-cli/src/check.rs) asks for `placed_diagnostics` and prints them, for people or as JSON. If there's an error, the exit code is 1.
 
 ## 5. Code from other languages
 
@@ -448,10 +608,14 @@ A **snapshot** is a file with the expected output, which a test compares against
 | Parser | [parser_tests/](../crates/laros-syntax/tests/parser_tests/main.rs) | The whole tree and every error for one input. By far the largest suite |
 | Lexer and typed access | [lexer_tests/](../crates/laros-syntax/tests/lexer_tests/main.rs), [ast_views/](../crates/laros-syntax/tests/ast_views/main.rs) | Token lists, and the typed access to the tree |
 | Bodies and names | [hir_tests/](../crates/laros-hir/tests/hir_tests/main.rs) | Item trees, bodies, resolutions, and the standard library's table against the spec's |
+| Types | [type_decls/](../crates/laros-db/tests/type_decls/main.rs), [type_infer/](../crates/laros-db/tests/type_infer/main.rs) | The types and the exact errors of small programs. The first is about declarations, the second about the code in bodies |
+| Markup | [markup_as_written/](../crates/laros-db/tests/markup_as_written/main.rs), [html5lib_tests/](../crates/laros-parse-back/tests/html5lib_tests/main.rs) | What a browser would build in another way. And that html5ever reads HTML as the standard's own tests say |
+| TypeScript | [typescript_exports/](../crates/laros-oxc/tests/typescript_exports/main.rs) | What's read of a file of types |
 | Name errors | [name_errors/](../crates/laros-db/tests/name_errors/main.rs) | The exact message and fix, in whole projects |
 | Firewall | [firewall_tests/](../crates/laros-db/tests/firewall_tests/main.rs) | Exactly which queries run after an edit, like the tables above |
 | Sentences | [all_messages.rs](../crates/laros-diagnostics/tests/all_messages.rs), [word_table/](../crates/laros-diagnostics/tests/word_table/main.rs) | Every sentence, written out once |
 | Mistakes and words | [wrong_programs/](../crates/laros-db/tests/wrong_programs/main.rs), [word_errors/](../crates/laros-db/tests/word_errors/main.rs) | The programs in [laros-test-support/programs/](../crates/laros-test-support/programs) get the errors they name, and each word of the table works in every place |
+| What's printed | [printed_errors.rs](../crates/laros-db/tests/printed_errors.rs), [cli_tests.rs](../crates/laros-cli/tests/cli_tests.rs) | Whole outputs, as `laros check` prints them |
 | Correct programs | [correct_programs/](../crates/laros-db/tests/correct_programs/main.rs) | Correct Laros that *looks* foreign gets no error |
 | The spec's examples | [doc_examples/](../crates/laros-syntax/tests/doc_examples/main.rs), [and with names](../crates/laros-db/tests/doc_examples/main.rs) | The Laros examples in `design.md` behave as the document says |
 | Random inputs | [random_inputs/](../crates/laros-syntax/tests/random_inputs/main.rs), [random_projects/](../crates/laros-db/tests/random_projects/main.rs) | What must hold for *any* input |
@@ -481,27 +645,48 @@ CI runs formatting, Clippy, all tests and the `xtask` checks on Linux and Window
 
 - **[laros-docs](../crates/laros-docs/src/lib.rs)** finds every Laros example in `design.md`. It depends on no compiler crate, on purpose: `xtask` uses it and also generates part of `laros-syntax`, so it has to build when `laros-syntax` doesn't.
 - **[laros-test-support](../crates/laros-test-support/src/lib.rs)** has the shared checks and the random tests.
-- **[xtask](../crates/xtask/src/main.rs)** has four commands. `cargo xtask codegen` makes the typed tree access from `laros.ungram`. `doc-examples` counts the spec's examples. `toc` refreshes a table of contents that agents use. `citations` checks that every section of the spec that a comment names exists.
+- **[xtask](../crates/xtask/src/main.rs)** has the commands for maintenance. `cargo xtask codegen` makes the typed tree access from `laros.ungram`, and `dom-types` the browser's types from a file of TypeScript's. `doc-examples` counts the spec's examples. `toc` refreshes a table of contents that agents use. `citations` checks that every section of the spec that a comment names exists. `features` checks `laros-workspace-features`.
 
 ## 7. How would I…?
 
-### Start on type checking
+### Start on the graph
 
-The plan is in Compiler → 11. Type checking of the spec. This is what the front end hands you:
+What to build is in the [implementation plan, phase 3](./implementation-plan.md#phase-3--the-graph-fact-engine--page-plan-laros-graph). In the spec, start with The graph → 20. Nodes and bodies, which explains the words. How the compiler builds it is in Compiler, from 13. The fact engine on.
 
-- **Per declaration**, from `laros-db`: `body` and `signature_body`, their `body_resolution` and `signature_resolution`, and `body_kinds`. `ItemId::new(db, key)` gives the id of any `ItemKey`, so these work for a declaration of another file, too.
-- **Written types** are `TypeRef`s in a body, and `type_resolutions` says what their names mean. The signature body's [SignatureTypes](../crates/laros-hir/src/body/model/signature.rs) lists parameter types in the order of `Body::params`, and field types in that of `Body::fields`.
-- **What's left to you:** every member (`todos.filter`, a record's field), and the names marked `CaseWaiting` or `FieldWaiting`. `member_resolutions` has only the members that names alone settle, like `db.todos`. The list is in Compiler → 10. The front end → Name resolution → What waits for type checking.
-- **What to stay silent about:** `Missing` and `Refused` nodes, and names that resolve to `Unknown`. Each has its error already.
+This is what the stages before it hand you:
+
+- **Per declaration**, from `laros-db`: `body` and `body_resolution`, `body_kinds`, and `infer` with everything in the table of `InferenceResult`. `ItemId::new(db, key)` gives the id of any `ItemKey`, so these work for a declaration of another file, too.
+- **What a call calls:** for a plain name, `expr_resolutions` in the resolved names. For one behind a `.`, `members` in the types. Where that says `ProjectMember`, as for `db.todos.list`, it's in `member_resolutions` of the resolved names.
+- **Whose data it is:** the labels are in the types. What goes straight from a body to a package or another service is checked already. What a function that's called does with it isn't, since the types never look into the block of another function.
+
+This is what waits for you:
+
+- **`plain_try_sites`**: each `call()?` where the types can't tell whether the call can fail.
+- **`catch_blocks`**: the `@catch` blocks. The type of their error depends on everything in the boundary that can fail, so the types leave them out for now.
+- **The markup of a page in its layouts.** `laros-parse-back` checks where two components meet, but no query knows which layouts a page has.
+- **Where a library function runs.** The names table of the spec says so, in its column "Runs". Neither `table.rs` nor the `.lr` files have it yet. Only `http` and `redirect` have a check of their own, in [call/places.rs](../crates/laros-types/src/infer/call/places.rs).
+
+And this is how a new stage fits in:
+
+- **A crate of its own, without Salsa,** which asks for the rest through a trait, as `laros-types` does with `DeclDb`. The queries go into `laros-db`.
+- **No positions,** as everywhere. An error is a `Diagnostic` with an anchor that names a node of the body. The errors of one declaration go into `file_diagnostics`, and those of the whole project into `project_and_route_diagnostics`.
+- **Silence about what's broken:** `Refused` and `Missing` nodes, names that resolve to `Unknown`, and the type `Ty::Unknown`. Each has its error already.
+- **The firewall:** of another declaration, read its signature or its summary, and never its body. Then an edit inside a function stays in that function, unless its summary changes.
 - **Walking a body:** `laros_hir::visit` has a visitor that misses nothing.
-- **Reporting:** make a `Diagnostic` with an anchor that names a node of the body, never a position. Add your query's list to `front_end_diagnostics`.
-- **The firewall:** of another declaration, read its signature and not its block. Then an edit inside a function stays in that function.
 
-The standard library's table has only names so far. Their members and types aren't written down anywhere in the code.
+### Run it on a project
 
-### See the tree, or the errors, of a file
+```bash
+cargo run -p laros-cli -- check path/to/project
+cargo run -p laros-cli -- check path/to/project --json
+cargo run -p laros-cli -- explain S021
+```
 
-Save this as `crates/laros-db/examples/show.rs`:
+`check` reads every file below the folder. The folders in it matter, since a file's path decides what kind of file it is. So put the program from section 2 into `components/todo-list.component.lr` of an empty folder, and check that folder.
+
+### See the tree, the names or the types of a file
+
+No command prints these. Save this as `crates/laros-db/examples/show.rs`:
 
 ```rust
 use laros_base::FilePath;
@@ -522,15 +707,16 @@ fn main() {
 }
 ```
 
-Then run `cargo run -p laros-db --example show -- components/todo-list.component.lr`. The path matters: it decides what kind of file it is. For bodies and names, call `body(…).dump()` and `body_resolution(…).dump()` for each item of `file_items(…)`.
+Then run `cargo run -p laros-db --example show -- components/todo-list.component.lr`. For bodies and names, call `body(…).dump()` and `body_resolution(…).dump()` for each item of `file_items(…)`. For types, call `infer(…)` and print each type in `block.expr_ty` with `print_ty`.
 
 ### Find out why a program gets an error
 
 1. Take the code from the message, like `S021`, and find its row in [code/](../crates/laros-diagnostics/src/code/mod.rs). `meaning` and `explain` say what it's for.
-2. Search `crates/*/src` for `S021::`. A code with only one sentence is written `F006 {` instead. Nearly all `S` codes are in `laros-syntax`, and `F` codes in `laros-hir`.
+2. Search `crates/*/src` for `S021::`. A code with only one sentence is written `F006 {` instead. Nearly all `S` codes are in `laros-syntax`, `F` codes in `laros-hir`, `T` codes in `laros-types`, and `H` codes in `laros-parse-back`.
 3. If the message is about a word of another language, like `S159`, search `words/rows/` in `laros-diagnostics` for the word. The row's place gives the code.
 4. If there are many places, search the tests for the code and find an input like yours. The test's name says what was intended.
 5. Look at the tree, as above. An `ERROR` node, or a node you didn't expect, shows where the parser went another way.
+6. For a `T` code, find out which type the value got. Put it where another type is expected, like `string x = …`, and the error names it.
 
 ### Change an error's text
 
@@ -538,6 +724,19 @@ Then run `cargo run -p laros-db --example show -- components/todo-list.component
 2. Holes have names, like `«close»`. If you add or rename one, the compiler points to every place that reports the message.
 3. If `design.md` prints the message, change it there too, or a `doc_examples` test fails.
 4. Run `cargo test --workspace --test all_messages --test word_table`, and read each change to the snapshots. The programs in `laros-test-support` name a message and don't repeat its text, so they stay as they are.
+
+### What tells you if you forget something
+
+Most of what you add has to stand in more than one place. Usually a test or the compiler names the place that you forgot, but not always. The parts below say how each is added.
+
+| You add | Where | What tells you | What nothing tells you |
+|---|---|---|---|
+| A library function | A file in `std_lib/files/`, and the spec | Tests that compare the two | That it needs `@leaves`, because it sends data away |
+| An option of one | The same line, and the spec | The same tests | That it takes a function which is kept for later |
+| A library type | `table.rs`, a file in `std_lib/files/`, and the spec | The same tests, and a snapshot of what each type can do | |
+| A message | `messages/` | The snapshot of all sentences | That no code reports it |
+| An attribute | `attributes.lr`, and the spec | Tests that compare the two | That no check reads it |
+| A kind of expression | `Expr` in `body/model/mod.rs` | The compiler | That it gives one of several values, like an `if` |
 
 ### Add a message
 
@@ -575,6 +774,10 @@ A message stands under a code. Here's `S178`, the code for a `newtype` written w
 
    `«…»` is what the error marks, and `!!` names it. Add code that's correct and looks like the mistake, under `--- lookalike`. A new mistake must have one.
 4. **Run** `cargo test --workspace --test all_messages --test wrong_programs --test parser_tests`. The snapshot of all sentences has the new one. Read the change, and then take it with `cargo insta review`. A parser test that expected the old message fails, so give it the new one.
+
+**For a mistake that types show,** the sentence goes into a file of `messages/infer/`, or into [messages/types.rs](../crates/laros-diagnostics/src/messages/types.rs) if it's about a declaration. A walk through a body reports it with `self.emit_expr(expr_id, T014::Near { … })`, as in [member/unknown.rs](../crates/laros-types/src/infer/member/unknown.rs). Its tests are rows in `type_infer/` or `type_decls/`, wrong code and correct code beside each other.
+
+Nothing notices a sentence that no code reports, so look for its name once you're done.
 
 A new **code** needs two things more: its row in [code/](../crates/laros-diagnostics/src/code/mod.rs), and its line in [codes.list](../crates/laros-diagnostics/codes.list). Take the next free number. A code is never used twice.
 
@@ -649,14 +852,59 @@ Say, a new statement:
 - `visibility` in [exports.rs](../crates/laros-hir/src/exports.rs), if a server, `db/`, route or content file shares it without `export` or `expose`, and it isn't a type.
 - `takes` in [used_as.rs](../crates/laros-hir/src/resolve/elsewhere/used_as.rs), if its name can be a value or follow `impl`, so that a missing import is offered.
 
-### Add a name to the standard library
+### Add an expression
+
+1. The syntax, as above.
+2. A new case in `Expr` in [body/model/mod.rs](../crates/laros-hir/src/body/model/mod.rs), and its lowering in [lower_expr.rs](../crates/laros-hir/src/body/lower_expr.rs).
+3. Now the compiler names each `match` that lacks it: two in `laros-hir`, for walking a body and for its names, three in `laros-types`, and one in `laros-parse-back`. The one that says what the expression means is `type_expr_inner` in [infer/expr/mod.rs](../crates/laros-types/src/infer/expr/mod.rs).
+4. If it gives one of several values, as `if` and `??` do, add it to `given_by` in [body/values.rs](../crates/laros-hir/src/body/values.rs). Nothing asks for that. Without it, a check that wants to look at each of the values sees only the whole.
+
+### Add a function to the standard library
+
+1. The spec: a row in the names table (API reference → The names table), and one in the table of its chapter.
+2. The declaration, in the file of its type or module in [std_lib/files/](../crates/laros-hir/src/std_lib/files). The braces stay empty.
+3. Its marks, from the table below.
+4. `cargo test -p laros-hir --test hir_tests std_library`. This compares the files with the spec, in both directions, and names the row or the line that's missing.
+
+The types need nothing more: a call of it is checked like any other. Only a few functions can't be declared, because their types depend on the place of the call, like `Async.all`. They have code of their own in [infer/call/](../crates/laros-types/src/infer/call/mod.rs).
+
+**If the function sends what it's given to another service, it needs `@leaves`, and nothing reminds you.** Without the mark, the checker takes it for a function that works something out. A record with a `Pii<string>` in it then goes in without an error, and leaves the app. `http.post` has the mark, so it refuses such a record.
+
+**An option** is a parameter with a default: `string id(number length = 21)`. A call passes it by its name. Where no default makes sense, write `@option` in front, and a call has to pass it. If it takes a function that only runs later, like the `onDone` of `action`, it also needs a line in [keeps.rs](../crates/laros-hir/src/std_lib/keeps.rs), and nothing asks for that either.
+
+**The marks,** which are declared at the end of [attributes.lr](../crates/laros-hir/src/std_lib/files/attributes.lr):
+
+| Mark | Write it when | If you forget it |
+|---|---|---|
+| `@leaves` on a function | What it's given goes to another service | Nothing tells you |
+| `@passed` on a function | Its result may only be passed straight on, like that of `password.reveal(…)` | Nothing tells you |
+| `@plain` on a parameter | The value goes into a log or to the project's own code, and not into the result. In a module that does more than work something out, like `http`, every parameter counts as `@plain`. `works_out` in `library.rs` lists the other modules | A test tells you if the parameter is called `reason`. Otherwise nothing does |
+| `@written` on a parameter | It takes only a text that's written right in the call, like a reason | Nothing tells you |
+| `@option` on a parameter | It's an option without a default | Nothing tells you |
+| `@body` on a function | Its parameter `body` is what a request or an answer sends | A test tells you |
+| `@json`, `@form` on a function | It writes its arguments as JSON, or reads its result from a form | Nothing tells you |
+| `@test` on a function | Only tests may call it | A test tells you, by the column "Runs" of the spec |
+| `@mocks` on a function | Its first argument names a function of the project that it answers for, like `network.fail(…)` | Nothing tells you |
+| `@updates("append")` on `appended` | There's a second name that changes the `mut` instead of giving a copy | The comparison with the spec tells you |
+| `@many` on a function | Its last parameter, a list, takes its items one by one, like `math.max(a, b, c)` | The comparison with the spec tells you |
+| `@events` on a component | Its tag takes `on:` with every event of the browser, like `<Window>` | Nothing tells you |
+| `@provides` on a record | Code gets one with `uses`, like `uses Location` | Nothing tells you |
+
+### Add a type or a module to the standard library
 
 1. A row in the spec's names table (API reference → The names table).
 2. An `entry(…)` in [std_lib/table.rs](../crates/laros-hir/src/std_lib/table.rs), in alphabetical order with capitals first.
-3. If it replaces something people know from elsewhere, a row in [words/rows](../crates/laros-diagnostics/src/words/mod.rs), as above.
-4. `cargo test -p laros-hir --test hir_tests std_names_table`. It compares the table with the spec, in both directions.
+3. Its declaration. A type with functions, and a module, get a file of their own in `std_lib/files/`, and a line in `SOURCES` in [library.rs](../crates/laros-hir/src/std_lib/library.rs). A type without functions goes into the file of its topic, like `failures.lr`.
+4. If it isn't plain data, its line in the lists of [std_lib/mod.rs](../crates/laros-hir/src/std_lib/mod.rs): whether it's live, and whether it has an `==` and a JSON form.
+5. If it replaces something people know from elsewhere, a row in [words/rows](../crates/laros-diagnostics/src/words/mod.rs), as above.
+6. `cargo test -p laros-hir --test hir_tests std_`. It compares the table and the files with the spec. For a new type, the snapshot of [what_each_type_can_do.rs](../crates/laros-hir/tests/hir_tests/std_library/what_each_type_can_do.rs) has a new line. If that says "is plain data" and it isn't, you forgot step 4.
 
-This only makes the name *known*.
+### Add an attribute
+
+1. A row in the spec's table (Language specification → Attributes → The attributes).
+2. A function in [attributes.lr](../crates/laros-hir/src/std_lib/files/attributes.lr). `@on(…)` in front says what the attribute goes on, and `@holds(…)` which types a field with it can have. Its parameters are the attribute's arguments. That's enough for the errors about a wrong place and wrong arguments.
+3. The check that gives it a meaning. If it's about a declaration, it goes beside those in [decl/attributes.rs](../crates/laros-types/src/decl/attributes.rs). Nothing tells you if this is missing: people could write the attribute, and it would do nothing.
+4. `cargo test -p laros-db --test doc_examples attribute_tables`. It compares the file with the spec's table.
 
 ### Add a setting
 
@@ -672,27 +920,30 @@ First decide where it goes:
 - **What the tree shows,** like the order of a body's parts: [validate.rs](../crates/laros-syntax/src/validate.rs).
 - **What a kind of file may hold:** [misplaced.rs](../crates/laros-hir/src/misplaced.rs).
 - **What a name means:** [resolve/](../crates/laros-hir/src/resolve/mod.rs).
+- **What a declaration's types say,** without its block: `compute_decl_checks` in [decl/checks.rs](../crates/laros-types/src/decl/checks.rs). There's a branch for each kind of declaration.
+- **What the types in a body say:** at the place in [infer/](../crates/laros-types/src/infer/mod.rs) that handles this kind of statement or expression.
 
-These three are already collected. A check that's a stage of its own also goes into `front_end_diagnostics` in [queries/diagnostics.rs](../crates/laros-db/src/queries/diagnostics.rs). Its message is added as above.
+All of these are already collected. A check that's a stage of its own is a query in `laros-db`, and its errors also go into `file_diagnostics` in [queries/diagnostics/mod.rs](../crates/laros-db/src/queries/diagnostics/mod.rs). Its message is added as above.
 
 ## 8. An honest assessment
 
 **Solid:**
 
-- **The layering.** Dependencies go one way, and each stage has one job. Type checking has a clear place to go: after `body_resolution`.
+- **The layering.** Dependencies go one way, and each stage has one job. The graph has a clear place to go: after `infer`.
 - **The incremental part.** The no-positions rule is followed, and the firewall tests check it by listing exactly what ran.
 - **The random tests.** They check strong properties, and each failure can be repeated.
 
 **Hard to follow:**
 
-- **The parser's state.** The `Parser` struct has about 45 fields. Many are caches, or notes that one check leaves for another. So what a function does can depend on something that was read much earlier.
+- **The state of the parser and of the types.** `Parser` and `InferCtx` are two structs with dozens of fields. Many are caches, or notes that one check leaves for another. So what a function does can depend on something that was read much earlier.
 - **Order matters, and the order is only code.** `parse_stmt` and `parse_file_item` try about a dozen things in turn. Moving one can change what some other mistake says.
+- **What the library is stands in several places:** the table of names, the `.lr` files, the lists in `mod.rs`, and `keeps.rs`. Tests hold most of it against the spec, but not the marks that protect data.
 - **The comments point into a very long document.** The references are checked, but you often need the spec open to understand a rule.
 
 **Surprising:**
 
-- **A lot of care for messages, and no way to see them.** A small `laros check` would let you judge the errors yourself.
-- **The front end is far ahead of everything else.** Types, code generation and the runtimes are where the design is still untested.
+- **Finding mistakes is far ahead of everything else.** Nobody has run a Laros program yet. The graph, code generation and the runtimes are where the design is still untested.
+- **Some of the result of `infer` has no reader yet.** It was written down for the graph and for lowering. Tests check it, but only its first real use will show whether it's what those stages need.
 
 Small things that were left alone on purpose, with where they are, are listed in [later.md](./later.md).
 
@@ -704,14 +955,22 @@ Small things that were left alone on purpose, with where they are, are listed in
 | **Arena, `Idx`** | A list that owns nodes, and an index into it |
 | **Backdating** | A query ran again, gave the same result, and so nothing that depends on it runs |
 | **Contextual keyword** | A word that's a keyword in some places and an ordinary name elsewhere |
+| **Conversion** | A place where a value goes into a union, so the generated code has to wrap it |
+| **Crossing** | A value that goes to JavaScript or comes from there, and has another type on that side |
 | **CST** | Concrete syntax tree: the tree of stage 2, with every byte |
 | **Firewall** | A query that exists so that changes stop at it |
+| **Fits** | A value of one type can go where another type is expected |
 | **Foreign** | Written as in another language |
 | **HIR** | The item tree and the bodies, as opposed to the syntax tree |
 | **Hole** | An `@{…}` in a string or in quoted text. Also a named gap in an error's text, like `«close»` |
+| **Label** | A type around another one that marks personal data, like `Pii<string>` |
 | **Lost** | A declaration or an import whose name an error swallowed |
 | **Lowering** | Turning one form into a simpler one; here, tree to body |
+| **Mark** | An attribute in the library's own files, like `@leaves` |
+| **Narrowing** | What a test says about the type of a name, for the code behind it |
 | **Refused** | Understood, but not Laros. It has its error, and later stages skip it |
 | **Suspect** | An opening bracket or tag that the first parse found unclosed |
+| **`Ty::Unknown`** | The type of what has an error already. It fits everywhere |
+| **`Ty::Var`** | A type that's still open during the walk through a body |
 | **Trivia** | Spaces, line breaks and comments: kept in the tree, ignored by the grammar |
-| **Waiting** | A name that can't be judged before types exist, like a union's case |
+| **Waiting** | A name that only the types can judge, like a union's case |
