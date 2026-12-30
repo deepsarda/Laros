@@ -5,7 +5,7 @@
 use laros_diagnostics::messages::{T010, T017, T019};
 
 use crate::packages::CHART_KIT;
-use crate::programs::{Says, does_not_fit};
+use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
 
 const SOCKETS: (&str, &str) = ("bindings/sockets.ts", include_str!("sockets.ts"));
@@ -84,8 +84,8 @@ fn a_type_that_hides_that_a_function_can_fail_is_an_error() {
         // A parameter.
         (
             "function string work() { return written(«slug») }",
-            hidden_write("(string a) => slug(a).orBug(\"…\")"),
-            "function string work() { return written((string a) => slug(a).orBug(\"it has letters\")) }",
+            hidden_write("(string from) => slug(from).orBug(\"…\")"),
+            "function string work() { return written((string from) => slug(from).orBug(\"it has letters\")) }",
         ),
         // The test of `filter` is shown as one that gives a `boolean`, as in any other error.
         (
@@ -93,14 +93,14 @@ fn a_type_that_hides_that_a_function_can_fail_is_an_error() {
             hidden(
                 "(string) => boolean",
                 "(string) => Result<boolean, JsError>",
-                "(string a) => isLong(a).orBug(\"…\")",
+                "(string from) => isLong(from).orBug(\"…\")",
             ),
-            "function List<string> work(List<string> names) { return names.filter((string a) => isLong(a).orBug(\"it has letters\")) }",
+            "function List<string> work(List<string> names) { return names.filter((string from) => isLong(from).orBug(\"it has letters\")) }",
         ),
         // What a function gives back.
         (
             "function (string) => string work() { return «slug» }",
-            hidden_write("(string a) => slug(a).orBug(\"…\")"),
+            hidden_write("(string from) => slug(from).orBug(\"…\")"),
             "function (string) => Result<string, JsError> work() { return slug }",
         ),
         (
@@ -133,8 +133,8 @@ fn a_component_takes_a_function_that_can_fail_inside_a_lambda() {
         ),
         (
             "<Heading write=@{«slug»} />",
-            hidden_write("(string a) => slug(a).orBug(\"…\")"),
-            "<Heading write=@{(string a) => slug(a).orBug(\"it has letters\")} />",
+            hidden_write("(string from) => slug(from).orBug(\"…\")"),
+            "<Heading write=@{(string from) => slug(from).orBug(\"it has letters\")} />",
         ),
         // Once it's held, it's a function that gives a `Result`, in an `effect` too.
         (
@@ -184,8 +184,11 @@ fn a_function_that_never_throws_gives_its_value() {
 
 #[test]
 fn a_list_made_with_a_function_that_can_fail_holds_results() {
-    let right = "function List<string> work(List<string> names) { return names.map((string name) => slug(name).orBug(\"it has letters\")) }";
-    let results = || does_not_fit("List<Result<string, JsError>>", "List<string>").into();
+    let hidden_in_a_list = || {
+        let results = "List<Result<string, JsError>>";
+        let example = "(string from) => slug(from).orBug(\"…\")";
+        hidden("List<string>", results, example)
+    };
     WORK.assert_right(&[
         "function List<Result<string, JsError>> work(List<string> names) { return names.map(slug) }",
         "function List<Result<string, JsError>> work(List<string> names) { return eachIn(names, slug) }",
@@ -193,13 +196,13 @@ fn a_list_made_with_a_function_that_can_fail_holds_results() {
     WORK.assert_mistakes(vec![
         (
             "function List<string> work(List<string> names) { return «names.map(slug)» }",
-            results(),
-            right,
+            hidden_in_a_list(),
+            "function List<string> work(List<string> names) { return names.map((string from) => slug(from).orBug(\"it has letters\")) }",
         ),
         (
             "function List<string> work(List<string> names) { return «eachIn(names, slug)» }",
-            results(),
-            right,
+            hidden_in_a_list(),
+            "function List<string> work(List<string> names) { return eachIn(names, (string from) => slug(from).orBug(\"it has letters\")) }",
         ),
     ]);
 }
@@ -268,12 +271,10 @@ fn a_function_inside_something_else_that_javascript_gives_can_fail_too() {
 fn a_function_that_gives_a_promise_goes_nowhere_as_one_that_does_something() {
     WORK.assert_mistakes(vec![(
         "function void work() { (string) => void go = «load»\n go(\"tea\") }",
-        does_not_fit("(string) => Promise<string>", "(string) => void").into(),
-        "function void work() { (string) => string go = quiet\n go(\"tea\") }",
-    )]);
-    BELL.assert_mistakes(vec![(
-        "<button on:click=@{«socket.later»}>Load</button>",
-        does_not_fit("() => Promise<string>", "() => void").into(),
-        "<button on:click=@{() => socket.close()}>Close</button>",
+        T010::NobodyWaits {
+            example: "(string from) => load(from).orBug(\"…\")",
+        }
+        .into(),
+        "function void work() { (string) => void go = (string from) => load(from).orBug(\"it's there\")\n go(\"tea\") }",
     )]);
 }

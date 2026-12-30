@@ -1538,6 +1538,8 @@ T010.string-for-text: This is a `«found»`, and a `«expected»` is expected
 T010.hidden-error: A JavaScript function can fail, and the type `«expected»` doesn't say so
     - If that type is yours, write the `Result` into it: `«right»`. Then you decide what happens when a call fails.
     - If it isn't, write a function here that calls this one, for example: `«example»`.
+T010.nobody-waits: A JavaScript function that takes a while can't be handed on by its name, because nothing would wait for it
+    - Write a function here that calls it, for example: `«example»`.
 T010.fn-return-union: `«found»` isn't a `«expected»` inside a function type. Putting it into `«union»` builds a case, so the function can't be used as it is
     - Write the conversion where it happens, with a lambda that calls `«union»(...)`.
 T010.pkg-type-arg-union: A `«found»` can't be passed where a package takes a `«expected»`: putting each value into a union is a conversion
@@ -1694,6 +1696,8 @@ T013.wrong-type-arg-count: `«callee»` takes «expected» in `< >`, and here it
     - Write «expected» inside `< >` after `«callee»`.
 T013.constraint-not-met: `«ty»` doesn't implement `«interface»`
     - Use a type that implements `«interface»`, or add `impl «interface» for «ty»`.
+T013.result-for-value: A `«ty»` can be an error, so it doesn't implement `«interface»`
+    - Say what counts when it fails, for example: `«example»`.
 T013.no-order: `«callee»` needs items that have an order, and a `«ty»` has none
     - Say what to go by, for example: `«by»((«ty» «item») => «item».«field»)`.
     - Or give a `«ty»` an order of its own, with `impl Comparable for «ty»`.
@@ -1735,6 +1739,9 @@ T014.shadowed-std-module: `«name»` is a local value here, shadowing the built-
     - Rename the local variable so `«name»` refers to the built-in module.
 T014.field-not-on-union: A `«type»` can be one of several things, so it has no `«name»` of its own
     - Find out which one it is first, with `is` or `match`. That's needed for a field that all of them have too.
+T014.field-not-on-nameless: A `«type»` can be one of several things, so it has no `«name»` of its own
+    - Make it a record of yours with the fields of all of them, for example: `record Saved { boolean ok; string? id; string? error }`.
+    - Or give each of them a name in the binding file, for example: `export type Saved = { ok: true; id: string }`. Then a `match` can tell them apart.
 T014.field-not-on-live: A `«type»` can be `Pending`, `Done` or `Failed`, so it has no `«name»` of its own
     - Use a `match` to get what's in it, with the case `Done(value)`. An `is` only tells you which case it is.
 T014.no-such-case: `«type»` has no case called `«name»`

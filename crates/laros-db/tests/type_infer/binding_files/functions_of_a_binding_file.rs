@@ -308,7 +308,7 @@ fn a_function_of_javascript_that_a_variable_holds_gives_a_result() {
             hidden(
                 "(number) => string",
                 "(number) => Result<string, JsError>",
-                "(number a) => roman(a).orBug(\"…\")",
+                "(number at) => roman(at).orBug(\"…\")",
             ),
             "function Result<string, JsError> sketch() { (number) => Result<string, JsError> write = roman\n return write(3) }",
         ),
@@ -326,7 +326,7 @@ fn a_function_of_javascript_that_a_variable_holds_gives_a_result() {
             hidden(
                 CALL,
                 "(number, Named) => Result<void, JsError>",
-                "(number a, Named b) => beep(a, b).orBug(\"…\")",
+                "(number at, Named by) => beep(at, by).orBug(\"…\")",
             ),
             "function Result<void, JsError> sketch(Named by) { (number, Named) => Result<void, JsError> ring = beep\n return ring(1, by) }",
         ),

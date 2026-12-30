@@ -2,7 +2,7 @@
 //! wait (API reference → 7.3 → How JavaScript's types cross), and JavaScript doesn't: it would take the promise for the
 //! value.
 
-use laros_diagnostics::messages::T018;
+use laros_diagnostics::messages::{T010, T018};
 
 use crate::programs::{Says, does_not_fit};
 use crate::rows_in_a_project::InProject;
@@ -36,8 +36,9 @@ fn a_function_that_gives_a_promise_goes_where_one_is_expected_or_nothing_is() {
     ]);
 }
 
+/// JavaScript calls these, and it doesn't wait.
 #[test]
-fn a_function_that_gives_a_promise_goes_nowhere_for_a_plain_value() {
+fn a_function_that_gives_a_promise_goes_nowhere_as_a_callback_that_gives_a_plain_value() {
     let row = |mistake, right| {
         let says = does_not_fit("(number) => Promise<string>", "(number) => string");
         (mistake, Says::from(says), right)
@@ -52,25 +53,35 @@ fn a_function_that_gives_a_promise_goes_nowhere_for_a_plain_value() {
             "function Result<void, JsError> work() { return each(«first») }",
             "function Result<void, JsError> work() { return eachLater(first) }",
         ),
-        row(
-            "function string work() { (number) => string write = «load»\n return write(3) }",
-            "function Result<string, JsError> work() { (number) => Result<string, JsError> write = title\n return write(3) }",
-        ),
-        // A function of Laros takes one of a package only for what it gives.
-        row(
-            "function string work() { return written(«load») }",
-            "function string work() { return written((number at) => title(at).orBug(\"each has one\")) }",
-        ),
-        row(
-            "function List<string> work() { return [1, 2].map(«load») }",
-            "function List<Result<string, JsError>> work() { return [1, 2].map(title) }",
-        ),
     ]);
     TITLES.assert_mistakes(vec![(
         "function Result<void, JsError> work() { return draw({ title: «load» }) }",
         does_not_fit("(number) => Promise<string>", "((number) => string)?").into(),
         "function Result<void, JsError> work() { return draw({ later: load }) }",
     )]);
+}
+
+/// A function of Laros takes one of a package only for what it gives, and a lambda waits for that.
+#[test]
+fn where_laros_calls_it_a_lambda_waits_for_the_promise() {
+    let row = |mistake, right| {
+        let example = "(number at) => load(at).orBug(\"…\")";
+        (mistake, Says::from(T010::NobodyWaits { example }), right)
+    };
+    TITLES.assert_mistakes(vec![
+        row(
+            "function string work() { (number) => string write = «load»\n return write(3) }",
+            "function string work() { (number) => string write = (number at) => load(at).orBug(\"each has one\")\n return write(3) }",
+        ),
+        row(
+            "function string work() { return written(«load») }",
+            "function string work() { return written((number at) => load(at).orBug(\"each has one\")) }",
+        ),
+        row(
+            "function List<string> work() { return [1, 2].map(«load») }",
+            "function List<string> work() { return [1, 2].map((number at) => load(at).orBug(\"each has one\")) }",
+        ),
+    ]);
 }
 
 /// "A promise: waited for on its line, in server code", also where the function came as a value.
