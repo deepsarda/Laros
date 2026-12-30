@@ -121,6 +121,8 @@ pub(super) struct Places {
     around: Vec<Place>,
     /// The last variable that a component, a page, a layout or a store has itself.
     pub(super) variable: Option<Variable>,
+    /// The last `derived` in a function, which has its own error.
+    pub(super) derived_in_a_function: TextRange,
     /// The `ref`s of the last component, page or layout whose tag hasn't come yet.
     refs: BTreeMap<String, ast::RefDecl>,
 }
@@ -176,6 +178,9 @@ impl Places {
         let is_mut = modifier == Some(ValueModifier::Mut);
         if matches!(body, Body::Function | Body::Effect) && !is_mut {
             errors.push(S208::NotInAFunction { word }, at);
+            if modifier == Some(ValueModifier::Derived) {
+                self.derived_in_a_function = node.text_range();
+            }
             return;
         }
         if body != Body::Part {

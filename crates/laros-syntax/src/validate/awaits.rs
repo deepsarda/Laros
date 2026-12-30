@@ -11,8 +11,8 @@ use crate::lexer::syntax_anchor;
 use crate::{SyntaxKind, SyntaxNode};
 
 impl Places {
-    /// Checks `node`, if it's an `await`. That of a `derived` is right. In a branch it's the `derived` that can't be
-    /// there, which has its own error.
+    /// Checks `node`, if it's an `await`. That of a `derived` is right. In a branch or a function it's the `derived` that
+    /// can't be there, which has its own error.
     pub(super) fn check_await(&self, node: &SyntaxNode, errors: &mut Errors<'_>) {
         let Some(word) = token_of(node, SyntaxKind::KW_AWAIT) else {
             return;
@@ -31,7 +31,7 @@ impl Places {
             errors.push(S205::InAStore {}, at);
             return;
         }
-        if is_derived {
+        if is_derived || self.derived_in_a_function.contains_range(at) {
             return;
         }
         let constant = variable.filter(|it| modifier.is_none() && !it.is_in_a_branch);

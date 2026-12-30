@@ -1705,7 +1705,9 @@ T028.not-shown: `@{ }` can't show a `«found»`
     - Show a part of it that's a text or a number, for example: `@{user.name}`.
 T028.maybe-null: `«shown»` is a `«ty»`, so it may be `null`, and `@{ }` can't show `null`
     - To show nothing then, add `?? «instead»`, for example: `@{user.nickname ?? «instead»}`.
-    - To show something else, test it first, for example: `@if (nickname is string) { … }`.
+    - To show something else, test it first, for example: `@if (nickname != null) { … }`.
+T028.maybe-null-to-test: `«shown»` is a `«ty»`, so it may be `null`, and `@{ }` can't show `null`
+    - Test it first, for example: `@if (nickname != null) { … }`.
 T028.needs-format: `@{ }` can't show a `«found»` by itself
     - Say how it should look: `@{format.«function»(…)}`.
 T028.boolean-shown: `@{ }` can't show a `boolean`

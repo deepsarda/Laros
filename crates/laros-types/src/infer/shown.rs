@@ -7,7 +7,7 @@ use laros_hir::{Expr, ExprId, StdId};
 
 use crate::cases::Union;
 use crate::fits::{
-    FitSite, as_list_ty, fits, is_std_named, is_text_value, peel_pii, std_adt_named,
+    FitSite, as_list_ty, fits, is_std_named, is_text_value, join_types, peel_pii, std_adt_named,
 };
 use crate::ty::{Prim, Ty};
 
@@ -46,19 +46,20 @@ impl InferCtx<'_> {
 
     /// Why markup can't show `expr`, which is a `ty`.
     fn why_not_shown(&self, expr: ExprId, ty: &Ty) -> Message {
-        let (value, is_private) = peel_pii(ty.behind_null());
+        let (value, _) = peel_pii(ty.behind_null());
         let is_nullable = matches!(ty, Ty::Nullable(_));
         let found = self.print_without_label(ty);
         if is_nullable && self.can_show(ty.behind_null()) {
-            // `nothing` is markup, and private data isn't: a text takes the label, so `""` stands beside it.
-            let instead = Arg::Text(if is_private { "\"\"" } else { "nothing" }.into());
             let shown = self.quote(expr);
-            T028::MaybeNull {
-                shown,
-                ty: found,
-                instead,
+            match self.nothing_beside(ty.behind_null()) {
+                Some(instead) => T028::MaybeNull {
+                    shown,
+                    ty: found,
+                    instead,
+                }
+                .into(),
+                None => T028::MaybeNullToTest { shown, ty: found }.into(),
             }
-            .into()
         } else if matches!(value, Ty::Prim(Prim::Boolean)) {
             T028::BooleanShown {}.into()
         } else if matches!(value, Ty::Fn(_)) {
@@ -72,6 +73,20 @@ impl InferCtx<'_> {
         } else {
             T028::NotShown { found }.into()
         }
+    }
+
+    /// What shows nothing and can stand behind the `??` of a value that's a `ty` otherwise. Both sides need one type
+    /// (Language specification → Types → The expected type, rule 3), and a private number has it with neither.
+    fn nothing_beside(&self, ty: &Ty) -> Option<Arg> {
+        let empty = [
+            ("nothing", std_adt_named("Markup", [])),
+            ("\"\"", Ty::STRING),
+        ];
+        let mut both = empty.into_iter();
+        let (code, _) = both.find(|(_, empty)| {
+            join_types(self.db, &[ty.clone(), empty.clone()], FitSite::Normal).is_ok()
+        })?;
+        Some(Arg::Text(code.into()))
     }
 
     /// A type as a message names it where a label on it makes no difference.
