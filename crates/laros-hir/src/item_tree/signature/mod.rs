@@ -18,7 +18,7 @@ use laros_base::{ItemKind, Name};
 use crate::declared::right_name;
 
 pub(super) use lower::lower_signature;
-pub(crate) use lower::{constraints, has_token, setting_key};
+pub(crate) use lower::{constraints, has_token, setting_key, standard_error_written_bare};
 
 /// One declaration's signature, by its kind. Its variant is always the one of the item's
 /// [`ItemKind`] ([`Signature::kind`]).
@@ -182,12 +182,12 @@ pub struct UnionSig {
 }
 
 impl UnionSig {
-    /// The names of the cases, in written order: a member that is a type of its own is none,
-    /// and neither is one that lost its name to an error.
+    /// The names of the cases, in written order: a member with `type` has none, and neither has one that lost its
+    /// name to an error. A standard error counts, as the library's chapters list it.
     pub fn cases(&self) -> impl Iterator<Item = &Name> {
         self.members
             .iter()
-            .filter(|member| !member.is_type && !member.name.is_missing())
+            .filter(|member| !member.name.is_missing())
             .map(|member| &member.name)
     }
 
@@ -205,7 +205,8 @@ impl UnionSig {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Member {
     pub attrs: Vec<Name>,
-    /// Whether this member is a type of its own rather than a named case.
+    /// Whether this member is a type of its own rather than a named case. A standard error is one, written bare, and
+    /// is the only one with a `name`.
     pub is_type: bool,
     pub name: Name,
     pub params: Option<Vec<Param>>,

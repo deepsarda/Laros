@@ -10,6 +10,7 @@ use super::{
 };
 use crate::item_tree::decl::{attr_names, spelled};
 use crate::item_tree::{ParamPlace, canonical_tokens, extract_plain_string_text, param_places};
+use crate::std_lib::LibraryFile;
 
 /// The signature of `item`, of its own kind.
 pub(in crate::item_tree) fn lower_signature(item: &ast::Item) -> Signature {
@@ -44,7 +45,8 @@ pub(in crate::item_tree) fn lower_signature(item: &ast::Item) -> Signature {
                 .union_members()
                 .map(|member| Member {
                     attrs: attr_names(member.attributes()),
-                    is_type: member.ty().is_some(),
+                    is_type: member.ty().is_some()
+                        || standard_error_written_bare(&member).is_some(),
                     name: name_of(member.name_def()),
                     params: member.param_list().map(|list| params(Some(list))),
                 })
@@ -92,6 +94,14 @@ pub(in crate::item_tree) fn lower_signature(item: &ast::Item) -> Signature {
 }
 
 /// The name a name definition spells; [`Name::missing`] when there's none.
+/// The name of a union's member that's a standard error written bare, like `NotFound`: the type, not a case. With
+/// fields it's a case of its own, which is an error.
+pub(crate) fn standard_error_written_bare(member: &ast::UnionMember) -> Option<ast::NameDef> {
+    let name = member.name_def()?;
+    let is_bare = member.param_list().is_none();
+    (is_bare && LibraryFile::is_standard_error(&name_of(Some(name.clone())))).then_some(name)
+}
+
 fn name_of(name: Option<ast::NameDef>) -> Name {
     name.and_then(|name| spelled(name.syntax()))
         .unwrap_or_else(Name::missing)

@@ -151,8 +151,6 @@ impl StdId {
     pub const PLAIN_DATE_TIME: Self = Self::must("PlainDateTime");
     /// The record `FieldError`, whose `field:` and `itemField:` take a field's name.
     pub const FIELD_ERROR: Self = Self::must("FieldError");
-    /// The union of the four standard errors, `NotFound` and the others.
-    const HTTP_ERROR: Self = Self::must("HttpError");
 
     /// The entry named `name`, which must be in the table: checked when the constant using it
     /// is compiled.

@@ -219,6 +219,17 @@ impl InferCtx<'_> {
             );
         }
         let (item, wanted) = (as_list_ty(found)?, as_list_ty(expected)?);
+        // Behind `users ?? []`, a `.map(…)` would be the last value's alone.
+        if matches!(
+            self.body.exprs[value],
+            Expr::Binary { .. }
+                | Expr::If { .. }
+                | Expr::Match { .. }
+                | Expr::Lambda(_)
+                | Expr::Block(_)
+        ) {
+            return None;
+        }
         if matches!(item, Ty::Nullable(plain) if **plain == *wanted) {
             let value = self.quote(value);
             let (found, expected) = (from, to);

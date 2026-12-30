@@ -32,7 +32,7 @@ pub use signature::{
     CallableSig, CollectionSig, ConfigItem, EnvEntry, Field, FunctionSig, Member, Param, RecordSig,
     Setting, SettingKey, Signature, TokenEntry, TokenGroup, UnionSig,
 };
-pub(crate) use signature::{constraints, has_token, setting_key};
+pub(crate) use signature::{constraints, has_token, setting_key, standard_error_written_bare};
 pub use source_map::{ImportSource, ItemSourceMap, SpecSource};
 
 pub(crate) fn first_identifier_text(node: &SyntaxNode) -> String {

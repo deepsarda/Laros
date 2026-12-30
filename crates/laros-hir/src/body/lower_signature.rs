@@ -12,7 +12,7 @@ use super::model::{
     UnionAttrArgs,
 };
 use super::{BodyOwner, LowerCtx};
-use crate::item_tree::{constraints, env_decls, param_places};
+use crate::item_tree::{constraints, env_decls, param_places, standard_error_written_bare};
 
 /// Lowers what stands outside a declaration's block into its position-free signature [`Body`]
 /// (Compiler → 10. The front end → Bodies), in written order: its attribute arguments; its
@@ -90,7 +90,10 @@ pub fn lower_signature_body(owner: &BodyOwner, refused_around: &[Name]) -> (Body
 
     for (n, member) in written.members.iter().enumerate() {
         ctx.lower_union_attributes(member.attributes(), n, None);
-        let ty = member.ty().map(|ty| ctx.lower_type(ty.syntax()));
+        let ty = match member.ty() {
+            Some(ty) => Some(ctx.lower_type(ty.syntax())),
+            None => standard_error_written_bare(member).map(|name| ctx.lower_bare_type(&name)),
+        };
         let mut fields = Vec::new();
         for place in param_places(member.param_list().as_ref()) {
             if let Some(field) = place.written() {
@@ -351,6 +354,19 @@ impl LowerCtx {
                     args,
                 });
         }
+    }
+
+    /// The type that `name` alone names, where no `type` stands before it: the `NotFound` of a union.
+    fn lower_bare_type(&mut self, name: &ast::NameDef) -> TypeRefId {
+        let node = name.syntax();
+        let path = Path {
+            segments: vec![name_of(Some(node))],
+        };
+        let args = Vec::new();
+        let id = self.alloc_type(TypeRef::Named { path, args }, Some(node));
+        let places = vec![node.text_range()];
+        self.source_map.record_type_name(id, places);
+        id
     }
 
     pub(super) fn lower_type(&mut self, node: &SyntaxNode) -> TypeRefId {

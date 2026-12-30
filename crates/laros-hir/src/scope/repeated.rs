@@ -155,7 +155,9 @@ impl Lists<'_> {
             on_line(NoteId::TheCase, place)
         });
         for (member, case) in (0..).zip(&sig.members) {
-            let is_named = !case.is_type && !case.name.is_missing();
+            // A member with `type` has no name of its own. A standard error is a type and has one, which a type of
+            // the file's own may have too.
+            let is_named = !case.name.is_missing();
             if is_named && (sig.type_params.contains(&case.name) || self.is_a_type(&case.name)) {
                 let name = case.name.clone();
                 self.report(F005::CaseLikeAType { name }, ItemPart::Member(member));

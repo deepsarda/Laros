@@ -257,10 +257,14 @@ impl LibraryFile {
         items.find(|item| item.kind() == ItemKind::Component && item.name.as_str() == name)
     }
 
-    /// Whether `name` is one of the four standard errors, like `NotFound`, which an `HttpError` is made of.
+    /// Whether `name` is one of the four standard errors, which an `HttpError` is made of. Written bare in a union,
+    /// one is the type, as with `type NotFound` (Types → Unions, rule 3). The names are listed here, since the
+    /// library's own `HttpError` is lowered by this too.
     pub(crate) fn is_standard_error(name: &Name) -> bool {
-        let all = Self::declaration(StdId::HTTP_ERROR).map(|item| &item.signature);
-        matches!(all, Some(Signature::Union(all)) if all.members.iter().any(|it| it.name == *name))
+        matches!(
+            name.as_str(),
+            "NotFound" | "Conflict" | "Gone" | "Unprocessable"
+        )
     }
 
     /// Whether the tag of the component `key` takes every event of the browser, as `<Window>` does.
