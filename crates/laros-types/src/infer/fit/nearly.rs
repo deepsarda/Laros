@@ -202,7 +202,9 @@ impl InferCtx<'_> {
                 };
                 return error.into();
             }
-            self.one_step_away(expr, found, &expected)
+            let gives_it = |ret: &Ty| fits(self.db, ret, &expected, site).is_ok();
+            self.call_forgotten(expr, found, gives_it)
+                .or_else(|| self.one_step_away(expr, found, &expected))
                 .or_else(|| self.case_by_case(expr, found, &expected))
                 .or_else(|| self.mistake_of_call_with(expr, found, &expected))
                 .unwrap_or_else(|| {
@@ -212,6 +214,24 @@ impl InferCtx<'_> {
                 })
         });
         self.emit_expr(expr, message);
+    }
+
+    /// The error of `input.trim` where `input.trim()` is meant: a function that takes nothing, where what it `gives`
+    /// would do.
+    pub(in crate::infer) fn call_forgotten(
+        &self,
+        value: ExprId,
+        found: &Ty,
+        gives: impl FnOnce(&Ty) -> bool,
+    ) -> Option<Message> {
+        let Ty::Fn(function) = found else {
+            return None;
+        };
+        let is_name = matches!(self.body.exprs[value], Expr::Path(_) | Expr::Field { .. });
+        (is_name && function.params.is_empty() && gives(&function.ret)).then(|| {
+            let value = self.quote(value);
+            T010::NotCalled { value }.into()
+        })
     }
 
     /// The error of a `value` that's made an `expected` another way: the items of a list, or another union.
@@ -250,6 +270,20 @@ impl InferCtx<'_> {
                     found,
                     expected,
                     value,
+                }
+                .into(),
+            );
+        }
+        let has_wanted = |all: Union| all.cases().any(|case| case.member.as_ref() == Some(wanted));
+        if Union::of(self.db, item).is_some_and(has_wanted) {
+            let [item, member] = [item, wanted].map(|ty| Arg::Ty(self.print_ty(ty)));
+            let (found, expected) = (from, to);
+            return Some(
+                T010::ItemsToKeep {
+                    found,
+                    expected,
+                    item,
+                    member,
                 }
                 .into(),
             );

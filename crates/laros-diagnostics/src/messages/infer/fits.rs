@@ -78,6 +78,23 @@ messages! {
             text: "This is a `number`, and a `string` is expected",
             help: ["Put it in a text, for example: `\"@{count}\"`."],
         }
+        // `return input.trim`: the call is forgotten.
+        NotCalled {
+            holes: [value],
+            text: "`«value»` is a function, and what it gives is wanted here",
+            help: ["Call it, for example: `«value»()`."],
+        }
+        NumberForTextFallback {
+            holes: [value],
+            text: "This may be a `number`, and a `string` is expected",
+            help: ["Put the whole of it in a text: `\"@{«value»}\"`."],
+        }
+        // A list of a union where a list of one of its members goes.
+        ItemsToKeep {
+            holes: [found, expected, item, member],
+            text: "Expected `«expected»`, and this is a `«found»`",
+            help: ["To keep only each `«member»`, write for example: `items.map((«item» x) => if (x is «member») x else null).withoutNulls()`."],
+        }
         CaseAsText {
             holes: [case, r#union],
             text: "`«case»` is a case of `«union»`, not a text",

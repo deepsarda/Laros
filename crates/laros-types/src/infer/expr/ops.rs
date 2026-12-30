@@ -5,7 +5,7 @@ use std::slice::from_ref;
 
 use laros_diagnostics::messages::{T010, T011, T018};
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{BinaryOp, ExprId, UnaryOp};
+use laros_hir::{BinaryOp, Expr, ExprId, UnaryOp};
 
 use crate::fits::{FitSite, apply_pii, as_async_ty, as_stream_ty, fits, is_std_named, peel_pii};
 use crate::ty::Ty;
@@ -185,7 +185,7 @@ impl InferCtx<'_> {
                     return this.type_or_check(rhs, expected);
                 }
                 let or_null = said_by(expected).map(|ty| Ty::nullable(ty.clone()));
-                let left = this.type_left_of_nullish(lhs, or_null.as_ref().or(expected));
+                let left = this.type_left_of_nullish(expr_id, lhs, or_null.as_ref().or(expected));
                 let left = this.unifier.resolve_deep(&left);
                 this.check_left_of_nullish(expr_id, lhs, &left);
                 left.behind_null().clone()
@@ -207,7 +207,7 @@ impl InferCtx<'_> {
 
     /// Types the left side of a `??`, where an `expected` is wanted. A `Result` is no `null`, so one that doesn't fit has
     /// the error that says so, whatever it holds.
-    fn type_left_of_nullish(&mut self, left: ExprId, expected: Option<&Ty>) -> Ty {
+    fn type_left_of_nullish(&mut self, whole: ExprId, left: ExprId, expected: Option<&Ty>) -> Ty {
         let Some(expected) = said_by(expected) else {
             return self.type_expr(left, expected);
         };
@@ -235,6 +235,14 @@ impl InferCtx<'_> {
             {
                 let inner = Arg::Ty(self.print_ty(inner));
                 T010::LabelBeforeFallback { inner }.into()
+            } else if *found == Ty::NUMBER
+                && *expected == Ty::STRING
+                // Only where the other side is written out: a `??` in a chain may still give `null`.
+                && let Expr::Binary { rhs, .. } = self.body.exprs[whole]
+                && matches!(self.body.exprs[rhs], Expr::Lit(_))
+            {
+                let value = self.quote(whole);
+                T010::NumberForTextFallback { value }.into()
             } else {
                 let [found, expected] = [found, expected].map(|ty| Arg::Ty(self.print_ty(ty)));
                 T010::Mismatch { found, expected }.into()

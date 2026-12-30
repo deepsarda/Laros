@@ -113,6 +113,7 @@ impl InferCtx<'_> {
             return Some(T011::MaybeNullInText { shown, ty }.into());
         }
         let inside = self.held_inside(ty, |_, value| is_right(value));
+        let inside = inside.or_else(|| self.call_forgotten(value, ty, is_right));
         inside.or_else(|| {
             let found = Arg::Ty(self.print_ty(ty));
             Some(if self.is_only_names(peel_pii(ty).0) {

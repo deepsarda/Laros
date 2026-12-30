@@ -1520,6 +1520,12 @@ T010.text-for-number: This is a `string`, and a `number` is expected
     - If `null` can't go here, add `??` and what counts instead, for example: `number.parse(…) ?? 0`.
 T010.number-for-text: This is a `number`, and a `string` is expected
     - Put it in a text, for example: `"@{count}"`.
+T010.not-called: `«value»` is a function, and what it gives is wanted here
+    - Call it, for example: `«value»()`.
+T010.number-for-text-fallback: This may be a `number`, and a `string` is expected
+    - Put the whole of it in a text: `"@{«value»}"`.
+T010.items-to-keep: Expected `«expected»`, and this is a `«found»`
+    - To keep only each `«member»`, write for example: `items.map((«item» x) => if (x is «member») x else null).withoutNulls()`.
 T010.case-as-text: `«case»` is a case of `«union»`, not a text
     - Write it without the quotes: `«case»`.
       laros fix takes the quotes away
