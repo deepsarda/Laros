@@ -64,11 +64,7 @@ fn a_handler_is_a_function_with_no_parameter_or_with_the_event() {
                 "<Window on:online=@{() => save()} />",
                 &["save(): void", "() => save(): () => void"],
             ),
-            // Which event they get is unknown while nobody has saved the types of `dom`.
-            (
-                "<button on:click=@{add}>a</button>",
-                &["add: (number) => void"],
-            ),
+            // Which event it gets is unknown while nobody has saved the types of `dom`.
             (
                 "<input on:input=@{(string typed) => save()} />",
                 &["save(): void", "(string typed) => save(): (string) => void"],
@@ -98,6 +94,11 @@ fn a_handler_is_a_function_with_no_parameter_or_with_the_event() {
                     }
                     .into(),
                 ],
+            ),
+            // Nothing says which number.
+            (
+                "<button on:click=@{«add»}>a</button>",
+                vec![T026::HandlerParameters { found: "1 value" }.into()],
             ),
         ],
     );

@@ -1683,6 +1683,13 @@ T026.private: `«attribute»` ends up in the page's HTML, and this is a `«found
 T026.not-a-function: `«event»` takes a function, and this is a `«found»`
     - A call like `add()` runs right away, not when it's clicked. Write it without the `( )`, for example: `«event»=@{add}`.
     - With a value to pass, write an arrow in front, for example: `«event»=@{() => add(1)}`.
+T026.handler-parameters: A handler takes the event or nothing, and this one takes «found»
+    - Call it from a lambda, for example: `on:click=@{() => move(1, 2)}`.
+T026.nothing-chosen: `value=""` stands for nothing chosen, and `«expected»` has no `null`
+    - Write the variable's type with a `?`: `«expected»?`.
+    - Or give this option a value, for example: `value=@{Red}`.
+T026.set-by-laros: Laros sets `«attribute»` by itself while a newer value is on its way, so you can't write it
+    - To style the wait, use it in your styles, for example: `[«attribute»] { opacity: 0.6 }`.
 T026.off-in-quotes: `«attribute»` is on as soon as it's there, also with `"false"`
     - Take it out, or give it a value, for example: `«attribute»=@{saving}`.
 T027.other-type: `field` on `«control»` needs a `«expected»`, and this is a `«found»`
@@ -1742,6 +1749,11 @@ T033.clause-missing-maybe: This reads `«value»`, and nothing says that it does
     - Write `uses «value»?` in front of the `{`, and say what happens without one.
 T033.read-in-a-helper: `«function»` reads `«value»`, and a helper function can't have a clause
     - Read `«value»` in the function that calls this one, and pass what's needed here as a parameter.
+T039.leads-nowhere: `«address»` doesn't say where it leads from
+    - For a page of your app, begin with a `/`, for example: `/«path»`.
+    - For another site, write all of it, for example: `https://example.com`.
+T039.runs-code: A link can't run code
+    - To do something on a click, use a button: `<button on:click=@{save}>`.
 T040.unreadable: Laros can't read `«text»` as the `«type»` that goes here
     - Write it like this: `"«example»"`.
 T040.month: There's no month «month»

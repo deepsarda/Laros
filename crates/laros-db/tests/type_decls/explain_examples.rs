@@ -324,6 +324,12 @@ const CASES: &[ExplainCase] = &[
         ),
     },
     ExplainCase {
+        code: Code::T039,
+        path: "components/a.component.lr",
+        breaking: "component Back() { <a href=\"../orders\">Back</a> }\n",
+        passing: "component Back() { <a href=\"/orders\">Back</a> }\n",
+    },
+    ExplainCase {
         code: Code::T040,
         path: "lib/a.lr",
         breaking: "PlainDate due = \"2026-13-03\"\n",

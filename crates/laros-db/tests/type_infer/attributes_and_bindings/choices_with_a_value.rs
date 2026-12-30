@@ -1,6 +1,6 @@
 //! An `<option>`, a radio button and a checkbox stand for a typed value, which fits what they're bound to.
 
-use laros_diagnostics::messages::{T010, T023};
+use laros_diagnostics::messages::{T010, T023, T026};
 
 use crate::programs::{Around, Says, assert_rows_alone};
 
@@ -126,7 +126,7 @@ fn an_option_has_a_value_of_the_type_that_its_select_is_bound_to() {
             // One color is always chosen.
             (
                 "<select field=@{color}><option «value»=\"\">None</option></select>",
-                quoted_for("option", "Color"),
+                vec![T026::NothingChosen { expected: "Color" }.into()],
             ),
             (
                 "<select field=@{color}><option value=@{«user.id»}>a</option></select>",

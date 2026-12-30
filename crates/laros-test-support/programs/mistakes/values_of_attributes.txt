@@ -356,7 +356,7 @@ component Card() {
 From: all.
 --- wrong, in a component
 <div>
-  <img src="a.png" alt=«''»>
+  <img src="/a.png" alt=«''»>
 !! S120.single-quotes  words: single quotes
   <p title=«'Hello @{name}'»>a</p>
 !! S120.single-quotes  words: single quotes
@@ -373,7 +373,7 @@ From: all.
 </div>
 --- after the quick fix
 <div>
-  <img src="a.png" alt="">
+  <img src="/a.png" alt="">
   <p title="Hello @{name}">a</p>
   <p title="[0-9]{4}">a</p>
   <p title="\{name\}">a</p>
@@ -440,7 +440,7 @@ From: Svelte.
 !! S120.value-in-a-text
   <p title=«“Hello {name}”»>a</p>
 !! S120.value-in-a-text
-  <a href=«{name}/edit»>a</a>
+  <p title=«{name}/edit»>a</p>
 !! S120.value-in-a-text
   <p title=«`Hello {name}`»>a</p>
 !! S120.value-in-a-text
@@ -449,7 +449,7 @@ From: Svelte.
 <div>
   <p title="@{title} @{name}">a</p>
   <p title="Hello @{name}">a</p>
-  <a href="@{name}/edit">a</a>
+  <p title="@{name}/edit">a</p>
   <p title="Hello @{name}">a</p>
 </div>
 --- lookalike
