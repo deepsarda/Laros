@@ -10,8 +10,8 @@
 //!
 //! A declaration the grammar refuses, like `enum Color { … }`, a `record R` in a function or the
 //! `T` of `interface Box<T>`, still says its name, so there only a use of that very name is
-//! silent. So does an import beside a missing `,`, and a declaration whose name is already
-//! another's. A use of the last finds that other, and may mean either.
+//! silent. So does an import beside a missing `,`, and a declaration of the file whose name is
+//! already another's. A use of the last finds that other, and may mean either.
 //!
 //! Nor has a variable an error of its own that a line at the top of the file gives a value to and no
 //! line makes, like `retries = 4`: that line has it.

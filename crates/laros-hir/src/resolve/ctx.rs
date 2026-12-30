@@ -232,16 +232,7 @@ impl<'a> ResolveCtx<'a> {
 
     /// Runs `f` inside a fresh lexical scope.
     pub(super) fn in_scope<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> R {
-        self.in_declaring_scope(f).0
-    }
-
-    /// Runs `f` inside a fresh lexical scope, giving back `f`'s result and what the scope
-    /// declared.
-    pub(super) fn in_declaring_scope<R>(
-        &mut self,
-        f: impl FnOnce(&mut Self) -> R,
-    ) -> (R, Declared) {
-        self.in_or_alternative(BTreeSet::new(), f)
+        self.in_or_alternative(BTreeSet::new(), f).0
     }
 
     /// Runs `f` inside a fresh scope for one alternative of an or-pattern, whose earlier
@@ -271,17 +262,13 @@ impl<'a> ResolveCtx<'a> {
 
     /// Makes `local` visible in the current scope without the redeclaration check, for names
     /// already checked where they were declared (a signature's parameters seen by its attribute
-    /// arguments and defaults; an or-pattern's bindings seen by its arm). When the scope already
-    /// holds the name, the first declaration keeps it, as it does after an `F005`.
+    /// arguments and defaults; an or-pattern's bindings seen by its arm).
     pub(super) fn bring_into_scope(&mut self, local: LocalId) {
         let body = self.body;
         let name = &body.locals[local].name;
         if name.is_missing() {
             self.lose_name_of(local);
-            return;
-        }
-        self.scopes.reached(name);
-        if self.scopes.in_current(name).is_none() {
+        } else {
             self.scopes.declare(name.clone(), local);
         }
     }
@@ -329,7 +316,9 @@ impl<'a> ResolveCtx<'a> {
         }
     }
 
-    /// Declares `local` in the current scope, or gives back what has its name already.
+    /// Declares `local` in the current scope, and gives back what has its name already. The name means `local`
+    /// from here on even then: whoever writes a name again means the new one behind it, so the clash stays the
+    /// only error.
     pub(super) fn take_name(&mut self, local: LocalId) -> Option<First> {
         let body = self.body;
         let name = &body.locals[local].name;
@@ -337,31 +326,26 @@ impl<'a> ResolveCtx<'a> {
             self.lose_name_of(local);
             return None;
         }
-        self.scopes.reached(name);
 
-        let first = match self.scopes.in_current(name) {
-            Some(first) => Some(First::Local(first)),
-            // An earlier alternative of the same or-pattern bound it: one variable, and any
-            // shadowing of an outer name was reported there.
-            None if self.scopes.is_or_sibling(name) => None,
-            None => self.declared_around(name, local),
-        };
-        if first.is_some() {
-            self.scopes.refuse(std::slice::from_ref(name));
+        // An earlier alternative of the same or-pattern bound it: one variable, and any shadowing of
+        // an outer name was reported there.
+        let first = if self.scopes.is_or_sibling(name) && !self.scopes.is_in_current(name) {
+            None
         } else {
-            // Standard library module names CAN be shadowed; record it for type checking.
-            if is_std_module_name(name.as_str()) {
-                self.out.shadowed_std_modules.insert(local, name.clone());
-            }
-            self.scopes.declare(name.clone(), local);
+            self.declared_already(name, local)
+        };
+        // Standard library module names CAN be shadowed; record it for type checking.
+        if is_std_module_name(name.as_str()) {
+            self.out.shadowed_std_modules.insert(local, name.clone());
         }
+        self.scopes.declare(name.clone(), local);
         first
     }
 
-    /// What `name`, which `declaring` takes, is already declared as around the current scope: in
-    /// a scope around it, among the body's own declarations below it, or in the file's scope.
-    fn declared_around(&self, name: &Name, declaring: LocalId) -> Option<First> {
-        let local = self.scopes.around(name);
+    /// What `name`, which `declaring` takes, is already declared as: in the current scope or one
+    /// around it, among the body's own declarations below it, or in the file's scope.
+    fn declared_already(&self, name: &Name, declaring: LocalId) -> Option<First> {
+        let local = self.scopes.first(name);
         if let Some(local) = local.or_else(|| self.declared_below(name, declaring)) {
             return Some(First::Local(local));
         }

@@ -9,7 +9,6 @@ use super::ctx::{Enclosing, ResolveCtx};
 use super::init_order::{RootDecls, UseSite, declared_local};
 use super::lookup::{Next, Place};
 use super::member::Holder;
-use super::scopes::Declared;
 
 impl<'a> ResolveCtx<'a> {
     /// Resolves the root block of a component, page, layout or store body: its value
@@ -65,25 +64,19 @@ impl<'a> ResolveCtx<'a> {
     /// top level of the effect's block, as the run it cleans up made them, and nothing else the
     /// block declares (Declarations → ref, mount and effect, rule 5).
     fn resolve_effect(&mut self, block: BlockId, cleanup: Option<BlockId>) {
-        let declared = self.resolve_block_with(block, Self::resolve_stmt);
+        self.resolve_nested_block(block);
         let Some(cleanup) = cleanup else {
             return;
         };
         let body = self.body;
         self.in_scope(|ctx| {
             for &stmt in &body.blocks[block].stmts {
-                let Stmt::Value {
+                if let Stmt::Value {
                     kind: ValueKind::Const,
                     local,
                     ..
                 } = &body.stmts[stmt]
-                else {
-                    continue;
-                };
-                // A constant whose name was already taken declared nothing (`F005`); one that
-                // lost its name is as lost here.
-                let name = &body.locals[*local].name;
-                if name.is_missing() || declared.names.get(name) == Some(local) {
+                {
                     ctx.bring_into_scope(*local);
                 }
             }
@@ -95,14 +88,13 @@ impl<'a> ResolveCtx<'a> {
     /// so a use above its declaration is `F006` ("isn't declared yet") rather than `F007`, and
     /// the names of every declaration refused in it, whose own error is the only one wherever
     /// in the block they're used.
-    /// Gives back what the block declared.
     pub(super) fn resolve_block_with(
         &mut self,
         block_id: BlockId,
         mut each: impl FnMut(&mut Self, StmtId),
-    ) -> Declared {
+    ) {
         laros_base::maybe_grow(|| {
-            let ((), declared) = self.in_declaring_scope(|ctx| {
+            self.in_scope(|ctx| {
                 let body = ctx.body;
                 let stmts = &body.blocks[block_id].stmts;
                 for &stmt_id in stmts {
@@ -117,8 +109,7 @@ impl<'a> ResolveCtx<'a> {
                     each(ctx, stmt_id);
                 }
             });
-            declared
-        })
+        });
     }
 
     pub(super) fn resolve_stmt(&mut self, stmt_id: StmtId) {

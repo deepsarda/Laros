@@ -11,8 +11,8 @@ use crate::body::LocalId;
 ///
 /// They're kept as one stack of declarations per name rather than one map per scope, so a
 /// lookup reads one entry however deeply the code is nested, and closing a scope undoes only
-/// what that scope declared. A scope declares a name at most once, so each stack holds at most
-/// one declaration per depth, innermost last.
+/// what that scope declared. Only an error (`F005`) puts a second declaration on a stack: the first
+/// one is what it clashes with, and the last one is what the name means.
 #[derive(Default)]
 pub(super) struct Scopes {
     /// Every name declared and visible, with the scopes that declare it.
@@ -21,8 +21,8 @@ pub(super) struct Scopes {
     /// yet"), or among the parameters or fields a default stands in, for `F009` and `F055`.
     upcoming: BTreeMap<Name, Vec<Binding>>,
     /// Every name an error refuses to declare in a scope around, with how many times: a
-    /// [`Stmt::Refused`]'s, one that was already declared (`F005`), and the one a declaration
-    /// there is to have once its first letter is right (`S106`).
+    /// [`Stmt::Refused`]'s, and the one a declaration there is to have once its first letter is right
+    /// (`S106`).
     ///
     /// [`Stmt::Refused`]: crate::body::Stmt::Refused
     refused: BTreeMap<Name, usize>,
@@ -34,8 +34,6 @@ pub(super) struct Scopes {
 /// What a scope declared, once it closes.
 pub(super) struct Declared {
     pub(super) names: BTreeMap<Name, LocalId>,
-    /// The names an error refused to declare in it.
-    pub(super) refused: Vec<Name>,
     /// Whether it held a declaration that lost its name to an error.
     pub(super) lost_a_name: bool,
 }
@@ -96,7 +94,7 @@ impl Scopes {
         let mut names = BTreeMap::new();
         for name in frame.declared {
             if let Some(binding) = pop_at(&mut self.declared, &name, depth) {
-                names.insert(name, binding.local);
+                names.entry(name).or_insert(binding.local);
             }
         }
         for name in frame.upcoming {
@@ -112,7 +110,6 @@ impl Scopes {
         }
         Declared {
             names,
-            refused: frame.refused,
             lost_a_name: frame.lost_a_name,
         }
     }
@@ -169,29 +166,24 @@ impl Scopes {
         self.frames.last_mut().expect("a scope is open").default_of = Some(member);
     }
 
-    /// The declaration of `name` in the innermost scope itself.
-    pub(super) fn in_current(&self, name: &Name) -> Option<LocalId> {
-        let depth = self.depth();
+    /// Whether the innermost scope itself declares `name`.
+    pub(super) fn is_in_current(&self, name: &Name) -> bool {
+        let last = self.declared.get(name).and_then(|stack| stack.last());
+        last.is_some_and(|binding| binding.depth == self.depth())
+    }
+
+    /// The declaration in scope that took `name` first.
+    pub(super) fn first(&self, name: &Name) -> Option<LocalId> {
         self.declared
             .get(name)?
-            .last()
-            .filter(|binding| binding.depth == depth)
+            .first()
             .map(|binding| binding.local)
     }
 
-    /// The innermost declaration of `name` in a scope around the innermost one.
-    pub(super) fn around(&self, name: &Name) -> Option<LocalId> {
-        let depth = self.depth();
-        self.declared
-            .get(name)?
-            .iter()
-            .rev()
-            .find(|binding| binding.depth < depth)
-            .map(|binding| binding.local)
-    }
-
+    /// The innermost scope declares `local` as `name`, which is no longer below the code there.
     pub(super) fn declare(&mut self, name: Name, local: LocalId) {
         let depth = self.depth();
+        pop_at(&mut self.upcoming, &name, depth);
         let frame = self.frames.last_mut().expect("a scope is open");
         frame.declared.push(name.clone());
         self.declared
@@ -210,12 +202,6 @@ impl Scopes {
         stack.push(Binding { depth, local });
         let frame = self.frames.last_mut().expect("a scope is open");
         frame.upcoming.push(name);
-    }
-
-    /// `name` is declared now, so it's no longer below the code in the innermost scope.
-    pub(super) fn reached(&mut self, name: &Name) {
-        let depth = self.depth();
-        pop_at(&mut self.upcoming, name, depth);
     }
 
     pub(super) fn is_or_sibling(&self, name: &Name) -> bool {

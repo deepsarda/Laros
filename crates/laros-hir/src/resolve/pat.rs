@@ -74,14 +74,11 @@ impl ResolveCtx<'_> {
         // What the first alternative binds, and whether it lost a name.
         let mut first: Option<(BTreeSet<Name>, bool)> = None;
         let mut any_lost = false;
-        let mut refused: Vec<Name> = Vec::new();
 
         for &alternative in alternatives {
             let ((), declared) =
                 self.in_or_alternative(bound_so_far.clone(), |ctx| ctx.resolve_pat(alternative));
-            // The arm sees the binding of the alternative that bound a name first; when that one
-            // was a redeclaration (`F005`), it sees what the name meant before, as it would
-            // after any other redeclaration, and the name stays refused there.
+            // The arm sees the binding of the alternative that bound a name first.
             for (name, local) in declared.names {
                 if !bound_so_far.contains(&name) {
                     merged.entry(name).or_insert(local);
@@ -98,14 +95,12 @@ impl ResolveCtx<'_> {
                 Some(_) => {}
             }
             any_lost |= lost;
-            refused.extend(declared.refused);
             bound_so_far.extend(binds);
         }
         if any_lost {
             self.scopes.lose_a_name();
         }
 
-        self.scopes.refuse(&refused);
         for local in merged.into_values() {
             self.bring_into_scope(local);
         }
