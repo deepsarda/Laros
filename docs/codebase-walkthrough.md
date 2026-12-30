@@ -455,7 +455,7 @@ Gives every value a type, and finds the mistakes that types show. It reads bodie
 - **[infer/](../crates/laros-types/src/infer/mod.rs)** walks through the code in a body. It's the largest part, and the next heading is about it.
 - **[fits/](../crates/laros-types/src/fits/mod.rs)** answers one question: can a value of this type go where that type is expected? The comments number its rules like the spec does.
 - **[match_check/](../crates/laros-types/src/match_check/mod.rs)** finds the cases that a `match` leaves out, and the arms that can never match. `cover` in [walk.rs](../crates/laros-types/src/match_check/walk.rs) is its core.
-- **[packages/](../crates/laros-types/src/packages/mod.rs)** turns JavaScript's types into Laros's: those of an npm package, which `laros add` will save under `.laros/npm/`, those of the files in `bindings/`, and those of the browser, from [dom/types.txt](../crates/laros-types/src/packages/dom/types.txt). From then on, they're declarations like any other.
+- **[packages/](../crates/laros-types/src/packages/mod.rs)** turns JavaScript's types into Laros's: those of an npm package, which `laros add` will save under `.laros/npm/`, those of the files in `bindings/`, and those of the browser, from [dom/types.txt](../crates/laros-types/src/packages/dom/types.txt). From then on, they're declarations like any other. What a class or an interface has from the one that it extends is found in [translate.rs](../crates/laros-types/src/packages/translate.rs) where both are in one file. For a parent out of another file, a package or JavaScript itself, [parents.rs](../crates/laros-types/src/packages/parents.rs) finds it.
 
 **How this crate asks for another declaration:** through a trait, `DeclDb` in [decl/db.rs](../crates/laros-types/src/decl/db.rs), which `laros-db` implements. The trait has no function that gives somebody else's block. So a check here can't depend on one by accident: it wouldn't compile.
 
@@ -492,6 +492,7 @@ derived number left = todos.filter((Todo t) => !t.done).length
 | Do the arguments of a call fit? | [call/args.rs](../crates/laros-types/src/infer/call/args.rs), and [call/function.rs](../crates/laros-types/src/infer/call/function.rs) for the type arguments |
 | Does a call give a value, an `Async` or a `Result`? | `given` in [given.rs](../crates/laros-types/src/infer/given.rs), and nowhere else. The answer depends on where the function runs and where the call stands |
 | What does code know behind a test like `if (user != null)`? | [narrow.rs](../crates/laros-types/src/infer/narrow.rs), and [cases_left.rs](../crates/laros-types/src/infer/cases_left.rs) for the cases that tests have ruled out |
+| What does an arm of a `match` know of the matched value? | [expr/arms.rs](../crates/laros-types/src/infer/expr/arms.rs) |
 | May a value stand in a text or on the page, like `@{stock ?? "none"}`? | [inserted.rs](../crates/laros-types/src/infer/inserted.rs), and `SeveralIn` in [scope.rs](../crates/laros-types/src/infer/scope.rs) for the places that ask each value of a choice by itself |
 | What does an HTML attribute take? | The table in [markup/kinds.rs](../crates/laros-types/src/infer/markup/kinds.rs) |
 | Which type does a written type mean? | [decl/lower_ty.rs](../crates/laros-types/src/decl/lower_ty.rs) |
@@ -500,6 +501,8 @@ derived number left = todos.filter((Todo t) => !t.done).length
 **Narrowing** is what a test adds to a type. In `if (user != null) { … }`, `user` is a `User` inside the braces, though it was declared as a `User?`. `NarrowEnv` keeps this for each `Place`, which is a name or a path like `user.address`. An assignment to the place ends it. A `mut` can also change before a handler runs, so inside a handler nothing is left of what a test outside said about it.
 
 What's kept is a `Narrowed`: a type, and in `CasesLeft` which of its cases are left. Behind `if (who is Guest) { return }`, a `Visitor` is still a `Visitor`, but without its `Guest`. The next test takes its case away from what's left then. Once only a `User` is left, the type is `User`, or `User?` with a `null` beside it. `null` is a case like any other here, that of a `T?`. A field of `who` has to be in each case that's left, and a `match` on `who` needs an arm for each of those.
+
+An arm of a `match` says the same as the test that asks for its case: in `User => who.name`, `who` is a `User`. The arms below it get what it leaves. Where an arm always leaves, like with a `return`, the code behind the `match` knows that its case is gone, as it does behind an `if`.
 
 **Labels** mark personal data. `Pii<string>` is a string with such a label, and the label is part of the type. So it travels with the value, and a place that takes a plain `string` refuses it.
 
@@ -539,7 +542,7 @@ What an `@{ }` inserts, a text or markup, depends on its type. So the types come
 
 ### laros-oxc
 
-The only crate that names Oxc, a parser of JavaScript and TypeScript. `read_typescript` in [typescript/mod.rs](../crates/laros-oxc/src/typescript/mod.rs) reads what a TypeScript file exports, and gives it back as plain data, which [js.rs](../crates/laros-oxc/src/js.rs) defines. `mistake_in_pattern` in [pattern.rs](../crates/laros-oxc/src/pattern.rs) finds what's wrong with the text of a `regex("…")`.
+The only crate that names Oxc, a parser of JavaScript and TypeScript. `read_typescript` in [typescript/mod.rs](../crates/laros-oxc/src/typescript/mod.rs) reads what a TypeScript file exports, and gives it back as plain data, which [js.rs](../crates/laros-oxc/src/js.rs) defines. A class comes back as two things, as in the types of a package: what an object of it has, and the class itself, which makes one. [classes.rs](../crates/laros-oxc/src/typescript/classes.rs) reads both. `mistake_in_pattern` in [pattern.rs](../crates/laros-oxc/src/pattern.rs) finds what's wrong with the text of a `regex("…")`.
 
 ### laros-db
 
