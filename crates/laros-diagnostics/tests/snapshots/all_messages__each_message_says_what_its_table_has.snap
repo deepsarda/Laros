@@ -937,6 +937,9 @@ F005.anything-else: There's already something called `«name»`: «first»
 F005.case-like-a-type: `«name»` is a new case here, and there's a type called `«name»` too
     - To hold that type, write `type «name»`.
     - For a case of its own, give it another name.
+F005.standard-error: `«name»` is one of the four standard errors, so it can't be a case of your own
+    - Give this case another name, for example: `Outdated(…)`.
+    - For the standard error with its status, write `«name»` without fields.
 F005.import: There's already something called `«name»`: «first»
     - To keep the name of the import, give the other one another name.
     - To keep the name of the other one, give the import another name, for example: `import { greet as hello } from "~/lib/greetings"`.

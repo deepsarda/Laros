@@ -25,6 +25,15 @@ messages! {
                 "For a case of its own, give it another name.",
             ],
         }
+        // A case with fields that has the name of a standard error: `Conflict(Doc latest)`.
+        StandardError {
+            holes: [name],
+            text: "`«name»` is one of the four standard errors, so it can't be a case of your own",
+            help: [
+                "Give this case another name, for example: `Outdated(…)`.",
+                "For the standard error with its status, write `«name»` without fields.",
+            ],
+        }
         Import {
             holes: [name, first],
             text: "There's already something called `«name»`: «first»",

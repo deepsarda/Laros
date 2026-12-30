@@ -248,6 +248,12 @@ impl LibraryFile {
         items.find(|item| item.kind() == ItemKind::Component && item.name.as_str() == name)
     }
 
+    /// Whether `name` is one of the four standard errors, like `NotFound`, which an `HttpError` is made of.
+    pub(crate) fn is_standard_error(name: &Name) -> bool {
+        let all = Self::declaration(StdId::HTTP_ERROR).map(|item| &item.signature);
+        matches!(all, Some(Signature::Union(all)) if all.members.iter().any(|it| it.name == *name))
+    }
+
     /// Whether the tag of the component `key` takes every event of the browser, as `<Window>` does.
     #[must_use]
     pub fn takes_events(key: &ItemKey) -> bool {

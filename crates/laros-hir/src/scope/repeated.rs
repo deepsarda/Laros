@@ -23,6 +23,7 @@ use crate::declared::{declared_elsewhere, declared_in, on_line, taken_in_file};
 use crate::item_tree::{
     ConfigItem, Item, ItemKey, ItemKind, ItemTree, Signature, TokenGroup, UnionSig,
 };
+use crate::std_lib::LibraryFile;
 
 use super::{FileBinding, FileScope, ProjectModules};
 
@@ -140,7 +141,7 @@ impl Lists<'_> {
 
     /// A union's cases, each member that is no type of its own, and each case's fields. A case can't have the name
     /// of a type either, since whoever wrote it may have meant that type (Language specification → Types → What the
-    /// compiler checks, and what it says).
+    /// compiler checks, and what it says), nor that of a standard error, whose status it would lose (→ Unions, rule 3).
     fn cases(&mut self, sig: &UnionSig) {
         let missing = Name::missing();
         let names = sig.members.iter().map(|member| {
@@ -158,6 +159,9 @@ impl Lists<'_> {
             {
                 let name = case.name.clone();
                 self.report(F005::CaseLikeAType { name }, ItemPart::Member(member));
+            } else if case.params.is_some() && LibraryFile::is_standard_error(&case.name) {
+                let name = case.name.clone();
+                self.report(F005::StandardError { name }, ItemPart::Member(member));
             }
             let fields = case.params.iter().flatten().map(|field| &field.name);
             self.names(
