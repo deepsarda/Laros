@@ -1,7 +1,6 @@
-The packages and the binding files of the correct programs whose types the compiler doesn't know, and the
-programs that use `dom`, whose types it doesn't know either. What they export is `Unknown`, so no mistake with it
-has an error. The list only gets shorter: one whose types it knows must leave it, which `LAROS_UPDATE_RECORDS=1`
-does.
+The packages and the binding files of the correct programs whose types the compiler doesn't know. What they export
+is `Unknown`, so no mistake with it has an error. The list only gets shorter: one whose types it knows must leave
+it, which `LAROS_UPDATE_RECORDS=1` does.
 
 @asha/language
 @aws-sdk/client-s3
@@ -10,39 +9,14 @@ does.
 @libsql/client
 @simplewebauthn/browser
 @tailwindcss/vite
-apps/album: dom
-apps/board: dom
-apps/chat: dom
-apps/desk: dom
-apps/docs: dom
-apps/formula: dom
-apps/habits: dom
-apps/notes: dom
-apps/snake: dom
-apps/studio: dom
-apps/team: dom
-apps/weather: dom
 chart.js
 d3
 dayjs
-design.md/10. Actions, saves and streams/routes/chat/page.lr 1: dom
-design.md/Code that runs only in the browser/lib/clipboard.client.lr 1: dom
-design.md/Refs, mount and effect/sales-chart.component.lr 1: dom
-design.md/Worked example: a call that can't lower where it's written/screen.client.lr 1: dom
-design.md/`*.client.lr`: code that runs only in the browser/seal.client.lr 1: dom
 file-saver
 fuse.js
 leaflet
 lightweight-charts
 minisearch
-mistakes/A `ref` at the top of a component's file/corrected: dom
-mistakes/A `ref` used above its declaration/corrected: dom
-mistakes/A `ref` used above its declaration/lookalike: dom
-mistakes/A variable with its type in lowercase/lookalike: dom
-mistakes/An event's type from React/corrected: dom
-mistakes/An event's type from React/lookalike: dom
-mistakes/`mut` together with `derived`, `ref` or `source`/corrected: dom
-mistakes/`useEffect`/corrected: dom
 mongodb
 mysql2
 nanoid
@@ -59,39 +33,3 @@ step-counter
 stripe
 styled-components
 vite-plugin-wasm
-words/attribute: use:tooltip/corrected: dom
-words/called word: ref/corrected: dom
-words/called word: ref/lookalike: dom
-words/name: alert/corrected: dom
-words/name: confirm/corrected: dom
-words/name: document/corrected: dom
-words/name: history/corrected: dom
-words/name: location/corrected: dom
-words/name: navigator/corrected: dom
-words/name: prompt/corrected: dom
-words/name: useRef/corrected: dom
-words/name: window/corrected: dom
-words/type: AnimationEvent/corrected: dom
-words/type: BeforeUnloadEvent/corrected: dom
-words/type: CanvasRenderingContext2D/corrected: dom
-words/type: ChangeEvent/corrected: dom
-words/type: ClipboardEvent/corrected: dom
-words/type: CompositionEvent/corrected: dom
-words/type: DragEvent/corrected: dom
-words/type: FocusEvent/corrected: dom
-words/type: FormEvent/corrected: dom
-words/type: ForwardedRef/corrected: dom
-words/type: HTMLDivElement/corrected: dom
-words/type: InputEvent/corrected: dom
-words/type: KeyboardEvent/corrected: dom
-words/type: MouseEvent/corrected: dom
-words/type: MutableRefObject/corrected: dom
-words/type: PointerEvent/corrected: dom
-words/type: RefObject/corrected: dom
-words/type: SubmitEvent/corrected: dom
-words/type: SyntheticEvent/corrected: dom
-words/type: ToggleEvent/corrected: dom
-words/type: TouchEvent/corrected: dom
-words/type: TransitionEvent/corrected: dom
-words/type: UIEvent/corrected: dom
-words/type: WheelEvent/corrected: dom
