@@ -56,6 +56,11 @@ impl InferCtx<'_> {
             return self.call_with_task(expr_id, std_id, args, expected);
         }
 
+        if name == "regex" && self.is_pattern_from_elsewhere(args) {
+            self.read_args(args);
+            return std_adt_named("Regex", []);
+        }
+
         let name = Name::new(name);
         // `Set("rust", "web")`: the file of a type has the function that makes one, under the type's own name.
         let forms = [LibraryOwner::Everywhere, LibraryOwner::Std(std_id)]
@@ -64,9 +69,6 @@ impl InferCtx<'_> {
         if let Some(ret) = self.call_library(
             expr_id, callee, &name, forms, None, type_args, args, expected,
         ) {
-            if std_id.name() == "regex" {
-                self.check_pattern_is_written(args);
-            }
             return ret;
         }
         // The type's name around its text: `PlainDate("2026-10-03")`.
@@ -82,17 +84,12 @@ impl InferCtx<'_> {
         Ty::Unknown
     }
 
-    /// Reports a pattern or a flag of a `regex(…)` that isn't written right there, where it can be checked
+    /// Whether the pattern or a flag of a `regex(…)` isn't written right there, where it can be checked, and says so
     /// (Language specification → Modules → The pattern passed to regex).
-    fn check_pattern_is_written(&mut self, args: &[CallArg]) {
+    fn is_pattern_from_elsewhere(&mut self, args: &[CallArg]) -> bool {
+        let mut is_from_elsewhere = false;
         for (at, arg) in args.iter().enumerate() {
-            // What has another type, or may be `null`, has the error about that.
-            let ty = self.expr_ty.get(arg.value);
-            let may_fit = matches!(
-                ty,
-                Some(Ty::Prim(Prim::String | Prim::Boolean) | Ty::Unknown)
-            );
-            if !may_fit || matches!(self.body.exprs[arg.value], Expr::Lit(_)) {
+            if let Expr::Lit(_) | Expr::Missing = self.body.exprs[arg.value] {
                 continue;
             }
             let name = arg.name.as_ref().map(Name::as_str);
@@ -102,9 +99,11 @@ impl InferCtx<'_> {
                     self.emit_expr(arg.value, T015::FlagNotWritten { name });
                 }
                 // An option without its name has an error about that.
-                Some(_) | None => {}
+                Some(_) | None => continue,
             }
+            is_from_elsewhere = true;
         }
+        is_from_elsewhere
     }
 
     /// Checks the fields of a case of the union `of`. Where the expected type is that union, it says its
