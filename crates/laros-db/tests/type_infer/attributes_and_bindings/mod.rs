@@ -1,6 +1,7 @@
 //! What an attribute, a binding and a handler of markup take (Language specification → Markup → Attributes, What an
 //! HTML attribute takes, and Bindings; API reference → 12.5 and 14.4).
 
+mod built_in_components;
 mod by_the_kind_of_attribute;
 mod choices_with_a_value;
 mod classes_styles_and_keys;

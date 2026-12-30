@@ -209,3 +209,17 @@ fn each_type_has_a_declaration_but_those_of_the_language_and_those_that_ship_lat
         "the names that no code can write"
     );
 }
+
+/// The tag of one without a declaration would take any prop.
+#[test]
+fn each_built_in_component_has_a_declaration() {
+    let of_the_table = StdId::all().filter(|id| id.kind() == StdKind::Component);
+    let mut expected: BTreeSet<&str> = of_the_table.map(StdId::name).collect();
+    // What the import of an SVG gives, under the name that the import says.
+    expected.insert("Drawing");
+
+    let items = LibraryFile::all().flat_map(|file| &file.items().items);
+    let components = items.filter(|item| item.kind() == ItemKind::Component);
+    let declared: BTreeSet<&str> = components.map(|item| item.name.as_str()).collect();
+    assert_eq!(declared, expected);
+}

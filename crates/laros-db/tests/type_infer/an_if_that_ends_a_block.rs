@@ -159,3 +159,49 @@ fn a_branch_without_a_value_or_with_a_wrong_one_is_an_error() {
     ];
     assert_rows(FILE, &[], wrong);
 }
+
+/// Where nobody wants what a lambda gives, each branch is a line whose value nobody takes.
+#[test]
+fn a_lambda_that_gives_nothing_drops_no_result_in_a_branch() {
+    let in_a_body = Around {
+        path: "lib/a.lr",
+        item: "f",
+        before: "\
+union Trouble = Broken
+function Result<number, Trouble> check(number n) { return if (n > 9) Err(Broken) else Ok(n) }
+function void save() {}
+function number total() { return 1 }
+function void run(void work()) { work() }
+function void f(boolean open) {
+  ",
+        after: "\n}\n",
+    };
+    assert_rows(
+        in_a_body,
+        &[
+            (
+                "run(() => if (open) total() else save())",
+                &[
+                    "open: boolean",
+                    "total(): number",
+                    "save(): void",
+                    "if (open) total() else save(): void",
+                    "() => if (open) total() else save(): () => void",
+                    "run(() => if (open) total() else save()): void",
+                ],
+            ),
+            // One that gives a value fits, and the value is dropped.
+            ("run(total)", &["total: () => number", "run(total): void"]),
+        ],
+        vec![
+            (
+                "run(() => { if (open) { «check(1)» } else { save() } })",
+                vec![T017::DroppedResult {}.into()],
+            ),
+            (
+                "run(() => «open»)",
+                vec![T017::UnusedValue { found: "boolean" }.into()],
+            ),
+        ],
+    );
+}
