@@ -205,8 +205,8 @@ pub struct BodyTypes {
     /// The same for an arm of a `match`, by its pattern: what holds in it, on top of what the arms above have ruled out.
     /// One that says nothing isn't in here.
     pub arm_narrowings: BTreeMap<PatId, Vec<(Place, Narrowed)>>,
-    /// Each block that no code gets to the end of. What holds in the other branch then holds behind both. A branch
-    /// without braces says it by its type, which is `never`.
+    /// Each block that no code gets to the end of. Behind an `if` or a `match` holds what holds at the end of every
+    /// branch that isn't one of them. A branch without braces says it by its type, which is `never`.
     pub blocks_that_leave: BTreeSet<BlockId>,
     /// Of each matched value from which a test in front has ruled out cases, those that are left. They're cases of the
     /// type that it has in `expr_ty`.
