@@ -15,6 +15,7 @@
 //! - `type_parameters_left_open.rs`: `T013` where nothing gives a type argument, and nowhere else.
 //! - `diagnostics.rs`: exact `T010`–`T024` & `L001` diagnostics, triaged mistakes, zero cascades.
 //! - `members_of_declarations/`: what a store, a collection, a metric, a cookie and an owned id have behind the `.`.
+//! - `fields_named_by_a_field_error.rs`: the `confirm` of `FieldError { field: confirm, … }`, and who makes one.
 //! - `fields_of_a_form`: what `form.title` gives, where it goes, and who sets it.
 //! - `fields_of_a_head.rs`: what `title:` and the other fields of `head { … }` take, in a page and in a layout.
 //! - `names_declared_further_down.rs`: a function called, and a value read by `head`, above the declaration.
@@ -106,6 +107,7 @@ mod defaults;
 mod diagnostics;
 mod equality;
 mod everyday_mistakes;
+mod fields_named_by_a_field_error;
 mod fields_of_a_form;
 mod fields_of_a_head;
 mod fits;
