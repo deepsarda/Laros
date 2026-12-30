@@ -19,6 +19,7 @@ record Contact { string name; Pii<string> email }
 record Posted { string name; Show show; Set<string> tags; Upload photo; Upload? second; List<Upload> others }
 record Offer { string name; Money<Inr> price }
 record Sketch { string name; Shape shape }
+@writes()
 function void show(
   Request req, string text, Line line, Tree tree, SignIn signIn, Attempt attempt, Rule rule, Clip clip, Upload photo,
   Bytes seal, Contact contact, Regex pattern, () => void act, List<RegexMatch> matches,

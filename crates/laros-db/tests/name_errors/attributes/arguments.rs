@@ -72,8 +72,8 @@ fn reads_and_writes_without_parentheses_do_not_say_which_data() {
         (FUNCTION, "@reads(Teas)", "@«reads»", no_tags("@reads")),
         (
             FUNCTION,
-            "@reads(Teas) @writes()",
-            "@reads(Teas) @«writes»",
+            "@trace @writes()",
+            "@trace @«writes»",
             no_tags("@writes"),
         ),
     ]);

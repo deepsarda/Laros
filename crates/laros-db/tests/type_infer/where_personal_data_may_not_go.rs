@@ -34,6 +34,7 @@ metric Histogram<void, number> took
 @maxAge(30d)
 cookie CartId cartId
 function Result<User, NoUser> load(string name) { return Err(NoUser { why: name }) }
+@writes()
 function void send(Database db, Invoice invoice, User user, User? maybe, Group group, Contact contact, Message message, Folder folder, Login login, List<User> users, List<string> names, Pii<string> email, Pii<string>? phone, Pii<number> age, Password password, Pii<Link> link) {",
     after: "}\n",
     beside: &[TYPES_OF_THE_PACKAGE],
@@ -46,6 +47,8 @@ const SAVE: InProject<'static> = InProject {
     before: "\
 import Database from \"better-sqlite3\"
 record User { string name; Pii<string> email }
+tag Users
+@writes(Users)
 function void save(Database db, User user, Pii<string> email) {",
     ..SEND
 };

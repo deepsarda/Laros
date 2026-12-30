@@ -24,6 +24,7 @@ const ON_A_SERVER: InProject<'_> = InProject {
     before: "\
 record Rate { number value }
 record Contact { string name; string company }
+@writes()
 function void show(string city, Contact contact, Upload photo, Pii<string> email) {",
     after: "}\n",
     beside: &[CONFIG],
@@ -33,6 +34,10 @@ function void show(string city, Contact contact, Upload photo, Pii<string> email
 /// A function of the browser, which waits for each call too.
 const IN_THE_BROWSER: InProject<'_> = InProject {
     path: "lib/rates.client.lr",
+    before: "\
+record Rate { number value }
+record Contact { string name; string company }
+function void show(string city, Contact contact, Upload photo, Pii<string> email) {",
     without_a_type: &["http", "http.browser"],
     ..ON_A_SERVER
 };
@@ -55,7 +60,8 @@ record Rate { number value }
 record Issue { string title }
 union RateError = type HttpError | NoRateToday
 union OtherError = NotFound | NoRateToday
-union IssueError = NoRepository | Hidden",
+union IssueError = NoRepository | Hidden
+@reads()",
     after: "",
     ..ON_A_SERVER
 };

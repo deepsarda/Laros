@@ -1,5 +1,9 @@
 //! Tables whose rows stand in a project of several files, like a component beside its store.
 
+use laros_diagnostics::Message;
+
+use crate::RenderedDiag;
+use crate::lost_parts::{errors_in_the_project, unmarked};
 use crate::programs::{
     Program, Says, after_the_quick_fixes, assert_no_row_is_wrong, types_of_all_expressions,
     wrong_errors,
@@ -82,4 +86,43 @@ impl InProject<'_> {
         assert_no_row_is_wrong(rows.len(), &wrong);
         self.assert_mistakes(rows);
     }
+}
+
+/// A whole file with its path, and what's said at each `«…»` in it. A right one has no mark.
+pub(crate) type File<'a> = (&'a str, &'a str, Vec<Message>);
+
+/// Checks whole files, each in a project of its own with the files `beside` it: all stages of the compiler together
+/// have the errors at its marks, and no other.
+#[track_caller]
+pub(crate) fn assert_files(beside: &[(&str, &str)], rows: Vec<File<'_>>) {
+    let count = rows.len();
+    let mut wrong = Vec::new();
+    for (path, marked, says) in rows {
+        let (text, expected) = unmarked(path, marked, &says);
+        let mut files = vec![(path, text.as_str())];
+        files.extend(beside);
+        let found = errors_in_the_project(&files);
+        if found != expected {
+            let (expected, found) = (listed(&expected), listed(&found));
+            wrong.push(format!(
+                "{path}:\n{marked}\n  expected:{expected}\n  found:{found}"
+            ));
+        }
+    }
+    assert_no_row_is_wrong(count, &wrong);
+}
+
+fn listed(errors: &[RenderedDiag]) -> String {
+    let line = |e: &RenderedDiag| {
+        let place = e.text.as_deref().unwrap_or("no place");
+        let help = e.fix.replace('\n', " / ");
+        format!(
+            "\n    {} in {} at `{place}`: {}\n      {help}",
+            e.code, e.file, e.message
+        )
+    };
+    if errors.is_empty() {
+        return " none".to_owned();
+    }
+    errors.iter().map(line).collect()
 }

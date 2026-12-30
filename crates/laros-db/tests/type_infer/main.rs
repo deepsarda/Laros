@@ -5,6 +5,7 @@
 //! - `matches`: which values the arms of a `match` have to cover, and what their patterns may say.
 //! - `narrowing.rs`: flow-sensitive narrowing, combinators, loop invalidation, reactive lifetimes.
 //! - `an_if_that_ends_a_block.rs`: an `if` with an `else` as the value of a function, a lambda, an arm or a branch.
+//! - `marks_of_reads_and_writes.rs`: which functions need `@reads` or `@writes`, and that none has both.
 //! - `how_long_a_narrowing_lasts.rs`: what a test still says after a branch with an assignment in it.
 //! - `narrowing_of_state_and_constants.rs`: what a test says about state, which can change meanwhile, and a constant.
 //! - `lost_parts/`: no type error about a part that the parser lost, and every other one stays.
@@ -112,6 +113,7 @@ mod keys_in_braces;
 mod keys_of_maps_and_items_of_sets;
 mod lists_of_personal_data;
 mod lost_parts;
+mod marks_of_reads_and_writes;
 mod matches;
 mod members_of_declarations;
 mod names_and_options;

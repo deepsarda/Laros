@@ -336,6 +336,12 @@ const CASES: &[ExplainCase] = &[
         passing: "union Text = Plain(string text) | Rich(Markup markup)\n",
     },
     ExplainCase {
+        code: Code::T035,
+        path: "db/notes.lr",
+        breaking: "function number count() { return 1 }\n",
+        passing: "@reads()\nfunction number count() { return 1 }\n",
+    },
+    ExplainCase {
         code: Code::T039,
         path: "components/a.component.lr",
         breaking: "component Back() { <a href=\"../orders\">Back</a> }\n",

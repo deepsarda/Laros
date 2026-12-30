@@ -22,6 +22,7 @@ const STORED: InProject<'static> = InProject {
 import Store from \"row-store\"
 tag Prices
 record Person { string name; Pii<string> email }
+@reads()
 function string plain(string text) { return text }
 Store store = Store(\"prices.db\")
 @writes(Prices)",
