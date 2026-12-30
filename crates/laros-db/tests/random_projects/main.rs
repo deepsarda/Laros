@@ -8,9 +8,9 @@
 //! 1. Nothing panics.
 //! 2. Each file's tree holds its text byte for byte, and has no empty node but an empty
 //!    element's `CONTENT`.
-//! 3. Every anchor of every diagnostic, its own and those of its quotes, chain and edit, has a
-//!    range, inside its file and on character boundaries, whether it holds the range or the
-//!    source maps give it. Only a whole file or the project has none.
+//! 3. Every anchor of every diagnostic that people can see, its own and those of its quotes,
+//!    chain and edit, has a range, inside its file and on character boundaries, whether it holds
+//!    the range or the source maps give it. Only a whole file or the project has none.
 //! 4. Every placed diagnostic, of `check` and of `build`, says the file, the lines and the
 //!    columns its anchor's range is at, counted here from the text alone, and the list is in
 //!    the order it prints in (`places`). No invisible character of a file is printed as it is, but

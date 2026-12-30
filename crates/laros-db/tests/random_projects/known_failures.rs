@@ -77,3 +77,17 @@ fn a_parameter_and_an_attribute_without_names_have_a_place_for_each_error() {
 fn a_type_parameter_and_a_case_without_names_have_a_place_for_each_error() {
     assert_passes(&Input::one("db/todos.lr", "union<3=@"), check_project);
 }
+
+/// A call and a map that are cut off. The checker has an error about the part that was lost, which has no place, and
+/// what people see is the syntax error.
+#[test]
+fn a_call_and_a_map_cut_off_have_a_place_for_each_error_that_people_see() {
+    for (path, text) in [
+        ("lib/page.lr", "d=redirect("),
+        ("lib/todos.server.lr", "meta("),
+        ("lib/hash.worker.lr", "boolean c({{true:"),
+        ("routes/shop/[id]/page.lr", "e=match({"),
+    ] {
+        assert_passes(&Input::one(path, text), check_project);
+    }
+}

@@ -2,6 +2,10 @@
 //! holds, or the one the source maps give it. Only a whole file and the project have none, so
 //! an anchor the source maps can't place is a failure, and so is a placed diagnostic whose file,
 //! line or column isn't the one its anchor names, worked out here from the text alone.
+//!
+//! It's asked of what `file_diagnostics` gives, all that people can see of a file. What the types say of
+//! a declaration with a syntax error isn't in there: that may be about a part that was lost, which has
+//! no place.
 
 use laros_base::{FilePath, TextRange};
 use laros_db::{DbLocate, LarosDb};

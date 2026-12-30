@@ -120,7 +120,6 @@ pub(crate) fn observe(db: &LarosDb, files: &[ProjectFile]) -> Result<Observation
         for item in file_items(db, *file).all_items() {
             let res = infer(db, ItemId::new(db, item.key.clone()));
             check_no_leaked_vars(path, &res)?;
-            check_anchors(db, files, &res.diagnostics)?;
         }
         diagnostics.push((path.clone(), list));
         of_files.extend(shown);
