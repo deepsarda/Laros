@@ -1,11 +1,16 @@
 //! Patterns that the matched value can never have, and patterns with the wrong number of values. Such a `match` has
 //! this one error, and none about cases that it leaves out (Language specification → Patterns → Pattern forms).
 
-use laros_diagnostics::messages::{T010, T012, T014, T015, T022};
+use laros_diagnostics::{
+    Message, NoSource,
+    messages::{S013, T010, T012, T014, T015, T022},
+};
 
-use crate::programs::Says;
+use crate::RenderedDiag;
+use crate::lost_parts::errors_of_all_stages;
+use crate::programs::{Says, unmarked};
 
-use super::{In, assert_errors, not_a_case};
+use super::{In, assert_errors, assert_right, not_a_case};
 
 fn did_you_mean(target: &'static str, found: &'static str, near: &'static str) -> Says {
     T012::NotMemberNear {
@@ -281,6 +286,114 @@ fn a_pattern_has_one_place_for_each_value_of_its_case() {
             ),
         ],
     );
+}
+
+/// "When you don't need the value, it's `User(_)`."
+#[test]
+fn a_member_that_is_a_type_is_named_or_taken_with_an_underscore() {
+    let unnamed = |case, found, example| {
+        vec![Says::from(T015::UnnamedMember {
+            case,
+            found,
+            example,
+        })]
+    };
+    assert_errors(
+        In::Function,
+        vec![
+            (
+                "number x = match (saved) {
+                  Ok(_)                => 1
+                  Err(«TitleError»)      => 2
+                  Err(SaveError error) => 3
+                }",
+                unnamed("TitleError", "none", "TitleError value"),
+            ),
+            (
+                "number x = match (who) {
+                  «User(a, b)» => 1
+                  Admin(_)   => 2
+                }",
+                unnamed("User", "2", "User value"),
+            ),
+        ],
+    );
+    assert_right(
+        In::Function,
+        &[
+            "number x = match (who) {
+              User(_)  => 1
+              Admin(_) => 2
+            }",
+            "number x = match (who) {
+              User value => value.name.length
+              Admin(_)   => 2
+            }",
+            "number x = match (count) {
+              1 => 1
+              _ => 2
+            }",
+            "number x = match (saved) {
+              Ok(Note note)      => note.title.length
+              Err(TitleError(_)) => 2
+              Err(SaveError(_))  => 3
+            }",
+        ],
+    );
+}
+
+/// The parser has its error at the `_` and reads each as `User(_)`, so the checker only has one of its own where the case
+/// holds more than that one value.
+#[test]
+fn an_underscore_without_its_parentheses_counts_as_one_value() {
+    let behind = |case| Message::from(S013::BehindACase { case });
+    let rows = [
+        (
+            "number x = match (who) {
+              User «_»  => 1
+              Admin «_» => 2
+            }",
+            vec![behind("User"), behind("Admin")],
+        ),
+        (
+            "number x = match (shape) {
+              Shape.Circle «_» => 1
+              «Rect «_»»         => 2
+            }",
+            vec![
+                behind("Shape.Circle"),
+                T015::WrongValueCount {
+                    case: "Rect",
+                    holds: "2 values",
+                    found: "1",
+                    example: "Rect(width, height)",
+                }
+                .into(),
+                behind("Rect"),
+            ],
+        ),
+    ];
+    for (body, messages) in rows {
+        let (source, places) = unmarked(&In::Function.source(body));
+        assert_eq!(places.len(), messages.len(), "a place for each: {body}");
+        let expected: Vec<_> = places
+            .into_iter()
+            .zip(messages)
+            .map(|(place, message)| RenderedDiag {
+                code: message.code(),
+                file: "lib/a.lr".to_owned(),
+                text: Some(source[place.start as usize..place.end as usize].to_owned()),
+                range: Some(place),
+                message: message.text(&NoSource),
+                fix: message.help(&NoSource),
+            })
+            .collect();
+        assert_eq!(
+            errors_of_all_stages("lib/a.lr", &source),
+            expected,
+            "{body}"
+        );
+    }
 }
 
 #[test]

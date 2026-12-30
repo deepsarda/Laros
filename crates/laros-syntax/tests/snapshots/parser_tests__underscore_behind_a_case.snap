@@ -1,0 +1,70 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (55 bytes, trailing-lf) ===
+x = match (who) {
+  User _ => 1
+  Admin a => 2
+}
+y = 2
+=== OUTPUT ===
+SOURCE_FILE@0..55
+  ASSIGN_STMT@0..48
+    PATH_EXPR@0..1
+      NAME@0..1 "x"
+    WHITESPACE@1..2 " "
+    EQ@2..3 "="
+    WHITESPACE@3..4 " "
+    MATCH_EXPR@4..48
+      KW_MATCH@4..9 "match"
+      WHITESPACE@9..10 " "
+      L_PAREN@10..11 "("
+      PATH_EXPR@11..14
+        NAME@11..14 "who"
+      R_PAREN@14..15 ")"
+      WHITESPACE@15..16 " "
+      L_BRACE@16..17 "{"
+      NEWLINE@17..18 "\n"
+      WHITESPACE@18..20 "  "
+      MATCH_ARM@20..31
+        CASE_PAT@20..26
+          NAME@20..24 "User"
+          WHITESPACE@24..25 " "
+          WILDCARD_PAT@25..26
+            UNDERSCORE@25..26 "_"
+        WHITESPACE@26..27 " "
+        FAT_ARROW@27..29 "=>"
+        WHITESPACE@29..30 " "
+        LITERAL_EXPR@30..31
+          NUMBER@30..31 "1"
+      NEWLINE@31..32 "\n"
+      WHITESPACE@32..34 "  "
+      MATCH_ARM@34..46
+        TYPED_PAT@34..41
+          NAME_TYPE@34..39
+            NAME@34..39 "Admin"
+          WHITESPACE@39..40 " "
+          NAME_DEF@40..41
+            NAME@40..41 "a"
+        WHITESPACE@41..42 " "
+        FAT_ARROW@42..44 "=>"
+        WHITESPACE@44..45 " "
+        LITERAL_EXPR@45..46
+          NUMBER@45..46 "2"
+      NEWLINE@46..47 "\n"
+      R_BRACE@47..48 "}"
+  NEWLINE@48..49 "\n"
+  ASSIGN_STMT@49..54
+    PATH_EXPR@49..50
+      NAME@49..50 "y"
+    WHITESPACE@50..51 " "
+    EQ@51..52 "="
+    WHITESPACE@52..53 " "
+    LITERAL_EXPR@53..54
+      NUMBER@53..54 "2"
+  NEWLINE@54..55 "\n"
+=== DIAGNOSTICS ===
+S013.behind-a-case@25..26 "_"
+    case: User
+    safe: "(_)" over 24..26

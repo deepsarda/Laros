@@ -70,6 +70,7 @@ mod trees_of_signs_of_other_languages;
 mod type_args_at_statement_start;
 mod typed_names_before_an_arrow;
 mod types_missing_after_is;
+mod underscores_behind_a_case;
 mod units_apart_or_in_words;
 mod values_and_functions_called_new;
 mod values_in_brackets_still_being_typed;
