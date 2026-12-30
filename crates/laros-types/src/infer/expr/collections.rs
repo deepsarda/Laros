@@ -96,8 +96,8 @@ impl InferCtx<'_> {
     ) -> Ty {
         let expected = expected.map(|e| self.unifier.resolve_deep(e));
         let object = expected.as_ref();
-        if let Some(object) = object.and_then(|ty| self.object_of_braces(ty, entries)) {
-            return self.build_object(expr_id, entries, &object);
+        if let Some(object) = object.and_then(|ty| self.build_object(expr_id, entries, ty)) {
+            return object;
         }
         let (key_exp, val_exp) = match self.expected_of_written(expected.as_ref()) {
             Some(Ty::Adt(adt)) if adt.def.is_std_named("Map") && adt.args.len() == 2 => {
@@ -204,8 +204,8 @@ impl InferCtx<'_> {
     ) -> Ty {
         if let Some(exp) = expected {
             let r = self.unifier.resolve_deep(exp);
-            if let Some(object) = self.object_of_braces(&r, &[]) {
-                return self.build_object(expr_id, &[], &object);
+            if let Some(object) = self.build_object(expr_id, &[], &r) {
+                return object;
             }
             if self.takes_braces(&r) {
                 return r;

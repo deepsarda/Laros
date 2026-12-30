@@ -364,14 +364,16 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Builds the `object` of a package, or what a form starts with, from the braces `expr_id`, field by field: the
-    /// name in front of a `:` is a field's, with or without quotes.
+    /// Builds the object of a package, or what a form starts with, from the braces `expr_id` where `expected` is, field
+    /// by field: the name in front of a `:` is a field's, with or without quotes. A field that can only be one text may
+    /// be left out, and the compiler writes it. Among the objects of a union, it says which one is meant.
     pub(super) fn build_object(
         &mut self,
         expr_id: ExprId,
         entries: &[(MapKey, ExprId)],
-        object: &Ty,
-    ) -> Ty {
+        expected: &Ty,
+    ) -> Option<Ty> {
+        let object = self.object_of_braces(expected, entries)?;
         let mut written = Vec::new();
         for (key, value) in entries {
             let name = match key {
@@ -389,15 +391,21 @@ impl InferCtx<'_> {
             written.push((name, *value));
         }
 
-        let input = input_of_start(object);
+        let input = input_of_start(&object);
         if input.is_none() {
             let values = entries.iter().map(|&(_, value)| value);
             self.in_objects.extend(values);
         }
+        let db = self.db;
+        let mut others = self.objects_in(expected);
+        others.retain(|it| *it != object && !is_class(db, it));
+        let is_one_text =
+            |ty: &Ty| Union::of(db, ty).is_some_and(|union| union.only_text().is_some());
         // A form's field that's left out starts empty.
-        let may_be_left_out = |_: &Name| input.is_some();
-        self.build_fields(expr_id, input.unwrap_or(object), &written, may_be_left_out);
-        object.clone()
+        let may_be_left_out =
+            |field: &FieldDecl| input.is_some() || others.is_empty() && is_one_text(&field.ty);
+        self.build_fields(expr_id, input.unwrap_or(&object), &written, may_be_left_out);
+        Some(object)
     }
 
     /// Builds the case of a package's union that's written with braces, if `written` is one: `Message.System { … }`, or
@@ -428,7 +436,7 @@ impl InferCtx<'_> {
         }
         self.in_objects
             .extend(fields.iter().map(|&(_, value)| value));
-        self.build_fields(expr_id, &object, fields, |name| *name == told_by);
+        self.build_fields(expr_id, &object, fields, |field| field.name == told_by);
         self.types.cases.insert(expr_id, (of.def().clone(), index));
         if *means == Resolution::Unknown {
             let (ty, segment) = (written.into_raw(), 0);
@@ -439,8 +447,7 @@ impl InferCtx<'_> {
     }
 
     /// Builds the object of a package whose type `ty` is written in front of its braces, as without that name:
-    /// `Mail { to: "asha@example.com" }`. A field that can only be one text may be left out, like the `type` of an
-    /// `OrderCreated { id: "a" }`: the compiler writes it.
+    /// `Mail { to: "asha@example.com" }`.
     pub(super) fn build_named(
         &mut self,
         expr_id: ExprId,
@@ -455,17 +462,7 @@ impl InferCtx<'_> {
 
         let entries = fields.iter();
         let entries = entries.map(|(name, value)| (MapKey::Name(name.clone()), *value));
-        let object = self.object_of_braces(ty, &entries.collect::<Vec<_>>())?;
-        self.in_objects
-            .extend(fields.iter().map(|&(_, value)| value));
-        let known = self.fields_of_object(&object).into_iter().flatten();
-        let known = known.filter(|field| {
-            object == *ty
-                && Union::of(self.db, &field.ty).is_some_and(|it| it.only_text().is_some())
-        });
-        let known: Vec<Name> = known.map(|field| field.name).collect();
-        self.build_fields(expr_id, &object, fields, |name| known.contains(name));
-        Some(object)
+        self.build_object(expr_id, &entries.collect::<Vec<_>>(), ty)
     }
 
     /// Checks the fields that are `written` for an `object`, of which some `may_be_left_out`.
@@ -474,7 +471,7 @@ impl InferCtx<'_> {
         expr_id: ExprId,
         object: &Ty,
         written: &[(Name, ExprId)],
-        may_be_left_out: impl Fn(&Name) -> bool,
+        may_be_left_out: impl Fn(&FieldDecl) -> bool,
     ) {
         if let Ty::Adt(adt) = object
             && is_class(self.db, object)
@@ -484,7 +481,7 @@ impl InferCtx<'_> {
             self.emit_expr(expr_id, T015::BracesForCall { name });
         } else if let Some(mut fields) = self.fields_of_object(object) {
             for field in &mut fields {
-                field.has_default |= may_be_left_out(&field.name);
+                field.has_default |= may_be_left_out(field);
             }
             let has_lost_part = self.has_lost_part(object);
             let read = BTreeMap::new();
