@@ -34,7 +34,7 @@ pub use written_out::error_of_binding_import;
 /// Where the saved files are.
 const FOLDER: &str = ".laros/npm/";
 
-/// The name of what `import * as …` brings in: everything that a binding file exports.
+/// The name of what `import * as …` brings in: everything that a package or a binding file exports.
 pub(crate) const WHOLE: &str = "*";
 
 /// The types of one package.
@@ -63,7 +63,15 @@ impl PackageTypes {
     /// Reads the text of the saved file `file`. `None` for one that no `laros add` wrote.
     #[must_use]
     pub fn read(file: &FilePath, text: &str) -> Option<Self> {
-        let saved = serde_json::from_str(text).ok()?;
+        let mut saved: SavedPackage = serde_json::from_str(text).ok()?;
+        let package = file.as_str().strip_prefix(FOLDER);
+        let package = package.and_then(|name| name.strip_suffix(".json"));
+        for (entry, exports) in &mut saved.exports {
+            // `clsx` exports a function whose type has that name, so the whole package is `npm:clsx`.
+            let entry = entry.trim_start_matches('.');
+            let name = format!("npm:{}{entry}", package.unwrap_or_default());
+            export_whole(name, exports, &mut saved.types);
+        }
         Some(translate::translate(file, &saved, None))
     }
 
@@ -79,26 +87,7 @@ impl PackageTypes {
     pub fn of_binding_file(db: &dyn DeclDb, file: &FilePath, read: &TsFile) -> Self {
         let (mut exports, mut types) = (read.exports.clone(), read.types.clone());
         if !read.exports_more {
-            let name = file.as_str().to_owned();
-            let mut whole = JsObject::default();
-            for (name, export) in &exports {
-                whole.fields.extend(export.value.clone().map(|ty| JsField {
-                    name: name.clone(),
-                    ty,
-                    optional: false,
-                }));
-            }
-            types.insert(name.clone(), whole);
-            let args = Vec::new();
-            let value = Some(JsType::Named { name, args });
-            exports.insert(
-                WHOLE.to_owned(),
-                JsExport {
-                    ty: None,
-                    value,
-                    can_change: false,
-                },
-            );
+            export_whole(file.as_str().to_owned(), &mut exports, &mut types);
         }
         let entry = format!("./{}", file.as_str());
         let exports = BTreeMap::from([(entry, exports)]);
@@ -137,6 +126,31 @@ impl PackageExports {
         let ty = self.get(path, name).and_then(|export| export.ty.as_ref());
         ty.map_or(Ty::Unknown, |ty| with_args(ty, args))
     }
+}
+
+/// Adds [`WHOLE`] to `exports`: an object of the new type `name`, with every value among them. A name with a dot is a type
+/// in one of them.
+fn export_whole(
+    name: String,
+    exports: &mut BTreeMap<String, JsExport>,
+    types: &mut BTreeMap<String, JsObject>,
+) {
+    let mut whole = JsObject::default();
+    for (name, export) in exports.iter().filter(|(name, _)| !name.contains('.')) {
+        whole.fields.extend(export.value.clone().map(|ty| JsField {
+            name: name.clone(),
+            ty,
+            optional: false,
+        }));
+    }
+    types.insert(name.clone(), whole);
+    let args = Vec::new();
+    let whole = JsExport {
+        ty: None,
+        value: Some(JsType::Named { name, args }),
+        can_change: false,
+    };
+    exports.insert(WHOLE.to_owned(), whole);
 }
 
 /// The exported type `ty` with `args` for its first type parameters. The others keep what they are by default.
