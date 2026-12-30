@@ -8,6 +8,8 @@ pub enum MemberWord {
     Member(&'static str),
     /// Nothing with a name: a sentence without its `.` says what to do. It's the help of the error.
     Guidance(&'static str),
+    /// Two members, for two things that the name stands for. Each is a sentence like that of `Guidance`.
+    Either(&'static str, &'static str),
     /// Several members, one for each part that somebody may want: the first two, all but the first, some in the
     /// middle. [`T014`](crate::messages::T014) lists them.
     Parts,
@@ -47,6 +49,7 @@ const IN_STATUS: MemberWord = MemberWord::Guidance(
     "Use a `match` on its `status` to get what came out, with the cases `Done(value)` and `Failed(e)`",
 );
 
+const WEEKDAY: MemberWord = MemberWord::Member("weekday");
 const MARKUP: MemberWord = MemberWord::Guidance(
     "Put a `SafeHtml` into the markup, for example: `<div>@{post.body}</div>`",
 );
@@ -104,7 +107,7 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("List", &["concat"], MemberWord::Member("appendedAll")),
     ("List", &["unshift"], MemberWord::Member("prepend")),
     ("List", &["splice"], MemberWord::Member("insert")),
-    ("List", &["toSorted"], MemberWord::Member("sorted")),
+    ("List", &["toSorted"], MemberWord::Either("To sort by the items' own order, write `.sorted()`", "With a function that says which of two comes first, write `.sortedWith(…)`")),
     ("List", &["includes", "contains"], MemberWord::Member("has")),
     ("List", &["findIndex"], MemberWord::Member("indexWhere")),
     ("List", &["some"], MemberWord::Member("any")),
@@ -129,17 +132,23 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("number", &["toString"], IN_TEXT),
     ("number", &["toFixed"], FIXED),
     ("PendingFacts", &["partial"], NOTHING_REPORTED),
+    ("PlainDate", &["dayOfWeek"], WEEKDAY),
     ("PlainDate", &["subtract"], MemberWord::Member("minus")),
+    ("PlainDateTime", &["dayOfWeek"], WEEKDAY),
     ("Stream", &["poll"], ALREADY_SENDS),
+    ("random", &["between", "int", "integer", "range"], MemberWord::Guidance("Write `random.whole(1, 6)`. Both ends can come up")),
+    ("random", &["choice"], MemberWord::Member("pick")),
     ("string", &["len", "size"], MemberWord::Member("length")),
     ("string", &["charAt"], MemberWord::Member("characters")),
     ("string", &["lower", "toLower"], MemberWord::Member("toLowerCase")),
     ("string", &["upper", "toUpper"], MemberWord::Member("toUpperCase")),
     ("string", &["contains"], MemberWord::Member("includes")),
     ("string", &["slice", "substring", "substr"], MemberWord::Parts),
-    ("string", &["replace"], MemberWord::Member("replaceFirst")),
+    ("string", &["localeCompare"], MemberWord::Guidance("Write `text.compare(a, b)`, which gives the order that people expect")),
+    ("string", &["replace"], MemberWord::Either("To change every one, as with a `g`, write for example: `.replaceAll(\" \", with: \"-\")`", "To change only the first one, write for example: `.replaceFirst(\" \", with: \"-\")`")),
     ("string", &["match", "exec"], MemberWord::Member("find")),
     ("string", &["matchAll"], MemberWord::Member("findAll")),
     ("string", &["toString"], IN_TEXT),
+    ("ZonedDateTime", &["dayOfWeek"], WEEKDAY),
     ("ZonedDateTime", &["toPlainDate"], MemberWord::Member("date")),
 ];

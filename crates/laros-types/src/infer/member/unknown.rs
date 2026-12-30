@@ -198,6 +198,15 @@ impl InferCtx<'_> {
                     guidance,
                 },
             ),
+            MemberWord::Either(first, second) => self.emit_expr(
+                expr_id,
+                T014::ForeignEither {
+                    owner,
+                    foreign,
+                    first,
+                    second,
+                },
+            ),
             MemberWord::Parts => self.emit_expr(expr_id, T014::ForeignParts { owner, foreign }),
         }
     }

@@ -10,7 +10,7 @@ use laros_diagnostics::messages::T015;
 use laros_diagnostics::{BodyNode, Diagnostic, Edit};
 use laros_hir::{
     CallArg, Expr, ExprId, FileKind, LibraryFile, LibraryFunction, LibraryOwner, Literal,
-    Resolution, StdId, TypeRefId, classify_file_kind,
+    Resolution, StdId, StdKind, TypeRefId, classify_file_kind,
 };
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
@@ -186,6 +186,14 @@ impl InferCtx<'_> {
                 expr_id, callee, &other, functions, on, type_args, args, expected,
             );
         }
+        if on.is_none()
+            && !is_of_package
+            && self.is_asked_of_the_list(&forms, name, args, &mut read)
+        {
+            let callee = name.clone();
+            self.emit_expr(expr_id, T015::AskTheList { callee });
+            return Some(Ty::Unknown);
+        }
         let on_a_labeled = on.as_ref().is_some_and(|on| on.is_labeled);
         let self_ty = on.as_ref().map(|on| on.ty.clone());
         let written: Vec<Option<StdId>> = type_args
@@ -296,6 +304,27 @@ impl InferCtx<'_> {
         );
         self.diagnostics.push(error.with_edit(edit));
         Some(meant)
+    }
+
+    /// Whether the call of a module's function gives it only a list, which has a function called `name` itself:
+    /// `math.max(prices)`. The type of what it gives is in `read` then.
+    fn is_asked_of_the_list(
+        &mut self,
+        called: &[Form],
+        name: &Name,
+        args: &[CallArg],
+        read: &mut BTreeMap<ExprId, Ty>,
+    ) -> bool {
+        let [list] = args else { return false };
+        let owner = StdId::of("List", StdKind::Type).map(LibraryOwner::Std);
+        let has_it = owner.is_some_and(|it| !LibraryFile::forms(it, name, true).is_empty());
+        let is_enough = called.iter().any(|form| form.takes(args));
+        if !has_it || is_enough || !self.is_read_alone(list.value) {
+            return false;
+        }
+        let ty = self.type_expr(list.value, None);
+        read.insert(list.value, ty.clone());
+        as_list_ty(&self.unifier.resolve_deep(&ty)).is_some()
     }
 
     /// Whether the code here is a test, or helps one.

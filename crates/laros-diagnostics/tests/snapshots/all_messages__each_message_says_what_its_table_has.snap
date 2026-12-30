@@ -1748,6 +1748,9 @@ T014.foreign-on-type: `«owner»` has no `«foreign»`; in Laros it's called `«
     - Write the name of the type in front of the `.`, and not a value: `«owner».«member»( … )`.
 T014.foreign-guidance: `«owner»` has no `«foreign»`
     - «guidance».
+T014.foreign-either: `«owner»` has no `«foreign»`
+    - «first».
+    - «second».
 T014.foreign-parts: `«owner»` has no `«foreign»`; in Laros, each part has a name of its own
     - To get the first two, write `.take(2)`.
     - To leave out the first one, write `.skip(1)`.
@@ -1812,6 +1815,8 @@ T015.given-twice: `«callee»` gets `«name»` twice here
     - Take one of the two out. Values without a name fill the parameters in their order, so one of those can be the first.
 T015.missing-arg: Missing required argument `«name»` for `«callee»`
     - Pass a value for `«name»`.
+T015.ask-the-list: `«callee»` takes its values one by one, and this is a list of them
+    - Ask the list itself, for example: `prices.«callee»()`.
 T015.missing-choice: `«callee»` has no default for `«name»`, so you have to choose one
     - Add it to the call, for example: `«name»: «case»`.
 T015.no-length: `@length` doesn't say how long it may be

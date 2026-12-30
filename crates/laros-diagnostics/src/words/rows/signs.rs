@@ -85,7 +85,10 @@ pub(super) const ROWS: &[WordRow] = &[
     before(&["move", "||"], "Laros puts a function's parameters in parentheses, even when there are none", Lambdas, &[
         "Write `()`, an arrow and what it does, for example: `() => save()`.",
     ]),
-    before(&["/…/"], "Laros doesn't write a pattern between slashes", Texts, &[REGEX]),
+    before(&["/…/"], "Laros doesn't write a pattern between slashes", Texts, &[
+        REGEX,
+        "There's no `g`. To change every match, use `replaceAll`, and for the first one only, `replaceFirst`.",
+    ]),
     // C#'s `$"hi {name}"`.
     before(&["$"], "A string doesn't need a `$` in front", Texts, &[PLAIN_TEXT]),
     before(&["&"], NOT_NEEDED, Values, &["Take it out, and use the value itself."]).swap(""),
@@ -274,8 +277,8 @@ pub(super) const ROWS: &[WordRow] = &[
         "To copy a map and change one entry, use `with`, too, for example: `prices.with(\"tea\", 3)`.",
     ]),
     WordRow::new(&["..."], Call, LACKS, Functions, &[
-        "Pass the list itself, for example: `sum(values)`.",
         "To get the largest or the smallest value, ask the list, for example: `prices.max()`.",
+        "To call a function that takes a list, pass the list itself, for example: `total(prices)`.",
         "To add a whole list to another, use `appendAll`, for example: `names.appendAll(more)`.",
     ]),
     WordRow::new(&["..."], Parameter, LACKS, Functions, &[

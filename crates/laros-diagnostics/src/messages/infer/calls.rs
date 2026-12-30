@@ -170,6 +170,12 @@ messages! {
             text: "Missing required argument `«name»` for `«callee»`",
             help: ["Pass a value for `«name»`."],
         }
+        // `math.max(prices)`.
+        AskTheList {
+            holes: [callee],
+            text: "`«callee»` takes its values one by one, and this is a list of them",
+            help: ["Ask the list itself, for example: `prices.«callee»()`."],
+        }
         MissingChoice {
             holes: [callee, name, case],
             text: "`«callee»` has no default for `«name»`, so you have to choose one",

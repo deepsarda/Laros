@@ -1215,6 +1215,7 @@ the word stands:
   /…/ (texts)
     Laros doesn't write a pattern between slashes.
     - Use `regex` with the pattern in quotes, for example: `regex("[0-9]+")`. The pattern has to be written out, so it can't come from a variable. To ignore uppercase and lowercase, add `ignoreCase: true`.
+    - There's no `g`. To change every match, use `replaceAll`, and for the first one only, `replaceFirst`.
 
   $ (texts)
     A string doesn't need a `$` in front.
@@ -1489,8 +1490,8 @@ the word stands:
 
   ... (functions)
     Laros doesn't have `...`.
-    - Pass the list itself, for example: `sum(values)`.
     - To get the largest or the smallest value, ask the list, for example: `prices.max()`.
+    - To call a function that takes a list, pass the list itself, for example: `total(prices)`.
     - To add a whole list to another, use `appendAll`, for example: `names.appendAll(more)`.
 
 === S159, unit

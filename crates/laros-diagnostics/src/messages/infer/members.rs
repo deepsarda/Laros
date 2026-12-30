@@ -58,6 +58,11 @@ messages! {
             text: "`«owner»` has no `«foreign»`",
             help: ["«guidance»."],
         }
+        ForeignEither {
+            holes: [owner, foreign, first, second],
+            text: "`«owner»` has no `«foreign»`",
+            help: ["«first».", "«second»."],
+        }
         // `names.slice(0, 2)` and `title.substring(1)`.
         ForeignParts {
             holes: [owner, foreign],
