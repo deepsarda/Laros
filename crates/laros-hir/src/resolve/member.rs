@@ -1,6 +1,6 @@
-//! A name written after a `.` that names alone settle: a member of `db`, `content` or `env`, of
-//! a file in `db/`, or of a Laros file brought in whole with `import * as` (Modules → Imports,
-//! rules 7 and 14; Compiler → 10. The front end → Name resolution → Imports, item 3). Each part
+//! A name written after a `.` that names alone settle: a member of `db`, `content` or `env`, of a file in `db/`, or of a
+//! Laros file or a binding file brought in whole with `import * as` (Modules → Imports, rules 7 and 14; Binding files,
+//! rule 1; Compiler → 10. The front end → Name resolution → Imports, item 3). Each part
 //! that isn't there is one error, at that part, and what follows it is unknown. So is a type
 //! of a Laros file brought in whole, which is imported by its own name. One that's there under a
 //! name with the wrong first letter has its error where it's declared, so the right name is no
@@ -53,6 +53,8 @@ pub(super) enum Holder {
         /// Its path as the import writes it.
         path: String,
     },
+    /// A binding file imported whole: what it exports.
+    BindingFile(FilePath),
     /// The module `dom`.
     Dom,
     /// `dom.window`.
@@ -93,6 +95,9 @@ impl Holder {
                 file: file.clone(),
                 path: path.clone(),
             }),
+            Resolution::External(FileBinding::ImportedNamespace {
+                target: ImportTarget::BindingFile(file),
+            }) => Some(Self::BindingFile(file.clone())),
             Resolution::Std(_)
             | Resolution::External(_)
             | Resolution::Local(_)
@@ -249,6 +254,13 @@ impl ResolveCtx<'_> {
             Holder::DatabaseFile(file) => self.member_of_db_file(project, file, name, at.name),
             Holder::Content => self.member_of_content(&project.modules(), name, at.name),
             Holder::Env => self.member_of_env(&project.modules(), name, at.name),
+            Holder::BindingFile(file) => {
+                let Some((message, near)) = project.error_of_binding_name(file, name) else {
+                    return Member::WaitsForTypes;
+                };
+                self.report_name(message, at.name, near.as_ref());
+                Member::UNKNOWN
+            }
             Holder::LarosFile { module, file, path } => {
                 let member = self.member_of_file(project, file, name, at.name);
                 if let Member::Project(ProjectMember::Shared(item)) = &member

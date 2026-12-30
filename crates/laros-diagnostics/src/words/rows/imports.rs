@@ -55,7 +55,7 @@ pub(super) const ROWS: &[WordRow] = &[
     ]).swap(""),
     // A picture and a package's default export are imported without braces.
     import(&["import X from"], "This name needs braces around it", Sharing, &[
-        "Put it between `{` and `}`, for example: `import { Card } from \"~/ui/card.component\"`. Only a package or a file like a picture or a PDF can go without them.",
+        "Put it between `{` and `}`, for example: `import { Card } from \"~/ui/card.component\"`. Only a package, a file in `bindings/`, or one like a picture or a PDF can go without them.",
     ]),
     import(&["from"], "In Laros, an import starts with `import`", Sharing, &[IMPORTED_LIKE]),
     import(&["#include", "use", "using"], "Laros writes `import`, not `«word»`", Sharing, &[

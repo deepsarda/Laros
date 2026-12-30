@@ -45,6 +45,9 @@ impl InferCtx<'_> {
         if let Some(ProjectMember::DbFunction(key) | ProjectMember::Shared(key)) = member {
             self.types.members.insert(callee, MemberRef::ProjectMember);
             return self.call_item(expr_id, &key, type_args, args, expected);
+        } else if let Some(ProjectMember::Unknown) = member {
+            self.read_args(args);
+            return Ty::Unknown;
         }
 
         // A case written with its union's name: `Shape.Circle(1)`, `Result.Ok(1)`.

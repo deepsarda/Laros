@@ -220,6 +220,14 @@ impl ProjectNames for ProjectOf<'_> {
         DbProject { db: self.db }.exports_of(path)
     }
 
+    fn error_of_binding_name(
+        &self,
+        path: &FilePath,
+        name: &Name,
+    ) -> Option<(Message, Option<Name>)> {
+        DbProject { db: self.db }.error_of_binding_import(path, name)
+    }
+
     fn own_cases(&self) -> Arc<BTreeSet<Name>> {
         own_cases(self.db, self.file.source())
     }

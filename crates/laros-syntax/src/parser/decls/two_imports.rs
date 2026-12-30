@@ -43,7 +43,7 @@ pub(super) fn parse_two_imports(p: &mut Parser<'_>) {
 /// Reports the two imports whose names stand before the cursor, from the one at `first` on. The quick fix writes
 /// both, where nothing but a `,` stands between that and the `second`.
 ///
-/// From a file of one's own, the first name only lacks its braces.
+/// From a Laros file, the first name only lacks its braces.
 fn report(p: &mut Parser<'_>, first: TextRange, second: TextRange) {
     let names = first.cover(p.last_token_range().unwrap_or(second));
     let Some(path) = path_ahead(p) else {
@@ -52,7 +52,7 @@ fn report(p: &mut Parser<'_>, first: TextRange, second: TextRange) {
     };
     let inside = p.text()[path].trim_matches(['"', '\'']);
     let between = &p.text()[TextRange::new(first.end(), second.start())];
-    if inside.starts_with(['.', '~']) {
+    if inside.starts_with(['.', '~']) && !inside.ends_with(".ts") {
         p.error_of_word("import X from", Place::Import, first);
     } else if between.trim() == "," {
         let is_crlf = p.text().contains("\r\n");

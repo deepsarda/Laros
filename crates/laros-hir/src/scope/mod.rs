@@ -209,6 +209,11 @@ pub trait ProjectNames {
     /// `db.<file>`. `None` when it isn't one of the project's.
     fn shared_by(&self, path: &FilePath) -> Option<Arc<FileExports>>;
 
+    /// As [`ProjectView::error_of_binding_import`], for a name read through `import * as`.
+    fn error_of_binding_name(&self, _: &FilePath, _: &Name) -> Option<(Message, Option<Name>)> {
+        None
+    }
+
     /// The names a use of a case may have ([`UnionSig::names_of_cases`]), of the unions the file
     /// declares or imports ([`FileScope::unions`]): asked for only at a name that would otherwise
     /// be an error: one that's found nowhere, a JavaScript global Laros replaces, or one a setup
