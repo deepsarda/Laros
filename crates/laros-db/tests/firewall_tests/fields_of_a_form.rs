@@ -5,8 +5,9 @@
 
 use laros_db::{ItemId, LarosDb, file_items, infer};
 use laros_diagnostics::Diagnostic;
-use laros_diagnostics::messages::T010;
+use laros_diagnostics::messages::{T010, T015};
 
+use crate::after_an_edit::{CHECKED, Edit, NEW, assert_edits};
 use crate::{
     Keys, Shown, executed_queries, forget_executed_queries, fp, nth_range, queries, shown,
 };
@@ -138,4 +139,62 @@ fn another_type_of_a_field_checks_the_component_with_the_form_again() {
 fn another_type_of_a_field_that_the_component_doesnt_read_leaves_it_right() {
     let [component, _] = after_writing("number minutes", "Duration minutes");
     assert_eq!(component, queries(&[("Add", &["infer"])]));
+}
+
+/// The names in `@field(…)` stand in the declaration of the union, which `signup` only names.
+#[test]
+fn a_field_that_a_case_names_checks_the_component_with_the_form_again() {
+    let server = "\
+record Signup { string email }
+union SignupError = @field(email, \"It has an account.\") EmailTaken | Closed
+
+@public
+expose function Result<string, SignupError> signup(Signup s) { return Ok(s.email) }
+";
+    let component = "\
+import { Signup, SignupError, signup } from \"~/routes/todos.server\"
+
+component Add() {
+  Form<Signup, string, SignupError> form = formFor(signup)
+  <p>@{form.email}</p>
+}
+";
+    let edit = |from, to| Edit {
+        path: SERVER,
+        from,
+        to,
+        runs: vec![],
+        equal: &[],
+        says: vec![],
+    };
+    // Its own attributes are checked too, whatever changed in them.
+    let of_the_union = ("SignupError", NEW);
+    let (case, field, record, near) = ("EmailTaken", "emial", "Signup", "email");
+    let no_field = T015::NoFieldOfCase {
+        case,
+        field,
+        record,
+        near,
+    };
+    assert_edits(
+        &[(SERVER, server), (COMPONENT, component)],
+        &[
+            edit(
+                "union SignupError = @field",
+                "<!-- what to say -->\nunion SignupError =\n  @field",
+            ),
+            // The message stands beside the name.
+            Edit {
+                runs: vec![of_the_union, ("Add", &["infer"])],
+                equal: &["Add", "SignupError"],
+                ..edit("It has an account.", "It's taken.")
+            },
+            Edit {
+                runs: vec![of_the_union, ("Add", CHECKED)],
+                equal: &["SignupError"],
+                says: vec![(COMPONENT, "formFor(«signup»)", no_field.into())],
+                ..edit("@field(email", "@field(emial")
+            },
+        ],
+    );
 }
