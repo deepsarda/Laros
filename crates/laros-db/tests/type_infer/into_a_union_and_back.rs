@@ -2,19 +2,17 @@
 //! way in of a `?`'s error, and the way back of a tested value (Compiler → Type checking, under The fits test, and
 //! the conversions it records).
 
-use std::cmp::Reverse;
-use std::ops::Range;
+use laros_db::{ItemId, LarosDb, type_decl};
+use laros_diagnostics::BodyPart;
+use laros_hir::ExprId;
+use laros_types::{BodyTypes, Conversion, MemberRef, TypeDeclKind, TypeDefId};
 
-use laros_db::{DbLocate, ItemId, LarosDb, type_decl};
-use laros_diagnostics::{Anchor, BodyNode, BodyPart, BodyRef, Locate};
-use laros_types::{Conversion, TypeDeclKind, TypeDefId};
+use crate::rows_in_a_project::InProject;
 
-use crate::programs::{Program, assert_no_row_is_wrong, types_of_all_expressions, unmarked};
-use crate::{infer_named, item_key, make_db};
-
-const PATH: &str = "lib/a.lr";
-const ITEM: &str = "show";
-const BEFORE: &str = "\
+const IN_SHOW: InProject<'static> = InProject {
+    path: "lib/a.lr",
+    item: "show",
+    before: "\
 record User { string name }
 record Admin { string name }
 record Guest { string name }
@@ -29,8 +27,26 @@ function Result<User, CartError> load() { return todo() }
 function Result<User?, CartError> find() { return todo() }
 function Result<User, CheckoutError> pay() { return todo() }
 function Result<User, AppError> start() { return todo() }
-function Result<void, AppError> show(Account who, Actor actor, Account? maybe, User user, User? perhaps, Admin admin, Team team, Shape shape, CartError full) {
-";
+function Result<void, AppError> show(Account who, Actor actor, Account? maybe, User user, User? perhaps, Admin admin, Team team, Shape shape, CartError full) {",
+    after: "  return Ok()\n}\n",
+    beside: &[],
+    without_a_type: &[],
+};
+
+/// A row is a whole function `area`.
+const FUNCTIONS: InProject<'static> = InProject {
+    path: "lib/a.lr",
+    item: "area",
+    before: "\
+record User { string name }
+record Admin { string name }
+union Account = type User | type Admin
+union Shape = Circle(number radius) | Dot
+User first = User { name: \"Asha\" }",
+    after: "",
+    beside: &[],
+    without_a_type: &[],
+};
 
 /// Each case with its union's name, the outermost first.
 fn cases(db: &LarosDb, path: &[(TypeDefId, usize)]) -> String {
@@ -46,70 +62,48 @@ fn cases(db: &LarosDb, path: &[(TypeDefId, usize)]) -> String {
     named.collect::<Vec<_>>().join(", ")
 }
 
-/// All that the three maps hold for the body of `show`, by the place of the expression.
-fn ways(source: &str) -> Result<Vec<(Range<u32>, String)>, String> {
-    types_of_all_expressions(Program {
-        path: PATH,
-        item: ITEM,
-        source,
-        beside: &[],
-    })?;
-    let db = make_db(&[(PATH, source)]);
-    let result = infer_named(&db, PATH, ITEM);
+/// The way of each value into a union, that of a `?`'s error, and the way out of one.
+fn ways(db: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
     let into = |way: &Conversion| {
         let test = if way.behind_null {
             ", behind a test for null"
         } else {
             ""
         };
-        format!("into {}{test}", cases(&db, &way.path))
+        format!("into {}{test}", cases(db, &way.path))
     };
-    let values = result.block.conversions.iter();
+    let values = types.conversions.iter();
     let values = values.map(|(id, way)| (*id, into(way)));
-    let errors = result.block.error_conversions.iter();
+    let errors = types.error_conversions.iter();
     let errors = errors.map(|(id, way)| (*id, format!("its error {}", into(way))));
-    let back = result.block.read_out_of.iter();
-    let back = back.map(|(id, path)| (*id, format!("out of {}", cases(&db, path))));
-
-    let locate = DbLocate::new(&db);
-    let place_of = |id: laros_hir::ExprId| {
-        let body = BodyRef {
-            item: item_key(&db, PATH, ITEM),
-            part: BodyPart::Block,
-        };
-        let node = BodyNode::Expr(id.into_raw());
-        let range = locate.range(&Anchor::Body { body, node }).expect("a place");
-        u32::from(range.start())..u32::from(range.end())
-    };
-    let ways = values.chain(errors).chain(back);
-    let mut ways: Vec<_> = ways.map(|(id, way)| (place_of(id), way)).collect();
-    ways.sort_by_key(|(place, _)| (place.end, Reverse(place.start)));
-    Ok(ways)
+    let back = types.read_out_of.iter();
+    let back = back.map(|(id, path)| (*id, format!("out of {}", cases(db, path))));
+    values.chain(errors).chain(back).collect()
 }
 
-/// Checks lines of `show`. A `«…»` stands around an expression for each thing that's kept for it, and nothing is
-/// kept for any other.
+/// The case that each value is made as.
+fn made(db: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
+    let made = types.cases.iter();
+    made.map(|(id, case)| (*id, format!("a {}", cases(db, std::slice::from_ref(case)))))
+        .collect()
+}
+
+/// All of the above, and the field of a record that a name behind a dot is.
+fn ways_cases_and_fields(db: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
+    let fields = types.members.iter().map(|(id, member)| {
+        let MemberRef::Field { owner, index } = member else {
+            panic!("no field of a record: {member:?}");
+        };
+        (*id, format!("field {index} of {}", owner.name()))
+    });
+    let mut all = ways(db, types);
+    all.extend(made(db, types));
+    all.extend(fields);
+    all
+}
+
 fn assert_ways(rows: &[(&str, &[&str])]) {
-    let mut wrong = Vec::new();
-    for (row, says) in rows {
-        let (source, places) = unmarked(&format!("{BEFORE}  {row}\n  return Ok()\n}}\n"));
-        assert_eq!(places.len(), says.len(), "a place for each way in {row}");
-        let says = says.iter().map(|&says| says.to_owned());
-        let expected: Vec<_> = places.into_iter().zip(says).collect();
-        match ways(&source) {
-            Ok(found) if found == expected => {}
-            Ok(found) => {
-                // With the rest of its line, since a name can stand there twice.
-                let found = found.iter().map(|(place, way)| {
-                    let from_here = source[place.start as usize..].lines().next();
-                    format!("\n    `{}`: {way}", from_here.unwrap_or_default())
-                });
-                wrong.push(format!("{row}\n  has:{}", found.collect::<String>()));
-            }
-            Err(errors) => wrong.push(format!("{row}\n  is right, and has:\n{errors}")),
-        }
-    }
-    assert_no_row_is_wrong(rows.len(), &wrong);
+    IN_SHOW.assert_kept(BodyPart::Block, ways, rows);
 }
 
 #[test]
@@ -241,4 +235,56 @@ fn what_no_test_made_a_member_is_read_as_it_is() {
             &["out of Account.Admin"],
         ),
     ]);
+}
+
+#[test]
+fn a_case_that_is_made_is_kept_with_its_union() {
+    FUNCTIONS.assert_kept(
+        BodyPart::Block,
+        made,
+        &[
+            (
+                "function Shape area(number r) { return «Circle(r)» }",
+                &["a Shape.Circle"],
+            ),
+            (
+                "function Shape area(number r) { return if (r > 0) «Shape.Circle(r)» else «Dot» }",
+                &["a Shape.Circle", "a Shape.Dot"],
+            ),
+            (
+                "function List<Shape> area() { return [«Circle(1)», «Dot»] }",
+                &["a Shape.Circle", "a Shape.Dot"],
+            ),
+            // A member that is a type is no case of its own, and a value that's there already isn't made.
+            ("function Account area(Shape shape) { return first }", &[]),
+        ],
+    );
+}
+
+/// The code of a default is made from the same maps as that of a body.
+#[test]
+fn a_default_keeps_its_ways_cases_and_fields() {
+    FUNCTIONS.assert_kept(
+        BodyPart::Signature,
+        ways_cases_and_fields,
+        &[
+            (
+                "function number area(Shape s = «Circle(2)») { return 1 }",
+                &["a Shape.Circle"],
+            ),
+            (
+                "function number area(Account who = «first») { return 1 }",
+                &["into Account.User"],
+            ),
+            (
+                "function number area(string name = «first.name») { return 1 }",
+                &["field 0 of User"],
+            ),
+            // What's in the body isn't in here.
+            (
+                "function Shape area(User who = first, Shape? s = null) { return Circle(1) }",
+                &[],
+            ),
+        ],
+    );
 }

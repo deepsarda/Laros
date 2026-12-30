@@ -205,6 +205,21 @@ fn a_generic_function_passes_on_the_impl_that_it_was_called_with() {
     ]);
 }
 
+/// It reads the outer function's `T` as it is, so nobody passes that on.
+#[test]
+fn a_generic_function_inside_another_is_called_with_its_own_type_arguments_only() {
+    CHECK.assert_uses(&[
+        (
+            "function R kept<R>(R value, T beside) { return value }\nnumber same = kept(1, one)",
+            &["kept(1, one) <number>: "],
+        ),
+        (
+            "function R? best<R>(List<R> all, T beside) where R is Comparable { return all.max() }\nnumber? most = best(scores, one)",
+            &["all.max() <R>: its own 3", "best(scores, one) <number>: built in"],
+        ),
+    ]);
+}
+
 #[test]
 fn a_generic_function_that_is_only_named_has_its_impls_too() {
     SHOW.assert_uses(&[
