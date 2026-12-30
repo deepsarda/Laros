@@ -488,9 +488,11 @@ derived number left = todos.filter((Todo t) => !t.done).length
 | Question | Where |
 |---|---|
 | What does the name behind a `.` mean? | [member/mod.rs](../crates/laros-types/src/infer/member/mod.rs) |
+| May a field of a union be read without a test, like `who.name`? | [member/every_case.rs](../crates/laros-types/src/infer/member/every_case.rs) |
 | Do the arguments of a call fit? | [call/args.rs](../crates/laros-types/src/infer/call/args.rs), and [call/function.rs](../crates/laros-types/src/infer/call/function.rs) for the type arguments |
 | Does a call give a value, an `Async` or a `Result`? | `given` in [given.rs](../crates/laros-types/src/infer/given.rs), and nowhere else. The answer depends on where the function runs and where the call stands |
 | What does code know behind a test like `if (user != null)`? | [narrow.rs](../crates/laros-types/src/infer/narrow.rs), and [cases_left.rs](../crates/laros-types/src/infer/cases_left.rs) for the cases that tests have ruled out |
+| May a value stand in a text or on the page, like `@{stock ?? "none"}`? | [inserted.rs](../crates/laros-types/src/infer/inserted.rs), and `SeveralIn` in [scope.rs](../crates/laros-types/src/infer/scope.rs) for the places that ask each value of a choice by itself |
 | What does an HTML attribute take? | The table in [markup/kinds.rs](../crates/laros-types/src/infer/markup/kinds.rs) |
 | Which type does a written type mean? | [decl/lower_ty.rs](../crates/laros-types/src/decl/lower_ty.rs) |
 | May personal data go there? | [fits/labels.rs](../crates/laros-types/src/fits/labels.rs), and [fit/crossing.rs](../crates/laros-types/src/infer/fit/crossing.rs) for what leaves the app |
