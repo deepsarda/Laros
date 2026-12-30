@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::{T018, T019};
 use laros_diagnostics::words::member_word;
-use laros_diagnostics::{BodyNode, nearest_name};
+use laros_diagnostics::{BodyNode, Message, nearest_name};
 use laros_hir::{
     AssetKind, BodyKind, CallArg, Expr, ExprId, FileBinding, FileKind, InnerBodyId, Literal,
     MapKey, Path, Resolution, TypeRef, TypeRefId, classify_file_kind,
@@ -124,8 +124,7 @@ impl InferCtx<'_> {
                 let Expr::Call { callee, .. } = self.body.exprs[call] else {
                     return Ty::Unknown;
                 };
-                let call_text = written_path(self.body, callee).unwrap_or_else(|| "load".into());
-                self.emit_expr(call, T018::PromiseInHandler { call: call_text });
+                self.emit_expr(call, self.promise_in_handler(callee));
             }
             return Ty::Unknown;
         }
@@ -133,6 +132,12 @@ impl InferCtx<'_> {
             self.may_throw.insert(call);
         }
         value
+    }
+
+    /// The error for the function `callee` of a package, which gives a promise where nothing can wait for it.
+    pub(super) fn promise_in_handler(&self, callee: ExprId) -> Message {
+        let call = written_path(self.body, callee).unwrap_or_else(|| "load".into());
+        T018::PromiseInHandler { call }.into()
     }
 
     /// The type of `expr`, which holds a `value`: a `Result` of it at the end of a chain with a call into a package.

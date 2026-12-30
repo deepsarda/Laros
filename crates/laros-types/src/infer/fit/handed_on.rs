@@ -33,6 +33,10 @@ impl InferCtx<'_> {
         {
             let anything = Ty::func(called.params.clone(), Ty::Unknown);
             across(self.db, given, &anything, Border::Anywhere).ok()?;
+            // The lambda would have the error of its call there.
+            if self.scope.kind == BodyKind::Lifetime {
+                return Some(self.promise_in_handler(value));
+            }
             let example = self.lambda_that_calls(value, given, called);
             return Some(T010::NobodyWaits { example }.into());
         }

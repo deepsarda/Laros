@@ -117,7 +117,12 @@ impl InferCtx<'_> {
             };
             let argument = self.unifier.resolve_deep(&ty);
             let held = as_held(self.db, &argument, &param);
-            given.read(&param, held.as_ref().unwrap_or(&argument));
+            // Laros has no type for a promise, so a function that gives one says nothing about what's needed.
+            let is_a_promise = matches!(&argument, Ty::Fn(function) if function.waits())
+                && matches!(param.behind_null(), Ty::Fn(called) if !called.is_foreign());
+            if !is_a_promise {
+                given.read(&param, held.as_ref().unwrap_or(&argument));
+            }
             read.insert(*value, ty);
         }
 
