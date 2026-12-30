@@ -136,7 +136,7 @@ fn a_variable_has_its_declared_type_again_in_a_lambda_in_the_arm() {
 }
 
 /// A row is what a component shows. `first` is a prop and `who` is state.
-const CARD: InProject<'static> = InProject {
+pub(super) const CARD: InProject<'static> = InProject {
     path: "ui/card.component.lr",
     item: "Card",
     before: "\

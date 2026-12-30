@@ -5,6 +5,7 @@ mod behind_a_match;
 mod how_long_it_lasts;
 mod in_an_arm;
 mod mistakes_in_an_arm;
+mod what_is_recorded;
 
 use laros_diagnostics::messages::T014;
 

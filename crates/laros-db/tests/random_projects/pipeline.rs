@@ -232,6 +232,9 @@ fn check_no_leaked_vars(
                 check_ty("narrowings", &nar.ty)?;
             }
         }
+        for (_, nar) in types.arm_narrowings.values().flatten() {
+            check_ty("arm_narrowings", &nar.ty)?;
+        }
     }
     Ok(())
 }

@@ -68,12 +68,12 @@ pub(crate) fn cases_left(db: &LarosDb, ty: &Ty, left: &CasesLeft) -> String {
     named.collect::<Vec<_>>().join(" | ")
 }
 
-/// What each test of `project` says where it holds, and where it doesn't. One that says nothing is as good as none.
-pub(crate) fn says(
+/// Each place that a test or an arm of `project` says something about, and what: `who is Visitor with User | Admin left`.
+pub(crate) fn places_with_what_they_are(
     project: &InProject<'_>,
     db: &LarosDb,
-    types: &BodyTypes,
-) -> Vec<(ExprId, String)> {
+    all: &[(Place, Narrowed)],
+) -> String {
     let item = ItemId::new(db, item_key(db, project.path, project.item));
     let locals = &body(db, item).locals;
     let place = |place: &Place| {
@@ -89,16 +89,25 @@ pub(crate) fn says(
             .collect::<Vec<_>>()
             .join(".")
     };
+    let all = all.iter().map(|(of, Narrowed { ty, left })| {
+        let left = match left {
+            CasesLeft::All => String::new(),
+            CasesLeft::Only(_) => format!(" with {} left", cases_left(db, ty, left)),
+        };
+        format!("{} is {}{left}", place(of), print_ty(ty))
+    });
+    all.collect::<Vec<_>>().join(", ")
+}
+
+/// What each test of `project` says where it holds, and where it doesn't. One that says nothing is as good as none.
+pub(crate) fn says(
+    project: &InProject<'_>,
+    db: &LarosDb,
+    types: &BodyTypes,
+) -> Vec<(ExprId, String)> {
     let list = |when: &str, all: &[(Place, Narrowed)]| {
-        let all = all.iter().map(|(of, Narrowed { ty, left })| {
-            let left = match left {
-                CasesLeft::All => String::new(),
-                CasesLeft::Only(_) => format!(" with {} left", cases_left(db, ty, left)),
-            };
-            format!("{} is {}{left}", place(of), print_ty(ty))
-        });
-        let all: Vec<_> = all.collect();
-        (!all.is_empty()).then(|| format!("{when}: {}", all.join(", ")))
+        let shown = places_with_what_they_are(project, db, all);
+        (!all.is_empty()).then(|| format!("{when}: {shown}"))
     };
     let kept = types.narrowings.iter().filter_map(|(id, test)| {
         let sides = [list("true", &test.if_true), list("false", &test.if_false)];

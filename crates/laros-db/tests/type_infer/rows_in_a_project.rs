@@ -3,9 +3,9 @@
 use std::cmp::Reverse;
 use std::ops::Range;
 
-use laros_db::{DbLocate, ItemId, LarosDb, infer};
+use laros_db::{DbLocate, ItemId, LarosDb, body_source_map, infer};
 use laros_diagnostics::{Anchor, BodyNode, BodyPart, BodyRef, Locate, Message};
-use laros_hir::{ExprId, PatId};
+use laros_hir::{BlockId, ExprId, PatId};
 use laros_types::BodyTypes;
 
 use crate::lost_parts::{errors_in_the_project, shown_in_the_project, unmarked};
@@ -15,20 +15,37 @@ use crate::programs::{
 };
 use crate::{RenderedDiag, item_key, make_db};
 
-/// What the result keeps something for: an expression or a pattern.
+/// What the result keeps something for: an expression, a pattern or a block.
 pub(crate) trait Node: Copy {
-    fn node(self) -> BodyNode;
+    /// Where it stands.
+    fn place(self, db: &LarosDb, body: BodyRef) -> Range<u32>;
+}
+
+fn place_of(db: &LarosDb, body: BodyRef, node: BodyNode) -> Range<u32> {
+    let range = DbLocate::new(db).range(&Anchor::Body { body, node });
+    let range = range.expect("a place");
+    u32::from(range.start())..u32::from(range.end())
 }
 
 impl Node for ExprId {
-    fn node(self) -> BodyNode {
-        BodyNode::Expr(self.into_raw())
+    fn place(self, db: &LarosDb, body: BodyRef) -> Range<u32> {
+        place_of(db, body, BodyNode::Expr(self.into_raw()))
     }
 }
 
 impl Node for PatId {
-    fn node(self) -> BodyNode {
-        BodyNode::Pat(self.into_raw())
+    fn place(self, db: &LarosDb, body: BodyRef) -> Range<u32> {
+        place_of(db, body, BodyNode::Pat(self.into_raw()))
+    }
+}
+
+/// No error stands at a block, so the map of its body says where it is.
+impl Node for BlockId {
+    fn place(self, db: &LarosDb, body: BodyRef) -> Range<u32> {
+        assert_eq!(body.part, BodyPart::Block, "a header has no block");
+        let map = body_source_map(db, ItemId::new(db, body.item));
+        let range = map.block_map[&self].text_range();
+        u32::from(range.start())..u32::from(range.end())
     }
 }
 
@@ -184,18 +201,11 @@ impl InProject<'_> {
         let db = make_db(&files);
         let item = item_key(&db, self.path, self.item);
         let result = infer(&db, ItemId::new(&db, item.clone()));
-        let locate = DbLocate::new(&db);
-        let place_of = |id: N| {
-            let body = BodyRef {
-                item: item.clone(),
-                part,
-            };
-            let node = id.node();
-            let range = locate.range(&Anchor::Body { body, node }).expect("a place");
-            u32::from(range.start())..u32::from(range.end())
-        };
+        let body = BodyRef { item, part };
         let kept = kept(&db, result.of(part)).into_iter();
-        let mut kept: Vec<_> = kept.map(|(id, says)| (place_of(id), says)).collect();
+        let mut kept: Vec<_> = kept
+            .map(|(id, says)| (id.place(&db, body.clone()), says))
+            .collect();
         // As the marks come, one inside another behind it.
         kept.sort_by_key(|(place, _)| (place.start, Reverse(place.end)));
         kept

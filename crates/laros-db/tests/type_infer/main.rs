@@ -356,6 +356,14 @@ pub fn assert_no_leaked_vars(res: &InferenceResult) {
                 "leaked Ty::Var in plain_try_site {site:?}"
             );
         }
+        for (id, arm) in &types.arm_narrowings {
+            for (_, nar) in arm {
+                assert!(
+                    !nar.ty.contains_var(),
+                    "leaked Ty::Var in arm_narrowings[{id:?}]: {nar:?}"
+                );
+            }
+        }
         for (id, n) in &types.narrowings {
             for (_, nar) in n.if_true.iter().chain(&n.if_false) {
                 assert!(

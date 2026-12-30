@@ -14,7 +14,7 @@ mod what_is_recorded;
 use crate::rows_in_a_project::InProject;
 
 /// A row is a whole function `work`.
-const VISITORS: InProject<'static> = InProject {
+pub(crate) const VISITORS: InProject<'static> = InProject {
     path: "lib/visitors.lr",
     item: "work",
     before: "\
