@@ -52,7 +52,7 @@ const ONLY_A_STREAM_OF_A_RUN: &str =
 const NOTHING_REPORTED: &str =
     "It's there for a stream, and for a function that says how far it is with `reports`";
 const A_DIGEST: &str =
-    "`crypto.hash(text)` makes a digest, and `crypto.hmac(text, using: key)` signs one";
+    "`crypto.hash(text)` makes a digest, and `crypto.hmac(text, key: secret)` signs one";
 const FIXED: &str = "Write `text.fixed` instead, for example: `text.fixed(n, places: 2)`";
 const NOT_NEEDED: &str =
     "`map` and `filter` work on the list itself and give a new one, so leave this out";
@@ -110,7 +110,7 @@ const ROWS: &[Row] = &[
     ("Result", &["unwrap", "expect"], Called("orBug"), "log.info(\"v\", v: «saved.WORD»(\"it's saved\"))"),
     ("Result", &["clone"], Instead(NO_COPY, "again = saved"), "again = «saved.WORD»()"),
     ("crypto", &["createHash"], Called("hash"), "log.info(\"v\", v: «crypto.WORD»(word).toHex())"),
-    ("crypto", &["createHmac"], Called("hmac"), "log.info(\"v\", v: «crypto.WORD»(word, using: \"key\").toHex())"),
+    ("crypto", &["createHmac"], Called("hmac"), "log.info(\"v\", v: «crypto.WORD»(word, key: \"key\").toHex())"),
     ("crypto", &["getRandomValues"], Instead("Write `random.bytes(16)`, with the number of bytes you need", "log.info(\"v\", v: random.bytes(16).toHex())"), "log.info(\"v\", v: «crypto.WORD»(16))"),
     ("crypto", &["randomUUID"], Instead("Write `random.uuid()`", "log.info(\"v\", v: random.uuid())"), "log.info(\"v\", v: «crypto.WORD»())"),
     ("crypto", &["subtle"], Instead(A_DIGEST, "log.info(\"v\", v: crypto.hash(word).toHex())"), "log.info(\"v\", v: «crypto.WORD».digest(\"SHA-256\", word))"),

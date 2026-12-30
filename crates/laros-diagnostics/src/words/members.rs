@@ -57,7 +57,7 @@ const ROWS: &[(&str, &[&str], MemberWord)] = &[
     ("Draft", &["isDirty"], MemberWord::Member("edited")),
     ("crypto", &["randomUUID"], MemberWord::Guidance("Write `random.uuid()`")),
     ("crypto", &["getRandomValues"], MemberWord::Guidance("Write `random.bytes(16)`, with the number of bytes you need")),
-    ("crypto", &["subtle"], MemberWord::Guidance("`crypto.hash(text)` makes a digest, and `crypto.hmac(text, using: key)` signs one")),
+    ("crypto", &["subtle"], MemberWord::Guidance("`crypto.hash(text)` makes a digest, and `crypto.hmac(text, key: secret)` signs one")),
     ("crypto", &["createHash"], MemberWord::Member("hash")),
     ("crypto", &["createHmac"], MemberWord::Member("hmac")),
     ("crypto", &["timingSafeEqual"], MemberWord::Member("safeEqual")),

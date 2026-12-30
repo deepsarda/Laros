@@ -101,7 +101,7 @@ pub struct LibraryFunction {
     pub plain_params: Vec<Name>,
     /// Its parameters that take only a text written right in the call: the `reason` of `reveal`.
     pub written_params: Vec<Name>,
-    /// Its options that have no default. A call passes each by its name, like any other: the `using` of `crypto.hmac`.
+    /// Its options that have no default. A call passes each by its name, like any other: the `key` of `crypto.hmac`.
     pub required_options: Vec<Name>,
     /// What it writes its arguments as, or reads its result from. `None` where it only works with them, and where it
     /// reads JSON.

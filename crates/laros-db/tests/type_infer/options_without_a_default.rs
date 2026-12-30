@@ -1,5 +1,5 @@
 //! "Options follow, each passed by name; one with a default may be left out" (API reference → The rules every API
-//! follows, rule 9). So one without a default is passed by its name too, like the `using` of `crypto.hmac`.
+//! follows, rule 9). So one without a default is passed by its name too, like the `key` of `crypto.hmac`.
 
 use laros_diagnostics::messages::T015;
 
@@ -56,8 +56,8 @@ fn a_function_of_a_module_shows_how_its_written_and_has_no_quick_fix() {
     IN_SHOW.assert_mistakes(vec![
         (
             HMAC,
-            of_module("hmac", "using", "crypto.hmac(data, using: …)"),
-            "Bytes signature = crypto.hmac(body, using: secret)",
+            of_module("hmac", "key", "crypto.hmac(data, key: …)"),
+            "Bytes signature = crypto.hmac(body, key: secret)",
         ),
         (
             "number shown = math.clamp(count, «0», max: 10)",

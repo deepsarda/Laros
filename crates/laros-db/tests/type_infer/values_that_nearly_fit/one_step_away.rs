@@ -77,7 +77,7 @@ const ROWS: &[Row] = &[
     ("Duration rest = «500»", ["number", "Duration"], ["", "ms"], IN_MS),
     ("number seconds = «wait»", ["Duration", "number"], ["", " / 1s"], IN_SECONDS),
     ("string signature = «digest»", ["Bytes", "string"], ["", ".toHex()"], AS_TEXT),
-    ("string signature = «crypto.hmac(typed, using: \"key\")»", ["Bytes", "string"], ["", ".toHex()"], AS_TEXT),
+    ("string signature = «crypto.hmac(typed, key: \"key\")»", ["Bytes", "string"], ["", ".toHex()"], AS_TEXT),
     ("Bytes sent = «typed»", ["string", "Bytes"], ["Bytes.fromHex(", ") ?? Bytes.from(\"\")"], OF_TEXT),
     ("Bytes? sent = «typed»", ["string", "Bytes?"], ["Bytes.fromHex(", ")"], OF_TEXT),
     ("boolean isRight = crypto.safeEqual(digest, «typed»)", ["string", "Bytes"], ["Bytes.fromHex(", ") ?? Bytes.from(\"\")"], OF_TEXT),
@@ -124,6 +124,6 @@ fn the_other_ways_that_the_error_names_are_right_too() {
         "Link next = Link.parse(typed) ?? \"/\"",
         "PlainDate day = PlainDate.parse(typed) ?? meeting.date",
         "boolean isRight = crypto.safeEqual(digest.toHex(), typed)",
-        "boolean isRight = crypto.safeEqual(digest, crypto.hmac(typed, using: \"key\"))",
+        "boolean isRight = crypto.safeEqual(digest, crypto.hmac(typed, key: \"key\"))",
     ]);
 }
