@@ -20,14 +20,14 @@ function number f(number or) { return or + 1 }
 --- wrong
 record A { string id }
 record B { string id }
-union Any = A | B
+union Any = type A | type B
 function boolean f(Any v) {
   return v «instanceof» A
 }
 --- after the quick fix
 record A { string id }
 record B { string id }
-union Any = A | B
+union Any = type A | type B
 function boolean f(Any v) {
   return v is A
 }

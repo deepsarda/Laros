@@ -109,7 +109,7 @@ fn a_parameter_a_field_or_a_function_with_no_type_is_one_error_at_its_name() {
         "tag T(id)\n",
         "impl R { function h() { } }\n",
         "interface N { function i() }\n",
-        "function j<T>(T x) requires Viewer { }\n",
+        "expose function j<T>(T x) requires Viewer { }\n",
         "function void ok(string a, number n = 1) { }\n",
     );
     let after = |before: &str, name: &str| {
@@ -148,7 +148,7 @@ fn a_parameter_a_field_or_a_function_with_no_type_is_one_error_at_its_name() {
             untyped("tag T(", "id"),
             unreturned("impl R { function ", "h"),
             diag(S103::Function { name: "i" }, signature..signature + 1, "i"),
-            unreturned("i() }\nfunction ", "j"),
+            unreturned("i() }\nexpose function ", "j"),
         ],
     );
 }

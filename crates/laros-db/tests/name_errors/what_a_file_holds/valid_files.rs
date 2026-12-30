@@ -11,11 +11,12 @@ use crate::{assert_errors_and_misnamed, assert_no_errors, error};
 /// `impl` has its type behind the imports.
 #[test]
 fn every_kind_of_file_takes_one_of_each_declaration_of_its_row_together() {
-    for file in FILES.map(File::of) {
+    for kind_of_file in FILES {
+        let file = File::of(kind_of_file);
         let mut taken: Vec<Declaration> = DECLARATIONS
             .into_iter()
             .filter(|&kind| file.takes(kind))
-            .map(Declaration::of)
+            .map(|kind| Declaration::in_file(kind, kind_of_file))
             .collect();
         for _ in 0..2 {
             let (imports, types): (Vec<&str>, Vec<&str>) = taken
@@ -175,6 +176,7 @@ fn several_components_tables_and_server_functions_may_stand_in_their_file() {
         "function List<Todo> ofList(string listId) { return firstOf([]) }\n",
         "@writes(Todos)\n",
         "function void add(string listId, string title) { }\n",
+        "@reads()\n",
         "function List<Todo> firstOf(List<Todo> todos) { return todos.take(most) }\n",
     );
     let server = concat!(

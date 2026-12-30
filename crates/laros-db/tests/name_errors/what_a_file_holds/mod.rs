@@ -332,6 +332,17 @@ impl Declaration {
         }
     }
 
+    /// The row of `kind`, as a file of the kind `file` writes it: "Every function in `db/` **must** say whether it
+    /// reads or writes, with `@reads` or `@writes`".
+    fn in_file(kind: ItemKind, file: FileKind) -> Self {
+        let row = Self::of(kind);
+        if (kind, file) != (ItemKind::Function, FileKind::Database) {
+            return row;
+        }
+        let written = "@reads()\nfunction number twice(number n) { return n + n }\n";
+        Self { written, ..row }
+    }
+
     /// What's above it in `file`, which may not take it. One that takes no `impl` takes no record either,
     /// so the type is imported there.
     fn above_in(&self, file: &File) -> &'static str {

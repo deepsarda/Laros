@@ -133,7 +133,7 @@ fn the_word_goes_before_every_declaration_whatever_stands_behind_it() {
                 continue;
             };
             let is_safe = !error.changes_the_program;
-            let declaration = Declaration::of(item);
+            let declaration = Declaration::in_file(item, kind);
             let whole = if file.must == Some(item) {
                 ""
             } else {
@@ -208,7 +208,9 @@ fn several_in_one_file_all_go_and_every_name_means_what_it_meant() {
         "<!-- What a list shows. -->\n",
         "export record Todo { string title }\n",
         "number limit = 3\n",
+        "@reads()\n",
         "function number twice(number n) { return n + limit }\n",
+        "@reads()\n",
         "export function number most(number n) { return twice(n) }\n",
     );
     let library = (
@@ -289,7 +291,8 @@ fn an_expose_before_a_function_has_no_edit_in_any_file() {
     let mut asked = 0;
     for kind in FILES {
         let file = File::of(kind);
-        let function = Declaration::of(ItemKind::Function).written;
+        let function = Declaration::in_file(ItemKind::Function, kind);
+        let (attributes, function) = function.written.split_at(function.start());
         let Some(expected) = error_of_expose(kind, ItemKind::Function) else {
             continue;
         };
@@ -297,7 +300,10 @@ fn an_expose_before_a_function_has_no_edit_in_any_file() {
             continue;
         }
         for gap in GAPS {
-            let text = format!("{}@public\n«expose»{gap}{function}", file.whole());
+            let text = format!(
+                "{}{attributes}@public\n«expose»{gap}{function}",
+                file.whole()
+            );
             println!("{}:\n{text}", file.path);
             assert_errors(&[(file.path, &text)], std::slice::from_ref(&expected));
             asked += 1;

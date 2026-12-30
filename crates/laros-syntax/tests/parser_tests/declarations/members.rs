@@ -46,7 +46,7 @@ fn a_declaration_with_no_body_is_one_error_at_its_name() {
     let input = concat!(
         "function void a()\n",
         "function string b(string s)\n",
-        "function void c() requires Viewer\n",
+        "expose function void c() requires Viewer\n",
         "@public\n",
         "expose function void d()\n",
         "component Card(string title)\n",
@@ -265,11 +265,11 @@ fn empty_parentheses_after_a_case_or_a_tag_are_one_error() {
 fn type_arguments_where_only_a_types_name_goes_are_one_error() {
     let input = concat!(
         "session Data<string>\n",
-        "function void f() requires Viewer<string>\n",
+        "expose function void f() requires Viewer<string>\n",
         "  uses Theme<A, B> { }\n",
         "page P() uses Mode<A> { <p>a</p> }\n",
         "session Ok\n",
-        "function void g() requires Viewer uses Theme { }\n",
+        "expose function void g() requires Viewer uses Theme { }\n",
     );
     let arguments = |name: &str, written: &str| {
         let start = at(input, &format!("{name}{written}"), 0).start + name.len();

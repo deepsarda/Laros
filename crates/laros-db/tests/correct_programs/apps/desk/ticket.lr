@@ -46,3 +46,10 @@ function string words(Json value) {
 }
 
 function never lost(TicketId id) { panic("ticket @{id} has no asker") }
+
+function Ticket readTicket(string text) {
+  match (json.parse<Ticket>(text)) {
+    Ok(t)  => { return t }
+    Err(e) => { panic("a saved ticket doesn't fit: @{e.message}") }
+  }
+}

@@ -216,11 +216,15 @@ function void press(string label, void clicked(number x)) { clicked(label.length
 From: Java, TS.
 --- wrong, lib/a.server.lr
 record Viewer { string id }
-export function void clear() requires Viewer«<string>» { }
+@provides
+function Result<Viewer, Denial> viewer() { return Err(Forbidden) }
+expose function void clear() requires Viewer«<string>» { }
 !! S112
 --- after the quick fix
 record Viewer { string id }
-export function void clear() requires Viewer { }
+@provides
+function Result<Viewer, Denial> viewer() { return Err(Forbidden) }
+expose function void clear() requires Viewer { }
 
 === `< >` between the name of a record and its fields
 From: TS, Rust.

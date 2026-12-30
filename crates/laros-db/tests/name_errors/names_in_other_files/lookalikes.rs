@@ -83,6 +83,7 @@ fn what_is_there_for_its_own_file_alone_is_not_told() {
     let total = "function number total() { return 1 }\n";
     let use_total = "function number f() { return «total»() }\n";
     let use_limit = "function number f() { return «limit» }\n";
+    let use_limit_in_db = "@reads()\nfunction number f() { return «limit» }\n";
     let server = "lib/a.server.lr";
     assert_says_nothing_of_the_file(&[
         (
@@ -107,7 +108,7 @@ fn what_is_there_for_its_own_file_alone_is_not_told() {
             Name,
             "limit",
             ("db/shop.lr", "number limit = 5\n"),
-            ("db/a.lr", use_limit),
+            ("db/a.lr", use_limit_in_db),
         ),
         (
             Name,
@@ -128,7 +129,10 @@ fn what_is_there_for_its_own_file_alone_is_not_told() {
 /// modules, `log` and `env`". So it calls no server function, whichever word shares that one.
 #[test]
 fn a_function_of_the_server_or_the_browser_is_not_told_to_a_database_file() {
-    let used = ("db/a.lr", "function number f() { return «total»() }\n");
+    let used = (
+        "db/a.lr",
+        "@reads()\nfunction number f() { return «total»() }\n",
+    );
     let shared =
         ["expose", "export"].map(|word| format!("{word} function number total() {{ return 1 }}\n"));
     for shared in &shared {

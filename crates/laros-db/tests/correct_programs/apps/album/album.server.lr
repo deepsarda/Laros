@@ -21,7 +21,7 @@ expose function Result<Album, AlbumError> getAlbum(AlbumId id) {
   return Ok(db.albums.byId(id).orError(NoSuchAlbum)?)
 }
 
-@public @maxBody(4.5MB) @rateLimit(100 per 1h, by: Ip)
+@public @maxBody(4.5MB) @rateLimit(100 per 1h, by: Ip) @writes()
 expose function Result<Item, AlbumError> addPhoto(NewPhoto input) {
   Dimensions size = sizeOf(input.photo).orError(NotAPhoto)?
   Key key = Key("@{input.album}/@{random.id(length: 12)}")

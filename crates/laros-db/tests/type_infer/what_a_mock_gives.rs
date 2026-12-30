@@ -36,7 +36,9 @@ expose function Result<number, CardError> importCards(string csv) reports Progre
             "db/cards.lr",
             "\
 import { Card } from \"~/cards.server\"
+@reads()
 function List<Card> all() { return [] }
+@reads()
 function Card? byId(string id) { return null }
 ",
         ),

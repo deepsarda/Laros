@@ -96,8 +96,12 @@ fn a_functions_types_are_each_an_error_at_the_dotted_name() {
         "function string f<T>(T a) where T is «lib.Named» { return \"\" }\n",
         &[lib("Named")],
     );
-    assert_errors_in(
-        "function number f() requires «lib.Todo» uses «lib.Box» reports «lib.Shape» { return 1 }\n",
+    let with_clauses = concat!(
+        "import * as lib from \"./lib\"\n",
+        "expose function number f() requires «lib.Todo» uses «lib.Box» reports «lib.Shape» { return 1 }\n",
+    );
+    assert_errors(
+        &[LIB, ("lib/use.server.lr", with_clauses)],
         &[lib("Todo"), lib("Box"), lib("Shape")],
     );
     assert_errors_in(

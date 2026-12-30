@@ -206,7 +206,7 @@ fn a_function_refused_in_a_database_file_is_still_one_of_its_functions() {
         &[
             (
                 "db/todos.lr",
-                "export «fn» list() { }\nfunction number all() { return 1 }\n",
+                "@writes()\nexport «fn» list() { }\n@reads()\nfunction number all() { return 1 }\n",
             ),
             (
                 "lib/a.server.lr",

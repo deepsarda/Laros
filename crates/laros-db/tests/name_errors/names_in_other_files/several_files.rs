@@ -89,7 +89,10 @@ fn only_the_files_whose_name_can_be_used_there_are_told() {
             "function number cart() { return 1 }\n",
         ),
         ("app/shop/kept.client.lr", "number cart = 1\n"),
-        ("db/carts.lr", "function number cart() { return 1 }\n"),
+        (
+            "db/carts.lr",
+            "@reads()\nfunction number cart() { return 1 }\n",
+        ),
         ("lib/shop.lr", "function number cart() { return 1 }\n"),
         (USER, "function number f() { return «cart»() }\n"),
     ];

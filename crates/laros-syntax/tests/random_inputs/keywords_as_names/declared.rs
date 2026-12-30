@@ -10,7 +10,7 @@ const PLACES: &[(&str, &[&str])] = &[
         &[
             "function void f(Todo WORD) {}\n",
             "function void f(Todo a, Todo? WORD, List<Todo> b) {}\n",
-            "function void f(Todo WORD = Todo { a: 1 }) requires Viewer {}\n",
+            "expose function void f(Todo WORD = Todo { a: 1 }) requires Viewer {}\n",
             "function void f(void WORD(Todo a)) {}\n",
             "component C(Todo WORD) {}\n",
             "page P(Todo WORD) {}\n",

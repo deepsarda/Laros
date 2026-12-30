@@ -24,9 +24,12 @@ fn a_where_below_a_functions_header_is_its_own_clause() {
             &format!("{clause}\n  <p>a</p>\n}}"),
         ),
         // The clauses that a function may have beside it, on either side of it.
-        ("function T first<T>(List<T> l) requires User", clause),
         (
-            "function T first<T>(List<T> l)",
+            "expose function T first<T>(List<T> l) requires User",
+            clause,
+        ),
+        (
+            "expose function T first<T>(List<T> l)",
             "where T is Named requires User { return l[0] }",
         ),
     ] {

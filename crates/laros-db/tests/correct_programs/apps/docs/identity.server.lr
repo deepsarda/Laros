@@ -1,5 +1,6 @@
 import { UserId } from "./docs"
 
+@maxAge(30d, renew: 1d)
 session Session
 record Session { UserId userId }
 record Viewer { UserId userId }

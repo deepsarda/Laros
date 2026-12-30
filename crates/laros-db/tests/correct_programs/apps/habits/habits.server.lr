@@ -1,5 +1,6 @@
 import { Habit, HabitId, UserId, Rhythm } from "./habits"
 
+@maxAge(30d, renew: 1d)
 session Session
 record Session { UserId userId }
 record Viewer { UserId userId }

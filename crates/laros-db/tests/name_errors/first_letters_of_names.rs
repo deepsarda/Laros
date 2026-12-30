@@ -53,6 +53,8 @@ const SERVER: &str = "lib/a.server.lr";
 const COMPONENT: &str = "components/a.component.lr";
 const STORE: &str = "components/a.store.lr";
 const DATABASE: &str = "db/a.lr";
+/// The one kind of file that takes a store and a component.
+const TEST: &str = "lib/a.test.lr";
 
 /// "These names must start with an uppercase letter" (rule 4).
 #[rustfmt::skip]
@@ -75,7 +77,7 @@ const UPPERCASE: &[Declared] = &[
     declared("a component", COMPONENT, "component «§»() { <p>a</p> }\ncomponent B() { <div><§ /></div> }\n", ["card", "Card"]),
     declared("a page", "routes/page.lr", "page «§»() { <p>a</p> }\n", ["home", "Home"]),
     declared("a layout", "routes/layout.lr", "layout «§»(Markup children) { <main>@{children}</main> }\n", ["frame", "Frame"]),
-    declared("a store", STORE, "store «§» { mut number count = 0 }\nfunction number twice() uses § { return §.count * 2 }\n", ["cart", "Cart"]),
+    declared("a store", TEST, "store «§» { mut number count = 0 }\ncomponent A() uses § { <p>@{§.count}</p> }\n", ["cart", "Cart"]),
     declared("a tag", DATABASE, "tag «§»(string owner)\n@reads(§(owner: owner))\nfunction number all(string owner) { return 1 }\n", ["todos", "Todos"]),
     declared("a theme", "tokens.lr", "tokens { color { text: \"#000\" } }\ntheme «§» { color { text: \"#fff\" } }\n", ["dark", "Dark"]),
 ];

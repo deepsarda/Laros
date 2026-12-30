@@ -2,15 +2,15 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (181 bytes, trailing-lf) ===
+=== SOURCE (195 bytes, trailing-lf) ===
 session Data<string>
-function void f() requires Viewer<string>
+expose function void f() requires Viewer<string>
   uses Theme<A, B> { }
 page P() uses Mode<A> { <p>a</p> }
 session Ok
-function void g() requires Viewer uses Theme { }
+expose function void g() requires Viewer uses Theme { }
 === OUTPUT ===
-SOURCE_FILE@0..181
+SOURCE_FILE@0..195
   SESSION_DECL@0..20
     NAME@0..7 "session"
     WHITESPACE@7..8 " "
@@ -23,132 +23,136 @@ SOURCE_FILE@0..181
           KW_STRING@13..19 "string"
         GT@19..20 ">"
   NEWLINE@20..21 "\n"
-  FUNCTION_DECL@21..85
-    KW_FUNCTION@21..29 "function"
-    WHITESPACE@29..30 " "
-    NAME_TYPE@30..34
-      KW_VOID@30..34 "void"
-    WHITESPACE@34..35 " "
-    NAME_DEF@35..36
-      NAME@35..36 "f"
-    PARAM_LIST@36..38
-      L_PAREN@36..37 "("
-      R_PAREN@37..38 ")"
-    WHITESPACE@38..39 " "
-    CLAUSE@39..62
-      NAME@39..47 "requires"
-      WHITESPACE@47..48 " "
-      NAME_TYPE@48..54
-        NAME@48..54 "Viewer"
-      ERROR@54..62
-        TYPE_ARG_LIST@54..62
-          LT@54..55 "<"
-          NAME_TYPE@55..61
-            KW_STRING@55..61 "string"
-          GT@61..62 ">"
-    NEWLINE@62..63 "\n"
-    WHITESPACE@63..65 "  "
-    CLAUSE@65..81
-      NAME@65..69 "uses"
-      WHITESPACE@69..70 " "
-      NAME_TYPE@70..75
-        NAME@70..75 "Theme"
-      ERROR@75..81
-        TYPE_ARG_LIST@75..81
-          LT@75..76 "<"
-          NAME_TYPE@76..77
-            NAME@76..77 "A"
-          COMMA@77..78 ","
-          WHITESPACE@78..79 " "
-          NAME_TYPE@79..80
-            NAME@79..80 "B"
-          GT@80..81 ">"
-    WHITESPACE@81..82 " "
-    BLOCK@82..85
-      L_BRACE@82..83 "{"
-      WHITESPACE@83..84 " "
-      R_BRACE@84..85 "}"
-  NEWLINE@85..86 "\n"
-  PAGE_DECL@86..120
-    NAME@86..90 "page"
-    WHITESPACE@90..91 " "
-    NAME_DEF@91..92
-      NAME@91..92 "P"
-    PARAM_LIST@92..94
-      L_PAREN@92..93 "("
-      R_PAREN@93..94 ")"
-    WHITESPACE@94..95 " "
-    CLAUSE@95..107
-      NAME@95..99 "uses"
-      WHITESPACE@99..100 " "
-      NAME_TYPE@100..104
-        NAME@100..104 "Mode"
-      ERROR@104..107
-        TYPE_ARG_LIST@104..107
-          LT@104..105 "<"
-          NAME_TYPE@105..106
-            NAME@105..106 "A"
-          GT@106..107 ">"
-    WHITESPACE@107..108 " "
-    BLOCK@108..120
-      L_BRACE@108..109 "{"
-      WHITESPACE@109..110 " "
-      EXPR_STMT@110..118
-        ELEMENT@110..118
-          START_TAG@110..113
-            LT@110..111 "<"
-            TAG_NAME@111..112 "p"
-            GT@112..113 ">"
-          CONTENT@113..114
-            MARKUP_TEXT@113..114 "a"
-          END_TAG@114..118
-            LT_SLASH@114..116 "</"
-            TAG_NAME@116..117 "p"
-            GT@117..118 ">"
-      WHITESPACE@118..119 " "
-      R_BRACE@119..120 "}"
-  NEWLINE@120..121 "\n"
-  SESSION_DECL@121..131
-    NAME@121..128 "session"
-    WHITESPACE@128..129 " "
-    NAME_TYPE@129..131
-      NAME@129..131 "Ok"
-  NEWLINE@131..132 "\n"
-  FUNCTION_DECL@132..180
-    KW_FUNCTION@132..140 "function"
-    WHITESPACE@140..141 " "
-    NAME_TYPE@141..145
-      KW_VOID@141..145 "void"
+  FUNCTION_DECL@21..92
+    KW_EXPOSE@21..27 "expose"
+    WHITESPACE@27..28 " "
+    KW_FUNCTION@28..36 "function"
+    WHITESPACE@36..37 " "
+    NAME_TYPE@37..41
+      KW_VOID@37..41 "void"
+    WHITESPACE@41..42 " "
+    NAME_DEF@42..43
+      NAME@42..43 "f"
+    PARAM_LIST@43..45
+      L_PAREN@43..44 "("
+      R_PAREN@44..45 ")"
+    WHITESPACE@45..46 " "
+    CLAUSE@46..69
+      NAME@46..54 "requires"
+      WHITESPACE@54..55 " "
+      NAME_TYPE@55..61
+        NAME@55..61 "Viewer"
+      ERROR@61..69
+        TYPE_ARG_LIST@61..69
+          LT@61..62 "<"
+          NAME_TYPE@62..68
+            KW_STRING@62..68 "string"
+          GT@68..69 ">"
+    NEWLINE@69..70 "\n"
+    WHITESPACE@70..72 "  "
+    CLAUSE@72..88
+      NAME@72..76 "uses"
+      WHITESPACE@76..77 " "
+      NAME_TYPE@77..82
+        NAME@77..82 "Theme"
+      ERROR@82..88
+        TYPE_ARG_LIST@82..88
+          LT@82..83 "<"
+          NAME_TYPE@83..84
+            NAME@83..84 "A"
+          COMMA@84..85 ","
+          WHITESPACE@85..86 " "
+          NAME_TYPE@86..87
+            NAME@86..87 "B"
+          GT@87..88 ">"
+    WHITESPACE@88..89 " "
+    BLOCK@89..92
+      L_BRACE@89..90 "{"
+      WHITESPACE@90..91 " "
+      R_BRACE@91..92 "}"
+  NEWLINE@92..93 "\n"
+  PAGE_DECL@93..127
+    NAME@93..97 "page"
+    WHITESPACE@97..98 " "
+    NAME_DEF@98..99
+      NAME@98..99 "P"
+    PARAM_LIST@99..101
+      L_PAREN@99..100 "("
+      R_PAREN@100..101 ")"
+    WHITESPACE@101..102 " "
+    CLAUSE@102..114
+      NAME@102..106 "uses"
+      WHITESPACE@106..107 " "
+      NAME_TYPE@107..111
+        NAME@107..111 "Mode"
+      ERROR@111..114
+        TYPE_ARG_LIST@111..114
+          LT@111..112 "<"
+          NAME_TYPE@112..113
+            NAME@112..113 "A"
+          GT@113..114 ">"
+    WHITESPACE@114..115 " "
+    BLOCK@115..127
+      L_BRACE@115..116 "{"
+      WHITESPACE@116..117 " "
+      EXPR_STMT@117..125
+        ELEMENT@117..125
+          START_TAG@117..120
+            LT@117..118 "<"
+            TAG_NAME@118..119 "p"
+            GT@119..120 ">"
+          CONTENT@120..121
+            MARKUP_TEXT@120..121 "a"
+          END_TAG@121..125
+            LT_SLASH@121..123 "</"
+            TAG_NAME@123..124 "p"
+            GT@124..125 ">"
+      WHITESPACE@125..126 " "
+      R_BRACE@126..127 "}"
+  NEWLINE@127..128 "\n"
+  SESSION_DECL@128..138
+    NAME@128..135 "session"
+    WHITESPACE@135..136 " "
+    NAME_TYPE@136..138
+      NAME@136..138 "Ok"
+  NEWLINE@138..139 "\n"
+  FUNCTION_DECL@139..194
+    KW_EXPOSE@139..145 "expose"
     WHITESPACE@145..146 " "
-    NAME_DEF@146..147
-      NAME@146..147 "g"
-    PARAM_LIST@147..149
-      L_PAREN@147..148 "("
-      R_PAREN@148..149 ")"
-    WHITESPACE@149..150 " "
-    CLAUSE@150..165
-      NAME@150..158 "requires"
-      WHITESPACE@158..159 " "
-      NAME_TYPE@159..165
-        NAME@159..165 "Viewer"
-    WHITESPACE@165..166 " "
-    CLAUSE@166..176
-      NAME@166..170 "uses"
-      WHITESPACE@170..171 " "
-      NAME_TYPE@171..176
-        NAME@171..176 "Theme"
-    WHITESPACE@176..177 " "
-    BLOCK@177..180
-      L_BRACE@177..178 "{"
-      WHITESPACE@178..179 " "
-      R_BRACE@179..180 "}"
-  NEWLINE@180..181 "\n"
+    KW_FUNCTION@146..154 "function"
+    WHITESPACE@154..155 " "
+    NAME_TYPE@155..159
+      KW_VOID@155..159 "void"
+    WHITESPACE@159..160 " "
+    NAME_DEF@160..161
+      NAME@160..161 "g"
+    PARAM_LIST@161..163
+      L_PAREN@161..162 "("
+      R_PAREN@162..163 ")"
+    WHITESPACE@163..164 " "
+    CLAUSE@164..179
+      NAME@164..172 "requires"
+      WHITESPACE@172..173 " "
+      NAME_TYPE@173..179
+        NAME@173..179 "Viewer"
+    WHITESPACE@179..180 " "
+    CLAUSE@180..190
+      NAME@180..184 "uses"
+      WHITESPACE@184..185 " "
+      NAME_TYPE@185..190
+        NAME@185..190 "Theme"
+    WHITESPACE@190..191 " "
+    BLOCK@191..194
+      L_BRACE@191..192 "{"
+      WHITESPACE@192..193 " "
+      R_BRACE@193..194 "}"
+  NEWLINE@194..195 "\n"
 === DIAGNOSTICS ===
 S112@12..20 "<string>"
     safe: ""
-S112@54..62 "<string>"
+S112@61..69 "<string>"
     safe: ""
-S112@75..81 "<A, B>"
+S112@82..88 "<A, B>"
     safe: ""
-S112@104..107 "<A>"
+S112@111..114 "<A>"
     safe: ""

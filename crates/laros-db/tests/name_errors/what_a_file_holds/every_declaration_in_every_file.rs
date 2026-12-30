@@ -62,7 +62,7 @@ fn a_declaration_is_an_error_in_every_kind_of_file_that_does_not_take_it_and_in_
     for kind_of_file in FILES {
         let file = File::of(kind_of_file);
         for kind in DECLARATIONS {
-            let declaration = Declaration::of(kind);
+            let declaration = Declaration::in_file(kind, kind_of_file);
             let (written, expected) = error_in(kind_of_file, kind, &declaration);
             refused += usize::from(expected.is_some());
             // Alone where it's the one the file must have.

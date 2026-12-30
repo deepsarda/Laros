@@ -218,8 +218,8 @@ fn a_binding_files_default_export_is_declared_by_the_name_its_import_gives() {
             "db/todos.lr",
             concat!(
                 "import pg from \"~/bindings/pg.ts\"\n",
-                "function void f() { pg.connect() }\n",
-                "function void g() { pg() }\n",
+                "@writes()\nfunction void f() { pg.connect() }\n",
+                "@writes()\nfunction void g() { pg() }\n",
             ),
         ),
         ("bindings/pg.ts", "export default function (): void {}\n"),

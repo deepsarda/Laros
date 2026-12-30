@@ -542,6 +542,9 @@ expose function string first() {
 }
 --- with identity.server.lr
 record Viewer { string userId }
+
+@provides
+function Result<Viewer, Denial> viewer() { return Err(Forbidden) }
 --- corrected
 import { Viewer } from "~/identity.server"
 

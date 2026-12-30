@@ -9,6 +9,8 @@ use super::{PAGE, PART, SERVER, SHOP, assert_mended_by, assert_shown, import_of,
 use crate::{assert_no_errors, unmark};
 
 const TOTAL: &str = "function number total() { return 1 }\n";
+/// The same one in `db/`, where each says whether it reads or writes.
+const TOTAL_IN_DB: &str = "@reads()\nfunction number total() { return 1 }\n";
 const EXPORTED: &str = "export function number total() { return 1 }\n";
 const CLIENT: &str = "lib/shop.client.lr";
 const DB: &str = "db/shop.lr";
@@ -115,7 +117,7 @@ fn a_function_that_only_the_server_calls_is_told_to_the_browser_with_one_of_your
     let own = "lib/basket.server.lr";
     for (path, declared, call) in [
         (SERVER, EXPORTED, "total()"),
-        (DB, TOTAL, "db.shop.total()?"),
+        (DB, TOTAL_IN_DB, "db.shop.total()?"),
     ] {
         for (user, used) in IN_THE_BROWSER {
             // An ordinary file calls the database's as it is.
@@ -326,7 +328,7 @@ fn a_near_name_of_this_file_stands_above_what_needs_a_change_and_below_what_does
     let to_tal = "function number toTal() { return 1 }\n";
     assert_told((SHOP, to_tal), user, with_near_name(vec![spelled], 0));
     let behind_db = NoteId::WriteThroughDb.with([DB, "db.shop.total()?"]);
-    assert_told((DB, TOTAL), user, with_near_name(vec![behind_db], 1));
+    assert_told((DB, TOTAL_IN_DB), user, with_near_name(vec![behind_db], 1));
 }
 
 /// "Where the other file has to change, only the nearest one is named."
@@ -367,7 +369,7 @@ fn the_way_that_takes_the_least_is_told_and_no_other() {
         import.clone(),
         (
             DB,
-            TOTAL,
+            TOTAL_IN_DB,
             say(NoteId::WriteThroughDb, &[DB, "db.shop.total()?"]),
         ),
         (SERVER, TOTAL, say(NoteId::ExportItThere, &[SERVER])),

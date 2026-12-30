@@ -41,13 +41,13 @@ fn a_function_with_only_its_body_missing_is_one_error_at_its_name() {
     for head in [
         "function void f()",
         "export function void f()",
-        "function void f(number a) requires Viewer",
+        "expose function void f(number a) requires Viewer",
         "function void f<T>(T t) where T is Eq",
     ] {
         let wrong = wrong_above(head, |input| {
             let end = at(input, "void f", 0).end;
-            let header = head.trim_start_matches("export ");
-            let example = format!("{header} {{ … }}");
+            let (_, header) = head.split_once("function").expect("a function");
+            let example = format!("function{header} {{ … }}");
             diag(S100 { name: "f", example }, end - 1..end, "f")
         });
         assert_eq!(wrong, None);

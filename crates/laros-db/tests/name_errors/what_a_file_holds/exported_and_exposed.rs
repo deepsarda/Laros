@@ -116,7 +116,7 @@ fn export_and_expose_are_errors_at_the_word_in_every_kind_of_file_that_does_not_
             .into_iter()
             .filter(|&item| item != ItemKind::Setup)
         {
-            let declaration = Declaration::of(item);
+            let declaration = Declaration::in_file(item, kind);
             let is_taken = file.takes(item);
             for word in ["export", "expose"] {
                 let (marked, expected) = if !is_taken && kind == FileKind::Config {
@@ -204,7 +204,7 @@ fn the_advice_calls_each_file_and_function_as_it_is_called_here() {
         &[
             (
                 "db/blogPosts.lr",
-                "«export» function List<string> allTitles() { return [] }\n",
+                "@reads()\n«export» function List<string> allTitles() { return [] }\n",
             ),
             (
                 "ui/card.component.lr",
@@ -318,7 +318,7 @@ fn a_declaration_with_no_name_yet_is_called_by_its_word() {
     assert_errors(
         &[(
             "db/todos.lr",
-            "«export»\nrecord«» { string id }\nfunction void add(string id) { }\n",
+            "«export»\nrecord«» { string id }\n@writes()\nfunction void add(string id) { }\n",
         )],
         &[
             needless_export(F060::SharedAnyway {

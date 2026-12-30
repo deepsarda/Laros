@@ -158,18 +158,22 @@ fn a_database_function_is_told_as_it_is_written_behind_db_at_each_use() {
     let code = "db.shop.total()?";
     let functions =
         "function number f() { return «total»() }\nfunction number g() { return «total»() }\n";
+    let in_db = "@reads()\nfunction number f() { return «total»() }\n@reads()\nfunction number g() { return «total»() }\n";
     let in_a_test = "test \"a\" {\n  assert «total»() == 1\n  assert «total»() == 1\n}\n";
     for (path, used) in [
         ("lib/a.server.lr", functions),
         ("routes/shop/route.server.lr", functions),
-        ("db/a.lr", functions),
+        ("db/a.lr", in_db),
         (USER, functions),
         ("lib/a.test.lr", in_a_test),
     ] {
         let told = Name.saying("total", vec![NoteId::WriteThroughDb.with([DB, code])]);
         let mended = used.replace("«total»()", code);
         assert_mended_by(
-            &[(DB, "function number total() { return 1 }\n"), (path, used)],
+            &[
+                (DB, "@reads()\nfunction number total() { return 1 }\n"),
+                (path, used),
+            ],
             &[told.clone(), told],
             &[&[(path, &mended)]],
         );
@@ -179,7 +183,7 @@ fn a_database_function_is_told_as_it_is_written_behind_db_at_each_use() {
 /// The word of another language gives way, as it does to an import.
 #[test]
 fn a_database_function_is_told_in_place_of_another_languages_word() {
-    let shop = "function number len(string s) { return s.length }\n";
+    let shop = "@reads()\nfunction number len(string s) { return s.length }\n";
     let path = "lib/a.server.lr";
     let used = "function number f() { return «len»(\"a\") }\n";
     let mended = "function number f() { return db.shop.len(\"a\")? }\n";
@@ -238,7 +242,7 @@ fn a_name_in_another_letter_case_is_told_as_it_is_spelled_at_each_use() {
 fn a_name_that_is_found_here_has_no_error_beside_a_database_file_and_another_letter_case() {
     let shop = (
         DB,
-        "function number total() { return 1 }\nfunction number twice() { return total() * 2 }\n",
+        "@reads()\nfunction number total() { return 1 }\n@reads()\nfunction number twice() { return total() * 2 }\n",
     );
     let other = (SHOP, "function number toTal() { return 1 }\n");
     for used in [

@@ -59,10 +59,12 @@ config {
 From: all.
 --- wrong, db/blog-posts.lr
 !! F052.name  right: blogPosts.lr
+@reads()
 function number countAll() {
   return 1
 }
 --- after the quick fix, db/blogPosts.lr
+@reads()
 function number countAll() {
   return 1
 }
@@ -141,11 +143,13 @@ function number double(number n) {
 === `export` in a database file
 From: JS.
 --- wrong, db/todos.lr
+@reads()
 export function List<string> titles() {
 !! F060.database  right: db.todos.titles
   return []
 }
 --- after the quick fix
+@reads()
 function List<string> titles() {
   return []
 }

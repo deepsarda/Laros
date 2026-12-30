@@ -2,19 +2,19 @@
 source: crates/laros-syntax/tests/parser_tests/main.rs
 expression: snap
 ---
-=== SOURCE (314 bytes, trailing-lf) ===
+=== SOURCE (321 bytes, trailing-lf) ===
 import { a,, b } from "pkg"
 function void f(number a,, number b) { }
 function void g<A,, B>(
   A a, B b,,) { }
-function void h(void done(number a,, number b))
+expose function void h(void done(number a,, number b))
   requires A,, B { }
 record R { string a,, string b }
 union U = One(number a,, number b) | Two
 tokens { color { a: "x",, b: "y" } }
 config { a: 1,, b: 2 }
 === OUTPUT ===
-SOURCE_FILE@0..314
+SOURCE_FILE@0..321
   IMPORT_DECL@0..27
     KW_IMPORT@0..6 "import"
     WHITESPACE@6..7 " "
@@ -123,191 +123,193 @@ SOURCE_FILE@0..314
       WHITESPACE@108..109 " "
       R_BRACE@109..110 "}"
   NEWLINE@110..111 "\n"
-  FUNCTION_DECL@111..179
-    KW_FUNCTION@111..119 "function"
-    WHITESPACE@119..120 " "
-    NAME_TYPE@120..124
-      KW_VOID@120..124 "void"
-    WHITESPACE@124..125 " "
-    NAME_DEF@125..126
-      NAME@125..126 "h"
-    PARAM_LIST@126..158
-      L_PAREN@126..127 "("
-      PARAM@127..157
-        NAME_TYPE@127..131
-          KW_VOID@127..131 "void"
-        WHITESPACE@131..132 " "
-        NAME_DEF@132..136
-          NAME@132..136 "done"
-        PARAM_LIST@136..157
-          L_PAREN@136..137 "("
-          PARAM@137..145
-            NAME_TYPE@137..143
-              KW_NUMBER@137..143 "number"
-            WHITESPACE@143..144 " "
-            NAME_DEF@144..145
-              NAME@144..145 "a"
-          COMMA@145..146 ","
-          ERROR@146..147
-            COMMA@146..147 ","
-          WHITESPACE@147..148 " "
-          PARAM@148..156
-            NAME_TYPE@148..154
-              KW_NUMBER@148..154 "number"
-            WHITESPACE@154..155 " "
-            NAME_DEF@155..156
-              NAME@155..156 "b"
-          R_PAREN@156..157 ")"
-      R_PAREN@157..158 ")"
-    NEWLINE@158..159 "\n"
-    WHITESPACE@159..161 "  "
-    CLAUSE@161..175
-      NAME@161..169 "requires"
-      WHITESPACE@169..170 " "
-      NAME_TYPE@170..171
-        NAME@170..171 "A"
-      COMMA@171..172 ","
-      ERROR@172..173
-        COMMA@172..173 ","
-      WHITESPACE@173..174 " "
-      NAME_TYPE@174..175
-        NAME@174..175 "B"
-    WHITESPACE@175..176 " "
-    BLOCK@176..179
-      L_BRACE@176..177 "{"
-      WHITESPACE@177..178 " "
-      R_BRACE@178..179 "}"
-  NEWLINE@179..180 "\n"
-  RECORD_DECL@180..212
-    NAME@180..186 "record"
-    WHITESPACE@186..187 " "
-    NAME_DEF@187..188
-      NAME@187..188 "R"
-    WHITESPACE@188..189 " "
-    L_BRACE@189..190 "{"
-    WHITESPACE@190..191 " "
-    FIELD_DECL@191..199
-      NAME_TYPE@191..197
-        KW_STRING@191..197 "string"
-      WHITESPACE@197..198 " "
-      NAME_DEF@198..199
-        NAME@198..199 "a"
-    COMMA@199..200 ","
-    ERROR@200..201
-      COMMA@200..201 ","
-    WHITESPACE@201..202 " "
-    FIELD_DECL@202..210
-      NAME_TYPE@202..208
-        KW_STRING@202..208 "string"
-      WHITESPACE@208..209 " "
-      NAME_DEF@209..210
-        NAME@209..210 "b"
-    WHITESPACE@210..211 " "
-    R_BRACE@211..212 "}"
-  NEWLINE@212..213 "\n"
-  UNION_DECL@213..253
-    NAME@213..218 "union"
-    WHITESPACE@218..219 " "
-    NAME_DEF@219..220
-      NAME@219..220 "U"
-    WHITESPACE@220..221 " "
-    EQ@221..222 "="
-    WHITESPACE@222..223 " "
-    UNION_MEMBER@223..247
-      NAME_DEF@223..226
-        NAME@223..226 "One"
-      PARAM_LIST@226..247
-        L_PAREN@226..227 "("
-        PARAM@227..235
-          NAME_TYPE@227..233
-            KW_NUMBER@227..233 "number"
-          WHITESPACE@233..234 " "
-          NAME_DEF@234..235
-            NAME@234..235 "a"
-        COMMA@235..236 ","
-        ERROR@236..237
-          COMMA@236..237 ","
-        WHITESPACE@237..238 " "
-        PARAM@238..246
-          NAME_TYPE@238..244
-            KW_NUMBER@238..244 "number"
-          WHITESPACE@244..245 " "
-          NAME_DEF@245..246
-            NAME@245..246 "b"
-        R_PAREN@246..247 ")"
-    WHITESPACE@247..248 " "
-    PIPE@248..249 "|"
-    WHITESPACE@249..250 " "
-    UNION_MEMBER@250..253
-      NAME_DEF@250..253
-        NAME@250..253 "Two"
-  NEWLINE@253..254 "\n"
-  TOKENS_DECL@254..290
-    NAME@254..260 "tokens"
-    WHITESPACE@260..261 " "
-    L_BRACE@261..262 "{"
-    WHITESPACE@262..263 " "
-    TOKEN_GROUP@263..288
-      NAME_DEF@263..268
-        NAME@263..268 "color"
-      WHITESPACE@268..269 " "
-      L_BRACE@269..270 "{"
-      WHITESPACE@270..271 " "
-      TOKEN_ENTRY@271..277
-        NAME_DEF@271..272
-          NAME@271..272 "a"
-        COLON@272..273 ":"
-        WHITESPACE@273..274 " "
-        STRING_EXPR@274..277
-          STRING_OPEN@274..275 "\""
-          STRING_TEXT@275..276 "x"
-          STRING_CLOSE@276..277 "\""
-      COMMA@277..278 ","
-      ERROR@278..279
-        COMMA@278..279 ","
-      WHITESPACE@279..280 " "
-      TOKEN_ENTRY@280..286
-        NAME_DEF@280..281
-          NAME@280..281 "b"
-        COLON@281..282 ":"
-        WHITESPACE@282..283 " "
-        STRING_EXPR@283..286
-          STRING_OPEN@283..284 "\""
-          STRING_TEXT@284..285 "y"
-          STRING_CLOSE@285..286 "\""
+  FUNCTION_DECL@111..186
+    KW_EXPOSE@111..117 "expose"
+    WHITESPACE@117..118 " "
+    KW_FUNCTION@118..126 "function"
+    WHITESPACE@126..127 " "
+    NAME_TYPE@127..131
+      KW_VOID@127..131 "void"
+    WHITESPACE@131..132 " "
+    NAME_DEF@132..133
+      NAME@132..133 "h"
+    PARAM_LIST@133..165
+      L_PAREN@133..134 "("
+      PARAM@134..164
+        NAME_TYPE@134..138
+          KW_VOID@134..138 "void"
+        WHITESPACE@138..139 " "
+        NAME_DEF@139..143
+          NAME@139..143 "done"
+        PARAM_LIST@143..164
+          L_PAREN@143..144 "("
+          PARAM@144..152
+            NAME_TYPE@144..150
+              KW_NUMBER@144..150 "number"
+            WHITESPACE@150..151 " "
+            NAME_DEF@151..152
+              NAME@151..152 "a"
+          COMMA@152..153 ","
+          ERROR@153..154
+            COMMA@153..154 ","
+          WHITESPACE@154..155 " "
+          PARAM@155..163
+            NAME_TYPE@155..161
+              KW_NUMBER@155..161 "number"
+            WHITESPACE@161..162 " "
+            NAME_DEF@162..163
+              NAME@162..163 "b"
+          R_PAREN@163..164 ")"
+      R_PAREN@164..165 ")"
+    NEWLINE@165..166 "\n"
+    WHITESPACE@166..168 "  "
+    CLAUSE@168..182
+      NAME@168..176 "requires"
+      WHITESPACE@176..177 " "
+      NAME_TYPE@177..178
+        NAME@177..178 "A"
+      COMMA@178..179 ","
+      ERROR@179..180
+        COMMA@179..180 ","
+      WHITESPACE@180..181 " "
+      NAME_TYPE@181..182
+        NAME@181..182 "B"
+    WHITESPACE@182..183 " "
+    BLOCK@183..186
+      L_BRACE@183..184 "{"
+      WHITESPACE@184..185 " "
+      R_BRACE@185..186 "}"
+  NEWLINE@186..187 "\n"
+  RECORD_DECL@187..219
+    NAME@187..193 "record"
+    WHITESPACE@193..194 " "
+    NAME_DEF@194..195
+      NAME@194..195 "R"
+    WHITESPACE@195..196 " "
+    L_BRACE@196..197 "{"
+    WHITESPACE@197..198 " "
+    FIELD_DECL@198..206
+      NAME_TYPE@198..204
+        KW_STRING@198..204 "string"
+      WHITESPACE@204..205 " "
+      NAME_DEF@205..206
+        NAME@205..206 "a"
+    COMMA@206..207 ","
+    ERROR@207..208
+      COMMA@207..208 ","
+    WHITESPACE@208..209 " "
+    FIELD_DECL@209..217
+      NAME_TYPE@209..215
+        KW_STRING@209..215 "string"
+      WHITESPACE@215..216 " "
+      NAME_DEF@216..217
+        NAME@216..217 "b"
+    WHITESPACE@217..218 " "
+    R_BRACE@218..219 "}"
+  NEWLINE@219..220 "\n"
+  UNION_DECL@220..260
+    NAME@220..225 "union"
+    WHITESPACE@225..226 " "
+    NAME_DEF@226..227
+      NAME@226..227 "U"
+    WHITESPACE@227..228 " "
+    EQ@228..229 "="
+    WHITESPACE@229..230 " "
+    UNION_MEMBER@230..254
+      NAME_DEF@230..233
+        NAME@230..233 "One"
+      PARAM_LIST@233..254
+        L_PAREN@233..234 "("
+        PARAM@234..242
+          NAME_TYPE@234..240
+            KW_NUMBER@234..240 "number"
+          WHITESPACE@240..241 " "
+          NAME_DEF@241..242
+            NAME@241..242 "a"
+        COMMA@242..243 ","
+        ERROR@243..244
+          COMMA@243..244 ","
+        WHITESPACE@244..245 " "
+        PARAM@245..253
+          NAME_TYPE@245..251
+            KW_NUMBER@245..251 "number"
+          WHITESPACE@251..252 " "
+          NAME_DEF@252..253
+            NAME@252..253 "b"
+        R_PAREN@253..254 ")"
+    WHITESPACE@254..255 " "
+    PIPE@255..256 "|"
+    WHITESPACE@256..257 " "
+    UNION_MEMBER@257..260
+      NAME_DEF@257..260
+        NAME@257..260 "Two"
+  NEWLINE@260..261 "\n"
+  TOKENS_DECL@261..297
+    NAME@261..267 "tokens"
+    WHITESPACE@267..268 " "
+    L_BRACE@268..269 "{"
+    WHITESPACE@269..270 " "
+    TOKEN_GROUP@270..295
+      NAME_DEF@270..275
+        NAME@270..275 "color"
+      WHITESPACE@275..276 " "
+      L_BRACE@276..277 "{"
+      WHITESPACE@277..278 " "
+      TOKEN_ENTRY@278..284
+        NAME_DEF@278..279
+          NAME@278..279 "a"
+        COLON@279..280 ":"
+        WHITESPACE@280..281 " "
+        STRING_EXPR@281..284
+          STRING_OPEN@281..282 "\""
+          STRING_TEXT@282..283 "x"
+          STRING_CLOSE@283..284 "\""
+      COMMA@284..285 ","
+      ERROR@285..286
+        COMMA@285..286 ","
       WHITESPACE@286..287 " "
-      R_BRACE@287..288 "}"
-    WHITESPACE@288..289 " "
-    R_BRACE@289..290 "}"
-  NEWLINE@290..291 "\n"
-  CONFIG_DECL@291..313
-    NAME@291..297 "config"
-    WHITESPACE@297..298 " "
-    L_BRACE@298..299 "{"
-    WHITESPACE@299..300 " "
-    CONFIG_ENTRY@300..304
-      CONFIG_KEY@300..301
-        NAME_REF@300..301
-          NAME@300..301 "a"
-      COLON@301..302 ":"
-      WHITESPACE@302..303 " "
-      LITERAL_EXPR@303..304
-        NUMBER@303..304 "1"
-    COMMA@304..305 ","
-    ERROR@305..306
-      COMMA@305..306 ","
+      TOKEN_ENTRY@287..293
+        NAME_DEF@287..288
+          NAME@287..288 "b"
+        COLON@288..289 ":"
+        WHITESPACE@289..290 " "
+        STRING_EXPR@290..293
+          STRING_OPEN@290..291 "\""
+          STRING_TEXT@291..292 "y"
+          STRING_CLOSE@292..293 "\""
+      WHITESPACE@293..294 " "
+      R_BRACE@294..295 "}"
+    WHITESPACE@295..296 " "
+    R_BRACE@296..297 "}"
+  NEWLINE@297..298 "\n"
+  CONFIG_DECL@298..320
+    NAME@298..304 "config"
+    WHITESPACE@304..305 " "
+    L_BRACE@305..306 "{"
     WHITESPACE@306..307 " "
     CONFIG_ENTRY@307..311
       CONFIG_KEY@307..308
         NAME_REF@307..308
-          NAME@307..308 "b"
+          NAME@307..308 "a"
       COLON@308..309 ":"
       WHITESPACE@309..310 " "
       LITERAL_EXPR@310..311
-        NUMBER@310..311 "2"
-    WHITESPACE@311..312 " "
-    R_BRACE@312..313 "}"
-  NEWLINE@313..314 "\n"
+        NUMBER@310..311 "1"
+    COMMA@311..312 ","
+    ERROR@312..313
+      COMMA@312..313 ","
+    WHITESPACE@313..314 " "
+    CONFIG_ENTRY@314..318
+      CONFIG_KEY@314..315
+        NAME_REF@314..315
+          NAME@314..315 "b"
+      COLON@315..316 ":"
+      WHITESPACE@316..317 " "
+      LITERAL_EXPR@317..318
+        NUMBER@317..318 "2"
+    WHITESPACE@318..319 " "
+    R_BRACE@319..320 "}"
+  NEWLINE@320..321 "\n"
 === DIAGNOSTICS ===
 S020.leftover@11..12 ","
     found: Quoted(,)
@@ -321,21 +323,21 @@ S020.leftover@87..88 ","
 S020.leftover@104..105 ","
     found: Quoted(,)
     not safe: ""
-S020.leftover@146..147 ","
+S020.leftover@153..154 ","
     found: Quoted(,)
     not safe: ""
-S020.leftover@172..173 ","
+S020.leftover@179..180 ","
     found: Quoted(,)
     not safe: ""
-S020.leftover@200..201 ","
+S020.leftover@207..208 ","
     found: Quoted(,)
     not safe: ""
-S020.leftover@236..237 ","
+S020.leftover@243..244 ","
     found: Quoted(,)
     not safe: ""
-S020.leftover@278..279 ","
+S020.leftover@285..286 ","
     found: Quoted(,)
     not safe: ""
-S020.leftover@305..306 ","
+S020.leftover@312..313 ","
     found: Quoted(,)
     not safe: ""

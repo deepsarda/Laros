@@ -100,7 +100,7 @@ expose function void f() {
   log.info("a", v: «fetch»("https://example.com"))
 }
 --- corrected
-@public
+@public @reads()
 expose function void f() {
   log.info("a", v: http.get<string>("https://example.com"))
 }
