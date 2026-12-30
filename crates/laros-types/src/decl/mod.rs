@@ -22,6 +22,7 @@ mod provided;
 mod runs;
 mod signature;
 mod store_decl;
+mod type_args;
 mod type_decl;
 mod written;
 
@@ -32,7 +33,7 @@ pub use impls::{ImplBlockInfo, ImplMethodInfo, ImplsOf, compute_impls_of};
 pub(crate) use inhabited::can_have_a_value;
 pub use inhabited::{InhabitedFn, compute_inhabited};
 pub use lower_signature::{compute_signature, signature_of_inner};
-pub use lower_ty::{generic_record_of_literal, lower_body_type_ref};
+pub use lower_ty::lower_body_type_ref;
 pub(crate) use lower_ty::{is_told, item_kind_label, join_segments};
 pub use once_per_app::OncePerApp;
 pub(crate) use overlap::overlap_in_generic;
@@ -43,6 +44,7 @@ pub use signature::{
     CallableSig, ConstraintSig, FnSig, ItemSignature, ItemSignatureKind, ParamSig, TypeParamSig,
 };
 pub use store_decl::compute_store_decl;
+pub use type_args::generic_record_of_literal;
 pub use type_decl::{
     CaseFieldDecl, FieldDecl, InterfaceMethodDecl, StoreFunctionDecl, StoreValueDecl, TypeDecl,
     TypeDeclKind, UnionMemberDecl, UnionMemberKind, compute_type_decl,

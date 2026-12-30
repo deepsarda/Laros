@@ -3,7 +3,7 @@
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::{
     Anchor, Arg, BodyNode, BodyPart, BodyRef, Code, Diagnostic,
-    messages::{L001, S035, T001, T002, T010, T014, T045},
+    messages::{L001, S035, T001, T002, T014, T045},
     nearest_name,
 };
 use laros_hir::{
@@ -12,10 +12,7 @@ use laros_hir::{
 };
 
 use crate::cases::Union;
-use crate::library::{
-    is_an_interface, is_written_with_braces, left_off, members_of, type_of_the_language,
-    type_params_of,
-};
+use crate::library::{is_an_interface, left_off, type_of_the_language, type_params_of};
 use crate::packages::{
     is_of_a_package, names_of_types, path_of_binding_file, type_named, type_of_browser,
 };
@@ -349,19 +346,7 @@ impl TyLowerCtx<'_> {
 
         let mut lowered: Vec<Ty> = args.iter().map(|&a| self.lower(a)).collect();
         lowered.extend(params[found..].iter().filter_map(left_off));
-
-        // Its type argument is one currency, or `Currency` (Types → Money and Currency, rule 1).
-        if std_id == StdId::MONEY
-            && let ([currency], [at]) = (&mut lowered[..], args)
-            && !matches!(currency, Ty::Param(_))
-            && !currency.contains_unknown()
-            && members_of(currency).is_none_or(|(def, _)| !def.is_std(StdId::CURRENCY))
-            && let Some(found) = self.body.written_type(*at)
-        {
-            let [found, expected] = [found.as_str(), "Currency"].map(|ty| Arg::Ty(ty.into()));
-            self.emit_body(T010::Mismatch { found, expected }, *at);
-            *currency = Ty::Unknown;
-        }
+        self.check_args(std_id, args, &mut lowered);
 
         if name == "Pii" {
             let inner = lowered.into_iter().next().unwrap_or(Ty::Unknown);
@@ -429,44 +414,11 @@ impl TyLowerCtx<'_> {
         Ty::adt(TypeDefId::Item(item_key.clone()), lowered)
     }
 
-    fn emit_arity_error(
+    pub(super) fn emit_body(
         &mut self,
+        msg: impl Into<laros_diagnostics::Message>,
         ty_id: TypeRefId,
-        name: String,
-        min: usize,
-        max: usize,
-        found: usize,
     ) {
-        if max == 0 {
-            self.emit_body(
-                T001::TakesNone {
-                    name,
-                    count: Arg::Count(found as u32),
-                },
-                ty_id,
-            );
-        } else {
-            let expected = if min == max {
-                if min == 1 {
-                    "1 type".to_owned()
-                } else {
-                    format!("{min} types")
-                }
-            } else {
-                format!("{min} to {max} types")
-            };
-            self.emit_body(
-                T001::Range {
-                    name,
-                    expected,
-                    found: Arg::Count(found as u32),
-                },
-                ty_id,
-            );
-        }
-    }
-
-    fn emit_body(&mut self, msg: impl Into<laros_diagnostics::Message>, ty_id: TypeRefId) {
         self.diagnostics.push(Diagnostic::new(
             msg,
             Anchor::Body {
@@ -475,37 +427,6 @@ impl TyLowerCtx<'_> {
             },
         ));
     }
-}
-
-/// The generic record that a literal names without its type arguments: `Page` in `Page { items: users }`.
-pub fn generic_record_of_literal(
-    db: &dyn DeclDb,
-    body: &Body,
-    resolution: &BodyResolution,
-    ty_id: TypeRefId,
-) -> Option<TypeDefId> {
-    let TypeRef::Named { path, args } = &body.types[ty_id] else {
-        return None;
-    };
-    let named = resolution.type_resolutions.get(ty_id)?;
-    let def = match named {
-        Resolution::Item(key) => TypeDefId::Item(key.clone()),
-        Resolution::Std(id) => TypeDefId::Std(*id),
-        Resolution::External(binding) => {
-            TypeDefId::Item(resolve_namespace_item(db, binding, &path.segments)?)
-        }
-        Resolution::Local(_)
-        | Resolution::TypeParam(_)
-        | Resolution::SelfType
-        | Resolution::Currency(_)
-        | Resolution::CaseWaiting
-        | Resolution::FieldWaiting
-        | Resolution::Unknown => return None,
-    };
-    let key = def.key()?;
-    let is_record = key.kind == ItemKind::Record && is_written_with_braces(&def);
-    let is_generic = is_record && !db.signature(key).type_params().is_empty();
-    (args.is_empty() && is_generic).then_some(def)
 }
 
 /// Lowers a single [`TypeRefId`] inside a declaration's block body using the shared `TyLowerCtx`.
