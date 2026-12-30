@@ -99,7 +99,7 @@ impl InferCtx<'_> {
             self.behind_question_dot(callee, expr_id, base, base_resolved)
         } else {
             self.go_on_with_chain(expr_id, base, base_resolved, |this, value| {
-                this.has_member(value, name)
+                this.has_member(value, None, name)
             })
         };
         if base_resolved.contains_unknown() {

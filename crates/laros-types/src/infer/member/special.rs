@@ -61,9 +61,9 @@ impl InferCtx<'_> {
         }
     }
 
-    /// Emits `T016::NarrowingEndedByLoop` or `T016::NarrowingEndedByHandler` when `base` is rooted
-    /// at a local whose narrowing ended. Call ONLY on member-lookup failure paths so valid wide
-    /// accesses (`s?.length`, `shape.area()`) never trigger a false error.
+    /// Emits `T016::NarrowingEndedByLoop` or `T016::NarrowingEndedByHandler` when a test said something about
+    /// `base` that doesn't hold here any more. Only for where that's what's missing, so that `s?.length` and
+    /// `shape.area()`, which the wider type has too, are no error.
     pub(in crate::infer) fn check_narrowing_ended_diagnostic(
         &mut self,
         expr_id: ExprId,
@@ -71,11 +71,11 @@ impl InferCtx<'_> {
     ) -> bool {
         if let Some(place) = NarrowEnv::expr_place(self.body, self.res, base) {
             let name = place.text(self.body);
-            if self.narrow.was_ended_by_loop(&place) {
+            if self.narrow.ended_by_loop(&place).is_some() {
                 self.emit_expr(expr_id, T016::NarrowingEndedByLoop { name });
                 return true;
             }
-            if self.narrow.was_ended_by_handler(&place) {
+            if self.narrow.ended_by_handler(&place).is_some() {
                 self.emit_expr(expr_id, T016::NarrowingEndedByHandler { name });
                 return true;
             }

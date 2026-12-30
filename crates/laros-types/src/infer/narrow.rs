@@ -191,10 +191,10 @@ pub(super) enum NarrowLifetime {
 #[derive(Debug, Clone, Default)]
 pub(super) struct NarrowEnv {
     active: BTreeMap<Place, Narrowed>,
-    /// Places whose narrowing was ended by a loop assigning them inside the current branch.
-    ended_by_loop: BTreeSet<Place>,
-    /// Places whose narrowing was ended by crossing into a handler/lambda/timer.
-    ended_by_handler: BTreeSet<Place>,
+    /// What a test said about places that a loop assigns inside the current branch.
+    ended_by_loop: BTreeMap<Place, Narrowed>,
+    /// What a test said about places before a handler, a lambda or a timer began.
+    ended_by_handler: BTreeMap<Place, Narrowed>,
 }
 
 impl NarrowEnv {
@@ -204,23 +204,25 @@ impl NarrowEnv {
         self.active.insert(place, narrowed);
     }
 
-    /// Remembers that a test says nothing about `place` here, so that reading a field of it says
-    /// `T016::NarrowingEndedByHandler`.
-    fn end_by_handler(&mut self, place: Place) {
-        self.active.remove(&place);
-        self.ended_by_handler.insert(place);
-    }
-
     pub(super) fn get(&self, place: &Place) -> Option<&Narrowed> {
         self.active.get(place)
     }
 
-    pub(super) fn was_ended_by_loop(&self, place: &Place) -> bool {
-        self.ended_by_loop.contains(place)
+    /// Remembers what a test says about `place` that doesn't hold here, so that reading a field that only
+    /// `narrowed` has says `T016::NarrowingEndedByHandler`.
+    fn end_by_handler(&mut self, place: Place, narrowed: Narrowed) {
+        self.active.remove(&place);
+        self.ended_by_handler.insert(place, narrowed);
     }
 
-    pub(super) fn was_ended_by_handler(&self, place: &Place) -> bool {
-        self.ended_by_handler.contains(place)
+    /// What a test said about `place` until a loop ended it.
+    pub(super) fn ended_by_loop(&self, place: &Place) -> Option<&Narrowed> {
+        self.ended_by_loop.get(place)
+    }
+
+    /// What a test said about `place` until a handler, a lambda or a timer began.
+    pub(super) fn ended_by_handler(&self, place: &Place) -> Option<&Narrowed> {
+        self.ended_by_handler.get(place)
     }
 
     /// Forgets what a test said about `place`, and returns it.
@@ -237,8 +239,9 @@ impl NarrowEnv {
     /// so that reading a field of one says `T016::NarrowingEndedByLoop`.
     pub(super) fn forget_in_loop(&mut self, changed: &BTreeSet<ChangedPlace>) {
         for each in changed {
-            let ended = self.active.keys().filter(|place| each.holds(place));
-            self.ended_by_loop.extend(ended.cloned());
+            let ended = self.active.iter().filter(|(place, _)| each.holds(place));
+            let ended = ended.map(|(place, narrowed)| (place.clone(), narrowed.clone()));
+            self.ended_by_loop.extend(ended);
             self.forget(each);
         }
     }
@@ -256,7 +259,7 @@ impl NarrowEnv {
                     child.active.insert(place.clone(), narrowed.clone());
                 }
                 NarrowLifetime::FunctionMut | NarrowLifetime::Reactive => {
-                    child.end_by_handler(place.clone());
+                    child.end_by_handler(place.clone(), narrowed.clone());
                 }
             }
         }
@@ -350,7 +353,7 @@ impl InferCtx<'_> {
         let runs_later = !matches!(self.scope.running.code, Code::Item);
         for (place, narrowed) in tested {
             if runs_later && self.lifetime_of(place) == NarrowLifetime::Reactive {
-                self.narrow.end_by_handler(place.clone());
+                self.narrow.end_by_handler(place.clone(), narrowed.clone());
             } else {
                 self.narrow.apply(place.clone(), narrowed.clone());
             }

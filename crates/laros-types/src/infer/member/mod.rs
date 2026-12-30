@@ -136,7 +136,7 @@ impl InferCtx<'_> {
             self.behind_question_dot(expr_id, expr_id, base, base_resolved)
         } else {
             self.go_on_with_chain(expr_id, base, base_resolved, |this, value| {
-                this.has_member(value, name)
+                this.has_member(value, None, name)
             })
         };
         if base_resolved.contains_unknown() {
@@ -319,10 +319,10 @@ impl InferCtx<'_> {
             return None;
         }
 
-        // Only report `T016` (ended narrowing) here when lookup actually failed on the wide type.
-        if self.check_narrowing_ended_diagnostic(expr_id, base_expr)
+        if (self.had_member(base_expr, name)
+            && self.check_narrowing_ended_diagnostic(expr_id, base_expr))
             || self.emit_not_yet_open(base_expr, base_ty, |this, value| {
-                this.has_member(value, name)
+                this.has_member(value, None, name)
             })
         {
             return None;
@@ -345,11 +345,22 @@ impl InferCtx<'_> {
         has_member.then(|| module.clone())
     }
 
-    /// Whether a value of the type `ty`, or what a `T?` holds, has a member `name`.
-    pub(super) fn has_member(&self, ty: &Ty, name: &Name) -> bool {
+    /// Whether `base` had a member `name` by a test that doesn't hold here any more.
+    fn had_member(&self, base: ExprId, name: &Name) -> bool {
+        let Some(place) = NarrowEnv::expr_place(self.body, self.res, base) else {
+            return false;
+        };
+        let by_a_loop = self.narrow.ended_by_loop(&place);
+        let before = by_a_loop.or_else(|| self.narrow.ended_by_handler(&place));
+        before.is_some_and(|before| self.has_member(&before.ty, before.case, name))
+    }
+
+    /// Whether a value of the type `ty`, or what a `T?` holds, has a member `name`. `case` is the case of the
+    /// union that it's known to be.
+    pub(super) fn has_member(&self, ty: &Ty, case: Option<usize>, name: &Name) -> bool {
         let ty = ty.behind_null();
         members_of(ty).is_some_and(|(def, args)| {
-            self.declared_member(&def, args, None, name, false)
+            self.declared_member(&def, args, case, name, false)
                 .is_some()
                 || self.impl_method(&def, ty, name, false).is_some()
                 || !forms_of(self.db, &def, name, true).is_empty()
