@@ -1,6 +1,6 @@
 # Laros Design Document — Indexed Table of Contents
 
-Generated from `docs/design.md` (43583 lines). Use exact line numbers with `read_file`.
+Generated from `docs/design.md` (43584 lines). Use exact line numbers with `read_file`.
 
 ## L1: Laros — Design Document
 
@@ -119,79 +119,79 @@ Generated from `docs/design.md` (43583 lines). Use exact line numbers with `read
 - **L28176**: 9. Incremental builds and the 50 ms target
 - **L28952**: 10. The front end
 - **L29932**: 11. Type checking
-- **L30728**: 12. Diagnostics
-- **L31231**: 13. The fact engine
-- **L32228**: 14. Keys and the route graph
-- **L33142**: 15. The page plan, the schedule, and markers and ids in the HTML
-- **L34196**: 16. Styles and content
-- **L35086**: 17. The server runtime: how a server builds and sends a page
-- **L36433**: 18. The browser runtime, and the other modules
-- **L37712**: 19. The tools built on the compiler
-- **L38710**: 20. The parse-back check
+- **L30729**: 12. Diagnostics
+- **L31232**: 13. The fact engine
+- **L32229**: 14. Keys and the route graph
+- **L33143**: 15. The page plan, the schedule, and markers and ids in the HTML
+- **L34197**: 16. Styles and content
+- **L35087**: 17. The server runtime: how a server builds and sends a page
+- **L36434**: 18. The browser runtime, and the other modules
+- **L37713**: 19. The tools built on the compiler
+- **L38711**: 20. The parse-back check
 
-## L39520: Runtime
-- **L39538**: Sections
-- **L39555**: Related topics in other tabs
-- **L39571**: Tasks, lifetimes and modules
-- **L39651**: Calls and the envelope
-- **L39821**: The wire format
-- **L40017**: Frames
-- **L40183**: The browser runtime: attaching and updating
-- **L40346**: Failures and retries
-- **L40566**: Writes and idempotency
-- **L40751**: The outbox
-- **L40799**: Jobs
-- **L40897**: Identity in the runtime
-- **L41022**: The service worker and the device store
-- **L41148**: The server process
+## L39521: Runtime
+- **L39539**: Sections
+- **L39556**: Related topics in other tabs
+- **L39572**: Tasks, lifetimes and modules
+- **L39652**: Calls and the envelope
+- **L39822**: The wire format
+- **L40018**: Frames
+- **L40184**: The browser runtime: attaching and updating
+- **L40347**: Failures and retries
+- **L40567**: Writes and idempotency
+- **L40752**: The outbox
+- **L40800**: Jobs
+- **L40898**: Identity in the runtime
+- **L41023**: The service worker and the device store
+- **L41149**: The server process
 
-## L41229: Security
-- **L41235**: Sections
-- **L41251**: Related topics in other tabs
-- **L41264**: What it protects against
-- **L41319**: Trust boundaries
-- **L41373**: Providers
-- **L41518**: Endpoints and authority
-- **L41599**: Page gates
-- **L41704**: Owners
-- **L41791**: Sensitive data
-- **L41877**: Requests from other sites
-- **L41980**: Output and the Content Security Policy
-- **L42078**: Outside services and webhooks
-- **L42171**: What isn't covered yet
+## L41230: Security
+- **L41236**: Sections
+- **L41252**: Related topics in other tabs
+- **L41265**: What it protects against
+- **L41320**: Trust boundaries
+- **L41374**: Providers
+- **L41519**: Endpoints and authority
+- **L41600**: Page gates
+- **L41705**: Owners
+- **L41792**: Sensitive data
+- **L41878**: Requests from other sites
+- **L41981**: Output and the Content Security Policy
+- **L42079**: Outside services and webhooks
+- **L42172**: What isn't covered yet
 
-## L42225: Deployment
-- **L42231**: Sections
-- **L42245**: Related topics in other tabs
-- **L42258**: What outlives a build
-- **L42282**: Hosts and their places
-- **L42355**: Place properties
-- **L42400**: The manifest
-- **L42604**: The compatibility window
-- **L42832**: The update flow
-- **L42839**: Stored data and time
-- **L42858**: Build output
-- **L42900**: The build report
+## L42226: Deployment
+- **L42232**: Sections
+- **L42246**: Related topics in other tabs
+- **L42259**: What outlives a build
+- **L42283**: Hosts and their places
+- **L42356**: Place properties
+- **L42401**: The manifest
+- **L42605**: The compatibility window
+- **L42833**: The update flow
+- **L42840**: Stored data and time
+- **L42859**: Build output
+- **L42901**: The build report
 
-## L43012: Technology we reuse
-- **L43018**: What Laros builds
-- **L43033**: Compiler and editor tools
-- **L43062**: Build and server
-- **L43078**: Browser runtime
-- **L43096**: Data, jobs and storage
-- **L43107**: Assets, content and translations
-- **L43123**: Quality, testing and observability
-- **L43136**: Browser features
-- **L43155**: Standards
-- **L43169**: Where each tool runs
-- **L43191**: Hosts
-- **L43197**: Rules for reused tools
+## L43013: Technology we reuse
+- **L43019**: What Laros builds
+- **L43034**: Compiler and editor tools
+- **L43063**: Build and server
+- **L43079**: Browser runtime
+- **L43097**: Data, jobs and storage
+- **L43108**: Assets, content and translations
+- **L43124**: Quality, testing and observability
+- **L43137**: Browser features
+- **L43156**: Standards
+- **L43170**: Where each tool runs
+- **L43192**: Hosts
+- **L43198**: Rules for reused tools
 
-## L43271: Roadmap and open questions
-- **L43275**: Sections
-- **L43286**: What ships when
-- **L43382**: Known gaps
-- **L43451**: Awaiting confirmation
-- **L43471**: Open questions, in blocking order
-- **L43493**: Known risks
-- **L43566**: Settle while building
+## L43272: Roadmap and open questions
+- **L43276**: Sections
+- **L43287**: What ships when
+- **L43383**: Known gaps
+- **L43452**: Awaiting confirmation
+- **L43472**: Open questions, in blocking order
+- **L43494**: Known risks
+- **L43567**: Settle while building

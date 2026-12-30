@@ -109,3 +109,19 @@ fn a_database_takes_personal_data_as_it_is() {
         ),
     ]);
 }
+
+/// A `Password` stays out of a database too, and its hash goes in without `reveal`.
+#[test]
+fn a_package_takes_no_password() {
+    let password = || Says::from(T010::PasswordToPackage {});
+    PEOPLE.assert_mistakes(vec![(
+        "function Result<void, JsError> draw(Chart chart, Password secret) { return chart.send(«secret») }",
+        password(),
+        "function Result<void, JsError> draw(Chart chart, string secret) { return chart.send(secret) }",
+    )]);
+    STORED.assert_mistakes(vec![(
+        "function void load(Password secret) { store.run(\"insert\", «secret»)? }",
+        password(),
+        "function void load(Password secret) { store.run(\"insert\", crypto.hashPassword(secret))? }",
+    )]);
+}
