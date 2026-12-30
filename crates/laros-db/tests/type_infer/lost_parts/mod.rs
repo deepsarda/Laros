@@ -12,7 +12,7 @@ mod in_declarations;
 use laros_db::{DbLocate, ItemId, LarosDb, file_diagnostics, file_items, infer};
 use laros_diagnostics::{
     Diagnostic, LineMap, Locate, Message, NoSource,
-    messages::{S078, T015},
+    messages::{S020, S078, T015},
     one_per_line,
     words::{Place, row},
 };
@@ -222,6 +222,33 @@ component Lost(string title) {
 component Next() { <Card title=\"a\" size=@{«\"big\"»} /> }
 ",
             S078 {}.into(),
+        ),
+        // `close` isn't passed yet either.
+        (
+            COMPONENT,
+            "\
+component Sheet(number size, void close()) { <button on:click=@{close}>@{size}</button> }
+component Lost() { <Sheet size=@{\"big\"} on:«» /> }
+component Next() { <Sheet size=@{«\"big\"»} on:close=@{() => log.info(\"shut\")} /> }
+",
+            S020::Name {
+                kind: "on:",
+                example: "on:click=@{save}",
+            }
+            .into(),
+        ),
+        (
+            COMPONENT,
+            "\
+component Card(number size) { <p>@{size}</p> }
+component Lost() { <div class:«»><Card size=@{\"big\"} /></div> }
+component Next(boolean on) { <div class:on=@{on}><Card size=@{«\"big\"»} /></div> }
+",
+            S020::Name {
+                kind: "class:",
+                example: "class:open=@{isOpen}",
+            }
+            .into(),
         ),
     ];
     for (path, marked, lost) in rows {

@@ -1,0 +1,52 @@
+---
+source: crates/laros-syntax/tests/parser_tests/main.rs
+expression: snap
+---
+=== SOURCE (52 bytes, trailing-lf) ===
+<Sheet on: open />
+<button class: id="d">a</button>
+=== OUTPUT ===
+SOURCE_FILE@0..52
+  ELEMENT@0..18
+    START_TAG@0..18
+      LT@0..1 "<"
+      TAG_NAME@1..6 "Sheet"
+      WHITESPACE@6..7 " "
+      TAG_ATTRIBUTE@7..10
+        ATTR_NAME@7..10 "on:"
+      WHITESPACE@10..11 " "
+      TAG_ATTRIBUTE@11..15
+        ATTR_NAME@11..15 "open"
+      WHITESPACE@15..16 " "
+      SLASH_GT@16..18 "/>"
+  MARKUP_TEXT@18..19 "\n"
+  ELEMENT@19..51
+    START_TAG@19..41
+      LT@19..20 "<"
+      TAG_NAME@20..26 "button"
+      WHITESPACE@26..27 " "
+      TAG_ATTRIBUTE@27..33
+        ATTR_NAME@27..33 "class:"
+      WHITESPACE@33..34 " "
+      TAG_ATTRIBUTE@34..40
+        ATTR_NAME@34..36 "id"
+        EQ@36..37 "="
+        ATTR_VALUE_STR@37..40
+          STRING_OPEN@37..38 "\""
+          ATTR_TEXT@38..39 "d"
+          STRING_CLOSE@39..40 "\""
+      GT@40..41 ">"
+    CONTENT@41..42
+      MARKUP_TEXT@41..42 "a"
+    END_TAG@42..51
+      LT_SLASH@42..44 "</"
+      TAG_NAME@44..50 "button"
+      GT@50..51 ">"
+  MARKUP_TEXT@51..52 "\n"
+=== DIAGNOSTICS ===
+S020.name@10..10 ""
+    kind: on:
+    example: on:click=@{save}
+S020.name@33..33 ""
+    kind: class:
+    example: class:open=@{isOpen}
