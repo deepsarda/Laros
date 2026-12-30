@@ -9,8 +9,8 @@ use laros_hir::LibraryFunction;
 
 use super::{FitSite, MOST_TYPES, as_list_ty, as_result_ty, fits, holds_label, password_in};
 use crate::cases::Union;
-use crate::decl::{DeclDb, FieldDecl, TypeDeclKind, UnionMemberKind};
-use crate::library::is_written_with_braces;
+use crate::decl::{DeclDb, FieldDecl, ItemSignatureKind, TypeDeclKind, UnionMemberKind};
+use crate::library::{forms_of, is_written_with_braces};
 use crate::packages::is_of_a_package;
 use crate::ty::{FnTy, Ty, TypeDefId};
 
@@ -175,6 +175,19 @@ impl Walk<'_> {
         {
             return self.function(given, called);
         }
+        if let (Ty::Adt(adt), Ty::Fn(called)) = (from, to)
+            && is_of_a_package(&adt.def)
+        {
+            // A function that a package exports can be called in each way that it's declared with.
+            let forms = forms_of(self.db, &adt.def, &Name::new(adt.def.name()), false);
+            let fits = forms.iter().any(|form| {
+                let Ty::Fn(form) = self.as_value(form, called) else {
+                    return true;
+                };
+                self.function(&form, called).is_ok()
+            });
+            return if fits { Ok(()) } else { Err(Misfit::Types) };
+        }
         if let Ty::Adt(adt) = from
             && is_of_a_package(&adt.def)
             && let Some(union) = Union::of(self.db, from)
@@ -214,6 +227,26 @@ impl Walk<'_> {
         }
     }
 
+    /// The type of the function `form` as a value, without the parameters that nobody gives where it's `called` and
+    /// that it can do without. It's `Unknown` for one that takes any number of arguments.
+    fn as_value(&self, form: &LibraryFunction, called: &FnTy) -> Ty {
+        let signature = self.db.signature(&form.key);
+        let ItemSignatureKind::Function(it) = &signature.kind else {
+            return Ty::Unknown;
+        };
+        if form.takes_many {
+            return Ty::Unknown;
+        }
+        // What stands for a type parameter is found where the function is called.
+        let open = vec![Ty::Unknown; it.type_params.len()];
+        let (first, last) = it.params.split_at(called.params.len().min(it.params.len()));
+        let params = first
+            .iter()
+            .chain(last.iter().filter(|param| !param.has_default));
+        let params = params.map(|param| param.ty.subst_params(&open)).collect();
+        Ty::function(params, it.return_ty.subst_params(&open), true)
+    }
+
     /// Compares a function with what's `called` in its place. It may leave off the last parameters, and what it gives
     /// isn't read where nothing is expected, as in JavaScript.
     fn function(&mut self, given: &FnTy, called: &FnTy) -> Result<(), Misfit> {
@@ -251,7 +284,8 @@ impl Walk<'_> {
             let mut functions = given.functions.iter().flatten();
             functions.any(|it| it.on_a_value == wanted.on_a_value && it.key.name == wanted.key.name)
         };
-        if !wanted.functions.iter().flatten().all(has) {
+        let may_have_more = given.functions.is_some() && given.has_unread_names;
+        if !may_have_more && !wanted.functions.iter().flatten().all(has) {
             return Err(Misfit::Types);
         }
 
