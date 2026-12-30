@@ -7,7 +7,7 @@
 //! - Unary `-` on invalid operand suppresses cascading `T010::Mismatch`.
 //! - A lambda whose parameter has no name yet has the parser's error, and none about the parameter's type.
 
-use laros_db::{ItemId, body, parse};
+use laros_db::{ItemId, body, file_diagnostics};
 use laros_diagnostics::messages::{S020, T010, T014};
 use laros_diagnostics::{Message, NoSource};
 use laros_hir::{BinaryOp, Expr};
@@ -397,8 +397,8 @@ fn unary_negation_on_non_number_suppresses_cascading_t010_mismatch() {
     );
 }
 
-/// While somebody types `(string name) => …`, the name is missing for a moment. The error about the type stands at the
-/// name, so there's no place for it yet.
+/// While somebody types `(string name) => …`, the name is missing for a moment. The types of a body wait until its
+/// declaration has no syntax error.
 #[test]
 fn a_lambda_whose_parameter_has_no_name_yet_has_the_parsers_error_only() {
     const PATH: &str = "ui/a.component.lr";
@@ -445,8 +445,7 @@ component Show(List<string> names) {{
         ));
         let db = make_db(&[(PATH, &source)]);
         let file = db.laros_file(&fp(PATH)).expect("a Laros file");
-        let mut found = render_diags(&db, parse(&db, file).errors());
-        found.extend(infer_diags_rendered(&db, PATH, "Show"));
+        let found = render_diags(&db, &file_diagnostics(&db, file));
 
         let place = places[0].clone();
         let expected = RenderedDiag {
