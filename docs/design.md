@@ -8320,7 +8320,7 @@ union Column = List<string> | List<number>     <!-- an empty list is in whicheve
 3. **A bare case isn't read through members.** With `union NoteError = type TitleError | type SaveError`, `Err(Empty)` is an error in a function that returns `Result<Note, NoteError>`, because `Empty` is a case of `TitleError`, not of `NoteError`. Write `Err(TitleError.Empty)`. `laros fix` adds the qualifier when exactly one member has that case. This keeps a union added later from changing what a line means.
 4. **One union doesn't widen into another.** With `union Account = type User | type Admin` and `union Anyone = type User | type Admin | type Guest`, an `Account` doesn't fit where an `Anyone` is expected, though each of its members would. Make `Account` itself a member of `Anyone` (`type Account | type Guest`), or `match` it and pass the member. See Roadmap and open questions → **Known gaps**.
 5. **A union must be a type some finite value can have.** A union every case of which holds the union itself is the error a record gets for always holding itself (**Records**, rule 9).
-6. **A union from an npm package** follows the same rules, with two additions: its members are named by one fixed rule, and it always has a case called `Unlisted`. **A package's case that has the name of a type in scope is a compile error when it's written bare**, in a pattern as anywhere else, because a name never means two things in one file. The message says how to pick: write the case with its union, like `ChatCompletionMessageParam.User`, or, for a member that is a string, the string itself: `"user"`. See API reference → **7.3 npm packages and JavaScript**.
+6. **A union from an npm package** follows the same rules, with two additions: its members are named by one fixed rule, and it always has a case called `Unlisted`. **A package's case that has the name of a type of yours, declared or imported in this file, is a compile error when it's written bare**, in a pattern as anywhere else, because a name never means two things in one file. The message says how to pick: write the case with its union, like `ChatCompletionMessageParam.User`, or, for a member that is a string, the string itself: `"user"`. See API reference → **7.3 npm packages and JavaScript**.
 
 #### Generic unions
 
@@ -10888,7 +10888,7 @@ number area = match (shape) {
 7. **A typed binding reaches as far as a fit does.** With `union Actor = type Account | type Guest`, a `match` on an `Actor` may write `User u`, though `User` is a member of `Account` and not of `Actor`. No value may fit two members of a union, so there is one way in. The `is` test follows the same rule: see **Expressions**, under **is**.
 8. **A bare case names a case of the matched union itself**, never a case of one of its members. `Empty` isn't a case of `NoteError` when `union NoteError = type TitleError | type SaveError`: write `TitleError(Empty)`.
 9. **A package's class is matched by a typed binding too**, tested as JavaScript's `instanceof` tests it. See **Exhaustiveness** below.
-10. **A name never means two things in one file**, in a pattern as anywhere: a package's case that has the name of a type in scope is written with its union, or as its string. See **Types**, under **What can be a member**.
+10. **A name never means two things in one file**, in a pattern as anywhere: a package's case that has the name of a type of yours is written with its union, or as its string. See **Types**, under **What can be a member**.
 11. **An arm gives its type to the name it binds, and to nothing else.** In `match (who) { User u => … }`, `u` is a `User`, and `who` stays an `Account`. So `match (text) { null => 0; t => t.length }` binds `t` to have a `string`.
 
 ### Arms
@@ -16825,7 +16825,7 @@ Nothing else looks inside it: reading a field of one, or calling it, is an error
 
 > **A tagged member is named from its tag's value, and a string from its text, by one fixed rule**: split at anything that isn't a letter or a digit; make the first letter of each word a capital and change no other letter; join. Hover shows the original string.
 >
-> **A name never means two things in one file**: a package's case that has the name of a type in scope can't be written bare. The rule, and how to pick: Language specification → **Types**, under **What can be a member**.
+> **A name never means two things in one file**: a package's case that has the name of a type of yours can't be written bare. The rule, and how to pick: Language specification → **Types**, under **What can be a member**.
 
 | The package has | The case |
 | --- | --- |
