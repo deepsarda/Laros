@@ -91,6 +91,7 @@ mod config;
 mod declarations;
 mod file_contents;
 mod files;
+mod infer;
 mod labels;
 mod lines;
 mod markup;
@@ -98,14 +99,12 @@ mod missing;
 mod names;
 mod text;
 mod types;
-mod types_infer;
 mod values;
 mod words;
 
 pub use self::{
-    brackets::*, clauses::*, config::*, declarations::*, file_contents::*, files::*, labels::*,
-    lines::*, markup::*, missing::*, names::*, text::*, types::*, types_infer::*, values::*,
-    words::*,
+    brackets::*, clauses::*, config::*, declarations::*, file_contents::*, files::*, infer::*,
+    labels::*, lines::*, markup::*, missing::*, names::*, text::*, types::*, values::*, words::*,
 };
 
 impl MessageRow {
@@ -126,11 +125,10 @@ impl MessageRow {
             names::ROWS,
             text::ROWS,
             types::ROWS,
-            types_infer::ROWS,
             values::ROWS,
             words::ROWS,
         ];
-        let mut rows: Vec<&Self> = areas.concat().concat();
+        let mut rows: Vec<&Self> = [&areas, infer::AREAS].concat().concat().concat();
         rows.sort_by_key(|row| row.code);
         rows
     }
