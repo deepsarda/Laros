@@ -19,7 +19,9 @@ use crate::decl::{DeclDb, TypeDeclKind};
 use crate::library::input_of_start;
 use crate::ty::{Prim, Ty, TypeDefId, library_type};
 
-pub(crate) use across::{Border, Misfit, Why, across, as_function, is_of_javascript};
+pub(crate) use across::{
+    Border, Misfit, Why, across, as_function, as_given, as_held, is_of_javascript, of_a_package,
+};
 pub(crate) use equality::{no_equality, one_of};
 pub use impls::{ImplOf, impl_of};
 pub use labels::{apply_pii, peel_pii};
@@ -166,6 +168,10 @@ fn fits_inner(
         // or target returns `void` and actual does not return a `Result`.
         if let (Ty::Fn(a), Ty::Fn(b)) = (actual, expected) {
             if !passed_params(&a.params).eq(passed_params(&b.params)) {
+                return FitResult::Mismatch;
+            }
+            // One of a package that may throw gives something else here, which is for [`across`] to say.
+            if a.throws() && !b.is_foreign() {
                 return FitResult::Mismatch;
             }
             if matches!(b.ret, Ty::Void) && !is_result_ty(&a.ret) {

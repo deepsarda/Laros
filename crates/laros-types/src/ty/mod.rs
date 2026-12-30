@@ -104,9 +104,11 @@ pub struct AdtTy {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum FnOf {
     Laros,
-    /// One of JavaScript, which a package calls or hands out. One that `waits` gives a promise of its value.
+    /// One of JavaScript, which a package calls or hands out. One that `waits` gives a promise of its value, and only
+    /// one that's marked `@nothrow` never `throws`.
     Package {
         waits: bool,
+        throws: bool,
     },
 }
 
@@ -127,7 +129,12 @@ impl FnTy {
 
     /// Whether it gives a promise of its value, as only one of JavaScript does.
     pub(crate) fn waits(&self) -> bool {
-        self.of == FnOf::Package { waits: true }
+        matches!(self.of, FnOf::Package { waits: true, .. })
+    }
+
+    /// Whether Laros code that's handed it gets a `Result` from it, though its type doesn't say so.
+    pub(crate) fn throws(&self) -> bool {
+        matches!(self.of, FnOf::Package { throws: true, .. })
     }
 }
 

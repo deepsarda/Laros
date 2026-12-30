@@ -6,7 +6,7 @@ use laros_diagnostics::{Arg, BodyNode, Diagnostic, Edit};
 use laros_hir::{AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId};
 
 use crate::decl::ParamSig;
-use crate::fits::{Border, FitSite, across};
+use crate::fits::{Border, FitSite, across, as_function};
 use crate::packages::{is_of_a_package, type_of_browser};
 use crate::ty::{Prim, Ty};
 
@@ -72,7 +72,8 @@ impl InferCtx<'_> {
             self.narrow.take(&place);
         }
         let resolved = self.unifier.resolve_deep(&ty);
-        if let Ty::Fn(function) = &resolved {
+        let exported = as_function(self.db, &resolved);
+        if let Ty::Fn(function) = exported.as_ref().unwrap_or(&resolved) {
             match &function.params[..] {
                 [] => {}
                 [param] if is_lambda || may_be_an_event(param) => {
@@ -156,7 +157,9 @@ impl InferCtx<'_> {
     /// called as `expected` says.
     pub(super) fn check_function(&mut self, value: ExprId, name: &Name, ty: &Ty, expected: &Ty) {
         let ty = self.unifier.resolve_deep(ty);
-        if matches!(ty.behind_null(), Ty::Fn(_)) || ty.contains_unknown() || ty == Ty::Never {
+        let is_function =
+            matches!(ty.behind_null(), Ty::Fn(_)) || as_function(self.db, &ty).is_some();
+        if is_function || ty.contains_unknown() || ty == Ty::Never {
             self.check_fit_and_record(value, &ty, expected, FitSite::Normal);
         } else {
             let found = Arg::Ty(self.print_ty(&ty));

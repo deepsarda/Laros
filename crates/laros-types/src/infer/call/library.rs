@@ -14,7 +14,7 @@ use laros_hir::{
 };
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
-use crate::fits::{FitSite, as_list_ty, for_a_labeled, with_labeled_answer};
+use crate::fits::{FitSite, as_list_ty, for_a_labeled, of_a_package, with_labeled_answer};
 use crate::packages::{has_foreign_types, is_list_of_elements};
 use crate::ty::Ty;
 
@@ -307,7 +307,8 @@ impl InferCtx<'_> {
             key,
             updates: false,
         };
-        Some((member, Ty::func(params, ret)))
+        let of = of_a_package(form.sig().runs);
+        Some((member, Ty::function(params.into(), ret, of)))
     }
 
     fn form(&self, function: LibraryFunction) -> Form {

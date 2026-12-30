@@ -16977,7 +16977,7 @@ List<Post> recent = sql"""
   """?
 ```
 
-**A function that a package hands you gives a `Result` too**, so there's always an `Err` to decide about: `() => Result<void, JsError> stop = socket.on("message", show)?`. **A type that hides it is a compile error**, like `() => void stop`: a call could fail, and nobody would hear of it. Where a function type of yours has no `Result`, a lambda says what happens: `() => stop().orBug("The socket was open")`. A function that a binding file marks `@nothrow` gives its value, held as well as called.
+**A function that a package hands you gives a `Result` too**, so there's always an `Err` to decide about: `() => Result<void, JsError> stop = socket.on("message", show)?`. **A type that hides it is a compile error**, like `() => void stop`: a call could fail, and nobody would hear of it. Where a function type of yours has no `Result`, a lambda says what happens: `() => stop().orBug("The socket was open")`. **Its call gives that `Result` everywhere**, also in a `mount`, an `effect`, a `cleanup` and a handler, since that's what its type says: `cleanup { stop().orBug("The socket was open") }`. Only a package's function that you call by its own name gives its value directly there. A function that a binding file marks `@nothrow` gives its value, held as well as called.
 
 **A callback's panic stays a panic.** The runtime reports it where it's raised, inside the package's call, because a library may swallow the exception (chapter 2.6).
 

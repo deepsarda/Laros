@@ -9,7 +9,7 @@ use laros_diagnostics::{Arg, Message};
 use laros_hir::{Expr, ExprId, InnerBodyId, TypeRefId};
 
 use crate::decl::{DeclDb, TypeParamSig, lower_body_type_ref};
-use crate::fits::{FitSite, as_field_ty};
+use crate::fits::{FitSite, as_field_ty, as_held};
 use crate::ty::{InferVar, Ty, TypeDefId};
 
 use super::super::InferCtx;
@@ -115,7 +115,9 @@ impl InferCtx<'_> {
                 None if self.is_read_alone(*value) => self.type_expr(*value, field),
                 None => continue,
             };
-            given.read(&param, &self.unifier.resolve_deep(&ty));
+            let argument = self.unifier.resolve_deep(&ty);
+            let held = as_held(self.db, &argument, &param);
+            given.read(&param, held.as_ref().unwrap_or(&argument));
             read.insert(*value, ty);
         }
 

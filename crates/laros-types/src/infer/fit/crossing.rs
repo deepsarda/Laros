@@ -5,10 +5,11 @@
 use laros_base::Name;
 use laros_diagnostics::messages::{T010, T020, T045};
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{Body, CallArg, Expr, ExprId};
+use laros_hir::{Body, BodyKind, CallArg, Expr, ExprId};
 
 use crate::fits::{
-    Border, FitSite, Misfit, Why, across, fits, is_of_javascript, label_in, password_in,
+    Border, FitSite, Misfit, Why, across, as_function, as_given, as_held, as_result_ty, fits,
+    is_of_javascript, label_in, needed_of, password_in, std_adt_named,
 };
 use crate::packages::is_of_a_package;
 use crate::ty::Ty;
@@ -135,7 +136,8 @@ impl InferCtx<'_> {
             Err(misfit) => self.mistake_of_crossing(misfit),
         };
         let mistake = mistake.unwrap_or_else(|| {
-            let [declared, actual] = [declares, item].map(|ty| Arg::Ty(self.print_ty(ty)));
+            let declared = Arg::Ty(self.print_ty(declares));
+            let actual = Arg::Ty(self.print_given(item, declares));
             T020::ElementMismatch { declared, actual }.into()
         });
         self.emit_expr(items, mistake);
@@ -160,7 +162,8 @@ impl InferCtx<'_> {
         let (from, to) = (print(&from), print(&to));
         Some(match why {
             Why::Differs { has, expected } => {
-                let (found, expected) = (print(&has), print(&expected));
+                let found = Arg::Ty(self.print_given(&has, &expected));
+                let expected = print(&expected);
                 T010::FieldDiffers {
                     from,
                     field,
@@ -174,6 +177,70 @@ impl InferCtx<'_> {
             Why::Missing => T010::FieldNotGiven { to, field, from }.into(),
             Why::NotDeclared => T010::FieldNotTaken { to, field, from }.into(),
         })
+    }
+
+    /// The error for the function `value` of a package, of the type `given`, where the function type `expected` hides
+    /// that it can fail. `None` where that isn't all that's wrong.
+    pub(in crate::infer) fn mistake_of_hidden_error(
+        &self,
+        value: ExprId,
+        given: &Ty,
+        expected: &Ty,
+    ) -> Option<Message> {
+        let held = as_held(self.db, given, expected)?;
+        let expected = needed_of(&held, expected.behind_null());
+        let (Ty::Fn(held), Ty::Fn(called)) = (&held, &expected) else {
+            return None;
+        };
+        let (gives, error) = as_result_ty(&held.ret)?;
+        let is_run_for_what_it_does = called.ret == Ty::Void;
+        let gives = if is_run_for_what_it_does {
+            gives
+        } else {
+            &called.ret
+        };
+        let result = std_adt_named("Result", [gives.clone(), error.clone()]);
+        let right = Ty::func(called.params.clone(), result);
+        across(self.db, given.behind_null(), &right, Border::Anywhere).ok()?;
+
+        let names = ('a'..='z').map(String::from).take(called.params.len());
+        let names: Vec<String> = names.collect();
+        let params = called.params.iter().zip(&names);
+        let params = params.map(|(ty, name)| format!("{} {name}", self.print_ty(ty)));
+        let params = params.collect::<Vec<_>>().join(", ");
+        let function = written_path(self.body, value);
+        // In a handler, an `effect` and the like, a call of a package's function gives its value itself. What a call
+        // hands out is one of Laros as soon as it has a name.
+        let is_in_a_component = self.scope.kind == BodyKind::Lifetime;
+        let gives_its_value = function.is_some()
+            && (self.scope.throws_are_bugs || is_in_a_component && is_run_for_what_it_does);
+        let function = function.unwrap_or_else(|| "stop".to_owned());
+        let mut example = format!("({params}) => {function}({})", names.join(", "));
+        if !gives_its_value {
+            example.push_str(".orBug(\"…\")");
+        }
+        let types = [&expected, &right];
+        let [expected, right] = types.map(|ty| Arg::Ty(self.print_ty(ty)));
+        let mistake = T010::HiddenError {
+            expected,
+            right,
+            example,
+        };
+        Some(mistake.into())
+    }
+
+    /// The name of the type `given`, where an `expected` should be. For a function of a package it's what Laros code
+    /// gets, unless a package takes it.
+    pub(in crate::infer) fn print_given(&self, given: &Ty, expected: &Ty) -> Box<str> {
+        let exported = as_function(self.db, given);
+        let given = exported.as_ref().unwrap_or(given);
+        let goes_out =
+            expected.any_node(&|it| matches!(it, Ty::Fn(function) if function.is_foreign()));
+        if goes_out {
+            self.print_ty(given)
+        } else {
+            self.print_ty(&as_given(given))
+        }
     }
 
     /// Gives the error of a value that leaves Laros with a label in it. `false` where it has none.

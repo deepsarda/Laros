@@ -288,10 +288,9 @@ impl InferCtx<'_> {
         match resolved {
             Ty::Fn(fn_ty) => {
                 self.check_args_of_value(expr_id, callee_name, &fn_ty.params, args);
-                let throws = true;
                 let runs = match fn_ty.of {
                     FnOf::Laros => Runs::Caller,
-                    FnOf::Package { waits } => Runs::Foreign { waits, throws },
+                    FnOf::Package { waits, throws } => Runs::Foreign { waits, throws },
                 };
                 self.type_given_by(expr_id, runs, fn_ty.ret.clone(), Ty::Void)
             }

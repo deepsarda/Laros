@@ -9,7 +9,7 @@ use laros_diagnostics::{Arg, BodyNode, Message};
 use laros_hir::{Expr, ExprId, InnerBodyId, LocalId};
 
 use crate::fits::{
-    Border, FitResult, FitSite, Misfit, across, fits, is_of_javascript, is_std_named,
+    Border, FitResult, FitSite, Misfit, across, as_held, fits, is_of_javascript, is_std_named,
     passed_params, peel_pii,
 };
 use crate::ty::Ty;
@@ -32,7 +32,10 @@ impl InferCtx<'_> {
         // resolved types so outer constructor mismatches (e.g. `string x = []`, `string x = Set()`)
         // as well as `FitSite`, invariance, and rule-9 conversions are never bypassed.
         if actual.contains_var() || expected.contains_var() {
-            self.unifier.solve_vars(actual, expected);
+            let [a, e] = [actual, expected].map(|ty| self.unifier.resolve_deep(ty));
+            let held = as_held(self.db, &a, &e);
+            self.unifier
+                .solve_vars(held.as_ref().unwrap_or(actual), expected);
         }
         let a = self.unifier.resolve_deep(actual);
         let e = self.unifier.resolve_deep(expected);
@@ -99,7 +102,8 @@ impl InferCtx<'_> {
             }
             FitResult::Mismatch if self.is_other_address(&a, &e) => true,
             FitResult::Mismatch => {
-                if let Some(mistake) = self.mistake_of_crossing(misfit) {
+                let mistake = self.mistake_of_hidden_error(expr_id, &a, &e);
+                if let Some(mistake) = mistake.or_else(|| self.mistake_of_crossing(misfit)) {
                     self.emit_expr(expr_id, mistake);
                 } else {
                     self.emit_fit_error(expr_id, &a, &e, site);
@@ -169,7 +173,8 @@ impl InferCtx<'_> {
         if written == given {
             return;
         }
-        let [written, given] = [written, given].map(|ty| Arg::Ty(self.print_ty(ty)));
+        let given = Arg::Ty(self.print_given(given, written));
+        let written = Arg::Ty(self.print_ty(written));
         let name = name.clone();
         let mistake = T010::LambdaParam {
             name,

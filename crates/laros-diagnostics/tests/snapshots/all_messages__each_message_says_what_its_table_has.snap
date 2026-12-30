@@ -1529,6 +1529,9 @@ T010.string-for-link: This is a `«found»`, and a `Link` is expected
 T010.string-for-text: This is a `«found»`, and a `«expected»` is expected
     - Write `«expected».parse(…)` around it, which is `null` when the text isn't one.
     - If `null` can't go here, add `??` and what counts instead.
+T010.hidden-error: A JavaScript function can fail, and the type `«expected»` doesn't say so
+    - If that type is yours, write the `Result` into it: `«right»`. Then you decide what happens when a call fails.
+    - If it isn't, write a function here that calls this one, for example: `«example»`.
 T010.fn-return-union: `«found»` isn't a `«expected»` inside a function type. Putting it into `«union»` builds a case, so the function can't be used as it is
     - Write the conversion where it happens, with a lambda that calls `«union»(...)`.
 T010.pkg-type-arg-union: A `«found»` can't be passed where a package takes a `«expected»`: putting each value into a union is a conversion

@@ -196,7 +196,8 @@ impl InferCtx<'_> {
             self.one_step_away(expr, found, &expected)
                 .or_else(|| self.case_by_case(expr, found, &expected))
                 .unwrap_or_else(|| {
-                    let [found, expected] = [found, &expected].map(|ty| Arg::Ty(self.print_ty(ty)));
+                    let found = Arg::Ty(self.print_given(found, &expected));
+                    let expected = Arg::Ty(self.print_ty(&expected));
                     T010::Mismatch { found, expected }.into()
                 })
         });
@@ -205,7 +206,8 @@ impl InferCtx<'_> {
 
     /// The error of a `value` that's made an `expected` another way: the items of a list, or another union.
     fn case_by_case(&self, value: ExprId, found: &Ty, expected: &Ty) -> Option<Message> {
-        let [from, to] = [found, expected].map(|ty| Arg::Ty(self.print_ty(ty)));
+        let from = Arg::Ty(self.print_given(found, expected));
+        let to = Arg::Ty(self.print_ty(expected));
         if union_of(found).is_some() && union_of(expected).is_some() {
             let value = self.quote(value);
             let (found, expected) = (from, to);

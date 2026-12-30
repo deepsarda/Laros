@@ -401,7 +401,8 @@ impl<'a> Translator<'a> {
             returns = Ty::Unknown;
         }
         let waits = promised.is_some();
-        Ty::function(params.into(), returns, FnOf::Package { waits })
+        let throws = !it.nothrow;
+        Ty::function(params.into(), returns, FnOf::Package { waits, throws })
     }
 }
 

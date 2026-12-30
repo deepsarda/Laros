@@ -122,6 +122,14 @@ messages! {
                 "If `null` can't go here, add `??` and what counts instead.",
             ],
         }
+        HiddenError {
+            holes: [expected, right, example],
+            text: "A JavaScript function can fail, and the type `«expected»` doesn't say so",
+            help: [
+                "If that type is yours, write the `Result` into it: `«right»`. Then you decide what happens when a call fails.",
+                "If it isn't, write a function here that calls this one, for example: `«example»`.",
+            ],
+        }
         FnReturnUnion {
             holes: [found, expected, r#union],
             text: "`«found»` isn't a `«expected»` inside a function type. Putting it into `«union»` builds a case, so the function can't be used as it is",
