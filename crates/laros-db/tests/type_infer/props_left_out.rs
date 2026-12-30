@@ -194,6 +194,7 @@ fn a_prop_that_is_not_there_lists_those_that_the_tag_can_still_pass() {
                 &["<i>Bye</i>: Markup"],
             ),
             ("<Logo />", &[]),
+            ("<Note children=@{<b>Hi</b>} />", &["<b>Hi</b>: Markup"]),
         ],
         vec![
             (
@@ -228,6 +229,10 @@ fn a_prop_that_is_not_there_lists_those_that_the_tag_can_still_pass() {
             (
                 "<Logo «colour»=\"red\" />",
                 vec![nothing_left("Logo", "colour")],
+            ),
+            (
+                "<Logo «children»=@{<b>Hi</b>} />",
+                vec![nothing_left("Logo", "children")],
             ),
             // `Note` has nothing but its content, and `Logo` not even that.
             (

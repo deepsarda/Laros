@@ -11913,7 +11913,7 @@ A page fills them between the component's tags:
 </Panel>
 ```
 
-1. The content between a component's tags is its `children` prop. A self-closing tag passes no `children`. Neither does a pair of tags that holds only whitespace, comments or `<slot>` elements. Then the usual prop rule decides: `Markup children` is required, so that tag is a compile error. `Markup? children` gets `null`, and a prop with a default gets its default. Empty content is always written on purpose, so a card with a forgotten body can't render empty unnoticed.
+1. The content between a component's tags is its `children` prop. Like any other prop, it can also be written as an attribute, `children=@{…}`, but not both on one tag. A self-closing tag without that attribute passes no `children`. Neither does a pair of tags that holds only whitespace, comments or `<slot>` elements. Then the usual prop rule decides: `Markup children` is required, so that tag is a compile error. `Markup? children` gets `null`, and a prop with a default gets its default. Empty content is always written on purpose, so a card with a forgotten body can't render empty unnoticed.
 2. `<slot name>...</slot>` fills the `Markup` prop called `name`.
 3. Filling a slot the component doesn't declare is a compile error.
 4. A slot that no `<slot>` fills follows the usual prop rule, like `children`: a `Markup?` slot is `null`, and a slot with a default gets its default. `@{ }` can't insert `null`, so the component handles it first, as `Panel` does with `@if`. Where the slot needs no element around it, `@{footer ?? nothing}` is shorter.
