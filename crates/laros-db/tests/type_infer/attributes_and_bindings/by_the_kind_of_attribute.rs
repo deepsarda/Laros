@@ -231,6 +231,11 @@ fn a_picture_or_a_video_comes_from_an_address_an_imported_file_or_an_upload() {
             ("<img src=@{home} alt=\"a\" />", &["home: Link"]),
             // An address on another site, where a link has to say so with `Link.from`.
             ("<img src=@{site} alt=\"a\" />", &["site: Url"]),
+            // What the error of a text says to write.
+            (
+                "<img src=@{Url.parse(title)} alt=\"a\" />",
+                &["Url: no type", "title: string", "Url.parse(title): Url?"],
+            ),
             ("<img src=\"https://example.com/a.png\" alt=\"a\" />", &[]),
             (
                 "<video src=@{clip} poster=@{cover} controls></video>",

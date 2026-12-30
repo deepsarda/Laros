@@ -148,6 +148,45 @@ fn an_address_that_is_one_value_stands_without_quotes() {
     );
 }
 
+/// A picture may come from any site, so a text from your data is read as a `Url` there (Language specification → Markup →
+/// What an HTML attribute takes, the row of a media source).
+#[test]
+fn the_address_of_a_picture_that_is_one_value_stands_without_quotes_as_a_url() {
+    let one_source = |attribute: &str| -> Vec<Says> { vec![T039::OneSource { attribute }.into()] };
+    assert_rows_alone(
+        IN_MARKUP,
+        &[
+            ("<img src=@{base} alt=\"a\" />", &["base: Url"]),
+            (
+                "<img src=@{Url.parse(text)} alt=\"a\" />",
+                &["Url: no type", "text: string", "Url.parse(text): Url?"],
+            ),
+            (
+                "<video src=@{base} poster=@{Url.parse(text)}></video>",
+                &[
+                    "base: Url",
+                    "Url: no type",
+                    "text: string",
+                    "Url.parse(text): Url?",
+                ],
+            ),
+            // More than one value is an address with its parts filled in.
+            (
+                "<img src=\"/photos/@{text}.jpg\" alt=\"a\" />",
+                &["text: string"],
+            ),
+        ],
+        vec![
+            ("<img «src»=\"@{base}\" alt=\"a\" />", one_source("src")),
+            ("<img «src»=\"@{text}\" alt=\"a\" />", one_source("src")),
+            (
+                "<video src=@{base} «poster»=\"@{text}\"></video>",
+                one_source("poster"),
+            ),
+        ],
+    );
+}
+
 /// "Each inserted value is encoded for the part of the address it's in", so it's anything that has one text.
 #[test]
 fn an_address_takes_each_value_that_has_one_text() {
