@@ -769,6 +769,21 @@ messages! {
             text: "`«component»` has no prop called `«prop»`",
             help: ["Check the prop names declared on `«component»`."],
         }
+        BuiltInUnknownProp {
+            holes: [component, prop, takes],
+            text: "`«component»` has no prop called `«prop»`",
+            help: ["It takes «takes»."],
+        }
+        BuiltInTakesOnlyEvents {
+            holes: [component, prop],
+            text: "`«component»` has no prop called `«prop»`",
+            help: ["`«component»` takes no props, only events, for example: `<«component» on:keydown=@{…} />`."],
+        }
+        BuiltInTakesNoContent {
+            holes: [component],
+            text: "`«component»` takes no content between its tags",
+            help: ["Write it as `<«component» … />`, without anything between the tags."],
+        }
         NotAStartingValue {
             holes: [store, name],
             text: "`«store»` has no plain `mut` called `«name»`, so an attribute can't set it",
@@ -789,6 +804,11 @@ messages! {
                 "Put content between `<«component»>` and `</«component»>`.",
                 "If it may be empty, declare the prop as `Markup? children`.",
             ],
+        }
+        BuiltInNeedsContent {
+            holes: [component],
+            text: "`«component»` needs `children`, and this tag has none",
+            help: ["Put content between `<«component»>` and `</«component»>`."],
         }
         PropIsNoText {
             holes: [component, prop, expected],

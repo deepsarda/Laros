@@ -28,6 +28,7 @@ use super::text::{mistake_in_text, text_of, type_of_text};
 
 pub(super) use attribute::AddressOf;
 use attribute::At;
+use left_out::Props;
 
 impl InferCtx<'_> {
     pub(super) fn check_element(&mut self, elem_id: ElementId) -> Ty {
@@ -76,6 +77,7 @@ impl InferCtx<'_> {
         };
         let is_store = key.as_ref().is_some_and(|key| key.kind == ItemKind::Store);
         let takes_events = key.as_ref().is_some_and(LibraryFile::takes_events);
+        let is_built_in = (key.as_ref()).is_some_and(|key| key.file.in_library().is_some());
 
         // A generic component's tag is a call with its attributes as named arguments.
         let mut read = BTreeMap::new();
@@ -114,8 +116,13 @@ impl InferCtx<'_> {
             params
         });
 
-        let props = elem.attrs.iter().enumerate();
-        for (attr_idx, attr) in props.filter(|_| elem.is_component) {
+        let props = component_params.as_ref().map(|params| Props {
+            component: &elem.tag,
+            params,
+            is_built_in,
+        });
+        let attrs = elem.attrs.iter().enumerate();
+        for (attr_idx, attr) in attrs.filter(|_| elem.is_component) {
             // It's no prop: a new value starts the component over.
             if attr.prefix == AttrPrefix::Plain && attr.name.as_str() == "key" {
                 if let AttrValue::Value(key) = attr.value {
@@ -141,20 +148,17 @@ impl InferCtx<'_> {
                     .map(|p| p.ty.clone())
             });
 
-            if let Some(params) = &component_params
+            if let Some(props) = &props
                 && matches!(attr.prefix, AttrPrefix::Plain | AttrPrefix::On)
                 && !attr.name.is_missing()
-                && !params.iter().any(|p| p.is_lost || p.name == attr.name)
+                && !(props.params.iter()).any(|p| p.is_lost || p.name == attr.name)
             {
-                let (owner, name) = (elem.tag.clone(), attr.name.clone());
+                let name = attr.name.clone();
                 let message: Message = if is_store {
-                    T023::NotAStartingValue { store: owner, name }.into()
+                    let store = elem.tag.clone();
+                    T023::NotAStartingValue { store, name }.into()
                 } else {
-                    T023::UnknownProp {
-                        component: owner,
-                        prop: name,
-                    }
-                    .into()
+                    props.unknown(name, attr.prefix)
                 };
                 self.emit_element_attr(elem_id, attr_idx as u32, message);
             }
@@ -194,8 +198,8 @@ impl InferCtx<'_> {
             }
         }
 
-        if let Some(params) = component_params.filter(|_| !is_store) {
-            self.check_the_other_props(elem_id, &elem, &params);
+        if let Some(props) = props.filter(|_| !is_store) {
+            self.check_the_other_props(elem_id, &elem, &props);
         }
 
         let is_select = elem.tag.as_str() == "select";

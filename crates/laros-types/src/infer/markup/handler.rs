@@ -112,6 +112,6 @@ fn may_be_an_event(param: &Ty) -> bool {
 }
 
 /// The event `name` as a tag writes it: `on:click`.
-fn written(name: &Name) -> Name {
+pub(super) fn written(name: &Name) -> Name {
     Name::new(&format!("on:{name}"))
 }
