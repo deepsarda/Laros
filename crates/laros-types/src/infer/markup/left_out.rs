@@ -42,24 +42,19 @@ impl Props<'_> {
                 None => T023::UnknownProp { component, prop }.into(),
             };
         }
-        let on_the_tag = |name: &Name, is_event: bool| {
-            if is_event {
-                written(name)
-            } else {
-                name.clone()
-            }
-        };
         let others = self
             .params
             .iter()
             .filter(|it| it.name.as_str() != "children");
-        let mut takes: Vec<Name> = others
-            .map(|it| on_the_tag(&it.name, is_event(it)))
-            .collect();
+        let mut takes: Vec<Name> = others.map(on_the_tag).collect();
         if takes.is_empty() {
             return T023::BuiltInTakesOnlyEvents { component, prop }.into();
         }
-        let wrong = on_the_tag(&prop, prefix == AttrPrefix::On);
+        let wrong = if prefix == AttrPrefix::On {
+            written(&prop)
+        } else {
+            prop.clone()
+        };
         let near = nearest_name(wrong.as_str(), takes.iter().map(Name::as_str));
         if let Some(near) = near.map(Name::new) {
             // It stands first, and the others stay as they're declared.
@@ -132,8 +127,9 @@ impl InferCtx<'_> {
         }
         let message = props.unknown(prop.clone(), prefix, near.clone());
         // What a component of the library takes is listed, and the first one there may still be wrong.
-        let written_instead = near.as_ref().filter(|_| !props.is_built_in);
-        self.emit_name(node, message, written_instead);
+        let mut declared = props.params.iter().filter(|_| !props.is_built_in);
+        let meant = declared.find(|it| near.as_ref() == Some(&it.name));
+        self.emit_name(node, message, meant.map(on_the_tag).as_ref());
         near
     }
 
@@ -232,6 +228,15 @@ impl InferCtx<'_> {
 /// Whether a tag may leave out this prop: one with a default, a nullable one, and an event.
 fn may_be_left_out(param: &ParamSig) -> bool {
     param.has_default || is_event(param) || matches!(param.ty, Ty::Nullable(_))
+}
+
+/// This prop as a tag writes it: `on:close` for an event, and `label` for any other.
+fn on_the_tag(param: &ParamSig) -> Name {
+    if is_event(param) {
+        written(&param.name)
+    } else {
+        param.name.clone()
+    }
 }
 
 /// Whether this prop is an event, a function that returns `void`: `on:close` on a tag.
