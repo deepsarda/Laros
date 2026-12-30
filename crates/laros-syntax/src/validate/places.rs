@@ -128,6 +128,8 @@ pub(super) struct Places {
     pub(super) derived_in_a_function: TextRange,
     /// The `ref`s of the last component, page or layout whose tag hasn't come yet.
     refs: BTreeMap<String, ast::RefDecl>,
+    /// Whether the last layout has put its `children` somewhere, outside of every branch.
+    has_children: bool,
 }
 
 impl Places {
@@ -146,12 +148,12 @@ impl Places {
             SyntaxKind::TAG_ATTRIBUTE => self.check_tag_of_a_ref(node, errors),
             SyntaxKind::PREFIX_EXPR => self.check_await(node, errors),
             // The page must not go while its layout stays (Markup → Slots, rule 6).
-            SyntaxKind::PATH_EXPR
-                if self.here.is_a_layout
-                    && node.text() == "children"
-                    && let Some(branch) = self.here.named_branch() =>
-            {
-                errors.push(S208::ChildrenInABranch { branch }, node.text_range());
+            SyntaxKind::PATH_EXPR if self.here.is_a_layout && node.text() == "children" => {
+                if let Some(branch) = self.here.named_branch() {
+                    errors.push(S208::ChildrenInABranch { branch }, node.text_range());
+                } else if std::mem::replace(&mut self.has_children, true) {
+                    errors.push(S208::ChildrenTwice {}, node.text_range());
+                }
             }
             SyntaxKind::RETURN_STMT
                 if self.here.body == Body::Effect && node.first_child().is_some() =>
@@ -160,6 +162,7 @@ impl Places {
             }
             SyntaxKind::COMPONENT_DECL | SyntaxKind::PAGE_DECL | SyntaxKind::LAYOUT_DECL => {
                 self.refs.clear();
+                self.has_children = false;
             }
             _ => {}
         }

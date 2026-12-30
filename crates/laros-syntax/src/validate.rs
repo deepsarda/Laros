@@ -38,7 +38,7 @@ mod strings;
 use laros_base::{FilePath, TextRange, TextSize};
 use laros_diagnostics::{
     Change, Diagnostic, Edit, Message, Place,
-    messages::{S027, S028, S029, S031},
+    messages::{S027, S028, S029, S031, S208},
 };
 
 use crate::ast::{self, AstNode, MissingElses};
@@ -113,6 +113,33 @@ pub fn validate_words(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
         places.enter(&node, &mut errors);
     }
     errors.list
+}
+
+/// Checks that each layout in the tree `root` of `file` uses its `children` somewhere, so that its pages show (`S208`).
+/// What a function or a component does with them isn't followed. For a file without another error of its syntax:
+/// `<main>{children}</main>` only lacks its `@`.
+#[must_use]
+pub fn validate_layouts(file: &FilePath, root: &SyntaxNode) -> Vec<Diagnostic> {
+    // `props.children` has an error of its own.
+    let is_the_page = |it: SyntaxElement| {
+        it.into_token()
+            .is_some_and(|it| it.kind() == SyntaxKind::NAME && it.text() == "children")
+    };
+    let layouts = root.children().filter_map(ast::LayoutDecl::cast);
+    let without_a_page = layouts.filter_map(|decl| {
+        let mut inside = decl.body()?.syntax().descendants_with_tokens();
+        if inside.any(is_the_page) {
+            return None;
+        }
+        let mut names = decl.syntax().descendants().filter_map(ast::NameDef::cast);
+        let param = names.find(|name| name.syntax().text() == "children");
+        let at = param.or_else(|| decl.name_def())?.syntax().text_range();
+        Some(Diagnostic::new(
+            S208::NoChildren {},
+            syntax_anchor(file, at),
+        ))
+    });
+    without_a_page.collect()
 }
 
 /// The errors found so far, and the file they're anchored in.

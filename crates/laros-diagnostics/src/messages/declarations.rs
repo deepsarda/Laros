@@ -458,6 +458,16 @@ messages! {
             text: "`children` is inside «branch», so the page could disappear while its layout stays",
             help: ["Write `children` once in the layout, outside of every `if`, `match` and `for`."],
         }
+        NoChildren {
+            holes: [],
+            text: "`@{children}` isn't in this layout, so none of its pages would show",
+            help: ["Write it where the page belongs, for example: `<main>@{children}</main>`. The page comes in through the parameter `Markup children`."],
+        }
+        ChildrenTwice {
+            holes: [],
+            text: "This layout has its `children` in another place already, and a page can only show in one",
+            help: ["Keep the place where the page belongs, and take the other one out."],
+        }
         DerivedNotNeeded {
             holes: [word],
             text: "`derived` isn't needed inside «word»",

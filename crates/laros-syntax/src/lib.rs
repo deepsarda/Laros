@@ -31,4 +31,4 @@ pub use tree::{
     SyntaxElement, SyntaxElementChildren, SyntaxNode, SyntaxNodeChildren, SyntaxNodePtr,
     SyntaxText, SyntaxToken,
 };
-pub use validate::{validate, validate_words};
+pub use validate::{validate, validate_layouts, validate_words};

@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use laros_diagnostics::Diagnostic;
 use laros_hir::{FileKindResult, check_attributes, classify_file_kind};
-use laros_syntax::{Parse, TokenList, parse_file, validate as validate_cst, validate_words};
+use laros_syntax::{
+    Parse, TokenList, parse_file, validate as validate_cst, validate_layouts, validate_words,
+};
 
 use crate::Db;
 use crate::inputs::SourceFile;
@@ -43,6 +45,9 @@ pub(crate) fn validate(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]> {
     diags.extend(validate_cst(path, &root));
     diags.extend(validate_words(path, &root));
     diags.extend(check_attributes(path, &root));
+    if diags.is_empty() {
+        diags.extend(validate_layouts(path, &root));
+    }
     diags.into()
 }
 
