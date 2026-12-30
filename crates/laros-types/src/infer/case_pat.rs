@@ -10,7 +10,7 @@ use crate::cases::{Case, Union, is_empty_record};
 use crate::decl::join_segments;
 use crate::fits::apply_pii;
 use crate::library::facts_of_a_failed_run;
-use crate::packages::is_of_a_package;
+use crate::packages::{imported_type, is_of_a_package};
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
@@ -41,17 +41,22 @@ impl InferCtx<'_> {
             path.segments.len() == 1 || written_in.as_ref() == union.as_ref().map(Union::def);
         let name = path.segments.last();
         let found = union.as_ref().zip(name).filter(|_| is_its_own);
-        let found = found.and_then(|(union, name)| {
-            let (index, case) = union.case_named(name.as_str())?;
-            Some((vec![(union.def().clone(), index)], case))
+        let found = found.and_then(|(union, name)| union.case_named(name.as_str()));
+        // `Chart.Bar(b)`, where the package's type is a member.
+        let imported = self.type_of_a_package(means, path);
+        let is_it = |case: &Case| matches!(&case.member, Some(Ty::Adt(it)) if Some(&it.def) == imported.as_ref());
+        let found = found.or_else(|| {
+            let mut cases = union.as_ref()?.cases().enumerate();
+            cases.find(|(_, case)| is_it(case))
         });
         if union.is_none() && args.is_empty() && self.is_record_named(path, &matched.ty) {
             self.types.pat_cases.insert(pat_id, Vec::new());
             return true;
         }
-        let Some((way, mut case)) = found else {
+        let Some((index, mut case)) = found else {
             self.check_inner_pats(args, []);
-            if self.should_be_a_case(pat_id, written_in.as_ref(), matched) {
+            let named = written_in.as_ref().or(imported.as_ref());
+            if self.should_be_a_case(pat_id, named, matched) {
                 let other = written_in.filter(|_| !is_its_own);
                 let message = self.not_a_case(path, args, other.as_ref(), matched);
                 self.emit_pat(pat_id, message);
@@ -73,8 +78,21 @@ impl InferCtx<'_> {
             }
             return false;
         }
-        self.types.pat_cases.insert(pat_id, way);
+        let way = union.map(|union| (union.def().clone(), index));
+        self.types
+            .pat_cases
+            .insert(pat_id, way.into_iter().collect());
         true
+    }
+
+    /// The type of a package that `path` names, whose first name `means` this: `Chart.Bar`.
+    fn type_of_a_package(&self, means: Option<&Resolution>, path: &Path) -> Option<TypeDefId> {
+        let Resolution::External(binding) = means? else {
+            return None;
+        };
+        let ty = imported_type(self.db, binding, path.segments.iter().skip(1))?;
+        let Ty::Adt(adt) = ty else { return None };
+        Some(adt.def.clone())
     }
 
     /// What's wrong with `path` where a `ty` goes, if it's the bare name of a case of that package's union, and `means`
@@ -115,18 +133,19 @@ impl InferCtx<'_> {
     }
 
     /// Whether a name that's no case of the matched type is an error of its own: not when its name has
-    /// one already, when it's a package's and not `written_in` a union, or when the union lost a case to an error.
+    /// one already, when it's a package's and nobody knows what it has `named`, or when the union lost a case to an
+    /// error.
     fn should_be_a_case(
         &self,
         pat_id: PatId,
-        written_in: Option<&TypeDefId>,
+        named: Option<&TypeDefId>,
         matched: &Matched,
     ) -> bool {
         let is_known = !matches!(
             self.res.pat_resolutions.get(pat_id),
             None | Some(Resolution::Unknown | Resolution::External(_))
         );
-        (is_known || written_in.is_some()) && !self.has_lost_part(&matched.ty)
+        (is_known || named.is_some()) && !self.has_lost_part(&matched.ty)
     }
 
     /// What's wrong with the pattern of `path` and `args`, which is no case of the matched union. `other` is

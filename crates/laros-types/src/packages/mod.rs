@@ -242,14 +242,24 @@ pub(crate) fn type_named<'n>(
     let Resolution::External(binding) = means else {
         return TypeDefId::named_by(means);
     };
+    let ty = imported_type(db, binding, behind)?;
+    Some(Union::of(db, &ty)?.def().clone())
+}
+
+/// The type of a package that the import `binding` means with the names `behind` it: `Chart.Bar`.
+pub(crate) fn imported_type<'n>(
+    db: &dyn DeclDb,
+    binding: &'n FileBinding,
+    behind: impl IntoIterator<Item = &'n Name>,
+) -> Option<Ty> {
     let (path, first) = place_of_import(binding)?;
     let first = Some(first).filter(|first| *first != WHOLE);
     let names = first
         .into_iter()
         .chain(behind.into_iter().map(Name::as_str));
     let name = names.collect::<Vec<_>>().join(".");
-    let ty = (db.package_exports(&path)?).type_with(&path, &name, Vec::new());
-    Some(Union::of(db, &ty)?.def().clone())
+    let exports = db.package_exports(&path)?;
+    Some(exports.type_with(&path, &name, Vec::new()))
 }
 
 /// The binding file that the path of an import in the binding file `importer` names. TypeScript takes one without
