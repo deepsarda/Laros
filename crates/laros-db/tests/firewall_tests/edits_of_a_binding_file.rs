@@ -1,0 +1,171 @@
+//! What an edit of a binding file checks again (Compiler → 9. Incremental builds and the 50 ms target → A package, the
+//! row "A binding file is edited"): `binding_exports`, and "`infer` of each body that calls an export whose written type
+//! changed". `binding_exports` comes out equal "when no export or written type changed. A change inside a function's body
+//! never reaches Laros".
+
+use laros_base::{ItemKey, ItemKind, ItemName, Name};
+use laros_db::{ItemId, LarosDb, file_items, infer};
+use laros_diagnostics::Code;
+
+use crate::{Keys, SCOPE, executed_queries, forget_executed_queries, fp, queries, scope_errors};
+
+const STORE: &str = "bindings/store.ts";
+const ROWS: &str = "bindings/rows.ts";
+const USING: &str = "lib/use.lr";
+
+/// A function that gives a row, one that has nothing to do with it, and a helper that isn't exported.
+const STORE_TEXT: &str = "\
+import type { Row } from \"./rows\";
+
+const pad = (text: string) => text.padStart(3);
+
+export function rowOf(id: string): Row {
+  return { id: pad(id), title: \"\" };
+}
+
+export function count(): number {
+  return 1;
+}
+";
+
+const ROWS_TEXT: &str = "export type Row = { id: string; title: string };\n";
+
+/// One body for each thing that an edit can change, and one that uses no binding file.
+const SRC: &str = "\
+import { rowOf, count } from \"~/bindings/store.ts\"
+import { Row } from \"~/bindings/rows.ts\"
+function string titled(Row row) { return row.title }
+function Result<Row, JsError> loaded() { return rowOf(\"1\") }
+function Result<number, JsError> counted() { return count() }
+function number plain() { return 1 }
+";
+
+fn check(db: &LarosDb) -> Vec<Code> {
+    let file = db.laros_file(&fp(USING)).expect("a Laros file");
+    for item in file_items(db, file).all_items() {
+        let _ = infer(db, ItemId::new(db, item.key.clone()));
+    }
+    scope_errors(db, file).iter().map(|e| e.code()).collect()
+}
+
+/// `keys`, with a name for each type and function of the two binding files.
+fn items_of_the_bindings(db: &LarosDb, mut keys: Keys) -> Keys {
+    for (file, kind, name, label) in [
+        (ROWS, ItemKind::Interface, "Row", "Row"),
+        (STORE, ItemKind::Interface, "rowOf", "typeof rowOf"),
+        (STORE, ItemKind::Interface, "count", "typeof count"),
+        (STORE, ItemKind::Function, "rowOf", "rowOf()"),
+        (STORE, ItemKind::Function, "count", "count()"),
+    ] {
+        let key = ItemKey {
+            file: fp(file),
+            kind,
+            name: ItemName::Ident(Name::new(name)),
+            nth: 0,
+            container: None,
+        };
+        keys = keys.item(ItemId::new(db, key), label);
+    }
+    keys
+}
+
+/// The errors of the imports, and what runs again, after `new` is written in place of `old` in the binding file `path`.
+fn after_writing(path: &str, old: &str, new: &str) -> (Vec<Code>, Vec<(String, String)>) {
+    let mut db = LarosDb::with_event_logging();
+    db.set_file(fp(STORE), STORE_TEXT);
+    db.set_file(fp(ROWS), ROWS_TEXT);
+    db.set_file(fp(USING), SRC);
+    assert_eq!(check(&db), []);
+    let keys = Keys::files(&db, &[STORE, ROWS, USING]).items(&db, USING);
+    let keys = items_of_the_bindings(&db, keys);
+    forget_executed_queries(&db);
+
+    let text = if path == STORE { STORE_TEXT } else { ROWS_TEXT };
+    assert_eq!(text.matches(old).count(), 1, "{old}");
+    db.set_file(fp(path), text.replace(old, new).as_str());
+    let errors = check(&db);
+    (errors, executed_queries(&db, &keys))
+}
+
+#[test]
+fn an_edit_inside_a_function_types_no_laros_code_again() {
+    let only_read_again = (vec![], queries(&[(STORE, &["binding_exports"])]));
+    for (old, new) in [
+        ("return 1;", "return Math.max(1, 2);"),
+        // A comment, an empty line, and what isn't exported.
+        (
+            "export function count",
+            "// How many.\n\nexport function count",
+        ),
+        ("text.padStart(3)", "text.padStart(4).trim()"),
+        (
+            "const pad = (text: string) =>",
+            "const pad = (text: string): string =>",
+        ),
+    ] {
+        assert_eq!(after_writing(STORE, old, new), only_read_again, "{new}");
+    }
+}
+
+#[test]
+fn another_type_of_an_export_checks_only_the_bodies_that_use_it() {
+    let (errors, ran) = after_writing(STORE, "count(): number", "count(): string");
+    assert_eq!(errors, []);
+    assert_eq!(
+        ran,
+        queries(&[
+            (
+                STORE,
+                &["binding_exports", "package_types", "package_exports"]
+            ),
+            (USING, &["file_scope_with_errors"]),
+            ("typeof rowOf", &["type_decl"]),
+            ("typeof count", &["type_decl"]),
+            ("rowOf()", &["signature"]),
+            ("count()", &["signature"]),
+            ("counted", &["infer"]),
+        ])
+    );
+}
+
+/// `rowOf` gives the same type as before, and only that type has another field.
+#[test]
+fn a_new_field_of_a_row_checks_only_the_bodies_that_read_its_fields() {
+    let (errors, ran) = after_writing(ROWS, "title: string", "title: string; left: number");
+    assert_eq!(errors, []);
+    assert_eq!(
+        ran,
+        queries(&[
+            (
+                ROWS,
+                &["binding_exports", "package_types", "package_exports"]
+            ),
+            (STORE, &["package_types"]),
+            (USING, &["file_scope_with_errors"]),
+            ("Row", &["type_decl"]),
+            ("titled", &["infer"]),
+        ])
+    );
+}
+
+/// "The errors are a query of their own", so no name is resolved again.
+#[test]
+fn an_export_whose_type_is_taken_away_has_its_error_and_resolves_no_body_again() {
+    let (errors, ran) = after_writing(STORE, "count(): number", "count()");
+    assert_eq!(errors, [Code::F063]);
+    assert_eq!(
+        ran,
+        queries(&[
+            (
+                STORE,
+                &["binding_exports", "package_types", "package_exports"]
+            ),
+            (USING, SCOPE),
+            ("typeof rowOf", &["type_decl"]),
+            ("typeof count", &["type_decl"]),
+            ("rowOf()", &["signature"]),
+            ("count()", &["signature"]),
+            ("counted", &["infer"]),
+        ])
+    );
+}
