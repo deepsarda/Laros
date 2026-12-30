@@ -6,7 +6,7 @@
 
 use laros_diagnostics::{
     NoteId,
-    messages::{S007, S013, S020, S021, S067, S095, S160, S171, S181},
+    messages::{S007, S013, S020, S021, S067, S095, S160, S171, S181, T029},
 };
 
 use super::names_in_other_files::assert_shown;
@@ -276,7 +276,7 @@ fn an_import_that_keeps_its_names_silences_nothing() {
         let src = format!("{import}\nfunction void f(A a) {{ «nope» }}\n");
         assert_errors_in("lib/a.lr", &src, &[expected, unknown("nope", None)]);
     }
-    // JavaScript's import of a default and of names: the ones it writes are what's lost.
+    // JavaScript's import of a default and of names: the default is what's lost.
     assert_errors_in(
         "lib/a.lr",
         concat!(
@@ -292,9 +292,15 @@ fn an_import_that_keeps_its_names_silences_nothing() {
         "ui/a.component.lr",
         concat!(
             "import «Chart, { Line }» from \"chart.js\"\n",
-            "component Report() { <div><Chart /><Line /></div> }\n",
+            "component Report() { <div><Chart /><«Line» /></div> }\n",
         ),
-        &[error(S181 {}).rewritten_as("Chart from \"chart.js\"\nimport { Line }")],
+        &[
+            error(S181 {}).rewritten_as("Chart from \"chart.js\"\nimport { Line }"),
+            error(T029::FromAPackage {
+                tag: "Line",
+                from: "chart.js",
+            }),
+        ],
     );
 }
 

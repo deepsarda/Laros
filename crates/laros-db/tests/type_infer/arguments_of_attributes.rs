@@ -1,6 +1,6 @@
 //! The type of each argument of an attribute. Whether all of them are there is checked in `name_errors`.
 
-use laros_diagnostics::messages::{T010, T014, T015};
+use laros_diagnostics::messages::{T010, T014, T015, T040};
 
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
@@ -275,6 +275,26 @@ fn the_pages_to_build_ahead_are_a_list_of_links() {
             "@shared(paths: teaPaths())",
         ),
     ]);
+}
+
+/// `zone:` takes "an IANA zone literal" (API reference → 5.5 Scheduled work).
+#[test]
+fn the_zone_of_a_schedule_is_one_that_there_is() {
+    let nightly = InProject {
+        item: "remind",
+        before: "",
+        after: "@writes()\nfunction void remind() { log.info(\"sent\") }\n",
+        ..EXPOSED
+    };
+    nightly.assert_mistakes(vec![(
+        "@schedule(\"0 9 * * *\", zone: «\"Asia/Kolkatta\"»)",
+        T040::NearZone {
+            name: "Asia/Kolkatta",
+            near: "Asia/Kolkata",
+        }
+        .into(),
+        "@schedule(\"0 9 * * *\", zone: \"Asia/Kolkata\")",
+    )]);
 }
 
 /// A nested function and a value in a body have their attributes checked with the body's own code.

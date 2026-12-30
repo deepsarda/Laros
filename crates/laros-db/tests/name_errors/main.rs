@@ -82,6 +82,7 @@ mod several_variables_in_one_declaration;
 mod stores_named_in_clauses;
 mod strings_with_an_f_before_them;
 mod tags_of_html_with_a_capital_letter;
+mod tags_out_of_a_package;
 mod tests_against_undefined;
 mod this_and_props_of_react;
 mod this_before_a_member;

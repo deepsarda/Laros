@@ -9,6 +9,7 @@
 mod answers_with_data_and_error;
 mod calls_in_a_database_file;
 mod classes_of_a_package;
+mod components_of_a_package;
 mod lambdas_given_to_a_package;
 mod objects_built_with_braces;
 mod one_result_for_a_chain;

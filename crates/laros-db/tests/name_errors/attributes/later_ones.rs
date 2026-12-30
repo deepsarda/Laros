@@ -29,6 +29,7 @@ fn an_attribute_that_ships_later_has_one_error_wherever_it_stands() {
             later("deprecated"),
         ),
         (FUNCTION, "@«deprecated»", later("deprecated")),
+        (FUNCTION, "@«deprecated»(\"\")", later("deprecated")),
     ] {
         println!("{attribute} in {path}");
         assert_no_errors(&[(

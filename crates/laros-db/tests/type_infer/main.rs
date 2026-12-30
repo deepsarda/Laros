@@ -133,6 +133,7 @@ mod personal_data_in_an_argument;
 mod plain_values_that_go_stale;
 mod programs;
 mod props_left_out;
+mod reasons_written_out;
 mod records_without_fields;
 mod regressions;
 mod rows_in_a_project;
