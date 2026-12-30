@@ -81,21 +81,28 @@ impl InferCtx<'_> {
 
     /// Types a line of a block that produces markup. A text and markup are shown there, and a call may do something
     /// besides. A number isn't, since it's more often a line left over.
-    pub(super) fn type_line_of_markup(&mut self, expr: ExprId) -> Ty {
-        let (ty, value) = self.read_for(Some(SeveralIn::Page), |this| this.type_alone(expr));
+    pub(super) fn type_line_of_markup(&mut self, line: ExprId) -> Ty {
+        let (ty, value) = self.read_for(Some(SeveralIn::Page), |this| this.type_alone(line));
         let Some(value) = value else {
             return ty;
         };
-        let (plain, _) = peel_pii(value.behind_null());
-        let is_text = fits(self.db, plain, &Ty::Prim(Prim::String), FitSite::Normal).is_ok();
-        if is_text || is_std_named(plain, "Markup") {
+        let mistake = |this: &Self, ty: &Ty| {
+            let (plain, _) = peel_pii(ty.behind_null());
+            let is_text = fits(this.db, plain, &Ty::STRING, FitSite::Normal).is_ok();
+            // The line itself is no example of what a tag can show, if `@{ }` can't show it either.
+            let example = this.can_show(ty).then(|| this.quote(line));
+            let shown = example.unwrap_or_else(|| Arg::Text("count".into()));
+            let found = Arg::Ty(this.print_ty(ty));
+            let is_shown = is_text || is_std_named(plain, "Markup");
+            (!is_shown).then(|| T028::NotOnItsOwn { found, shown }.into())
+        };
+        if let Some(mistake) = mistake(self, &value) {
+            self.emit_expr(line, mistake);
+        } else if !matches!(self.body.exprs[line], Expr::Match { .. }) {
             // Each arm of a `match` is a line of its own, and checked already.
-            if !matches!(self.body.exprs[expr], Expr::Match { .. }) {
-                self.check_each_value(expr, &value, Self::mistake_of_shown);
-            }
-        } else {
-            let found = Arg::Ty(self.print_ty(&value));
-            self.emit_expr(expr, T028::NotOnItsOwn { found });
+            self.check_each_value(line, &value, |this, value, ty| {
+                (this.mistake_of_shown(value, ty)).or_else(|| mistake(this, ty))
+            });
         }
         ty
     }

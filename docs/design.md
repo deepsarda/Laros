@@ -11648,7 +11648,7 @@ In a block that produces markup, **every markup statement is shown, in order**. 
 | An `if`, `for` or `match` statement | What its branches show. The statement **produces markup** too |
 | An expression of type `Markup` on a line of its own, like `greeting`, `body(v)` or `nothing` | That markup |
 | An expression of type `string` on a line of its own, like `"Nothing to do."` or `label` | **Escaped text**, as `@{ }` would show it |
-| A choice between several kinds of values on a line of its own, like `stock ?? "none"` with a `number? stock` | The one it gives, as `@{ }` would show it |
+| A choice between them on a line of its own, like `title ?? <i>No title</i>` | The value it gives. Each has to be a text or markup |
 
 ```
 page Home() {
@@ -11666,7 +11666,7 @@ page Home() {
 1. A declaration shows nothing. A `while` loop shows nothing either.
 2. A **call** on a line of its own is shown when it returns `Markup` or a `string`. Any other call follows the rule of every block: it may stand alone only when it does something besides return a value. See **Statements**, under **Blocks and their values**.
 3. `raise`, `notFound` and `redirect(...)` are allowed as statements here, as they are anywhere markup is expected. Where each may be used is in **Expressions** and in API reference → **2.6 Stopping**.
-4. Any other statement that's only a value is a compile error, wherever it stands in the block, because nothing uses it. That includes a `number`, so a leftover line like `total + 1` or `stock ?? 0` is never printed on the page:
+4. Any other statement that's only a value is a compile error, wherever it stands in the block, because nothing uses it. That includes a `number`, so a leftover line like `total + 1` or `stock ?? "none"` is never printed on the page:
 
 ```
 error: a number on a line of its own isn't shown.

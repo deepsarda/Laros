@@ -53,10 +53,10 @@ messages! {
             help: ["Write a loop in the markup, for example: `@for (Item item of items; key item.id) { <li>@{item.name}</li> }`."],
         }
         NotOnItsOwn {
-            holes: [found],
+            holes: [found, shown],
             text: "A `«found»` on a line of its own isn't shown",
             help: [
-                "To show it, put it in a tag, for example: `<p>@{count}</p>`.",
+                "To show it, put it in a tag, for example: `<p>@{«shown»}</p>`.",
                 "Otherwise take it out.",
             ],
         }
