@@ -1,18 +1,13 @@
-//! Value `if`, value `match`, and lambda typing.
+//! Value `if` and value `match` typing.
 
-use laros_diagnostics::messages::{T010, T011, T017, T019};
+use laros_diagnostics::messages::{T010, T011};
 use laros_diagnostics::{Arg, Message};
-use laros_hir::{BlockId, BlockRole, Expr, ExprId, InnerBodyId, MatchArm, MatchArmBody};
+use laros_hir::{BlockId, BlockRole, Expr, ExprId, MatchArm, MatchArmBody};
 
-use crate::fits::{FitSite, as_result_ty, is_result_ty, peel_pii, std_adt_named};
-use crate::library::input_of_start;
+use crate::fits::{FitSite, peel_pii, std_adt_named};
 use crate::ty::Ty;
 
 use super::super::InferCtx;
-use super::super::assign::Code;
-use super::super::call::Together;
-use super::super::narrow::NarrowLifetime;
-use super::said_by;
 
 impl InferCtx<'_> {
     /// Types what decides whether code runs, which is a `boolean`.
@@ -183,109 +178,14 @@ impl InferCtx<'_> {
     }
 
     fn check_arm_block(&mut self, expr_id: ExprId, block: BlockId, expected: Option<&Ty>) -> Ty {
+        let outer = std::mem::replace(&mut self.scope.of_lambda.is_in_an_arm, true);
         let ty = self.check_block(block, expected);
+        self.scope.of_lambda.is_in_an_arm = outer;
         if let Some(expected) = expected.filter(|expected| **expected != Ty::Never)
             && !self.check_end(block, &ty, expected)
         {
             self.check_fit_and_record(expr_id, &ty, expected, FitSite::Normal);
         }
         ty
-    }
-
-    /// Types a lambda. Its `?` leaves the code around it if `together` says that it's the one that `Async.all` or
-    /// `Async.settled` runs for each item of a list.
-    pub(in crate::infer) fn type_lambda(
-        &mut self,
-        expr_id: ExprId,
-        ib_id: InnerBodyId,
-        expected: Option<&Ty>,
-        together: Option<Together>,
-    ) -> Ty {
-        let inner = self.body.inner[ib_id].clone();
-        let expected_r = expected.map(|expected| self.unifier.resolve_deep(expected));
-        let expected_r = expected_r.as_ref().map(Ty::behind_null);
-        // A place whose type isn't known doesn't know what the function gives back either.
-        let (expected_fn, expected_ret) = match expected_r {
-            Some(Ty::Fn(function)) => (Some(function.clone()), Some(function.ret.clone())),
-            Some(Ty::Unknown) => (None, Some(Ty::Unknown)),
-            Some(start) if input_of_start(start).is_some() => (None, Some(start.clone())),
-            _ => (None, None),
-        };
-        let expected_ret = expected_ret.filter(|ret| !ret.contains_var());
-
-        let mut param_tys = Vec::with_capacity(inner.params.len());
-        for (idx, (local_id, ty_ref)) in inner.params.iter().enumerate() {
-            let lowered = self.lower_type_ref(*ty_ref);
-            let pty = if lowered.is_unknown()
-                && let Some(ef) = &expected_fn
-                && let Some(ep) = ef.params.get(idx)
-            {
-                ep.clone()
-            } else {
-                lowered
-            };
-            self.local_ty.insert(*local_id, pty.clone());
-            self.local_lifetime
-                .insert(*local_id, NarrowLifetime::Immutable);
-            param_tys.push(pty);
-        }
-
-        let left_by_try = together.is_some().then(|| self.left_by_try());
-        let is_around = left_by_try.is_some();
-        let (body_ty, mut inner_scope) =
-            self.with_closure_scope(Code::Lambda, expected_ret.clone(), |this| {
-                this.enter(ib_id);
-                this.scope.together = together;
-                this.scope.left_by_try = left_by_try;
-                this.check_block(inner.block, expected_ret.as_ref())
-            });
-        if is_around {
-            self.scope.may_fail |= inner_scope.may_fail;
-            if let Some(error) = inner_scope.lambda_result_err.take() {
-                self.scope.lambda_result_err = Some(error);
-            }
-        } else if inner_scope.may_fail {
-            self.failing_calls.insert(expr_id);
-        }
-
-        let ret_ty = if let Some(exp_ret) = said_by(expected_ret.as_ref()) {
-            if !self.check_end(inner.block, &body_ty, exp_ret) {
-                let (plain, _) = peel_pii(exp_ret);
-                let expected = Arg::Ty(self.print_ty(plain));
-                self.emit_expr(expr_id, T017::MissingReturn { expected });
-            }
-            // Its own type says whether what it gives has the label, which nothing asks for.
-            let mut given = inner_scope.lambda_return_tys.iter().chain([&body_ty]);
-            let has_label = given.any(|ty| self.unifier.resolve_deep(ty).contains_label());
-            let (plain, _) = peel_pii(exp_ret);
-            if has_label { exp_ret } else { plain }.clone()
-        } else {
-            let mut all_rets = inner_scope.lambda_return_tys;
-            all_rets.push(body_ty.clone());
-            let joined = self
-                .join_with_unify(&all_rets, FitSite::Normal)
-                .unwrap_or(body_ty);
-            let joined_r = self.unifier.resolve_deep(&joined);
-            if let Some(try_err) = inner_scope.lambda_result_err {
-                if !joined_r.contains_unknown() && !is_result_ty(&joined_r) {
-                    self.emit_expr(
-                        expr_id,
-                        T019::LambdaMixedResult {
-                            ok: Arg::Ty(self.print_ty(&joined_r)),
-                        },
-                    );
-                } else if let Some((_, ret_err)) = as_result_ty(&joined_r) {
-                    // Unify the `?` error type with the lambda's inferred `Result<B, ?v0>`.
-                    self.unifier.solve_vars(&try_err, ret_err);
-                }
-            }
-            self.unifier.resolve_deep(&joined_r)
-        };
-
-        let lambda_ty = Ty::func(param_tys, ret_ty);
-        if let Some(exp) = expected {
-            self.unifier.solve_vars(&lambda_ty, exp);
-        }
-        lambda_ty
     }
 }

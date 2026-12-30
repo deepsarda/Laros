@@ -202,6 +202,13 @@ impl InferCtx<'_> {
                 {
                     self.type_unused(expr_id)
                 }
+                Stmt::Expr(expr_id)
+                    if role == BlockRole::Lambda
+                        && !self.scope.of_lambda.is_in_an_arm
+                        && self.waits_for_the_others(expr_id, expected) =>
+                {
+                    Ty::Never
+                }
                 Stmt::Expr(expr_id) if is_used => self.type_expr(expr_id, expected),
                 Stmt::Expr(expr_id) if role == BlockRole::Markup => {
                     self.type_line_of_markup(expr_id)
@@ -367,9 +374,12 @@ impl InferCtx<'_> {
                 if let Some(Together::Settled(held)) = &mut self.scope.together {
                     held.insert(val);
                 }
-                let vty = self.type_or_check(val, expected.as_ref());
-                if self.scope.is_of_a_lambda() {
-                    self.scope.lambda_return_tys.push(vty);
+                let expected = self.read_by(expected);
+                if !self.waits_for_the_others(val, expected.as_ref()) {
+                    let vty = self.type_or_check(val, expected.as_ref());
+                    if self.scope.is_of_a_lambda() {
+                        self.scope.of_lambda.types.push(vty);
+                    }
                 }
             }
             (None, Some(exp))

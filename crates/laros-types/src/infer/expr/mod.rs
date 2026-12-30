@@ -5,6 +5,7 @@ mod collections;
 mod compare;
 mod control;
 mod is_try;
+mod lambda;
 mod one_type;
 mod ops;
 mod units;
@@ -29,6 +30,8 @@ use super::markup::AddressOf;
 use super::narrow::{NarrowLifetime, Place};
 use super::text::{mistake_in_text, text_of, type_of_text};
 
+pub(in crate::infer) use lambda::OfLambda;
+
 impl InferCtx<'_> {
     /// Checks `expr_id` against `expected` at `site`, propagating `expected` downward and
     /// recording rule-9 union conversions.
@@ -50,6 +53,11 @@ impl InferCtx<'_> {
 
     /// Synthesizes (or checks using optional `expected` context) the type of `expr_id`.
     pub(super) fn type_expr(&mut self, expr_id: ExprId, expected: Option<&Ty>) -> Ty {
+        if let Some(expected) = expected
+            && self.waits_for_the_rest(expr_id, expected)
+        {
+            return self.record_expr_ty(expr_id, expected.clone());
+        }
         laros_base::maybe_grow(|| {
             let ty = self.type_expr_inner(expr_id, expected);
             let ty = self.with_throw(expr_id, ty);

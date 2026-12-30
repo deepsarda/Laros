@@ -194,6 +194,7 @@ impl InferCtx<'_> {
         let op_ty = self.type_expr(operand, op_expected.as_ref());
         let op_r = self.unifier.resolve_deep(&op_ty);
         if op_r.contains_unknown() {
+            let _ = self.is_error_of_lambda(expr_id, &Ty::Unknown);
             return Ty::Unknown;
         }
 
@@ -272,13 +273,10 @@ impl InferCtx<'_> {
     }
 
     fn check_result_try(&mut self, expr_id: ExprId, ok: Ty, err: Ty) -> Ty {
-        let left = self.left_by_try();
-        if left.is_lambda && said_by(left.returns.as_ref()).is_none() {
-            self.scope.lambda_result_err = Some(err);
+        if self.is_error_of_lambda(expr_id, &err) {
             return ok;
         }
-
-        let Some(enclosing_ret) = left.returns else {
+        let Some(enclosing_ret) = self.left_by_try().returns else {
             if self.item.kind == ItemKind::Test {
                 self.emit_expr(expr_id, T019::InTest {});
             } else {
@@ -297,38 +295,38 @@ impl InferCtx<'_> {
             return ok;
         };
 
-        if err.contains_var() || expected_err.contains_var() {
-            self.unifier.solve_vars(&err, expected_err);
-        }
-        let err_r = self.unifier.resolve_deep(&err);
-        let exp_r = self.unifier.resolve_deep(expected_err);
-        if !err_r.contains_unknown()
-            && !exp_r.contains_unknown()
-            && !matches!(err_r, Ty::Var(_))
-            && !matches!(exp_r, Ty::Var(_))
-        {
-            match fits(self.db, &err_r, &exp_r, FitSite::Normal) {
-                FitResult::IntoUnion(path) => {
-                    self.error_conversions.insert(
-                        expr_id,
-                        Conversion {
-                            path,
-                            behind_null: false,
-                        },
-                    );
-                }
-                FitResult::Mismatch => {
-                    self.emit_expr(
-                        expr_id,
-                        T019::ErrMismatch {
-                            found: Arg::Ty(self.print_ty(&err_r)),
-                            expected: Arg::Ty(self.print_ty(&exp_r)),
-                        },
-                    );
-                }
-                FitResult::Exact | FitResult::Narrowed | FitResult::Unknown => {}
-            }
-        }
+        self.check_passed_error(expr_id, &err, expected_err);
         ok
+    }
+
+    /// Checks that the error `err`, which the `?` in `try_expr` passes on, fits the `expected` one of what it leaves.
+    pub(in crate::infer::expr) fn check_passed_error(
+        &mut self,
+        try_expr: ExprId,
+        err: &Ty,
+        expected: &Ty,
+    ) {
+        if err.contains_var() || expected.contains_var() {
+            self.unifier.solve_vars(err, expected);
+        }
+        let err_r = self.unifier.resolve_deep(err);
+        let exp_r = self.unifier.resolve_deep(expected);
+        let is_open = |ty: &Ty| ty.contains_unknown() || matches!(ty, Ty::Var(_));
+        if is_open(&err_r) || is_open(&exp_r) {
+            return;
+        }
+        match fits(self.db, &err_r, &exp_r, FitSite::Normal) {
+            FitResult::IntoUnion(path) => {
+                let behind_null = false;
+                let way = Conversion { path, behind_null };
+                self.error_conversions.insert(try_expr, way);
+            }
+            FitResult::Mismatch => {
+                let found = Arg::Ty(self.print_ty(&err_r));
+                let expected = Arg::Ty(self.print_ty(&exp_r));
+                self.emit_expr(try_expr, T019::ErrMismatch { found, expected });
+            }
+            FitResult::Exact | FitResult::Narrowed | FitResult::Unknown => {}
+        }
     }
 }

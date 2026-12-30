@@ -7,6 +7,7 @@ use laros_diagnostics::{Arg, Message};
 use laros_hir::{CallArg, ExprId, Path, StdId};
 
 use crate::cases::{Union, is_empty_record};
+use crate::fits::FitSite;
 use crate::ty::{Ty, TypeDefId};
 
 use super::InferCtx;
@@ -84,6 +85,21 @@ impl InferCtx<'_> {
         case.ty
     }
 
+    /// Makes `value`, an `Err(…)` whose `error` is read already, a value of the `result`.
+    pub(super) fn fit_read_error(
+        &mut self,
+        value: ExprId,
+        (error, ty): (ExprId, &Ty),
+        result: &Ty,
+    ) {
+        if let Some(case) = self.case_named(result, &Name::new("Err"))
+            && let [(_, expected)] = &case.fields[..]
+        {
+            self.check_fit_and_record(error, ty, expected, FitSite::Normal);
+            self.cases.insert(value, (case.union, case.index));
+        }
+    }
+
     /// `Blank`, which waits for the type that's expected to say whose case it is.
     pub(super) fn type_bare_case(
         &mut self,
@@ -145,12 +161,7 @@ impl InferCtx<'_> {
     ) -> Option<NamedCase> {
         let name = path.segments.last()?;
         let Some(expected) = expected.map(|expected| self.unifier.resolve_deep(expected)) else {
-            if let Some(message) = word_of_another_language(name.as_str()) {
-                self.emit_expr(named, message);
-            } else if !self.uses_an_unknown_type() {
-                let case = name.clone();
-                self.emit_expr(named, T010::UnreadableBareCase { case });
-            }
+            self.emit_unreadable_case(named, name.clone());
             return None;
         };
         // A value needs no label to go where one is expected, and none of its cases is `null`.
@@ -174,6 +185,15 @@ impl InferCtx<'_> {
             self.emit_expr(whole, message.unwrap_or_else(|| otherwise.into()));
         }
         None
+    }
+
+    /// Says that nothing says whose `case` stands at `named`.
+    pub(super) fn emit_unreadable_case(&mut self, named: ExprId, case: Name) {
+        if let Some(message) = word_of_another_language(case.as_str()) {
+            self.emit_expr(named, message);
+        } else if !self.uses_an_unknown_type() {
+            self.emit_expr(named, T010::UnreadableBareCase { case });
+        }
     }
 
     /// What `name`, which is no case of the type `wanted`, was probably meant to be.

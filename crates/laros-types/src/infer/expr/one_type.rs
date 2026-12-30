@@ -59,10 +59,6 @@ impl InferCtx<'_> {
     /// The answer of [`Self::is_read_alone`], from the parts of `expr`.
     fn can_be_read_alone(&self, expr: ExprId) -> bool {
         let is_any = |parts: &[ExprId]| parts.iter().any(|&part| self.is_read_alone(part));
-        let of_block = |block| {
-            let value = self.last_stmt_expr(block);
-            value.is_none_or(|value| self.is_read_alone(value))
-        };
         match &self.body.exprs[expr] {
             Expr::Null | Expr::EmptyBraces | Expr::Lambda(_) => false,
             Expr::Call { callee, .. } => self.is_read_alone(*callee),
@@ -71,21 +67,15 @@ impl InferCtx<'_> {
                 let has_name = entries.iter().any(|(key, _)| key.is_name());
                 !has_name && entries.iter().any(|(_, value)| self.is_read_alone(*value))
             }
-            Expr::If {
-                then_expr,
-                else_expr,
-                ..
-            } => is_any(&[*then_expr, *else_expr]),
+            Expr::If { .. } | Expr::Match { .. } | Expr::Block(_) => {
+                let given = self.given_by(expr);
+                given.is_empty() || is_any(&given)
+            }
             Expr::Binary {
                 op: BinaryOp::Nullish,
                 lhs,
                 rhs,
             } => is_any(&[*lhs, *rhs]),
-            Expr::Match { arms, .. } => arms.iter().any(|arm| match arm.body {
-                MatchArmBody::Expr(value) => self.is_read_alone(value),
-                MatchArmBody::Block(block) => of_block(block),
-            }),
-            Expr::Block(block) => of_block(*block),
             Expr::Path(_) => {
                 let named = self.res.expr_resolutions.get(expr);
                 let is_waiting = matches!(
@@ -114,6 +104,36 @@ impl InferCtx<'_> {
             | Expr::NotFound
             | Expr::Nothing
             | Expr::SelfValue => true,
+        }
+    }
+
+    /// The values that `value` gives one of: those of the branches of an `if` or a `match`, and a block's last line. A
+    /// branch that ends in something else, like `return`, gives none.
+    pub(in crate::infer::expr) fn given_by(&self, value: ExprId) -> Vec<ExprId> {
+        let of = |branch: ExprId| {
+            if let Expr::Block(block) = self.body.exprs[branch] {
+                self.last_stmt_expr(block)
+            } else {
+                Some(branch)
+            }
+        };
+        if let Expr::If {
+            then_expr,
+            else_expr,
+            ..
+        } = self.body.exprs[value]
+        {
+            [then_expr, else_expr].into_iter().filter_map(of).collect()
+        } else if let Expr::Match { arms, .. } = &self.body.exprs[value] {
+            let given = arms.iter().filter_map(|arm| match arm.body {
+                MatchArmBody::Expr(value) => of(value),
+                MatchArmBody::Block(block) => self.last_stmt_expr(block),
+            });
+            given.collect()
+        } else if let Expr::Block(block) = self.body.exprs[value] {
+            self.last_stmt_expr(block).into_iter().collect()
+        } else {
+            Vec::new()
         }
     }
 

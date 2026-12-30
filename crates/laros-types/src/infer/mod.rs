@@ -63,6 +63,7 @@ use assign::{Code, RunningCode, StepUse};
 use call::InnerFunction;
 use constraints::{Around, GenericUse};
 use db::TrackingInferDb;
+use expr::OfLambda;
 use field::record_of_fields;
 use markup::AddressOf;
 use named_functions::NamedFunctions;
@@ -252,8 +253,7 @@ pub(in crate::infer) struct ScopeState {
     pub(in crate::infer) throws_are_bugs: bool,
     /// What a `mount` keeps, where that's what is read.
     pub(in crate::infer) mount_value: Option<ExprId>,
-    pub(in crate::infer) lambda_result_err: Option<Ty>,
-    pub(in crate::infer) lambda_return_tys: Vec<Ty>,
+    pub(in crate::infer) of_lambda: OfLambda,
     /// The attribute whose address the code gives, `src` in `src=@{photo ?? "/none.png"}`.
     pub(in crate::infer) address: Option<AddressOf>,
     /// What starts this code together with other code, if anything does.
@@ -278,8 +278,7 @@ impl ScopeState {
             in_component: false,
             throws_are_bugs: false,
             mount_value: None,
-            lambda_result_err: None,
-            lambda_return_tys: Vec::new(),
+            of_lambda: OfLambda::new(),
             address: None,
             together: None,
             left_by_try: None,
