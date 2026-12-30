@@ -203,18 +203,21 @@ impl<'a> Reader<'a> {
             TSType::TSParenthesizedType(it) => self.ty(&it.type_annotation, meanings),
             TSType::TSArrayType(it) => array_of(self.ty(&it.element_type, meanings)),
             TSType::TSTupleType(it) => {
-                let items = it.element_types.iter().map(|item| {
-                    let ty = item.as_ts_type();
-                    ty.map_or(JsType::Unread, |ty| self.ty(ty, meanings))
-                });
-                let mut items: Vec<JsType> = items.collect();
-                if items.contains(&JsType::Unread) {
+                let Some(tuple) = self.tuple(&it.element_types, meanings) else {
                     return JsType::Unread;
-                }
-                items.dedup();
-                // One of several types isn't read yet.
-                match items.pop() {
-                    Some(one) if items.is_empty() => array_of(one),
+                };
+                let count = tuple.fields.len();
+                let types = tuple.fields.into_iter().map(|item| item.ty);
+                let read: Vec<JsType> = types.filter(|ty| *ty != JsType::Unread).collect();
+                match read.first() {
+                    Some(one) if read.iter().any(|ty| ty != one) => {
+                        self.object_without_name(it.span, meanings, |this, inside| {
+                            this.tuple(&it.element_types, inside).unwrap_or_default()
+                        })
+                    }
+                    // Of one type, it's a list.
+                    Some(one) if read.len() == count => array_of(one.clone()),
+                    // Nobody knows which of the two it is.
                     Some(_) | None => JsType::Unread,
                 }
             }
@@ -243,7 +246,11 @@ impl<'a> Reader<'a> {
             TSType::TSTypeLiteral(it) if it.members.is_empty() => JsType::Unknown,
             TSType::TSTypeLiteral(it) => {
                 let same = self.without_names(&it.members, meanings);
-                same.unwrap_or_else(|| self.object_without_name(it.span, &it.members, meanings))
+                same.unwrap_or_else(|| {
+                    self.object_without_name(it.span, meanings, |this, inside| {
+                        this.members(&it.members, inside)
+                    })
+                })
             }
             TSType::TSFunctionType(it) => {
                 let params = (it.type_parameters.as_deref(), &*it.params);

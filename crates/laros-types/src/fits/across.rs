@@ -372,9 +372,24 @@ impl Walk<'_> {
 
     /// Compares two objects by their fields.
     fn fields(&mut self, from: &Ty, to: &Ty) -> Result<(), Misfit> {
-        let (Some(given), Some(wanted)) = (self.object(from), self.object(to)) else {
+        let (Some(mut given), Some(mut wanted)) = (self.object(from), self.object(to)) else {
             return Err(Misfit::Types);
         };
+        // Nobody can change a field of two types that are both a package's.
+        let is_yours = wanted.functions.is_none() || given.functions.is_none();
+        // The first item of a tuple is the first field of a record of yours.
+        if is_yours {
+            let (tuple, record) = if is_tuple(&given.fields) {
+                (&mut given.fields, &wanted.fields)
+            } else {
+                (&mut wanted.fields, &given.fields)
+            };
+            if is_tuple(tuple) {
+                for (item, field) in tuple.iter_mut().zip(record) {
+                    item.name = field.name.clone();
+                }
+            }
+        }
         // A class has what its base class has. No record of yours can be one.
         let has = |wanted: &LibraryFunction| {
             let mut functions = given.functions.iter().flatten();
@@ -386,8 +401,6 @@ impl Walk<'_> {
         }
 
         let is_built = wanted.functions.is_some() && given.functions.is_none();
-        // Nobody can change a field of two types that are both a package's.
-        let is_yours = wanted.functions.is_none() || given.functions.is_none();
         let misfit = |field: &FieldDecl, why: Why| {
             if !is_yours {
                 return Misfit::Types;
@@ -550,6 +563,12 @@ struct Object {
     functions: Option<Vec<LibraryFunction>>,
     /// Whether it may have a field whose name nobody knows here.
     has_unread_names: bool,
+}
+
+/// Whether an object with these `fields` is a tuple of JavaScript: they're called `0`, `1` and so on.
+pub(crate) fn is_tuple(fields: &[FieldDecl]) -> bool {
+    let mut names = fields.iter().map(|field| field.name.as_str()).enumerate();
+    !fields.is_empty() && names.all(|(at, name)| name == at.to_string())
 }
 
 /// Whether JavaScript knows `field` by another name, which its declaration doesn't keep (Types → A field's name

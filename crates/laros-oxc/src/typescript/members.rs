@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 
 use oxc_ast::ast::{
-    FormalParameters, PropertyKey, TSInterfaceHeritage, TSMethodSignatureKind, TSSignature, TSType,
-    TSTypeParameterDeclaration,
+    FormalParameters, PropertyKey, TSInterfaceHeritage, TSMethodSignatureKind, TSSignature,
+    TSTupleElement, TSType, TSTypeParameterDeclaration,
 };
 use oxc_span::{GetSpan, Span};
 
@@ -118,7 +118,11 @@ impl<'a> Reader<'a> {
         }
     }
 
-    fn members(&mut self, members: &'a [TSSignature<'a>], meanings: &Meanings<'a>) -> JsObject {
+    pub(super) fn members(
+        &mut self,
+        members: &'a [TSSignature<'a>],
+        meanings: &Meanings<'a>,
+    ) -> JsObject {
         let mut object = JsObject::default();
         for member in members {
             match member {
@@ -192,13 +196,39 @@ impl<'a> Reader<'a> {
         object.fields.push(JsField { name, ty, optional });
     }
 
-    /// An object type that stands where a type is used, like that of `Promise<{ id: string }>`. The type parameters
-    /// that it mentions become its own.
+    /// The object that a tuple is, whose fields are called `0`, `1` and so on, as in JavaScript. `None` for one with
+    /// any number of items, like `[string, ...number[]]`.
+    pub(super) fn tuple(
+        &mut self,
+        items: &'a [TSTupleElement<'a>],
+        meanings: &Meanings<'a>,
+    ) -> Option<JsObject> {
+        let mut object = JsObject::default();
+        for mut item in items {
+            let mut optional = false;
+            if let TSTupleElement::TSNamedTupleMember(it) = item {
+                (item, optional) = (&it.element_type, it.optional);
+            }
+            let ty = if let TSTupleElement::TSOptionalType(it) = item {
+                optional = true;
+                &it.type_annotation
+            } else {
+                item.as_ts_type()?
+            };
+            let name = object.fields.len().to_string();
+            let ty = self.ty(ty, meanings);
+            object.fields.push(JsField { name, ty, optional });
+        }
+        Some(object)
+    }
+
+    /// An object type that stands where a type is used, like that of `Promise<{ id: string }>`, with what `read` reads
+    /// in it. The type parameters that it mentions become its own.
     pub(super) fn object_without_name(
         &mut self,
         span: Span,
-        members: &'a [TSSignature<'a>],
         meanings: &Meanings<'a>,
+        read: impl FnOnce(&mut Self, &Meanings<'a>) -> JsObject,
     ) -> JsType {
         let name = self.text_of(span);
         let is_mentioned = |param: &str| {
@@ -221,7 +251,7 @@ impl<'a> Reader<'a> {
             });
             let object = JsObject {
                 type_params: params.collect(),
-                ..self.members(members, &inside)
+                ..read(self, &inside)
             };
             self.objects.insert(name.clone(), object);
         }

@@ -7,7 +7,7 @@ use laros_diagnostics::messages::T024;
 use laros_diagnostics::{Arg, Message};
 use laros_hir::{BinaryOp, Expr, ExprId};
 
-use crate::fits::{apply_pii, as_list_ty, is_std_named, peel_pii, without_label};
+use crate::fits::{apply_pii, as_list_ty, is_std_named, is_tuple, peel_pii, without_label};
 use crate::ty::{Prim, Ty};
 
 use super::super::InferCtx;
@@ -66,6 +66,8 @@ impl InferCtx<'_> {
         let (value, _) = without_label(&base_r);
         let message: Message = if value != *value.behind_null() && self.can_index(&value) {
             T024::MaybeNull { found }.into()
+        } else if is_tuple(&self.fields_of_object(value.behind_null())) {
+            T024::ItemOfTuple { found }.into()
         } else {
             T024::NotIndexable { found }.into()
         };

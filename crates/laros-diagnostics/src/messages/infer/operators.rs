@@ -199,6 +199,11 @@ messages! {
             text: "Can't index a `«found»` with `[ ]`",
             help: ["Use `[ ]` only on a `List` or a `Map`."],
         }
+        ItemOfTuple {
+            holes: [found],
+            text: "This is a `«found»`, and Laros has no tuples, so `[ ]` can't read one item of it",
+            help: ["Hold it as a record of yours with a field for each item, in the same order, for example: `record Counted { string name; number count }`."],
+        }
         IndexNotNumber {
             holes: [found],
             text: "A list index must be a `number`, and this is a `«found»`",

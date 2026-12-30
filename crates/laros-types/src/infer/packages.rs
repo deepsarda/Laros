@@ -315,7 +315,7 @@ impl InferCtx<'_> {
         vec![expected.clone()]
     }
 
-    fn fields_of_object(&self, object: &Ty) -> Vec<FieldDecl> {
+    pub(super) fn fields_of_object(&self, object: &Ty) -> Vec<FieldDecl> {
         let Ty::Adt(adt) = object else {
             return Vec::new();
         };
