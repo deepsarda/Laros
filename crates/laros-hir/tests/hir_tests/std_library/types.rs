@@ -206,7 +206,9 @@ fn each_type_has_a_declaration_but_those_of_the_language_and_those_that_ship_lat
             "Entry",
             "FailedFacts",
             "FailedRun",
-            "PendingFacts"
+            "Identity",
+            "PendingFacts",
+            "Session"
         ],
         "the names that no code can write"
     );

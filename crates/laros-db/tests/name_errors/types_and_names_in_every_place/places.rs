@@ -18,6 +18,8 @@ pub(super) struct Place {
     pub(super) may_change: bool,
     /// Whether only the forms that write the type before the name can stand here.
     pub(super) type_first: bool,
+    /// Whether the value here is one text, so the type has to have a text form.
+    pub(super) holds_text: bool,
 }
 
 const fn place(name: &'static str, path: &'static str, file: &'static str) -> Place {
@@ -28,6 +30,7 @@ const fn place(name: &'static str, path: &'static str, file: &'static str) -> Pl
         words: "",
         may_change: false,
         type_first: false,
+        holds_text: false,
     }
 }
 
@@ -40,6 +43,13 @@ impl Place {
     const fn that_may_change(self) -> Self {
         Self {
             may_change: true,
+            ..self
+        }
+    }
+
+    const fn that_holds_text(self) -> Self {
+        Self {
+            holds_text: true,
             ..self
         }
     }
@@ -90,12 +100,12 @@ pub(super) const PLACES: &[Place] = &[
     place("a parameter", LR, "function string f(§, string below) { return f(a, below) }\n"),
     place("a prop", COMPONENT, "component C(§, string below) { <p>@{a}@{below}</p> }\n"),
     place("a case's payload", LR, "union U = One(§, string below) | Two\n"),
-    place("a tag's parameter", SERVER, "tag T(§, string below)\n"),
+    place("a tag's parameter", SERVER, "tag T(§, string below)\n").that_holds_text(),
     place("a parameter of a parameter", LR, "function void f(void h(§, string below)) { }\nrecord Below { string s }\n"),
     place("a lambda's parameter", LR, "function void f(List<string> l) {\n  l.each((§, string below) => { f(a, below) })\n}\n"),
     place("a record's field", LR, "record R { §; string below }\n"),
     place("a collection's field", "lib/a.content.lr", "collection C from \"x/*.md\" { §; string below }\n"),
-    place("a setting's variable", CONFIG, "config {\n  env {\n    §\n    string below\n  }\n}\n"),
+    place("a setting's variable", CONFIG, "config {\n  env {\n    §\n    string below\n  }\n}\n").that_holds_text(),
     // After its name comes the function's own `(`, so nothing else can be written there.
     place("a function's return type", LR, "function §() { return a() }\nrecord Below { string s }\n").with_the_type_first(),
     // A binding, `[ Type ] value_identifier`, is no declaration in any other language.

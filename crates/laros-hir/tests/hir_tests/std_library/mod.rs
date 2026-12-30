@@ -16,7 +16,7 @@ mod types;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
-use laros_hir::{LibraryFile, LibraryOwner, Signature, StdId, StdKind, StdStatus};
+use laros_hir::{LibraryFile, LibraryOwner, Signature, StdId, StdKind, StdSource, StdStatus};
 use laros_syntax::{parse_file, validate};
 
 use crate::fp;
@@ -67,11 +67,9 @@ const SAID_IN_WORDS: &[(&str, &[&str], &str)] = &[
 /// A number, and the four unit types (Language specification → Types → Unit types).
 const NUMBER_OR_UNIT: &[&str] = &["number", "Duration", "Size", "Percent", "Rate"];
 
-/// The functions called by their name alone that no file declares yet. The types of the first five follow
-/// from the code they're given or stand in (10.1, 11.1, 11.3, 10.3), and the last two are for tests (19).
-const NOT_YET: [&str; 7] = [
-    "action", "formFor", "draftOf", "send", "report", "render", "request",
-];
+/// The functions called by their name alone that no file declares: their types follow from the code they're given or
+/// stand in (10.1, 11.1, 10.3).
+const NOT_DECLARED: [&str; 4] = ["action", "formFor", "send", "report"];
 
 /// What these give depends on the body they stand in, so the checker knows them without a declaration (9.3, 1.15).
 const WITHOUT_A_SIGNATURE: [&str; 3] = ["Async.all", "Async.settled", "Link.here"];
@@ -269,7 +267,10 @@ fn each_member_in_the_names_table_is_declared_and_each_function_declared_has_its
             let of_the_type = of_the_type.map(|it| format!("{it}.{name}"));
             let full: Vec<String> = of_the_type.collect();
             let is_it = |row: &Row| row.name == name || full.iter().any(|it| it == row.name);
-            if !table.iter().any(is_it) {
+            // `render` has its chapter alone (`std_names_table`).
+            let id = StdId::of(&name, StdKind::Api).filter(|_| owner(file).is_empty());
+            let is_in_a_chapter = id.is_some_and(|id| id.source() == StdSource::Chapter);
+            if !is_in_a_chapter && !table.iter().any(is_it) {
                 wrong.push(format!("{} has no row", full[0]));
             }
         }
@@ -306,7 +307,7 @@ fn a_file_of_several_types_has_no_functions() {
 fn each_function_called_by_its_name_alone_is_declared_or_known_to_be_missing() {
     let everywhere = LibraryFile::of(LibraryOwner::Everywhere).expect("everywhere.lr");
     let mut declared = names_declared(everywhere);
-    declared.extend(NOT_YET.map(str::to_owned));
+    declared.extend(NOT_DECLARED.map(str::to_owned));
     let functions = StdId::all().filter(|id| {
         let is_a_type = id.name().starts_with(|c: char| c.is_uppercase());
         id.kind() == StdKind::Api && id.status() == StdStatus::V1 && !is_a_type

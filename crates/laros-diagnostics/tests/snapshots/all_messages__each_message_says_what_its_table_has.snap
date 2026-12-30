@@ -858,15 +858,6 @@ S206.unknown: There's no attribute called `@«name»`
     - To check a field's value, write a function with `@validate` in front, in an `impl` of its record. For the length of a text, use `@length`, for example: `@length(min: 5) string zip`.
 S206.misplaced: `@«name»` goes on «places», not on «here»
     - Take it out, or write it in front of «places».
-S207.requires-on-a-component: A component can't require anything
-    - Put `requires «value»` on the page that shows it.
-    - To show something about the visitor, get it from a server function.
-S207.requires-maybe: `requires «value»?` turns nobody away, because the `?` lets everyone in
-    - Write `uses «value»?` instead.
-      laros fix writes `uses`
-    - To turn people away, take out the `?`.
-S207.requires-maybe-on-a-page: `requires «value»?` turns nobody away, because the `?` lets everyone in
-    - To turn people away, take out the `?`.
 S206.near-lint: There's no warning called `«name»`
     - Did you mean `«near»`?
       laros fix writes `«near»`
@@ -877,6 +868,15 @@ S206.later: `@«name»` isn't in this version of Laros yet
     - Take it out for now. It's planned for a later one.
 S206.queue: `@queue` isn't in this version of Laros yet
     - It's planned for a later one. For work that follows a save, use `after response`, for example: `after response { sendMail() }`.
+S207.requires-on-a-component: A component can't require anything
+    - Put `requires «value»` on the page that shows it.
+    - To show something about the visitor, get it from a server function.
+S207.requires-maybe: `requires «value»?` turns nobody away, because the `?` lets everyone in
+    - Write `uses «value»?` instead.
+      laros fix writes `uses`
+    - To turn people away, take out the `?`.
+S207.requires-maybe-on-a-page: `requires «value»?` turns nobody away, because the `?` lets everyone in
+    - To turn people away, take out the `?`.
 S208.not-in-a-function: `«word»` doesn't go in a function
     - It goes in a component, a page or a layout.
 S208.not-in-a-branch: `«word»` can't be inside «branch»
@@ -1546,11 +1546,16 @@ T014.shadowed-std-module: `«name»` is a local value here, shadowing the built-
     - Rename the local variable so `«name»` refers to the built-in module.
 T014.field-not-on-union: `«name»` isn't a member of `«type»`
     - Check which case of `«type»` you meant with `is` or `match` first.
+T014.no-such-case: `«type»` has no case called `«name»`
+    - It has «cases».
 T015.pattern-not-written: `regex` needs its pattern written right here, in quotes
     - Laros checks a pattern when it builds your app, so it can't come from somewhere else, and it can't have `@{ }` in it. Write it like this: `regex("^[a-z]+$")`.
     - To look for a text that's only known later, you don't need a pattern, for example: `title.includes(search)`.
 T015.flag-not-written: `«name»` needs `true` or `false` written right here
     - Laros checks a pattern when it builds your app. To have both, write two patterns and choose between them, for example: `if (isOn) regex("^a", «name»: true) else regex("^a")`.
+T015.only-in-tests: Only a test can call `«function»`
+    - To test with it, call it in a `test` block, or in a file that ends in `.test.lr`.
+    - In your app, take what a person gives you, like a field of a form.
 T015.not-callable: This is a `«found»`, so it can't be called
     - Remove the `( )`, or call a function or method instead.
 T015.js-value-call: Laros doesn't know what a `JsValue` is, so it can't be called
@@ -1891,5 +1896,15 @@ T040.time: There's no time «time»
 T041: `«currency»` isn't used any more, and this makes a new amount in it
     - To make an amount in today's money, use a currency that's still used, for example: `Money(500, Eur)`.
     - If you do need the old one, say why, in front of the function or the constant that this is in: `@allow(withdrawnCurrency, "your reason")`.
+T042.json: «what» can't be «verb»
+    - Only data can, like a `string`, a `number`, a date, a record or a list of those.
+T042.json-field: `«ty»` can't be «verb», because the field `«field»` is «inner»
+    - Leave `«field»` out, for example with a record that has only the fields you need.
+T042.text: «what» has no text form, so it can't be «place»
+    - Use what can be written as one text, like an id, a `number`, a date or a union whose cases hold nothing.
+T042.amount: An amount of money has no text form, so it can't be «place»
+    - Take the amount as a `string`, and make it with `Money.of`, for example: `Money.of(input.price, Inr)`.
+T042.list-in-a-form: The field `«field»` of a form can't be a list
+    - For a group of checkboxes, use a `Set`, for example: `Set<«item»> «field»`.
 L001: `Pii<«inner»?>` puts the `?` inside `Pii`
     - Put the `?` outside: `Pii<«inner»>?`. That way a missing value is `null`, not a hidden `null`.

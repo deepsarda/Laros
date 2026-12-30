@@ -1,7 +1,10 @@
 //! A case behind its union's name, as in `Plan.Free` (Language specification → Types → Unions). A slip in its name is
 //! told the case that's near, like one in a case alone.
 
+use laros_base::Name;
 use laros_diagnostics::messages::T014;
+use laros_diagnostics::{Arg, NoteId};
+use laros_hir::CurrencyId;
 
 use crate::programs::{Around, Says, assert_rows};
 
@@ -25,13 +28,26 @@ fn no_such(ty: &'static str, name: &'static str) -> Vec<Says> {
     vec![T014::NoSuchMember { ty, name }.into()]
 }
 
-/// What a union of the project says of a name that's near none of its cases.
-fn no_case(r#type: &'static str, name: &'static str) -> Vec<Says> {
-    vec![T014::FieldNotOnUnion { r#type, name }.into()]
+/// What a union's name says of a case that's near none of what it `has`.
+fn no_case<'a>(
+    r#type: &'static str,
+    name: &'static str,
+    has: impl IntoIterator<Item = &'a str>,
+) -> Vec<Says> {
+    let cases = Arg::names(NoteId::Names, has.into_iter().map(Name::new));
+    vec![
+        T014::NoSuchCase {
+            r#type,
+            name,
+            cases,
+        }
+        .into(),
+    ]
 }
 
 #[test]
 fn a_slip_in_a_case_behind_its_unions_name_is_told_the_case_that_is_near() {
+    let currencies = CurrencyId::all().map(CurrencyId::name);
     assert_rows(
         IN_SHOW,
         &[
@@ -88,14 +104,17 @@ fn a_slip_in_a_case_behind_its_unions_name_is_told_the_case_that_is_near() {
                 near("Plan", "Fre", "Free"),
             ),
             // What's near nothing.
-            ("Plan other = «Plan.Gold»", no_case("Plan", "Gold")),
+            (
+                "Plan other = «Plan.Gold»",
+                no_case("Plan", "Gold", ["Free", "Pro"]),
+            ),
             (
                 "Shape shape = «Shape.Hexagon»(2)",
-                no_case("Shape", "Hexagon"),
+                no_case("Shape", "Hexagon", ["Circle", "Square"]),
             ),
             (
                 "Currency paid = «Currency.Rupees»",
-                no_such("Currency", "Rupees"),
+                no_case("Currency", "Rupees", currencies.chain(["parse"])),
             ),
             (
                 "Result<number, SaveError> saved = «Result.Success»(1)",

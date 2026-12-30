@@ -1,7 +1,8 @@
 //! Parts of declarations, and what uses them.
 
+use laros_base::Name;
 use laros_diagnostics::{
-    Message,
+    Arg, Message, NoteId,
     messages::{L001, S020, S095, S108, S198, S204, T008, T009, T014, T015, T023},
 };
 
@@ -239,9 +240,10 @@ pub(super) fn rows() -> Vec<LostPart> {
                 ),
                 vec![
                     mismatch("Shape", "Dot"),
-                    T014::FieldNotOnUnion {
+                    T014::NoSuchCase {
                         r#type: "Shape",
                         name: "Dot",
+                        cases: Arg::names(NoteId::Names, ["Circle", "Square"].map(Name::new)),
                     }
                     .into(),
                 ],

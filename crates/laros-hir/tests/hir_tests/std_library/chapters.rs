@@ -30,6 +30,10 @@ const CALLED: [(&str, &str); 11] = [
     ("timer", "Timer"),
 ];
 
+/// How the signature of a function says that any number of values may follow, each with a name of its own. A library file
+/// has no words for them, so the checker reads them itself: `log.info("saved", id: id)`.
+const NAMED_VALUES: &str = "name: value, …)";
+
 /// The same for the `name` in `cookie T name` and in `metric Counter<L> name`.
 fn declared_value(code: &str) -> Option<(&str, String)> {
     match split(code, " ")[..] {
@@ -72,10 +76,12 @@ pub(super) fn entries(reference: &str, number: &str) -> Vec<Entry> {
     let (mut heading, mut header, mut above) = ("", None, Vec::new());
     // Under "A form's members", the table has a row for `Form<I, T, E>` itself, and those of its members below it.
     let (mut are_members, mut whose) = (false, None);
+    let (mut start, mut takes_named_values) = (all.len(), false);
     for line in text.lines() {
         if line.starts_with('#') {
             heading = code(line).next().unwrap_or(heading);
             (are_members, whose) = (line.ends_with("'s members"), None);
+            (start, takes_named_values) = (all.len(), false);
         }
         if let Some(facts) = line.strip_prefix("**Properties:** ") {
             for fact in code(facts.split(". ").next().unwrap_or(facts)) {
@@ -93,11 +99,21 @@ pub(super) fn entries(reference: &str, number: &str) -> Vec<Entry> {
             }
         }
         let header: &Vec<String> = header.get_or_insert_with(|| cells.clone());
+        match cells[0].as_str() {
+            "**Signature**" => takes_named_values = cells[1].contains(NAMED_VALUES),
+            "**Runs**" => {
+                let signatures = all[start..].iter_mut();
+                signatures.for_each(|it| it.is_for_servers = cells[1] == "server");
+            }
+            _ => {}
+        }
         let is_whose = Some(cells[0].trim_matches('`')).filter(|it| are_members && is_a_type(it));
         whose = is_whose.map(str::to_owned).or(whose);
         let entries = entries_of_a_row(heading, whose.as_deref(), header, &cells);
         for mut entry in entries {
             entry.row = format!("{number} {}", entry.row);
+            let many = entry.takes_many.take();
+            entry.takes_many = many.filter(|it| !takes_named_values || it.name != "…");
             all.extend(forms(entry.clone()));
             if with_position.contains(&entry.name.as_str()) {
                 let callback = entry.params.iter_mut().flatten().last();
@@ -146,7 +162,9 @@ fn entries_of_a_row(
         "Member" | "Copy" | "API" if !said.is_empty() => said,
         "Member" | "Copy" => vec![heading],
         "API" => Vec::from_iter(whose),
-        "Declaration" => Vec::new(),
+        "Declaration" | "Source" => Vec::new(),
+        // `serverFiles.path(name)`, among the settings of the same name.
+        "Setting" if cells[0].contains('(') => Vec::new(),
         _ if cells[0] == "**Signature**" => Vec::new(),
         _ => return Vec::new(),
     };
@@ -190,8 +208,15 @@ fn entries_on(
     let updates = code(column("Updates a `mut`")).next().and_then(read);
     let mut called: Vec<(&str, String)> = CALLED.map(|(it, ty)| (it, ty.to_owned())).into();
     called.extend(declared_value(heading));
-    let types: Vec<&str> = code(column("Type")).collect();
-    for (at, text) in signatures.into_iter().enumerate() {
+    // Other tables describe in words what's given.
+    let types = column(if header[0] == "Source" {
+        "Gives"
+    } else {
+        "Type"
+    });
+    let types: Vec<String> = code(types).map(type_given).collect();
+    let signatures: Vec<String> = signatures.into_iter().map(without_a_variable).collect();
+    for (at, text) in signatures.iter().map(String::as_str).enumerate() {
         // `Url(string literal)` is how the type's literal is written, and no function like `Password(string literal)`.
         if text.ends_with("(string literal)") && does.starts_with(A_LITERAL) {
             continue;
@@ -208,7 +233,8 @@ fn entries_on(
         };
         // `req.text()`, `req.bytes()` beside `string`, `Bytes`
         let ty = types.get(at).or(types.last());
-        entry.returns = entry.returns.or_else(|| ty.map(|it| (*it).to_owned()));
+        entry.returns = entry.returns.or_else(|| ty.cloned());
+        entry.is_for_servers = column("Runs") == "server";
         // `T? T.parse(string text)` and `T plus(…)`, on a `PlainDate`. The `T` of `T orBug(…)`, on a `T?`, stays.
         if let Some(ty) = value.filter(|_| !column("On").is_empty()) {
             let ty = ty.trim_end_matches('?');
@@ -270,6 +296,29 @@ fn entries_on(
         }
     }
     all
+}
+
+/// The type that `code` gives. One that's declared on the way, like `record PageWait { … }?`, has its name.
+fn type_given(code: &str) -> String {
+    let Some((name, _)) = code
+        .strip_prefix("record ")
+        .and_then(|it| it.split_once(' '))
+    else {
+        return code.to_owned();
+    };
+    let question = if code.ends_with('?') { "?" } else { "" };
+    format!("{name}{question}")
+}
+
+/// `Async<Draft<T>, E> draftOf(…)`, where a table has the whole `derived Async<Draft<T>, E> d = draftOf(…)`, since the
+/// function is for a `derived` only.
+fn without_a_variable(code: &str) -> String {
+    if let [variable, call] = split(code, " = ")[..]
+        && let ["derived", ty, _] = split(variable, " ")[..]
+    {
+        return format!("{ty} {call}");
+    }
+    code.to_owned()
 }
 
 /// `entry` as a member of a value of the type `ty`.

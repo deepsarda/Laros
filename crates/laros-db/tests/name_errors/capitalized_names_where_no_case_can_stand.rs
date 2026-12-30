@@ -136,10 +136,10 @@ fn the_name_offered_for_it_is_one_that_can_stand_before_a_dot() {
 fn an_unknown_tag_of_reads_or_writes_is_an_error_at_once() {
     let head = concat!(
         "newtype UserId(string)\n",
-        "union Scope = Mine | Team(string id)\n",
+        "union Scope = Mine | Shared\n",
         "tag Todos(UserId owner)\n",
         "tag Catalog\n",
-        "tag Shared(Scope scope)\n",
+        "tag Lists(Scope scope, UserId owner)\n",
     );
     let todoss = || unknown("Todoss", Some("Todos"));
     for (attribute, expected) in [
@@ -151,10 +151,10 @@ fn an_unknown_tag_of_reads_or_writes_is_an_error_at_once() {
         ("@writes(«Todoss»(owner: owner))", vec![todoss()]),
         ("@writes(«Nothing»)", vec![unknown_tag("Nothing")]),
         ("@reads(Todos(owner: owner), Catalog)", vec![]),
-        ("@reads(Shared(scope: Mine))", vec![]),
-        ("@reads(Shared(scope: Team(\"a\")))", vec![]),
+        ("@reads(Lists(scope: Mine, owner: owner))", vec![]),
+        ("@reads(Lists(scope: Shared, owner: UserId(\"a\")))", vec![]),
         (
-            "@reads(Shared(scope: «Scpe».Mine))",
+            "@reads(Lists(scope: «Scpe».Mine, owner: owner))",
             vec![unknown("Scpe", Some("Scope"))],
         ),
     ] {

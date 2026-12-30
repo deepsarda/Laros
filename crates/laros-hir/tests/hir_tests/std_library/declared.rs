@@ -2,7 +2,7 @@
 
 use laros_hir::{
     Body, BodyOwner, ClauseTypes, Expr, ExprId, Item, ItemKind, LibraryFile, LibraryFunction,
-    LibraryOwner, Path, Signature, TypeRef, TypeRefId,
+    LibraryOwner, Path, Signature, StdKind, TypeRef, TypeRefId,
 };
 use laros_syntax::parse_file;
 
@@ -36,6 +36,13 @@ pub(super) fn owners(file: &LibraryFile) -> Vec<&str> {
     let values: Vec<String> = values.collect();
     let of_a_value = types.filter(|it| *it != owner(file) && values.iter().any(|ty| ty == it));
     [owner(file)].into_iter().chain(of_a_value).collect()
+}
+
+/// Whether a value of the type `ty` in `file` is what the module's name is by itself: the `Session<T>` of `session`,
+/// where the `T` is the project's. The spec writes the functions of one on the module's name.
+fn is_the_module(file: &LibraryFile, ty: &str) -> bool {
+    let is_a_module = matches!(file.owner(), LibraryOwner::Std(id) if id.kind() == StdKind::Module);
+    is_a_module && ty.contains('<')
 }
 
 /// The value of the default that `text` writes, as the compiler reads it.
@@ -228,7 +235,8 @@ pub(super) fn function(file: &LibraryFile, function: &LibraryFunction) -> Entry 
     };
     let receiver = function
         .on_a_value
-        .then(|| params.remove(0).ty.expect("a type"));
+        .then(|| params.remove(0).ty.expect("a type"))
+        .filter(|ty| !is_the_module(file, ty));
     Entry {
         row: String::new(),
         owner: owner(file).to_owned(),
@@ -240,5 +248,6 @@ pub(super) fn function(file: &LibraryFile, function: &LibraryFunction) -> Entry 
         takes_many,
         updates: function.updates.as_ref().map(ToString::to_string),
         asks,
+        is_for_servers: false,
     }
 }

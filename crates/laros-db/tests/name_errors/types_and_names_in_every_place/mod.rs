@@ -48,6 +48,9 @@ const NO_FUNCTION: &str = "a cookie's type \"must be a type that can travel\", a
 const NO_TEXT: &str = "an `env` value may be of \"any type with a text form\", so it's no list, no map \
                        and no function (API reference → 5.2 The text-form rule)";
 
+const NO_TEXT_IN_A_TAG: &str = "each parameter of a tag \"is a type with a text form\", so it's no list and no \
+                                function (Declarations → Other declarations, rule 1)";
+
 /// The cells the table has none of, since the form's type can't be the place's, however it's
 /// written.
 const LEFT_OUT: &[Different] = &[
@@ -63,6 +66,9 @@ const LEFT_OUT: &[Different] = &[
     ("a setting's variable", "a: List<string>", NO_TEXT),
     ("a setting's variable", "a?: List<string>", NO_TEXT),
     ("a setting's variable", "Map<string, int> a", NO_TEXT),
+    ("a tag's parameter", "a: () => string", NO_TEXT_IN_A_TAG),
+    ("a tag's parameter", "a: List<string>", NO_TEXT_IN_A_TAG),
+    ("a tag's parameter", "a?: List<string>", NO_TEXT_IN_A_TAG),
     (
         "a function's return type",
         "list<string> a",
@@ -101,13 +107,16 @@ fn is_one_of(different: &[Different], place: &Place, form: &Form) -> bool {
 }
 
 /// Whether `form` in `place` gets a type with a text form instead of its own: "An `env` entry holds
-/// text", so no list or map fits there, and no type that has to be declared (Declarations → Scope).
+/// text", and so does a tag's parameter, so no list, map or function fits there, and no record or union of types that
+/// has to be declared (Declarations → Scope).
 fn gets_a_text_form(place: &Place, form: &Form) -> bool {
     let made = matches!(form.slip, Slip::Joined(..));
-    let holds_others = ["List<", "Map<", "Set<"]
+    let holds_others = ["List<", "Map<", "Set<", "() =>"]
         .iter()
         .any(|of| form.right.starts_with(of));
-    place.path == CONFIG && (made || holds_others)
+    let ty = form.right.trim_end_matches(" a").trim_end_matches('?');
+    let is_a_record = form.beside.contains(&format!("record {ty} "));
+    place.holds_text && (made || holds_others || is_a_record)
 }
 
 /// The form as Laros writes it in `place`: the value's words, then its type and its name.

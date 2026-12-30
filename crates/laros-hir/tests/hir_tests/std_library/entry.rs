@@ -27,6 +27,8 @@ pub(super) struct Entry {
     pub(super) updates: Option<String>,
     /// What its `where` asks of a type parameter: `T is Comparable`.
     pub(super) asks: Option<String>,
+    /// Whether the spec says that it runs on a server only.
+    pub(super) is_for_servers: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -68,7 +70,7 @@ impl Entry {
         self.name == declared.name
             && self.receiver.is_some() == declared.receiver.is_some()
             && is_type(self.receiver.as_deref(), declared.receiver.as_deref())
-            && is_type(self.returns.as_deref(), declared.returns.as_deref())
+            && self.returns_what(declared)
             && self.type_args == declared.type_args
             && match (&self.takes_many, &declared.takes_many) {
                 (None, None) => true,
@@ -79,6 +81,17 @@ impl Entry {
             && self.asks == declared.asks
             && self.params.as_ref().map(Vec::len) == declared.params.as_ref().map(Vec::len)
             && params.all(|(param, declared)| param.fits(declared))
+    }
+
+    /// Whether it gives what's `declared`. A call that waits is an `Async` in a library file, and a server has its
+    /// `Result`, so that's what the spec says of `push.send`.
+    fn returns_what(&self, declared: &Self) -> bool {
+        let gives = declared.returns.as_deref();
+        let waited_for = gives.and_then(|it| it.strip_prefix("Async"));
+        let waited_for = waited_for.filter(|_| self.is_for_servers);
+        let waited_for = waited_for.map(|of| format!("Result{of}"));
+        let says = self.returns.as_deref();
+        is_type(says, gives) || is_type(says, waited_for.as_deref())
     }
 
     /// It for one of the types that its row says in words: on a list of `ty`, or with a first argument of it.

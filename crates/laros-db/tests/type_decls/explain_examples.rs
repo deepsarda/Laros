@@ -348,6 +348,18 @@ const CASES: &[ExplainCase] = &[
         passing: "Money<Eur> fee = Money(500, Eur)\n",
     },
     ExplainCase {
+        code: Code::T042,
+        path: "lib/a.lr",
+        breaking: concat!(
+            "record SignIn { string name; Password password }\n",
+            "function string f(SignIn signIn) { return json.stringify(signIn) }\n",
+        ),
+        passing: concat!(
+            "record SignIn { string name; Password password }\n",
+            "function string f(SignIn signIn) { return json.stringify(signIn.name) }\n",
+        ),
+    },
+    ExplainCase {
         code: Code::L001,
         path: "lib/a.lr",
         breaking: "function void f(Pii<string?> email) {}\n",
