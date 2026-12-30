@@ -16911,6 +16911,7 @@ CreatedBucket made = storage.createBucket(name)?            <!-- the package han
 | --- | --- |
 | **You write the type you hold it as**: the package's own type by name, or a record or union of yours | `Stripe.Checkout.Session s = …` |
 | Outside a `db/` file, a package's value fits a record of yours **by its fields**; a nullable field, or one with a default, may be missing. A handle fits where its class, a base class or an interface it implements is expected | `AuthUser`, with the `id` and `name` the library's user has |
+| **A union of string literals** fits a union of yours when every literal names one of its cases, in a `db/` file as anywhere else. A string that the package's types don't list has no case then, so it's a value that doesn't fit, below | `Plan p = planOf(id)?`, where the binding file writes `"Free" \| "Paid"` |
 | Outside a `db/` file: **checked when you compile**, where the package declared the type. **Decoded when it arrives**, where it didn't (a `JsValue`, a type read at its limit). A `JsValue` that no type of yours is written for stays one | `List<Issue> issues = sql"select id, title from issues"?` |
 | **In a `db/` file, every value a call hands back is decoded when it arrives**, into the type you hold it as, whatever the package declares: its shape, its field checks, and its HTML cleaned (Language specification → **Types**, under **Reading: what the decoder does, by where the data comes from**). Where the package or the binding file declared a type, it's also **checked when you compile**, below | `return userById(conn, id.value)?` in a function that returns `User?`: `UserRow`'s `id` is a `string`, and it reads into `User`'s `UserId` |
 | A result object (`{ data, error }`, or `success: true` and `false`) fits a `Result` you write: `data` goes to `Ok`; `error`, **or a throw**, to `Err`, read into your error type by its fields | Resend's and Supabase's answers: `ResendError { string name; string message }` takes both (chapter 4) |
@@ -16957,6 +16958,7 @@ warning: Placed's checkout is nullable, and PlacedRow in bindings/db.ts has no s
 | A class instance | A handle | v1 |
 | A result object, `{ data, error }` | A `Result` you write | v1 |
 | A tuple of mixed types; a tuple of one type | A record of yours, by position; a `List` | v1 |
+| An object with any names: only an index signature, `{ [name: string]: T }` | `Map<string, T>`. With declared fields beside it, a handle: the declared ones have their types, and any other name is a `JsValue` | v1 |
 | `any`, `unknown`, `{}`, `object`, and a type that can't be translated | `JsValue`. A record of yours goes in as its JSON form, a fresh copy each call, so a package that compares by reference sees no two as the same. Held as a type of yours, a `JsValue` is decoded | v1 |
 | Any value a call in a `db/` file hands back | Decoded into the type you hold it as, by that type's JSON form, whatever the package declares (Language specification → **Types**, under **How a database call's value is read**) | v1 |
 
