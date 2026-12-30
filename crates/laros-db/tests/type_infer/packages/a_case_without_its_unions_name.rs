@@ -10,8 +10,9 @@ use crate::rows_in_a_project::assert_shown;
 /// Checks functions `work` of a file that imports the package's types.
 #[track_caller]
 fn assert_work(rows: Vec<(&str, Vec<Message>)>) {
-    let file =
-        |work| format!("import {{ Message, send }} from \"~/bindings/events.ts\"\n\n{work}\n");
+    let file = |work| {
+        format!("import {{ Message, Question, send }} from \"~/bindings/events.ts\"\n\n{work}\n")
+    };
     let files: Vec<_> = rows
         .into_iter()
         .map(|(work, says)| (file(work), says))
@@ -33,6 +34,9 @@ fn a_case_stands_alone_in_front_of_braces_where_its_union_is_expected() {
         "function Result<void, JsError> work(string q) { return send([System { content: \"Be brief.\" }, User { content: q }]) }",
         "function List<Message> work(List<string> all, boolean asked) { return all.map((string it) => if (asked) User { content: it } else System { content: it }) }",
         "function Message work(Message first = System { content: \"Be brief.\" }) { return first }",
+        // An item of a list, where a text could stand as well.
+        "function Question work(string q) { return { by: \"Asha\", content: [Text { text: q }, ImageUrl { image_url: { url: q } }] } }",
+        "function Question work(string q) { return { by: \"Asha\", content: [{ type: \"text\", text: q }] } }",
     ];
     assert_work(right.map(|work| (work, vec![])).into());
 }

@@ -11,6 +11,11 @@ export interface UserMessage { role: "user"; content: string; name?: string }
 export type Message = SystemMessage | UserMessage;
 export function send(messages: Message[]): void {}
 
+// What's asked is a text, or a list of parts.
+export interface TextPart { type: "text"; text: string }
+export interface ImagePart { type: "image_url"; image_url: { url: string } }
+export interface Question { by: string; content: string | (TextPart | ImagePart)[] }
+
 // Only one of them has a `kind`.
 export interface Card { kind: "credit"; digits: string }
 export interface Cash { amount: number }

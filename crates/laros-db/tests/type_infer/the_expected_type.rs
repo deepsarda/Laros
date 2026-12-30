@@ -11,6 +11,7 @@ use crate::programs::{
 const TYPES: &str = "\
 union Light = Shade | HalfSun | Sun
 union Plan = Free | Pro
+union Lights = type Light | type List<Light>
 record Address { string city }
 record User { string name; string? nickname; Address address; Pii<string> email }
 record Fee { Currency paid; number minor }
@@ -94,6 +95,21 @@ fn a_for_reads_the_cases_of_its_list_by_the_type_of_its_variable() {
                 .into(),
             ),
         ],
+    );
+}
+
+/// `Lights` has a single list, so that's what a list goes to.
+#[test]
+fn a_list_where_a_union_with_a_list_goes_is_read_by_its_items_type() {
+    assert_read(
+        &[
+            (
+                "Lights all = [Shade, Sun]",
+                &["Shade: Light", "Sun: Light", "[Shade, Sun]: List<Light>"],
+            ),
+            ("Lights none = []", &["[]: List<Light>"]),
+        ],
+        vec![("Lights all = [Shade, «n»]", mismatch("number", "Light"))],
     );
 }
 
