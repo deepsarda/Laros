@@ -272,10 +272,7 @@ fn a_function_is_called_first() {
 /// "`@{ }` never turns `null` into empty text by itself, so a value that's missing is always handled on purpose."
 #[test]
 fn a_value_that_may_be_null_says_what_shows_instead() {
-    let maybe_null = |shown, ty| {
-        let instead = "nothing";
-        T028::MaybeNull { shown, ty, instead }.into()
-    };
+    let maybe_null = |shown, ty| T028::MaybeNull { shown, ty }.into();
     SHOWN.assert_mistakes(vec![
         (
             "<p>@{«nickname»}</p>",
@@ -318,16 +315,21 @@ fn a_value_that_may_be_null_says_what_shows_instead() {
             maybe_null("names[0]", "string?"),
             "<p>@{names[0] ?? \"nobody\"}</p>",
         ),
-        // What stands there in place of private data has its label too, which markup can't have.
+        // `nothing` can stand there whatever the value is: private data, or HTML of a visitor.
         (
             "<p>@{«user.phone»}</p>",
-            T028::MaybeNull {
-                shown: "user.phone",
-                ty: "string?",
-                instead: "\"\"",
-            }
-            .into(),
-            "<p>@{user.phone ?? \"\"}</p>",
+            maybe_null("user.phone", "string?"),
+            "<p>@{user.phone ?? nothing}</p>",
+        ),
+        (
+            "<p>@{«amount»}</p>",
+            maybe_null("amount", "number?"),
+            "<p>@{amount ?? nothing}</p>",
+        ),
+        (
+            "<div>@{«html»}</div>",
+            maybe_null("html", "SafeHtml?"),
+            "<div>@{html ?? nothing}</div>",
         ),
         // On an attribute, `null` leaves it out, and a prop takes what its type says.
         (
@@ -350,31 +352,6 @@ fn a_value_that_may_be_null_says_what_shows_instead() {
             "«footer»",
             maybe_null("footer", "Markup?"),
             "footer ?? nothing",
-        ),
-    ]);
-}
-
-/// `nothing` is markup, and `""` a text. Neither has one type with a `SafeHtml` or with private data that's a number, so
-/// the advice is only to test the value.
-#[test]
-fn a_value_that_may_be_null_is_tested_first_where_nothing_can_stand_for_it() {
-    let to_test = |shown, ty| T028::MaybeNullToTest { shown, ty }.into();
-    SHOWN.assert_mistakes(vec![
-        (
-            "<div>@{«html»}</div>",
-            to_test("html", "SafeHtml?"),
-            "<div>@if (html != null) { <b>@{html}</b> }</div>",
-        ),
-        (
-            "<p>@{«amount»}</p>",
-            to_test("amount", "number?"),
-            "<div>@if (amount != null) { <p>@{amount}</p> }</div>",
-        ),
-        // Of its own kind, something can stand there.
-        (
-            "<p>@{«amount»} left</p>",
-            to_test("amount", "number?"),
-            "<p>@{amount ?? 0} left</p>",
         ),
     ]);
 }
@@ -406,10 +383,7 @@ fn a_value_thats_tested_for_null_is_shown() {
 /// "In a `match` that produces markup, an arm without braces is one markup statement."
 #[test]
 fn an_arm_that_may_give_null_says_what_shows_instead() {
-    let maybe_null = |shown, ty| {
-        let instead = "nothing";
-        T028::MaybeNull { shown, ty, instead }.into()
-    };
+    let maybe_null = |shown, ty| T028::MaybeNull { shown, ty }.into();
     SHOWN.assert_mistakes(vec![
         (
             "match (plan) {\n  Free => «nickname»\n  Pro => \"Pro\"\n}",

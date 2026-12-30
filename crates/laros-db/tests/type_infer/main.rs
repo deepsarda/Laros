@@ -81,6 +81,7 @@
 //! - `what_a_slot_fills.rs`: where a `<slot>` may stand, and a prop that it fills twice or doesn't name.
 //! - `what_an_insertion_shows.rs`: the values that `@{ }` between tags can show, and what the others say.
 //! - `what_a_text_in_quotes_shows.rs`: the same for a `@{ }` inside a text in quotes.
+//! - `what_a_choice_shows.rs`: `@{stock ?? "none"}`, where each value is asked by itself.
 //! - `what_nothing_shows.rs`: a value or a tag on a line of its own that isn't on the page.
 //! - `who_steers_a_live_value.rs`: `refresh`, `run`, `submit` and the like, which only the owner of the value calls.
 //! - `types_that_ship_later.rs`: `Component<P>` and `Locale`, which this version doesn't have.
@@ -213,6 +214,7 @@ mod values_that_nearly_fit;
 mod variables_of_env;
 mod variables_of_env_after_a_test;
 mod what_a_call_gives;
+mod what_a_choice_shows;
 mod what_a_lambda_gives;
 mod what_a_mock_gives;
 mod what_a_slot_fills;

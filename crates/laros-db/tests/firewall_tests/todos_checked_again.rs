@@ -182,8 +182,7 @@ const OF_TODO: &[(&str, &[&str])] = &[
 fn another_type_of_a_field_checks_what_reads_or_builds_the_record_again() {
     let shown = "todo.title";
     let ty = "string?";
-    let instead = "nothing";
-    let maybe = T028::MaybeNull { shown, ty, instead };
+    let maybe = T028::MaybeNull { shown, ty };
     let bodies: &[(&str, &[&str])] = &[("TodoItem", CHECKED), ("Todos", &["infer"])];
     assert_edits(
         PROJECT,
