@@ -5,7 +5,9 @@ use std::cmp::Reverse;
 use std::ops::Range;
 
 use laros_base::{ItemKey, ItemKind, ItemName, Name};
-use laros_db::{DbLocate, ItemId, LarosDb, body, infer, match_report, placed_diagnostics};
+use laros_db::{
+    DbLocate, ItemId, LarosDb, body, file_diagnostics, infer, match_report, placed_diagnostics,
+};
 use laros_diagnostics::messages::T010;
 use laros_diagnostics::{
     Anchor, BodyNode, BodyPart, BodyRef, Change, Code, CommandKind, Locate, Message, NoSource,
@@ -14,7 +16,7 @@ use laros_diagnostics::{
 use laros_hir::{Body, Expr, ExprId};
 use laros_types::{ImplOf, Ty, print_ty_with};
 
-use crate::{RenderedDiag, assert_no_leaked_vars, item_key, make_db, render_diags};
+use crate::{RenderedDiag, assert_no_leaked_vars, fp, item_key, make_db, render_diags};
 
 /// The declaration that a row is about, with its file.
 #[derive(Debug, Clone, Copy)]
@@ -75,13 +77,26 @@ pub(crate) fn number_for_duration(value: &str) -> Message {
     .into()
 }
 
-/// The checker's errors on a declaration, in the order of their places. Of two that begin at one place, the longer
-/// comes first.
-fn errors_of(db: &LarosDb, item: ItemId<'_>) -> Vec<RenderedDiag> {
+/// Every error of a program's files, all of a line and not only the first.
+fn errors_of(db: &LarosDb, program: Program<'_>) -> Vec<RenderedDiag> {
+    let beside = program.beside.iter().map(|(path, _)| *path);
+    let files = beside.chain([program.path]);
+    let files = files.filter_map(|path| db.laros_file(&fp(path)));
+    let found = files.flat_map(|file| render_diags(db, &file_diagnostics(db, file)));
+    in_order(found.collect())
+}
+
+/// The checker's errors on a declaration.
+fn errors_of_the_checker(db: &LarosDb, item: ItemId<'_>) -> Vec<RenderedDiag> {
     let mut found = render_diags(db, &infer(db, item).diagnostics);
     found.extend(render_diags(db, &match_report(db, item).diagnostics));
-    found.sort_by_key(|e| e.range.clone().map(|r| (r.start, Reverse(r.end))));
-    found
+    in_order(found)
+}
+
+/// `errors` in the order of their places. Of two that begin at one place, the longer comes first.
+fn in_order(mut errors: Vec<RenderedDiag>) -> Vec<RenderedDiag> {
+    errors.sort_by_key(|e| e.range.clone().map(|r| (r.start, Reverse(r.end))));
+    errors
 }
 
 /// The project of a program that has no error but `of_imports`, each with its line, and the program's own declaration.
@@ -94,8 +109,8 @@ fn without_errors(
     of_imports: &[(u32, Message)],
 ) -> Result<(LarosDb, ItemKey), String> {
     let db = program.db(program.source);
-    let front_end = placed_diagnostics(&db, CommandKind::Check);
-    let found = front_end.iter().map(|e| {
+    let errors = placed_diagnostics(&db, CommandKind::Check);
+    let found = errors.iter().map(|e| {
         let line = e.range.map(|range| range.line);
         (line, e.code, e.message.to_string(), e.fix.to_string())
     });
@@ -104,20 +119,15 @@ fn without_errors(
         (Some(*line), m.code(), text.to_string(), help.to_string())
     });
     if !found.eq(expected) {
-        return Err(format!("the front end refuses it: {front_end:?}"));
+        let lines = errors_of(&db, program).into_iter().map(|e| {
+            let place = e.text.as_deref().unwrap_or("no place");
+            format!("{} at `{place}`: {}", e.code, e.message)
+        });
+        return Err(lines.collect::<Vec<_>>().join("\n"));
     }
     let key = item_key(&db, program.path, program.item);
-    let item = ItemId::new(&db, key.clone());
-    assert_no_leaked_vars(&infer(&db, item));
-    let errors = errors_of(&db, item);
-    if errors.is_empty() {
-        return Ok((db, key));
-    }
-    let lines = errors.iter().map(|e| {
-        let place = e.text.as_deref().unwrap_or("no place");
-        format!("{} at `{place}`: {}", e.code, e.message)
-    });
-    Err(lines.collect::<Vec<_>>().join("\n"))
+    assert_no_leaked_vars(&infer(&db, ItemId::new(&db, key.clone())));
+    Ok((db, key))
 }
 
 /// Where a node of the declaration's block stands in its file.
@@ -302,19 +312,21 @@ pub(crate) fn unmarked(marked: &str) -> (String, Vec<Range<u32>>) {
     (source, places)
 }
 
-/// What's different between the errors of a program and `says`, one for each `«…»` in its source, in their order. The
-/// front end has none, since a row that it refuses would say nothing about types.
+/// What's different between the errors of a program and `says`, one for each `«…»` in its source, in their order.
 pub(crate) fn wrong_errors(program: Program<'_>, says: &[Says]) -> Option<String> {
-    let (source, _) = unmarked(program.source);
-    let front_end = placed_diagnostics(&program.db(&source), CommandKind::Check);
-    if !front_end.is_empty() {
-        return Some(format!("  the front end refuses it: {front_end:?}"));
-    }
-    wrong_errors_of_the_checker(program, says)
+    wrong_errors_among(program, says, |db, _| errors_of(db, program))
 }
 
 /// The same for a program that the front end refuses, whose error the checker shouldn't repeat.
 pub(crate) fn wrong_errors_of_the_checker(program: Program<'_>, says: &[Says]) -> Option<String> {
+    wrong_errors_among(program, says, errors_of_the_checker)
+}
+
+fn wrong_errors_among(
+    program: Program<'_>,
+    says: &[Says],
+    errors: impl Fn(&LarosDb, ItemId<'_>) -> Vec<RenderedDiag>,
+) -> Option<String> {
     let (source, places) = unmarked(program.source);
     assert_eq!(
         places.len(),
@@ -324,7 +336,7 @@ pub(crate) fn wrong_errors_of_the_checker(program: Program<'_>, says: &[Says]) -
     let db = program.db(&source);
     let item = ItemId::new(&db, item_key(&db, program.path, program.item));
     assert_no_leaked_vars(&infer(&db, item));
-    let found = errors_of(&db, item);
+    let found = errors(&db, item);
 
     let fits = found.len() == says.len()
         && found

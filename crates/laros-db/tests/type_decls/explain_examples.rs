@@ -32,12 +32,6 @@ fn body_codes(db: &LarosDb, path: &str) -> Vec<Code> {
     codes
 }
 
-fn all_codes(db: &LarosDb, path: &str) -> Vec<Code> {
-    let mut codes = placed_codes(db);
-    codes.extend(body_codes(db, path));
-    codes
-}
-
 const CASES: &[ExplainCase] = &[
     ExplainCase {
         code: Code::T001,
@@ -495,7 +489,7 @@ fn every_t_and_l_code_has_explain_text_exact_breaking_example_and_clean_passing_
         let broken_codes = if case.code == Code::T021 {
             body_codes(&broken_db, case.path)
         } else {
-            all_codes(&broken_db, case.path)
+            placed_codes(&broken_db)
         };
         assert_eq!(
             broken_codes,
@@ -506,7 +500,7 @@ fn every_t_and_l_code_has_explain_text_exact_breaking_example_and_clean_passing_
 
         let ok_db = make_db(&[(case.path, case.passing)]);
         assert_eq!(
-            all_codes(&ok_db, case.path),
+            placed_codes(&ok_db),
             vec![],
             "{:?} passing example must emit zero diagnostics",
             case.code

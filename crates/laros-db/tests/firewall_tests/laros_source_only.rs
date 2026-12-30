@@ -290,7 +290,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
     );
     db.set_file(
         fp("lib/a.server.lr"),
-        "export function void touch() {\n  log.info(db.todos.list())\n}\n",
+        "export function void touch() {\n  log.info(\"seen\", todos: db.todos.list())\n}\n",
     );
     db.set_file(
         fp("routes/page.lr"),

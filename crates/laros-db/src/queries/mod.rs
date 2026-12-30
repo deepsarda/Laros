@@ -13,11 +13,11 @@ mod types;
 // The queries that read a file as Laros are keyed by its `SourceFile`, as salsa needs, and are
 // reached from outside the crate only through `crate::laros_file`, whose functions take a
 // `LarosFile`.
-pub(crate) use diagnostics::{file_diagnostics, front_end_diagnostics};
 pub use diagnostics::{
-    placed_diagnostics, project_and_route_diagnostics, shown_diagnostics,
+    as_shown, placed_diagnostics, project_and_route_diagnostics, shown_diagnostics,
     suppress_allowed_diagnostics as suppress_allowed,
 };
+pub(crate) use diagnostics::{file_diagnostics, front_end_diagnostics};
 pub(crate) use files::line_map;
 pub use files::{content_files, file_at, files_in};
 pub use hir::{

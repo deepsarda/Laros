@@ -4,9 +4,10 @@
 use std::ops::Range;
 
 use laros_base::FilePath;
-use laros_db::{DbLocate, LarosDb, diagnostics_in_project, shown_diagnostics};
+use laros_db::{DbLocate, LarosDb};
 use laros_diagnostics::{Anchor, Change, Code, Diagnostic, Message};
 
+use crate::but_the_types::{found_but_the_types, shown_but_the_types};
 use crate::edits::{as_replacements, bytes_of, with_rename, with_rewrites, with_safety};
 
 /// One error as it's compared: where it is, then what it says, on a line each. An error at a
@@ -30,9 +31,9 @@ pub(crate) fn project<'p>(files: &[(&'p str, &str)]) -> (LarosDb, Vec<Mark<'p>>)
     (db, marks)
 }
 
-/// The errors of the project `files`, which `db` holds: each one about a name, and the others that people
-/// see. They see [one for a line](shown_diagnostics), but what's tested here is which names are
-/// found, and a line may look up several, or have another mistake beside them.
+/// The errors of the project `files`, which `db` holds, but those of its types: each one about a name, and the
+/// others that people see. They see [one for a line](shown_but_the_types), but what's tested here is which
+/// names are found, and a line may look up several, or have another mistake beside them.
 pub(crate) fn errors_of(db: &LarosDb, files: &[(&str, &str)]) -> Vec<Line> {
     errors_as(db, files, sentences)
 }
@@ -49,10 +50,7 @@ pub(crate) fn errors_as(
         let Some(file) = db.laros_file(&fp(path)) else {
             continue;
         };
-        let (all, shown) = (
-            diagnostics_in_project(db, file),
-            shown_diagnostics(db, file),
-        );
+        let (all, shown) = (found_but_the_types(db, file), shown_but_the_types(db, file));
         let is_name_error = |d: &Diagnostic| {
             let is_of_the_file =
                 matches!(d.code(), Code::F057 | Code::F058 | Code::F059 | Code::F060);

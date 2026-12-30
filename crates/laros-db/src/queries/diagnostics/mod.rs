@@ -1,8 +1,8 @@
 //! Two-tier diagnostic aggregation and placement.
 //!
 //! - [`file_diagnostics`] is the fast per-file path (used by LSP and per-file checks):
-//!   [`front_end_diagnostics`], [`decl_checks`], and the markup's [`parse_back`] and [`fit_checks`]. Type
-//!   checking of bodies and match exhaustiveness come here too.
+//!   [`front_end_diagnostics`], then of each declaration its [`decl_checks`], the types in its bodies
+//!   ([`infer`]), its `match`es ([`match_report`]), and its markup ([`parse_back`] and [`fit_checks`]).
 //! - [`project_and_route_diagnostics`] collects whole-project, route, and non-`.lr` diagnostics
 //!   (constant cycles, layout fit, project-level config checks, and `bindings/*.ts`).
 //! - [`placed_diagnostics`] merges both tiers grouped by target file (including non-`.lr` files
@@ -35,7 +35,7 @@ use super::names_elsewhere::diagnostics_in_project;
 use super::project::project_modules;
 use super::renames::give_renames;
 use super::syntax::{file_kind, validate};
-use super::types::decl_checks;
+use super::types::{decl_checks, infer, match_report};
 use allow::suppress_allowed;
 pub use allow::suppress_allowed as suppress_allowed_diagnostics;
 
@@ -102,8 +102,8 @@ pub(crate) fn front_end_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagn
 
 /// Fast per-file diagnostic tier (for LSP and single-file checks).
 ///
-/// Combines [`front_end_diagnostics`] with declaration-level type checks (`decl_checks`) and the check of the
-/// markup (`parse_back`, `fit_checks`).
+/// Combines [`front_end_diagnostics`] with what the types and the markup of each declaration have wrong, in the
+/// order of the declarations.
 #[salsa::tracked(returns(clone))]
 pub(crate) fn file_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic]> {
     let front_end = front_end_diagnostics(db, file);
@@ -112,6 +112,8 @@ pub(crate) fn file_diagnostics(db: &dyn Db, file: SourceFile) -> Arc<[Diagnostic
     for item in tree.all_items() {
         let item_id = ItemId::new(db, item.key.clone());
         out.extend(decl_checks(db, item_id).iter().cloned());
+        out.extend(infer(db, item_id).diagnostics.iter().cloned());
+        out.extend(match_report(db, item_id).diagnostics.iter().cloned());
         out.extend(parse_back(db, item_id).iter().cloned());
         out.extend(fit_checks(db, item_id).iter().cloned());
     }
@@ -166,18 +168,18 @@ pub fn placed_diagnostics(db: &dyn Db, command: CommandKind) -> Vec<PlacedDiagno
     place_all(&all, &locate, command)
 }
 
-/// The diagnostics of `file` that people see, of [all it has](diagnostics_in_project): `@allow`
-/// suppression, [one for a line](one_per_line), and rename quick fixes for names with the wrong
-/// first letter. It reads where code stands, so it's no query: only what shows errors asks for it.
+/// The diagnostics of `file` that people see, of [all it has](diagnostics_in_project). It reads where
+/// code stands, so it's no query: only what shows errors asks for it.
 #[must_use]
 pub fn shown_diagnostics(db: &dyn Db, file: LarosFile) -> Vec<Diagnostic> {
-    let locate = DbLocate::new(db);
-    finalize_file_diagnostics(
-        db,
-        &locate,
-        Some(file.source()),
-        diagnostics_in_project(db, file),
-    )
+    as_shown(db, file, diagnostics_in_project(db, file))
+}
+
+/// What people see of `found` in `file`: `@allow` suppression, [one for a line](one_per_line), and rename
+/// quick fixes for names with the wrong first letter.
+#[must_use]
+pub fn as_shown(db: &dyn Db, file: LarosFile, found: Vec<Diagnostic>) -> Vec<Diagnostic> {
+    finalize_file_diagnostics(db, &DbLocate::new(db), Some(file.source()), found)
 }
 
 /// Applies `@allow` suppression, `one_per_line`, and (for Laros files) rename quick fixes to one

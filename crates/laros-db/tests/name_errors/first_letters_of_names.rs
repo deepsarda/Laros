@@ -11,11 +11,11 @@
 //! declaration. A capitalized value may be a case, which waits for its type, so in the lines it's
 //! read before a `.`, or is a name of JavaScript's, like `Date`.
 
-use laros_db::shown_diagnostics;
 use laros_diagnostics::Code;
 use laros_diagnostics::messages::S013;
 use laros_diagnostics::words::Place;
 
+use crate::but_the_types::shown_but_the_types;
 use crate::edits::with_changes;
 use crate::{
     Expected, assert_errors, assert_no_errors, assert_reported, compare, error, fp, of_word,
@@ -299,7 +299,7 @@ fn laros_fix_leaves_a_tag_alone_that_is_called_like_a_function_it_renames() {
     };
     let wrong = file("Card");
     let (db, _) = project(&[(COMPONENT, &wrong)]);
-    let shown = shown_diagnostics(&db, db.laros_file(&fp(COMPONENT)).expect("a Laros file"));
+    let shown = shown_but_the_types(&db, db.laros_file(&fp(COMPONENT)).expect("a Laros file"));
     let [error] = &shown[..] else {
         panic!("one error is wanted, not {shown:?}");
     };

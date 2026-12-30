@@ -4,8 +4,7 @@
 //! `env`. A component may also be used by the name that the error says to write: once it's renamed, that
 //! use is right.
 
-use laros_db::shown_diagnostics;
-
+use crate::but_the_types::shown_but_the_types;
 use crate::edits::with_changes;
 use crate::{
     Expected, assert_errors, assert_reported, compare, fp, near_in_file, project, wrong_letter,
@@ -135,7 +134,7 @@ fn laros_fix_writes_the_right_name_in_each_file_that_uses_it() {
             .map(|(path, text)| (*path, text.replace('§', line.wrong)));
         let (db, _) = project(&texts.each_ref().map(|(path, text)| (*path, &**text)));
         let file = db.laros_file(&fp(line.declaring.0)).expect("a Laros file");
-        let errors = shown_diagnostics(&db, file);
+        let errors = shown_but_the_types(&db, file);
         let edit = errors
             .iter()
             .find_map(|error| error.edit.as_ref())

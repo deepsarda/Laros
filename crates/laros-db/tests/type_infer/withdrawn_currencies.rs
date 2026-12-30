@@ -2,9 +2,9 @@
 //! says why (API reference → 1.9 `Money<C>`, `Currency` and `Rounding`, under `Currency`; Language specification →
 //! Attributes → Silencing a lint).
 
-use laros_db::{ItemId, file_items, infer, placed_diagnostics, suppress_allowed};
+use laros_db::{diagnostics_in_project, suppress_allowed};
 use laros_diagnostics::messages::{T010, T041};
-use laros_diagnostics::{CommandKind, Message, NoSource};
+use laros_diagnostics::{Message, NoSource};
 
 use crate::programs::{assert_no_row_is_wrong, unmarked};
 use crate::{fp, make_db, render_diags};
@@ -17,16 +17,8 @@ fn assert_files(rows: Vec<(&str, &str, Vec<Message>)>) {
         let (source, places) = unmarked(marked);
         assert_eq!(places.len(), says.len(), "a place for each message");
         let db = make_db(&[(path, &source)]);
-        let front_end = placed_diagnostics(&db, CommandKind::Check);
-        assert!(front_end.is_empty(), "{source}\n{front_end:?}");
-
         let file = db.laros_file(&fp(path)).expect("a Laros file");
-        let items = file_items(&db, file);
-        let of_bodies = items.all_items().flat_map(|item| {
-            let inferred = infer(&db, ItemId::new(&db, item.key.clone()));
-            inferred.diagnostics.clone()
-        });
-        let mut left = of_bodies.collect();
+        let mut left = diagnostics_in_project(&db, file);
         suppress_allowed(&db, &mut left);
         let mut found: Vec<_> = render_diags(&db, &left)
             .into_iter()

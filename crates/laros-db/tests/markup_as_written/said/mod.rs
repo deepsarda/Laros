@@ -16,7 +16,7 @@ use std::cmp::Reverse;
 use std::ops::Range;
 
 use laros_base::FilePath;
-use laros_db::{DbLocate, ItemId, LarosDb, file_items, infer, match_report, shown_diagnostics};
+use laros_db::{DbLocate, LarosDb, shown_diagnostics};
 use laros_diagnostics::messages::H003;
 use laros_diagnostics::{Change, Diagnostic, Locate, Message, Place};
 
@@ -47,19 +47,13 @@ fn path_of(path: &str) -> FilePath {
     FilePath::new(path).expect("a valid path")
 }
 
-/// Every error of a project, those of types too, by their files and places.
+/// The errors that people see in a project, by their files and places.
 fn errors_in(db: &LarosDb, files: &[File<'_>]) -> Vec<Placed> {
     let locate = DbLocate::new(db);
     let mut all = Vec::new();
     for (path, text) in files {
         let file = db.laros_file(&path_of(path)).expect("a Laros file");
-        let mut errors = shown_diagnostics(db, file);
-        for item in file_items(db, file).all_items() {
-            let item = ItemId::new(db, item.key.clone());
-            errors.extend_from_slice(&infer(db, item).diagnostics);
-            errors.extend_from_slice(&match_report(db, item).diagnostics);
-        }
-        let mut placed: Vec<Placed> = errors
+        let mut placed: Vec<Placed> = shown_diagnostics(db, file)
             .into_iter()
             .map(|error| {
                 let range = locate.range(&error.anchor);

@@ -13,12 +13,13 @@ mod uses_of_one_name;
 mod when_laros_fix_writes_no_import;
 mod words_of_other_languages;
 
-use laros_db::{DbLocate, LarosDb, shown_diagnostics};
+use laros_db::{DbLocate, LarosDb};
 use laros_diagnostics::{
     Arg, NoteId,
     messages::{F007, F034},
 };
 
+use crate::but_the_types::shown_but_the_types;
 use crate::edits::{as_replacements, bytes_of};
 use crate::{
     Expected, Line, assert_no_errors, error, fp, line_of, no_type, project, sentences, unknown,
@@ -87,12 +88,12 @@ fn import_line(name: &str, path: &str) -> Arg {
     NoteId::ImportFromFile.with([path, name, &module_of(path)])
 }
 
-/// The errors that people see in the project `files`, which `db` holds.
+/// The errors that people see in the project `files`, which `db` holds, but those of its types.
 fn shown_in(db: &LarosDb, files: &[(&str, &str)]) -> Vec<Line> {
     let laros = files
         .iter()
         .filter_map(|(path, _)| db.laros_file(&fp(path)));
-    let shown = laros.flat_map(|file| shown_diagnostics(db, file));
+    let shown = laros.flat_map(|file| shown_but_the_types(db, file));
     shown.map(|error| line_of(db, &error, sentences)).collect()
 }
 
@@ -170,7 +171,7 @@ fn after_an_edit(files: &[(&str, &str)]) -> Option<String> {
     let (path, marked) = files.last().expect("a file");
     let (db, _) = project(files);
     let file = db.laros_file(&fp(path)).expect("a Laros file");
-    let edit = shown_diagnostics(&db, file)
+    let edit = shown_but_the_types(&db, file)
         .into_iter()
         .find_map(|error| error.edit.filter(|edit| edit.safe))?;
     let locate = DbLocate::new(&db);

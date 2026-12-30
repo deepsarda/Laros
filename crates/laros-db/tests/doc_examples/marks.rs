@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use laros_db::{
-    DbLocate, ItemId, LarosDb, LarosFile, diagnostics_in_project, file_items, infer, match_report,
-    project_and_route_diagnostics, suppress_allowed,
+    DbLocate, LarosDb, LarosFile, diagnostics_in_project, project_and_route_diagnostics,
+    suppress_allowed,
 };
 use laros_diagnostics::{Diagnostic, LineMap, Locate, Severity, one_per_line};
 use laros_docs::ExtractionResult;
@@ -223,17 +223,12 @@ impl<'a> Program<'a> {
     }
 }
 
-/// Every error of `file`, those inside its bodies and those of the whole project too.
+/// Every error of `file`, those of the whole project too.
 fn all_errors(db: &LarosDb, file: LarosFile) -> Vec<Diagnostic> {
     let path = file.source().path(db);
     let mut errors = project_and_route_diagnostics(db).to_vec();
     errors.retain(|error| error.anchor.file() == Some(path));
     errors.extend(diagnostics_in_project(db, file));
-    for item in file_items(db, file).all_items() {
-        let id = ItemId::new(db, item.key.clone());
-        errors.extend(infer(db, id).diagnostics.iter().cloned());
-        errors.extend(match_report(db, id).diagnostics.iter().cloned());
-    }
     suppress_allowed(db, &mut errors);
     errors
 }

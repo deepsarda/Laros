@@ -119,6 +119,7 @@ mod words_of_laros_called_as_functions;
 
 // What the tests are written with.
 mod assertions;
+mod but_the_types;
 mod common_errors;
 mod expected;
 mod projects;

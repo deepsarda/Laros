@@ -36,18 +36,17 @@ fn t010_and_l001_cover_mismatches_labels_and_unreadable_literals() {
         ]
     );
 
-    // `Pii<string?>` emits `L001` in `file_diagnostics` (`decl_checks`); `Pii<string>?` is clean.
+    // `Pii<string?>` emits `L001` (`decl_checks`), behind those of `f`; `Pii<string>?` is clean.
     let lf = db.laros_file(&fp("lib/a.lr")).unwrap();
-    assert_eq!(
-        render_diags(&db, &file_diagnostics(&db, lf)),
-        vec![RenderedDiag::expected(
-            L001 { inner: "string" },
-            "lib/a.lr",
-            src,
-            "Pii<string?>",
-            0,
-        )]
-    );
+    let mut of_the_file = infer_diags_rendered(&db, "lib/a.lr", "f");
+    of_the_file.push(RenderedDiag::expected(
+        L001 { inner: "string" },
+        "lib/a.lr",
+        src,
+        "Pii<string?>",
+        0,
+    ));
+    assert_eq!(render_diags(&db, &file_diagnostics(&db, lf)), of_the_file);
 }
 
 #[test]

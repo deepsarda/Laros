@@ -305,9 +305,6 @@ pub fn decl_checks<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<[Diagnostic]>
 /// Firewall: reads the two bodies and their resolutions and kinds strictly for `item` itself, its signature's
 /// only where that has code. Every cross-item read goes through `DbDecl` (declarations/signatures only) and is
 /// recorded in [`InferenceResult::compiled_against`].
-///
-/// Its diagnostics are NOT yet part of `file_diagnostics` / `placed_diagnostics`: correct programs still have
-/// errors here, until every member of the standard library has a type.
 #[salsa::tracked(returns(clone))]
 pub fn infer<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<InferenceResult> {
     let key = item.key(db);
@@ -336,8 +333,7 @@ pub fn infer<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<InferenceResult> {
 /// match (Compiler → 11. Type checking → The match check).
 ///
 /// Firewall: reads `body`, `infer` and, where the signature has code, `signature_body` for `item` itself, and
-/// the declarations of the matched types. Its diagnostics aren't part of `file_diagnostics` yet, as those of
-/// [`infer`].
+/// the declarations of the matched types.
 #[salsa::tracked(returns(clone))]
 pub fn match_report<'db>(db: &'db dyn Db, item: ItemId<'db>) -> Arc<MatchReport> {
     let inferred = infer(db, item);

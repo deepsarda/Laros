@@ -1,13 +1,12 @@
 //! What a test for `null` still says after a branch with an assignment in it: the branch goes on or returns, or the
 //! assignment stands in code that runs later.
 
-use laros_db::{ItemId, body, placed_diagnostics};
-use laros_diagnostics::CommandKind;
+use laros_db::{ItemId, body, file_diagnostics};
 use laros_diagnostics::messages::T016;
 use laros_hir::{Expr, ExprId, Stmt};
 use laros_types::print_ty;
 
-use crate::{RenderedDiag, infer_named, item_key, make_db, render_diags};
+use crate::{RenderedDiag, fp, infer_named, item_key, make_db, render_diags};
 
 /// The body of a declaration, inside `if (s != null) { … }`. What stands below the row reads `s` once more.
 struct Tested {
@@ -58,9 +57,12 @@ impl Tested {
     fn reads_of_s(&self, row: &str) -> (Vec<Box<str>>, Vec<RenderedDiag>) {
         let source = self.source(row);
         let db = make_db(&[(self.path, &source)]);
-        assert_eq!(placed_diagnostics(&db, CommandKind::Check), vec![], "{row}");
         let body = body(&db, ItemId::new(&db, item_key(&db, self.path, self.item)));
         let result = infer_named(&db, self.path, self.item);
+        let file = db.laros_file(&fp(self.path)).expect("a Laros file");
+        let mut others = file_diagnostics(&db, file).to_vec();
+        others.retain(|error| !result.diagnostics.contains(error));
+        assert_eq!(others, vec![], "{row}");
 
         let assigned: Vec<ExprId> = body
             .stmts

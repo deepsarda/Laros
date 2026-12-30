@@ -6,6 +6,8 @@
 //! all others. What the rows say is in the snapshot of `laros-diagnostics`, and programs for each word are
 //! in `laros-test-support`.
 
+#[path = "../name_errors/but_the_types.rs"]
+mod but_the_types;
 mod examples;
 mod in_a_match;
 mod longest_path;
@@ -20,12 +22,14 @@ use std::fmt;
 use std::ops::Range;
 
 use laros_base::{FilePath, TextRange};
-use laros_db::{DbLocate, LarosDb, LarosFile, front_end_diagnostics, shown_diagnostics};
+use laros_db::{DbLocate, LarosDb, LarosFile, front_end_diagnostics};
 use laros_diagnostics::{
     Anchor, Change, Code, Diagnostic, Locate, Message, NoSource, Place as Beside,
     messages::F007,
     words::{Place, RowId, WordRow, all},
 };
+
+use but_the_types::shown_but_the_types;
 
 /// A file's path and its text.
 type File<'f> = (&'f str, &'f str);
@@ -70,10 +74,11 @@ fn errors_of(files: &[File<'_>]) -> Vec<Found> {
     errors_by(files, |db, file| front_end_diagnostics(db, file).to_vec())
 }
 
-/// The errors of the first of `files` that people see, one for a line. The others have none.
+/// The errors of the first of `files` that people see, one for a line, but those of its types. The others
+/// have none.
 #[track_caller]
 fn shown_in(files: &[File<'_>]) -> Vec<Found> {
-    errors_by(files, |db, file| shown_diagnostics(db, file))
+    errors_by(files, shown_but_the_types)
 }
 
 #[track_caller]

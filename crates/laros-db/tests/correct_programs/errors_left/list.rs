@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::env;
 use std::fmt::Write;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use laros_diagnostics::{PlacedDiagnostic, render_terminal};
 use laros_test_support::programs::updates_records;
@@ -19,6 +19,17 @@ type Counts = BTreeMap<Key, usize>;
 
 /// Stands between a line's parts. A line is read from its end, so a program's name may hold one.
 const GAP: &str = "  ";
+
+fn path() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/correct_programs/errors_left.txt")
+}
+
+/// How many errors the list has for `program`.
+pub(crate) fn listed_for(program: &str) -> usize {
+    let listed = read(&fs::read_to_string(path()).expect("the list"));
+    let of_program = listed.iter().filter(|((name, _), _)| name == program);
+    of_program.map(|(_, count)| count).sum()
+}
 
 /// Asserts that `found`, each program with its errors, is just what the list has, and gives how many
 /// errors that are.
@@ -39,7 +50,7 @@ pub(super) fn assert_on_the_list(found: Vec<(String, Vec<PlacedDiagnostic>)>) ->
         .map(|(key, of_key)| (key.clone(), of_key.len()))
         .collect();
 
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/correct_programs/errors_left.txt");
+    let path = path();
     let mut text = fs::read_to_string(&path).expect("the list");
     let adds = env::var_os("LAROS_UPDATE_RECORDS").is_some_and(|value| value == "anew");
     if adds || updates_records() {

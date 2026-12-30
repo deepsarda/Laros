@@ -7,7 +7,7 @@
 mod in_calls_and_values;
 mod in_declarations;
 
-use laros_db::{DbLocate, ItemId, LarosDb, file_diagnostics, file_items, infer, match_report};
+use laros_db::{DbLocate, ItemId, LarosDb, file_diagnostics, file_items, infer};
 use laros_diagnostics::{
     Diagnostic, LineMap, Locate, Message, NoSource,
     messages::T015,
@@ -105,10 +105,7 @@ fn errors_by(
         found.retain(|error| !error.repeats);
         for item in file_items(&db, file).all_items() {
             let item = ItemId::new(&db, item.key.clone());
-            let inferred = infer(&db, item);
-            assert_no_leaked_vars(&inferred);
-            found.extend(inferred.diagnostics.iter().cloned());
-            found.extend(match_report(&db, item).diagnostics.iter().cloned());
+            assert_no_leaked_vars(&infer(&db, item));
         }
         let mut found = render_diags(&db, &choose(&db, text, found));
         found.sort_by_key(|error| error.range.as_ref().map(|range| range.start));

@@ -11,6 +11,8 @@
 mod imports_without_types;
 mod list;
 
+pub(crate) use list::listed_for;
+
 use std::collections::BTreeSet;
 use std::io::{self, Write};
 use std::path::Path;
@@ -19,8 +21,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
 use laros_db::{
-    DbLocate, ItemId, LarosDb, LarosFile, diagnostics_in_project, file_diagnostics, file_items,
-    front_end_diagnostics, infer, parse, project_and_route_diagnostics, suppress_allowed,
+    DbLocate, LarosDb, diagnostics_in_project, file_diagnostics, front_end_diagnostics, parse,
+    project_and_route_diagnostics, suppress_allowed,
 };
 use laros_diagnostics::{CommandKind, Diagnostic, PlacedDiagnostic, place_all};
 use laros_test_support::programs::{Project, mistakes, words};
@@ -144,7 +146,6 @@ fn found_in(
             for (path, _) in files {
                 if let Some(file) = db.laros_file(&file_path(path)) {
                     errors.extend(diagnostics_in_project(&db, file));
-                    errors.extend(errors_inside_bodies(&db, file));
                     imports.extend(imports_without_types::of_file(&db, file, &program.name));
                 }
             }
@@ -159,7 +160,6 @@ fn found_in(
             let of_front_end = front_end_diagnostics(&db, file);
             let mut errors = file_diagnostics(&db, file).to_vec();
             errors.retain(|error| !of_front_end.contains(error));
-            errors.extend(errors_inside_bodies(&db, file));
             imports.extend(imports_without_types::of_file(&db, file, &program.name));
 
             let marked = marked_lines(&parse(&db, file).syntax(), &whole.example.code);
@@ -175,17 +175,6 @@ fn found_in(
         }
     };
     (errors, imports)
-}
-
-/// The errors that `infer` finds. Once the compiler shows them with the others, they'd count twice here,
-/// and this goes.
-fn errors_inside_bodies(db: &LarosDb, file: LarosFile) -> Vec<Diagnostic> {
-    let items = file_items(db, file);
-    let items = items.all_items();
-    let errors = items.map(|item| infer(db, ItemId::new(db, item.key.clone())));
-    errors
-        .flat_map(|inferred| inferred.diagnostics.clone())
-        .collect()
 }
 
 fn placed(db: &LarosDb, mut errors: Vec<Diagnostic>) -> Vec<PlacedDiagnostic> {

@@ -182,12 +182,16 @@ fn two_tier_diagnostics_and_allow_never_suppress_error_severity_diagnostics() {
 
     let file_diags = file_diagnostics(&db, err_sf.laros(&db).expect("Laros file"));
     let file_codes: Vec<Code> = file_diags.iter().map(|d| d.code()).collect();
-    assert_eq!(file_codes, [Code::F007, Code::F007, Code::F007]);
+    // An `@allow` with an empty reason has an error of its own.
+    assert_eq!(file_codes, [Code::F007, Code::F007, Code::F007, Code::T015]);
 
     let placed = placed_diagnostics(&db, CommandKind::Check);
-    assert_eq!(placed.len(), 3);
+    let placed_codes: Vec<Code> = placed.iter().map(|d| d.code).collect();
+    assert_eq!(
+        placed_codes,
+        [Code::F007, Code::T015, Code::F007, Code::F007]
+    );
     for diag in &placed {
-        assert_eq!(diag.code, Code::F007);
         assert_eq!(diag.file.as_ref(), Some(&err_path));
     }
 }
