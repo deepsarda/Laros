@@ -143,6 +143,7 @@ mod into_a_union_and_back;
 mod items_without_an_order;
 mod keys_in_braces;
 mod keys_of_maps_and_items_of_sets;
+mod leaving_a_loop;
 mod lists_of_personal_data;
 mod lost_parts;
 mod marks_of_reads_and_writes;
