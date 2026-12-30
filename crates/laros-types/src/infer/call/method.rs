@@ -7,7 +7,7 @@ use laros_diagnostics::messages::{T014, T015};
 use laros_hir::{CallArg, ExprId, LibraryFile, LibraryOwner, ProjectMember, Resolution, TypeRefId};
 
 use crate::decl::{DeclDb, ItemSignatureKind};
-use crate::fits::{FitSite, apply_pii};
+use crate::fits::apply_pii;
 use crate::ty::Ty;
 
 use super::super::InferCtx;
@@ -174,7 +174,7 @@ impl InferCtx<'_> {
             }
             Member::With { member, ty, fields } => {
                 self.members.insert(callee, member);
-                self.check_with(&effective_base, &fields, args);
+                self.check_with(expr_id, &effective_base, &fields, args);
                 ty
             }
             Member::Method {
@@ -213,27 +213,24 @@ impl InferCtx<'_> {
         self.end_of_step(expr_id, ret, null_skips_it)
     }
 
-    /// Checks the arguments of `.with(…)` on the record `record`, which has these `fields`.
-    fn check_with(&mut self, record: &Ty, fields: &[(Name, Ty)], args: &[CallArg]) {
-        for a in args {
-            let Some(name) = &a.name else {
-                let _ = self.type_expr(a.value, None);
-                continue;
-            };
-            if let Some((_, ty)) = fields.iter().find(|(field, _)| field == name) {
-                let _ = self.check_expr(a.value, ty, FitSite::Normal);
-                continue;
+    /// Checks the arguments of `call`, a `.with(…)` on the record `record`, which has these `fields`. Each may be left
+    /// out, so they're options.
+    fn check_with(&mut self, call: ExprId, record: &Ty, fields: &[(Name, Ty)], args: &[CallArg]) {
+        let is_field = |name: &Name| fields.iter().any(|(field, _)| field == name);
+        let (args, others): (Vec<CallArg>, Vec<CallArg>) = args
+            .iter()
+            .cloned()
+            .partition(|arg| arg.is_lost() || arg.name.as_ref().is_none_or(is_field));
+        if !self.has_lost_part(record) {
+            for arg in &others {
+                let record = Arg::Ty(self.print_ty(record));
+                let field = arg.name.clone().unwrap_or_else(Name::missing);
+                self.emit_expr(arg.value, T015::UnknownField { record, field });
             }
-            if !a.is_lost() && !self.has_lost_part(record) {
-                self.emit_expr(
-                    a.value,
-                    T015::UnknownField {
-                        record: Arg::Ty(self.print_ty(record)),
-                        field: name.clone(),
-                    },
-                );
-            }
-            let _ = self.type_expr(a.value, None);
         }
+        self.read_args(&others);
+        let options = fields.iter().cloned();
+        let options: Vec<(Name, Ty, bool)> = options.map(|(name, ty)| (name, ty, true)).collect();
+        self.check_args_simple(call, "with", &options, &args);
     }
 }
