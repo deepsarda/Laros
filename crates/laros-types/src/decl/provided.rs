@@ -6,6 +6,7 @@ use laros_diagnostics::{Anchor, BodyNode, Diagnostic, ItemPart, Message, message
 use laros_hir::{Body, ClauseTypes, Item, Shared, TypeRef, TypeRefId, gets_a_clause};
 
 use crate::fits::as_result_ty;
+use crate::library::provided_type;
 use crate::ty::{Ty, TypeDefId, print_ty};
 
 use super::lower_ty::signature_body_ref;
@@ -31,12 +32,13 @@ impl Provided {
         match def {
             TypeDefId::Item(key) if key.kind == ItemKind::Store => Some(Self::Always),
             TypeDefId::Item(_) => db.provided(def),
-            TypeDefId::Std(_) | TypeDefId::Currency(_) => None,
+            TypeDefId::Std(id) => provided_type(*id).map(|_| Self::Always),
+            TypeDefId::Currency(_) => None,
         }
     }
 }
 
-fn is_marked(item: &Item, with: &str) -> bool {
+pub(crate) fn is_marked(item: &Item, with: &str) -> bool {
     item.attrs.iter().any(|attr| attr.as_str() == with)
 }
 
@@ -132,12 +134,11 @@ pub(super) fn check_provided_values(db: &dyn DeclDb, key: &ItemKey, out: &mut Ve
         };
         let may_be_null = behind_null.is_some();
         let def = resolve_def(db, &body, &resolution, behind_null.unwrap_or(written));
-        // The values that Laros provides itself, like `Location`, aren't written down yet.
-        let Some(def @ TypeDefId::Item(_)) = def else {
-            continue;
-        };
+        let Some(def) = def else { continue };
         let (value, answer) = (def.name(), Provided::of(db, &def));
         let error: Message = match (answer, shown_as(key.kind)) {
+            // The library's own types can't have a provider, so the advice to write one wouldn't help.
+            (None, _) if !matches!(def, TypeDefId::Item(_)) => continue,
             (None, _) => nothing_provides(db, value),
             (Some(Provided::OrNone), _) if is_required && !may_be_null => {
                 let function = key.name.ident().cloned().unwrap_or_else(Name::missing);

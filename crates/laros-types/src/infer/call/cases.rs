@@ -74,6 +74,9 @@ impl InferCtx<'_> {
             let _ = self.check_expr(arg.value, &ty, FitSite::Normal);
             return ty;
         }
+        if self.library_record(std_id).is_some() {
+            return self.call_library_record(expr_id, std_id, args, expected);
+        }
         self.read_args(args);
         Ty::Unknown
     }

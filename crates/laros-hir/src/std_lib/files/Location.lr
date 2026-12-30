@@ -1,2 +1,3 @@
-<!-- `Location` (API reference → 13.1). -->
-record Location { string path; string? hash }
+<!-- `Location` (API reference → 13.1). `@provides` says that code reads a value by the name of its type, behind a
+     `uses Location`. -->
+@provides record Location { string path; string? hash }

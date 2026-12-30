@@ -143,11 +143,32 @@ impl InferCtx<'_> {
         record: Ty,
         expected: Option<&Ty>,
     ) -> Ty {
-        let case = expected.and_then(|expected| {
-            let wanted = Matched::of(&self.unifier.resolve_deep(expected)).ty;
-            self.case_named(&wanted, &Name::new(id.name()))
-        });
+        let case = self.case_named_like(id, expected);
         case.map_or(record, |case| self.type_named_case(expr_id, case))
+    }
+
+    /// Gives the call `expr_id` of the library's record `id` its error: `NotFound()`, which has no fields. A union that
+    /// has a case of this name with fields has its error where it's declared.
+    pub(super) fn call_library_record(
+        &mut self,
+        expr_id: ExprId,
+        id: StdId,
+        args: &[CallArg],
+        expected: Option<&Ty>,
+    ) -> Ty {
+        let case = self.case_named_like(id, expected);
+        if case.is_none_or(|case| case.fields.is_empty()) {
+            let case = id.name();
+            self.emit_expr(expr_id, T015::FieldlessCaseCall { case });
+        }
+        self.read_args(args);
+        Ty::Unknown
+    }
+
+    /// The case of the `expected` union that has the name of the library's `id`.
+    fn case_named_like(&self, id: StdId, expected: Option<&Ty>) -> Option<NamedCase> {
+        let wanted = Matched::of(&self.unifier.resolve_deep(expected?)).ty;
+        self.case_named(&wanted, &Name::new(id.name()))
     }
 
     /// The case that `path`, which stands at `named`, means as a part of the value `whole`. `None` if it's none of the

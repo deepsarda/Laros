@@ -30,7 +30,7 @@ pub use inhabited::{InhabitedFn, compute_inhabited};
 pub use lower_ty::{generic_record_of_literal, lower_body_type_ref};
 pub(crate) use lower_ty::{is_told, item_kind_label};
 pub use provided::{Provided, SignedIn, provided_by};
-pub(crate) use provided::{clause_with, may_use, shown_as, without_failure};
+pub(crate) use provided::{clause_with, is_marked, may_use, shown_as, without_failure};
 pub use runs::Runs;
 pub use signature::{
     CallableSig, ConstraintSig, FnSig, ItemSignature, ItemSignatureKind, ParamSig, TypeParamSig,

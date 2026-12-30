@@ -20,7 +20,7 @@ use laros_hir::{Expr, ExprId, Literal, Resolution, StrPart};
 use crate::fits::{
     FitSite, apply_pii, as_list_ty, has_text_form, is_text_value, peel_pii, std_adt_named,
 };
-use crate::library::type_of_module;
+use crate::library::{provided_type, type_of_module};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 use super::InferCtx;
@@ -214,10 +214,20 @@ impl InferCtx<'_> {
             Resolution::CaseWaiting => self.type_bare_case(expr_id, path, expected),
             Resolution::FieldWaiting => expected.cloned().unwrap_or(Ty::Unknown),
             Resolution::External(binding) => self.type_of_import(&binding),
-            Resolution::Std(std_id) => match self.library_record(std_id) {
-                Some(record) => self.type_library_record(expr_id, std_id, record, expected),
-                None => type_of_module(self.db, std_id).unwrap_or(Ty::Unknown),
-            },
+            Resolution::Std(std_id) => {
+                if let Some(provided) = provided_type(std_id) {
+                    let declared = self.type_of_provided(expr_id, &TypeDefId::Std(std_id));
+                    return self.type_of_place(
+                        expr_id,
+                        &Place::item(provided.key.clone()),
+                        declared,
+                    );
+                }
+                match self.library_record(std_id) {
+                    Some(record) => self.type_library_record(expr_id, std_id, record, expected),
+                    None => type_of_module(self.db, std_id).unwrap_or(Ty::Unknown),
+                }
+            }
             Resolution::TypeParam(_) | Resolution::SelfType | Resolution::Unknown => Ty::Unknown,
         }
     }

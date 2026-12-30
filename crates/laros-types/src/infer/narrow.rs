@@ -7,11 +7,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use laros_base::{ItemKey, ItemKind, Name};
 use laros_hir::visit::{BodyVisitor, walk_expr, walk_stmt};
 use laros_hir::{
-    BlockId, Body, BodyResolution, Expr, ExprId, InnerBodyId, LocalId, Resolution, Stmt, StmtId,
+    BlockId, Body, BodyResolution, Expr, ExprId, InnerBodyId, LibraryFile, LocalId, Resolution,
+    Stmt, StmtId,
 };
 
 use crate::decl::DeclDb;
 use crate::fits::{FitSite, join_types};
+use crate::library::provided_type;
 use crate::ty::Ty;
 
 use super::InferCtx;
@@ -277,6 +279,9 @@ impl NarrowEnv {
                         Some(Resolution::Item(key)) if key.kind != ItemKind::Cookie => {
                             PlaceRoot::Item(key.clone())
                         }
+                        Some(Resolution::Std(id)) => {
+                            PlaceRoot::Item(provided_type(*id)?.key.clone())
+                        }
                         _ => return None,
                     };
                     fields.reverse();
@@ -336,7 +341,12 @@ impl InferCtx<'_> {
                 let lifetime = self.local_lifetime.get(local).copied();
                 lifetime.unwrap_or(NarrowLifetime::Immutable)
             }
-            PlaceRoot::Item(key) if key.kind == ItemKind::Store => NarrowLifetime::Reactive,
+            // The library's `Location` is another one behind each link.
+            PlaceRoot::Item(key)
+                if key.kind == ItemKind::Store || LibraryFile::at(&key.file).is_some() =>
+            {
+                NarrowLifetime::Reactive
+            }
             PlaceRoot::Item(_) => NarrowLifetime::Immutable,
         }
     }

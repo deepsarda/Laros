@@ -3,7 +3,7 @@
 use laros_base::{ItemKind, Name};
 use laros_hir::{Item, LibraryFile, LibraryFunction, LibraryOwner, StdId, StdKind};
 
-use crate::decl::{DeclDb, TypeDeclKind};
+use crate::decl::{DeclDb, TypeDeclKind, is_marked};
 use crate::ty::{Prim, Ty, TypeDefId};
 
 /// The type parameters of a library's type, in order. `None` for a name with no declaration: one that
@@ -148,6 +148,12 @@ pub(crate) fn input_of_start(ty: &Ty) -> Option<&Ty> {
     let Ty::Adt(adt) = ty else { return None };
     let is_one = adt.def.as_item()?.file.in_library()? == "Task.lr" && adt.def.name() == "Start";
     adt.args.first().filter(|_| is_one)
+}
+
+/// The type `id` of the library, if code reads a value by its name, as behind `uses Location`.
+#[must_use]
+pub(crate) fn provided_type(id: StdId) -> Option<&'static Item> {
+    LibraryFile::declaration(id).filter(|item| is_marked(item, "provides"))
 }
 
 /// The type of the name of `module`, where its functions are about a type of the project: `session` is a

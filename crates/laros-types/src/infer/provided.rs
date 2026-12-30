@@ -20,19 +20,18 @@ impl InferCtx<'_> {
         uses.iter().any(Ty::contains_unknown)
     }
 
-    /// The type of `key`, which `expr_id` reads by its name. If it's a store or has a provider, the declaration needs
+    /// The type `def`, whose value `expr_id` reads by its name. If it's a store or has a provider, the declaration needs
     /// a clause for it, and a page, a layout or a component never reads who is signed in. Where the clause or the
     /// lack of one has an error, the type is unknown, so that nothing else is said about the value.
-    pub(super) fn type_of_provided(&mut self, expr_id: ExprId, key: &ItemKey) -> Ty {
-        let def = TypeDefId::Item(key.clone());
+    pub(super) fn type_of_provided(&mut self, expr_id: ExprId, def: &TypeDefId) -> Ty {
         let ty = Ty::adt(def.clone(), []);
         let shown_as = shown_as(self.item.kind);
         // A test provides its values itself, and nothing has a clause for its own name.
         let is_code = matches!(self.item.kind, ItemKind::Function | ItemKind::Store);
-        if (!is_code && shown_as.is_none()) || key == self.item {
+        if (!is_code && shown_as.is_none()) || def.key() == Some(self.item) {
             return ty;
         }
-        let is_it = |ty: &Ty| matches!(ty.behind_null(), Ty::Adt(adt) if adt.def == def);
+        let is_it = |ty: &Ty| matches!(ty.behind_null(), Ty::Adt(adt) if adt.def == *def);
         let signature = self.db.signature(self.item);
         let (requires, uses) = signature.requires_and_uses();
         // The `requires` of a page or a layout only decides who may see it.
@@ -41,7 +40,7 @@ impl InferCtx<'_> {
             return ty;
         }
         let used = uses.iter().find(|ty| is_it(ty)).cloned();
-        let Some(provided) = Provided::of(self.db, &def) else {
+        let Some(provided) = Provided::of(self.db, def) else {
             return used.unwrap_or(ty);
         };
         if let Some(used) = used {
@@ -50,7 +49,7 @@ impl InferCtx<'_> {
                 && (shown_as.is_none() || provided != Provided::OrRefusal);
             return if is_right { used } else { Ty::Unknown };
         }
-        if self.is_built_by_its_name(key) {
+        if def.key().is_some_and(|key| self.is_built_by_its_name(key)) {
             return ty;
         }
         let value = def.name();
