@@ -188,6 +188,7 @@ mod regressions;
 mod rows_in_a_project;
 mod sessions_and_sources;
 mod soundness;
+mod standard_errors_in_a_union;
 mod tags_that_are_no_component;
 mod tests_of_a_path_with_a_question_mark;
 mod texts_split_at_nothing;
