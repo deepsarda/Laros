@@ -1,7 +1,7 @@
 //! The design's `accounts.lr`, with the edits of its table (Compiler → 11. Type checking → Queries, and what an edit
 //! rebuilds). `people.lr` uses it from outside, and each of its functions reads another part.
 
-use laros_diagnostics::messages::{T010, T014, T025};
+use laros_diagnostics::messages::{T010, T014, T025, T034};
 
 use crate::after_an_edit::{CHECKED, Edit, Files, MEMBERS, NEW, assert_edits, looked_up_again};
 
@@ -217,6 +217,66 @@ fn another_member_of_a_union_checks_what_puts_a_value_in_it_tests_or_matches_one
                 ),
             ],
         }],
+    );
+}
+
+/// `Person` is checked against what its members hold, and `Visitor` is a member from another file.
+#[test]
+fn another_member_of_a_union_checks_the_unions_that_have_that_one_again() {
+    const VISITORS: &str = "lib/visitors.lr";
+    const PERSONS: &str = "lib/persons.lr";
+    let files: &Files = &[
+        (
+            VISITORS,
+            "\
+record User { string name }
+record Guest { string name }
+union Visitor = type Guest | Nobody
+",
+        ),
+        (
+            PERSONS,
+            "\
+import { User, Visitor } from \"./visitors\"
+
+union Staff = type User | Bot
+union Person = type Staff | type Visitor
+",
+        ),
+    ];
+    let edit = |to| Edit {
+        path: VISITORS,
+        from: "union Visitor = type Guest | Nobody",
+        to,
+        runs: vec![],
+        equal: &[],
+        says: vec![],
+    };
+    let (ty, union) = ("User", "Person");
+    let [first, second] = ["Staff", "Visitor"];
+    let fits_both = T034::FitsBoth {
+        ty,
+        union,
+        first,
+        second,
+    };
+    assert_edits(
+        files,
+        &[
+            edit("<!-- who comes by -->\nunion Visitor =\n  type Guest | Nobody"),
+            Edit {
+                runs: vec![
+                    ("Visitor", MEMBERS),
+                    ("type:Visitor", &["impls_of", "inhabited"]),
+                    // They read which `impl`s are in their file.
+                    ("type:Guest", &["impls_of"]),
+                    ("type:User", &["impls_of"]),
+                    ("Person", &["decl_checks"]),
+                ],
+                says: vec![(PERSONS, "type Staff | type «Visitor»", fits_both.into())],
+                ..edit("union Visitor = type Guest | type User | Nobody")
+            },
+        ],
     );
 }
 

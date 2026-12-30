@@ -151,6 +151,63 @@ union Account = type User | type Admin
     );
 }
 
+/// The same for a type that's inside of two members. So "there's only one way from `Actor` down to `User`" (Language
+/// specification → Expressions → is).
+#[test]
+fn no_type_is_inside_of_two_members() {
+    let around = Around {
+        path: "lib/a.lr",
+        above: "\
+record User { string name }
+record Admin { string name }
+record Guest { string name }
+record Helper { string name }
+union Staff = type Admin | type User
+union Visitor = type User | type Guest
+union Team = type Staff | type Helper
+union Outsider = type Guest | type Helper
+union Reading = Locked | Missing
+union Opening = Locked | Broken
+",
+        beside: &[],
+    };
+    assert_rows(
+        around,
+        vec![
+            (
+                "union Person = type Staff | type «Visitor»",
+                fits_both("User", "Person", "Staff", "Visitor"),
+            ),
+            (
+                "union Person = type Visitor | Nobody | type «Staff»",
+                fits_both("User", "Person", "Visitor", "Staff"),
+            ),
+            // Two levels down, on one side and on the other.
+            (
+                "union Person = type Team | type «Visitor»",
+                fits_both("User", "Person", "Team", "Visitor"),
+            ),
+            (
+                "union Person = type Visitor | type «Team»",
+                fits_both("User", "Person", "Visitor", "Team"),
+            ),
+            (
+                "union Person = type Team | type «User»",
+                fits_both("User", "Person", "Team", "User"),
+            ),
+            ("union Person = type Staff | type Outsider", vec![]),
+            ("union Person = type Team | type Guest", vec![]),
+            // With a case of its own for each, the code says which one.
+            (
+                "union Person = Working(Staff staff) | Visiting(Visitor visitor)",
+                vec![],
+            ),
+            // The `Locked` of one isn't the `Locked` of the other.
+            ("union Problem = type Reading | type Opening", vec![]),
+        ],
+    );
+}
+
 /// "The pinned text is the member's name everywhere outside the code. Two members with one tag are a compile error."
 #[test]
 fn two_members_have_two_names_outside_the_code() {
