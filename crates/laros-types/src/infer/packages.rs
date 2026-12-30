@@ -44,9 +44,7 @@ impl InferCtx<'_> {
         let Some(export) = found else {
             return Some(Ty::Unknown);
         };
-        // One that isn't read may be a value too.
-        let is_type = export.ty.is_some_and(|ty| !ty.is_unknown());
-        export.value.or((!is_type).then_some(Ty::Unknown))
+        export.value.or(export.ty.is_none().then_some(Ty::Unknown))
     }
 
     /// The type in front of the last name of `path`, whose first name `means` this: `Shape` in `Shape.Circle`.
