@@ -1609,7 +1609,7 @@ T011.equals-type-param: `«op»` can't compare two `«param»` values, because `
     - If its values have an order, write `where «param» is Comparable`, and compare with `a.compare(b) == 0`.
 T011.equals-never: `«op»` can't compare «what»
     - Compare something that they hold, like a name or an id.
-    - To see if two names hold the same function, use `same(a, b)`.
+    - To see if two names hold the same function or object, use `same(a, b)`.
 T011.equals-case: `«case»` holds a value, so `«op»` can't test for it
     - Write `is`, for example: `«before»«value» is «case»«after»`.
 T011.map-key: A `Map` compares its keys with `==`, which can't compare «what»

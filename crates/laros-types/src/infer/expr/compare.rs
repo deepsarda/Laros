@@ -1,10 +1,12 @@
 //! Comparing two values: `==`, `!=`, `<` and the like, and the test for `null`, which narrows a place.
 
+use laros_base::ItemKind;
 use laros_diagnostics::messages::{T010, T011};
 use laros_diagnostics::{Arg, Message};
 use laros_hir::{BinaryOp, Expr, ExprId, Literal, StdId};
 
 use crate::fits::{Part, apply_pii, fit_each_other, holds_label, no_equality, one_of};
+use crate::packages::is_of_a_package;
 use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
@@ -123,9 +125,11 @@ impl InferCtx<'_> {
             (tests_equality || (has_order(left) && has_order(right)))
                 && fit_each_other(this.db, left, right)
         };
+        // `==` never takes an object of a package or of the page, whatever is on the other side.
+        let are_objects = tests_equality && [&left, &right].into_iter().all(is_object_of_package);
         if let Some(message) = error_of_currencies(op, &left, &right) {
             self.emit_expr(expr_id, message);
-        } else if !compares(self, &left, &right) {
+        } else if !are_objects && !compares(self, &left, &right) {
             self.emit_comparison(expr_id, op, (lhs, &left), (rhs, &right), compares);
         } else if tests_equality && let Some(message) = self.error_of_equality(op, &left, &right) {
             self.emit_expr(expr_id, message);
@@ -161,4 +165,12 @@ impl InferCtx<'_> {
         };
         Some(message)
     }
+}
+
+fn is_object_of_package(ty: &Ty) -> bool {
+    let Ty::Adt(adt) = ty.behind_null() else {
+        return false;
+    };
+    let key = adt.def.key().filter(|_| is_of_a_package(&adt.def));
+    key.is_some_and(|key| key.kind == ItemKind::Interface)
 }

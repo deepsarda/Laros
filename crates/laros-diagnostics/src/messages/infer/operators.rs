@@ -84,7 +84,7 @@ messages! {
             text: "`«op»` can't compare «what»",
             help: [
                 "Compare something that they hold, like a name or an id.",
-                "To see if two names hold the same function, use `same(a, b)`.",
+                "To see if two names hold the same function or object, use `same(a, b)`.",
             ],
         }
         EqualsCase {
