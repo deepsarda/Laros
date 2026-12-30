@@ -4,13 +4,19 @@ messages! {
     T018 {
         BreakOutsideLoop {
             holes: [],
-            text: "`break` only works inside a `for` or `while` loop",
-            help: ["Remove `break`, or move it inside a loop."],
+            text: "`break` only works inside a `while`, or a `for` that doesn't show markup",
+            help: [
+                "Remove `break`, or move it inside a loop.",
+                "To show fewer items, shorten the list in the `for`, for example: `todos.take(10)`.",
+            ],
         }
         ContinueOutsideLoop {
             holes: [],
-            text: "`continue` only works inside a `for` or `while` loop",
-            help: ["Remove `continue`, or move it inside a loop."],
+            text: "`continue` only works inside a `while`, or a `for` that doesn't show markup",
+            help: [
+                "Remove `continue`, or move it inside a loop.",
+                "To leave items out, filter the list in the `for`, for example: `todos.filter((Todo todo) => !todo.done)`.",
+            ],
         }
         AwaitNotAsync {
             holes: [found],

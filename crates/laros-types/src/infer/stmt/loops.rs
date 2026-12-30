@@ -2,7 +2,7 @@
 
 use laros_diagnostics::Arg;
 use laros_diagnostics::messages::T020;
-use laros_hir::{BlockId, Expr, ExprId, Literal, LocalId, TypeRefId};
+use laros_hir::{BlockId, BlockRole, Expr, ExprId, Literal, LocalId, TypeRefId};
 
 use crate::fits::{FitSite, apply_pii, fits, peel_pii, std_adt_named};
 use crate::ty::Ty;
@@ -81,9 +81,11 @@ impl InferCtx<'_> {
         Ty::Void
     }
 
-    /// Checks the `body` of a loop. Gives whether a `break` leaves the loop.
+    /// Checks the `body` of a loop. Gives whether a `break` leaves the loop. None can leave one that shows markup.
     fn check_round(&mut self, body: BlockId) -> bool {
-        let around = self.scope.in_loop.replace(false);
+        let can_be_left = self.body.blocks[body].role != BlockRole::Markup;
+        let in_loop = can_be_left.then_some(false);
+        let around = std::mem::replace(&mut self.scope.in_loop, in_loop);
         let _ = self.check_block(body, None);
         std::mem::replace(&mut self.scope.in_loop, around) == Some(true)
     }

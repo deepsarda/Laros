@@ -1846,10 +1846,12 @@ T017.void-returns-value: This function returns `void`, so `return` can't give a 
     - Write just `return`, or change the function's return type.
 T017.return-missing-value: This function returns `«expected»`, so `return` needs a value
     - Write a value of type `«expected»` after `return`.
-T018.break-outside-loop: `break` only works inside a `for` or `while` loop
+T018.break-outside-loop: `break` only works inside a `while`, or a `for` that doesn't show markup
     - Remove `break`, or move it inside a loop.
-T018.continue-outside-loop: `continue` only works inside a `for` or `while` loop
+    - To show fewer items, shorten the list in the `for`, for example: `todos.take(10)`.
+T018.continue-outside-loop: `continue` only works inside a `while`, or a `for` that doesn't show markup
     - Remove `continue`, or move it inside a loop.
+    - To leave items out, filter the list in the `for`, for example: `todos.filter((Todo todo) => !todo.done)`.
 T018.await-not-async: `await` takes an `Async`, and this is a `«found»`
     - Remove `await` if this is already the value you want.
 T018.await-stream: A `Stream` can't be awaited, because its end might never come
