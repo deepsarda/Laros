@@ -17003,7 +17003,7 @@ List<Post> recent = sql"""
   """?
 ```
 
-**A function that a package hands you is held as the type that the package declares**: `() => void stop = socket.on("message", show)?`. Called right where it's read, it gives a `Result`, as every call into a package does. Held in a variable it's a function like yours, so what it throws is a panic.
+**A function that a package hands you gives a `Result` too**, so there's always an `Err` to decide about: `() => Result<void, JsError> stop = socket.on("message", show)?`. **A type that hides it is a compile error**, like `() => void stop`: a call could fail, and nobody would hear of it. Where a function type of yours has no `Result`, a lambda says what happens: `() => stop().orBug("The socket was open")`. A function that a binding file marks `@nothrow` gives its value, held as well as called.
 
 **A callback's panic stays a panic.** The runtime reports it where it's raised, inside the package's call, because a library may swallow the exception (chapter 2.6).
 
