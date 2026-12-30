@@ -6,7 +6,7 @@ export interface CheckoutPaidEvent { id: string; object: "event"; type: "checkou
 export interface CheckoutExpiredEvent { id: string; object: "event"; type: "checkout.session.expired"; reason: string }
 export type StripeEvent = CheckoutPaidEvent | CheckoutExpiredEvent;
 
-export interface SystemMessage { role: "system"; content: string }
+export interface SystemMessage { role: "system"; content: string; metadata?: { [key: string]: string } }
 export interface UserMessage { role: "user"; content: string; name?: string }
 export type Message = SystemMessage | UserMessage;
 export function send(messages: Message[]): void {}
@@ -29,3 +29,11 @@ export type Flight = Plane | Balloon;
 // One that may be missing.
 export type Stamp = { kind: "round"; size: number } | { kind: "flat"; side: number } | null;
 export function press(stamp: Stamp): void {}
+
+// A tool may leave its `type` out.
+export interface CustomTool { type?: "custom"; name: string }
+export interface SearchTool { type: "search"; url: string }
+export type Tool = CustomTool | SearchTool;
+
+// Two fields say which one it is.
+export type Sign = { kind: "circle"; color: "red"; r: number } | { kind: "square"; color: "blue"; side: number };

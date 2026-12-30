@@ -66,7 +66,7 @@ pub(crate) fn cases(db: &LarosDb, path: &[(TypeDefId, usize)]) -> String {
 
 /// The way of each value into a union, that of a `?`'s error, the way out of one, and the way in of what a list or a
 /// call holds.
-fn ways(db: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
+pub(crate) fn ways(db: &LarosDb, types: &BodyTypes) -> Vec<(ExprId, String)> {
     let into = |way: &Conversion| {
         let test = if way.behind_null {
             ", behind a test for null"

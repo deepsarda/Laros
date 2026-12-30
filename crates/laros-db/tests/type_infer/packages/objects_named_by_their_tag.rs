@@ -8,6 +8,7 @@ use laros_diagnostics::messages::{T002, T010, T012, T014, T015, T025};
 use laros_hir::ExprId;
 use laros_types::{BodyTypes, TypeDeclKind, UnionMemberKind};
 
+use crate::into_a_union_and_back::ways;
 use crate::programs::Says;
 use crate::rows_in_a_project::InProject;
 
@@ -22,7 +23,8 @@ const EVENTS: InProject<'static> = InProject {
     item: "work",
     before: "\
 import { Event, StripeEvent, CheckoutPaidEvent, CheckoutExpiredEvent } from \"~/bindings/events.ts\"
-import { Message, send, Means, Card, Cash, Flight, Plane, Balloon, Stamp, press } from \"~/bindings/events.ts\"",
+import { Message, send, Means, Card, Cash, Flight, Plane, Balloon, Stamp, press } from \"~/bindings/events.ts\"
+import { Tool, CustomTool, SearchTool, Sign } from \"~/bindings/events.ts\"",
     after: "",
     beside: &[("bindings/events.ts", include_str!("events.ts"))],
     without_a_type: &[],
@@ -77,7 +79,30 @@ fn a_case_named_from_its_tag_holds_the_whole_object() {
         "function number work(StripeEvent event) { return match (event) { CheckoutPaidEvent paid => paid.total
            CheckoutSessionExpired(expired) => expired.reason.length
            Unlisted(_, _) => 0 } }",
+        // Where two fields tell the objects apart, the first one names them.
+        "function number work(Sign sign) { return match (sign) { Circle(c) => c.r
+           Square(s) => s.side
+           Unlisted(_, _) => 0 } }",
     ]);
+}
+
+#[test]
+fn an_object_goes_into_its_union_and_is_read_out_of_it() {
+    EVENTS.assert_kept(
+        BodyPart::Block,
+        ways,
+        &[
+            (
+                "function StripeEvent work(CheckoutPaidEvent event) { return «event» }",
+                &["into CheckoutPaidEvent | CheckoutExpiredEvent.checkout.session.completed"],
+            ),
+            (
+                "function number work(StripeEvent event) { return if (event is CheckoutPaidEvent) «event».total else 0 }",
+                &["out of CheckoutPaidEvent | CheckoutExpiredEvent.checkout.session.completed"],
+            ),
+            ("function StripeEvent work(StripeEvent event) { return event }", &[]),
+        ],
+    );
 }
 
 /// Both events have an `id`. An `Unlisted` one may have none, and it's still possible behind the `else`.
@@ -205,6 +230,7 @@ fn a_case_in_front_of_braces_writes_the_tag() {
     );
     EVENTS.assert_right(&[
         "function Message work(string q) { return Message.System { role: \"system\", content: q } }",
+        "function Message work(string q) { return Message.System { content: q, metadata: { source: \"web\" } } }",
         // Without a name, the fields say which object it is.
         "function Message work(string q) { return { role: \"system\", content: q } }",
         "function Message? work(string q) { return Message.User { content: q } }",
@@ -284,8 +310,8 @@ fn a_case_in_front_of_braces_may_be_of_a_union_with_null() {
     )]);
 }
 
-/// Where one of them has no tag, or two tags give one name, the objects are types and nothing more. Such a union has no
-/// `Unlisted` either.
+/// Where one of them has no tag or may leave it out, or two tags give one name, the objects are types and nothing more.
+/// Such a union has no `Unlisted` either.
 #[test]
 fn objects_that_no_tag_names_are_matched_by_their_types() {
     EVENTS.assert_right(&[
@@ -294,6 +320,8 @@ fn objects_that_no_tag_names_are_matched_by_their_types() {
         "function number work(Means means) { return if (means is Card) means.digits.length else means.amount }",
         "function number work(Flight flight) { return match (flight) { Plane plane => plane.seats
            Balloon balloon => balloon.height } }",
+        "function string work(Tool tool) { return match (tool) { CustomTool custom => custom.name
+           SearchTool search => search.url } }",
     ]);
     EVENTS.assert_mistakes(vec![
         (

@@ -133,6 +133,18 @@ fn the_current_target_is_the_element_of_the_handler() {
                 "(dom.InputEvent e) => log.info(\"a\", v: e.currentTarget.value): (dom.InputEvent) => void",
             ],
         ),
+        // SVG has an `<a>` too, whose `href` is no text.
+        (
+            "<a href=\"/x\" on:click=@{(dom.MouseEvent e) => log.info(\"a\", v: e.currentTarget.href)}>a</a>",
+            &[
+                "\"a\": string",
+                "e: dom.MouseEvent",
+                "e.currentTarget: dom.HTMLAnchorElement",
+                "e.currentTarget.href: string",
+                "log.info(\"a\", v: e.currentTarget.href): void",
+                "(dom.MouseEvent e) => log.info(\"a\", v: e.currentTarget.href): (dom.MouseEvent) => void",
+            ],
+        ),
         (
             "<video on:play=@{(dom.Event e) => log.info(\"a\", v: e.currentTarget.currentTime)}></video>",
             &[
