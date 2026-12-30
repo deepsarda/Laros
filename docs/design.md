@@ -26198,7 +26198,7 @@ Inside one function, a value that depends on who is signed in still can't go str
 
 Type checking can follow a label only through Laros code. Two places are outside it: **JavaScript code** (an npm package, a Node module, a browser API) and **outside services**. A `Pii`, or a `Password`, can't cross into either until it's revealed with a reason, written where the value leaves.
 
-1. **`reveal` is a method of one labeled value.** A record or a list isn't revealed as a whole. Pass a record's values one by one, and reveal the labeled ones: `mailer.send(to: user.email.reveal("the receipt goes to this address"), name: user.name)`.
+1. **`reveal` is a method of one labeled value.** A `Pii<List<string>>`, like the list that `map` makes of emails, is one too. A record that has a labeled field isn't, and neither is a list of such records. Pass a record's values one by one, and reveal the labeled ones: `mailer.send(to: user.email.reveal("the receipt goes to this address"), name: user.name)`.
 2. **A type parameter counts as labeled**, like a `T` or a `List<T>`, because `T` could stand for a labeled type. Pass the value in the caller, where the type is known.
 3. **JavaScript's types never carry a label**, in a binding file either. A value that comes back from JavaScript or from an outside service is plain, and takes a label like any plain value when it's put where a labeled type is expected.
 4. **A destination's own credentials need no `reveal`.** The config file takes the masked key, and the runtime attaches it to each call.

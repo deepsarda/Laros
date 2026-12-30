@@ -61,6 +61,11 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - `@{""}` in markup has an error with nothing between its backticks.
 - `rowKey` of a `<VirtualList>` may give a record, though only a type with a text form can be a key.
 - `on:click=@{if (open) save else add}` only says "Expected `() => void`" at `add`.
+- `people.map(json.stringify)`, without calling it, loses the label of personal data. `people.map((Person p) => json.stringify(p))` keeps it.
+- `f.input` isn't known where the status was put into a variable first.
+- `json.stringify([])`, `(null)` and `({})` ask for a type in `< >`, though the text would be the same for each.
+- No error yet where a value that has to be written out comes from a variable: the reason of `reveal`, the time of `.poll` and `.debounce`, the number of `.keepLast`.
+- `[password]` given to a package, and `redirect(email)`, have the plain "Expected … and this is a …", and not the help of a `Password` or a label alone.
 
 ## Later phases
 
