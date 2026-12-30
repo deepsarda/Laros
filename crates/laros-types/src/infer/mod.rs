@@ -106,7 +106,7 @@ pub fn infer_body(
         | ItemSignatureKind::Metric { .. }
         | ItemSignatureKind::Session { .. }
         | ItemSignatureKind::Store
-        | ItemSignatureKind::Config
+        | ItemSignatureKind::Config { .. }
         | ItemSignatureKind::Tokens
         | ItemSignatureKind::Theme
         | ItemSignatureKind::Test
@@ -205,14 +205,14 @@ pub fn infer_body(
         | ItemKind::Page
         | ItemKind::Layout
         | ItemKind::Store
+        | ItemKind::Config
         | ItemKind::Test => {
             let _ = ctx.check_block(body.root, None);
         }
         ItemKind::Setup => {
             ctx.check_setup_block(body.root);
         }
-        ItemKind::Config
-        | ItemKind::Record
+        ItemKind::Record
         | ItemKind::Union
         | ItemKind::Newtype
         | ItemKind::Interface

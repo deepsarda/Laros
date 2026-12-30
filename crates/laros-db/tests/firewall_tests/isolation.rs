@@ -97,6 +97,13 @@ fn firewall_project_modules_ignores_ordinary_and_db_body_edits_but_tracks_db_and
         (
             Name::new(name),
             EnvVarInfo {
+                config: ItemKey {
+                    file: fp("app.config.lr"),
+                    kind: ItemKind::Config,
+                    name: ItemName::Sole,
+                    nth: 0,
+                    container: None,
+                },
                 name: Name::new(name),
                 is_public,
             },

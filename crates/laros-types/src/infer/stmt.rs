@@ -252,16 +252,18 @@ impl InferCtx<'_> {
                     Ty::Void
                 }
                 Stmt::Setting { value, nested, .. } => {
+                    // What a setting takes is checked by the table of settings.
                     if let Some(v) = value {
-                        let _ = self.type_expr(v, None);
+                        let _ = self.type_expr(v, Some(&Ty::Unknown));
                     }
                     for n in nested {
                         let _ = self.check_stmt(n, BlockRole::Unused, None);
                     }
                     Ty::Void
                 }
-                Stmt::EnvDefault { value, .. } => {
-                    let _ = self.type_expr(value, None);
+                Stmt::EnvDefault { name, value } => {
+                    let declared = self.type_of_variable(self.item, &name);
+                    let _ = self.check_expr(value, &declared, FitSite::Normal);
                     Ty::Void
                 }
                 Stmt::Catch { block, .. } => {

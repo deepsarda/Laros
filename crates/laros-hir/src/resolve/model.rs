@@ -52,7 +52,7 @@ pub enum ProjectMember {
     /// `content.posts`: a collection.
     Collection(ItemKey),
     /// `env.API_KEY`: an entry of the config file's `env` block.
-    EnvVar(Name),
+    EnvVar { config: ItemKey, name: Name },
     /// `lib.parse`, after `import * as lib from "./lib"`: a declaration that file shares, and
     /// never a type, which is imported by its own name.
     Shared(ItemKey),

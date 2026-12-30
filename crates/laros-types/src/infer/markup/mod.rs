@@ -65,7 +65,7 @@ impl InferCtx<'_> {
                 | ItemSignatureKind::Cookie { .. }
                 | ItemSignatureKind::Metric { .. }
                 | ItemSignatureKind::Session { .. }
-                | ItemSignatureKind::Config
+                | ItemSignatureKind::Config { .. }
                 | ItemSignatureKind::Tokens
                 | ItemSignatureKind::Theme
                 | ItemSignatureKind::Test

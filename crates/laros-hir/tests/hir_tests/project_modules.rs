@@ -12,7 +12,7 @@ use laros_hir::{
 };
 use laros_syntax::parse_file;
 
-use crate::fp;
+use crate::{config_key, fp};
 
 /// The modules of the project made of `files`, each a path and its text.
 fn modules(files: &[(&str, &str)]) -> ProjectModules {
@@ -30,12 +30,17 @@ fn modules(files: &[(&str, &str)]) -> ProjectModules {
     ProjectModules::build(&list, |path| trees.get(path))
 }
 
-fn env(entries: &[(&str, bool)]) -> BTreeMap<Name, EnvVarInfo> {
+fn env(config: &ItemKey, entries: &[(&str, bool)]) -> BTreeMap<Name, EnvVarInfo> {
     entries
         .iter()
         .map(|&(name, is_public)| {
             let name = Name::new(name);
-            (name.clone(), EnvVarInfo { name, is_public })
+            let info = EnvVarInfo {
+                config: config.clone(),
+                name: name.clone(),
+                is_public,
+            };
+            (name, info)
         })
         .collect()
 }
@@ -43,7 +48,7 @@ fn env(entries: &[(&str, bool)]) -> BTreeMap<Name, EnvVarInfo> {
 /// A project with nothing but `env` entries.
 fn only_env(entries: &[(&str, bool)]) -> ProjectModules {
     ProjectModules {
-        env_vars: env(entries),
+        env_vars: env(&config_key(), entries),
         ..ProjectModules::default()
     }
 }
@@ -84,7 +89,15 @@ fn a_config_file_in_another_letter_case_counts_only_when_none_has_the_exact_name
         "App.Config.lr",
         "config { env { public string other = \"a\" } }\n",
     );
-    assert_eq!(modules(&[other]), only_env(&[("other", true)]));
+    let in_other = ItemKey {
+        file: fp("App.Config.lr"),
+        ..config_key()
+    };
+    let only_other = ProjectModules {
+        env_vars: env(&in_other, &[("other", true)]),
+        ..ProjectModules::default()
+    };
+    assert_eq!(modules(&[other]), only_other);
     assert_eq!(modules(&[other, exact]), only_env(&[("exact", false)]));
     assert_eq!(modules(&[exact, other]), only_env(&[("exact", false)]));
 }

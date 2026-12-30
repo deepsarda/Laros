@@ -23,8 +23,8 @@ use crate::exports::FileExports;
 use crate::file_kind::FileKind;
 use crate::item_tree::{ItemKey, ItemKind};
 use crate::scope::{
-    DbLookup, DbModuleInfo, FileBinding, FoundName, ImportTarget, ProjectModules, ProjectNames,
-    SharedName, nothing_called,
+    DbLookup, DbModuleInfo, EnvVarInfo, FileBinding, FoundName, ImportTarget, ProjectModules,
+    ProjectNames, SharedName, nothing_called,
 };
 use crate::std_lib::StdId;
 
@@ -119,7 +119,7 @@ impl Member {
             Self::Project(
                 ProjectMember::DbFunction(_)
                 | ProjectMember::Collection(_)
-                | ProjectMember::EnvVar(_)
+                | ProjectMember::EnvVar { .. }
                 | ProjectMember::Shared(_)
                 | ProjectMember::Unknown,
             )
@@ -370,8 +370,9 @@ impl ResolveCtx<'_> {
         name: &Name,
         at: ResolveAnchor,
     ) -> Member {
-        if modules.env_vars.contains_key(name) {
-            return Member::Project(ProjectMember::EnvVar(name.clone()));
+        if let Some(EnvVarInfo { config, name, .. }) = modules.env_vars.get(name) {
+            let (config, name) = (config.clone(), name.clone());
+            return Member::Project(ProjectMember::EnvVar { config, name });
         }
         let (near, name) = (nearest(name, modules.env_vars.keys()), name.clone());
         let message = match near.clone() {

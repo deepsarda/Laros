@@ -80,7 +80,7 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
         | ItemSignatureKind::Metric { .. }
         | ItemSignatureKind::Session { .. }
         | ItemSignatureKind::Store
-        | ItemSignatureKind::Config
+        | ItemSignatureKind::Config { .. }
         | ItemSignatureKind::Tokens
         | ItemSignatureKind::Theme
         | ItemSignatureKind::Test

@@ -18,8 +18,8 @@ use laros_hir::{
 use laros_syntax::parse_file;
 
 use crate::alone::{lower_body_alone, resolve_scope_among};
-use crate::fp;
 use crate::resolve::{fixed, full, full_at, named_resolutions};
+use crate::{config_key, fp};
 
 const FILES: &[(&str, &str)] = &[
     (
@@ -118,7 +118,10 @@ fn each_project_module_resolves_its_members_segment_by_segment() {
             ),
             (
                 fields(&body, "stripeKey")[0],
-                ProjectMember::EnvVar(Name::new("stripeKey"))
+                ProjectMember::EnvVar {
+                    config: config_key(),
+                    name: Name::new("stripeKey"),
+                }
             ),
         ])
     );

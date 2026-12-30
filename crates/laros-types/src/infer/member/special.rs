@@ -1,12 +1,12 @@
 //! What the names of a project's declarations and modules are as values, and the errors for a narrowing that ended.
 
-use laros_base::ItemKey;
+use laros_base::{ItemKey, Name};
 use laros_diagnostics::messages::T016;
 use laros_hir::{ExprId, ProjectMember};
 
 use crate::decl::{DeclDb, ItemSignatureKind};
 use crate::library::declared_as;
-use crate::ty::{Prim, Ty, TypeDefId};
+use crate::ty::{Ty, TypeDefId};
 
 use super::super::InferCtx;
 use super::super::narrow::NarrowEnv;
@@ -25,8 +25,17 @@ impl InferCtx<'_> {
             ProjectMember::Collection(key) => {
                 declared_as("Collection", Ty::adt(TypeDefId::Item(key.clone()), []))
             }
-            ProjectMember::EnvVar(_) => Ty::Prim(Prim::String),
+            ProjectMember::EnvVar { config, name } => self.type_of_variable(config, name),
             ProjectMember::DbFile(_) | ProjectMember::Unknown => Ty::Unknown,
+        }
+    }
+
+    /// The type of the variable `name` in the `env` block of `config`.
+    pub(in crate::infer) fn type_of_variable(&self, config: &ItemKey, name: &Name) -> Ty {
+        if let ItemSignatureKind::Config { env } = &self.db.signature(config).kind {
+            env.get(name).cloned().unwrap_or(Ty::Unknown)
+        } else {
+            Ty::Unknown
         }
     }
 
@@ -49,7 +58,7 @@ impl InferCtx<'_> {
             | ItemSignatureKind::Impl { .. }
             | ItemSignatureKind::Session { .. }
             | ItemSignatureKind::Store
-            | ItemSignatureKind::Config
+            | ItemSignatureKind::Config { .. }
             | ItemSignatureKind::Tokens
             | ItemSignatureKind::Theme
             | ItemSignatureKind::Test

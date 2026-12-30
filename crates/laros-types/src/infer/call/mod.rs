@@ -236,7 +236,7 @@ impl InferCtx<'_> {
             | ItemSignatureKind::Metric { .. }
             | ItemSignatureKind::Session { .. }
             | ItemSignatureKind::Store
-            | ItemSignatureKind::Config
+            | ItemSignatureKind::Config { .. }
             | ItemSignatureKind::Tokens
             | ItemSignatureKind::Theme
             | ItemSignatureKind::Test

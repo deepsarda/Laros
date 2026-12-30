@@ -15,7 +15,7 @@ use laros_hir::{
 use laros_syntax::parse_file;
 
 use crate::alone::resolve_scope_among;
-use crate::{fp, import_at, quick_fix, render_diag_fix, render_diag_message, said_at};
+use crate::{config_key, fp, import_at, quick_fix, render_diag_fix, render_diag_message, said_at};
 
 #[test]
 fn exports_project_modules_and_file_scope_exact_case_and_errors() {
@@ -203,6 +203,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
                 (
                     Name::new("appUrl"),
                     EnvVarInfo {
+                        config: config_key(),
                         name: Name::new("appUrl"),
                         is_public: true,
                     },
@@ -210,6 +211,7 @@ fn exports_project_modules_and_file_scope_exact_case_and_errors() {
                 (
                     Name::new("dbUrl"),
                     EnvVarInfo {
+                        config: config_key(),
                         name: Name::new("dbUrl"),
                         is_public: false,
                     },

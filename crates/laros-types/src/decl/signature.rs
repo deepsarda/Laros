@@ -1,6 +1,8 @@
 //! Declaration `signature` query — references other types strictly by [`TypeDefId`], never
 //! expanding their fields or union members (the `signature` Salsa firewall).
 
+use std::collections::BTreeMap;
+
 use laros_base::{ItemKey, Name};
 use laros_diagnostics::{BodyRef, Diagnostic};
 use laros_hir::{
@@ -107,7 +109,10 @@ pub enum ItemSignatureKind {
         ty: Ty,
     },
     Store,
-    Config,
+    Config {
+        /// The type of each `env` entry, by its name.
+        env: BTreeMap<Name, Ty>,
+    },
     Tokens,
     Theme,
     Test,
@@ -153,7 +158,7 @@ impl ItemSignature {
             | ItemSignatureKind::Metric { .. }
             | ItemSignatureKind::Session { .. }
             | ItemSignatureKind::Store
-            | ItemSignatureKind::Config
+            | ItemSignatureKind::Config { .. }
             | ItemSignatureKind::Tokens
             | ItemSignatureKind::Theme
             | ItemSignatureKind::Test
@@ -197,7 +202,7 @@ impl ItemSignature {
             | ItemSignatureKind::Metric { .. }
             | ItemSignatureKind::Session { .. }
             | ItemSignatureKind::Store
-            | ItemSignatureKind::Config
+            | ItemSignatureKind::Config { .. }
             | ItemSignatureKind::Tokens
             | ItemSignatureKind::Theme
             | ItemSignatureKind::Test
@@ -330,7 +335,15 @@ pub fn compute_signature(db: &dyn DeclDb, key: &ItemKey, file: FileKind) -> Item
                 .map_or(Ty::Unknown, |ty_id| lower_session_target(ty_id, &mut ctx)),
         },
         ItemKind::Store => ItemSignatureKind::Store,
-        ItemKind::Config => ItemSignatureKind::Config,
+        ItemKind::Config => {
+            let mut env = BTreeMap::new();
+            let entries = item.signature.env_entries().into_iter();
+            for (entry, &ty) in entries.zip(&sig_body.signature_types.env) {
+                let ty = ctx.lower(ty);
+                env.entry(entry.name.clone()).or_insert(ty);
+            }
+            ItemSignatureKind::Config { env }
+        }
         ItemKind::Tokens => ItemSignatureKind::Tokens,
         ItemKind::Theme => ItemSignatureKind::Theme,
         ItemKind::Test => ItemSignatureKind::Test,

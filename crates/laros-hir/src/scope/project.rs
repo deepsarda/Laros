@@ -25,6 +25,8 @@ pub struct DbModuleInfo {
 /// Information about one `env` variable declared in `app.config.lr`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct EnvVarInfo {
+    /// The `config` that declares it, whose signature has its type.
+    pub config: ItemKey,
     pub name: Name,
     pub is_public: bool,
 }
@@ -78,13 +80,13 @@ impl ProjectModules {
     #[must_use]
     pub fn env_names(config: &ItemTree) -> Vec<EnvVarInfo> {
         let mut by_name: BTreeMap<&Name, EnvVarInfo> = BTreeMap::new();
-        let entries = config
-            .items
-            .iter()
-            .flat_map(|item| item.signature.env_entries())
-            .filter(|entry| !entry.name.is_missing());
-        for entry in entries {
+        let entries = config.items.iter().flat_map(|item| {
+            let entries = item.signature.env_entries().into_iter();
+            entries.map(move |entry| (&item.key, entry))
+        });
+        for (config, entry) in entries.filter(|(_, entry)| !entry.name.is_missing()) {
             by_name.entry(&entry.name).or_insert_with(|| EnvVarInfo {
+                config: config.clone(),
                 name: entry.name.clone(),
                 is_public: entry.is_public,
             });

@@ -65,8 +65,8 @@ use laros_diagnostics::{
     MessageLine, NoSource, Place, ShownCode, Source, one_per_line, words,
 };
 use laros_hir::{
-    BodyKind, BodyOwner, FileKind, ItemName, ItemTree, LocalId, MarkupChild, Resolution,
-    ResolveAnchor, compute_body_kinds, compute_file_exports, lower_item_tree,
+    BodyKind, BodyOwner, FileKind, ItemKey, ItemKind, ItemName, ItemTree, LocalId, MarkupChild,
+    Resolution, ResolveAnchor, compute_body_kinds, compute_file_exports, lower_item_tree,
 };
 use laros_syntax::{Parse, parse_file};
 
@@ -77,6 +77,17 @@ use alone::{
 
 pub fn fp(s: &str) -> FilePath {
     FilePath::new(s).expect("valid test path")
+}
+
+/// The key of the `config` in `app.config.lr`.
+pub fn config_key() -> ItemKey {
+    ItemKey {
+        file: fp("app.config.lr"),
+        kind: ItemKind::Config,
+        name: ItemName::Sole,
+        nth: 0,
+        container: None,
+    }
 }
 
 /// The range of a syntax error: its `Anchor::Syntax` range.
