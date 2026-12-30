@@ -148,7 +148,7 @@ impl ItemKind {
     }
 }
 
-/// What holds a function that isn't at a file's top level.
+/// What holds a function that isn't at a file's top level, or what a package's union holds.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Container {
     /// An `impl` block: the function is a method of its type.
@@ -156,6 +156,9 @@ pub enum Container {
     /// An `interface`: the function is one of its signatures, which an `impl` of it gives a
     /// body.
     Interface(Name),
+    /// A union of a package's types: the files that these are from, where one isn't from the union's own. Its name is
+    /// how it prints, and two can print alike: `Item | Extra`, with the `Item` of another file.
+    Union(Name),
 }
 
 /// Identifies the enclosing `impl` block of a method.
@@ -227,8 +230,8 @@ pub struct ItemKey {
     pub kind: ItemKind,
     pub name: ItemName,
     pub nth: u32,
-    /// What holds it, for a function in an `impl` or an `interface`; `None` at a file's top
-    /// level.
+    /// What holds it, for a function in an `impl` or an `interface`, or what a package's union holds; `None` for
+    /// anything else at a file's top level.
     pub container: Option<Container>,
 }
 

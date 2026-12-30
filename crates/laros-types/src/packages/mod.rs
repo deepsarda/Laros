@@ -41,7 +41,7 @@ pub(crate) const WHOLE: &str = "*";
 #[derive(Debug, PartialEq, Eq)]
 pub struct PackageTypes {
     exports: Arc<PackageExports>,
-    decls: BTreeMap<Name, Arc<TypeDecl>>,
+    decls: BTreeMap<ItemKey, Arc<TypeDecl>>,
     signatures: BTreeMap<ItemKey, Arc<ItemSignature>>,
 }
 
@@ -102,7 +102,7 @@ impl PackageTypes {
     /// The declaration of the type `key`.
     #[must_use]
     pub fn type_decl(&self, key: &ItemKey) -> Option<Arc<TypeDecl>> {
-        self.decls.get(key.name.ident()?).cloned()
+        self.decls.get(key).cloned()
     }
 
     /// The signature of the type or the function `key`.

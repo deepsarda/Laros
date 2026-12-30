@@ -1,9 +1,10 @@
 //! The unions of a package's types (API reference → 7.3 → Naming a package's union members).
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use laros_base::{ItemKind, Name};
+use laros_base::{Container, ItemKey, ItemKind, Name};
 use laros_oxc::js::{JsObject, JsType};
 
 use crate::cases::Union;
@@ -12,7 +13,7 @@ use crate::decl::{
 };
 use crate::ty::{Ty, TypeDefId, print_ty};
 
-use super::translate::{InScope, Translator, no_mistakes};
+use super::translate::{InScope, Translator, no_mistakes, signature_of};
 
 impl Translator<'_> {
     pub(super) fn union(&mut self, members: &[JsType], in_scope: &InScope<'_>) -> Ty {
@@ -58,7 +59,11 @@ impl Translator<'_> {
         texts.retain(|text| seen.insert(*text));
         let printed = texts.iter().map(|text| format!("{text:?}"));
         let printed = printed.chain(tys.iter().map(|ty| print_ty(ty).into()));
-        let name = Name::new(&printed.collect::<Vec<_>>().join(" | "));
+        let name = printed.collect::<Vec<_>>().join(" | ");
+        let key = ItemKey {
+            container: self.files_elsewhere(tys),
+            ..self.key_of_type(ItemKind::Union, &name)
+        };
 
         let tagged = if texts.is_empty() {
             self.tagged(tys)
@@ -78,13 +83,40 @@ impl Translator<'_> {
             type_params: Vec::new(),
             members,
         });
-        self.unions.insert(name.clone(), Arc::new(decl));
+        self.unions.insert(key.clone(), Arc::new(decl));
         let kind = ItemSignatureKind::Union {
             type_params: Vec::new(),
         };
-        self.sign(name.as_str(), ItemKind::Union, kind);
-        let key = self.key_of_type(ItemKind::Union, name.as_str());
+        self.signatures.insert(key.clone(), signature_of(kind));
         Ty::adt(TypeDefId::Item(key), [])
+    }
+
+    /// The files that the types in `tys` are from, if one isn't from this file.
+    fn files_elsewhere(&self, tys: &[Ty]) -> Option<Container> {
+        let files = RefCell::new(Vec::new());
+        let note = |ty: &Ty| {
+            let key = if let Ty::Adt(adt) = ty {
+                adt.def.key()
+            } else {
+                None
+            };
+            files.borrow_mut().extend(key.map(|key| {
+                if let Some(Container::Union(files)) = &key.container {
+                    format!("{}({files})", key.file.as_str())
+                } else if key.file == *self.file {
+                    String::new()
+                } else {
+                    key.file.as_str().to_owned()
+                }
+            }));
+            false
+        };
+        for ty in tys {
+            ty.any_node(&note);
+        }
+        let files = files.into_inner();
+        let is_elsewhere = files.iter().any(|file| !file.is_empty());
+        is_elsewhere.then(|| Container::Union(Name::new(&files.join(" "))))
     }
 
     /// The objects `tys` as cases, where one field has another text in each, like `type: "payment.done"`, and each text

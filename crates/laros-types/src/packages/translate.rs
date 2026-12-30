@@ -32,9 +32,9 @@ pub(super) struct Translator<'a> {
     pub(super) imports: Option<&'a dyn DeclDb>,
     /// What the names are that other binding files export, as far as they were asked for.
     imported: BTreeMap<(FilePath, String), Ty>,
-    signatures: BTreeMap<ItemKey, Arc<ItemSignature>>,
-    /// Each union that has more than one type besides `null`. It has no name, so it goes by its text.
-    pub(super) unions: BTreeMap<Name, Arc<TypeDecl>>,
+    pub(super) signatures: BTreeMap<ItemKey, Arc<ItemSignature>>,
+    /// Each union that has more than one type besides `null`.
+    pub(super) unions: BTreeMap<ItemKey, Arc<TypeDecl>>,
 }
 
 /// Reads the package `saved`, whose types are declared in `file`, or a binding file with its `imports`.
@@ -55,8 +55,11 @@ pub(super) fn translate(
     let alone = type_declared_in(file);
     let types = saved.types.iter();
     let types = types.filter(|(name, _)| alone.is_none_or(|alone| alone == name.as_str()));
-    let mut decls: BTreeMap<Name, Arc<TypeDecl>> = types
-        .map(|(name, object)| (Name::new(name), Arc::new(it.object(name, object))))
+    let mut decls: BTreeMap<ItemKey, Arc<TypeDecl>> = types
+        .map(|(name, object)| {
+            let key = it.key_of_type(ItemKind::Interface, name);
+            (key, Arc::new(it.object(name, object)))
+        })
         .collect();
     let exports = saved.exports.iter().map(|(entry, names)| {
         let names = names.iter();
@@ -260,7 +263,7 @@ impl<'a> Translator<'a> {
         key
     }
 
-    pub(super) fn sign(&mut self, name: &str, kind: ItemKind, signature: ItemSignatureKind) {
+    fn sign(&mut self, name: &str, kind: ItemKind, signature: ItemSignatureKind) {
         let key = self.key_of_type(kind, name);
         self.signatures.insert(key, signature_of(signature));
     }
@@ -448,7 +451,7 @@ fn promised_by(ty: &JsType) -> Option<&JsType> {
     is_promise.then(|| args.first().unwrap_or(&JsType::Unknown))
 }
 
-fn signature_of(kind: ItemSignatureKind) -> Arc<ItemSignature> {
+pub(super) fn signature_of(kind: ItemSignatureKind) -> Arc<ItemSignature> {
     Arc::new(ItemSignature {
         kind,
         has_code: false,
