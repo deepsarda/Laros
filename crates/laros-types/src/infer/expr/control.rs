@@ -150,6 +150,10 @@ impl InferCtx<'_> {
             }
             return self.record_expr_ty(branch, ty.clone());
         }
+        // An arm without braces shows what it would show on a line of its own.
+        if role == BlockRole::Markup {
+            return self.type_line_of_markup(branch);
+        }
         if matches!(expected, Some(Ty::Void)) {
             return self.type_unused(branch);
         }

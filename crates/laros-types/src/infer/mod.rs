@@ -20,6 +20,7 @@ mod packages;
 mod pat;
 mod provided;
 mod result;
+mod shown;
 mod signature;
 mod stmt;
 mod text;

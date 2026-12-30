@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use laros_base::Name;
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T010, T011, T017, T018, T020, T021};
+use laros_diagnostics::messages::{T010, T011, T017, T018, T020, T021, T028};
 use laros_hir::{BlockId, BlockRole, ElseBranch, Expr, ExprId, Stmt, StmtId, ValueKind};
 
 use crate::fits::{FitSite, apply_pii, crosses, fits, is_result_ty, peel_pii, std_adt_named};
@@ -39,10 +39,13 @@ impl InferCtx<'_> {
         self.declare_names(&block.stmts);
         for (idx, stmt_id) in block.stmts.into_iter().enumerate() {
             let is_last = idx + 1 == len;
-            let stmt_is_used =
-                is_last && matches!(block.role, BlockRole::Value | BlockRole::Lambda);
-            let stmt_expected = if stmt_is_used { expected } else { None };
-            let ty = self.check_stmt_inner(stmt_id, stmt_expected, stmt_is_used);
+            // Each line of markup is shown. Any other block gives only what its last line does.
+            let role = if is_last || block.role == BlockRole::Markup {
+                block.role
+            } else {
+                BlockRole::Unused
+            };
+            let ty = self.check_stmt(stmt_id, role, expected);
             if is_last {
                 last_ty = ty;
             }
@@ -97,17 +100,21 @@ impl InferCtx<'_> {
                 | Stmt::Catch { .. }
                 | Stmt::Refused(_)
                 | Stmt::Missing => {
-                    let _ = self.check_stmt(stmt_id, None);
+                    let _ = self.check_stmt(stmt_id, BlockRole::Unused, None);
                 }
             }
         }
     }
 
-    pub(super) fn check_stmt(&mut self, stmt_id: StmtId, expected: Option<&Ty>) -> Ty {
-        self.check_stmt_inner(stmt_id, expected, expected.is_some())
-    }
-
-    fn check_stmt_inner(&mut self, stmt_id: StmtId, expected: Option<&Ty>, is_used: bool) -> Ty {
+    /// Checks a statement whose value goes where `role` says, `expected` there if it's the value of the block.
+    pub(super) fn check_stmt(
+        &mut self,
+        stmt_id: StmtId,
+        role: BlockRole,
+        expected: Option<&Ty>,
+    ) -> Ty {
+        let is_used = matches!(role, BlockRole::Value | BlockRole::Lambda);
+        let expected = expected.filter(|_| is_used);
         laros_base::maybe_grow(|| {
             let stmt = self.body.stmts[stmt_id].clone();
             match stmt {
@@ -168,6 +175,9 @@ impl InferCtx<'_> {
                     self.type_unused(expr_id)
                 }
                 Stmt::Expr(expr_id) if is_used => self.type_expr(expr_id, expected),
+                Stmt::Expr(expr_id) if role == BlockRole::Markup => {
+                    self.type_line_of_markup(expr_id)
+                }
                 Stmt::Expr(expr_id) => self.type_unused(expr_id),
                 Stmt::If {
                     cond,
@@ -201,7 +211,12 @@ impl InferCtx<'_> {
                     });
                     Ty::Void
                 }
-                Stmt::Markup(elem_id) => self.check_element(elem_id),
+                Stmt::Markup(elem_id) => {
+                    if role == BlockRole::Unused {
+                        self.emit_stmt(stmt_id, T028::TagNotUsed {});
+                    }
+                    self.check_element(elem_id)
+                }
                 Stmt::Head(entries) => {
                     for entry in entries {
                         let _ = self.type_expr(entry.value(), None);
@@ -236,7 +251,7 @@ impl InferCtx<'_> {
                         let _ = self.type_expr(v, None);
                     }
                     for n in nested {
-                        let _ = self.check_stmt(n, None);
+                        let _ = self.check_stmt(n, BlockRole::Unused, None);
                     }
                     Ty::Void
                 }
@@ -341,7 +356,10 @@ impl InferCtx<'_> {
         self.narrow_by(&narrowing.if_false);
         let else_ty = match else_branch {
             Some(ElseBranch::Block(b)) => self.check_block(*b, expected),
-            Some(ElseBranch::ElseIf(s)) => self.check_stmt(*s, expected),
+            Some(ElseBranch::ElseIf(s)) => {
+                let role = self.body.blocks[then_block].role;
+                self.check_stmt(*s, role, expected)
+            }
             None => Ty::Void,
         };
         let else_diverges = matches!(else_ty, Ty::Never);
@@ -542,27 +560,16 @@ impl InferCtx<'_> {
         Ty::Never
     }
 
-    /// Types an expression whose value nothing takes, and says so where giving that value is all it can do. A call
-    /// may do more: that isn't known before the facts of what it calls.
+    /// Types an expression whose value nothing takes, and says so.
     pub(super) fn type_unused(&mut self, expr_id: ExprId) -> Ty {
-        self.unused = Some(expr_id);
-        let ty = self.type_expr(expr_id, None);
-        let resolved = self.unifier.resolve_deep(&ty);
-        let (value, _) = self.start_of_step(expr_id, resolved, false);
-        let may_do_more = matches!(
-            self.body.exprs[expr_id],
-            Expr::Call { .. } | Expr::Timer { .. } | Expr::Try(_)
-        );
-        if is_result_ty(&value) {
-            self.emit_expr(expr_id, T017::DroppedResult {});
-        } else if !value.contains_unknown()
-            && !matches!(value, Ty::Void | Ty::Never)
-            && !self.is_markup_position(expr_id)
-            && !self.scope.in_markup_or_init
-            && !may_do_more
-        {
-            let found = Arg::Ty(self.print_ty(&value));
-            self.emit_expr(expr_id, T017::UnusedValue { found });
+        let (ty, value) = self.type_alone(expr_id);
+        match (value, &self.body.exprs[expr_id]) {
+            (None, _) | (_, Expr::Nothing) => {}
+            (_, Expr::Element(_)) => self.emit_expr(expr_id, T028::TagNotUsed {}),
+            (Some(value), _) => {
+                let found = Arg::Ty(self.print_ty(&value));
+                self.emit_expr(expr_id, T017::UnusedValue { found });
+            }
         }
         ty
     }
@@ -574,7 +581,22 @@ impl InferCtx<'_> {
         )
     }
 
-    fn is_markup_position(&self, expr_id: ExprId) -> bool {
-        matches!(self.body.exprs[expr_id], Expr::Element(_) | Expr::Nothing)
+    /// Types an expression on a line of its own. Gives its value too, where giving that is all it can do. A call may
+    /// do more: that isn't known before the facts of what it calls.
+    pub(super) fn type_alone(&mut self, expr_id: ExprId) -> (Ty, Option<Ty>) {
+        self.unused = Some(expr_id);
+        let ty = self.type_expr(expr_id, None);
+        let resolved = self.unifier.resolve_deep(&ty);
+        let (value, _) = self.start_of_step(expr_id, resolved, false);
+        if is_result_ty(&value) {
+            self.emit_expr(expr_id, T017::DroppedResult {});
+            return (ty, None);
+        }
+        let may_do_more = matches!(
+            self.body.exprs[expr_id],
+            Expr::Call { .. } | Expr::Timer { .. } | Expr::Try(_)
+        );
+        let is_value = !value.contains_unknown() && !matches!(value, Ty::Void | Ty::Never);
+        (ty, (is_value && !may_do_more).then_some(value))
     }
 }

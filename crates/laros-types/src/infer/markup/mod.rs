@@ -13,8 +13,8 @@ use laros_base::{ItemKey, ItemKind, Name};
 use laros_diagnostics::messages::{T010, T023};
 use laros_diagnostics::{Arg, Message};
 use laros_hir::{
-    AssetKind, AttrPrefix, AttrValue, Element, ElementId, Expr, ExprId, FileBinding, LibraryFile,
-    MarkupChild, Resolution, Stmt, ValueKind,
+    AssetKind, AttrPrefix, AttrValue, BlockRole, Element, ElementId, Expr, ExprId, FileBinding,
+    LibraryFile, MarkupChild, Resolution, Stmt, ValueKind,
 };
 
 use crate::decl::{CallableSig, DeclDb, ItemSignatureKind, ParamSig, TypeDeclKind};
@@ -209,7 +209,7 @@ impl InferCtx<'_> {
                 }
                 MarkupChild::Text(_) => {}
                 MarkupChild::Insertion(expr_id) => {
-                    let _ = self.type_expr(expr_id, None);
+                    self.check_inserted(expr_id);
                 }
                 MarkupChild::Stmt(stmt_id) => {
                     if is_boundary
@@ -228,7 +228,7 @@ impl InferCtx<'_> {
                         });
                         continue;
                     }
-                    let _ = self.check_stmt(stmt_id, None);
+                    let _ = self.check_stmt(stmt_id, BlockRole::Markup, None);
                 }
             }
         }

@@ -114,6 +114,8 @@ impl StdId {
     pub const ENV: Self = Self::must("env");
     /// The module that holds everything the browser defines.
     pub const DOM: Self = Self::must("dom");
+    /// The module whose functions make texts.
+    pub const FORMAT: Self = Self::must("format");
     /// The type `string`, whose facts and functions are in the library's file for it.
     pub const STRING: Self = Self::must("string");
     /// The type `number`.

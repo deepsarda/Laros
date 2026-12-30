@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use laros_base::Name;
-use laros_hir::{CallArg, Expr, ExprId, LibraryFunction, Literal, TypeRefId};
+use laros_hir::{
+    CallArg, Expr, ExprId, LibraryFile, LibraryFunction, LibraryOwner, Literal, StdId, TypeRefId,
+};
 
 use crate::decl::{DeclDb, FnSig, ItemSignature, ItemSignatureKind, ParamSig};
 use crate::fits::{FitSite, as_list_ty, crosses, fits, for_a_labeled, with_labeled_answer};
@@ -208,6 +210,17 @@ impl InferCtx<'_> {
             function,
             signature,
         }
+    }
+
+    /// The name of the first function of the library's `module` whose first argument may be a `ty`.
+    pub(in crate::infer) fn library_function_for(&self, module: StdId, ty: &Ty) -> Option<Name> {
+        let file = LibraryFile::of(LibraryOwner::Std(module))?;
+        let mut forms = file.functions().iter().map(|it| self.form(it.clone()));
+        let form = forms.find_map(|mut form| {
+            let first = form.params().first()?.ty.clone();
+            has_shape(&first, ty, &mut form.given).then_some(form)
+        });
+        form?.function.key.name.ident().cloned()
     }
 
     /// Brings the form that a call means to the front. What sorts the others out, in this order: the

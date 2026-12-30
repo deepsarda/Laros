@@ -884,6 +884,51 @@ messages! {
             help: ["Write its name in `@{ }`, for example: `field=@{title}`."],
         }
     }
+    T028 {
+        NotShown {
+            holes: [found],
+            text: "`@{ }` can't show a `«found»`",
+            help: ["Show a part of it that's a text or a number, for example: `@{user.name}`."],
+        }
+        NeedsFormat {
+            holes: [found, function],
+            text: "`@{ }` can't show a `«found»` by itself",
+            help: ["Say how it should look: `@{format.«function»(…)}`."],
+        }
+        BooleanShown {
+            holes: [],
+            text: "`@{ }` can't show a `boolean`",
+            help: ["Write what each means, for example: `@{if (done) \"yes\" else \"no\"}`."],
+        }
+        FunctionShown {
+            holes: [],
+            text: "`@{ }` can't show a function",
+            help: ["Call it, for example: `@{total()}`."],
+        }
+        CaseShown {
+            holes: [found],
+            text: "`@{ }` can't show a `«found»`",
+            help: ["Write a text for each case, for example: `@{if (plan is Free) \"Free\" else \"Pro\"}`."],
+        }
+        ListOfTags {
+            holes: [],
+            text: "`@{ }` can't show a list of tags",
+            help: ["Write a loop in the markup, for example: `@for (Item item of items; key item.id) { <li>@{item.name}</li> }`."],
+        }
+        NotOnItsOwn {
+            holes: [found],
+            text: "A `«found»` on a line of its own isn't shown",
+            help: [
+                "To show it, put it in a tag, for example: `<p>@{count}</p>`.",
+                "Otherwise take it out.",
+            ],
+        }
+        TagNotUsed {
+            holes: [],
+            text: "Nothing shows this tag",
+            help: ["A function gives only its last value. Put both in one `<div>`, or take this one out."],
+        }
+    }
     T040 {
         Unreadable {
             holes: [text, r#type, example],

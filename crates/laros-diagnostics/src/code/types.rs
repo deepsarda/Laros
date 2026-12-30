@@ -143,6 +143,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "`field` keeps an `<input>`, a `<select>` or a `<textarea>` and a variable in step, so it needs a variable that it can change, of the type that the control gives: a `string` for a box of text, a `boolean` for a checkbox, a `PlainDate?` for a date, a `Set` for several choices. A `Password` goes only with an input that hides it, or with one for a one-time code.",
             }
+            T028 {
+                meaning: "value or tag that markup doesn't show",
+                severity: Error,
+                explain: "`@{ }` shows a text, a number, a list of either, and markup. Anything else has to become one of them first: a date with a function of `format`, a `boolean` or a union with an `if` or a `match`. On a line of its own in markup, only a text and markup are shown. A function gives only its last value, so nothing shows a tag above it.",
+            }
             T033 {
                 meaning: "`uses` that doesn't fit what it names, or a value read without its clause",
                 severity: Error,

@@ -284,6 +284,12 @@ const CASES: &[ExplainCase] = &[
         passing: "component Edit() {\n  mut boolean done = false\n  <label>Done <input type=\"checkbox\" field=@{done} /></label>\n}\n",
     },
     ExplainCase {
+        code: Code::T028,
+        path: "components/a.component.lr",
+        breaking: "component A(boolean done) { <p>@{done}</p> }\n",
+        passing: "component A(boolean done) { <p>@{if (done) \"yes\" else \"no\"}</p> }\n",
+    },
+    ExplainCase {
         code: Code::T033,
         path: "lib/a.server.lr",
         breaking: concat!(
