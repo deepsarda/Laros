@@ -56,10 +56,6 @@ impl InferCtx<'_> {
             return self.call_with_task(expr_id, std_id, args, expected);
         }
 
-        if name == "regex" {
-            self.check_pattern_is_written(args);
-        }
-
         let name = Name::new(name);
         // `Set("rust", "web")`: the file of a type has the function that makes one, under the type's own name.
         let forms = [LibraryOwner::Everywhere, LibraryOwner::Std(std_id)]
@@ -68,6 +64,9 @@ impl InferCtx<'_> {
         if let Some(ret) = self.call_library(
             expr_id, callee, &name, forms, None, type_args, args, expected,
         ) {
+            if std_id.name() == "regex" {
+                self.check_pattern_is_written(args);
+            }
             return ret;
         }
         // The type's name around its text: `PlainDate("2026-10-03")`. What it gives isn't said before the library
@@ -88,8 +87,13 @@ impl InferCtx<'_> {
     /// (Language specification → Modules → The pattern passed to regex).
     fn check_pattern_is_written(&mut self, args: &[CallArg]) {
         for (at, arg) in args.iter().enumerate() {
-            // A literal of another type has the error about its type.
-            if let Expr::Lit(_) = self.body.exprs[arg.value] {
+            // What has another type, or may be `null`, has the error about that.
+            let ty = self.expr_ty.get(arg.value);
+            let may_fit = matches!(
+                ty,
+                Some(Ty::Prim(Prim::String | Prim::Boolean) | Ty::Unknown)
+            );
+            if !may_fit || matches!(self.body.exprs[arg.value], Expr::Lit(_)) {
                 continue;
             }
             let name = arg.name.as_ref().map(Name::as_str);
