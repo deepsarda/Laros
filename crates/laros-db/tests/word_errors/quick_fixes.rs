@@ -295,6 +295,19 @@ fn json_stringify_is_swapped_only_with_one_value() {
     assert_not_fixed(LR, &in_a_function("names.map(«JSON.stringify»)"));
 }
 
+/// "`Result<T, DecodeError> json.parse<T>(string text)`" (API reference → 3.7 `json`).
+#[test]
+fn the_error_of_a_text_that_is_no_json_is_swapped_for_the_one_of_json_parse() {
+    let read = |error: &str| {
+        format!(
+            "record Order {{ string title }}\nfunction Result<Order, {error}> read(string body) {{\n  return json.parse<Order>(body)\n}}\n"
+        )
+    };
+    for word in ["JsonError", "SyntaxError"] {
+        assert_fixed(LR, &read(word), &read("DecodeError"));
+    }
+}
+
 /// `null` for a value. `null` has no members, and isn't called.
 #[test]
 fn undefined_is_swapped_where_it_stands_for_a_value() {

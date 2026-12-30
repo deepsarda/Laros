@@ -139,7 +139,7 @@ fn only_the_title_of_a_layout_takes_a_function() {
 }
 
 #[test]
-fn a_misspelled_field_names_the_right_one_and_an_unknown_one_none() {
+fn a_misspelled_field_names_the_right_one_and_an_unknown_one_all_that_are_left() {
     PAGE.assert_mended(vec![
         ("«titel»: \"Tea\"", near("titel", "title"), "title: \"Tea\""),
         (
@@ -173,4 +173,13 @@ fn a_misspelled_field_names_the_right_one_and_an_unknown_one_none() {
             "title: \"Tea\"\ndescription: \"Tea\"",
         ),
     ]);
+    // Its `title` may be a function too, and is one field all the same.
+    LAYOUT.assert_mistakes(vec![(
+        "«author»: \"Mira\"",
+        unknown(
+            "author",
+            "`title:`, `description:`, `image:`, `canonical:` and `structuredData:`",
+        ),
+        "meta(name: \"author\", content: \"Mira\")",
+    )]);
 }

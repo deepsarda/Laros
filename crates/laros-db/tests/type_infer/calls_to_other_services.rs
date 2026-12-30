@@ -404,6 +404,11 @@ fn an_option_that_the_call_does_not_have_is_an_error() {
             no_option("delete", "body", "`query:`, `headers:` and `maxSize:`"),
             "Result<void, HttpError> got = http.patch<void>(\"https://rates.example\", body: contact)",
         ),
+        (
+            "Result<void, HttpError> got = http.post<void>(\"https://rates.example\", «json»: contact)",
+            no_option("post", "json", "`body:`, `form:`, `query:`, `headers:` and `maxSize:`"),
+            "Result<void, HttpError> got = http.post<void>(\"https://rates.example\", body: contact)",
+        ),
         // The browser's own.
         (
             "Result<Rate, HttpError> got = http.get<Rate>(\"https://rates.example\", «timeout»: 5s)",

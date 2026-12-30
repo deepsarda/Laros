@@ -95,6 +95,60 @@ function void show(User user) {
                 "User other = «User { «colour»: \"red\", age: 31 }»",
                 vec![missing("name"), unknown("colour")],
             ),
+            (
+                "User older = user.with(age: 32, «colour»: \"red\")",
+                vec![unknown("colour")],
+            ),
+        ],
+    );
+}
+
+#[test]
+fn a_field_too_many_names_no_field_or_the_first_ten() {
+    const IN_SHOW: Around = Around {
+        path: "lib/a.lr",
+        item: "show",
+        before: "\
+record Guest {}
+record Address {
+  string name; string street; string town; string code; string country; string? company
+  string? floor; string? door; string? phone; string? email; string? note; boolean fragile
+}
+function void show(Address address) {
+  ",
+        after: "\n}\n",
+    };
+    let unknown = |record, field, fields| -> Says {
+        T015::UnknownField {
+            record,
+            field,
+            fields,
+        }
+        .into()
+    };
+    let ten = "`name`, `street`, `town`, `code`, `country`, `company`, `floor`, `door`, `phone`, `email` and 2 more";
+    assert_rows(
+        IN_SHOW,
+        &[
+            ("Guest guest = Guest", &["Guest: Guest"]),
+            (
+                "Address other = address.with(fragile: true)",
+                &[
+                    "address: Address",
+                    "true: boolean",
+                    "address.with(fragile: true): Address",
+                ],
+            ),
+        ],
+        vec![
+            (
+                "Guest guest = Guest { «name»: \"Asha\" }",
+                vec![unknown("Guest", "name", "nothing")],
+            ),
+            (
+                "Address other = address.with(«weight»: 2)",
+                vec![unknown("Address", "weight", ten)],
+            ),
         ],
     );
 }
