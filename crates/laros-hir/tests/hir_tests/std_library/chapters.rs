@@ -115,6 +115,9 @@ pub(super) fn entries(reference: &str, number: &str) -> Vec<Entry> {
             let many = entry.takes_many.take();
             entry.takes_many = many.filter(|it| !takes_named_values || it.name != "…");
             all.extend(forms(entry.clone()));
+            if let Some((other, ty)) = type_taken_too(&cells) {
+                all.extend(forms(with_another_type(entry.clone(), ty, other)));
+            }
             if with_position.contains(&entry.name.as_str()) {
                 let callback = entry.params.iter_mut().flatten().last();
                 callback.expect("a callback").takes_the_position = true;
@@ -308,6 +311,23 @@ fn type_given(code: &str) -> String {
     };
     let question = if code.ends_with('?') { "?" } else { "" };
     format!("{name}{question}")
+}
+
+/// The types in "Each takes a `Link` in place of the `Url`, too", behind the signatures of a table.
+fn type_taken_too(cells: &[String]) -> Option<(&str, &str)> {
+    let (_, said) = cells.get(1)?.split_once("Each takes a ")?;
+    let (types, _) = said.split_once(", too")?;
+    let (other, ty) = types.split_once(" in place of the ")?;
+    Some((other.trim_matches('`'), ty.trim_matches('`')))
+}
+
+/// `entry` with an `other` type for each parameter that has the type `ty`.
+fn with_another_type(mut entry: Entry, ty: &str, other: &str) -> Entry {
+    let params = entry.params.iter_mut().flatten();
+    for param in params.filter(|it| it.ty.as_deref() == Some(ty)) {
+        param.ty = Some(other.to_owned());
+    }
+    entry
 }
 
 /// `Async<Draft<T>, E> draftOf(…)`, where a table has the whole `derived Async<Draft<T>, E> d = draftOf(…)`, since the

@@ -1873,6 +1873,9 @@ T039.personal-data: This address would have personal data in it, and everyone wh
     - If it has to be in there, say why, for example: `@{user.email.reveal("…")}`.
 T040.unreadable: Laros can't read `«text»` as the `«type»` that goes here
     - Write it like this: `"«example»"`.
+T040.path-for-url: `«path»` is a path, and a `Url` is the whole address of a site
+    - For another site, write all of it, for example: `https://example.com«path»`.
+    - For a file or a page of your app, a `Link` holds the path. `http.browser` takes one, and `http` on a server doesn't.
 T040.url-scheme: A `Url` starts with `https://` or `http://`, and this one with `«scheme»:`
     - Write the whole address of a website, for example: `https://example.com`.
     - For an address like `mailto:hi@example.com`, use a `Link` instead of a `Url`.

@@ -1,7 +1,7 @@
 //! `http` on a server and `http.browser` (API reference → 7.1 and 7.2): what a call gives, by the type in its `< >` and
 //! by where it's waited for, and what each option takes.
 
-use laros_diagnostics::messages::{T010, T015, T019};
+use laros_diagnostics::messages::{T010, T015, T019, T040};
 
 use crate::programs::{Says, does_not_fit};
 use crate::rows_in_a_project::InProject;
@@ -68,16 +68,21 @@ fn no_option(callee: &'static str, name: &'static str) -> Says {
     T015::UnknownArgName { callee, name }.into()
 }
 
-/// Checks that each call `on`, with each of these types in its `< >`, gives the type beside it.
-fn assert_answers(place: &InProject<'_>, on: &str, verbs: &[&str], answers: &[(&str, &str)]) {
-    let url = "\"https://rates.example/v1/latest\"";
+/// Checks that each call `on`, with each of these types in its `< >`, gives the type beside it. The `url` is written in
+/// quotes, and its type stands behind it.
+fn assert_answers(
+    place: &InProject<'_>,
+    (on, verbs): (&str, &[&str]),
+    (url, address): (&str, &str),
+    answers: &[(&str, &str)],
+) {
     let mut rows = Vec::new();
     for verb in verbs {
         for (asked, given) in answers {
             let call = format!("{on}.{verb}<{asked}>({url})");
             rows.push((
                 format!("{given} got = {call}"),
-                [format!("{url}: Url"), format!("{call}: {given}")],
+                [format!("{url}: {address}"), format!("{call}: {given}")],
             ));
         }
     }
@@ -92,6 +97,8 @@ fn assert_answers(place: &InProject<'_>, on: &str, verbs: &[&str], answers: &[(&
     place.assert_types(&rows);
 }
 
+const SITE: &str = "\"https://rates.example/v1/latest\"";
+
 /// "What the type argument gives": with `HttpResponse`, the call has no error of its own.
 const WAITED_FOR: [(&str, &str); 6] = [
     ("Rate", "Result<Rate, HttpError>"),
@@ -104,12 +111,13 @@ const WAITED_FOR: [(&str, &str); 6] = [
 
 #[test]
 fn a_call_from_a_server_gives_the_type_in_its_angle_brackets_or_an_http_error() {
-    assert_answers(&ON_A_SERVER, "http", &VERBS, &WAITED_FOR);
+    assert_answers(&ON_A_SERVER, ("http", &VERBS), (SITE, "Url"), &WAITED_FOR);
 }
 
 #[test]
 fn a_call_from_a_browser_function_gives_the_same() {
-    assert_answers(&IN_THE_BROWSER, "http.browser", &VERBS, &WAITED_FOR);
+    let calls: (&str, &[&str]) = ("http.browser", &VERBS);
+    assert_answers(&IN_THE_BROWSER, calls, (SITE, "Link"), &WAITED_FOR);
 }
 
 /// "`get` is a read the browser starts: in a body it gives an `Async<T, HttpError>`."
@@ -117,14 +125,60 @@ fn a_call_from_a_browser_function_gives_the_same() {
 fn a_read_in_a_component_is_an_async() {
     assert_answers(
         &IN_A_COMPONENT,
-        "http.browser",
-        &["get"],
+        ("http.browser", &["get"]),
+        (SITE, "Link"),
         &[
             ("Rate", "Async<Rate, HttpError>"),
             ("void", "Async<void, HttpError>"),
             ("HttpResponse", "Async<HttpResponse>"),
         ],
     );
+}
+
+/// "A path of your own app is a `Link`, like that of a file from `static/`. An address written there in quotes is read
+/// as a `Link`, which holds a path as well as another site's address. The server's `http` takes a `Url` only."
+#[test]
+fn the_browser_reads_a_file_of_the_app_by_its_path_and_a_server_does_not() {
+    assert_answers(
+        &IN_THE_BROWSER,
+        ("http.browser", &VERBS),
+        ("\"/search-index.bin\"", "Link"),
+        &[("Bytes", "Result<Bytes, HttpError>")],
+    );
+    let api = "Url api = \"https://rates.example\"\n";
+    IN_THE_BROWSER.assert_types(&[
+        (
+            &format!("{api}Result<Bytes, HttpError> got = http.browser.get<Bytes>(api)"),
+            &[
+                "\"https://rates.example\": Url",
+                "api: Url",
+                "http.browser.get<Bytes>(api): Result<Bytes, HttpError>",
+            ],
+        ),
+        (
+            "Link file = \"/search-index.bin\"\nResult<Bytes, HttpError> got = http.browser.get<Bytes>(file)",
+            &[
+                "\"/search-index.bin\": Link",
+                "file: Link",
+                "http.browser.get<Bytes>(file): Result<Bytes, HttpError>",
+            ],
+        ),
+    ]);
+    ON_A_SERVER.assert_mistakes(vec![
+        (
+            "Result<Bytes, HttpError> got = http.get<Bytes>(«\"/search-index.bin\"»)",
+            T040::PathForUrl {
+                path: "/search-index.bin",
+            }
+            .into(),
+            "Result<Bytes, HttpError> got = http.get<Bytes>(\"https://rates.example/search-index.bin\")",
+        ),
+        (
+            "Link file = \"/search-index.bin\"\nResult<Bytes, HttpError> got = http.get<Bytes>(«file»)",
+            mismatch("Url", "Link"),
+            "Url file = \"https://rates.example\"\nResult<Bytes, HttpError> got = http.get<Bytes>(file)",
+        ),
+    ]);
 }
 
 #[test]
@@ -269,7 +323,7 @@ fn each_option_has_its_type_and_the_type_of_a_body_may_be_left_off() {
         (
             "Result<void, HttpError> got = http.browser.put<void>(\"https://rates.example\", body: photo, timeout: 30m)",
             &[
-                "\"https://rates.example\": Url",
+                "\"https://rates.example\": Link",
                 "photo: Upload",
                 "30m: Duration",
                 "http.browser.put<void>(\"https://rates.example\", body: photo, timeout: 30m): Result<void, HttpError>",
@@ -279,7 +333,7 @@ fn each_option_has_its_type_and_the_type_of_a_body_may_be_left_off() {
         (
             "Result<void, HttpError> got = http.browser.delete<void>(\"https://rates.example\", body: contact)",
             &[
-                "\"https://rates.example\": Url",
+                "\"https://rates.example\": Link",
                 "contact: Contact",
                 "http.browser.delete<void>(\"https://rates.example\", body: contact): Result<void, HttpError>",
             ],

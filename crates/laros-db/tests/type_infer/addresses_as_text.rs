@@ -252,7 +252,10 @@ fn a_url_in_quotes_is_a_whole_address_of_the_web() {
             ("Url site = Url(«\"example.com\"»)", no_url("example.com")),
             ("Url site = «\"//example.com\"»", no_url("//example.com")),
             // The path of a page is a `Link`.
-            ("Url orders = «\"/v1/orders\"»", no_url("/v1/orders")),
+            (
+                "Url orders = «\"/v1/orders\"»",
+                vec![T040::PathForUrl { path: "/v1/orders" }.into()],
+            ),
             (
                 "Url site = «\"https:/example.com\"»",
                 no_url("https:/example.com"),
