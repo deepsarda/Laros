@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use laros_base::{ItemKind, Name};
 use laros_diagnostics::messages::{T018, T019};
 use laros_diagnostics::words::member_word;
-use laros_diagnostics::{BodyNode, Message, nearest_name};
+use laros_diagnostics::{Arg, BodyNode, Message, nearest_name};
 use laros_hir::{
     AssetKind, BodyKind, CallArg, Expr, ExprId, FileBinding, FileKind, InnerBodyId, Literal,
     MapKey, Path, Resolution, TypeRef, TypeRefId, classify_file_kind,
@@ -124,7 +124,8 @@ impl InferCtx<'_> {
                 let Expr::Call { callee, .. } = self.body.exprs[call] else {
                     return Ty::Unknown;
                 };
-                self.emit_expr(call, self.promise_in_handler(callee));
+                let error = self.promise_in_handler(callee, self.quote(call), &[], value, throws);
+                self.emit_expr(call, error);
             }
             return Ty::Unknown;
         }
@@ -134,10 +135,30 @@ impl InferCtx<'_> {
         value
     }
 
-    /// The error for the function `callee` of a package, which gives a promise where nothing can wait for it.
-    pub(super) fn promise_in_handler(&self, callee: ExprId) -> Message {
+    /// The error for the function `callee` of a package, which gives a promise of a `gives` where nothing can wait for
+    /// it. The action that's shown runs `code`, which needs what it `takes`.
+    pub(super) fn promise_in_handler(
+        &self,
+        callee: ExprId,
+        code: Arg,
+        takes: &[(Ty, String)],
+        gives: Ty,
+        throws: bool,
+    ) -> Message {
+        let input = takes.first().map_or(Ty::Void, |(ty, _)| ty.clone());
+        let js_error = std_adt_named("JsError", []);
+        let error = if throws { js_error } else { Ty::Never };
+        let action = std_adt_named("Action", [input, gives, error, Ty::Void]);
+        let action = Arg::Ty(self.print_ty(&action));
+        let params = self.print_params(takes);
         let call = written_path(self.body, callee).unwrap_or_else(|| "load".into());
-        T018::PromiseInHandler { call }.into()
+        T018::PromiseInHandler {
+            call,
+            action,
+            params,
+            code,
+        }
+        .into()
     }
 
     /// The type of `expr`, which holds a `value`: a `Result` of it at the end of a chain with a call into a package.

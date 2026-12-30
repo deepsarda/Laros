@@ -92,9 +92,13 @@ messages! {
             ],
         }
         PromiseInHandler {
-            holes: [call],
+            holes: [call, action, params, code],
             text: "`«call»` returns a promise, and nothing here can wait for it",
-            help: ["Run it as an action, for example: `Action<void, void, JsError> start = action(() => «call»())`."],
+            help: [
+                "Run it as an action, for example: `«action» start = action(«params» => «code»)`.",
+                "If the call needs something from the code around it, like the item of a `@for`, the action takes that, for example: `action((Todo todo) => load(todo.id))`.",
+                "To show what it gives in a component, load it in a `mount` instead. That gives an `Async`.",
+            ],
         }
         RaiseOutsideComponent {
             holes: [],

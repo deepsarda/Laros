@@ -35,7 +35,15 @@ impl InferCtx<'_> {
             across(self.db, given, &anything, Border::Anywhere).ok()?;
             // The lambda would have the error of its call there.
             if self.scope.kind == BodyKind::Lifetime {
-                return Some(self.promise_in_handler(value));
+                let (takes, call) = self.call_like(value, given, called);
+                let (call, gives) = (Arg::Text(call.into()), function.ret.clone());
+                return Some(self.promise_in_handler(
+                    value,
+                    call,
+                    &takes,
+                    gives,
+                    function.throws(),
+                ));
             }
             let example = self.lambda_that_calls(value, given, called);
             return Some(T010::NobodyWaits { example }.into());
@@ -135,24 +143,39 @@ impl InferCtx<'_> {
         }
     }
 
-    /// The lambda that calls the package's `function`, of the type `given`, where one is `called` like this:
-    /// `(string title) => slug(title).orBug("…")`.
-    fn lambda_that_calls(&self, function: ExprId, given: &Ty, called: &FnTy) -> String {
+    /// What the package's `function`, of the type `given`, takes where one is `called` like this, and its call: the
+    /// `string title` of `slug(title)`.
+    fn call_like(
+        &self,
+        function: ExprId,
+        given: &Ty,
+        called: &FnTy,
+    ) -> (Vec<(Ty, String)>, String) {
         let mut names = names_of_params(self.db, given);
         let letters = ('a'..='z').map(String::from).skip(names.len());
         names.extend(letters);
         names.truncate(called.params.len());
-        let params = called.params.iter().zip(&names);
+        let path = written_path(self.body, function).unwrap_or_else(|| "stop".to_owned());
+        let call = format!("{path}({})", names.join(", "));
+        (called.params.iter().cloned().zip(names).collect(), call)
+    }
+
+    /// `(string title, number at)`.
+    pub(in crate::infer) fn print_params(&self, params: &[(Ty, String)]) -> String {
+        let params = params.iter();
         let params = params.map(|(ty, name)| format!("{} {name}", self.print_ty(ty)));
-        let params = params.collect::<Vec<_>>().join(", ");
-        let path = written_path(self.body, function);
+        format!("({})", params.collect::<Vec<_>>().join(", "))
+    }
+
+    /// The lambda with that call: `(string title) => slug(title).orBug("…")`.
+    fn lambda_that_calls(&self, function: ExprId, given: &Ty, called: &FnTy) -> String {
+        let (takes, call) = self.call_like(function, given, called);
         // In a handler, an `effect` and the like, a call of a package's function gives its value itself. What a call
         // hands out is one of Laros as soon as it has a name.
         let is_in_a_component = self.scope.kind == BodyKind::Lifetime;
-        let gives_its_value = path.is_some()
+        let gives_its_value = written_path(self.body, function).is_some()
             && (self.scope.throws_are_bugs || is_in_a_component && called.ret == Ty::Void);
-        let path = path.unwrap_or_else(|| "stop".to_owned());
-        let mut example = format!("({params}) => {path}({})", names.join(", "));
+        let mut example = format!("{} => {call}", self.print_params(&takes));
         let exported = as_function(self.db, given);
         let can_fail =
             matches!(exported.as_ref().unwrap_or(given).behind_null(), Ty::Fn(it) if it.throws());
