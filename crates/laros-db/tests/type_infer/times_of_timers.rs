@@ -1,5 +1,6 @@
 //! `after(d) { … }` and `every(d) { … }` take a `Duration`, and `everyFrame (Duration step) { … }` gives one (Compiler → 11.
-//! Type checking → the row of a timer; API reference → 12.4 Timers). Whoever knows `setTimeout(save, 3000)` writes a number.
+//! Type checking → The walk's rule for each kind of statement; API reference → 12.4 Timers). Whoever knows
+//! `setTimeout(save, 3000)` writes a number.
 
 use laros_diagnostics::messages::T010;
 

@@ -13622,7 +13622,7 @@ A `number` has no other members. Arithmetic is in `math`, display in `format.num
 | `number count(test)` | How many pass | `todos.count((Todo t) => !t.done)` | v1 | `filter(…).length` |
 | `boolean any(test)`, `boolean all(test)` | Whether one passes, or every one (`true` when empty) | `cart.any((CartLine l) => l.quantity > 9)` | v1 | `some`, `every` |
 | `List<T> filter(test)` | The items that pass | `posts.filter((Post p) => p.summary.isEmpty)` | v1 | `filter` |
-| `List<T> withoutNulls()` | On a `List<T?>`: the items that aren't `null` | `names.withoutNulls()` | v1 | `filter((x) => x != null)` |
+| `List<T> withoutNulls()` | On a `List<T?>` or a `List<T>`: the items that aren't `null` | `names.withoutNulls()` | v1 | `filter((x) => x != null)` |
 | `List<U> map(f)` | Each item turned into another | `[1, 2].map((number n) => n * 2)` | v1 | `map` |
 | `List<U> flatMap(f)` | Each item turned into a list, joined | `orders.flatMap((Order o) => o.items)` | v1 | `flatMap` |
 | `void forEach(f)` | Runs `f` for each item | `todos.forEach((Todo t) => log.info("todo", id: t.id))` | v1 | `forEach` |
