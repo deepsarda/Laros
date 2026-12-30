@@ -59,6 +59,20 @@ function void show(Admin admin, Person person, Shape shape, Post post, Instant a
     );
 }
 
+/// `Staff` has a field, and `Guest` has none: "a record with no fields is written by its name alone".
+#[test]
+fn a_record_behind_its_unions_name_is_a_value_only_without_fields() {
+    let right = "Person a = Person.Guest";
+    assert_in_a_function(vec![
+        ("Person a = «Person.Staff»", record("Staff"), right),
+        (
+            "List<Person> all = [Guest, «Person.Staff»]",
+            record("Staff"),
+            "List<Person> all = [Person.Guest, Staff { name: \"Asha\" }]",
+        ),
+    ]);
+}
+
 #[test]
 fn a_record_is_made_with_its_fields_in_each_place_where_a_value_goes() {
     let rows = [
