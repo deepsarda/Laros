@@ -313,6 +313,15 @@ messages! {
             text: "`«name»` is a type, and a value goes here",
             help: ["Write a value of this type, for example a variable that holds one."],
         }
+        // `record Labels { string route }` in `metric Counter<Labels> visits`
+        NotALabel {
+            holes: [labels, field, ty],
+            text: "`«labels»` can't be the labels of a metric, because its field `«field»` is a `«ty»`",
+            help: [
+                "A label is a `boolean`, a `Currency` or a union whose cases hold nothing, so it only has a few values.",
+                "Write a union in place of a text, for example: `union Route = Home | Shop | Other`.",
+            ],
+        }
         ModuleForAValue {
             holes: [name],
             text: "`«name»` is a module, and a value goes here",

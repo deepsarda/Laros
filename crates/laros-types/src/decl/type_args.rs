@@ -1,16 +1,19 @@
 //! What stands in the `< >` of a written type: how many types, and which ones where not every type goes.
 
-use laros_base::ItemKind;
-use laros_diagnostics::Arg;
+use laros_base::{ItemKey, ItemKind};
 use laros_diagnostics::messages::{T001, T002, T010};
+use laros_diagnostics::{Arg, Diagnostic};
 use laros_hir::{Body, BodyResolution, Resolution, StdId, TypeRef, TypeRefId};
 
+use crate::cases::Union;
 use crate::fits::is_std_named;
 use crate::library::{is_written_with_braces, members_of};
-use crate::ty::{Ty, TypeDefId};
+use crate::ty::{Ty, TypeDefId, print_ty};
 
 use super::DeclDb;
 use super::lower_ty::{TyLowerCtx, resolve_namespace_item};
+use super::type_decl::TypeDeclKind;
+use super::written::at_type;
 
 impl TyLowerCtx<'_> {
     /// Checks the type arguments of the library's `of`, written as `args` and lowered to `lowered`. A wrong one is
@@ -88,6 +91,35 @@ impl TyLowerCtx<'_> {
                 },
                 ty_id,
             );
+        }
+    }
+}
+
+/// Checks the fields of the record by which the metric `key`, a `ty`, counts: each only has a few values, so that none
+/// can say who someone is (API reference → 16.2 Metrics).
+pub(super) fn check_labels(db: &dyn DeclDb, key: &ItemKey, ty: &Ty, out: &mut Vec<Diagnostic>) {
+    let body = db.signature_body(key);
+    let written = body.signature_types.declared.map(|ty| &body.types[ty]);
+    if let Some(TypeRef::Named { args, .. }) = written
+        && let (Some(&at), Ty::Adt(metric)) = (args.first(), ty)
+        && let Some(labels @ Ty::Adt(record)) = metric.args.first()
+        && let Some(decl) = record.def.key().and_then(|key| db.type_decl(key))
+        && let TypeDeclKind::Record { fields, .. } = &decl.kind
+    {
+        let is_a_label = |ty: &Ty| {
+            let has_few =
+                |it: Union| it.has_lost_case() || it.cases().all(|case| case.holds_nothing(db));
+            *ty == Ty::BOOLEAN || ty.contains_unknown() || Union::of(db, ty).is_some_and(has_few)
+        };
+        for field in fields {
+            let ty = field.ty.subst_params(&record.args);
+            if !is_a_label(&ty) {
+                let (labels, ty) = (Arg::Ty(print_ty(labels)), Arg::Ty(print_ty(&ty)));
+                let field = field.name.clone();
+                let error = T010::NotALabel { labels, field, ty };
+                out.push(at_type(key, error.into(), at));
+                break;
+            }
         }
     }
 }

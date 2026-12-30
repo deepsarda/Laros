@@ -24,6 +24,7 @@ use super::members::check_members;
 use super::page_params::{check_page_params, check_params_from_the_address};
 use super::provided::{check_identity, check_provided_values, check_provider};
 use super::signature::{ConstraintSig, ItemSignatureKind, ParamSig};
+use super::type_args::check_labels;
 use super::type_decl::TypeDeclKind;
 use super::written::{check_kept, check_sent, check_tag_params};
 
@@ -81,6 +82,7 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
         ItemSignatureKind::Cookie { ty } => {
             check_kept(db, key, ty, KeptAs::Cookie, &mut out);
         }
+        ItemSignatureKind::Metric { ty } => check_labels(db, key, ty, &mut out),
         ItemSignatureKind::Session { ty } => {
             check_session(&item, &body, &mut out);
             check_kept(db, key, ty, KeptAs::Session, &mut out);
@@ -103,7 +105,6 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
             check_members(db, key, &mut out);
         }
         ItemSignatureKind::Constant { .. }
-        | ItemSignatureKind::Metric { .. }
         | ItemSignatureKind::Store
         | ItemSignatureKind::Config { .. }
         | ItemSignatureKind::Tokens
