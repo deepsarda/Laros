@@ -86,7 +86,13 @@ struct Source {
     text: String,
 }
 
+/// The files that a chapter describes: all but `attributes.lr`. The document has attributes in tables of another kind,
+/// and `doc_examples` of `laros-db` compares those.
 fn sources() -> impl Iterator<Item = Source> {
+    all_sources().filter(|it| it.file.owner() != LibraryOwner::Attributes)
+}
+
+fn all_sources() -> impl Iterator<Item = Source> {
     LibraryFile::all().map(|file| {
         let path = file.items().items[0].key.file.as_str();
         let name = path.strip_prefix(".laros/std/").expect("a library file");
@@ -330,11 +336,11 @@ fn every_library_file_of_the_folder_is_read_and_has_no_error() {
     let folder = fs::read_dir(FOLDER).expect("the folder");
     let folder = folder.map(|it| it.expect("a file").file_name().into_string());
     let folder: BTreeSet<String> = folder.map(|it| it.expect("a name")).collect();
-    let mut read: Vec<&str> = sources().map(|it| it.name).collect();
+    let mut read: Vec<&str> = all_sources().map(|it| it.name).collect();
     read.sort_unstable();
     assert_eq!(read, Vec::from_iter(&folder), "each once");
 
-    for Source { file, name, text } in sources() {
+    for Source { file, name, text } in all_sources() {
         let path = fp(&format!(".laros/std/{name}"));
         let found = [LibraryFile::at(&path), LibraryFile::of(file.owner())];
         let is_found = found

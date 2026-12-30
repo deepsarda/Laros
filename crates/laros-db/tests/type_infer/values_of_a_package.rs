@@ -44,7 +44,8 @@ const LOAD: InProject<'static> = InProject {
     before: "\
 import { connect, Database, profilesOf } from \"~/bindings/db.ts\"
 record Profile { string name; number age; List<string> tags }
-@reads(Profile) function List<Profile> load(Profile who) {",
+tag Profiles
+@reads(Profiles) function List<Profile> load(Profile who) {",
     after: "}\n",
     beside: &[("bindings/db.ts", "")],
     without_a_type: &[],

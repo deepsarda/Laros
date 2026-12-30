@@ -272,7 +272,7 @@ pub const CONFIG: &str = "app.config.lr";
 
 pub const DB_TODOS_SRC: &str = concat!(
     "record Todo { string id; string title; boolean done }\n",
-    "@reads\n",
+    "@reads()\n",
     "function List<Todo> list() { return [] }\n",
 );
 

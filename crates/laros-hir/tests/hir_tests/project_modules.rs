@@ -77,8 +77,8 @@ fn only_databases<const N: usize>(files: [(Name, DbModuleInfo); N]) -> ProjectMo
     }
 }
 
-const READ_ALL: &str = "@reads\nfunction number all() { return 0 }\n";
-const READ_ONE: &str = "@reads\nfunction number one() { return 1 }\n";
+const READ_ALL: &str = "@reads()\nfunction number all() { return 0 }\n";
+const READ_ONE: &str = "@reads()\nfunction number one() { return 1 }\n";
 
 /// "Until the rename, the compiler checks the file as what its name was meant to say": a config
 /// file spelled in another letter case is the project's, unless one has the exact name.

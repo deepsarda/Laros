@@ -19,7 +19,7 @@ const NOTES: &str = "lib/notes.content.lr";
 const PLAIN: &str = "lib/plain.lr";
 const FILES: [&str; 4] = [DB, BLOG, NOTES, PLAIN];
 
-const DB_SRC: &str = "@reads\nfunction number count() { return 1 }\n";
+const DB_SRC: &str = "@reads()\nfunction number count() { return 1 }\n";
 const NOTES_SRC: &str = "collection Note from \"notes/*.md\" { string title }\n";
 
 /// The diagnostics of the project's four files, in the order of [`FILES`].
@@ -81,7 +81,7 @@ fn a_database_function_added_runs_each_content_files_diagnostics_again_and_no_or
     let mut db = read_once();
     db.set_file(
         fp(DB),
-        format!("{DB_SRC}@reads\nfunction number total() {{ return 2 }}\n"),
+        format!("{DB_SRC}@reads()\nfunction number total() {{ return 2 }}\n"),
     );
     assert_eq!(diagnostics(&db), []);
     assert_eq!(

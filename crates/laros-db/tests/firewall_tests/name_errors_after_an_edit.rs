@@ -122,7 +122,7 @@ fn a_missing_database_file_is_no_error_once_the_file_is_added() {
         ),
         other: "db/users.lr",
         from: None,
-        to: "@reads\nfunction number find() { return 1 }\n",
+        to: "@reads()\nfunction number find() { return 1 }\n",
     };
     let missing = edited.error(F043::NoFiles { name: "users" }, "users");
     edited.assert_errors(
@@ -151,8 +151,8 @@ fn a_function_a_database_file_lacks_is_no_error_once_it_declares_it() {
             "function void f() { db.users.find() }\nfunction void g() { }\n",
         ),
         other: "db/users.lr",
-        from: Some("@reads\nfunction number other() { return 1 }\n"),
-        to: "@reads\nfunction number find() { return 1 }\n",
+        from: Some("@reads()\nfunction number other() { return 1 }\n"),
+        to: "@reads()\nfunction number find() { return 1 }\n",
     };
     let missing = edited.error(
         F028::OtherNames {
@@ -338,8 +338,8 @@ fn an_error_offers_the_nearest_name_of_now() {
     let edited = Edited {
         reader: (SERVER, "function void f() { db.users.find() }\n"),
         other: "db/users.lr",
-        from: Some("@reads\nfunction number other() { return 1 }\n"),
-        to: "@reads\nfunction number fund() { return 1 }\n",
+        from: Some("@reads()\nfunction number other() { return 1 }\n"),
+        to: "@reads()\nfunction number fund() { return 1 }\n",
     };
     let (file, name) = ("db/users.lr", "find");
     let (names, near) = (NoteId::Names.with(["other"]), "fund");
@@ -414,11 +414,11 @@ fn a_resolution_that_comes_out_equal_collects_no_errors_again() {
         ),
         other: "db/orders.lr",
         from: None,
-        to: "@reads\nfunction number count() { return 1 }\n",
+        to: "@reads()\nfunction number count() { return 1 }\n",
     };
     let users = (
         "db/users.lr",
-        "@reads\nfunction number find() { return 1 }\n",
+        "@reads()\nfunction number find() { return 1 }\n",
     );
     let mut db = edited.before();
     db.set_file(fp(users.0), users.1);

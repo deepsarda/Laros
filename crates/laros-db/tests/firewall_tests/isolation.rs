@@ -68,7 +68,7 @@ fn firewall_project_modules_ignores_ordinary_and_db_body_edits_but_tracks_db_and
     assert_eq!(executed_queries(&db, &keys), queries(&[(DB, REPARSE)]));
 
     // 3. Adding a new function to `db/todos.lr` changes `file_items` -> `project_modules` MUST re-run!
-    let db_added_fn = format!("{DB_TODOS_SRC}@writes\nfunction void clear() {{}}\n");
+    let db_added_fn = format!("{DB_TODOS_SRC}@writes()\nfunction void clear() {{}}\n");
     db.set_file(db_path, db_added_fn);
     let pm3 = project_modules(&db);
     assert_eq!(

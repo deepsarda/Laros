@@ -20,7 +20,7 @@ const PAGE: &str = "routes/todos/page.lr";
 const DB_SRC: &str = concat!(
     "record Todo { string id; string title }\n",
     "record NewTodo { string title }\n",
-    "@reads\n",
+    "@reads()\n",
     "function List<Todo> list() {\n",
     "  return []\n",
     "}\n",
@@ -95,7 +95,7 @@ fn reordering_shared_declarations_reruns_importers_while_comments_and_bodies_bac
     // `file_exports` runs; the shared names keep their order, so it comes out equal and the
     // importer's `file_scope` doesn't run.
     let private_first = concat!(
-        "@reads\n",
+        "@reads()\n",
         "function List<Todo> list() {\n",
         "  return []\n",
         "}\n",
@@ -116,7 +116,7 @@ fn reordering_shared_declarations_reruns_importers_while_comments_and_bodies_bac
     // Swapping the two records changes what the file shares, in order: `file_exports` changes,
     // and the importer's `file_scope` runs again and lists them the new way.
     let swapped = concat!(
-        "@reads\n",
+        "@reads()\n",
         "function List<Todo> list() {\n",
         "  return []\n",
         "}\n",

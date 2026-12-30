@@ -156,8 +156,8 @@ fn a_changed_first_letter_resolves_only_what_uses_that_name_of_the_file_again() 
 fn a_changed_first_letter_in_a_database_file_resolves_only_what_names_db_again() {
     let project = Project {
         declaring: "db/b.lr",
-        wrong: "@reads\nfunction number Total() { return 1 }\n",
-        right: "@reads\nfunction number total() { return 1 }\n",
+        wrong: "@reads()\nfunction number Total() { return 1 }\n",
+        right: "@reads()\nfunction number total() { return 1 }\n",
         readers: &[
             (
                 "lib/uses.server.lr",
@@ -170,7 +170,7 @@ fn a_changed_first_letter_in_a_database_file_resolves_only_what_names_db_again()
                 "lib/others.server.lr",
                 "function number h() { return db.c.all() }\n",
             ),
-            ("db/c.lr", "@reads\nfunction number all() { return 1 }\n"),
+            ("db/c.lr", "@reads()\nfunction number all() { return 1 }\n"),
         ],
     };
     let corrected: Ran<'_> = &[

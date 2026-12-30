@@ -24,11 +24,11 @@ use crate::{config_key, fp};
 const FILES: &[(&str, &str)] = &[
     (
         "db/todos.lr",
-        "record Todo { string id; string owner }\n@reads\nfunction List<Todo> forUser(string owner) { return [] }\n",
+        "record Todo { string id; string owner }\n@reads()\nfunction List<Todo> forUser(string owner) { return [] }\n",
     ),
     (
         "db/users.lr",
-        "@reads\nfunction boolean isAdmin(string id) { return false }\n",
+        "@reads()\nfunction boolean isAdmin(string id) { return false }\n",
     ),
     (
         "blog.content.lr",

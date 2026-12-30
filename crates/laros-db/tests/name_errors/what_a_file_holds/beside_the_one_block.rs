@@ -83,7 +83,7 @@ fn a_declaration_in_the_tokens_file_names_its_file_and_any_other_line_the_block(
         )],
     );
     assert_errors(
-        &[(TOKENS, &format!("{block}@masked string «key» = \"a\"\n"))],
+        &[(TOKENS, &format!("{block}@client string «key» = \"a\"\n"))],
         &[not_taken(&row, ItemKind::Constant, "key", "")],
     );
     for outside in ["«@»masked ink: 3000\n", "«ink»: \"black\"\n"] {

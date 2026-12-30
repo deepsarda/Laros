@@ -203,7 +203,7 @@ fn an_unknown_capitalized_name_that_a_mock_replaces_is_an_error_at_once() {
                 ),
                 (
                     "db/todos.lr",
-                    "@reads\nfunction number all() { return 1 }\n",
+                    "@reads()\nfunction number all() { return 1 }\n",
                 ),
                 (
                     "lib/a.test.lr",

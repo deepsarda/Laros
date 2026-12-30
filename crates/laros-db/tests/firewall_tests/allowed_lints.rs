@@ -160,16 +160,16 @@ fn two_tier_diagnostics_and_allow_never_suppress_error_severity_diagnostics() {
 
     let clean_sf = db.set_file(
         clean_path,
-        "@allow(useAltText, \"decorative icon\")\nfunction number ok() { return 1 }\n",
+        "@allow(missingOwner, \"only the webhook calls it\")\nfunction number ok() { return 1 }\n",
     );
     let err_sf = db.set_file(
         err_path.clone(),
         concat!(
-            "@allow(useAltText, \"reason\")\n",
+            "@allow(missingOwner, \"reason\")\n",
             "function number a() { return missingOne() }\n",
-            "@allow(useAltText, \"\")\n",
+            "@allow(missingOwner, \"\")\n",
             "function number b() { return missingTwo() }\n",
-            "@allow(otherLint, \"reason\")\n",
+            "@allow(unusedSelector, \"reason\")\n",
             "function number c() { return missingThree() }\n",
         ),
     );

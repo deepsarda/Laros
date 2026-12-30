@@ -193,7 +193,7 @@ fn several_in_one_file_all_go_and_every_name_means_what_it_meant() {
         "<!-- Twice as many. -->\n",
         "export function number twice(number n) { return n + n + limit }\n",
         "function number thrice(number n) { return n + twice(n) }\n",
-        "@public\n",
+        "@trace\n",
         "export function number most(number n) { return thrice(n) }\n",
         "export record Todo { string title; Color color = Red }\n",
         "export union Color = Red | Blue\n",

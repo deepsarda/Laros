@@ -60,8 +60,9 @@ fn an_unknown_name_in_an_attributes_argument_is_the_error_wherever_the_attribute
 }
 
 /// `@identity(user: userId)` names a field, `@allow(unusedSelector, …)` a lint, and
-/// `@writes(stripe)` a destination of the config file, so each is no name of the file's scope: no
-/// error, and no resolution either. A tag in the same place is the file's.
+/// `@writes(stripe)` a destination of the config file. None of them is a name of the file's scope,
+/// so none has an error here, and a value by the name of the field isn't meant. The type of what
+/// the provider returns says which fields there are. A tag in the same place is the file's.
 #[test]
 fn an_argument_that_names_a_field_a_lint_or_a_destination_is_no_name_in_scope() {
     let cases: [(&str, &str, &[&str]); 4] = [
@@ -70,10 +71,20 @@ fn an_argument_that_names_a_field_a_lint_or_a_destination_is_no_name_in_scope() 
             concat!(
                 "record Visitor { string userId }\n",
                 "@maxAge(3d)\n",
-                "@identity(user: userId)\n",
                 "session Visitor\n",
+                "string userId = \"u1\"\n",
+                "@identity(user: userId)\n",
+                "function Visitor? visitor(Visitor data) { return data }\n",
             ),
-            &["1:18 string = std string", "4:9 Visitor = record Visitor"],
+            &[
+                "1:18 string = std string",
+                "3:9 Visitor = record Visitor",
+                "4:1 string = std string",
+                "5:17 userId = a field, by the record around it",
+                "6:10 Visitor = record Visitor",
+                "6:27 Visitor = record Visitor",
+                "6:50 data = local 6:35",
+            ],
         ),
         (
             "components/c.component.lr",

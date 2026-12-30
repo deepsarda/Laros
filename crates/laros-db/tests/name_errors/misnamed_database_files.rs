@@ -9,9 +9,9 @@ use crate::{Expected, assert_errors_and_misnamed, assert_no_errors, error, unkno
 
 const ITEMS: &str = concat!(
     "record Item { string id }\n",
-    "@reads\n",
+    "@reads()\n",
     "function number all() { return 1 }\n",
-    "@reads\n",
+    "@reads()\n",
     "function number of(string order) { return 2 }\n",
 );
 

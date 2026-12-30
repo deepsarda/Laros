@@ -136,7 +136,7 @@ fn a_wrong_function_of_a_database_file_lists_ten_functions_at_most() {
                     "lib/a.server.lr",
                     "function void go() { log.info(db.b.«nothingNear»(), db.b.zulu()) }\n",
                 ),
-                ("db/b.lr", &functions("@reads\n", *count)),
+                ("db/b.lr", &functions("@reads()\n", *count)),
             ],
             &[nothing_near("db/b.lr", list)],
         );
@@ -157,7 +157,7 @@ fn a_member_of_a_file_is_offered_a_near_name_that_a_list_would_leave_out() {
                 ),
             ),
             ("lib/b.lr", &functions("", 24)),
-            ("db/b.lr", &functions("@reads\n", 24)),
+            ("db/b.lr", &functions("@reads()\n", 24)),
         ],
         &[near("lib/b.lr"), near("db/b.lr")],
     );

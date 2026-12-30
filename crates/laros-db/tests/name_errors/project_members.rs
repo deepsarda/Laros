@@ -18,9 +18,9 @@ const PROJECT: [(&str, &str); 4] = [
             "record Todo { string id }\n",
             "tag Todos\n",
             "number conn = 1\n",
-            "@reads\n",
+            "@reads()\n",
             "function number all() { return conn }\n",
-            "@reads\n",
+            "@reads()\n",
             "function number count(number least) { return least }\n",
         ),
     ),
@@ -64,7 +64,7 @@ fn a_project_whose_names_are_all_there_has_no_error() {
         config,
         (
             "db/index.lr",
-            "@reads\nfunction number all() { return 1 }\n",
+            "@reads()\nfunction number all() { return 1 }\n",
         ),
         (
             "lib/use.server.lr",
@@ -150,7 +150,7 @@ fn a_function_a_database_file_doesnt_declare_offers_the_nearest_or_lists_what_it
 fn a_database_file_with_one_function_says_so() {
     let index = (
         "db/index.lr",
-        "@reads\nfunction number all() { return 1 }\n",
+        "@reads()\nfunction number all() { return 1 }\n",
     );
     assert_errors(
         &[
@@ -255,7 +255,7 @@ fn a_missing_member_is_an_error_wherever_it_is_written() {
         "function void f(number n = db.todos.«al»()) { }\n",
         "record R { number n = db.todos.«al»() }\n",
         "number n = db.todos.«al»()\n",
-        "@deadline(db.todos.«al»()) function void f() { }\n",
+        "@public @deadline(db.todos.«al»()) expose function void f() { }\n",
         "function void f() { log.info(() => db.todos.«al»()) }\n",
         "function Markup f() { return <p title=@{db.todos.«al»()}>a</p> }\n",
         "test \"t\" {\n  mock db.todos.«al» => 1\n}\n",

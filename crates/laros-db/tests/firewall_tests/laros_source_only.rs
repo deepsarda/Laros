@@ -286,7 +286,7 @@ fn adding_or_removing_a_stylesheet_parses_no_laros_file_again() {
     let mut db = LarosDb::with_event_logging();
     db.set_file(
         fp("db/todos.lr"),
-        "record Todo { string id }\n@reads\nfunction List<Todo> list() { return [] }\n",
+        "record Todo { string id }\n@reads()\nfunction List<Todo> list() { return [] }\n",
     );
     db.set_file(
         fp("lib/a.server.lr"),

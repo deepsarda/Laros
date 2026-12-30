@@ -28,9 +28,9 @@ pub(crate) const NOT_PRINTED: &[(&str, &str)] = &[
     (
         "db/auth.lr",
         r#"record AuthUser { string id; string name }
-@reads
+@reads()
 function AuthUser? userFor(string token) { return null }
-@writes
+@writes()
 function void end(string token) { }
 "#,
     ),
@@ -39,7 +39,7 @@ function void end(string token) { }
         r#"import { UserId } from "~/identity.server"
 newtype BookingId(string)
 record Booking { BookingId id; UserId booker; ZonedDateTime starts }
-@reads
+@reads()
 function List<Booking> startingWithin(Duration least) { return [] }
 "#,
     ),
@@ -47,27 +47,27 @@ function List<Booking> startingWithin(Duration least) { return [] }
         "db/chats.lr",
         r#"import { UserId } from "~/identity.server"
 import { Message, Speaker } from "~/routes/chat/chat.server"
-@reads
+@reads()
 function List<Message> messages(UserId owner) { return [] }
-@writes
+@writes()
 function void add(UserId owner, string id, Speaker by, string text) { }
 "#,
     ),
     (
         "db/clients.lr",
         r#"newtype ClientId(string)
-@reads
+@reads()
 function boolean overQuota(ClientId id) { return false }
 "#,
     ),
     (
         "db/devices.lr",
         r#"import { UserId } from "~/identity.server"
-@reads
+@reads()
 function List<PushSubscription> of(UserId owner) { return [] }
-@writes
+@writes()
 function void save(UserId owner, PushSubscription device) { }
-@writes
+@writes()
 function void forget(Url endpoint) { }
 "#,
     ),
@@ -75,16 +75,16 @@ function void forget(Url endpoint) { }
         "db/orgs.lr",
         r#"import { UserId } from "~/identity.server"
 newtype OrgId(string)
-@reads
+@reads()
 function OrgId firstOf(UserId user) { return OrgId("o_1") }
 "#,
     ),
     (
         "db/quota.lr",
         r#"import { UserId } from "~/identity.server"
-@reads
+@reads()
 function number left(UserId owner) { return 1 }
-@writes
+@writes()
 function void use(UserId owner) { }
 "#,
     ),

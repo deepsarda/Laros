@@ -161,8 +161,8 @@ const DIFFERENT: &[Pair] = &[
         "which attribute a nested function has",
         SERVER,
         [
-            "function void f() {\n  @reads function void g() { }\n}\n",
-            "function void f() {\n  @writes function void g() { }\n}\n",
+            "function void f() {\n  @reads() function void g() { }\n}\n",
+            "function void f() {\n  @writes() function void g() { }\n}\n",
         ],
         &[Block],
     ),
@@ -170,8 +170,8 @@ const DIFFERENT: &[Pair] = &[
         "the parentheses of a nested function's attribute",
         SERVER,
         [
-            "function void f() {\n  @reads function void g() { }\n}\n",
-            "function void f() {\n  @reads() function void g() { }\n}\n",
+            "function void f() {\n  @trace function void g() { }\n}\n",
+            "function void f() {\n  @trace() function void g() { }\n}\n",
         ],
         &[Block],
     ),
@@ -179,8 +179,8 @@ const DIFFERENT: &[Pair] = &[
         "the parentheses of a function's attribute",
         SERVER,
         [
-            "@reads export function number all() { return 1 }\n",
-            "@reads() export function number all() { return 1 }\n",
+            "@trace export function number all() { return 1 }\n",
+            "@trace() export function number all() { return 1 }\n",
         ],
         &[Signature],
     ),
@@ -188,8 +188,8 @@ const DIFFERENT: &[Pair] = &[
         "which attribute has the arguments",
         SERVER,
         [
-            "@reads() @writes function void f() { }\n",
-            "@reads @writes() function void f() { }\n",
+            "tag Todos\n@reads(Todos) @writes() function void f() { }\n",
+            "tag Todos\n@reads() @writes(Todos) function void f() { }\n",
         ],
         &[Signature],
     ),

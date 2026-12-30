@@ -8,7 +8,7 @@ use laros_syntax::ast::{self, AstNode};
 use laros_syntax::parse_file;
 
 use super::declared::owner;
-use super::{chapters, sources};
+use super::{Source, chapters, sources};
 use crate::fp;
 use crate::std_names_table::{Row, names_table, spec};
 
@@ -62,9 +62,9 @@ pub(super) fn in_lines(text: &str) -> Vec<Written> {
     all
 }
 
-/// The records, unions and interfaces of all files. The facts of a type that's no record have no name.
+/// The records, unions and interfaces of these files. The facts of a type that's no record have no name.
 fn declared() -> impl Iterator<Item = (&'static LibraryFile, &'static Item)> {
-    LibraryFile::all().flat_map(|file| {
+    sources().flat_map(|Source { file, .. }| {
         let types = file.items().items.iter();
         let types = types.filter(|it| it.kind().is_type() || it.kind() == ItemKind::Interface);
         types.map(move |item| (file, item))

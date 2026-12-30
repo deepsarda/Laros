@@ -197,7 +197,7 @@ fn a_new_db_file_reruns_only_the_resolutions_of_bodies_that_name_db() {
 
     db.set_file(
         fp("db/orders.lr"),
-        "record Order { string id }\n@reads\nfunction List<Order> all() { return [] }\n",
+        "record Order { string id }\n@reads()\nfunction List<Order> all() { return [] }\n",
     );
     let resolved = resolve_all(&db);
     // `fromDb` names the project's `db`, so it reads the project's modules, which read the new

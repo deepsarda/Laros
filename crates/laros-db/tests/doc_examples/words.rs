@@ -1,13 +1,12 @@
-//! The words that only a whole file is checked for, held against the document: the names of attributes
-//! against its tables (Language specification → Attributes → The attributes), and both those and `await`
-//! against every example it prints. The names stand in the compiler as a list, so one that's forgotten
-//! there would refuse correct Laros.
+//! The words that only a whole file is checked for, held against every example that the document prints: `await`, and
+//! each attribute with its place and its arguments. An attribute that's forgotten in the library, or a place that's
+//! missing in its `@on`, would refuse correct Laros.
 
 use std::path::{Path, PathBuf};
 
 use laros_db::{DbLocate, LarosDb};
 use laros_diagnostics::{Code, Locate};
-use laros_docs::{DocExample, Entry, choose_entry, design_doc_examples, read_design_doc};
+use laros_docs::{DocExample, Entry, choose_entry, design_doc_examples};
 use laros_hir::check_attributes;
 use laros_syntax::{SyntaxKind, parse_example_file, validate_words};
 
@@ -16,22 +15,6 @@ use crate::whole_files::line_of;
 
 fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-/// The names in the first column of the tables of attributes, like `length` of `` `@length(min:, max:)` ``.
-fn documented_attributes(spec: &str) -> Vec<&str> {
-    let start = spec.find("\n### The attributes\n").expect("the tables");
-    let tables = &spec[start + 1..];
-    let end = tables[1..].find("\n### ").expect("a section below them");
-    let mut names: Vec<&str> = tables[..end]
-        .lines()
-        .filter_map(|line| line.strip_prefix("| `@")?.split(" | ").next())
-        .flat_map(|cell| cell.split("`@"))
-        .filter_map(|code| code.split(|c: char| !c.is_ascii_alphanumeric()).next())
-        .collect();
-    names.sort_unstable();
-    names.dedup();
-    names
 }
 
 /// The errors about words in the file `text`: each one's code, its line and what it stands at.
@@ -57,29 +40,6 @@ fn wrong_words(text: &str) -> Vec<(Code, usize, String)> {
         .collect()
 }
 
-#[test]
-fn every_attribute_in_the_documents_tables_is_one_of_the_compilers() {
-    let spec = read_design_doc(&workspace()).expect("the document");
-    let names = documented_attributes(&spec);
-    assert!(
-        names.len() >= 42,
-        "the tables had 42 names, and have {}: {names:?}",
-        names.len()
-    );
-    let missing: Vec<&str> = names
-        .into_iter()
-        .filter(|name| !wrong_words(&format!("@{name}\nfunction void f() {{ }}\n")).is_empty())
-        .collect();
-    assert_eq!(
-        missing,
-        Vec::<&str>::new(),
-        "what the compiler doesn't have"
-    );
-    // The check runs at all.
-    let wrong = (Code::S206, 1, String::from("Authorize"));
-    assert_eq!(wrong_words("@Authorize\nfunction void f() { }\n"), [wrong]);
-}
-
 /// `example` as a file, with what stands around a fragment.
 fn as_file(example: &DocExample) -> String {
     let code = &example.code;
@@ -94,8 +54,11 @@ fn as_file(example: &DocExample) -> String {
 
 #[test]
 fn no_example_of_the_document_has_an_error_about_an_attribute_or_an_await() {
+    // The check runs at all.
+    let wrong = (Code::S206, 1, String::from("Authorize"));
+    assert_eq!(wrong_words("@Authorize\nfunction void f() { }\n"), [wrong]);
     let extracted = design_doc_examples(&workspace()).expect("the document");
-    let (mut awaits, mut attributes, mut marked) = (0, 0, 0);
+    let (mut awaits, mut attributes, mut marked, mut later) = (0, 0, 0, 0);
     let mut wrong = Vec::new();
     for example in &extracted.examples {
         let text = as_file(example);
@@ -109,6 +72,8 @@ fn no_example_of_the_document_has_an_error_about_an_attribute_or_an_await() {
             let is_marked = text.contains("<!-- error: state inside a row -->");
             if is_marked && *code == Code::S208 && at == "editing" {
                 marked += 1;
+            } else if example.is_later() && *code == Code::S206 && at == "queue" {
+                later += 1;
             } else {
                 wrong.push(format!("{} {error:?}\n{text}", example.start_line));
             }
@@ -116,6 +81,7 @@ fn no_example_of_the_document_has_an_error_about_an_attribute_or_an_await() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     assert_eq!(marked, 1, "the example with state inside a row");
+    assert_eq!(later, 2, "the examples of `@queue`, which ships later");
     println!("{awaits} awaits and {attributes} attributes");
     assert!(
         awaits >= 11 && attributes >= 300,

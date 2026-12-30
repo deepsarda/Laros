@@ -255,7 +255,7 @@ fn a_database_file_added_or_removed_runs_the_projects_modules_again() {
     let again: [(&str, &[&str]); 2] = [("", &["project_modules"]), ("site", &["body_resolution"])];
     add_then_remove(
         path,
-        "@reads\nfunction number count() { return 0 }\n",
+        "@reads()\nfunction number count() { return 0 }\n",
         [
             vec!["orders", "todos"],
             vec!["Post"],

@@ -14,8 +14,9 @@
 //! imports it.
 //!
 //! [`settings`] holds the document's config blocks and its tables of settings against the compiler's, and
-//! [`words`] its tables of attributes, and where each example has an `await`.
+//! [`attribute_tables`] its tables of attributes. [`words`] looks at each attribute and each `await` of the examples.
 
+mod attribute_tables;
 mod check;
 mod left_out;
 mod project;

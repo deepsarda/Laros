@@ -264,7 +264,7 @@ fn a_database_files_own_names_say_how_they_are_reached() {
                 "db/todos.lr",
                 concat!(
                     "number conn = 1\n",
-                    "@reads\n",
+                    "@reads()\n",
                     "function number all() { return 1 }\n",
                     "record Secret { string id }\n",
                 ),

@@ -321,7 +321,7 @@ fn errors_of_inputs_that_once_panicked_are_placed_and_printed() {
     };
     let file = "lib/broken.component.lr";
 
-    let (placed, rendered) = place_one("function void f() {\n  @deprecated(\"x\"\n");
+    let (placed, rendered) = place_one("function void f() {\n  @schedule(\"x\"\n");
     assert_eq!(
         placed,
         vec![
@@ -332,7 +332,7 @@ fn errors_of_inputs_that_once_panicked_are_placed_and_printed() {
                     close: ")"
                 },
                 file,
-                Some((2, 14, 2, 15))
+                Some((2, 12, 2, 13))
             ),
         ]
     );
@@ -345,8 +345,8 @@ fn errors_of_inputs_that_once_panicked_are_placed_and_printed() {
             "             Add the missing `}` where the block ends. If this one looks fine, check the other\n",
             "             blocks nearby: Laros goes by how the lines are indented.\n",
             "error[S021]: This `(` is never closed (lib/broken.component.lr:2).\n",
-            "           2 |   @deprecated(\"x\"\n",
-            "             |              ^\n",
+            "           2 |   @schedule(\"x\"\n",
+            "             |            ^\n",
             "             Add the missing `)`.\n",
             "2 errors\n",
             "Read more: laros explain S021\n",
