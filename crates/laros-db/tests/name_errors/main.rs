@@ -38,6 +38,7 @@ mod holes_left_open_before_a_quote;
 mod import_lists_without_a_comma;
 mod import_paths;
 mod import_paths_between_folders;
+mod import_paths_of_other_tools;
 mod imports_of_a_misnamed_file;
 mod imports_of_scripts;
 mod js_names;
