@@ -1,8 +1,9 @@
 //! The components that no code imports, and an imported SVG: the props that the chapters give them (API reference → 12.5
 //! Events, 13.3 Files, folders and routes, 14.2 Error boundaries and 14.3 Built-in components).
 
-use laros_diagnostics::Code;
+use laros_base::Name;
 use laros_diagnostics::messages::{T010, T023, T026};
+use laros_diagnostics::{Arg, Code, NoteId};
 
 use crate::programs::{Program, Says, types_of_generic_tags, wrong_errors};
 use crate::rows_in_a_project::InProject;
@@ -27,12 +28,63 @@ fn missing(component: &'static str, prop: &'static str) -> Says {
     T023::MissingProp { component, prop }.into()
 }
 
-fn no_children(component: &'static str) -> Says {
-    T023::MissingChildren { component }.into()
+/// A component that needs content. Nobody can declare its `children` as `Markup?`, so the help doesn't say that.
+fn needs_content(component: &'static str) -> Says {
+    T023::BuiltInNeedsContent { component }.into()
 }
 
-fn unknown(component: &'static str, prop: &'static str) -> Says {
-    T023::UnknownProp { component, prop }.into()
+/// One that has no `children`.
+fn takes_no_content(component: &'static str) -> Says {
+    T023::BuiltInTakesNoContent { component }.into()
+}
+
+/// A `<Window>` or a `<Document>`, which has no prop at all.
+fn only_events(component: &'static str, prop: &'static str) -> Says {
+    T023::BuiltInTakesOnlyEvents { component, prop }.into()
+}
+
+/// What each one takes, as it's written on its tag, in the order of its chapter.
+const TAKES: [(&str, &[&str]); 7] = [
+    (
+        "Modal",
+        &["open", "label", "on:close", "closeOnBackdrop", "class"],
+    ),
+    (
+        "VirtualList",
+        &[
+            "items",
+            "rowKey",
+            "row",
+            "estimatedRowHeight",
+            "overscan",
+            "gap",
+            "horizontal",
+            "class",
+        ],
+    ),
+    (
+        "FollowBottom",
+        &["on:atBottomChanged", "threshold", "class"],
+    ),
+    ("Markdown", &["text", "class"]),
+    ("Image", &["src", "alt", "sizes", "loading", "class"]),
+    ("SearchIcon", &["alt", "class"]),
+    ("Boundary", &["show"]),
+];
+
+/// The help says what `component` takes, with `nearest` first when one is spelled almost like `prop`.
+fn unknown(component: &'static str, prop: &'static str, nearest: Option<&'static str>) -> Says {
+    let takes = TAKES.iter().find(|(name, _)| *name == component);
+    let (_, takes) = takes.expect("a component of the table");
+    let others = takes.iter().copied().filter(|it| Some(*it) != nearest);
+    let takes = nearest.into_iter().chain(others);
+    let takes = Arg::names(NoteId::Names, takes.map(Name::new));
+    T023::BuiltInUnknownProp {
+        component,
+        prop,
+        takes,
+    }
+    .into()
 }
 
 fn no_text(component: &'static str, prop: &'static str, expected: &'static str) -> Says {
@@ -89,7 +141,7 @@ fn a_modal_has_content_and_a_label_and_is_told_whether_it_is_open() {
         ),
         (
             "<«Modal» open=@{editing} label=\"Rename\" />",
-            no_children("Modal"),
+            needs_content("Modal"),
             "<Modal open=@{editing} label=\"Rename\"><p></p></Modal>",
         ),
         (
@@ -107,15 +159,26 @@ fn a_modal_has_content_and_a_label_and_is_told_whether_it_is_open() {
             mismatch("string", "string?"),
             "<Modal open label=@{name ?? \"Rename\"}>a</Modal>",
         ),
+        // What it's called is its `label`, and what's inside is its content.
+        (
+            "<Modal open label=\"Rename\" «title»=\"Rename\">a</Modal>",
+            unknown("Modal", "title", None),
+            "<Modal open label=\"Rename\"><h2>Rename</h2></Modal>",
+        ),
+        (
+            "<Modal open label=\"Rename\">a<slot «footer»>b</slot></Modal>",
+            unknown("Modal", "footer", None),
+            "<Modal open label=\"Rename\">a<footer>b</footer></Modal>",
+        ),
         // Its one event is `close`, and `on:` stands in front of it.
         (
             "<Modal open label=\"Rename\" «onClose»=@{done}>a</Modal>",
-            unknown("Modal", "onClose"),
+            unknown("Modal", "onClose", Some("on:close")),
             "<Modal open label=\"Rename\" on:close=@{done}>a</Modal>",
         ),
         (
             "<Modal open label=\"Rename\" «on:click»=@{done}>a</Modal>",
-            unknown("Modal", "click"),
+            unknown("Modal", "click", None),
             "<Modal open label=\"Rename\"><button on:click=@{done}>a</button></Modal>",
         ),
         (
@@ -190,8 +253,13 @@ fn a_virtual_list_reads_the_type_of_its_rows_from_its_items() {
             "<VirtualList items=@{chunks} rowKey=@{(string c) => c} row=@{(string c) => c} gap=@{4} />",
         ),
         (
+            "<VirtualList items=@{chunks} rowKey=@{(string c) => c} row=@{(string c) => c} «overscn»=@{4} />",
+            unknown("VirtualList", "overscn", Some("overscan")),
+            "<VirtualList items=@{chunks} rowKey=@{(string c) => c} row=@{(string c) => c} overscan=@{4} />",
+        ),
+        (
             "<«VirtualList» items=@{chunks} rowKey=@{(string c) => c} row=@{(string c) => c}>a</VirtualList>",
-            unknown("VirtualList", "children"),
+            takes_no_content("VirtualList"),
             "<VirtualList items=@{chunks} rowKey=@{(string c) => c} row=@{(string c) => c}></VirtualList>",
         ),
     ]);
@@ -222,7 +290,7 @@ fn a_follow_bottom_has_content_and_says_when_the_reader_is_at_its_end() {
     PAGE.assert_mistakes(vec![
         (
             "<«FollowBottom» />",
-            no_children("FollowBottom"),
+            needs_content("FollowBottom"),
             "<FollowBottom>Hi</FollowBottom>",
         ),
         (
@@ -242,7 +310,7 @@ fn a_follow_bottom_has_content_and_says_when_the_reader_is_at_its_end() {
         ),
         (
             "<FollowBottom «on:scroll»=@{done}>Hi</FollowBottom>",
-            unknown("FollowBottom", "scroll"),
+            unknown("FollowBottom", "scroll", None),
             "<FollowBottom><p on:scroll=@{done}>Hi</p></FollowBottom>",
         ),
     ]);
@@ -274,15 +342,20 @@ fn markdown_takes_a_text_or_the_chunks_of_one() {
             mismatch("MarkdownText", "string?"),
             "<Markdown text=@{name ?? \"\"} />",
         ),
+        (
+            "<«Markdown» text=@{text}>Hi</Markdown>",
+            takes_no_content("Markdown"),
+            "<Markdown text=@{text}></Markdown>",
+        ),
         // Which HTML it lets through is fixed.
         (
             "<Markdown text=@{text} «allow»=@{text} />",
-            unknown("Markdown", "allow"),
+            unknown("Markdown", "allow", None),
             "<Markdown text=@{text} class=@{text} />",
         ),
     ]);
     // The text goes into the prop, and not between the tags.
-    let says = [unknown("Markdown", "children"), missing("Markdown", "text")];
+    let says = [takes_no_content("Markdown"), missing("Markdown", "text")];
     let between_the_tags = "<««Markdown»»>*Hi*</Markdown>";
     let difference = with_page(between_the_tags, |page| wrong_errors(page, &says));
     assert_eq!(difference, None);
@@ -341,8 +414,13 @@ fn an_image_takes_an_imported_file_and_its_text() {
         ),
         (
             "<Image src=@{cover} alt=\"\" «width»=@{200} />",
-            unknown("Image", "width"),
+            unknown("Image", "width", None),
             "<Image src=@{cover} alt=\"\" sizes=\"200px\" />",
+        ),
+        (
+            "<«Image» src=@{cover} alt=\"\">Our office</Image>",
+            takes_no_content("Image"),
+            "<Image src=@{cover} alt=\"Our office\"></Image>",
         ),
     ]);
 }
@@ -365,12 +443,12 @@ fn an_imported_svg_takes_its_text_and_a_class() {
         ),
         (
             "<SearchIcon alt=\"\" «size»=@{20} />",
-            unknown("SearchIcon", "size"),
+            unknown("SearchIcon", "size", None),
             "<SearchIcon alt=\"\" />",
         ),
         (
             "<SearchIcon alt=\"Search\" «on:click»=@{done} />",
-            unknown("SearchIcon", "click"),
+            unknown("SearchIcon", "click", None),
             "<button on:click=@{done}><SearchIcon alt=\"Search\" /></button>",
         ),
     ]);
@@ -381,7 +459,7 @@ fn a_boundary_shows_its_fallback_in_place_of_its_content_or_above_it() {
     PAGE.assert_mistakes(vec![
         (
             "<«Boundary» />",
-            no_children("Boundary"),
+            needs_content("Boundary"),
             "<Boundary>\n@{text}\n@catch (err, ctx) { <p>Quote @{ctx.errorId}</p> }\n</Boundary>",
         ),
         (
@@ -391,7 +469,7 @@ fn a_boundary_shows_its_fallback_in_place_of_its_content_or_above_it() {
         ),
         (
             "<Boundary «fallback»=@{text}>\n<p>Hi</p>\n@catch (err, ctx) { <p>Sorry</p> }\n</Boundary>",
-            unknown("Boundary", "fallback"),
+            unknown("Boundary", "fallback", None),
             "<Boundary>\n<p>Hi</p>\n@catch (err, ctx) { <p>@{text}</p> }\n</Boundary>",
         ),
     ]);
@@ -419,25 +497,26 @@ fn the_window_and_the_document_take_events_and_nothing_else() {
             &["done(): void", "(string key) => done(): (string) => void"],
         ),
     ]);
+    // They have no prop at all, so what the help says of the others' props doesn't fit.
     PAGE.assert_mistakes(vec![
         (
             "<Window «class»=\"wide\" />",
-            unknown("Window", "class"),
+            only_events("Window", "class"),
             "<Window on:keydown=@{(dom.KeyboardEvent e) => done()} />",
         ),
         (
             "<Document «title»=@{text} />",
-            unknown("Document", "title"),
+            only_events("Document", "title"),
             "<Document on:keydown=@{(dom.KeyboardEvent e) => done()} />",
         ),
         (
             "<«Window» on:online=@{done}>Hi</Window>",
-            unknown("Window", "children"),
+            takes_no_content("Window"),
             "<Window on:online=@{done}></Window>",
         ),
         (
             "<Window «onkeydown»=@{done} />",
-            unknown("Window", "onkeydown"),
+            only_events("Window", "onkeydown"),
             "<Window on:keydown=@{done} />",
         ),
         // Runs while the page is drawn, and not on the key.
