@@ -178,6 +178,11 @@ macro_rules! type_codes {
                 severity: Error,
                 explain: "The function that you give to `action` or `formFor` belongs to that action or form, which keeps track of each run. So nothing else calls it. An exposed function is no value either: who may call it, what it reads and how it can fail are read at each call, and a variable would hide them.",
             }
+            T037 {
+                meaning: "`session` without an end, or a `source` that's more than one call",
+                severity: Error,
+                explain: "A session says how long it lives: `@maxAge(30d, renew: 1d) session SessionData`. A `source` starts with one call of the `sources` module, and may pick one field of it: `source number width = sources.windowSize().width`. What you make of that value goes into a `derived`.",
+            }
             T039 {
                 meaning: "address in quotes that leads nowhere, or that has personal data in it",
                 severity: Error,

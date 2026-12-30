@@ -260,4 +260,16 @@ messages! {
             help: ["Call it and pass the result. For a save, pass an event and let the owner run the action."],
         }
     }
+    T037 {
+        SessionWithoutEnd {
+            holes: [session],
+            text: "`session «session»` has no `@maxAge`, so it would never end",
+            help: ["Write `@maxAge(30d, renew: 1d)`."],
+        }
+        SourceWorkedOut {
+            holes: [],
+            text: "A source starts with one call of `sources`, like `sources.windowSize().width`",
+            help: ["Work out anything more in a `derived`, for example: `derived boolean narrow = width < 600`."],
+        }
+    }
 }

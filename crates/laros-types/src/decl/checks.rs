@@ -15,7 +15,7 @@ use crate::keys::KeyParams;
 use crate::ty::TypeDefId;
 
 use super::DeclDb;
-use super::attributes::check_marks;
+use super::attributes::{check_marks, check_session};
 use super::implements::check_functions;
 use super::lower_ty::{item_kind_label, signature_body_ref};
 use super::members::check_members;
@@ -72,6 +72,7 @@ pub fn compute_decl_checks(db: &dyn DeclDb, key: &ItemKey) -> Vec<Diagnostic> {
             check_kept(db, key, ty, KeptAs::Cookie, &mut out);
         }
         ItemSignatureKind::Session { ty } => {
+            check_session(&item, &body, &mut out);
             check_kept(db, key, ty, KeptAs::Session, &mut out);
         }
         ItemSignatureKind::Impl {

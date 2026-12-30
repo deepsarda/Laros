@@ -8,8 +8,8 @@ use std::rc::Rc;
 
 use laros_base::Name;
 use laros_diagnostics::Arg;
-use laros_diagnostics::messages::{T017, T018, T021, T028};
-use laros_hir::{BlockId, BlockRole, Expr, ExprId, HeadEntry, Stmt, StmtId, ValueKind};
+use laros_diagnostics::messages::{T017, T018, T021, T028, T037};
+use laros_hir::{BlockId, BlockRole, Expr, ExprId, HeadEntry, Resolution, Stmt, StmtId, ValueKind};
 
 use crate::fits::{FitSite, is_result_ty, std_adt_named};
 use crate::ty::Ty;
@@ -98,6 +98,29 @@ impl InferCtx<'_> {
         }
     }
 
+    /// Whether a `source` may start as `value`: one call of the `sources` module, or one field of what it gives
+    /// (Declarations → source).
+    fn is_a_source(&self, value: ExprId) -> bool {
+        let exprs = &self.body.exprs;
+        let call = if let Expr::Field { base, .. } = &exprs[value] {
+            *base
+        } else {
+            value
+        };
+        if let Expr::Call { callee, .. } = &exprs[call]
+            && let Expr::Field { base, .. } = &exprs[*callee]
+        {
+            match self.res.expr_resolutions.get(*base) {
+                Some(Resolution::Std(module)) => module.name() == "sources",
+                // A name that isn't known has its error.
+                Some(other) => matches!(other, Resolution::Unknown),
+                None => true,
+            }
+        } else {
+            matches!(exprs[call], Expr::Missing)
+        }
+    }
+
     /// Checks a statement whose value goes where `role` says, `expected` there if it's the value of the block.
     pub(super) fn check_stmt(
         &mut self,
@@ -124,7 +147,12 @@ impl InferCtx<'_> {
                             &mut self.scope.in_derived_init,
                             kind == ValueKind::Derived && self.scope.in_component,
                         );
-                        let _ = self.check_expr(init_expr, &lowered, FitSite::Normal);
+                        if kind == ValueKind::Source && !self.is_a_source(init_expr) {
+                            self.emit_expr(init_expr, T037::SourceWorkedOut {});
+                            let _ = self.type_expr(init_expr, None);
+                        } else {
+                            let _ = self.check_expr(init_expr, &lowered, FitSite::Normal);
+                        }
                         self.scope.in_derived_init = saved_derived;
                     }
                     Ty::Void

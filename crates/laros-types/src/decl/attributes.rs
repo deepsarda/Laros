@@ -1,9 +1,11 @@
-//! The attributes that a declaration can't do without: a mark on each function of `db/`.
+//! The attributes that a declaration can't do without: a mark on each function of `db/`, and the end of a session.
 
-use laros_base::Name;
-use laros_diagnostics::messages::T035;
-use laros_diagnostics::{Anchor, Diagnostic, ItemPart, Message};
-use laros_hir::{FileKind, Item, classify_file_kind};
+use laros_base::{ItemName, Name};
+use laros_diagnostics::messages::{T035, T037};
+use laros_diagnostics::{Anchor, BodyNode, Diagnostic, ItemPart, Message};
+use laros_hir::{Body, FileKind, Item, classify_file_kind};
+
+use super::lower_ty::signature_body_ref;
 
 /// Whether `attr` says what a function does with data.
 #[must_use]
@@ -40,5 +42,22 @@ pub(super) fn check_marks(item: &Item, out: &mut Vec<Diagnostic>) {
             out.push(report(T035::BothMarks { function }.into(), at));
         }
         [] | [_, ..] => {}
+    }
+}
+
+/// Checks that a session ends (API reference → 6.3).
+pub(super) fn check_session(item: &Item, body: &Body, out: &mut Vec<Diagnostic>) {
+    let has_an_end = item.attrs.iter().any(|attr| attr.as_str() == "maxAge");
+    // One without its type has its error.
+    if let ItemName::Session(session) = &item.key.name
+        && let Some(written) = body.signature_types.declared
+        && !has_an_end
+    {
+        let session = session.to_string();
+        let at = Anchor::Body {
+            body: signature_body_ref(&item.key),
+            node: BodyNode::Type(written.into_raw()),
+        };
+        out.push(Diagnostic::new(T037::SessionWithoutEnd { session }, at));
     }
 }

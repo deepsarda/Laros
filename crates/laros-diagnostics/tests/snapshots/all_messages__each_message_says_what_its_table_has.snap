@@ -1959,6 +1959,10 @@ T036.task-elsewhere: `«function»` is what an action or a form runs, so nothing
     - Put what both need into a function of its own, and call that from each.
 T036.exposed-as-value: `«function»` is an exposed function, so it can't be passed as a value
     - Call it and pass the result. For a save, pass an event and let the owner run the action.
+T037.session-without-end: `session «session»` has no `@maxAge`, so it would never end
+    - Write `@maxAge(30d, renew: 1d)`.
+T037.source-worked-out: A source starts with one call of `sources`, like `sources.windowSize().width`
+    - Work out anything more in a `derived`, for example: `derived boolean narrow = width < 600`.
 T039.leads-nowhere: `«address»` doesn't say where it leads from
     - For a page of your app, begin with a `/`, for example: `/«path»`.
     - For another site, write all of it, for example: `https://example.com`.
