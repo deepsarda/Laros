@@ -115,6 +115,7 @@ Agreed mistakes that don't have their message yet are listed in the [implementat
 - A generic function that's handed on, like `names.map(wrap)`, isn't checked for a union that a value fits in two ways. Called directly, it is.
 - `label is string`, where `label` is declared as an `OrText<string>`, has a second error beside the one at the declaration.
 - `import { Chart }` from a binding file that only has a default export doesn't say so, as it does for a package.
+- `event.type` of Stripe's events is an error without a test, because it's another text in each of them. A field whose types differ only in their texts could be a `string`, so that `log.info("not handled", type: event.type)` works.
 
 ## Later phases
 
