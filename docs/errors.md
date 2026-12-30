@@ -169,7 +169,7 @@ Everything else belongs in the documentation, on a page like "Coming from Python
 | A name that's no setting | Which settings its block has. At the top, also how to add an environment variable |
 | A setting outside its block | Which block it belongs in, with an example. If several blocks have it, a line for each |
 | A wrong value | What it needs, with an example |
-| A setting that ships later | That it isn't in this version yet, and what to use until then |
+| A setting or an attribute that ships later | That it isn't in this version yet, and what to use until then |
 | Anything but `config { … }` at the top | That the file holds one `config` block, with an example |
 
 All of this is checked without type checking, because a setting is a value and not code. So a call, or a name from another file, is a wrong value like any other. Two things wait for type checking: what the plugins in `vite { }` are, and whether a type of your own fits the setting that its variable goes to.

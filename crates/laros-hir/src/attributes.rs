@@ -20,6 +20,8 @@ struct Attribute {
     name: &'static str,
     /// The names of the places in its `@on`.
     goes_on: Vec<&'static str>,
+    /// Whether it's only planned: its name is reserved, and writing it is an error.
+    is_later: bool,
     params: Vec<AttributeParam>,
 }
 
@@ -86,7 +88,8 @@ static ATTRIBUTES: LazyLock<Attributes> = LazyLock::new(|| {
                 Some((member.name.as_str(), text_argument(body, &named.args)?))
             }));
         } else if let Signature::Function(function) = &item.signature {
-            let takes_many = item.attrs.iter().any(|it| it.as_str() == "many");
+            let has = |mark| item.attrs.iter().any(|it| it.as_str() == mark);
+            let takes_many = has("many");
             let params = function.params.iter().zip(&body.signature_types.params);
             let params = params.enumerate().map(|(index, (param, &ty))| {
                 let is_many = takes_many && takes(body, ty, false) == Takes::List;
@@ -102,6 +105,7 @@ static ATTRIBUTES: LazyLock<Attributes> = LazyLock::new(|| {
             let attribute = Attribute {
                 name: item.name.as_str(),
                 goes_on: places_in_its_on(body),
+                is_later: has("later"),
                 params: params.collect(),
             };
             // One that takes different types has a form for each.
@@ -206,12 +210,12 @@ impl Attributes {
         found.expect("`attributes.lr` names every place").1
     }
 
-    /// The names of the attributes that `file` can use. Those of the library's own files are unknown in a project.
-    fn names(&self, file: &FilePath) -> impl Iterator<Item = &'static str> {
+    /// The attributes that `file` knows. Those of the library's own files are unknown in a project.
+    fn known_in(&self, file: &FilePath) -> impl Iterator<Item = &Attribute> {
         let in_library = LibraryFile::at(file).is_some();
         let is_known =
             move |it: &&Attribute| in_library || !it.goes_on.contains(&LIBRARY_FUNCTIONS);
-        self.all.iter().filter(is_known).map(|it| it.name)
+        self.all.iter().filter(is_known)
     }
 }
 
@@ -235,16 +239,23 @@ fn check_attribute(file: &FilePath, written: &ast::Attribute) -> Option<Diagnost
         let file = file.clone();
         Diagnostic::new(message, Anchor::Syntax { file, range })
     };
-    let names: Vec<&str> = ATTRIBUTES.names(file).collect();
-    if !names.contains(&name) {
-        let Some(near) = nearest_name(name, names) else {
+    let mut known = ATTRIBUTES.known_in(file);
+    let Some(attribute) = known.find(|it| it.name == name) else {
+        let of_now = ATTRIBUTES.known_in(file).filter(|it| !it.is_later);
+        let Some(near) = nearest_name(name, of_now.map(|it| it.name)) else {
             return Some(error(S206::Unknown { name }.into(), token.text_range()));
         };
         let error = error(S206::Near { name, near }.into(), token.text_range());
         let edit = Edit::unsafe_replace(error.anchor.clone(), near);
         return Some(error.with_edit(edit));
+    };
+    if attribute.is_later {
+        let message = match name {
+            "queue" => S206::Queue {}.into(),
+            _ => S206::Later { name }.into(),
+        };
+        return Some(error(message, token.text_range()));
     }
-    let attribute = ATTRIBUTES.all.iter().find(|it| it.name == name)?;
     let in_library = LibraryFile::at(file).is_some();
     let stands_on = places_of(&written.syntax().parent()?, in_library);
     let here = ATTRIBUTES.words(stands_on.first()?);

@@ -873,6 +873,10 @@ S206.near-lint: There's no warning called `«name»`
 S206.unknown-lint: There's no warning called `«name»`
     - A warning that you can turn off says how in its last line, for example: `@allow(unusedSelector, "the editor adds it")`. Copy the name from there.
     - An error can't be turned off, so mend what it's about.
+S206.later: `@«name»` isn't in this version of Laros yet
+    - Take it out for now. It's planned for a later one.
+S206.queue: `@queue` isn't in this version of Laros yet
+    - It's planned for a later one. For work that follows a save, use `after response`, for example: `after response { sendMail() }`.
 S208.not-in-a-function: `«word»` doesn't go in a function
     - It goes in a component, a page or a layout.
 S208.not-in-a-branch: `«word»` can't be inside «branch»

@@ -15555,7 +15555,7 @@ error: nightlyReport takes a parameter, and a schedule has no caller to pass one
 
 #### `@queue` and `fn.enqueue(args)` *(later)*
 
-**A background job.** `@queue function void name(params) { … }`, started with `name.enqueue(args)`: no request, no visitor, its own deadline and idempotency key, retried 3 times with growing waits, then sent to a dead-letter queue with an alert. An `enqueue` inside a write is held until the write finishes and dropped if it fails. A job is a body that runs on a server with no visitor, so it reaches a user's data with `asOwner`, as a `@schedule` function does. *Later.* In v1, writing either is an error: *"@queue makes a background job, and background jobs ship later. For work after a save, use after response."* How a job runs is in Runtime → **Jobs**, and how the graph places one in The graph → **The items marked later**.
+**A background job.** `@queue function void name(params) { … }`, started with `name.enqueue(args)`: no request, no visitor, its own deadline and idempotency key, retried 3 times with growing waits, then sent to a dead-letter queue with an alert. An `enqueue` inside a write is held until the write finishes and dropped if it fails. A job is a body that runs on a server with no visitor, so it reaches a user's data with `asOwner`, as a `@schedule` function does. *Later.* In v1, writing either is an error: *"`@queue` isn't in this version of Laros yet. It's planned for a later one. For work that follows a save, use `after response`."* How a job runs is in Runtime → **Jobs**, and how the graph places one in The graph → **The items marked later**.
 
 ## 6. Sign-in, providers and cookies
 

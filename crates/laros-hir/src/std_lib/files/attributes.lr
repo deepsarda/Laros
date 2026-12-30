@@ -116,13 +116,14 @@ union SameSite = Strict | None
 @on(Functions) function void trace() {}
 @on(Declarations, Fields, TagParameters) function void allow(Lint lint, string reason) {}
 
-<!-- These ship later. -->
-@on(Functions) function void queue() {}
-@on(Pages) function void confidential() {}
-@on(Declarations) function void deprecated(string reason, Name? replacedBy = null) {}
+<!-- 5.5 Scheduled work, 13.3 Files, folders and routes, and 20.3 Diagnostics: these ship later. -->
+@on(Functions) @later function void queue() {}
+@on(Pages) @later function void confidential() {}
+@on(Declarations) @later function void deprecated(string reason, Name? replacedBy = null) {}
 
-<!-- For the library's own files: `updates` names the function that changes a `mut`, and `many`
-     takes the items of its list one by one. -->
+<!-- For the library's own files: `updates` names the function that changes a `mut`, `many` takes
+     the items of its list one by one, and `later` marks what isn't in this version yet. -->
 @on(LibraryFunctions) @many function void on(List<AttributePlace> places) {}
 @on(LibraryFunctions) function void updates(string name) {}
 @on(LibraryFunctions) function void many() {}
+@on(LibraryFunctions) function void later() {}

@@ -405,6 +405,16 @@ messages! {
                 "An error can't be turned off, so mend what it's about.",
             ],
         }
+        Later {
+            holes: [name],
+            text: "`@«name»` isn't in this version of Laros yet",
+            help: ["Take it out for now. It's planned for a later one."],
+        }
+        Queue {
+            holes: [],
+            text: "`@queue` isn't in this version of Laros yet",
+            help: ["It's planned for a later one. For work that follows a save, use `after response`, for example: `after response { sendMail() }`."],
+        }
     }
     S208 {
         NotInAFunction {
