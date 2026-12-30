@@ -492,7 +492,12 @@ impl InferCtx<'_> {
         targs: &[Ty],
     ) -> bool {
         let wanted = first.subst_params(targs);
-        if !self.unifier.unify(&on.ty, &wanted) {
+        // `fee.plusSame(price)`: a `Money<Usd>` is a `Money<Currency>` too.
+        let is_right = self.unifier.unify(&on.ty, &wanted) || {
+            let found = self.unifier.resolve_deep(&on.ty);
+            fits(self.db, &found, &wanted, FitSite::Normal) == FitResult::Exact
+        };
+        if !is_right {
             self.emit_expr(
                 on.expr,
                 T010::Mismatch {
